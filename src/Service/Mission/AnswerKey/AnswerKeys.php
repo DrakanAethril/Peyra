@@ -134,13 +134,19 @@ final readonly class AnswerKeys
         $this->entityManager->flush();
     }
 
-    /**
-     * The dossier's entries as AnswerKeyReading reads them, in journal, date and id order (inside
-     * its context).
-     *
-     * @return list<EntryRow>
-     */
+    /** @return list<EntryRow> */
     private function entryRows(Dossier $dossier): array
+    {
+        return array_values($this->entryRowsById($dossier));
+    }
+
+    /**
+     * The dossier's entries as AnswerKeyReading reads them, by id, in journal, date and id order
+     * (inside its context) - the compared correction (step 2.11a) reads a student's this way.
+     *
+     * @return array<int, EntryRow>
+     */
+    public function entryRowsById(Dossier $dossier): array
     {
         return $this->context->within($dossier, function (): array {
             /** @var list<Entry> $entries */
@@ -158,7 +164,7 @@ final readonly class AnswerKeys
                 $rows[(int) $entry->getId()] = self::row($entry);
             }
 
-            return array_values($rows);
+            return $rows;
         });
     }
 

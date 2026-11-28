@@ -1218,6 +1218,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `MissionActivity`) and announced on `MissionFollowLive::topic()` with no name: each page reads its own view again. A comment
   is `MissionComment` (global, `MissionComments`); « Envoyer une pièce » is `PieceDispatch` (global), one dossier per pass
   (`PieceDispatches::deliverNext()`, a pièce the dossier already holds is skipped).
+- **The compared correction** (step 2.11a, `src/Service/Mission/Correction/`, in AnswerKeyStaysHomeTest's list):
+  `EntryComparator` and `PieceComparator` are pure over primitives (pairing by pièce then by third parties and total;
+  lines compared as nets per account and third party; typed `Gap` / `PieceGap`, `signature()` for the view by error);
+  `DossierCorrections::compare()` reads a dossier at its « Rendu » point, else as it stands, its entries being those
+  outside the answer key's `baseline`. Nothing is stored: a comparison is read again each time.
 
 ## Référentiel and assistance levels (built at step 2.8)
 
