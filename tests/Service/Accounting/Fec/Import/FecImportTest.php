@@ -78,7 +78,7 @@ final class FecImportTest extends KernelTestCase
         self::assertSame($fec->entries, $job->getEntries());
         self::assertSame(0, $job->getZeroLines());
         self::assertSame(0, $job->getLettersLeft());
-        self::assertSame(9, $job->getLetterings(), 'The Scierie A to E, SCI Vasseur and Loire Bail A and B.');
+        self::assertSame(85, $job->getLetterings(), 'Every group lettered by letterings.yaml: the Scierie A to E, SCI Vasseur and Loire Bail A and B, and since review 2.12a the other suppliers and the customers the quarter paid.');
         self::assertNotContains($templateId, $this->templatesOfTheTeacher(), 'Hidden from the library while it fills.');
 
         // Forty entries a pass: one pass to set up, then as many to draft as to validate, one to letter.
