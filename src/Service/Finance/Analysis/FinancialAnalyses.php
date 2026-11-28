@@ -7,6 +7,7 @@ namespace App\Service\Finance\Analysis;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Finance\FinancialAnalysis;
 use App\Entity\Identity\User;
+use App\Enum\Finance\AnalysisCommentRubric;
 use App\Enum\Audit\AuditAction;
 use App\Repository\Finance\FinancialAnalysisRepository;
 use App\Service\Audit\AuditTrail;
@@ -78,6 +79,37 @@ final readonly class FinancialAnalyses
         }
         $analysis->setAnswers($kept);
         $this->done($dossier, $actor, 'Tableaux de l’analyse financière enregistrés');
+    }
+
+    /** The longest text a rubric of the comment keeps. */
+    public const int COMMENT_LENGTH = 10000;
+
+    /**
+     * The student's comment, a text by rubric (an empty one is not kept).
+     *
+     * @param array<string, string> $typed by AnalysisCommentRubric value
+     *
+     * @return array<string, string> the errors, by rubric; empty when saved
+     */
+    public function saveComments(Dossier $dossier, array $typed, User|string $actor): array
+    {
+        $errors = [];
+        $kept = [];
+        foreach (AnalysisCommentRubric::cases() as $rubric) {
+            $text = trim(str_replace("\r\n", "\n", $typed[$rubric->value] ?? ''));
+            if (mb_strlen($text) > self::COMMENT_LENGTH) {
+                $errors[$rubric->value] = 'Le texte dépasse '.number_format(self::COMMENT_LENGTH, 0, ',', "\u{202F}").' caractères.';
+            } elseif ('' !== $text) {
+                $kept[$rubric->value] = $text;
+            }
+        }
+        if ([] !== $errors) {
+            return $errors;
+        }
+        $this->analysis($dossier)->setComments($kept);
+        $this->done($dossier, $actor, 'Commentaire de l’analyse financière enregistré');
+
+        return [];
     }
 
     private function analysis(Dossier $dossier): FinancialAnalysis

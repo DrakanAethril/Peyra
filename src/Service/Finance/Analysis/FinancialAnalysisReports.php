@@ -17,7 +17,7 @@ use App\Service\Shared\Money;
  */
 final class FinancialAnalysisReports
 {
-    public const array TABLES = ['sig', 'retreated', 'caf', 'value-added', 'functional', 'indicators'];
+    public const array TABLES = ['sig', 'retreated', 'caf', 'value-added', 'functional', 'indicators', 'ratios', 'funding', 'flows', 'comparison'];
 
     /** @param \Closure(string, Money): ?Money $shown */
     public static function table(string $name, FinancialAnalysisReading $reading, \Closure $shown): ExportTable
@@ -31,6 +31,10 @@ final class FinancialAnalysisReports
             'caf' => self::caf($management, $shown),
             'value-added' => self::sharing($management, $shown),
             'functional' => self::functional($functional, $shown),
+            'ratios' => self::ratios($reading, $shown),
+            'funding' => self::funding($reading->funding ?? throw new \LogicException('No funding table.'), $reading->before ?? '', $shown),
+            'flows' => self::flows($reading->funding ?? throw new \LogicException('No funding table.'), $shown),
+            'comparison' => self::comparison($reading->comparison ?? throw new \LogicException('No comparison.')),
             default => self::indicators($functional, $shown),
         };
     }
@@ -130,5 +134,82 @@ final class FinancialAnalysisReports
             ['functional.BFR', 'Besoin en fonds de roulement (BFR)', $functional->requirement(), 'BFRE + BFRHE'],
             ['functional.TN', 'Trésorerie nette (TN)', $functional->netCash(), 'trésorerie active − trésorerie passive (= FRNG − BFR)'],
         ];
+    }
+
+    /** @param \Closure(string, Money): ?Money $shown */
+    private static function ratios(FinancialAnalysisReading $reading, \Closure $shown): ExportTable
+    {
+        $table = new ExportTable('Ratios', [new Column('Famille', width: 14), new Column('Ratio', width: 40), new Column('N', width: 12), new Column('N-1 (sans retraitement)', width: 14), new Column('Unité', width: 8), new Column('Calcul', width: 80)]);
+        $before = [];
+        foreach ($reading->previousRatios ?? [] as $ratio) {
+            $before[$ratio->key] = $ratio->value;
+        }
+        foreach ($reading->ratios as $ratio) {
+            $hundredths = $ratio->hundredths();
+            $value = null === $hundredths ? null : $shown($ratio->cell(), $hundredths);
+            $previous = $before[$ratio->key] ?? null;
+            $table->add([FinancialRatios::FAMILIES[$ratio->family], $ratio->label, null === $value ? '' : FrenchFormat::quantity($value->toDecimal()), null === $previous ? '' : FrenchFormat::quantity($previous), $ratio->unit, $ratio->formula]);
+        }
+
+        return $table;
+    }
+
+    /** @param \Closure(string, Money): ?Money $shown */
+    private static function funding(FundingResult $funding, string $before, \Closure $shown): ExportTable
+    {
+        $table = new ExportTable('Tableau de financement', [new Column('Partie', width: 24), new Column('Ligne', width: 56), new Column('Montant', ColumnKind::Amount, 16), new Column('Calcul', width: 80)]);
+        foreach ($funding->uses as $line) {
+            $table->add(['I. Emplois', $line->label, $line->amount, $line->formula]);
+        }
+        $table->add(['I. Emplois', 'Total des emplois', $shown('funding.E', $funding->usesTotal), null]);
+        foreach ($funding->resources as $line) {
+            $table->add(['I. Ressources', $line->label, null === $line->cell ? $line->amount : $shown($line->cell, $line->amount), $line->formula]);
+        }
+        $table->add(['I. Ressources', 'Total des ressources', $shown('funding.R', $funding->resourcesTotal), null]);
+        $table->add(['I.', 'Variation du fonds de roulement net global', $shown('funding.dFRNG', $funding->workingCapitalChange()), 'ressources − emplois ; FRNG '.FrenchFormat::amount($funding->workingCapitalNow).' − FRNG '.FrenchFormat::amount($funding->workingCapitalBefore).' ('.$before.')']);
+        foreach ($funding->allocation as $line) {
+            $table->add(['II. Utilisation', $line->label, $shown((string) $line->cell, $line->amount), $line->formula]);
+        }
+
+        return $table;
+    }
+
+    /** @param \Closure(string, Money): ?Money $shown */
+    private static function flows(FundingResult $funding, \Closure $shown): ExportTable
+    {
+        $table = new ExportTable('Tableau des flux de trésorerie', [new Column('Flux', width: 30), new Column('Ligne', width: 50), new Column('Montant', ColumnKind::Amount, 16), new Column('Calcul', width: 60)]);
+        foreach (self::flowSections($funding) as [$cell, $title, $lines, $total]) {
+            foreach ($lines as $line) {
+                $table->add([$title, $line->label, $line->amount, $line->formula]);
+            }
+            $table->add([$title, 'Total', $shown($cell, $total), null]);
+        }
+        $table->add(['Variation de trésorerie', null, $shown('flows.dTN', $funding->cashChange()), 'trésorerie nette '.FrenchFormat::amount($funding->netCashNow).' − '.FrenchFormat::amount($funding->netCashBefore)]);
+
+        return $table;
+    }
+
+    /** @return list<array{0: string, 1: string, 2: list<AnalysisLine>, 3: Money}> cell, title, lines, total */
+    public static function flowSections(FundingResult $funding): array
+    {
+        return [
+            ['flows.activity', 'Flux de trésorerie liés à l’activité', $funding->activity, $funding->activityFlow()],
+            ['flows.investment', 'Flux liés aux opérations d’investissement', $funding->investment, $funding->investmentFlow()],
+            ['flows.financing', 'Flux liés aux opérations de financement', $funding->financing, $funding->financingFlow()],
+        ];
+    }
+
+    /** @param array<string, list<ComparisonLine>> $comparison */
+    private static function comparison(array $comparison): ExportTable
+    {
+        $table = new ExportTable('Comparaison N / N-1', [new Column('Tableau', width: 34), new Column('Ligne', width: 50), new Column('N', ColumnKind::Amount, 16), new Column('N-1', ColumnKind::Amount, 16), new Column('Variation', ColumnKind::Amount, 16), new Column('Variation (%)', width: 14)]);
+        foreach ($comparison as $title => $lines) {
+            foreach ($lines as $line) {
+                $rate = $line->rate();
+                $table->add([$title, $line->label, $line->now, $line->before, $line->change(), null === $rate ? '' : FrenchFormat::quantity($rate)]);
+            }
+        }
+
+        return $table;
     }
 }

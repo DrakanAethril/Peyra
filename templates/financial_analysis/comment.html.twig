@@ -1,0 +1,31 @@
+{#
+ # Pilotage › Analyse financière › Commentaire (step 5.4b): the student's structured comment, one text
+ # by rubric, kept with the dossier (and so handed in with the mission); read only by whoever may not
+ # change the dossier, the teacher reading a student's.
+ #}
+{% extends 'financial_analysis/_layout.html.twig' %}
+
+{% block analysis_body %}
+    {% if comment_errors is not empty %}
+        <twig:Px:Alert tone="danger">Le commentaire n’est pas enregistré : un texte est trop long.</twig:Px:Alert>
+    {% endif %}
+    <form method="post" action="{{ path('app_financial_analysis_comment_save', {dossier: dossier.id}) }}" id="analysis-comment" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token('financial-analysis-' ~ dossier.id) }}">
+        <twig:Px:Card title="Commentaire de l’analyse" meta="Rédigé par l’étudiant, conservé avec le dossier">
+            <div class="px-stack">
+                {% for rubric in rubrics %}
+                    {% if can_edit %}
+                        <twig:Px:Field id="comment-{{ rubric.value }}" label="{{ rubric.label }}" hint="{{ rubric.hint }}" error="{{ comment_errors[rubric.value] ?? '' }}" :wide="true">
+                            <twig:Px:Input id="comment-{{ rubric.value }}" name="comment_{{ rubric.value }}" :area="true" value="{{ comment_texts[rubric.value] ?? '' }}" hint="{{ rubric.hint }}" error="{{ comment_errors[rubric.value] ?? '' }}" rows="6"/>
+                        </twig:Px:Field>
+                    {% else %}
+                        <section>
+                            <h3>{{ rubric.label }}</h3>
+                            {% if comment_texts[rubric.value] is defined %}<p>{{ comment_texts[rubric.value]|nl2br }}</p>{% else %}<p class="px-u-muted">Rien d’écrit.</p>{% endif %}
+                        </section>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </twig:Px:Card>
+    </form>
+{% endblock %}
