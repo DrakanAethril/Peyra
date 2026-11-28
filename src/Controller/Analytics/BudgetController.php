@@ -58,7 +58,7 @@ final class BudgetController extends AbstractController
     {
         $this->enter($dossier, $request, 'budget-new-'.$dossier->getId());
         $next = $dossier->getDossierDate()->modify('first day of next month');
-        $values = ['label' => '', 'firstMonth' => $next->format('Y-m'), 'months' => '12'];
+        $values = ['label' => '', 'firstMonth' => $next->format('Y-m-d'), 'months' => '12'];
         $errors = [];
         if ($request->isMethod('POST')) {
             $values = ['label' => PostValue::trimmed($request, 'label'), 'firstMonth' => PostValue::trimmed($request, 'firstMonth'), 'months' => PostValue::trimmed($request, 'months')];
@@ -201,7 +201,7 @@ final class BudgetController extends AbstractController
             'budget' => $budget,
             'months' => $months,
             'form' => $form ?? [
-                'fields' => ['label' => $budget->getLabel(), 'firstMonth' => $budget->getFirstMonth()->format('Y-m'), 'months' => (string) $budget->getMonths(), 'comment' => $budget->getComment()],
+                'fields' => ['label' => $budget->getLabel(), 'firstMonth' => $budget->getFirstMonth()->format('Y-m-d'), 'months' => (string) $budget->getMonths(), 'comment' => $budget->getComment()],
                 'forecast' => [
                     'firstYear' => (string) $forecast['firstYear'],
                     'seasons' => (string) $forecast['seasons'],

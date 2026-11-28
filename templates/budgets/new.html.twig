@@ -29,8 +29,8 @@
                 <twig:Px:Field id="label" label="Nom du budget" :required="true" :wide="true" :error="errors.label ?? null">
                     <twig:Px:Input id="label" value="{{ values.label }}" :required="true" :error="errors.label ?? null" maxlength="80" autocomplete="off" autofocus/>
                 </twig:Px:Field>
-                <twig:Px:Field id="firstMonth" label="Premier mois" :required="true" :error="errors.firstMonth ?? null">
-                    <twig:Px:Input id="firstMonth" type="month" value="{{ values.firstMonth }}" :required="true" :error="errors.firstMonth ?? null"/>
+                <twig:Px:Field id="firstMonth" label="Premier mois" hint="Le budget part du premier jour de ce mois." :required="true" :error="errors.firstMonth ?? null">
+                    <twig:Px:DateInput id="firstMonth" :reference="dossier.dossierDate" :value="values.firstMonth matches '/^\\d{4}-\\d{2}-\\d{2}$/' ? date(values.firstMonth) : null" hint="1" :required="true" :error="errors.firstMonth ?? null"/>
                 </twig:Px:Field>
                 <twig:Px:Field id="months" label="Nombre de mois" hint="De 1 à 12." :required="true" :error="errors.months ?? null">
                     <twig:Px:Input id="months" value="{{ values.months }}" hint="1" :required="true" :error="errors.months ?? null" class="px-u-num" inputmode="numeric" maxlength="2" autocomplete="off"/>

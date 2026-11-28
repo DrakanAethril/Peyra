@@ -12,6 +12,7 @@ use App\Enum\Audit\AuditAction;
 use App\Repository\Inventory\ArticleRepository;
 use App\Service\Analytics\Costs\CostQuantities;
 use App\Service\Audit\AuditTrail;
+use App\Service\Shared\DateValue;
 use App\Service\Shared\DecimalParseError;
 use App\Service\Shared\DecimalParser;
 use Brick\Math\BigDecimal;
@@ -259,14 +260,19 @@ final readonly class Budgets
     }
 
     /**
-     * The first month, typed « 2027-01 » (a month field) or as its first day.
+     * The first month: « 2027-01 », or a day of it (the date field's « 2027-01-01 »); the budget
+     * starts on the month's first day.
      *
      * @param array<string, string> $errors
      */
     private function month(string $text, array &$errors): ?\DateTimeImmutable
     {
         $text = trim($text);
-        if (1 === preg_match('/^(\d{4})-(\d{2})(?:-01)?$/', $text, $match) && (int) $match[2] >= 1 && (int) $match[2] <= 12) {
+        $day = DateValue::parse($text);
+        if (null !== $day) {
+            return $day->modify('first day of this month');
+        }
+        if (1 === preg_match('/^(\d{4})-(\d{2})$/', $text, $match) && (int) $match[2] >= 1 && (int) $match[2] <= 12) {
             return new \DateTimeImmutable($match[1].'-'.$match[2].'-01');
         }
         $errors['firstMonth'] = 'Saisissez le premier mois du budget.';
