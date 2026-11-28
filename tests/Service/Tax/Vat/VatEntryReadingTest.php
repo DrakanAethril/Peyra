@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Service\Tax\Vat;
+
+use App\Service\Tax\Vat\VatEntryReading;
+use App\Service\Tax\Vat\VatItem;
+use App\Service\Tax\Vat\VatOperation;
+use PHPUnit\Framework\TestCase;
+
+final class VatEntryReadingTest extends TestCase
+{
+    use VatFixture;
+
+    /** One invoice at 20 % (1 000 → 200) and 10 % (500 → 50) on two lines of 445710: each tax finds its base. */
+    public function testSplitsAnInvoiceAtTwoRates(): void
+    {
+        $reading = VatEntryReading::read([self::entry(1, 'FV', [['411000', '1800.00', ''], ['701000', '', '1000.00'], ['704000', '', '500.00'], ['445710', '', '50.00'], ['445710', '', '200.00']])], self::rates(), self::eu());
+
+        self::assertSame([], $reading->apart);
+        $items = array_map(static fn (VatItem $item): array => [$item->rate, $item->base, $item->tax], $reading->items);
+        self::assertSame([['intermediate', 50000, 5000], ['normal', 100000, 20000]], $items);
+    }
+
+    /** A payment moves 100 of VAT on receipts to 445710: due now, on a base of 100 / 20 % = 500. */
+    public function testVatOnReceiptsBecomesDueWithItsPayment(): void
+    {
+        $reading = VatEntryReading::read([self::entry(1, 'REG', [['512100', '600.00', ''], ['411000', '', '600.00'], ['445800', '100.00', ''], ['445710', '', '100.00']], true, ['normal'])], self::rates(), self::eu());
+
+        self::assertCount(1, $reading->items);
+        self::assertSame([VatOperation::DomesticSale, 'normal', 50000, 10000], [$reading->items[0]->operation, $reading->items[0]->rate, $reading->items[0]->base, $reading->items[0]->tax]);
+    }
+
+    /** 150 of VAT on 1 000 is no rate of the millésime; a sale with no VAT in France is set apart too. */
+    public function testSetsApartWhatDoesNotRead(): void
+    {
+        $reading = VatEntryReading::read([
+            self::entry(1, 'FV-15', [['411000', '1150.00', ''], ['701000', '', '1000.00'], ['445710', '', '150.00']]),
+            self::entry(2, 'FV-0', [['411000', '300.00', '', 'FR'], ['706000', '', '300.00']]),
+            self::entry(3, 'FA', [['606400', '50.00', ''], ['445660', '7.00', ''], ['401000', '', '57.00']]),
+        ], self::rates(), self::eu());
+
+        self::assertSame(['FV-15', 'FV-0'], array_map(static fn ($apart): string => $apart->document, $reading->apart));
+        self::assertSame(15000, $reading->apart[0]->tax);
+        self::assertCount(1, $reading->items);
+        self::assertSame([VatOperation::DeductibleOther, null, 700], [$reading->items[0]->operation, $reading->items[0]->rate, $reading->items[0]->tax]);
+    }
+
+    /** Goods from outside the Union with autoliquidated VAT are an import, deducted on line 20 with its « dont ». */
+    public function testAnImportIsAutoliquidated(): void
+    {
+        $reading = VatEntryReading::read([self::entry(1, 'IMP', [['607000', '1000.00', ''], ['445660', '200.00', ''], ['445200', '', '200.00'], ['401000', '', '1000.00', 'CN']])], self::rates(), self::eu());
+
+        self::assertSame([VatOperation::Import, VatOperation::DeductibleImport], array_map(static fn (VatItem $item): VatOperation => $item->operation, $reading->items));
+    }
+}
