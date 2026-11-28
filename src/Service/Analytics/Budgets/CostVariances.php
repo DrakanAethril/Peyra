@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Service\Analytics\Budgets;
 
-use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
 use Brick\Math\BigRational;
 

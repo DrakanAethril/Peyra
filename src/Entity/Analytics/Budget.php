@@ -190,7 +190,7 @@ class Budget implements DossierOwned
     /** @return Finance */
     public function getFinance(): array
     {
-        /** @var Finance */
+        /* @var Finance */
         return [...['vatRate' => '', 'collection' => [], 'payment' => [], 'opening' => [], 'lines' => [], 'investments' => [], 'unitCosts' => [], 'taxRate' => ''], ...$this->finance];
     }
 
@@ -203,7 +203,7 @@ class Budget implements DossierOwned
     /** @return Variances */
     public function getVariances(): array
     {
-        /** @var Variances */
+        /* @var Variances */
         return [...['months' => 0, 'actuals' => [], 'article' => '', 'production' => '', 'elements' => []], ...$this->variances];
     }
 
