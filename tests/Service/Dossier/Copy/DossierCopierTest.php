@@ -17,6 +17,7 @@ use App\Enum\Dossier\CopyKind;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\EntryBasis;
+use App\Enum\Tax\VatRegime;
 use App\Enum\ThirdParty\PaymentMethod;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\JournalRepository;
@@ -45,6 +46,7 @@ use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\Money;
 use App\Service\Shared\Storage\DossierFiles;
+use App\Service\Tax\Vat\VatReturns;
 use App\Tests\Support\CanonicalDossierExport;
 use App\Tests\Support\DossierFixtures;
 use Brick\Math\BigDecimal;
@@ -122,6 +124,11 @@ final class DossierCopierTest extends KernelTestCase
             // The bon à payer of a supplier's invoice (step 2.7).
             $proposals = self::getContainer()->get(PaymentProposals::class);
             $proposals->approve($this->source, [($proposals->rows($this->source, null)[0] ?? throw new \LogicException('The demonstration owes its suppliers.'))->id()], true, $this->teacher);
+            // The VAT settings and January's return (step 3.1a).
+            $vat = self::getContainer()->get(VatReturns::class);
+            $vat->saveSettings($this->source, VatRegime::NormalMonthly, false, '100', $this->teacher);
+            $bench = $vat->workbench($this->source, $vat->period($this->source, new \DateTimeImmutable('2026-01-01')) ?? throw new \LogicException('January is a VAT period.'));
+            $vat->record($this->source, $bench, $bench->computation->values, false, false, $this->teacher);
         });
         self::getContainer()->get(DossierDates::class)->move($this->source, new \DateTimeImmutable('2026-02-28'), $this->teacher, $at);
         $entityManager->flush();

@@ -112,7 +112,7 @@ final class Ca3CalculatorTest extends TestCase
         self::assertSame(0, $ca3->value('28')->tax);
         self::assertSame([], $form->faults($ca3->values));
         $faults = $form->faults(Ca3Calculator::compute($form, VatEntryReading::read($entries, self::rates(), self::eu()), 1500, 4000)->values);
-        self::assertSame(['26'], array_keys($faults));
+        self::assertSame('Le remboursement demandé dépasse le crédit de la ligne 25.', $faults['26'] ?? null);
     }
 
     public function testTheFormOf2025HasTheSameLines(): void
