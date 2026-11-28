@@ -103,7 +103,7 @@ Application commands (`src/Command/`). **Three are scheduled** (`app:restore-poi
 | `app:dev:school` | **Development and test only.** 2025-2026 and 2026-2027 (current), BTS CG 1 and 2, the mapping `cg-1`/`cg-2`, the teachers of the classes |
 | `app:demo:install` | Installs the demonstration dossier, Menuiserie Vasseur SARL (`fixtures/demo/`: company and exercises, the PCG 2026 plus its own accounts, six journals, 59 third parties, the opening balance of 2026 as one validated entry of AN, the first quarter in every journal with drafts at the end of March, seven entry templates, two subscriptions, three suppliers lettered, the Crédit Coopératif's statements of January to March (March left to reconcile) and three assignment rules, the payroll settings and eleven employees, the payslips of December 2025 to March 2026 validated, closed and posted by the payroll - `fixtures/demo/payslips.yaml`, `DemoPayroll`; date 31/03/2026), as a template of the **common library** (no author). Development and production: run once at the first deploy (`docs/production.md`), never by `deploy-prod.sh` - an installed template is never replaced, and one an administrator deleted must not come back |
 | `app:dev:dossiers` | **Development and test only.** Distributes Menuiserie Vasseur (the common library's template, installed first if missing) to each class of the current year - every student who holds no copy of it yet -, then as one shared dossier to `ines.morel` (Comptable fournisseurs), `theo.garnier` (Comptable clients) and `chloe.fabre` (Chef comptable) when enrolled in one class; the copies are made at once. Sign the students in first: their first sign-in places them |
-| `app:distribution:advance` | **Scheduled every minute.** Makes the dossiers of the distributions a request left waiting (a worker restarted), one copy per pass under its own lock; usually finds nothing |
+| `app:distribution:advance` | **Scheduled every minute.** Makes the dossiers of the distributions a request left waiting (a worker restarted), one copy per pass under its own lock, then serves the pièces sent to a class (step 2.10, `PieceDispatchRunner`) still pending; usually finds nothing |
 | `app:fec-import:advance` | **Scheduled every minute.** Runs the passes of the FEC imports a request left (the page's 12 s budget, a worker restarted); a pass that fails stops its import, never retried on its own |
 | `app:restore-points:advance` | **Scheduled every minute.** Finishes the restore points still in preparation and the returns still running that a request left (a worker restarted); usually finds nothing. Takes each dossier's lock |
 | `app:test:parallel-databases` | **Test only.** Copies the migrated `peyra_test` into `peyra_test1`… for ParaTest (tests/README.md) |
@@ -1211,6 +1211,13 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `page_banner` block), tasks by key (`Mission::TASK_KEY`, never reused) ticked by the student or by the dossier
   (`MissionTaskCheck`, `MissionDetections`: « fait », never « juste »), `StudentMissions` the door of « Tâche terminée » and of the
   hand-in - a `RestorePointOrigin::Submitted` point outside the limit; `MissionProgress` (global) keeps both.
+- **The live follow-up** (step 2.10, `src/Service/Mission/Follow/`, `/teacher/missions/{assignment}/follow`, the distribution's
+  author's alone; Classe › Missions lists them): `MissionFollowBoard` reads the whole class in a fixed number of queries
+  (`MissionDetections::forDossiers()`). A student's request in a mission's dossier is noted after the answer
+  (`MissionActivityListener` → `StudentMissions::noteActivity()`, real times on `MissionProgress`, « bloqué » by the pure
+  `MissionActivity`) and announced on `MissionFollowLive::topic()` with no name: each page reads its own view again. A comment
+  is `MissionComment` (global, `MissionComments`); « Envoyer une pièce » is `PieceDispatch` (global), one dossier per pass
+  (`PieceDispatches::deliverNext()`, a pièce the dossier already holds is skipped).
 
 ## Référentiel and assistance levels (built at step 2.8)
 

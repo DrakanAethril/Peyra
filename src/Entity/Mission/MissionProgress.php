@@ -51,6 +51,18 @@ class MissionProgress
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?RestorePoint $restorePoint = null;
 
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $lastActiveAt = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $activeSince = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $progressedAt = null;
+
+    #[ORM\Column(type: Types::SMALLINT)]
+    private int $doneCount = 0;
+
     public function __construct(MissionAssignment $assignment, Dossier $dossier)
     {
         $this->assignment = $assignment;
@@ -120,5 +132,34 @@ class MissionProgress
         $this->submittedAt = $at;
         $this->submittedBy = $by;
         $this->restorePoint = $point;
+    }
+
+    public function getLastActiveAt(): ?\DateTimeImmutable
+    {
+        return $this->lastActiveAt;
+    }
+
+    public function getActiveSince(): ?\DateTimeImmutable
+    {
+        return $this->activeSince;
+    }
+
+    public function getProgressedAt(): ?\DateTimeImmutable
+    {
+        return $this->progressedAt;
+    }
+
+    public function getDoneCount(): int
+    {
+        return $this->doneCount;
+    }
+
+    /** A gesture of the student, as MissionActivity::note() reckons it. */
+    public function noteActivity(\DateTimeImmutable $lastActiveAt, \DateTimeImmutable $activeSince, ?\DateTimeImmutable $progressedAt, int $doneCount): void
+    {
+        $this->lastActiveAt = $lastActiveAt;
+        $this->activeSince = $activeSince;
+        $this->progressedAt = $progressedAt;
+        $this->doneCount = $doneCount;
     }
 }

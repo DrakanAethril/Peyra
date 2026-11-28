@@ -20,6 +20,7 @@
                         <th scope="col" class="px-u-num">Donnée le</th>
                         <th scope="col" class="px-u-num">À rendre le</th>
                         <th scope="col" class="px-u-num">Rendue</th>
+                        <th scope="col"><span class="px-u-sr-only">Actions</span></th>
                     </tr></thead>
                     <tbody>
                         {% for one in given %}
@@ -30,6 +31,7 @@
                                 <td class="px-u-num">{{ one.dueAt|date('d/m/Y H:i') }}{% if one.dueAt < now %} <twig:Px:Badge tone="neutral">échue</twig:Px:Badge>{% endif %}</td>
                                 {% set rows = handed[one.id] ?? [] %}
                                 <td class="px-u-num">{{ rows|filter(r => r.submittedAt is not null)|length }} sur {{ rows|length }}</td>
+                                <td class="px-u-right"><twig:Px:Button size="sm" icon="eye" href="{{ path('app_mission_follow', {id: one.id}) }}">Suivre</twig:Px:Button></td>
                             </tr>
                         {% endfor %}
                     </tbody>

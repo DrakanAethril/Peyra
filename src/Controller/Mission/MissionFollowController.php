@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Mission;
+
+use App\Entity\Dossier\DistributionCopy;
+use App\Entity\Dossier\Dossier;
+use App\Entity\Identity\User;
+use App\Entity\Mission\MissionAssignment;
+use App\Enum\Mission\FollowState;
+use App\Repository\Document\PieceDispatchRepository;
+use App\Repository\Dossier\DistributionCopyRepository;
+use App\Repository\Mission\MissionAssignmentRepository;
+use App\Repository\Mission\MissionCommentRepository;
+use App\Security\Voter\DistributionVoter;
+use App\Security\Voter\DossierVoter;
+use App\Service\Dossier\Distribution\Distributions;
+use App\Service\Mission\Follow\MissionComments;
+use App\Service\Mission\Follow\MissionFollowBoard;
+use App\Service\Mission\Follow\PieceDispatches;
+use App\Service\Mission\Follow\PieceDispatchQueue;
+use App\Service\Mission\MissionRefused;
+use App\Service\Shared\DateValue;
+use App\Service\Shared\PostValue;
+use App\Service\Shared\QueryValue;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+
+/**
+ * Suivi d'une mission (step 2.10; maquette 6, design-ux.md § 4.10, gabarit S): the class's board for a
+ * mission given to a distribution - the whole class on one page, redrawn when the follow-up's private
+ * topic announces activity, and every minute (« bloqué depuis » reads the real time) -, « Avancer la
+ * date des dossiers » (Distributions::moveDate(), the distribution's own gesture), « Envoyer une
+ * pièce » (PieceDispatches, in the background), a dossier opened (its ribbon signs what the teacher
+ * does) and a comment the student reads in the mission's panel. The distribution's author's
+ * (DistributionVoter::MANAGE): anybody else gets a 404.
+ */
+#[Route('/teacher/missions/{id}/follow', requirements: ['id' => '\d+'])]
+final class MissionFollowController extends AbstractController
+{
+    #[Route('', name: 'app_mission_follow', methods: ['GET'])]
+    public function show(int $id, Request $request, MissionAssignmentRepository $assignments, MissionFollowBoard $board, PieceDispatches $pieces, PieceDispatchRepository $dispatches, PieceDispatchQueue $queue, ClockInterface $clock): Response
+    {
+        $assignment = $this->assignment($id, $assignments);
+        $now = $clock->now();
+        $view = $board->read($assignment, $now);
+        $state = FollowState::tryFrom(QueryValue::string($request, 'state'));
+        $sent = $dispatches->findByDistribution($assignment->getDistribution());
+        $running = false;
+        foreach ($sent as $dispatch) {
+            if ($dispatch->isRunning()) {
+                // The page asks again while dossiers are left to serve: each time, a few more after the answer.
+                $queue->add($dispatch);
+                $running = true;
+            }
+        }
+        $date = null;
+        foreach ($view->rows as $row) {
+            $date ??= $row->dossier->getDossierDate();
+        }
+
+        return $this->render('mission/follow.html.twig', [
+            'assignment' => $assignment,
+            'class' => $assignment->getDistribution()->getSchoolClass(),
+            'board' => $view,
+            'state' => $state,
+            'follow_rows' => $view->filtered($state),
+            'states' => FollowState::cases(),
+            'offers' => array_map(static fn ($document): array => ['value' => (string) $document->getId(), 'label' => PieceDispatches::label($document)], $pieces->offers($assignment->getDistribution())),
+            'dispatches' => $sent,
+            'running' => $running,
+            'dossier_date' => $date ?? $assignment->getDistribution()->getStartDate(),
+            'now' => $now,
+        ]);
+    }
+
+    #[Route('/date', name: 'app_mission_follow_date', methods: ['POST'])]
+    public function date(int $id, Request $request, MissionAssignmentRepository $assignments, Distributions $distributions, ClockInterface $clock, #[CurrentUser] User $me): Response
+    {
+        $assignment = $this->assignment($id, $assignments);
+        $this->checkToken($assignment, $request);
+        $to = DateValue::parse(PostValue::trimmed($request, 'date'));
+        if (null === $to) {
+            $this->addFlash('status', 'Dates inchangées : saisissez un jour du calendrier (JJ/MM/AAAA).');
+        } else {
+            $counts = $distributions->moveDate($assignment->getDistribution(), $to, $me, $clock->now(), fn (Dossier $dossier): bool => $this->isGranted(DossierVoter::SET_DATE, $dossier));
+            $this->addFlash('status', Distributions::dateSentence($to, $counts));
+        }
+
+        return $this->redirectToRoute('app_mission_follow', ['id' => $id], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/piece', name: 'app_mission_follow_piece', methods: ['POST'])]
+    public function piece(int $id, Request $request, MissionAssignmentRepository $assignments, PieceDispatches $pieces, PieceDispatchQueue $queue, ClockInterface $clock, #[CurrentUser] User $me): Response
+    {
+        $assignment = $this->assignment($id, $assignments);
+        $this->checkToken($assignment, $request);
+        try {
+            $dispatch = $pieces->send($assignment->getDistribution(), PostValue::nullableInt($request, 'piece'), fn (Dossier $dossier): bool => $this->isGranted(DossierVoter::EDIT, $dossier), $me, $clock->now());
+            $queue->add($dispatch);
+            $count = \count($dispatch->getPending());
+            $this->addFlash('status', \sprintf('%s : envoi à %d %s en cours.', $dispatch->getLabel(), $count, $count > 1 ? 'dossiers' : 'dossier'));
+        } catch (MissionRefused $refused) {
+            $this->addFlash('status', implode(' ', $refused->errors));
+        }
+
+        return $this->redirectToRoute('app_mission_follow', ['id' => $id], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/{target}/comment', name: 'app_mission_follow_comment', requirements: ['target' => '\d+'], methods: ['GET', 'POST'])]
+    public function comment(int $id, int $target, Request $request, MissionAssignmentRepository $assignments, DistributionCopyRepository $copies, MissionCommentRepository $comments, MissionComments $doors, ClockInterface $clock, #[CurrentUser] User $me): Response
+    {
+        $assignment = $this->assignment($id, $assignments);
+        $copy = null;
+        foreach ($copies->findByDistribution($assignment->getDistribution()) as $one) {
+            if ($one->getDossier()?->getId() === $target) {
+                $copy = $one;
+            }
+        }
+        $dossier = $copy?->getDossier();
+        if (!$copy instanceof DistributionCopy || null === $dossier || !$this->isGranted(DossierVoter::VIEW, $dossier)) {
+            throw new NotFoundHttpException('Not a dossier of this distribution.');
+        }
+        $body = '';
+        $error = null;
+        if ($request->isMethod('POST')) {
+            $this->checkToken($assignment, $request);
+            $body = PostValue::trimmed($request, 'body');
+            try {
+                $doors->post($assignment, $dossier, $body, $me, $clock->now());
+                $this->addFlash('status', \sprintf('Commentaire laissé à %s.', Distributions::holderOf($copy)));
+
+                return $this->redirectToRoute('app_mission_follow', ['id' => $id], Response::HTTP_SEE_OTHER);
+            } catch (MissionRefused $refused) {
+                $error = $refused->errors['body'] ?? null;
+            }
+        }
+
+        return $this->render('mission/follow_comment.html.twig', [
+            'assignment' => $assignment,
+            'class' => $assignment->getDistribution()->getSchoolClass(),
+            'dossier' => $dossier,
+            'holder' => Distributions::holderOf($copy),
+            'comments' => $comments->findFor($assignment, $dossier),
+            'body' => $body,
+            'error' => $error,
+        ], new Response(status: null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
+    }
+
+    private function assignment(int $id, MissionAssignmentRepository $assignments): MissionAssignment
+    {
+        $assignment = $assignments->find($id);
+        if (null === $assignment || !$this->isGranted(DistributionVoter::MANAGE, $assignment->getDistribution())) {
+            throw new NotFoundHttpException('No such mission follow-up.');
+        }
+
+        return $assignment;
+    }
+
+    private function checkToken(MissionAssignment $assignment, Request $request): void
+    {
+        if (!$this->isCsrfTokenValid('mission-follow-'.$assignment->getId(), $request->request->getString('_token'))) {
+            throw new NotFoundHttpException('A stale form.');
+        }
+    }
+}

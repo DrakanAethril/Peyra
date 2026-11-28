@@ -18,6 +18,7 @@ use App\Service\Dossier\Restore\RestorePoints;
 use App\Service\Dossier\Restore\RestoreQueue;
 use App\Service\Dossier\Restore\RestoreRefused;
 use App\Service\Mission\CurrentMission;
+use App\Service\Mission\Follow\MissionActivity;
 use App\Service\Mission\MissionRefused;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -86,6 +87,19 @@ final readonly class StudentMissions
         $this->queue->point($point);
 
         return $point;
+    }
+
+    /**
+     * A gesture of a student in a dossier that plays a mission (step 2.10, MissionActivityListener):
+     * when, and how many tasks are done now - what the live follow-up reads. No trail line: the
+     * gesture itself wrote its own. Flushed here.
+     */
+    public function noteActivity(MissionAssignment $assignment, Dossier $dossier, int $doneNow, \DateTimeImmutable $now): void
+    {
+        $progress = $this->progress($assignment, $dossier);
+        $note = MissionActivity::note($progress->getLastActiveAt(), $progress->getActiveSince(), $progress->getProgressedAt(), $progress->getDoneCount(), $doneNow, $now);
+        $progress->noteActivity($note['lastActiveAt'], $note['activeSince'], $note['progressedAt'], $note['doneCount']);
+        $this->entityManager->flush();
     }
 
     private function assignment(Dossier $dossier): MissionAssignment

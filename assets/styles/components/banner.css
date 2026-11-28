@@ -154,4 +154,28 @@
         color: var(--px-text-strong);
         font-weight: var(--px-fw-semibold);
     }
+
+    /* The teacher's comments in the mission panel (step 2.10). */
+    .px-mission-comments {
+        display: grid;
+        gap: var(--px-space-8);
+        padding-block-start: var(--px-space-12);
+        border-block-start: 1px solid var(--px-border);
+
+        & h3 {
+            color: var(--px-text-strong);
+            font-size: var(--px-fs-13);
+            font-weight: var(--px-fw-semibold);
+        }
+
+        & ul {
+            display: grid;
+            gap: var(--px-space-10);
+        }
+
+        & li {
+            display: grid;
+            gap: var(--px-space-2);
+        }
+    }
 }

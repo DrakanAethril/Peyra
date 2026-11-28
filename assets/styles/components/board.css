@@ -1,0 +1,43 @@
+/*
+ * The live follow-up of a mission (design-ui.md § 4.16, maquette 6; step 2.10): the four
+ * indicators two by two, a segment per task, who each row is.
+ */
+@layer px.components {
+    .px-kpis--pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* One segment per task: done, blocked (the current task of a blocked student), not done. */
+    .px-segments {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+
+        & li {
+            width: 18px;
+            height: 6px;
+            border-radius: var(--px-radius-pill);
+            background: var(--px-border);
+        }
+
+        & li.is-done {
+            background: var(--px-success);
+        }
+
+        & li.is-blocked {
+            height: 8px;
+            background: var(--px-danger);
+        }
+    }
+
+    .px-follow-who {
+        display: flex;
+        align-items: center;
+        gap: var(--px-space-8);
+
+        & b {
+            color: var(--px-text-strong);
+            font-weight: var(--px-fw-semibold);
+        }
+    }
+}
