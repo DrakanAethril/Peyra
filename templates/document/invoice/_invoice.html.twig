@@ -1,5 +1,6 @@
 {#
- # A purchase invoice printed by the generator (step 2.1b): a fictitious supplier's own paper, not
+ # A purchase invoice - or a supplier's credit note (review 2.12a: « AVOIR », the invoice it credits)
+ # - printed by the generator (step 2.1b): a fictitious supplier's own paper, not
  # Peyra's. The three layouts (InvoiceLayout) extend it and restyle it; what it prints is
  # PrintedInvoice - faults included - and the mentions a teacher may leave out are asked with
  # `invoice.shows(...)`. Variables: invoice, supplier (ThirdParty), charter (InvoiceCharter),
@@ -7,7 +8,8 @@
  #}
 {% extends 'doc/_document.html.twig' %}
 
-{% block title %}Facture {{ invoice.number ?? '' }} · {{ supplier.name }}{% endblock %}
+{% set credit_note = invoice.type.value == 'credit_note' %}
+{% block title %}{{ credit_note ? 'Avoir' : 'Facture' }} {{ invoice.number ?? '' }} · {{ supplier.name }}{% endblock %}
 
 {% block page_style %}
     <style>
@@ -54,7 +56,7 @@
 
         <section class="inv__parties">
             <div class="inv__to">
-                <span class="inv__label">Facturé à</span>
+                <span class="inv__label">{{ credit_note ? 'Avoir au profit de' : 'Facturé à' }}</span>
                 <b>{{ recipient.name }}</b>
                 {% for line in recipient.lines %}<p>{{ line }}</p>{% endfor %}
                 {% if recipient.siren %}<p class="inv__small">SIREN {{ recipient.siren }}</p>{% endif %}
@@ -100,7 +102,7 @@
                 <tbody>
                     <tr><td>Total HT</td><td class="num">{{ invoice.totalExcludingTax|amount_eur }}</td></tr>
                     <tr><td>Total TVA</td><td class="num">{{ invoice.totalVat|amount_eur }}</td></tr>
-                    <tr><td>Net à payer TTC</td><td class="num">{{ invoice.totalIncludingTax|amount_eur }}</td></tr>
+                    <tr><td>{{ credit_note ? 'Montant de l’avoir TTC' : 'Net à payer TTC' }}</td><td class="num">{{ invoice.totalIncludingTax|amount_eur }}</td></tr>
                 </tbody>
             </table>
         </section>
@@ -139,11 +141,12 @@
 
 {% block title_block %}
     <div>
-        <h1 class="inv__title">FACTURE</h1>
+        <h1 class="inv__title">{{ invoice.type.value == 'credit_note' ? 'AVOIR' : 'FACTURE' }}</h1>
         <dl class="inv__meta">
             {% if invoice.number %}<dt>Numéro</dt><dd>{{ invoice.number }}</dd>{% endif %}
             <dt>Date</dt><dd>{{ invoice.date|date_fr }}</dd>
             {% if invoice.orderReference %}<dt>Votre commande</dt><dd>{{ invoice.orderReference }}</dd>{% endif %}
+            {% if invoice.creditedInvoice %}<dt>Facture d’origine</dt><dd>{{ invoice.creditedInvoice }}</dd>{% endif %}
         </dl>
     </div>
 {% endblock %}

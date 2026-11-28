@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Document\Generator;
 
+use App\Enum\Document\DocumentType;
 use App\Enum\Document\InvoiceFault;
 use App\Enum\Document\InvoiceMention;
 use App\Service\Document\VatLine;
@@ -27,8 +28,8 @@ use Brick\Math\RoundingMode;
  */
 final class InvoiceCalculator
 {
-    /** @param \DateTimeImmutable $dueDate the operation's, or the supplier's terms read at its date */
-    public static function print(InvoiceOperation $operation, \DateTimeImmutable $dueDate): PrintedInvoice
+    /** @param \DateTimeImmutable|null $dueDate the operation's, or the supplier's terms read at its date; none for a till receipt */
+    public static function print(InvoiceOperation $operation, ?\DateTimeImmutable $dueDate): PrintedInvoice
     {
         $lines = [];
         /** @var array<string, array{rate: BigDecimal, base: Money}> $bases */
@@ -58,6 +59,7 @@ final class InvoiceCalculator
             $totalIncludingTax = Money::cents(self::misprint($totalIncludingTax->cents, 2));
         }
 
+        $creditNote = DocumentType::CreditNote === $operation->type;
         $mentions = array_values(array_filter(InvoiceMention::cases(), static fn (InvoiceMention $mention): bool => $mention !== $operation->missingMention));
 
         return new PrintedInvoice(
@@ -68,10 +70,12 @@ final class InvoiceCalculator
             $totalIncludingTax,
             InvoiceMention::Number === $operation->missingMention ? null : $operation->number,
             $operation->date,
-            InvoiceMention::DueDate === $operation->missingMention ? null : $dueDate,
-            $operation->orderReference,
+            InvoiceMention::DueDate === $operation->missingMention || DocumentType::Receipt === $operation->type ? null : $dueDate,
+            $creditNote ? null : $operation->orderReference,
             $mentions,
             $operation->has(InvoiceFault::WrongRecipient),
+            $operation->type,
+            $creditNote ? $operation->orderReference : null,
         );
     }
 

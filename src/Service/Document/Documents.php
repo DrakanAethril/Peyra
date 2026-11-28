@@ -59,7 +59,8 @@ final readonly class Documents
     }
 
     /**
-     * A purchase invoice the generator printed (InvoiceGenerator), arriving « à traiter » on the
+     * A pièce the generator printed (InvoiceGenerator: a purchase invoice, a supplier's credit note
+     * or a till receipt), arriving « à traiter » on the
      * dossier's date with what it prints as its read data, and the operation it was made from.
      *
      * @param array<string, mixed> $generation
@@ -67,11 +68,11 @@ final readonly class Documents
     public function generated(Dossier $dossier, string $pdf, string $fileName, ThirdParty $supplier, PrintedInvoice $printed, array $generation, User $actor): Document
     {
         $key = $this->files->storeContents((int) $dossier->getId(), self::CATEGORY, 'pdf', $pdf);
-        $document = new Document($dossier, DocumentType::PurchaseInvoice, $key, mb_substr($fileName, 0, 255), 'application/pdf', $dossier->getDossierDate(), $actor);
-        $document->read(DocumentType::PurchaseInvoice, $supplier, $printed->number, $printed->date, $printed->dueDate, $printed->orderReference, $printed->vatLines, $printed->totalExcludingTax, $printed->totalVat, $printed->totalIncludingTax);
+        $document = new Document($dossier, $printed->type, $key, mb_substr($fileName, 0, 255), 'application/pdf', $dossier->getDossierDate(), $actor);
+        $document->read($printed->type, $supplier, $printed->number, $printed->date, $printed->dueDate, $printed->orderReference, $printed->vatLines, $printed->totalExcludingTax, $printed->totalVat, $printed->totalIncludingTax);
         $document->generatedFrom($generation);
         $this->entityManager->persist($document);
-        $this->trail->inDossier($dossier, AuditAction::DocumentGenerated, $actor, \sprintf('Facture d’achat générée : %s, %s.', $supplier->getName(), $fileName), ['file' => $fileName, 'supplier' => $supplier->getCode()]);
+        $this->trail->inDossier($dossier, AuditAction::DocumentGenerated, $actor, \sprintf('Pièce générée (%s) : %s, %s.', mb_lcfirst($printed->type->label()), $supplier->getName(), $fileName), ['file' => $fileName, 'supplier' => $supplier->getCode()]);
 
         return $document;
     }

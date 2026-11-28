@@ -13,6 +13,7 @@ use App\Enum\Document\DocumentState;
 use App\Enum\Document\DocumentType;
 use App\Enum\Dossier\DossierKind;
 use App\Repository\Document\DocumentRepository;
+use App\Service\Document\Processing\PieceProposal;
 use App\Service\Dossier\DossierContext;
 use App\Service\Shared\Storage\DossierFiles;
 use App\Tests\Support\BuildsLedger;
@@ -121,6 +122,37 @@ final class InvoiceGeneratorTest extends WebTestCase
         $client->request('POST', $this->url($template), ['_token' => $token, 'supplier' => 'F0001']);
         self::assertResponseStatusCodeSame(422);
         self::assertCount(2, $this->documents($client, $template));
+    }
+
+    /** Review 2.12a: the generator makes a supplier's credit note and a till receipt too, each its own pièce. */
+    public function testACreditNoteAndATillReceiptArriveAsSuch(): void
+    {
+        [$client, $template] = $this->template();
+        $token = (string) $client->request('GET', $this->url($template))->filter('button[name="_token"]')->attr('value');
+        self::assertSelectorExists('#kind option[value="credit_note"]');
+
+        $client->request('POST', $this->url($template), ['_token' => $token, 'kind' => 'credit_note', 'number' => 'AV-2603-0007', 'orderReference' => 'FA-2603-0112'] + $this->scierie());
+        self::assertResponseStatusCodeSame(303);
+        $client->request('POST', $this->url($template), ['_token' => $token, 'kind' => 'receipt', 'number' => 'T-0412', 'orderReference' => ''] + $this->scierie());
+        self::assertResponseStatusCodeSame(303);
+
+        $documents = $this->documents($client, $template);
+        $byType = [];
+        foreach ($documents as $document) {
+            $byType[$document->getType()->value] = $document;
+        }
+        self::assertEqualsCanonicalizing(['credit_note', 'receipt'], array_keys($byType));
+        $note = $byType['credit_note'];
+        self::assertSame(['AV-2603-0007', null, 324_840], [$note->getNumber(), $note->getOrderReference(), $note->getTotalIncludingTax()?->cents]);
+        self::assertSame('credit_note', $note->getGeneration()['type'] ?? null);
+        $proposal = PieceProposal::fromArray($note->getProposal() ?? []);
+        $supplierLine = $proposal->lines[\count($proposal->lines) - 1];
+        self::assertSame(['ACH', '401SCIE', 324_840], [$proposal->journal, $supplierLine->account, $supplierLine->debit], 'Proposed in the purchases, the supplier debited.');
+        $ticket = $byType['receipt'];
+        self::assertSame(['T-0412', null, 324_840], [$ticket->getNumber(), $ticket->getDueDate(), $ticket->getTotalIncludingTax()?->cents]);
+        $client->request('GET', '/d/'.$template->getId().'/documents/'.$ticket->getId().'/file');
+        self::assertResponseIsSuccessful();
+        self::assertStringStartsWith('%PDF', (string) $client->getInternalResponse()->getContent());
     }
 
     public function testATemplateNotHisOrAStudentDossierIsNotThere(): void

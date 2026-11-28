@@ -7,11 +7,13 @@ namespace App\Controller\Document;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\ThirdParty\ThirdParty;
+use App\Enum\Document\DocumentType;
 use App\Enum\Document\InvoiceFault;
 use App\Enum\Document\InvoiceMention;
 use App\Security\Voter\DossierVoter;
 use App\Service\Document\Generator\InvoiceGenerator;
 use App\Service\Document\Generator\InvoiceOrder;
+use App\Service\Document\Generator\InvoiceRules;
 use App\Service\Dossier\Library\TemplateCard;
 use App\Service\Dossier\Library\TemplateLibrary;
 use App\Service\Shared\QueryValue;
@@ -26,7 +28,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
  * Pièces › Générateur (design-ux.md § 3.3, gabarit A; lot 2, step 2.1b): the teacher describes a
- * supplier's invoice of a template they may change - supplier, number, dates, lines, rates - ticks
+ * supplier's invoice - or credit note, or till receipt (review 2.12a) - of a template they may change - supplier, number, dates, lines, rates - ticks
  * the faults it should carry, sees its PDF (Ctrl Entrée), then « Générer » deposits it into the
  * template's inbox with its read data and opens it in « mode préparation » (step 2.2b). The form
  * is a GET (the preview's address is the form itself); only « Générer » posts, its token as the
@@ -67,7 +69,7 @@ final class InvoiceGeneratorController extends AbstractController
             if (null !== $invoice) {
                 $made = $generator->generate($dossier, $invoice, $me);
                 $entityManager->flush();
-                $this->addFlash('status', \sprintf('%s générée : elle attend dans la boîte de réception du modèle%s. Glissez-y des erreurs à repérer, ou voyez-la comme l’étudiant.', $invoice->fileName(), \count($made) > 1 ? ', deux fois' : ''));
+                $this->addFlash('status', \sprintf('Pièce %s générée : elle attend dans la boîte de réception du modèle%s. Glissez-y des erreurs à repérer, ou voyez-la comme l’étudiant.', $invoice->fileName(), \count($made) > 1 ? ', deux fois' : ''));
 
                 return $this->redirectToRoute('app_document_prepare', ['dossier' => $dossier->getId(), 'id' => $made[0]->getId()], Response::HTTP_SEE_OTHER);
             }
@@ -88,6 +90,11 @@ final class InvoiceGeneratorController extends AbstractController
             'order' => $order,
             'preview' => $preview,
             'template_options' => self::templateOptions($this->editableTemplates($library, $me)),
+            'kind_options' => array_map(static fn (DocumentType $type): array => ['value' => $type->value, 'label' => match ($type) {
+                DocumentType::CreditNote => 'Avoir fournisseur',
+                DocumentType::Receipt => 'Ticket de caisse',
+                default => 'Facture d’achat',
+            }], InvoiceRules::GENERATED),
             'supplier_options' => array_map(static fn (ThirdParty $supplier): array => ['value' => $supplier->getCode(), 'label' => $supplier->getCode().' · '.$supplier->getName()], $generator->suppliers($dossier)),
             'mention_options' => array_map(static fn (InvoiceMention $mention): array => ['value' => $mention->value, 'label' => $mention->label()], InvoiceMention::cases()),
             'fault_options' => array_map(static fn (InvoiceFault $fault): array => ['value' => $fault->value, 'label' => $fault->label(), 'checked' => $order->hasFault($fault->value)], InvoiceFault::cases()),
