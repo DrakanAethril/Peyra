@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Document\Processing;
 
+use App\Repository\Document\DocumentRepository;
 use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
@@ -232,6 +233,8 @@ final class PieceProcessingTest extends KernelTestCase
             $container->get(AssistanceLevels::class),
             $container->get(AuditTrail::class),
             $container->get(PurchaseMatching::class),
+            $container->get(EntityManagerInterface::class),
+            $container->get(DocumentRepository::class),
         );
     }
 }

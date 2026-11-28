@@ -147,12 +147,12 @@ final class DossierCopierTest extends KernelTestCase
         $export = $this->export();
         self::assertSame($export->of($this->source), $export->of($copy));
         self::assertSame(1, $report->rowsOf('pending_entry'));
-        self::assertSame(2, $report->files, 'The pièce’s file and its doublon’s.');
+        self::assertSame(16, $report->files, 'The demonstration’s fourteen pièces of January (review 2.12a), the pièce’s file and its doublon’s.');
         self::assertSame($this->source->getCompany()->getSiret(), $copy->getCompany()->getSiret());
         self::assertSame('pcg-2026', $copy->getChartCode());
         // Their files, under its own prefix.
         $files = self::getContainer()->get(DossierFiles::class);
-        self::assertSame(2, $files->deleteAll((int) $copy->getId()));
+        self::assertSame(16, $files->deleteAll((int) $copy->getId()));
     }
 
     public function testATemplateCopyLeavesThePendingWorkBehind(): void

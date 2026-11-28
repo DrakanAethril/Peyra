@@ -273,10 +273,11 @@ final class DemoInstallCommandTest extends KernelTestCase
             $board = self::getContainer()->get(LetteringBoard::class);
             $lettered = [];
             foreach (self::getContainer()->get(EntryLineRepository::class)->findBy(['letter' => ['A', 'B', 'C', 'D', 'E']]) as $line) {
-                if (!\in_array($line->getThirdParty()?->getCode(), ['F0001', 'F0009', 'F0018'], true)) {
+                $party = $line->getThirdParty();
+                if (null === $party || !\in_array($party->getCode(), ['F0001', 'F0009', 'F0018'], true)) {
                     continue;
                 }
-                $lettered[] = $line->getThirdParty()?->getCode().' '.$line->getLetter().' '.($line->getDebit()->cents ?: -$line->getCredit()->cents).' '.$line->getLetteredOn()?->format('Y-m-d');
+                $lettered[] = $party->getCode().' '.$line->getLetter().' '.($line->getDebit()->cents ?: -$line->getCredit()->cents).' '.$line->getLetteredOn()?->format('Y-m-d');
             }
             sort($lettered);
             self::assertSame([
@@ -432,7 +433,7 @@ final class DemoInstallCommandTest extends KernelTestCase
             $counts = self::getContainer()->get(StockCountRepository::class)->findBy([]);
             self::assertCount(1, $counts);
             self::assertTrue($counts[0]->isDraft());
-            self::assertSame(3, \count(array_filter($counts[0]->getLines(), static fn ($line): bool => null !== $line->counted)));
+            self::assertCount(3, array_filter($counts[0]->getLines(), static fn ($line): bool => null !== $line->counted));
 
             // Lettered: every supplier the quarter paid invoice by invoice, so the payment proposal
             // signals three payments only (17 before): March's direct debits of the rent and the lease,

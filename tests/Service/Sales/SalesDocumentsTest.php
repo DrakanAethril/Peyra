@@ -89,7 +89,7 @@ final class SalesDocumentsTest extends KernelTestCase
         } catch (SalesRefused $refused) {
             self::assertStringContainsString('vient d’être validé', $refused->getMessage());
         }
-        self::assertSame(3, (int) $connection->fetchOne('SELECT last_number FROM sales_sequence WHERE dossier_id = ? AND type = ?', [$dossier->getId(), 'invoice']), 'No number taken by the refusal.');
+        self::assertEquals(3, $connection->fetchOne('SELECT last_number FROM sales_sequence WHERE dossier_id = ? AND type = ?', [$dossier->getId(), 'invoice']), 'No number taken by the refusal.');
 
         // A later date numbered in between refuses an earlier one under the lock.
         $earlier = $this->draft($dossier, SalesDocumentType::Invoice, '2026-03-14', '1');

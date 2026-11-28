@@ -121,8 +121,8 @@ final class DocumentProcessingTest extends WebTestCase
         $check = $client->getContainer()->get(DossierContext::class)->within($dossier, static fn () => $client->getContainer()->get(PieceProcessing::class)->post($stale, $entry, $ines));
         self::assertFalse($check->posted);
         self::assertArrayHasKey('document', $check->errors);
-        $count = (int) $client->getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne('SELECT COUNT(*) FROM entry WHERE dossier_id = ? AND document = ?', [$dossier->getId(), 'FA-2603-0112']);
-        self::assertSame(0, $count, 'No second entry.');
+        $count = $client->getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne('SELECT COUNT(*) FROM entry WHERE dossier_id = ? AND document = ?', [$dossier->getId(), 'FA-2603-0112']);
+        self::assertEquals(0, $count, 'No second entry.');
 
         $client->getContainer()->get(DossierFiles::class)->deleteAll((int) $dossier->getId());
     }

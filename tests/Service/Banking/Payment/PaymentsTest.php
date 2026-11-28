@@ -113,7 +113,6 @@ final class PaymentsTest extends KernelTestCase
         $payments = self::getContainer()->get(Payments::class);
         $invoice = $this->entry($dossier, 'VTE', '2026-03-02', 'FV-2026-0103', ['411000/C0019 D 600.00', '706000 C 500.00', '445710 C 100.00'], true);
         $queries = self::getContainer()->get('doctrine.debug_data_holder');
-        self::assertInstanceOf(DebugDataHolder::class, $queries);
 
         $queries->reset();
         $cheque = $payments->record($dossier, new PaymentRequest(PaymentDirection::Receipt, PaymentMethod::Cheque, 'C0019', 'BQ', new \DateTimeImmutable('2026-03-05'), '7654321', Money::cents(60_000), null, [(int) $invoice->getId()]), 'test');

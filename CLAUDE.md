@@ -936,8 +936,10 @@ Lot 1, step 1.8a (conception § 4; design-ux.md §§ 2.6, 3.3, 6.2), held by cod
   duplication now, then restore points (1.8b) and the distribution (1.8c). It copies into a dossier
   that holds nothing yet every table `CopyPlan` reads from the Doctrine mapping of the DossierOwned
   entities, each after the tables it points at, plus the company's fiche and the chart code
-  (`Dossier::takeContentOf()`) and the files (`DossierFiles::copyAll()`). One `INSERT … SELECT` per
-  table in the source's id order, so a copied row keeps its rank: a reference into the dossier is
+  (`Dossier::takeContentOf()`) and the files (`DossierFiles::copyAll()`). Per table, the rows go
+  through a staging table keyed by their old id (`dossier_copy_stage`), then into the table in that order, so a
+  copied row keeps its rank - never an `INSERT … SELECT` of a table into itself, which MariaDB buffers and reads
+  back in no promised order (review 2.12a: a short row overtook longer ones, references took the wrong row): a reference into the dossier is
   rewritten through a temporary correspondence table (joined several times in one statement:
   MariaDB allows it, MySQL does not); a reference into its own table (`entry.reversal_of_id`) once
   every row is in; a column marked `#[DossierFileKey]` with its file's new key; a JSON column through

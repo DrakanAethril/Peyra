@@ -156,7 +156,7 @@ final class MissionPlayTest extends WebTestCase
         } catch (MissionRefused $refused) {
             self::assertSame('La mission est déjà rendue.', $refused->getMessage());
         }
-        self::assertSame(0, (int) $entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM restore_point WHERE dossier_id = ?', [$copy->getId()]), 'No second « Rendu » point.');
+        self::assertEquals(0, $entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM restore_point WHERE dossier_id = ?', [$copy->getId()]), 'No second « Rendu » point.');
     }
 
     private function post(KernelBrowser $client, Dossier $copy, string $key, string $token): int

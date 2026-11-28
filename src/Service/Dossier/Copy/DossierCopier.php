@@ -38,6 +38,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 final class DossierCopier
 {
     private const string MAP = 'dossier_copy_map';
+    private const string STAGE = 'dossier_copy_stage';
     private const int CHUNK = 500;
 
     /** @var array<string, ColumnRemapper> by « table.column » */
@@ -100,6 +101,7 @@ final class DossierCopier
                 }
             } finally {
                 $this->connection->executeStatement('DROP TEMPORARY TABLE IF EXISTS '.self::MAP);
+                $this->connection->executeStatement('DROP TEMPORARY TABLE IF EXISTS '.self::STAGE);
             }
 
             return new CopyReport($rows, \count($files));
@@ -115,25 +117,42 @@ final class DossierCopier
     {
         $quote = $this->connection->quoteSingleIdentifier(...);
         $columns = [$quote('dossier_id')];
-        $values = [':target'];
+        $values = [':target AS c0'];
         $joins = [];
         foreach ($table->columns as $index => $column) {
             $columns[] = $quote($column);
+            $alias = 'c'.($index + 1);
             if (\in_array($column, $table->selfReferences, true)) {
-                $values[] = 'NULL';
+                $values[] = 'NULL AS '.$alias;
             } elseif (isset($table->references[$column])) {
-                $alias = 'm'.$index;
-                $joins[] = \sprintf('LEFT JOIN %s %s ON %2$s.tbl = %s AND %2$s.old_id = s.%s', self::MAP, $alias, $this->connection->quote($table->references[$column]), $quote($column));
-                $values[] = $alias.'.new_id';
+                $map = 'm'.$index;
+                $joins[] = \sprintf('LEFT JOIN %s %s ON %2$s.tbl = %s AND %2$s.old_id = s.%s', self::MAP, $map, $this->connection->quote($table->references[$column]), $quote($column));
+                $values[] = $map.'.new_id AS '.$alias;
             } else {
-                $values[] = 's.'.$quote($column);
+                $values[] = 's.'.$quote($column).' AS '.$alias;
             }
         }
+        // The copied rows must take their ids in the source's order: the correspondence below pairs
+        // them by rank. An INSERT … SELECT from a table into itself is buffered by MariaDB in a
+        // temporary table read back in no promised order - its ORDER BY dropped as the source is read
+        // by its primary key - and a short row overtook longer ones (review 2.12a: a pièce without
+        // an entry among generated pièces took another's rank, so every reference into the table
+        // pointed at the wrong row). The rows go through a staging table keyed by their old id, then
+        // into the table read along that key.
+        $this->connection->executeStatement('DROP TEMPORARY TABLE IF EXISTS '.self::STAGE);
         $this->connection->executeStatement(
-            \sprintf('INSERT INTO %s (%s) SELECT %s FROM %1$s s %s WHERE s.dossier_id = :source ORDER BY s.id', $quote($table->table), implode(', ', $columns), implode(', ', $values), implode(' ', $joins)),
+            \sprintf('CREATE TEMPORARY TABLE %s (PRIMARY KEY (copy_old_id)) SELECT s.id AS copy_old_id, %s FROM %s s %s WHERE s.dossier_id = :source', self::STAGE, implode(', ', $values), $quote($table->table), implode(' ', $joins)),
             ['target' => $target, 'source' => $source],
             ['target' => ParameterType::INTEGER, 'source' => ParameterType::INTEGER],
         );
+        $this->connection->executeStatement(\sprintf(
+            'INSERT INTO %s (%s) SELECT %s FROM %s ORDER BY copy_old_id',
+            $quote($table->table),
+            implode(', ', $columns),
+            implode(', ', array_map(static fn (int $i): string => 'c'.$i, range(0, \count($table->columns)))),
+            self::STAGE,
+        ));
+        $this->connection->executeStatement('DROP TEMPORARY TABLE '.self::STAGE);
 
         $old = $this->ids($table->table, $source);
         $new = $this->ids($table->table, $target);
