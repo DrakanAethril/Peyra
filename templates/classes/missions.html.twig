@@ -43,7 +43,7 @@
                         {% set one = row.assignment %}
                         <tr data-rows-target="row">
                             <td class="px-u-fill">{% if row.follow %}<a class="px-link" href="{{ path('app_mission_follow', {id: one.id}) }}">{{ one.mission.title }}</a>{% else %}{{ one.mission.title }}{% endif %}</td>
-                            <td>{{ one.distribution.title }}</td>
+                            <td class="px-u-nowrap">{{ one.distribution.title }}</td>
                             <td class="px-u-num">{{ one.givenAt|date('d/m/Y') }}</td>
                             <td class="px-u-num">{{ one.dueAt|date('d/m/Y H:i') }}{% if one.dueAt < now %} <twig:Px:Badge tone="neutral">échue</twig:Px:Badge>{% endif %}</td>
                             <td class="px-u-num">{{ row.submitted }} sur {{ row.dossiers }}</td>

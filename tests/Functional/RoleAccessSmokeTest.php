@@ -52,6 +52,7 @@ use App\Service\Identity\SchoolClasses;
 use App\Service\Inventory\ArticleDraft;
 use App\Service\Inventory\ArticleSheet;
 use App\Service\Inventory\Stock\StockCounts;
+use App\Service\Mission\MissionAssignments;
 use App\Service\Mission\MissionSheet;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Payslip\PayslipBook;
@@ -181,6 +182,7 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/teacher/classes/'.$lastCg1->getId() => $teachers,
             '/teacher/classes/'.$cg1->getId().'/dossiers' => $teachers,
             '/teacher/classes/'.$lastCg1->getId().'/dossiers' => $teachers,
+            '/teacher/classes/'.$cg1->getId().'/missions' => $teachers,
             '/teacher/students/'.$ines => $teachers,
             '/teacher/classes/promotion/'.$lastCg1->getId() => $teachers,
             '/teacher/classes/promotion/'.$lastCg1->getId().'/summary?step=2' => $teachers,
@@ -578,6 +580,9 @@ final class RoleAccessSmokeTest extends WebTestCase
         $entityManager->flush();
         $id = (int) $distribution->getId();
         $template = (int) $common->getId();
+        $mission = $client->getContainer()->get(MissionSheet::class)->create($common, 'Mars', $durand, new \DateTimeImmutable('2026-11-28'));
+        $now = new \DateTimeImmutable();
+        $given = (int) $client->getContainer()->get(MissionAssignments::class)->give($mission, $distribution, $now->modify('+1 week'), $durand, $now)->getId();
 
         $author = ['student' => 404, 'teacher' => 200, 'admin' => 404, 'refused' => 302];
         $readers = ['student' => 404, 'teacher' => 200, 'admin' => 200, 'refused' => 302];
@@ -589,6 +594,8 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/teacher/library/distributions/'.$id.'/withdraw' => $author,
             // No ready dossier yet: the reset sends back to the distribution's page.
             '/teacher/library/distributions/'.$id.'/reset' => ['student' => 404, 'teacher' => 303, 'admin' => 404, 'refused' => 302],
+            // The follow-up of the mission given to it (step 2.10): the distribution's author's alone.
+            '/teacher/missions/'.$given.'/follow' => $author,
         ];
         foreach ($table as $url => $expected) {
             $actual = [];

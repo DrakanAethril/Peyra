@@ -112,7 +112,7 @@
                                     <span class="px-cluster">
                                         {% if row.unbalanced > 0 %}<twig:Px:Badge tone="warning">{{ row.unbalanced }} {{ row.unbalanced > 1 ? 'écritures déséquilibrées laissées' : 'écriture déséquilibrée laissée' }}</twig:Px:Badge>{% endif %}
                                         {% if row.discarded > 0 %}<twig:Px:Badge tone="neutral">{{ row.discarded }} {{ row.discarded > 1 ? 'pièces écartées' : 'pièce écartée' }}</twig:Px:Badge>{% endif %}
-                                        {% if row.comments > 0 %}<span class="px-u-muted">{{ row.comments }} commentaire{{ row.comments > 1 ? 's' : '' }}</span>{% endif %}
+                                        {% if row.comments > 0 %}<span class="px-u-muted px-u-nowrap">{{ row.comments }} commentaire{{ row.comments > 1 ? 's' : '' }}</span>{% endif %}
                                     </span>
                                 </td>
                                 <td class="px-u-nowrap">
