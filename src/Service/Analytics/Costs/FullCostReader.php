@@ -43,13 +43,26 @@ final readonly class FullCostReader
     ) {
     }
 
-    /** @return array{result: ?FullCostResult, refusal: ?string} */
+    /**
+     * The study calculated: its full costs, then its partial costs drawn from them (step 5.2b) -
+     * each with the sentence of a refusal instead.
+     *
+     * @return array{result: ?FullCostResult, refusal: ?string, partial: ?PartialCostResult, partialRefusal: ?string}
+     */
     public function calculate(CostStudy $study): array
     {
         try {
-            return ['result' => FullCosts::compute($this->read($study)), 'refusal' => null];
+            $input = $this->read($study);
+            $result = FullCosts::compute($input);
         } catch (CostStudyRefused $refused) {
-            return ['result' => null, 'refusal' => $refused->getMessage()];
+            return ['result' => null, 'refusal' => $refused->getMessage(), 'partial' => null, 'partialRefusal' => null];
+        }
+        try {
+            $partial = PartialCosts::compute(PartialCostInputs::build($input, $result, $study->getPartial(), $study->getPeriodStart(), $study->getPeriodEnd()));
+
+            return ['result' => $result, 'refusal' => null, 'partial' => $partial, 'partialRefusal' => null];
+        } catch (CostStudyRefused $refused) {
+            return ['result' => $result, 'refusal' => null, 'partial' => null, 'partialRefusal' => $refused->getMessage()];
         }
     }
 

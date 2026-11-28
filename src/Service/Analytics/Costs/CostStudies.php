@@ -104,6 +104,78 @@ final readonly class CostStudies
     }
 
     /**
+     * The partial-cost hypotheses (step 5.2b): by centre, the variable share of its charges (0 to
+     * 100 %, empty: 0 %) and its normal activity (positive, empty: no rational imputation); by
+     * product of the study, its specific fixed charges (empty: none). Nothing is saved while one is
+     * wrong.
+     *
+     * @param list<array<string, string>> $centres  rows {section, variable, normal}
+     * @param list<array<string, string>> $products rows {article, specific (cents)}
+     *
+     * @return array<string, string> the errors, by field; empty when saved
+     */
+    public function savePartial(CostStudy $study, array $centres, array $products, string $comment, User|string $actor): array
+    {
+        $errors = [];
+        $sections = [];
+        foreach ($this->sections->findBy(['axis' => $study->getAxis()]) as $section) {
+            $sections[$section->getCode()] = true;
+        }
+        $saved = ['centres' => [], 'products' => []];
+        foreach ($centres as $row) {
+            $code = $row['section'] ?? '';
+            if (!isset($sections[$code])) {
+                continue;
+            }
+            $at = 'partial.centre.'.$code.'.';
+            $values = [];
+            foreach (['variable' => 'La part variable', 'normal' => 'L’activité normale'] as $field => $what) {
+                $values[$field] = '';
+                $typed = trim($row[$field] ?? '');
+                if ('' === $typed) {
+                    continue;
+                }
+                try {
+                    $number = DecimalParser::parse(rtrim($typed, " %\u{00A0}"));
+                    $values[$field] = (string) $number->strippedOfTrailingZeros();
+                    if ('variable' === $field && ($number->isNegative() || $number->isGreaterThan(100))) {
+                        $errors[$at.$field] = $what.' est un pourcentage de 0 à 100.';
+                    } elseif ('normal' === $field && !$number->isPositive()) {
+                        $errors[$at.$field] = $what.' est un nombre d’unités d’œuvre positif.';
+                    }
+                } catch (DecimalParseError $error) {
+                    $errors[$at.$field] = $error->getMessage();
+                }
+            }
+            $saved['centres'][$code] = ['variable' => $values['variable'], 'normal' => $values['normal']];
+        }
+        $studied = array_flip(array_map(static fn (array $product): string => $product['article'], $study->getProducts()));
+        foreach ($products as $row) {
+            $code = $row['article'] ?? '';
+            if (!isset($studied[$code])) {
+                continue;
+            }
+            $specific = trim($row['specific'] ?? '');
+            if ('' !== $specific && 1 !== preg_match('/^\d{1,15}$/', $specific)) {
+                $errors['partial.product.'.$code.'.specific'] = 'Les charges fixes spécifiques sont un montant positif ou nul.';
+            }
+            $saved['products'][$code] = ['specific' => '' === $specific ? 0 : (int) $specific];
+        }
+        $comment = trim($comment);
+        if (mb_strlen($comment) > 10000) {
+            $errors['comment'] = 'Le commentaire fait 10 000 caractères au plus.';
+        }
+        if ([] !== $errors) {
+            return $errors;
+        }
+        $study->setPartial($saved);
+        $study->describe($study->getLabel(), $study->getPeriodStart(), $study->getPeriodEnd(), $study->getDirectAccounts(), $study->getLabourRate(), $comment);
+        $this->done($study->getDossier(), $actor, \sprintf('Hypothèses de coûts partiels de l’étude « %s » enregistrées', $study->getLabel()));
+
+        return [];
+    }
+
+    /**
      * The figures a student typed (« Aucun filet »), by cell; a cell left empty is forgotten, and a
      * cell the study no longer has is not kept.
      *

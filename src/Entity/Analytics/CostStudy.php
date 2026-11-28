@@ -24,8 +24,11 @@ use Doctrine\ORM\Mapping as ORM;
  *   principal's unit of work and their number (a decimal as text);
  * - `products`: `{article, produced, sold, price (cents), hours, materials, units}` - quantities as
  *   decimal texts, `materials` « MP004:12,4 MP014:1,18 » per unit produced, `units` « ATELIER:9 »;
- * - `answers`: at « Aucun filet », the figures the student typed, by cell (FullCostResult::cells),
- *   in cents;
+ * - `partial` (step 5.2b): the partial-cost hypotheses - by principal centre, the variable share of
+ *   its charges in percent and its normal activity (decimal texts, empty when not given); by
+ *   product, its specific fixed charges in cents;
+ * - `answers`: at « Aucun filet », the figures the student typed, by cell (FullCostResult::cells,
+ *   PartialCostResult::cells), in cents;
  * - `comment`: what the student writes about the tables.
  */
 #[ORM\Entity(repositoryClass: CostStudyRepository::class)]
@@ -65,6 +68,10 @@ class CostStudy implements DossierOwned
     /** @var list<array{article: string, produced: string, sold: string, price: int, hours: string, materials: string, units: string}> */
     #[ORM\Column(type: Types::JSON)]
     private array $products = [];
+
+    /** @var array{centres: array<string, array{variable: string, normal: string}>, products: array<string, array{specific: int}>} */
+    #[ORM\Column(type: Types::JSON)]
+    private array $partial = ['centres' => [], 'products' => []];
 
     /** @var array<string, int> */
     #[ORM\Column(type: Types::JSON)]
@@ -130,6 +137,12 @@ class CostStudy implements DossierOwned
         return $this->products;
     }
 
+    /** @return array{centres: array<string, array{variable: string, normal: string}>, products: array<string, array{specific: int}>} */
+    public function getPartial(): array
+    {
+        return $this->partial;
+    }
+
     /** @return array<string, int> */
     public function getAnswers(): array
     {
@@ -161,6 +174,12 @@ class CostStudy implements DossierOwned
     public function setProducts(array $products): void
     {
         $this->products = $products;
+    }
+
+    /** @param array{centres: array<string, array{variable: string, normal: string}>, products: array<string, array{specific: int}>} $partial */
+    public function setPartial(array $partial): void
+    {
+        $this->partial = $partial;
     }
 
     /** @param array<string, int> $answers */

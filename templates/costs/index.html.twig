@@ -1,17 +1,17 @@
 {#
- # Pilotage › Coûts complets (lot 5, step 5.2): the dossier's cost studies - each the centres of an
+ # Pilotage › Coûts (lot 5, steps 5.2a and 5.2b): the dossier's cost studies - each the centres of an
  # axis over a period and the products whose costs it calculates. « Nouvelle étude » for whoever
  # enters in Pilotage.
  #}
 {% extends 'analytics/_layout.html.twig' %}
 
 {% set module_current = 'costs' %}
-{% set dossier_title = 'Coûts complets' %}
+{% set dossier_title = 'Coûts' %}
 
 {% block page_head %}
-    <twig:Px:PageHead title="Coûts complets" :trail="[
+    <twig:Px:PageHead title="Coûts" :trail="[
         {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
-        {label: 'Coûts complets', href: path('app_costs', {dossier: dossier.id})},
+        {label: 'Coûts', href: path('app_costs', {dossier: dossier.id})},
     ]">
         <twig:block name="actions">
             {% if can_edit %}<twig:Px:Button href="{{ path('app_costs_new', {dossier: dossier.id}) }}" variant="primary" icon="plus">Nouvelle étude</twig:Px:Button>{% endif %}
@@ -22,7 +22,7 @@
 {% block page %}
     <twig:Px:Card :flush="true">
         {% if studies is empty %}
-            <twig:Px:Empty icon="chart-column" title="Aucune étude de coûts" text="Une étude répartit les charges indirectes d’une période entre les centres d’un axe analytique, puis calcule le coût d’achat, de production et de revient de produits et leur résultat analytique."/>
+            <twig:Px:Empty icon="chart-column" title="Aucune étude de coûts" text="Une étude répartit les charges indirectes d’une période entre les centres d’un axe analytique, puis calcule le coût d’achat, de production et de revient de produits, leur résultat analytique, puis leurs coûts partiels et le seuil de rentabilité."/>
         {% else %}
             <twig:Px:Table caption="Études de coûts du dossier">
                 <thead><tr>
