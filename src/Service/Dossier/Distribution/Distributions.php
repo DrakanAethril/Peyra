@@ -284,4 +284,23 @@ final readonly class Distributions
     {
         return $copy->getStudent()?->getDisplayName() ?? (string) $copy->getGroupName();
     }
+
+    /**
+     * What moving the date of a distribution's dossiers did, in a sentence (its page and the mission's
+     * follow-up, step 2.10).
+     *
+     * @param array{moved: int, unchanged: int, refused: int} $counts
+     */
+    public static function dateSentence(\DateTimeImmutable $to, array $counts): string
+    {
+        $parts = [\sprintf('%d %s au %s', $counts['moved'], $counts['moved'] > 1 ? 'dossiers datés' : 'dossier daté', $to->format('d/m/Y'))];
+        if ($counts['unchanged'] > 0) {
+            $parts[] = \sprintf('%d déjà à cette date', $counts['unchanged']);
+        }
+        if ($counts['refused'] > 0) {
+            $parts[] = \sprintf('%d non %s : vous n’enseignez pas dans la classe de %s cette année', $counts['refused'], $counts['refused'] > 1 ? 'changés' : 'changé', $counts['refused'] > 1 ? 'leurs étudiants' : 'son étudiant');
+        }
+
+        return implode(' · ', $parts).'.';
+    }
 }

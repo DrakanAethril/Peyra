@@ -7,6 +7,7 @@ namespace App\Repository\Mission;
 use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\DistributionCopy;
 use App\Entity\Dossier\Dossier;
+use App\Entity\Identity\SchoolClass;
 use App\Entity\Mission\Mission;
 use App\Entity\Mission\MissionAssignment;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -24,6 +25,19 @@ final class MissionAssignmentRepository extends ServiceEntityRepository
     public function findByMission(Mission $mission): array
     {
         return $this->findBy(['mission' => $mission], ['givenAt' => 'DESC', 'id' => 'DESC']);
+    }
+
+    /** @return list<MissionAssignment> the missions given to the distributions of a class, the latest first */
+    public function findByClass(SchoolClass $class): array
+    {
+        /* @var list<MissionAssignment> */
+        return $this->createQueryBuilder('a')
+            ->addSelect('m', 'd')
+            ->join('a.mission', 'm')
+            ->join('a.distribution', 'd')
+            ->andWhere('d.schoolClass = :class')->setParameter('class', $class)
+            ->orderBy('a.givenAt', 'DESC')->addOrderBy('a.id', 'DESC')
+            ->getQuery()->getResult();
     }
 
     public function findOneFor(Mission $mission, Distribution $distribution): ?MissionAssignment

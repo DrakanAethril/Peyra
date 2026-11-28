@@ -6,6 +6,7 @@ namespace App\Tests\Architecture;
 
 use App\Entity\Accounting\FecImportJob;
 use App\Entity\Audit\AuditEvent;
+use App\Entity\Document\PieceDispatch;
 use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\DistributionCopy;
 use App\Entity\Dossier\Dossier;
@@ -26,6 +27,7 @@ use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
 use App\Entity\Mission\MissionAnswerKey;
 use App\Entity\Mission\MissionAssignment;
+use App\Entity\Mission\MissionComment;
 use App\Entity\Mission\MissionProgress;
 use App\Entity\Regulatory\RegulatoryValue;
 use Doctrine\ORM\EntityManagerInterface;
@@ -64,6 +66,9 @@ final class DossierOwnedEntitiesTest extends KernelTestCase
         // stands on its mission (tasks ticked, handed in) (step 2.9b): a return to a restore point
         // never takes them back, a copy never carries them.
         MissionAnswerKey::class, MissionProgress::class,
+        // A teacher's comment from the follow-up, and a pièce sent to a whole class (step 2.10): above
+        // the dossiers like the mission's progress; the pièce each dossier receives is its own Document.
+        MissionComment::class, PieceDispatch::class,
         // A FEC being written into a new template (step 1.10b): a teacher's gesture on the library.
         FecImportJob::class,
     ];

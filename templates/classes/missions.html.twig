@@ -1,0 +1,57 @@
+{#
+ # Classe › Missions (design-ux.md § 3.3, gabarit L; step 2.10): the missions given to the
+ # distributions of the class, the latest first, each leading to its live follow-up for the teacher
+ # who distributed (the others' are read as a line).
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set classes_tab = history ? 'past' : 'year' %}
+{% set classes_title = 'Missions · ' ~ class.label %}
+{% set switcher_class = history ? null : class %}
+{% set class_current = 'missions' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ class.name }}" :trail="history
+        ? [{label: 'Classes', href: path('app_teacher_classes')}, {label: 'Années précédentes', href: path('app_teacher_classes_past')}, {label: 'Missions', href: path('app_teacher_class_missions', {id: class.id})}]
+        : [{label: 'Classes', href: path('app_teacher_classes')}, {label: 'Classes de l’année', href: path('app_teacher_classes')}, {label: 'Missions', href: path('app_teacher_class_missions', {id: class.id})}]">
+        <twig:block name="badge">
+            <twig:Px:Chip>{{ class.schoolYear.label }} · {{ class.level.label }}</twig:Px:Chip>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {{ include('classes/_class_tabs.html.twig') }}
+
+    <twig:Px:Card :flush="true" title="Missions de la classe" meta="{{ mission_rows|length }} {{ mission_rows|length > 1 ? 'missions données' : 'mission donnée' }}">
+        {% if mission_rows is empty %}
+            <twig:Px:Empty icon="graduation-cap" title="Aucune mission" text="Une mission donnée à une distribution de la classe (Bibliothèque › Missions › Distributions) apparaît ici, avec son suivi en direct.">
+                <twig:block name="action"><twig:Px:Button href="{{ path('app_library_missions') }}" icon="book-copy">Missions</twig:Px:Button></twig:block>
+            </twig:Px:Empty>
+        {% else %}
+            <twig:Px:Table caption="Missions données à la classe {{ class.label }}" :rows="true">
+                <thead><tr>
+                    <th scope="col">Mission</th>
+                    <th scope="col">Distribution</th>
+                    <th scope="col" class="px-u-num">Donnée le</th>
+                    <th scope="col" class="px-u-num">À rendre le</th>
+                    <th scope="col" class="px-u-num">Rendues</th>
+                    <th scope="col"><span class="px-u-sr-only">Actions</span></th>
+                </tr></thead>
+                <tbody>
+                    {% for row in mission_rows %}
+                        {% set one = row.assignment %}
+                        <tr data-rows-target="row">
+                            <td class="px-u-fill">{% if row.follow %}<a class="px-link" href="{{ path('app_mission_follow', {id: one.id}) }}">{{ one.mission.title }}</a>{% else %}{{ one.mission.title }}{% endif %}</td>
+                            <td>{{ one.distribution.title }}</td>
+                            <td class="px-u-num">{{ one.givenAt|date('d/m/Y') }}</td>
+                            <td class="px-u-num">{{ one.dueAt|date('d/m/Y H:i') }}{% if one.dueAt < now %} <twig:Px:Badge tone="neutral">échue</twig:Px:Badge>{% endif %}</td>
+                            <td class="px-u-num">{{ row.submitted }} sur {{ row.dossiers }}</td>
+                            <td class="px-u-right px-u-nowrap">{% if row.follow %}<twig:Px:Button size="sm" icon="eye" href="{{ path('app_mission_follow', {id: one.id}) }}">Suivre</twig:Px:Button>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+    </twig:Px:Card>
+{% endblock %}

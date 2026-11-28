@@ -4,16 +4,26 @@
  * while the server says something is under way (« En préparation… ») - the live update is a
  * comfort, the polling the fallback. Placed inside the frame it redraws, so each answer brings its
  * own values. Never while the focus is inside the frame (§ 6.5: « jamais sous le focus »).
+ * `delay` (milliseconds) gathers the announcements of a busy topic into one redraw (the follow-up of
+ * a mission hears every student of the class).
  */
 import { Controller } from '@hotwired/stimulus';
 
 export default class extends Controller {
-    static values = { frame: String, events: Array, poll: Number };
+    static values = { frame: String, events: Array, poll: Number, delay: Number };
 
     connect() {
         this.events = this.eventsValue;
         this.heard = (event) => {
-            if (this.events.includes(event.detail?.event)) {
+            if (!this.events.includes(event.detail?.event)) {
+                return;
+            }
+            if (this.delayValue > 0) {
+                this.gathered ??= window.setTimeout(() => {
+                    this.gathered = null;
+                    this.reload();
+                }, this.delayValue);
+            } else {
                 this.reload();
             }
         };
@@ -26,6 +36,7 @@ export default class extends Controller {
     disconnect() {
         document.removeEventListener('peyra:live', this.heard);
         window.clearTimeout(this.timer);
+        window.clearTimeout(this.gathered);
     }
 
     reload() {

@@ -1,0 +1,160 @@
+{#
+ # Suivi d'une mission (step 2.10; maquette 6, design-ux.md § 4.10, design-ui.md § 4.16): the four
+ # indicators, the pièces sent to the class, then the whole class on one page (A10) - a segment per
+ # task, the last activity, the alerts, the state -, filtered by state. The frame is redrawn when the
+ # follow-up's private topic announces activity (never under the focus), and every minute; every two
+ # seconds while a pièce is being sent. « Envoyer une pièce » and « Avancer la date des dossiers » are
+ # drawers of the head.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set classes_tab = 'year' %}
+{% set classes_title = assignment.mission.title %}
+{% set switcher_class = class %}
+{% set page_url = path('app_mission_follow', {id: assignment.id}) %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ assignment.mission.title }}" :trail="[
+        {label: 'Classes', href: path('app_teacher_classes')},
+        {label: class.name, href: path('app_teacher_class', {id: class.id})},
+        {label: 'Missions', href: path('app_teacher_class_missions', {id: class.id})},
+        {label: assignment.mission.title, href: page_url},
+    ]">
+        <twig:block name="badge">
+            {% if assignment.dueAt < now %}<twig:Px:Badge tone="neutral">Échue le {{ assignment.dueAt|date('d/m') }}, {{ assignment.dueAt|clock }}</twig:Px:Badge>
+            {% else %}<twig:Px:Badge tone="info">Ouverte jusqu’au {{ assignment.dueAt|date('d/m') }}, {{ assignment.dueAt|clock }}</twig:Px:Badge>{% endif %}
+        </twig:block>
+        <twig:block name="actions">
+            <twig:Px:Button icon="send" data-px-open="follow-piece">Envoyer une pièce</twig:Px:Button>
+            <twig:Px:Button icon="calendar" data-px-open="follow-date">Avancer la date des dossiers</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% set live_url = mission_follow_live_url(assignment) %}
+    {% if live_url %}<div hidden data-controller="dossier-live" data-dossier-live-url-value="{{ live_url }}"></div>{% endif %}
+
+    <turbo-frame id="mission-follow" target="_top" class="px-stack">
+        <div hidden data-controller="live-frame" data-live-frame-frame-value="mission-follow" data-live-frame-events-value="{{ ['activity']|json_encode }}" data-live-frame-poll-value="{{ running ? 2000 : 60000 }}" data-live-frame-delay-value="1500"></div>
+
+        <div class="px-split px-split--doc">
+            <div class="px-kpis px-kpis--pair" aria-live="polite">
+                <twig:Px:Kpi label="Dossiers distribués" value="{{ board.count }}" note="depuis « {{ assignment.distribution.title }} »"/>
+                {% set counts = board.counts %}
+                <twig:Px:Kpi label="Missions rendues" value="{{ counts.submitted }}" note="{{ board.submittedPercent }} %" state="ok"/>
+                {% set blocked = counts.blocked %}
+                <twig:Px:Kpi label="En cours" value="{{ counts.in_progress + blocked }}" note="{{ blocked > 0 ? 'dont ' ~ blocked ~ (blocked > 1 ? ' bloqués' : ' bloqué') : 'aucun bloqué' }}"/>
+                <twig:Px:Kpi label="Pas commencées" value="{{ counts.not_started }}" note="aucune activité depuis la mission"/>
+            </div>
+            <twig:Px:Card title="Pièces envoyées à la classe" meta="{{ dispatches|length }}">
+                {% if dispatches is empty %}
+                    <p class="px-u-muted">Une pièce du dossier modèle envoyée pendant la séance arrive dans chaque dossier à sa date. « Envoyer une pièce » en haut de la page.</p>
+                {% else %}
+                    <ul class="px-stack">
+                        {% for dispatch in dispatches %}
+                            {% set total = dispatch.delivered + dispatch.skipped + dispatch.failures|length + dispatch.pending|length %}
+                            <li>
+                                <b>{{ dispatch.label }}</b>
+                                <span class="px-u-muted">· {{ dispatch.sentAt|date('d/m') }} à {{ dispatch.sentAt|clock }}</span><br>
+                                {% if dispatch.running %}<twig:Px:Badge tone="info">Envoi en cours · {{ total - dispatch.pending|length }} sur {{ total }}</twig:Px:Badge>
+                                {% else %}<twig:Px:Badge tone="success">Reçue par {{ dispatch.delivered }} {{ dispatch.delivered > 1 ? 'dossiers' : 'dossier' }}</twig:Px:Badge>{% endif %}
+                                {% if dispatch.skipped > 0 %} <span class="px-u-muted">{{ dispatch.skipped }} la {{ dispatch.skipped > 1 ? 'tenaient' : 'tenait' }} déjà</span>{% endif %}
+                                {% if dispatch.failures is not empty %} <twig:Px:Badge tone="danger">{{ dispatch.failures|length }} en échec</twig:Px:Badge>{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </twig:Px:Card>
+        </div>
+
+        <twig:Px:Card :flush="true">
+            <twig:Px:Filters action="{{ page_url }}">
+                <twig:Px:FilterChip label="Tous" :count="board.count" href="{{ page_url }}" :current="state is null"/>
+                {% for one in states %}
+                    <twig:Px:FilterChip label="{{ one.filterLabel }}" :count="board.count(one)" href="{{ page_url }}?state={{ one.value }}" :current="state == one"/>
+                {% endfor %}
+            </twig:Px:Filters>
+            {% if follow_rows is empty %}
+                <twig:Px:Empty icon="users" title="{{ board.count == 0 ? 'Aucun dossier prêt' : 'Personne dans cet état' }}" text="{{ board.count == 0 ? 'Les dossiers de la distribution apparaissent ici une fois copiés.' : 'Aucun dossier de la classe n’est dans cet état pour l’instant.' }}"/>
+            {% else %}
+                <twig:Px:Table caption="Avancement de la classe sur la mission" :rows="true">
+                    <thead><tr>
+                        <th scope="col">{{ assignment.distribution.mode.value == 'group' ? 'Groupe' : 'Étudiant' }}</th>
+                        <th scope="col">Tâches{% if assignment.mission.tasks|length > 0 %} 1 à {{ assignment.mission.tasks|length }}{% endif %}</th>
+                        <th scope="col" class="px-u-num">Dernier passage</th>
+                        <th scope="col">Alertes</th>
+                        <th scope="col">État</th>
+                        <th scope="col"><span class="px-u-sr-only">Actions</span></th>
+                    </tr></thead>
+                    <tbody>
+                        {% for row in follow_rows %}
+                            <tr data-rows-target="row">
+                                <td class="px-u-fill">
+                                    <span class="px-follow-who"><twig:Px:Avatar name="{{ row.displayName }}" size="sm"/><b>{{ row.sortName }}</b>{% if row.members is not empty %} <span class="px-u-muted">· {{ row.members|join(', ') }}</span>{% endif %}</span>
+                                </td>
+                                <td>
+                                    {% if row.tasks is empty %}<span class="px-u-muted">—</span>{% else %}
+                                        <ol class="px-segments" role="img" aria-label="{{ row.tasksSentence }}">
+                                            {% for task in row.tasks %}
+                                                {% set blocked_here = task.current and row.blockedMinutes is not null %}
+                                                <li class="{{ task.done ? 'is-done' : (blocked_here ? 'is-blocked' : '') }}" title="Tâche {{ loop.index }} : {{ task.done ? 'faite' : (blocked_here ? 'bloquée depuis ' ~ row.blockedMinutes|duration : (task.current ? 'en cours' : 'pas commencée')) }}"></li>
+                                            {% endfor %}
+                                        </ol>
+                                    {% endif %}
+                                </td>
+                                <td class="px-u-num px-u-nowrap">
+                                    {% if row.lastActiveAt is null %}<span class="px-u-muted">jamais</span>
+                                    {% elseif row.lastActiveAt|date('Y-m-d') == now|date('Y-m-d') %}{{ row.lastActiveAt|clock }}
+                                    {% else %}{{ row.lastActiveAt|date('d/m') }} {{ row.lastActiveAt|clock }}{% endif %}
+                                </td>
+                                <td>
+                                    <span class="px-cluster">
+                                        {% if row.unbalanced > 0 %}<twig:Px:Badge tone="warning">{{ row.unbalanced }} {{ row.unbalanced > 1 ? 'écritures déséquilibrées laissées' : 'écriture déséquilibrée laissée' }}</twig:Px:Badge>{% endif %}
+                                        {% if row.discarded > 0 %}<twig:Px:Badge tone="neutral">{{ row.discarded }} {{ row.discarded > 1 ? 'pièces écartées' : 'pièce écartée' }}</twig:Px:Badge>{% endif %}
+                                        {% if row.comments > 0 %}<span class="px-u-muted">{{ row.comments }} commentaire{{ row.comments > 1 ? 's' : '' }}</span>{% endif %}
+                                    </span>
+                                </td>
+                                <td class="px-u-nowrap">
+                                    {% if row.state.value == 'blocked' %}<twig:Px:Badge :tone="row.state.badgeTone" label="Bloqué depuis {{ row.blockedMinutes|duration }}"/>
+                                    {% elseif row.state.value == 'submitted' %}<twig:Px:Badge :tone="row.state.badgeTone" label="Rendue à {{ row.submittedAt|clock }}"/>{% if row.late %} <twig:Px:Badge tone="warning">en retard</twig:Px:Badge>{% endif %}
+                                    {% else %}<twig:Px:Badge :of="row.state"/>{% endif %}
+                                </td>
+                                <td class="px-u-right px-u-nowrap">
+                                    <twig:Px:Button size="sm" variant="quiet" icon="pencil" href="{{ path('app_mission_follow_comment', {id: assignment.id, target: row.dossier.id}) }}">Commenter</twig:Px:Button>
+                                    <twig:Px:Button size="sm" icon="external-link" href="{{ path('app_dossier_dashboard', {dossier: row.dossier.id}) }}" target="_blank" rel="noopener">Ouvrir le dossier</twig:Px:Button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            {% endif %}
+        </twig:Px:Card>
+    </turbo-frame>
+
+    <twig:Px:Drawer id="follow-piece" title="Envoyer une pièce">
+        <form method="post" action="{{ path('app_mission_follow_piece', {id: assignment.id}) }}" class="px-stack">
+            <input type="hidden" name="_token" value="{{ csrf_token('mission-follow-' ~ assignment.id) }}">
+            {% if offers is empty %}
+                <p class="px-u-muted">Le dossier modèle n’a aucune pièce à traiter à envoyer. Préparez-la d’abord (Pièces › Générateur, ou dépôt dans le dossier modèle).</p>
+            {% else %}
+                <twig:Px:Field id="piece" label="Pièce du dossier modèle" hint="Elle arrive « à traiter » dans chaque dossier de la distribution, à sa date ; un dossier qui la tient déjà ne la reçoit pas deux fois." :required="true">
+                    <twig:Px:Select id="piece" placeholder="Choisir une pièce…" :options="offers" value="" :required="true"/>
+                </twig:Px:Field>
+                <div class="px-cluster"><twig:Px:Button type="submit" variant="primary" icon="send">Envoyer à toute la classe</twig:Px:Button></div>
+            {% endif %}
+        </form>
+    </twig:Px:Drawer>
+
+    <twig:Px:Drawer id="follow-date" title="Avancer la date des dossiers">
+        <form method="post" action="{{ path('app_mission_follow_date', {id: assignment.id}) }}" class="px-stack">
+            <input type="hidden" name="_token" value="{{ csrf_token('mission-follow-' ~ assignment.id) }}">
+            <twig:Px:Field id="date" label="Nouvelle date" hint="Tous les dossiers prêts de la distribution ; chacun garde l’historique de sa date, les étudiants voient la puce clignoter à leur prochaine visite.">
+                <twig:Px:DateInput id="date" :reference="dossier_date" :value="dossier_date" :hint="true"/>
+            </twig:Px:Field>
+            <div class="px-cluster"><twig:Px:Button type="submit" variant="primary" icon="calendar">Dater les dossiers</twig:Px:Button></div>
+        </form>
+    </twig:Px:Drawer>
+{% endblock %}
+
+{% block facts %}<span>Mise à jour en direct</span><span>{{ class.label }}</span>{% endblock %}

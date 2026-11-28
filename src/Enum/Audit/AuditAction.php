@@ -309,6 +309,13 @@ enum AuditAction: string
 
     case MissionSubmitted = 'mission.submitted';
 
+    /** A teacher's comment left from the follow-up, a pièce sent to the class (step 2.10). */
+    case MissionCommentPosted = 'mission.comment_posted';
+
+    case PieceDispatched = 'mission.piece_dispatched';
+
+    case DocumentSent = 'document.sent';
+
     /** A fixed asset's fiche created (step 3.4). */
     case FixedAssetCreated = 'assets.fixed_asset_created';
 
@@ -435,6 +442,9 @@ enum AuditAction: string
             self::MissionAnswerKeyRecorded => 'Corrigé de mission enregistré',
             self::MissionTaskDeclared => 'Tâche de mission cochée ou rouverte',
             self::MissionSubmitted => 'Mission rendue',
+            self::MissionCommentPosted => 'Commentaire de l’enseignant',
+            self::PieceDispatched => 'Pièce envoyée à la classe',
+            self::DocumentSent => 'Pièce reçue de l’enseignant',
             self::FixedAssetCreated => 'Immobilisation créée',
             self::FixedAssetChanged => 'Immobilisation modifiée',
             self::FixedAssetDeleted => 'Immobilisation supprimée',

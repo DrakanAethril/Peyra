@@ -111,7 +111,7 @@ final class DistributionsController extends AbstractController
             $this->addFlash('status', 'Dates inchangées : saisissez un jour du calendrier (JJ/MM/AAAA).');
         } else {
             $counts = $distributions->moveDate($distribution, $to, $me, $clock->now(), fn (Dossier $dossier): bool => $this->isGranted(DossierVoter::SET_DATE, $dossier));
-            $this->addFlash('status', self::dateSentence($to, $counts));
+            $this->addFlash('status', Distributions::dateSentence($to, $counts));
         }
 
         return $this->redirectToRoute('app_library_distribution', ['id' => $distribution->getId()], Response::HTTP_SEE_OTHER);
@@ -239,19 +239,5 @@ final class DistributionsController extends AbstractController
         }
 
         return null;
-    }
-
-    /** @param array{moved: int, unchanged: int, refused: int} $counts */
-    private static function dateSentence(\DateTimeImmutable $to, array $counts): string
-    {
-        $parts = [\sprintf('%d %s au %s', $counts['moved'], $counts['moved'] > 1 ? 'dossiers datés' : 'dossier daté', $to->format('d/m/Y'))];
-        if ($counts['unchanged'] > 0) {
-            $parts[] = \sprintf('%d déjà à cette date', $counts['unchanged']);
-        }
-        if ($counts['refused'] > 0) {
-            $parts[] = \sprintf('%d non %s : vous n’enseignez pas dans la classe de %s cette année', $counts['refused'], $counts['refused'] > 1 ? 'changés' : 'changé', $counts['refused'] > 1 ? 'leurs étudiants' : 'son étudiant');
-        }
-
-        return implode(' · ', $parts).'.';
     }
 }

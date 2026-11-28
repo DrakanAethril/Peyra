@@ -6,6 +6,7 @@ namespace App\Service\Mission\Play;
 
 use App\Entity\Mission\Mission;
 use App\Entity\Mission\MissionAssignment;
+use App\Entity\Mission\MissionComment;
 use App\Entity\Mission\MissionProgress;
 use App\Enum\Accounting\AssistanceLevel;
 
@@ -28,6 +29,8 @@ final readonly class MissionPlayView
         public bool $late,
         /** The person may tick the tasks and hand the mission in: a student who works in the dossier. */
         public bool $canPlay,
+        /** @var list<MissionComment> the teacher's comments from the follow-up, the newest first */
+        public array $comments = [],
     ) {
     }
 
