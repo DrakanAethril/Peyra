@@ -383,7 +383,7 @@ final readonly class DemoInstaller
         }
     }
 
-    /** The analytic operations, once the entries are in (AnalyticMovements), then the cost studies (CostStudies, step 5.2). */
+    /** The analytic operations, once the entries are in (AnalyticMovements), then the cost studies and their partial hypotheses (CostStudies, steps 5.2a and 5.2b). */
     private function installAnalyticMovements(Dossier $dossier, DemoAnalyticsFile $file, string $actor): void
     {
         foreach ($file->movements as $index => $movement) {
@@ -401,6 +401,13 @@ final readonly class DemoInstaller
                 'label' => $study['label'], 'start' => $study['start'], 'end' => $study['end'], 'directAccounts' => $study['directAccounts'],
                 'labourRate' => Money::euros($study['labourRate'])->cents, 'comment' => '',
             ], $study['centres'], $products, $actor));
+            $fail($this->costStudies->savePartial(
+                $created['study'],
+                $study['centres'],
+                array_map(static fn (array $row): array => ['article' => mb_strtoupper($row['article'] ?? ''), 'specific' => '' === ($row['specific'] ?? '') ? '' : (string) Money::euros($row['specific'])->cents], $study['products']),
+                '',
+                $actor,
+            ));
         }
     }
 

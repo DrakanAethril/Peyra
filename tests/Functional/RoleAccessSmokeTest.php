@@ -417,6 +417,7 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/analytics/movements', '/analytics/structure', '/analytics/structure?key=LOCAUX', '/analytics/defaults',
             '/costs', '/costs/new', '/costs/'.$studyId, '/costs/'.$studyId.'/products', '/costs/'.$studyId.'/distribution.xlsx',
             '/costs/'.$studyId.'/costs.csv', '/costs/'.$studyId.'/results.xlsx', '/costs/'.$studyId.'/absorption.csv',
+            '/costs/'.$studyId.'/partial', '/costs/'.$studyId.'/partial.xlsx', '/costs/'.$studyId.'/rational.csv',
         ];
         foreach (array_map(static fn (string $path): string => '/d/'.$dossier.$path, $screens) as $url) {
             $actual = [];

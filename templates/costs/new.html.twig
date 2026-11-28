@@ -1,5 +1,5 @@
 {#
- # Pilotage › Coûts complets › Nouvelle étude (step 5.2): its name, the axis whose sections are the
+ # Pilotage › Coûts › Nouvelle étude (step 5.2): its name, the axis whose sections are the
  # centres of analysis, its period. F10 creates it and opens its first step.
  #}
 {% extends 'analytics/_layout.html.twig' %}
@@ -11,7 +11,7 @@
 {% block page_head %}
     <twig:Px:PageHead title="Nouvelle étude de coûts" :trail="[
         {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
-        {label: 'Coûts complets', href: path('app_costs', {dossier: dossier.id})},
+        {label: 'Coûts', href: path('app_costs', {dossier: dossier.id})},
         {label: 'Nouvelle étude', href: path('app_costs_new', {dossier: dossier.id})},
     ]">
         <twig:block name="actions">

@@ -1,6 +1,6 @@
 {#
  # Pilotage (lot 5; design-ux.md § 2.5): the module's tab bar - Balance, Grand livre, Rapprochement,
- # Coûts complets (step 5.2), Opérations, Structure, Ventilations par défaut. A screen sets
+ # Coûts (steps 5.2a and 5.2b), Opérations, Structure, Ventilations par défaut. A screen sets
  # `module_current` and `dossier_title` outside any block.
  #}
 {% extends 'dossier/_layout.html.twig' %}
@@ -12,7 +12,7 @@
         {label: 'Balance analytique', href: path('app_analytics_balance', {dossier: dossier.id}), current: module_current == 'balance'},
         {label: 'Grand livre analytique', href: path('app_analytics_ledger', {dossier: dossier.id}), current: module_current == 'ledger'},
         {label: 'Rapprochement', href: path('app_analytics_reconciliation', {dossier: dossier.id}), current: module_current == 'reconciliation'},
-        {label: 'Coûts complets', href: path('app_costs', {dossier: dossier.id}), current: module_current == 'costs'},
+        {label: 'Coûts', href: path('app_costs', {dossier: dossier.id}), current: module_current == 'costs'},
         {label: 'Opérations analytiques', href: path('app_analytics_movements', {dossier: dossier.id}), current: module_current == 'movements'},
         {label: 'Axes et sections', href: path('app_analytics_structure', {dossier: dossier.id}), current: module_current == 'structure'},
         {label: 'Ventilations par défaut', href: path('app_analytics_defaults', {dossier: dossier.id}), current: module_current == 'defaults'},

@@ -1,0 +1,51 @@
+{#
+ # The chart of the seuil de rentabilité (step 5.2b; design-ui.md § 4.17), its geometry computed by
+ # BreakEvenChart: the marge sur coût variable from the origin (series 1), the fixed charges
+ # (series 2, dashed), crossing at the threshold, the period's chiffre d'affaires marked; the values
+ # in a folded table beneath. Takes `chart`.
+ #}
+{% set right = constant('App\\Service\\Analytics\\Costs\\BreakEvenChart::PLOT_RIGHT') %}
+<figure class="px-chart">
+    <figcaption>Seuil de rentabilité : la marge sur coût variable couvre les charges fixes (en €)</figcaption>
+    <svg viewBox="0 0 {{ constant('App\\Service\\Analytics\\Costs\\BreakEvenChart::WIDTH') }} {{ constant('App\\Service\\Analytics\\Costs\\BreakEvenChart::HEIGHT') }}" role="img" aria-label="{{ chart.summary }}">
+        {% for tick in chart.yTicks %}
+            <line class="{{ loop.first ? 'px-chart__axis' : 'px-chart__grid' }}" x1="64" x2="{{ right }}" y1="{{ tick.y }}" y2="{{ tick.y }}"/>
+            <text x="58" y="{{ tick.y }}" dy="4" text-anchor="end">{{ tick.label }}</text>
+        {% endfor %}
+        {% for tick in chart.xTicks %}
+            <text x="{{ tick.x }}" y="260" text-anchor="middle">{{ tick.label }}</text>
+        {% endfor %}
+        <text x="{{ right }}" y="276" text-anchor="end">Chiffre d’affaires (€)</text>
+        <line class="px-chart__marker" x1="{{ chart.sales.x }}" x2="{{ chart.sales.x }}" y1="{{ chart.sales.top }}" y2="244"/>
+        <text x="{{ chart.sales.x }}" y="12" text-anchor="middle">Chiffre d’affaires de la période</text>
+        <line class="px-chart__series-2" x1="{{ chart.fixed.x1 }}" y1="{{ chart.fixed.y1 }}" x2="{{ chart.fixed.x2 }}" y2="{{ chart.fixed.y2 }}"/>
+        <text class="px-chart__label-2" x="{{ right + 6 }}" y="{{ chart.fixed.y2 }}" dy="4">Charges fixes</text>
+        <line class="px-chart__series-1" x1="{{ chart.margin.x1 }}" y1="{{ chart.margin.y1 }}" x2="{{ chart.margin.x2 }}" y2="{{ chart.margin.y2 }}"/>
+        <text class="px-chart__label-1" x="{{ right + 6 }}" y="{{ chart.margin.y2 }}" dy="4"><tspan>Marge sur</tspan><tspan x="{{ right + 6 }}" dy="13">coût variable</tspan></text>
+        <circle class="px-chart__point" cx="{{ chart.threshold.x }}" cy="{{ chart.threshold.y }}" r="3"/>
+        <text x="{{ chart.threshold.x }}" y="{{ chart.threshold.y }}" dy="-10" text-anchor="end">Seuil {{ chart.rows[0].sales|amount }}</text>
+    </svg>
+    <details>
+        <summary>Voir les données</summary>
+        <twig:Px:Table caption="Valeurs du graphique du seuil de rentabilité">
+            <thead><tr>
+                <th scope="col">Point</th>
+                <th scope="col" class="px-u-right">Chiffre d’affaires</th>
+                <th scope="col" class="px-u-right">Marge sur coût variable</th>
+                <th scope="col" class="px-u-right">Charges fixes</th>
+                <th scope="col" class="px-u-right">Résultat</th>
+            </tr></thead>
+            <tbody>
+                {% for point in chart.rows %}
+                    <tr>
+                        <td>{{ point.label }}</td>
+                        <td class="px-u-num">{{ point.sales|amount }}</td>
+                        <td class="px-u-num">{{ point.margin|amount }}</td>
+                        <td class="px-u-num">{{ point.fixed|amount }}</td>
+                        <td class="px-u-num">{{ point.margin.minus(point.fixed)|amount }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    </details>
+</figure>
