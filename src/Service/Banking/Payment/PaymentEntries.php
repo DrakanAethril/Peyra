@@ -28,6 +28,7 @@ final class PaymentEntries
     public const string CHEQUES_TO_CASH = '511200';
     public const string BILLS_AT_COLLECTION = '511300';
     public const string BILLS_RECEIVABLE = '413000';
+    public const string BILLS_PAYABLE = '403000';
     public const string DISCOUNT_INTEREST = '661600';
     public const string BILL_FEES = '627500';
     public const string DEDUCTIBLE_VAT = '445660';
@@ -53,6 +54,43 @@ final class PaymentEntries
             EntryLineDraft::debit($partyAccount, $amount, '', $partyCode),
             EntryLineDraft::credit($creditAccount, $amount),
         ]);
+    }
+
+    /** A supplier's bill accepted (review 2.12a): the debt moves from 401 to 403, due at the bill's date. */
+    public static function billPayable(string $journal, string $partyAccount, string $partyCode, \DateTimeImmutable $on, string $reference, string $label, Money $amount, ?\DateTimeImmutable $dueOn): EntryDraft
+    {
+        return new EntryDraft($journal, $on, $reference, $label, [
+            EntryLineDraft::debit($partyAccount, $amount, '', $partyCode),
+            EntryLineDraft::credit(self::BILLS_PAYABLE, $amount, '', $partyCode, $dueOn),
+        ]);
+    }
+
+    /** The bank pays a supplier's bill at its due date (review 2.12a): 403 debited, the bank credited. */
+    public static function billPayment(string $journal, string $bankAccount, string $partyCode, \DateTimeImmutable $on, string $reference, string $label, Money $amount): EntryDraft
+    {
+        return new EntryDraft($journal, $on, $reference, $label, [
+            EntryLineDraft::debit(self::BILLS_PAYABLE, $amount, '', $partyCode),
+            EntryLineDraft::credit($bankAccount, $amount),
+        ]);
+    }
+
+    /**
+     * A customer's bill returned unpaid (review 2.12a): the customer owes it again (411, due that
+     * day), the bank's fees charged; credited where the bill stood - 511300 at collection (the bank
+     * never credited it), the bank itself once discounted (it takes the money back).
+     */
+    public static function billDishonoured(string $journal, string $bankAccount, string $partyAccount, string $partyCode, bool $atCollection, \DateTimeImmutable $on, string $reference, string $label, Money $amount, Money $fees): EntryDraft
+    {
+        $lines = [EntryLineDraft::debit($partyAccount, $amount, '', $partyCode, $on)];
+        if ($fees->isPositive()) {
+            $lines[] = EntryLineDraft::debit(self::BILL_FEES, $fees, 'Frais d’impayé');
+        }
+        $lines[] = EntryLineDraft::credit($atCollection ? self::BILLS_AT_COLLECTION : $bankAccount, $amount);
+        if ($fees->isPositive()) {
+            $lines[] = EntryLineDraft::credit($bankAccount, $fees, 'Frais d’impayé');
+        }
+
+        return new EntryDraft($journal, $on, $reference, $label, $lines);
     }
 
     /** @param list<array{label: string, amount: Money}> $cheques */

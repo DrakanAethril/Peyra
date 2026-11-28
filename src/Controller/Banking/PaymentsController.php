@@ -174,10 +174,55 @@ final class PaymentsController extends AbstractController
             'payment' => $payment,
             'lettering_refusal' => $payments->letteringRefusal($payment),
             'can_enter' => $this->isGranted($this->enterRight($way), $dossier) && $this->isGranted(DossierRightVoter::JOURNAL_ENTER, $payment->getJournal()),
-            'bank_journals' => $payment->isBill() && PaymentState::InPortfolio === $payment->state() ? $payments->bankJournals($dossier) : [],
-            'remittance' => ['kind' => BillRemittance::Collection->value, 'journal' => '', 'date' => $dossier->getDossierDate(), 'interest' => Money::zero(), 'commission' => Money::zero(), 'commissionVat' => Money::zero()],
+            'bank_journals' => $payment->isBill() && \in_array($payment->state(), [PaymentState::InPortfolio, PaymentState::ToPay], true) ? $payments->bankJournals($dossier) : [],
+            'remittance' => ['kind' => (PaymentState::ToPay === $payment->state() ? BillRemittance::Payment : BillRemittance::Collection)->value, 'journal' => '', 'date' => $payment->getDueOn() ?? $dossier->getDossierDate(), 'interest' => Money::zero(), 'commission' => Money::zero(), 'commissionVat' => Money::zero()],
+            'dishonour_journals' => \in_array($payment->state(), [PaymentState::AtCollection, PaymentState::Discounted], true) ? $payments->bankJournals($dossier) : [],
+            'dishonour' => ['journal' => $payment->getRemittanceJournal()?->getCode() ?? '', 'date' => $payment->getDueOn() ?? $dossier->getDossierDate(), 'fees' => Money::zero()],
             'errors' => [],
         ] + $this->layout($way));
+    }
+
+    /** « Effet revenu impayé » (review 2.12a): a customer's bill remitted, returned by the bank. */
+    #[Route('/receipts/{id}/dishonour', name: 'app_payment_dishonour', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function dishonour(Dossier $dossier, int $id, Request $request, PaymentRepository $repository, Payments $payments, #[CurrentUser] User $me): Response
+    {
+        $payment = $this->payment($dossier, PaymentDirection::Receipt, $id, $repository);
+        $this->refuseBadToken($dossier, $request);
+        $this->assertEnters($dossier, PaymentDirection::Receipt);
+        $journals = $payments->bankJournals($dossier);
+        $code = PostValue::trimmed($request, 'journal');
+        $journal = null;
+        foreach ($journals as $one) {
+            if ($one->getCode() === $code) {
+                $journal = $one;
+            }
+        }
+        $form = ['journal' => $code, 'date' => DateValue::parse(PostValue::trimmed($request, 'date')), 'fees' => Money::cents(PostValue::cents($request, 'fees') ?? 0)];
+        $errors = [];
+        if (null === $journal) {
+            $errors['journal'] = 'Choisissez le journal de la banque.';
+        } else {
+            try {
+                $payments->dishonour($payment, $journal, $form['date'], $form['fees'], $me);
+                $this->addFlash('status', \sprintf('Effet %s revenu impayé : le client le doit de nouveau.', $payment->getReference()));
+
+                return $this->redirectToRoute('app_payment', ['dossier' => $dossier->getId(), 'direction' => 'receipts', 'id' => $id], Response::HTTP_SEE_OTHER);
+            } catch (BankingRefused $refused) {
+                $errors = $refused->errors + ['dishonour' => $refused->getMessage()];
+            }
+        }
+
+        return $this->render('banking/payment.html.twig', [
+            'dossier' => $dossier,
+            'payment' => $payment,
+            'lettering_refusal' => $payments->letteringRefusal($payment),
+            'can_enter' => true,
+            'bank_journals' => [],
+            'remittance' => [],
+            'dishonour_journals' => $journals,
+            'dishonour' => $form,
+            'errors' => $errors,
+        ] + $this->layout(PaymentDirection::Receipt), new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     #[Route('/{direction}/{id}/letter', name: 'app_payment_letter', requirements: ['direction' => 'receipts|disbursements', 'id' => '\d+'], methods: ['POST'])]
@@ -197,12 +242,13 @@ final class PaymentsController extends AbstractController
         return $this->redirectToRoute('app_payment', ['dossier' => $dossier->getId(), 'direction' => $direction, 'id' => $id], Response::HTTP_SEE_OTHER);
     }
 
-    #[Route('/receipts/{id}/remit', name: 'app_payment_remit', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function remit(Dossier $dossier, int $id, Request $request, PaymentRepository $repository, Payments $payments, #[CurrentUser] User $me): Response
+    #[Route('/{direction}/{id}/remit', name: 'app_payment_remit', requirements: ['direction' => 'receipts|disbursements', 'id' => '\d+'], methods: ['POST'])]
+    public function remit(Dossier $dossier, string $direction, int $id, Request $request, PaymentRepository $repository, Payments $payments, #[CurrentUser] User $me): Response
     {
-        $payment = $this->payment($dossier, PaymentDirection::Receipt, $id, $repository);
+        $way = $this->direction($direction);
+        $payment = $this->payment($dossier, $way, $id, $repository);
         $this->refuseBadToken($dossier, $request);
-        $this->assertEnters($dossier, PaymentDirection::Receipt);
+        $this->assertEnters($dossier, $way);
         $journals = $payments->bankJournals($dossier);
         $code = PostValue::trimmed($request, 'journal');
         $journal = null;
@@ -211,7 +257,7 @@ final class PaymentsController extends AbstractController
                 $journal = $one;
             }
         }
-        $kind = BillRemittance::tryFrom(PostValue::trimmed($request, 'kind')) ?? BillRemittance::Collection;
+        $kind = PaymentDirection::Disbursement === $way ? BillRemittance::Payment : (BillRemittance::tryFrom(PostValue::trimmed($request, 'kind')) ?? BillRemittance::Collection);
         $form = [
             'kind' => $kind->value,
             'journal' => $code,
@@ -228,7 +274,7 @@ final class PaymentsController extends AbstractController
                 $payments->remit($payment, $kind, $journal, $form['date'], $form['interest'], $form['commission'], $form['commissionVat'], $me);
                 $this->addFlash('status', \sprintf('Effet %s %s.', $payment->getReference(), mb_strtolower($kind->label())));
 
-                return $this->redirectToRoute('app_payment', ['dossier' => $dossier->getId(), 'direction' => 'receipts', 'id' => $id], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('app_payment', ['dossier' => $dossier->getId(), 'direction' => $direction, 'id' => $id], Response::HTTP_SEE_OTHER);
             } catch (BankingRefused $refused) {
                 $errors = $refused->errors + ['remit' => $refused->getMessage()];
             }
@@ -241,8 +287,10 @@ final class PaymentsController extends AbstractController
             'can_enter' => true,
             'bank_journals' => $journals,
             'remittance' => $form,
+            'dishonour_journals' => [],
+            'dishonour' => [],
             'errors' => $errors,
-        ] + $this->layout(PaymentDirection::Receipt), new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+        ] + $this->layout($way), new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     #[Route('/{direction}/{id}/delete', name: 'app_payment_delete', requirements: ['direction' => 'receipts|disbursements', 'id' => '\d+'], methods: ['POST'])]

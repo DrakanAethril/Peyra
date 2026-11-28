@@ -10,7 +10,8 @@ use App\Enum\Shared\HasBadge;
 /**
  * Where a payment stands, read from it, never stored (Payment::state()): a cheque received waits
  * for its remittance to the bank, a bill sits in the portfolio until it is remitted for collection
- * or for discount; anything else is simply recorded.
+ * or for discount, then may come back unpaid (« impayé », review 2.12a); a supplier's bill waits
+ * until the bank pays it at its due date; anything else is simply recorded.
  */
 enum PaymentState: string implements HasBadge
 {
@@ -20,6 +21,9 @@ enum PaymentState: string implements HasBadge
     case InPortfolio = 'in_portfolio';
     case AtCollection = 'at_collection';
     case Discounted = 'discounted';
+    case ToPay = 'to_pay';
+    case PaidAtDue = 'paid_at_due';
+    case Dishonoured = 'dishonoured';
 
     public function label(): string
     {
@@ -30,15 +34,19 @@ enum PaymentState: string implements HasBadge
             self::InPortfolio => 'En portefeuille',
             self::AtCollection => 'À l’encaissement',
             self::Discounted => 'Escompté',
+            self::ToPay => 'À payer à l’échéance',
+            self::PaidAtDue => 'Payé à l’échéance',
+            self::Dishonoured => 'Impayé',
         };
     }
 
     public function badgeTone(): BadgeTone
     {
         return match ($this) {
-            self::ToDeposit, self::InPortfolio => BadgeTone::Warning,
+            self::ToDeposit, self::InPortfolio, self::ToPay => BadgeTone::Warning,
             self::AtCollection => BadgeTone::Info,
-            self::Recorded, self::Deposited, self::Discounted => BadgeTone::Neutral,
+            self::Dishonoured => BadgeTone::Danger,
+            self::Recorded, self::Deposited, self::Discounted, self::PaidAtDue => BadgeTone::Neutral,
         };
     }
 }

@@ -191,6 +191,49 @@ final class PaymentsTest extends KernelTestCase
         self::assertNull(self::getContainer()->get('doctrine')->getManager()->find(Entry::class, $entryId));
     }
 
+    /**
+     * Review 2.12a: a supplier's bill (« effet à payer ») moves the debt from 401 to 403, then the
+     * bank pays it at its due date; a customer's bill at collection comes back unpaid - the customer
+     * owes it again on 411, the bank charges its fees -, once.
+     */
+    public function testABillPayableIsPaidAtItsDueDateAndABillReceivableComesBackUnpaid(): void
+    {
+        $dossier = $this->ledgerDossier();
+        $payments = self::getContainer()->get(Payments::class);
+        $journal = self::getContainer()->get(JournalRepository::class)->findOneByCode($dossier, 'BQ') ?? throw new \LogicException('BQ');
+
+        $purchase = $this->entry($dossier, 'ACH', '2026-03-02', 'FA-2603-0201', ['601000 D 1000.00', '445660 D 200.00', '401000/F0001 C 1200.00'], true);
+        $payable = $payments->record($dossier, new PaymentRequest(PaymentDirection::Disbursement, PaymentMethod::Bill, 'F0001', 'OD', new \DateTimeImmutable('2026-03-04'), 'LCR-F-0001', Money::cents(120_000), new \DateTimeImmutable('2026-04-30'), [(int) $purchase->getId()]), 'test');
+        self::assertSame([['401000', 120_000, 0], ['403000', 0, 120_000]], self::lines($payable->getEntry() ?? throw new \LogicException('entry')));
+        self::assertSame('2026-04-30', $payable->getEntry()->getLines()[1]->getDueDate()?->format('Y-m-d'));
+        self::assertSame(PaymentState::ToPay, $payable->state());
+        try {
+            $payments->remit($payable, BillRemittance::Discount, $journal, new \DateTimeImmutable('2026-04-30'), Money::zero(), Money::zero(), Money::zero(), 'test');
+            self::fail('A bill payable is not discounted.');
+        } catch (BankingRefused) {
+        }
+        $payments->remit($payable, BillRemittance::Payment, $journal, new \DateTimeImmutable('2026-04-30'), Money::zero(), Money::zero(), Money::zero(), 'test');
+        self::assertSame(PaymentState::PaidAtDue, $payable->state());
+        self::assertSame([['403000', 120_000, 0], ['512000', 0, 120_000]], self::lines($payable->getRemittanceEntry() ?? throw new \LogicException('entry')));
+
+        $sale = $this->entry($dossier, 'VTE', '2026-03-02', 'FV-2026-0104', ['411000/C0019 D 2400.00', '706000 C 2000.00', '445710 C 400.00'], true);
+        $bill = $payments->record($dossier, new PaymentRequest(PaymentDirection::Receipt, PaymentMethod::Bill, 'C0019', 'OD', new \DateTimeImmutable('2026-03-03'), 'LCR-0002', Money::cents(240_000), new \DateTimeImmutable('2026-03-31'), [(int) $sale->getId()]), 'test');
+        try {
+            $payments->dishonour($bill, $journal, new \DateTimeImmutable('2026-03-31'), Money::zero(), 'test');
+            self::fail('A bill in the portfolio is not returned unpaid.');
+        } catch (BankingRefused) {
+        }
+        $payments->remit($bill, BillRemittance::Collection, $journal, new \DateTimeImmutable('2026-03-05'), Money::zero(), Money::zero(), Money::zero(), 'test');
+        $payments->dishonour($bill, $journal, new \DateTimeImmutable('2026-03-31'), Money::cents(1_500), 'test');
+        self::assertSame(PaymentState::Dishonoured, $bill->state());
+        // At collection the bank never credited it: 511300 is cleared, the fees leave the bank.
+        self::assertSame([['411000', 240_000, 0], ['627500', 1_500, 0], ['511300', 0, 240_000], ['512000', 0, 1_500]], self::lines($bill->getDishonourEntry() ?? throw new \LogicException('entry')));
+        $party = $payments->parties($dossier, PaymentDirection::Receipt)[0];
+        self::assertSame([240_000], array_map(static fn ($one): int => $one->remaining()->cents, $payments->openInvoices($party, PaymentDirection::Receipt)), 'The customer owes the bill again.');
+        $this->expectException(BankingRefused::class);
+        $payments->dishonour($bill, $journal, new \DateTimeImmutable('2026-03-31'), Money::zero(), 'test');
+    }
+
     public function testTheGeneratorWritesTheBooksLessWhatIsLeftOutPlusTheBanksLines(): void
     {
         $dossier = $this->ledgerDossier();
