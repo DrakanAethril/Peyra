@@ -137,7 +137,7 @@ final class FullCosts
         }
 
         return new FullCostResult(
-            array_values($centres),
+            $centres,
             $rows,
             $equations,
             [] === $equations ? [] : $solutions,
