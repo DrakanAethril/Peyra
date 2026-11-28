@@ -29,9 +29,9 @@
                             <tr>
                                 <td class="px-u-num">{{ movement.movementDate|date_fr }}</td>
                                 <td class="px-u-nowrap">{{ movement.kind.label }}</td>
-                                <td>{{ movement.label }}</td>
+                                <td class="px-u-fill">{{ movement.label }}</td>
                                 <td class="px-u-code">{{ movement.account ? movement.account.number : '' }}</td>
-                                <td class="px-u-fill">{% for line in movement.lines %}<span class="px-u-code">{{ line.section.code }}</span> {{ line.amount|amount }}{% if not loop.last %} · {% endif %}{% endfor %}</td>
+                                <td class="px-u-nowrap">{% for line in movement.lines %}<span class="px-u-code">{{ line.section.code }}</span> {{ line.amount|amount }}{% if not loop.last %} · {% endif %}{% endfor %}</td>
                                 <td class="px-u-num">{{ movement.total|amount }}</td>
                                 {% if can_edit %}
                                     <td class="px-u-right">

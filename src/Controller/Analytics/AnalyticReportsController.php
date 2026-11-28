@@ -99,9 +99,10 @@ final class AnalyticReportsController extends AbstractController
         $scope = self::scope($request);
         $list = $axes->findBy(['dossier' => $dossier], ['code' => 'ASC']);
         $code = mb_strtoupper(QueryValue::trimmed($request, 'axis'));
-        $axis = null;
+        // The axis named, else the first one (an unknown code reads the first).
+        $axis = $list[0] ?? null;
         foreach ($list as $candidate) {
-            if ($candidate->getCode() === $code || (null === $axis && '' === $code)) {
+            if ($candidate->getCode() === $code) {
                 $axis = $candidate;
             }
         }

@@ -34,8 +34,8 @@
                             <td class="px-u-num">{{ line.result|amount }}</td>
                         </tr>
                     {% endfor %}
-                    {% set total = item.total %}
-                    <tr class="px-table__subtotal"><th scope="row" colspan="2">{{ total.label }}</th><td class="px-u-num">{{ total.charges|amount }}</td><td class="px-u-num">{{ total.products|amount }}</td><td class="px-u-num">{{ total.result|amount }}</td></tr>
+                    {% set section_total = item.total %}
+                    <tr class="px-table__subtotal"><th scope="row" colspan="2">{{ section_total.label }}</th><td class="px-u-num">{{ section_total.charges|amount }}</td><td class="px-u-num">{{ section_total.products|amount }}</td><td class="px-u-num">{{ section_total.result|amount }}</td></tr>
                 </tbody>
             {% endfor %}
             <tfoot>

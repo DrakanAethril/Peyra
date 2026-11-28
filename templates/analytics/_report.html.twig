@@ -25,7 +25,8 @@
 
 {% block page %}
     {% set report_filters_more %}{{ block('report_filters_more') }}{% endset %}
-    {% set report_body %}{{ block('report_body') }}{% endset %}
+    {% set report_body = '' %}
+    {% if axis and window.exercise %}{% set report_body %}{{ block('report_body') }}{% endset %}{% endif %}
     {% if error %}<twig:Px:Alert tone="danger">{{ error }}</twig:Px:Alert>{% endif %}
     <twig:Px:Card :flush="true">
         {% if axis is null %}

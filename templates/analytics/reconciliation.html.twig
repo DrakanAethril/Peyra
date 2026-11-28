@@ -12,15 +12,16 @@
 {% set report_name = 'reconciliation' %}
 
 {% block report_body %}
-    {% for part, caption in {charges: 'Charges', products: 'Produits', result: 'Résultat'} %}
-        <twig:Px:Table caption="{{ caption }} · axe {{ axis.code }}">
-            <thead><tr>
-                <th scope="col">Repère</th>
-                <th scope="col">{{ caption }}</th>
-                <th scope="col" class="px-u-right">Montant</th>
-                <th scope="col">Calcul ou source</th>
-            </tr></thead>
+    <twig:Px:Table caption="Rapprochement de l’axe {{ axis.code }} avec la comptabilité générale, du {{ window.from|date_fr }} au {{ window.to|date_fr }}">
+        <thead><tr>
+            <th scope="col">Repère</th>
+            <th scope="col">Ligne</th>
+            <th scope="col" class="px-u-right">Montant</th>
+            <th scope="col">Calcul ou source</th>
+        </tr></thead>
+        {% for part, caption in {charges: 'Charges', products: 'Produits', result: 'Résultat'} %}
             <tbody>
+                <tr class="px-table__section"><th colspan="4" scope="rowgroup">{{ caption }}</th></tr>
                 {% for row in attribute(table, part) %}
                     <tr{% if row.total %} class="px-table__subtotal"{% endif %}>
                         <td class="px-u-code">{{ row.letter }}</td>
@@ -29,18 +30,17 @@
                         <td class="px-u-muted">{{ row.source }}</td>
                     </tr>
                 {% endfor %}
-                {% if part == 'result' %}
-                    {% set found = attribute(table, 'result')|last %}
-                    <tr class="px-table__total">
-                        <td></td>
-                        <td>Contrôle : produits − charges de la comptabilité générale {% if found.amount.equals(table.control) %}<twig:Px:Badge tone="success" label="Rapprochement vérifié"/>{% else %}<twig:Px:Badge tone="danger" label="Écart"/>{% endif %}</td>
-                        <td class="px-u-num">{{ table.control|amount }}</td>
-                        <td class="px-u-muted">H − A</td>
-                    </tr>
-                {% endif %}
             </tbody>
-        </twig:Px:Table>
-    {% endfor %}
+        {% endfor %}
+        <tfoot>
+            {% set found = table.result|last %}
+            <tr class="px-table__total">
+                <th scope="row" colspan="2">Contrôle : produits − charges de la comptabilité générale {% if found.amount.equals(table.control) %}<twig:Px:Badge tone="success" label="Rapprochement vérifié"/>{% else %}<twig:Px:Badge tone="danger" label="Écart"/>{% endif %}</th>
+                <td class="px-u-num">{{ table.control|amount }}</td>
+                <td class="px-u-muted">H − A</td>
+            </tr>
+        </tfoot>
+    </twig:Px:Table>
 {% endblock %}
 
 {% block facts %}
