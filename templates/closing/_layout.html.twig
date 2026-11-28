@@ -14,6 +14,7 @@
         {label: 'Immobilisations', href: path('app_assets', {dossier: dossier.id}), current: (closing_tab ?? '') == 'assets'},
         {label: 'Dotations', href: path('app_assets_dotations', {dossier: dossier.id}), current: (closing_tab ?? '') == 'dotations'},
         {label: 'État des immobilisations', href: path('app_assets_statement', {dossier: dossier.id}), current: (closing_tab ?? '') == 'statement'},
-        {label: 'Clôture', href: path('app_closing_fec', {dossier: dossier.id}), current: (closing_tab ?? '') not in ['assets', 'dotations', 'statement']},
+        {label: 'États financiers', href: path('app_closing_statements', {dossier: dossier.id}), current: (closing_tab ?? '') == 'financial'},
+        {label: 'Clôture', href: path('app_closing_fec', {dossier: dossier.id}), current: (closing_tab ?? '') not in ['assets', 'dotations', 'statement', 'financial']},
     ]"/>
 {% endblock %}

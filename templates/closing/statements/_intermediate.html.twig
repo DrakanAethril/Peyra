@@ -1,0 +1,36 @@
+{#
+ # The intermediate management balances (step 3.6), on screen and on paper: each balance after its
+ # terms, signed as they count (a charge subtracted reads negative); the gains and losses on disposals
+ # « pour mémoire ». Takes `reading`, `pdf`.
+ #}
+{% set pdf = pdf|default(false) %}
+{% set c = pdf
+    ? {num: 'px-doc__num', section: 'px-doc__group', sub: 'px-doc__subtotal', indent: 'px-doc__indent'}
+    : {num: 'px-u-num', section: 'px-table__section', sub: 'px-table__subtotal', indent: 'px-table__indent'} %}
+{% set report = reading.report %}
+{% set previous = report.hasPrevious %}
+{% set head = pdf ? 'px-doc__num' : 'px-u-right' %}
+<thead>
+    <tr>
+        <th scope="col">Soldes intermédiaires de gestion</th>
+        <th scope="col" class="{{ head }}">{{ reading.exercise.code }}</th>
+        {% if previous %}<th scope="col" class="{{ head }}">{{ reading.previousExercise.code }}</th>{% endif %}
+    </tr>
+</thead>
+{% for item in report.intermediate %}
+    <tbody>
+        {% if item.memo %}<tr class="{{ c.section }}"><th colspan="{{ previous ? 3 : 2 }}" scope="rowgroup">Pour mémoire</th></tr>{% endif %}
+        {% for term in item.terms %}
+            <tr class="{{ c.indent }}">
+                <td>{{ term.label }}</td>
+                {{ include('closing/statements/_amount.html.twig', {value: term.amount, num: c.num}) }}
+                {% if previous %}{{ include('closing/statements/_amount.html.twig', {value: term.previous, num: c.num}) }}{% endif %}
+            </tr>
+        {% endfor %}
+        <tr class="{{ c.sub }}">
+            <th scope="row">{{ item.balance.label }}</th>
+            {{ include('closing/statements/_amount.html.twig', {value: item.balance.amount, num: c.num, zero: true}) }}
+            {% if previous %}{{ include('closing/statements/_amount.html.twig', {value: item.balance.previous, num: c.num, zero: true}) }}{% endif %}
+        </tr>
+    </tbody>
+{% endfor %}

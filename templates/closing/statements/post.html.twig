@@ -1,0 +1,63 @@
+{#
+ # Immobilisations et clôture › États financiers › a post (step 3.6, « du poste aux comptes et aux
+ # écritures »): the accounts that make it this exercise and the previous one, each opening its
+ # consultation over the exercise; the result of the income statement, on the result post, opens it.
+ #}
+{% extends 'closing/_layout.html.twig' %}
+
+{% set closing_tab = 'financial' %}
+{% set dossier_title = post.post.label %}
+{% set status_keys = [{combo: 'Enter', verb: 'Consulter le compte'}] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ post.post.label }}" :trail="[
+        {label: 'Immobilisations et clôture', href: path('app_assets', {dossier: dossier.id})},
+        {label: 'États financiers', href: back},
+        {label: post.post.label, href: here},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ back }}" icon="chevron-left">Retour à l’état</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% set previous = reading.report.hasPrevious %}
+    {% set consult = {dossier: dossier.id, from: reading.exercise.startsOn|date('Y-m-d'), to: reading.at|date('Y-m-d'), scope: scope.value == 'validated' ? 'validated' : null, return: here}|filter(v => v is not null) %}
+    <twig:Px:Card title="Comptes du poste" meta="Exercice {{ reading.exercise.code }} au {{ reading.at|date_fr }}{{ previous ? ', comparé à ' ~ reading.previousExercise.code : '' }} · {{ scope.value == 'validated' ? 'écritures validées' : 'brouillard inclus' }}" :flush="true">
+        {% if post.accounts is empty %}
+            <twig:Px:Empty icon="scale" title="Aucun compte" text="Aucun compte n’alimente ce poste sur l’exercice."/>
+        {% else %}
+            <twig:Px:Table caption="Comptes du poste {{ post.post.label }}" :rows="true">
+                <thead><tr>
+                    <th scope="col">Compte</th>
+                    <th scope="col">Intitulé</th>
+                    <th scope="col">Colonne</th>
+                    <th scope="col" class="px-u-right">{{ reading.exercise.code }}</th>
+                    {% if previous %}<th scope="col" class="px-u-right">{{ reading.previousExercise.code }}</th>{% endif %}
+                </tr></thead>
+                <tbody>
+                    {% for account in post.accounts %}
+                        <tr data-rows-target="row">
+                            <td class="px-u-code">
+                                {%- if account.number -%}<a class="px-link" href="{{ path('app_accounting_consultation', consult|merge({account: account.number})) }}">{{ account.number }}</a>
+                                {%- else -%}<a class="px-link" href="{{ path('app_closing_statements_income', {dossier: dossier.id, scope: consult.scope ?? null}|filter(v => v is not null)) }}">CR</a>{%- endif -%}
+                            </td>
+                            <td class="px-u-fill">{{ account.label }}</td>
+                            <td>{{ account.depreciation ? 'Amortissements et dépréciations' : (post.post.side.value == 'assets' ? 'Brut' : 'Montant') }}</td>
+                            <td class="px-u-num">{{ account.amount|amount }}</td>
+                            {% if previous %}<td class="px-u-num">{{ account.previous|amount }}</td>{% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th scope="row" colspan="3">{{ post.post.side.value == 'assets' ? 'Net' : 'Total du poste' }}</th>
+                        <td class="px-u-num">{{ post.net|amount }}</td>
+                        {% if previous %}<td class="px-u-num">{{ post.previous|amount }}</td>{% endif %}
+                    </tr>
+                </tfoot>
+            </twig:Px:Table>
+        {% endif %}
+    </twig:Px:Card>
+{% endblock %}

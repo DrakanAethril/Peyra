@@ -1,0 +1,48 @@
+{#
+ # The trial balance after the inventory (step 3.6), on screen and on paper: the accounts of the whole
+ # plan with a balance over the exercise up to the day the statements are drawn up, by class, the
+ # debit and credit balances apart, a subtotal per class and the general total. On screen an account
+ # opens its consultation. Takes `report` (a BalanceReport), `window`, `pdf`; on screen `dossier`,
+ # `scope`, `here`.
+ #}
+{% set pdf = pdf|default(false) %}
+{% set c = pdf
+    ? {num: 'px-doc__num', section: 'px-doc__group', sub: 'px-doc__subtotal'}
+    : {num: 'px-u-num', section: 'px-table__section', sub: 'px-table__subtotal'} %}
+{% set head = pdf ? 'px-doc__num' : 'px-u-right' %}
+<thead>
+    <tr>
+        <th scope="col">Compte</th>
+        <th scope="col">Intitulé</th>
+        <th scope="col" class="{{ head }}">Solde débiteur</th>
+        <th scope="col" class="{{ head }}">Solde créditeur</th>
+    </tr>
+</thead>
+{% for group in report.groups %}
+    <tbody>
+        <tr class="{{ c.section }}"><th colspan="4" scope="rowgroup">{{ group.title }}</th></tr>
+        {% for line in group.lines %}
+            <tr>
+                <td class="{{ pdf ? 'px-doc__code' : 'px-u-code' }}">
+                    {%- if pdf -%}{{ line.account.number }}
+                    {%- else -%}<a class="px-link" href="{{ path('app_accounting_consultation', {dossier: dossier.id, account: line.account.number, from: window.from|date('Y-m-d'), to: window.to|date('Y-m-d'), scope: scope.value == 'validated' ? 'validated' : null, return: here}|filter(v => v is not null)) }}">{{ line.account.number }}</a>{%- endif -%}
+                </td>
+                <td>{{ line.account.label }}</td>
+                {{ include('closing/statements/_amount.html.twig', {value: line.closingDebit, num: c.num}) }}
+                {{ include('closing/statements/_amount.html.twig', {value: line.closingCredit, num: c.num}) }}
+            </tr>
+        {% endfor %}
+        <tr class="{{ c.sub }}">
+            <th scope="row" colspan="2">Total {{ group.title|split(' · ')|first|lower }}</th>
+            {{ include('closing/statements/_amount.html.twig', {value: group.subtotal.closingDebit, num: c.num, zero: true}) }}
+            {{ include('closing/statements/_amount.html.twig', {value: group.subtotal.closingCredit, num: c.num, zero: true}) }}
+        </tr>
+    </tbody>
+{% endfor %}
+<tfoot>
+    <tr>
+        <th scope="row" colspan="2">Total général</th>
+        {{ include('closing/statements/_amount.html.twig', {value: report.total.closingDebit, num: c.num, zero: true}) }}
+        {{ include('closing/statements/_amount.html.twig', {value: report.total.closingCredit, num: c.num, zero: true}) }}
+    </tr>
+</tfoot>

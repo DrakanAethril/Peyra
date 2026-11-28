@@ -1,0 +1,72 @@
+{#
+ # Immobilisations et clôture › États financiers (step 3.6, gabarit R): the views' tabs, the scope chips,
+ # the state - or why there is none (no exercise at the dossier's date, a chart without statements) -,
+ # and « Aperçu PDF », the whole « plaquette ». A child sets `statements_view` (from the controller) and fills
+ # `statements_body`; `reading` and `scope` come from the controller.
+ #}
+{% extends 'closing/_layout.html.twig' %}
+
+{% set closing_tab = 'financial' %}
+{% set dossier_title = views[statements_view] %}
+{% set kept = {scope: scope.value == 'validated' ? 'validated' : null}|filter(v => v is not null) %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ views[statements_view] }}{{ reading.available ? ' au ' ~ reading.at|date_fr : '' }}" :trail="[
+        {label: 'Immobilisations et clôture', href: path('app_assets', {dossier: dossier.id})},
+        {label: 'États financiers', href: path('app_closing_statements', {dossier: dossier.id})},
+        {label: views[statements_view], href: path('app_closing_statements' ~ (statements_view == 'balance_sheet' ? '' : '_' ~ statements_view), {dossier: dossier.id}|merge(kept))},
+    ]">
+        <twig:block name="actions">
+            {% if reading.available %}
+                <twig:Px:Button variant="primary" icon="printer" href="{{ path('app_closing_statements_pdf', {dossier: dossier.id}|merge(kept)) }}" target="_blank" rel="noopener" data-turbo="false">Aperçu PDF</twig:Px:Button>
+            {% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <twig:Px:Tabs label="États financiers" :tabs="[
+        {label: 'Bilan', href: path('app_closing_statements', {dossier: dossier.id}|merge(kept)), current: statements_view == 'balance_sheet'},
+        {label: 'Compte de résultat', href: path('app_closing_statements_income', {dossier: dossier.id}|merge(kept)), current: statements_view == 'income'},
+        {label: 'Soldes intermédiaires de gestion', href: path('app_closing_statements_intermediate', {dossier: dossier.id}|merge(kept)), current: statements_view == 'intermediate'},
+        {label: 'Balance après inventaire', href: path('app_closing_statements_trial_balance', {dossier: dossier.id}|merge(kept)), current: statements_view == 'trial_balance'},
+        {label: 'Annexe', href: path('app_closing_statements_annex', {dossier: dossier.id}|merge(kept)), current: statements_view == 'annex'},
+    ]"/>
+
+    {% if not reading.available %}
+        <twig:Px:Empty icon="landmark" title="Non disponible pour ce plan comptable" text="{{ reading.unavailable }}"/>
+    {% else %}
+        {# Captured here, once the statements exist: a block called inside a component's content would be looked up in the component. #}
+        {% set statements_body %}{{ block('statements_body') }}{% endset %}
+        {% if reading.report.unclassified is not empty %}
+            <twig:Px:Alert tone="warning" title="Des comptes n’entrent dans aucun poste">
+                {% for account in reading.report.unclassified %}{{ account.number }} {{ account.label }} ({{ account.balance|balance }}){{ not loop.last ? ', ' : '' }}{% endfor %}
+                : comptes d’attente, de liaison ou hors du modèle, à solder ou reclasser avant la clôture. Le bilan présente un écart de {{ reading.report.gap|amount }}.
+            </twig:Px:Alert>
+        {% endif %}
+        <twig:Px:Card :flush="true">
+            <twig:Px:Filters action="{{ app.request.pathInfo }}">
+                <span class="px-u-muted">Exercice {{ reading.exercise.code }}, du {{ reading.exercise.startsOn|date_fr }} au {{ reading.at|date_fr }}{% if reading.previousExercise %} · comparé à l’exercice {{ reading.previousExercise.code }}{% endif %}</span>
+                <span class="px-filters__sep" aria-hidden="true"></span>
+                <twig:Px:FilterChip label="Brouillard inclus" href="{{ app.request.pathInfo }}" :current="scope.value != 'validated'"/>
+                <twig:Px:FilterChip label="Écritures validées" href="{{ app.request.pathInfo }}?scope=validated" :current="scope.value == 'validated'"/>
+            </twig:Px:Filters>
+            {% if statements_view != 'annex' %}{{ statements_body }}{% endif %}
+        </twig:Px:Card>
+        {% if statements_view == 'annex' %}{{ statements_body }}{% endif %}
+    {% endif %}
+{% endblock %}
+
+{% block statements_body %}{% endblock %}
+
+{% block facts %}
+    {% if reading.available %}
+        {% if reading.report.balanced %}
+            <span>Bilan équilibré · <b>{{ reading.report.assetsTotal.net|amount }}</b></span>
+        {% else %}
+            <span>Bilan déséquilibré · écart <b>{{ reading.report.gap|amount }}</b></span>
+        {% endif %}
+        <span>Résultat · <b>{{ reading.report.netResult.amount|amount }}</b></span>
+        <span>{{ scope.value == 'validated' ? 'Écritures validées' : 'Brouillard inclus' }}</span>
+    {% endif %}
+{% endblock %}
