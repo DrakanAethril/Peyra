@@ -47,7 +47,7 @@ final readonly class AnalyticStructure
     }
 
     /** @return array<string, string> faults by field */
-    public function createAxis(Dossier $dossier, string $code, string $label, User $actor): array
+    public function createAxis(Dossier $dossier, string $code, string $label, User|string $actor): array
     {
         $code = mb_strtoupper(trim($code));
         $errors = self::codeFaults($code) + self::labelFaults($label);
@@ -63,7 +63,7 @@ final readonly class AnalyticStructure
     }
 
     /** @return array<string, string> */
-    public function createSection(AnalyticAxis $axis, string $code, string $label, User $actor): array
+    public function createSection(AnalyticAxis $axis, string $code, string $label, User|string $actor): array
     {
         $dossier = $axis->getDossier();
         $code = mb_strtoupper(trim($code));
@@ -100,7 +100,7 @@ final readonly class AnalyticStructure
         return null;
     }
 
-    public function delete(AnalyticAxis|AnalyticSection|AnalyticKey $subject, User $actor): ?string
+    public function delete(AnalyticAxis|AnalyticSection|AnalyticKey $subject, User|string $actor): ?string
     {
         $refusal = $subject instanceof AnalyticKey ? null : $this->deletionRefusal($subject);
         if (null === $refusal) {
@@ -121,7 +121,7 @@ final readonly class AnalyticStructure
      *
      * @return array{errors: array<string, string>, notice: ?string}
      */
-    public function saveKey(Dossier $dossier, ?AnalyticKey $key, string $code, string $label, string $spec, AssistanceLevel $level, User $actor): array
+    public function saveKey(Dossier $dossier, ?AnalyticKey $key, string $code, string $label, string $spec, AssistanceLevel $level, User|string $actor): array
     {
         $code = null === $key ? mb_strtoupper(trim($code)) : $key->getCode();
         $errors = null === $key ? self::codeFaults($code) : [];
@@ -160,7 +160,7 @@ final readonly class AnalyticStructure
      *
      * @return array{errors: array<string, string>, notice: ?string}
      */
-    public function saveAccountSetting(Account $account, string $spec, bool $nonIncorporable, AssistanceLevel $level, User $actor): array
+    public function saveAccountSetting(Account $account, string $spec, bool $nonIncorporable, AssistanceLevel $level, User|string $actor): array
     {
         $dossier = $account->getDossier();
         $errors = [];
@@ -259,7 +259,7 @@ final readonly class AnalyticStructure
         };
     }
 
-    private function done(Dossier $dossier, User $actor, string $summary): void
+    private function done(Dossier $dossier, User|string $actor, string $summary): void
     {
         $this->auditTrail->inDossier($dossier, AuditAction::AnalyticStructureChanged, $actor, $summary, ['dossier' => $dossier->getId()]);
         $this->entityManager->flush();

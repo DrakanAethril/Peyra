@@ -43,7 +43,7 @@ final readonly class AnalyticMovements
      *
      * @return array<string, string> faults by field (`date`, `label`, `account`, `lines`, `line.<i>`), empty when recorded
      */
-    public function record(Dossier $dossier, AnalyticMovementKind $kind, string $dateIso, string $label, string $accountNumber, array $rows, User $actor): array
+    public function record(Dossier $dossier, AnalyticMovementKind $kind, string $dateIso, string $label, string $accountNumber, array $rows, User|string $actor): array
     {
         $errors = [];
         $date = DateValue::parse($dateIso);
@@ -130,7 +130,7 @@ final readonly class AnalyticMovements
         return $errors;
     }
 
-    public function delete(AnalyticMovement $movement, User $actor): void
+    public function delete(AnalyticMovement $movement, User|string $actor): void
     {
         $dossier = $movement->getDossier();
         $this->auditTrail->inDossier($dossier, AuditAction::AnalyticMovementDeleted, $actor, \sprintf('%s du %s supprimée : %s', $movement->getKind()->label(), $movement->getMovementDate()->format('d/m/Y'), $movement->getLabel()), ['dossier' => $dossier->getId(), 'movement' => $movement->getId()]);

@@ -1,0 +1,50 @@
+# Comptabilité analytique de Menuiserie Vasseur (lot 5, étape 5.1), d'après plan/donnees/demo/societe.yaml
+# (« analytique ») : deux axes, leurs sections, les ventilations par défaut des comptes - appliquées à
+# chaque ligne passée par le Ledger, saisie comme modules -, une clé, les comptes non incorporables,
+# et deux opérations analytiques du premier trimestre. Lu par App\Service\Dossier\Demo\DemoAnalyticsFile.
+
+axes:
+  - code: CENTRES
+    label: Centres d’analyse
+    sections:
+      - { code: ATELIER, label: Atelier de fabrication }
+      - { code: POSE, label: Pose sur chantier }
+      - { code: BUREAU_ETUDES, label: Bureau d’études }
+      - { code: ADMINISTRATION, label: Administration }
+  - code: FAMILLES
+    label: Familles de produits
+    sections:
+      - { code: FENETRES, label: Fenêtres }
+      - { code: PORTES, label: Portes }
+      - { code: ESCALIERS, label: Escaliers }
+      - { code: AGENCEMENT, label: Agencement }
+      - { code: VOLETS, label: Volets }
+
+keys:
+  - { code: LOCAUX, label: Surfaces occupées, spec: "ATELIER:80 BUREAU_ETUDES:5 ADMINISTRATION:15" }
+
+# Ventilations par défaut (societe.yaml), et les comptes non incorporables (impôt sur les bénéfices,
+# dotations exceptionnelles).
+accounts:
+  - { account: '601000', spec: ATELIER }
+  - { account: '602100', spec: ATELIER }
+  - { account: '624100', spec: ATELIER }
+  - { account: '613200', spec: LOCAUX }
+  - { account: '606100', spec: "ATELIER:85 ADMINISTRATION:15" }
+  - { account: '606110', spec: "POSE:90 ADMINISTRATION:10" }
+  - { account: '687000', non_incorporable: true }
+  - { account: '695000', non_incorporable: true }
+
+movements:
+  - kind: supplementary
+    date: '2026-03-31'
+    label: Rémunération des capitaux propres, 1er trimestre (80 000,00 × 5 % / 4)
+    lines:
+      - { section: ADMINISTRATION, amount: '1000.00' }
+  - kind: reallocation
+    date: '2026-03-31'
+    account: '613200'
+    label: Dépôt de l’atelier occupé par le matériel de pose en mars
+    lines:
+      - { section: ATELIER, amount: '-150.00' }
+      - { section: POSE, amount: '150.00' }

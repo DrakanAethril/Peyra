@@ -13,12 +13,14 @@ use App\Entity\Payroll\PayrollEstablishment;
 use App\Entity\Sales\SalesSequence;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\AccountOrigin;
+use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Accounting\JournalType;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Dossier\DossierKind;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\JournalRepository;
+use App\Repository\Analytics\AnalyticAxisRepository;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
@@ -37,6 +39,8 @@ use App\Service\Accounting\Subscription\SubscriptionSheet;
 use App\Service\Accounting\Template\StandardTemplates;
 use App\Service\Accounting\Template\TemplateFile;
 use App\Service\Accounting\Template\TemplateSheet;
+use App\Service\Analytics\AnalyticMovements;
+use App\Service\Analytics\AnalyticStructure;
 use App\Service\Assets\FixedAssetDisposals;
 use App\Service\Assets\FixedAssetSheet;
 use App\Service\Audit\AuditTrail;
@@ -110,6 +114,9 @@ final readonly class DemoInstaller
         private Pointings $pointings,
         private LedgerReader $ledgerReader,
         private JournalRepository $journalRepository,
+        private AnalyticStructure $analyticStructure,
+        private AnalyticMovements $analyticMovements,
+        private AnalyticAxisRepository $analyticAxes,
         #[Autowire('%kernel.project_dir%/fixtures/demo')]
         private string $directory,
     ) {
@@ -150,6 +157,7 @@ final readonly class DemoInstaller
         $stockFile = DemoStockFile::read($this->directory.'/stock.yaml');
         $bankFile = DemoBankFile::read($this->directory.'/bank.yaml');
         $payslipFile = DemoPayslipFile::read($this->directory.'/payslips.yaml');
+        $analyticsFile = DemoAnalyticsFile::read($this->directory.'/analytics.yaml');
         $dossier = new Dossier(DossierKind::Template, $file->company, $file->dossierDate, null, null, $at, null);
         $dossier->describeInLibrary($file->library['title'], $file->library['description'], $file->library['level'], $file->library['processes']);
         $this->entityManager->persist($dossier);
@@ -168,6 +176,8 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installChart($dossier, $chartFile));
         $this->entityManager->flush();
         $this->context->within($dossier, fn () => $this->installThirdParties($dossier, $thirdPartyFile));
+        // The analytic structure before any entry: each line takes its account's ventilation by default (lot 5).
+        $this->context->within($dossier, fn () => $this->installAnalytics($dossier, $analyticsFile, $actor));
         $this->entityManager->flush();
         $dossierId = (int) $dossier->getId();
         // The payroll before the entries: its payslips write their entries into the brouillard, validated with
@@ -188,6 +198,7 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installSales($dossier, $salesFile, $actor));
         $this->context->within($dossier, fn () => $this->installStock($dossier, $stockFile, $actor));
         $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor));
+        $this->context->within($dossier, fn () => $this->installAnalyticMovements($dossier, $analyticsFile, $actor));
         $this->auditTrail->inDossier(
             $dossier,
             AuditAction::DossierCreated,
@@ -345,6 +356,37 @@ final readonly class DemoInstaller
         foreach ($file->movements as $index => $draft) {
             $fields = $this->stockMovements->check($draft, $dossier) ?? throw new \InvalidArgumentException(\sprintf('stock.yaml : movements[%d] : %s', $index, implode(' ', $draft->errors)));
             $this->stockMovements->record($dossier, $fields, $actor);
+        }
+    }
+
+    /** Axes, sections, keys and accounts' settings through AnalyticStructure, at the strictest level: a refusal fails the installation. */
+    private function installAnalytics(Dossier $dossier, DemoAnalyticsFile $file, string $actor): void
+    {
+        $fail = static fn (string $where, array $errors) => [] === $errors ? null : throw new \InvalidArgumentException('analytics.yaml : '.$where.' : '.implode(' ', $errors));
+        foreach ($file->axes as $axis) {
+            $fail($axis['code'], $this->analyticStructure->createAxis($dossier, $axis['code'], $axis['label'], $actor));
+            $created = $this->analyticAxes->findOneBy(['dossier' => $dossier, 'code' => $axis['code']]) ?? throw new \LogicException('The axis was created.');
+            foreach ($axis['sections'] as $section) {
+                $fail($section['code'], $this->analyticStructure->createSection($created, $section['code'], $section['label'], $actor));
+            }
+        }
+        foreach ($file->keys as $key) {
+            $fail($key['code'], $this->analyticStructure->saveKey($dossier, null, $key['code'], $key['label'], $key['spec'], AssistanceLevel::Blocking, $actor)['errors']);
+        }
+        foreach ($file->accounts as $setting) {
+            $account = $this->accounts->findOneByNumber($dossier, $setting['account']) ?? throw new \InvalidArgumentException('analytics.yaml : le compte '.$setting['account'].' n’est pas dans le plan.');
+            $fail($setting['account'], $this->analyticStructure->saveAccountSetting($account, $setting['spec'], $setting['nonIncorporable'], AssistanceLevel::Blocking, $actor)['errors']);
+        }
+    }
+
+    /** The analytic operations, once the entries are in (AnalyticMovements). */
+    private function installAnalyticMovements(Dossier $dossier, DemoAnalyticsFile $file, string $actor): void
+    {
+        foreach ($file->movements as $index => $movement) {
+            $errors = $this->analyticMovements->record($dossier, $movement['kind'], $movement['date'], $movement['label'], $movement['account'], $movement['lines'], $actor);
+            if ([] !== $errors) {
+                throw new \InvalidArgumentException('analytics.yaml : movements['.$index.'] : '.implode(' ', $errors));
+            }
         }
     }
 
