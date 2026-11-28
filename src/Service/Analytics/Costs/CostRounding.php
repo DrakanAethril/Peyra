@@ -20,10 +20,34 @@ use Brick\Math\RoundingMode;
  * - an amount divided by a quantity (the cost of a unit of work, a unit cost, a CMUP) is rounded
  *   half up to the cent, and the rounded cost is what multiplies afterwards - as a student does;
  * - an amount shared out at rates goes to the cent by largest remainders, so that the shares
- *   always add up to the amount (the first named wins a tie).
+ *   always add up to the amount (the first named wins a tie);
+ * - a ratio of the partial costs (a rate in percent, the operating leverage, a quantity or a number
+ *   of days at the threshold) is calculated exactly and shown - and compared - to two decimals, half
+ *   up; the activity coefficient of the rational imputation to four;
+ * - the units to sell to reach the threshold are its exact quantity rounded up to the whole unit,
+ *   and the point mort is the day the exact number of days ends on (rounded up, the first day of the
+ *   period being day 1).
  */
 final class CostRounding
 {
+    /** A ratio to two decimals: 65,48 (%), 1,03, 2,73 (days). */
+    public static function hundredths(BigNumber $value): BigDecimal
+    {
+        return BigRational::of($value)->toScale(2, RoundingMode::HalfUp);
+    }
+
+    /** The activity coefficient: 0,9583. */
+    public static function coefficient(BigNumber $value): BigDecimal
+    {
+        return BigRational::of($value)->toScale(4, RoundingMode::HalfUp);
+    }
+
+    /** The whole units that reach an exact quantity (a positive one). */
+    public static function wholeUnitsUp(BigNumber $quantity): int
+    {
+        return BigRational::of($quantity)->toScale(0, RoundingMode::Up)->toInt();
+    }
+
     public static function cents(BigNumber $euros): Money
     {
         return Money::cents(BigRational::of($euros)->multipliedBy(100)->toScale(0, RoundingMode::HalfUp)->toInt());
