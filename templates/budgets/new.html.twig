@@ -1,0 +1,41 @@
+{#
+ # Pilotage › Budgets › Nouveau budget (step 5.3): its name, its first month and how many months it
+ # covers. F10 creates it and opens its first step.
+ #}
+{% extends 'analytics/_layout.html.twig' %}
+
+{% set module_current = 'budgets' %}
+{% set dossier_title = 'Nouveau budget' %}
+{% set status_keys = [{combo: 'F10', verb: 'Créer'}] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Nouveau budget" :trail="[
+        {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
+        {label: 'Budgets', href: path('app_budgets', {dossier: dossier.id})},
+        {label: 'Nouveau budget', href: path('app_budgets_new', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path('app_budgets', {dossier: dossier.id}) }}">Annuler</twig:Px:Button>
+            <twig:Px:Button type="submit" variant="primary" form="budget-new" shortcut="F10 Ctrl+S">Créer le budget</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <form method="post" action="{{ path('app_budgets_new', {dossier: dossier.id}) }}" id="budget-new" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('budget-new-' ~ dossier.id) }}">
+        <twig:Px:Card title="Budget">
+            <div class="px-fieldgrid">
+                <twig:Px:Field id="label" label="Nom du budget" :required="true" :wide="true" :error="errors.label ?? null">
+                    <twig:Px:Input id="label" value="{{ values.label }}" :required="true" :error="errors.label ?? null" maxlength="80" autocomplete="off" autofocus/>
+                </twig:Px:Field>
+                <twig:Px:Field id="firstMonth" label="Premier mois" hint="Le budget part du premier jour de ce mois." :required="true" :error="errors.firstMonth ?? null">
+                    <twig:Px:DateInput id="firstMonth" :reference="dossier.dossierDate" :value="values.firstMonth matches '/^\\d{4}-\\d{2}-\\d{2}$/' ? date(values.firstMonth) : null" hint="1" :required="true" :error="errors.firstMonth ?? null"/>
+                </twig:Px:Field>
+                <twig:Px:Field id="months" label="Nombre de mois" hint="De 1 à 12." :required="true" :error="errors.months ?? null">
+                    <twig:Px:Input id="months" value="{{ values.months }}" hint="1" :required="true" :error="errors.months ?? null" class="px-u-num" inputmode="numeric" maxlength="2" autocomplete="off"/>
+                </twig:Px:Field>
+            </div>
+        </twig:Px:Card>
+    </form>
+{% endblock %}
