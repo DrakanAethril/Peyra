@@ -27,7 +27,7 @@
             {% if not assignment.correctionPublished %}
                 <form method="post" action="{{ path('app_mission_correction_publish', {id: assignment.id}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('mission-correction-' ~ assignment.id) }}">
-                    <twig:Px:ConfirmButton label="Publier la correction" confirmLabel="Confirmer la publication" variant="primary" icon="send"/>
+                    <twig:Px:ConfirmButton label="Publier la correction" confirmLabel="Confirmer la publication" variant="secondary" icon="send"/>
                 </form>
             {% endif %}
         </twig:block>

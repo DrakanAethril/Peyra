@@ -14,17 +14,6 @@
 {% set correction_url = path('app_mission_correction', {id: assignment.id}) %}
 {% set comparison = copy.comparison %}
 
-{% macro side(line, fault, show) %}
-    {% if line %}
-        <td class="px-u-code{{ fault == 'account' and show ? ' px-diff__fault' }}">{{ line.account }}</td>
-        <td class="px-u-fill{{ fault == 'thirdParty' and show ? ' px-diff__fault' }}">{{ line.label }}{% if line.thirdParty %} <span class="px-u-muted">· {{ line.thirdParty }}</span>{% endif %}</td>
-        <td class="px-u-num{{ fault == 'amount' and show and line.debit > 0 ? ' px-diff__fault' }}">{{ line.debit > 0 ? line.debit|amount_cell : '' }}</td>
-        <td class="px-u-num{{ fault == 'amount' and show and line.credit > 0 ? ' px-diff__fault' }}">{{ line.credit > 0 ? line.credit|amount_cell : '' }}</td>
-    {% else %}
-        <td class="px-u-code"></td><td class="px-u-fill"></td><td class="px-u-num">—</td><td class="px-u-num"></td>
-    {% endif %}
-{% endmacro %}
-
 {% block page_head %}
     <twig:Px:PageHead title="{{ copy.name }}" :trail="[
         {label: 'Classes', href: path('app_teacher_classes')},
@@ -72,7 +61,7 @@
                                 <thead><tr><th scope="col">Compte</th><th scope="col">Intitulé</th><th scope="col" class="px-u-num">Débit</th><th scope="col" class="px-u-num">Crédit</th></tr></thead>
                                 <tbody>
                                     {% for row in panel.rows %}
-                                        <tr class="{{ row.expected is null ? 'is-dim' }}">{{ _self.side(row.expected, null, false) }}</tr>
+                                        <tr class="{{ row.expected is null ? 'is-dim' }}">{{ include('mission/correction/_diff_side.html.twig', {line: row.expected, fault: null, show: false}) }}</tr>
                                     {% endfor %}
                                 </tbody>
                             </twig:Px:Table>
@@ -83,7 +72,7 @@
                                 <tbody>
                                     {% for row in panel.rows %}
                                         {% set tone = row.tone.value %}
-                                        <tr class="{{ {danger: 'is-error', warning: 'is-todo'}[tone] ?? '' }}{{ row.found is null ? ' is-dim' }}">{{ _self.side(row.found, row.fault, true) }}<td class="px-u-nowrap"><twig:Px:Badge tone="{{ tone }}">{{ row.pill }}</twig:Px:Badge></td></tr>
+                                        <tr class="{{ {danger: 'is-error', warning: 'is-todo'}[tone] ?? '' }}{{ row.found is null ? ' is-dim' }}">{{ include('mission/correction/_diff_side.html.twig', {line: row.found, fault: row.fault, show: true}) }}<td class="px-u-nowrap"><twig:Px:Badge tone="{{ tone }}">{{ row.pill }}</twig:Px:Badge></td></tr>
                                     {% endfor %}
                                 </tbody>
                             </twig:Px:Table>
@@ -99,8 +88,8 @@
                 {% if comparison %}
                     {% for gap in copy.gaps %}
                         {% set items = items|merge([{state: 'warning', text: gap.text}]) %}
-                        {% set others = others[gap.signature] ?? 0 %}
-                        {% if others > 0 %}{% set items = items|merge([{state: 'warning', text: 'Même écart chez ' ~ others ~ (others > 1 ? ' autres étudiants' : ' autre étudiant') ~ ' de la classe.'}]) %}{% endif %}
+                        {% set same = others[gap.signature] ?? 0 %}
+                        {% if same > 0 %}{% set items = items|merge([{state: 'warning', text: 'Même écart chez ' ~ same ~ (same > 1 ? ' autres étudiants' : ' autre étudiant') ~ ' de la classe.'}]) %}{% endif %}
                     {% endfor %}
                     {% if comparison.pieces.toFind > 0 %}
                         {% set items = items|merge([{state: comparison.pieces.spotted == comparison.pieces.toFind ? 'passed' : 'warning', text: 'Erreurs repérées : ' ~ comparison.pieces.spotted ~ ' sur ' ~ comparison.pieces.toFind ~ '.'}]) %}
