@@ -358,6 +358,9 @@ enum AuditAction: string
     /** A VAT return saved, or prepared (its lines, the period). */
     case VatReturnRecorded = 'tax.vat_return_recorded';
 
+    /** The retreatments or the answers of the financial analysis saved (lot 5, step 5.4). */
+    case FinancialAnalysisChanged = 'finance.analysis_changed';
+
     public function label(): string
     {
         return match ($this) {
@@ -493,6 +496,7 @@ enum AuditAction: string
             self::BudgetChanged => 'Budget modifié',
             self::VatSettingsChanged => 'Réglages de TVA modifiés',
             self::VatReturnRecorded => 'Déclaration de TVA enregistrée',
+            self::FinancialAnalysisChanged => 'Analyse financière modifiée',
         };
     }
 }

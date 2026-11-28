@@ -1,0 +1,66 @@
+{#
+ # Pilotage › Analyse financière (step 5.4a, gabarit R): the views' tabs, the exercise read, the
+ # retreatments (F10 saves them), the level's notice; a view sets nothing and fills `analysis_body`.
+ # `reading` (FinancialAnalysisReading), `fields`, `errors`, `fill`, `compare`, `answers` and
+ # `analysis_view` come from the controller.
+ #}
+{% extends 'analytics/_layout.html.twig' %}
+
+{% set module_current = 'financial' %}
+{% set dossier_title = 'Analyse financière' %}
+{% set status_keys = can_edit ? [{combo: 'F10', verb: 'Enregistrer'}] : [] %}
+{% set views = {management: 'Soldes et CAF', functional: 'Bilan fonctionnel'} %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Analyse financière{{ reading.statements.available ? ' au ' ~ reading.statements.at|date_fr : '' }}" :trail="[
+        {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
+        {label: 'Analyse financière', href: path('app_financial_analysis', {dossier: dossier.id})},
+        {label: views[analysis_view], href: path(analysis_view == 'functional' ? 'app_financial_analysis_functional' : 'app_financial_analysis', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions">
+            {% if can_edit and reading.statements.available %}
+                {% if fill %}<twig:Px:Button type="submit" form="analysis-answers" icon="save">Enregistrer les tableaux</twig:Px:Button>{% endif %}
+                <twig:Px:Button type="submit" variant="primary" form="analysis-retreatments" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>
+            {% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <twig:Px:Tabs label="Analyse financière" :tabs="[
+        {label: 'Soldes et CAF', href: path('app_financial_analysis', {dossier: dossier.id}), current: analysis_view == 'management'},
+        {label: 'Bilan fonctionnel', href: path('app_financial_analysis_functional', {dossier: dossier.id}), current: analysis_view == 'functional'},
+    ]"/>
+
+    {% if not reading.statements.available %}
+        <twig:Px:Empty icon="landmark" title="Analyse non disponible" text="{{ reading.statements.unavailable }}"/>
+    {% else %}
+        {% set analysis_body %}{{ block('analysis_body') }}{% endset %}
+        {% if errors is not empty %}
+            <twig:Px:Alert tone="danger">Les retraitements ne sont pas enregistrés : {{ errors|length > 1 ? errors|length ~ ' champs sont à corriger' : 'un champ est à corriger' }}.</twig:Px:Alert>
+        {% endif %}
+        {% if not reading.statements.report.balanced %}
+            <twig:Px:Alert tone="warning">Le bilan des états financiers présente un écart de {{ reading.statements.report.gap|amount }} (des comptes n’entrent dans aucun poste) : les tableaux ne s’équilibrent pas tant qu’il n’est pas résorbé.</twig:Px:Alert>
+        {% endif %}
+        {% if fill %}
+            <twig:Px:Alert tone="info">Niveau « Aucun filet » : les retraitements et les tableaux sont à saisir, case par case ; l’enseignant lit vos chiffres à côté de ceux de l’outil. Les pourcentages se saisissent avec deux décimales.</twig:Px:Alert>
+        {% elseif compare %}
+            <twig:Px:Alert tone="info">Les chiffres saisis par l’étudiant sont écrits sous ceux de l’outil ; « Écart » quand ils diffèrent.</twig:Px:Alert>
+        {% endif %}
+        <p class="px-u-muted">Exercice {{ reading.statements.exercise.code }}, du {{ reading.statements.exercise.startsOn|date_fr }} au {{ reading.statements.at|date_fr }}, brouillard inclus : les tableaux sont recalculés à chaque affichage d’après les états financiers et les retraitements.</p>
+        {{ include('financial_analysis/_retreatments.html.twig') }}
+        {{ analysis_body }}
+    {% endif %}
+{% endblock %}
+
+{% block analysis_body %}{% endblock %}
+
+{% block facts %}
+    {% if reading.management and not fill %}
+        <span>Valeur ajoutée · <b>{{ reading.management.valueAdded|amount }}</b></span>
+        <span>CAF · <b>{{ reading.management.cafFromEbe|amount }}</b></span>
+    {% endif %}
+    {% if reading.functional and not fill %}
+        <span>Trésorerie nette · <b>{{ reading.functional.netCash|amount }}</b></span>
+    {% endif %}
+{% endblock %}

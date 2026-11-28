@@ -1,0 +1,21 @@
+{#
+ # One method of the CAF (step 5.4a): its starting balance, its terms signed as they count, the total
+ # (a cell at « Aucun filet »). Takes `lines`, `total`, `total_cell`, `caption`.
+ #}
+<twig:Px:Table caption="{{ caption }}">
+    <thead><tr><th scope="col">Ligne</th><th scope="col" class="px-u-right">Montant</th><th scope="col">Comptes</th></tr></thead>
+    <tbody>
+        {% for line in lines %}
+            <tr>
+                <th scope="row">{{ line.label }}</th>
+                <td class="px-u-num">{{ fill ? '' : line.amount|amount_cell }}</td>
+                <td class="px-u-muted">{{ line.formula }}</td>
+            </tr>
+        {% endfor %}
+        <tr class="px-table__subtotal">
+            <th scope="row">Capacité d’autofinancement</th>
+            <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: total_cell, amount: total, cell_label: caption}) }}</td>
+            <td></td>
+        </tr>
+    </tbody>
+</twig:Px:Table>
