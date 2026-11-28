@@ -85,6 +85,41 @@ final class CostStudiesTest extends KernelTestCase
         self::assertSame($dossier, $study->getDossier());
     }
 
+    /**
+     * The partial hypotheses (step 5.2b), refused whole while one is wrong, then read with the full
+     * costs. ATELIER 3 465,10, 25 % variable: 866,275 = 866,28 variable, 2 598,82 fixed; 100 hours for
+     * a normal 125: coefficient 0,8, 2 598,82 × 0,8 = 2 079,056 = 2 079,06 imputed, −519,76 of
+     * under-activity, (866,28 + 2 079,06) ÷ 100 = 29,4534 = 29,45 an hour.
+     */
+    public function testThePartialHypotheses(): void
+    {
+        [, $study] = $this->study();
+        $door = self::getContainer()->get(CostStudies::class);
+        self::assertSame([], $door->save($study, self::fields([]), [
+            ['section' => 'ADMINISTRATION', 'role' => 'auxiliary', 'key' => 'ATELIER', 'unit' => '', 'quantity' => ''],
+            ['section' => 'ATELIER', 'role' => 'production', 'key' => '', 'unit' => 'heure', 'quantity' => '100'],
+        ], [], 'test'));
+
+        self::assertSame([
+            'partial.centre.ATELIER.variable' => 'La part variable est un pourcentage de 0 à 100.',
+            'partial.centre.ATELIER.normal' => 'L’activité normale est un nombre d’unités d’œuvre positif.',
+        ], $door->savePartial($study, [['section' => 'ATELIER', 'variable' => '120', 'normal' => '-5']], [], '', 'test'));
+        self::assertSame([], $study->getPartial()['centres'], 'Nothing is saved while a field is wrong.');
+
+        self::assertSame([], $door->savePartial($study, [['section' => 'ATELIER', 'variable' => '25 %', 'normal' => '125,0'], ['section' => 'NOWHERE', 'variable' => '10']], [['article' => 'PF001', 'specific' => '100']], 'Lecture', 'test'));
+        self::assertSame(['centres' => ['ATELIER' => ['variable' => '25', 'normal' => '125']], 'products' => []], $study->getPartial());
+        self::assertSame('Lecture', $study->getComment());
+
+        $calculation = self::getContainer()->get(FullCostReader::class)->calculate($study);
+        $partial = $calculation['partial'];
+        self::assertNotNull($partial);
+        self::assertNull($calculation['partialRefusal']);
+        self::assertSame([86_628, 259_882], [$partial->rational[0]->split->variable->cents, $partial->fixedTotal->cents]);
+        self::assertSame(['0.8000', 207_906, -51_976, 2_945], [(string) $partial->rational[0]->coefficient, $partial->rational[0]->imputedFixed->cents, $partial->rational[0]->difference->cents, $partial->rational[0]->unitCost?->cents]);
+        self::assertNull($partial->threshold, 'No product: no sales, no threshold.');
+        self::assertSame(207_906, $partial->cells()['rational.ATELIER.imputed_fixed']->cents);
+    }
+
     public function testQuantitiesAreWrittenBackTheSameWay(): void
     {
         self::assertSame('MP004:12,4 ATELIER:9', CostQuantities::text(' mp004:12.40  atelier:9,0 '));

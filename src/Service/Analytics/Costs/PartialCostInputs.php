@@ -52,14 +52,14 @@ final class PartialCostInputs
             foreach ($product->units as $code => $perUnit) {
                 $split = $splits[$code] ?? throw new CostStudyRefused(\sprintf('Le produit %s consomme des unités d’œuvre de %s, qui n’est pas un centre principal de l’étude.', $product->code, $code));
                 $unitCost = $split->variableUnit ?? throw new CostStudyRefused(\sprintf('Le centre %s n’a pas de nombre d’unités d’œuvre.', $code));
-                $elements[] = new VariableElement('centre.'.$code, 'Centre '.$split->centre->label.', part variable', $perUnit, $unitCost, \sprintf('coût variable de l’unité d’œuvre : %s ÷ %s', FrenchFormat::amount($split->variable), FrenchFormat::number($split->centre->quantity ?? BigDecimal::one())));
+                $elements[] = new VariableElement('centre.'.$code, 'Centre '.$split->centre->label.', part variable', $perUnit, $unitCost, \sprintf('coût variable de l’unité d’œuvre : part variable du centre (%s) ÷ %s unités d’œuvre', FrenchFormat::percent($split->variableRate), FrenchFormat::number($split->centre->quantity ?? BigDecimal::one())));
             }
             $products[] = new PartialProduct($product->code, $product->label, $product->sold, $product->price, $elements, Money::cents($hypotheses['products'][$product->code]['specific'] ?? 0));
         }
 
         $fixed = [];
         foreach ($splits as $code => $split) {
-            $fixed[] = new CostLine('partial.fixed.'.$code, 'Charges fixes du centre '.$split->centre->label, null, null, $split->fixed, \sprintf('total du centre %s − part variable %s (%s, arrondie au centime)', FrenchFormat::amount($split->total), FrenchFormat::percent($split->variableRate), FrenchFormat::amount($split->variable)));
+            $fixed[] = new CostLine('partial.fixed.'.$code, 'Charges fixes du centre '.$split->centre->label, null, null, $split->fixed, \sprintf('total du centre après la répartition secondaire − part variable de %s, arrondie au centime', FrenchFormat::percent($split->variableRate)));
         }
 
         return new PartialCostInput($start, $end, $products, $fixed, array_values($splits));
