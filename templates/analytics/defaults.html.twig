@@ -34,9 +34,9 @@
                     {% set excluded = mine ? values.nonIncorporable == '1' : (row.setting and row.setting.nonIncorporable) %}
                     <tr id="compte-{{ number }}">
                         <td class="px-u-code">{{ number }}</td>
-                        <td class="px-u-truncate" title="{{ row.account.label }}">{{ row.account.label }}</td>
+                        <td class="px-u-truncate px-u-fill" title="{{ row.account.label }}">{{ row.account.label }}</td>
                         {% if can_edit %}
-                            <td class="px-u-fill">
+                            <td>
                                 <form method="post" action="{{ path('app_analytics_default_save', {dossier: dossier.id, number: number}) }}" id="default-{{ number }}" novalidate>
                                     <input type="hidden" name="_token" value="{{ csrf_token('analytics-default-' ~ dossier.id) }}">
                                 </form>
@@ -46,7 +46,7 @@
                             <td><input type="checkbox" name="non_incorporable" value="1" form="default-{{ number }}" aria-label="Compte {{ number }} non incorporable"{% if excluded %} checked{% endif %}></td>
                             <td class="px-u-right"><twig:Px:Button type="submit" size="sm" form="default-{{ number }}">Enregistrer</twig:Px:Button></td>
                         {% else %}
-                            <td class="px-u-code px-u-fill">{{ spec }}</td>
+                            <td class="px-u-code">{{ spec }}</td>
                             <td>{{ excluded ? 'Oui' : '' }}</td>
                         {% endif %}
                     </tr>

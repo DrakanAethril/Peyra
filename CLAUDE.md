@@ -1403,6 +1403,12 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
 - **The posts are data**, `fixtures/accounting/financial-statements/<chart>.yaml` (PCG 2025 and 2026; no file = « non disponible pour ce plan comptable »), read whole by `StatementLayouts`. An account goes to the post of the **longest** number naming it (`StatementLayout::place()`), `gross_if_debit`/`if_credit` per account; `StatementLayoutsTest` places every account of both charts.
 - **`FinancialStatements::compute()` is pure** (a trial balance → the posts, the results, the SIG); the result post receives the income statement's result until 6 and 7 are closed, so the balance sheet balances unless an account has no post (the gap, shown). `FinancialStatementsReader` reads the books. In Twig write `money.isZero`: `money.zero` calls the static `Money::zero()`.
 
+## Analytic accounting (built at step 5.1)
+
+- **Pilotage › Analytique** (`/d/{dossier}/analytics…`, `ANALYTICS_READ`/`ENTER` = the general area, `MissionModule::Steering`): `src/Entity/Analytics/`, `src/Service/Analytics/`. A **ventilation is data attached to the entry line** (`AnalyticAllocation`: section, rate as an exact decimal, amount on the line's side), written by the Ledger with the line (`EntryLineDraft::$analytic`, `EntryLine::ledgerAllocate()`, LedgerDoorTest) and frozen with it once validated (LedgerGuard); a reversal mirrors it.
+- **One text** (`AnalyticSpec`, pure): `SECTION`, `SECTION:taux`, a key's code; each axis ≤ 100 %; empty = the account's ventilation by default (`AnalyticAccountSetting`), applied to every line through the Ledger, modules included. `AnalyticCatalogue::lineShares()` is the one reading (grid check and Ledger); `AllocationSplit` shares to the cent by largest remainders. Section and key codes start with a letter and never change.
+- Reconciliation with the general accounting: the pure `AnalyticReconciliation` (every line its formula or source); analytic-only operations (reventilation, supplétive, difference of incorporation) are `AnalyticMovement`s. Demonstration: `fixtures/demo/analytics.yaml`, installed before the entries.
+
 ## Cross-cutting building blocks (built at step 0.6a)
 
 Reach for these rather than re-implement them; each has its test.
