@@ -55,7 +55,8 @@ final readonly class FinancialAnalysisReader
         $management = ManagementAnalysis::compute($figures, $retreatments);
         $functional = FunctionalBalanceSheet::compute($figures, $retreatments);
 
-        $previous = null === $reading->previousExercise ? null : StatementFigures::of($reading->report(), true);
+        $previousExercise = $reading->previousExercise;
+        $previous = null === $previousExercise ? null : StatementFigures::of($reading->report(), true);
         $opening = null === $previous ? $this->statements->opening($dossier, EntryScope::WithDrafts) : null;
         $before = $previous ?? (null === $opening ? null : StatementFigures::of($opening));
         $snapshot = $this->regulatory->at($dossier->getDossierDate());
@@ -72,9 +73,9 @@ final readonly class FinancialAnalysisReader
             $management,
             $functional,
             $ratios,
-            null === $previous || null === $reading->previousExercise ? null : self::previousRatios($previous, $vat, FinancialRatios::commercialDays($reading->previousExercise->getStartsOn(), $reading->previousExercise->getEndsOn())),
+            null === $previousExercise ? null : self::previousRatios(StatementFigures::of($reading->report(), true), $vat, FinancialRatios::commercialDays($previousExercise->getStartsOn(), $previousExercise->getEndsOn())),
             null === $before ? null : FundingTable::compute($figures, $before, $management->cafFromResult),
-            null !== $previous ? 'Exercice '.$reading->previousExercise?->getCode() : (null === $before ? null : 'Bilan d’ouverture'),
+            null !== $previousExercise ? 'Exercice '.$previousExercise->getCode() : (null === $before ? null : 'Bilan d’ouverture'),
             null === $previous ? null : AnalysisComparison::compute(ManagementAnalysis::compute($figures, Retreatments::none()), ManagementAnalysis::compute($previous, Retreatments::none()), FunctionalBalanceSheet::compute($figures, Retreatments::none()), FunctionalBalanceSheet::compute($previous, Retreatments::none())),
             $comments,
         );

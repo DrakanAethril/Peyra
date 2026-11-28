@@ -62,6 +62,27 @@ final class FinancialAnalysesTest extends KernelTestCase
         self::assertSame(['caf.additive' => -500, 'functional.FRNG' => 12_345], self::sorted(self::getContainer()->get(FinancialAnalysisRepository::class)->findOf($dossier)?->getAnswers() ?? []));
     }
 
+    public function testTheCommentIsKeptByRubricAndTheFundingTableReadsTheOpeningBalance(): void
+    {
+        $dossier = $this->ledgerDossier();
+        $door = self::getContainer()->get(FinancialAnalyses::class);
+
+        self::assertSame(['cash' => 'Le texte dépasse 10'."\u{202F}".'000 caractères.'], $door->saveComments($dossier, ['activity' => 'Trop long', 'cash' => str_repeat('a', 10_001)], 'test'));
+        self::assertNull(self::getContainer()->get(FinancialAnalysisRepository::class)->findOf($dossier), 'Nothing is saved while a text is too long.');
+        self::assertSame([], $door->saveComments($dossier, ['activity' => "  L’activité progresse.\r\nLa VA aussi.  ", 'structure' => '   ', 'unknown' => 'ignoré'], 'test'));
+
+        $reading = self::getContainer()->get(FinancialAnalysisReader::class)->read($dossier, true);
+        self::assertSame(['activity' => "L’activité progresse.\nLa VA aussi."], $reading->comments);
+        // No previous exercise: no N-1 ratios, no comparison; the funding table, when the dossier has an opening balance, compares to it.
+        self::assertNull($reading->previousRatios);
+        self::assertNull($reading->comparison);
+        if (null !== $reading->funding) {
+            self::assertSame('Bilan d’ouverture', $reading->before);
+            self::assertTrue($reading->funding->agrees());
+            self::assertTrue($reading->funding->flowsAgree());
+        }
+    }
+
     /**
      * @param array<string, int> $answers
      *

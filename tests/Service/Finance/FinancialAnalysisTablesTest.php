@@ -107,7 +107,7 @@ final class FinancialAnalysisTablesTest extends TestCase
     }
 
     /**
-     * @param array<string, string> $changes accounts of the year-end balance changed
+     * @param array<int|string, string> $changes accounts of the year-end balance changed
      *
      * @return array{0: StatementFigures, 1: StatementFigures} the exercise, the previous balance sheet
      */
@@ -127,7 +127,7 @@ final class FinancialAnalysisTablesTest extends TestCase
         return [StatementFigures::of($report), StatementFigures::of($report, true)];
     }
 
-    /** @return array<string, string> FinancialAnalysisTest's trial balance, 12 330 of profit */
+    /** @return array<int|string, string> FinancialAnalysisTest's trial balance, 12 330 of profit */
     private static function balance(): array
     {
         return [
@@ -144,7 +144,7 @@ final class FinancialAnalysisTablesTest extends TestCase
     }
 
     /**
-     * @param array<string, string> $balances
+     * @param array<int|string, string> $balances
      *
      * @return list<AccountAmount>
      */
