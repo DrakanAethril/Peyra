@@ -1,0 +1,63 @@
+{#
+ # Immobilisations et clôture › États financiers › Annexe (step 3.6): the simplified annexe - rules and
+ # methods, fixed assets and depreciation (read on the fiches; the depreciation only for whoever the
+ # plan is calculated for), provisions and impairments, receivables and debts by term.
+ #}
+{% extends 'closing/statements/_layout.html.twig' %}
+
+{% block statements_body %}
+    <twig:Px:Card title="1. Règles et méthodes comptables">
+        <p>Exercice {{ reading.exercise.code }} du {{ reading.exercise.startsOn|date_fr }} au {{ reading.exercise.endsOn|date_fr }}, états arrêtés au {{ reading.at|date_fr }}{{ scope.value == 'validated' ? ' sur les écritures validées' : ', brouillard inclus' }}. {{ reading.report.layout.model }}.</p>
+        {% for method in reading.report.layout.methods %}<p>{{ method }}</p>{% endfor %}
+    </twig:Px:Card>
+
+    <twig:Px:Card title="2. Immobilisations et amortissements" meta="{{ fixed_assets and not fixed_assets.empty ? 'Lu sur les fiches d’immobilisation au ' ~ fixed_assets.at|date_fr : '' }}" :flush="fixed_assets and not fixed_assets.empty">
+        {% if not fixed_assets or fixed_assets.empty %}
+            <p>Néant.</p>
+        {% else %}
+            <twig:Px:Table caption="Immobilisations" variant="plain">
+                <thead><tr><th scope="col">Immobilisations</th><th scope="col" class="px-u-right">Début d’exercice</th><th scope="col" class="px-u-right">Augmentations</th><th scope="col" class="px-u-right">Diminutions</th><th scope="col" class="px-u-right">Fin d’exercice</th></tr></thead>
+                <tbody>
+                    {% for group in fixed_assets.groups %}
+                        <tr><th scope="row">{{ group.label }}</th><td class="px-u-num">{{ group.total.grossOpening|amount }}</td><td class="px-u-num">{{ group.total.grossIncrease|amount }}</td><td class="px-u-num">{{ group.total.grossDecrease|amount }}</td><td class="px-u-num">{{ group.total.grossClosing|amount }}</td></tr>
+                    {% endfor %}
+                    <tr class="px-table__subtotal"><th scope="row">Total</th><td class="px-u-num">{{ fixed_assets.total.grossOpening|amount }}</td><td class="px-u-num">{{ fixed_assets.total.grossIncrease|amount }}</td><td class="px-u-num">{{ fixed_assets.total.grossDecrease|amount }}</td><td class="px-u-num">{{ fixed_assets.total.grossClosing|amount }}</td></tr>
+                </tbody>
+            </twig:Px:Table>
+            {% if calculates %}
+                <twig:Px:Table caption="Amortissements" variant="plain">
+                    <thead><tr><th scope="col">Amortissements</th><th scope="col" class="px-u-right">Début d’exercice</th><th scope="col" class="px-u-right">Dotations</th><th scope="col" class="px-u-right">Diminutions</th><th scope="col" class="px-u-right">Fin d’exercice</th></tr></thead>
+                    <tbody>
+                        {% for group in fixed_assets.groups %}
+                            <tr><th scope="row">{{ group.label }}</th><td class="px-u-num">{{ group.total.depreciationOpening|amount }}</td><td class="px-u-num">{{ group.total.dotations|amount }}</td><td class="px-u-num">{{ group.total.depreciationDecrease|amount }}</td><td class="px-u-num">{{ group.total.depreciationClosing|amount }}</td></tr>
+                        {% endfor %}
+                        <tr class="px-table__subtotal"><th scope="row">Total</th><td class="px-u-num">{{ fixed_assets.total.depreciationOpening|amount }}</td><td class="px-u-num">{{ fixed_assets.total.dotations|amount }}</td><td class="px-u-num">{{ fixed_assets.total.depreciationDecrease|amount }}</td><td class="px-u-num">{{ fixed_assets.total.depreciationClosing|amount }}</td></tr>
+                    </tbody>
+                </twig:Px:Table>
+            {% endif %}
+        {% endif %}
+        <twig:block name="foot">{% if fixed_assets and not fixed_assets.empty and not calculates %}Au niveau « Aucun filet », le tableau des amortissements est à établir vous-même.{% endif %}</twig:block>
+    </twig:Px:Card>
+
+    {% for part in [
+        {title: '3. Provisions et dépréciations', heads: ['Début d’exercice', 'Dotations', 'Reprises', 'Fin d’exercice'], tables: [{caption: 'Provisions et dépréciations', rows: reading.provisions}]},
+        {title: '4. État des créances et des dettes', heads: ['Montant brut', 'À un an au plus', 'À plus d’un an'], tables: [{caption: 'Créances', rows: reading.receivables}, {caption: 'Dettes', rows: reading.debts}], note: 'Les emprunts, les dettes financières diverses et les immobilisations financières sont comptés à plus d’un an ; le reste à un an au plus.'},
+    ] %}
+        <twig:Px:Card title="{{ part.title }}" meta="{{ part.note ?? '' }}" :flush="true">
+            {% for table in part.tables %}
+                {% if table.rows is empty %}
+                    <twig:Px:Empty icon="scale" title="{{ table.caption }} : néant"/>
+                {% else %}
+                    <twig:Px:Table caption="{{ table.caption }}" variant="plain">
+                        <thead><tr><th scope="col">{{ table.caption }}</th>{% for head in part.heads %}<th scope="col" class="px-u-right">{{ head }}</th>{% endfor %}</tr></thead>
+                        <tbody>
+                            {% for row in table.rows %}
+                                <tr{% if loop.last %} class="px-table__subtotal"{% endif %}><th scope="row">{{ row.label }}</th>{% for figure in row.figures %}<td class="px-u-num">{{ figure|amount }}</td>{% endfor %}</tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                {% endif %}
+            {% endfor %}
+        </twig:Px:Card>
+    {% endfor %}
+{% endblock %}

@@ -1,0 +1,58 @@
+{#
+ # The income statement in list form (step 3.6), on screen and on paper: per rubric its lines and its
+ # total, the net turnover after its last line, each result after the rubric it closes (« 1. Résultat
+ # d'exploitation » after the charges), the result of the exercise last. Takes `reading`, `pdf`; on
+ # screen `dossier`, `scope`, `here`.
+ #}
+{% set pdf = pdf|default(false) %}
+{% set c = pdf
+    ? {num: 'px-doc__num', section: 'px-doc__group', sub: 'px-doc__subtotal', total: 'px-doc__subtotal'}
+    : {num: 'px-u-num', section: 'px-table__section', sub: 'px-table__subtotal', total: 'px-table__total'} %}
+{% set report = reading.report %}
+{% set previous = report.hasPrevious %}
+{% set columns = previous ? 3 : 2 %}
+{% set head = pdf ? 'px-doc__num' : 'px-u-right' %}
+{% set net = report.netResult %}
+<thead>
+    <tr>
+        <th scope="col">Compte de résultat</th>
+        <th scope="col" class="{{ head }}">{{ reading.exercise.code }}</th>
+        {% if previous %}<th scope="col" class="{{ head }}">{{ reading.previousExercise.code }}</th>{% endif %}
+    </tr>
+</thead>
+{% for rubric in report.income %}
+    <tbody>
+        {% if not rubric.empty %}
+            {% if rubric.rubric.label %}<tr class="{{ c.section }}"><th colspan="{{ columns }}" scope="rowgroup">{{ rubric.rubric.label }}</th></tr>{% endif %}
+            {% for line in rubric.visiblePosts %}
+                {% set href = pdf ? null : path('app_closing_statements_post', {dossier: dossier.id, code: line.post.code, scope: scope.value == 'validated' ? 'validated' : null, return: here}|filter(v => v is not null)) %}
+                <tr>
+                    <td>{{ line.post.label }}</td>
+                    {{ include('closing/statements/_amount.html.twig', {value: line.gross, href: href, num: c.num, zero: true}) }}
+                    {% if previous %}{{ include('closing/statements/_amount.html.twig', {value: line.previous, num: c.num}) }}{% endif %}
+                </tr>
+                {% if line.post.code == report.layout.turnover.after %}
+                    <tr class="{{ c.sub }}">
+                        <th scope="row">{{ report.turnover.label }}</th>
+                        {{ include('closing/statements/_amount.html.twig', {value: report.turnover.amount, num: c.num, zero: true}) }}
+                        {% if previous %}{{ include('closing/statements/_amount.html.twig', {value: report.turnover.previous, num: c.num}) }}{% endif %}
+                    </tr>
+                {% endif %}
+            {% endfor %}
+            {% if rubric.rubric.total %}
+                <tr class="{{ c.sub }}">
+                    <th scope="row">{{ rubric.rubric.total }}</th>
+                    {{ include('closing/statements/_amount.html.twig', {value: rubric.gross, num: c.num, zero: true}) }}
+                    {% if previous %}{{ include('closing/statements/_amount.html.twig', {value: rubric.previous, num: c.num, zero: true}) }}{% endif %}
+                </tr>
+            {% endif %}
+        {% endif %}
+        {% for result in report.resultsAfter(rubric.rubric.code) %}
+            <tr class="{{ result.code == net.code ? c.total : c.sub }}">
+                <th scope="row">{{ result.label }}</th>
+                {{ include('closing/statements/_amount.html.twig', {value: result.amount, num: c.num, zero: true}) }}
+                {% if previous %}{{ include('closing/statements/_amount.html.twig', {value: result.previous, num: c.num, zero: true}) }}{% endif %}
+            </tr>
+        {% endfor %}
+    </tbody>
+{% endfor %}

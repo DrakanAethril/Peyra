@@ -60,6 +60,24 @@
     font-size: 8pt;
 }
 
+/* A financial statement: the posts' labels take half the width, the figures share the rest. */
+.px-doc__table--statement :is(th, td):first-child {
+    width: 50%;
+}
+
+/* A part of a bound set of statements (the « plaquette » of the annual accounts): each on a new page, under its title. */
+.px-doc__part + .px-doc__part {
+    break-before: page;
+}
+
+.px-doc .px-doc__parttitle {
+    margin: 0 0 3mm;
+    font-family: var(--doc-serif);
+    font-weight: 600;
+    font-size: 12pt;
+    break-after: avoid;
+}
+
 /* Qualified by .px-doc: the reset of .px-doc h2 above would otherwise take its margins away. */
 .px-doc .px-doc__section {
     margin: 3mm 0 1mm;
@@ -165,6 +183,11 @@
 
 .px-doc__table .px-doc__subtotal > .px-doc__num {
     text-align: right;
+}
+
+/* A post under its heading in a financial statement. */
+.px-doc__table .px-doc__indent > :first-child {
+    padding-left: 5mm;
 }
 
 /* Muted lines of a state: what an account carried the eve of the window. */

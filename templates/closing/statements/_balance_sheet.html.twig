@@ -1,0 +1,76 @@
+{#
+ # One side of the balance sheet (step 3.6), on screen and on paper: per rubric its heading, its posts
+ # under their own heading (« Immobilisations corporelles »), its total; the side's total last. Assets:
+ # gross, depreciation and impairments, net; liabilities: the amount; the previous exercise's net
+ # beside when there is one. A post holding nothing either year is left out, so is an empty rubric.
+ # Takes `reading`, `side` (assets | liabilities), `pdf`; on screen `dossier`, `scope`, `here`.
+ #}
+{% set pdf = pdf|default(false) %}
+{% set c = pdf
+    ? {num: 'px-doc__num', section: 'px-doc__group', sub: 'px-doc__subtotal', indent: 'px-doc__indent', total: 'px-doc__subtotal'}
+    : {num: 'px-u-num', section: 'px-table__section', sub: 'px-table__subtotal', indent: 'px-table__indent', total: 'px-table__total'} %}
+{% set report = reading.report %}
+{% set assets = side == 'assets' %}
+{% set rubrics = assets ? report.assets : report.liabilities %}
+{% set total = assets ? report.assetsTotal : report.liabilitiesTotal %}
+{% set previous = report.hasPrevious %}
+{% set columns = 1 + (assets ? 3 : 1) + (previous ? 1 : 0) %}
+{% set head = pdf ? 'px-doc__num' : 'px-u-right' %}
+<thead>
+    <tr>
+        <th scope="col">{{ assets ? 'Actif' : 'Passif' }}</th>
+        {% if assets %}
+            <th scope="col" class="{{ head }}">Brut</th>
+            <th scope="col" class="{{ head }}">Amort. et dépréc.</th>
+            <th scope="col" class="{{ head }}">Net {{ reading.exercise.code }}</th>
+        {% else %}
+            <th scope="col" class="{{ head }}">{{ reading.exercise.code }}</th>
+        {% endif %}
+        {% if previous %}<th scope="col" class="{{ head }}">{{ assets ? 'Net ' : '' }}{{ reading.previousExercise.code }}</th>{% endif %}
+    </tr>
+</thead>
+{% for rubric in rubrics|filter(r => not r.empty) %}
+    <tbody>
+        {% if rubric.rubric.label %}<tr class="{{ c.section }}"><th colspan="{{ columns }}" scope="rowgroup">{{ rubric.rubric.label }}</th></tr>{% endif %}
+        {% set visible = rubric.visiblePosts %}
+        {% for line in visible %}
+            {% if line.post.heading and (loop.first or visible[loop.index0 - 1].post.heading != line.post.heading) %}
+                <tr class="{{ c.sub }}"><th scope="rowgroup" colspan="{{ columns }}">{{ line.post.heading }}</th></tr>
+            {% endif %}
+            {% set href = pdf ? null : path('app_closing_statements_post', {dossier: dossier.id, code: line.post.code, scope: scope.value == 'validated' ? 'validated' : null, return: here}|filter(v => v is not null)) %}
+            <tr{% if line.post.heading %} class="{{ c.indent }}"{% endif %}>
+                <td>{{ line.post.label }}</td>
+                {% if assets %}
+                    {{ include('closing/statements/_amount.html.twig', {value: line.gross, href: href, num: c.num}) }}
+                    {{ include('closing/statements/_amount.html.twig', {value: line.depreciation, href: href, num: c.num}) }}
+                    {{ include('closing/statements/_amount.html.twig', {value: line.net, href: href, num: c.num, zero: true}) }}
+                {% else %}
+                    {{ include('closing/statements/_amount.html.twig', {value: line.gross, href: href, num: c.num, zero: true}) }}
+                {% endif %}
+                {% if previous %}{{ include('closing/statements/_amount.html.twig', {value: line.previous, href: null, num: c.num}) }}{% endif %}
+            </tr>
+        {% endfor %}
+        {% if rubric.rubric.total %}
+            <tr class="{{ c.sub }}">
+                <th scope="row">{{ rubric.rubric.total }}</th>
+                {% if assets %}
+                    {{ include('closing/statements/_amount.html.twig', {value: rubric.gross, num: c.num}) }}
+                    {{ include('closing/statements/_amount.html.twig', {value: rubric.depreciation, num: c.num}) }}
+                {% endif %}
+                {{ include('closing/statements/_amount.html.twig', {value: rubric.net, num: c.num, zero: true}) }}
+                {% if previous %}{{ include('closing/statements/_amount.html.twig', {value: rubric.previous, num: c.num}) }}{% endif %}
+            </tr>
+        {% endif %}
+    </tbody>
+{% endfor %}
+<tfoot>
+    <tr>
+        <th scope="row">{{ total.rubric.total }}</th>
+        {% if assets %}
+            {{ include('closing/statements/_amount.html.twig', {value: total.gross, num: c.num, zero: true}) }}
+            {{ include('closing/statements/_amount.html.twig', {value: total.depreciation, num: c.num, zero: true}) }}
+        {% endif %}
+        {{ include('closing/statements/_amount.html.twig', {value: total.net, num: c.num, zero: true}) }}
+        {% if previous %}{{ include('closing/statements/_amount.html.twig', {value: total.previous, num: c.num, zero: true}) }}{% endif %}
+    </tr>
+</tfoot>
