@@ -1,0 +1,51 @@
+{#
+ # The teacher's correction of a filed VAT return by comparison (step 3.2; conception § 6): the return
+ # as filed, line by line, beside the CA3 the dossier's books give at the period's millésime, each gap in
+ # red, then the cadrage of the filed return with the books. A teacher's screen only.
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'portal' %}
+{% set dossier_title = 'Comparaison CA3 ' ~ bench.period.label %}
+{% set gaps = checks|filter(c => not c.ok)|length %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Correction · CA3 {{ bench.period.label }}" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'Portail fiscal', href: path('app_tax_portal', {dossier: dossier.id})},
+        {label: 'CA3 ' ~ bench.period.label, href: path('app_tax_portal_vat_receipt', {dossier: dossier.id, start: bench.period.key})},
+        {label: 'Comparaison', href: path('app_tax_portal_vat_comparison', {dossier: dossier.id, start: bench.period.key})},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path('app_tax_vat_preparation', {dossier: dossier.id, start: bench.period.key}) }}">Préparation</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        <twig:Px:Alert tone="info">Déposée le {{ filing.filedOn|date_fr }} (accusé <span class="px-u-code">{{ filing.number }}</span>{{ filing.late ? ', hors délai' : '' }}). À droite, la CA3 que donnent les écritures du dossier aujourd’hui ; un écart est en rouge.</twig:Px:Alert>
+        <twig:Px:Card title="Déclaration déposée et calcul depuis les écritures" :flush="true">
+            {{ include('tax/portal/_ca3_lines.html.twig', {form: bench.form, declared: declared, computed: computed}) }}
+        </twig:Px:Card>
+        <twig:Px:Card title="Cadrage avec la comptabilité" meta="{{ checks|length }} contrôles · {{ gaps == 0 ? 'aucun écart' : gaps ~ ' écart' ~ (gaps > 1 ? 's' : '') }}" :flush="true">
+            <twig:Px:Table caption="Cadrage de la déclaration déposée avec la comptabilité" :rows="false">
+                <thead>
+                    <tr><th scope="col">Contrôle</th><th scope="col">Lignes</th><th scope="col" class="px-u-right">Comptabilité</th><th scope="col" class="px-u-right">Déclaration</th><th scope="col" class="px-u-right">Écart</th><th scope="col">Explication</th></tr>
+                </thead>
+                <tbody>
+                    {% for check in checks %}
+                        <tr>
+                            <td>{{ check.label }}</td>
+                            <td class="px-u-code">{{ check.lines|join(', ') }}</td>
+                            <td class="px-u-num">{{ check.accounting|amount }}</td>
+                            <td class="px-u-num">{{ check.declared|whole_euros }}</td>
+                            <td class="px-u-num{{ check.ok ? '' : ' px-table__gap' }}">{{ check.gap|amount }}</td>
+                            <td>{% for why in check.explanations %}{{ why }} {% endfor %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        </twig:Px:Card>
+    </div>
+{% endblock %}

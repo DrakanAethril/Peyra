@@ -44,7 +44,7 @@ final class VatFilingRepository extends ServiceEntityRepository
             return [];
         }
 
-        /** @var list<VatFiling> */
+        /* @var list<VatFiling> */
         return $this->createQueryBuilder('f')
             ->addSelect('r')
             ->join('f.vatReturn', 'r')

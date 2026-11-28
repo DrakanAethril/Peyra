@@ -1,0 +1,61 @@
+{#
+ # The acknowledgement of a VAT return filed on the simulated tax portal (step 3.2): number, day, late or
+ # not, what was filed; then the télépaiement of the VAT due (Ctrl Entrée after the confirmation bar),
+ # which takes up the liquidation's payment entry.
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'portal' %}
+{% set dossier_title = 'Accusé CA3 ' ~ bench.period.label %}
+{% set can_pay = is_granted('TAX_ENTER', dossier) and not filing.paid and filing.amountDue > 0 %}
+{% set status_keys = can_pay ? [{combo: 'Ctrl+Enter', verb: 'Payer'}] : [] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Portail fiscal · Accusé de réception" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'Portail fiscal', href: path('app_tax_portal', {dossier: dossier.id})},
+        {label: 'CA3 ' ~ bench.period.label, href: path('app_tax_portal_vat_receipt', {dossier: dossier.id, start: bench.period.key})},
+    ]">
+        <twig:block name="actions">
+            {% if is_granted('ROLE_TEACHER') %}<twig:Px:Button href="{{ path('app_tax_portal_vat_comparison', {dossier: dossier.id, start: bench.period.key}) }}" icon="scale">Comparer au calcul</twig:Px:Button>{% endif %}
+            <twig:Px:Button href="{{ path('app_tax_vat_settlement', {dossier: dossier.id, start: bench.period.key}) }}">Liquidation</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        {{ include('tax/vat/_steps.html.twig', {step: 'filing'}) }}
+        {% embed 'portal/_frame.html.twig' with {portal: 'Portail fiscal', portal_title: 'Accusé de réception · CA3 ' ~ bench.period.label, portal_meta: 'N° ' ~ filing.number} %}
+            {% block portal_body %}
+                <twig:Px:Alert tone="{{ filing.late ? 'warning' : 'success' }}">
+                    Déclaration reçue le {{ filing.filedOn|date_fr }} et enregistrée sous le n° <span class="px-u-code">{{ filing.number }}</span>.
+                    {% if filing.late %}Elle a été déposée après l’échéance du {{ filing.dueOn|date_fr }} : hors délai, l’entreprise encourt une majoration et des intérêts de retard.{% endif %}
+                </twig:Px:Alert>
+                {{ include('tax/portal/_identification.html.twig', {settings: bench.settings}) }}
+                {{ include('tax/portal/_ca3_lines.html.twig', {form: bench.form, declared: declared}) }}
+                {% if filing.amountDue <= 0 %}
+                    <p class="px-u-muted">Aucune TVA à payer pour cette période.</p>
+                {% elseif filing.paid %}
+                    <twig:Px:Alert tone="{{ filing.paidOn > filing.dueOn ? 'warning' : 'success' }}">Télépaiement de {{ filing.amountDue|whole_euros }} € ordonné le {{ filing.paidOn|date_fr }}{{ filing.paidOn > filing.dueOn ? ', après l’échéance du ' ~ filing.dueOn|date_fr : '' }} : il est prélevé sur le compte de l’entreprise.</twig:Px:Alert>
+                {% else %}
+                    <p>TVA due : <strong class="px-u-num">{{ filing.amountDue|whole_euros }} €</strong>, à payer au plus tard le {{ filing.dueOn|date_fr }}.</p>
+                    {% if can_pay %}
+                        <div class="px-portal__actions" data-controller="confirm-bar">
+                            <div class="px-portal__actions" data-confirm-bar-target="actions">
+                                <twig:Px:Button variant="primary" icon="landmark" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Payer {{ filing.amountDue|whole_euros }} €</twig:Px:Button>
+                            </div>
+                            <form class="px-confirmbar" method="post" action="{{ path('app_tax_portal_vat_payment', {dossier: dossier.id, start: bench.period.key}) }}" role="alertdialog" aria-labelledby="vat-payment-confirm-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                                <input type="hidden" name="_token" value="{{ csrf_token('vat-payment-' ~ dossier.id ~ '-' ~ bench.period.key) }}">
+                                <p id="vat-payment-confirm-text">Ordonner le télépaiement de {{ filing.amountDue|whole_euros }} € par prélèvement sur le compte bancaire de l’entreprise ?</p>
+                                <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                                <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Payer</twig:Px:Button>
+                            </form>
+                        </div>
+                    {% endif %}
+                {% endif %}
+                <p class="px-u-muted">L’accusé de réception se conserve : il prouve le dépôt. La déclaration ne se modifie plus.</p>
+            {% endblock %}
+        {% endembed %}
+    </div>
+{% endblock %}

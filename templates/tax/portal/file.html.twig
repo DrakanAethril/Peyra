@@ -1,0 +1,64 @@
+{#
+ # A VAT return › Télédéclaration (step 3.2; design-ux.md § 4.6 step 4, A13): the simulated tax portal
+ # in the work area - the company identified, the prepared return read only, its deadline, then
+ # « Déposer la déclaration » (Ctrl Entrée after the confirmation bar). A rejection lists the portal's
+ # motives, explained at level G, and nothing is kept; an accepted filing goes to its acknowledgement.
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'vat' %}
+{% set dossier_title = 'Télédéclaration ' ~ bench.period.label %}
+{% set can_file = is_granted('TAX_ENTER', dossier) and bench.state.value == 'prepared' %}
+{% set status_keys = can_file ? [{combo: 'Ctrl+Enter', verb: 'Déposer'}] : [] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Télédéclaration · {{ bench.period.label }}" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'TVA', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: bench.period.label, href: path('app_tax_portal_vat', {dossier: dossier.id, start: bench.period.key})},
+    ]">
+        <twig:block name="badge"> <twig:Px:Badge :of="bench.state"/></twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        {{ include('tax/vat/_steps.html.twig', {step: 'filing'}) }}
+        {% if bench.state.value != 'prepared' %}
+            <twig:Px:Empty icon="calendar" title="La déclaration n’est pas encore préparée." text="Préparez-la à l’étape « Cadrage et CA3 » : elle se dépose ensuite sur le portail fiscal.">
+                <twig:block name="action"><twig:Px:Button href="{{ path('app_tax_vat_ca3', {dossier: dossier.id, start: bench.period.key}) }}">Cadrage et CA3</twig:Px:Button></twig:block>
+            </twig:Px:Empty>
+        {% else %}
+            {% embed 'portal/_frame.html.twig' with {portal: 'Portail fiscal', portal_title: 'Déclaration de TVA 3310-CA3 · ' ~ bench.period.label, portal_meta: 'Dépôt au ' ~ dossier.dossierDate|date_fr ~ ' · échéance le ' ~ due_on|date_fr} %}
+                {% block portal_body %}
+                    {% if faults is not empty %}
+                        <twig:Px:Alert tone="danger">
+                            <strong>Déclaration rejetée</strong> : {{ faults|length > 1 ? faults|length ~ ' motifs' : 'un motif' }}. Rien n’a été enregistré ; corrigez la déclaration à l’étape « Cadrage et CA3 ».
+                            <ul class="px-portal__faults">
+                                {% for fault in faults %}
+                                    <li><span class="px-u-code">{{ fault.code }}</span> {{ fault.motive }}{% if explained %}<small>{{ fault.explanation }}</small>{% endif %}</li>
+                                {% endfor %}
+                            </ul>
+                        </twig:Px:Alert>
+                    {% endif %}
+                    {{ include('tax/portal/_identification.html.twig', {settings: bench.settings}) }}
+                    {{ include('tax/portal/_ca3_lines.html.twig', {form: bench.form, declared: declared}) }}
+                    <p class="px-u-muted">La déclaration se dépose et se paie au plus tard le {{ due_on|date_fr }}. Une déclaration déposée ne se modifie plus.</p>
+                    {% if can_file %}
+                        <div class="px-portal__actions" data-controller="confirm-bar">
+                            <div class="px-portal__actions" data-confirm-bar-target="actions">
+                                <twig:Px:Button variant="primary" icon="send" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Déposer la déclaration</twig:Px:Button>
+                            </div>
+                            <form class="px-confirmbar" method="post" action="{{ path('app_tax_portal_vat', {dossier: dossier.id, start: bench.period.key}) }}" role="alertdialog" aria-labelledby="vat-filing-confirm-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                                <input type="hidden" name="_token" value="{{ csrf_token('vat-filing-' ~ dossier.id ~ '-' ~ bench.period.key) }}">
+                                <p id="vat-filing-confirm-text">Déposer la déclaration de TVA de {{ bench.period.label|lower }} ? Une déclaration déposée ne se reprend pas.</p>
+                                <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                                <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Déposer</twig:Px:Button>
+                            </form>
+                        </div>
+                    {% endif %}
+                {% endblock %}
+            {% endembed %}
+        {% endif %}
+    </div>
+{% endblock %}

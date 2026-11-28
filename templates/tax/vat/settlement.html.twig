@@ -2,7 +2,8 @@
  # A VAT return › Liquidation (step 3.1b; design-ux.md § 4.6 step 6, maquette 3): once the return is
  # prepared, its liquidation entry (OD, the period's last day: the VAT accounts cleared, the VAT due or
  # the credit, the rounding to the euro) and the payment of the VAT due, each proposed, to enter or
- # posted as the dossier's behaviour says, through the gateway. Filing on the portal is step 3.2.
+ # posted as the dossier's behaviour says, through the gateway. The portal's télépaiement (3.2) takes up
+ # the same payment entry.
  #}
 {% extends 'tax/_layout.html.twig' %}
 
@@ -22,7 +23,7 @@
 {% block page %}
     <div class="px-stack">
         {{ include('tax/vat/_steps.html.twig', {step: 'settlement'}) }}
-        {% if bench.state.value != 'prepared' %}
+        {% if not bench.state.isPrepared() %}
             <twig:Px:Empty icon="calendar" title="La déclaration n’est pas encore préparée." text="Préparez-la à l’étape « Cadrage et CA3 » : sa liquidation se propose ensuite."/>
         {% else %}
             {% if liquidation and liquidation.fault and entry.standing is empty %}

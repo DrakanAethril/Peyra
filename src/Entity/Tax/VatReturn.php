@@ -10,6 +10,7 @@ use App\Entity\Dossier\DossierOwnedTrait;
 use App\Enum\Tax\VatRegime;
 use App\Enum\Tax\VatReturnState;
 use App\Repository\Tax\VatReturnRepository;
+use App\Service\Tax\Vat\VatPeriod;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -75,6 +76,11 @@ class VatReturn implements DossierOwned
     public function getPeriodEnd(): \DateTimeImmutable
     {
         return $this->periodEnd;
+    }
+
+    public function period(): VatPeriod
+    {
+        return new VatPeriod($this->periodStart, $this->periodEnd);
     }
 
     public function getRegime(): VatRegime

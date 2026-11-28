@@ -1,0 +1,57 @@
+{#
+ # Fiscalité › Échéancier fiscal (step 3.2, gabarit L; design-ux.md § 3.2): the deadlines of the exercise
+ # of the dossier's date - each VAT return, its deadline, its state at the dossier's date (late in red,
+ # near in amber) -, each line opening its obligation. The corporate tax (3.7) joins it.
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'calendar' %}
+{% set dossier_title = 'Échéancier fiscal' %}
+{% set late = deadlines|filter(d => d.state.value in ['late', 'payment_late'])|length %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Échéancier fiscal" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'Échéancier fiscal', href: path('app_tax_calendar', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions"><twig:Px:Button href="{{ path('app_tax_portal', {dossier: dossier.id}) }}" icon="send">Portail fiscal</twig:Px:Button></twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% if deadlines is empty %}
+        <twig:Px:Empty icon="calendar" title="Aucune échéance." text="{{ settings.regime.value == 'franchise' ? 'En franchise en base, la société ne dépose aucune déclaration de TVA.' : 'Aucun exercice ne contient la date du dossier.' }}"/>
+    {% else %}
+        {% if late > 0 %}
+            <twig:Px:Alert tone="danger">{{ late }} échéance{{ late > 1 ? 's' : '' }} dépassée{{ late > 1 ? 's' : '' }} au {{ dossier.dossierDate|date_fr }}.</twig:Px:Alert>
+        {% endif %}
+        <twig:Px:Card title="Échéances de l’exercice" meta="État au {{ dossier.dossierDate|date_fr }}, date du dossier" :flush="true">
+            <twig:Px:Table caption="Échéances fiscales de l’exercice" :rows="false">
+                <thead>
+                    <tr><th scope="col">Échéance</th><th scope="col">Obligation</th><th scope="col">Période</th><th scope="col">État</th><th scope="col" class="px-u-right">Montant</th><th scope="col"><span class="px-u-sr-only">Action</span></th></tr>
+                </thead>
+                <tbody>
+                    {% for row in deadlines %}
+                        {% set filed = row.filing is not null %}
+                        <tr>
+                            <td class="px-u-num{{ row.state.value in ['late', 'payment_late'] ? ' px-table__gap' : '' }}">{{ row.due_on|date_fr }}</td>
+                            <td>Déclaration et paiement de la TVA (CA3)</td>
+                            <td>{{ row.period.label }}</td>
+                            <td><twig:Px:Badge :of="row.state"/></td>
+                            <td class="px-u-num">{{ filed ? row.filing.amountDue|whole_euros : '' }}</td>
+                            <td class="px-u-right">
+                                {% if filed %}
+                                    <twig:Px:Button size="sm" href="{{ path('app_tax_portal_vat_receipt', {dossier: dossier.id, start: row.period.key}) }}">Accusé</twig:Px:Button>
+                                {% elseif row.return and row.return.state.value == 'prepared' %}
+                                    <twig:Px:Button size="sm" href="{{ path('app_tax_portal_vat', {dossier: dossier.id, start: row.period.key}) }}">Télédéclarer</twig:Px:Button>
+                                {% else %}
+                                    <twig:Px:Button size="sm" href="{{ path('app_tax_vat_preparation', {dossier: dossier.id, start: row.period.key}) }}">Préparer</twig:Px:Button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        </twig:Px:Card>
+    {% endif %}
+{% endblock %}
