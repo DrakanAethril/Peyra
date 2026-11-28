@@ -10,6 +10,7 @@ use App\Entity\Sales\SalesDocument;
 use App\Entity\Sales\SalesSequence;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Sales\SalesDocumentState;
 use App\Enum\Sales\SalesDocumentType;
 use App\Enum\ThirdParty\ThirdPartyKind;
 use App\Repository\Inventory\ArticleRepository;
@@ -26,6 +27,7 @@ use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Shared\FrenchFormat;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -239,20 +241,37 @@ final readonly class SalesDocuments
      * customer's terms when none was typed; a final invoice's deposits. Flushed here, in one
      * transaction; then an invoicing document goes to the books as the dossier's behaviour says
      * (SalesPosting), which writes - or not - in its own.
+     *
+     * Two validations at the same moment (review 2.12a): the document's row is locked and its state
+     * read again, the sequence read again under its own lock - a second validation of the same
+     * document is refused (it would post and move the stock twice), and a document validated next
+     * to another takes the number after it, never the one its stale copy of the sequence said.
+     *
+     * @throws SalesRefused the document changed under the lock; nothing is written
      */
     public function validate(SalesDocument $document, User|string $by): void
     {
         if ([] !== $this->validationRefusals($document)) {
             throw new \LogicException('This document may not be validated now.');
         }
-        $this->entityManager->wrapInTransaction(function () use ($document, $by): void {
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+        try {
             $dossier = $document->getDossier();
             $type = $document->getType();
             $year = (int) $document->getDate()->format('Y');
+            $this->entityManager->lock($document, LockMode::PESSIMISTIC_WRITE);
+            if (SalesDocumentState::Draft !== $this->documents->currentState($document)) {
+                throw new SalesRefused('Le document vient d’être validé par ailleurs : affichez-le de nouveau.');
+            }
             $sequence = $this->sequences->findLocked($dossier, $type, $year);
             if (null === $sequence) {
                 $sequence = new SalesSequence($dossier, $type, $year);
                 $this->entityManager->persist($sequence);
+            }
+            $last = $sequence->getLastDate();
+            if (null !== $last && $document->getDate() < $last) {
+                throw new SalesRefused(\sprintf('La numérotation suit l’ordre des dates : le dernier numéro de ce type vient d’être daté du %s.', FrenchFormat::date($last)));
             }
             $number = SalesSequence::label($type, $year, $sequence->take($document->getDate()));
             $customer = $document->getCustomer();
@@ -265,7 +284,11 @@ final readonly class SalesDocuments
             $this->auditTrail->inDossier($dossier, AuditAction::SalesDocumentValidated, $by, \sprintf('Validation de %s %s', mb_strtolower($type->label()), $number), ['document' => $document->getId(), 'number' => $number]);
             $this->stock->recordDocument($document, $by);
             $this->entityManager->flush();
-        });
+            $connection->commit();
+        } catch (\Throwable $failure) {
+            $connection->rollBack();
+            throw $failure;
+        }
         $this->posting->validated($document, $by);
     }
 
