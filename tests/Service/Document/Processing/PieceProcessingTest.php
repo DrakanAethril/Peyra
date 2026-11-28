@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Document\Processing;
 
-use App\Repository\Document\DocumentRepository;
 use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
@@ -23,6 +22,7 @@ use App\Enum\ThirdParty\ThirdPartyKind;
 use App\Repository\Accounting\EntryLineRepository;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\JournalRepository;
+use App\Repository\Document\DocumentRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Accounting\Entry\GridLine;
