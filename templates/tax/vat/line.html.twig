@@ -1,0 +1,45 @@
+{#
+ # A VAT return › Détail d'une ligne (F5 from the CA3, step 3.1a; design-ux.md § 4.6): the entries a line
+ # of the computed form is made of - date, pièce, operation, rate, base and tax in cents -, each leading to
+ # its entry, with the rounding to the euro the line applies once.
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'vat' %}
+{% set dossier_title = 'Ligne ' ~ line.line ~ ' · CA3 ' ~ bench.period.label %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Ligne {{ line.line }} · {{ line.label }}" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'TVA', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: bench.period.label, href: path('app_tax_vat_ca3', {dossier: dossier.id, start: bench.period.key})},
+        {label: 'Ligne ' ~ line.line, href: path('app_tax_vat_line', {dossier: dossier.id, start: bench.period.key, line: line.line})},
+    ]">
+        <twig:block name="actions"><twig:Px:Button href="{{ path('app_tax_vat_ca3', {dossier: dossier.id, start: bench.period.key}) }}">Revenir à la CA3</twig:Px:Button></twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <twig:Px:Card title="D’où vient le montant" meta="Case {{ line.box }} · {% if value.base is not null %}base {{ value.base|whole_euros }} € · {% endif %}{% if value.tax is not null %}taxe {{ value.tax|whole_euros }} €{% endif %} : la somme des écritures au centime, arrondie à l’euro le plus proche." :flush="true">
+        <twig:Px:Table caption="Écritures de la ligne {{ line.line }}" :rows="false">
+            <thead><tr><th scope="col">Date</th><th scope="col">Pièce</th><th scope="col">Libellé</th><th scope="col">Opération</th><th scope="col" class="px-u-right">Taux</th><th scope="col">Comptes</th><th scope="col" class="px-u-right">Base HT</th><th scope="col" class="px-u-right">TVA</th></tr></thead>
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td class="px-u-num">{{ item.date|date_fr }}</td>
+                        <td class="px-u-code"><a class="px-link" href="{{ path('app_accounting_entry_show', {dossier: dossier.id, id: item.entryId}) }}">{{ item.document }}</a></td>
+                        <td class="px-u-truncate" title="{{ item.label }}">{{ item.label }}</td>
+                        <td>{{ bench.form.codeLabel(item.operation) }}</td>
+                        <td class="px-u-num">{{ bench.rateLabel(item.rate) }}</td>
+                        <td class="px-u-code">{{ (item.baseAccounts|merge(item.taxAccounts))|join(', ') }}</td>
+                        <td class="px-u-num">{{ item.operation.deductible ? '' : item.base|amount }}</td>
+                        <td class="px-u-num">{{ item.tax|amount_cell }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr><th scope="row" colspan="6">Total au centime</th><td class="px-u-num">{{ items|filter(i => not i.operation.deductible)|reduce((s, i) => s + i.base, 0)|amount_cell }}</td><td class="px-u-num">{{ items|reduce((s, i) => s + i.tax, 0)|amount_cell }}</td></tr>
+            </tfoot>
+        </twig:Px:Table>
+    </twig:Px:Card>
+{% endblock %}

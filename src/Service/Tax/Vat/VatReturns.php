@@ -62,7 +62,7 @@ final readonly class VatReturns
     /**
      * The periods of the exercise of the dossier's date, each with its return when one exists.
      *
-     * @return list<array{period: VatPeriod, return: ?VatReturn, state: VatReturnState}>
+     * @return list<array{period: VatPeriod, return: ?VatReturn, state: VatReturnState, due: ?int, credit: ?int}>
      */
     public function periods(Dossier $dossier): array
     {
@@ -74,7 +74,15 @@ final readonly class VatReturns
         $rows = [];
         foreach (VatPeriods::over($exercise->getStartsOn(), $exercise->getEndsOn(), $months) as $period) {
             $return = $this->returns->findOneBy(['dossier' => $dossier, 'periodStart' => $period->start]);
-            $rows[] = ['period' => $period, 'return' => $return, 'state' => $return?->getState() ?? VatReturnState::ToPrepare];
+            $form = null === $return ? null : Ca3Form::of($this->regulatory->at($period->end));
+            $declared = $return?->getDeclared() ?? [];
+            $rows[] = [
+                'period' => $period,
+                'return' => $return,
+                'state' => $return?->getState() ?? VatReturnState::ToPrepare,
+                'due' => null === $form ? null : ($declared[$form->role('net_vat_due')]['tax'] ?? null),
+                'credit' => null === $form ? null : ($declared[$form->role('credit_to_carry')]['tax'] ?? null),
+            ];
         }
 
         return $rows;
@@ -103,7 +111,7 @@ final readonly class VatReturns
             $refund = $return->getDeclared()[$form->role('refund')]['tax'] ?? 0;
         }
 
-        return new VatWorkbench($this->settingsOf($dossier), $period, $form, $reading, Ca3Calculator::compute($form, $reading, $previousCredit, $refund), $previousCredit, $return);
+        return new VatWorkbench($this->settingsOf($dossier), $period, $form, $reading, Ca3Calculator::compute($form, $reading, $previousCredit, $refund), $previousCredit, $return, VatBooks::rates($regulatory));
     }
 
     /**

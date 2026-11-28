@@ -100,6 +100,24 @@ final readonly class Ca3Form
         return null;
     }
 
+    /**
+     * The lines of a frame a screen draws: never what Peyra does not build; the totals and the refund
+     * asked always; a computed form's lines that carry an amount; a typed form's every line to fill.
+     *
+     * @param list<Ca3Line>           $lines
+     * @param array<string, Ca3Value> $shown
+     *
+     * @return list<Ca3Line>
+     */
+    public function displayed(array $lines, bool $computed, array $shown): array
+    {
+        return array_values(array_filter($lines, fn (Ca3Line $line): bool => !$line->isOutOfScope() && (
+            $line->isTotal()
+            || $line->line === $this->role('refund')
+            || ($computed ? !($shown[$line->line] ?? new Ca3Value())->isEmpty() : $line->isEntered())
+        )));
+    }
+
     public function codeLabel(VatOperation $operation): string
     {
         return $this->codes[$operation->value]['label'] ?? $operation->value;

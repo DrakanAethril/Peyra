@@ -1,0 +1,38 @@
+{#
+ # Fiscalité › Réglages de TVA (step 3.1a, gabarit F): the regime (réel normal monthly or quarterly,
+ # franchise en base; the réel simplifié is not built), the option for VAT on debits of the services,
+ # the deduction coefficient. F10 saves.
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'settings' %}
+{% set dossier_title = 'Réglages de TVA' %}
+{% set regime_value = posted ? posted.regime : settings.regime.value %}
+{% set debits = posted ? posted.debits : settings.servicesOnDebits %}
+{% set coefficient = posted ? posted.coefficient : settings.deductionCoefficient|replace({'.': ','}) %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Réglages de TVA" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'Réglages de TVA', href: path('app_tax_vat_settings', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions">{% if editable %}<twig:Px:Button type="submit" variant="primary" form="vat-settings" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>{% endif %}</twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <form method="post" id="vat-settings" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('vat-settings-' ~ dossier.id) }}">
+        <twig:Px:Card title="Régime de TVA">
+            <div class="px-fieldgrid">
+                <twig:Px:Field id="regime" label="Régime" :required="true" hint="Le réel simplifié (CA12) n’est pas proposé : il disparaît au 1er janvier 2027. Trimestriel : quand la TVA due sur l’année reste sous le seuil réglementaire.">
+                    <twig:Px:Select id="regime" placeholder="Choisir le régime…" :options="regimes|map(r => {value: r.value, label: r.label})" value="{{ regime_value }}" :required="true" hint="1" autofocus/>
+                </twig:Px:Field>
+                <twig:Px:Field id="coefficient" label="Coefficient de déduction (%)" :required="true" hint="100 % quand toute la TVA des achats est déductible ; un autre coefficient s’imprime ligne 22A." :error="errors.coefficient ?? null">
+                    <twig:Px:Input id="coefficient" value="{{ coefficient }}" :required="true" hint="1" :error="errors.coefficient ?? null" inputmode="decimal" autocomplete="off" class="px-u-num"/>
+                </twig:Px:Field>
+            </div>
+            <label class="px-check"><input type="checkbox" name="debits" value="1"{% if debits %} checked{% endif %}> <span>Option pour les débits : la TVA des prestations de services est due à la facturation, pas à l’encaissement</span></label>
+        </twig:Px:Card>
+    </form>
+{% endblock %}
