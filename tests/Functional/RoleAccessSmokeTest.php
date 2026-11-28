@@ -439,6 +439,8 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/budgets/'.$budgetId.'/cash', '/budgets/'.$budgetId.'/statements', '/budgets/'.$budgetId.'/variances', '/budgets/'.$budgetId.'/actual',
             '/budgets/'.$budgetId.'/investments.xlsx', '/budgets/'.$budgetId.'/vat.csv', '/budgets/'.$budgetId.'/cash.xlsx', '/budgets/'.$budgetId.'/income.csv',
             '/budgets/'.$budgetId.'/balance.xlsx', '/budgets/'.$budgetId.'/turnover.csv', '/budgets/'.$budgetId.'/margin.xlsx', '/budgets/'.$budgetId.'/costs.csv', '/budgets/'.$budgetId.'/actual.xlsx',
+            '/financial-analysis', '/financial-analysis/functional', '/financial-analysis/sig.xlsx', '/financial-analysis/retreated.csv',
+            '/financial-analysis/caf.xlsx', '/financial-analysis/value-added.csv', '/financial-analysis/functional.xlsx', '/financial-analysis/indicators.csv',
         ];
         foreach (array_map(static fn (string $path): string => '/d/'.$dossier.$path, $screens) as $url) {
             $actual = [];

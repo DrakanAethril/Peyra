@@ -57,6 +57,7 @@ use App\Service\Document\Documents;
 use App\Service\Document\Generator\InvoiceGenerator;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Exercises;
+use App\Service\Finance\Analysis\FinancialAnalyses;
 use App\Service\Inventory\ArticleSheet;
 use App\Service\Inventory\Stock\StockCountLine;
 use App\Service\Inventory\Stock\StockCounts;
@@ -129,6 +130,7 @@ final readonly class DemoInstaller
         private AnalyticAxisRepository $analyticAxes,
         private CostStudies $costStudies,
         private Budgets $budgets,
+        private FinancialAnalyses $financialAnalyses,
         private AssistanceLevels $assistanceLevels,
         private InvoiceGenerator $invoices,
         private Documents $documents,
@@ -176,6 +178,7 @@ final readonly class DemoInstaller
         $payslipFile = DemoPayslipFile::read($this->directory.'/payslips.yaml');
         $analyticsFile = DemoAnalyticsFile::read($this->directory.'/analytics.yaml');
         $budgetFile = DemoBudgetFile::read($this->directory.'/budgets.yaml');
+        $financialFile = DemoFinancialAnalysisFile::read($this->directory.'/financial_analysis.yaml');
         $documentFile = DemoDocumentFile::read($this->directory.'/documents.yaml');
         $dayToDayFile = DemoDayToDayFile::read($this->directory.'/day_to_day.yaml');
         $dossier = new Dossier(DossierKind::Template, $file->company, $file->dossierDate, null, null, $at, null);
@@ -220,6 +223,12 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor));
         $this->context->within($dossier, fn () => $this->installAnalyticMovements($dossier, $analyticsFile, $actor));
         $this->context->within($dossier, fn () => $this->installBudgets($dossier, $budgetFile, $actor));
+        $this->context->within($dossier, function () use ($dossier, $financialFile, $actor): void {
+            $errors = $this->financialAnalyses->saveRetreatments($dossier, $financialFile->retreatments, $actor);
+            if ([] !== $errors) {
+                throw new \InvalidArgumentException('financial_analysis.yaml : '.implode(' ', array_map(static fn (string $field, string $error): string => $field.' : '.$error, array_keys($errors), $errors)));
+            }
+        });
         $this->context->within($dossier, fn () => $this->installDocuments($dossier, $documentFile, $actor));
         $this->context->within($dossier, fn () => $this->installDayToDay($dossier, $dayToDayFile, $actor));
         $this->auditTrail->inDossier(

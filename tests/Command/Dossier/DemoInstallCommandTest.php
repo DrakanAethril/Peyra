@@ -51,6 +51,7 @@ use App\Service\Assets\FixedAssetPlans;
 use App\Service\Banking\Proposal\PaymentProposals;
 use App\Service\Banking\Reconciliation\ReconciliationBoard;
 use App\Service\Dossier\DossierContext;
+use App\Service\Finance\Analysis\FinancialAnalysisReader;
 use App\Service\Inventory\Stock\StockReader;
 use App\Service\Payroll\Declaration\SocialSchedule;
 use App\Service\Payroll\Hiring\HiringFormalities;
@@ -456,6 +457,18 @@ final class DemoInstallCommandTest extends KernelTestCase
             self::assertTrue($calculation['statements']?->balanced());
             self::assertSame(-2_000, $calculation['sales']?->turnover['unit']->cents);
             self::assertCount(2, $calculation['costs']->rows ?? []);
+
+            // The financial analysis (5.4a): the lease's payments proposed from 612 (3 × 412,00 = 1 236,00),
+            // its theoretical depreciation 875,00, so the operating result gains 361,00; the lease's original
+            // value 17 500,00 among the stable uses and 17 500,00 - 5 502,78 = 11 997,22 among the financial
+            // debts; the CAF agrees both ways, the functional balance sheet balances, FRNG - BFR = TN.
+            $analysis = self::getContainer()->get(FinancialAnalysisReader::class)->read($vasseur, true);
+            self::assertSame(123_600, $analysis->retreatments->leasePayments->cents);
+            self::assertSame(36_100, $analysis->management?->retreated[5]->change->cents);
+            self::assertTrue($analysis->management->cafAgrees());
+            self::assertTrue($analysis->functional?->isBalanced());
+            self::assertSame(1_199_722, $analysis->retreatments->leaseDebt()->cents);
+            self::assertTrue($analysis->functional->workingCapital()->minus($analysis->functional->requirement())->equals($analysis->functional->netCash()));
         });
         self::getContainer()->get(DossierFiles::class)->deleteAll((int) $vasseur->getId());
     }

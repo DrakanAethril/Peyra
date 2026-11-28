@@ -1,0 +1,11 @@
+# The demonstration's financial analysis (Pilotage › Analyse financière, step 5.4a): only what the books do
+# not say. The lease of the forklift (Loire Bail Équipement, F0018: 48 rents of 412,00 from 05/09/2024,
+# original value 17 500,00, depreciated over 5 years as if bought - donnees/demo/immobilisations.yaml):
+# the theoretical depreciation of the first quarter 2026 is 17 500,00 ÷ 5 × 3/12 = 875,00; accumulated
+# at 31/03/2026 on 30/360 days, 116 days in 2024 (1 127,78), 2025 whole (3 500,00) and the quarter
+# (875,00) = 5 502,78. The lease payments and the external staff are left to what the books propose
+# (accounts 612 and 621); no bill is discounted.
+retreatments:
+  leaseDepreciation: '875.00'
+  leaseOrigin: '17500.00'
+  leaseAccumulated: '5502.78'
