@@ -336,6 +336,15 @@ enum AuditAction: string
     /** A fixed asset's sale or scrapping taken back, before its entry. */
     case FixedAssetDisposalCancelled = 'assets.fixed_asset_disposal_cancelled';
 
+    /** The analytic structure changed: an axis, a section, a key, an account's setting (lot 5, step 5.1). */
+    case AnalyticStructureChanged = 'analytics.structure_changed';
+
+    /** An analytic operation recorded (reventilation, charge supplétive, difference of incorporation). */
+    case AnalyticMovementRecorded = 'analytics.movement_recorded';
+
+    /** An analytic operation deleted. */
+    case AnalyticMovementDeleted = 'analytics.movement_deleted';
+
     public function label(): string
     {
         return match ($this) {
@@ -463,6 +472,9 @@ enum AuditAction: string
             self::FixedAssetDeleted => 'Immobilisation supprimée',
             self::FixedAssetDisposed => 'Immobilisation cédée ou mise au rebut',
             self::FixedAssetDisposalCancelled => 'Cession annulée',
+            self::AnalyticStructureChanged => 'Structure analytique modifiée',
+            self::AnalyticMovementRecorded => 'Opération analytique enregistrée',
+            self::AnalyticMovementDeleted => 'Opération analytique supprimée',
         };
     }
 }

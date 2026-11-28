@@ -19,10 +19,10 @@ final class LedgerDoorTest extends TestCase
     private const string LEDGER = 'Service/Accounting/Ledger/Ledger.php';
 
     /** The classes only the Ledger makes. */
-    private const array ENTITIES = ['Entry', 'EntryLine'];
+    private const array ENTITIES = ['Entry', 'EntryLine', 'AnalyticAllocation'];
 
     /** The entry's methods only the Ledger calls. */
-    private const array METHODS = ['ledgerRewrite', 'ledgerReplaceLines', 'ledgerValidate'];
+    private const array METHODS = ['ledgerRewrite', 'ledgerReplaceLines', 'ledgerValidate', 'ledgerAllocate'];
 
     public function testOnlyTheLedgerWritesEntries(): void
     {

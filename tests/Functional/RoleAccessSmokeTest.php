@@ -28,6 +28,7 @@ use App\Enum\ThirdParty\ThirdPartyKind;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\EntrySubscriptionRepository;
 use App\Repository\Accounting\JournalRepository;
+use App\Repository\Analytics\AnalyticAxisRepository;
 use App\Repository\Identity\SchoolYearRepository;
 use App\Repository\Payroll\PayrollBodyRepository;
 use App\Service\Accounting\Ledger\EntryDraft;
@@ -38,6 +39,7 @@ use App\Service\Accounting\Subscription\SubscriptionSheet;
 use App\Service\Accounting\Template\TemplateDraft;
 use App\Service\Accounting\Template\TemplateLineDraft;
 use App\Service\Accounting\Template\TemplateSheet;
+use App\Service\Analytics\AnalyticStructure;
 use App\Service\Assets\FixedAssetDraft;
 use App\Service\Assets\FixedAssetSheet;
 use App\Service\Banking\Payment\PaymentRequest;
@@ -228,6 +230,12 @@ final class RoleAccessSmokeTest extends WebTestCase
         $saved = $this->savedDossier(DossierKind::Student, $ines, $client->getContainer()->get(SchoolYearRepository::class)->findCurrent());
         $this->installPlan($saved);
         $client->getContainer()->get(DossierContext::class)->within($saved, static function () use ($client, $saved): void {
+            $structure = $client->getContainer()->get(AnalyticStructure::class);
+            $structure->createAxis($saved, 'CENTRES', 'Centres d’analyse', 'test');
+            $axis = $client->getContainer()->get(AnalyticAxisRepository::class)->findOneBy(['code' => 'CENTRES']) ?? throw new \LogicException('The axis was created.');
+            $structure->createSection($axis, 'ATELIER', 'Atelier', 'test');
+        });
+        $client->getContainer()->get(DossierContext::class)->within($saved, static function () use ($client, $saved): void {
             $bank = $client->getContainer()->get(AccountRepository::class)->findOneByNumber($saved, '512100');
             $client->getContainer()->get(EntityManagerInterface::class)->persist(new Journal($saved, 'BQ1', 'Crédit Coopératif', JournalType::Bank, $bank));
             $scierie = new ThirdParty($saved, 'F0001', ThirdPartyKind::Supplier, 'Scierie du Haut-Forez');
@@ -394,6 +402,9 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/sales/schedule', '/sales/schedule?overdue=1', '/purchases/schedule', '/payments/disbursements/proposal', '/payments/disbursements/proposal?state=approved&until=2026-04-30',
             '/payments/disbursements/proposal/order', '/accounting/third-parties/C0019',
             '/restore-points', '/restore-points/new', '/restore-points/'.$pointId.'/return', '/restoring/state',
+            '/analytics', '/analytics?axis=FAMILLES&scope=validated', '/analytics/ledger', '/analytics/ledger?section=POSE&from=2026-02-01',
+            '/analytics/reconciliation', '/analytics/balance.csv', '/analytics/ledger.xlsx?section=ATELIER', '/analytics/reconciliation.xlsx',
+            '/analytics/movements', '/analytics/structure', '/analytics/structure?key=LOCAUX', '/analytics/defaults',
         ];
         foreach (array_map(static fn (string $path): string => '/d/'.$dossier.$path, $screens) as $url) {
             $actual = [];

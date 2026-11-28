@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Entity\Accounting;
 
+use App\Entity\Analytics\AnalyticAllocation;
 use App\Entity\Dossier\DossierOwned;
 use App\Entity\Dossier\DossierOwnedTrait;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Repository\Accounting\EntryLineRepository;
 use App\Service\Shared\Money;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -78,6 +81,16 @@ class EntryLine implements DossierOwned
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $letteredOn = null;
 
+    /**
+     * Its analytic ventilation (lot 5, step 5.1): data attached to the line, never an entry -
+     * written with it by the Ledger, frozen with it once validated.
+     *
+     * @var Collection<int, AnalyticAllocation>
+     */
+    #[ORM\OneToMany(targetEntity: AnalyticAllocation::class, mappedBy: 'line', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $allocations;
+
     public function __construct(Entry $entry, int $position, Account $account, ?ThirdParty $thirdParty, string $label, Money $debit, Money $credit, ?\DateTimeImmutable $dueDate)
     {
         $this->dossier = $entry->getDossier();
@@ -89,6 +102,7 @@ class EntryLine implements DossierOwned
         $this->debit = $debit;
         $this->credit = $credit;
         $this->dueDate = $dueDate?->setTime(0, 0);
+        $this->allocations = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -155,6 +169,27 @@ class EntryLine implements DossierOwned
     public function isPartiallyLettered(): bool
     {
         return null !== $this->letter && mb_strtolower($this->letter) === $this->letter;
+    }
+
+    /** @return list<AnalyticAllocation> */
+    public function getAllocations(): array
+    {
+        return array_values($this->allocations->toArray());
+    }
+
+    /**
+     * The Ledger gives a new line its ventilation (LedgerDoorTest: nothing else calls it).
+     *
+     * @param list<AnalyticAllocation> $allocations made for this line
+     */
+    public function ledgerAllocate(array $allocations): void
+    {
+        foreach ($allocations as $allocation) {
+            if ($allocation->getLine() !== $this) {
+                throw new \LogicException('An allocation belongs to the line it was made for.');
+            }
+            $this->allocations->add($allocation);
+        }
     }
 
     /** The one door of the lettering sets the letter of a validated line (Lettering, LetteringDoorTest). */

@@ -2,7 +2,7 @@
  # The PGI inside a dossier (design-ux.md § 2.1): the rail of its modules, the switcher, the global
  # search (Ctrl K), the date chip and - in a group's dossier - the member's profile chip in the top bar, and, for a teacher, the ribbon that says whose dossier this is (C4). Only the
  # modules that exist are in the rail: Fiscalité and the others arrive with their steps.
- # A screen sets `rail_current` (dashboard, documents, sales, inventory, accounting, bank, closing, payroll, si) and `dossier_title` outside
+ # A screen sets `rail_current` (dashboard, documents, sales, inventory, accounting, bank, closing, payroll, steering, si) and `dossier_title` outside
  # any block, and fills page_head, page, module_tabs and `facts` (the status bar without a message).
  #}
 {% extends 'layout/pgi.html.twig' %}
@@ -37,6 +37,7 @@
         </twig:Px:RailGroup>
     {% endif %}
     <twig:Px:RailGroup label="Analyse">
+        {% if is_granted('ANALYTICS_READ', dossier) and mission_opens(dossier, 'steering') %}<twig:Px:RailItem href="{{ path('app_analytics_balance', {dossier: dossier.id}) }}" icon="chart-column" label="Pilotage" :current="(rail_current ?? '') == 'steering'"/>{% endif %}
         <twig:Px:RailItem href="{{ path('app_dossier_company', {dossier: dossier.id}) }}" icon="database" label="Système d’information" :current="(rail_current ?? '') == 'si'"/>
     </twig:Px:RailGroup>
 {% endblock %}

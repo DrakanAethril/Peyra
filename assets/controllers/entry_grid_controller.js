@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import {
     FIELDS,
+    ANALYTIC_FIELDS,
     Lookup,
     amount,
     balance,
@@ -73,6 +74,7 @@ export default class extends Controller {
         this.dossierDate = grid.dossierDate;
         this.counterpart = grid.counterpart;
         this.accountRefusal = grid.accountRefusal ?? null;
+        this.fields = grid.analytic ? ANALYTIC_FIELDS : FIELDS;
         this.lookup = new Lookup(this.lookupValue);
         this.revision = this.revisionValue;
         this.groups = grid.groups.map((group) => this.adopt(group));
@@ -308,7 +310,7 @@ export default class extends Controller {
             const body = document.createElement('tbody');
             const row = body.insertRow();
             const td = row.insertCell();
-            td.colSpan = 9;
+            td.colSpan = this.fields.length + 1;
             td.className = 'px-entry__empty';
             td.textContent = 'Aucune écriture dans ce journal pour ce mois.';
             table.insertBefore(body, foot);
@@ -340,7 +342,7 @@ export default class extends Controller {
             row.className = 'px-entry__line is-dim';
             row.append(this.markCell(group, state, 1));
             const td = row.insertCell();
-            td.colSpan = 8;
+            td.colSpan = this.fields.length;
             td.className = 'px-entry__note';
             td.textContent = `Écriture ${group.document} supprimée : F10 l’efface du brouillard, Échap la rétablit.`;
             td.tabIndex = -1;
@@ -358,7 +360,7 @@ export default class extends Controller {
             if (index === 0) {
                 row.append(this.markCell(group, state, rows));
             }
-            for (const field of FIELDS) {
+            for (const field of this.fields) {
                 row.append(this.fieldCell(group, index, field, editable));
             }
             const messages = this.lineMessages(group, index);
@@ -366,7 +368,7 @@ export default class extends Controller {
                 const error = body.insertRow();
                 error.className = 'px-entry__lineerror';
                 const td = error.insertCell();
-                td.colSpan = 8;
+                td.colSpan = this.fields.length;
                 td.textContent = messages.join(' ');
                 td.id = `entry-error-${group.key}-${index}`;
                 row.querySelectorAll('input[aria-invalid="true"]').forEach((input) => input.setAttribute('aria-describedby', td.id));
@@ -377,14 +379,15 @@ export default class extends Controller {
             row.className = 'px-entry__line is-automatic';
             const account = this.lookup.account(automatic.account);
             const label = group.lines.find((line) => line.label)?.label ?? '';
-            const cells = ['', '', automatic.account, account?.l ?? '', label, cell(automatic.debit), cell(automatic.credit), ''];
+            const cells = ['', '', automatic.account, account?.l ?? '', label, ...(this.fields === ANALYTIC_FIELDS ? [''] : []), cell(automatic.debit), cell(automatic.credit), ''];
+            const amounts = this.fields === ANALYTIC_FIELDS ? [6, 7] : [5, 6];
             cells.forEach((text, i) => {
                 const td = row.insertCell();
                 td.textContent = text;
                 if (i === 2) {
                     td.className = 'px-u-code';
                 }
-                if (i === 5 || i === 6) {
+                if (amounts.includes(i)) {
                     td.className = 'px-u-num';
                 }
                 if (i === 3) {
@@ -493,6 +496,10 @@ export default class extends Controller {
             if (field === 'label') {
                 input.maxLength = 200;
             }
+            if (field === 'analytic') {
+                input.maxLength = 250;
+                input.classList.add('px-u-code');
+            }
             if (field === 'due' && !line.due && this.dueHint(group, index)) {
                 input.placeholder = frenchDate(this.dueHint(group, index));
             }
@@ -507,7 +514,7 @@ export default class extends Controller {
             td.classList.add('is-carried');
         }
         td.textContent = value;
-        if (field === 'thirdParty' || field === 'label') {
+        if (field === 'thirdParty' || field === 'label' || field === 'analytic') {
             td.title = value;
         }
 
@@ -538,6 +545,8 @@ export default class extends Controller {
             }
             case 'label':
                 return line.label ?? '';
+            case 'analytic':
+                return line.analytic ?? '';
             case 'debit':
                 return cell(line.debit);
             case 'credit':
@@ -586,6 +595,7 @@ export default class extends Controller {
             debit: group.lines[index].credit ? [] : [`line.${typedIndex}.amount`],
             credit: group.lines[index].credit ? [`line.${typedIndex}.amount`] : [],
             due: [`line.${typedIndex}.dueDate`],
+            analytic: [`line.${typedIndex}.analytic`],
         }[field];
         if (field === 'account' && !this.fieldEditable(group, index, 'thirdParty') && group.errors[`line.${typedIndex}.thirdParty`]) {
             return group.errors[`line.${typedIndex}.thirdParty`];
@@ -604,7 +614,7 @@ export default class extends Controller {
 
     lineMessages(group, index) {
         const messages = [];
-        for (const field of FIELDS) {
+        for (const field of this.fields) {
             const message = this.fieldError(group, index, field);
             if (message && !messages.includes(message)) {
                 messages.push(message);
@@ -991,6 +1001,13 @@ export default class extends Controller {
                 changed = text !== (line.label ?? '');
                 line.label = text;
                 break;
+            case 'analytic': {
+                const typed = text.trim().toUpperCase().replace(/\s+/g, ' ');
+                changed = typed !== (line.analytic ?? '');
+                line.analytic = typed;
+                input.value = typed;
+                break;
+            }
             case 'debit':
             case 'credit': {
                 const cents = parseAmount(text);
@@ -1200,8 +1217,8 @@ export default class extends Controller {
         const group = this.currentGroup();
         const index = this.pos.line;
         const line = group.lines[index];
-        const from = FIELDS.indexOf(this.pos.field);
-        for (const field of FIELDS.slice(from + 1)) {
+        const from = this.fields.indexOf(this.pos.field);
+        for (const field of this.fields.slice(from + 1)) {
             if (this.toFill(group, index, field, this.pos.field)) {
                 this.focusCell(group.key, index, field);
 
@@ -1243,6 +1260,13 @@ export default class extends Controller {
                 return !line.thirdParty;
             case 'label':
                 return !(line.label ?? '').trim();
+            case 'analytic': {
+                // A charge or a product: its Analytique cell is visited once (left empty, the
+                // account's ventilation by default applies).
+                const found = this.resolved(line);
+
+                return after !== 'analytic' && !line.analytic && Boolean(found && /^[67]/.test(found.account.n));
+            }
             case 'debit':
                 return !line.debit && !line.credit;
             case 'credit':
@@ -1418,7 +1442,7 @@ export default class extends Controller {
         if (!above) {
             return;
         }
-        const value = { account: above.account, thirdParty: above.thirdParty, label: above.label, debit: cell(above.debit), credit: cell(above.credit), due: frenchDate(above.due) }[field];
+        const value = { account: above.account, thirdParty: above.thirdParty, label: above.label, debit: cell(above.debit), credit: cell(above.credit), due: frenchDate(above.due), analytic: above.analytic ?? '' }[field];
         if (value !== undefined) {
             const input = this.inputAt();
             input.value = value;
@@ -1517,7 +1541,7 @@ export default class extends Controller {
         const row = body.insertRow();
         row.className = 'px-entry__abandon';
         const td = row.insertCell();
-        td.colSpan = 9;
+        td.colSpan = this.fields.length + 1;
         td.setAttribute('role', 'alertdialog');
         td.setAttribute('aria-label', 'Abandonner les modifications');
         const text = document.createElement('span');
@@ -2048,7 +2072,7 @@ export default class extends Controller {
         }
         const first = group.lines.length;
         for (const line of lines) {
-            group.lines.push({ account: line.account, thirdParty: line.thirdParty, label: line.label, debit: line.debit, credit: line.credit, due: null });
+            group.lines.push({ account: line.account, thirdParty: line.thirdParty, label: line.label, debit: line.debit, credit: line.credit, due: null, analytic: line.analytic ?? '' });
         }
         group.dirty = true;
         group.modified = true;
@@ -2146,6 +2170,7 @@ export default class extends Controller {
                     debit: line.debit || 0,
                     credit: line.credit || 0,
                     due: line.due,
+                    analytic: line.analytic ?? '',
                 })),
             }));
     }
@@ -2449,4 +2474,5 @@ const LABELS = {
     debit: 'Débit',
     credit: 'Crédit',
     due: 'Échéance',
+    analytic: 'Analytique',
 };

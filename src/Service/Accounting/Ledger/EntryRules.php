@@ -182,7 +182,7 @@ final class EntryRules
             return null;
         }
 
-        return new EntryLineFields($account, $thirdParty, '' === $line->label ? $draft->label : $line->label, $line->debit, $line->credit, $line->dueDate);
+        return new EntryLineFields($account, $thirdParty, '' === $line->label ? $draft->label : $line->label, $line->debit, $line->credit, $line->dueDate, $index, trim($line->analytic));
     }
 
     /**

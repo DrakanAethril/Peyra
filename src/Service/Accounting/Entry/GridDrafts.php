@@ -12,6 +12,7 @@ use App\Enum\Accounting\JournalType;
 use App\Service\Accounting\Chart\AccountNumber;
 use App\Service\Accounting\Ledger\EntryDraft;
 use App\Service\Accounting\Ledger\EntryLineDraft;
+use App\Service\Analytics\AnalyticAllocationText;
 use App\Service\Shared\Money;
 
 /**
@@ -83,6 +84,7 @@ final class GridDrafts
                 Money::cents($line->debit),
                 Money::cents($line->credit),
                 $due,
+                $line->analytic,
             );
         }
 
@@ -135,6 +137,7 @@ final class GridDrafts
                 $line->getDebit()->cents,
                 $line->getCredit()->cents,
                 $line->getDueDate()?->format('Y-m-d'),
+                AnalyticAllocationText::of($line),
             );
         }, $lines);
     }

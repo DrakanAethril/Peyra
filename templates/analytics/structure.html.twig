@@ -1,0 +1,117 @@
+{#
+ # Pilotage › Analytique › Axes et sections (step 5.1; design-ux.md § 3.2, « Axes, Centres, Clés de
+ # répartition », gabarit L puis F): each axis with its sections, then the keys of distribution -
+ # a key is written as the Analytique cell reads it (« ATELIER:80 ADMINISTRATION:20 ») and, typed
+ # in the grid, shares a line out on its sections. Codes never change once created.
+ #}
+{% extends 'analytics/_layout.html.twig' %}
+
+{% set module_current = 'structure' %}
+{% set dossier_title = 'Axes et sections' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Axes et sections" :trail="[
+        {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
+        {label: 'Axes et sections', href: path('app_analytics_structure', {dossier: dossier.id})},
+    ]"/>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack" data-controller="focus-error">
+        {% for axis in axis_list %}
+            {% set axis_sections = sections_by_axis[axis.code] ?? [] %}
+            <twig:Px:Card title="Axe {{ axis.code }} · {{ axis.label }}" :flush="true">
+                {% if axis_sections is empty %}
+                    <twig:Px:Empty icon="chart-column" title="Aucune section sur cet axe" text="Une section est un centre d’analyse, un produit ou une affaire : ATELIER, FENETRES, CHANTIER_12."/>
+                {% else %}
+                    <twig:Px:Table caption="Sections de l’axe {{ axis.code }}">
+                        <thead><tr><th scope="col">Code</th><th scope="col">Libellé</th>{% if can_edit %}<th scope="col"><span class="px-u-sr-only">Actions</span></th>{% endif %}</tr></thead>
+                        <tbody>
+                            {% for section in axis_sections %}
+                                <tr>
+                                    <td class="px-u-code"><a class="px-link" href="{{ path('app_analytics_ledger', {dossier: dossier.id, axis: axis.code, section: section.code}) }}">{{ section.code }}</a></td>
+                                    <td class="px-u-fill">{{ section.label }}</td>
+                                    {% if can_edit %}<td class="px-u-right">{{ include('analytics/_delete.html.twig', {kind: 'section', code: section.code}) }}</td>{% endif %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                {% endif %}
+                {% if can_edit %}
+                    {% set mine = form == 'section-' ~ axis.code %}
+                    <form method="post" action="{{ path('app_analytics_section_new', {dossier: dossier.id, code: axis.code}) }}" class="px-card__foot" novalidate>
+                        <input type="hidden" name="_token" value="{{ csrf_token('analytics-section-' ~ axis.id) }}">
+                        <div class="px-cluster">
+                            <twig:Px:Field id="section-code-{{ axis.code }}" label="Code de la section" :required="true" :error="mine ? errors.code ?? null : null">
+                                <twig:Px:Input id="section-code-{{ axis.code }}" name="code" value="{{ mine ? values.code : '' }}" :required="true" :error="mine ? errors.code ?? null : null" class="px-u-code" maxlength="20" autocomplete="off" spellcheck="false"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="section-label-{{ axis.code }}" label="Libellé" :required="true" :error="mine ? errors.label ?? null : null">
+                                <twig:Px:Input id="section-label-{{ axis.code }}" name="label" value="{{ mine ? values.label : '' }}" :required="true" :error="mine ? errors.label ?? null : null" maxlength="80" autocomplete="off"/>
+                            </twig:Px:Field>
+                            <twig:Px:Button type="submit" icon="plus" size="sm">Ajouter la section</twig:Px:Button>
+                        </div>
+                    </form>
+                    {% if axis_sections is empty %}<div class="px-card__foot">{{ include('analytics/_delete.html.twig', {kind: 'axis', code: axis.code}) }}</div>{% endif %}
+                {% endif %}
+            </twig:Px:Card>
+        {% endfor %}
+
+        {% if can_edit %}
+            {% set mine = form == 'axis' %}
+            <twig:Px:Card title="Nouvel axe">
+                <form method="post" action="{{ path('app_analytics_axis_new', {dossier: dossier.id}) }}" novalidate>
+                    <input type="hidden" name="_token" value="{{ csrf_token('analytics-axis-' ~ dossier.id) }}">
+                    <div class="px-cluster">
+                        <twig:Px:Field id="axis-code" label="Code" :required="true" hint="CENTRES, FAMILLES, AFFAIRES" :error="mine ? errors.code ?? null : null">
+                            <twig:Px:Input id="axis-code" name="code" value="{{ mine ? values.code : '' }}" :required="true" hint="1" :error="mine ? errors.code ?? null : null" class="px-u-code" maxlength="20" autocomplete="off" spellcheck="false"/>
+                        </twig:Px:Field>
+                        <twig:Px:Field id="axis-label" label="Libellé" :required="true" :error="mine ? errors.label ?? null : null">
+                            <twig:Px:Input id="axis-label" name="label" value="{{ mine ? values.label : '' }}" :required="true" :error="mine ? errors.label ?? null : null" maxlength="80" autocomplete="off"/>
+                        </twig:Px:Field>
+                        <twig:Px:Button type="submit" icon="plus" size="sm">Créer l’axe</twig:Px:Button>
+                    </div>
+                </form>
+            </twig:Px:Card>
+        {% endif %}
+
+        <twig:Px:Card title="Clés de répartition" :flush="true">
+            {% if key_list is empty %}
+                <twig:Px:Empty icon="percent" title="Aucune clé de répartition" text="Une clé partage une ligne entre les sections d’un axe : tapée dans la colonne Analytique de la saisie, elle s’y déplie en sections et taux."/>
+            {% else %}
+                <twig:Px:Table caption="Clés de répartition">
+                    <thead><tr><th scope="col">Code</th><th scope="col">Libellé</th><th scope="col">Répartition</th>{% if can_edit %}<th scope="col"><span class="px-u-sr-only">Actions</span></th>{% endif %}</tr></thead>
+                    <tbody>
+                        {% for key in key_list %}
+                            <tr>
+                                <td class="px-u-code">{% if can_edit %}<a class="px-link" href="{{ path('app_analytics_structure', {dossier: dossier.id, key: key.code}) }}">{{ key.code }}</a>{% else %}{{ key.code }}{% endif %}</td>
+                                <td>{{ key.label }}</td>
+                                <td class="px-u-code px-u-fill">{{ key.spec }}</td>
+                                {% if can_edit %}<td class="px-u-right">{{ include('analytics/_delete.html.twig', {kind: 'key', code: key.code}) }}</td>{% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            {% endif %}
+            {% if can_edit %}
+                {% set mine = form == 'key' or editing %}
+                <form method="post" action="{{ path('app_analytics_key_save', {dossier: dossier.id}) }}" class="px-card__foot" novalidate>
+                    <input type="hidden" name="_token" value="{{ csrf_token('analytics-key-' ~ dossier.id) }}">
+                    <input type="hidden" name="editing" value="{{ editing ? editing.code : '' }}">
+                    <div class="px-cluster">
+                        <twig:Px:Field id="key-code" label="Code" :required="true" :error="mine ? errors.code ?? null : null">
+                            <twig:Px:Input id="key-code" name="code" value="{{ mine ? values.code ?? '' : '' }}" :required="true" :error="mine ? errors.code ?? null : null" class="px-u-code" maxlength="20" autocomplete="off" spellcheck="false" :disabled="editing is not null"/>
+                        </twig:Px:Field>
+                        <twig:Px:Field id="key-label" label="Libellé" :required="true" :error="mine ? errors.label ?? null : null">
+                            <twig:Px:Input id="key-label" name="label" value="{{ mine ? values.label ?? '' : '' }}" :required="true" :error="mine ? errors.label ?? null : null" maxlength="80" autocomplete="off"/>
+                        </twig:Px:Field>
+                        <twig:Px:Field id="key-spec" label="Répartition" :required="true" :wide="true" hint="Sections d’un axe et leurs taux, 100 % au total : ATELIER:80 BUREAU_ETUDES:5 ADMINISTRATION:15" :error="mine ? errors.spec ?? null : null">
+                            <twig:Px:Input id="key-spec" name="spec" value="{{ mine ? values.spec ?? '' : '' }}" :required="true" hint="1" :error="mine ? errors.spec ?? null : null" class="px-u-code" maxlength="255" autocomplete="off" spellcheck="false"/>
+                        </twig:Px:Field>
+                        <twig:Px:Button type="submit" variant="primary" size="sm" icon="save">{{ editing ? 'Enregistrer la clé ' ~ editing.code : 'Créer la clé' }}</twig:Px:Button>
+                        {% if editing %}<twig:Px:Button href="{{ path('app_analytics_structure', {dossier: dossier.id}) }}" variant="quiet" size="sm">Annuler</twig:Px:Button>{% endif %}
+                    </div>
+                </form>
+            {% endif %}
+        </twig:Px:Card>
+    </div>
+{% endblock %}

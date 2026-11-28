@@ -8,6 +8,9 @@ import { complete } from '../controllers/date_input_controller.js';
 
 export const FIELDS = ['day', 'document', 'account', 'thirdParty', 'label', 'debit', 'credit', 'due'];
 
+/** The cells of a dossier that has an analytic accounting (lot 5): Analytique after Libellé. */
+export const ANALYTIC_FIELDS = ['day', 'document', 'account', 'thirdParty', 'label', 'analytic', 'debit', 'credit', 'due'];
+
 /** « 2 622,00 », empty for zero (a debit or credit cell). */
 export function cell(cents) {
     return cents ? format(BigInt(cents)) : '';
@@ -99,12 +102,12 @@ export function nextDocument(document) {
 }
 
 export function blankLine(label = '') {
-    return { account: '', thirdParty: '', label, debit: 0, credit: 0, due: null };
+    return { account: '', thirdParty: '', label, debit: 0, credit: 0, due: null, analytic: '' };
 }
 
 /** Nothing typed on the line but, perhaps, the label it carries from the line above. */
 export function isBlank(line) {
-    return !line.account && !line.thirdParty && !line.debit && !line.credit && !line.due;
+    return !line.account && !line.thirdParty && !line.debit && !line.credit && !line.due && !line.analytic;
 }
 
 /** Debit and credit of the lines typed (blank ones count for nothing). */

@@ -70,9 +70,10 @@
             {% if entry.reversalOf %}<dt>Contrepasse</dt><dd><a class="px-link px-u-code" href="{{ path('app_accounting_entry_show', {dossier: dossier.id, id: entry.reversalOf.id}) }}">{{ entry.reversalOf.numberLabel }}</a></dd>{% endif %}
             {% if reversal %}<dt>Contrepassée par</dt><dd><a class="px-link px-u-code" href="{{ path('app_accounting_entry_show', {dossier: dossier.id, id: reversal.id}) }}">{{ reversal.numberLabel }}</a> du {{ reversal.entryDate|date_fr }}</dd>{% endif %}
         </dl>
+        {% set ventilated = entry.lines|filter(l => l.allocations|length > 0)|length > 0 %}
         <twig:Px:Table caption="Lignes de l’écriture">
             <thead><tr>
-                <th scope="col">Compte</th><th scope="col">Intitulé</th><th scope="col">Libellé</th><th scope="col">Échéance</th>
+                <th scope="col">Compte</th><th scope="col">Intitulé</th><th scope="col">Libellé</th>{% if ventilated %}<th scope="col">Analytique</th>{% endif %}<th scope="col">Échéance</th>
                 <th scope="col" class="px-u-right">Débit</th><th scope="col" class="px-u-right">Crédit</th>
             </tr></thead>
             <tbody>
@@ -84,6 +85,7 @@
                         <td class="px-u-code"><a class="px-link" href="{{ path('app_accounting_consultation', {dossier: dossier.id, account: consulted, return: here}) }}" title="Consulter {{ consulted }}">{{ consulted }}</a></td>
                         <td>{{ party ? party.name ~ (own ? '' : ' · ' ~ party.code) : line.account.label }}</td>
                         <td>{{ line.label }}</td>
+                        {% if ventilated %}<td>{% for allocation in line.allocations %}<span class="px-u-code" title="{{ allocation.section.label }}">{{ allocation.section.code }}</span> {{ allocation.rate|percent }} · {{ allocation.amount|amount }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>{% endif %}
                         <td class="px-u-code">{{ line.dueDate ? line.dueDate|date('d/m/Y') : '' }}</td>
                         <td class="px-u-num">{{ line.debit|amount_cell }}</td>
                         <td class="px-u-num">{{ line.credit|amount_cell }}</td>
@@ -91,7 +93,7 @@
                 {% endfor %}
             </tbody>
             <tfoot><tr>
-                <th scope="row" colspan="4">Totaux <twig:Px:Badge tone="success" label="Équilibrée"/></th>
+                <th scope="row" colspan="{{ ventilated ? 5 : 4 }}">Totaux <twig:Px:Badge tone="success" label="Équilibrée"/></th>
                 <td class="px-u-num">{{ entry.totalDebit|amount }}</td>
                 <td class="px-u-num">{{ entry.totalCredit|amount }}</td>
             </tr></tfoot>

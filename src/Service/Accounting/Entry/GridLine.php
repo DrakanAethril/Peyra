@@ -21,6 +21,8 @@ final readonly class GridLine
         public int $debit = 0,
         public int $credit = 0,
         public ?string $due = null,
+        /** The Analytique cell (lot 5, step 5.1), as AnalyticSpec reads it. */
+        public string $analytic = '',
     ) {
     }
 
@@ -35,6 +37,7 @@ final readonly class GridLine
             max(0, (int) $line->int('debit', 0)),
             max(0, (int) $line->int('credit', 0)),
             1 === preg_match('/^\d{4}-\d{2}-\d{2}$/', $due) ? $due : null,
+            mb_substr(trim($line->string('analytic')), 0, 250),
         );
     }
 
@@ -44,12 +47,12 @@ final readonly class GridLine
      */
     public function isBlank(): bool
     {
-        return '' === $this->account && '' === $this->thirdParty && 0 === $this->debit && 0 === $this->credit && null === $this->due;
+        return '' === $this->account && '' === $this->thirdParty && 0 === $this->debit && 0 === $this->credit && null === $this->due && '' === $this->analytic;
     }
 
-    /** @return array{account: string, thirdParty: string, label: string, debit: int, credit: int, due: ?string} */
+    /** @return array{account: string, thirdParty: string, label: string, debit: int, credit: int, due: ?string, analytic: string} */
     public function toArray(): array
     {
-        return ['account' => $this->account, 'thirdParty' => $this->thirdParty, 'label' => $this->label, 'debit' => $this->debit, 'credit' => $this->credit, 'due' => $this->due];
+        return ['account' => $this->account, 'thirdParty' => $this->thirdParty, 'label' => $this->label, 'debit' => $this->debit, 'credit' => $this->credit, 'due' => $this->due, 'analytic' => $this->analytic];
     }
 }

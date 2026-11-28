@@ -1,0 +1,62 @@
+{#
+ # Pilotage › Analytique › Grand livre analytique (step 5.1): one section's movements over the window
+ # - each share of an entry line (its rate of the line, the entry opens) and each analytic operation
+ # - in date order, charges in the debit, with the running balance.
+ #}
+{% extends 'analytics/_report.html.twig' %}
+
+{% set module_current = 'ledger' %}
+{% set report_title = 'Grand livre analytique' %}
+{% set report_route = 'app_analytics_ledger' %}
+{% set report_name = 'ledger' %}
+
+{% block report_filters_more %}
+    {% if section_list is not empty %}
+        <span class="px-filters__field">
+            <label for="analytics-section">Section</label>
+            <twig:Px:Select id="analytics-section" name="section" size="sm" :value="section ? section.code : ''" :options="section_list|map(s => {value: s.code, label: s.code ~ ' · ' ~ s.label})"/>
+        </span>
+    {% endif %}
+{% endblock %}
+
+{% block report_body %}
+    {% if section is null or rows is empty %}
+        <twig:Px:Empty icon="book-text" title="Aucun mouvement" text="{{ section ? 'La section ' ~ section.code ~ ' n’a aucun mouvement' : 'L’axe ' ~ axis.code ~ ' n’a pas de section' }} du {{ window.from|date_fr }} au {{ window.to|date_fr }}."/>
+    {% else %}
+        <twig:Px:Table caption="Grand livre analytique de {{ section.code }} · {{ section.label }}">
+            <thead><tr>
+                <th scope="col">Date</th>
+                <th scope="col">Pièce</th>
+                <th scope="col">Compte</th>
+                <th scope="col">Libellé</th>
+                <th scope="col" class="px-u-right">Part</th>
+                <th scope="col" class="px-u-right">Débit</th>
+                <th scope="col" class="px-u-right">Crédit</th>
+                <th scope="col" class="px-u-right">Solde</th>
+            </tr></thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <td class="px-u-num">{{ row.date|date_fr }}</td>
+                        <td class="px-u-nowrap">{% if row.entry %}<a class="px-link" href="{{ path('app_accounting_entry_show', {dossier: dossier.id, id: row.entry}) }}">{{ row.reference }}</a>{% else %}{{ row.reference }}{% endif %}</td>
+                        <td class="px-u-code">{{ row.account }}</td>
+                        <td class="px-u-truncate px-u-fill" title="{{ row.label }}">{{ row.label }}</td>
+                        <td class="px-u-num">{{ row.rate }}</td>
+                        <td class="px-u-num">{{ row.debit|amount_cell }}</td>
+                        <td class="px-u-num">{{ row.credit|amount_cell }}</td>
+                        <td class="px-u-num">{{ row.balance|balance }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                {% set last = rows|last %}
+                <tr class="px-table__total"><th scope="row" colspan="5">Solde de {{ section.code }} au {{ window.to|date_fr }} · {{ rows|length }} mouvement{{ rows|length > 1 ? 's' : '' }}</th><td></td><td></td><td class="px-u-num">{{ last.balance|balance }}</td></tr>
+            </tfoot>
+        </twig:Px:Table>
+    {% endif %}
+{% endblock %}
+
+{% block facts %}
+    <span>Montant d’une part = ligne × taux, au centime (plus forts restes)</span>
+    <span>{{ scope.value == 'validated' ? 'Écritures validées' : 'Brouillard inclus' }}</span>
+{% endblock %}

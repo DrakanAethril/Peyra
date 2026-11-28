@@ -88,9 +88,9 @@ final class TemplateScreensTest extends WebTestCase
         $call = $this->post($client, $dossier, $gridToken, ['template' => 'LOYER', 'date' => '2026-02-01', 'amount' => 320_000, 'rate' => '20']);
         self::assertResponseIsSuccessful();
         self::assertSame([
-            ['account' => '613200', 'thirdParty' => '', 'label' => 'Loyer février 2026', 'debit' => 320_000, 'credit' => 0, 'due' => null],
-            ['account' => '445660', 'thirdParty' => '', 'label' => 'Loyer février 2026', 'debit' => 64_000, 'credit' => 0, 'due' => null],
-            ['account' => '401SCIE', 'thirdParty' => '', 'label' => 'Loyer février 2026', 'debit' => 0, 'credit' => 384_000, 'due' => null],
+            ['account' => '613200', 'thirdParty' => '', 'label' => 'Loyer février 2026', 'debit' => 320_000, 'credit' => 0, 'due' => null, 'analytic' => ''],
+            ['account' => '445660', 'thirdParty' => '', 'label' => 'Loyer février 2026', 'debit' => 64_000, 'credit' => 0, 'due' => null, 'analytic' => ''],
+            ['account' => '401SCIE', 'thirdParty' => '', 'label' => 'Loyer février 2026', 'debit' => 0, 'credit' => 384_000, 'due' => null, 'analytic' => ''],
         ], $call['lines']);
 
         $missing = $this->post($client, $dossier, $gridToken, ['template' => 'LOYER', 'date' => '2026-02-01', 'amount' => null, 'rate' => '20']);

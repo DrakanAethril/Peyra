@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Accounting\Ledger;
 
 use App\Entity\Accounting\EntryLine;
+use App\Service\Analytics\AnalyticAllocationText;
 use App\Service\Shared\Money;
 
 /** A line of an entry as typed (or as a module proposes it), before EntryRules checks it. */
@@ -24,6 +25,11 @@ final class EntryLineDraft
         ?Money $debit = null,
         ?Money $credit = null,
         public ?\DateTimeImmutable $dueDate = null,
+        /**
+         * The Analytique cell (lot 5, step 5.1): sections, rates, keys (AnalyticSpec); empty, the
+         * account's ventilation by default.
+         */
+        public string $analytic = '',
     ) {
         $this->debit = $debit ?? Money::zero();
         $this->credit = $credit ?? Money::zero();
@@ -41,7 +47,7 @@ final class EntryLineDraft
 
     public static function of(EntryLine $line): self
     {
-        return new self($line->getAccount()->getNumber(), $line->getThirdParty()?->getCode() ?? '', $line->getLabel(), $line->getDebit(), $line->getCredit(), $line->getDueDate());
+        return new self($line->getAccount()->getNumber(), $line->getThirdParty()?->getCode() ?? '', $line->getLabel(), $line->getDebit(), $line->getCredit(), $line->getDueDate(), AnalyticAllocationText::of($line));
     }
 
     /** Nothing typed on it: the grid's last line, never counted. */

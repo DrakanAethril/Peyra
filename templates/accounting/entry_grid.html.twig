@@ -102,7 +102,7 @@
             <div class="px-entry__scroll" data-entry-grid-target="scroll">
                 <table class="px-table px-entry__lines" role="grid" aria-label="Écritures du journal {{ journal.code }}, {{ period.label|lower }}" aria-readonly="{{ editable ? 'false' : 'true' }}" data-entry-grid-target="table" data-action="keydown->entry-grid#keydown focusin->entry-grid#focusin focusout->entry-grid#focusout input->entry-grid#typing">
                     <colgroup>
-                        <col class="px-entry__col-mark"><col class="px-entry__col-day"><col class="px-entry__col-document"><col class="px-entry__col-account"><col class="px-entry__col-title"><col class="px-entry__col-label"><col class="px-entry__col-amount"><col class="px-entry__col-amount"><col class="px-entry__col-due">
+                        <col class="px-entry__col-mark"><col class="px-entry__col-day"><col class="px-entry__col-document"><col class="px-entry__col-account"><col class="px-entry__col-title"><col class="px-entry__col-label">{% if analytic %}<col class="px-entry__col-analytic">{% endif %}<col class="px-entry__col-amount"><col class="px-entry__col-amount"><col class="px-entry__col-due">
                     </colgroup>
                     <thead>
                         <tr>
@@ -112,6 +112,7 @@
                             <th scope="col">Compte</th>
                             <th scope="col">Intitulé</th>
                             <th scope="col">Libellé</th>
+                            {% if analytic %}<th scope="col">Analytique</th>{% endif %}
                             <th scope="col" class="px-u-right">Débit</th>
                             <th scope="col" class="px-u-right">Crédit</th>
                             <th scope="col">Échéance</th>
@@ -119,7 +120,7 @@
                     </thead>
                     <tfoot>
                         <tr class="px-entry__current">
-                            <th scope="row" colspan="6">
+                            <th scope="row" colspan="{{ analytic ? 7 : 6 }}">
                                 <span data-entry-grid-target="currentLabel">Écriture en cours</span>
                                 <span data-entry-grid-target="balance" role="status"></span>
                             </th>
@@ -128,7 +129,7 @@
                             <td></td>
                         </tr>
                         <tr class="px-entry__month">
-                            <th scope="row" colspan="6" data-entry-grid-target="monthLabel">Total {{ journal.code }} · {{ period.label|lower }}</th>
+                            <th scope="row" colspan="{{ analytic ? 7 : 6 }}" data-entry-grid-target="monthLabel">Total {{ journal.code }} · {{ period.label|lower }}</th>
                             <td class="px-u-num" data-entry-grid-target="monthDebit"></td>
                             <td class="px-u-num" data-entry-grid-target="monthCredit"></td>
                             <td></td>
