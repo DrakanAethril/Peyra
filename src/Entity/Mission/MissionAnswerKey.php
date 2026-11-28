@@ -29,6 +29,9 @@ use Doctrine\ORM\Mapping as ORM;
  *   in (DocumentState value: posted, discarded…) and `entry` (index in `entries` of the entry it was
  *   posted to, null when none of them). What a pièce hides - the right read data, the slipped errors
  *   - stays on the pièce itself (Document::$answerKey, step 2.2b), copied with every dossier.
+ * - `queries` (step 5.6): by task key, the SQL text of the query the teacher joined to that task in
+ *   the copy (Requêteur SQL › « Joindre à la mission »). The correction runs it on the student's
+ *   base and compares the results; the student's query is never run on the server.
  * - Tolerances: `equivalentAccounts` (groups of account numbers accepted for one another) and
  *   `dateWindowDays` (an entry dated that many days before or after the expected date still matches).
  *
@@ -67,6 +70,10 @@ class MissionAnswerKey
     /** @var list<ExpectedPiece> */
     #[ORM\Column(type: Types::JSON)]
     private array $pieces = [];
+
+    /** @var array<string, string> by task key */
+    #[ORM\Column(type: Types::JSON)]
+    private array $queries = [];
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $recordedAt = null;
@@ -127,6 +134,12 @@ class MissionAnswerKey
         return $this->pieces;
     }
 
+    /** @return array<string, string> the reference query of each task, by task key */
+    public function getQueries(): array
+    {
+        return $this->queries;
+    }
+
     public function isRecorded(): bool
     {
         return null !== $this->recordedAt;
@@ -166,13 +179,15 @@ class MissionAnswerKey
     }
 
     /**
-     * @param list<ExpectedEntry> $entries
-     * @param list<ExpectedPiece> $pieces
+     * @param list<ExpectedEntry>   $entries
+     * @param list<ExpectedPiece>   $pieces
+     * @param array<string, string> $queries by task key
      */
-    public function record(array $entries, array $pieces, User $by, \DateTimeImmutable $at): void
+    public function record(array $entries, array $pieces, array $queries, User $by, \DateTimeImmutable $at): void
     {
         $this->entries = $entries;
         $this->pieces = $pieces;
+        $this->queries = $queries;
         $this->recordedBy = $by;
         $this->recordedAt = $at;
     }

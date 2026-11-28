@@ -15,6 +15,8 @@ enum MissionTaskCheck: string
     case Pieces = 'pieces';
     case Drafts = 'drafts';
     case Statements = 'statements';
+    /** A query of the Requêteur SQL joined to the task (step 5.6): the one the correction compares by its result. */
+    case Query = 'query';
 
     public function label(): string
     {
@@ -23,6 +25,7 @@ enum MissionTaskCheck: string
             self::Pieces => 'Toutes les pièces arrivées sont comptabilisées ou écartées',
             self::Drafts => 'Le brouillard est vide : plus aucune écriture à valider',
             self::Statements => 'Tous les relevés bancaires sont rapprochés',
+            self::Query => 'Une requête SQL est jointe à la tâche (Requêteur SQL)',
         };
     }
 
@@ -34,6 +37,7 @@ enum MissionTaskCheck: string
             self::Pieces => 'Cochée d’elle-même quand toutes les pièces arrivées sont comptabilisées ou écartées.',
             self::Drafts => 'Cochée d’elle-même quand plus aucune écriture n’attend au brouillard.',
             self::Statements => 'Cochée d’elle-même quand tous les relevés sont rapprochés.',
+            self::Query => 'Cochée d’elle-même quand une requête du Requêteur SQL est jointe à cette tâche.',
         };
     }
 
@@ -45,6 +49,7 @@ enum MissionTaskCheck: string
             self::Pieces => 'app_documents',
             self::Drafts => 'app_accounting_brouillard',
             self::Statements => 'app_bank_reconciliation',
+            self::Query => 'app_sql_lab',
         };
     }
 
@@ -56,6 +61,7 @@ enum MissionTaskCheck: string
             self::Pieces => MissionModule::Documents,
             self::Drafts => MissionModule::Accounting,
             self::Statements => MissionModule::Bank,
+            self::Query => null,
         };
     }
 }

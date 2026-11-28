@@ -20,7 +20,7 @@ final class MissionTaskStates
     /**
      * @param list<array{key: string, title: string, instruction: string, check: string}> $tasks    the mission's, in order
      * @param list<string>                                                                 $declared the keys the student declared done
-     * @param array<string, bool>                                                          $detected by MissionTaskCheck value
+     * @param array<string, bool>                                                          $detected by MissionTaskCheck value, a query task by `query:<key>`
      *
      * @return list<TaskState>
      */
@@ -30,7 +30,11 @@ final class MissionTaskStates
         $current = false;
         foreach ($tasks as $task) {
             $check = MissionTaskCheck::tryFrom($task['check']) ?? MissionTaskCheck::Declared;
-            $done = MissionTaskCheck::Declared === $check ? \in_array($task['key'], $declared, true) : ($detected[$check->value] ?? false);
+            $done = match ($check) {
+                MissionTaskCheck::Declared => \in_array($task['key'], $declared, true),
+                MissionTaskCheck::Query => $detected['query:'.$task['key']] ?? false,
+                default => $detected[$check->value] ?? false,
+            };
             $isCurrent = !$done && !$current;
             $current = $current || $isCurrent;
             $states[] = ['key' => $task['key'], 'title' => $task['title'], 'instruction' => $task['instruction'], 'check' => $check, 'done' => $done, 'current' => $isCurrent, 'status' => $done ? MissionTaskStatus::Done : ($isCurrent ? MissionTaskStatus::Current : MissionTaskStatus::ToDo)];

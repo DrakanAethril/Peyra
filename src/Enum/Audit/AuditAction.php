@@ -364,6 +364,9 @@ enum AuditAction: string
     /** An investment study created, its hypotheses or answers saved, or deleted (lot 5, step 5.5). */
     case InvestmentStudyChanged = 'finance.investment_study_changed';
 
+    /** A query of the Requêteur SQL saved with its result, or joined to a mission's task (lot 5, step 5.6). */
+    case SqlQuerySaved = 'sql.query_saved';
+
     public function label(): string
     {
         return match ($this) {
@@ -501,6 +504,7 @@ enum AuditAction: string
             self::VatReturnRecorded => 'Déclaration de TVA enregistrée',
             self::FinancialAnalysisChanged => 'Analyse financière modifiée',
             self::InvestmentStudyChanged => 'Étude d’investissement modifiée',
+            self::SqlQuerySaved => 'Requête SQL enregistrée',
         };
     }
 }

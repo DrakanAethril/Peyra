@@ -1,0 +1,73 @@
+{#
+ # Système d'information › Requêteur SQL › Schéma des données (step 5.6; design-ux.md § 3.2,
+ # gabarit D): the teaching schema the dossier is projected onto - the relational diagram (drawn by
+ # the server, SchemaDiagram), then each table with its columns, types, keys and comments. The
+ # application's own schema is never shown.
+ #}
+{% extends 'dossier/_layout.html.twig' %}
+
+{% set rail_current = 'si' %}
+{% set dossier_title = 'Schéma des données' %}
+
+{% block module_tabs %}{% set si_current = 'sql' %}{{ include('dossier/_si_tabs.html.twig') }}{% endblock %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Schéma des données" :trail="[
+        {label: 'Système d’information', href: path('app_dossier_company', {dossier: dossier.id})},
+        {label: 'Requêteur SQL', href: path('app_sql_lab', {dossier: dossier.id})},
+        {label: 'Schéma des données', href: path('app_sql_lab_schema', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button icon="download" href="{{ path('app_sql_lab_database', {dossier: dossier.id}) }}" data-turbo="false">Télécharger la base</twig:Px:Button>
+            <twig:Px:Button variant="primary" icon="play" href="{{ path('app_sql_lab', {dossier: dossier.id}) }}">Ouvrir le requêteur</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        <twig:Px:Card title="Schéma relationnel" meta="{{ tables|length }} tables · une flèche va d’une colonne à la clé de la table qu’elle désigne">
+            <svg class="px-schema-diagram" viewBox="0 0 {{ diagram.width }} {{ diagram.height }}" role="img" aria-label="Schéma relationnel des {{ tables|length }} tables du dossier">
+                {% for link in diagram.links %}<path class="px-schema-diagram__link" d="{{ link.path }}"><title>{{ link.from }} → {{ link.to }}</title></path>{% endfor %}
+                {% for box in diagram.boxes %}
+                    <a href="#table-{{ box.table.name }}">
+                        <rect class="px-schema-diagram__box" x="{{ box.x }}" y="{{ box.y }}" width="{{ box.width }}" height="{{ box.height }}" rx="4"/>
+                        <rect class="px-schema-diagram__head" x="{{ box.x }}" y="{{ box.y }}" width="{{ box.width }}" height="24" rx="4"/>
+                        <text class="px-schema-diagram__title" x="{{ box.x + 10 }}" y="{{ box.y + 16 }}">{{ box.table.name }}</text>
+                        {% for column in box.table.columns %}
+                            <text class="{{ column.primary ? 'px-schema-diagram__key' : 'px-schema-diagram__column' }}" x="{{ box.x + 10 }}" y="{{ box.y + 24 + loop.index0 * 17 + 13 }}">{{ column.name }}{{ column.primary ? ' (clé)' : '' }}</text>
+                        {% endfor %}
+                    </a>
+                {% endfor %}
+            </svg>
+        </twig:Px:Card>
+
+        {% for table in tables %}
+            <twig:Px:Card title="{{ table.name }}" meta="{{ table.comment }}" :flush="true" id="table-{{ table.name }}">
+                <twig:Px:Table caption="Colonnes de la table {{ table.name }}" variant="raw" density="compact">
+                    <thead><tr>
+                        <th scope="col">colonne</th>
+                        <th scope="col">type</th>
+                        <th scope="col">clé</th>
+                        <th scope="col">description</th>
+                    </tr></thead>
+                    <tbody>
+                        {% for column in table.columns %}
+                            <tr>
+                                <td class="px-u-code px-u-nowrap">{{ column.name }}</td>
+                                <td class="px-u-code px-u-nowrap">{{ column.type }}</td>
+                                <td class="px-u-nowrap">{% if column.primary %}clé primaire{% elseif column.references %}→ <a class="px-link px-u-code" href="#table-{{ column.referencedTable }}">{{ column.references }}</a>{% endif %}</td>
+                                <td class="px-u-fill">{{ column.comment }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            </twig:Px:Card>
+        {% endfor %}
+    </div>
+{% endblock %}
+
+{% block facts %}
+    <span>{{ tables|length }} tables</span>
+    <span>Base du dossier · <b>au {{ dossier.dossierDate|date_fr }}</b></span>
+{% endblock %}

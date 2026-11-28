@@ -1,0 +1,110 @@
+{#
+ # Système d'information › Requêteur SQL (step 5.6; maquette 5, gabarit A; design-ux.md § 3.2):
+ # the schema on the left with « Mes requêtes » and the local history, the query above and its
+ # result below. The page fetches the dossier's SQLite base and sql.js runs every query in the
+ # browser, read-only (sql_lab_controller.js): nothing typed here reaches the server but a query one
+ # saves, with the result it gave. Ctrl Entrée runs, F10 / Ctrl S saves; the head's buttons are
+ # wired by the controller (`data-sql-lab-action`), the page head being outside its element.
+ #}
+{% extends 'dossier/_layout.html.twig' %}
+
+{% set rail_current = 'si' %}
+{% set dossier_title = query ? query.title : 'Requêteur SQL' %}
+{% set status_keys = can_save ? [{combo: 'Ctrl+Enter', verb: 'Exécuter'}, {combo: 'F10', verb: 'Enregistrer'}] : [{combo: 'Ctrl+Enter', verb: 'Exécuter'}] %}
+
+{% block module_tabs %}{% set si_current = 'sql' %}{{ include('dossier/_si_tabs.html.twig') }}{% endblock %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ query ? query.title : 'Nouvelle requête' }}" :trail="[
+        {label: 'Système d’information', href: path('app_dossier_company', {dossier: dossier.id})},
+        {label: 'Requêteur SQL', href: path('app_sql_lab', {dossier: dossier.id})},
+        {label: 'Mes requêtes', href: query ? path('app_sql_lab_query', {dossier: dossier.id, query: query.id}) : path('app_sql_lab', {dossier: dossier.id})},
+    ]">
+        <twig:block name="badge"> <twig:Px:Badge tone="info">Lecture seule</twig:Px:Badge></twig:block>
+        <twig:block name="actions">
+            {% if can_save %}<twig:Px:Button icon="save" shortcut="F10 Ctrl+S" data-sql-lab-action="save" :disabled="true">Enregistrer</twig:Px:Button>{% endif %}
+            <twig:Px:Button icon="sheet" data-sql-lab-action="csv" :disabled="true">Exporter en CSV</twig:Px:Button>
+            <twig:Px:Button icon="download" href="{{ path('app_sql_lab_database', {dossier: dossier.id}) }}" data-turbo="false">Télécharger la base</twig:Px:Button>
+            <twig:Px:Button variant="primary" icon="play" shortcut="Ctrl+Enter" data-sql-lab-action="run" :disabled="true">Exécuter</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-split px-split--side"
+         data-controller="sql-lab"
+         data-sql-lab-engine-value="{{ asset('sqljs/sql-wasm.js') }}"
+         data-sql-lab-wasm-value="{{ asset('sqljs/sql-wasm.wasm') }}"
+         data-sql-lab-database-value="{{ path('app_sql_lab_database', {dossier: dossier.id}) }}"
+         data-sql-lab-save-value="{{ can_save ? path('app_sql_lab_save', {dossier: dossier.id}) : '' }}"
+         data-sql-lab-token-value="{{ can_save ? csrf_token('sql-lab-' ~ dossier.id) : '' }}"
+         data-sql-lab-id-value="{{ query ? query.id : '' }}"
+         data-sql-lab-history-key-value="peyra.sql-history.{{ dossier.id }}"
+         data-sql-lab-name-value="{{ query ? query.title : 'requete' }}">
+        <div class="px-stack">
+            <twig:Px:Card title="Schéma des données" meta="{{ tables|length }} tables" :flush="true">
+                {{ include('sql_lab/_tree.html.twig') }}
+                <twig:block name="foot"><a class="px-link" href="{{ path('app_sql_lab_schema', {dossier: dossier.id}) }}">Schéma relationnel complet</a></twig:block>
+            </twig:Px:Card>
+            <twig:Px:Card title="Mes requêtes" meta="{{ saved|length }}" :flush="true">
+                {% if saved is empty %}
+                    <p class="px-sql-note px-u-muted">Une requête enregistrée (F10) se retrouve ici, avec son résultat.</p>
+                {% else %}
+                    <ul class="px-linklist">
+                        {% for item in saved %}
+                            <li{% if query and query.id == item.id %} aria-current="page"{% endif %}>
+                                <a href="{{ path('app_sql_lab_query', {dossier: dossier.id, query: item.id}) }}">{{ item.title }}</a>
+                                {% if item.taskKey %}{% for task in tasks|filter(t => t.key == item.taskKey) %} <twig:Px:Chip tone="role">Tâche {{ task.rank }}</twig:Px:Chip>{% endfor %}{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                <twig:block name="foot"><a class="px-link" href="{{ path('app_sql_lab', {dossier: dossier.id}) }}">Nouvelle requête</a></twig:block>
+            </twig:Px:Card>
+            <twig:Px:Card title="Historique" meta="sur cet ordinateur" :flush="true">
+                <p class="px-sql-note px-u-muted" data-sql-lab-target="historyEmpty">Les requêtes exécutées ici s’y ajoutent, les plus récentes d’abord.</p>
+                <ul class="px-linklist" data-sql-lab-target="history"></ul>
+            </twig:Px:Card>
+        </div>
+
+        <div class="px-stack">
+            <twig:Px:Card title="Requête" meta="SQL · une instruction SELECT">
+                <div class="px-stack">
+                    {% if can_save %}
+                        <div class="px-fieldgrid">
+                            <twig:Px:Field id="sql-title" label="Titre" :wide="tasks is empty">
+                                <twig:Px:Input id="sql-title" value="{{ query ? query.title : '' }}" maxlength="120" autocomplete="off" placeholder="Clients à relancer" data-sql-lab-target="title"/>
+                            </twig:Px:Field>
+                            {% if tasks is not empty %}
+                                <twig:Px:Field id="sql-task" label="Joindre à la mission" hint="La correction compare le résultat de la requête jointe à celui du corrigé.">
+                                    <twig:Px:Select id="sql-task" placeholder="Aucune tâche" :value="query ? query.taskKey : null" :options="tasks|map(t => {value: t.key, label: 'Tâche ' ~ t.rank ~ ' · ' ~ t.title})" data-sql-lab-target="task" hint="La correction compare le résultat de la requête jointe à celui du corrigé."/>
+                                </twig:Px:Field>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    <div class="px-code px-code--editor">
+                        <pre class="px-code__view" aria-hidden="true" data-sql-lab-target="view"></pre>
+                        <textarea class="px-code__input" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Requête SQL" placeholder="SELECT * FROM compte;" data-sql-lab-target="input" data-action="input->sql-lab#edit"{% if not query %} autofocus{% endif %}>{{ query ? query.text : '' }}</textarea>
+                    </div>
+                    <div data-sql-lab-target="error" hidden></div>
+                </div>
+            </twig:Px:Card>
+            <twig:Px:Card title="Résultat" :flush="true">
+                <twig:block name="actions"><span class="px-u-muted" data-sql-lab-target="meta">Chargement de la base du dossier…</span></twig:block>
+                <div class="px-table-wrap">
+                    <table class="px-table px-table--raw" data-density="compact">
+                        <caption class="px-u-sr-only">Résultat de la requête</caption>
+                        <thead data-sql-lab-target="head"></thead>
+                        <tbody data-sql-lab-target="body"></tbody>
+                    </table>
+                </div>
+                <p class="px-sql-note px-u-muted" data-sql-lab-target="hint">Écrivez une requête, puis Ctrl Entrée.</p>
+            </twig:Px:Card>
+        </div>
+    </div>
+{% endblock %}
+
+{% block facts %}
+    <span>Base du dossier · <b>au {{ dossier.dossierDate|date_fr }}</b></span>
+    <span>{{ tables|length }} tables</span>
+{% endblock %}

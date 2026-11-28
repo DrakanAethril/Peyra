@@ -57,7 +57,7 @@
                                     </form>
                                 {% endif %}
                             {% else %}
-                                <span class="px-u-muted">{{ task.check.hint }}{% if task.check.route and mission_opens(dossier, task.check.module.value) %} <a class="px-link" href="{{ path(task.check.route, {dossier: dossier.id}) }}">Aller à l’écran</a>{% endif %}</span>
+                                <span class="px-u-muted">{{ task.check.hint }}{% if task.check.route and (task.check.module is null or mission_opens(dossier, task.check.module.value)) %} <a class="px-link" href="{{ path(task.check.route, {dossier: dossier.id}) }}">Aller à l’écran</a>{% endif %}</span>
                             {% endif %}
                         </li>
                     {% endfor %}
