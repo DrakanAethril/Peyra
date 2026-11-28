@@ -11,7 +11,6 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\SchoolClass;
 use App\Entity\Identity\SchoolYear;
 use App\Entity\Identity\User;
-use App\Entity\Mission\MissionAssignment;
 use App\Enum\Document\DocumentType;
 use App\Enum\Document\SlipNature;
 use App\Enum\Document\SlipPlace;
@@ -100,7 +99,6 @@ final class DossierCorrectionsTest extends KernelTestCase
         $entityManager->persist($line);
         $entityManager->flush();
         $assignment = $container->get(MissionAssignments::class)->give($mission, $distribution, $at->modify('+1 week'), $teacher, $at);
-        \assert($assignment instanceof MissionAssignment);
         $context->within($dossier, function () use ($dossier): void {
             $this->entry($dossier, 'ACH', '2026-03-12', 'fa-2603 0112', ['607000 D 2707', '445660 D 541.40', '401000/F0001 C 3248.40']);
         });
