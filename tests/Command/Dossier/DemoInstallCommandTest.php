@@ -28,6 +28,7 @@ use App\Repository\Accounting\EntryLineRepository;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\EntrySubscriptionRepository;
 use App\Repository\Accounting\EntryTemplateRepository;
+use App\Repository\Analytics\BudgetRepository;
 use App\Repository\Assets\FixedAssetRepository;
 use App\Repository\Banking\BankRuleRepository;
 use App\Repository\Banking\BankStatementRepository;
@@ -45,6 +46,7 @@ use App\Service\Accounting\Lettering\LetteringBoard;
 use App\Service\Accounting\Subscription\SubscriptionRun;
 use App\Service\Accounting\Subscription\SubscriptionSchedule;
 use App\Service\Accounting\Template\TemplateCall;
+use App\Service\Analytics\Budgets\BudgetReader;
 use App\Service\Assets\FixedAssetPlans;
 use App\Service\Banking\Proposal\PaymentProposals;
 use App\Service\Banking\Reconciliation\ReconciliationBoard;
@@ -444,6 +446,16 @@ final class DemoInstallCommandTest extends KernelTestCase
             }
             ksort($unmatched);
             self::assertSame(['F0009' => 384_000, 'F0018' => 49_440, 'F0019' => 2_520_000], $unmatched);
+
+            // The budget 2026's steps 5.3b: January sells 8 × 1 380,00 + 1 × 7 950,00 = 18 990,00,
+            // collecting 3 798,00 of VAT; the forecast balance sheet balances; over the quarter PF001
+            // sold 26 for 35 360,00 (− 520,00 against 1 380,00) and PF009 2 for 16 400,00 (+ 500,00).
+            $budget = self::getContainer()->get(BudgetRepository::class)->findOneBy(['label' => 'Budget 2026']) ?? throw new \LogicException('Installed.');
+            $calculation = self::getContainer()->get(BudgetReader::class)->calculate($budget);
+            self::assertSame(379_800, $calculation['cash']?->vat['collected'][0]->cents);
+            self::assertTrue($calculation['statements']?->balanced());
+            self::assertSame(-2_000, $calculation['sales']?->turnover['unit']->cents);
+            self::assertCount(2, $calculation['costs']->rows ?? []);
         });
         self::getContainer()->get(DossierFiles::class)->deleteAll((int) $vasseur->getId());
     }

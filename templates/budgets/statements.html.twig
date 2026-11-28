@@ -1,0 +1,136 @@
+{#
+ # A budget, step 5 « Prévisionnels » (step 5.3b): each product's unit cost (what it is worth in
+ # stock, and its standard cost for the variances) and the income tax rate (F10 saves); then -
+ # worked out at each display from the budgets - the forecast income statement month by month and
+ # the forecast balance sheet at the budget's end, which balances. Each table exports; at « Aucun
+ # filet » they are to fill.
+ #}
+{% extends 'budgets/_budget.html.twig' %}
+
+{% set step = 'statements' %}
+
+{% block budget_body %}
+    {% if can_edit %}
+    <form method="post" action="{{ path('app_budgets_save', {dossier: dossier.id, budget: budget.id}) }}" id="budget-hypotheses" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('budget-' ~ budget.id) }}">
+        <input type="hidden" name="step" value="statements">
+        <div class="px-split">
+            <twig:Px:Card title="Coût unitaire des produits" meta="Coût de production préétabli" :flush="true">
+                {% if budget.products is empty %}
+                    <twig:Px:Empty icon="package" title="Aucun produit" text="Nommez les produits à l’étape « Ventes et production »."/>
+                {% else %}
+                    <twig:Px:Table caption="Coût de production unitaire de chaque produit du budget">
+                        <thead><tr><th scope="col">Produit</th><th scope="col" class="px-u-right">Coût unitaire</th></tr></thead>
+                        <tbody>
+                            {% for product in budget.products %}
+                                {% set code = product.article %}
+                                <tr>
+                                    <th scope="row"><span class="px-u-code">{{ code }}</span></th>
+                                    <td><twig:Px:AmountInput id="cost-{{ code }}" name="costs[{{ code }}]" :value="(form.costs[code] ?? '') matches '/^\\d+$/' ? form.costs[code] + 0 : null" :grid="true" :error="errors['cost.' ~ code] ?? null" aria-label="Coût unitaire de {{ code }}"/></td>
+                                </tr>
+                                {% if errors['cost.' ~ code] is defined %}<tr><td colspan="2" class="px-field__error">{{ code }} : {{ errors['cost.' ~ code] }}</td></tr>{% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                {% endif %}
+                <twig:block name="foot"><p class="px-u-muted">Il valorise le stock de produits finis, et sert de coût préétabli aux écarts sur marge.</p></twig:block>
+            </twig:Px:Card>
+            <twig:Px:Card title="Impôt sur les bénéfices">
+                <div class="px-fieldgrid">
+                    <twig:Px:Field id="taxRate" label="Taux (%)" hint="Appliqué au résultat avant impôt du budget, s’il est positif." :required="true" :error="errors.taxRate ?? null">
+                        <twig:Px:Input id="taxRate" value="{{ form.taxRate ?? '' }}" hint="1" :required="true" :error="errors.taxRate ?? null" class="px-u-num" inputmode="decimal" maxlength="6" autocomplete="off"/>
+                    </twig:Px:Field>
+                </div>
+            </twig:Px:Card>
+        </div>
+    </form>
+    {% endif %}
+
+    {% if plan_refusal %}
+        <twig:Px:Alert tone="warning">Les budgets ne se calculent pas : {{ plan_refusal }}</twig:Px:Alert>
+    {% elseif cash_refusal %}
+        <twig:Px:Alert tone="warning">La trésorerie ne se calcule pas : {{ cash_refusal }}</twig:Px:Alert>
+    {% endif %}
+
+    {% if statements %}
+        {% set cells = statements.cells %}
+        {% set export = {dossier: dossier.id, budget: budget.id} %}
+        <form method="post" action="{{ path('app_budgets_answers', export) }}" id="budget-answers" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('budget-' ~ budget.id) }}">
+            <input type="hidden" name="step" value="statements">
+            <div class="px-stack">
+                <twig:Px:Card title="Compte de résultat prévisionnel" meta="{{ budget.firstMonth|period }} à {{ budget.lastDay|period }}" :flush="true">
+                    <twig:block name="actions">
+                        <twig:Px:ExportMenu id="export-income" xlsx="{{ path('app_budgets_export', export|merge({table: 'income', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'income', format: 'csv'})) }}"/>
+                    </twig:block>
+                    <twig:Px:Table caption="Produits, charges et résultat, mois par mois et sur le budget" class="px-budget-grid" :stickyFirst="true">
+                        <thead><tr>
+                            <th scope="col">Poste</th>
+                            {% for month in months %}<th scope="col" class="px-u-right">{{ month|date('m/Y') }}</th>{% endfor %}
+                            <th scope="col" class="px-u-right">Total</th>
+                        </tr></thead>
+                        <tbody>
+                            {% for line, label in constant('App\\Service\\Analytics\\Budgets\\ForecastStatements::INCOME') %}
+                                <tr>
+                                    <th scope="row">{{ label }}</th>
+                                    {% for amount in statements.lines[line] %}<td class="px-u-num">{{ fill ? '' : amount|amount_cell }}</td>{% endfor %}
+                                    <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'income.' ~ line, amount: cells['income.' ~ line], cell_label: label}) }}</td>
+                                </tr>
+                            {% endfor %}
+                            <tr class="px-table__subtotal">
+                                <th scope="row">Résultat avant impôt</th>
+                                {% for amount in statements.results %}<td class="px-u-num">{{ fill ? '' : amount|amount }}</td>{% endfor %}
+                                <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'income.beforeTax', amount: statements.beforeTax, cell_label: 'Résultat avant impôt'}) }}</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Impôt sur les bénéfices ({{ statements.taxRate|quantity }} %)</th>
+                                {% for month in months %}<td></td>{% endfor %}
+                                <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'income.tax', amount: statements.tax, cell_label: 'Impôt sur les bénéfices'}) }}</td>
+                            </tr>
+                            <tr class="px-table__subtotal">
+                                <th scope="row">Résultat net prévisionnel</th>
+                                {% for month in months %}<td></td>{% endfor %}
+                                <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'income.net', amount: statements.net, cell_label: 'Résultat net prévisionnel'}) }}</td>
+                            </tr>
+                        </tbody>
+                    </twig:Px:Table>
+                    <twig:block name="foot"><p class="px-u-muted">Ventes et achats du budget, hors taxes ; variation des stocks = stock du début du mois − stock de fin (matières au prix d’achat, produits au coût unitaire) ; dotations de l’existant et des investissements ; impôt = résultat avant impôt × taux, s’il est positif, au centime.</p></twig:block>
+                </twig:Px:Card>
+
+                <twig:Px:Card title="Bilan prévisionnel" meta="Au {{ budget.lastDay|date_fr }}" :flush="true">
+                    <twig:block name="actions">
+                        {% if not fill %}
+                            {% if statements.balanced %}<twig:Px:Badge tone="success" label="Équilibré"/>{% else %}<twig:Px:Badge tone="danger" label="Écart {{ statements.assetsTotal.minus(statements.liabilitiesTotal)|amount }}"/>{% endif %}
+                        {% endif %}
+                        <twig:Px:ExportMenu id="export-balance" xlsx="{{ path('app_budgets_export', export|merge({table: 'balance', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'balance', format: 'csv'})) }}"/>
+                    </twig:block>
+                    <div class="px-split">
+                        <twig:Px:Table caption="Actif du bilan prévisionnel">
+                            <thead><tr><th scope="col">Actif</th><th scope="col" class="px-u-right">Montant</th></tr></thead>
+                            <tbody>
+                                {% for line, label in constant('App\\Service\\Analytics\\Budgets\\ForecastStatements::ASSETS') %}
+                                    <tr><th scope="row">{{ label }}</th><td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'balance.' ~ line, amount: statements.assets[line], cell_label: label}) }}</td></tr>
+                                {% endfor %}
+                                <tr class="px-table__subtotal"><th scope="row">Total de l’actif</th><td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'balance.total', amount: statements.assetsTotal, cell_label: 'Total du bilan'}) }}</td></tr>
+                            </tbody>
+                        </twig:Px:Table>
+                        <twig:Px:Table caption="Passif du bilan prévisionnel">
+                            <thead><tr><th scope="col">Passif</th><th scope="col" class="px-u-right">Montant</th></tr></thead>
+                            <tbody>
+                                {% for line, label in constant('App\\Service\\Analytics\\Budgets\\ForecastStatements::LIABILITIES') %}
+                                    <tr><th scope="row">{{ label }}</th><td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'balance.' ~ line, amount: statements.liabilities[line], cell_label: label}) }}</td></tr>
+                                {% endfor %}
+                                <tr class="px-table__subtotal"><th scope="row">Total du passif</th><td class="px-u-num">{{ fill ? '' : statements.liabilitiesTotal|amount }}</td></tr>
+                            </tbody>
+                        </twig:Px:Table>
+                    </div>
+                    <twig:block name="foot"><p class="px-u-muted">Immobilisations = ouverture + investissements − dotations ; créances = ouverture − encaissé + ventes TTC à encaisser après le budget ; dettes fournisseurs = ouverture − payé + achats TTC à payer ; dettes fiscales et sociales = ouverture − payé + TVA due du dernier mois + impôt ; emprunts = ouverture + nouveaux − remboursés ; trésorerie négative en concours bancaires.</p></twig:block>
+                </twig:Px:Card>
+            </div>
+        </form>
+    {% elseif not plan_refusal and not cash_refusal %}
+        <twig:Px:Card>
+            <twig:Px:Empty icon="scale" title="Prévisionnels à établir" text="Les prévisionnels se calculent une fois la trésorerie établie (étape « Trésorerie »)."/>
+        </twig:Px:Card>
+    {% endif %}
+{% endblock %}

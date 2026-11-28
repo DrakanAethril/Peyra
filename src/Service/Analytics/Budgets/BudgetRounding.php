@@ -26,7 +26,15 @@ use Brick\Math\RoundingMode;
  * - the economic quantity (√ of an exact fraction) and the number of orders and the period between
  *   them are rounded half up to two decimals, the rounded quantity being the one ordered;
  * - a delivery falls on the day the stock reaches the safety stock, rounded up to the whole day
- *   (the first day of the month being day 1).
+ *   (the first day of the month being day 1);
+ * - a percentage of an amount (the VAT of a month's sales, purchases or charges, of an investment;
+ *   the income tax) is rounded half up to the cent, flow by flow and month by month;
+ * - an amount spread over its terms (sales collected or purchases paid the same month, a month and
+ *   two months later) goes to the cent by largest remainders, so that the terms add up to it;
+ * - a month's straight-line depreciation is the cost ÷ (years × 12), rounded half up to the cent;
+ * - a variance that is a quantity times a price is rounded half up to the cent; the variance that
+ *   splits a total last (price, composition, budget) is the rest, so that the parts add up to the
+ *   global variance.
  */
 final class BudgetRounding
 {
@@ -68,6 +76,43 @@ final class BudgetRounding
         }
 
         return BigDecimal::ofUnscaledValue($root, 2);
+    }
+
+    /** `rate` percent of an amount, half up to the cent. */
+    public static function percent(Money $amount, BigDecimal $rate): Money
+    {
+        return CostRounding::cents(BigRational::of($amount->cents)->multipliedBy($rate)->dividedBy(10_000));
+    }
+
+    /**
+     * An amount spread over terms in percent (one per month of delay), to the cent by largest
+     * remainders.
+     *
+     * @param list<BigDecimal> $percents
+     *
+     * @return list<Money> one per term
+     */
+    public static function terms(Money $amount, array $percents): array
+    {
+        $weights = [];
+        foreach ($percents as $k => $percent) {
+            if ($percent->isPositive()) {
+                $weights['m'.$k] = $percent;
+            }
+        }
+        $shares = CostRounding::share($amount, $weights);
+        $terms = [];
+        foreach ($percents as $k => $percent) {
+            $terms[] = $shares['m'.$k] ?? Money::zero();
+        }
+
+        return $terms;
+    }
+
+    /** A month of straight-line depreciation over a number of years. */
+    public static function monthlyDepreciation(Money $amount, int $years): Money
+    {
+        return CostRounding::cents(BigRational::of($amount->cents)->dividedBy(100 * 12 * max(1, $years)));
     }
 
     /** The day of a month a delivery falls on: the elapsed days rounded up, day 1 at the least. */

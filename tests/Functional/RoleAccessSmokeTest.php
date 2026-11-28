@@ -345,6 +345,9 @@ final class RoleAccessSmokeTest extends WebTestCase
             self::assertSame([], $budgets->saveForecast($budget, ['label' => 'Budget du trimestre', 'firstMonth' => '2026-04', 'months' => '3', 'comment' => ''], ['firstYear' => '2024', 'seasons' => '4', 'basis' => 'moving', 'observations' => '10;12;9;14;11;13;10;15', 'horizon' => '4'], 'test'));
             self::assertSame([], $budgets->saveProducts($budget, [['article' => 'PF001', 'price' => '138000', 'initial' => '2', 'materials' => 'PF001:1', 's0' => '8', 's1' => '9', 's2' => '7', 'f0' => '2', 'f1' => '2', 'f2' => '2']], '', 'test'));
             self::assertSame([], $budgets->saveMaterials($budget, [['article' => 'PF001', 'price' => '1480', 'initial' => '120', 'safety' => '50', 'delay' => '10', 'orderCost' => '4500', 'rate' => '12', 'quantity' => '']], '', 'test'));
+            self::assertSame([], $budgets->saveCash($budget, ['vatRate' => '20', 'collection0' => '100', 'payment1' => '100'], ['cash' => '500000', 'equity' => '500000'], ['personnel.0' => '100000'], [['label' => 'Machine', 'date' => '2026-05-10', 'amount' => '1000000', 'years' => '5']], '', 'test'));
+            self::assertSame([], $budgets->saveStatements($budget, ['PF001' => '90000'], '25', '', 'test'));
+            self::assertSame([], $budgets->saveVariances($budget, '1', [['article' => 'PF001', 'quantity' => '7', 'revenue' => '980000']], 'PF001', '8', [['label' => 'Bois', 'kind' => 'direct', 'stdQuantity' => '12', 'stdPrice' => '1480', 'actualQuantity' => '100', 'actualCost' => '150000']], '', 'test'));
 
             return $budget->getId();
         });
@@ -433,6 +436,9 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/budgets/'.$budgetId.'/series.xlsx', '/budgets/'.$budgetId.'/coefficients.csv', '/budgets/'.$budgetId.'/forecast.xlsx',
             '/budgets/'.$budgetId.'/sales.csv', '/budgets/'.$budgetId.'/production.xlsx', '/budgets/'.$budgetId.'/needs.csv',
             '/budgets/'.$budgetId.'/wilson.xlsx', '/budgets/'.$budgetId.'/supply.csv', '/budgets/'.$budgetId.'/deliveries.xlsx',
+            '/budgets/'.$budgetId.'/cash', '/budgets/'.$budgetId.'/statements', '/budgets/'.$budgetId.'/variances', '/budgets/'.$budgetId.'/actual',
+            '/budgets/'.$budgetId.'/investments.xlsx', '/budgets/'.$budgetId.'/vat.csv', '/budgets/'.$budgetId.'/cash.xlsx', '/budgets/'.$budgetId.'/income.csv',
+            '/budgets/'.$budgetId.'/balance.xlsx', '/budgets/'.$budgetId.'/turnover.csv', '/budgets/'.$budgetId.'/margin.xlsx', '/budgets/'.$budgetId.'/costs.csv', '/budgets/'.$budgetId.'/actual.xlsx',
         ];
         foreach (array_map(static fn (string $path): string => '/d/'.$dossier.$path, $screens) as $url) {
             $actual = [];

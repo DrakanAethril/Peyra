@@ -1,0 +1,92 @@
+{#
+ # A budget, step 7 « Réalisé » (step 5.3b): the analytic section each product's actual sales are
+ # read on (F10 saves); then the follow-up of the actual against the budget, month by month, read
+ # in the general accounting (the balance of each line's accounts, the cash at the month's end) and
+ # in the analytic accounting (each product's section on 70): budget, actual, gap, and cumulated
+ # over the months read. A reading: nothing to fill at « Aucun filet ».
+ #}
+{% extends 'budgets/_budget.html.twig' %}
+
+{% set step = 'actual' %}
+
+{% block budget_body %}
+    {% if can_edit %}
+    <form method="post" action="{{ path('app_budgets_save', {dossier: dossier.id, budget: budget.id}) }}" id="budget-hypotheses" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('budget-' ~ budget.id) }}">
+        <input type="hidden" name="step" value="actual">
+        <twig:Px:Card title="Sections analytiques des produits" :flush="true">
+            {% if budget.products is empty %}
+                <twig:Px:Empty icon="package" title="Aucun produit" text="Nommez les produits à l’étape « Ventes et production »."/>
+            {% else %}
+                <twig:Px:Table caption="Section analytique sur laquelle se lisent les ventes réalisées de chaque produit">
+                    <thead><tr><th scope="col">Produit</th><th scope="col">Section analytique</th></tr></thead>
+                    <tbody>
+                        {% for product in budget.products %}
+                            {% set code = product.article %}
+                            <tr>
+                                <th scope="row"><span class="px-u-code">{{ code }}</span></th>
+                                <td><twig:Px:Input id="section-{{ code }}" name="sections[{{ code }}]" value="{{ form.sections[code] ?? '' }}" size="sm" :error="errors['section.' ~ code] ?? null" class="px-u-code" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Code de section" aria-label="Section analytique de {{ code }}"/></td>
+                            </tr>
+                            {% if errors['section.' ~ code] is defined %}<tr><td colspan="2" class="px-field__error">{{ code }} : {{ errors['section.' ~ code] }}</td></tr>{% endif %}
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            {% endif %}
+            <twig:block name="foot"><p class="px-u-muted">Vide : les ventes du produit ne sont pas suivies une à une. Les produits de la section sur les comptes 70 sont ses ventes réalisées.</p></twig:block>
+        </twig:Px:Card>
+    </form>
+    {% endif %}
+
+    {% if plan_refusal %}
+        <twig:Px:Alert tone="warning">Les budgets ne se calculent pas : {{ plan_refusal }}</twig:Px:Alert>
+    {% elseif cash_refusal %}
+        <twig:Px:Alert tone="warning">La trésorerie ne se calcule pas : {{ cash_refusal }}</twig:Px:Alert>
+    {% endif %}
+
+    {% if tracking %}
+        {% set export = {dossier: dossier.id, budget: budget.id} %}
+        <twig:Px:Card title="Réalisé contre budget" meta="Lu dans la comptabilité au {{ dossier.dossierDate|date_fr }} · écritures validées" :flush="true">
+            <twig:block name="actions">
+                <twig:Px:ExportMenu id="export-actual" xlsx="{{ path('app_budgets_export', export|merge({table: 'actual', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'actual', format: 'csv'})) }}"/>
+            </twig:block>
+            <twig:Px:Table caption="Budget, réalisé et écart de chaque ligne, mois par mois et en cumul" class="px-budget-grid" :stickyFirst="true">
+                <thead><tr>
+                    <th scope="col">Ligne</th>
+                    <th scope="col"></th>
+                    {% for month in months %}<th scope="col" class="px-u-right">{{ month|date('m/Y') }}</th>{% endfor %}
+                    <th scope="col" class="px-u-right">Cumul lu</th>
+                </tr></thead>
+                {% for group, rows in {lines: tracking.lines, products: tracking.products} %}
+                    {% if rows is not empty %}
+                        <tbody>
+                            {% if group == 'products' %}<tr class="px-table__section"><th colspan="{{ months|length + 3 }}" scope="rowgroup">Ventes par produit (comptabilité analytique)</th></tr>{% endif %}
+                            {% for row in rows %}
+                                <tr>
+                                    <th scope="row" rowspan="3">{{ row.label }}</th>
+                                    <td class="px-u-muted">Budget</td>
+                                    {% for amount in row.budget %}<td class="px-u-num">{{ amount|amount_cell }}</td>{% endfor %}
+                                    <td class="px-u-num">{{ row.budgetToDate|amount_cell }}</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-u-muted">Réalisé</td>
+                                    {% for amount in row.actual %}<td class="px-u-num">{{ amount is null ? '' : amount|amount_cell }}</td>{% endfor %}
+                                    <td class="px-u-num">{{ row.actualToDate|amount_cell }}</td>
+                                </tr>
+                                <tr class="px-table__subtotal">
+                                    <td class="px-u-muted">Écart</td>
+                                    {% for amount in row.budget %}{% set gap = row.gap(loop.index0) %}<td class="px-u-num">{{ gap is null ? '' : gap|amount_cell }}</td>{% endfor %}
+                                    <td class="px-u-num">{{ row.gapToDate|amount_cell }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    {% endif %}
+                {% endfor %}
+            </twig:Px:Table>
+            <twig:block name="foot"><p class="px-u-muted">Écart = réalisé − budget. Réalisé lu sur la balance du mois : ventes 70 ; achats de matières 601, 602, 6091, 6092 ; variation des stocks 603 et 713 ; charges externes 604 à 608, 6094 à 6098, 61, 62 ; personnel 64 ; dotations 681 ; charges financières 66 ; trésorerie : soldes des comptes de banque et de caisse en fin de mois. Un mois pas encore commencé à la date du dossier n’a pas de réalisé.</p></twig:block>
+        </twig:Px:Card>
+    {% elseif not plan_refusal and not cash_refusal %}
+        <twig:Px:Card>
+            <twig:Px:Empty icon="chart-column" title="Réalisé à suivre" text="Le suivi compare le compte de résultat et la trésorerie prévisionnels au réalisé : établissez d’abord la trésorerie (étape « Trésorerie »)."/>
+        </twig:Px:Card>
+    {% endif %}
+{% endblock %}
