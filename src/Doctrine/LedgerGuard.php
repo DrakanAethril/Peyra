@@ -6,6 +6,7 @@ namespace App\Doctrine;
 
 use App\Entity\Accounting\Entry;
 use App\Entity\Accounting\EntryLine;
+use App\Entity\Analytics\AnalyticAllocation;
 use App\Enum\Accounting\EntryState;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\OnFlushEventArgs;
@@ -17,7 +18,8 @@ use Doctrine\ORM\UnitOfWork;
  * conception § 5) - the Ledger checks first, this guard is what makes a mistake elsewhere fail:
  *
  * - a validated entry never changes and is never deleted, nor does any of its lines, apart from
- *   the lettering (EntryLine::MUTABLE_WHEN_VALIDATED);
+ *   the lettering (EntryLine::MUTABLE_WHEN_VALIDATED), nor does its lines' analytic ventilation
+ *   (AnalyticAllocation, lot 5: a validated line keeps its ventilation frozen like the rest);
  * - only a validated entry's line is lettered: a draft may still change, its letter would lie;
  * - every entry written is balanced: two lines at least, each with a debit or a credit - one of
  *   them, positive - and as much debit as credit.
@@ -36,6 +38,17 @@ final class LedgerGuard
         foreach ([...$unitOfWork->getScheduledEntityInsertions(), ...$unitOfWork->getScheduledEntityUpdates()] as $entity) {
             if ($entity instanceof EntryLine && $entity->isLettered() && !$entity->getEntry()->isValidated()) {
                 throw new LedgerRefused(\sprintf('A line of entry %s carries the letter %s: only a validated entry is lettered.', $entity->getEntry()->getId() ?? 'new', $entity->getLetter()));
+            }
+        }
+
+        foreach ([...$unitOfWork->getScheduledEntityInsertions(), ...$unitOfWork->getScheduledEntityUpdates()] as $entity) {
+            if ($entity instanceof AnalyticAllocation) {
+                self::refuseIfValidated($unitOfWork, $entity->getLine()->getEntry(), 'its analytic ventilation');
+            }
+        }
+        foreach ($unitOfWork->getScheduledEntityDeletions() as $entity) {
+            if ($entity instanceof AnalyticAllocation && !$unitOfWork->isScheduledForDelete($entity->getLine())) {
+                self::refuseIfValidated($unitOfWork, $entity->getLine()->getEntry(), 'its analytic ventilation');
             }
         }
 

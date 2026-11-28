@@ -7,6 +7,7 @@ namespace App\Service\Accounting\Ledger;
 use App\Entity\Accounting\Entry;
 use App\Entity\Accounting\EntryLine;
 use App\Entity\Accounting\Journal;
+use App\Entity\Analytics\AnalyticAllocation;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\Period;
 use App\Entity\Identity\User;
@@ -18,6 +19,7 @@ use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\JournalRepository;
 use App\Repository\Dossier\PeriodRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
+use App\Service\Analytics\AnalyticAllocations;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Rights\DossierRights;
 use App\Service\Shared\FrenchFormat;
@@ -35,6 +37,10 @@ use Doctrine\ORM\EntityManagerInterface;
  *   drafted, under a lock on each journal: two people validating at once never take one number.
  *   A validated entry never changes again (App\Doctrine\LedgerGuard holds it at flush).
  * - `reverse()` undoes a validated entry by its inverse, validated at once, dated as asked.
+ *
+ * Each line's analytic ventilation (lot 5, step 5.1) is checked with it (faults under
+ * `line.<i>.analytic`) and written with it: data attached to the line, never an entry; a reversal
+ * carries its entry's ventilation, mirrored like its lines.
  *
  * The actor's profile in a group's dossier is asked here too (DossierRights, step 1.7): drafting,
  * changing and deleting need « saisie » on the journal, validating and reversing « validation ».
@@ -54,19 +60,26 @@ final readonly class Ledger
         private EntryRepository $entries,
         private AuditTrail $auditTrail,
         private DossierRights $rights,
+        private AnalyticAllocations $analytics,
     ) {
     }
 
     /** The draft checked against the dossier: its fields when it may be written, else null with its errors filled. */
     public function check(Dossier $dossier, EntryDraft $draft): ?EntryFields
     {
-        return EntryRules::check(
+        $fields = EntryRules::check(
             $draft,
             fn (string $code): ?Journal => $this->journals->findOneByCode($dossier, $code),
             fn (\DateTimeImmutable $day): ?Period => $this->periods->findAt($dossier, $day),
             fn (string $number) => $this->accounts->findOneByNumber($dossier, $number),
             fn (string $code) => $this->thirdParties->findOneByCode($dossier, $code),
         );
+        if (null === $fields) {
+            return null;
+        }
+        $analytic = $this->analytics->plan($dossier, $draft, $fields);
+
+        return null === $analytic ? null : new EntryFields($fields->journal, $fields->period, $fields->lines, $analytic);
     }
 
     /** A new entry in the brouillard. */
@@ -209,7 +222,15 @@ final readonly class Ledger
             static fn (EntryLine $line): EntryLineDraft => new EntryLineDraft($line->getAccount()->getNumber(), $line->getThirdParty()?->getCode() ?? '', $line->getLabel(), $line->getCredit(), $line->getDebit()),
             $entry->getLines(),
         ));
-        $fields = $this->checked($entry->getDossier(), $draft);
+        $checked = $this->checked($entry->getDossier(), $draft);
+        // Its ventilation is the entry's own, share for share, whatever the defaults say now.
+        $mirrored = [];
+        foreach ($entry->getLines() as $position => $line) {
+            foreach ($line->getAllocations() as $allocation) {
+                $mirrored[$position][] = ['section' => $allocation->getSection(), 'rate' => $allocation->getRate(), 'amount' => $allocation->getAmount()];
+            }
+        }
+        $fields = new EntryFields($checked->journal, $checked->period, $checked->lines, $mirrored);
 
         return $this->transactional(function () use ($entry, $on, $draft, $fields, $actor): Entry {
             $reversal = new Entry($entry->getDossier(), $fields->journal, $fields->period, $on, $draft->document, $draft->label, EntryOrigin::Reversal, $entry->getSource(), $entry);
@@ -234,7 +255,11 @@ final readonly class Ledger
     {
         $lines = [];
         foreach ($fields->lines as $index => $line) {
-            $lines[] = new EntryLine($entry, $index + 1, $line->account, $line->thirdParty, $line->label, $line->debit, $line->credit, $line->dueDate);
+            $lines[] = $made = new EntryLine($entry, $index + 1, $line->account, $line->thirdParty, $line->label, $line->debit, $line->credit, $line->dueDate);
+            $made->ledgerAllocate(array_map(
+                static fn (array $share): AnalyticAllocation => new AnalyticAllocation($made, $share['section'], $share['rate'], $share['amount']),
+                $fields->analytic[$index] ?? [],
+            ));
         }
 
         return $lines;

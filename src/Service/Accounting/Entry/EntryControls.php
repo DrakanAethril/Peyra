@@ -9,6 +9,7 @@ use App\Enum\Accounting\AccountNature;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Accounting\JournalType;
 use App\Service\Accounting\Ledger\EntryDraft;
+use App\Service\Analytics\AnalyticSpec;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\FrenchFormat;
 
@@ -26,6 +27,7 @@ final class EntryControls
      * @param callable(string): ?Account $accountOf   an account of the dossier by number
      * @param callable(string): ?string  $documentUse what already carries this document in the journal
      *                                                (« ACH-2026-00007 »), or null
+     * @param array<int, array<string, \Brick\Math\BigDecimal>> $partialAxes by line index, the axes its ventilation leaves under 100 % (lot 5)
      *
      * @return list<EntryControl>
      */
@@ -39,6 +41,7 @@ final class EntryControls
         AssistanceLevel $level,
         callable $accountOf,
         callable $documentUse,
+        array $partialAxes = [],
     ): array {
         $assistance = Assistance::at($level);
         if (!$assistance->runsControls()) {
@@ -81,6 +84,12 @@ final class EntryControls
                     mb_strtolower($account->getNature()->label()),
                     $journalType->phrase(),
                 ), $blocking);
+            }
+        }
+
+        foreach ($partialAxes as $index => $axes) {
+            foreach ($axes as $axis => $total) {
+                $controls[] = new EntryControl('line.'.$index.'.analytic', \sprintf('L’axe %s n’est ventilé qu’à %s %% : le reste de la ligne n’ira dans aucune section.', $axis, AnalyticSpec::rate($total)), $blocking);
             }
         }
 

@@ -14,6 +14,7 @@ use App\Repository\Accounting\EntryRepository;
 use App\Repository\Dossier\PeriodRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Ledger\EntryRefused;
+use App\Service\Analytics\AnalyticAllocations;
 use App\Service\Accounting\Ledger\EntryRules;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\Ledger;
@@ -51,6 +52,7 @@ final readonly class JournalGrid
         private AssistanceLevels $assistance,
         private EntityManagerInterface $entityManager,
         private LedgerReader $reader,
+        private AnalyticAllocations $analytics,
     ) {
     }
 
@@ -148,7 +150,8 @@ final readonly class JournalGrid
             $context->account(...),
             $context->thirdParty(...),
         );
-        $errors = [...$draft->errors, ...$made['notes']];
+        $analytic = $this->analytics->review($context->dossier, $draft, $context->account(...));
+        $errors = [...$draft->errors, ...$made['notes'], ...$analytic['errors']];
         if (null !== $made['counterpartIndex']) {
             // The automatic line is nobody's to correct: its faults are the entry's.
             foreach ($errors as $key => $message) {
@@ -185,6 +188,7 @@ final readonly class JournalGrid
 
                 return null;
             },
+            $analytic['partial'],
         );
 
         $dues = [];

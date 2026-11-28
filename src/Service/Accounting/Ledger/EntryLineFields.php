@@ -18,6 +18,10 @@ final readonly class EntryLineFields
         public Money $debit,
         public Money $credit,
         public ?\DateTimeImmutable $dueDate,
+        /** The line's index in the draft (its faults' key, `line.<i>.…`). */
+        public int $index = 0,
+        /** The Analytique cell as typed (lot 5): empty is the account's ventilation by default. */
+        public string $analytic = '',
     ) {
     }
 }

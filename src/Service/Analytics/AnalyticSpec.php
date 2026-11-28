@@ -38,7 +38,7 @@ final class AnalyticSpec
                 return AnalyticSpecResult::refused(\sprintf('« %s » ne se lit pas : écrivez SECTION, SECTION:taux ou le code d’une clé.', $token));
             }
             $code = $match[1];
-            $rate = isset($match[2]) && '' !== $match[2] ? BigDecimal::of(str_replace(',', '.', $match[2])) : null;
+            $rate = isset($match[2]) ? BigDecimal::of(str_replace(',', '.', $match[2])) : null;
             if (\array_key_exists($code, $keySpecs)) {
                 if (!$keysAllowed) {
                     return AnalyticSpecResult::refused(\sprintf('Une clé se compose de sections : %s est une clé.', $code));
