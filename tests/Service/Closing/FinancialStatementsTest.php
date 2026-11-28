@@ -50,12 +50,12 @@ final class FinancialStatementsTest extends TestCase
         self::assertSame(120_000, $report->post('FH')?->gross->jsonSerialize());
         self::assertSame(2_070_000, $report->post('FC')?->gross->jsonSerialize());
         self::assertSame(1_420_000, $report->post('DJ')?->gross->jsonSerialize());
-        self::assertSame(FinancialStatements::RESULT_LABEL, $report->post('DJ')?->accounts[0]->label);
+        self::assertSame(FinancialStatements::RESULT_LABEL, $report->post('DJ')->accounts[0]->label);
 
         self::assertSame(5_110_000, $report->assetsTotal()->net()->jsonSerialize());
         self::assertSame(5_110_000, $report->liabilitiesTotal()->gross->jsonSerialize());
         self::assertTrue($report->isBalanced());
-        self::assertSame($report->netResult()->amount->jsonSerialize(), $report->post('DJ')?->gross->jsonSerialize());
+        self::assertSame($report->netResult()->amount->jsonSerialize(), $report->post('DJ')->gross->jsonSerialize());
         self::assertSame([], $report->unclassified);
     }
 
@@ -89,8 +89,8 @@ final class FinancialStatementsTest extends TestCase
         self::assertSame(1_200_000, $report->liabilitiesTotal()->previous?->jsonSerialize());
         self::assertSame(200_000, $report->intermediate[0]->balance->previous?->jsonSerialize());
         // The bank account carries both years.
-        $bank = $report->post('BM')?->accounts[0];
-        self::assertSame(['512100', 1_360_000, 1_200_000], [$bank?->number, $bank?->amount->jsonSerialize(), $bank?->previous?->jsonSerialize()]);
+        $bank = $report->post('BM')->accounts[0];
+        self::assertSame(['512100', 1_360_000, 1_200_000], [$bank->number, $bank->amount->jsonSerialize(), $bank->previous?->jsonSerialize()]);
     }
 
     public function testAnAccountNoPostTakesIsTheBalanceSheetsGap(): void

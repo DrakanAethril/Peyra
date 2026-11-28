@@ -62,7 +62,9 @@ final class StatementLayoutsTest extends TestCase
         self::assertSame(['BG', 'FH'], [$layout->place('445660', $debit)?->post, $layout->place('445660', $credit)?->post]);
         self::assertSame('BI', $layout->place('456200', $credit)?->post);
         self::assertSame(['RH', 'RI', 'TA'], [$layout->place('757000', $credit)?->post, $layout->place('758700', $credit)?->post, $layout->place('755000', $credit)?->post]);
-        self::assertTrue($layout->place('281540', $credit)?->depreciation ?? false);
+        $rule = $layout->place('281540', $credit);
+        self::assertNotNull($rule);
+        self::assertTrue($rule->depreciation);
         // 2026: the « autres fonds propres » are a rubric of their own, 1682 a debt.
         self::assertSame(['DN', 'FD', 'DO'], [$layout->place('167300', $credit)?->post, $layout->place('168200', $credit)?->post, $layout->place('229000', $credit)?->post]);
         self::assertNull($layout->place('471000', $debit));

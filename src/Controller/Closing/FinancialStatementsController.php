@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Controller\Closing;
 
 use App\Entity\Dossier\Dossier;
+use App\Service\Accounting\Edition\AccountRange;
 use App\Service\Accounting\Edition\Editions;
 use App\Service\Accounting\Edition\TrialBalanceEdition;
-use App\Service\Accounting\Edition\AccountRange;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Assets\Statement\FixedAssetStatements;

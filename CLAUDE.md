@@ -1385,6 +1385,12 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   balance per exercise end on the fiche, prospective in the plan. State: `FixedAssetStatements` (for 3.6's annexe).
   A fiche with entries of its pièces is not deleted (`FixedAssetSheet::isDeletable()`).
 
+## Financial statements (built at step 3.6)
+
+- **Immobilisations et clôture › États financiers** (`/d/{dossier}/closing/statements[/income|/intermediate|/trial-balance|/annex|/posts/{code}]`, `.pdf` the « plaquette »; a reading for whoever opens the dossier): the exercise of the dossier's date drawn up on that date, the previous exercise beside it when it carries entries.
+- **The posts are data**, `fixtures/accounting/financial-statements/<chart>.yaml` (PCG 2025 and 2026; no file = « non disponible pour ce plan comptable »), read whole by `StatementLayouts`. An account goes to the post of the **longest** number naming it (`StatementLayout::place()`), `gross_if_debit`/`if_credit` per account; `StatementLayoutsTest` places every account of both charts.
+- **`FinancialStatements::compute()` is pure** (a trial balance → the posts, the results, the SIG); the result post receives the income statement's result until 6 and 7 are closed, so the balance sheet balances unless an account has no post (the gap, shown). `FinancialStatementsReader` reads the books. In Twig write `money.isZero`: `money.zero` calls the static `Money::zero()`.
+
 ## Cross-cutting building blocks (built at step 0.6a)
 
 Reach for these rather than re-implement them; each has its test.
