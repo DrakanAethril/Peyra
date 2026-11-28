@@ -9,7 +9,6 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\SchoolClass;
 use App\Entity\Identity\TeacherClass;
 use App\Entity\Identity\User;
-use App\Entity\Mission\MissionAssignment;
 use App\Enum\Document\DocumentType;
 use App\Enum\Dossier\DossierKind;
 use App\Repository\Document\DocumentRepository;
@@ -84,7 +83,6 @@ final class MissionFollowTest extends WebTestCase
         $mission = $sheet->create($template, 'Mars, les achats', $durand, $now);
         $sheet->setTasks($mission, [['title' => 'Contrôler les factures', 'instruction' => ''], ['title' => 'Valider le brouillard', 'instruction' => '', 'check' => 'drafts']], $durand);
         $assignment = $container->get(MissionAssignments::class)->give($mission, $distribution, $now->modify('+1 week'), $durand, $now);
-        \assert($assignment instanceof MissionAssignment);
         $follow = '/teacher/missions/'.$assignment->getId().'/follow';
         $unforeseen = $this->piece($client, $template, 'FA-0002', $durand);
         $this->signOut($client);
