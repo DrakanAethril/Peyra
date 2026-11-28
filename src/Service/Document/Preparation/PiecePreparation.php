@@ -75,7 +75,7 @@ final readonly class PiecePreparation
     }
 
     /** « Glisser une erreur »: null once slipped, else why not. */
-    public function slip(Document $document, string $target, SlipPlace $place, string $wrong, User $actor): ?string
+    public function slip(Document $document, string $target, SlipPlace $place, string $wrong, User|string $actor): ?string
     {
         $this->assertPreparable($document);
         $key = $this->answerKey($document);

@@ -9,6 +9,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\Mission\MissionAssignment;
 use App\Enum\Mission\FollowState;
+use App\Enum\Mission\PieceGapType;
 use App\Repository\Document\PieceDispatchRepository;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
@@ -16,6 +17,8 @@ use App\Repository\Mission\MissionCommentRepository;
 use App\Security\Voter\DistributionVoter;
 use App\Security\Voter\DossierVoter;
 use App\Service\Dossier\Distribution\Distributions;
+use App\Service\Mission\Correction\MissionCorrections;
+use App\Service\Mission\Correction\PieceGap;
 use App\Service\Mission\Follow\MissionComments;
 use App\Service\Mission\Follow\MissionFollowBoard;
 use App\Service\Mission\Follow\PieceDispatches;
@@ -45,7 +48,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class MissionFollowController extends AbstractController
 {
     #[Route('', name: 'app_mission_follow', methods: ['GET'])]
-    public function show(int $id, Request $request, MissionAssignmentRepository $assignments, MissionFollowBoard $board, PieceDispatches $pieces, PieceDispatchRepository $dispatches, PieceDispatchQueue $queue, ClockInterface $clock): Response
+    public function show(int $id, Request $request, MissionAssignmentRepository $assignments, MissionFollowBoard $board, PieceDispatches $pieces, PieceDispatchRepository $dispatches, PieceDispatchQueue $queue, MissionCorrections $corrections, ClockInterface $clock): Response
     {
         $assignment = $this->assignment($id, $assignments);
         $now = $clock->now();
@@ -64,6 +67,17 @@ final class MissionFollowController extends AbstractController
         foreach ($view->rows as $row) {
             $date ??= $row->dossier->getDossierDate();
         }
+        // Maquette 6 (review 2.12b): « Où la classe bute » and the conforming entries, read from the
+        // compared correction - the teacher's reading, as on « Corriger ».
+        $compared = $corrections->read($assignment, $now);
+        $conforming = [];
+        $wrongly = [];
+        foreach ($compared->copies as $copy) {
+            if (null !== $copy->comparison) {
+                $conforming[(int) $copy->dossier->getId()] = $copy->comparison->entries->conformingCount().' / '.$copy->comparison->entries->expectedCount;
+                $wrongly[(int) $copy->dossier->getId()] = \count(array_filter($copy->comparison->pieces->gaps, static fn (PieceGap $gap): bool => PieceGapType::DiscardedWrongly === $gap->type));
+            }
+        }
 
         return $this->render('mission/follow.html.twig', [
             'assignment' => $assignment,
@@ -77,6 +91,10 @@ final class MissionFollowController extends AbstractController
             'running' => $running,
             'dossier_date' => $date ?? $assignment->getDistribution()->getStartDate(),
             'now' => $now,
+            'stumbles' => \array_slice($compared->byError(), 0, 3),
+            'compared' => $compared->hasAnswerKey,
+            'conforming' => $conforming,
+            'discarded_wrongly' => $wrongly,
         ]);
     }
 

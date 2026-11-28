@@ -16,6 +16,25 @@ export default class extends Controller {
         this.noteShift = (event) => { this.adding = event.shiftKey; };
         this.element.addEventListener('keydown', this.noteShift, true);
         this.refresh();
+        this.resume();
+    }
+
+    /**
+     * Back from a pointing (or on arrival), the keys go on where the work is (review 2.12b): the
+     * statement's first line still to treat takes the focus, unless the page already gave it.
+     */
+    resume() {
+        const active = this.element.ownerDocument.activeElement;
+        if (active && active !== this.element.ownerDocument.body) {
+            return;
+        }
+        const table = this.element.querySelector('table');
+        const row = table?.querySelector('tr[data-rows-target="row"].is-current') ?? table?.querySelector('tr[data-rows-target="row"].is-todo');
+        if (!row) {
+            return;
+        }
+        table.querySelectorAll('tr[data-rows-target="row"]').forEach((one) => one.setAttribute('tabindex', one === row ? '0' : '-1'));
+        row.focus({ preventScroll: true });
     }
 
     disconnect() {

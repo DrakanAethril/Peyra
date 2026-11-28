@@ -50,6 +50,8 @@ use App\Service\Analytics\Budgets\BudgetReader;
 use App\Service\Assets\FixedAssetPlans;
 use App\Service\Banking\Proposal\PaymentProposals;
 use App\Service\Banking\Reconciliation\ReconciliationBoard;
+use App\Service\Document\Preparation\AnswerKey;
+use App\Service\Document\Processing\PieceProposal;
 use App\Service\Dossier\DossierContext;
 use App\Service\Finance\Analysis\FinancialAnalysisReader;
 use App\Service\Inventory\Stock\StockReader;
@@ -418,8 +420,28 @@ final class DemoInstallCommandTest extends KernelTestCase
         // Review 2.12a. The pièces of January (documents.yaml): printed by the generator, each arrived
         // on its date and posted to its entry; FA-2601-0012 reads 3 465,10 + 693,02 = 4 158,12.
         $context->within($vasseur, static function () use ($vasseur): void {
-            $pieces = self::getContainer()->get(DocumentRepository::class)->findByDossier($vasseur);
+            $all = self::getContainer()->get(DocumentRepository::class)->findByDossier($vasseur);
+            $pieces = array_values(array_filter($all, static fn ($piece): bool => $piece->getReceivedOn() < new \DateTimeImmutable('2026-04-01')));
             self::assertCount(14, $pieces);
+            // Review 2.12b: the pièces of April the mission of lot 2 is played on (mission.yaml), left to
+            // process, each with what the teacher slipped in: Faure's entry on 607000, the Miroiterie's
+            // rate read at 10 % (12,60 × 63,50 = 800,10 HT, 160,02 of VAT at 20 %, 960,12), Forez
+            // Télécom arriving twice.
+            $april = array_values(array_filter($all, static fn ($piece): bool => $piece->getReceivedOn() >= new \DateTimeImmutable('2026-04-01')));
+            self::assertCount(6, $april);
+            foreach ($april as $piece) {
+                self::assertSame(DocumentState::ToProcess, $piece->getState(), (string) $piece->getNumber());
+            }
+            $byNumber = [];
+            foreach ($april as $piece) {
+                $byNumber[(string) $piece->getNumber()][] = $piece;
+            }
+            self::assertCount(2, $byNumber['FT-2604-31022']);
+            self::assertCount(1, array_filter($byNumber['FT-2604-31022'], static fn ($piece): bool => null !== $piece->getDuplicateOf()));
+            $miroiterie = $byNumber['FM-2026-0158'][0];
+            self::assertSame(['10', 80_010, 16_002, 96_012], [$miroiterie->getVatLines()[0]->rate, $miroiterie->getTotalExcludingTax()?->cents, $miroiterie->getTotalVat()?->cents, $miroiterie->getTotalIncludingTax()?->cents]);
+            self::assertSame('20', AnswerKey::fromArray($miroiterie->getAnswerKey() ?? [])->reading->vatLines[0]->rate);
+            self::assertSame('607000', PieceProposal::fromArray($byNumber['F26-0118'][0]->getProposal() ?? [])->lines[0]->account);
             foreach ($pieces as $piece) {
                 self::assertSame(DocumentState::Posted, $piece->getState(), (string) $piece->getNumber());
                 self::assertSame($piece->getNumber(), $piece->getEntry()?->getDocument());

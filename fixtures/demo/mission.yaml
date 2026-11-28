@@ -1,0 +1,67 @@
+# Menuiserie Vasseur SARL - the mission of lot 2 (review 2.12b): « Avril, de la pièce à
+# l'écriture », mission M2-A of the plan's prepared data (donnees/demo/missions.md) moved to the
+# template's date, 31/03/2026, so that it follows the quarter the template already holds.
+#
+# `pieces`: the purchase invoices of the first days of April, printed by the generator of pièces
+# (InvoiceGenerator, the form's fields as in documents.yaml), arriving on their own date and left
+# « à traiter » in the template - a dossier sees a pièce once its date has come, so they wait
+# there, unseen, until a teacher moves the dossiers to April. Each pièce may carry the errors the
+# teacher slips into it (« mode préparation », PiecePreparation::slip(): a target, where it shows
+# - `reading`, `proposal` or `both` -, the wrong value as an error writes it) and the generator's
+# `faults` (`duplicate`: it arrives twice). They are part of the demonstration installed by
+# app:demo:install, in development as in production.
+#
+# `mission`: what app:dev:dossiers (development only) creates in the name of each class's first
+# teacher, plays in the answer key's dossier (the right entry of every pièce, the doublon set
+# aside), records, and gives to the distributions it makes, the dossiers moved to `date`. In
+# production a mission always has its teacher: the same mission is written by hand from
+# missions.md.
+
+pieces:
+  - supplier: F0002
+    number: F26-0118
+    date: '2026-04-01'
+    lines:
+      - { designation: "Crémone à levier", quantity: '10', price: '18.40', rate: '20' }
+      - { designation: "Paumelle de fenêtre 140 mm", quantity: '80', price: '3.10', rate: '20' }
+      - { designation: "Poignée de fenêtre laiton", quantity: '20', price: '9.80', rate: '20' }
+    errors:
+      - { target: line.0.account, place: proposal, wrong: '607000' }
+  - supplier: F0011
+    number: FT-2604-31022
+    date: '2026-04-02'
+    faults: [duplicate]
+    lines:
+      - { designation: "Téléphonie et internet, avril 2026", quantity: '1', price: '98.00', rate: '20' }
+  - supplier: F0004
+    number: FM-2026-0158
+    date: '2026-04-03'
+    due: '2026-05-31'
+    lines:
+      - { designation: "Double vitrage 4/16/4 argon, m²", quantity: '12,60', price: '63.50', rate: '20' }
+    errors:
+      - { target: vat.0.rate, place: both, wrong: '10' }
+  - supplier: F0001
+    number: FA-2604-0131
+    date: '2026-04-06'
+    due: '2026-05-06'
+    lines:
+      - { designation: "Chêne avivé 27 mm, m³", quantity: '1,50', price: '1150.00', rate: '20' }
+      - { designation: "Sapin raboté 45 mm, m³", quantity: '2,00', price: '420.00', rate: '20' }
+  - { supplier: F0013, number: DEL-2026-0016, date: '2026-04-08', lines: [{ designation: "Honoraires d’établissement des comptes annuels 2025", quantity: '1', price: '2400.00', rate: '20' }] }
+
+mission:
+  title: "Avril, de la pièce à l’écriture"
+  statement: |-
+    Les factures d’achat des premiers jours d’avril arrivent dans la boîte de réception. Contrôlez chacune avant de l’enregistrer : mentions, calculs, fournisseur, compte proposé.
+    Une pièce peut arriver deux fois, une lecture peut être fausse, une écriture proposée peut se tromper de compte : signalez ce qui ne va pas, corrigez, puis enregistrez.
+  date: '2026-04-10'
+  due_days: 7
+  level: warnings
+  behaviour: propose
+  modules: [documents, purchases, accounting]
+  activities: [A1.2, A1.5]
+  tasks:
+    - { key: controle, title: "Contrôler les pièces d’avril", instruction: "Mentions obligatoires, calculs de TVA, fournisseur : comparez chaque pièce à ses données lues.", check: declared }
+    - { key: enregistrement, title: "Enregistrer les factures", instruction: "Validez ou corrigez l’écriture proposée de chaque pièce, puis enregistrez-la (F10).", check: pieces }
+    - { key: anomalies, title: "Signaler les anomalies", instruction: "Écartez la pièce arrivée deux fois, avec l’anomalie « Doublon » et un commentaire.", check: declared }

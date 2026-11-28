@@ -274,9 +274,10 @@
         }
     }
 
+    /* Each option as wide as its label at least (review 2.12b: « En cours d'acquisition » was cut), the room left shared. */
     .px-segmented__options {
         display: grid;
-        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-columns: minmax(max-content, 1fr);
         grid-auto-flow: column;
         border: 1px solid var(--px-border-strong);
         border-radius: var(--px-radius-md);
@@ -305,8 +306,6 @@
             font-weight: var(--px-fw-semibold);
             text-align: center;
             white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
         }
 
         &:hover span {

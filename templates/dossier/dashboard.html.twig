@@ -25,7 +25,14 @@
 
     <div class="px-split px-split--even">
         <twig:Px:Card title="À traiter">
-            <twig:Px:Empty icon="inbox" title="Rien à traiter pour l’instant" text="Les pièces reçues, le brouillard à valider et les échéances à la date du dossier s’afficheront ici."/>
+            {% if to_process == 0 and drafts == 0 %}
+                <twig:Px:Empty icon="inbox" title="Rien à traiter pour l’instant" text="Les pièces reçues et le brouillard à valider s’afficheront ici."/>
+            {% else %}
+                <dl class="px-facts">
+                    {% if to_process > 0 %}<dt>Pièces</dt><dd><a class="px-link" href="{{ path('app_documents', {dossier: dossier.id}) }}">{{ to_process }} {{ to_process > 1 ? 'pièces à traiter' : 'pièce à traiter' }}</a></dd>{% endif %}
+                    {% if drafts > 0 %}<dt>Brouillard</dt><dd><a class="px-link" href="{{ path('app_accounting_brouillard', {dossier: dossier.id}) }}">{{ drafts }} {{ drafts > 1 ? 'écritures à valider' : 'écriture à valider' }}</a></dd>{% endif %}
+                </dl>
+            {% endif %}
         </twig:Px:Card>
         <twig:Px:Card title="Société" meta="{{ company.legalForm.shortName }} · SIRET {{ company.siret|siret }}">
             <twig:block name="actions"><twig:Px:Button size="sm" href="{{ path('app_dossier_company', {dossier: dossier.id}) }}" icon="database">Fiche société</twig:Px:Button></twig:block>

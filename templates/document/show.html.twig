@@ -208,7 +208,7 @@
                                 <th scope="col">Journal</th>
                                 <th scope="col">Numéro</th>
                                 <th scope="col">Libellé</th>
-                                <th scope="col" class="px-u-num">Montant</th>
+                                <th scope="col" class="px-u-right">Montant</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -230,7 +230,7 @@
                 <dl class="px-facts">
                     <dt>Fichier</dt><dd>{{ document.fileName }}</dd>
                     <dt>Arrivée le</dt><dd>{{ document.receivedOn|date_fr }} (date du dossier)</dd>
-                    <dt>{{ document.generated ? 'Générée par' : 'Déposée par' }}</dt><dd>{{ document.depositedBy ? document.depositedBy.displayName : '—' }}</dd>
+                    <dt>{{ document.generated ? 'Générée par' : 'Déposée par' }}</dt><dd>{{ document.depositedBy ? document.depositedBy.displayName : (document.generated ? 'le générateur de pièces' : '—') }}</dd>
                 </dl>
             </twig:Px:Card>
         </div>

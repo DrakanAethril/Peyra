@@ -39,7 +39,7 @@
     {% endif %}
 
     {% if can_edit %}
-        <form method="post" action="{{ template ? path('app_accounting_template', {dossier: dossier.id, code: template.code}) : path('app_accounting_template_new', {dossier: dossier.id}) }}" id="template-form" novalidate
+        <form method="post" action="{{ template ? path('app_accounting_template', {dossier: dossier.id, code: template.code}) : path('app_accounting_template_new', {dossier: dossier.id}) }}" id="template-form" class="px-stack" novalidate
               data-controller="focus-error template-lines" data-template-lines-next-value="{{ lines|length }}" data-template-lines-counterparts-value="{{ counterparts|json_encode }}">
             <input type="hidden" name="_token" value="{{ csrf_token(template ? 'dossier-template-' ~ template.id : 'dossier-template-new-' ~ dossier.id) }}">
             <twig:Px:Card title="Modèle">

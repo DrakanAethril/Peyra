@@ -126,10 +126,10 @@
                                 <th scope="col">Article</th>
                                 <th scope="col">Désignation</th>
                                 <th scope="col">Unité</th>
-                                <th scope="col" class="px-u-num">Quantité</th>
-                                <th scope="col" class="px-u-num">Prix unitaire HT</th>
-                                <th scope="col" class="px-u-num">Remise %</th>
-                                <th scope="col" class="px-u-num">TVA %</th>
+                                <th scope="col" class="px-u-right">Quantité</th>
+                                <th scope="col" class="px-u-right">Prix unitaire HT</th>
+                                <th scope="col" class="px-u-right">Remise %</th>
+                                <th scope="col" class="px-u-right">TVA %</th>
                                 <th scope="col"><span class="px-u-sr-only">Retirer</span></th>
                             </tr>
                         </thead>
@@ -170,11 +170,11 @@
                         <th scope="col">Article</th>
                         <th scope="col">Désignation</th>
                         <th scope="col">Unité</th>
-                        <th scope="col" class="px-u-num">Quantité</th>
-                        <th scope="col" class="px-u-num">Prix unitaire HT</th>
-                        <th scope="col" class="px-u-num">Remise</th>
-                        <th scope="col" class="px-u-num">TVA</th>
-                        <th scope="col" class="px-u-num">Montant HT</th>
+                        <th scope="col" class="px-u-right">Quantité</th>
+                        <th scope="col" class="px-u-right">Prix unitaire HT</th>
+                        <th scope="col" class="px-u-right">Remise</th>
+                        <th scope="col" class="px-u-right">TVA</th>
+                        <th scope="col" class="px-u-right">Montant HT</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -214,7 +214,7 @@
             </twig:Px:Card>
             <twig:Px:Card title="Historique" :flush="true">
                 <twig:Px:Table caption="Historique du document">
-                    <thead><tr><th scope="col" class="px-u-num">Date</th><th scope="col">Événement</th><th scope="col">Par</th></tr></thead>
+                    <thead><tr><th scope="col" class="px-u-right">Date</th><th scope="col">Événement</th><th scope="col">Par</th></tr></thead>
                     <tbody>
                         {% for event in document.history|reverse %}
                             <tr><td class="px-u-num">{{ date(event.on)|date_fr }}</td><td>{{ event.detail }}</td><td>{{ event.by }}</td></tr>

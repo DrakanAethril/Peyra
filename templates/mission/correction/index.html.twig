@@ -51,32 +51,35 @@
             {% if errors is empty %}
                 <twig:Px:Empty icon="check" title="Aucun écart" text="{{ board.hasAnswerKey ? 'Aucune copie ne s’écarte du corrigé.' : 'Sans corrigé, aucun écart n’est relevé.' }}"/>
             {% else %}
+                <twig:Px:Card :flush="true">
                 <twig:Px:Table caption="Écarts de la classe, les plus fréquents d’abord" :rows="true">
                     <thead><tr>
                         <th scope="col">Écart</th>
-                        <th scope="col" class="px-u-num">Étudiants</th>
+                        <th scope="col" class="px-u-right">Étudiants</th>
                         <th scope="col">Qui</th>
                     </tr></thead>
                     <tbody>
                         {% for error in errors %}
                             <tr data-rows-target="row">
-                                <td class="px-u-fill"><b>{{ error.text }}</b></td>
+                                <td class="px-u-nowrap"><b>{{ error.text }}</b></td>
                                 <td class="px-u-num">{{ error.count }}</td>
-                                <td>
+                                <td class="px-u-fill">
                                     {% for one in error.copies %}<a class="px-link" href="{{ path('app_mission_correction_copy', {id: assignment.id, copy: one.dossier.id}) }}">{{ one.name }}</a>{{ not loop.last ? ', ' }}{% endfor %}
                                 </td>
                             </tr>
                         {% endfor %}
                     </tbody>
                 </twig:Px:Table>
+                </twig:Px:Card>
             {% endif %}
         {% else %}
+            <twig:Px:Card :flush="true">
             <twig:Px:Table caption="Copies de la classe" :rows="true">
                 <thead><tr>
                     <th scope="col">{{ assignment.distribution.mode.value == 'group' ? 'Groupe' : 'Étudiant' }}</th>
-                    <th scope="col" class="px-u-num">Écritures conformes</th>
-                    <th scope="col" class="px-u-num">Erreurs repérées</th>
-                    <th scope="col" class="px-u-num">Écarts</th>
+                    <th scope="col" class="px-u-right">Écritures conformes</th>
+                    <th scope="col" class="px-u-right">Erreurs repérées</th>
+                    <th scope="col" class="px-u-right">Écarts</th>
                     <th scope="col">Proposé</th>
                     <th scope="col">Décidé</th>
                     <th scope="col"><span class="px-u-sr-only">Actions</span></th>
@@ -96,6 +99,7 @@
                     {% endfor %}
                 </tbody>
             </twig:Px:Table>
+            </twig:Px:Card>
         {% endif %}
     </div>
 {% endblock %}
