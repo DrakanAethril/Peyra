@@ -40,6 +40,7 @@ use App\Service\Accounting\Template\TemplateDraft;
 use App\Service\Accounting\Template\TemplateLineDraft;
 use App\Service\Accounting\Template\TemplateSheet;
 use App\Service\Analytics\AnalyticStructure;
+use App\Service\Analytics\Costs\CostStudies;
 use App\Service\Assets\FixedAssetDraft;
 use App\Service\Assets\FixedAssetSheet;
 use App\Service\Banking\Payment\PaymentRequest;
@@ -327,6 +328,15 @@ final class RoleAccessSmokeTest extends WebTestCase
 
             return [$document->getId(), $receipt->getId()];
         });
+        $studyId = $client->getContainer()->get(DossierContext::class)->within($saved, static function () use ($client, $saved): ?int {
+            $studies = $client->getContainer()->get(CostStudies::class);
+            $study = $studies->create($saved, 'Coûts du trimestre', $client->getContainer()->get(AnalyticAxisRepository::class)->findOneBy(['code' => 'CENTRES']), '2026-01-01', '2026-03-31', 'test')['study'] ?? throw new \LogicException('The study was created.');
+            self::assertSame([], $studies->save($study, ['label' => 'Coûts du trimestre', 'start' => '2026-01-01', 'end' => '2026-03-31', 'directAccounts' => '601', 'labourRate' => 3_200, 'comment' => ''], [
+                ['section' => 'ATELIER', 'role' => 'production', 'key' => '', 'unit' => 'heure', 'quantity' => '10'],
+            ], [['article' => 'PF001', 'produced' => '2', 'sold' => '1', 'price' => '138000', 'hours' => '1', 'materials' => '', 'units' => 'ATELIER:1']], 'test'));
+
+            return $study->getId();
+        });
         $countId = $client->getContainer()->get(DossierContext::class)->within($saved, static fn (): ?int => $client->getContainer()->get(StockCounts::class)->open($saved, $saved->getDossierDate(), 'Dépôt principal', 'test')->getId());
         [$statementId, $statementLineId, $ruleId] = $client->getContainer()->get(DossierContext::class)->within($saved, static function () use ($client, $saved): array {
             $journal = $client->getContainer()->get(JournalRepository::class)->findOneByCode($saved, 'BQ1') ?? throw new \LogicException('BQ1');
@@ -405,6 +415,8 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/analytics', '/analytics?axis=FAMILLES&scope=validated', '/analytics/ledger', '/analytics/ledger?section=POSE&from=2026-02-01',
             '/analytics/reconciliation', '/analytics/balance.csv', '/analytics/ledger.xlsx?section=ATELIER', '/analytics/reconciliation.xlsx',
             '/analytics/movements', '/analytics/structure', '/analytics/structure?key=LOCAUX', '/analytics/defaults',
+            '/costs', '/costs/new', '/costs/'.$studyId, '/costs/'.$studyId.'/products', '/costs/'.$studyId.'/distribution.xlsx',
+            '/costs/'.$studyId.'/costs.csv', '/costs/'.$studyId.'/results.xlsx', '/costs/'.$studyId.'/absorption.csv',
         ];
         foreach (array_map(static fn (string $path): string => '/d/'.$dossier.$path, $screens) as $url) {
             $actual = [];

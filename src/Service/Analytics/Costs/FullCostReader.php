@@ -9,6 +9,7 @@ use App\Enum\Analytics\CostCentreRole;
 use App\Enum\Inventory\StockValuationMethod;
 use App\Repository\Analytics\AnalyticKeyRepository;
 use App\Repository\Analytics\AnalyticSectionRepository;
+use App\Repository\Dossier\ExerciseRepository;
 use App\Repository\Inventory\ArticleRepository;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Analytics\AnalyticReader;
@@ -26,7 +27,7 @@ use Brick\Math\BigDecimal;
  * - the primary distribution: the analytic balance of the axis over the study's period
  *   (AnalyticReader, brouillard included), its charge accounts less the direct ones, and the
  *   analytic operations (charges supplétives, differences of incorporation);
- * - each product: its article, its stock at the day before the period (step 2.5), its materials
+ * - each product: its article, its stock when the period opens (step 2.5), its materials
  *   at the cost their next exit would go out at on the period's last day (the stock's valuation
  *   method), else - nothing in stock - the article's purchase price, the source said.
  */
@@ -38,6 +39,7 @@ final readonly class FullCostReader
         private AnalyticKeyRepository $keys,
         private ArticleRepository $articles,
         private StockReader $stocks,
+        private ExerciseRepository $exercises,
     ) {
     }
 
@@ -106,7 +108,12 @@ final readonly class FullCostReader
         ksort($charges);
 
         $products = [];
-        $before = $study->getPeriodStart()->modify('-1 day');
+        // The stock the period opens with: the evening before it - or, for a period that opens an
+        // exercise, the evening of its first day, where the dossier carries its opening stock in.
+        $start = $study->getPeriodStart();
+        $opensExercise = $this->exercises->findAt($dossier, $start)?->getStartsOn()->format('Y-m-d') === $start->format('Y-m-d');
+        $before = $opensExercise ? $start : $start->modify('-1 day');
+        $openingSource = \sprintf('fiche de stock du produit au %s%s', FrenchFormat::date($before), $opensExercise ? ', stock d’ouverture de l’exercice' : '');
         $end = $study->getPeriodEnd();
         foreach ($study->getProducts() as $row) {
             $article = $this->articles->findOneByCode($dossier, $row['article']) ?? throw new CostStudyRefused(\sprintf('L’article %s n’est plus dans le dossier.', $row['article']));
@@ -142,6 +149,7 @@ final readonly class FullCostReader
                 BigDecimal::of($row['hours']),
                 $materials,
                 $units,
+                $openingSource,
             );
         }
 

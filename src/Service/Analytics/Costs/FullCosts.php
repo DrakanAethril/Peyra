@@ -97,7 +97,13 @@ final class FullCosts
             foreach ($amounts as $code => $amount) {
                 $secondary[$code] = $secondary[$code]->plus($amount ?? Money::zero());
             }
-            $rows[] = new DistributionRow('Répartition du centre '.$centre->label, 'clé : '.self::keyText($centre, $byCode), $amounts, Money::zero(), 'given');
+            $cells = [];
+            foreach ($amounts as $code => $amount) {
+                if (null !== $amount) {
+                    $cells[$code] = $code === $giver ? 'aux.'.$giver : 'share.'.$giver.'.'.$code;
+                }
+            }
+            $rows[] = new DistributionRow('Répartition du centre '.$centre->label, 'clé : '.self::keyText($centre, $byCode), $amounts, Money::zero(), 'given', $cells);
 
             $terms = [];
             foreach ($auxiliaries as $other => $otherCentre) {
@@ -110,7 +116,13 @@ final class FullCosts
                 $equations[] = $giver.' = '.FrenchFormat::amount($primary[$giver]).' + '.implode(' + ', $terms);
             }
         }
-        $rows[] = new DistributionRow('Total de la répartition secondaire', 'répartition primaire + prestations reçues − répartition des centres auxiliaires', $secondary, Money::sum($secondary), 'total');
+        $cells = [];
+        foreach ($byCode as $code => $centre) {
+            if ($centre->role->isPrincipal()) {
+                $cells[$code] = 'total.'.$code;
+            }
+        }
+        $rows[] = new DistributionRow('Total de la répartition secondaire', 'répartition primaire + prestations reçues − répartition des centres auxiliaires', $secondary, Money::sum($secondary), 'total', $cells);
 
         // 3. Units of work.
         $totals = [];
@@ -215,7 +227,7 @@ final class FullCosts
         $cmup = CostRounding::per($availableValue, $available);
         $soldCost = $product->sold->isEqualTo($available) ? $availableValue : CostRounding::times($product->sold, $cmup ?? Money::zero());
         $stock = [
-            new CostLine($code.'.opening', 'Stock initial', $product->openingQuantity, CostRounding::per($product->openingValue, $product->openingQuantity), $product->openingValue, 'fiche de stock du produit au début de la période'),
+            new CostLine($code.'.opening', 'Stock initial', $product->openingQuantity, CostRounding::per($product->openingValue, $product->openingQuantity), $product->openingValue, $product->openingSource),
             new CostLine($code.'.produced', 'Production de la période', $product->produced, CostRounding::per($productionCost, $product->produced), $productionCost, 'coût de production'),
             new CostLine($code.'.available', 'Disponible', $available, $cmup, $availableValue, 'CMUP = (stock initial + production) ÷ quantités', true),
             new CostLine($code.'.sold', 'Sorties : produits vendus', $product->sold, $cmup, $soldCost, $product->sold->isEqualTo($available) ? 'tout le stock sort : sa valeur entière' : 'quantité vendue × CMUP'),

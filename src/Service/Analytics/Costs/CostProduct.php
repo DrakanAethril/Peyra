@@ -30,6 +30,7 @@ final readonly class CostProduct
         public BigDecimal $hours,
         public array $materials,
         public array $units,
+        public string $openingSource = 'stock au début de la période',
     ) {
     }
 }

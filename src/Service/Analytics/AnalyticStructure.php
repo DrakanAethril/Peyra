@@ -11,6 +11,7 @@ use App\Entity\Analytics\AnalyticAxis;
 use App\Entity\Analytics\AnalyticKey;
 use App\Entity\Analytics\AnalyticMovementLine;
 use App\Entity\Analytics\AnalyticSection;
+use App\Entity\Analytics\CostStudy;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Enum\Accounting\AssistanceLevel;
@@ -83,6 +84,10 @@ final readonly class AnalyticStructure
     public function deletionRefusal(AnalyticAxis|AnalyticSection $subject): ?string
     {
         if ($subject instanceof AnalyticAxis) {
+            if ([] !== $this->entityManager->getRepository(CostStudy::class)->findBy(['axis' => $subject], null, 1)) {
+                return 'Une étude de coûts porte sur cet axe : supprimez-la d’abord.';
+            }
+
             return [] === $this->sections->findBy(['axis' => $subject], null, 1) ? null : 'Un axe qui a des sections ne se supprime pas : supprimez d’abord ses sections.';
         }
         $used = $this->entityManager->getRepository(AnalyticAllocation::class)->count(['section' => $subject])

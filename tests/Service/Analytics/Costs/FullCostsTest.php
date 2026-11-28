@@ -97,6 +97,17 @@ final class FullCostsTest extends TestCase
         self::assertSame(1013360, $result->totalResult()->cents);
 
         self::assertSame([[270000, '2000'], [920000, '1000'], [780000, '560']], array_map(static fn ($row): array => [$row->left->cents, (string) $row->units], $result->absorption));
+
+        // What a student fills at « Aucun filet »: the distribution as displayed, the costs of the units of work, every line.
+        $cells = array_map(static fn (Money $amount): int => $amount->cents, $result->cells());
+        self::assertSame(-1000000, $cells['aux.ADM']);
+        self::assertSame(70000, $cells['share.ENT.ADM']);
+        self::assertSame(3220000, $cells['total.ATELIER']);
+        self::assertArrayNotHasKey('total.ADM', $cells);
+        self::assertSame(2300, $cells['uo.ATELIER']);
+        self::assertSame(50333, $cells['P.available.unit']);
+        self::assertSame(1013360, $cells['P.result']);
+        self::assertArrayNotHasKey('', $cells);
     }
 
     /**

@@ -68,11 +68,10 @@ final readonly class FullCostResult
     public function cells(): array
     {
         $cells = [];
-        foreach ($this->auxiliaryTotals as $code => $total) {
-            $cells['aux.'.$code] = $total;
-        }
-        foreach ($this->totals as $code => $total) {
-            $cells['total.'.$code] = $total;
+        foreach ($this->distribution as $row) {
+            foreach ($row->cells as $code => $cell) {
+                $cells[$cell] = $row->amounts[$code] ?? Money::zero();
+            }
         }
         foreach ($this->unitCosts as $code => $cost) {
             if (null !== $cost) {
@@ -86,6 +85,9 @@ final readonly class FullCostResult
                         continue;
                     }
                     $cells[$line->id] = $line->amount;
+                    if ($line->total && null !== $line->unit) {
+                        $cells[$line->id.'.unit'] = $line->unit;
+                    }
                 }
             }
         }
