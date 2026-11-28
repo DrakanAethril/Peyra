@@ -7,18 +7,20 @@ namespace App\Service\Analytics\Budgets;
 use App\Service\Shared\Money;
 
 /**
- * The balance sheet a budget opens on (lot 5, step 5.3), as typed: four headings each side. What of
- * the receivables and the debts is collected or paid during the budget is a monthly line
- * (BudgetCashLine); the rest stays on the closing balance sheet.
+ * The balance sheet a budget opens on (lot 5, step 5.3), as typed: five headings on the assets side,
+ * four on the other. What of the receivables and the debts is collected or paid during the budget
+ * is a monthly line (BudgetCashLine); the rest stays on the closing balance sheet, and the other
+ * assets (prepaid charges, VAT to recover, stocks outside the budget…) stay there whole.
  */
 final readonly class OpeningBalance
 {
-    public const array FIELDS = ['fixedAssets', 'stocks', 'receivables', 'cash', 'equity', 'loans', 'payables', 'liabilities'];
+    public const array FIELDS = ['fixedAssets', 'stocks', 'receivables', 'otherAssets', 'cash', 'equity', 'loans', 'payables', 'liabilities'];
 
     public function __construct(
         public Money $fixedAssets,
         public Money $stocks,
         public Money $receivables,
+        public Money $otherAssets,
         public Money $cash,
         public Money $equity,
         public Money $loans,
@@ -27,23 +29,9 @@ final readonly class OpeningBalance
     ) {
     }
 
-    public static function label(string $field): string
-    {
-        return match ($field) {
-            'fixedAssets' => 'Immobilisations nettes',
-            'stocks' => 'Stocks',
-            'receivables' => 'Créances clients',
-            'cash' => 'Disponibilités',
-            'equity' => 'Capitaux propres',
-            'loans' => 'Emprunts',
-            'payables' => 'Dettes fournisseurs',
-            default => 'Dettes fiscales et sociales',
-        };
-    }
-
     public function assets(): Money
     {
-        return Money::sum([$this->fixedAssets, $this->stocks, $this->receivables, $this->cash]);
+        return Money::sum([$this->fixedAssets, $this->stocks, $this->receivables, $this->otherAssets, $this->cash]);
     }
 
     public function liabilitiesAndEquity(): Money

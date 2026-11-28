@@ -7,6 +7,7 @@ namespace App\Controller\Analytics;
 use App\Entity\Analytics\Budget;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
+use App\Enum\Analytics\BudgetCashLine;
 use App\Repository\Analytics\BudgetRepository;
 use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Entry\AssistanceLevels;
@@ -307,6 +308,8 @@ final class BudgetController extends AbstractController
             'cost_variances' => $calculation['costs'],
             'variances_refusal' => $calculation['variancesRefusal'],
             'tracking' => $tracking,
+            'cash_lines' => BudgetCashLine::cases(),
+            'sales_parts' => ['turnover' => BudgetFinanceReports::salesParts(false), 'margin' => BudgetFinanceReports::salesParts(true)],
             'fill' => $fill,
             'compare' => !$fill && [] !== $budget->getAnswers(),
             'answers' => array_map(static fn (int $cents): Money => Money::cents($cents), $budget->getAnswers()),

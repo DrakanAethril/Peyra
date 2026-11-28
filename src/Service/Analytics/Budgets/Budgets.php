@@ -257,7 +257,7 @@ final readonly class Budgets
         foreach (OpeningBalance::FIELDS as $field) {
             $balance[$field] = $this->signedCents($opening[$field] ?? '', 'opening.'.$field, $errors);
         }
-        $assets = $balance['fixedAssets'] + $balance['stocks'] + $balance['receivables'] + $balance['cash'];
+        $assets = $balance['fixedAssets'] + $balance['stocks'] + $balance['receivables'] + $balance['otherAssets'] + $balance['cash'];
         $liabilities = $balance['equity'] + $balance['loans'] + $balance['payables'] + $balance['liabilities'];
         if (!isset($errors['opening']) && $assets !== $liabilities) {
             $errors['opening'] = \sprintf('Le bilan d’ouverture ne s’équilibre pas : actif %s, passif %s.', FrenchFormat::amount(Money::cents($assets)), FrenchFormat::amount(Money::cents($liabilities)));

@@ -37,13 +37,14 @@ final class ForecastStatements
         'fixedAssets' => 'Immobilisations nettes',
         'stocks' => 'Stocks',
         'receivables' => 'Créances clients',
+        'otherAssets' => 'Autres actifs',
         'vatCredit' => 'Crédit de TVA',
         'cash' => 'Disponibilités',
     ];
     public const array LIABILITIES = [
         'equity' => 'Capitaux propres (hors résultat)',
         'result' => 'Résultat prévisionnel',
-        'loans' => 'Emprunts',
+        'loans' => 'Emprunts et dettes financières',
         'payables' => 'Dettes fournisseurs',
         'liabilities' => 'Dettes fiscales et sociales',
         'overdraft' => 'Concours bancaires',
@@ -98,6 +99,7 @@ final class ForecastStatements
             'fixedAssets' => $opening->fixedAssets->plus(Money::sum(array_map(static fn (InvestmentPlan $i): Money => $i->investment->amount, $cash->investments)))->minus(Money::sum($cash->depreciation)),
             'stocks' => [] === $stocks ? $opening->stocks : $stocks[$count - 1],
             'receivables' => $opening->receivables->minus(Money::sum($input->line(BudgetCashLine::Receivables)))->plus($cash->uncollectedSales),
+            'otherAssets' => $opening->otherAssets,
             'vatCredit' => $vat->isNegative() ? $vat->negated() : Money::zero(),
             'cash' => $closingCash->isNegative() ? Money::zero() : $closingCash,
         ];

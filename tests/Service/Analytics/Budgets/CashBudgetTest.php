@@ -29,7 +29,7 @@ final class CashBudgetTest extends TestCase
      * January to March 2027, VAT 20 %. Sales HT 10 000, 12 000, 15 000, collected 40 % the same
      * month and 60 % the next; purchases HT 4 000, 5 000, 3 000, paid the next month.
      * Opening: fixed assets 50 000, stocks 8 000, receivables 9 000 (6 000 then 3 000 collected),
-     * cash 3 000 = equity 52 000, loans 10 000, payables 5 000 and liabilities 3 000 (paid in
+     * other assets 1 000 (they stay), cash 3 000 = equity 53 000, loans 10 000, payables 5 000 and liabilities 3 000 (paid in
      * January). External charges HT 1 000 a month, personnel 4 000, existing depreciation 500, a loan
      * of 20 000 in February, 1 000 repaid and 100 of interest a month. A machine of 18 000 HT in
      * February, five years.
@@ -75,9 +75,9 @@ final class CashBudgetTest extends TestCase
      * The same budget's statements. Product A in stock 20, 22, 18 at a unit cost of 400,00: 8 000,
      * 8 800, 7 200 - changes 0, −800, 1 600 (800). Sales 37 000; charges 12 000 + 800 + 3 000 +
      * 12 000 + 2 100 + 300 = 30 200; result 6 800 (400, 1 900, 4 500); tax 25 % 1 700; net 5 100.
-     * Balance sheet: fixed 50 000 + 18 000 − 2 100 = 65 900, stocks 7 200, receivables 10 800, VAT
-     * credit 200, cash 5 300 = 89 400; equity 52 000, result 5 100, loans 27 000, payables 3 600,
-     * liabilities 1 700 = 89 400.
+     * Balance sheet: fixed 50 000 + 18 000 − 2 100 = 65 900, stocks 7 200, receivables 10 800, other
+     * receivables 1 000, VAT credit 200, cash 5 300 = 90 400; equity 53 000, result 5 100, loans
+     * 27 000, payables 3 600, liabilities 1 700 = 90 400.
      */
     public function testTextbookStatementsBalance(): void
     {
@@ -90,9 +90,9 @@ final class CashBudgetTest extends TestCase
         self::assertSame(680_000, $statements->beforeTax->cents);
         self::assertSame(170_000, $statements->tax->cents);
         self::assertSame(510_000, $statements->net->cents);
-        self::assertSame(['fixedAssets' => 6_590_000, 'stocks' => 720_000, 'receivables' => 1_080_000, 'vatCredit' => 20_000, 'cash' => 530_000], array_map(static fn (Money $m): int => $m->cents, $statements->assets));
-        self::assertSame(['equity' => 5_200_000, 'result' => 510_000, 'loans' => 2_700_000, 'payables' => 360_000, 'liabilities' => 170_000, 'overdraft' => 0], array_map(static fn (Money $m): int => $m->cents, $statements->liabilities));
-        self::assertSame(8_940_000, $statements->assetsTotal()->cents);
+        self::assertSame(['fixedAssets' => 6_590_000, 'stocks' => 720_000, 'receivables' => 1_080_000, 'otherAssets' => 100_000, 'vatCredit' => 20_000, 'cash' => 530_000], array_map(static fn (Money $m): int => $m->cents, $statements->assets));
+        self::assertSame(['equity' => 5_300_000, 'result' => 510_000, 'loans' => 2_700_000, 'payables' => 360_000, 'liabilities' => 170_000, 'overdraft' => 0], array_map(static fn (Money $m): int => $m->cents, $statements->liabilities));
+        self::assertSame(9_040_000, $statements->assetsTotal()->cents);
         self::assertTrue($statements->balanced());
     }
 
@@ -175,7 +175,7 @@ final class CashBudgetTest extends TestCase
             BigDecimal::of('20'),
             array_map(static fn (string $p): BigDecimal => BigDecimal::of($p), $collection),
             [BigDecimal::zero(), BigDecimal::of('100'), BigDecimal::zero()],
-            new OpeningBalance(Money::euros('50000'), Money::euros('8000'), Money::euros('9000'), Money::euros($cash), Money::euros('52000'), Money::euros('10000'), Money::euros('5000'), Money::euros('3000')),
+            new OpeningBalance(Money::euros('50000'), Money::euros('8000'), Money::euros('9000'), Money::euros('1000'), Money::euros($cash), Money::euros('53000'), Money::euros('10000'), Money::euros('5000'), Money::euros('3000')),
             $lines ?? self::lines(),
             [new Investment('Machine', 1, Money::euros('18000'), 5)],
         );
