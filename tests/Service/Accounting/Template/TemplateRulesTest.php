@@ -211,9 +211,9 @@ final class TemplateRulesTest extends TestCase
 
         self::assertSame([], $call['errors']);
         self::assertSame([
-            ['account' => '613200', 'thirdParty' => '', 'label' => 'Loyer février 2026', 'debit' => 320_000, 'credit' => 0, 'due' => null],
-            ['account' => '445660', 'thirdParty' => '', 'label' => 'Loyer février 2026', 'debit' => 64_000, 'credit' => 0, 'due' => null],
-            ['account' => '401SCIV', 'thirdParty' => '', 'label' => 'Loyer de l’atelier', 'debit' => 0, 'credit' => 384_000, 'due' => null],
+            ['account' => '613200', 'thirdParty' => '', 'label' => 'Loyer février 2026', 'debit' => 320_000, 'credit' => 0, 'due' => null, 'analytic' => ''],
+            ['account' => '445660', 'thirdParty' => '', 'label' => 'Loyer février 2026', 'debit' => 64_000, 'credit' => 0, 'due' => null, 'analytic' => ''],
+            ['account' => '401SCIV', 'thirdParty' => '', 'label' => 'Loyer de l’atelier', 'debit' => 0, 'credit' => 384_000, 'due' => null, 'analytic' => ''],
         ], array_map(static fn ($line): array => $line->toArray(), $call['lines']));
     }
 
