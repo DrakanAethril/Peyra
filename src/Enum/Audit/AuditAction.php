@@ -352,6 +352,9 @@ enum AuditAction: string
     /** A budget created, its hypotheses or its answers saved, or deleted (lot 5, step 5.3). */
     case BudgetChanged = 'analytics.budget_changed';
 
+    /** The retreatments or the answers of the financial analysis saved (lot 5, step 5.4). */
+    case FinancialAnalysisChanged = 'finance.analysis_changed';
+
     public function label(): string
     {
         return match ($this) {
@@ -485,6 +488,7 @@ enum AuditAction: string
             self::AnalyticMovementDeleted => 'Opération analytique supprimée',
             self::CostStudyChanged => 'Étude de coûts modifiée',
             self::BudgetChanged => 'Budget modifié',
+            self::FinancialAnalysisChanged => 'Analyse financière modifiée',
         };
     }
 }
