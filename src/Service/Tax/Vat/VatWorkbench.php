@@ -66,7 +66,7 @@ final readonly class VatWorkbench
     public function validatedSincePreparation(): array
     {
         $prepared = $this->return?->getPreparedOn();
-        if (null === $prepared || VatReturnState::Prepared !== $this->return?->getState() || $this->return->getBooksBasis() === $this->booksBasis()) {
+        if (null === $prepared || !$this->booksChangedSincePreparation()) {
             return [];
         }
 

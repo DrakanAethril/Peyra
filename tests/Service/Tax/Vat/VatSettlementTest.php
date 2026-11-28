@@ -116,7 +116,7 @@ final class VatSettlementTest extends TestCase
         $typed = $ca3->values;
         $typed['08'] = new Ca3Value(48600, 9700);
         $declared = $form->complete($typed);
-        self::assertSame(10320, $declared['16']->tax);
+        self::assertSame(10320, $declared[$form->role('gross_vat')]->tax);
 
         $checks = VatReconciliation::reconcile($form, $declared, $ca3, $reading, $entries);
         $collected = $checks[1];

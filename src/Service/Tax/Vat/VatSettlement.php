@@ -32,9 +32,9 @@ final class VatSettlement
     /** @param array<string, Ca3Value> $declared the return, line => whole euros, totals included */
     public static function propose(Ca3Form $form, array $declared, VatReading $reading, string $journal, \DateTimeImmutable $day, string $document, string $label): VatSettlementProposal
     {
-        /** @var array<string, int> $debits */
+        /** @var array<array-key, int> $debits account => cents (a numeric account is an int key) */
         $debits = [];
-        /** @var array<string, int> $credits */
+        /** @var array<array-key, int> $credits */
         $credits = [];
         foreach ($reading->items as $item) {
             $account = $item->taxAccounts[0] ?? null;
@@ -76,7 +76,7 @@ final class VatSettlement
             $net[(string) $account] = ($debits[$account] ?? 0) - ($credits[$account] ?? 0);
         }
         $order = static fn (string $account): string => (\in_array($account, [self::CREDIT, self::REFUND, self::DUE, self::ROUNDING_CHARGE, self::ROUNDING_PRODUCT], true) ? '1' : '0').$account;
-        uksort($net, static fn (string $a, string $b): int => strcmp($order($a), $order($b)));
+        uksort($net, static fn (int|string $a, int|string $b): int => strcmp($order((string) $a), $order((string) $b)));
         $lines = [];
         foreach ([true, false] as $debitSide) {
             foreach ($net as $account => $amount) {

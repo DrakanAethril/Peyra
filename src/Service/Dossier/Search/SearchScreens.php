@@ -15,7 +15,8 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  * The screens and actions of a dossier the global search offers (Ctrl K, design-ux.md § 2.1): the
  * catalogue of what exists today - the dashboard, Pièces › Boîte de réception, Comptabilité's screens (Saisie, one line per
  * journal, the guided entry when it is open to the person, À-nouveaux, Brouillard, Consultation,
- * Lettrage, Recherche d'écritures, the five editions, the five views of the settings), Immobilisations et clôture › FEC, Paie et social's
+ * Lettrage, Recherche d'écritures, the five editions, the five views of the settings), Immobilisations et clôture › FEC, Fiscalité's
+ * VAT returns and settings (to whoever reads the taxes, step 3.1b), Paie et social's
  * three views of its settings (to whoever reads the payroll), Système d'information ›
  * Société, Utilisateurs et droits, Piste d'audit - and, for whoever may change the dossier, the
  * actions that create (« Déposer une pièce », « Nouvelle écriture », « Nouveau compte »…). The search never offers a
@@ -140,6 +141,11 @@ final readonly class SearchScreens
             $screen('app_payroll_establishment', 'Établissement', self::PAYROLL_SETTINGS, 'users', 'effectif accident du travail versement mobilite paie'),
         ];
 
+        $tax = !$this->authorization->isGranted(DossierRightVoter::TAX_READ, $dossier) ? [] : [
+            $screen('app_tax_vat', 'Déclarations de TVA', 'Fiscalité', 'percent', 'tva ca3 declaration preparation cadrage liquidation paiement credit de tva'),
+            $screen('app_tax_vat_settings', 'Réglages de TVA', 'Fiscalité', 'percent', 'tva regime reel normal mensuel trimestriel franchise coefficient de deduction debits'),
+        ];
+
         return [
             ...$items,
             $screen('app_accounting_brouillard', 'Brouillard', 'Comptabilité', 'book-text', 'valider ecritures'),
@@ -160,6 +166,7 @@ final readonly class SearchScreens
             $screen('app_bank_reconciliation', 'Rapprochement bancaire', 'Banque', 'landmark', 'rapprocher pointer etat de rapprochement releve banque'),
             $screen('app_bank_rules', 'Règles d’affectation', 'Banque', 'landmark', 'regle libelle compte rapprochement banque'),
             $screen('app_closing_fec', 'FEC', 'Immobilisations et clôture › Clôture', 'lock', 'fichier des ecritures comptables export controle fiscal conformite archivage telecharger'),
+            ...$tax,
             ...$payroll,
             $screen('app_dossier_company', 'Société', 'Système d’information', 'database', 'entreprise siret dossier'),
             $screen('app_dossier_users', 'Utilisateurs et droits', 'Système d’information', 'users', 'profils membres groupe matrice'),
