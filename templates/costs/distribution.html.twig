@@ -1,0 +1,140 @@
+{#
+ # A cost study, step 1 « Répartition des charges indirectes » (step 5.2): the study's period, the
+ # direct charges left out, each centre's role, an auxiliary's key and a principal's unit of work
+ # (F10 saves), then the table of distribution calculated - primary distribution read from the
+ # analytic balance, secondary distribution with the reciprocal services' equations, units of work
+ # and their cost - each line with its source or its calculation, exported to the spreadsheet.
+ #}
+{% extends 'costs/_study.html.twig' %}
+
+{% set step = 'distribution' %}
+{% set role_options = [
+    {value: 'auxiliary', label: 'Auxiliaire'},
+    {value: 'supply', label: 'Principal · approvisionnement'},
+    {value: 'production', label: 'Principal · production'},
+    {value: 'distribution', label: 'Principal · distribution'},
+] %}
+{% set start = form.fields.start matches '/^\\d{4}-\\d{2}-\\d{2}$/' ? date(form.fields.start) : null %}
+{% set end = form.fields['end'] matches '/^\\d{4}-\\d{2}-\\d{2}$/' ? date(form.fields['end']) : null %}
+
+{% block study_body %}
+    {% if can_edit %}
+    <form method="post" action="{{ path('app_costs_save', {dossier: dossier.id, study: study.id}) }}" id="cost-hypotheses" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('cost-study-' ~ study.id) }}">
+        <input type="hidden" name="step" value="distribution">
+        <div class="px-stack">
+            <twig:Px:Card title="Étude">
+                <div class="px-fieldgrid">
+                    <twig:Px:Field id="label" label="Nom de l’étude" :required="true" :error="errors.label ?? null">
+                        <twig:Px:Input id="label" value="{{ form.fields.label }}" :required="true" :error="errors.label ?? null" maxlength="80" autocomplete="off"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="start" label="Début de la période" :required="true" :error="errors.periodStart ?? null">
+                        <twig:Px:DateInput id="start" :reference="dossier.dossierDate" :value="start" :required="true" :error="errors.periodStart ?? null"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="end" label="Fin de la période" :required="true" :error="errors.periodEnd ?? null">
+                        <twig:Px:DateInput id="end" :reference="dossier.dossierDate" :value="end" :required="true" :error="errors.periodEnd ?? null"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="directAccounts" label="Charges directes" :wide="true" hint="Débuts des comptes de charges imputés directement aux coûts (matières, main-d’œuvre directe), laissés hors de la répartition : 601 602 641." :error="errors.directAccounts ?? null">
+                        <twig:Px:Input id="directAccounts" value="{{ form.fields.directAccounts }}" hint="1" :error="errors.directAccounts ?? null" class="px-u-code" maxlength="255" autocomplete="off" spellcheck="false"/>
+                    </twig:Px:Field>
+                </div>
+            </twig:Px:Card>
+
+            <twig:Px:Card title="Centres d’analyse" meta="Les sections de l’axe {{ study.axis.code }}" :flush="true">
+                <twig:Px:Table caption="Rôle de chaque centre, clé d’un centre auxiliaire, unité d’œuvre d’un centre principal">
+                    <thead><tr>
+                        <th scope="col">Centre</th>
+                        <th scope="col">Rôle</th>
+                        <th scope="col">Clé de répartition (auxiliaire)</th>
+                        <th scope="col">Unité d’œuvre ou assiette (principal)</th>
+                        <th scope="col" class="px-u-right">Nombre d’unités</th>
+                    </tr></thead>
+                    <tbody>
+                        {% for centre in centre_rows %}
+                            {% set at = 'centre.' ~ centre.section ~ '.' %}
+                            {% set name = 'centres[' ~ loop.index0 ~ ']' %}
+                            <tr>
+                                <td><input type="hidden" name="{{ name }}[section]" value="{{ centre.section }}"><span class="px-u-code">{{ centre.section }}</span> · {{ centre.label }}</td>
+                                <td><twig:Px:Select id="role-{{ centre.section }}" name="{{ name }}[role]" size="sm" :options="role_options" value="{{ centre.role }}" :error="errors[at ~ 'role'] ?? null" aria-label="Rôle du centre {{ centre.label }}"/></td>
+                                <td><twig:Px:Input id="key-{{ centre.section }}" name="{{ name }}[key]" value="{{ centre.key }}" size="sm" :error="errors[at ~ 'key'] ?? null" class="px-u-code" maxlength="255" autocomplete="off" spellcheck="false" placeholder="ATELIER:60 POSE:40" aria-label="Clé de répartition du centre {{ centre.label }}"/></td>
+                                <td><twig:Px:Input id="unit-{{ centre.section }}" name="{{ name }}[unit]" value="{{ centre.unit }}" size="sm" :error="errors[at ~ 'unit'] ?? null" maxlength="60" autocomplete="off" placeholder="heure de main-d’œuvre directe" aria-label="Unité d’œuvre du centre {{ centre.label }}"/></td>
+                                <td><twig:Px:Input id="quantity-{{ centre.section }}" name="{{ name }}[quantity]" value="{{ centre.quantity }}" size="sm" :error="errors[at ~ 'quantity'] ?? null" class="px-u-num" maxlength="20" inputmode="decimal" autocomplete="off" aria-label="Nombre d’unités d’œuvre du centre {{ centre.label }}"/></td>
+                            </tr>
+                            {% for field in ['role', 'key', 'unit', 'quantity'] %}{% if errors[at ~ field] is defined %}<tr><td colspan="5" class="px-field__error">{{ centre.label }} : {{ errors[at ~ field] }}</td></tr>{% endif %}{% endfor %}
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+                <twig:block name="foot"><p class="px-u-muted">Un centre auxiliaire donne toutes ses charges (clé à 100 % : sections de l’axe, ou le code d’une clé de répartition). Pour un taux de frais, l’unité est « 100 € de chiffre d’affaires » et le nombre, l’assiette divisée par 100.</p></twig:block>
+            </twig:Px:Card>
+        </div>
+    </form>
+    {% endif %}
+
+    {% if result %}
+        <form method="post" action="{{ path('app_costs_answers', {dossier: dossier.id, study: study.id}) }}" id="cost-answers" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('cost-study-' ~ study.id) }}">
+            <input type="hidden" name="step" value="distribution">
+            <div class="px-stack">
+                <twig:Px:Card title="Tableau de répartition des charges indirectes" meta="du {{ study.periodStart|date_fr }} au {{ study.periodEnd|date_fr }}" :flush="true">
+                    <twig:block name="actions">
+                        <twig:Px:ExportMenu id="export-distribution" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'distribution', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'distribution', format: 'csv'}) }}"/>
+                    </twig:block>
+                    <twig:Px:Table caption="Répartition primaire et secondaire, unités d’œuvre">
+                        <thead><tr>
+                            <th scope="col">Ligne</th>
+                            {% for centre in result.centres %}<th scope="col" class="px-u-right">{{ centre.label }}<br><span class="px-u-muted">{{ centre.role.isPrincipal ? 'principal' : 'auxiliaire' }}</span></th>{% endfor %}
+                            <th scope="col" class="px-u-right">Total</th>
+                            <th scope="col">Calcul ou source</th>
+                        </tr></thead>
+                        <tbody>
+                            {% for row in result.distribution %}
+                                <tr{% if row.kind == 'subtotal' %} class="px-table__subtotal"{% elseif row.kind == 'total' %} class="px-table__total"{% endif %}>
+                                    <td>{{ row.label }}</td>
+                                    {% for centre in result.centres %}
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: row.cells[centre.code] ?? null, amount: row.amounts[centre.code] ?? null, cell_label: row.label ~ ', ' ~ centre.label}) }}</td>
+                                    {% endfor %}
+                                    <td class="px-u-num">{{ row.total|amount }}</td>
+                                    <td class="px-u-muted">{{ row.source }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tbody>
+                            <tr class="px-table__section"><th colspan="{{ result.centres|length + 3 }}" scope="rowgroup">Unités d’œuvre</th></tr>
+                            <tr>
+                                <td>Nature de l’unité d’œuvre</td>
+                                {% for centre in result.centres %}<td class="px-u-right">{{ centre.role.isPrincipal ? centre.unit : '' }}</td>{% endfor %}
+                                <td></td><td class="px-u-muted">hypothèse de l’étude</td>
+                            </tr>
+                            <tr>
+                                <td>Nombre d’unités d’œuvre</td>
+                                {% for centre in result.centres %}<td class="px-u-num">{{ centre.quantity is null ? '' : centre.quantity|decimal }}</td>{% endfor %}
+                                <td></td><td class="px-u-muted">hypothèse de l’étude</td>
+                            </tr>
+                            <tr class="px-table__total">
+                                <td>Coût de l’unité d’œuvre</td>
+                                {% for centre in result.centres %}
+                                    <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'uo.' ~ centre.code, amount: result.unitCosts[centre.code] ?? null, cell_label: 'Coût de l’unité d’œuvre, ' ~ centre.label}) }}</td>
+                                {% endfor %}
+                                <td></td><td class="px-u-muted">total de la répartition secondaire ÷ nombre d’unités, arrondi au centime</td>
+                            </tr>
+                        </tbody>
+                    </twig:Px:Table>
+                </twig:Px:Card>
+
+                {% if result.equations is not empty %}
+                    <twig:Px:Card title="Prestations réciproques" meta="Système d’équations résolu en fractions exactes">
+                        <ul class="px-cost-equations">
+                            {% for equation in result.equations %}<li class="px-u-code">{{ equation }}</li>{% endfor %}
+                        </ul>
+                        {% if not fill %}
+                            <p>Solution, arrondie au centime :
+                                {% for code, total in result.solutions %}<span class="px-u-code">{{ code }} = {{ total|amount }}</span>{% if not loop.last %} ; {% endif %}{% endfor %}.
+                            </p>
+                            <p class="px-u-muted">Chaque part donnée à un centre auxiliaire est son taux appliqué à cette solution ; un centre auxiliaire donne ensuite tout ce que porte sa colonne, et ses parts aux centres principaux se partagent ce reste au centime (plus forts restes).</p>
+                        {% endif %}
+                    </twig:Px:Card>
+                {% endif %}
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

@@ -48,3 +48,25 @@ movements:
     lines:
       - { section: ATELIER, amount: '-150.00' }
       - { section: POSE, amount: '150.00' }
+
+# Une étude de coûts complets (étape 5.2) sur les centres du premier trimestre : l'administration et
+# le bureau d'études se rendent des services (prestations réciproques), l'atelier a pour unité
+# d'œuvre l'heure de main-d'œuvre directe, la pose l'heure de pose ; les deux produits des
+# nomenclatures de plan/donnees/demo/articles.yaml (NOM-FEN-125, NOM-ESC-QT14), leurs matières
+# valorisées au coût du stock. Hypothèses de quantités et d'heures de l'étude. Lue par la même
+# classe, enregistrée par CostStudies.
+cost_studies:
+  - label: Coûts du premier trimestre 2026
+    axis: CENTRES
+    start: '2026-01-01'
+    end: '2026-03-31'
+    direct_accounts: '601 602'
+    labour_rate: '32.00'
+    centres:
+      - { section: ADMINISTRATION, role: auxiliary, key: "ATELIER:60 POSE:25 BUREAU_ETUDES:15" }
+      - { section: BUREAU_ETUDES, role: auxiliary, key: "ATELIER:70 POSE:20 ADMINISTRATION:10" }
+      - { section: ATELIER, role: production, unit: "heure de main-d’œuvre directe", quantity: '2400' }
+      - { section: POSE, role: distribution, unit: "heure de pose", quantity: '520' }
+    products:
+      - { article: PF001, produced: '24', sold: '20', price: '1380.00', hours: '9', units: "ATELIER:9 POSE:4", materials: "MP004:12,4 MP014:1,18 MP017:1 MP018:1 MP019:6 MP023:1 MP025:9 MP026:2,5 MC001:0,3 MC004:1,2" }
+      - { article: PF009, produced: '3', sold: '3', price: '7950.00', hours: '44', units: "ATELIER:44 POSE:12", materials: "MP003:0,62 MP002:0,18 MP012:1 MC001:1,5 MC002:1 MC005:3 MC003:0,5" }

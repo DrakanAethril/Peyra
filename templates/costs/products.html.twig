@@ -1,0 +1,179 @@
+{#
+ # A cost study, step 2 « Coûts des produits » (step 5.2): the hourly cost of direct labour and each
+ # product's hypotheses - quantities produced and sold, sale price, hours, materials and units of
+ # work per unit - (F10 saves), then each product's tables calculated: purchase cost of the
+ # materials consumed (at the stock's cost, step 2.5), production cost, the finished product's stock
+ # (CMUP, units sold), cost price and analytic result; the summary of the results and what each
+ # centre passed to the products studied; the student's comment. Each table exports.
+ #}
+{% extends 'costs/_study.html.twig' %}
+
+{% set step = 'products' %}
+
+{% block study_body %}
+    {% if can_edit %}
+    <form method="post" action="{{ path('app_costs_save', {dossier: dossier.id, study: study.id}) }}" id="cost-hypotheses" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('cost-study-' ~ study.id) }}">
+        <input type="hidden" name="step" value="products">
+        <twig:Px:Card title="Produits étudiés" :flush="true">
+            <div class="px-fieldgrid px-cost-fields">
+                <twig:Px:Field id="labourRate" label="Coût horaire de la main-d’œuvre directe" :required="true" :error="errors.labourRate ?? null">
+                    <twig:Px:AmountInput id="labourRate" :value="form.fields.labourRate" unit="€" :required="true" :error="errors.labourRate ?? null"/>
+                </twig:Px:Field>
+            </div>
+            <twig:Px:Table caption="Hypothèses de chaque produit, par unité">
+                <thead><tr>
+                    <th scope="col">Article</th>
+                    <th scope="col" class="px-u-right">Produites</th>
+                    <th scope="col" class="px-u-right">Vendues</th>
+                    <th scope="col" class="px-u-right">Prix de vente</th>
+                    <th scope="col" class="px-u-right">Heures de MOD</th>
+                    <th scope="col">Matières par unité</th>
+                    <th scope="col">Unités d’œuvre par unité</th>
+                </tr></thead>
+                <tbody>
+                    {% for product in product_rows %}
+                        {% set at = 'product.' ~ loop.index0 ~ '.' %}
+                        {% set name = 'products[' ~ loop.index0 ~ ']' %}
+                        <tr>
+                            <td><twig:Px:Input id="article-{{ loop.index0 }}" name="{{ name }}[article]" value="{{ product.article }}" size="sm" :error="errors[at ~ 'article'] ?? null" class="px-u-code" maxlength="12" autocomplete="off" spellcheck="false" placeholder="PF001" aria-label="Article du produit {{ loop.index }}"/></td>
+                            <td><twig:Px:Input id="produced-{{ loop.index0 }}" name="{{ name }}[produced]" value="{{ product.produced }}" size="sm" :error="errors[at ~ 'produced'] ?? null" class="px-u-num" maxlength="20" inputmode="decimal" autocomplete="off" aria-label="Quantité produite, produit {{ loop.index }}"/></td>
+                            <td><twig:Px:Input id="sold-{{ loop.index0 }}" name="{{ name }}[sold]" value="{{ product.sold }}" size="sm" :error="errors[at ~ 'sold'] ?? null" class="px-u-num" maxlength="20" inputmode="decimal" autocomplete="off" aria-label="Quantité vendue, produit {{ loop.index }}"/></td>
+                            <td><twig:Px:AmountInput id="price-{{ loop.index0 }}" name="{{ name }}[price]" :value="product.price matches '/^\\d+$/' ? product.price + 0 : null" :grid="true" :error="errors[at ~ 'price'] ?? null" aria-label="Prix de vente unitaire, produit {{ loop.index }}"/></td>
+                            <td><twig:Px:Input id="hours-{{ loop.index0 }}" name="{{ name }}[hours]" value="{{ product.hours }}" size="sm" :error="errors[at ~ 'hours'] ?? null" class="px-u-num" maxlength="20" inputmode="decimal" autocomplete="off" aria-label="Heures de main-d’œuvre directe par unité, produit {{ loop.index }}"/></td>
+                            <td><twig:Px:Input id="materials-{{ loop.index0 }}" name="{{ name }}[materials]" value="{{ product.materials }}" size="sm" :error="errors[at ~ 'materials'] ?? null" class="px-u-code" maxlength="500" autocomplete="off" spellcheck="false" placeholder="MP004:12,4 MP014:1,18" aria-label="Matières par unité, produit {{ loop.index }}"/></td>
+                            <td><twig:Px:Input id="units-{{ loop.index0 }}" name="{{ name }}[units]" value="{{ product.units }}" size="sm" :error="errors[at ~ 'units'] ?? null" class="px-u-code" maxlength="255" autocomplete="off" spellcheck="false" placeholder="ATELIER:9" aria-label="Unités d’œuvre par unité, produit {{ loop.index }}"/></td>
+                        </tr>
+                        {% for field in ['article', 'produced', 'sold', 'price', 'hours', 'materials', 'units'] %}{% if errors[at ~ field] is defined %}<tr><td colspan="7" class="px-field__error">Produit {{ loop.parent.loop.index }} : {{ errors[at ~ field] }}</td></tr>{% endif %}{% endfor %}
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+            <twig:block name="foot"><p class="px-u-muted">Matières et unités d’œuvre s’écrivent CODE:quantité, séparés par des espaces. Les unités d’approvisionnement et de production se comptent par unité produite, celles de distribution par unité vendue ; une ligne sans article est ignorée.</p></twig:block>
+        </twig:Px:Card>
+    </form>
+    {% endif %}
+
+    {% if result %}
+        <form method="post" action="{{ path('app_costs_answers', {dossier: dossier.id, study: study.id}) }}" id="cost-answers" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('cost-study-' ~ study.id) }}">
+            <input type="hidden" name="step" value="products">
+            <div class="px-stack">
+                {% if result.products is empty %}
+                    <twig:Px:Card>
+                        <twig:Px:Empty icon="package" title="Aucun produit étudié" text="Nommez un article, ses quantités, ses matières et les unités d’œuvre qu’il consomme, puis enregistrez : ses coûts se calculent ici."/>
+                    </twig:Px:Card>
+                {% else %}
+                    <twig:Px:Card title="Coûts des produits" meta="{{ result.products|length }} produit{{ result.products|length > 1 ? 's' : '' }}" :flush="true">
+                        <twig:block name="actions">
+                            <twig:Px:ExportMenu id="export-costs" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'costs', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'costs', format: 'csv'}) }}"/>
+                        </twig:block>
+                        <twig:Px:Table caption="Coûts de chaque produit, du coût d’achat au résultat analytique">
+                            <thead><tr>
+                                <th scope="col">Ligne</th>
+                                <th scope="col" class="px-u-right">Quantité</th>
+                                <th scope="col" class="px-u-right">Coût unitaire</th>
+                                <th scope="col" class="px-u-right">Montant</th>
+                                <th scope="col">Calcul ou source</th>
+                            </tr></thead>
+                            {% for costs in result.products %}
+                                <tbody>
+                                    <tr class="px-table__section"><th colspan="5" scope="rowgroup"><span class="px-u-code">{{ costs.product.code }}</span> · {{ costs.product.label }}</th></tr>
+                                    {% for title, lines in costs.tables %}
+                                        <tr class="px-cost-subhead"><th colspan="5" scope="rowgroup">{{ title }}</th></tr>
+                                        {% for line in lines %}
+                                            {% set data_unit = line.id matches '/\\.(material\\.|labour$|sales$)/' %}
+                                            <tr{% if line.total %} class="px-table__subtotal"{% endif %}>
+                                                <td>{{ line.label }}</td>
+                                                <td class="px-u-num">{{ line.quantity is null ? '' : line.quantity|decimal }}</td>
+                                                <td class="px-u-num">
+                                                    {% if line.unit is null %}
+                                                    {% elseif data_unit %}{{ line.unit|amount }}
+                                                    {% elseif line.total and line.id %}{{ include('costs/_cell.html.twig', {cell: line.id ~ '.unit', amount: line.unit, cell_label: line.label ~ ' unitaire, ' ~ costs.product.code}) }}
+                                                    {% elseif not fill %}{{ line.unit|amount }}
+                                                    {% endif %}
+                                                </td>
+                                                <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: line.id ?: null, amount: line.amount, cell_label: line.label ~ ', ' ~ costs.product.code}) }}</td>
+                                                <td class="px-u-muted">{{ line.formula }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    {% endfor %}
+                                </tbody>
+                            {% endfor %}
+                        </twig:Px:Table>
+                    </twig:Px:Card>
+
+                    {% if not fill %}
+                        <twig:Px:Card title="Résultats analytiques" :flush="true">
+                            <twig:block name="actions">
+                                <twig:Px:ExportMenu id="export-results" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'results', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'results', format: 'csv'}) }}"/>
+                            </twig:block>
+                            <twig:Px:Table caption="Résultat analytique de chaque produit étudié">
+                                <thead><tr>
+                                    <th scope="col">Produit</th>
+                                    <th scope="col" class="px-u-right">Chiffre d’affaires</th>
+                                    <th scope="col" class="px-u-right">Coût de revient</th>
+                                    <th scope="col" class="px-u-right">Résultat analytique</th>
+                                </tr></thead>
+                                <tbody>
+                                    {% for costs in result.products %}
+                                        <tr>
+                                            <td><span class="px-u-code">{{ costs.product.code }}</span> · {{ costs.product.label }}</td>
+                                            <td class="px-u-num">{{ costs.salesLine.amount|amount }}</td>
+                                            <td class="px-u-num">{{ costs.costPriceLine.amount|amount }}</td>
+                                            <td class="px-u-num">{{ costs.resultLine.amount|amount }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr class="px-table__total">
+                                        <th scope="row">Produits étudiés</th>
+                                        <td class="px-u-num">{{ result.totalSales|amount }}</td>
+                                        <td class="px-u-num">{{ result.totalCostPrice|amount }}</td>
+                                        <td class="px-u-num">{{ result.totalResult|amount }}</td>
+                                    </tr>
+                                </tfoot>
+                            </twig:Px:Table>
+                        </twig:Px:Card>
+
+                        <twig:Px:Card title="Imputation des centres principaux" meta="Ce que les produits étudiés ont reçu de chaque centre" :flush="true">
+                            <twig:block name="actions">
+                                <twig:Px:ExportMenu id="export-absorption" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'absorption', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'absorption', format: 'csv'}) }}"/>
+                            </twig:block>
+                            <twig:Px:Table caption="Charges des centres principaux imputées aux produits étudiés">
+                                <thead><tr>
+                                    <th scope="col">Centre</th>
+                                    <th scope="col" class="px-u-right">Total du centre</th>
+                                    <th scope="col" class="px-u-right">Unités consommées</th>
+                                    <th scope="col" class="px-u-right">Imputé aux produits étudiés</th>
+                                    <th scope="col" class="px-u-right">Reste dans le centre</th>
+                                </tr></thead>
+                                <tbody>
+                                    {% for row in result.absorption %}
+                                        <tr>
+                                            <td>{{ row.centre.label }}</td>
+                                            <td class="px-u-num">{{ row.total|amount }}</td>
+                                            <td class="px-u-num">{{ row.units|decimal }}</td>
+                                            <td class="px-u-num">{{ row.imputed|amount }}</td>
+                                            <td class="px-u-num">{{ row.left|amount }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </twig:Px:Table>
+                            <twig:block name="foot"><p class="px-u-muted">Le reste revient aux produits que l’étude ne calcule pas, et aux centimes d’arrondi des imputations.</p></twig:block>
+                        </twig:Px:Card>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </form>
+    {% endif %}
+
+    {% if can_edit %}
+        <twig:Px:Card title="Commentaire">
+            <twig:Px:Field id="comment" label="Votre lecture des tableaux" hint="Gardé avec l’étude, enregistré avec les hypothèses (F10)." :error="errors.comment ?? null">
+                <twig:Px:Input id="comment" :area="true" value="{{ form.fields.comment }}" hint="1" :error="errors.comment ?? null" form="cost-hypotheses" maxlength="10000"/>
+            </twig:Px:Field>
+        </twig:Px:Card>
+    {% elseif study.comment %}
+        <twig:Px:Card title="Commentaire"><p>{{ study.comment|nl2br }}</p></twig:Px:Card>
+    {% endif %}
+{% endblock %}

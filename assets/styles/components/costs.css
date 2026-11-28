@@ -1,0 +1,27 @@
+/*
+ * A cost study (Pilotage › Coûts complets, step 5.2): the reciprocal services' equations, the
+ * heading of each table of a product, the student's figure under the tool's for a teacher, and the
+ * field of the hourly cost above the products' table.
+ */
+@layer px.components {
+    .px-cost-equations {
+        margin: 0 0 var(--px-space-8);
+        padding-inline-start: var(--px-space-16);
+    }
+
+    .px-cost-subhead > * {
+        color: var(--px-text-strong);
+        font-weight: var(--px-fw-semibold);
+        text-align: start;
+    }
+
+    .px-cost-typed {
+        display: block;
+        color: var(--px-text-muted);
+        font-size: var(--px-fs-11);
+    }
+
+    .px-cost-fields {
+        padding: var(--px-space-16);
+    }
+}
