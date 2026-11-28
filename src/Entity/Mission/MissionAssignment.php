@@ -44,6 +44,14 @@ class MissionAssignment
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $dueAt;
 
+    /** When the teacher published the correction (step 2.11b): from then on each student reads their gaps. */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $correctionPublishedAt = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?User $correctionPublishedBy = null;
+
     public function __construct(Mission $mission, Distribution $distribution, User $givenBy, \DateTimeImmutable $givenAt, \DateTimeImmutable $dueAt)
     {
         $this->mission = $mission;
@@ -81,5 +89,26 @@ class MissionAssignment
     public function getDueAt(): \DateTimeImmutable
     {
         return $this->dueAt;
+    }
+
+    public function isCorrectionPublished(): bool
+    {
+        return null !== $this->correctionPublishedAt;
+    }
+
+    public function getCorrectionPublishedAt(): ?\DateTimeImmutable
+    {
+        return $this->correctionPublishedAt;
+    }
+
+    public function getCorrectionPublishedBy(): ?User
+    {
+        return $this->correctionPublishedBy;
+    }
+
+    public function publishCorrection(User $by, \DateTimeImmutable $at): void
+    {
+        $this->correctionPublishedAt ??= $at;
+        $this->correctionPublishedBy ??= $by;
     }
 }

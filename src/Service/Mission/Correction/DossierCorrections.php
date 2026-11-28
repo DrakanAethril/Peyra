@@ -20,13 +20,13 @@ use App\Service\Document\Preparation\SlippedErrors;
 use App\Service\Document\Processing\PieceParty;
 use App\Service\Dossier\DossierContext;
 use App\Service\Mission\AnswerKey\AnswerKeyReading;
-use App\Service\Mission\AnswerKey\AnswerKeys;
 
 /**
  * A student's dossier compared with its mission's answer key (step 2.11a, conception § 6): the
  * dossier is read at its « Rendu » point (MissionProgress::$restorePoint, once ready), else as it
- * stands now; its entries are those the answer key's starting state did not hold (the same
- * fingerprints as AnswerKeyReading::expected(), one baseline fingerprint answering for one entry),
+ * stands now; its entries are those it did not hold when the mission was given (MissionStart, step
+ * 2.11b; else the answer key's starting state - the same fingerprints as AnswerKeyReading::expected(),
+ * one fingerprint answering for one entry), and the pièces it had processed by then are left out;
  * handed to EntryComparator with the tolerances; its arrived pièces, what the teacher hid in each
  * (Document::$answerKey, the generator's faults, the doublon) and the entries written on them, to
  * PieceComparator. Reads only: nothing is written. Part of the answer key's home
@@ -42,10 +42,11 @@ final readonly class DossierCorrections
     public function __construct(
         private MissionAnswerKeyRepository $answerKeys,
         private MissionProgressRepository $progress,
-        private AnswerKeys $answerKeyDoor,
+        private EntryRows $rows,
         private DocumentRepository $documents,
         private ThirdPartyRepository $thirdParties,
         private DossierContext $context,
+        private MissionStarts $starts,
     ) {
     }
 
@@ -59,8 +60,16 @@ final readonly class DossierCorrections
         $point = $this->progress->findOneFor($assignment, $dossier)?->getRestorePoint();
         $source = null !== $point && $point->isReady() ? $point->getSnapshot() : $dossier;
 
-        $submitted = self::outsideBaseline($this->answerKeyDoor->entryRowsById($source), $answerKey->getBaseline());
-        $pieces = $this->context->within($source, fn (): array => $this->pieces($source, $submitted));
+        // What the student added since the mission was given (its « départ de mission »), against what
+        // the teacher added to the answer key's copy since its start; a dossier given no start (copied
+        // after the mission was given) started from the template, as the answer key did.
+        $start = $this->starts->of($assignment, $dossier);
+        $submitted = self::outsideBaseline($this->rows->byId($source), $start?->getEntries() ?? $answerKey->getBaseline());
+        $handled = array_fill_keys($start?->getHandledPieces() ?? [], true);
+        $pieces = array_values(array_filter(
+            $this->context->within($source, fn (): array => $this->pieces($source, $submitted)),
+            static fn (array $piece): bool => !isset($handled[PieceComparator::arrivalKey($piece['number'], $piece['duplicate'])]),
+        ));
 
         return new DossierComparison(
             EntryComparator::compare(self::expected($answerKey), $submitted, $answerKey->getEquivalentAccounts(), $answerKey->getDateWindowDays()),

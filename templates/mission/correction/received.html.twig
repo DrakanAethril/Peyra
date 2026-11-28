@@ -1,0 +1,45 @@
+{#
+ # « Ma correction » (step 2.11b): what the student receives once the correction is published - the
+ # positioning and the comment the teacher decided, then their gaps in words. Nothing of the answer
+ # key beyond each gap.
+ #}
+{% extends 'dossier/_layout.html.twig' %}
+
+{% set dossier_title = 'Correction · ' ~ assignment.mission.title %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Correction · {{ assignment.mission.title }}">
+        <twig:block name="badge"><twig:Px:Badge tone="success">Publiée le {{ assignment.correctionPublishedAt|date('d/m/Y') }}</twig:Px:Badge></twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-split px-split--even">
+        <twig:Px:Card title="Positionnement">
+            {% if received is null %}
+                <p class="px-u-muted">Votre enseignant n’a pas encore positionné ce dossier.</p>
+            {% else %}
+                <ul class="px-stack">
+                    {% for one in received.levels %}
+                        <li><twig:Px:Badge :of="one.level"/> <b>{{ one.code }}</b> {{ one.title }}</li>
+                    {% endfor %}
+                </ul>
+                {% if received.comment %}<p>{{ received.comment|nl2br }}</p>{% endif %}
+            {% endif %}
+        </twig:Px:Card>
+        <twig:Px:Card title="Vos écarts" meta="{{ gaps ? gaps.gaps|length : 0 }}">
+            {% if gaps is null %}
+                <p class="px-u-muted">Cette mission n’a pas de comparaison automatique.</p>
+            {% else %}
+                <p class="px-u-muted">
+                    {{ gaps.conforming }} écriture{{ gaps.conforming > 1 ? 's' }} conforme{{ gaps.conforming > 1 ? 's' }} sur {{ gaps.expected }}{% if gaps.toFind > 0 %} · erreurs repérées : {{ gaps.spotted }} sur {{ gaps.toFind }}{% endif %}.
+                </p>
+                {% if gaps.gaps is empty %}
+                    <p>Aucun écart.</p>
+                {% else %}
+                    <twig:Px:Checks :items="gaps.gaps|map(text => {state: 'warning', text: text})"/>
+                {% endif %}
+            {% endif %}
+        </twig:Px:Card>
+    </div>
+{% endblock %}

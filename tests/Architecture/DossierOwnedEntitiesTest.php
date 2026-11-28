@@ -26,9 +26,11 @@ use App\Entity\Identity\TeacherClass;
 use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
 use App\Entity\Mission\MissionAnswerKey;
+use App\Entity\Mission\MissionAssessment;
 use App\Entity\Mission\MissionAssignment;
 use App\Entity\Mission\MissionComment;
 use App\Entity\Mission\MissionProgress;
+use App\Entity\Mission\MissionStart;
 use App\Entity\Regulatory\RegulatoryValue;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -65,7 +67,7 @@ final class DossierOwnedEntitiesTest extends KernelTestCase
         // A mission's answer key (its teacher's copy and what was read from it) and where each dossier
         // stands on its mission (tasks ticked, handed in) (step 2.9b): a return to a restore point
         // never takes them back, a copy never carries them.
-        MissionAnswerKey::class, MissionProgress::class,
+        MissionAnswerKey::class, MissionProgress::class, MissionStart::class, MissionAssessment::class,
         // A teacher's comment from the follow-up, and a pièce sent to a whole class (step 2.10): above
         // the dossiers like the mission's progress; the pièce each dossier receives is its own Document.
         MissionComment::class, PieceDispatch::class,
