@@ -19,6 +19,7 @@ enum MissionModule: string
     case Bank = 'bank';
     case Closing = 'closing';
     case Payroll = 'payroll';
+    case Steering = 'steering';
 
     public function label(): string
     {
@@ -30,6 +31,7 @@ enum MissionModule: string
             self::Bank => 'Banque',
             self::Closing => 'Immobilisations et clôture',
             self::Payroll => 'Paie et social',
+            self::Steering => 'Pilotage',
         };
     }
 
@@ -52,6 +54,7 @@ enum MissionModule: string
             'bank' => self::Bank,
             'closing', 'assets' => self::Closing,
             'payroll' => self::Payroll,
+            'analytics' => self::Steering,
             default => null,
         };
     }
