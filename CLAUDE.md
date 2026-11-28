@@ -1429,6 +1429,12 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   658000 / 758000) and the payment; `VatSettlements` passes both through the gateway (module Tax), pièce
   `TVA-AAAA-MM` (OD, then the first bank journal). A prepared return keeps `booksBasis`: the CA3 says when the entries
   changed since. A numeric account is an **int** array key: type such maps `array<array-key, …>`.
+- **Portail fiscal (3.2)** (`/d/{dossier}/tax/portal[/vat/{start}[/receipt|/payment|/comparison]]`, `/tax/calendar`): `VatFilings` is the
+  one door - a prepared return filed (`VatFilingControls`, pure, `PortalFault`s explained at G), accepted as a `VatFiling` (frozen
+  lines, number `CA3-AAAA-NNNNNN`, deadline `fiscal.vat.ca3_due_day`), the return then `Filed` and refused by `VatReturns::record()`;
+  read « prepared or filed » with `VatReturnState::isPrepared()`. The télépaiement records the order and passes **the liquidation's
+  payment entry** (`VatSettlements::payment()`) once, never a second one. `FiscalCalendar` (pure) gives deadlines and states at the
+  dossier's date. The teacher's comparison (and Classe › Déclarations) reads the CA3 the books give: a student gets a 404.
 
 ## Financial statements (built at step 3.6)
 
