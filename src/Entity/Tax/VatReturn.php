@@ -50,6 +50,10 @@ class VatReturn implements DossierOwned
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $preparedOn = null;
 
+    /** A fingerprint of the validated entries the return was prepared from: the CA3 says when they changed since. */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $booksBasis = null;
+
     public function __construct(Dossier $dossier, \DateTimeImmutable $periodStart, \DateTimeImmutable $periodEnd, VatRegime $regime)
     {
         $this->dossier = $dossier;
@@ -100,10 +104,16 @@ class VatReturn implements DossierOwned
         $this->declared = $declared;
     }
 
+    public function getBooksBasis(): ?string
+    {
+        return $this->booksBasis;
+    }
+
     /** @param array<string, array{base: ?int, tax: ?int}> $declared */
-    public function prepare(array $declared, \DateTimeImmutable $on): void
+    public function prepare(array $declared, \DateTimeImmutable $on, ?string $booksBasis = null): void
     {
         $this->declared = $declared;
+        $this->booksBasis = $booksBasis;
         $this->state = VatReturnState::Prepared;
         $this->preparedOn = $on;
     }

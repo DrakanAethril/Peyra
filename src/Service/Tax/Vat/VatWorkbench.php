@@ -22,7 +22,60 @@ final readonly class VatWorkbench
         public ?VatReturn $return,
         /** @var array<string, BigDecimal> rate key => fraction, the millésime's */
         public array $rates = [],
+        /** @var list<VatEntryFact> the period's entries as read, brouillard included */
+        public array $entries = [],
     ) {
+    }
+
+    /**
+     * The cadrage of a return with the books: the one kept, or the one typed.
+     *
+     * @param array<string, Ca3Value> $declared line => whole euros, totals included
+     *
+     * @return list<VatCheck>
+     */
+    public function checks(array $declared): array
+    {
+        return VatReconciliation::reconcile($this->form, $declared, $this->computation, $this->reading, $this->entries);
+    }
+
+    /** A fingerprint of the validated entries of the period that declare something. */
+    public function booksBasis(): string
+    {
+        $parts = [];
+        foreach ($this->entries as $entry) {
+            if (!$entry->validated || VatEntryReading::isLiquidation($entry)) {
+                continue;
+            }
+            foreach ($entry->lines as $line) {
+                $parts[] = $entry->entryId.':'.$line->account.':'.$line->debit.':'.$line->credit;
+            }
+        }
+        sort($parts);
+
+        return hash('sha256', implode('|', $parts));
+    }
+
+    /**
+     * The entries validated since the return was prepared (step 3.1b): none until it is prepared, nor
+     * while the books are those it was prepared from; else the period's validated entries dated by the
+     * dossier on or after the day of the preparation - what to look at first.
+     *
+     * @return list<VatEntryFact>
+     */
+    public function validatedSincePreparation(): array
+    {
+        $prepared = $this->return?->getPreparedOn();
+        if (null === $prepared || VatReturnState::Prepared !== $this->return?->getState() || $this->return->getBooksBasis() === $this->booksBasis()) {
+            return [];
+        }
+
+        return array_values(array_filter($this->entries, static fn (VatEntryFact $entry): bool => $entry->validated && null !== $entry->validatedOn && $entry->validatedOn >= $prepared && !VatEntryReading::isLiquidation($entry)));
+    }
+
+    public function booksChangedSincePreparation(): bool
+    {
+        return VatReturnState::Prepared === $this->return?->getState() && null !== $this->return->getBooksBasis() && $this->return->getBooksBasis() !== $this->booksBasis();
     }
 
     public function state(): VatReturnState

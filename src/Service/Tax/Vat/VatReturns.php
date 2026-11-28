@@ -104,31 +104,35 @@ final readonly class VatReturns
     {
         $regulatory = $this->regulatory->at($period->end);
         $form = Ca3Form::of($regulatory);
-        $reading = VatEntryReading::read($this->books->facts($dossier, $period, $regulatory), VatBooks::rates($regulatory), VatBooks::euCountries($regulatory));
+        $facts = $this->books->facts($dossier, $period, $regulatory);
+        $reading = VatEntryReading::read($facts, VatBooks::rates($regulatory), VatBooks::euCountries($regulatory));
         $return = $this->returns->findOneBy(['dossier' => $dossier, 'periodStart' => $period->start]);
         $previousCredit = $this->previousCredit($dossier, $period, $form);
         if (0 === $refund && null !== $return) {
             $refund = $return->getDeclared()[$form->role('refund')]['tax'] ?? 0;
         }
 
-        return new VatWorkbench($this->settingsOf($dossier), $period, $form, $reading, Ca3Calculator::compute($form, $reading, $previousCredit, $refund), $previousCredit, $return, VatBooks::rates($regulatory));
+        return new VatWorkbench($this->settingsOf($dossier), $period, $form, $reading, Ca3Calculator::compute($form, $reading, $previousCredit, $refund), $previousCredit, $return, VatBooks::rates($regulatory), $facts);
     }
 
     /**
      * Records a return - the computed form (G) or the one typed -, prepared when asked. Refused: a form
      * the CA3 does not accept (a refund over the credit), or, when the level blocks, entries of the
-     * period still in the brouillard.
+     * period still in the brouillard and a cadrage gap with the books (step 3.1b).
      *
      * @param array<string, Ca3Value> $detail
      *
      * @return array<string, string> faults by line (or « drafts »); empty when recorded
      */
-    public function record(Dossier $dossier, VatWorkbench $bench, array $detail, bool $prepare, bool $blocksOnDrafts, User $actor): array
+    public function record(Dossier $dossier, VatWorkbench $bench, array $detail, bool $prepare, bool $blocksOnDrafts, User $actor, bool $blocksOnGaps = false): array
     {
         $values = $bench->form->complete($detail);
         $faults = $bench->form->faults($values);
         if ($prepare && $blocksOnDrafts && [] !== $bench->reading->drafts) {
             $faults['drafts'] = self::draftsSentence(\count($bench->reading->drafts), $bench->period);
+        }
+        if ($prepare && $blocksOnGaps && [] === $faults && 0 < $gaps = VatReconciliation::gaps($bench->checks($values))) {
+            $faults['reconciliation'] = \sprintf('Le cadrage avec la comptabilité montre %d écart%s. Corrigez la déclaration ou les écritures avant de la préparer.', $gaps, $gaps > 1 ? 's' : '');
         }
         if ([] !== $faults) {
             return $faults;
@@ -136,7 +140,7 @@ final readonly class VatReturns
         $return = $bench->return ?? new VatReturn($dossier, $bench->period->start, $bench->period->end, $bench->settings->getRegime());
         $declared = array_map(static fn (Ca3Value $value): array => $value->toArray(), $values);
         if ($prepare) {
-            $return->prepare($declared, $dossier->getDossierDate());
+            $return->prepare($declared, $dossier->getDossierDate(), $bench->booksBasis());
         } else {
             $return->record($declared);
         }

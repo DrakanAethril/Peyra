@@ -52,7 +52,7 @@ final readonly class VatBooks
         foreach ($entries as $entry) {
             $fact = self::fact($entry);
             if (self::movesVatOnReceipts($fact)) {
-                $fact = new VatEntryFact($fact->entryId, $fact->journal, $fact->date, $fact->document, $fact->label, $fact->lines, $fact->validated, $this->settledRates($entry, $rates));
+                $fact = new VatEntryFact($fact->entryId, $fact->journal, $fact->date, $fact->document, $fact->label, $fact->lines, $fact->validated, $this->settledRates($entry, $rates), $fact->validatedOn);
             }
             $facts[] = $fact;
         }
@@ -95,6 +95,8 @@ final readonly class VatBooks
                 $line->getThirdParty()?->getCountry(),
             ), $entry->getLines()),
             $entry->isValidated(),
+            [],
+            $entry->getValidatedOn(),
         );
     }
 

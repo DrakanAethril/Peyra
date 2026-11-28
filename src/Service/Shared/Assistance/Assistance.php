@@ -234,4 +234,16 @@ final readonly class Assistance
     {
         return $this->blocks();
     }
+
+    /** The cadrage with the books is shown but at 0, where the return is checked once filed (design-ux.md § 3.4, CA3). */
+    public function showsVatReconciliation(bool $teacher): bool
+    {
+        return $teacher || AssistanceLevel::None !== $this->level;
+    }
+
+    /** A cadrage gap stops the return from being prepared (G and B); at A it is a warning. */
+    public function blocksVatReturnOnGaps(): bool
+    {
+        return $this->blocks();
+    }
 }

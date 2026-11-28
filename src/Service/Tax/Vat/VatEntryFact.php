@@ -24,6 +24,8 @@ final readonly class VatEntryFact
         public array $lines,
         public bool $validated = true,
         public array $transferRates = [],
+        /** The dossier's date it was validated on; null in the brouillard. */
+        public ?\DateTimeImmutable $validatedOn = null,
     ) {
     }
 }
