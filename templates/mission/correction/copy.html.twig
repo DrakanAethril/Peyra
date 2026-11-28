@@ -1,0 +1,136 @@
+{#
+ # Correction comparée, one copy (step 2.11b; maquette 7, design-ux.md § 4.10 points 5 and 6,
+ # design-ui.md `Px:EntryDiff`): each expected entry with a gap face to what the student wrote, the
+ # paired lines at the same height (a ghost row where a side has none), the cell at fault in bold and
+ # underlined, the pill in words; « Lecture de l'écart »; the positioning proposed by the tool for each
+ # activity of the mission, decided by the teacher, and a comment - the only things kept. F10 saves
+ # and goes to the next copy, F7 / F8 previous and next without saving. Never a student's screen.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set classes_tab = 'year' %}
+{% set classes_title = 'Correction · ' ~ copy.name %}
+{% set switcher_class = class %}
+{% set correction_url = path('app_mission_correction', {id: assignment.id}) %}
+{% set comparison = copy.comparison %}
+
+{% macro side(line, fault, show) %}
+    {% if line %}
+        <td class="px-u-code{{ fault == 'account' and show ? ' px-diff__fault' }}">{{ line.account }}</td>
+        <td class="px-u-fill{{ fault == 'thirdParty' and show ? ' px-diff__fault' }}">{{ line.label }}{% if line.thirdParty %} <span class="px-u-muted">· {{ line.thirdParty }}</span>{% endif %}</td>
+        <td class="px-u-num{{ fault == 'amount' and show and line.debit > 0 ? ' px-diff__fault' }}">{{ line.debit > 0 ? line.debit|amount_cell : '' }}</td>
+        <td class="px-u-num{{ fault == 'amount' and show and line.credit > 0 ? ' px-diff__fault' }}">{{ line.credit > 0 ? line.credit|amount_cell : '' }}</td>
+    {% else %}
+        <td class="px-u-code"></td><td class="px-u-fill"></td><td class="px-u-num">—</td><td class="px-u-num"></td>
+    {% endif %}
+{% endmacro %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ copy.name }}" :trail="[
+        {label: 'Classes', href: path('app_teacher_classes')},
+        {label: class.name, href: path('app_teacher_class', {id: class.id})},
+        {label: 'Missions', href: path('app_teacher_class_missions', {id: class.id})},
+        {label: assignment.mission.title, href: path('app_mission_follow', {id: assignment.id})},
+        {label: 'Correction', href: correction_url},
+        {label: copy.name, href: path('app_mission_correction_copy', {id: assignment.id, copy: copy.dossier.id})},
+    ]">
+        <twig:block name="badge">
+            {% if comparison is null %}<twig:Px:Badge tone="neutral">Pas de corrigé</twig:Px:Badge>
+            {% elseif copy.gapCount == 0 %}<twig:Px:Badge tone="success">Aucun écart</twig:Px:Badge>
+            {% else %}<twig:Px:Badge tone="warning">{{ copy.gapCount }} écart{{ copy.gapCount > 1 ? 's' }}</twig:Px:Badge>{% endif %}
+        </twig:block>
+        <twig:block name="actions">
+            {% if previous %}<twig:Px:Button href="{{ path('app_mission_correction_copy', {id: assignment.id, copy: previous.dossier.id}) }}" icon="chevron-left" shortcut="F7">Précédent</twig:Px:Button>{% endif %}
+            <twig:Px:Chip>Copie {{ position + 1 }} sur {{ board.copies|length }}</twig:Px:Chip>
+            {% if next %}<twig:Px:Button href="{{ path('app_mission_correction_copy', {id: assignment.id, copy: next.dossier.id}) }}" shortcut="F8">Suivant ›</twig:Px:Button>{% endif %}
+            <twig:Px:Button href="{{ path('app_dossier_dashboard', {dossier: copy.dossier.id}) }}" target="_blank">Ouvrir son dossier</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <form method="post" action="{{ path('app_mission_correction_copy', {id: assignment.id, copy: copy.dossier.id}) }}" class="px-stack" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('mission-correction-' ~ assignment.id) }}">
+
+        {% if comparison is null %}
+            <twig:Px:Alert tone="warning">Pas de corrigé pour cette mission : positionnez à la lecture du dossier.</twig:Px:Alert>
+        {% else %}
+            <p class="px-u-muted">
+                {{ comparison.submitted ? 'Lu au point « Rendu ».' : 'Mission non rendue : dossier lu tel qu’il est.' }}
+                {{ comparison.entries.conformingCount }} écriture{{ comparison.entries.conformingCount > 1 ? 's' }} conforme{{ comparison.entries.conformingCount > 1 ? 's' }} sur {{ comparison.entries.expectedCount }} attendue{{ comparison.entries.expectedCount > 1 ? 's' }}.
+            </p>
+            {% if comparison.submittedEntries is empty %}
+                <twig:Px:Empty icon="inbox" title="Rien de saisi pour cette mission" text="L’étudiant n’a écrit aucune écriture depuis que la mission lui a été donnée."/>
+            {% endif %}
+            {% for panel in panels %}
+                <section class="px-stack" aria-label="{{ panel.title }}">
+                    <h2 class="px-diff__title">{{ panel.title }}</h2>
+                    {% for note in panel.notes %}<twig:Px:Badge tone="danger">{{ note }}</twig:Px:Badge>{% endfor %}
+                    <div class="px-split px-split--even">
+                        <twig:Px:Card title="Attendu" meta="{{ panel.expected ?? 'pas dans le corrigé' }}" :flush="true">
+                            <twig:Px:Table caption="Attendu · {{ panel.title }}" variant="plain">
+                                <thead><tr><th scope="col">Compte</th><th scope="col">Intitulé</th><th scope="col" class="px-u-num">Débit</th><th scope="col" class="px-u-num">Crédit</th></tr></thead>
+                                <tbody>
+                                    {% for row in panel.rows %}
+                                        <tr class="{{ row.expected is null ? 'is-dim' }}">{{ _self.side(row.expected, null, false) }}</tr>
+                                    {% endfor %}
+                                </tbody>
+                            </twig:Px:Table>
+                        </twig:Px:Card>
+                        <twig:Px:Card title="Saisi" meta="{{ panel.found ?? 'rien de saisi' }}" :flush="true">
+                            <twig:Px:Table caption="Saisi · {{ panel.title }}" variant="plain">
+                                <thead><tr><th scope="col">Compte</th><th scope="col">Intitulé</th><th scope="col" class="px-u-num">Débit</th><th scope="col" class="px-u-num">Crédit</th><th scope="col">Écart</th></tr></thead>
+                                <tbody>
+                                    {% for row in panel.rows %}
+                                        {% set tone = row.tone.value %}
+                                        <tr class="{{ {danger: 'is-error', warning: 'is-todo'}[tone] ?? '' }}{{ row.found is null ? ' is-dim' }}">{{ _self.side(row.found, row.fault, true) }}<td class="px-u-nowrap"><twig:Px:Badge tone="{{ tone }}">{{ row.pill }}</twig:Px:Badge></td></tr>
+                                    {% endfor %}
+                                </tbody>
+                            </twig:Px:Table>
+                        </twig:Px:Card>
+                    </div>
+                </section>
+            {% endfor %}
+        {% endif %}
+
+        <div class="px-split px-split--even">
+            <twig:Px:Card title="Lecture de l’écart">
+                {% set items = [] %}
+                {% if comparison %}
+                    {% for gap in copy.gaps %}
+                        {% set items = items|merge([{state: 'warning', text: gap.text}]) %}
+                        {% set others = others[gap.signature] ?? 0 %}
+                        {% if others > 0 %}{% set items = items|merge([{state: 'warning', text: 'Même écart chez ' ~ others ~ (others > 1 ? ' autres étudiants' : ' autre étudiant') ~ ' de la classe.'}]) %}{% endif %}
+                    {% endfor %}
+                    {% if comparison.pieces.toFind > 0 %}
+                        {% set items = items|merge([{state: comparison.pieces.spotted == comparison.pieces.toFind ? 'passed' : 'warning', text: 'Erreurs repérées : ' ~ comparison.pieces.spotted ~ ' sur ' ~ comparison.pieces.toFind ~ '.'}]) %}
+                    {% endif %}
+                    {% if copy.gaps is empty %}{% set items = items|merge([{state: 'passed', text: 'Toutes les écritures attendues sont conformes.'}]) %}{% endif %}
+                {% else %}
+                    {% set items = [{state: 'warning', text: 'Pas de corrigé : rien à comparer.'}] %}
+                {% endif %}
+                <twig:Px:Checks :items="items"/>
+            </twig:Px:Card>
+            <twig:Px:Card title="Positionnement" meta="{{ copy.proposal ? 'proposé : ' ~ copy.proposal.label|lower ~ ' · vous décidez' : 'vous décidez' }}">
+                <div class="px-stack">
+                    {% if activities is empty %}
+                        <p class="px-u-muted">La mission ne vise aucune activité du référentiel : seul le commentaire est enregistré.</p>
+                    {% endif %}
+                    {% for activity in activities %}
+                        <twig:Px:Segmented legend="{{ activity.code }} {{ activity.title }}" name="levels[{{ activity.code }}]" :options="level_options" value="{{ levels[activity.code] ?? '' }}" hint="{{ errors['level_' ~ activity.code] ?? null }}"/>
+                    {% endfor %}
+                    <twig:Px:Field id="comment" label="Commentaire" hint="Lu par l’étudiant une fois la correction publiée." :error="errors.comment ?? null">
+                        <twig:Px:Input id="comment" :area="true" value="{{ comment }}" rows="3" maxlength="2000" :error="errors.comment ?? null"/>
+                    </twig:Px:Field>
+                </div>
+            </twig:Px:Card>
+        </div>
+
+        <twig:Px:ActionFoot>
+            {{ board.decidedCount }} copie{{ board.decidedCount > 1 ? 's' }} positionnée{{ board.decidedCount > 1 ? 's' }} sur {{ board.copies|length }}
+            <twig:block name="actions">
+                <twig:Px:Button type="submit" variant="primary" shortcut="F10 Ctrl+S">{{ next ? 'Enregistrer et passer au suivant' : 'Enregistrer' }}</twig:Px:Button>
+            </twig:block>
+        </twig:Px:ActionFoot>
+    </form>
+{% endblock %}

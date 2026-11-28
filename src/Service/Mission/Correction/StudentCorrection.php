@@ -58,7 +58,7 @@ final readonly class StudentCorrection
         }
         $levels = [];
         foreach ($assessment->getLevels() as $code => $level) {
-            $levels[] = ['code' => $code, 'title' => $this->referential->activity($code)?->title ?? $code, 'level' => $level];
+            $levels[] = ['code' => $code, 'title' => ($this->referential->activity($code)->title ?? $code), 'level' => $level];
         }
 
         return ['levels' => $levels, 'comment' => $assessment->getComment()];

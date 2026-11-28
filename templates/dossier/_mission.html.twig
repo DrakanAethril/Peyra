@@ -73,6 +73,9 @@
                     </ul>
                 </section>
             {% endif %}
+            {% if play.assignment.correctionPublished and mission_correction_published(play.assignment, dossier) %}
+                <p><twig:Px:Badge tone="success">Correction publiée</twig:Px:Badge> <a class="px-link" href="{{ path('app_mission_correction_received', {dossier: dossier.id, assignment: play.assignment.id}) }}">Voir mes écarts, mon positionnement et le commentaire</a></p>
+            {% endif %}
         </div>
         <twig:block name="foot">
             {% if play.submitted %}

@@ -139,7 +139,7 @@ final readonly class MissionCorrections
      */
     public function activities(MissionAssignment $assignment): array
     {
-        return array_map(fn (string $code): array => ['code' => $code, 'title' => $this->referential->activity($code)?->title ?? $code], $assignment->getMission()->getActivities());
+        return array_map(fn (string $code): array => ['code' => $code, 'title' => ($this->referential->activity($code)->title ?? $code)], $assignment->getMission()->getActivities());
     }
 
     /**
