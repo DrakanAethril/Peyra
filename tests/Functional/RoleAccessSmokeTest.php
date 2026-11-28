@@ -40,6 +40,7 @@ use App\Service\Accounting\Template\TemplateDraft;
 use App\Service\Accounting\Template\TemplateLineDraft;
 use App\Service\Accounting\Template\TemplateSheet;
 use App\Service\Analytics\AnalyticStructure;
+use App\Service\Analytics\Budgets\Budgets;
 use App\Service\Analytics\Costs\CostStudies;
 use App\Service\Assets\FixedAssetDraft;
 use App\Service\Assets\FixedAssetSheet;
@@ -337,6 +338,16 @@ final class RoleAccessSmokeTest extends WebTestCase
 
             return $study->getId();
         });
+        $budgetId = $client->getContainer()->get(DossierContext::class)->within($saved, static function () use ($client, $saved): ?int {
+            // The smoke dossier holds one article: it stands for the material too.
+            $budgets = $client->getContainer()->get(Budgets::class);
+            $budget = $budgets->create($saved, 'Budget du trimestre', '2026-04', '3', 'test')['budget'] ?? throw new \LogicException('The budget was created.');
+            self::assertSame([], $budgets->saveForecast($budget, ['label' => 'Budget du trimestre', 'firstMonth' => '2026-04', 'months' => '3', 'comment' => ''], ['firstYear' => '2024', 'seasons' => '4', 'basis' => 'moving', 'observations' => '10;12;9;14;11;13;10;15', 'horizon' => '4'], 'test'));
+            self::assertSame([], $budgets->saveProducts($budget, [['article' => 'PF001', 'price' => '138000', 'initial' => '2', 'materials' => 'PF001:1', 's0' => '8', 's1' => '9', 's2' => '7', 'f0' => '2', 'f1' => '2', 'f2' => '2']], '', 'test'));
+            self::assertSame([], $budgets->saveMaterials($budget, [['article' => 'PF001', 'price' => '1480', 'initial' => '120', 'safety' => '50', 'delay' => '10', 'orderCost' => '4500', 'rate' => '12', 'quantity' => '']], '', 'test'));
+
+            return $budget->getId();
+        });
         $countId = $client->getContainer()->get(DossierContext::class)->within($saved, static fn (): ?int => $client->getContainer()->get(StockCounts::class)->open($saved, $saved->getDossierDate(), 'Dépôt principal', 'test')->getId());
         [$statementId, $statementLineId, $ruleId] = $client->getContainer()->get(DossierContext::class)->within($saved, static function () use ($client, $saved): array {
             $journal = $client->getContainer()->get(JournalRepository::class)->findOneByCode($saved, 'BQ1') ?? throw new \LogicException('BQ1');
@@ -418,6 +429,10 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/costs', '/costs/new', '/costs/'.$studyId, '/costs/'.$studyId.'/products', '/costs/'.$studyId.'/distribution.xlsx',
             '/costs/'.$studyId.'/costs.csv', '/costs/'.$studyId.'/results.xlsx', '/costs/'.$studyId.'/absorption.csv',
             '/costs/'.$studyId.'/partial', '/costs/'.$studyId.'/partial.xlsx', '/costs/'.$studyId.'/rational.csv',
+            '/budgets', '/budgets/new', '/budgets/'.$budgetId, '/budgets/'.$budgetId.'/sales', '/budgets/'.$budgetId.'/supply',
+            '/budgets/'.$budgetId.'/series.xlsx', '/budgets/'.$budgetId.'/coefficients.csv', '/budgets/'.$budgetId.'/forecast.xlsx',
+            '/budgets/'.$budgetId.'/sales.csv', '/budgets/'.$budgetId.'/production.xlsx', '/budgets/'.$budgetId.'/needs.csv',
+            '/budgets/'.$budgetId.'/wilson.xlsx', '/budgets/'.$budgetId.'/supply.csv', '/budgets/'.$budgetId.'/deliveries.xlsx',
         ];
         foreach (array_map(static fn (string $path): string => '/d/'.$dossier.$path, $screens) as $url) {
             $actual = [];

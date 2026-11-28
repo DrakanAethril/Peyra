@@ -1,0 +1,34 @@
+# Menuiserie Vasseur SARL - the budgets (lot 5, step 5.3), installed by DemoInstaller through Budgets.
+# The forecast reads the quarterly turnover of 2023 to 2025: 2025 adds up to the exercice 2025's
+# chiffre d'affaires net (936 270,00, donnees/demo/ouverture-2026.yaml); its split by quarter and
+# the two years before are the scenario's (fictitious, a summer trough with the August closing and
+# a December peak, as in operations-2026.md § 3.1). Products and materials are those of the two
+# nomenclatures (NOM-FEN-125, NOM-ESC-QT14) and of the cost study; prices are the articles'.
+# Monthly quantities are written as one text, a quantity per month, separated by spaces.
+budgets:
+  - label: Budget 2026
+    first_month: '2026-01'
+    months: '12'
+    forecast:
+      first_year: '2023'
+      seasons: '4'
+      basis: trend
+      horizon: '4'
+      observations: '198400; 231600; 186900; 254300; 205700; 240200; 192500; 263800; 214900; 249300; 199800; 272270'
+    products:
+      - article: PF001
+        price: '1380.00'
+        initial: '2'
+        materials: 'MP004:12,4 MP014:1,18 MP017:1 MP018:1 MP019:6 MP023:1 MP025:9 MP026:2,5 MC001:0,3 MC004:1,2'
+        sales: '8 7 9 9 8 10 9 3 8 10 6 11'
+        finals: '2 2 2 2 2 2 2 2 2 2 2 2'
+      - article: PF009
+        price: '7950.00'
+        initial: '0'
+        materials: 'MP003:0,62 MP002:0,18 MP012:1 MC001:1,5 MC002:1 MC005:3 MC003:0,5'
+        sales: '1 1 1 2 1 2 1 0 1 2 1 2'
+        finals: '0 0 0 0 0 0 0 0 0 0 0 0'
+    materials:
+      - { article: MP004, price: '14.80', initial: '420', safety: '100', delay: '10', order_cost: '45.00', rate: '12', quantity: '' }
+      - { article: MP014, price: '62.00', initial: '38.5', safety: '10', delay: '15', order_cost: '60.00', rate: '15', quantity: '' }
+      - { article: MP003, price: '1240.00', initial: '2.4', safety: '0.5', delay: '21', order_cost: '80.00', rate: '10', quantity: '' }

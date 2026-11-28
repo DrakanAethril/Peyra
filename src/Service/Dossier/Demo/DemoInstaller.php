@@ -41,6 +41,7 @@ use App\Service\Accounting\Template\TemplateFile;
 use App\Service\Accounting\Template\TemplateSheet;
 use App\Service\Analytics\AnalyticMovements;
 use App\Service\Analytics\AnalyticStructure;
+use App\Service\Analytics\Budgets\Budgets;
 use App\Service\Analytics\Costs\CostStudies;
 use App\Service\Assets\FixedAssetDisposals;
 use App\Service\Assets\FixedAssetSheet;
@@ -128,6 +129,7 @@ final readonly class DemoInstaller
         private AnalyticMovements $analyticMovements,
         private AnalyticAxisRepository $analyticAxes,
         private CostStudies $costStudies,
+        private Budgets $budgets,
         private AssistanceLevels $assistanceLevels,
         private InvoiceGenerator $invoices,
         private Documents $documents,
@@ -175,6 +177,7 @@ final readonly class DemoInstaller
         $bankFile = DemoBankFile::read($this->directory.'/bank.yaml');
         $payslipFile = DemoPayslipFile::read($this->directory.'/payslips.yaml');
         $analyticsFile = DemoAnalyticsFile::read($this->directory.'/analytics.yaml');
+        $budgetFile = DemoBudgetFile::read($this->directory.'/budgets.yaml');
         $documentFile = DemoDocumentFile::read($this->directory.'/documents.yaml');
         $dayToDayFile = DemoDayToDayFile::read($this->directory.'/day_to_day.yaml');
         $missionFile = DemoMissionFile::read($this->directory.'/mission.yaml');
@@ -219,6 +222,7 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installStock($dossier, $stockFile, $actor));
         $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor));
         $this->context->within($dossier, fn () => $this->installAnalyticMovements($dossier, $analyticsFile, $actor));
+        $this->context->within($dossier, fn () => $this->installBudgets($dossier, $budgetFile, $actor));
         $this->context->within($dossier, fn () => $this->installDocuments($dossier, $documentFile, $actor));
         $this->context->within($dossier, fn () => $this->installDayToDay($dossier, $dayToDayFile, $actor));
         $this->context->within($dossier, fn () => $this->installMissionPieces($dossier, $missionFile, $actor));
@@ -427,6 +431,20 @@ final readonly class DemoInstaller
                 '',
                 $actor,
             ));
+        }
+    }
+
+    /** The budgets (Budgets, step 5.3): each created, then its forecast, products and materials saved. */
+    private function installBudgets(Dossier $dossier, DemoBudgetFile $file, string $actor): void
+    {
+        foreach ($file->budgets as $index => $budget) {
+            $fail = static fn (array $errors) => [] === $errors ? null : throw new \InvalidArgumentException('budgets.yaml : budgets['.$index.'] : '.implode(' ', array_map(static fn (string $field, string $error): string => $field.' : '.$error, array_keys($errors), $errors)));
+            $created = $this->budgets->create($dossier, $budget['label'], $budget['firstMonth'], $budget['months'], $actor);
+            $fail($created['errors']);
+            $entity = $created['budget'] ?? throw new \LogicException('Created.');
+            $fail($this->budgets->saveForecast($entity, ['label' => $budget['label'], 'firstMonth' => $budget['firstMonth'], 'months' => $budget['months'], 'comment' => ''], $budget['forecast'], $actor));
+            $fail($this->budgets->saveProducts($entity, $budget['products'], '', $actor));
+            $fail($this->budgets->saveMaterials($entity, $budget['materials'], '', $actor));
         }
     }
 

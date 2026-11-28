@@ -25,3 +25,19 @@
         padding: var(--px-space-16);
     }
 }
+
+/*
+ * A budget's grids (Pilotage › Budgets, step 5.3): months in columns, the row's name kept on one
+ * line, the month's fields narrow enough for twelve of them.
+ */
+@layer px.components {
+    .px-budget-grid th[scope="row"] {
+        white-space: nowrap;
+        text-align: start;
+    }
+
+    .px-budget-grid .px-input {
+        min-width: 3.5rem;
+        width: 100%;
+    }
+}
