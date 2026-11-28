@@ -25,6 +25,8 @@ final readonly class BreakEvenChart
     private const int RIGHT = 120;
     private const int TOP = 16;
     private const int BOTTOM = 36;
+    /** Where the plotting area ends: the labels at the end of the lines start beyond it. */
+    public const int PLOT_RIGHT = self::WIDTH - self::RIGHT;
 
     /**
      * @param list<array{x: string, label: string}>                                $xTicks
@@ -99,12 +101,6 @@ final readonly class BreakEvenChart
         );
     }
 
-    /** The width of the plotting area, for the labels at the end of the lines. */
-    public static function plotRight(): int
-    {
-        return self::WIDTH - self::RIGHT;
-    }
-
     /**
      * The top of an axis in whole euros and its step: the step the first of 1, 2, 2,5 and 5 times a
      * power of ten that gives at most `$ticks` intervals, the top the next multiple of it.
@@ -118,7 +114,7 @@ final readonly class BreakEvenChart
         while (true) {
             foreach ([10, 20, 25, 50] as $mantissa) {
                 $step = intdiv($mantissa * $power, 10);
-                if ($step > 0 && !$raw->isGreaterThan($step)) {
+                if (!$raw->isGreaterThan($step)) {
                     return [$euros->dividedBy($step)->toScale(0, RoundingMode::Up)->toInt() * $step, $step];
                 }
             }

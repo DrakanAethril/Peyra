@@ -1,0 +1,236 @@
+{#
+ # A cost study, step 3 « Coûts partiels et seuil » (step 5.2b): each principal centre's variable share
+ # and normal activity, each product's specific fixed charges (F10 saves), then - calculated from the
+ # study's full costs - each product's compte de résultat différentiel, the threshold and what it gives
+ # (point mort, marge and indice de sécurité, levier opérationnel) with its chart, and the rational
+ # imputation of the centres' fixed charges. Each table exports; at « Aucun filet » they are to fill.
+ #}
+{% extends 'costs/_study.html.twig' %}
+
+{% set step = 'partial' %}
+
+{% block study_body %}
+    {% if result and can_edit %}
+    <form method="post" action="{{ path('app_costs_save', {dossier: dossier.id, study: study.id}) }}" id="cost-hypotheses" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('cost-study-' ~ study.id) }}">
+        <input type="hidden" name="step" value="partial">
+        <div class="px-split">
+            <twig:Px:Card title="Centres principaux" meta="Charges variables et activité normale" :flush="true">
+                <twig:Px:Table caption="Part variable des charges de chaque centre principal et son activité normale">
+                    <thead><tr>
+                        <th scope="col">Centre</th>
+                        <th scope="col" class="px-u-right">Part variable (%)</th>
+                        <th scope="col" class="px-u-right">Activité réelle</th>
+                        <th scope="col" class="px-u-right">Activité normale</th>
+                    </tr></thead>
+                    <tbody>
+                        {% for centre in result.principals %}
+                            {% set at = 'partial.centre.' ~ centre.code ~ '.' %}
+                            {% set name = 'centres[' ~ loop.index0 ~ ']' %}
+                            {% set typed = partial_centres[centre.code] ?? {} %}
+                            <tr>
+                                <td><input type="hidden" name="{{ name }}[section]" value="{{ centre.code }}">{{ centre.label }}</td>
+                                <td><twig:Px:Input id="variable-{{ centre.code }}" name="{{ name }}[variable]" value="{{ typed.variable ?? '' }}" size="sm" :error="errors[at ~ 'variable'] ?? null" class="px-u-num" maxlength="10" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Part variable des charges du centre {{ centre.label }}, en %"/></td>
+                                <td class="px-u-num">{{ centre.quantity is null ? '' : centre.quantity|decimal }}</td>
+                                <td><twig:Px:Input id="normal-{{ centre.code }}" name="{{ name }}[normal]" value="{{ typed.normal ?? '' }}" size="sm" :error="errors[at ~ 'normal'] ?? null" class="px-u-num" maxlength="20" inputmode="decimal" autocomplete="off" aria-label="Activité normale du centre {{ centre.label }}"/></td>
+                            </tr>
+                            {% for field in ['variable', 'normal'] %}{% if errors[at ~ field] is defined %}<tr><td colspan="4" class="px-field__error">{{ centre.label }} : {{ errors[at ~ field] }}</td></tr>{% endif %}{% endfor %}
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+                <twig:block name="foot"><p class="px-u-muted">Le reste des charges d’un centre est fixe (part vide : tout est fixe). L’activité réelle est le nombre d’unités d’œuvre de l’étude ; avec l’activité normale, les charges fixes du centre sont imputées rationnellement.</p></twig:block>
+            </twig:Px:Card>
+
+            <twig:Px:Card title="Produits étudiés" meta="Charges fixes spécifiques" :flush="true">
+                {% if study.products is empty %}
+                    <twig:Px:Empty icon="package" title="Aucun produit étudié" text="Nommez les produits de l’étude à l’étape « Coûts des produits »."/>
+                {% else %}
+                    <twig:Px:Table caption="Charges fixes propres à chaque produit">
+                        <thead><tr>
+                            <th scope="col">Produit</th>
+                            <th scope="col" class="px-u-right">Charges fixes spécifiques</th>
+                        </tr></thead>
+                        <tbody>
+                            {% for product in study.products %}
+                                {% set name = 'products[' ~ loop.index0 ~ ']' %}
+                                {% set typed = partial_products[product.article] ?? {} %}
+                                {% set field_error = errors['partial.product.' ~ product.article ~ '.specific'] ?? null %}
+                                <tr>
+                                    <td><input type="hidden" name="{{ name }}[article]" value="{{ product.article }}"><span class="px-u-code">{{ product.article }}</span></td>
+                                    <td><twig:Px:AmountInput id="specific-{{ product.article }}" name="{{ name }}[specific]" :value="(typed.specific ?? '') matches '/^\\d+$/' ? typed.specific + 0 : null" :grid="true" :error="field_error" aria-label="Charges fixes spécifiques du produit {{ product.article }}"/></td>
+                                </tr>
+                                {% if field_error %}<tr><td colspan="2" class="px-field__error">{{ product.article }} : {{ field_error }}</td></tr>{% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                {% endif %}
+                <twig:block name="foot"><p class="px-u-muted">Les charges fixes spécifiques sont la part des charges fixes de la période propre au produit ; le reste est commun.</p></twig:block>
+            </twig:Px:Card>
+        </div>
+    </form>
+    {% endif %}
+
+    {% if partial_refusal %}
+        <twig:Px:Alert tone="warning">Les coûts partiels ne se calculent pas : {{ partial_refusal }}</twig:Px:Alert>
+    {% endif %}
+
+    {% if partial %}
+        {% set cells = partial.cells %}
+        <form method="post" action="{{ path('app_costs_answers', {dossier: dossier.id, study: study.id}) }}" id="cost-answers" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('cost-study-' ~ study.id) }}">
+            <input type="hidden" name="step" value="partial">
+            <div class="px-stack">
+                {% if partial.products is not empty %}
+                    <twig:Px:Card title="Marges par produit" meta="Coût variable, marge sur coût variable, marge sur coût spécifique" :flush="true">
+                        <twig:block name="actions">
+                            <twig:Px:ExportMenu id="export-partial" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'partial', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'partial', format: 'csv'}) }}"/>
+                        </twig:block>
+                        <twig:Px:Table caption="Compte de résultat différentiel de chaque produit">
+                            <thead><tr>
+                                <th scope="col">Ligne</th>
+                                <th scope="col" class="px-u-right">Quantité</th>
+                                <th scope="col" class="px-u-right">Coût unitaire</th>
+                                <th scope="col" class="px-u-right">Montant</th>
+                                <th scope="col">Calcul ou source</th>
+                            </tr></thead>
+                            {% for costs in partial.products %}
+                                {% set code = costs.product.code %}
+                                <tbody>
+                                    <tr class="px-table__section"><th colspan="5" scope="rowgroup"><span class="px-u-code">{{ code }}</span> · {{ costs.product.label }}</th></tr>
+                                    {% for line in costs.lines %}
+                                        {% set data_unit = line.id == '' or line.id matches '/\\.var\\.(material\\.|labour$)/' %}
+                                        <tr{% if line.total %} class="px-table__subtotal"{% endif %}>
+                                            <td>{{ line.label }}</td>
+                                            <td class="px-u-num">{{ line.quantity is null ? '' : line.quantity|decimal }}</td>
+                                            <td class="px-u-num">
+                                                {% if line.unit is null %}
+                                                {% elseif data_unit %}{{ line.unit|amount }}
+                                                {% elseif line.total %}{{ include('costs/_cell.html.twig', {cell: line.id ~ '.unit', amount: line.unit, cell_label: line.label ~ ' unitaire, ' ~ code}) }}
+                                                {% elseif not fill %}{{ line.unit|amount }}
+                                                {% endif %}
+                                            </td>
+                                            <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: line.id ?: null, amount: line.amount, cell_label: line.label ~ ', ' ~ code}) }}</td>
+                                            <td class="px-u-muted">{{ line.formula }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                    <tr>
+                                        <td>Taux de marge sur coût variable (%)</td>
+                                        <td></td><td></td>
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'partial.' ~ code ~ '.rate', amount: cells['partial.' ~ code ~ '.rate'] ?? null, cell_label: 'Taux de marge sur coût variable, ' ~ code}) }}</td>
+                                        <td class="px-u-muted">marge sur coût variable ÷ chiffre d’affaires, à deux décimales</td>
+                                    </tr>
+                                </tbody>
+                            {% endfor %}
+                        </twig:Px:Table>
+                    </twig:Px:Card>
+                {% endif %}
+
+                <twig:Px:Card title="Seuil de rentabilité" meta="du {{ study.periodStart|date_fr }} au {{ study.periodEnd|date_fr }}, {{ partial.periodDays }} jours" :flush="true">
+                    <twig:Px:Table caption="Compte de résultat différentiel des produits étudiés, seuil de rentabilité et indicateurs">
+                        <thead><tr>
+                            <th scope="col">Ligne</th>
+                            <th scope="col" class="px-u-right">Montant ou valeur</th>
+                            <th scope="col">Calcul ou source</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr><td>Chiffre d’affaires</td><td class="px-u-num">{{ partial.sales|amount }}</td><td class="px-u-muted">somme des produits étudiés</td></tr>
+                            <tr><td>Coût variable</td><td class="px-u-num">{{ fill ? '' : partial.variable|amount }}</td><td class="px-u-muted">somme des produits étudiés</td></tr>
+                            <tr class="px-table__subtotal"><td>Marge sur coût variable</td><td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'partial.margin', amount: partial.margin, cell_label: 'Marge sur coût variable'}) }}</td><td class="px-u-muted">chiffre d’affaires − coût variable</td></tr>
+                            <tr><td>Taux de marge sur coût variable (%)</td><td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'partial.rate', amount: cells['partial.rate'] ?? null, cell_label: 'Taux de marge sur coût variable'}) }}</td><td class="px-u-muted">marge sur coût variable ÷ chiffre d’affaires</td></tr>
+                            {% for line in partial.fixed %}
+                                <tr><td>{{ line.label }}</td><td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: line.id, amount: line.amount, cell_label: line.label}) }}</td><td class="px-u-muted">{{ line.formula }}</td></tr>
+                            {% endfor %}
+                            <tr class="px-table__subtotal"><td>Charges fixes de la période</td><td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'partial.fixed', amount: partial.fixedTotal, cell_label: 'Charges fixes de la période'}) }}</td><td class="px-u-muted">part fixe de chaque centre principal, entière</td></tr>
+                            <tr><td>dont charges fixes spécifiques</td><td class="px-u-num">{{ partial.specific|amount }}</td><td class="px-u-muted">hypothèses de l’étude, par produit</td></tr>
+                            <tr><td>dont charges fixes communes</td><td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'partial.common', amount: partial.common, cell_label: 'Charges fixes communes'}) }}</td><td class="px-u-muted">charges fixes − charges fixes spécifiques</td></tr>
+                            <tr class="px-table__total"><td>Résultat</td><td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'partial.result', amount: partial.result, cell_label: 'Résultat'}) }}</td><td class="px-u-muted">marge sur coût variable − charges fixes</td></tr>
+                        </tbody>
+                        <tbody>
+                            <tr class="px-table__section"><th colspan="3" scope="rowgroup">Seuil et sécurité</th></tr>
+                            {% if partial.threshold is null %}
+                                <tr><td colspan="3">Pas de seuil de rentabilité : la marge sur coût variable n’est pas positive, aucune vente ne couvre les charges fixes.</td></tr>
+                            {% else %}
+                                <tr class="px-table__subtotal"><td>Seuil de rentabilité</td><td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'partial.threshold', amount: partial.threshold, cell_label: 'Seuil de rentabilité'}) }}</td><td class="px-u-muted">charges fixes × chiffre d’affaires ÷ marge sur coût variable (charges fixes ÷ taux, taux non arrondi)</td></tr>
+                                {% for costs in partial.products %}
+                                    {% set code = costs.product.code %}
+                                    <tr>
+                                        <td>Quantité au seuil, <span class="px-u-code">{{ code }}</span></td>
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'partial.' ~ code ~ '.threshold_quantity', amount: cells['partial.' ~ code ~ '.threshold_quantity'] ?? null, cell_label: 'Quantité au seuil, ' ~ code}) }}</td>
+                                        <td class="px-u-muted">quantité vendue × charges fixes ÷ marge sur coût variable, composition des ventes constante{% if not fill %} : {{ costs.unitsToSell }} unité{{ costs.unitsToSell > 1 ? 's' : '' }} à vendre{% endif %}</td>
+                                    </tr>
+                                {% endfor %}
+                                <tr>
+                                    <td>Point mort (jours)</td>
+                                    <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'partial.threshold_days', amount: cells['partial.threshold_days'] ?? null, cell_label: 'Point mort en jours'}) }}</td>
+                                    <td class="px-u-muted">{{ partial.periodDays }} jours × charges fixes ÷ marge sur coût variable, les ventes réparties également sur la période{% if not fill %} : {% if partial.pointMort %}atteint le {{ partial.pointMort|date_fr }}{% else %}non atteint dans la période{% endif %}{% endif %}</td>
+                                </tr>
+                                <tr><td>Marge de sécurité</td><td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'partial.safety', amount: partial.safety, cell_label: 'Marge de sécurité'}) }}</td><td class="px-u-muted">chiffre d’affaires − seuil de rentabilité</td></tr>
+                                <tr><td>Indice de sécurité (%)</td><td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'partial.safety_index', amount: cells['partial.safety_index'] ?? null, cell_label: 'Indice de sécurité'}) }}</td><td class="px-u-muted">marge de sécurité ÷ chiffre d’affaires</td></tr>
+                            {% endif %}
+                            <tr>
+                                <td>Levier opérationnel</td>
+                                <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'partial.leverage', amount: cells['partial.leverage'] ?? null, cell_label: 'Levier opérationnel'}) }}</td>
+                                <td class="px-u-muted">marge sur coût variable ÷ résultat{% if partial.leverage is null %} ; sans objet pour un résultat négatif ou nul{% endif %}</td>
+                            </tr>
+                        </tbody>
+                    </twig:Px:Table>
+                    <twig:block name="foot"><p class="px-u-muted">Les charges fixes sont celles des centres en entier : les produits étudiés doivent couvrir la structure, quelle qu’en soit la part qu’ils utilisent. Les stocks sont évalués au coût variable.</p></twig:block>
+                </twig:Px:Card>
+
+                {% if chart and not fill %}
+                    <twig:Px:Card :flush="true">
+                        {{ include('costs/_break_even_chart.html.twig') }}
+                    </twig:Px:Card>
+                {% endif %}
+
+                <twig:Px:Card title="Imputation rationnelle des charges fixes" meta="Centres dont l’activité normale est donnée" :flush="true">
+                    <twig:block name="actions">
+                        {% if partial.rational is not empty %}<twig:Px:ExportMenu id="export-rational" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'rational', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'rational', format: 'csv'}) }}"/>{% endif %}
+                    </twig:block>
+                    {% if partial.rational is empty %}
+                        <twig:Px:Empty icon="percent" title="Aucune activité normale" text="Saisissez l’activité normale d’un centre principal, puis enregistrez : ses charges fixes sont imputées à proportion de son activité réelle."/>
+                    {% else %}
+                        <twig:Px:Table caption="Charges fixes imputées selon l’activité réelle rapportée à l’activité normale">
+                            <thead><tr>
+                                <th scope="col">Centre</th>
+                                <th scope="col" class="px-u-right">Charges variables</th>
+                                <th scope="col" class="px-u-right">Charges fixes</th>
+                                <th scope="col" class="px-u-right">Activité réelle ÷ normale</th>
+                                <th scope="col" class="px-u-right">Coefficient</th>
+                                <th scope="col" class="px-u-right">Charges fixes imputées</th>
+                                <th scope="col" class="px-u-right">Différence d’imputation</th>
+                                <th scope="col" class="px-u-right">Coût de l’unité d’œuvre</th>
+                            </tr></thead>
+                            <tbody>
+                                {% for row in partial.rational %}
+                                    {% set code = row.split.centre.code %}
+                                    <tr>
+                                        <td>{{ row.split.centre.label }}{% if not fill %}<span class="px-cost-typed">{{ row.difference.isZero ? 'activité normale' : (row.isUnderActivity ? 'coût du chômage (sous-activité)' : 'boni de suractivité') }}</span>{% endif %}</td>
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'rational.' ~ code ~ '.variable', amount: row.split.variable, cell_label: 'Charges variables, ' ~ row.split.centre.label}) }}</td>
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'rational.' ~ code ~ '.fixed', amount: row.split.fixed, cell_label: 'Charges fixes, ' ~ row.split.centre.label}) }}</td>
+                                        <td class="px-u-num">{{ row.actual|decimal }} ÷ {{ row.normal|decimal }}</td>
+                                        <td class="px-u-num">{{ fill ? '' : row.coefficient|decimal }}</td>
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'rational.' ~ code ~ '.imputed_fixed', amount: row.imputedFixed, cell_label: 'Charges fixes imputées, ' ~ row.split.centre.label}) }}</td>
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'rational.' ~ code ~ '.difference', amount: row.difference, cell_label: 'Différence d’imputation, ' ~ row.split.centre.label}) }}</td>
+                                        <td class="px-u-num">{{ row.unitCost is null ? '' : include('costs/_cell.html.twig', {cell: 'rational.' ~ code ~ '.uo', amount: row.unitCost, cell_label: 'Coût de l’unité d’œuvre, ' ~ row.split.centre.label}) }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </twig:Px:Table>
+                    {% endif %}
+                    <twig:block name="foot">{% if partial.rational is not empty %}<p class="px-u-muted">Coefficient = activité réelle ÷ activité normale ; charges fixes imputées = charges fixes × coefficient, au centime ; différence = imputées − charges fixes, négative pour un coût du chômage ; coût de l’unité d’œuvre = (charges variables + charges fixes imputées) ÷ activité réelle.</p>{% endif %}</twig:block>
+                </twig:Px:Card>
+            </div>
+        </form>
+    {% endif %}
+
+    {% if can_edit and result %}
+        <twig:Px:Card title="Commentaire">
+            <twig:Px:Field id="comment" label="Votre lecture des tableaux" hint="Gardé avec l’étude, enregistré avec les hypothèses (F10)." :error="errors.comment ?? null">
+                <twig:Px:Input id="comment" :area="true" value="{{ form.fields.comment }}" hint="1" :error="errors.comment ?? null" form="cost-hypotheses" maxlength="10000"/>
+            </twig:Px:Field>
+        </twig:Px:Card>
+    {% elseif study.comment %}
+        <twig:Px:Card title="Commentaire"><p>{{ study.comment|nl2br }}</p></twig:Px:Card>
+    {% endif %}
+{% endblock %}
