@@ -13,7 +13,6 @@ use App\Entity\Payroll\PayrollEstablishment;
 use App\Entity\Sales\SalesSequence;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\AccountOrigin;
-use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Accounting\JournalType;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Dossier\DossierKind;
@@ -27,6 +26,7 @@ use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Chart\AccountNumber;
 use App\Service\Accounting\Chart\ChartInstaller;
 use App\Service\Accounting\Chart\ReferenceCharts;
+use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Accounting\Ledger\EntryRefused;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\Ledger;
@@ -117,6 +117,7 @@ final readonly class DemoInstaller
         private AnalyticStructure $analyticStructure,
         private AnalyticMovements $analyticMovements,
         private AnalyticAxisRepository $analyticAxes,
+        private AssistanceLevels $assistanceLevels,
         #[Autowire('%kernel.project_dir%/fixtures/demo')]
         private string $directory,
     ) {
@@ -359,7 +360,7 @@ final readonly class DemoInstaller
         }
     }
 
-    /** Axes, sections, keys and accounts' settings through AnalyticStructure, at the strictest level: a refusal fails the installation. */
+    /** Axes, sections, keys and accounts' settings through AnalyticStructure, at the dossier's level: a refusal fails the installation. */
     private function installAnalytics(Dossier $dossier, DemoAnalyticsFile $file, string $actor): void
     {
         $fail = static fn (string $where, array $errors) => [] === $errors ? null : throw new \InvalidArgumentException('analytics.yaml : '.$where.' : '.implode(' ', $errors));
@@ -371,11 +372,11 @@ final readonly class DemoInstaller
             }
         }
         foreach ($file->keys as $key) {
-            $fail($key['code'], $this->analyticStructure->saveKey($dossier, null, $key['code'], $key['label'], $key['spec'], AssistanceLevel::Blocking, $actor)['errors']);
+            $fail($key['code'], $this->analyticStructure->saveKey($dossier, null, $key['code'], $key['label'], $key['spec'], $this->assistanceLevels->for($dossier), $actor)['errors']);
         }
         foreach ($file->accounts as $setting) {
             $account = $this->accounts->findOneByNumber($dossier, $setting['account']) ?? throw new \InvalidArgumentException('analytics.yaml : le compte '.$setting['account'].' n’est pas dans le plan.');
-            $fail($setting['account'], $this->analyticStructure->saveAccountSetting($account, $setting['spec'], $setting['nonIncorporable'], AssistanceLevel::Blocking, $actor)['errors']);
+            $fail($setting['account'], $this->analyticStructure->saveAccountSetting($account, $setting['spec'], $setting['nonIncorporable'], $this->assistanceLevels->for($dossier), $actor)['errors']);
         }
     }
 
