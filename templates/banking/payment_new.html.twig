@@ -32,8 +32,12 @@
         <twig:Px:Field id="party" label="{{ direction.value == 'receipt' ? 'Client' : 'Fournisseur' }}">
             <twig:Px:Select id="party" placeholder="{{ direction.value == 'receipt' ? 'Choisir un client…' : 'Choisir un fournisseur…' }}" :options="party_options" value="{{ party ? party.code : '' }}" :autofocus="party is null"/>
         </twig:Px:Field>
+        {% if statement_line %}<input type="hidden" name="line" value="{{ statement_line.id }}">{% endif %}
         <twig:Px:Button type="submit" icon="arrow-right">Afficher ses factures</twig:Px:Button>
     </form>
+    {% if statement_line %}
+        <twig:Px:Alert tone="info">Depuis la ligne du relevé {{ statement_line.statement.title }} du {{ statement_line.date|date_fr }} : {{ statement_line.label }}, {{ statement_line.amount|amount_eur }}. Pointez ensuite le règlement avec sa ligne.</twig:Px:Alert>
+    {% endif %}
 
     {% if party %}
         {% if errors is not empty %}

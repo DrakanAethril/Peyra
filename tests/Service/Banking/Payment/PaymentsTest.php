@@ -6,12 +6,15 @@ namespace App\Tests\Service\Banking\Payment;
 
 use App\Entity\Accounting\Entry;
 use App\Entity\Accounting\EntryLine;
+use App\Entity\Document\Document;
 use App\Enum\Accounting\AccountingModule;
 use App\Enum\Banking\BillRemittance;
 use App\Enum\Banking\PaymentDirection;
 use App\Enum\Banking\PaymentState;
+use App\Enum\Document\DocumentType;
 use App\Enum\ThirdParty\PaymentMethod;
 use App\Repository\Accounting\JournalRepository;
+use App\Repository\Document\DocumentRepository;
 use App\Service\Accounting\Ledger\Ledger;
 use App\Service\Banking\BankingRefused;
 use App\Service\Banking\Payment\PaymentRequest;
@@ -19,6 +22,7 @@ use App\Service\Banking\Payment\Payments;
 use App\Service\Banking\Statement\BankStatements;
 use App\Service\Banking\Statement\StatementGenerator;
 use App\Service\Shared\Money;
+use App\Service\Shared\Storage\DossierFiles;
 use App\Tests\Support\BuildsLedger;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -266,6 +270,13 @@ final class PaymentsTest extends KernelTestCase
         self::assertSame(1, $statement->getNumber());
         self::assertNotNull($customer->getId());
         self::assertNotNull($cheque->getId());
+
+        // Review 2.12a: on its bank's paper, into the inbox as a pièce « Relevé bancaire ».
+        $pieces = array_values(array_filter(self::getContainer()->get(DocumentRepository::class)->findByDossier($dossier), static fn (Document $piece): bool => DocumentType::BankStatement === $piece->getType()));
+        self::assertCount(1, $pieces);
+        self::assertSame('Releve BQ 2026-03 n01.pdf', $pieces[0]->getFileName());
+        self::assertStringStartsWith('%PDF', self::getContainer()->get(DossierFiles::class)->read((int) $dossier->getId(), $pieces[0]->getFileKey()));
+        self::getContainer()->get(DossierFiles::class)->deleteAll((int) $dossier->getId());
     }
 
     /** @return list<array{string, int, int}> */

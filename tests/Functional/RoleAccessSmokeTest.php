@@ -397,7 +397,7 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/bank/statements', '/bank/statements?journal=BQ1', '/bank/statements/import', '/bank/statements/import?journal=BQ1', '/bank/statements/'.$statementId.'/export.csv',
             '/bank/reconciliation/'.$statementId, '/bank/reconciliation/'.$statementId.'?line='.$statementLineId, '/bank/reconciliation/'.$statementId.'/state.pdf',
             '/bank/rules', '/bank/rules/new?pattern=FRAIS', '/bank/rules/'.$ruleId,
-            '/payments/receipts', '/payments/receipts?method=cheque', '/payments/receipts/new', '/payments/receipts/new?party=C0019',
+            '/payments/receipts', '/payments/receipts?method=cheque', '/payments/receipts/new', '/payments/receipts/new?party=C0019', '/payments/receipts/new?party=C0019&line='.$statementLineId, '/payments/disbursements/new?line='.$statementLineId,
             '/payments/receipts/deposit', '/payments/receipts/'.$paymentId, '/payments/disbursements', '/payments/disbursements/new?party=F0001',
             '/sales/schedule', '/sales/schedule?overdue=1', '/purchases/schedule', '/payments/disbursements/proposal', '/payments/disbursements/proposal?state=approved&until=2026-04-30',
             '/payments/disbursements/proposal/order', '/accounting/third-parties/C0019',

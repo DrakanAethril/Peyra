@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Banking;
 
 use App\Entity\Accounting\Journal;
+use App\Entity\Banking\BankStatementLine;
 use App\Entity\Banking\Payment;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
@@ -27,6 +28,7 @@ use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 use App\Service\Shared\PostValue;
 use App\Service\Shared\QueryValue;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -105,7 +107,7 @@ final class PaymentsController extends AbstractController
     }
 
     #[Route('/{direction}/new', name: 'app_payment_new', requirements: ['direction' => 'receipts|disbursements'], methods: ['GET', 'POST'])]
-    public function new(Dossier $dossier, string $direction, Request $request, Payments $payments, AssistanceLevels $assistance, #[CurrentUser] User $me): Response
+    public function new(Dossier $dossier, string $direction, Request $request, Payments $payments, AssistanceLevels $assistance, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
     {
         $way = $this->direction($direction);
         $this->assertEnters($dossier, $way);
@@ -122,6 +124,18 @@ final class PaymentsController extends AbstractController
         $form = new PaymentRequest($way, $party?->getPaymentMethod(), $party?->getCode() ?? '', '', $dossier->getDossierDate());
         if (null !== $form->method && !\in_array($form->method, Payments::methods($way), true)) {
             $form->method = null;
+        }
+        // « Créer le règlement » from a line of a bank statement (review 2.12a): its day, its amount,
+        // its wording and its journal, a transfer; the line is pointed afterwards like any entry.
+        $line = $post ? null : $entityManager->getRepository(BankStatementLine::class)->find(QueryValue::int($request, 'line'));
+        if ($line instanceof BankStatementLine && $line->getAmount()->isPositive() === (PaymentDirection::Receipt === $way)) {
+            $form->method = PaymentMethod::Transfer;
+            $form->journal = $line->getStatement()->getJournal()->getCode();
+            $form->date = $line->getDate();
+            $form->reference = mb_substr($line->getLabel(), 0, 40);
+            $form->amount = $line->getAmount()->abs();
+        } else {
+            $line = null;
         }
         $errors = [];
         $status = Response::HTTP_OK;
@@ -160,6 +174,7 @@ final class PaymentsController extends AbstractController
             'form' => $form,
             'errors' => $errors,
             'propose' => Assistance::at($assistance->for($dossier))->proposesPaymentAllocation(),
+            'statement_line' => $line,
         ] + $this->layout($way), new Response(status: $status));
     }
 

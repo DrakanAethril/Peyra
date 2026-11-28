@@ -78,6 +78,21 @@ final readonly class Documents
     }
 
     /**
+     * A bank statement the teacher generated, on its bank's paper (review 2.12a): a pièce
+     * « Relevé bancaire » arriving « à traiter » on the dossier's date, without read data - the
+     * statement itself is imported apart. The caller flushes.
+     */
+    public function statement(Dossier $dossier, string $pdf, string $fileName, ?User $actor): Document
+    {
+        $key = $this->files->storeContents((int) $dossier->getId(), self::CATEGORY, 'pdf', $pdf);
+        $document = new Document($dossier, DocumentType::BankStatement, $key, mb_substr($fileName, 0, 255), 'application/pdf', $dossier->getDossierDate(), $actor);
+        $this->entityManager->persist($document);
+        $this->trail->inDossier($dossier, AuditAction::DocumentGenerated, $actor ?? 'Peyra', \sprintf('Pièce générée (relevé bancaire) : %s.', $fileName), ['file' => $fileName]);
+
+        return $document;
+    }
+
+    /**
      * The same pièce arriving a second time (a « doublon » the teacher slips in, step 2.2b): a copy
      * of its file under a key of its own, its nature and name, the day it arrived, what the
      * generator made it from; its read data are left to the caller. The caller flushes.
