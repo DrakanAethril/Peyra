@@ -26,6 +26,12 @@ final readonly class RubricAmounts
 
     public function isEmpty(): bool
     {
-        return [] === array_filter($this->posts, static fn (PostAmounts $post): bool => !$post->isEmpty());
+        return [] === $this->visiblePosts();
+    }
+
+    /** @return list<PostAmounts> the posts that hold something this exercise or the previous one: the screens draw these */
+    public function visiblePosts(): array
+    {
+        return array_values(array_filter($this->posts, static fn (PostAmounts $post): bool => !$post->isEmpty()));
     }
 }

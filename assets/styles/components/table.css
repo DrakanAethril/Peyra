@@ -202,6 +202,11 @@
         font-weight: var(--px-fw-semibold);
     }
 
+    /* A post under its heading in a financial statement (« Immobilisations corporelles » › « Terrains »). */
+    .px-table__indent > :first-child {
+        padding-inline-start: var(--px-space-24);
+    }
+
     .px-table tfoot,
     .px-table__total {
         & > *,

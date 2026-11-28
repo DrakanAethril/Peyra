@@ -6,9 +6,11 @@ namespace App\Service\Accounting\Ledger;
 
 use App\Entity\Accounting\Account;
 use App\Entity\Accounting\EntryLine;
+use App\Entity\Accounting\Journal;
 use App\Entity\Dossier\Dossier;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\EntryState;
+use App\Enum\Accounting\JournalType;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Dossier\ExerciseRepository;
 use App\Service\Shared\Money;
@@ -46,6 +48,17 @@ final readonly class LedgerReader
     public function accountTotals(Dossier $dossier, ?\DateTimeImmutable $from, \DateTimeImmutable $to, EntryScope $scope): array
     {
         return $this->totalsBy('l.account', $dossier, $from, $to, $scope);
+    }
+
+    /**
+     * What each account's lines of the à-nouveaux journal add up to in the window: what an exercise
+     * opened on (the annexe's table of provisions, step 3.6).
+     *
+     * @return array<int, Totals> by account id
+     */
+    public function openingTotals(Dossier $dossier, \DateTimeImmutable $from, \DateTimeImmutable $to, EntryScope $scope): array
+    {
+        return $this->totalsBy('l.account', $dossier, $from, $to, $scope, ['IDENTITY(e.journal) IN (SELECT oj.id FROM '.Journal::class.' oj WHERE oj.type = :one)', JournalType::Opening]);
     }
 
     public function accountBalance(Account $account, ?\DateTimeImmutable $from, \DateTimeImmutable $to, EntryScope $scope): Totals

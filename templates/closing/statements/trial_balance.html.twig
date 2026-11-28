@@ -1,0 +1,17 @@
+{#
+ # Immobilisations et clôture › États financiers › Balance après inventaire (step 3.6): the balances of
+ # the whole plan the statements are drawn from; an account opens its consultation.
+ #}
+{% extends 'closing/statements/_layout.html.twig' %}
+
+{% set status_keys = [{combo: 'Enter', verb: 'Consulter le compte'}] %}
+
+{% block statements_body %}
+    {% if report.isEmpty %}
+        <twig:Px:Empty icon="scale" title="Aucun compte mouvementé" text="Aucun compte n’a de mouvement du {{ window.from|date_fr }} au {{ window.to|date_fr }}."/>
+    {% else %}
+        <twig:Px:Table caption="Balance après inventaire au {{ reading.at|date_fr }}">
+            {{ include('closing/statements/_trial_balance.html.twig') }}
+        </twig:Px:Table>
+    {% endif %}
+{% endblock %}

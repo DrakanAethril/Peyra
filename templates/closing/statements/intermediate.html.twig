@@ -1,0 +1,12 @@
+{#
+ # Immobilisations et clôture › États financiers › Soldes intermédiaires de gestion (step 3.6): the
+ # chain from the commercial margin to the result of the exercise, read on the income statement.
+ #}
+{% extends 'closing/statements/_layout.html.twig' %}
+
+{% block statements_body %}
+    <twig:Px:Table caption="Soldes intermédiaires de gestion du {{ reading.exercise.startsOn|date_fr }} au {{ reading.at|date_fr }}">
+        {{ include('closing/statements/_intermediate.html.twig') }}
+    </twig:Px:Table>
+    <twig:Px:Alert tone="info">{{ reading.report.layout.intermediateNote }}</twig:Px:Alert>
+{% endblock %}

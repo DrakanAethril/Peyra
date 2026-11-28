@@ -360,6 +360,8 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/users', '/audit', '/audit?role=teacher&action=accounting.entry_validated&q=ACH', '/audit/export.csv', '/audit/export.xlsx',
             '/closing/fec', '/closing/fec?exercise=2026', '/closing/fec/download', '/assets', '/assets/new', '/assets/M01', '/assets/M01/disposal',
             '/assets/dotations', '/assets/statement', '/assets/statement.pdf',
+            '/closing/statements', '/closing/statements?scope=validated', '/closing/statements/income', '/closing/statements/intermediate',
+            '/closing/statements/trial-balance', '/closing/statements/annex', '/closing/statements/posts/BM', '/closing/statements.pdf',
             '/payroll/items', '/payroll/items/new', '/payroll/items/2200', '/payroll/bodies', '/payroll/bodies/new',
             '/payroll/bodies/'.$bodyId, '/payroll/establishment',
             '/payroll/employees', '/payroll/employees?state=present&q=vas', '/payroll/employees/new', '/payroll/employees/S001',

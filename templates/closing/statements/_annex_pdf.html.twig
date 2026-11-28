@@ -1,0 +1,54 @@
+{#
+ # The simplified annexe on paper (step 3.6; annex.html.twig draws it on screen): the rules and methods, the fixed assets and
+ # their depreciation (group by group, read on the fiches by FixedAssetStatements - the depreciation
+ # only for whoever the plan is calculated for), the provisions and impairments, the receivables and
+ # debts by term. Takes `reading`, `scope`, `fixed_assets`, `calculates`.
+ #}
+{% set c = {num: 'px-doc__num', head: 'px-doc__num', table: 'px-doc__table', sub: 'px-doc__subtotal', title: 'px-doc__section'} %}
+{% set report = reading.report %}
+{% macro rows(rows, c) %}
+    {% for row in rows %}
+        <tr{% if loop.last %} class="{{ c.sub }}"{% endif %}>
+            <td>{{ row.label }}</td>
+            {% for figure in row.figures %}<td class="{{ c.num }}">{{ figure|amount }}</td>{% endfor %}
+        </tr>
+    {% endfor %}
+{% endmacro %}
+{% macro table(caption, heads, rows, c) %}
+    {% if rows is empty %}
+        <p>{{ caption }} : néant.</p>
+    {% else %}
+        <table class="{{ c.table }} px-doc__table--statement px-doc__table--wraphead">
+            <thead><tr><th scope="col">{{ caption }}</th>{% for head in heads %}<th scope="col" class="{{ c.head }}">{{ head }}</th>{% endfor %}</tr></thead>
+            <tbody>{{ _self.rows(rows, c) }}</tbody>
+        </table>
+    {% endif %}
+{% endmacro %}
+
+<h2 class="{{ c.title }}">1. Règles et méthodes comptables</h2>
+<p>Exercice {{ reading.exercise.code }} du {{ reading.exercise.startsOn|date_fr }} au {{ reading.exercise.endsOn|date_fr }}, états arrêtés au {{ reading.at|date_fr }}{{ scope.value == 'validated' ? ' sur les écritures validées' : ', brouillard inclus' }}. {{ report.layout.model }}.</p>
+{% for method in report.layout.methods %}<p>{{ method }}</p>{% endfor %}
+
+<h2 class="{{ c.title }}">2. Immobilisations et amortissements</h2>
+{% if fixed_assets is null or fixed_assets.empty %}
+    <p>Immobilisations : néant.</p>
+{% else %}
+    {% set groups = fixed_assets.groups|map(g => {label: g.label, figures: [g.total.grossOpening, g.total.grossIncrease, g.total.grossDecrease, g.total.grossClosing]}) %}
+    {% set t = fixed_assets.total %}
+    {{ _self.table('Immobilisations', ['Début d’exercice', 'Augmentations', 'Diminutions', 'Fin d’exercice'], [...groups, {label: 'Total', figures: [t.grossOpening, t.grossIncrease, t.grossDecrease, t.grossClosing]}], c) }}
+    {% if calculates %}
+        {% set groups = fixed_assets.groups|map(g => {label: g.label, figures: [g.total.depreciationOpening, g.total.dotations, g.total.depreciationDecrease, g.total.depreciationClosing]}) %}
+        {{ _self.table('Amortissements', ['Début d’exercice', 'Dotations', 'Diminutions', 'Fin d’exercice'], [...groups, {label: 'Total', figures: [t.depreciationOpening, t.dotations, t.depreciationDecrease, t.depreciationClosing]}], c) }}
+    {% else %}
+        <p>Au niveau « Aucun filet », le tableau des amortissements est à établir vous-même.</p>
+    {% endif %}
+    <p>Lu sur les fiches d’immobilisation et leurs plans d’amortissement, au {{ fixed_assets.at|date_fr }}.</p>
+{% endif %}
+
+<h2 class="{{ c.title }}">3. Provisions et dépréciations</h2>
+{{ _self.table('Provisions et dépréciations', ['Début d’exercice', 'Dotations', 'Reprises', 'Fin d’exercice'], reading.provisions, c) }}
+
+<h2 class="{{ c.title }}">4. État des créances et des dettes</h2>
+{{ _self.table('Créances', ['Montant brut', 'À un an au plus', 'À plus d’un an'], reading.receivables, c) }}
+{{ _self.table('Dettes', ['Montant brut', 'À un an au plus', 'À plus d’un an'], reading.debts, c) }}
+<p>Les emprunts, les dettes financières diverses et les immobilisations financières sont comptés à plus d’un an ; le reste à un an au plus.</p>
