@@ -36,6 +36,7 @@ use App\Service\Dossier\Rights\DossierRights;
 use App\Service\Sales\SalesEntries;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -218,8 +219,18 @@ final readonly class Payments
     /**
      * The payment checked, then its entry asked of the gateway, then the payment written with what it
      * settles. Refused - a field, or the entry the Ledger would not take -, nothing is written.
+     *
+     * One transaction under a lock on the third party's row (review 2.12a): two payments of the same
+     * invoices at the same moment - two tabs, a transfer order run twice - read what is left to pay
+     * one after the other, so an invoice is never settled twice; and the entry and the payment are
+     * written together or not at all.
      */
     public function record(Dossier $dossier, PaymentRequest $request, User|string $actor): Payment
+    {
+        return $this->transactional(fn (): Payment => $this->recordLocked($dossier, $request, $actor));
+    }
+
+    private function recordLocked(Dossier $dossier, PaymentRequest $request, User|string $actor): Payment
     {
         $errors = [];
         $method = $request->method;
@@ -272,6 +283,7 @@ final readonly class Payments
         $chosen = [];
         $parts = [];
         if (null !== $party) {
+            $this->entityManager->lock($party, LockMode::PESSIMISTIC_WRITE);
             $byId = [];
             foreach ($this->openInvoices($party, $request->direction) as $invoice) {
                 $byId[(int) $invoice->entry->getId()] = $invoice;
@@ -413,6 +425,18 @@ final readonly class Payments
      */
     public function deposit(Journal $journal, array $paymentIds, ?\DateTimeImmutable $on, User|string $actor): ChequeDeposit
     {
+        // Under a lock on the journal's row (review 2.12a): a cheque is never remitted twice, a slip
+        // number never taken twice.
+        return $this->transactional(function () use ($journal, $paymentIds, $on, $actor): ChequeDeposit {
+            $this->entityManager->lock($journal, LockMode::PESSIMISTIC_WRITE);
+
+            return $this->depositLocked($journal, $paymentIds, $on, $actor);
+        });
+    }
+
+    /** @param list<int> $paymentIds */
+    private function depositLocked(Journal $journal, array $paymentIds, ?\DateTimeImmutable $on, User|string $actor): ChequeDeposit
+    {
         $dossier = $journal->getDossier();
         $refusal = $this->rights->journalRefusal($journal, $actor, AccessLevel::Enter);
         if (null !== $refusal) {
@@ -466,6 +490,15 @@ final readonly class Payments
      */
     public function remit(Payment $bill, BillRemittance $remittance, Journal $journal, ?\DateTimeImmutable $on, Money $interest, Money $commission, Money $commissionVat, User|string $actor): void
     {
+        // The bill read again under its row's lock (review 2.12a): handed to the bank once.
+        $this->transactional(function () use ($bill, $remittance, $journal, $on, $interest, $commission, $commissionVat, $actor): void {
+            $this->entityManager->refresh($bill, LockMode::PESSIMISTIC_WRITE);
+            $this->remitLocked($bill, $remittance, $journal, $on, $interest, $commission, $commissionVat, $actor);
+        });
+    }
+
+    private function remitLocked(Payment $bill, BillRemittance $remittance, Journal $journal, ?\DateTimeImmutable $on, Money $interest, Money $commission, Money $commissionVat, User|string $actor): void
+    {
         if (!$bill->isBill() || null !== $bill->getRemittance()) {
             throw new BankingRefused('Cet effet n’est plus en portefeuille.');
         }
@@ -504,6 +537,28 @@ final readonly class Payments
         $bill->remit($remittance, $journal, $on, $entry);
         $this->auditTrail->inDossier($dossier, AuditAction::BillRemitted, $actor, \sprintf('Effet %s de %s %s le %s (%s)', $bill->getReference(), $party->getName(), mb_strtolower($remittance->label()), FrenchFormat::date($on), FrenchFormat::amount($bill->getAmount())), ['reference' => $bill->getReference(), 'remittance' => $remittance->value]);
         $this->entityManager->flush();
+    }
+
+    /**
+     * @template T
+     *
+     * @param callable(): T $gesture
+     *
+     * @return T
+     */
+    private function transactional(callable $gesture): mixed
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+        try {
+            $result = $gesture();
+            $connection->commit();
+        } catch (\Throwable $failure) {
+            $connection->rollBack();
+            throw $failure;
+        }
+
+        return $result;
     }
 
     /** The entry a payment asks for, as the gateway receives it. */

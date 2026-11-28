@@ -20,6 +20,7 @@ use App\Service\Banking\Statement\BankStatements;
 use App\Service\Banking\Statement\StatementGenerator;
 use App\Service\Shared\Money;
 use App\Tests\Support\BuildsLedger;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -94,6 +95,64 @@ final class PaymentsTest extends KernelTestCase
         $customerLine = array_values(array_filter($invoice->getLines(), static fn (EntryLine $line): bool => '411000' === $line->getAccount()->getNumber()))[0];
         self::assertTrue($customerLine->isLettered() && !$customerLine->isPartiallyLettered());
         self::assertSame('Le règlement est déjà lettré.', $payments->letteringRefusal($cheque));
+    }
+
+    /**
+     * Two payments of the same invoice at the same moment (review 2.12a): record() reads what is left
+     * to pay under a lock on the third party's row, taken before it reads the open invoices, inside
+     * the transaction that writes the entry and the payment; the remittance of cheques locks its
+     * journal, the remittance of a bill the bill itself.
+     */
+    public function testThePaymentsReadWhatIsLeftUnderALock(): void
+    {
+        $dossier = $this->ledgerDossier();
+        $payments = self::getContainer()->get(Payments::class);
+        $invoice = $this->entry($dossier, 'VTE', '2026-03-02', 'FV-2026-0103', ['411000/C0019 D 600.00', '706000 C 500.00', '445710 C 100.00'], true);
+        $queries = self::getContainer()->get('doctrine.debug_data_holder');
+        self::assertInstanceOf(DebugDataHolder::class, $queries);
+
+        $queries->reset();
+        $cheque = $payments->record($dossier, new PaymentRequest(PaymentDirection::Receipt, PaymentMethod::Cheque, 'C0019', 'BQ', new \DateTimeImmutable('2026-03-05'), '7654321', Money::cents(60_000), null, [(int) $invoice->getId()]), 'test');
+        $sql = self::statements($queries);
+        $lock = self::firstIndex($sql, '/FROM third_party .* FOR UPDATE/i');
+        self::assertNotNull($lock, 'The third party’s row is locked.');
+        self::assertLessThan(self::firstIndex($sql, '/FROM entry_line /i'), $lock, 'Before the open invoices are read.');
+        self::assertLessThan(self::firstIndex($sql, '/INSERT INTO payment /i'), self::firstIndex($sql, '/INSERT INTO entry /i'), 'The entry and the payment in one transaction.');
+        self::assertSame([], $payments->openInvoices($cheque->getThirdParty(), PaymentDirection::Receipt), 'The invoice is settled, once.');
+
+        $journal = self::getContainer()->get(JournalRepository::class)->findOneByCode($dossier, 'BQ') ?? throw new \LogicException('BQ');
+        $queries->reset();
+        $payments->deposit($journal, [(int) $cheque->getId()], new \DateTimeImmutable('2026-03-09'), 'test');
+        self::assertNotNull(self::firstIndex(self::statements($queries), '/FROM journal .* FOR UPDATE/i'), 'The journal’s row is locked.');
+        try {
+            $payments->deposit($journal, [(int) $cheque->getId()], new \DateTimeImmutable('2026-03-09'), 'test');
+            self::fail('A cheque is remitted once.');
+        } catch (BankingRefused $refused) {
+            self::assertSame(['cheques'], array_keys($refused->errors));
+        }
+    }
+
+    /** @return list<string> */
+    private static function statements(DebugDataHolder $queries): array
+    {
+        $sql = [];
+        foreach ($queries->getData()['default'] ?? [] as $query) {
+            $sql[] = (string) $query['sql'];
+        }
+
+        return $sql;
+    }
+
+    /** @param list<string> $sql */
+    private static function firstIndex(array $sql, string $pattern): ?int
+    {
+        foreach ($sql as $i => $statement) {
+            if (1 === preg_match($pattern, $statement)) {
+                return $i;
+            }
+        }
+
+        return null;
     }
 
     public function testABillIsDrawnAndDiscountedAndASupplierPaymentIsDeleted(): void
