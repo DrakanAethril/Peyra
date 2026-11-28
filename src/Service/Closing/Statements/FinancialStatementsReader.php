@@ -69,6 +69,23 @@ final readonly class FinancialStatementsReader
     }
 
     /**
+     * The balance sheet the exercise opened on (step 5.4b): the lines of the à-nouveaux journal of the
+     * exercise of the dossier's date, laid out as statements - what stands for the previous balance
+     * sheet when the previous exercise has no entries in the dossier. Null when no exercise or layout.
+     */
+    public function opening(Dossier $dossier, EntryScope $scope): ?StatementsReport
+    {
+        $exercise = $this->exercises->findAt($dossier, $dossier->getDossierDate());
+        $layout = $this->layouts->for($dossier->getChartCode());
+        if (null === $exercise || null === $layout) {
+            return null;
+        }
+        $opening = $this->reader->openingTotals($dossier, $exercise->getStartsOn(), min($dossier->getDossierDate(), $exercise->getEndsOn()), $scope);
+
+        return [] === $opening ? null : FinancialStatements::compute($layout, self::amounts($this->accounts->findPlan($dossier), $opening), null);
+    }
+
+    /**
      * @param list<\App\Entity\Accounting\Account> $plan
      * @param array<int, Totals>                   $totals by account id
      *

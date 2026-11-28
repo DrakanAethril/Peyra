@@ -18,7 +18,9 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * - `retreatments`: in cents by field (Retreatments) - `externalStaff` and `leasePayments` null when
  *   left to what the books propose (accounts 621 and 612), the others zero when not typed;
- * - `answers`: at « Aucun filet », the figures the student typed, by cell, in cents or hundredths.
+ * - `answers`: at « Aucun filet », the figures the student typed, by cell, in cents or hundredths;
+ * - `comments`: the student's structured comment (step 5.4b), a text by rubric (AnalysisCommentRubric),
+ *   null until first written.
  */
 #[ORM\Entity(repositoryClass: FinancialAnalysisRepository::class)]
 #[ORM\Table(name: 'financial_analysis')]
@@ -41,6 +43,10 @@ class FinancialAnalysis implements DossierOwned
     /** @var array<string, int> */
     #[ORM\Column(type: Types::JSON)]
     private array $answers = [];
+
+    /** @var array<string, string>|null */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $comments = null;
 
     public function __construct(Dossier $dossier)
     {
@@ -74,5 +80,17 @@ class FinancialAnalysis implements DossierOwned
     public function setAnswers(array $answers): void
     {
         $this->answers = $answers;
+    }
+
+    /** @return array<string, string> by AnalysisCommentRubric value */
+    public function getComments(): array
+    {
+        return $this->comments ?? [];
+    }
+
+    /** @param array<string, string> $comments */
+    public function setComments(array $comments): void
+    {
+        $this->comments = $comments;
     }
 }

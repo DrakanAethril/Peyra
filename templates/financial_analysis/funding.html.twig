@@ -1,0 +1,100 @@
+{#
+ # Pilotage › Analyse financière › Financement et flux (step 5.4b): the PCG's funding table (part I,
+ # uses and resources; part II, the use of the change of the working capital) and the cash flow table,
+ # both on the books against the previous balance sheet, each identity checked under its table.
+ #}
+{% extends 'financial_analysis/_layout.html.twig' %}
+
+{% block analysis_body %}
+    {% set funding = reading.funding %}
+    {% set export = {dossier: dossier.id} %}
+    {% if funding is null %}
+        <twig:Px:Empty icon="landmark" title="Pas de bilan précédent" text="Ni l’exercice précédent ni le journal des à-nouveaux n’ont d’écritures : le tableau de financement compare deux bilans."/>
+    {% else %}
+        <form method="post" action="{{ path('app_financial_analysis_answers', export) }}" id="analysis-answers" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('financial-analysis-' ~ dossier.id) }}">
+            <input type="hidden" name="view" value="funding">
+            <div class="px-stack">
+                <twig:Px:Card title="Tableau de financement" meta="Comparé à : {{ reading.before }} · sur les comptes, sans retraitement" :flush="true">
+                    <twig:block name="actions">
+                        {% if not fill %}{% if funding.agrees %}<twig:Px:Badge tone="success" label="Concordant"/>{% else %}<twig:Px:Badge tone="danger" label="Non concordant"/>{% endif %}{% endif %}
+                        <twig:Px:ExportMenu id="export-funding" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'funding', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'funding', format: 'csv'})) }}"/>
+                    </twig:block>
+                    <div class="px-split">
+                        {% for side in ['uses', 'resources'] %}
+                            <twig:Px:Table caption="{{ side == 'uses' ? 'Emplois' : 'Ressources' }} stables de l’exercice">
+                                <thead><tr><th scope="col">{{ side == 'uses' ? 'Emplois' : 'Ressources' }}</th><th scope="col" class="px-u-right">Montant</th><th scope="col">Calcul</th></tr></thead>
+                                <tbody>
+                                    {% for line in attribute(funding, side) %}
+                                        <tr>
+                                            <td>{{ line.label }}</td>
+                                            <td class="px-u-num">{% if line.cell %}{{ include('costs/_cell.html.twig', {cell: line.cell, amount: line.amount, cell_label: line.label}) }}{% else %}{{ fill ? '' : line.amount|amount }}{% endif %}</td>
+                                            <td class="px-u-muted">{{ line.formula }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                    <tr class="px-table__subtotal">
+                                        <th scope="row">Total des {{ side == 'uses' ? 'emplois' : 'ressources' }}</th>
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: side == 'uses' ? 'funding.E' : 'funding.R', amount: side == 'uses' ? funding.usesTotal : funding.resourcesTotal, cell_label: 'Total des ' ~ (side == 'uses' ? 'emplois' : 'ressources')}) }}</td>
+                                        <td></td>
+                                    </tr>
+                                </tbody>
+                            </twig:Px:Table>
+                        {% endfor %}
+                    </div>
+                    <twig:Px:Table caption="Variation du fonds de roulement et son utilisation">
+                        <thead><tr><th scope="col">Ligne</th><th scope="col" class="px-u-right">Montant</th><th scope="col">Calcul</th></tr></thead>
+                        <tbody>
+                            <tr class="px-table__subtotal">
+                                <th scope="row">Variation du fonds de roulement net global</th>
+                                <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'funding.dFRNG', amount: funding.workingCapitalChange, cell_label: 'Variation du FRNG'}) }}</td>
+                                <td class="px-u-muted">ressources − emplois</td>
+                            </tr>
+                            {% for line in funding.allocation %}
+                                <tr>
+                                    <td>{{ line.label }}</td>
+                                    <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: line.cell, amount: line.amount, cell_label: line.label}) }}</td>
+                                    <td class="px-u-muted">{{ line.formula }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                    <twig:block name="foot">{% if not fill %}<p class="px-u-muted">Contrôle : FRNG {{ funding.workingCapitalNow|amount }} − FRNG précédent {{ funding.workingCapitalBefore|amount }} = {{ funding.workingCapitalNow.minus(funding.workingCapitalBefore)|amount }}{{ funding.agrees ? ', la variation du tableau.' : ' : le tableau ne concorde pas (un bilan ne s’équilibre pas).' }} Les dettes financières sont lues en variation nette : deux bilans ne séparent pas les emprunts nouveaux des remboursements.</p>{% endif %}</twig:block>
+                </twig:Px:Card>
+
+                <twig:Px:Card title="Tableau des flux de trésorerie" meta="Méthode indirecte, à partir de la CAF" :flush="true">
+                    <twig:block name="actions">
+                        {% if not fill %}{% if funding.flowsAgree %}<twig:Px:Badge tone="success" label="Concordant"/>{% else %}<twig:Px:Badge tone="danger" label="Non concordant"/>{% endif %}{% endif %}
+                        <twig:Px:ExportMenu id="export-flows" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'flows', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'flows', format: 'csv'})) }}"/>
+                    </twig:block>
+                    <twig:Px:Table caption="Flux de trésorerie de l’exercice">
+                        <thead><tr><th scope="col">Flux</th><th scope="col" class="px-u-right">Montant</th><th scope="col">Calcul</th></tr></thead>
+                        {% for section in flow_sections %}
+                            <tbody>
+                                {% for line in section[2] %}
+                                    <tr class="px-table__indent">
+                                        <td>{{ line.label }}</td>
+                                        <td class="px-u-num">{{ fill ? '' : line.amount|amount }}</td>
+                                        <td class="px-u-muted">{{ line.formula }}</td>
+                                    </tr>
+                                {% endfor %}
+                                <tr class="px-table__subtotal">
+                                    <th scope="row">{{ section[1] }}</th>
+                                    <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: section[0], amount: section[3], cell_label: section[1]}) }}</td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        {% endfor %}
+                        <tbody>
+                            <tr class="px-table__subtotal">
+                                <th scope="row">Variation de trésorerie</th>
+                                <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'flows.dTN', amount: funding.cashChange, cell_label: 'Variation de trésorerie'}) }}</td>
+                                <td class="px-u-muted">somme des trois flux</td>
+                            </tr>
+                        </tbody>
+                    </twig:Px:Table>
+                    <twig:block name="foot">{% if not fill %}<p class="px-u-muted">Contrôle : trésorerie nette {{ funding.netCashNow|amount }} − {{ funding.netCashBefore|amount }} = {{ funding.netCashNow.minus(funding.netCashBefore)|amount }}{{ funding.flowsAgree ? ', la somme des flux.' : ' : les flux ne concordent pas.' }}</p>{% endif %}</twig:block>
+                </twig:Px:Card>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

@@ -7,6 +7,7 @@ namespace App\Controller\Finance;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Finance\FinancialAnalysis;
 use App\Entity\Identity\User;
+use App\Enum\Finance\AnalysisCommentRubric;
 use App\Repository\Finance\FinancialAnalysisRepository;
 use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Entry\AssistanceLevels;
@@ -26,10 +27,13 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
- * Pilotage › Analyse financière (lot 5, step 5.4a; gabarit R, design-ux.md § 3.2): two views of the
+ * Pilotage › Analyse financière (lot 5, steps 5.4a and 5.4b; gabarit R, design-ux.md § 3.2): views of the
  * exercise of the dossier's date, read on its financial statements (step 3.6) at each display -
  * « Soldes et CAF » (the management balances of the PCG and retreated, the CAF both ways, the sharing
- * of the value added) and « Bilan fonctionnel » (masses, FRNG, BFR, net cash). The retreatments are
+ * of the value added), « Bilan fonctionnel » (masses, FRNG, BFR, net cash), « Ratios » (N and N-1),
+ * « Financement et flux » (the PCG's funding table and the cash flows), « N / N-1 » (each table
+ * against the previous exercise) and « Commentaire » (the student's text by rubric, read by the
+ * teacher, kept with the dossier and so handed in with the mission). The retreatments are
  * the only thing kept (F10); every line shows its calculation, every table exports; at « Aucun
  * filet » a student fills the figures and the teacher reads them beside the tool's. Read with
  * ANALYTICS_READ, changed with ANALYTICS_ENTER.
@@ -37,6 +41,16 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 #[Route('/d/{dossier}/financial-analysis', requirements: ['dossier' => '\d+'])]
 final class FinancialAnalysisController extends AbstractController
 {
+    /** The views, with the route each is read at. */
+    private const array VIEWS = [
+        'management' => 'app_financial_analysis',
+        'functional' => 'app_financial_analysis_functional',
+        'ratios' => 'app_financial_analysis_ratios',
+        'funding' => 'app_financial_analysis_funding',
+        'comparison' => 'app_financial_analysis_comparison',
+        'comment' => 'app_financial_analysis_comment',
+    ];
+
     #[Route('', name: 'app_financial_analysis', methods: ['GET'])]
     public function management(Dossier $dossier, FinancialAnalysisReader $reader, FinancialAnalysisRepository $analyses, AssistanceLevels $levels): Response
     {
@@ -51,6 +65,55 @@ final class FinancialAnalysisController extends AbstractController
         $this->read($dossier);
 
         return $this->page('functional', $dossier, $reader, $analyses, $levels, null, []);
+    }
+
+    #[Route('/ratios', name: 'app_financial_analysis_ratios', methods: ['GET'])]
+    public function ratios(Dossier $dossier, FinancialAnalysisReader $reader, FinancialAnalysisRepository $analyses, AssistanceLevels $levels): Response
+    {
+        $this->read($dossier);
+
+        return $this->page('ratios', $dossier, $reader, $analyses, $levels, null, []);
+    }
+
+    #[Route('/funding', name: 'app_financial_analysis_funding', methods: ['GET'])]
+    public function funding(Dossier $dossier, FinancialAnalysisReader $reader, FinancialAnalysisRepository $analyses, AssistanceLevels $levels): Response
+    {
+        $this->read($dossier);
+
+        return $this->page('funding', $dossier, $reader, $analyses, $levels, null, []);
+    }
+
+    #[Route('/comparison', name: 'app_financial_analysis_comparison', methods: ['GET'])]
+    public function comparison(Dossier $dossier, FinancialAnalysisReader $reader, FinancialAnalysisRepository $analyses, AssistanceLevels $levels): Response
+    {
+        $this->read($dossier);
+
+        return $this->page('comparison', $dossier, $reader, $analyses, $levels, null, []);
+    }
+
+    #[Route('/comment', name: 'app_financial_analysis_comment', methods: ['GET'])]
+    public function comment(Dossier $dossier, FinancialAnalysisReader $reader, FinancialAnalysisRepository $analyses, AssistanceLevels $levels): Response
+    {
+        $this->read($dossier);
+
+        return $this->page('comment', $dossier, $reader, $analyses, $levels, null, []);
+    }
+
+    #[Route('/comment', name: 'app_financial_analysis_comment_save', methods: ['POST'])]
+    public function saveComment(Dossier $dossier, Request $request, FinancialAnalysisReader $reader, FinancialAnalysisRepository $analyses, AssistanceLevels $levels, FinancialAnalyses $door, #[CurrentUser] User $me): Response
+    {
+        $this->enter($dossier, $request);
+        $typed = [];
+        foreach (AnalysisCommentRubric::cases() as $rubric) {
+            $typed[$rubric->value] = $request->request->getString('comment_'.$rubric->value);
+        }
+        $errors = $door->saveComments($dossier, $typed, $me);
+        if ([] !== $errors) {
+            return $this->page('comment', $dossier, $reader, $analyses, $levels, $typed, $errors);
+        }
+        $this->addFlash('status', 'Commentaire enregistré.');
+
+        return $this->redirectToRoute('app_financial_analysis_comment', ['dossier' => $dossier->getId()]);
     }
 
     #[Route('', name: 'app_financial_analysis_save', methods: ['POST'])]
@@ -68,7 +131,7 @@ final class FinancialAnalysisController extends AbstractController
         }
         $this->addFlash('status', 'Retraitements enregistrés : les tableaux sont recalculés.');
 
-        return $this->redirectToRoute('functional' === $view ? 'app_financial_analysis_functional' : 'app_financial_analysis', ['dossier' => $dossier->getId()]);
+        return $this->redirectToRoute(self::VIEWS[$view], ['dossier' => $dossier->getId()]);
     }
 
     #[Route('/answers', name: 'app_financial_analysis_answers', methods: ['POST'])]
@@ -82,16 +145,16 @@ final class FinancialAnalysisController extends AbstractController
         $door->saveAnswers($dossier, $typed, array_keys($reader->read($dossier, !$this->fills($dossier, $levels))->cells()), $me);
         $this->addFlash('status', 'Tableaux enregistrés.');
 
-        return $this->redirectToRoute('functional' === self::view(PostValue::trimmed($request, 'view')) ? 'app_financial_analysis_functional' : 'app_financial_analysis', ['dossier' => $dossier->getId()]);
+        return $this->redirectToRoute(self::VIEWS[self::view(PostValue::trimmed($request, 'view'))], ['dossier' => $dossier->getId()]);
     }
 
-    #[Route('/{table}.{format}', name: 'app_financial_analysis_export', requirements: ['table' => 'sig|retreated|caf|value-added|functional|indicators', 'format' => 'csv|xlsx'], methods: ['GET'])]
+    #[Route('/{table}.{format}', name: 'app_financial_analysis_export', requirements: ['table' => 'sig|retreated|caf|value-added|functional|indicators|ratios|funding|flows|comparison', 'format' => 'csv|xlsx'], methods: ['GET'])]
     public function export(Dossier $dossier, string $table, string $format, FinancialAnalysisReader $reader, FinancialAnalysisRepository $analyses, AssistanceLevels $levels): Response
     {
         $this->read($dossier);
         $fill = $this->fills($dossier, $levels);
         $reading = $reader->read($dossier, !$fill);
-        if (null === $reading->management) {
+        if (null === $reading->management || (\in_array($table, ['funding', 'flows'], true) && null === $reading->funding) || ('comparison' === $table && null === $reading->comparison)) {
             throw new NotFoundHttpException();
         }
         $export = FinancialAnalysisReports::table($table, $reading, self::shown($fill, $analyses->findOf($dossier)?->getAnswers() ?? []));
@@ -111,7 +174,7 @@ final class FinancialAnalysisController extends AbstractController
         $answers = $analyses->findOf($dossier)?->getAnswers() ?? [];
         $fields = [];
         foreach (FinancialAnalysis::FIELDS as $field) {
-            $fields[$field] = $form[$field] ?? (isset($saved[$field]) && (0 !== $saved[$field] || \in_array($field, ['externalStaff', 'leasePayments'], true)) ? (string) $saved[$field] : '');
+            $fields[$field] = ('comment' === $view ? null : $form[$field] ?? null) ?? (isset($saved[$field]) && (0 !== $saved[$field] || \in_array($field, ['externalStaff', 'leasePayments'], true)) ? (string) $saved[$field] : '');
         }
 
         return $this->render('financial_analysis/'.$view.'.html.twig', [
@@ -120,7 +183,12 @@ final class FinancialAnalysisController extends AbstractController
             'reading' => $reading,
             'indicator_rows' => null === $reading->functional ? [] : FinancialAnalysisReports::indicatorRows($reading->functional),
             'fields' => $fields,
-            'errors' => $errors,
+            'errors' => 'comment' === $view ? [] : $errors,
+            'comment_errors' => 'comment' === $view ? $errors : [],
+            'comment_texts' => 'comment' === $view && null !== $form ? $form : $reading->comments,
+            'rubrics' => AnalysisCommentRubric::cases(),
+            'view_routes' => self::VIEWS,
+            'flow_sections' => null === $reading->funding ? [] : FinancialAnalysisReports::flowSections($reading->funding),
             'can_edit' => $this->isGranted(DossierRightVoter::ANALYTICS_ENTER, $dossier),
             'fill' => $fill,
             'compare' => !$fill && [] !== $answers,
@@ -130,7 +198,7 @@ final class FinancialAnalysisController extends AbstractController
 
     private static function view(string $view): string
     {
-        return 'functional' === $view ? 'functional' : 'management';
+        return isset(self::VIEWS[$view]) ? $view : 'management';
     }
 
     /**
