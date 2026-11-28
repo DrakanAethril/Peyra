@@ -1457,7 +1457,8 @@ Reach for these rather than re-implement them; each has its test.
   a new gesture or a new S3 operation fails it until the policy follows. `deleteAll()` (step 1.8a)
   is what uses `s3:DeleteObject` (`DeleteObjects` in one request).
 - **PDF**: `App\Service\Shared\Pdf\PdfRenderer` (`renderTemplate`, `render`, `merge`,
-  `pageCount`) is the one door to Gotenberg. A document extends `doc/_document.html.twig` (a state
+  `pageCount`) is the one door to Gotenberg (in the test suite only, `PdfMemo` keeps each conversion by the
+  hash of its HTML for the process: the demonstration's pièces print at every installation). A document extends `doc/_document.html.twig` (a state
   Peyra edits: `doc/_report.html.twig`, header and foot in `@page` margin boxes) and links
   `assets/styles/doc/*` by their bare names, posted with the fonts: Gotenberg never reaches the
   application. `doc-fonts.css` is excluded from AssetMapper. Totals in a `tfoot` are a row group
