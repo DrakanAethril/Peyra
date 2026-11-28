@@ -11,7 +11,7 @@ use Doctrine\Migrations\AbstractMigration;
  * Analyse financière (5.4b) : le commentaire structuré de l'étudiant, un texte par rubrique (colonne
  * facultative : une analyse existante n'en a pas).
  */
-final class Version20261128230147 extends AbstractMigration
+final class Version20261128234213 extends AbstractMigration
 {
     public function getDescription(): string
     {
