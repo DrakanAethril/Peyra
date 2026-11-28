@@ -38,7 +38,7 @@ final class FinancingComparison
             $last = max($project->years, $loan->periods);
             for ($k = 1; $k <= $last; ++$k) {
                 $row = $loan->row($k);
-                $flows[$k] = [$row?->payment ?? $zero, ($row?->interest ?? $zero)->plus($depreciation[$k - 1] ?? $zero)];
+                $flows[$k] = [$row->payment ?? $zero, ($row->interest ?? $zero)->plus($depreciation[$k - 1] ?? $zero)];
             }
             $modes[] = new FinancingMode('loan', 'Emprunt', 'Part non empruntée à l’origine, annuités en fin d’année ; économie d’IS sur les intérêts et les dotations.', $this->dates($flows));
         }

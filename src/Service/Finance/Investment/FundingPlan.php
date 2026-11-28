@@ -33,7 +33,7 @@ final class FundingPlan
             $caf = $zero;
             if ($k >= 1) {
                 $ebe = $project->revenues[$k - 1]->minus($project->charges[$k - 1]);
-                $interest = $row?->interest ?? $zero;
+                $interest = $row->interest ?? $zero;
                 $tax = InvestmentRounding::percent($ebe->minus($depreciation[$k - 1])->minus($interest), $project->taxRate);
                 $caf = $ebe->minus($interest)->minus($tax);
             }
@@ -42,12 +42,12 @@ final class FundingPlan
                 $k,
                 $caf,
                 0 === $k ? $contribution : $zero,
-                0 === $k ? ($loan?->capital ?? $zero) : $zero,
+                0 === $k ? ($loan->capital ?? $zero) : $zero,
                 $isLast ? $project->residual->minus(InvestmentRounding::percent($project->residual, $project->taxRate)) : $zero,
                 $isLast ? $project->workingCapital : $zero,
                 0 === $k ? $project->amount : $zero,
                 0 === $k ? $project->workingCapital : $zero,
-                $row?->amortization ?? $zero,
+                $row->amortization ?? $zero,
                 $cash,
             );
             $cash = $cash->plus($year->gap());

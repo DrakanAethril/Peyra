@@ -49,8 +49,8 @@ final readonly class InvestmentStudies
      * year the revenue and the cash charges (by year index from 0).
      *
      * @param array{label: string, amount: string, years: string, residual: string, workingCapital: string, discountRate: string, taxRate: string, comment: string} $fields
-     * @param array<string, string>                                                                                                                                  $revenues
-     * @param array<string, string>                                                                                                                                  $charges
+     * @param array<array-key, string>                                                                                                                               $revenues
+     * @param array<array-key, string>                                                                                                                               $charges
      *
      * @return array<string, string> the errors, by field; empty when saved
      */
@@ -71,8 +71,8 @@ final readonly class InvestmentStudies
         $inflows = [];
         $outflows = [];
         for ($k = 0; $k < $years; ++$k) {
-            $inflows[] = $this->cents($revenues[(string) $k] ?? '', 'year.'.$k, 'Année '.($k + 1).' : un chiffre d’affaires et des charges positifs ou nuls.', $errors);
-            $outflows[] = $this->cents($charges[(string) $k] ?? '', 'year.'.$k, 'Année '.($k + 1).' : un chiffre d’affaires et des charges positifs ou nuls.', $errors);
+            $inflows[] = $this->cents($revenues[$k] ?? '', 'year.'.$k, 'Année '.($k + 1).' : un chiffre d’affaires et des charges positifs ou nuls.', $errors);
+            $outflows[] = $this->cents($charges[$k] ?? '', 'year.'.$k, 'Année '.($k + 1).' : un chiffre d’affaires et des charges positifs ou nuls.', $errors);
         }
         $loanYears = $study->getFinancing()['loanYears'];
         if (!isset($errors['years']) && $loanYears > $years) {

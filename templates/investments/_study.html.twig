@@ -1,0 +1,68 @@
+{#
+ # An investment study's frame (step 5.5, gabarit G): its head (delete for whoever enters), the three
+ # steps, the errors of a save and the level's notice. A step sets `step` and fills `study_body`; the
+ # controller gives `calculation` (InvestmentCalculation), `fill` (the student fills the tables,
+ # « Aucun filet ») and `compare` (the teacher reads the student's figures beside the tool's).
+ #}
+{% extends 'analytics/_layout.html.twig' %}
+
+{% set module_current = 'investments' %}
+{% set dossier_title = study.label %}
+{% set status_keys = can_edit ? [{combo: 'F10', verb: 'Enregistrer'}] : [] %}
+{% set project_url = path('app_investments_project', {dossier: dossier.id, study: study.id}) %}
+{% set financing_url = path('app_investments_financing', {dossier: dossier.id, study: study.id}) %}
+{% set plan_url = path('app_investments_plan', {dossier: dossier.id, study: study.id}) %}
+{% set export = {dossier: dossier.id, study: study.id} %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ study.label }}" :trail="[
+        {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
+        {label: 'Investissement', href: path('app_investments', {dossier: dossier.id})},
+        {label: study.label, href: project_url},
+    ]">
+        <twig:block name="actions">
+            {% if can_edit %}
+                <form method="post" action="{{ path('app_investments_delete', {dossier: dossier.id, study: study.id}) }}" id="investment-delete">
+                    <input type="hidden" name="_token" value="{{ csrf_token('investment-' ~ study.id) }}">
+                </form>
+                <twig:Px:ConfirmButton label="Supprimer l’étude" confirmLabel="Confirmer la suppression" icon="trash-2" type="submit" form="investment-delete"/>
+                {% if fill and calculation.project %}<twig:Px:Button type="submit" form="investment-answers" icon="save">Enregistrer les tableaux</twig:Px:Button>{% endif %}
+                <twig:Px:Button type="submit" variant="primary" form="investment-hypotheses" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>
+            {% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% set study_body %}{{ block('study_body') }}{% endset %}
+    <twig:Px:Stepper label="Étapes de l’étude" :steps="[
+        {label: 'Projet', href: project_url, state: step == 'project' ? 'current' : (calculation.project ? 'done' : 'todo')},
+        {label: 'Financement', href: financing_url, state: step == 'financing' ? 'current' : (calculation.loan or study.financing.rent > 0 ? 'done' : 'todo'), reachable: calculation.project is not null},
+        {label: 'Plan de financement', href: plan_url, state: step == 'plan' ? 'current' : (study.financing.openingCash > 0 or study.financing.contribution > 0 ? 'done' : 'todo'), reachable: calculation.project is not null},
+    ]"/>
+    {% if errors is not empty %}
+        <twig:Px:Alert tone="danger">Les hypothèses ne sont pas enregistrées : {{ errors|length > 1 ? errors|length ~ ' champs sont à corriger' : 'un champ est à corriger' }}.</twig:Px:Alert>
+    {% endif %}
+    {% if fill %}
+        <twig:Px:Alert tone="info">Niveau « Aucun filet » : les tableaux sont à remplir, case par case, à partir de vos hypothèses ; l’enseignant lit vos chiffres à côté de ceux de l’outil. Le TRI se saisit en % avec deux décimales, l’indice avec deux décimales.</twig:Px:Alert>
+    {% elseif compare %}
+        <twig:Px:Alert tone="info">Les chiffres saisis par l’étudiant sont écrits sous ceux de l’outil ; « Écart » quand ils diffèrent.</twig:Px:Alert>
+    {% endif %}
+    {{ study_body }}
+
+    {% if can_edit %}
+        <twig:Px:Card title="Commentaire">
+            <twig:Px:Field id="comment" label="Votre lecture des tableaux" hint="Gardé avec l’étude, enregistré avec les hypothèses (F10)." :error="errors.comment ?? null">
+                <twig:Px:Input id="comment" :area="true" value="{{ form.comment }}" hint="1" :error="errors.comment ?? null" form="investment-hypotheses" maxlength="10000"/>
+            </twig:Px:Field>
+        </twig:Px:Card>
+    {% elseif study.comment %}
+        <twig:Px:Card title="Commentaire"><p>{{ study.comment|nl2br }}</p></twig:Px:Card>
+    {% endif %}
+{% endblock %}
+
+{% block study_body %}{% endblock %}
+
+{% block facts %}
+    <span>Tableaux recalculés à chaque affichage d’après les hypothèses</span>
+{% endblock %}

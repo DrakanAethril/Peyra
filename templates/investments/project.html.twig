@@ -1,0 +1,139 @@
+{#
+ # An investment study, step 1 « Projet » (step 5.5): the project's hypotheses (F10 saves), then -
+ # worked out at each display - the net cash flows year by year, their discounted values, the NPV,
+ # the IRR, the discounted payback and the profitability index. The table exports; at « Aucun
+ # filet » its flows and results are to fill.
+ #}
+{% extends 'investments/_study.html.twig' %}
+
+{% set step = 'project' %}
+
+{% block study_body %}
+    {% set years = (form.fields.years ?? '') matches '/^\\d+$/' and form.fields.years + 0 >= 1 ? min(form.fields.years + 0, max_years) : 5 %}
+    {% if can_edit %}
+    <form method="post" action="{{ path('app_investments_save', export) }}" id="investment-hypotheses" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('investment-' ~ study.id) }}">
+        <input type="hidden" name="step" value="project">
+        <div class="px-stack">
+            <twig:Px:Card title="Projet">
+                <div class="px-fieldgrid">
+                    <twig:Px:Field id="label" label="Nom de l’étude" :required="true" :wide="true" :error="errors.label ?? null">
+                        <twig:Px:Input id="label" value="{{ form.fields.label }}" :required="true" :error="errors.label ?? null" maxlength="80" autocomplete="off"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="amount" label="Investissement HT" hint="Amorti en linéaire sur la durée du projet." :required="true" :error="errors.amount ?? null">
+                        <twig:Px:AmountInput id="amount" name="amount" :value="form.fields.amount matches '/^\\d+$/' ? form.fields.amount + 0 : null" hint="1" :required="true" :error="errors.amount ?? null"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="years" label="Durée (ans)" hint="De 1 à {{ max_years }}." :required="true" :error="errors.years ?? null">
+                        <twig:Px:Input id="years" value="{{ form.fields.years }}" hint="1" :required="true" :error="errors.years ?? null" class="px-u-num" inputmode="numeric" maxlength="2" autocomplete="off"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="residual" label="Valeur résiduelle" hint="Prix de cession en fin de projet, imposé à l’IS." :error="errors.residual ?? null">
+                        <twig:Px:AmountInput id="residual" name="residual" :value="form.fields.residual matches '/^\\d+$/' ? form.fields.residual + 0 : null" hint="1" :error="errors.residual ?? null"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="workingCapital" label="BFR de départ" hint="Engagé à l’origine, récupéré en fin de projet." :error="errors.workingCapital ?? null">
+                        <twig:Px:AmountInput id="workingCapital" name="workingCapital" :value="form.fields.workingCapital matches '/^\\d+$/' ? form.fields.workingCapital + 0 : null" hint="1" :error="errors.workingCapital ?? null"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="discountRate" label="Taux d’actualisation (%)" :required="true" :error="errors.discountRate ?? null">
+                        <twig:Px:Input id="discountRate" value="{{ form.fields.discountRate }}" hint="1" :required="true" :error="errors.discountRate ?? null" class="px-u-num" inputmode="decimal" maxlength="6" autocomplete="off"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="taxRate" label="Taux d’IS (%)" :error="errors.taxRate ?? null">
+                        <twig:Px:Input id="taxRate" value="{{ form.fields.taxRate }}" hint="1" :error="errors.taxRate ?? null" class="px-u-num" inputmode="decimal" maxlength="6" autocomplete="off"/>
+                    </twig:Px:Field>
+                </div>
+            </twig:Px:Card>
+            <twig:Px:Card title="Année par année" meta="Montants hors taxes" :flush="true">
+                <twig:Px:Table caption="Chiffre d’affaires et charges décaissables de chaque année du projet">
+                    <thead><tr>
+                        <th scope="col">Année</th>
+                        <th scope="col" class="px-u-right">Chiffre d’affaires</th>
+                        <th scope="col" class="px-u-right">Charges décaissables</th>
+                    </tr></thead>
+                    <tbody>
+                        {% for k in 0..(max_years - 1) %}
+                            <tr>
+                                <th scope="row">{{ k + 1 }}</th>
+                                <td><twig:Px:AmountInput id="revenue-{{ k }}" name="revenues[{{ k }}]" :value="(form.revenues[k] ?? '') matches '/^\\d+$/' ? form.revenues[k] + 0 : null" :grid="true" :error="errors['year.' ~ k] ?? null" aria-label="Chiffre d’affaires de l’année {{ k + 1 }}"/></td>
+                                <td><twig:Px:AmountInput id="charges-{{ k }}" name="charges[{{ k }}]" :value="(form.charges[k] ?? '') matches '/^\\d+$/' ? form.charges[k] + 0 : null" :grid="true" :error="errors['year.' ~ k] ?? null" aria-label="Charges décaissables de l’année {{ k + 1 }}"/></td>
+                            </tr>
+                            {% if errors['year.' ~ k] is defined %}<tr><td colspan="3" class="px-field__error">{{ errors['year.' ~ k] }}</td></tr>{% endif %}
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+                <twig:block name="foot"><p class="px-u-muted">Seules les années de la durée du projet sont gardées. Une case vide vaut 0.</p></twig:block>
+            </twig:Px:Card>
+        </div>
+    </form>
+    {% endif %}
+
+    {% set result = calculation.project %}
+    {% if result %}
+        <form method="post" action="{{ path('app_investments_answers', export) }}" id="investment-answers" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('investment-' ~ study.id) }}">
+            <input type="hidden" name="step" value="project">
+            <div class="px-stack">
+                <twig:Px:Card title="Flux nets de trésorerie" meta="Fin d’année" :flush="true">
+                    <twig:block name="actions">
+                        <twig:Px:ExportMenu id="export-flows" xlsx="{{ path('app_investments_export', export|merge({table: 'flows', format: 'xlsx'})) }}" csv="{{ path('app_investments_export', export|merge({table: 'flows', format: 'csv'})) }}"/>
+                    </twig:block>
+                    <twig:Px:Table caption="Flux nets de trésorerie du projet, année par année" class="px-budget-grid" :stickyFirst="true">
+                        <thead><tr>
+                            <th scope="col">Ligne</th>
+                            {% for year in result.years %}<th scope="col" class="px-u-right">Année {{ year.year }}</th>{% endfor %}
+                        </tr></thead>
+                        <tbody>
+                            {% for line, label in {revenue: 'Chiffre d’affaires', charges: '− Charges décaissables', ebe: '= Excédent brut d’exploitation', depreciation: '− Dotations aux amortissements', beforeTax: '= Résultat avant impôt', tax: '− IS (' ~ result.input.taxRate|decimal ~ ' %)', caf: '= CAF', investment: 'Investissement', workingCapital: 'BFR (engagé, récupéré)', residual: 'Valeur résiduelle nette d’IS'} %}
+                                <tr{% if line in ['ebe', 'caf'] %} class="px-table__subtotal"{% endif %}>
+                                    <th scope="row">{{ label }}</th>
+                                    {% for year in result.years %}<td class="px-u-num">{{ fill and line in ['tax', 'caf'] ? '' : attribute(year, line)|amount_cell }}</td>{% endfor %}
+                                </tr>
+                            {% endfor %}
+                            <tr class="px-table__subtotal">
+                                <th scope="row">= Flux net de trésorerie</th>
+                                {% for year in result.years %}<td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'flow.' ~ year.year, amount: year.flow, cell_label: 'Flux net de l’année ' ~ year.year}) }}</td>{% endfor %}
+                            </tr>
+                            <tr>
+                                <th scope="row">× (1 + {{ result.input.discountRate|decimal }} %)<sup>−k</sup></th>
+                                {% for year in result.years %}<td class="px-u-num">{{ coefficient(year.coefficient) }}</td>{% endfor %}
+                            </tr>
+                            <tr>
+                                <th scope="row">= Flux actualisé</th>
+                                {% for year in result.years %}<td class="px-u-num">{% if year.year == 0 %}{{ year.discounted|amount }}{% else %}{{ include('costs/_cell.html.twig', {cell: 'disc.' ~ year.year, amount: year.discounted, cell_label: 'Flux actualisé de l’année ' ~ year.year}) }}{% endif %}</td>{% endfor %}
+                            </tr>
+                            <tr>
+                                <th scope="row">Cumul des flux actualisés</th>
+                                {% for year in result.years %}<td class="px-u-num">{{ fill ? '' : year.cumulative|amount }}</td>{% endfor %}
+                            </tr>
+                        </tbody>
+                    </twig:Px:Table>
+                    <twig:block name="foot"><p class="px-u-muted">IS = taux × (EBE − dotation), négatif s’il y a perte (économie sur les autres bénéfices) ; dotation = investissement ÷ durée, la dernière année prenant le reste ; flux = CAF + montants de l’année ; flux actualisé = flux × (1 + taux)<sup>−k</sup>, au centime.</p></twig:block>
+                </twig:Px:Card>
+
+                <twig:Px:Card title="Critères de choix">
+                    <twig:Px:Table caption="Valeur actuelle nette, taux de rentabilité interne, indice de profitabilité, délai de récupération">
+                        <tbody>
+                            <tr>
+                                <th scope="row">Valeur actuelle nette</th>
+                                <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'npv', amount: result.npv, cell_label: 'Valeur actuelle nette'}) }}</td>
+                                <td class="px-u-muted">Somme des flux actualisés, investissement compris.</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Taux de rentabilité interne (%)</th>
+                                <td class="px-u-num">{% if result.irr is not null %}{{ include('costs/_cell.html.twig', {cell: 'irr', amount: hundredths(result.irrPercent), cell_label: 'Taux de rentabilité interne, en %'}) }}{% else %}aucun{% endif %}</td>
+                                <td class="px-u-muted">Le taux qui annule la VAN, cherché par dichotomie à 10<sup>−10</sup> près, arrondi au centième de point.</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Indice de profitabilité</th>
+                                <td class="px-u-num">{% if result.index is not null %}{{ include('costs/_cell.html.twig', {cell: 'index', amount: hundredths(result.index), cell_label: 'Indice de profitabilité'}) }}{% endif %}</td>
+                                <td class="px-u-muted">1 + VAN ÷ capital investi ({{ result.input.capital|amount }}).</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Délai de récupération actualisé</th>
+                                <td class="px-u-num">{{ fill ? '' : (result.payback ? payback(result.payback) : 'non atteint') }}</td>
+                                <td class="px-u-muted">L’année où le cumul des flux actualisés devient positif, au prorata dans l’année (année de 360 jours).</td>
+                            </tr>
+                        </tbody>
+                    </twig:Px:Table>
+                </twig:Px:Card>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,140 @@
+{#
+ # An investment study, step 2 « Financement » (step 5.5): a loan and a lease (F10 saves), then -
+ # worked out at each display - the loan's amortisation table and the comparison of self-financing,
+ # the loan and the lease by their discounted net outflows. Each table exports; at « Aucun filet »
+ # the loan's figures and each mode's cost are to fill.
+ #}
+{% extends 'investments/_study.html.twig' %}
+
+{% set step = 'financing' %}
+
+{% block study_body %}
+    {% set f = form.financing %}
+    {% if can_edit %}
+    <form method="post" action="{{ path('app_investments_save', export) }}" id="investment-hypotheses" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('investment-' ~ study.id) }}">
+        <input type="hidden" name="step" value="financing">
+        {% for field in ['contribution', 'openingCash'] %}<input type="hidden" name="{{ field }}" value="{{ f[field] }}">{% endfor %}
+        <div class="px-split">
+            <twig:Px:Card title="Emprunt" meta="Annuités en fin d’année">
+                <div class="px-fieldgrid">
+                    <twig:Px:Field id="loanCapital" label="Capital emprunté" hint="Vide : pas d’emprunt." :error="errors.loanCapital ?? null">
+                        <twig:Px:AmountInput id="loanCapital" name="loanCapital" :value="f.loanCapital matches '/^\\d+$/' ? f.loanCapital + 0 : null" hint="1" :error="errors.loanCapital ?? null"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="loanRate" label="Taux annuel (%)" :error="errors.loanRate ?? null">
+                        <twig:Px:Input id="loanRate" value="{{ f.loanRate }}" hint="1" :error="errors.loanRate ?? null" class="px-u-num" inputmode="decimal" maxlength="6" autocomplete="off"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="loanYears" label="Durée (ans)" hint="Au plus la durée du projet." :error="errors.loanYears ?? null">
+                        <twig:Px:Input id="loanYears" value="{{ f.loanYears }}" hint="1" :error="errors.loanYears ?? null" class="px-u-num" inputmode="numeric" maxlength="2" autocomplete="off"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="loanMode" label="Remboursement">
+                        <twig:Px:Select id="loanMode" :options="loan_modes|map(m => {value: m.value, label: m.label})" value="{{ f.loanMode }}"/>
+                    </twig:Px:Field>
+                </div>
+            </twig:Px:Card>
+            <twig:Px:Card title="Crédit-bail" meta="Loyers en début d’année">
+                <div class="px-fieldgrid">
+                    <twig:Px:Field id="rent" label="Loyer annuel" hint="Vide : pas de crédit-bail." :error="errors.rent ?? null">
+                        <twig:Px:AmountInput id="rent" name="rent" :value="f.rent matches '/^\\d+$/' ? f.rent + 0 : null" hint="1" :error="errors.rent ?? null"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="leaseYears" label="Durée (ans)" :error="errors.leaseYears ?? null">
+                        <twig:Px:Input id="leaseYears" value="{{ f.leaseYears }}" hint="1" :error="errors.leaseYears ?? null" class="px-u-num" inputmode="numeric" maxlength="2" autocomplete="off"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="option" label="Option d’achat" hint="Payée à la fin du contrat." :error="errors.option ?? null">
+                        <twig:Px:AmountInput id="option" name="option" :value="f.option matches '/^\\d+$/' ? f.option + 0 : null" hint="1" :error="errors.option ?? null"/>
+                    </twig:Px:Field>
+                </div>
+            </twig:Px:Card>
+        </div>
+    </form>
+    {% endif %}
+
+    {% if calculation.project is null %}
+        <twig:Px:Alert tone="warning">Saisissez d’abord le projet : le financement se compare sur son coût, sa durée et ses taux.</twig:Px:Alert>
+    {% else %}
+        <form method="post" action="{{ path('app_investments_answers', export) }}" id="investment-answers" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('investment-' ~ study.id) }}">
+            <input type="hidden" name="step" value="financing">
+            <div class="px-stack">
+                {% set loan = calculation.loan %}
+                {% if loan %}
+                    <twig:Px:Card title="Tableau d’amortissement de l’emprunt" meta="{{ loan.mode.label }}" :flush="true">
+                        <twig:block name="actions">
+                            <twig:Px:ExportMenu id="export-loan" xlsx="{{ path('app_investments_export', export|merge({table: 'loan', format: 'xlsx'})) }}" csv="{{ path('app_investments_export', export|merge({table: 'loan', format: 'csv'})) }}"/>
+                        </twig:block>
+                        <twig:Px:Table caption="Capital dû, intérêts, amortissement et annuité de chaque année">
+                            <thead><tr>
+                                <th scope="col">Année</th>
+                                <th scope="col" class="px-u-right">Capital dû en début</th>
+                                <th scope="col" class="px-u-right">Intérêts</th>
+                                <th scope="col" class="px-u-right">Amortissement</th>
+                                <th scope="col" class="px-u-right">Annuité</th>
+                                <th scope="col" class="px-u-right">Capital dû en fin</th>
+                            </tr></thead>
+                            <tbody>
+                                {% for row in loan.rows %}
+                                    <tr>
+                                        <th scope="row">{{ row.period }}</th>
+                                        <td class="px-u-num">{{ row.opening|amount }}</td>
+                                        {% for part, what in {interest: 'Intérêts', amortization: 'Amortissement', payment: 'Annuité'} %}
+                                            <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'loan.' ~ row.period ~ '.' ~ part, amount: attribute(row, part), cell_label: what ~ ' de l’année ' ~ row.period}) }}</td>
+                                        {% endfor %}
+                                        <td class="px-u-num">{{ fill ? '' : row.closing|amount }}</td>
+                                    </tr>
+                                {% endfor %}
+                                <tr class="px-table__subtotal">
+                                    <th scope="row">Total</th>
+                                    <td></td>
+                                    <td class="px-u-num">{{ fill ? '' : loan.totalInterest|amount }}</td>
+                                    <td class="px-u-num">{{ fill ? '' : loan.totalAmortization|amount }}</td>
+                                    <td class="px-u-num">{{ fill ? '' : loan.totalPayments|amount }}</td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </twig:Px:Table>
+                        <twig:block name="foot"><p class="px-u-muted">Intérêts = capital dû × {{ loan.ratePercent|decimal }} %, au centime. {% if loan.mode.value == 'annuity' %}Annuité = C × i ÷ (1 − (1 + i)<sup>−n</sup>), au centime ; amortissement = annuité − intérêts.{% else %}Amortissement = C ÷ n, au centime ; annuité = intérêts + amortissement.{% endif %} La dernière année rembourse le reste : les amortissements font le capital.</p></twig:block>
+                    </twig:Px:Card>
+                {% endif %}
+
+                {% set comparison = calculation.comparison %}
+                <twig:Px:Card title="Comparaison des modes de financement" meta="Décaissements nets d’IS actualisés à {{ calculation.project.input.discountRate|decimal }} %" :flush="true">
+                    <twig:block name="actions">
+                        <twig:Px:ExportMenu id="export-comparison" xlsx="{{ path('app_investments_export', export|merge({table: 'comparison', format: 'xlsx'})) }}" csv="{{ path('app_investments_export', export|merge({table: 'comparison', format: 'csv'})) }}"/>
+                    </twig:block>
+                    <twig:Px:Table caption="Décaissements, économies d’IS et coût actualisé de chaque mode de financement">
+                        <thead><tr>
+                            <th scope="col">Mode</th>
+                            <th scope="col" class="px-u-right">Date</th>
+                            <th scope="col" class="px-u-right">Décaissement</th>
+                            <th scope="col" class="px-u-right">Charge déductible</th>
+                            <th scope="col" class="px-u-right">Économie d’IS</th>
+                            <th scope="col" class="px-u-right">Décaissement net</th>
+                            <th scope="col" class="px-u-right">Actualisé</th>
+                        </tr></thead>
+                        <tbody>
+                            {% for mode in comparison.modes %}
+                                {% for date in mode.dates %}
+                                    <tr>
+                                        <th scope="row">{{ loop.first ? mode.label : '' }}</th>
+                                        <td class="px-u-num">{{ date.date }}</td>
+                                        <td class="px-u-num">{{ date.outflow|amount_cell }}</td>
+                                        <td class="px-u-num">{{ date.deductible|amount_cell }}</td>
+                                        <td class="px-u-num">{{ fill ? '' : date.saving|amount_cell }}</td>
+                                        <td class="px-u-num">{{ fill ? '' : date.net|amount_cell }}</td>
+                                        <td class="px-u-num">{{ fill ? '' : date.discounted|amount_cell }}</td>
+                                    </tr>
+                                {% endfor %}
+                                <tr class="px-table__subtotal">
+                                    <th scope="row">Coût : {{ mode.label|lower }}</th>
+                                    <td colspan="5" class="px-u-muted">{{ mode.rule }}</td>
+                                    <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'cost.' ~ mode.key, amount: mode.cost, cell_label: 'Coût actualisé : ' ~ mode.label}) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                    <twig:block name="foot"><p class="px-u-muted">Économie d’IS = charge déductible × {{ calculation.project.input.taxRate|decimal }} % ; actualisé = (décaissement − économie) × (1 + taux)<sup>−date</sup>, au centime.{% if not fill %} Le moins coûteux : <strong>{{ comparison.best.label|lower }}</strong>.{% endif %}</p></twig:block>
+                </twig:Px:Card>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}
