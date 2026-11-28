@@ -1,0 +1,77 @@
+{#
+ # Pilotage › Analyse financière › Bilan fonctionnel (step 5.4a): uses and resources by mass, each line
+ # with the posts and accounts it reads (or the retreatment it comes from), then the working capital,
+ # the working capital requirement and the net cash. Each table exports; at « Aucun filet » the masses
+ # and the indicators are to fill.
+ #}
+{% extends 'financial_analysis/_layout.html.twig' %}
+
+{% block analysis_body %}
+    {% set functional = reading.functional %}
+    {% set export = {dossier: dossier.id} %}
+    <form method="post" action="{{ path('app_financial_analysis_answers', export) }}" id="analysis-answers" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token('financial-analysis-' ~ dossier.id) }}">
+        <input type="hidden" name="view" value="functional">
+        <div class="px-stack">
+            <twig:Px:Card title="Bilan fonctionnel" meta="Valeurs brutes, retraitements compris" :flush="true">
+                <twig:block name="actions">
+                    {% if not fill %}
+                        {% if functional.balanced %}<twig:Px:Badge tone="success" label="Équilibré"/>{% else %}<twig:Px:Badge tone="danger" label="Écart {{ functional.uses.minus(functional.resources)|amount }}"/>{% endif %}
+                    {% endif %}
+                    <twig:Px:ExportMenu id="export-functional" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'functional', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'functional', format: 'csv'})) }}"/>
+                </twig:block>
+                <div class="px-split">
+                    {% for side in [true, false] %}
+                        <twig:Px:Table caption="{{ side ? 'Emplois' : 'Ressources' }} du bilan fonctionnel">
+                            <thead><tr><th scope="col">{{ side ? 'Emplois' : 'Ressources' }}</th><th scope="col" class="px-u-right">Montant</th><th scope="col">Source</th></tr></thead>
+                            {% for amounts in functional.masses|filter(m => m.mass.use == side) %}
+                                {% set mass = amounts.mass %}
+                                <tbody>
+                                    {% for line in amounts.lines %}
+                                        <tr class="px-table__indent">
+                                            <td>{{ line.label }}</td>
+                                            <td class="px-u-num">{{ fill ? '' : line.amount|amount }}</td>
+                                            <td class="px-u-muted">{{ line.formula }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                    <tr class="px-table__subtotal">
+                                        <th scope="row">{{ mass.label }}</th>
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'functional.' ~ mass.value, amount: amounts.total, cell_label: mass.label}) }}</td>
+                                        <td></td>
+                                    </tr>
+                                </tbody>
+                            {% endfor %}
+                            <tbody>
+                                <tr class="px-table__subtotal">
+                                    <th scope="row">Total des {{ side ? 'emplois' : 'ressources' }}</th>
+                                    <td class="px-u-num">{{ fill ? '' : (side ? functional.uses : functional.resources)|amount }}</td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </twig:Px:Table>
+                    {% endfor %}
+                </div>
+                <twig:block name="foot"><p class="px-u-muted">L’actif est repris à sa valeur brute ; amortissements et dépréciations rejoignent les ressources propres. Le capital souscrit non appelé vient en moins des ressources propres, les primes de remboursement en moins des dettes financières ; les concours bancaires (comptes 51 créditeurs) sont de la trésorerie passive.</p></twig:block>
+            </twig:Px:Card>
+
+            <twig:Px:Card title="Équilibre financier" :flush="true">
+                <twig:block name="actions">
+                    <twig:Px:ExportMenu id="export-indicators" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'indicators', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'indicators', format: 'csv'})) }}"/>
+                </twig:block>
+                <twig:Px:Table caption="Fonds de roulement, besoin en fonds de roulement et trésorerie nette">
+                    <thead><tr><th scope="col">Indicateur</th><th scope="col" class="px-u-right">Montant</th><th scope="col">Calcul</th></tr></thead>
+                    <tbody>
+                        {% for row in indicator_rows %}
+                            <tr{% if row[0] in ['functional.FRNG', 'functional.BFR', 'functional.TN'] %} class="px-table__subtotal"{% endif %}>
+                                <th scope="row">{{ row[1] }}</th>
+                                <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: row[0], amount: row[2], cell_label: row[1]}) }}</td>
+                                <td class="px-u-muted">{{ row[3] }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+                <twig:block name="foot">{% if not fill %}<p class="px-u-muted">Contrôle : FRNG − BFR = {{ functional.workingCapital.minus(functional.requirement)|amount }}, trésorerie nette = {{ functional.netCash|amount }}{{ functional.balanced ? ' : l’égalité est tenue.' : ' : le bilan fonctionnel ne s’équilibre pas.' }}</p>{% endif %}</twig:block>
+            </twig:Px:Card>
+        </div>
+    </form>
+{% endblock %}
