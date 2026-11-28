@@ -126,6 +126,9 @@ final readonly class VatReturns
      */
     public function record(Dossier $dossier, VatWorkbench $bench, array $detail, bool $prepare, bool $blocksOnDrafts, User $actor, bool $blocksOnGaps = false): array
     {
+        if (VatReturnState::Filed === $bench->state()) {
+            return ['filed' => 'La déclaration est déposée sur le portail fiscal : elle ne se modifie plus.'];
+        }
         $values = $bench->form->complete($detail);
         $faults = $bench->form->faults($values);
         if ($prepare && $blocksOnDrafts && [] !== $bench->reading->drafts) {
@@ -158,7 +161,7 @@ final readonly class VatReturns
 
     private function previousCredit(Dossier $dossier, VatPeriod $period, Ca3Form $form): int
     {
-        $previous = $this->returns->findOneBy(['dossier' => $dossier, 'periodEnd' => $period->start->modify('-1 day'), 'state' => VatReturnState::Prepared]);
+        $previous = $this->returns->findOneBy(['dossier' => $dossier, 'periodEnd' => $period->start->modify('-1 day'), 'state' => [VatReturnState::Prepared, VatReturnState::Filed]]);
 
         return null === $previous ? 0 : ($previous->getDeclared()[$form->role('credit_to_carry')]['tax'] ?? 0);
     }

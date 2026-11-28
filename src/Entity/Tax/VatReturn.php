@@ -10,13 +10,14 @@ use App\Entity\Dossier\DossierOwnedTrait;
 use App\Enum\Tax\VatRegime;
 use App\Enum\Tax\VatReturnState;
 use App\Repository\Tax\VatReturnRepository;
+use App\Service\Tax\Vat\VatPeriod;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
  * The VAT return of a period (step 3.1a): what was declared, line by line, in whole euros - the form
  * computed from the books at level G, typed by the student at B, A and 0 -, kept as `values`
  * (line => {base, tax}); its totals are the form's own calculation. A period has one return.
- * « Préparée » is the state the simulated portal (step 3.2) files.
+ * « Préparée » is the state the simulated portal files (step 3.2, VatFiling); « Déposée » no longer changes.
  */
 #[ORM\Entity(repositoryClass: VatReturnRepository::class)]
 #[ORM\Table(name: 'vat_return')]
@@ -77,6 +78,11 @@ class VatReturn implements DossierOwned
         return $this->periodEnd;
     }
 
+    public function period(): VatPeriod
+    {
+        return new VatPeriod($this->periodStart, $this->periodEnd);
+    }
+
     public function getRegime(): VatRegime
     {
         return $this->regime;
@@ -116,5 +122,14 @@ class VatReturn implements DossierOwned
         $this->booksBasis = $booksBasis;
         $this->state = VatReturnState::Prepared;
         $this->preparedOn = $on;
+    }
+
+    /** Filed on the simulated tax portal (step 3.2): the return no longer changes. */
+    public function file(): void
+    {
+        if (VatReturnState::Prepared !== $this->state) {
+            throw new \LogicException('Only a prepared return is filed.');
+        }
+        $this->state = VatReturnState::Filed;
     }
 }

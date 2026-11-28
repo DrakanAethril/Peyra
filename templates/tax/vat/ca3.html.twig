@@ -5,7 +5,8 @@
  # line); at B, A and 0 the student types the detail lines and the form chains its totals. A teacher
  # sees the calculation beside what was typed. F10 saves, Ctrl Entrée prepares (stopped at G and B by
  # drafts of the period, and by a cadrage gap). The cadrage with the books (step 3.1b) follows the form
- # but at 0; a prepared return whose entries changed since says so. Filing is step 3.2.
+ # but at 0; a prepared return whose entries changed since says so. Once filed on the portal (3.2), the
+ # return is read only.
  #}
 {% extends 'tax/_layout.html.twig' %}
 
@@ -22,7 +23,9 @@
     ]">
         <twig:block name="badge"> <twig:Px:Badge :of="bench.state"/></twig:block>
         <twig:block name="actions">
-            {% if editable %}
+            {% if bench.state.value == 'filed' %}
+                <twig:Px:Button href="{{ path('app_tax_portal_vat_receipt', {dossier: dossier.id, start: bench.period.key}) }}" icon="send">Accusé de réception</twig:Px:Button>
+            {% elseif editable %}
                 <twig:Px:Button type="submit" form="vat-ca3" name="action" value="save" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>
                 <twig:Px:Button type="submit" variant="primary" form="vat-ca3" name="action" value="prepare" shortcut="Ctrl+Enter">Préparer la déclaration</twig:Px:Button>
             {% endif %}
@@ -111,8 +114,14 @@
                 </twig:Px:Table>
             </twig:Px:Card>
         {% endif %}
-        {% if bench.state.value == 'prepared' %}
-            <p><twig:Px:Button href="{{ path('app_tax_vat_settlement', {dossier: dossier.id, start: bench.period.key}) }}">Liquidation</twig:Px:Button></p>
+        {% if bench.state.value == 'filed' %}
+            <twig:Px:Alert tone="success">Déclaration déposée sur le portail fiscal : elle ne se modifie plus.</twig:Px:Alert>
+        {% endif %}
+        {% if bench.state.isPrepared() %}
+            <p>
+                {% if bench.state.value == 'prepared' %}<twig:Px:Button variant="primary" icon="send" href="{{ path('app_tax_portal_vat', {dossier: dossier.id, start: bench.period.key}) }}">Télédéclarer</twig:Px:Button>{% endif %}
+                <twig:Px:Button href="{{ path('app_tax_vat_settlement', {dossier: dossier.id, start: bench.period.key}) }}">Liquidation</twig:Px:Button>
+            </p>
         {% endif %}
         {% if bench.previousCredit %}<p class="px-u-muted">Crédit reporté de la déclaration précédente : {{ bench.previousCredit|whole_euros }} €.</p>{% endif %}
     </div>

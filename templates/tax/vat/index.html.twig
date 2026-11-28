@@ -47,7 +47,7 @@
                             <td><twig:Px:Badge :of="row.state"/></td>
                             <td class="px-u-num">{{ row.due ? row.due|whole_euros : '' }}</td>
                             <td class="px-u-num">{{ row.credit ? row.credit|whole_euros : '' }}</td>
-                            <td class="px-u-right"><twig:Px:Button size="sm" href="{{ path('app_tax_vat_preparation', {dossier: dossier.id, start: row.period.key}) }}">{{ row.state.value == 'prepared' ? 'Ouvrir' : 'Préparer' }}</twig:Px:Button></td>
+                            <td class="px-u-right"><twig:Px:Button size="sm" href="{{ path('app_tax_vat_preparation', {dossier: dossier.id, start: row.period.key}) }}">{{ row.state.isPrepared() ? 'Ouvrir' : 'Préparer' }}</twig:Px:Button></td>
                         </tr>
                     {% endfor %}
                 </tbody>

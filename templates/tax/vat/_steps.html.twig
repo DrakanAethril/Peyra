@@ -1,8 +1,9 @@
-{# The steps of a VAT return (design-ux.md § 4.6, maquette 3); `step` is 'preparation', 'ca3' or 'settlement'. Filing comes with step 3.2; the liquidation opens once the return is prepared (3.1b). #}
-{% set prepared = bench.state.value == 'prepared' %}
+{# The steps of a VAT return (design-ux.md § 4.6, maquette 3); `step` is 'preparation', 'ca3', 'filing' or 'settlement'. The télédéclaration (3.2) and the liquidation (3.1b) open once the return is prepared. #}
+{% set prepared = bench.state.isPrepared() %}
+{% set filed = bench.state.value == 'filed' %}
 <twig:Px:Stepper label="Déclaration de TVA" :steps="[
     {label: 'Préparation', href: path('app_tax_vat_preparation', {dossier: dossier.id, start: bench.period.key}), state: step == 'preparation' ? 'current' : 'done'},
-    {label: 'Cadrage et CA3', href: path('app_tax_vat_ca3', {dossier: dossier.id, start: bench.period.key}), state: step == 'ca3' ? 'current' : (step == 'settlement' ? 'done' : 'todo'), reachable: true},
-    {label: 'Télédéclaration'},
+    {label: 'Cadrage et CA3', href: path('app_tax_vat_ca3', {dossier: dossier.id, start: bench.period.key}), state: step == 'ca3' ? 'current' : (step in ['filing', 'settlement'] ? 'done' : 'todo'), reachable: true},
+    {label: 'Télédéclaration', href: prepared ? path('app_tax_portal_vat', {dossier: dossier.id, start: bench.period.key}) : null, state: step == 'filing' ? 'current' : (filed ? 'done' : 'todo'), reachable: prepared},
     {label: 'Liquidation', href: prepared ? path('app_tax_vat_settlement', {dossier: dossier.id, start: bench.period.key}) : null, state: step == 'settlement' ? 'current' : 'todo', reachable: prepared},
 ]"/>

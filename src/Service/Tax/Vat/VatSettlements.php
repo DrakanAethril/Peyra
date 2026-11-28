@@ -12,7 +12,6 @@ use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Accounting\AccountingModule;
 use App\Enum\Accounting\EntryOrigin;
 use App\Enum\Accounting\JournalType;
-use App\Enum\Tax\VatReturnState;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\JournalRepository;
 use App\Service\Accounting\Gateway\AccountingGateway;
@@ -53,7 +52,7 @@ final readonly class VatSettlements
     public function liquidation(Dossier $dossier, VatWorkbench $bench): ?VatSettlementProposal
     {
         $journal = $this->journals->findByType($dossier, JournalType::General)[0] ?? null;
-        if (null === $journal || VatReturnState::Prepared !== $bench->state()) {
+        if (null === $journal || !$bench->state()->isPrepared()) {
             return null;
         }
 
@@ -64,7 +63,7 @@ final readonly class VatSettlements
     {
         $journal = $this->bankJournal($dossier);
         $bank = $journal?->getCounterpartAccount();
-        if (null === $journal || null === $bank || VatReturnState::Prepared !== $bench->state()) {
+        if (null === $journal || null === $bank || !$bench->state()->isPrepared()) {
             return null;
         }
         $day = max($dossier->getDossierDate(), $bench->period->end);

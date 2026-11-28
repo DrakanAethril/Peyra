@@ -8,6 +8,7 @@ use App\Entity\Accounting\Entry;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierOwned;
 use App\Entity\Identity\User;
+use App\Entity\Tax\VatFiling;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Accounting\EntryState;
 use App\Enum\Banking\BillRemittance;
@@ -46,6 +47,7 @@ use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\Money;
 use App\Service\Shared\Storage\DossierFiles;
+use App\Service\Tax\Portal\VatFilings;
 use App\Service\Tax\Vat\VatReturns;
 use App\Tests\Support\CanonicalDossierExport;
 use App\Tests\Support\DossierFixtures;
@@ -128,7 +130,10 @@ final class DossierCopierTest extends KernelTestCase
             $vat = self::getContainer()->get(VatReturns::class);
             $vat->saveSettings($this->source, VatRegime::NormalMonthly, false, '100', $this->teacher);
             $bench = $vat->workbench($this->source, $vat->period($this->source, new \DateTimeImmutable('2026-01-01')) ?? throw new \LogicException('January is a VAT period.'));
-            $vat->record($this->source, $bench, $bench->computation->values, false, false, $this->teacher);
+            $vat->record($this->source, $bench, $bench->computation->values, true, false, $this->teacher);
+            // January's return filed on the simulated tax portal (step 3.2).
+            $filing = self::getContainer()->get(VatFilings::class)->file($this->source, $vat->workbench($this->source, $bench->period), $this->teacher);
+            \assert($filing instanceof VatFiling);
         });
         self::getContainer()->get(DossierDates::class)->move($this->source, new \DateTimeImmutable('2026-02-28'), $this->teacher, $at);
         $entityManager->flush();
