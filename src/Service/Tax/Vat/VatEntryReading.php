@@ -56,6 +56,22 @@ final class VatEntryReading
         return new VatReading($items, $apart, $drafts);
     }
 
+    /**
+     * The rates of the VAT an invoice left on receipts (445800), read as collected VAT would be: what a
+     * payment that settles it makes due is at these rates.
+     *
+     * @param array<string, BigDecimal> $rates
+     *
+     * @return list<string>
+     */
+    public static function receiptRates(VatEntryFact $invoice, array $rates): array
+    {
+        $lines = array_map(static fn (VatLineFact $line): VatLineFact => str_starts_with($line->account, '4458') ? new VatLineFact('4457', $line->debit, $line->credit, $line->country) : $line, $invoice->lines);
+        [$items] = self::readEntry(new VatEntryFact($invoice->entryId, $invoice->journal, $invoice->date, $invoice->document, $invoice->label, $lines), $rates, [], '');
+
+        return array_values(array_unique(array_filter(array_map(static fn (VatItem $item): ?string => $item->rate, $items), static fn (?string $rate): bool => null !== $rate)));
+    }
+
     private static function isLiquidation(VatEntryFact $entry): bool
     {
         foreach ($entry->lines as $line) {
