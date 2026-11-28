@@ -529,7 +529,7 @@
     }
 
     /* A gap that is not explained (the VAT cadrage, step 3.1b; design-ux.md § 4.6: « un écart est rouge »). */
-    .px-table__gap {
+    .px-table td.px-table__gap {
         color: var(--px-danger-text);
         font-weight: var(--px-fw-semibold);
     }
