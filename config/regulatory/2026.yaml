@@ -988,3 +988,185 @@ entries:
       régularisation est reversée pour autant de cinquièmes (biens meubles) ou de vingtièmes (immeubles) qu'il reste
       d'années à courir ; l'année d'acquisition compte pour la première, celle de la cession comme écoulée. Valeurs de
       mémoire, ni Légifrance ni le BOFiP (BOI-TVA-DED-60-20-10) n'ont répondu à la consultation : à relire.
+
+  # --- TVA : régimes, codes et formulaire CA3 (lot 3, étape 3.1a) ------------------------------------
+  - key: fiscal.vat.franchise_thresholds
+    label: Franchise en base de TVA - seuils de chiffre d'affaires HT
+    value:
+      sales_and_accommodation: {base: 85000, increased: 93500}
+      services: {base: 37500, increased: 41250}
+      lawyers_authors_main_activity: {base: 50000, increased: 55000}
+      lawyers_authors_other_activity: {base: 35000, increased: 38500}
+    unit: EUR
+    effective_from: 2026-01-01
+    source_url: https://entreprendre.service-public.fr/vosdroits/F21746
+    consulted_on: 2026-11-27
+    verified: true
+    note: >-
+      Fiche vérifiée le 01/01/2026 et page TVA d'impots.gouv (modifiée le 21/05/2026). Seuil de base - chiffre d'affaires
+      N-1 ; seuil majoré - chiffre d'affaires N (dépassement : sortie de la franchise). Le seuil unique de 25 000 € de la
+      LF 2025 a été abandonné.
+  - key: fiscal.vat.normal_regime
+    label: Régime réel normal de TVA - périodicité
+    value: {declaration: "3310-CA3 mensuelle", quarterly_if_annual_vat_below: 4000}
+    unit: EUR
+    effective_from: 2026-01-01
+    source_url: https://www.impots.gouv.fr/professionnel/tva
+    consulted_on: 2026-11-27
+    verified: true
+    note: CA3 trimestrielle possible si la TVA due annuellement est inférieure à 4 000 € (notice 3310-NOT-CA3-SD).
+  - key: fiscal.vat.ca3_form_lines
+    label: Déclaration 3310-CA3-SD - cadres, lignes et cases (millésime 2026, CERFA 10963*31)
+    value:
+      groups:
+        - title: "A. Montant des opérations réalisées - opérations imposables (HT)"
+          lines:
+            - {line: "A1", label: "Ventes, prestations de services", box: "0979", cols: base}
+            - {line: "A2", label: "Autres opérations imposables", box: "0981", cols: base}
+            - {line: "A3", label: "Achats de prestations de services réalisés auprès d'un assujetti non établi en France (art. 283-2 du CGI)", box: "0044", cols: base}
+            - {line: "A4", label: "Importations (autres que les produits pétroliers)", box: "0056", cols: base}
+            - {line: "A5", label: "Sorties de régime fiscal suspensif (autres que les produits pétroliers) et sorties de régime particulier douanier", box: "0051", cols: base}
+            - {line: "B1", label: "Mises à la consommation de produits pétroliers", box: "0048", cols: base}
+            - {line: "B2", label: "Acquisitions intracommunautaires", box: "0031", cols: base}
+            - {line: "B3", label: "Achats d'électricité, de gaz naturel, de chaleur ou de froid imposables en France", box: "0030", cols: base}
+            - {line: "B4", label: "Achats de biens ou de prestations de services réalisés auprès d'un assujetti non établi en France (art. 283-1 du CGI)", box: "0040", cols: base}
+            - {line: "B5", label: "Régularisations", box: "0036", cols: base}
+        - title: "A. Montant des opérations réalisées - opérations non imposables"
+          lines:
+            - {line: "E1", label: "Exportations hors UE", box: "0032", cols: base}
+            - {line: "E2", label: "Autres opérations non imposables", box: "0033", cols: base}
+            - {line: "E3", label: "Ventes à distance taxables dans un autre État membre au profit des personnes non assujetties - Ventes B to C", box: "0047", cols: base}
+            - {line: "E4", label: "Importations (autres que les produits pétroliers)", box: "0052", cols: base}
+            - {line: "E5", label: "Sorties de régime fiscal suspensif (autres que les produits pétroliers)", box: "0053", cols: base}
+            - {line: "E6", label: "Importations placées sous régime fiscal suspensif (autres que les produits pétroliers)", box: "0054", cols: base}
+            - {line: "F1", label: "Acquisitions intracommunautaires", box: "0055", cols: base}
+            - {line: "F2", label: "Livraisons intracommunautaires à destination d'une personne assujettie - Ventes B to B", box: "0034", cols: base}
+            - {line: "F3", label: "Livraisons d'électricité, de gaz naturel, de chaleur ou de froid non imposables en France", box: "0029", cols: base}
+            - {line: "F4", label: "Mises à la consommation de produits pétroliers", box: "0049", cols: base}
+            - {line: "F5", label: "Importations de produits pétroliers placées sous régime fiscal suspensif", box: "0050", cols: base}
+            - {line: "F6", label: "Achats en franchise", box: "0037", cols: base}
+            - {line: "F7", label: "Ventes de biens ou prestations de services réalisées par un assujetti non établi en France (art. 283-1 du CGI)", box: "0043", cols: base}
+            - {line: "F8", label: "Régularisations", box: "0039", cols: base}
+            - {line: "F9", label: "Opérations internes réalisées entre membres d'un assujetti unique", box: "0061", cols: base}
+        - title: "B. Décompte de la TVA à payer - TVA brute"
+          lines:
+            - {line: "08", label: "Taux normal 20 % (base HT et taxe due)", box: "0207", cols: base_tax}
+            - {line: "09", label: "Taux réduit 5,5 %", box: "0105", cols: base_tax}
+            - {line: "9B", label: "Taux réduit 10 %", box: "0151", cols: base_tax}
+            - {line: "10", label: "DOM - taux normal 8,5 %", box: "0201", cols: base_tax}
+            - {line: "11", label: "DOM - taux réduit 2,1 %", box: "0100", cols: base_tax}
+            - {line: "T1", label: "DOM - taux de 1,75 %", box: "1120", cols: base_tax}
+            - {line: "T2", label: "DOM - taux de 1,05 %", box: "1110", cols: base_tax}
+            - {line: "TC", label: "Corse - taux de 13 %", box: "1090", cols: base_tax}
+            - {line: "T3", label: "Corse - taux de 10 %", box: "1081", cols: base_tax}
+            - {line: "T4", label: "Corse - taux de 2,1 %", box: "1050", cols: base_tax}
+            - {line: "T5", label: "Corse - taux de 0,9 %", box: "1040", cols: base_tax}
+            - {line: "T6", label: "France continentale - taux de 2,1 %", box: "1010", cols: base_tax}
+            - {line: "T7", label: "Retenue de TVA sur droits d'auteur", box: "0990", cols: base_tax}
+            - {line: "13", label: "Anciens taux", box: "0900", cols: base_tax}
+            - {line: "P1", label: "Produits pétroliers - taux normal 20 %", box: "0208", cols: base_tax}
+            - {line: "P2", label: "Produits pétroliers - taux réduit 13 %", box: "0152", cols: base_tax}
+            - {line: "I1", label: "Importations - taux normal 20 %", box: "0210", cols: base_tax}
+            - {line: "I2", label: "Importations - taux réduit 10 %", box: "0211", cols: base_tax}
+            - {line: "I3", label: "Importations - taux réduit 8,5 %", box: "0212", cols: base_tax}
+            - {line: "I4", label: "Importations - taux réduit 5,5 %", box: "0213", cols: base_tax}
+            - {line: "I5", label: "Importations - taux réduit 2,1 %", box: "0214", cols: base_tax}
+            - {line: "I6", label: "Importations - taux réduit 1,05 %", box: "0215", cols: base_tax}
+            - {line: "15", label: "TVA antérieurement déduite à reverser", box: "0600", cols: tax}
+            - {line: "5B", label: "Sommes à ajouter, y compris acompte congés", box: "0602", cols: tax}
+            - {line: "16", label: "Total de la TVA brute due (lignes 08 à 5B)", box: "", cols: total}
+            - {line: "17", label: "Dont TVA sur acquisitions intracommunautaires", box: "0035", cols: of_which}
+            - {line: "18", label: "Dont TVA sur opérations à destination de Monaco", box: "0038", cols: of_which}
+        - title: "B. Décompte de la TVA à payer - TVA déductible"
+          lines:
+            - {line: "19", label: "Biens constituant des immobilisations", box: "0703", cols: tax}
+            - {line: "20", label: "Autres biens et services", box: "0702", cols: tax}
+            - {line: "21", label: "Autre TVA à déduire", box: "0059", cols: tax}
+            - {line: "22", label: "Report du crédit apparaissant ligne 27 de la précédente déclaration", box: "8001", cols: tax}
+            - {line: "2C", label: "Sommes à imputer, y compris acompte congés", box: "0603", cols: tax}
+            - {line: "22A", label: "Coefficient de taxation unique applicable pour la période s'il est différent de 100 %", box: "", cols: rate}
+            - {line: "23", label: "Total TVA déductible (lignes 19 à 2C)", box: "", cols: total}
+            - {line: "24", label: "Dont TVA déductible sur importations hors produits pétroliers", box: "0710", cols: of_which}
+            - {line: "2E", label: "Dont TVA déductible sur les produits pétroliers", box: "0711", cols: of_which}
+        - title: "B. Décompte de la TVA à payer - crédit, TVA due"
+          lines:
+            - {line: "25", label: "Crédit de TVA (ligne 23 - ligne 16)", box: "0705", cols: total}
+            - {line: "TD", label: "TVA due (ligne 16 - ligne 23)", box: "8900", cols: total}
+            - {line: "26", label: "Remboursement de crédit de TVA demandé sur formulaire n° 3519", box: "8002", cols: tax}
+            - {line: "AA", label: "Crédit de TVA transféré à la société tête de groupe (3310-CA3G)", box: "8005", cols: none}
+            - {line: "27", label: "Crédit de TVA à reporter (ligne 25 - ligne 26), à reporter ligne 22 de la déclaration suivante", box: "8003", cols: total}
+            - {line: "X5", label: "Crédit d'accise sur les énergies des consommateurs imputé sur la TVA", box: "8103", cols: none}
+            - {line: "28", label: "TVA nette due (ligne TD - ligne X5)", box: "8901", cols: total}
+            - {line: "29", label: "Taxes assimilées calculées sur l'annexe n° 3310-A", box: "9979", cols: none}
+            - {line: "Y5", label: "Remboursement de reliquat d'accise sur les énergies demandé par les consommateurs", box: "8113", cols: none}
+            - {line: "Y6", label: "Reliquat d'accise transféré à la société tête de groupe", box: "8114", cols: none}
+            - {line: "Z5", label: "Total de l'accise sur les énergies dû par les consommateurs", box: "8123", cols: none}
+            - {line: "AB", label: "Total à payer acquitté par la société tête de groupe (lignes 28 + 29 + Z5)", box: "9991", cols: none}
+            - {line: "32", label: "Total à payer (lignes 28 + 29 + Z5 - AB)", box: "9992", cols: total}
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/3310-ca3-sd/2026/3310-ca3-sd_5377.pdf
+    consulted_on: 2026-11-27
+    verified: true
+    note: >-
+      Lu sur le PDF officiel du formulaire ; les millésimes 2025 et 2026 portent les mêmes lignes et les mêmes cases. cols
+      dit ce que porte une ligne dans Peyra : base, base_tax (base et taxe), tax, total (calculé, fiscal.vat.ca3_totals),
+      of_which (« dont »), rate (coefficient), none (accise sur les énergies, annexe 3310-A et groupes : non construits).
+  - key: fiscal.vat.ca3_totals
+    label: Déclaration 3310-CA3 - enchaînement des totaux et du solde
+    value:
+      gross_vat: {line: "16", sums_group: 2}
+      deductible_vat: {line: "23", sums_group: 3}
+      previous_credit: "22"
+      credit: "25"
+      vat_due: "TD"
+      refund: "26"
+      credit_to_carry: "27"
+      net_vat_due: "28"
+      total_due: "32"
+      coefficient: "22A"
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/3310-ca3-sd/2026/3310-ca3-sd_5377.pdf
+    consulted_on: 2026-11-27
+    verified: true
+    note: >-
+      Lu sur le formulaire (millésimes 2025 et 2026, mêmes lignes) : ligne 16 = total des lignes 08 à 5B (groupe 2 de
+      fiscal.vat.ca3_form_lines, lignes à taxe) ; ligne 23 = total des lignes 19 à 2C (groupe 3) ; 25 = 23 - 16 (crédit),
+      TD = 16 - 23 (TVA due) ; 27 = 25 - 26, à reporter ligne 22 de la déclaration suivante ; 28 = TD - X5 ; 32 = 28 + 29 +
+      Z5 - AB. Peyra ne construit ni l'accise sur les énergies (X5, Z5), ni l'annexe 3310-A (29), ni les groupes (AA, AB).
+  - key: fiscal.vat.codes
+    label: Codes de TVA - nature d'une opération et lignes de la CA3 qu'elle alimente
+    value:
+      domestic_sale: {label: "Ventes et prestations en France", base_line: "A1", rate_lines: {normal: "08", intermediate: "9B", reduced: "09", super_reduced: "T6"}}
+      intra_acquisition: {label: "Acquisitions intracommunautaires de biens (TVA autoliquidée)", base_line: "B2", rate_lines: {normal: "08", intermediate: "9B", reduced: "09", super_reduced: "T6"}, of_which_line: "17"}
+      foreign_services: {label: "Prestations reçues d'un assujetti non établi en France (TVA autoliquidée, art. 283-2)", base_line: "A3", rate_lines: {normal: "08", intermediate: "9B", reduced: "09", super_reduced: "T6"}}
+      domestic_reverse_charge: {label: "Autoliquidation en France (sous-traitance du bâtiment, art. 283-2 nonies)", base_line: "A2", rate_lines: {normal: "08", intermediate: "9B", reduced: "09", super_reduced: "T6"}}
+      import: {label: "Importations (TVA autoliquidée)", base_line: "A4", rate_lines: {normal: "I1", intermediate: "I2", reduced: "I4", super_reduced: "I5"}}
+      intra_supply: {label: "Livraisons intracommunautaires à un assujetti (exonérées)", base_line: "F2"}
+      export: {label: "Exportations hors de l'Union européenne (exonérées)", base_line: "E1"}
+      deductible_assets: {label: "TVA déductible sur immobilisations", tax_line: "19"}
+      deductible_other: {label: "TVA déductible sur autres biens et services", tax_line: "20"}
+      deductible_import: {label: "TVA déductible sur importations", tax_line: "20", of_which_line: "24"}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/3310-ca3-sd/2026/3310-ca3-sd_5377.pdf
+    consulted_on: 2026-11-28
+    verified: false
+    note: >-
+      Rattachement établi d'après les intitulés du formulaire (fiscal.vat.ca3_form_lines), la notice 3310-NOT-CA3-SD n'a pas
+      été relue pendant l'étape : base des acquisitions intracommunautaires en B2 et taxe sur la ligne du taux avec « dont »
+      ligne 17 ; services d'un prestataire non établi en A3 ; importations autoliquidées en A4 et lignes I1 à I5, déduction
+      en 20 avec « dont » ligne 24 ; autoliquidation intérieure (sous-traitance du bâtiment) en A2, le point le moins sûr ;
+      livraisons intracommunautaires en F2, exportations en E1. À relire sur la notice.
+  - key: fiscal.vat.eu_member_states
+    label: États membres de l'Union européenne (codes pays ISO 3166 ; la Grèce s'écrit EL dans un numéro de TVA)
+    value: [AT, BE, BG, CY, CZ, DE, DK, EE, ES, FI, FR, GR, HR, HU, IE, IT, LT, LU, LV, MT, NL, PL, PT, RO, SE, SI, SK]
+    unit: text
+    effective_from: 2020-02-01
+    source_url: https://european-union.europa.eu/principles-countries-history/eu-countries_fr
+    consulted_on: 2026-11-28
+    verified: false
+    note: >-
+      Les vingt-sept États membres depuis la sortie du Royaume-Uni (1er février 2020). Liste de mémoire, la page n'a pas été
+      relue pendant l'étape. Sert à reconnaître une opération intracommunautaire par le pays du tiers.
