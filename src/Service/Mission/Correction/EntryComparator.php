@@ -195,7 +195,7 @@ final class EntryComparator
         $wanted = [];
         foreach ($expectedNets as $key => $net) {
             $found = $submittedNets[$key]['net'] ?? 0;
-            if ($found === $net['net'] || (0 !== $net['optional'] && $found === $net['net'] - $net['optional'])) {
+            if ($found === $net['net'] || (0 !== $net['optional'] && $net['net'] - $net['optional'] === $found)) {
                 unset($submittedNets[$key]);
                 continue;
             }
@@ -320,6 +320,7 @@ final class EntryComparator
         if (false === $from || false === $to) {
             return null;
         }
+
         return (int) $from->diff($to)->days;
     }
 }
