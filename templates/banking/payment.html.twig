@@ -47,6 +47,7 @@
                     {% if payment.dueOn %}<dt>Échéance</dt><dd>{{ payment.dueOn|date_fr }}</dd>{% endif %}
                     {% if payment.deposit %}<dt>Remise</dt><dd><span class="px-u-code">{{ payment.deposit.reference }}</span> du {{ payment.deposit.depositedOn|date_fr }}</dd>{% endif %}
                     {% if payment.remittance %}<dt>Banque</dt><dd>{{ payment.remittance.label }} le {{ payment.remittedOn|date_fr }}, journal <span class="px-u-code">{{ payment.remittanceJournal.code }}</span></dd>{% endif %}
+                    {% if payment.dishonouredOn %}<dt>Impayé</dt><dd>Retourné le {{ payment.dishonouredOn|date_fr }}</dd>{% endif %}
                 </dl>
             </twig:Px:Card>
 
@@ -78,6 +79,9 @@
             {% if bank_journals is not empty and can_enter %}
                 {{ include('banking/payment/_remit_form.html.twig') }}
             {% endif %}
+            {% if dishonour_journals is not empty and can_enter %}
+                {{ include('banking/payment/_dishonour_form.html.twig') }}
+            {% endif %}
         </div>
         <div class="px-stack">
             {% if payment.entry %}
@@ -96,6 +100,9 @@
                         <p>À vous de la saisir dans le journal {{ payment.remittanceJournal.code }}, pièce <span class="px-u-code">{{ payment.reference }}</span>, au {{ payment.remittedOn|date_fr }}.</p>
                     </twig:Px:Card>
                 {% endif %}
+            {% endif %}
+            {% if payment.dishonourEntry %}
+                {{ include('document/_written_entry.html.twig', {entry: payment.dishonourEntry, back_path: back}) }}
             {% endif %}
         </div>
     </div>

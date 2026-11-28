@@ -1,0 +1,18 @@
+# Menuiserie Vasseur SARL - the day-to-day of the end of March (review 2.12a), installed after the
+# entries, the letterings, the sales, the stock and the bank, each through its screen's door:
+#
+# - payments (Payments::record, the gateway writing their entries into the brouillard): the cheque
+#   of the Atelier d'architecture Tissot for FV-2026-0045, received on 31/03 and still to remit; the office
+#   supplies of BFM-26-0412 paid from the till;
+# - a physical inventory of the main storage place opened on 31/03 and counted in part, not
+#   validated (StockCounts): what the student finishes, the gaps to justify.
+#
+# Amounts are euros as text; `invoices` name the entries settled by their pièce; `counted` gives
+# an article's counted quantity by code.
+
+payments:
+  - { direction: receipt, method: cheque, third_party: C0014, journal: BQ1, date: '2026-03-31', reference: '4471203', amount: '8469.60', invoices: [FV-2026-0045] }
+  - { direction: disbursement, method: cash, third_party: F0016, journal: CAI, date: '2026-03-31', reference: 'ESP-0331', amount: '223.68', invoices: [BFM-26-0412] }
+
+stock_counts:
+  - { date: '2026-03-31', location: 'Dépôt principal', counted: { MP004: '398', MP009: '21', MP017: '40' } }

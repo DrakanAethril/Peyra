@@ -6,14 +6,18 @@ namespace App\Service\Banking\Statement;
 
 use App\Entity\Accounting\Journal;
 use App\Entity\Banking\BankStatement;
+use App\Entity\Document\Document;
 use App\Entity\Identity\User;
 use App\Enum\Accounting\JournalType;
 use App\Repository\Banking\PaymentRepository;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\LedgerReader;
 use App\Service\Banking\BankingRefused;
+use App\Service\Document\Documents;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
+use App\Service\Shared\Pdf\PdfRenderer;
+use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * The teacher's statement generator (step 2.6b; lot 2, « Banque »; design-ux.md § 2.4, Pièces ›
@@ -33,6 +37,9 @@ final readonly class StatementGenerator
         private LedgerReader $ledger,
         private PaymentRepository $payments,
         private BankStatements $statements,
+        private PdfRenderer $renderer,
+        private Documents $documents,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -122,7 +129,28 @@ final readonly class StatementGenerator
         usort($lines, static fn (array $one, array $other): int => $one['date'] <=> $other['date']);
         $defaults = $this->statements->defaults($journal);
 
-        return $this->statements->import($journal, $defaults['number'], $from, $to, $defaults['opening'], StatementCsv::write($lines), \sprintf('releve-genere-%s-%02d.csv', mb_strtolower($journal->getCode()), $defaults['number']), $actor);
+        $statement = $this->statements->import($journal, $defaults['number'], $from, $to, $defaults['opening'], StatementCsv::write($lines), \sprintf('releve-genere-%s-%02d.csv', mb_strtolower($journal->getCode()), $defaults['number']), $actor);
+        $this->deposit($statement, $actor instanceof User ? $actor : null);
+
+        return $statement;
+    }
+
+    /**
+     * The statement on its bank's paper, into the inbox as a pièce « Relevé bancaire » (review
+     * 2.12a): what the student files beside the reconciliation. Flushed here.
+     */
+    public function deposit(BankStatement $statement, ?User $actor): Document
+    {
+        $dossier = $statement->getJournal()->getDossier();
+        $company = $dossier->getCompany();
+        $pdf = $this->renderer->renderTemplate('banking/pdf/statement_paper.html.twig', [
+            'statement' => $statement,
+            'holder' => ['name' => $company->getName(), 'lines' => array_values(array_filter([$company->getStreet(), $company->getStreet2(), trim($company->getPostalCode().' '.$company->getCity())]))],
+        ]);
+        $document = $this->documents->statement($dossier, $pdf, \sprintf('Releve %s %s n%02d.pdf', $statement->getJournal()->getCode(), $statement->getEndsOn()->format('Y-m'), $statement->getNumber()), $actor);
+        $this->entityManager->flush();
+
+        return $document;
     }
 
     /** What a bank prints: capitals, no accents, 60 characters at most. */

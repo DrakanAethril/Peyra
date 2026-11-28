@@ -67,12 +67,13 @@ final readonly class Distributions
     }
 
     /**
-     * The distribution and its dossiers, waiting; their copies follow in the background. A command
-     * launches one without an author.
+     * The distribution and its dossiers, waiting; their copies follow in the background. Always a
+     * teacher's: its follow-up and its missions are its author's alone, so a command names one too
+     * (review 2.12a).
      *
      * @throws DistributionRefused
      */
-    public function launch(DistributionPlan $plan, ?User $by, \DateTimeImmutable $now): Distribution
+    public function launch(DistributionPlan $plan, User $by, \DateTimeImmutable $now): Distribution
     {
         if (!$plan->isValid()) {
             throw new DistributionRefused(array_values($plan->faults)[0]);
@@ -89,7 +90,7 @@ final readonly class Distributions
             }
         }
         $this->entityManager->flush();
-        $this->auditTrail->record(AuditAction::DistributionLaunched, $by ?? 'Peyra', 'distribution', (string) $distribution->getId(), \sprintf(
+        $this->auditTrail->record(AuditAction::DistributionLaunched, $by, 'distribution', (string) $distribution->getId(), \sprintf(
             '« %s » distribué en %s : %s',
             $distribution->getTitle(),
             $plan->schoolClass->getLabel(),

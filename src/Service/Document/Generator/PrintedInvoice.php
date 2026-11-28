@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Document\Generator;
 
+use App\Enum\Document\DocumentType;
 use App\Enum\Document\InvoiceMention;
 use App\Service\Document\VatLine;
 use App\Service\Shared\Money;
@@ -12,7 +13,8 @@ use App\Service\Shared\Money;
  * What a generated invoice prints (step 2.1b), faults included: its lines with their amounts, the
  * VAT by rate, the three totals, the number and the due date when their mention is printed, the
  * mentions printed, and whether it is addressed to another company. The pièce's read data are
- * these values: what the tool « read » is what the paper says.
+ * these values: what the tool « read » is what the paper says. A credit note prints the invoice it
+ * credits in place of an order; a till receipt has no due date (review 2.12a).
  */
 final readonly class PrintedInvoice
 {
@@ -33,6 +35,8 @@ final readonly class PrintedInvoice
         public ?string $orderReference,
         public array $mentions,
         public bool $wrongRecipient,
+        public DocumentType $type = DocumentType::PurchaseInvoice,
+        public ?string $creditedInvoice = null,
     ) {
     }
 

@@ -9,6 +9,7 @@ use App\Entity\Sales\SalesSequence;
 use App\Enum\Sales\SalesDocumentType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 
 /** @extends ServiceEntityRepository<SalesSequence> */
@@ -19,7 +20,11 @@ final class SalesSequenceRepository extends ServiceEntityRepository
         parent::__construct($registry, SalesSequence::class);
     }
 
-    /** The sequence's row, locked until the transaction ends (SELECT … FOR UPDATE); null when none was opened yet. */
+    /**
+     * The sequence's row, locked until the transaction ends (SELECT … FOR UPDATE) and read again even
+     * when this request already holds it - a copy read before the lock may be stale (review 2.12a);
+     * null when none was opened yet.
+     */
     public function findLocked(Dossier $dossier, SalesDocumentType $type, int $year): ?SalesSequence
     {
         $sequence = $this->createQueryBuilder('s')
@@ -30,6 +35,7 @@ final class SalesSequenceRepository extends ServiceEntityRepository
             ->setParameter('type', $type)
             ->setParameter('year', $year)
             ->getQuery()
+            ->setHint(Query::HINT_REFRESH, true)
             ->setLockMode(LockMode::PESSIMISTIC_WRITE)
             ->getOneOrNullResult();
 

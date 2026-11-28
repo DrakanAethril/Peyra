@@ -16,6 +16,9 @@ final class InvoiceOrder
     /** Rows of lines the generator offers. */
     public const int LINE_ROWS = 6;
 
+    /** What is generated (review 2.12a): a DocumentType value among GENERATED, empty for a purchase invoice. */
+    public string $kind = '';
+
     /** The supplier's code (« F0001 »). */
     public string $supplier = '';
     public string $number = '';
@@ -53,7 +56,7 @@ final class InvoiceOrder
     public static function fromParameters(array $parameters): self
     {
         $order = new self();
-        foreach (['supplier', 'number', 'date', 'dueDate', 'orderReference', 'missingMention'] as $field) {
+        foreach (['kind', 'supplier', 'number', 'date', 'dueDate', 'orderReference', 'missingMention'] as $field) {
             $order->{$field} = self::text($parameters[$field] ?? null);
         }
         for ($i = 0; $i < self::LINE_ROWS; ++$i) {
@@ -83,6 +86,7 @@ final class InvoiceOrder
     public function toParameters(): array
     {
         $parameters = [
+            'kind' => $this->kind,
             'supplier' => $this->supplier,
             'number' => $this->number,
             'date' => $this->date,

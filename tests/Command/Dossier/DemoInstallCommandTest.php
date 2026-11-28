@@ -12,6 +12,8 @@ use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\AccountOrigin;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Accounting\EntryOrigin;
+use App\Enum\Banking\PaymentState;
+use App\Enum\Document\DocumentState;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Dossier\TemplateLevel;
 use App\Enum\Payroll\ContractType;
@@ -29,7 +31,10 @@ use App\Repository\Accounting\EntryTemplateRepository;
 use App\Repository\Assets\FixedAssetRepository;
 use App\Repository\Banking\BankRuleRepository;
 use App\Repository\Banking\BankStatementRepository;
+use App\Repository\Banking\PaymentRepository;
+use App\Repository\Document\DocumentRepository;
 use App\Repository\Dossier\DossierRepository;
+use App\Repository\Inventory\StockCountRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\Payroll\PayrollBodyRepository;
 use App\Repository\Payroll\PayrollEstablishmentRepository;
@@ -41,6 +46,7 @@ use App\Service\Accounting\Subscription\SubscriptionRun;
 use App\Service\Accounting\Subscription\SubscriptionSchedule;
 use App\Service\Accounting\Template\TemplateCall;
 use App\Service\Assets\FixedAssetPlans;
+use App\Service\Banking\Proposal\PaymentProposals;
 use App\Service\Banking\Reconciliation\ReconciliationBoard;
 use App\Service\Dossier\DossierContext;
 use App\Service\Inventory\Stock\StockReader;
@@ -50,6 +56,7 @@ use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\Money;
+use App\Service\Shared\Storage\DossierFiles;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -113,7 +120,7 @@ final class DemoInstallCommandTest extends KernelTestCase
         self::assertSame('Emprunt Banque Populaire 2023 (fourgon, plaqueuse)', $account('164100')?->getLabel());
         self::assertTrue($account('401000')?->isCollective());
         self::assertSame(
-            ['ACH Achats', 'AN À-nouveaux', 'BQ1 Crédit Coopératif 512100', 'BQ2 Banque Populaire 512200', 'OD Opérations diverses', 'VTE Ventes'],
+            ['ACH Achats', 'AN À-nouveaux', 'BQ1 Crédit Coopératif 512100', 'BQ2 Banque Populaire 512200', 'CAI Caisse 530000', 'OD Opérations diverses', 'VTE Ventes'],
             array_map(static fn (Journal $j): string => trim($j->getCode().' '.$j->getLabel().' '.$j->getCounterpartAccount()?->getNumber()), $journals),
         );
 
@@ -141,7 +148,7 @@ final class DemoInstallCommandTest extends KernelTestCase
         // The install clears the entity manager as it goes: what follows reads lazily, inside the dossier.
         $context->enter($vasseur);
         $entries = $context->within($vasseur, static fn (): array => self::getContainer()->get(EntryRepository::class)->findBy([], ['id' => 'ASC']));
-        self::assertCount(245, $entries, 'Les à-nouveaux, les écritures du trimestre (sans la paie), les deux abonnements de mars, et les 16 écritures que la paie passe par la passerelle.');
+        self::assertCount(247, $entries, 'Les à-nouveaux, les écritures du trimestre (sans la paie), les deux abonnements de mars, les 16 écritures que la paie passe par la passerelle et les deux règlements de fin mars (day_to_day.yaml).');
         $opening = array_values(array_filter($entries, static fn ($entry): bool => 'AN-2026-001' === $entry->getDocument()))[0];
         self::assertSame(['AN-2026-00001', 'AN-2026-001', '2026-01-01', EntryOrigin::Opening, 67], [$opening->getNumberLabel(), $opening->getDocument(), $opening->getEntryDate()->format('Y-m-d'), $opening->getOrigin(), \count($opening->getLines())]);
         self::assertSame([45_926_031, 45_926_031], [$opening->totalDebit()->cents, $opening->totalCredit()->cents]);
@@ -169,12 +176,12 @@ final class DemoInstallCommandTest extends KernelTestCase
         }
         ksort($states);
         self::assertSame([
-            'ACH brouillard' => 4, 'ACH validée' => 47, 'AN validée' => 1, 'BQ1 validée' => 31, 'BQ2 brouillard' => 2, 'BQ2 validée' => 103,
+            'ACH brouillard' => 4, 'ACH validée' => 47, 'AN validée' => 1, 'BQ1 brouillard' => 1, 'BQ1 validée' => 31, 'BQ2 brouillard' => 2, 'BQ2 validée' => 103, 'CAI brouillard' => 1,
             'OD validée' => 10, 'VTE brouillard' => 2, 'VTE validée' => 45,
         ], $states, 'États par journal.');
         $drafts = array_map(static fn ($entry): string => $entry->getDocument(), array_values(array_filter($entries, static fn ($entry): bool => !$entry->isValidated())));
         sort($drafts);
-        self::assertSame(['BFM-26-0412', 'ECH-EMP1-33', 'FRAIS-BQ2-03', 'FV-2026-0045', 'FV-2026-0046', 'LBE-2026-03', 'LOY-2026-03', 'PRL-26-00702'], $drafts);
+        self::assertSame(['4471203', 'BFM-26-0412', 'ECH-EMP1-33', 'ESP-0331', 'FRAIS-BQ2-03', 'FV-2026-0045', 'FV-2026-0046', 'LBE-2026-03', 'LOY-2026-03', 'PRL-26-00702'], $drafts);
         $purchase = array_values(array_filter($entries, static fn ($entry): bool => 'FA-2601-0012' === $entry->getDocument()))[0];
         self::assertSame(['601000', '624100', '445660', '401000'], array_map(static fn ($line): string => $line->getAccount()->getNumber(), $purchase->getLines()));
         self::assertSame([415_812, '2026-02-07'], [$purchase->totalCredit()->cents, $purchase->getLines()[3]->getDueDate()?->format('Y-m-d')]);
@@ -266,7 +273,11 @@ final class DemoInstallCommandTest extends KernelTestCase
             $board = self::getContainer()->get(LetteringBoard::class);
             $lettered = [];
             foreach (self::getContainer()->get(EntryLineRepository::class)->findBy(['letter' => ['A', 'B', 'C', 'D', 'E']]) as $line) {
-                $lettered[] = $line->getThirdParty()?->getCode().' '.$line->getLetter().' '.($line->getDebit()->cents ?: -$line->getCredit()->cents).' '.$line->getLetteredOn()?->format('Y-m-d');
+                $party = $line->getThirdParty();
+                if (null === $party || !\in_array($party->getCode(), ['F0001', 'F0009', 'F0018'], true)) {
+                    continue;
+                }
+                $lettered[] = $party->getCode().' '.$line->getLetter().' '.($line->getDebit()->cents ?: -$line->getCredit()->cents).' '.$line->getLetteredOn()?->format('Y-m-d');
             }
             sort($lettered);
             self::assertSame([
@@ -400,5 +411,40 @@ final class DemoInstallCommandTest extends KernelTestCase
             self::assertSame([2_760_029, 9, 9], [$view->report->accountBalance->cents, \count($view->report->toPost), \count($view->report->outstanding)]);
             self::assertTrue($view->report->gap()->isZero());
         });
+
+        // Review 2.12a. The pièces of January (documents.yaml): printed by the generator, each arrived
+        // on its date and posted to its entry; FA-2601-0012 reads 3 465,10 + 693,02 = 4 158,12.
+        $context->within($vasseur, static function () use ($vasseur): void {
+            $pieces = self::getContainer()->get(DocumentRepository::class)->findByDossier($vasseur);
+            self::assertCount(14, $pieces);
+            foreach ($pieces as $piece) {
+                self::assertSame(DocumentState::Posted, $piece->getState(), (string) $piece->getNumber());
+                self::assertSame($piece->getNumber(), $piece->getEntry()?->getDocument());
+                self::assertNotNull($piece->getGeneration(), 'Printed by the generator.');
+            }
+            $scierie = array_values(array_filter($pieces, static fn ($piece): bool => 'FA-2601-0012' === $piece->getNumber()))[0];
+            self::assertSame(['2026-01-08', 346_510, 69_302, 415_812, 'CF-2026-0001'], [$scierie->getReceivedOn()->format('Y-m-d'), $scierie->getTotalExcludingTax()?->cents, $scierie->getTotalVat()?->cents, $scierie->getTotalIncludingTax()?->cents, $scierie->getOrderReference()]);
+            self::assertStringStartsWith('%PDF', self::getContainer()->get(DossierFiles::class)->read((int) $vasseur->getId(), $scierie->getFileKey()));
+
+            // The day-to-day of the end of March (day_to_day.yaml): a cheque to remit, a supplier paid
+            // from the till, an inventory counted in part.
+            $payments = self::getContainer()->get(PaymentRepository::class)->findBy([], ['id' => 'ASC']);
+            self::assertSame([['4471203', PaymentState::ToDeposit, 846_960], ['ESP-0331', PaymentState::Recorded, 22_368]], array_map(static fn ($payment): array => [$payment->getReference(), $payment->state(), $payment->getAmount()->cents], $payments));
+            $counts = self::getContainer()->get(StockCountRepository::class)->findBy([]);
+            self::assertCount(1, $counts);
+            self::assertTrue($counts[0]->isDraft());
+            self::assertCount(3, array_filter($counts[0]->getLines(), static fn ($line): bool => null !== $line->counted));
+
+            // Lettered: every supplier the quarter paid invoice by invoice, so the payment proposal
+            // signals three payments only (17 before): March's direct debits of the rent and the lease,
+            // whose invoices are still drafts, and the deposit paid for the machining centre (409100).
+            $unmatched = [];
+            foreach (self::getContainer()->get(PaymentProposals::class)->unmatched($vasseur) as $id => $amount) {
+                $unmatched[(string) self::getContainer()->get(EntityManagerInterface::class)->find(ThirdParty::class, $id)?->getCode()] = $amount->cents;
+            }
+            ksort($unmatched);
+            self::assertSame(['F0009' => 384_000, 'F0018' => 49_440, 'F0019' => 2_520_000], $unmatched);
+        });
+        self::getContainer()->get(DossierFiles::class)->deleteAll((int) $vasseur->getId());
     }
 }

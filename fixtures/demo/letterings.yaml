@@ -3,7 +3,9 @@
 # (Scierie du Haut-Forez: its December invoices of the opening balance, January's and February's
 # with their transfers; SCI Vasseur Immobilier and Loire Bail Équipement: the rent and the lease of
 # January and February with their direct debits - March's invoices are drafts, its debits stay
-# open). The other suppliers and the customers are left to letter (mission M1-B, missions.md).
+# open). Review 2.12a: every other supplier and customer whose invoices the quarter settled is
+# lettered too, by amount - the payment proposal of the purchases reads the lettering (lot 2, 2.7) -,
+# what is left open being March's invoices and what was paid in bulk.
 # `account` is a lettrable account, `third_party` the third party's code on a collective one, `by`
 # the automatic lettering's mode (amount or document).
 
@@ -11,3 +13,38 @@ letterings:
   - { account: '401000', third_party: F0001, by: amount }
   - { account: '401000', third_party: F0009, by: amount }
   - { account: '401000', third_party: F0018, by: amount }
+  - { account: '401000', third_party: F0002, by: amount }
+  - { account: '401000', third_party: F0003, by: amount }
+  - { account: '401000', third_party: F0004, by: amount }
+  - { account: '401000', third_party: F0005, by: amount }
+  - { account: '401000', third_party: F0006, by: amount }
+  - { account: '401000', third_party: F0007, by: amount }
+  - { account: '401000', third_party: F0008, by: amount }
+  - { account: '401000', third_party: F0010, by: amount }
+  - { account: '401000', third_party: F0011, by: amount }
+  - { account: '401000', third_party: F0013, by: amount }
+  - { account: '401000', third_party: F0014, by: amount }
+  - { account: '401000', third_party: F0015, by: amount }
+  - { account: '401000', third_party: F0016, by: amount }
+  - { account: '401000', third_party: F0017, by: amount }
+  - { account: '411000', third_party: C0003, by: amount }
+  - { account: '411000', third_party: C0008, by: amount }
+  - { account: '411000', third_party: C0011, by: amount }
+  - { account: '411000', third_party: C0014, by: amount }
+  - { account: '411000', third_party: C0017, by: amount }
+  - { account: '411000', third_party: C0022, by: amount }
+  - { account: '411000', third_party: C0026, by: amount }
+  - { account: '411000', third_party: C0029, by: amount }
+  - { account: '411000', third_party: C0034, by: amount }
+  - { account: '411000', third_party: C0036, by: amount }
+  - { account: '411000', third_party: C0040, by: amount }
+  - { account: '411000', third_party: C0042, by: amount }
+  - { account: '411000', third_party: C0047, by: amount }
+  - { account: '411000', third_party: C0050, by: amount }
+  - { account: '411000', third_party: C0055, by: amount }
+  - { account: '411000', third_party: C0057, by: amount }
+  - { account: '411000', third_party: C0059, by: amount }
+  - { account: '411000', third_party: C0061, by: amount }
+  - { account: '411000', third_party: C0063, by: amount }
+  - { account: '411000', third_party: C0064, by: amount }
+  - { account: '411000', third_party: C0065, by: amount }

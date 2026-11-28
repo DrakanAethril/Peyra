@@ -1,0 +1,24 @@
+{#
+ # A customer's bill remitted for collection or discount that the bank returns unpaid (review 2.12a):
+ # one entry in the bank's journal - the customer owes the bill again, the bank's fees charged.
+ #}
+<form method="post" action="{{ path('app_payment_dishonour', {dossier: dossier.id, id: payment.id}) }}" id="dishonour-form" data-turbo="false" novalidate data-controller="focus-error">
+    <input type="hidden" name="_token" value="{{ csrf_token('payment-' ~ dossier.id) }}">
+    <twig:Px:Card title="Effet revenu impayé">
+        <twig:block name="actions">
+            <twig:Px:Button type="submit" size="sm" icon="undo-2">Enregistrer l’impayé</twig:Px:Button>
+        </twig:block>
+        {% if errors.dishonour is defined %}<twig:Px:Alert tone="danger">{{ errors.dishonour }}</twig:Px:Alert>{% endif %}
+        <div class="px-fieldgrid">
+            <twig:Px:Field id="dishonour-journal" label="Journal de banque" :required="true" :error="errors.journal ?? null">
+                <twig:Px:Select id="dishonour-journal" name="journal" placeholder="Choisir un journal…" :options="dishonour_journals|map(j => {value: j.code, label: j.code ~ ' · ' ~ j.label})" value="{{ dishonour.journal }}" :required="true" :error="errors.journal ?? null"/>
+            </twig:Px:Field>
+            <twig:Px:Field id="dishonour-date" label="Retourné le" :required="true" :error="errors.date ?? null">
+                <twig:Px:DateInput id="dishonour-date" name="date" :value="dishonour.date" :reference="dossier.dossierDate" :required="true" :error="errors.date ?? null"/>
+            </twig:Px:Field>
+            <twig:Px:Field id="fees" label="Frais d’impayé" :error="errors.fees ?? null">
+                <twig:Px:AmountInput id="fees" :value="dishonour.fees" :error="errors.fees ?? null"/>
+            </twig:Px:Field>
+        </div>
+    </twig:Px:Card>
+</form>

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Document\Generator;
 
+use App\Enum\Document\DocumentType;
 use App\Enum\Document\InvoiceFault;
 use App\Enum\Document\InvoiceMention;
+use App\Service\Document\Generator\InvoiceCalculator;
 use App\Service\Document\Generator\InvoiceCharter;
 use App\Service\Document\Generator\InvoiceOrder;
 use App\Service\Document\Generator\InvoiceRules;
@@ -80,6 +82,38 @@ final class InvoiceRulesTest extends TestCase
             'dueDate' => 'L’échéance ne peut pas précéder la date de la facture.',
             'lines' => 'Le total hors taxe de la facture est positif : une remise ne dépasse pas les lignes.',
         ], $credit->errors);
+    }
+
+    /**
+     * Review 2.12a: a supplier's credit note names the invoice it credits (printed as such, never as
+     * an order), a till receipt is paid on the spot - no due date, no order, no addressee to get wrong.
+     */
+    public function testACreditNoteNamesItsInvoiceAndATillReceiptHasNoTerms(): void
+    {
+        $note = InvoiceOrder::fromParameters(['kind' => 'credit_note', 'orderReference' => ''] + $this->scierie());
+        self::assertNull(InvoiceRules::check($note, static fn (): bool => true));
+        self::assertSame(['orderReference' => 'Indiquez le numéro de la facture que l’avoir annule ou réduit.'], $note->errors);
+        $note = InvoiceOrder::fromParameters(['kind' => 'credit_note', 'orderReference' => 'FA-2611-0400'] + $this->scierie());
+        $operation = InvoiceRules::check($note, static fn (): bool => true);
+        self::assertNotNull($operation);
+        self::assertSame(DocumentType::CreditNote, $operation->type);
+        $printed = InvoiceCalculator::print($operation, new \DateTimeImmutable('2026-12-12'));
+        self::assertNull($printed->orderReference);
+        self::assertSame('FA-2611-0400', $printed->creditedInvoice);
+        // 2,40 × 1 150,00 − 138,00 + 85,00 = 2 707,00 ; 20 % = 541,40 ; 3 248,40 TTC.
+        self::assertSame([270_700, 54_140, 324_840], [$printed->totalExcludingTax->cents, $printed->totalVat->cents, $printed->totalIncludingTax->cents]);
+
+        $ticket = InvoiceOrder::fromParameters(['kind' => 'receipt', 'dueDate' => '2026-12-12', 'missingMention' => 'late_penalties', 'faults' => ['wrong_recipient']] + $this->scierie());
+        self::assertNull(InvoiceRules::check($ticket, static fn (): bool => true));
+        self::assertSame(['orderReference', 'dueDate', 'missingMention', 'faults'], array_keys($ticket->errors));
+        $ticket = InvoiceOrder::fromParameters(['kind' => 'receipt', 'orderReference' => ''] + $this->scierie());
+        $operation = InvoiceRules::check($ticket, static fn (): bool => true);
+        self::assertNotNull($operation);
+        self::assertNull(InvoiceCalculator::print($operation, null)->dueDate);
+
+        $unknown = InvoiceOrder::fromParameters(['kind' => 'payslip'] + $this->scierie());
+        self::assertNull(InvoiceRules::check($unknown, static fn (): bool => true));
+        self::assertArrayHasKey('kind', $unknown->errors);
     }
 
     public function testASupplierAlwaysPrintsWithTheSameLook(): void

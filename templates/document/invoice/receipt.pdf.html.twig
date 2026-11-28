@@ -1,0 +1,61 @@
+{#
+ # A till receipt (« ticket de caisse ») printed by the generator (review 2.12a): a shop's narrow
+ # paper, whatever the supplier's charter - its name and address, the number and the day, the
+ # lines, the VAT by rate, the total paid on the spot by the supplier's usual method. No addressee,
+ # no due date. Variables as _invoice.html.twig: invoice, supplier, charter, recipient (unused).
+ #}
+{% extends 'doc/_document.html.twig' %}
+
+{% block title %}Ticket {{ invoice.number ?? '' }} · {{ supplier.name }}{% endblock %}
+
+{% block page_style %}
+    <style>
+        .tkt { width: 72mm; margin: 0 auto; padding: 5mm 4mm; border: .2mm dashed #8a95a1; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 8pt; color: #1c232b; display: flex; flex-direction: column; gap: 3mm; }
+        .tkt p, .tkt h1 { margin: 0; }
+        .tkt__shop { text-align: center; }
+        .tkt__name { font-size: 10pt; font-weight: 700; text-transform: uppercase; }
+        .tkt table { width: 100%; border-collapse: collapse; }
+        .tkt td, .tkt th { padding: .6mm 0; text-align: left; vertical-align: top; font-weight: 400; }
+        .tkt .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .tkt__rule { border-top: .2mm dashed #4a5562; }
+        .tkt__total td { font-size: 10pt; font-weight: 700; }
+        .tkt__foot { text-align: center; }
+    </style>
+{% endblock %}
+
+{% block body %}
+    <article class="tkt">
+        <header class="tkt__shop">
+            <p class="tkt__name">{{ supplier.name }}</p>
+            {% if supplier.street %}<p>{{ supplier.street }}</p>{% endif %}
+            {% if supplier.postalCode or supplier.city %}<p>{{ supplier.postalCode }} {{ supplier.city }}</p>{% endif %}
+            {% if invoice.shows('supplier_siren') and supplier.siren %}<p>SIREN {{ supplier.siren }}</p>{% endif %}
+            {% if invoice.shows('supplier_vat_number') and supplier.vatNumber %}<p>TVA {{ supplier.vatNumber }}</p>{% endif %}
+        </header>
+        <p>{% if invoice.number %}Ticket {{ invoice.number }} · {% endif %}{{ invoice.date|date_fr }}</p>
+        <div class="tkt__rule"></div>
+        <table>
+            <tbody>
+                {% for row in invoice.lines %}
+                    <tr>
+                        <td>{{ row.line.designation }}<br>{{ row.line.quantity|quantity(row.line.quantity.strippedOfTrailingZeros.scale > 2 ? 3 : 2) }} × {{ row.line.unitPrice|amount }}</td>
+                        <td class="num">{{ row.amount|amount }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="tkt__rule"></div>
+        <table>
+            <tbody>
+                <tr><td>Total HT</td><td class="num">{{ invoice.totalExcludingTax|amount }}</td></tr>
+                {% for line in invoice.vatLines %}
+                    <tr><td>TVA {{ line.rate|percent }} sur {{ line.base|amount }}</td><td class="num">{{ line.vat|amount }}</td></tr>
+                {% endfor %}
+                <tr class="tkt__total"><td>TOTAL TTC</td><td class="num">{{ invoice.totalIncludingTax|amount_eur }}</td></tr>
+                <tr><td>Payé : {{ supplier.paymentMethod.label|lower }}</td><td class="num">{{ invoice.totalIncludingTax|amount }}</td></tr>
+            </tbody>
+        </table>
+        <div class="tkt__rule"></div>
+        <p class="tkt__foot">Merci de votre visite</p>
+    </article>
+{% endblock %}

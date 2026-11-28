@@ -20,6 +20,7 @@ use App\Service\Purchasing\Receipts;
 use App\Service\Sales\SalesDocumentDraft;
 use App\Service\Sales\SalesDocuments;
 use App\Service\Sales\SalesPosting;
+use App\Service\Sales\SalesRefused;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Pdf\PdfRenderer;
@@ -116,8 +117,12 @@ final class SalesDocumentController extends AbstractController
         $document = $this->gesture($dossier, $side, $id, $request, $repository, 'VALIDATE', 'sales-validate-');
         $refusals = $documents->validationRefusals($document);
         if ([] === $refusals) {
-            $documents->validate($document, $me);
-            $this->addFlash('status', \sprintf('Validation faite : numéro %s.', $document->getNumber() ?? ''));
+            try {
+                $documents->validate($document, $me);
+                $this->addFlash('status', \sprintf('Validation faite : numéro %s.', $document->getNumber() ?? ''));
+            } catch (SalesRefused $refused) {
+                $this->addFlash('status', 'Le document n’est pas validé : '.$refused->getMessage());
+            }
         } else {
             $this->addFlash('status', 'Le document n’est pas validé : '.implode(' ', $refusals));
         }

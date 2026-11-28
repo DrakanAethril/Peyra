@@ -49,6 +49,7 @@ final class PaymentRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('p')
             ->andWhere('p.remittanceJournal = :journal')->setParameter('journal', $journal)
             ->andWhere('p.remittance = :collection')->setParameter('collection', BillRemittance::Collection)
+            ->andWhere('p.dishonouredOn IS NULL')
             ->andWhere('p.dueOn BETWEEN :from AND :to')->setParameter('from', $from->format('Y-m-d'))->setParameter('to', $to->format('Y-m-d'))
             ->orderBy('p.dueOn', 'ASC')->addOrderBy('p.id', 'ASC')
             ->getQuery()->getResult();

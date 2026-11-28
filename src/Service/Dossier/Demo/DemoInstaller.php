@@ -45,13 +45,20 @@ use App\Service\Analytics\Costs\CostStudies;
 use App\Service\Assets\FixedAssetDisposals;
 use App\Service\Assets\FixedAssetSheet;
 use App\Service\Audit\AuditTrail;
+use App\Service\Banking\BankingRefused;
+use App\Service\Banking\Payment\PaymentRequest;
+use App\Service\Banking\Payment\Payments;
 use App\Service\Banking\Reconciliation\Pointings;
 use App\Service\Banking\Rule\BankRules;
 use App\Service\Banking\Statement\BankStatements;
 use App\Service\Banking\Statement\StatementCsv;
+use App\Service\Document\Documents;
+use App\Service\Document\Generator\InvoiceGenerator;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Exercises;
 use App\Service\Inventory\ArticleSheet;
+use App\Service\Inventory\Stock\StockCountLine;
+use App\Service\Inventory\Stock\StockCounts;
 use App\Service\Inventory\Stock\StockMovements;
 use App\Service\Payroll\Employee\EmployeeSheet;
 use App\Service\Payroll\Hiring\HiringFormalities;
@@ -121,6 +128,10 @@ final readonly class DemoInstaller
         private AnalyticAxisRepository $analyticAxes,
         private CostStudies $costStudies,
         private AssistanceLevels $assistanceLevels,
+        private InvoiceGenerator $invoices,
+        private Documents $documents,
+        private Payments $payments,
+        private StockCounts $stockCounts,
         #[Autowire('%kernel.project_dir%/fixtures/demo')]
         private string $directory,
     ) {
@@ -162,6 +173,8 @@ final readonly class DemoInstaller
         $bankFile = DemoBankFile::read($this->directory.'/bank.yaml');
         $payslipFile = DemoPayslipFile::read($this->directory.'/payslips.yaml');
         $analyticsFile = DemoAnalyticsFile::read($this->directory.'/analytics.yaml');
+        $documentFile = DemoDocumentFile::read($this->directory.'/documents.yaml');
+        $dayToDayFile = DemoDayToDayFile::read($this->directory.'/day_to_day.yaml');
         $dossier = new Dossier(DossierKind::Template, $file->company, $file->dossierDate, null, null, $at, null);
         $dossier->describeInLibrary($file->library['title'], $file->library['description'], $file->library['level'], $file->library['processes']);
         $this->entityManager->persist($dossier);
@@ -203,6 +216,8 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installStock($dossier, $stockFile, $actor));
         $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor));
         $this->context->within($dossier, fn () => $this->installAnalyticMovements($dossier, $analyticsFile, $actor));
+        $this->context->within($dossier, fn () => $this->installDocuments($dossier, $documentFile, $actor));
+        $this->context->within($dossier, fn () => $this->installDayToDay($dossier, $dayToDayFile, $actor));
         $this->auditTrail->inDossier(
             $dossier,
             AuditAction::DossierCreated,
@@ -422,6 +437,57 @@ final readonly class DemoInstaller
             } catch (LetteringRefused $refused) {
                 throw new \InvalidArgumentException($where.' : '.$refused->getMessage(), previous: $refused);
             }
+        }
+    }
+
+    /**
+     * The pièces of January (review 2.12a): each printed by the generator of pièces as the teacher's
+     * form would, arriving on its own date, posted to the entry entries.yaml wrote under its number.
+     */
+    private function installDocuments(Dossier $dossier, DemoDocumentFile $file, string $actor): void
+    {
+        foreach ($file->orders as $index => $order) {
+            $where = 'documents.yaml : pieces['.$index.'] ('.$order->number.')';
+            $invoice = $this->invoices->prepare($dossier, $order) ?? throw new \InvalidArgumentException($where.' : '.implode(' ', $order->errors));
+            $entry = $this->entries->findByDocumentReference($dossier, $order->number)[0] ?? throw new \InvalidArgumentException($where.' : aucune écriture ne porte cette pièce.');
+            foreach ($this->invoices->generate($dossier, $invoice, $actor) as $document) {
+                $this->documents->scheduleArrival($document, $invoice->operation->date, $actor);
+                $document->posted($entry);
+            }
+        }
+        $this->entityManager->flush();
+    }
+
+    /** The end of March's payments and an inventory counted in part (review 2.12a), through their doors. */
+    private function installDayToDay(Dossier $dossier, DemoDayToDayFile $file, string $actor): void
+    {
+        foreach ($file->payments as $index => $payment) {
+            $where = 'day_to_day.yaml : payments['.$index.'] ('.$payment['reference'].')';
+            $party = $this->thirdParties->findOneByCode($dossier, $payment['thirdParty']) ?? throw new \InvalidArgumentException($where.' : le tiers '.$payment['thirdParty'].' n’existe pas.');
+            $ids = [];
+            foreach ($payment['invoices'] as $document) {
+                foreach ($this->payments->openInvoices($party, $payment['direction']) as $open) {
+                    if ($open->entry->getDocument() === $document) {
+                        $ids[] = (int) $open->entry->getId();
+                    }
+                }
+            }
+            if (\count($ids) !== \count($payment['invoices'])) {
+                throw new \InvalidArgumentException($where.' : une facture nommée n’est pas à régler.');
+            }
+            try {
+                $this->payments->record($dossier, new PaymentRequest($payment['direction'], $payment['method'], $payment['thirdParty'], $payment['journal'], $payment['date'], $payment['reference'], $payment['amount'], null, $ids), $actor);
+            } catch (BankingRefused $refused) {
+                throw new \InvalidArgumentException($where.' : '.$refused->getMessage(), previous: $refused);
+            }
+        }
+        foreach ($file->counts as $index => $count) {
+            $opened = $this->stockCounts->open($dossier, $count['date'], $count['location'], $actor);
+            $lines = [];
+            foreach ($opened->getLines() as $line) {
+                $lines[] = new StockCountLine($line->article, $count['counted'][$line->article] ?? null);
+            }
+            $this->stockCounts->save($opened, $lines, $actor);
         }
     }
 
