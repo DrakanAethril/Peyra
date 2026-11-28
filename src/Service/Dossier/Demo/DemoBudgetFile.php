@@ -10,13 +10,16 @@ use Symfony\Component\Yaml\Yaml;
 /**
  * `fixtures/demo/budgets.yaml` read and checked for its shape (lot 5, step 5.3): each budget's
  * months, its sales forecast, its products and its materials, as the rows Budgets takes (prices in
- * cents, a month's quantities as `s0`…, `f0`…). What they say is Budgets' to check: a refusal fails
- * the installation.
+ * cents, a month's quantities as `s0`…, `f0`…), then - step 5.3b, each optional - its cash,
+ * statements, variances and tracking hypotheses as the forms post them (amounts in cents, a monthly
+ * line as `<line>.<month>`). What they say is Budgets' to check: a refusal fails the installation.
+ *
+ * @phpstan-type Steps array{cash: ?array{terms: array<string, string>, opening: array<string, string>, lines: array<string, string>, investments: list<array<string, string>>}, statements: ?array{costs: array<string, string>, taxRate: string}, variances: ?array{months: string, actuals: list<array<string, string>>, article: string, production: string, elements: list<array<string, string>>}, tracking: array<string, string>}
  */
 final readonly class DemoBudgetFile
 {
     /**
-     * @param list<array{label: string, firstMonth: string, months: string, forecast: array{firstYear: string, seasons: string, basis: string, observations: string, horizon: string}, products: list<array<string, string>>, materials: list<array<string, string>>}> $budgets
+     * @param list<array{label: string, firstMonth: string, months: string, forecast: array{firstYear: string, seasons: string, basis: string, observations: string, horizon: string}, products: list<array<string, string>>, materials: list<array<string, string>>, steps: Steps}> $budgets
      */
     private function __construct(public array $budgets)
     {
@@ -78,10 +81,86 @@ final readonly class DemoBudgetFile
                 ],
                 'products' => $products,
                 'materials' => $materials,
+                'steps' => self::steps($budget, $where),
             ];
         }
 
         return new self($budgets);
+    }
+
+    /**
+     * @param array<mixed> $budget
+     *
+     * @return Steps
+     */
+    private static function steps(array $budget, string $where): array
+    {
+        $cents = static fn (string $euros): string => (string) Money::euros(trim($euros))->cents;
+        $cash = null;
+        if (\is_array($budget['cash'] ?? null)) {
+            $data = $budget['cash'];
+            $at = $where.'.cash';
+            $terms = ['vatRate' => self::text($data, 'vat_rate', $at)];
+            foreach (['collection', 'payment'] as $kind) {
+                foreach (array_map('trim', explode(';', self::text($data, $kind, $at))) as $k => $percent) {
+                    $terms[$kind.$k] = $percent;
+                }
+            }
+            $opening = [];
+            foreach (\is_array($data['opening'] ?? null) ? $data['opening'] : [] as $field => $euros) {
+                $opening[(string) $field] = $cents(\is_string($euros) ? $euros : '0');
+            }
+            $lines = [];
+            foreach (\is_array($data['lines'] ?? null) ? $data['lines'] : [] as $line => $text) {
+                foreach (explode(';', \is_string($text) ? $text : '') as $m => $euros) {
+                    $lines[$line.'.'.$m] = $cents('' === trim($euros) ? '0' : $euros);
+                }
+            }
+            $investments = [];
+            foreach (self::list($data, 'investments', $at) as $i => $row) {
+                $investments[] = ['label' => self::text($row, 'label', $at.'.investments['.$i.']'), 'date' => self::text($row, 'date', $at.'.investments['.$i.']'), 'amount' => $cents(self::text($row, 'amount', $at.'.investments['.$i.']')), 'years' => self::text($row, 'years', $at.'.investments['.$i.']')];
+            }
+            $cash = ['terms' => $terms, 'opening' => $opening, 'lines' => $lines, 'investments' => $investments];
+        }
+        $statements = null;
+        if (\is_array($budget['statements'] ?? null)) {
+            $data = $budget['statements'];
+            $costs = [];
+            foreach (\is_array($data['unit_costs'] ?? null) ? $data['unit_costs'] : [] as $code => $euros) {
+                $costs[(string) $code] = $cents(\is_string($euros) ? $euros : '0');
+            }
+            $statements = ['costs' => $costs, 'taxRate' => self::text($data, 'tax_rate', $where.'.statements')];
+        }
+        $variances = null;
+        if (\is_array($budget['variances'] ?? null)) {
+            $data = $budget['variances'];
+            $at = $where.'.variances';
+            $actuals = [];
+            foreach (self::list($data, 'actuals', $at) as $i => $row) {
+                $actuals[] = ['article' => self::text($row, 'article', $at.'.actuals['.$i.']'), 'quantity' => self::text($row, 'quantity', $at.'.actuals['.$i.']'), 'revenue' => $cents(self::text($row, 'revenue', $at.'.actuals['.$i.']'))];
+            }
+            $elements = [];
+            foreach (self::list($data, 'elements', $at) as $i => $row) {
+                $e = $at.'.elements['.$i.']';
+                $elements[] = [
+                    'label' => self::text($row, 'label', $e),
+                    'kind' => self::text($row, 'kind', $e),
+                    'stdQuantity' => self::text($row, 'std_quantity', $e),
+                    'stdPrice' => $cents(self::text($row, 'std_price', $e)),
+                    'actualQuantity' => self::text($row, 'actual_quantity', $e),
+                    'actualCost' => $cents(self::text($row, 'actual_cost', $e)),
+                    'fixed' => $cents(self::text($row, 'fixed', $e)),
+                    'normal' => self::text($row, 'normal', $e),
+                ];
+            }
+            $variances = ['months' => self::text($data, 'months', $at), 'actuals' => $actuals, 'article' => self::text($data, 'article', $at), 'production' => self::text($data, 'production', $at), 'elements' => $elements];
+        }
+        $tracking = [];
+        foreach (\is_array($budget['tracking'] ?? null) ? $budget['tracking'] : [] as $code => $section) {
+            $tracking[(string) $code] = \is_string($section) ? $section : '';
+        }
+
+        return ['cash' => $cash, 'statements' => $statements, 'variances' => $variances, 'tracking' => $tracking];
     }
 
     /**

@@ -4,7 +4,18 @@
 # the two years before are the scenario's (fictitious, a summer trough with the August closing and
 # a December peak, as in operations-2026.md § 3.1). Products and materials are those of the two
 # nomenclatures (NOM-FEN-125, NOM-ESC-QT14) and of the cost study; prices are the articles'.
-# Monthly quantities are written as one text, a quantity per month, separated by spaces.
+# Monthly quantities are written as one text, a quantity per month, separated by spaces; monthly
+# amounts (step 5.3b) one per month separated by « ; », the months left out being 0.
+# Steps 5.3b: the budget is the workshop's two product lines (PF001 windows, PF009 staircases), so
+# its charges are those lines' share (the workshop's personnel, external charges and machines), a
+# numerically controlled machine bought in April on a loan of the same month; the opening balance
+# sheet is the company's at 01/01/2026 (ouverture-2026.yaml) grouped by heading: equity includes
+# the 2025 result and the derogatory depreciation, loans the partner's current account; the stocks
+# are those of the budget's articles (MP004 420 × 14,80, MP014 38,5 × 62,00, MP003 2,4 × 1 240,00,
+# PF001 2 × 940,00 = 13 459,00), the rest of the company's (51 484,08) is among the other assets with
+# the prepaid insurance and the VAT on invoices not received. The receivables and the
+# debts are collected and paid at their due dates (January and February; the social debts and the
+# December VAT in January, the income tax balance in May; the paid leave stays).
 budgets:
   - label: Budget 2026
     first_month: '2026-01'
@@ -32,3 +43,34 @@ budgets:
       - { article: MP004, price: '14.80', initial: '420', safety: '100', delay: '10', order_cost: '45.00', rate: '12', quantity: '' }
       - { article: MP014, price: '62.00', initial: '38.5', safety: '10', delay: '15', order_cost: '60.00', rate: '15', quantity: '' }
       - { article: MP003, price: '1240.00', initial: '2.4', safety: '0.5', delay: '21', order_cost: '80.00', rate: '10', quantity: '' }
+    cash:
+      vat_rate: '20'
+      collection: '20; 50; 30'
+      payment: '0; 70; 30'
+      opening: { fixedAssets: '108165.58', stocks: '13459.00', receivables: '106446.00', otherAssets: '62144.08', cash: '45149.23', equity: '220388.19', loans: '36022.29', payables: '29056.44', liabilities: '49896.97' }
+      lines:
+        receivables: '73242.00; 32076.00'
+        payables: '23881.56; 5174.88'
+        liabilities: '22831.97; 0; 0; 0; 725.00'
+        external: '3400; 3400; 3400; 3400; 3400; 3400; 3400; 2600; 3400; 3400; 3400; 3400'
+        personnel: '9800; 9800; 9800; 9800; 9800; 9800; 9800; 9800; 9800; 9800; 9800; 9800'
+        depreciation: '700; 700; 700; 700; 700; 700; 700; 700; 700; 700; 700; 700'
+        loan: '0; 0; 0; 20000'
+        repayment: '0; 0; 0; 0; 400; 400; 400; 400; 400; 400; 400; 400'
+        interest: '0; 0; 0; 0; 70; 68; 67; 65; 64; 62; 61; 59'
+      investments:
+        - { label: Centre d’usinage à commande numérique, date: '2026-04-15', amount: '24000.00', years: '8' }
+    statements:
+      tax_rate: '25'
+      unit_costs: { PF001: '940.00', PF009: '5600.00' }
+    variances:
+      months: '3'
+      actuals:
+        - { article: PF001, quantity: '26', revenue: '35360.00' }
+        - { article: PF009, quantity: '2', revenue: '16400.00' }
+      article: PF001
+      production: '25'
+      elements:
+        - { label: Bois MP004, kind: direct, std_quantity: '12.4', std_price: '14.80', actual_quantity: '318', actual_cost: '4801.80', fixed: '0', normal: '0' }
+        - { label: Atelier (heures-machine), kind: centre, std_quantity: '9', std_price: '38.00', actual_quantity: '231', actual_cost: '8900.00', fixed: '3360.00', normal: '240' }
+    tracking: { PF001: FENETRES, PF009: ESCALIERS }

@@ -1,5 +1,5 @@
 {#
- # A budget's frame (step 5.3, gabarit G): its head (delete for whoever enters), the three steps,
+ # A budget's frame (step 5.3, gabarit G): its head (delete for whoever enters), the seven steps,
  # the errors of a save and the level's notice. A step sets `step` and fills `budget_body`; the
  # controller gives `forecast` and `plan` (null when refused or empty), `fill` (the student fills the
  # tables, « Aucun filet ») and `compare` (the teacher reads the student's figures beside the tool's).
@@ -12,6 +12,10 @@
 {% set forecast_url = path('app_budgets_forecast', {dossier: dossier.id, budget: budget.id}) %}
 {% set sales_url = path('app_budgets_sales', {dossier: dossier.id, budget: budget.id}) %}
 {% set supply_url = path('app_budgets_supply', {dossier: dossier.id, budget: budget.id}) %}
+{% set cash_url = path('app_budgets_cash', {dossier: dossier.id, budget: budget.id}) %}
+{% set statements_url = path('app_budgets_statements', {dossier: dossier.id, budget: budget.id}) %}
+{% set variances_url = path('app_budgets_variances', {dossier: dossier.id, budget: budget.id}) %}
+{% set actual_url = path('app_budgets_actual', {dossier: dossier.id, budget: budget.id}) %}
 
 {% block page_head %}
     <twig:Px:PageHead title="{{ budget.label }}" :trail="[
@@ -25,7 +29,7 @@
                     <input type="hidden" name="_token" value="{{ csrf_token('budget-' ~ budget.id) }}">
                 </form>
                 <twig:Px:ConfirmButton label="Supprimer le budget" confirmLabel="Confirmer la suppression" icon="trash-2" type="submit" form="budget-delete"/>
-                {% if fill %}<twig:Px:Button type="submit" form="budget-answers" icon="save">Enregistrer les tableaux</twig:Px:Button>{% endif %}
+                {% if fill and step != 'actual' %}<twig:Px:Button type="submit" form="budget-answers" icon="save">Enregistrer les tableaux</twig:Px:Button>{% endif %}
                 <twig:Px:Button type="submit" variant="primary" form="budget-hypotheses" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>
             {% endif %}
         </twig:block>
@@ -36,8 +40,12 @@
     {% set budget_body %}{{ block('budget_body') }}{% endset %}
     <twig:Px:Stepper label="Étapes du budget" :steps="[
         {label: 'Prévision des ventes', href: forecast_url, state: step == 'forecast' ? 'current' : (forecast ? 'done' : 'todo')},
-        {label: 'Ventes et production', href: sales_url, state: step == 'sales' ? 'current' : (budget.products is not empty ? 'done' : 'todo')},
-        {label: 'Approvisionnements', href: supply_url, state: step == 'supply' ? 'current' : (budget.materials is not empty ? 'done' : 'todo')},
+        {label: 'Ventes et production', href: sales_url, state: step == 'sales' ? 'current' : (budget.products is not empty ? 'done' : 'todo'), reachable: true},
+        {label: 'Approvisionnements', href: supply_url, state: step == 'supply' ? 'current' : (budget.materials is not empty ? 'done' : 'todo'), reachable: budget.products is not empty},
+        {label: 'Trésorerie', href: cash_url, state: step == 'cash' ? 'current' : (cash ? 'done' : 'todo'), reachable: plan is not null},
+        {label: 'Prévisionnels', href: statements_url, state: step == 'statements' ? 'current' : (statements and budget.finance.taxRate != '' ? 'done' : 'todo'), reachable: cash is not null},
+        {label: 'Écarts', href: variances_url, state: step == 'variances' ? 'current' : (sales_variances ? 'done' : 'todo'), reachable: plan is not null},
+        {label: 'Réalisé', href: actual_url, state: step == 'actual' ? 'current' : (budget.tracking is not empty ? 'done' : 'todo'), reachable: statements is not null},
     ]"/>
     {% if errors is not empty %}
         <twig:Px:Alert tone="danger">Les hypothèses ne sont pas enregistrées : {{ errors|length > 1 ? errors|length ~ ' champs sont à corriger' : 'un champ est à corriger' }}.</twig:Px:Alert>

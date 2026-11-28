@@ -434,7 +434,7 @@ final readonly class DemoInstaller
         }
     }
 
-    /** The budgets (Budgets, step 5.3): each created, then its forecast, products and materials saved. */
+    /** The budgets (Budgets, step 5.3): each created, then its forecast, products and materials saved, then its steps 4 to 7. */
     private function installBudgets(Dossier $dossier, DemoBudgetFile $file, string $actor): void
     {
         foreach ($file->budgets as $index => $budget) {
@@ -445,6 +445,19 @@ final readonly class DemoInstaller
             $fail($this->budgets->saveForecast($entity, ['label' => $budget['label'], 'firstMonth' => $budget['firstMonth'], 'months' => $budget['months'], 'comment' => ''], $budget['forecast'], $actor));
             $fail($this->budgets->saveProducts($entity, $budget['products'], '', $actor));
             $fail($this->budgets->saveMaterials($entity, $budget['materials'], '', $actor));
+            $steps = $budget['steps'];
+            if (null !== $steps['cash']) {
+                $fail($this->budgets->saveCash($entity, $steps['cash']['terms'], $steps['cash']['opening'], $steps['cash']['lines'], $steps['cash']['investments'], '', $actor));
+            }
+            if (null !== $steps['statements']) {
+                $fail($this->budgets->saveStatements($entity, $steps['statements']['costs'], $steps['statements']['taxRate'], '', $actor));
+            }
+            if (null !== $steps['variances']) {
+                $fail($this->budgets->saveVariances($entity, $steps['variances']['months'], $steps['variances']['actuals'], $steps['variances']['article'], $steps['variances']['production'], $steps['variances']['elements'], '', $actor));
+            }
+            if ([] !== $steps['tracking']) {
+                $fail($this->budgets->saveTracking($entity, $steps['tracking'], '', $actor));
+            }
         }
     }
 

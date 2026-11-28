@@ -26,7 +26,19 @@ use Doctrine\ORM\Mapping as ORM;
  *   (% a year), quantity}` - the quantity ordered each time, empty for the Wilson model's;
  * - `answers`: at « Aucun filet », the figures the student typed, by cell (ForecastResult::cells,
  *   BudgetResult::cells), in cents or hundredths;
- * - `comment`: what the student writes about the tables.
+ * - `comment`: what the student writes about the tables;
+ * - `finance` (step 5.3b): the VAT rate, the terms of collection and payment (percents the same
+ *   month, a month and two months later), the opening balance sheet (cents by OpeningBalance
+ *   field), the monthly lines (cents by BudgetCashLine), the investments (`{label, date, amount,
+ *   years}`), each product's unit cost (`{article, cost}`) and the income tax rate;
+ * - `variances` (step 5.3b): the months analysed, what each product actually sold (`{article,
+ *   quantity, revenue}`), the actual production of the product whose costs are analysed and the
+ *   elements of its standard cost with what they actually cost;
+ * - `tracking` (step 5.3b): the analytic section each product's actual sales are read on
+ *   (`{article, section}`).
+ *
+ * @phpstan-type Finance array{vatRate: string, collection: list<string>, payment: list<string>, opening: array<string, int>, lines: array<string, list<int>>, investments: list<array{label: string, date: string, amount: int, years: int}>, unitCosts: list<array{article: string, cost: int}>, taxRate: string}
+ * @phpstan-type Variances array{months: int, actuals: list<array{article: string, quantity: string, revenue: int}>, article: string, production: string, elements: list<array{label: string, kind: string, stdQuantity: string, stdPrice: int, actualQuantity: string, actualCost: int, fixed: int, normal: string}>}
  */
 #[ORM\Entity(repositoryClass: BudgetRepository::class)]
 #[ORM\Table(name: 'budget')]
@@ -66,6 +78,18 @@ class Budget implements DossierOwned
 
     #[ORM\Column(type: Types::TEXT)]
     private string $comment = '';
+
+    /** @var array<string, mixed> */
+    #[ORM\Column(type: Types::JSON)]
+    private array $finance = [];
+
+    /** @var array<string, mixed> */
+    #[ORM\Column(type: Types::JSON)]
+    private array $variances = [];
+
+    /** @var list<array{article: string, section: string}> */
+    #[ORM\Column(type: Types::JSON)]
+    private array $tracking = [];
 
     public function __construct(Dossier $dossier, string $label, \DateTimeImmutable $firstMonth, int $months)
     {
@@ -161,5 +185,43 @@ class Budget implements DossierOwned
     public function setAnswers(array $answers): void
     {
         $this->answers = $answers;
+    }
+
+    /** @return Finance */
+    public function getFinance(): array
+    {
+        /* @var Finance */
+        return [...['vatRate' => '', 'collection' => [], 'payment' => [], 'opening' => [], 'lines' => [], 'investments' => [], 'unitCosts' => [], 'taxRate' => ''], ...$this->finance];
+    }
+
+    /** @param Finance $finance */
+    public function setFinance(array $finance): void
+    {
+        $this->finance = $finance;
+    }
+
+    /** @return Variances */
+    public function getVariances(): array
+    {
+        /* @var Variances */
+        return [...['months' => 0, 'actuals' => [], 'article' => '', 'production' => '', 'elements' => []], ...$this->variances];
+    }
+
+    /** @param Variances $variances */
+    public function setVariances(array $variances): void
+    {
+        $this->variances = $variances;
+    }
+
+    /** @return list<array{article: string, section: string}> */
+    public function getTracking(): array
+    {
+        return $this->tracking;
+    }
+
+    /** @param list<array{article: string, section: string}> $tracking */
+    public function setTracking(array $tracking): void
+    {
+        $this->tracking = $tracking;
     }
 }
