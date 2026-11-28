@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Mission\Correction;
+
+use App\Enum\Document\SlipNature;
+use App\Enum\Mission\GapType;
+use App\Service\Shared\FrenchFormat;
+use App\Service\Shared\Money;
+
+/**
+ * A gap in words (step 2.11b): the line of « Lecture de l'écart », of the view by error (« 607000 au
+ * lieu de 601000 ») and of what a student reads once the correction is published - the gap, never
+ * the rest of the answer key. Pure.
+ */
+final class GapSentences
+{
+    /** @param string $piece the pièce of the expected entry (empty for an entry in excess) */
+    public static function entry(Gap $gap, string $piece): string
+    {
+        $on = '' === $piece ? '' : $piece.' : ';
+        $account = $gap->account.(null === $gap->thirdParty ? '' : ' ('.$gap->thirdParty.')');
+
+        return match ($gap->type) {
+            GapType::MissingEntry => 'Écriture manquante'.('' === $piece ? '' : ' : pièce '.$piece),
+            GapType::ExtraEntry => 'Écriture en trop',
+            GapType::Journal => $on.'journal '.$gap->found.' au lieu de '.$gap->expected,
+            GapType::Date => $on.'date '.self::day($gap->found).' au lieu du '.self::day($gap->expected),
+            GapType::Account => $on.'compte '.$gap->found.' au lieu de '.$gap->expected,
+            GapType::ThirdParty => $on.'tiers '.($gap->found ?? 'absent').' au lieu de '.($gap->expected ?? 'aucun').' sur '.$gap->account,
+            GapType::Amount => $on.'montant '.self::amount($gap->found).' au lieu de '.self::amount($gap->expected).' sur '.$account,
+            GapType::Side => $on.'sens inversé sur '.$account,
+            GapType::MissingLine => $on.'ligne '.$account.' absente',
+            GapType::ExtraLine => $on.'ligne '.$account.' en trop',
+        };
+    }
+
+    public static function piece(PieceGap $gap): string
+    {
+        return $gap->number.' : '.mb_strtolower($gap->type->label());
+    }
+
+    /** An error to find on a pièce that was not found. */
+    public static function missed(PieceFinding $finding): string
+    {
+        return $finding->number.' : '.match ($finding->kind) {
+            PieceFinding::SLIP => 'erreur glissée non repérée'.(null === $finding->nature ? '' : ' ('.mb_strtolower(SlipNature::tryFrom($finding->nature)?->label() ?? $finding->nature).')'),
+            PieceFinding::DUPLICATE => 'doublon non repéré',
+            default => 'anomalie du document non signalée',
+        };
+    }
+
+    public static function missedSignature(PieceFinding $finding): string
+    {
+        return 'missed|'.$finding->kind.'|'.($finding->target ?? '').'|'.EntryComparator::piece($finding->number);
+    }
+
+    private static function amount(?string $net): string
+    {
+        $cents = (int) $net;
+
+        return FrenchFormat::amount(Money::cents(abs($cents))).($cents >= 0 ? ' D' : ' C');
+    }
+
+    private static function day(?string $day): string
+    {
+        $date = null === $day ? false : \DateTimeImmutable::createFromFormat('!Y-m-d', $day);
+
+        return false === $date ? (string) $day : $date->format('d/m/Y');
+    }
+}

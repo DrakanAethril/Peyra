@@ -266,7 +266,7 @@ final class EntryComparator
      *
      * @return array<array-key, string>
      */
-    private static function canonical(array $groups): array
+    public static function canonical(array $groups): array
     {
         $canonical = [];
         foreach ($groups as $group) {
