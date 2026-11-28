@@ -352,6 +352,12 @@ enum AuditAction: string
     /** A budget created, its hypotheses or its answers saved, or deleted (lot 5, step 5.3). */
     case BudgetChanged = 'analytics.budget_changed';
 
+    /** The dossier's VAT settings changed: regime, VAT on debits, deduction coefficient (lot 3, step 3.1a). */
+    case VatSettingsChanged = 'tax.vat_settings_changed';
+
+    /** A VAT return saved, or prepared (its lines, the period). */
+    case VatReturnRecorded = 'tax.vat_return_recorded';
+
     public function label(): string
     {
         return match ($this) {
@@ -485,6 +491,8 @@ enum AuditAction: string
             self::AnalyticMovementDeleted => 'Opération analytique supprimée',
             self::CostStudyChanged => 'Étude de coûts modifiée',
             self::BudgetChanged => 'Budget modifié',
+            self::VatSettingsChanged => 'Réglages de TVA modifiés',
+            self::VatReturnRecorded => 'Déclaration de TVA enregistrée',
         };
     }
 }
