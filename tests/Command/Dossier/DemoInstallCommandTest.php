@@ -48,6 +48,8 @@ use App\Service\Accounting\Template\TemplateCall;
 use App\Service\Assets\FixedAssetPlans;
 use App\Service\Banking\Proposal\PaymentProposals;
 use App\Service\Banking\Reconciliation\ReconciliationBoard;
+use App\Service\Document\Preparation\AnswerKey;
+use App\Service\Document\Processing\PieceProposal;
 use App\Service\Dossier\DossierContext;
 use App\Service\Inventory\Stock\StockReader;
 use App\Service\Payroll\Declaration\SocialSchedule;
@@ -435,8 +437,8 @@ final class DemoInstallCommandTest extends KernelTestCase
             self::assertCount(1, array_filter($byNumber['FT-2604-31022'], static fn ($piece): bool => null !== $piece->getDuplicateOf()));
             $miroiterie = $byNumber['FM-2026-0158'][0];
             self::assertSame(['10', 80_010, 16_002, 96_012], [$miroiterie->getVatLines()[0]->rate, $miroiterie->getTotalExcludingTax()?->cents, $miroiterie->getTotalVat()?->cents, $miroiterie->getTotalIncludingTax()?->cents]);
-            self::assertSame('20', $miroiterie->getAnswerKey()['reading']['vat'][0]['rate'] ?? null);
-            self::assertSame('607000', $byNumber['F26-0118'][0]->getProposal()['lines'][0]['account'] ?? null);
+            self::assertSame('20', AnswerKey::fromArray($miroiterie->getAnswerKey() ?? [])->reading->vatLines[0]->rate);
+            self::assertSame('607000', PieceProposal::fromArray($byNumber['F26-0118'][0]->getProposal() ?? [])->lines[0]->account);
             foreach ($pieces as $piece) {
                 self::assertSame(DocumentState::Posted, $piece->getState(), (string) $piece->getNumber());
                 self::assertSame($piece->getNumber(), $piece->getEntry()?->getDocument());
