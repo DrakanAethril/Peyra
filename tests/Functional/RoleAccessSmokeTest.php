@@ -396,6 +396,7 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/assets/dotations', '/assets/statement', '/assets/statement.pdf',
             '/closing/statements', '/closing/statements?scope=validated', '/closing/statements/income', '/closing/statements/intermediate',
             '/closing/statements/trial-balance', '/closing/statements/annex', '/closing/statements/posts/BM', '/closing/statements.pdf',
+            '/tax/vat', '/tax/vat/settings', '/tax/vat/2026-01-01', '/tax/vat/2026-01-01/ca3',
             '/payroll/items', '/payroll/items/new', '/payroll/items/2200', '/payroll/bodies', '/payroll/bodies/new',
             '/payroll/bodies/'.$bodyId, '/payroll/establishment',
             '/payroll/employees', '/payroll/employees?state=present&q=vas', '/payroll/employees/new', '/payroll/employees/S001',
@@ -462,6 +463,17 @@ final class RoleAccessSmokeTest extends WebTestCase
             $actual[$role] = $client->getResponse()->getStatusCode();
         }
         self::assertSame(['student' => 404, 'teacher' => 200, 'admin' => 404, 'refused' => 302], $actual, '/accounting/entry/guided');
+
+        // The detail of a CA3 line reads the calculation: the teacher's, not the student's at « Avertissements ».
+        $actual = [];
+        foreach (self::ACCOUNTS as $role => $login) {
+            self::ensureKernelShutdown();
+            $client = static::createClient();
+            $this->submitLogin($client, $login);
+            $client->request('GET', '/d/'.$dossier.'/tax/vat/2026-01-01/lines/08');
+            $actual[$role] = $client->getResponse()->getStatusCode();
+        }
+        self::assertSame(['student' => 404, 'teacher' => 200, 'admin' => 404, 'refused' => 302], $actual, '/tax/vat/{start}/lines/08');
 
         // « Mode préparation » belongs to a template: on a student's pièce it is nobody's.
         $actual = [];
