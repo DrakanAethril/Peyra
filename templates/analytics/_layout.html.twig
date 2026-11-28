@@ -1,6 +1,6 @@
 {#
  # Pilotage (lot 5; design-ux.md § 2.5): the module's tab bar - Balance, Grand livre, Rapprochement,
- # Coûts (steps 5.2a and 5.2b), Budgets (step 5.3), Analyse financière (step 5.4), Opérations, Structure,
+ # Coûts (steps 5.2a and 5.2b), Budgets (step 5.3), Analyse financière (step 5.4), Investissement (step 5.5), Opérations, Structure,
  # Ventilations par défaut. A
  # screen sets `module_current` and `dossier_title` outside any block.
  #}
@@ -16,6 +16,7 @@
         {label: 'Coûts', href: path('app_costs', {dossier: dossier.id}), current: module_current == 'costs'},
         {label: 'Budgets', href: path('app_budgets', {dossier: dossier.id}), current: module_current == 'budgets'},
         {label: 'Analyse financière', href: path('app_financial_analysis', {dossier: dossier.id}), current: module_current == 'financial'},
+        {label: 'Investissement', href: path('app_investments', {dossier: dossier.id}), current: module_current == 'investments'},
         {label: 'Opérations analytiques', href: path('app_analytics_movements', {dossier: dossier.id}), current: module_current == 'movements'},
         {label: 'Axes et sections', href: path('app_analytics_structure', {dossier: dossier.id}), current: module_current == 'structure'},
         {label: 'Ventilations par défaut', href: path('app_analytics_defaults', {dossier: dossier.id}), current: module_current == 'defaults'},

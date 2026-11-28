@@ -361,6 +361,9 @@ enum AuditAction: string
     /** The retreatments or the answers of the financial analysis saved (lot 5, step 5.4). */
     case FinancialAnalysisChanged = 'finance.analysis_changed';
 
+    /** An investment study created, its hypotheses or answers saved, or deleted (lot 5, step 5.5). */
+    case InvestmentStudyChanged = 'finance.investment_study_changed';
+
     public function label(): string
     {
         return match ($this) {
@@ -497,6 +500,7 @@ enum AuditAction: string
             self::VatSettingsChanged => 'Réglages de TVA modifiés',
             self::VatReturnRecorded => 'Déclaration de TVA enregistrée',
             self::FinancialAnalysisChanged => 'Analyse financière modifiée',
+            self::InvestmentStudyChanged => 'Étude d’investissement modifiée',
         };
     }
 }
