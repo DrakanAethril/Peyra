@@ -14,11 +14,11 @@ use App\Repository\Accounting\EntryRepository;
 use App\Repository\Dossier\PeriodRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Ledger\EntryRefused;
-use App\Service\Analytics\AnalyticAllocations;
 use App\Service\Accounting\Ledger\EntryRules;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\Ledger;
 use App\Service\Accounting\Ledger\LedgerReader;
+use App\Service\Analytics\AnalyticAllocations;
 use App\Service\Shared\Assistance\Assistance;
 use Doctrine\ORM\EntityManagerInterface;
 

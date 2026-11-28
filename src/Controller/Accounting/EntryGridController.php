@@ -16,6 +16,7 @@ use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\EntryTemplateRepository;
 use App\Repository\Accounting\JournalRepository;
 use App\Repository\Accounting\PendingEntryRepository;
+use App\Repository\Analytics\AnalyticSectionRepository;
 use App\Repository\Dossier\PeriodRepository;
 use App\Security\Voter\DossierRightVoter;
 use App\Security\Voter\DossierVoter;
@@ -71,7 +72,7 @@ final class EntryGridController extends AbstractController
     private const string SESSION_KEY = 'entry_grid';
 
     #[Route('', name: 'app_accounting_entry', methods: ['GET'])]
-    public function index(Dossier $dossier, Request $request, JournalRepository $journals, PeriodRepository $periods, EntryRepository $entries, PendingEntryRepository $pendingRows, PendingEntries $pending, JournalGrid $grid, EntryTemplateRepository $templates, AccountRepository $accounts, DossierRights $rights, #[CurrentUser] User $me): Response
+    public function index(Dossier $dossier, Request $request, JournalRepository $journals, PeriodRepository $periods, EntryRepository $entries, PendingEntryRepository $pendingRows, PendingEntries $pending, JournalGrid $grid, EntryTemplateRepository $templates, AccountRepository $accounts, DossierRights $rights, AnalyticSectionRepository $sections, #[CurrentUser] User $me): Response
     {
         $remembered = $this->remembered($request, $dossier);
         $readable = array_values(array_filter($journals->findByDossier($dossier), fn (Journal $one): bool => $this->isGranted(DossierRightVoter::JOURNAL_READ, $one)));
@@ -93,6 +94,9 @@ final class EntryGridController extends AbstractController
                 $others[] = ['name' => $row->getAuthor()->getDisplayName(), 'count' => $count];
             }
         }
+
+        // The Analytique column is drawn once the dossier has a section (lot 5, design-ui.md § 4.8).
+        $analytic = [] !== $sections->findBy(['dossier' => $dossier], null, 1);
 
         return $this->render('accounting/entry_grid.html.twig', [
             'dossier' => $dossier,
@@ -119,7 +123,9 @@ final class EntryGridController extends AbstractController
                 'focus' => QueryValue::nullableInt($request, 'entry'),
                 'templates' => $this->templatesOf($dossier, $journal, $templates, $accounts),
                 'accountRefusal' => $editable ? $rights->refusal($dossier, $me, DossierArea::Settings, AccessLevel::Enter, Gesture::account()) : null,
+                'analytic' => $analytic,
             ],
+            'analytic' => $analytic,
             'lookup' => $grid->lookup($context),
         ]);
     }

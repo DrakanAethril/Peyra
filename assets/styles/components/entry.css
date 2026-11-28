@@ -94,6 +94,7 @@
     .px-entry__col-day { width: 60px; }
     .px-entry__col-document { width: 128px; }
     .px-entry__col-account { width: 104px; }
+    .px-entry__col-analytic { width: 128px; }
     .px-entry__col-amount { width: 116px; }
     .px-entry__col-due { width: 100px; }
 
