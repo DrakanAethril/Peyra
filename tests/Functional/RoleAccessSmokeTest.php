@@ -385,7 +385,7 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/payroll/editions/journal.pdf', '/payroll/editions/detail?item=1000', '/payroll/entries',
             '/payroll/declarations', '/payroll/declarations/dsn.pdf', '/payroll/declarations/schedule', '/payroll/payslips/export.xlsx',
             '/documents', '/documents?state=to_process&q=fa', '/documents/new', '/documents/'.$documentId, '/documents/'.$documentId.'/file',
-            '/inventory/articles', '/inventory/articles?q=fen', '/inventory/articles/new', '/inventory/articles/PF001',
+            '/inventory/articles', '/inventory/articles?q=fen', '/inventory/articles/export.csv', '/inventory/articles/new', '/inventory/articles/PF001',
             '/inventory/stock', '/inventory/stock?view=below&at=2026-01-31', '/inventory/stock/export.csv', '/inventory/stock/movements',
             '/inventory/stock/movements?kind=entry&q=pf', '/inventory/stock/movements/new', '/inventory/stock/movements/new?article=PF001&kind=entry',
             '/inventory/stock/PF001', '/inventory/stock/PF001?at=2026-01-15',
