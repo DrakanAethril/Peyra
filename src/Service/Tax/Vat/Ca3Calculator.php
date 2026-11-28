@@ -48,7 +48,7 @@ final class Ca3Calculator
             $detail[$form->role('refund')] = new Ca3Value(null, $refund);
         }
 
-        /** @var array<string, list<VatItem>> $sources */
+        /* @var array<string, list<VatItem>> $sources */
         return new Ca3Computation($form->complete($detail), $sources);
     }
 }

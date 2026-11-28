@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Service\Tax\Vat;
 
 use App\Service\Tax\Vat\Ca3Calculator;
-use App\Service\Tax\Vat\Ca3Computation;
 use App\Service\Tax\Vat\Ca3Form;
 use App\Service\Tax\Vat\VatEntryReading;
 use App\Service\Tax\Vat\VatOperation;
@@ -112,7 +111,8 @@ final class Ca3CalculatorTest extends TestCase
         self::assertSame(0, $ca3->value('TD')->tax);
         self::assertSame(0, $ca3->value('28')->tax);
         self::assertSame([], $form->faults($ca3->values));
-        self::assertArrayHasKey('26', $form->faults(Ca3Calculator::compute($form, VatEntryReading::read($entries, self::rates(), self::eu()), 1500, 4000)->values));
+        $faults = $form->faults(Ca3Calculator::compute($form, VatEntryReading::read($entries, self::rates(), self::eu()), 1500, 4000)->values);
+        self::assertSame(['26'], array_keys($faults));
     }
 
     public function testTheFormOf2025HasTheSameLines(): void
@@ -121,6 +121,6 @@ final class Ca3CalculatorTest extends TestCase
         self::assertSame('0979', $form->line('A1')?->box);
         self::assertSame('08', $form->taxLine(VatOperation::DomesticSale, 'normal'));
         self::assertSame('I1', $form->taxLine(VatOperation::Import, 'normal'));
-        self::assertInstanceOf(Ca3Computation::class, Ca3Calculator::compute($form, VatEntryReading::read([], self::rates(), self::eu())));
+        self::assertSame(0, Ca3Calculator::compute($form, VatEntryReading::read([], self::rates(), self::eu()))->value('28')->tax);
     }
 }

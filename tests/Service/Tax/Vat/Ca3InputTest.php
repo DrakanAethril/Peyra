@@ -22,7 +22,8 @@ final class Ca3InputTest extends TestCase
         self::assertSame([], $input['errors']);
         self::assertArrayNotHasKey('16', $input['values'], 'a total is never read from what is typed');
         $values = $form->complete($input['values']);
-        self::assertSame([10340, 6384, 3956, 0], [$values['16']->tax, $values['23']->tax, $values['28']->tax, $values['25']->tax]);
+        $tax = static fn (string $line): ?int => ($values[$line] ?? null)?->tax;
+        self::assertSame([10340, 6384, 3956, 0], [$tax('16'), $tax('23'), $tax('28'), $tax('25')]);
     }
 
     public function testRefusesCents(): void
