@@ -72,7 +72,8 @@ final class VatEntryReading
         return array_values(array_unique(array_filter(array_map(static fn (VatItem $item): ?string => $item->rate, $items), static fn (?string $rate): bool => null !== $rate)));
     }
 
-    private static function isLiquidation(VatEntryFact $entry): bool
+    /** A liquidation entry (a line on 4455 or 44567) declares nothing: the reading and the cadrage leave it out. */
+    public static function isLiquidation(VatEntryFact $entry): bool
     {
         foreach ($entry->lines as $line) {
             if (str_starts_with($line->account, '4455') || str_starts_with($line->account, '44567')) {

@@ -1413,7 +1413,7 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
 
 ## VAT (built at step 3.1a)
 
-- **Fiscalité › TVA** (`/d/{dossier}/tax/vat[/settings|/{start}[/ca3|/lines/{line}]]`, `TAX_READ`/`TAX_ENTER` = the general
+- **Fiscalité › TVA** (`/d/{dossier}/tax/vat[/settings|/{start}[/ca3|/lines/{line}|/liquidation]]`, `TAX_READ`/`TAX_ENTER` = the general
   area, `MissionModule::Tax`): `VatSettings` (regime réel normal monthly/quarterly or franchise, debits, deduction
   coefficient; no row = monthly, 100 %) and `VatReturn` (a period's declared lines in whole euros), `VatReturns` the door.
 - **No entry carries a VAT code**: the pure `VatEntryReading` reads it from the VAT account, the third party's country
@@ -1423,6 +1423,12 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   totals of a computed or a typed form alike. Tests: `tests/Service/Tax/Vat/` (maquette 3's November by hand).
 - In a template, a variable named like a prop of the component it sits in is hidden (`rows` in `Px:Table`, `computed`
   in `Px:Card`: the CA3 says `vat_computed`).
+- **Cadrage and liquidation (3.1b)**: `VatReconciliation` (pure) splits each gap into entries not read, rounding to
+  the euro and a return typed otherwise - only the rounding is explained; a gap blocks the preparation at G and B.
+  `VatSettlement` (pure) is the liquidation entry (VAT accounts in cents, 44567 / 44583 / 44551 in euros, rounding on
+  658000 / 758000) and the payment; `VatSettlements` passes both through the gateway (module Tax), pièce
+  `TVA-AAAA-MM` (OD, then the first bank journal). A prepared return keeps `booksBasis`: the CA3 says when the entries
+  changed since. A numeric account is an **int** array key: type such maps `array<array-key, …>`.
 
 ## Financial statements (built at step 3.6)
 

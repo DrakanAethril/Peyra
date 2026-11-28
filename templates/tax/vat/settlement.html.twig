@@ -1,0 +1,65 @@
+{#
+ # A VAT return › Liquidation (step 3.1b; design-ux.md § 4.6 step 6, maquette 3): once the return is
+ # prepared, its liquidation entry (OD, the period's last day: the VAT accounts cleared, the VAT due or
+ # the credit, the rounding to the euro) and the payment of the VAT due, each proposed, to enter or
+ # posted as the dossier's behaviour says, through the gateway. Filing on the portal is step 3.2.
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'vat' %}
+{% set dossier_title = 'Liquidation ' ~ bench.period.label %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Liquidation · {{ bench.period.label }}" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'TVA', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: bench.period.label, href: path('app_tax_vat_settlement', {dossier: dossier.id, start: bench.period.key})},
+    ]">
+        <twig:block name="badge"> <twig:Px:Badge :of="bench.state"/></twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        {{ include('tax/vat/_steps.html.twig', {step: 'settlement'}) }}
+        {% if bench.state.value != 'prepared' %}
+            <twig:Px:Empty icon="calendar" title="La déclaration n’est pas encore préparée." text="Préparez-la à l’étape « Cadrage et CA3 » : sa liquidation se propose ensuite."/>
+        {% else %}
+            {% if liquidation and liquidation.fault and entry.standing is empty %}
+                <twig:Px:Alert tone="danger">{{ liquidation.fault }}</twig:Px:Alert>
+            {% endif %}
+            {% if liquidation and liquidation.entry and liquidation.rounding != 0 and entry.standing is empty %}
+                <p class="px-u-muted">Arrondi à l’euro de la déclaration : {{ liquidation.rounding|abs|amount }} € en {{ liquidation.rounding > 0 ? 'produit (758000)' : 'charge (658000)' }}.</p>
+            {% endif %}
+            {{ include('assets/_entry_card.html.twig', {
+                card_id: 'vat-liquidation',
+                title: 'Écriture de liquidation',
+                document: document,
+                post_url: path('app_tax_vat_settlement_post', {dossier: dossier.id, start: bench.period.key, what: 'entry'}),
+                token_id: 'vat-settlement-' ~ dossier.id ~ '-' ~ bench.period.key,
+                can_post: is_granted('TAX_ENTER', dossier),
+            }) }}
+            {% if entry.standing is empty %}
+                <p class="px-u-muted">Le paiement de la TVA due se propose une fois l’écriture de liquidation passée.</p>
+            {% elseif payment.proposal or payment.entries is not empty %}
+                {{ include('assets/_entry_card.html.twig', {
+                    card_id: 'vat-payment',
+                    title: 'Paiement de la TVA due',
+                    document: document,
+                    entry: payment,
+                    post_url: path('app_tax_vat_settlement_post', {dossier: dossier.id, start: bench.period.key, what: 'payment'}),
+                    token_id: 'vat-settlement-' ~ dossier.id ~ '-' ~ bench.period.key,
+                    can_post: is_granted('TAX_ENTER', dossier),
+                }) }}
+            {% else %}
+                <p class="px-u-muted">Aucune TVA à payer pour cette période : le crédit se reporte sur la déclaration suivante.</p>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block facts %}
+    {{ parent() }}
+    <span>Comptabilisation · <b>{{ behaviour.label }}</b></span>
+    {% if bench.return and bench.return.preparedOn %}<span>Préparée le <b>{{ bench.return.preparedOn|date_fr }}</b></span>{% endif %}
+{% endblock %}
