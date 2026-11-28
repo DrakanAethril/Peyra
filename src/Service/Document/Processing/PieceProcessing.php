@@ -12,6 +12,7 @@ use App\Enum\Accounting\JournalType;
 use App\Enum\Audit\AuditAction;
 use App\Repository\Accounting\EntryLineRepository;
 use App\Repository\Accounting\JournalRepository;
+use App\Repository\Document\DocumentRepository;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Accounting\Gateway\AccountingGateway;
 use App\Service\Accounting\Gateway\EntryProposal;
@@ -21,6 +22,8 @@ use App\Service\Document\DocumentReading;
 use App\Service\Document\PieceAnomaly;
 use App\Service\Purchasing\PurchaseMatching;
 use App\Service\Shared\Assistance\Assistance;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * The one door of a pièce's processing (step 2.2a; design-ux.md §§ 3.5 and 4.3): the entry proposed
@@ -30,7 +33,8 @@ use App\Service\Shared\Assistance\Assistance;
  * Ledger - and the pièce posted; the anomalies reported, a rejected pièce set aside. The dossier's
  * behaviour (design-ux.md § 3.4) decides what the screen shows: the proposal to check, an empty
  * grid, or, under « Comptabiliser », the entry already in the brouillard, written as soon as the
- * proposal is whole. Read inside the dossier's context; the caller flushes.
+ * proposal is whole. Read inside the dossier's context; the caller flushes, but post(), which
+ * writes the entry and the posted pièce in one transaction.
  */
 final readonly class PieceProcessing
 {
@@ -42,6 +46,8 @@ final readonly class PieceProcessing
         private AssistanceLevels $levels,
         private AuditTrail $trail,
         private PurchaseMatching $matching,
+        private EntityManagerInterface $entityManager,
+        private DocumentRepository $documents,
     ) {
     }
 
@@ -173,15 +179,36 @@ final readonly class PieceProcessing
         if (!$check->isWritable() || null === $check->grid) {
             return $check;
         }
+        // Under a lock on the pièce's row, its state read again (review 2.12a): F10 pressed twice, or
+        // in two tabs, writes one entry; the entry and the posted pièce are flushed together.
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
         try {
-            $written = $this->gateway->record($document->getDossier(), new EntryProposal(AccountingModule::Documents, $check->grid->draft, $entry->document), $actor);
-        } catch (EntryRefused $refused) {
-            $check->errors = [...$check->errors, ...$refused->errors];
+            $this->entityManager->lock($document, LockMode::PESSIMISTIC_WRITE);
+            if (true !== $this->documents->currentState($document)?->isOpen()) {
+                $connection->rollBack();
+                $check->errors['document'] = 'La pièce vient d’être comptabilisée ou écartée : affichez-la de nouveau.';
 
-            return $check;
+                return $check;
+            }
+            try {
+                $written = $this->gateway->record($document->getDossier(), new EntryProposal(AccountingModule::Documents, $check->grid->draft, $entry->document), $actor);
+            } catch (EntryRefused $refused) {
+                $connection->rollBack();
+                $check->errors = [...$check->errors, ...$refused->errors];
+
+                return $check;
+            }
+            $document->posted($written);
+            $this->trail->inDossier($document->getDossier(), AuditAction::DocumentPosted, $actor, \sprintf('Pièce %s comptabilisée au brouillard.', $this->name($document)), ['document' => $document->getId(), 'entry' => $written->getId()]);
+            $this->entityManager->flush();
+            $connection->commit();
+        } catch (\Throwable $failure) {
+            if ($connection->isTransactionActive()) {
+                $connection->rollBack();
+            }
+            throw $failure;
         }
-        $document->posted($written);
-        $this->trail->inDossier($document->getDossier(), AuditAction::DocumentPosted, $actor, \sprintf('Pièce %s comptabilisée au brouillard.', $this->name($document)), ['document' => $document->getId(), 'entry' => $written->getId()]);
         $check->posted = true;
 
         return $check;

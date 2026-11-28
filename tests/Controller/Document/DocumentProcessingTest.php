@@ -15,6 +15,9 @@ use App\Enum\Dossier\DossierKind;
 use App\Repository\Document\DocumentRepository;
 use App\Repository\Identity\SchoolYearRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
+use App\Service\Accounting\Entry\GridLine;
+use App\Service\Document\Processing\PieceProcessing;
+use App\Service\Document\Processing\PieceProposal;
 use App\Service\Dossier\DossierContext;
 use App\Service\Identity\SchoolClasses;
 use App\Service\Shared\Storage\DossierFiles;
@@ -88,6 +91,38 @@ final class DocumentProcessingTest extends WebTestCase
         self::assertSelectorNotExists('#document-reading');
         self::assertSelectorTextContains('#piece-written-title', 'Écriture');
         self::assertSelectorExists('a.px-btn[href*="/accounting/entry?"]');
+
+        $client->getContainer()->get(DossierFiles::class)->deleteAll((int) $dossier->getId());
+    }
+
+    /**
+     * F10 pressed twice, or in two tabs (review 2.12a): the second post reads the pièce's state again
+     * under its row's lock - posted in between by the other, it writes no second entry.
+     */
+    public function testAPiecePostedInBetweenIsNotPostedTwice(): void
+    {
+        [$client, $dossier] = $this->school();
+        $id = $this->deposit($client, $dossier);
+        $sheet = $this->url($dossier, '/documents/'.$id);
+        $token = (string) $client->request('GET', $sheet)->filter('#document-reading input[name="_token"]')->attr('value');
+        $client->request('POST', $sheet, $this->reading($client, $dossier, $token));
+        self::assertResponseRedirects($sheet, 303);
+
+        $stale = $this->document($client, $dossier, $id);
+        self::assertTrue($stale->getState()->isOpen());
+        $client->getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement('UPDATE document SET state = ? WHERE id = ?', [DocumentState::Posted->value, $id]);
+        $ines = $this->account($client, 'ines.morel');
+        \assert($ines instanceof User);
+        $entry = new PieceProposal('ACH', '2026-03-12', 'FA-2603-0112', 'Scierie FA 0112', [
+            new GridLine('601000', debit: 270_700),
+            new GridLine('445660', debit: 54_140),
+            new GridLine('401SCIE', credit: 324_840, due: '2026-04-11'),
+        ]);
+        $check = $client->getContainer()->get(DossierContext::class)->within($dossier, static fn () => $client->getContainer()->get(PieceProcessing::class)->post($stale, $entry, $ines));
+        self::assertFalse($check->posted);
+        self::assertArrayHasKey('document', $check->errors);
+        $count = (int) $client->getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne('SELECT COUNT(*) FROM entry WHERE dossier_id = ? AND document = ?', [$dossier->getId(), 'FA-2603-0112']);
+        self::assertSame(0, $count, 'No second entry.');
 
         $client->getContainer()->get(DossierFiles::class)->deleteAll((int) $dossier->getId());
     }
