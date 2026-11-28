@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enum\Mission;
+
+use App\Enum\Shared\BadgeTone;
+use App\Enum\Shared\HasBadge;
+
+/** Where a dossier stands in the live follow-up of a mission (step 2.10; design-ux.md § 4.10). */
+enum FollowState: string implements HasBadge
+{
+    case Blocked = 'blocked';
+    case InProgress = 'in_progress';
+    case NotStarted = 'not_started';
+    case Submitted = 'submitted';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Blocked => 'Bloqué',
+            self::InProgress => 'En cours',
+            self::NotStarted => 'Pas commencée',
+            self::Submitted => 'Rendue',
+        };
+    }
+
+    /** The filter chip's words (« Bloqués · 1 »). */
+    public function filterLabel(): string
+    {
+        return match ($this) {
+            self::Blocked => 'Bloqués',
+            self::InProgress => 'En cours',
+            self::NotStarted => 'Pas commencées',
+            self::Submitted => 'Rendues',
+        };
+    }
+
+    public function badgeTone(): BadgeTone
+    {
+        return match ($this) {
+            self::Blocked => BadgeTone::Danger,
+            self::InProgress => BadgeTone::Info,
+            self::NotStarted => BadgeTone::Neutral,
+            self::Submitted => BadgeTone::Success,
+        };
+    }
+}

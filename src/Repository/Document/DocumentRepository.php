@@ -116,6 +116,31 @@ final class DocumentRepository extends ServiceEntityRepository
      * it arrives on (a mission's « Pièces », step 2.9a); a template shows them all, to the teacher
      * preparing it.
      */
+    /**
+     * A template's pièces that can be sent to a class during a mission (step 2.10): open, and not
+     * the second arrival of another (a doublon names its first in its own dossier only).
+     *
+     * @return list<Document>
+     */
+    public function findSendable(Dossier $template): array
+    {
+        /* @var list<Document> */
+        return $this->createQueryBuilder('d')
+            ->addSelect('t')
+            ->leftJoin('d.thirdParty', 't')
+            ->andWhere('d.dossier = :dossier')->setParameter('dossier', $template)
+            ->andWhere('d.state IN (:open)')->setParameter('open', [DocumentState::ToProcess, DocumentState::InProgress])
+            ->andWhere('d.duplicateOf IS NULL')
+            ->orderBy('d.receivedOn', 'ASC')->addOrderBy('d.id', 'ASC')
+            ->getQuery()->getResult();
+    }
+
+    /** @return list<Document> every pièce of the dossier, arrived or not (in its context) */
+    public function findAllInDossier(Dossier $dossier): array
+    {
+        return $this->findBy(['dossier' => $dossier]);
+    }
+
     private function arrived(Dossier $dossier, string $alias): string
     {
         return $dossier->isTemplate() ? '1 = 1' : \sprintf("%s.receivedOn <= '%s'", $alias, $dossier->getDossierDate()->format('Y-m-d'));

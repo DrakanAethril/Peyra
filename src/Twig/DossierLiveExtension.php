@@ -7,9 +7,11 @@ namespace App\Twig;
 use App\Entity\Accounting\FecImportJob;
 use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\Dossier;
+use App\Entity\Mission\MissionAssignment;
 use App\Service\Accounting\Fec\Import\FecImportLive;
 use App\Service\Dossier\Distribution\DistributionLive;
 use App\Service\Dossier\DossierLive;
+use App\Service\Mission\Follow\MissionFollowLive;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Mercure\Authorization;
@@ -59,6 +61,15 @@ final readonly class DossierLiveExtension
         $id = $job->getId();
 
         return null === $id ? null : $this->subscribe(FecImportLive::topic($id), 'FEC import', $id);
+    }
+
+    /** A mission's follow-up (step 2.10), drawn for its distribution's author only (DistributionVoter). */
+    #[AsTwigFunction('mission_follow_live_url')]
+    public function missionFollowUrl(MissionAssignment $assignment): ?string
+    {
+        $id = $assignment->getId();
+
+        return null === $id ? null : $this->subscribe(MissionFollowLive::topic($id), 'mission follow-up', $id);
     }
 
     private function subscribe(string $topic, string $what, int $id): ?string

@@ -98,6 +98,47 @@ final readonly class Documents
     }
 
     /**
+     * A template's pièce sent to a student's dossier during a mission (step 2.10, PieceDispatches):
+     * its file (`$bytes`, read from the template) under a key of the target, arriving « à traiter » on
+     * the target's date, with its read data - the third party found again by its code, none when the
+     * target lacks it -, its proposal, what the generator made it from and what the teacher slipped in
+     * (the answer key names third parties by code). Read inside the target's context; the caller
+     * flushes.
+     */
+    public function sentCopy(Document $source, string $bytes, Dossier $target, User $actor): Document
+    {
+        $extension = pathinfo($source->getFileKey(), \PATHINFO_EXTENSION);
+        $key = $this->files->storeContents((int) $target->getId(), self::CATEGORY, '' === $extension ? 'pdf' : $extension, $bytes);
+        $copy = new Document($target, $source->getType(), $key, $source->getFileName(), $source->getMediaType(), $target->getDossierDate(), $actor);
+        $code = $source->getThirdParty()?->getCode();
+        $copy->read(
+            $source->getType(),
+            null === $code ? null : $this->thirdParties->findOneByCode($target, $code),
+            $source->getNumber(),
+            $source->getDocumentDate(),
+            $source->getDueDate(),
+            $source->getOrderReference(),
+            $source->getVatLines(),
+            $source->getTotalExcludingTax(),
+            $source->getTotalVat(),
+            $source->getTotalIncludingTax(),
+        );
+        $generation = $source->getGeneration();
+        if (null !== $generation) {
+            $copy->generatedFrom($generation);
+        }
+        $proposal = $source->getProposal();
+        if (null !== $proposal) {
+            $copy->propose($proposal);
+        }
+        $copy->keepAnswerKey($source->getAnswerKey());
+        $this->entityManager->persist($copy);
+        $this->trail->inDossier($target, AuditAction::DocumentSent, $actor, \sprintf('Pièce reçue de l’enseignant : %s.', $source->getNumber() ?? $source->getFileName()), ['file' => $source->getFileName()]);
+
+        return $copy;
+    }
+
+    /**
      * Checks the read data and writes them; false (the reading's errors set) when refused.
      */
     public function saveReading(Document $document, DocumentReading $reading, User $actor): bool
