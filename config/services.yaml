@@ -43,6 +43,9 @@ services:
 
     App\Service\Identity\Directory: '@App\Service\Identity\LdapDirectory'
 
+    # Gotenberg converts every document again (the suite keeps its own, when@test).
+    App\Service\Shared\Pdf\PdfMemo: '@App\Service\Shared\Pdf\NoPdfMemo'
+
     # The behaviour of the modules is the mission's the dossier plays (step 2.9a), Propose without one.
     App\Service\Accounting\Gateway\AccountingBehaviours: '@App\Service\Mission\MissionBehaviours'
 
@@ -83,6 +86,10 @@ when@test:
 
         App\Service\Shared\Pdf\PdfRenderer:
             public: true
+
+        # The demonstration's pièces converted once per process (review 2.12a).
+        App\Tests\Support\InMemoryPdfMemo: ~
+        App\Service\Shared\Pdf\PdfMemo: '@App\Tests\Support\InMemoryPdfMemo'
 
         App\Service\Shared\LivePublisher:
             public: true

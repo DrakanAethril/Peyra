@@ -19,6 +19,7 @@ accounts:
   - { number: '437300', label: "Prévoyance" }
   - { number: '512100', label: "Crédit Coopératif" }
   - { number: '512200', label: "Banque Populaire" }
+  - { number: '530000', label: "Caisse" }
   - { number: '580000', label: "Virements internes" }
   - { number: '601300', label: "Achats de vitrages" }
   - { number: '601400', label: "Achats de quincaillerie" }

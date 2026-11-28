@@ -22,6 +22,7 @@ use App\Enum\ThirdParty\ThirdPartyKind;
 use App\Repository\Accounting\EntryLineRepository;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\JournalRepository;
+use App\Repository\Document\DocumentRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Accounting\Entry\GridLine;
@@ -232,6 +233,8 @@ final class PieceProcessingTest extends KernelTestCase
             $container->get(AssistanceLevels::class),
             $container->get(AuditTrail::class),
             $container->get(PurchaseMatching::class),
+            $container->get(EntityManagerInterface::class),
+            $container->get(DocumentRepository::class),
         );
     }
 }

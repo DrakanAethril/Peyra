@@ -101,8 +101,8 @@ Application commands (`src/Command/`). **Three are scheduled** (`app:restore-poi
 | `app:regulatory:sync [--dry-run]` | Installs the millésime files `config/regulatory/<année>.yaml`; only ever adds rows, never over an administrator's value. **Every deploy runs it** |
 | `app:ldap:check [login]` | **Diagnostic.** Says whether the directory answers and the service account binds, and how a person is read (DN, groups, the entry rule's decision), without printing a secret |
 | `app:dev:school` | **Development and test only.** 2025-2026 and 2026-2027 (current), BTS CG 1 and 2, the mapping `cg-1`/`cg-2`, the teachers of the classes |
-| `app:demo:install` | Installs the demonstration dossier, Menuiserie Vasseur SARL (`fixtures/demo/`: company and exercises, the PCG 2026 plus its own accounts, six journals, 59 third parties, the opening balance of 2026 as one validated entry of AN, the first quarter in every journal with drafts at the end of March, seven entry templates, two subscriptions, three suppliers lettered, the Crédit Coopératif's statements of January to March (March left to reconcile) and three assignment rules, the payroll settings and eleven employees, the payslips of December 2025 to March 2026 validated, closed and posted by the payroll - `fixtures/demo/payslips.yaml`, `DemoPayroll`; date 31/03/2026), as a template of the **common library** (no author). Development and production: run once at the first deploy (`docs/production.md`), never by `deploy-prod.sh` - an installed template is never replaced, and one an administrator deleted must not come back |
-| `app:dev:dossiers` | **Development and test only.** Distributes Menuiserie Vasseur (the common library's template, installed first if missing) to each class of the current year - every student who holds no copy of it yet -, then as one shared dossier to `ines.morel` (Comptable fournisseurs), `theo.garnier` (Comptable clients) and `chloe.fabre` (Chef comptable) when enrolled in one class; the copies are made at once. Sign the students in first: their first sign-in places them |
+| `app:demo:install` | Installs the demonstration dossier, Menuiserie Vasseur SARL (`fixtures/demo/`: company and exercises, the PCG 2026 plus its own accounts, six journals, 59 third parties, the opening balance of 2026 as one validated entry of AN, the first quarter in every journal with drafts at the end of March, seven entry templates, two subscriptions, three suppliers lettered, the Crédit Coopératif's statements of January to March (March left to reconcile) and three assignment rules, the payroll settings and eleven employees, the payslips of December 2025 to March 2026 validated, closed and posted by the payroll - `fixtures/demo/payslips.yaml`, `DemoPayroll`; the fourteen purchase invoices of January printed by the generator and posted to their entries - `documents.yaml` -, every supplier and customer the quarter paid lettered, a cash journal, a cheque to remit, a supplier paid from the till and an inventory counted in part - `day_to_day.yaml`; date 31/03/2026), as a template of the **common library** (no author). Development and production: run once at the first deploy (`docs/production.md`), never by `deploy-prod.sh` - an installed template is never replaced, and one an administrator deleted must not come back |
+| `app:dev:dossiers` | **Development and test only.** Distributes Menuiserie Vasseur (the common library's template, installed first if missing) to each class of the current year - every student who holds no copy of it yet; the distribution's author is the class's first teacher by name, a class without one is left out (a distribution always has its author: its follow-up is theirs) -, then as one shared dossier to `ines.morel` (Comptable fournisseurs), `theo.garnier` (Comptable clients) and `chloe.fabre` (Chef comptable) when enrolled in one class; the copies are made at once. Sign the students in first: their first sign-in places them |
 | `app:distribution:advance` | **Scheduled every minute.** Makes the dossiers of the distributions a request left waiting (a worker restarted), one copy per pass under its own lock, then serves the pièces sent to a class (step 2.10, `PieceDispatchRunner`) still pending; usually finds nothing |
 | `app:fec-import:advance` | **Scheduled every minute.** Runs the passes of the FEC imports a request left (the page's 12 s budget, a worker restarted); a pass that fails stops its import, never retried on its own |
 | `app:restore-points:advance` | **Scheduled every minute.** Finishes the restore points still in preparation and the returns still running that a request left (a worker restarted); usually finds nothing. Takes each dossier's lock |
@@ -936,8 +936,10 @@ Lot 1, step 1.8a (conception § 4; design-ux.md §§ 2.6, 3.3, 6.2), held by cod
   duplication now, then restore points (1.8b) and the distribution (1.8c). It copies into a dossier
   that holds nothing yet every table `CopyPlan` reads from the Doctrine mapping of the DossierOwned
   entities, each after the tables it points at, plus the company's fiche and the chart code
-  (`Dossier::takeContentOf()`) and the files (`DossierFiles::copyAll()`). One `INSERT … SELECT` per
-  table in the source's id order, so a copied row keeps its rank: a reference into the dossier is
+  (`Dossier::takeContentOf()`) and the files (`DossierFiles::copyAll()`). Per table, the rows go
+  through a staging table keyed by their old id (`dossier_copy_stage`), then into the table in that order, so a
+  copied row keeps its rank - never an `INSERT … SELECT` of a table into itself, which MariaDB buffers and reads
+  back in no promised order (review 2.12a: a short row overtook longer ones, references took the wrong row): a reference into the dossier is
   rewritten through a temporary correspondence table (joined several times in one statement:
   MariaDB allows it, MySQL does not); a reference into its own table (`entry.reversal_of_id`) once
   every row is in; a column marked `#[DossierFileKey]` with its file's new key; a JSON column through
@@ -1183,6 +1185,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   pure) and asks the gateway for its entry (module Banking, accounts in `PaymentEntries`: cheque received on 511200 until a
   `ChequeDeposit`, bill on 413000). Lettering goes through `Lettering`, once the entries are validated. The teacher's
   `StatementGenerator` writes a CSV from the books and hands it to `BankStatements::import()`, never a statement of its own.
+- **Review 2.12a**: a supplier's bill (« effet à payer ») is a disbursement by `Bill` (401 → 403000 in an OD journal), paid at its
+  due date by `remit()` with `BillRemittance::Payment`; a customer's bill remitted comes back unpaid by `Payments::dishonour()`
+  (`Payment::$dishonouredOn`). `record()`, `deposit()`, `remit()` read what is left under a row lock, in one transaction with the
+  gateway's entry; so do `SalesDocuments::validate()` (the document and its sequence read again), `PieceProcessing::post()` and the
+  mission's hand-in. A gesture that may run twice at once locks its row and reads its state again under the lock.
 - **Due dates (step 2.7)**: the échéancier (`DueSchedule`, `/d/{dossier}/{sales|purchases}/schedule`) reads a balance as the aged
   balance does (`AgedBalance::openParts()`), so both agree; the payment proposal (`PaymentProposals`, Achats › Règlements) reads
   `Payments::openInvoicesOf()` (unlettered, less allocations, keyed by third party **then** entry: an opening entry names many)
@@ -1452,7 +1459,8 @@ Reach for these rather than re-implement them; each has its test.
   a new gesture or a new S3 operation fails it until the policy follows. `deleteAll()` (step 1.8a)
   is what uses `s3:DeleteObject` (`DeleteObjects` in one request).
 - **PDF**: `App\Service\Shared\Pdf\PdfRenderer` (`renderTemplate`, `render`, `merge`,
-  `pageCount`) is the one door to Gotenberg. A document extends `doc/_document.html.twig` (a state
+  `pageCount`) is the one door to Gotenberg (in the test suite only, `PdfMemo` keeps each conversion by the
+  hash of its HTML for the process: the demonstration's pièces print at every installation). A document extends `doc/_document.html.twig` (a state
   Peyra edits: `doc/_report.html.twig`, header and foot in `@page` margin boxes) and links
   `assets/styles/doc/*` by their bare names, posted with the fonts: Gotenberg never reaches the
   application. `doc-fonts.css` is excluded from AssetMapper. Totals in a `tfoot` are a row group

@@ -10,6 +10,7 @@ use App\Enum\Sales\SalesDocumentType;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Sales\SalesDocumentDraft;
 use App\Service\Sales\SalesDocuments;
+use App\Service\Sales\SalesRefused;
 use App\Service\ThirdParty\ThirdPartySheet;
 use App\Tests\Support\BuildsLedger;
 use Doctrine\ORM\EntityManagerInterface;
@@ -52,6 +53,51 @@ final class SalesDocumentsTest extends KernelTestCase
 
         $this->expectException(\LogicException::class);
         $second->rewrite($second->getCustomer(), $second->getDate(), null, 'changée', []);
+    }
+
+    /**
+     * Two validations at the same moment (review 2.12a), another request's commit played in SQL
+     * while this one holds its copies: the same document validated twice is refused (it would post
+     * and move the stock twice), a sequence read before the lock is read again (no number taken
+     * twice, none skipped), and a later date numbered in between refuses an earlier one.
+     */
+    public function testTwoValidationsAtTheSameMomentNeitherDoubleNorSkip(): void
+    {
+        $dossier = $this->ledgerDossier();
+        $documents = self::getContainer()->get(SalesDocuments::class);
+        $connection = self::getContainer()->get(EntityManagerInterface::class)->getConnection();
+
+        $first = $this->draft($dossier, SalesDocumentType::Invoice, '2026-03-12', '2');
+        $documents->validate($first, 'test');
+        self::assertSame('FV-2026-0001', $first->getNumber());
+        $sequence = 'UPDATE sales_sequence SET last_number = ?, last_date = ? WHERE dossier_id = ? AND type = ? AND year = 2026';
+
+        // Another request numbered FV-2026-0002 on 13/03 after this one had read the sequence.
+        $second = $this->draft($dossier, SalesDocumentType::Invoice, '2026-03-14', '1');
+        self::assertSame([], $documents->validationRefusals($second));
+        $connection->executeStatement($sequence, [2, '2026-03-13', $dossier->getId(), 'invoice']);
+        $documents->validate($second, 'test');
+        self::assertSame('FV-2026-0003', $second->getNumber(), 'The number after the one taken in between, never the stale one.');
+
+        // The same draft validated by another request in between: refused, nothing taken.
+        $twice = $this->draft($dossier, SalesDocumentType::Invoice, '2026-03-14', '1');
+        self::assertSame([], $documents->validationRefusals($twice));
+        $connection->executeStatement('UPDATE sales_document SET state = ? WHERE id = ?', ['validated', $twice->getId()]);
+        try {
+            $documents->validate($twice, 'test');
+            self::fail('A document validated twice is refused.');
+        } catch (SalesRefused $refused) {
+            self::assertStringContainsString('vient d’être validé', $refused->getMessage());
+        }
+        self::assertEquals(3, $connection->fetchOne('SELECT last_number FROM sales_sequence WHERE dossier_id = ? AND type = ?', [$dossier->getId(), 'invoice']), 'No number taken by the refusal.');
+
+        // A later date numbered in between refuses an earlier one under the lock.
+        $earlier = $this->draft($dossier, SalesDocumentType::Invoice, '2026-03-14', '1');
+        self::assertSame([], $documents->validationRefusals($earlier));
+        $connection->executeStatement($sequence, [4, '2026-03-15', $dossier->getId(), 'invoice']);
+        $this->expectException(SalesRefused::class);
+        $this->expectExceptionMessage('15/03/2026');
+        $documents->validate($earlier, 'test');
     }
 
     public function testTheChainMovesOnOnceAndACreditNoteNeverCreditsMore(): void

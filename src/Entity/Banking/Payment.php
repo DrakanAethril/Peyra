@@ -95,6 +95,15 @@ class Payment implements DossierOwned
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?Entry $remittanceEntry = null;
 
+    /** The day a customer's bill came back unpaid (review 2.12a); null while it has not. */
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $dishonouredOn = null;
+
+    /** Its entry: the customer owes the bill again. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Entry $dishonourEntry = null;
+
     public function __construct(Dossier $dossier, PaymentDirection $direction, PaymentMethod $method, ThirdParty $thirdParty, Journal $journal, \DateTimeImmutable $paidOn, string $reference, Money $amount, ?\DateTimeImmutable $dueOn)
     {
         $this->dossier = $dossier;
@@ -190,6 +199,23 @@ class Payment implements DossierOwned
         return $this->remittanceEntry;
     }
 
+    public function getDishonouredOn(): ?\DateTimeImmutable
+    {
+        return $this->dishonouredOn;
+    }
+
+    public function getDishonourEntry(): ?Entry
+    {
+        return $this->dishonourEntry;
+    }
+
+    /** A customer's bill the bank returned unpaid (review 2.12a): the customer owes it again. */
+    public function dishonour(\DateTimeImmutable $on, ?Entry $entry): void
+    {
+        $this->dishonouredOn = $on;
+        $this->dishonourEntry = $entry;
+    }
+
     public function isChequeReceived(): bool
     {
         return PaymentDirection::Receipt === $this->direction && PaymentMethod::Cheque === $this->method;
@@ -206,10 +232,15 @@ class Payment implements DossierOwned
             return null === $this->deposit ? PaymentState::ToDeposit : PaymentState::Deposited;
         }
         if ($this->isBill()) {
+            if (null !== $this->dishonouredOn) {
+                return PaymentState::Dishonoured;
+            }
+
             return match ($this->remittance) {
-                null => PaymentState::InPortfolio,
+                null => PaymentDirection::Disbursement === $this->direction ? PaymentState::ToPay : PaymentState::InPortfolio,
                 BillRemittance::Collection => PaymentState::AtCollection,
                 BillRemittance::Discount => PaymentState::Discounted,
+                BillRemittance::Payment => PaymentState::PaidAtDue,
             };
         }
 

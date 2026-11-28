@@ -24,6 +24,19 @@ final class SalesDocumentRepository extends ServiceEntityRepository
         parent::__construct($registry, SalesDocument::class);
     }
 
+    /** The document's state as the database holds it now, whatever this request's copy says (review 2.12a). */
+    public function currentState(SalesDocument $document): ?SalesDocumentState
+    {
+        $state = $this->createQueryBuilder('d')
+            ->select('d.state')
+            ->andWhere('d.id = :id')
+            ->setParameter('id', $document->getId())
+            ->getQuery()
+            ->getSingleColumnResult()[0] ?? null;
+
+        return $state instanceof SalesDocumentState ? $state : (\is_string($state) ? SalesDocumentState::tryFrom($state) : null);
+    }
+
     /**
      * A list's documents: drafts first (newest first), then the validated ones by number, newest first.
      *

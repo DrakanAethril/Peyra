@@ -7,6 +7,8 @@
  #}
 {% set grid_href = path('app_accounting_entry', {dossier: dossier.id, journal: statement.journal.code, period: selected.date|date('Y-m-01')}) %}
 {% set rule_href = path('app_bank_rule_new', {dossier: dossier.id, pattern: selected.label|split(' ')|slice(0, 3)|join(' '), return: here}) %}
+{# Review 2.12a: a customer's or a supplier's payment made from the line, then pointed with it. #}
+{% set payment_href = path('app_payment_new', {dossier: dossier.id, direction: selected.amount.isPositive ? 'receipts' : 'disbursements', line: selected.id}) %}
 {% if assistance.proposesBankEntry and can_point %}
     <form method="post" action="{{ path('app_bank_reconciliation_generate', {dossier: dossier.id, id: statement.id}) }}" class="px-stack" novalidate>
         <input type="hidden" name="_token" value="{{ csrf_token('bank-' ~ dossier.id) }}">
@@ -32,6 +34,7 @@
         <div class="px-cluster">
             <twig:Px:Button type="submit" variant="primary">Générer l’écriture</twig:Px:Button>
             <twig:Px:Button href="{{ grid_href }}">Saisir moi-même</twig:Px:Button>
+            <twig:Px:Button href="{{ payment_href }}">Créer le règlement</twig:Px:Button>
             <twig:Px:Button href="{{ rule_href }}" variant="quiet">Créer une règle</twig:Px:Button>
         </div>
     </form>
@@ -39,6 +42,7 @@
     <p>Saisissez l’écriture de cette opération dans le journal {{ statement.journal.code }}, puis revenez la pointer avec sa ligne.</p>
     <div class="px-cluster">
         <twig:Px:Button href="{{ grid_href }}" variant="primary">Saisir moi-même</twig:Px:Button>
+        <twig:Px:Button href="{{ payment_href }}">Créer le règlement</twig:Px:Button>
         <twig:Px:Button href="{{ rule_href }}" variant="quiet">Créer une règle</twig:Px:Button>
     </div>
 {% else %}

@@ -6,12 +6,15 @@ namespace App\Tests\Service\Banking\Payment;
 
 use App\Entity\Accounting\Entry;
 use App\Entity\Accounting\EntryLine;
+use App\Entity\Document\Document;
 use App\Enum\Accounting\AccountingModule;
 use App\Enum\Banking\BillRemittance;
 use App\Enum\Banking\PaymentDirection;
 use App\Enum\Banking\PaymentState;
+use App\Enum\Document\DocumentType;
 use App\Enum\ThirdParty\PaymentMethod;
 use App\Repository\Accounting\JournalRepository;
+use App\Repository\Document\DocumentRepository;
 use App\Service\Accounting\Ledger\Ledger;
 use App\Service\Banking\BankingRefused;
 use App\Service\Banking\Payment\PaymentRequest;
@@ -19,7 +22,9 @@ use App\Service\Banking\Payment\Payments;
 use App\Service\Banking\Statement\BankStatements;
 use App\Service\Banking\Statement\StatementGenerator;
 use App\Service\Shared\Money;
+use App\Service\Shared\Storage\DossierFiles;
 use App\Tests\Support\BuildsLedger;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -96,6 +101,63 @@ final class PaymentsTest extends KernelTestCase
         self::assertSame('Le règlement est déjà lettré.', $payments->letteringRefusal($cheque));
     }
 
+    /**
+     * Two payments of the same invoice at the same moment (review 2.12a): record() reads what is left
+     * to pay under a lock on the third party's row, taken before it reads the open invoices, inside
+     * the transaction that writes the entry and the payment; the remittance of cheques locks its
+     * journal, the remittance of a bill the bill itself.
+     */
+    public function testThePaymentsReadWhatIsLeftUnderALock(): void
+    {
+        $dossier = $this->ledgerDossier();
+        $payments = self::getContainer()->get(Payments::class);
+        $invoice = $this->entry($dossier, 'VTE', '2026-03-02', 'FV-2026-0103', ['411000/C0019 D 600.00', '706000 C 500.00', '445710 C 100.00'], true);
+        $queries = self::getContainer()->get('doctrine.debug_data_holder');
+
+        $queries->reset();
+        $cheque = $payments->record($dossier, new PaymentRequest(PaymentDirection::Receipt, PaymentMethod::Cheque, 'C0019', 'BQ', new \DateTimeImmutable('2026-03-05'), '7654321', Money::cents(60_000), null, [(int) $invoice->getId()]), 'test');
+        $sql = self::statements($queries);
+        $lock = self::firstIndex($sql, '/FROM third_party .* FOR UPDATE/i');
+        self::assertNotNull($lock, 'The third party’s row is locked.');
+        self::assertLessThan(self::firstIndex($sql, '/FROM entry_line /i'), $lock, 'Before the open invoices are read.');
+        self::assertLessThan(self::firstIndex($sql, '/INSERT INTO payment /i'), self::firstIndex($sql, '/INSERT INTO entry /i'), 'The entry and the payment in one transaction.');
+        self::assertSame([], $payments->openInvoices($cheque->getThirdParty(), PaymentDirection::Receipt), 'The invoice is settled, once.');
+
+        $journal = self::getContainer()->get(JournalRepository::class)->findOneByCode($dossier, 'BQ') ?? throw new \LogicException('BQ');
+        $queries->reset();
+        $payments->deposit($journal, [(int) $cheque->getId()], new \DateTimeImmutable('2026-03-09'), 'test');
+        self::assertNotNull(self::firstIndex(self::statements($queries), '/FROM journal .* FOR UPDATE/i'), 'The journal’s row is locked.');
+        try {
+            $payments->deposit($journal, [(int) $cheque->getId()], new \DateTimeImmutable('2026-03-09'), 'test');
+            self::fail('A cheque is remitted once.');
+        } catch (BankingRefused $refused) {
+            self::assertSame(['cheques'], array_keys($refused->errors));
+        }
+    }
+
+    /** @return list<string> */
+    private static function statements(DebugDataHolder $queries): array
+    {
+        $sql = [];
+        foreach ($queries->getData()['default'] ?? [] as $query) {
+            $sql[] = (string) $query['sql'];
+        }
+
+        return $sql;
+    }
+
+    /** @param list<string> $sql */
+    private static function firstIndex(array $sql, string $pattern): ?int
+    {
+        foreach ($sql as $i => $statement) {
+            if (1 === preg_match($pattern, $statement)) {
+                return $i;
+            }
+        }
+
+        return null;
+    }
+
     public function testABillIsDrawnAndDiscountedAndASupplierPaymentIsDeleted(): void
     {
         $dossier = $this->ledgerDossier();
@@ -132,6 +194,49 @@ final class PaymentsTest extends KernelTestCase
         self::assertNull(self::getContainer()->get('doctrine')->getManager()->find(Entry::class, $entryId));
     }
 
+    /**
+     * Review 2.12a: a supplier's bill (« effet à payer ») moves the debt from 401 to 403, then the
+     * bank pays it at its due date; a customer's bill at collection comes back unpaid - the customer
+     * owes it again on 411, the bank charges its fees -, once.
+     */
+    public function testABillPayableIsPaidAtItsDueDateAndABillReceivableComesBackUnpaid(): void
+    {
+        $dossier = $this->ledgerDossier();
+        $payments = self::getContainer()->get(Payments::class);
+        $journal = self::getContainer()->get(JournalRepository::class)->findOneByCode($dossier, 'BQ') ?? throw new \LogicException('BQ');
+
+        $purchase = $this->entry($dossier, 'ACH', '2026-03-02', 'FA-2603-0201', ['601000 D 1000.00', '445660 D 200.00', '401000/F0001 C 1200.00'], true);
+        $payable = $payments->record($dossier, new PaymentRequest(PaymentDirection::Disbursement, PaymentMethod::Bill, 'F0001', 'OD', new \DateTimeImmutable('2026-03-04'), 'LCR-F-0001', Money::cents(120_000), new \DateTimeImmutable('2026-04-30'), [(int) $purchase->getId()]), 'test');
+        self::assertSame([['401000', 120_000, 0], ['403000', 0, 120_000]], self::lines($payable->getEntry() ?? throw new \LogicException('entry')));
+        self::assertSame('2026-04-30', $payable->getEntry()->getLines()[1]->getDueDate()?->format('Y-m-d'));
+        self::assertSame(PaymentState::ToPay, $payable->state());
+        try {
+            $payments->remit($payable, BillRemittance::Discount, $journal, new \DateTimeImmutable('2026-04-30'), Money::zero(), Money::zero(), Money::zero(), 'test');
+            self::fail('A bill payable is not discounted.');
+        } catch (BankingRefused) {
+        }
+        $payments->remit($payable, BillRemittance::Payment, $journal, new \DateTimeImmutable('2026-04-30'), Money::zero(), Money::zero(), Money::zero(), 'test');
+        self::assertSame(PaymentState::PaidAtDue, $payable->state());
+        self::assertSame([['403000', 120_000, 0], ['512000', 0, 120_000]], self::lines($payable->getRemittanceEntry() ?? throw new \LogicException('entry')));
+
+        $sale = $this->entry($dossier, 'VTE', '2026-03-02', 'FV-2026-0104', ['411000/C0019 D 2400.00', '706000 C 2000.00', '445710 C 400.00'], true);
+        $bill = $payments->record($dossier, new PaymentRequest(PaymentDirection::Receipt, PaymentMethod::Bill, 'C0019', 'OD', new \DateTimeImmutable('2026-03-03'), 'LCR-0002', Money::cents(240_000), new \DateTimeImmutable('2026-03-31'), [(int) $sale->getId()]), 'test');
+        try {
+            $payments->dishonour($bill, $journal, new \DateTimeImmutable('2026-03-31'), Money::zero(), 'test');
+            self::fail('A bill in the portfolio is not returned unpaid.');
+        } catch (BankingRefused) {
+        }
+        $payments->remit($bill, BillRemittance::Collection, $journal, new \DateTimeImmutable('2026-03-05'), Money::zero(), Money::zero(), Money::zero(), 'test');
+        $payments->dishonour($bill, $journal, new \DateTimeImmutable('2026-03-31'), Money::cents(1_500), 'test');
+        self::assertSame(PaymentState::Dishonoured, $bill->state());
+        // At collection the bank never credited it: 511300 is cleared, the fees leave the bank.
+        self::assertSame([['411000', 240_000, 0], ['627500', 1_500, 0], ['511300', 0, 240_000], ['512000', 0, 1_500]], self::lines($bill->getDishonourEntry() ?? throw new \LogicException('entry')));
+        $party = $payments->parties($dossier, PaymentDirection::Receipt)[0];
+        self::assertSame([240_000], array_map(static fn ($one): int => $one->remaining()->cents, $payments->openInvoices($party, PaymentDirection::Receipt)), 'The customer owes the bill again.');
+        $this->expectException(BankingRefused::class);
+        $payments->dishonour($bill, $journal, new \DateTimeImmutable('2026-03-31'), Money::zero(), 'test');
+    }
+
     public function testTheGeneratorWritesTheBooksLessWhatIsLeftOutPlusTheBanksLines(): void
     {
         $dossier = $this->ledgerDossier();
@@ -164,6 +269,13 @@ final class PaymentsTest extends KernelTestCase
         self::assertSame(1, $statement->getNumber());
         self::assertNotNull($customer->getId());
         self::assertNotNull($cheque->getId());
+
+        // Review 2.12a: on its bank's paper, into the inbox as a pièce « Relevé bancaire ».
+        $pieces = array_values(array_filter(self::getContainer()->get(DocumentRepository::class)->findByDossier($dossier), static fn (Document $piece): bool => DocumentType::BankStatement === $piece->getType()));
+        self::assertCount(1, $pieces);
+        self::assertSame('Releve BQ 2026-03 n01.pdf', $pieces[0]->getFileName());
+        self::assertStringStartsWith('%PDF', self::getContainer()->get(DossierFiles::class)->read((int) $dossier->getId(), $pieces[0]->getFileKey()));
+        self::getContainer()->get(DossierFiles::class)->deleteAll((int) $dossier->getId());
     }
 
     /** @return list<array{string, int, int}> */

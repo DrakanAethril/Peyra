@@ -8,6 +8,7 @@ use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\ThirdParty\ThirdParty;
+use App\Enum\Document\DocumentType;
 use App\Enum\Document\InvoiceFault;
 use App\Enum\ThirdParty\ThirdPartyKind;
 use App\Repository\ThirdParty\ThirdPartyRepository;
@@ -20,7 +21,8 @@ use App\Service\Shared\Pdf\PdfRenderer;
  * of the dossier, lines, rates, terms - checked by InvoiceRules, computed by InvoiceCalculator,
  * printed by Gotenberg in its supplier's look (InvoiceCharter) with the faults asked for, then
  * deposited into the dossier by Documents with what it prints as its read data - twice for a
- * « doublon ». Read inside the dossier's context; the caller flushes.
+ * « doublon ». Review 2.12a: also a supplier's credit note and a till receipt (the supervision's
+ * request, nothing else). Read inside the dossier's context; the caller flushes.
  */
 final readonly class InvoiceGenerator
 {
@@ -58,7 +60,7 @@ final readonly class InvoiceGenerator
             return null;
         }
         $supplier = $suppliers[$operation->supplier];
-        $dueDate = $operation->dueDate ?? $supplier->getPaymentTerms()->dueDate($operation->date);
+        $dueDate = DocumentType::Receipt === $operation->type ? null : ($operation->dueDate ?? $supplier->getPaymentTerms()->dueDate($operation->date));
 
         return new PreparedInvoice($operation, $supplier, InvoiceCalculator::print($operation, $dueDate), InvoiceCharter::of($supplier->getCode(), $supplier->getName()));
     }
@@ -73,7 +75,10 @@ final readonly class InvoiceGenerator
             'vatNumber' => $company->getVatNumber(),
         ];
 
-        return $this->renderer->renderTemplate($invoice->charter->layout->template(), [
+        // A till receipt has its own narrow paper, whatever the supplier's charter (review 2.12a).
+        $template = DocumentType::Receipt === $invoice->printed->type ? 'document/invoice/receipt.pdf.html.twig' : $invoice->charter->layout->template();
+
+        return $this->renderer->renderTemplate($template, [
             'invoice' => $invoice->printed,
             'supplier' => $invoice->supplier,
             'charter' => $invoice->charter,
@@ -82,7 +87,7 @@ final readonly class InvoiceGenerator
     }
 
     /** @return list<Document> the pièce, twice for a « doublon » */
-    public function generate(Dossier $dossier, PreparedInvoice $invoice, User $actor): array
+    public function generate(Dossier $dossier, PreparedInvoice $invoice, User|string $actor): array
     {
         $pdf = $this->pdf($dossier, $invoice);
         $copies = $invoice->operation->has(InvoiceFault::Duplicate) ? 2 : 1;

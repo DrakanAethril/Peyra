@@ -45,6 +45,7 @@ final readonly class PdfRenderer
         private string $gotenbergUrl,
         #[Autowire('%kernel.project_dir%')]
         private string $projectDir,
+        private PdfMemo $memo,
     ) {
     }
 
@@ -61,6 +62,11 @@ final readonly class PdfRenderer
     /** A whole HTML document whose stylesheets and fonts are named flat, as a PDF. */
     public function render(string $html): string
     {
+        $key = hash('sha256', $html);
+        $kept = $this->memo->get($key);
+        if (null !== $kept) {
+            return $kept;
+        }
         $fields = ['index.html' => new DataPart($html, 'index.html', 'text/html')];
         foreach (self::FILES as $name => $path) {
             $fields[$name] = DataPart::fromPath($this->projectDir.'/'.$path, $name);
@@ -76,7 +82,10 @@ final readonly class PdfRenderer
             'waitForExpression' => "document.fonts.status === 'loaded'",
         ];
 
-        return $this->pdf($this->post('/forms/chromium/convert/html', $fields));
+        $pdf = $this->pdf($this->post('/forms/chromium/convert/html', $fields));
+        $this->memo->keep($key, $pdf);
+
+        return $pdf;
     }
 
     /** Several PDFs as one, in the order given. */

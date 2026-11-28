@@ -17,7 +17,9 @@ use App\Enum\Dossier\RestorePointOrigin;
 use App\Enum\Identity\ClassLevel;
 use App\Repository\Mission\MissionProgressRepository;
 use App\Service\Mission\MissionAssignments;
+use App\Service\Mission\MissionRefused;
 use App\Service\Mission\MissionSheet;
+use App\Service\Mission\Play\StudentMissions;
 use App\Tests\Support\SavesDossiers;
 use App\Tests\Support\SignsIn;
 use Doctrine\ORM\EntityManagerInterface;
@@ -104,6 +106,57 @@ final class MissionPlayTest extends WebTestCase
         self::assertStringContainsString('1 sur 1', $crawler->filter('main')->text());
         self::assertStringContainsString('Rendue', $crawler->filter('main')->text());
         self::assertSame(404, $this->post($client, $copy, $key, $token));
+    }
+
+    /**
+     * Two members of a group hand the mission in at the same second (review 2.12a): the second reads
+     * the progress row again under its lock and is told the mission is handed in - one « Rendu »
+     * point, never two. The other member's commit is played in SQL while this one holds its copy.
+     */
+    public function testAMissionHandedInByTwoAtOnceIsHandedInOnce(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $this->submitLogin($client, 'prof.durand');
+        $durand = $this->account($client, 'prof.durand');
+        $this->signOut($client);
+        $this->submitLogin($client, 'ines.morel');
+        $ines = $this->account($client, 'ines.morel');
+        $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
+        $durand = $entityManager->find(User::class, $durand?->getId());
+        \assert($durand instanceof User && $ines instanceof User);
+
+        $at = new \DateTimeImmutable('2026-11-28 10:00');
+        $year = new SchoolYear(new \DateTimeImmutable('2034-09-01'), new \DateTimeImmutable('2035-08-31'), $at);
+        $class = new SchoolClass($year, 'BTS CG 1 quinquies', ClassLevel::First, $at);
+        $entityManager->persist($year);
+        $entityManager->persist($class);
+        $template = $this->savedDossier(DossierKind::Template, $durand);
+        $copy = $this->savedDossier(DossierKind::Student, $ines);
+        $distribution = new Distribution($template, $durand, $class, DistributionMode::Individual, new \DateTimeImmutable('2026-03-15'), $at);
+        $line = DistributionCopy::forStudent($distribution, $ines);
+        $line->markReady($copy, $at);
+        $entityManager->persist($distribution);
+        $entityManager->persist($line);
+        $entityManager->flush();
+        $sheet = $client->getContainer()->get(MissionSheet::class);
+        $mission = $sheet->create($template, 'Février', $durand, $at);
+        $sheet->setTasks($mission, [['title' => 'Contrôler les factures', 'instruction' => '']], $durand);
+        $client->getContainer()->get(MissionAssignments::class)->give($mission, $distribution, $at->modify('+1 week'), $durand, $at);
+        $missions = $client->getContainer()->get(StudentMissions::class);
+        $missions->declare($copy, $mission->getTasks()[0]['key'], true, $ines);
+        $progress = $client->getContainer()->get(MissionProgressRepository::class)->findBy(['dossier' => $copy->getId()]);
+        self::assertCount(1, $progress);
+        self::assertFalse($progress[0]->isSubmitted(), 'This request’s copy: not handed in.');
+
+        $entityManager->getConnection()->executeStatement('UPDATE mission_progress SET submitted_at = ? WHERE id = ?', ['2026-11-28 10:05:00', $progress[0]->getId()]);
+        try {
+            $missions->submit($copy, $ines, $at->modify('+5 minutes'));
+            self::fail('A mission handed in is not handed in again.');
+        } catch (MissionRefused $refused) {
+            self::assertSame('La mission est déjà rendue.', $refused->getMessage());
+        }
+        self::assertEquals(0, $entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM restore_point WHERE dossier_id = ?', [$copy->getId()]), 'No second « Rendu » point.');
     }
 
     private function post(KernelBrowser $client, Dossier $copy, string $key, string $token): int

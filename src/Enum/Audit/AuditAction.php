@@ -280,6 +280,7 @@ enum AuditAction: string
     case ChequesDeposited = 'banking.cheques_deposited';
 
     case BillRemitted = 'banking.bill_remitted';
+    case BillDishonoured = 'banking.bill_dishonoured';
 
     /** A commercial document drafted, changed, deleted while a draft, validated, sent, transformed (step 2.3). */
     case SalesDocumentCreated = 'sales.document_created';
@@ -456,6 +457,7 @@ enum AuditAction: string
             self::PaymentLettered => 'Règlement lettré',
             self::ChequesDeposited => 'Chèques remis en banque',
             self::BillRemitted => 'Effet remis à la banque',
+            self::BillDishonoured => 'Effet impayé',
             self::SalesDocumentCreated => 'Document commercial créé',
             self::SalesDocumentChanged => 'Document commercial modifié',
             self::SalesDocumentDeleted => 'Brouillon de document commercial supprimé',

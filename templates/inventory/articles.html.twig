@@ -14,6 +14,7 @@
         {label: 'Articles', href: path('app_inventory_articles', {dossier: dossier.id})},
     ]">
         <twig:block name="actions">
+            {% if total > 0 %}<twig:Px:Button href="{{ path('app_inventory_articles_export', {dossier: dossier.id}) }}" icon="download" data-turbo="false">Exporter</twig:Px:Button>{% endif %}
             {% if can_edit %}<twig:Px:Button href="{{ path('app_inventory_article_new', {dossier: dossier.id}) }}" variant="primary" icon="plus" shortcut="N">Nouvel article</twig:Px:Button>{% endif %}
         </twig:block>
     </twig:Px:PageHead>

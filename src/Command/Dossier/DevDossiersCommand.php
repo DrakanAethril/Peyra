@@ -17,6 +17,7 @@ use App\Repository\Dossier\DossierRepository;
 use App\Repository\Identity\EnrolmentRepository;
 use App\Repository\Identity\SchoolClassRepository;
 use App\Repository\Identity\SchoolYearRepository;
+use App\Repository\Identity\TeacherClassRepository;
 use App\Repository\Identity\UserRepository;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\Distribution\DistributionChoices;
@@ -36,8 +37,10 @@ use Symfony\Component\DependencyInjection\Attribute\When;
  * first if missing) to each class of the current year - a dossier to every student who holds none
  * from it yet -, then to the demonstration group as one shared dossier, each member with their
  * profile (Inès Morel « Comptable fournisseurs » of the mock-ups), unless they already share one.
- * Each distribution goes through the distribution's own door, without an author, and its copies
- * are made here at once. Students are enrolled by their first sign-in: sign them in, then run it.
+ * Each distribution goes through the distribution's own door, its author the class's first teacher
+ * by name (review 2.12a: a distribution without an author had a follow-up nobody could open) - a
+ * class without a teacher is left out, said -, and its copies are made here at once. Students are
+ * enrolled by their first sign-in: sign them in, then run it.
  */
 #[When(env: 'dev')]
 #[When(env: 'test')]
@@ -62,6 +65,7 @@ final class DevDossiersCommand extends Command
         private readonly Distributions $distributions,
         private readonly DistributionCopyRepository $copies,
         private readonly DistributionRunner $runner,
+        private readonly TeacherClassRepository $teachers,
         private readonly ClockInterface $clock,
     ) {
         parent::__construct();
@@ -87,7 +91,12 @@ final class DevDossiersCommand extends Command
             if ([] === $plan->ticked()) {
                 continue;
             }
-            $made += $this->distribute($this->distributions->launch($plan, null, $this->clock->now()), $io);
+            $author = $this->authorOf($class);
+            if (null === $author) {
+                $io->warning(\sprintf('%s : aucun enseignant dans la classe, rien n’est distribué (lancez app:dev:school).', $class->getName()));
+                continue;
+            }
+            $made += $this->distribute($this->distributions->launch($plan, $author, $this->clock->now()), $io);
         }
         $made += $this->group($template, $year, $io);
         $io->success(0 === $made ? 'Chaque étudiant placé a déjà son dossier.' : \sprintf('%d %s.', $made, $made > 1 ? 'dossiers créés' : 'dossier créé'));
@@ -115,12 +124,19 @@ final class DevDossiersCommand extends Command
             $picked[] = $id;
             $profiles[$id] = $profile;
         }
-        if (!$class instanceof SchoolClass || \count($picked) < 2) {
+        $author = $class instanceof SchoolClass ? $this->authorOf($class) : null;
+        if (!$class instanceof SchoolClass || \count($picked) < 2 || null === $author) {
             return 0;
         }
         $choices = new DistributionChoices($picked, DistributionMode::Group, array_fill_keys($picked, 1), $profiles, '');
 
-        return $this->distribute($this->distributions->launch($this->planner->plan($template, $class, $choices), null, $this->clock->now()), $io);
+        return $this->distribute($this->distributions->launch($this->planner->plan($template, $class, $choices), $author, $this->clock->now()), $io);
+    }
+
+    /** The class's first teacher by name: who follows the missions given to its distribution. */
+    private function authorOf(SchoolClass $class): ?User
+    {
+        return ($this->teachers->findByClass($class)[0] ?? null)?->getTeacher();
     }
 
     /** Makes the distribution's copies now; answers how many dossiers it made. */

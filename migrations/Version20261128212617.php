@@ -11,7 +11,7 @@ use Doctrine\Migrations\AbstractMigration;
  * Budgets (5.3a) : les hypothèses d'un budget — prévision des ventes, produits, matières — et les
  * réponses de l'étudiant au niveau « Aucun filet ».
  */
-final class Version20261128195856 extends AbstractMigration
+final class Version20261128212617 extends AbstractMigration
 {
     public function getDescription(): string
     {

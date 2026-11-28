@@ -23,6 +23,19 @@ final class DocumentRepository extends ServiceEntityRepository
         parent::__construct($registry, Document::class);
     }
 
+    /** The pièce's state as the database holds it now, whatever this request's copy says (review 2.12a). */
+    public function currentState(Document $document): ?DocumentState
+    {
+        $state = $this->createQueryBuilder('d')
+            ->select('d.state')
+            ->andWhere('d.id = :id')
+            ->setParameter('id', $document->getId())
+            ->getQuery()
+            ->getSingleColumnResult()[0] ?? null;
+
+        return $state instanceof DocumentState ? $state : (\is_string($state) ? DocumentState::tryFrom($state) : null);
+    }
+
     /** @return list<Document> the dossier's pièces, the latest arrived first, their third parties loaded */
     public function findByDossier(Dossier $dossier): array
     {

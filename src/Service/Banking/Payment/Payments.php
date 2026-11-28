@@ -36,6 +36,7 @@ use App\Service\Dossier\Rights\DossierRights;
 use App\Service\Sales\SalesEntries;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -62,20 +63,14 @@ final readonly class Payments
     }
 
     /**
-     * The methods a payment of this way may take: a bill is drawn on a customer only.
+     * The methods a payment of this way may take: every one - a bill is drawn on a customer, or
+     * accepted for a supplier (« effet à payer », review 2.12a).
      *
      * @return list<PaymentMethod>
      */
     public static function methods(PaymentDirection $direction): array
     {
-        $methods = [];
-        foreach (PaymentMethod::cases() as $method) {
-            if (PaymentMethod::Bill !== $method || PaymentDirection::Receipt === $direction) {
-                $methods[] = $method;
-            }
-        }
-
-        return $methods;
+        return PaymentMethod::cases();
     }
 
     /**
@@ -218,8 +213,18 @@ final readonly class Payments
     /**
      * The payment checked, then its entry asked of the gateway, then the payment written with what it
      * settles. Refused - a field, or the entry the Ledger would not take -, nothing is written.
+     *
+     * One transaction under a lock on the third party's row (review 2.12a): two payments of the same
+     * invoices at the same moment - two tabs, a transfer order run twice - read what is left to pay
+     * one after the other, so an invoice is never settled twice; and the entry and the payment are
+     * written together or not at all.
      */
     public function record(Dossier $dossier, PaymentRequest $request, User|string $actor): Payment
+    {
+        return $this->transactional(fn (): Payment => $this->recordLocked($dossier, $request, $actor));
+    }
+
+    private function recordLocked(Dossier $dossier, PaymentRequest $request, User|string $actor): Payment
     {
         $errors = [];
         $method = $request->method;
@@ -272,6 +277,7 @@ final readonly class Payments
         $chosen = [];
         $parts = [];
         if (null !== $party) {
+            $this->entityManager->lock($party, LockMode::PESSIMISTIC_WRITE);
             $byId = [];
             foreach ($this->openInvoices($party, $request->direction) as $invoice) {
                 $byId[(int) $invoice->entry->getId()] = $invoice;
@@ -413,6 +419,18 @@ final readonly class Payments
      */
     public function deposit(Journal $journal, array $paymentIds, ?\DateTimeImmutable $on, User|string $actor): ChequeDeposit
     {
+        // Under a lock on the journal's row (review 2.12a): a cheque is never remitted twice, a slip
+        // number never taken twice.
+        return $this->transactional(function () use ($journal, $paymentIds, $on, $actor): ChequeDeposit {
+            $this->entityManager->lock($journal, LockMode::PESSIMISTIC_WRITE);
+
+            return $this->depositLocked($journal, $paymentIds, $on, $actor);
+        });
+    }
+
+    /** @param list<int> $paymentIds */
+    private function depositLocked(Journal $journal, array $paymentIds, ?\DateTimeImmutable $on, User|string $actor): ChequeDeposit
+    {
         $dossier = $journal->getDossier();
         $refusal = $this->rights->journalRefusal($journal, $actor, AccessLevel::Enter);
         if (null !== $refusal) {
@@ -466,8 +484,21 @@ final readonly class Payments
      */
     public function remit(Payment $bill, BillRemittance $remittance, Journal $journal, ?\DateTimeImmutable $on, Money $interest, Money $commission, Money $commissionVat, User|string $actor): void
     {
+        // The bill read again under its row's lock (review 2.12a): handed to the bank once.
+        $this->transactional(function () use ($bill, $remittance, $journal, $on, $interest, $commission, $commissionVat, $actor): void {
+            $this->entityManager->refresh($bill, LockMode::PESSIMISTIC_WRITE);
+            $this->remitLocked($bill, $remittance, $journal, $on, $interest, $commission, $commissionVat, $actor);
+        });
+    }
+
+    private function remitLocked(Payment $bill, BillRemittance $remittance, Journal $journal, ?\DateTimeImmutable $on, Money $interest, Money $commission, Money $commissionVat, User|string $actor): void
+    {
         if (!$bill->isBill() || null !== $bill->getRemittance()) {
             throw new BankingRefused('Cet effet n’est plus en portefeuille.');
+        }
+        // A customer's bill goes for collection or discount, a supplier's is paid at its due date.
+        if ((BillRemittance::Payment === $remittance) !== (PaymentDirection::Disbursement === $bill->getDirection())) {
+            throw new BankingRefused(BillRemittance::Payment === $remittance ? 'Seul un effet à payer est payé à l’échéance.' : 'Un effet à payer ne se remet ni à l’encaissement ni à l’escompte : la banque le paie à son échéance.');
         }
         $dossier = $bill->getDossier();
         $errors = [];
@@ -496,14 +527,84 @@ final readonly class Payments
             throw new BankingRefused((string) reset($errors), $errors);
         }
         $party = $bill->getThirdParty();
-        $label = mb_substr(\sprintf('%s effet %s %s', $party->getName(), $bill->getReference(), BillRemittance::Collection === $remittance ? 'à l’encaissement' : 'à l’escompte'), 0, 200);
-        $draft = BillRemittance::Collection === $remittance
-            ? PaymentEntries::billCollection($journal->getCode(), $party->getCode(), $on, $bill->getReference(), $label, $bill->getAmount())
-            : PaymentEntries::billDiscount($journal->getCode(), $bank->getNumber(), $party->getCode(), $on, $bill->getReference(), $label, $bill->getAmount(), $interest, $commission, $commissionVat);
+        $label = mb_substr(\sprintf('%s effet %s %s', $party->getName(), $bill->getReference(), match ($remittance) {
+            BillRemittance::Collection => 'à l’encaissement',
+            BillRemittance::Discount => 'à l’escompte',
+            BillRemittance::Payment => 'payé à l’échéance',
+        }), 0, 200);
+        $draft = match ($remittance) {
+            BillRemittance::Collection => PaymentEntries::billCollection($journal->getCode(), $party->getCode(), $on, $bill->getReference(), $label, $bill->getAmount()),
+            BillRemittance::Discount => PaymentEntries::billDiscount($journal->getCode(), $bank->getNumber(), $party->getCode(), $on, $bill->getReference(), $label, $bill->getAmount(), $interest, $commission, $commissionVat),
+            BillRemittance::Payment => PaymentEntries::billPayment($journal->getCode(), $bank->getNumber(), $party->getCode(), $on, $bill->getReference(), $label, $bill->getAmount()),
+        };
         $entry = $this->submit($dossier, $draft, $bill->getReference(), $actor);
         $bill->remit($remittance, $journal, $on, $entry);
         $this->auditTrail->inDossier($dossier, AuditAction::BillRemitted, $actor, \sprintf('Effet %s de %s %s le %s (%s)', $bill->getReference(), $party->getName(), mb_strtolower($remittance->label()), FrenchFormat::date($on), FrenchFormat::amount($bill->getAmount())), ['reference' => $bill->getReference(), 'remittance' => $remittance->value]);
         $this->entityManager->flush();
+    }
+
+    /**
+     * @template T
+     *
+     * @param callable(): T $gesture
+     *
+     * @return T
+     */
+    private function transactional(callable $gesture): mixed
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+        try {
+            $result = $gesture();
+            $connection->commit();
+        } catch (\Throwable $failure) {
+            $connection->rollBack();
+            throw $failure;
+        }
+
+        return $result;
+    }
+
+    /**
+     * A customer's bill the bank returns unpaid (« impayé », review 2.12a), once it was remitted for
+     * collection or discount: one entry in the bank's journal - the customer owes it again, the bank
+     * takes its fees -, the bill read again under its row's lock.
+     */
+    public function dishonour(Payment $bill, Journal $journal, ?\DateTimeImmutable $on, Money $fees, User|string $actor): void
+    {
+        $this->transactional(function () use ($bill, $journal, $on, $fees, $actor): void {
+            $this->entityManager->refresh($bill, LockMode::PESSIMISTIC_WRITE);
+            $remittance = $bill->getRemittance();
+            if (!$bill->isBill() || PaymentDirection::Receipt !== $bill->getDirection() || !\in_array($remittance, [BillRemittance::Collection, BillRemittance::Discount], true) || null !== $bill->getDishonouredOn()) {
+                throw new BankingRefused('Seul un effet remis à l’encaissement ou à l’escompte revient impayé, une fois.');
+            }
+            $errors = [];
+            $bank = $journal->getCounterpartAccount();
+            if (JournalType::Bank !== $journal->getType() || null === $bank) {
+                $errors['journal'] = 'Choisissez le journal de la banque.';
+            } elseif (null !== ($refusal = $this->rights->journalRefusal($journal, $actor, AccessLevel::Enter))) {
+                $errors['journal'] = $refusal;
+            }
+            $remitted = $bill->getRemittedOn();
+            if (null === $on) {
+                $errors['date'] = 'Indiquez le jour où la banque retourne l’effet.';
+            } elseif (null !== $remitted && $on < $remitted) {
+                $errors['date'] = \sprintf('L’effet est remis le %s : il ne revient pas avant.', FrenchFormat::date($remitted));
+            }
+            if ($fees->isNegative()) {
+                $errors['fees'] = 'Les frais sont un montant positif ou nul.';
+            }
+            if ([] !== $errors || null === $on || null === $bank) {
+                throw new BankingRefused((string) reset($errors), $errors);
+            }
+            $party = $bill->getThirdParty();
+            $label = mb_substr(\sprintf('%s effet %s impayé', $party->getName(), $bill->getReference()), 0, 200);
+            $draft = PaymentEntries::billDishonoured($journal->getCode(), $bank->getNumber(), $party->getAccount()?->getNumber() ?? '', $party->getCode(), BillRemittance::Collection === $remittance, $on, $bill->getReference().'-IMP', $label, $bill->getAmount(), $fees);
+            $entry = $this->submit($bill->getDossier(), $draft, $bill->getReference(), $actor);
+            $bill->dishonour($on, $entry);
+            $this->auditTrail->inDossier($bill->getDossier(), AuditAction::BillDishonoured, $actor, \sprintf('Effet %s de %s revenu impayé le %s (%s)', $bill->getReference(), $party->getName(), FrenchFormat::date($on), FrenchFormat::amount($bill->getAmount())), ['reference' => $bill->getReference()]);
+            $this->entityManager->flush();
+        });
     }
 
     /** The entry a payment asks for, as the gateway receives it. */
@@ -511,6 +612,9 @@ final readonly class Payments
     {
         $partyAccount = $party->getAccount()?->getNumber() ?? '';
         $label = mb_substr($party->getName().' '.$reference, 0, 200);
+        if (PaymentDirection::Disbursement === $direction && PaymentMethod::Bill === $method) {
+            return PaymentEntries::billPayable($journal->getCode(), $partyAccount, $party->getCode(), $on, $reference, $label, $amount, $dueOn);
+        }
         if (PaymentDirection::Disbursement === $direction) {
             return PaymentEntries::disbursement($journal->getCode(), $journal->getCounterpartAccount()?->getNumber() ?? '', $partyAccount, $party->getCode(), $on, $reference, $label, $amount);
         }

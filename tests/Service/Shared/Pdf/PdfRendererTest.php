@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Service\Shared\Pdf;
 
 use App\Service\Shared\Money;
+use App\Service\Shared\Pdf\NoPdfMemo;
 use App\Service\Shared\Pdf\PdfRenderer;
 use App\Service\Shared\Pdf\PdfRenderingFailed;
 use Psr\Log\NullLogger;
@@ -68,7 +69,7 @@ final class PdfRendererTest extends KernelTestCase
     public function testGotenbergDownIsAFailureThatSaysSo(): void
     {
         $twig = self::getContainer()->get(Environment::class);
-        $renderer = new PdfRenderer(new MockHttpClient(new MockResponse('', ['http_code' => 503])), $twig, new NullLogger(), 'http://gotenberg:3000', \dirname(__DIR__, 4));
+        $renderer = new PdfRenderer(new MockHttpClient(new MockResponse('', ['http_code' => 503])), $twig, new NullLogger(), 'http://gotenberg:3000', \dirname(__DIR__, 4), new NoPdfMemo());
 
         $this->expectException(PdfRenderingFailed::class);
         $renderer->render('<!doctype html><html><body>x</body></html>');
@@ -77,7 +78,7 @@ final class PdfRendererTest extends KernelTestCase
     public function testAnAnswerThatIsNotAPdfIsRefused(): void
     {
         $twig = self::getContainer()->get(Environment::class);
-        $renderer = new PdfRenderer(new MockHttpClient(new MockResponse('<html>erreur</html>')), $twig, new NullLogger(), 'http://gotenberg:3000', \dirname(__DIR__, 4));
+        $renderer = new PdfRenderer(new MockHttpClient(new MockResponse('<html>erreur</html>')), $twig, new NullLogger(), 'http://gotenberg:3000', \dirname(__DIR__, 4), new NoPdfMemo());
 
         $this->expectException(PdfRenderingFailed::class);
         $renderer->render('<!doctype html><html><body>x</body></html>');
