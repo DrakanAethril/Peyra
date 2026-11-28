@@ -26,7 +26,7 @@
     <div class="px-stack">
         <twig:Px:Alert tone="info">Déposée le {{ filing.filedOn|date_fr }} (accusé <span class="px-u-code">{{ filing.number }}</span>{{ filing.late ? ', hors délai' : '' }}). À droite, la CA3 que donnent les écritures du dossier aujourd’hui ; un écart est en rouge.</twig:Px:Alert>
         <twig:Px:Card title="Déclaration déposée et calcul depuis les écritures" :flush="true">
-            {{ include('tax/portal/_ca3_lines.html.twig', {form: bench.form, declared: declared, computed: computed}) }}
+            {{ include('tax/portal/_ca3_lines.html.twig', {form: bench.form, declared: declared, books_ca3: books_ca3}) }}
         </twig:Px:Card>
         <twig:Px:Card title="Cadrage avec la comptabilité" meta="{{ checks|length }} contrôles · {{ gaps == 0 ? 'aucun écart' : gaps ~ ' écart' ~ (gaps > 1 ? 's' : '') }}" :flush="true">
             <twig:Px:Table caption="Cadrage de la déclaration déposée avec la comptabilité" :rows="false">

@@ -138,7 +138,7 @@ final class TaxPortalController extends AbstractController
             'bench' => $bench,
             'filing' => $filing,
             'declared' => $declared,
-            'computed' => $bench->computation->values,
+            'books_ca3' => $bench->computation->values,
             'checks' => $bench->checks($declared),
         ]);
     }
