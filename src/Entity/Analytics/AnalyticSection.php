@@ -64,9 +64,4 @@ class AnalyticSection implements DossierOwned
     {
         return $this->label;
     }
-
-    public function rename(string $label): void
-    {
-        $this->label = $label;
-    }
 }

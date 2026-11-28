@@ -1,0 +1,54 @@
+{#
+ # A state of Pilotage › Analytique (step 5.1, gabarit R), as the general editions: the parameter bar
+ # (axis, window, brouillard chips), the state, « Exporter ». A child sets `module_current`,
+ # `report_title`, `report_route`, `report_name` (balance, ledger, reconciliation) and fills
+ # `report_filters_more` and `report_body`; `keep` comes from the controller.
+ #}
+{% extends 'analytics/_layout.html.twig' %}
+
+{% set dossier_title = report_title %}
+{% set kept = keep|filter(v => v is not null) %}
+{% set edition_route = report_route %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ report_title }}" :trail="[
+        {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
+        {label: report_title, href: path(report_route, {dossier: dossier.id}|merge(kept))},
+    ]">
+        <twig:block name="actions">
+            {% if axis and window.exercise %}
+                <twig:Px:ExportMenu xlsx="{{ path('app_analytics_export', {dossier: dossier.id, report: report_name, format: 'xlsx'}|merge(kept)) }}" csv="{{ path('app_analytics_export', {dossier: dossier.id, report: report_name, format: 'csv'}|merge(kept)) }}"/>
+            {% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% set report_filters_more %}{{ block('report_filters_more') }}{% endset %}
+    {% set report_body %}{{ block('report_body') }}{% endset %}
+    {% if error %}<twig:Px:Alert tone="danger">{{ error }}</twig:Px:Alert>{% endif %}
+    <twig:Px:Card :flush="true">
+        {% if axis is null %}
+            <twig:Px:Empty icon="chart-column" title="Aucun axe analytique" text="Le dossier n’a pas encore d’axe ni de section : créez-les dans « Axes et sections », puis ventilez les lignes de charges et de produits à la saisie (colonne Analytique)."/>
+        {% else %}
+            <twig:Px:Filters action="{{ path(report_route, {dossier: dossier.id}) }}">
+                <span class="px-filters__field">
+                    <label for="analytics-axis">Axe</label>
+                    <twig:Px:Select id="analytics-axis" name="axis" size="sm" :value="axis.code" :options="axis_list|map(a => {value: a.code, label: a.code ~ ' · ' ~ a.label})"/>
+                </span>
+                {{ report_filters_more }}
+                {{ include('accounting/edition/_window_fields.html.twig') }}
+                <twig:Px:Button type="submit" size="sm">Afficher</twig:Px:Button>
+                {{ include('accounting/edition/_scope_chips.html.twig') }}
+            </twig:Px:Filters>
+            {% if window.exercise is null %}
+                <twig:Px:Empty icon="calendar" title="Aucun exercice" text="Le dossier n’a pas d’exercice à la date du {{ dossier.dossierDate|date_fr }}."/>
+            {% else %}
+                {{ report_body }}
+            {% endif %}
+        {% endif %}
+    </twig:Px:Card>
+{% endblock %}
+
+{% block report_filters_more %}{% endblock %}
+{% block report_body %}{% endblock %}

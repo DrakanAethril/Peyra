@@ -1,0 +1,5 @@
+{# A delete button of the structure (an axis, a section, a key), confirmed in two steps. #}
+<form method="post" action="{{ path('app_analytics_structure_delete', {dossier: dossier.id, kind: kind, code: code}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('analytics-delete-' ~ kind ~ '-' ~ code) }}">
+    <twig:Px:ConfirmButton label="Supprimer" confirmLabel="Confirmer" icon="trash-2" type="submit" size="sm"/>
+</form>

@@ -1,0 +1,90 @@
+{#
+ # Pilotage › Analytique › Opérations analytiques (step 5.1): what exists in the analytic accounting
+ # only - reventilations (charges moved between sections, lines summing to zero), charges
+ # supplétives, differences of incorporation (+ added, − taken away) - and the form of a new one:
+ # its kind, date, label, charge account, then one section and its amount per row.
+ #}
+{% extends 'analytics/_layout.html.twig' %}
+
+{% set module_current = 'movements' %}
+{% set dossier_title = 'Opérations analytiques' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Opérations analytiques" :trail="[
+        {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
+        {label: 'Opérations analytiques', href: path('app_analytics_movements', {dossier: dossier.id})},
+    ]"/>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        <twig:Px:Card :flush="true">
+            {% if movement_list is empty %}
+                <twig:Px:Empty icon="refresh-cw" title="Aucune opération analytique" text="Une reventilation déplace des charges d’une section vers d’autres ; une charge supplétive ou une différence d’incorporation n’existe que dans les coûts. La comptabilité générale n’en voit rien."/>
+            {% else %}
+                <twig:Px:Table caption="Opérations analytiques du dossier">
+                    <thead><tr><th scope="col">Date</th><th scope="col">Nature</th><th scope="col">Libellé</th><th scope="col">Compte</th><th scope="col">Sections</th><th scope="col" class="px-u-right">Total</th>{% if can_edit %}<th scope="col"><span class="px-u-sr-only">Actions</span></th>{% endif %}</tr></thead>
+                    <tbody>
+                        {% for movement in movement_list %}
+                            <tr>
+                                <td class="px-u-num">{{ movement.movementDate|date_fr }}</td>
+                                <td class="px-u-nowrap">{{ movement.kind.label }}</td>
+                                <td>{{ movement.label }}</td>
+                                <td class="px-u-code">{{ movement.account ? movement.account.number : '' }}</td>
+                                <td class="px-u-fill">{% for line in movement.lines %}<span class="px-u-code">{{ line.section.code }}</span> {{ line.amount|amount }}{% if not loop.last %} · {% endif %}{% endfor %}</td>
+                                <td class="px-u-num">{{ movement.total|amount }}</td>
+                                {% if can_edit %}
+                                    <td class="px-u-right">
+                                        <form method="post" action="{{ path('app_analytics_movement_delete', {dossier: dossier.id, id: movement.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('analytics-movement-delete-' ~ movement.id) }}">
+                                            <twig:Px:ConfirmButton label="Supprimer" confirmLabel="Confirmer" icon="trash-2" type="submit" size="sm"/>
+                                        </form>
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            {% endif %}
+        </twig:Px:Card>
+
+        {% if can_edit and section_list is not empty %}
+            <twig:Px:Card title="Nouvelle opération analytique">
+                <form method="post" action="{{ path('app_analytics_movement_new', {dossier: dossier.id}) }}" novalidate data-controller="focus-error">
+                    <input type="hidden" name="_token" value="{{ csrf_token('analytics-movement-' ~ dossier.id) }}">
+                    <div class="px-stack">
+                        <div class="px-fieldgrid">
+                            <twig:Px:Field id="kind" label="Nature" :required="true">
+                                <twig:Px:Select id="kind" :value="values.kind" :options="kinds|map(k => {value: k.value, label: k.label})"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="date" label="Date" :required="true" :error="errors.date ?? null">
+                                <twig:Px:DateInput id="date" name="date" :value="date_value" :reference="dossier.dossierDate" :error="errors.date ?? null"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="label" label="Libellé" :required="true" :wide="true" :error="errors.label ?? null">
+                                <twig:Px:Input id="label" name="label" value="{{ values.label ?? '' }}" :required="true" :error="errors.label ?? null" maxlength="200" autocomplete="off"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="account" label="Compte de charges" hint="Obligatoire pour une reventilation, vide pour une charge supplétive" :error="errors.account ?? null">
+                                <twig:Px:Input id="account" name="account" value="{{ values.account ?? '' }}" hint="1" :error="errors.account ?? null" class="px-u-code" maxlength="8" autocomplete="off"/>
+                            </twig:Px:Field>
+                        </div>
+                        {% if errors.lines ?? null %}<twig:Px:Alert tone="danger">{{ errors.lines }}</twig:Px:Alert>{% endif %}
+                        <twig:Px:Table caption="Sections et montants (une charge en plus, − en moins)">
+                            <thead><tr><th scope="col">Section</th><th scope="col" class="px-u-right">Montant</th><th scope="col"><span class="px-u-sr-only">Erreur</span></th></tr></thead>
+                            <tbody>
+                                {% for row in line_rows %}
+                                    {% set fault = attribute(errors, 'line.' ~ loop.index0) ?? null %}
+                                    <tr>
+                                        <td><twig:Px:Select id="line-{{ loop.index0 }}-section" name="lines[{{ loop.index0 }}][section]" size="sm" :value="row.section ?? ''" :options="[{value: '', label: '—'}]|merge(section_list|map(s => {value: s.code, label: s.code ~ ' · ' ~ s.label ~ ' (' ~ s.axis.code ~ ')'}))" aria-label="Section, ligne {{ loop.index }}"/></td>
+                                        <td><twig:Px:Input id="line-{{ loop.index0 }}-amount" name="lines[{{ loop.index0 }}][amount]" value="{{ row.amount ?? '' }}" size="sm" class="px-u-num" :error="fault" autocomplete="off" aria-label="Montant, ligne {{ loop.index }}"/></td>
+                                        <td>{% if fault %}<p class="px-field__error">{{ fault }}</p>{% endif %}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </twig:Px:Table>
+                        <div class="px-cluster"><twig:Px:Button type="submit" variant="primary" icon="save">Enregistrer l’opération</twig:Px:Button></div>
+                    </div>
+                </form>
+            </twig:Px:Card>
+        {% endif %}
+    </div>
+{% endblock %}

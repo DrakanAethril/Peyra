@@ -1,0 +1,49 @@
+{#
+ # Pilotage › Analytique › Rapprochement (step 5.1): the axis's analytic accounting against the general
+ # accounting - charges incorporated (non-incorporable, supplétives, differences of incorporation),
+ # products, and the general result found again from the analytic one. Each line gives its letter,
+ # its amount and its calculation or its source: the tool computes and shows the computation.
+ #}
+{% extends 'analytics/_report.html.twig' %}
+
+{% set module_current = 'reconciliation' %}
+{% set report_title = 'Rapprochement avec la comptabilité générale' %}
+{% set report_route = 'app_analytics_reconciliation' %}
+{% set report_name = 'reconciliation' %}
+
+{% block report_body %}
+    {% for part, caption in {charges: 'Charges', products: 'Produits', result: 'Résultat'} %}
+        <twig:Px:Table caption="{{ caption }} · axe {{ axis.code }}">
+            <thead><tr>
+                <th scope="col">Repère</th>
+                <th scope="col">{{ caption }}</th>
+                <th scope="col" class="px-u-right">Montant</th>
+                <th scope="col">Calcul ou source</th>
+            </tr></thead>
+            <tbody>
+                {% for row in attribute(table, part) %}
+                    <tr{% if row.total %} class="px-table__subtotal"{% endif %}>
+                        <td class="px-u-code">{{ row.letter }}</td>
+                        <td>{{ row.label }}</td>
+                        <td class="px-u-num">{{ row.amount|amount }}</td>
+                        <td class="px-u-muted">{{ row.source }}</td>
+                    </tr>
+                {% endfor %}
+                {% if part == 'result' %}
+                    {% set found = attribute(table, 'result')|last %}
+                    <tr class="px-table__total">
+                        <td></td>
+                        <td>Contrôle : produits − charges de la comptabilité générale {% if found.amount.equals(table.control) %}<twig:Px:Badge tone="success" label="Rapprochement vérifié"/>{% else %}<twig:Px:Badge tone="danger" label="Écart"/>{% endif %}</td>
+                        <td class="px-u-num">{{ table.control|amount }}</td>
+                        <td class="px-u-muted">H − A</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </twig:Px:Table>
+    {% endfor %}
+{% endblock %}
+
+{% block facts %}
+    <span>Charges non incorporables : Ventilations par défaut · Opérations : supplétives, différences d’incorporation</span>
+    <span>{{ scope.value == 'validated' ? 'Écritures validées' : 'Brouillard inclus' }}</span>
+{% endblock %}

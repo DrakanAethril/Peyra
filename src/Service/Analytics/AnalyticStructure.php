@@ -79,18 +79,6 @@ final readonly class AnalyticStructure
         return $errors;
     }
 
-    /** @return array<string, string> */
-    public function rename(AnalyticAxis|AnalyticSection $subject, string $label, User $actor): array
-    {
-        $errors = self::labelFaults($label);
-        if ([] === $errors) {
-            $subject->rename(trim($label));
-            $this->done($subject->getDossier(), $actor, \sprintf('%s %s renommé « %s »', $subject instanceof AnalyticAxis ? 'Axe' : 'Section', $subject->getCode(), trim($label)));
-        }
-
-        return $errors;
-    }
-
     /** Why the axis or the section may not be deleted, or null. */
     public function deletionRefusal(AnalyticAxis|AnalyticSection $subject): ?string
     {

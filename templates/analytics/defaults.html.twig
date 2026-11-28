@@ -1,0 +1,61 @@
+{#
+ # Pilotage › Analytique › Ventilations par défaut (step 5.1): every charge and product account of the
+ # plan with its ventilation by default - what a line on it takes when its Analytique cell is left
+ # empty, in the grid as from a module - and its « non incorporable » mark, left out of the costs.
+ # Each row is its own form.
+ #}
+{% extends 'analytics/_layout.html.twig' %}
+
+{% set module_current = 'defaults' %}
+{% set dossier_title = 'Ventilations par défaut' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Ventilations par défaut" :trail="[
+        {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
+        {label: 'Ventilations par défaut', href: path('app_analytics_defaults', {dossier: dossier.id})},
+    ]"/>
+{% endblock %}
+
+{% block page %}
+    <twig:Px:Card :flush="true">
+        <twig:Px:Table caption="Comptes de charges et de produits">
+            <thead><tr>
+                <th scope="col">Compte</th>
+                <th scope="col">Intitulé</th>
+                <th scope="col">Ventilation par défaut</th>
+                <th scope="col">Non incorporable</th>
+                {% if can_edit %}<th scope="col"><span class="px-u-sr-only">Enregistrer</span></th>{% endif %}
+            </tr></thead>
+            <tbody>
+                {% for row in account_rows %}
+                    {% set number = row.account.number %}
+                    {% set mine = refused == number %}
+                    {% set spec = mine ? values.spec : (row.setting ? row.setting.spec : '') %}
+                    {% set excluded = mine ? values.nonIncorporable == '1' : (row.setting and row.setting.nonIncorporable) %}
+                    <tr id="compte-{{ number }}">
+                        <td class="px-u-code">{{ number }}</td>
+                        <td class="px-u-truncate" title="{{ row.account.label }}">{{ row.account.label }}</td>
+                        {% if can_edit %}
+                            <td class="px-u-fill">
+                                <form method="post" action="{{ path('app_analytics_default_save', {dossier: dossier.id, number: number}) }}" id="default-{{ number }}" novalidate>
+                                    <input type="hidden" name="_token" value="{{ csrf_token('analytics-default-' ~ dossier.id) }}">
+                                </form>
+                                <twig:Px:Input id="spec-{{ number }}" name="spec" value="{{ spec }}" size="sm" :error="mine ? errors.spec ?? errors.account ?? null : null" class="px-u-code" maxlength="255" autocomplete="off" spellcheck="false" form="default-{{ number }}" aria-label="Ventilation par défaut du compte {{ number }}" :autofocus="mine"/>
+                                {% if mine %}<p class="px-field__error" id="spec-{{ number }}_error">{{ errors.spec ?? errors.account ?? errors.nonIncorporable ?? '' }}</p>{% endif %}
+                            </td>
+                            <td><input type="checkbox" name="non_incorporable" value="1" form="default-{{ number }}" aria-label="Compte {{ number }} non incorporable"{% if excluded %} checked{% endif %}></td>
+                            <td class="px-u-right"><twig:Px:Button type="submit" size="sm" form="default-{{ number }}">Enregistrer</twig:Px:Button></td>
+                        {% else %}
+                            <td class="px-u-code px-u-fill">{{ spec }}</td>
+                            <td>{{ excluded ? 'Oui' : '' }}</td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    </twig:Px:Card>
+{% endblock %}
+
+{% block facts %}
+    <span>Écriture d’une ventilation : SECTION, SECTION:taux ou le code d’une clé, un axe à 100 % au plus</span>
+{% endblock %}
