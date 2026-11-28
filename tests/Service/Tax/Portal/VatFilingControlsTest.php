@@ -37,7 +37,7 @@ final class VatFilingControlsTest extends TestCase
     public function testATotalThatIsNotItsLinesIsRefused(): void
     {
         $declared = self::november();
-        $declared['16'] = new Ca3Value(null, 10_000);
+        $declared[self::form()->role('gross_vat')] = new Ca3Value(null, 10_000);
         $faults = VatFilingControls::check(self::form(), $declared, self::period(), new \DateTimeImmutable('2026-12-10'), null);
 
         self::assertSame(['CA3-E02'], self::codes($faults));
@@ -47,7 +47,7 @@ final class VatFilingControlsTest extends TestCase
     public function testARefundOverTheCreditIsRefused(): void
     {
         $declared = self::november();
-        $declared['26'] = new Ca3Value(null, 500);
+        $declared[self::form()->role('refund')] = new Ca3Value(null, 500);
         $faults = VatFilingControls::check(self::form(), $declared, self::period(), new \DateTimeImmutable('2026-12-10'), null);
 
         self::assertContains('CA3-E03', self::codes($faults));
@@ -60,27 +60,27 @@ final class VatFilingControlsTest extends TestCase
         self::assertSame(['CA3-E04'], self::codes($faults));
         self::assertSame('Ligne 22 : crédit reporté de 0 €, la déclaration précédente déposée en reporte 800 €.', $faults[0]->motive);
 
-        $carried = self::november(['22' => new Ca3Value(null, 800)]);
-        self::assertSame(7184, $carried['23']->tax);
-        self::assertSame(3156, $carried['28']->tax);
+        $carried = self::november([['22', new Ca3Value(null, 800)]]);
+        self::assertSame(7184, $carried[self::form()->role('deductible_vat')]->tax);
+        self::assertSame(3156, $carried[self::form()->role('net_vat_due')]->tax);
         self::assertSame([], VatFilingControls::check(self::form(), $carried, self::period(), new \DateTimeImmutable('2026-12-10'), 800));
     }
 
     /**
-     * @param array<string, Ca3Value> $more
+     * The detail typed line by line (the totals are the form's), plus lines of a case.
+     *
+     * @param list<array{string, Ca3Value}> $more
      *
      * @return array<string, Ca3Value>
      */
     private static function november(array $more = []): array
     {
-        // `+`, not a spread: a line « 22 » is an integer key, which a spread would renumber.
-        return self::form()->complete($more + [
-            'A1' => new Ca3Value(54_800),
-            '08' => new Ca3Value(48_600, 9_720),
-            '9B' => new Ca3Value(6_200, 620),
-            '19' => new Ca3Value(null, 1_200),
-            '20' => new Ca3Value(null, 5_184),
-        ]);
+        $detail = [];
+        foreach ([['A1', new Ca3Value(54_800)], ['08', new Ca3Value(48_600, 9_720)], ['9B', new Ca3Value(6_200, 620)], ['19', new Ca3Value(null, 1_200)], ['20', new Ca3Value(null, 5_184)], ...$more] as [$line, $value]) {
+            $detail[$line] = $value;
+        }
+
+        return self::form()->complete($detail);
     }
 
     private static function form(): Ca3Form
