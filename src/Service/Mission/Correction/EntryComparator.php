@@ -320,8 +320,6 @@ final class EntryComparator
         if (false === $from || false === $to) {
             return null;
         }
-        $days = $from->diff($to)->days;
-
-        return false === $days ? null : $days;
+        return (int) $from->diff($to)->days;
     }
 }
