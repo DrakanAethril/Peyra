@@ -11,7 +11,8 @@ use PHPUnit\Framework\TestCase;
  * errors the teacher slipped in and the right values (`answerKey`), the first arrival a doublon
  * repeats (`duplicateOf`), what the generator made it from and its faults (`generation`) - is read
  * by the pièce's preparation and the doors that write it, nowhere else: no other controller, no
- * other template, so no student screen. The correction (step 2.11) will join the list. A file that
+ * other template, so no student screen. The compared correction (step 2.11a, `Mission/Correction/`)
+ * reads both to compare a student's dossier with them. A file that
  * names one of them outside the list fails this test.
  *
  * A mission's answer key (step 2.9b) - MissionAnswerKey, its repository, AnswerKeys and AnswerKeyReading,
@@ -35,6 +36,7 @@ final class AnswerKeyStaysHomeTest extends TestCase
         'src/Service/Mission/AnswerKey/',
         'src/Controller/Mission/MissionAnswerKeyController.php',
         'templates/mission/answer_key.html.twig',
+        'src/Service/Mission/Correction/',
     ];
 
     private const string NAMES = '/\b(getAnswerKey|keepAnswerKey|answerKey|getDuplicateOf|markDuplicateOf|duplicateOf|getGeneration|generatedFrom|MissionAnswerKey|MissionAnswerKeyRepository|AnswerKeys|AnswerKeyReading)\b|\.generation\b|\banswer_key\./';
