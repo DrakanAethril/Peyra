@@ -8,7 +8,7 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
 /** Step 3.1b: a VAT return keeps a fingerprint of the entries it was prepared from. */
-final class Version20261128233917 extends AbstractMigration
+final class Version20261128235047 extends AbstractMigration
 {
     public function getDescription(): string
     {
