@@ -142,6 +142,26 @@ final class PieceProcessingTest extends KernelTestCase
         self::assertSame(DocumentState::InProgress, $document->getState());
     }
 
+    /**
+     * Review 2.12b: a dossier's copy gives the third party another id - the pièce read the same
+     * values from the same supplier, and must not read as changed in a student's dossier.
+     */
+    public function testTheSameThirdPartyUnderAnotherIdIsNotAChange(): void
+    {
+        $dossier = $this->dossierWithHistory();
+        $processing = $this->processing(AccountingBehaviour::Propose);
+        $document = $this->invoice($dossier);
+        $processing->arrived($document, 'test');
+        $supplier = $document->getThirdParty();
+        self::assertNotNull($supplier);
+
+        $copied = clone $supplier;
+        (new \ReflectionProperty(ThirdParty::class, 'id'))->setValue($copied, (int) $supplier->getId() + 1000);
+        $document->read($document->getType(), $copied, $document->getNumber(), $document->getDocumentDate(), $document->getDueDate(), $document->getOrderReference(), $document->getVatLines(), $document->getTotalExcludingTax(), $document->getTotalVat(), $document->getTotalIncludingTax());
+
+        self::assertFalse($processing->isStale($document));
+    }
+
     public function testARejectedPieceIsSetAsideWithItsReason(): void
     {
         $dossier = $this->dossierWithHistory();

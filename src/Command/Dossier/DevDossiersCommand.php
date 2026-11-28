@@ -13,6 +13,7 @@ use App\Enum\Dossier\DistributionMode;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Dossier\DossierProfile;
 use App\Repository\Dossier\DistributionCopyRepository;
+use App\Repository\Dossier\DistributionRepository;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Identity\EnrolmentRepository;
 use App\Repository\Identity\SchoolClassRepository;
@@ -24,6 +25,7 @@ use App\Service\Dossier\Distribution\DistributionChoices;
 use App\Service\Dossier\Distribution\DistributionPlanner;
 use App\Service\Dossier\Distribution\DistributionRunner;
 use App\Service\Dossier\Distribution\Distributions;
+use App\Service\Mission\AnswerKey\DemoMission;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -40,7 +42,8 @@ use Symfony\Component\DependencyInjection\Attribute\When;
  * Each distribution goes through the distribution's own door, its author the class's first teacher
  * by name (review 2.12a: a distribution without an author had a follow-up nobody could open) - a
  * class without a teacher is left out, said -, and its copies are made here at once. Students are
- * enrolled by their first sign-in: sign them in, then run it.
+ * enrolled by their first sign-in: sign them in, then run it. Each distribution made is given the
+ * mission of lot 2 (DemoMission): its dossiers move to April, three students of a class play it.
  */
 #[When(env: 'dev')]
 #[When(env: 'test')]
@@ -67,6 +70,8 @@ final class DevDossiersCommand extends Command
         private readonly DistributionRunner $runner,
         private readonly TeacherClassRepository $teachers,
         private readonly ClockInterface $clock,
+        private readonly DemoMission $mission,
+        private readonly DistributionRepository $distributionRepository,
     ) {
         parent::__construct();
     }
@@ -99,6 +104,14 @@ final class DevDossiersCommand extends Command
             $made += $this->distribute($this->distributions->launch($plan, $author, $this->clock->now()), $io);
         }
         $made += $this->group($template, $year, $io);
+        foreach ($this->classes->findByYear($year) as $class) {
+            $author = $this->authorOf($class);
+            foreach (null === $author ? [] : $this->distributionRepository->findByAuthor($author) as $distribution) {
+                if ($distribution->getTemplate() === $template && $distribution->getSchoolClass() === $class) {
+                    $this->giveMission($distribution, DistributionMode::Individual === $distribution->getMode(), $io);
+                }
+            }
+        }
         $io->success(0 === $made ? 'Chaque étudiant placé a déjà son dossier.' : \sprintf('%d %s.', $made, $made > 1 ? 'dossiers créés' : 'dossier créé'));
 
         return Command::SUCCESS;
@@ -131,6 +144,20 @@ final class DevDossiersCommand extends Command
         $choices = new DistributionChoices($picked, DistributionMode::Group, array_fill_keys($picked, 1), $profiles, '');
 
         return $this->distribute($this->distributions->launch($this->planner->plan($template, $class, $choices), $author, $this->clock->now()), $io);
+    }
+
+    /**
+     * The mission of lot 2 (`fixtures/demo/mission.yaml`, review 2.12b) given to the distribution
+     * unless it already is, its answer key recorded, the dossiers moved to April; three students of
+     * an individual distribution play it.
+     */
+    private function giveMission(Distribution $distribution, bool $played, SymfonyStyle $io): void
+    {
+        if ($this->mission->isGiven($distribution)) {
+            return;
+        }
+        $mission = $this->mission->give($distribution, $played, $this->clock->now());
+        $io->writeln(\sprintf('  Mission « %s » donnée à %s%s', $mission->getTitle(), $distribution->getSchoolClass()->getName(), $played ? ', trois copies avancées dont deux rendues' : ''));
     }
 
     /** The class's first teacher by name: who follows the missions given to its distribution. */

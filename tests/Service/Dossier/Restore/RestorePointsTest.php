@@ -83,7 +83,7 @@ final class RestorePointsTest extends KernelTestCase
         self::assertTrue($point->isReady());
         $export = $this->export();
         self::assertSame($export->of($this->dossier), $export->of($point->getSnapshot()));
-        self::assertCount(15, self::getContainer()->get(DossierFiles::class)->keys((int) $point->getSnapshot()->getId()), 'The demonstration’s fourteen pièces of January (review 2.12a) and the one this test adds.');
+        self::assertCount(21, self::getContainer()->get(DossierFiles::class)->keys((int) $point->getSnapshot()->getId()), 'The demonstration’s fourteen pièces of January (review 2.12a), its six of April (review 2.12b) and the one this test adds.');
         self::assertSame(1, $this->trailCount(AuditAction::RestorePointPosed));
     }
 

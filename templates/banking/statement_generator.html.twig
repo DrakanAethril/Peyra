@@ -46,7 +46,7 @@
             {% if errors is not empty %}
                 <twig:Px:Alert tone="danger" title="Le relevé n’est pas généré">{{ errors.form ?? errors|first }}</twig:Px:Alert>
             {% endif %}
-            <form method="get" action="{{ path('app_statement_generator_dossier', {dossier: dossier.id}) }}" id="statement-generator" novalidate data-turbo="false" data-controller="focus-error">
+            <form method="get" action="{{ path('app_statement_generator_dossier', {dossier: dossier.id}) }}" id="statement-generator" class="px-stack" novalidate data-turbo="false" data-controller="focus-error">
                 <twig:Px:Card title="Relevé">
                     <twig:block name="actions"><twig:Px:Button type="submit" size="sm" icon="refresh-cw">Afficher</twig:Px:Button></twig:block>
                     <div class="px-fieldgrid">
@@ -70,7 +70,7 @@
                         <twig:Px:Table caption="Mouvements du compte {{ journal.counterpartAccount.number }} que le relevé reprend">
                             <thead><tr>
                                 <th scope="col"><span class="px-u-sr-only">Sur le relevé</span></th>
-                                <th scope="col" class="px-u-num">Date</th>
+                                <th scope="col" class="px-u-right">Date</th>
                                 <th scope="col">Libellé de la banque</th>
                                 <th scope="col">Dans les livres</th>
                                 <th scope="col" class="px-u-right">Débit</th>

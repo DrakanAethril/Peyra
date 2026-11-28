@@ -39,7 +39,7 @@
     {% endif %}
 
     {% if can_edit %}
-        <form method="post" action="{{ subscription ? path('app_accounting_subscription', {dossier: dossier.id, id: subscription.id}) : path('app_accounting_subscription_new', {dossier: dossier.id}) }}" id="subscription-form" novalidate
+        <form method="post" action="{{ subscription ? path('app_accounting_subscription', {dossier: dossier.id, id: subscription.id}) : path('app_accounting_subscription_new', {dossier: dossier.id}) }}" id="subscription-form" class="px-stack" novalidate
               data-controller="focus-error subscription-form" data-subscription-form-calls-value="{{ calls|json_encode }}">
             <input type="hidden" name="_token" value="{{ csrf_token(subscription ? 'dossier-subscription-' ~ subscription.id : 'dossier-subscription-new-' ~ dossier.id) }}">
             <twig:Px:Card title="Abonnement">

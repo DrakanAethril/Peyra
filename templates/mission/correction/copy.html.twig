@@ -58,7 +58,7 @@
                     <div class="px-split px-split--even">
                         <twig:Px:Card title="Attendu" meta="{{ panel.expected ?? 'pas dans le corrigé' }}" :flush="true">
                             <twig:Px:Table caption="Attendu · {{ panel.title }}" variant="plain">
-                                <thead><tr><th scope="col">Compte</th><th scope="col">Intitulé</th><th scope="col" class="px-u-num">Débit</th><th scope="col" class="px-u-num">Crédit</th></tr></thead>
+                                <thead><tr><th scope="col">Compte</th><th scope="col">Intitulé</th><th scope="col" class="px-u-right">Débit</th><th scope="col" class="px-u-right">Crédit</th></tr></thead>
                                 <tbody>
                                     {% for row in panel.rows %}
                                         <tr class="{{ row.expected is null ? 'is-dim' }}">{{ include('mission/correction/_diff_side.html.twig', {line: row.expected, fault: null, show: false}) }}</tr>
@@ -68,7 +68,7 @@
                         </twig:Px:Card>
                         <twig:Px:Card title="Saisi" meta="{{ panel.found ?? 'rien de saisi' }}" :flush="true">
                             <twig:Px:Table caption="Saisi · {{ panel.title }}" variant="plain">
-                                <thead><tr><th scope="col">Compte</th><th scope="col">Intitulé</th><th scope="col" class="px-u-num">Débit</th><th scope="col" class="px-u-num">Crédit</th><th scope="col">Écart</th></tr></thead>
+                                <thead><tr><th scope="col">Compte</th><th scope="col">Intitulé</th><th scope="col" class="px-u-right">Débit</th><th scope="col" class="px-u-right">Crédit</th><th scope="col">Écart</th></tr></thead>
                                 <tbody>
                                     {% for row in panel.rows %}
                                         {% set tone = row.tone.value %}

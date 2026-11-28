@@ -74,6 +74,8 @@ final class AnswerKeyStaysHomeTest extends TestCase
     private const array CORRECTION_ALLOWED = [
         'src/Service/Mission/Correction/',
         'src/Controller/Mission/MissionCorrectionController.php',
+        // The live follow-up's « Où la classe bute » and conforming entries (maquette 6, review 2.12b): the same teacher.
+        'src/Controller/Mission/MissionFollowController.php',
     ];
 
     private const string CORRECTION_NAMES = '/\b(DossierCorrections|MissionCorrections|CorrectionBoard|CorrectionCopy|EntryDiff|DossierComparison)\b/';

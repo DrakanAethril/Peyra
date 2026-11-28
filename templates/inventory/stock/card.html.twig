@@ -47,15 +47,15 @@
                         <th scope="col" rowspan="2">Date</th>
                         <th scope="col" rowspan="2">Libellé</th>
                         <th scope="col" rowspan="2">Dépôt</th>
-                        <th scope="colgroup" colspan="3" class="px-u-num">Entrées</th>
-                        <th scope="colgroup" colspan="3" class="px-u-num">Sorties</th>
-                        <th scope="colgroup" colspan="3" class="px-u-num">Stock</th>
+                        <th scope="colgroup" colspan="3" class="px-u-right">Entrées</th>
+                        <th scope="colgroup" colspan="3" class="px-u-right">Sorties</th>
+                        <th scope="colgroup" colspan="3" class="px-u-right">Stock</th>
                     </tr>
                     <tr>
                         {% for part in ['Entrées', 'Sorties', 'Stock'] %}
-                            <th scope="col" class="px-u-num">Qté</th>
-                            <th scope="col" class="px-u-num">C. U.</th>
-                            <th scope="col" class="px-u-num">Montant</th>
+                            <th scope="col" class="px-u-right">Qté</th>
+                            <th scope="col" class="px-u-right">C. U.</th>
+                            <th scope="col" class="px-u-right">Montant</th>
                         {% endfor %}
                     </tr>
                 </thead>

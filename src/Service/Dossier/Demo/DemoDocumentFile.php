@@ -28,32 +28,43 @@ final readonly class DemoDocumentFile
         }
         $orders = [];
         foreach ($list as $index => $piece) {
-            $where = 'documents.yaml : pieces['.$index.']';
-            if (!\is_array($piece) || !\is_array($piece['lines'] ?? null) || !array_is_list($piece['lines']) || \count($piece['lines']) > InvoiceOrder::LINE_ROWS) {
-                throw new \InvalidArgumentException($where.' : un dictionnaire avec ses lignes (six au plus) est attendu.');
-            }
-            $parameters = [
-                'kind' => self::text($piece['kind'] ?? ''),
-                'supplier' => self::text($piece['supplier'] ?? null),
-                'number' => self::text($piece['number'] ?? null),
-                'date' => self::text($piece['date'] ?? null),
-                'dueDate' => self::text($piece['due'] ?? ''),
-                'orderReference' => self::text($piece['order'] ?? ''),
-            ];
-            foreach ($piece['lines'] as $i => $line) {
-                $price = \is_array($line) ? self::text($line['price'] ?? null) : '';
-                if (!\is_array($line) || 1 !== preg_match('/^-?\d{1,13}\.\d{2}$/', $price)) {
-                    throw new \InvalidArgumentException($where.'.lines['.$i.'] : un prix en euros, deux décimales, entre guillemets, est attendu.');
-                }
-                $parameters['line_designation_'.$i] = self::text($line['designation'] ?? null);
-                $parameters['line_quantity_'.$i] = self::text($line['quantity'] ?? null);
-                $parameters['line_price_'.$i] = (string) (int) str_replace('.', '', $price);
-                $parameters['line_rate_'.$i] = self::text($line['rate'] ?? null);
-            }
-            $orders[] = InvoiceOrder::fromParameters($parameters);
+            $orders[] = self::orderOf($piece, 'documents.yaml : pieces['.$index.']');
         }
 
         return new self($orders);
+    }
+
+    /**
+     * One pièce as the generator's form takes it: supplier, number, date, `due`, `order`, its lines
+     * and the generator's `faults` (`duplicate`: the pièce arrives twice) - shared with the
+     * mission's pièces (DemoMissionFile).
+     */
+    public static function orderOf(mixed $piece, string $where): InvoiceOrder
+    {
+        if (!\is_array($piece) || !\is_array($piece['lines'] ?? null) || !array_is_list($piece['lines']) || \count($piece['lines']) > InvoiceOrder::LINE_ROWS) {
+            throw new \InvalidArgumentException($where.' : un dictionnaire avec ses lignes (six au plus) est attendu.');
+        }
+        $parameters = [
+            'kind' => self::text($piece['kind'] ?? ''),
+            'supplier' => self::text($piece['supplier'] ?? null),
+            'number' => self::text($piece['number'] ?? null),
+            'date' => self::text($piece['date'] ?? null),
+            'dueDate' => self::text($piece['due'] ?? ''),
+            'orderReference' => self::text($piece['order'] ?? ''),
+            'faults' => array_map(self::text(...), \is_array($piece['faults'] ?? null) ? array_values($piece['faults']) : []),
+        ];
+        foreach ($piece['lines'] as $i => $line) {
+            $price = \is_array($line) ? self::text($line['price'] ?? null) : '';
+            if (!\is_array($line) || 1 !== preg_match('/^-?\d{1,13}\.\d{2}$/', $price)) {
+                throw new \InvalidArgumentException($where.'.lines['.$i.'] : un prix en euros, deux décimales, entre guillemets, est attendu.');
+            }
+            $parameters['line_designation_'.$i] = self::text($line['designation'] ?? null);
+            $parameters['line_quantity_'.$i] = self::text($line['quantity'] ?? null);
+            $parameters['line_price_'.$i] = (string) (int) str_replace('.', '', $price);
+            $parameters['line_rate_'.$i] = self::text($line['rate'] ?? null);
+        }
+
+        return InvoiceOrder::fromParameters($parameters);
     }
 
     private static function text(mixed $value): string

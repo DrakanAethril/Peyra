@@ -15,6 +15,9 @@ use App\Enum\Identity\EnrolmentOrigin;
 use App\Enum\Identity\EntryBasis;
 use App\Repository\Dossier\DistributionRepository;
 use App\Repository\Dossier\DossierRepository;
+use App\Repository\Mission\MissionAnswerKeyRepository;
+use App\Repository\Mission\MissionAssignmentRepository;
+use App\Repository\Mission\MissionProgressRepository;
 use App\Service\Regulatory\RegulatorySync;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -23,7 +26,8 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * app:dev:dossiers gives each student placed this year their own Menuiserie Vasseur, once, through a
- * distribution whose author is the class's teacher (review 2.12a): never a distribution nobody follows.
+ * distribution whose author is the class's teacher (review 2.12a): never a distribution nobody follows;
+ * the distribution plays the mission of lot 2 with its answer key (review 2.12b).
  */
 final class DevDossiersCommandTest extends KernelTestCase
 {
@@ -67,5 +71,17 @@ final class DevDossiersCommandTest extends KernelTestCase
         $distributions = self::getContainer()->get(DistributionRepository::class)->findAll();
         self::assertCount(1, $distributions);
         self::assertSame('prof.durand', $distributions[0]->getAuthor()?->getLogin(), 'The class’s teacher follows it.');
+
+        // Review 2.12b: the mission of lot 2 (mission.yaml) given once, its answer key played - the
+        // five invoices of April posted, the doublon set aside -, the dossier moved to 10/04/2026,
+        // and the first student of the class handing it in after playing it well.
+        $assignments = self::getContainer()->get(MissionAssignmentRepository::class)->findAll();
+        self::assertCount(1, $assignments);
+        self::assertSame('Avril, de la pièce à l’écriture', $assignments[0]->getMission()->getTitle());
+        $answerKey = self::getContainer()->get(MissionAnswerKeyRepository::class)->findOneByMission($assignments[0]->getMission());
+        self::assertTrue($answerKey?->isRecorded());
+        self::assertCount(5, $answerKey->getEntries());
+        self::assertSame('2026-04-10', $dossiers[0]->getDossierDate()->format('Y-m-d'));
+        self::assertTrue(self::getContainer()->get(MissionProgressRepository::class)->findOneFor($assignments[0], $dossiers[0])?->isSubmitted());
     }
 }

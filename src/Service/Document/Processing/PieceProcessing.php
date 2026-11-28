@@ -259,7 +259,9 @@ final readonly class PieceProcessing
     {
         $reading = DocumentReading::of($document);
 
-        return hash('sha256', (string) json_encode([$reading->type, $reading->thirdParty, $reading->number, $reading->date, $reading->dueDate, $reading->vat, $reading->totalExcludingTax, $reading->totalVat, $reading->totalIncludingTax]));
+        // The third party by its code, never its id (review 2.12b): a copied dossier gives it another
+        // id, and every pièce of a distributed dossier read as « changed » on arrival.
+        return hash('sha256', (string) json_encode([$reading->type, $document->getThirdParty()?->getCode() ?? '', $reading->number, $reading->date, $reading->dueDate, $reading->vat, $reading->totalExcludingTax, $reading->totalVat, $reading->totalIncludingTax]));
     }
 
     private function name(Document $document): string
