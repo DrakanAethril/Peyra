@@ -8,7 +8,7 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
 /** Step 3.2: the VAT returns filed on the simulated tax portal, their acknowledgement and télépaiement. */
-final class Version20261128235613 extends AbstractMigration
+final class Version20261129002713 extends AbstractMigration
 {
     public function getDescription(): string
     {
