@@ -11,12 +11,14 @@ use App\Entity\Mission\MissionAssignment;
 use App\Enum\Audit\AuditAction;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Service\Audit\AuditTrail;
+use App\Service\Mission\Correction\MissionStarts;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * « Donner la mission » (step 2.9a; design-ux.md § 4.2): a mission given to a distribution of its
  * template, due back at a real date after now - from then on its settings are the distribution's
- * dossiers' (CurrentMission). Once per distribution; a later mission given to it takes over.
+ * dossiers' (CurrentMission). Once per distribution; a later mission given to it takes over. Each
+ * ready dossier keeps where it stood (MissionStarts), what its correction compares from.
  */
 final readonly class MissionAssignments
 {
@@ -25,6 +27,7 @@ final readonly class MissionAssignments
         private MissionAssignmentRepository $assignments,
         private AuditTrail $auditTrail,
         private CurrentMission $current,
+        private MissionStarts $starts,
     ) {
     }
 
@@ -48,6 +51,7 @@ final readonly class MissionAssignments
         }
         $assignment = new MissionAssignment($mission, $distribution, $actor, $now, $dueAt);
         $this->entityManager->persist($assignment);
+        $this->starts->take($assignment, $now);
         $this->auditTrail->record(AuditAction::MissionGiven, $actor, 'mission', (string) $mission->getId(), \sprintf(
             'Mission « %s » donnée à « %s » (%s), à rendre le %s',
             $mission->getTitle(),

@@ -42,7 +42,7 @@ final class PieceComparator
     {
         $expectedStates = [];
         foreach ($expected as $piece) {
-            $expectedStates[self::arrival($piece['number'], $piece['duplicate'])][] = $piece['state'];
+            $expectedStates[self::arrivalKey($piece['number'], $piece['duplicate'])][] = $piece['state'];
         }
         $rejectedAsDuplicate = [];
         foreach ($pieces as $piece) {
@@ -73,7 +73,7 @@ final class PieceComparator
                 $findings[] = new PieceFinding($piece['id'], $piece['number'], PieceFinding::DUPLICATE, null, null, $spotted ? SpotOutcome::Reported : SpotOutcome::Missed);
             }
 
-            $arrival = self::arrival($piece['number'], $piece['duplicate']);
+            $arrival = self::arrivalKey($piece['number'], $piece['duplicate']);
             $state = null === ($expectedStates[$arrival] ?? null) ? null : array_shift($expectedStates[$arrival]);
             $type = match (true) {
                 null === $state => null,
@@ -127,7 +127,8 @@ final class PieceComparator
         return false;
     }
 
-    private static function arrival(string $number, bool $duplicate): string
+    /** A pièce's arrival: its number as EntryComparator reads a pièce, first arrival or doublon. */
+    public static function arrivalKey(string $number, bool $duplicate): string
     {
         return EntryComparator::piece($number).($duplicate ? '#2' : '#1');
     }
