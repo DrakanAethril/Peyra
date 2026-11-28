@@ -1,0 +1,266 @@
+# The financial statements of a dossier on the PCG 2025 (step 3.6): which accounts make each post of
+# the balance sheet (« bilan », art. 821-1) and of the income statement in list form (« compte de
+# résultat », art. 821-2), the intermediate management balances (« SIG ») and what the simplified
+# annexe reads. Read whole by App\Service\Closing\Statements\StatementLayouts; a dossier whose chart
+# has no file here shows « non disponible pour ce plan comptable » (the earlier PCG: plan README § 9 bis).
+#
+# Taken from the plan's prepared data (donnees/pcg/etats-mapping.yaml, the ANC's « tableaux de passage »).
+# How an account finds its post: a number names that account and all its subdivisions, and the
+# **longest** number that names an account wins, over the whole side (balance sheet, or income
+# statement) - « 50 » is « Autres titres » but « 502 » « Actions propres » and « 509 » « Autres dettes ».
+# `gross_if_debit` / `if_credit` take an account only when its balance is on that side, account by
+# account (44566 debit and 44571 credit do not offset; a bank account in overdraft is a debt).
+# Signs are natural: gross assets and charges debit - credit; depreciation, liabilities and products
+# credit - debit. `result: true` marks the post that receives the income statement's result before
+# the exercise is closed. `verified: false`: completed, deduced or transposed - listed in A-VERIFIER.md.
+# Accounts under `outside` are in no post: their balance is an anomaly shown above the balance sheet.
+
+chart: pcg-2025
+model: Modèles de l'art. 821-1 (bilan) et 821-2 (compte de résultat en liste) du règlement ANC n° 2014-03 modifié par le règlement ANC n° 2022-06, système de base
+source: https://www.anc.gouv.fr/files/anc/files/1_Normes_fran%C3%A7aises/Reglements/Recueils/PCG_Janvier2025/Recueil-NF-Janvier-2025.pdf
+consulted: '2026-11-27'
+
+assets:
+  rubrics:
+    - { code: I }
+    - { code: II }
+    - { code: III, label: "Actif immobilisé", total: "Total de l’actif immobilisé (III)" }
+    - { code: IV, label: "Actif circulant", total: "Total de l’actif circulant (IV)" }
+    - { code: V }
+    - { code: VI }
+    - { code: VII }
+  total: Total général de l’actif (I à VII)
+  posts:
+    - { code: AA, rubric: I, label: "Capital souscrit non appelé (I)", gross: ['109'] }
+    - { code: AB, rubric: II, label: "Frais d’établissement (II)", gross: ['201'], depreciation: ['2801', '2901'] }
+    - { code: AC, rubric: III, heading: "Immobilisations incorporelles", label: "Frais de développement", gross: ['203'], depreciation: ['2803', '2903'] }
+    - { code: AD, rubric: III, heading: "Immobilisations incorporelles", label: "Concessions, brevets, licences, marques, procédés, solutions informatiques, droits et valeurs similaires", gross: ['205'], depreciation: ['2805', '2905'] }
+    - { code: AE, rubric: III, heading: "Immobilisations incorporelles", label: "Fonds commercial", gross: ['207'], depreciation: ['2807', '2907'] }
+    - { code: AF, rubric: III, heading: "Immobilisations incorporelles", label: "Autres immobilisations incorporelles", gross: ['206', '208'], depreciation: ['2806', '2808', '2906', '2908', '280', '290'], verified: false, note: "280 et 290 (comptes de regroupement) par défaut ici" }
+    - { code: AG, rubric: III, heading: "Immobilisations incorporelles", label: "Immobilisations incorporelles en cours, avances et acomptes", gross: ['232', '237'], depreciation: ['2932'] }
+    - { code: AH, rubric: III, heading: "Immobilisations corporelles", label: "Terrains", gross: ['211', '212'], depreciation: ['2812', '2911', '2912'] }
+    - { code: AI, rubric: III, heading: "Immobilisations corporelles", label: "Constructions", gross: ['213', '214'], depreciation: ['2813', '2814', '2913', '2914'] }
+    - { code: AJ, rubric: III, heading: "Immobilisations corporelles", label: "Installations techniques, matériel et outillage industriels", gross: ['215'], depreciation: ['2815', '2915'] }
+    - { code: AK, rubric: III, heading: "Immobilisations corporelles", label: "Autres immobilisations corporelles", gross: ['218'], depreciation: ['2818', '2918', '281', '291'], verified: false, note: "281 et 291 (comptes de regroupement) par défaut ici" }
+    - { code: AL, rubric: III, heading: "Immobilisations corporelles", label: "Immobilisations corporelles en cours, avances et acomptes", gross: ['231', '238'], depreciation: ['2931', '293'], verified: false, note: "293 (compte de regroupement) par défaut ici" }
+    - { code: AM, rubric: III, heading: "Immobilisations financières", label: "Participations", gross: ['261', '262', '266'], depreciation: ['2961', '2962', '2966', '296'], verified: false, note: "296 (compte de regroupement) par défaut ici" }
+    - { code: AN, rubric: III, heading: "Immobilisations financières", label: "Créances rattachées à des participations", gross: ['267', '268'], depreciation: ['2967', '2968'] }
+    - { code: AO, rubric: III, heading: "Immobilisations financières", label: "Titres immobilisés de l’activité de portefeuille", gross: ['273'], depreciation: ['2973'] }
+    - { code: AP, rubric: III, heading: "Immobilisations financières", label: "Autres titres immobilisés", gross: ['271', '272', '27682', '277'], depreciation: ['2971', '2972'] }
+    - { code: AQ, rubric: III, heading: "Immobilisations financières", label: "Prêts", gross: ['274', '27684'], depreciation: ['2974'] }
+    - { code: AR, rubric: III, heading: "Immobilisations financières", label: "Autres immobilisations financières", gross: ['275', '2761', '27685', '27688', '276', '278'], depreciation: ['2975', '2976', '297'], verified: false, note: "276 et 297 (comptes de regroupement) et 278 (mali de fusion sur actifs financiers, non cité par le tableau de passage) par défaut ici" }
+    - { code: BA, rubric: IV, heading: "Stocks et en-cours", label: "Matières premières et autres approvisionnements", gross: ['31', '32'], depreciation: ['391', '392'] }
+    - { code: BB, rubric: IV, heading: "Stocks et en-cours", label: "En-cours de production", gross: ['33', '34'], depreciation: ['393', '394'] }
+    - { code: BC, rubric: IV, heading: "Stocks et en-cours", label: "Produits finis", gross: ['35'], depreciation: ['395'] }
+    - { code: BD, rubric: IV, heading: "Stocks et en-cours", label: "Marchandises", gross: ['37'], depreciation: ['397'] }
+    - { code: BE, rubric: IV, label: "Avances et acomptes versés sur commandes", gross: ['4091'] }
+    - { code: BF, rubric: IV, heading: "Créances", label: "Créances clients et comptes rattachés", gross: ['411', '413', '416', '418'], depreciation: ['491'] }
+    - { code: BG, rubric: IV, heading: "Créances", label: "Autres créances", gross: ['4096', '4097', '4098', '409', '425', '439', '462', '465', '467'], gross_if_debit: ['44', '45'], depreciation: ['495', '496'], verified: false, note: "409 (compte de regroupement) par défaut ici ; 495 et 496 lus comme dépréciations sur la mise en page du tableau de passage" }
+    - { code: BH, rubric: IV, heading: "Créances", label: "Charges constatées d’avance", gross: ['486'] }
+    - { code: BI, rubric: IV, heading: "Créances", label: "Capital souscrit appelé, non versé", gross: ['4562'] }
+    - { code: BJ, rubric: IV, heading: "Valeurs mobilières de placement", label: "Actions propres", gross: ['502'] }
+    - { code: BK, rubric: IV, heading: "Valeurs mobilières de placement", label: "Autres titres", gross: ['50'], depreciation: ['590'], verified: false, note: "590 cité sur les deux postes de VMP, porté ici en entier" }
+    - { code: BL, rubric: IV, label: "Instruments financiers à terme et jetons détenus", gross_if_debit: ['52'] }
+    - { code: BM, rubric: IV, label: "Disponibilités", gross: ['53'], gross_if_debit: ['51'] }
+    - { code: CA, rubric: V, label: "Frais d’émission des emprunts (V)", gross: ['481'] }
+    - { code: CB, rubric: VI, label: "Primes de remboursement des emprunts (VI)", gross: ['169'] }
+    - { code: CC, rubric: VII, label: "Écarts de conversion et différences d’évaluation - Actif (VII)", gross: ['474', '476'] }
+
+liabilities:
+  rubrics:
+    - { code: I, label: "Capitaux propres", total: "Total des capitaux propres (I)" }
+    - { code: I_bis, label: "Autres fonds propres", total: "Total des autres fonds propres (I bis)" }
+    - { code: II, label: "Provisions", total: "Total des provisions (II)" }
+    - { code: III, label: "Dettes", total: "Total des dettes (III)" }
+    - { code: IV }
+  total: Total général du passif (I à IV)
+  posts:
+    - { code: DA, rubric: I, label: "Capital", accounts: ['101', '108', '102'], verified: false, note: "102 (fonds fiduciaires, non cité par le tableau de passage) par défaut ici" }
+    - { code: DB, rubric: I, label: "Primes d’émission, de fusion, d’apport", accounts: ['104'] }
+    - { code: DC, rubric: I, label: "Écarts de réévaluation", accounts: ['105'] }
+    - { code: DD, rubric: I, label: "Écart d’équivalence", accounts: ['107'] }
+    - { code: DE, rubric: I, heading: "Réserves", label: "Réserve légale", accounts: ['1061'] }
+    - { code: DF, rubric: I, heading: "Réserves", label: "Réserves statutaires ou contractuelles", accounts: ['1062', '1063'] }
+    - { code: DG, rubric: I, heading: "Réserves", label: "Réserves réglementées", accounts: ['1064'] }
+    - { code: DH, rubric: I, heading: "Réserves", label: "Autres réserves", accounts: ['1068', '106'], verified: false, note: "106 (compte de regroupement) par défaut ici" }
+    - { code: DI, rubric: I, label: "Report à nouveau", accounts: ['11'] }
+    - { code: DJ, rubric: I, label: "Résultat de l’exercice (bénéfice ou perte)", accounts: ['12'], result: true }
+    - { code: DK, rubric: I, label: "Subventions d’investissement", accounts: ['13'] }
+    - { code: DL, rubric: I, label: "Provisions réglementées", accounts: ['14'] }
+    - { code: DM, rubric: I_bis, label: "Autres fonds propres", accounts: ['1671', '1674', '167'], verified: false, note: "rubrique facultative ; 1671 et 1674 non cités par le tableau de passage" }
+    - { code: EA, rubric: II, label: "Provisions pour risques", accounts: ['151'] }
+    - { code: EB, rubric: II, label: "Provisions pour charges", accounts: ['152'] }
+    - { code: FA, rubric: III, label: "Emprunts obligataires convertibles", accounts: ['161'] }
+    - { code: FB, rubric: III, label: "Autres emprunts obligataires", accounts: ['163'] }
+    - { code: FC, rubric: III, label: "Emprunts et dettes auprès des établissements de crédit", accounts: ['164'], if_credit: ['51'] }
+    - { code: FD, rubric: III, label: "Emprunts et dettes financières diverses", accounts: ['165', '166', '1675', '168', '17', '162'], verified: false, note: "162 (non cité par le tableau de passage) par défaut ici" }
+    - { code: FE, rubric: III, label: "Instruments financiers à terme", if_credit: ['52'] }
+    - { code: FF, rubric: III, label: "Avances et acomptes reçus sur commandes en cours", accounts: ['4191'] }
+    - { code: FG, rubric: III, label: "Dettes fournisseurs et comptes rattachés", accounts: ['401', '403', '4081', '4088', '408'], verified: false, note: "408 (compte de regroupement) et 4088 par défaut ici" }
+    - { code: FH, rubric: III, label: "Dettes fiscales et sociales", accounts: ['421', '422', '424', '426', '427', '428', '431', '437', '438'], if_credit: ['44'] }
+    - { code: FI, rubric: III, label: "Dettes sur immobilisations et comptes rattachés", accounts: ['269', '279', '404', '405', '4084'] }
+    - { code: FJ, rubric: III, label: "Autres dettes", accounts: ['4196', '4197', '4198', '419', '464', '468', '509'], if_credit: ['45'], verified: false, note: "419 (compte de regroupement) par défaut ici" }
+    - { code: FK, rubric: III, label: "Produits constatés d’avance", accounts: ['487'] }
+    - { code: GA, rubric: IV, label: "Écarts de conversion et différences d’évaluation - Passif (IV)", accounts: ['475', '477'] }
+
+# Not in the model: the accounts to be cleared before the closing, and those the « tableaux de passage »
+# leave out (immobilisations mises en concession; stocks from fixed assets or in transit; mali de fusion
+# on current assets). A balance on one of them is shown as an anomaly, never placed in a post.
+outside: ['18', '22', '282', '292', '36', '38', '471', '472', '473', '478', '488', '58']
+
+income:
+  rubrics:
+    - { code: I, label: "Produits d’exploitation", total: "Total des produits d’exploitation (I)" }
+    - { code: II, label: "Charges d’exploitation", total: "Total des charges d’exploitation (II)" }
+    - { code: III }
+    - { code: IV }
+    - { code: V, label: "Produits financiers", total: "Total des produits financiers (V)" }
+    - { code: VI, label: "Charges financières", total: "Total des charges financières (VI)" }
+    - { code: VII }
+    - { code: VIII }
+    - { code: IX }
+    - { code: X }
+  turnover: { label: "Montant net du chiffre d’affaires", lines: [RA, RB], after: RB }
+  lines:
+    - { code: RA, rubric: I, label: "Ventes de marchandises", accounts: ['707', '7097'] }
+    - { code: RB, rubric: I, label: "Production vendue", accounts: ['701', '702', '703', '704', '705', '706', '708', '7091', '7092', '7094', '7095', '7096', '7098', '709'], verified: false, note: "709 (compte de regroupement) et 708, 7098 par défaut ici" }
+    - { code: RD, rubric: I, label: "Production stockée", accounts: ['71'] }
+    - { code: RE, rubric: I, label: "Production immobilisée", accounts: ['72'] }
+    - { code: RF, rubric: I, label: "Subventions", accounts: ['74'] }
+    - { code: RG, rubric: I, label: "Reprises sur amortissements, dépréciations et provisions", accounts: ['781'] }
+    - { code: RH, rubric: I, label: "Produits des cessions d’immobilisations incorporelles et corporelles", accounts: ['757'] }
+    - { code: RI, rubric: I, label: "Autres produits", accounts: ['75'] }
+    - { code: SA, rubric: II, label: "Achats de marchandises", accounts: ['607', '6097'] }
+    - { code: SB, rubric: II, label: "Variation de stocks (marchandises)", accounts: ['6037'] }
+    - { code: SC, rubric: II, label: "Achats de matières premières et autres approvisionnements", accounts: ['601', '602', '6091', '6092', '609'], verified: false, note: "609 (compte de regroupement) par défaut ici" }
+    - { code: SD, rubric: II, label: "Variation de stocks (matières premières et approvisionnements)", accounts: ['6031', '6032', '603'], verified: false, note: "603 (compte de regroupement) par défaut ici" }
+    - { code: SE, rubric: II, label: "Autres achats et charges externes", accounts: ['604', '605', '606', '608', '6094', '6095', '6096', '6098', '61', '62'] }
+    - { code: SF, rubric: II, label: "Impôts, taxes et versements assimilés", accounts: ['63'] }
+    - { code: SG, rubric: II, label: "Salaires", accounts: ['641', '644', '648', '649'], verified: false, note: "644 non cité ; 648 et 649 par défaut ici" }
+    - { code: SH, rubric: II, label: "Cotisations sociales", accounts: ['645', '646', '647'], verified: false, note: "646 non cité" }
+    - { code: SI, rubric: II, label: "Dotations aux amortissements sur immobilisations", accounts: ['6811', '681'], verified: false, note: "681 (compte de regroupement) par défaut ici" }
+    - { code: SJ, rubric: II, label: "Dotations aux dépréciations sur immobilisations", accounts: ['6816'] }
+    - { code: SK, rubric: II, label: "Dotations aux dépréciations sur actif circulant", accounts: ['6817'] }
+    - { code: SL, rubric: II, label: "Dotations aux provisions", accounts: ['6815'] }
+    - { code: SM, rubric: II, label: "Valeurs comptables des immobilisations incorporelles et corporelles cédées", accounts: ['657'] }
+    - { code: SN, rubric: II, label: "Autres charges", accounts: ['65'] }
+    - { code: TA, rubric: III, label: "Bénéfice attribué ou perte transférée (III)", accounts: ['755'] }
+    - { code: TB, rubric: IV, label: "Perte supportée ou bénéfice transféré (IV)", accounts: ['655'] }
+    - { code: UA, rubric: V, label: "De participation", accounts: ['761'] }
+    - { code: UB, rubric: V, label: "D’autres valeurs mobilières et créances de l’actif immobilisé", accounts: ['762', '764'] }
+    - { code: UC, rubric: V, label: "Autres intérêts et produits assimilés", accounts: ['763', '765', '768'], verified: false, note: "768 non cité par le tableau de passage" }
+    - { code: UD, rubric: V, label: "Reprises sur dépréciations et provisions", accounts: ['786'] }
+    - { code: UE, rubric: V, label: "Différences positives de change", accounts: ['766'] }
+    - { code: UF, rubric: V, label: "Produits des cessions d’immobilisations financières", accounts: ['7671', '7672', '767'], verified: false, note: "767 (compte de regroupement) par défaut ici" }
+    - { code: UG, rubric: V, label: "Produits nets sur cessions de valeurs mobilières de placement et d’instruments de trésorerie", accounts: ['7673', '7674'] }
+    - { code: VA, rubric: VI, label: "Dotations aux amortissements, aux dépréciations et aux provisions", accounts: ['686'] }
+    - { code: VB, rubric: VI, label: "Intérêts et charges assimilées", accounts: ['661', '664', '665', '668'], verified: false, note: "668 non cité par le tableau de passage" }
+    - { code: VC, rubric: VI, label: "Différences négatives de change", accounts: ['666'] }
+    - { code: VD, rubric: VI, label: "Valeurs comptables des immobilisations financières cédées", accounts: ['6671', '6672', '667'], verified: false, note: "667 (compte de regroupement) par défaut ici" }
+    - { code: VE, rubric: VI, label: "Charges nettes sur cessions de valeurs mobilières de placement et d’instruments de trésorerie", accounts: ['6673', '6674'] }
+    - { code: WA, rubric: VII, label: "Produits exceptionnels (VII)", accounts: ['77', '787'] }
+    - { code: WB, rubric: VIII, label: "Charges exceptionnelles (VIII)", accounts: ['67', '687'] }
+    - { code: XA, rubric: IX, label: "Participation des salariés aux résultats (IX)", accounts: ['691'] }
+    - { code: XB, rubric: X, label: "Impôts sur les bénéfices (X)", accounts: ['695', '696', '698', '699'] }
+  # Each result follows the rubric named by `after`: a sum of rubrics, « - » subtracting one.
+  results:
+    - { code: R1, after: II, label: "1. Résultat d’exploitation (I - II)", sum: [I, -II] }
+    - { code: R2, after: VI, label: "2. Résultat financier (V - VI)", sum: [V, -VI] }
+    - { code: R3, after: VI, label: "3. Résultat courant avant impôts (I - II + III - IV + V - VI)", sum: [I, -II, III, -IV, V, -VI] }
+    - { code: R4, after: VIII, label: "4. Résultat exceptionnel (VII - VIII)", sum: [VII, -VIII] }
+    - { code: TP, after: X, label: "Total des produits (I + III + V + VII)", sum: [I, III, V, VII] }
+    - { code: TC, after: X, label: "Total des charges (II + IV + VI + VIII + IX + X)", sum: [II, IV, VI, VIII, IX, X] }
+    - { code: R5, after: X, label: "Bénéfice ou perte (total des produits - total des charges)", sum: [I, III, V, VII, -II, -IV, -VI, -VIII, -IX, -X], net: true }
+
+# The intermediate management balances: the PCG 2025 no longer has the table (art. 842-1 of the
+# earlier PCG, system « développé », dropped by regulation 2022-06), so this is that table carried
+# over onto the 2025 posts - all unverified. A term reads lines of the income statement (`lines`),
+# accounts (`accounts`, minus `except`) in their natural sign, or an earlier balance (`balance`);
+# `sign: '-'` subtracts it. The chain ends on the result of the income statement (R5).
+intermediate:
+  verified: false
+  note: Le PCG 2025 ne donne plus le tableau des soldes intermédiaires de gestion ; il reprend celui de l’ancien art. 842-1 sur les comptes actuels.
+  balances:
+    - code: MC
+      label: Marge commerciale
+      terms:
+        - { label: "Ventes de marchandises", lines: [RA] }
+        - { label: "Coût d’achat des marchandises vendues", lines: [SA, SB], sign: '-' }
+    - code: PE
+      label: Production de l’exercice
+      terms:
+        - { label: "Production vendue", lines: [RB] }
+        - { label: "Production stockée", lines: [RD] }
+        - { label: "Production immobilisée", lines: [RE] }
+    - code: VAJ
+      label: Valeur ajoutée
+      terms:
+        - { label: "Marge commerciale", balance: MC }
+        - { label: "Production de l’exercice", balance: PE }
+        - { label: "Consommations de l’exercice en provenance des tiers", lines: [SC, SD, SE], sign: '-' }
+    - code: EBE
+      label: Excédent brut d’exploitation
+      terms:
+        - { label: "Valeur ajoutée", balance: VAJ }
+        - { label: "Subventions d’exploitation", accounts: ['74'], except: ['747'] }
+        - { label: "Impôts, taxes et versements assimilés", lines: [SF], sign: '-' }
+        - { label: "Charges de personnel", lines: [SG, SH], sign: '-' }
+    - code: REX
+      label: Résultat d’exploitation
+      terms:
+        - { label: "Excédent brut d’exploitation", balance: EBE }
+        - { label: "Quote-part des subventions d’investissement virée au résultat", accounts: ['747'] }
+        - { label: "Reprises sur amortissements, dépréciations et provisions", lines: [RG] }
+        - { label: "Produits des cessions d’immobilisations incorporelles et corporelles", lines: [RH] }
+        - { label: "Autres produits", lines: [RI] }
+        - { label: "Dotations aux amortissements, dépréciations et provisions", lines: [SI, SJ, SK, SL], sign: '-' }
+        - { label: "Valeurs comptables des immobilisations incorporelles et corporelles cédées", lines: [SM], sign: '-' }
+        - { label: "Autres charges", lines: [SN], sign: '-' }
+    - code: RCAI
+      label: Résultat courant avant impôts
+      terms:
+        - { label: "Résultat d’exploitation", balance: REX }
+        - { label: "Quotes-parts de résultat sur opérations faites en commun", lines: [TA] }
+        - { label: "Quotes-parts de résultat sur opérations faites en commun (charges)", lines: [TB], sign: '-' }
+        - { label: "Produits financiers", lines: [UA, UB, UC, UD, UE, UF, UG] }
+        - { label: "Charges financières", lines: [VA, VB, VC, VD, VE], sign: '-' }
+    - code: RX
+      label: Résultat exceptionnel
+      terms:
+        - { label: "Produits exceptionnels", lines: [WA] }
+        - { label: "Charges exceptionnelles", lines: [WB], sign: '-' }
+    - code: RN
+      label: Résultat de l’exercice
+      terms:
+        - { label: "Résultat courant avant impôts", balance: RCAI }
+        - { label: "Résultat exceptionnel", balance: RX }
+        - { label: "Participation des salariés aux résultats", lines: [XA], sign: '-' }
+        - { label: "Impôts sur les bénéfices", lines: [XB], sign: '-' }
+    - code: PVMV
+      label: Plus et moins-values de cession d’éléments d’actif
+      memo: true
+      terms:
+        - { label: "Produits des cessions d’immobilisations", accounts: ['757', '7671'] }
+        - { label: "Valeurs comptables des immobilisations cédées", accounts: ['657', '6671'], sign: '-' }
+
+annex:
+  methods:
+    - Les comptes annuels sont établis selon le règlement ANC n° 2014-03 relatif au plan comptable général, modifié par le règlement ANC n° 2022-06 (PCG 2025), dans le respect des principes de prudence, de permanence des méthodes, de continuité d’exploitation et d’indépendance des exercices.
+    - Les immobilisations sont inscrites à leur coût d’acquisition ou de production. Elles sont amorties selon le plan de leur fiche (linéaire, dégressif ou unités d’œuvre) ; l’écart avec l’amortissement fiscal est porté en amortissement dérogatoire.
+    - Les stocks sont évalués selon la méthode choisie pour chaque article (coût moyen pondéré ou premier entré, premier sorti). Les créances sont inscrites à leur valeur nominale et dépréciées lorsque leur recouvrement est compromis.
+  # The table of provisions and impairments: one line per group of accounts, opening (the à-nouveaux),
+  # increases (credits of the exercise), decreases (debits), closing.
+  provisions:
+    - { label: "Provisions réglementées", accounts: ['14'] }
+    - { label: "Provisions pour risques et charges", accounts: ['15'] }
+    - { label: "Dépréciations des immobilisations", accounts: ['29'] }
+    - { label: "Dépréciations des stocks et en-cours", accounts: ['39'] }
+    - { label: "Dépréciations des comptes de tiers", accounts: ['49'] }
+    - { label: "Dépréciations des valeurs mobilières de placement", accounts: ['59'] }
+  # The state of receivables and debts by term: the posts named, each account of them at more than one
+  # year when its number starts with one of `long_term`, else at one year at most (a simplification:
+  # the part of a loan due within the year needs its repayment schedule).
+  maturities:
+    long_term: ['16', '17', '26', '27']
+    receivables: [AN, AQ, AR, BE, BF, BG, BH, BI]
+    debts: [FA, FB, FC, FD, FE, FF, FG, FH, FI, FJ, FK]
