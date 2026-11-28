@@ -54,6 +54,13 @@ final class FormatExtension
         return null === $rate ? '' : FrenchFormat::percent($rate);
     }
 
+    /** « 48 060 », « 12,4 »: a number with the decimals it has (a quantity of units of work, a rate). */
+    #[AsTwigFilter('decimal')]
+    public static function decimal(BigNumber|int|string|null $value): string
+    {
+        return null === $value ? '' : FrenchFormat::number($value);
+    }
+
     #[AsTwigFilter('quantity')]
     public static function quantity(BigNumber|int|string|null $quantity, int $scale = 2): string
     {

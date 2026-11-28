@@ -202,4 +202,14 @@ final readonly class Assistance
     {
         return $teacher || AssistanceLevel::None !== $this->level;
     }
+
+    /**
+     * The tables of a cost study are calculated by the tool from the hypotheses the student sets
+     * (G, B and A; design-ux.md § 3.2, « Coûts complets »); at « Aucun filet » they are the student's
+     * to fill, cell by cell, and the tool's calculation is shown to the teacher beside their figures.
+     */
+    public function calculatesCostTables(bool $teacher): bool
+    {
+        return $teacher || AssistanceLevel::None !== $this->level;
+    }
 }

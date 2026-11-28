@@ -1,0 +1,50 @@
+{#
+ # Pilotage › Coûts complets › Nouvelle étude (step 5.2): its name, the axis whose sections are the
+ # centres of analysis, its period. F10 creates it and opens its first step.
+ #}
+{% extends 'analytics/_layout.html.twig' %}
+
+{% set module_current = 'costs' %}
+{% set dossier_title = 'Nouvelle étude de coûts' %}
+{% set status_keys = [{combo: 'F10', verb: 'Créer'}] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Nouvelle étude de coûts" :trail="[
+        {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
+        {label: 'Coûts complets', href: path('app_costs', {dossier: dossier.id})},
+        {label: 'Nouvelle étude', href: path('app_costs_new', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path('app_costs', {dossier: dossier.id}) }}">Annuler</twig:Px:Button>
+            <twig:Px:Button type="submit" variant="primary" form="cost-study-new" shortcut="F10 Ctrl+S">Créer l’étude</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% if axis_list is empty %}
+        <twig:Px:Card>
+            <twig:Px:Empty icon="chart-column" title="Aucun axe analytique" text="Les centres d’analyse sont les sections d’un axe : créez-les d’abord dans « Axes et sections »."/>
+        </twig:Px:Card>
+    {% else %}
+        <form method="post" action="{{ path('app_costs_new', {dossier: dossier.id}) }}" id="cost-study-new" novalidate data-controller="focus-error">
+            <input type="hidden" name="_token" value="{{ csrf_token('cost-study-new-' ~ dossier.id) }}">
+            <twig:Px:Card title="Étude">
+                <div class="px-fieldgrid">
+                    <twig:Px:Field id="label" label="Nom de l’étude" :required="true" :wide="true" :error="errors.label ?? null">
+                        <twig:Px:Input id="label" value="{{ values.label }}" :required="true" :error="errors.label ?? null" maxlength="80" autocomplete="off" autofocus/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="axis" label="Axe des centres d’analyse" :required="true" :error="errors.axis ?? null">
+                        <twig:Px:Select id="axis" placeholder="Choisir l’axe…" :options="axis_list|map(a => {value: a.code, label: a.code ~ ' · ' ~ a.label})" value="{{ values.axis }}" :required="true" :error="errors.axis ?? null"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="periodStart" label="Début de la période" :required="true" :error="errors.periodStart ?? null">
+                        <twig:Px:DateInput id="periodStart" :reference="dossier.dossierDate" :value="values.start matches '/^\\d{4}-\\d{2}-\\d{2}$/' ? date(values.start) : null" :required="true" :error="errors.periodStart ?? null"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="periodEnd" label="Fin de la période" :required="true" :error="errors.periodEnd ?? null">
+                        <twig:Px:DateInput id="periodEnd" :reference="dossier.dossierDate" :value="values.end matches '/^\\d{4}-\\d{2}-\\d{2}$/' ? date(values.end) : null" :required="true" :error="errors.periodEnd ?? null"/>
+                    </twig:Px:Field>
+                </div>
+            </twig:Px:Card>
+        </form>
+    {% endif %}
+{% endblock %}

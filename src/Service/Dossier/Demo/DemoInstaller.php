@@ -41,6 +41,7 @@ use App\Service\Accounting\Template\TemplateFile;
 use App\Service\Accounting\Template\TemplateSheet;
 use App\Service\Analytics\AnalyticMovements;
 use App\Service\Analytics\AnalyticStructure;
+use App\Service\Analytics\Costs\CostStudies;
 use App\Service\Assets\FixedAssetDisposals;
 use App\Service\Assets\FixedAssetSheet;
 use App\Service\Audit\AuditTrail;
@@ -65,6 +66,7 @@ use App\Service\Payroll\Plan\PayrollPlanInstaller;
 use App\Service\Payroll\Settings\PayrollEstablishmentRules;
 use App\Service\Sales\SalesDocumentDraft;
 use App\Service\Sales\SalesDocuments;
+use App\Service\Shared\Money;
 use App\Service\Shared\Portal\PortalFault;
 use App\Service\ThirdParty\ThirdPartyRules;
 use App\Service\ThirdParty\ThirdPartySheet;
@@ -124,6 +126,7 @@ final readonly class DemoInstaller
         private AnalyticStructure $analyticStructure,
         private AnalyticMovements $analyticMovements,
         private AnalyticAxisRepository $analyticAxes,
+        private CostStudies $costStudies,
         private AssistanceLevels $assistanceLevels,
         private InvoiceGenerator $invoices,
         private Documents $documents,
@@ -395,7 +398,7 @@ final readonly class DemoInstaller
         }
     }
 
-    /** The analytic operations, once the entries are in (AnalyticMovements). */
+    /** The analytic operations, once the entries are in (AnalyticMovements), then the cost studies (CostStudies, step 5.2). */
     private function installAnalyticMovements(Dossier $dossier, DemoAnalyticsFile $file, string $actor): void
     {
         foreach ($file->movements as $index => $movement) {
@@ -403,6 +406,16 @@ final readonly class DemoInstaller
             if ([] !== $errors) {
                 throw new \InvalidArgumentException('analytics.yaml : movements['.$index.'] : '.implode(' ', $errors));
             }
+        }
+        foreach ($file->costStudies as $index => $study) {
+            $fail = static fn (array $errors) => [] === $errors ? null : throw new \InvalidArgumentException('analytics.yaml : cost_studies['.$index.'] : '.implode(' ', array_map(static fn (string $field, string $error): string => $field.' : '.$error, array_keys($errors), $errors)));
+            $created = $this->costStudies->create($dossier, $study['label'], $this->analyticAxes->findOneBy(['dossier' => $dossier, 'code' => $study['axis']]), $study['start'], $study['end'], $actor);
+            $fail($created['errors']);
+            $products = array_map(static fn (array $row): array => [...$row, 'price' => (string) Money::euros($row['price'] ?? '0')->cents], $study['products']);
+            $fail($this->costStudies->save($created['study'] ?? throw new \LogicException('Created.'), [
+                'label' => $study['label'], 'start' => $study['start'], 'end' => $study['end'], 'directAccounts' => $study['directAccounts'],
+                'labourRate' => Money::euros($study['labourRate'])->cents, 'comment' => '',
+            ], $study['centres'], $products, $actor));
         }
     }
 

@@ -1,0 +1,59 @@
+{#
+ # A cost study's frame (step 5.2, gabarit E): its head (delete for whoever enters), the two steps,
+ # the refusal of a calculation and the errors of a save. A step sets `step` and fills
+ # `study_body`; the controller gives `result` (null when refused), `fill` (the student fills the
+ # tables, « Aucun filet »), `compare` (the teacher reads the student's figures beside the tool's).
+ #}
+{% extends 'analytics/_layout.html.twig' %}
+
+{% set module_current = 'costs' %}
+{% set dossier_title = study.label %}
+{% set status_keys = can_edit ? [{combo: 'F10', verb: 'Enregistrer'}] : [] %}
+{% set study_url = path('app_costs_study', {dossier: dossier.id, study: study.id}) %}
+{% set products_url = path('app_costs_products', {dossier: dossier.id, study: study.id}) %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ study.label }}" :trail="[
+        {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
+        {label: 'Coûts complets', href: path('app_costs', {dossier: dossier.id})},
+        {label: study.label, href: study_url},
+    ]">
+        <twig:block name="actions">
+            {% if can_edit %}
+                <form method="post" action="{{ path('app_costs_delete', {dossier: dossier.id, study: study.id}) }}" id="study-delete">
+                    <input type="hidden" name="_token" value="{{ csrf_token('cost-study-' ~ study.id) }}">
+                </form>
+                <twig:Px:ConfirmButton label="Supprimer l’étude" confirmLabel="Confirmer la suppression" icon="trash-2" type="submit" form="study-delete"/>
+                {% if fill and result %}<twig:Px:Button type="submit" form="cost-answers" icon="save">Enregistrer les tableaux</twig:Px:Button>{% endif %}
+                <twig:Px:Button type="submit" variant="primary" form="cost-hypotheses" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>
+            {% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% set study_body %}{{ block('study_body') }}{% endset %}
+    <twig:Px:Stepper label="Étapes de l’étude" :steps="[
+        {label: 'Répartition des charges indirectes', href: study_url, state: step == 'distribution' ? 'current' : 'done'},
+        {label: 'Coûts des produits', href: products_url, state: step == 'products' ? 'current' : (result ? 'done' : 'todo')},
+    ]"/>
+    {% if errors is not empty %}
+        <twig:Px:Alert tone="danger">Les hypothèses ne sont pas enregistrées : {{ errors|length > 1 ? errors|length ~ ' champs sont à corriger' : 'un champ est à corriger' }}.</twig:Px:Alert>
+    {% endif %}
+    {% if refusal %}
+        <twig:Px:Alert tone="warning">Le calcul n’est pas possible : {{ refusal }}</twig:Px:Alert>
+    {% endif %}
+    {% if fill %}
+        <twig:Px:Alert tone="info">Niveau « Aucun filet » : les tableaux sont à remplir, case par case, à partir de vos hypothèses ; l’enseignant lit vos chiffres à côté de ceux de l’outil.</twig:Px:Alert>
+    {% elseif compare %}
+        <twig:Px:Alert tone="info">Les chiffres saisis par l’étudiant sont écrits sous ceux de l’outil ; « Écart » quand ils diffèrent.</twig:Px:Alert>
+    {% endif %}
+    {{ study_body }}
+{% endblock %}
+
+{% block study_body %}{% endblock %}
+
+{% block facts %}
+    <span>Période du {{ study.periodStart|date_fr }} au {{ study.periodEnd|date_fr }} · axe {{ study.axis.code }}</span>
+    <span>Balance analytique, brouillard inclus · stocks à la fin de la période</span>
+{% endblock %}
