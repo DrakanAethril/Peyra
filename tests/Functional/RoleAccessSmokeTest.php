@@ -41,6 +41,7 @@ use App\Service\Accounting\Template\TemplateLineDraft;
 use App\Service\Accounting\Template\TemplateSheet;
 use App\Service\Analytics\AnalyticStructure;
 use App\Service\Analytics\Budgets\Budgets;
+use App\Service\Finance\Investment\InvestmentStudies;
 use App\Service\Analytics\Costs\CostStudies;
 use App\Service\Assets\FixedAssetDraft;
 use App\Service\Assets\FixedAssetSheet;
@@ -351,6 +352,14 @@ final class RoleAccessSmokeTest extends WebTestCase
 
             return $budget->getId();
         });
+        $investmentId = $client->getContainer()->get(DossierContext::class)->within($saved, static function () use ($client, $saved): ?int {
+            $studies = $client->getContainer()->get(InvestmentStudies::class);
+            $study = $studies->create($saved, 'Centre d’usinage', 'test')['study'] ?? throw new \LogicException('The study was created.');
+            self::assertSame([], $studies->saveProject($study, ['label' => 'Centre d’usinage', 'amount' => '10000000', 'years' => '5', 'residual' => '', 'workingCapital' => '500000', 'discountRate' => '10', 'taxRate' => '25', 'comment' => ''], array_fill(0, 5, '6000000'), array_fill(0, 5, '2000000'), 'test'));
+            self::assertSame([], $studies->saveFinancing($study, ['loanCapital' => '8000000', 'loanRate' => '5', 'loanYears' => '4', 'loanMode' => 'annuity', 'rent' => '2500000', 'leaseYears' => '5', 'option' => '100000', 'contribution' => '2000000', 'openingCash' => '1000000'], '', 'test'));
+
+            return $study->getId();
+        });
         $countId = $client->getContainer()->get(DossierContext::class)->within($saved, static fn (): ?int => $client->getContainer()->get(StockCounts::class)->open($saved, $saved->getDossierDate(), 'Dépôt principal', 'test')->getId());
         [$statementId, $statementLineId, $ruleId] = $client->getContainer()->get(DossierContext::class)->within($saved, static function () use ($client, $saved): array {
             $journal = $client->getContainer()->get(JournalRepository::class)->findOneByCode($saved, 'BQ1') ?? throw new \LogicException('BQ1');
@@ -444,6 +453,8 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/financial-analysis/caf.xlsx', '/financial-analysis/value-added.csv', '/financial-analysis/functional.xlsx', '/financial-analysis/indicators.csv',
             '/financial-analysis/ratios', '/financial-analysis/funding', '/financial-analysis/comparison', '/financial-analysis/comment',
             '/financial-analysis/ratios.xlsx',
+            '/investments', '/investments/'.$investmentId, '/investments/'.$investmentId.'/financing', '/investments/'.$investmentId.'/plan',
+            '/investments/'.$investmentId.'/flows.xlsx', '/investments/'.$investmentId.'/loan.csv', '/investments/'.$investmentId.'/comparison.xlsx', '/investments/'.$investmentId.'/plan.csv',
         ];
         foreach (array_map(static fn (string $path): string => '/d/'.$dossier.$path, $screens) as $url) {
             $actual = [];
