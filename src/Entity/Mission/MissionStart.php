@@ -11,7 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Where a dossier stood when a mission was given to its distribution (step 2.11b): the fingerprints
- * of the entries it held (AnswerKeyReading::fingerprint(), one per entry) and the pièces it had
+ * of the entries it held (an entry's fingerprint, as the answer key reads it) and the pièces it had
  * already processed (PieceComparator::arrivalKey()). The compared correction reads what the student
  * added since - a mission « s'enchaîne sur la précédente », whose entries are not this one's. Global,
  * written once by MissionStarts, never moved by a return to a restore point.

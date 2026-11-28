@@ -21,7 +21,6 @@ use Doctrine\ORM\EntityManagerInterface;
  * same dossier does not find the previous one's entries « en trop »). Two aggregated queries per
  * dossier, never a hydration: a class of thirty dossiers of 250 entries is read in well under a
  * second. A dossier still being copied keeps nothing: it is the template, the answer key's own start.
- *
  */
 final readonly class MissionStarts
 {

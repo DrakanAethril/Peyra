@@ -19,6 +19,10 @@ use PHPUnit\Framework\TestCase;
  * the `answer_key` of its screen - is named in the same way only by its entity, its door and the
  * Corrigé tab; elsewhere one asks AnswerKeyStatus, which says whether one is recorded and nothing of
  * what it holds.
+ *
+ * The compared correction's readings (step 2.11b) - DossierCorrections, MissionCorrections and what
+ * they build - are called only by the teacher's correction screen; what a student receives goes
+ * through StudentCorrection alone, which hands out their gaps in words, never the answer key.
  */
 final class AnswerKeyStaysHomeTest extends TestCase
 {
@@ -64,6 +68,43 @@ final class AnswerKeyStaysHomeTest extends TestCase
         sort($offenders);
 
         self::assertSame([], $offenders, 'Le corrigé d’une pièce ne se lit qu’en mode préparation.');
+    }
+
+    /** Where the correction's readings may be named: their home, and the teacher's correction screen. */
+    private const array CORRECTION_ALLOWED = [
+        'src/Service/Mission/Correction/',
+        'src/Controller/Mission/MissionCorrectionController.php',
+    ];
+
+    private const string CORRECTION_NAMES = '/\b(DossierCorrections|MissionCorrections|CorrectionBoard|CorrectionCopy|EntryDiff|DossierComparison)\b/';
+
+    public function testOnlyTheTeachersCorrectionScreenReadsTheComparison(): void
+    {
+        $root = \dirname(__DIR__, 2);
+        $offenders = [];
+        foreach (['src', 'templates'] as $directory) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/'.$directory, \FilesystemIterator::SKIP_DOTS)) as $file) {
+                if (!$file instanceof \SplFileInfo || !\in_array($file->getExtension(), ['php', 'twig'], true)) {
+                    continue;
+                }
+                $relative = substr($file->getPathname(), \strlen($root) + 1);
+                $allowed = false;
+                foreach (self::CORRECTION_ALLOWED as $place) {
+                    $allowed = $allowed || (str_ends_with($place, '/') ? str_starts_with($relative, $place) : $relative === $place);
+                }
+                $source = file_get_contents($file->getPathname());
+                self::assertIsString($source);
+                if (!$allowed && 1 === preg_match(self::CORRECTION_NAMES, $source)) {
+                    $offenders[] = $relative;
+                }
+            }
+        }
+        sort($offenders);
+
+        self::assertSame([], $offenders, 'Seul l’écran de correction de l’enseignant lit la comparaison ; l’étudiant passe par StudentCorrection.');
+        $received = file_get_contents($root.'/src/Controller/Mission/MissionCorrectionReceivedController.php');
+        self::assertIsString($received);
+        self::assertStringContainsString('StudentCorrection', $received);
     }
 
     public function testTheScannerFindsEachName(): void
