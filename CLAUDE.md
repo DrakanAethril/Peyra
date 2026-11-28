@@ -1411,6 +1411,19 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   balance per exercise end on the fiche, prospective in the plan. State: `FixedAssetStatements` (for 3.6's annexe).
   A fiche with entries of its pièces is not deleted (`FixedAssetSheet::isDeletable()`).
 
+## VAT (built at step 3.1a)
+
+- **Fiscalité › TVA** (`/d/{dossier}/tax/vat[/settings|/{start}[/ca3|/lines/{line}]]`, `TAX_READ`/`TAX_ENTER` = the general
+  area, `MissionModule::Tax`): `VatSettings` (regime réel normal monthly/quarterly or franchise, debits, deduction
+  coefficient; no row = monthly, 100 %) and `VatReturn` (a period's declared lines in whole euros), `VatReturns` the door.
+- **No entry carries a VAT code**: the pure `VatEntryReading` reads it from the VAT account, the third party's country
+  and tax ÷ base against `fiscal.vat.rates`; what does not read is set apart. `Ca3Form` is the 3310-CA3 read from
+  `fiscal.vat.ca3_form_lines`, `ca3_totals` and `codes`: **no line number in the code** - name a role
+  (`$form->role('net_vat_due')`). `Ca3Calculator` rounds each line once (`VatRounding`), `Ca3Form::complete()` chains the
+  totals of a computed or a typed form alike. Tests: `tests/Service/Tax/Vat/` (maquette 3's November by hand).
+- In a template, a variable named like a prop of the component it sits in is hidden (`rows` in `Px:Table`, `computed`
+  in `Px:Card`: the CA3 says `vat_computed`).
+
 ## Financial statements (built at step 3.6)
 
 - **Immobilisations et clôture › États financiers** (`/d/{dossier}/closing/statements[/income|/intermediate|/trial-balance|/annex|/posts/{code}]`, `.pdf` the « plaquette »; a reading for whoever opens the dossier): the exercise of the dossier's date drawn up on that date, the previous exercise beside it when it carries entries.
