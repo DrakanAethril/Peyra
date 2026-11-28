@@ -53,6 +53,7 @@ use App\Service\Banking\Rule\BankRules;
 use App\Service\Banking\Statement\BankStatements;
 use App\Service\Banking\Statement\StatementCsv;
 use App\Service\Document\Documents;
+use App\Service\Document\Preparation\PiecePreparation;
 use App\Service\Document\Generator\InvoiceGenerator;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Exercises;
@@ -132,6 +133,7 @@ final readonly class DemoInstaller
         private Documents $documents,
         private Payments $payments,
         private StockCounts $stockCounts,
+        private PiecePreparation $preparation,
         #[Autowire('%kernel.project_dir%/fixtures/demo')]
         private string $directory,
     ) {
@@ -175,6 +177,7 @@ final readonly class DemoInstaller
         $analyticsFile = DemoAnalyticsFile::read($this->directory.'/analytics.yaml');
         $documentFile = DemoDocumentFile::read($this->directory.'/documents.yaml');
         $dayToDayFile = DemoDayToDayFile::read($this->directory.'/day_to_day.yaml');
+        $missionFile = DemoMissionFile::read($this->directory.'/mission.yaml');
         $dossier = new Dossier(DossierKind::Template, $file->company, $file->dossierDate, null, null, $at, null);
         $dossier->describeInLibrary($file->library['title'], $file->library['description'], $file->library['level'], $file->library['processes']);
         $this->entityManager->persist($dossier);
@@ -218,6 +221,7 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installAnalyticMovements($dossier, $analyticsFile, $actor));
         $this->context->within($dossier, fn () => $this->installDocuments($dossier, $documentFile, $actor));
         $this->context->within($dossier, fn () => $this->installDayToDay($dossier, $dayToDayFile, $actor));
+        $this->context->within($dossier, fn () => $this->installMissionPieces($dossier, $missionFile, $actor));
         $this->auditTrail->inDossier(
             $dossier,
             AuditAction::DossierCreated,
@@ -453,6 +457,32 @@ final readonly class DemoInstaller
             foreach ($this->invoices->generate($dossier, $invoice, $actor) as $document) {
                 $this->documents->scheduleArrival($document, $invoice->operation->date, $actor);
                 $document->posted($entry);
+            }
+        }
+        $this->entityManager->flush();
+    }
+
+    /**
+     * The pièces of April the mission of lot 2 is played on (review 2.12b): printed by the
+     * generator, arriving on their own date, left « à traiter », each with the errors the teacher
+     * slips into it - a refused error fails the installation, named.
+     */
+    private function installMissionPieces(Dossier $dossier, DemoMissionFile $file, string $actor): void
+    {
+        foreach ($file->pieces as $index => $piece) {
+            $where = 'mission.yaml : pieces['.$index.'] ('.$piece['order']->number.')';
+            $invoice = $this->invoices->prepare($dossier, $piece['order']) ?? throw new \InvalidArgumentException($where.' : '.implode(' ', $piece['order']->errors));
+            $made = $this->invoices->generate($dossier, $invoice, $actor);
+            foreach ($made as $rank => $document) {
+                // A doublon's second arrival comes the day after the first.
+                $this->documents->scheduleArrival($document, $invoice->operation->date->modify('+'.$rank.' day'), $actor);
+            }
+            $this->entityManager->flush();
+            foreach ($piece['errors'] as $error) {
+                $refusal = $this->preparation->slip($made[0], $error['target'], $error['place'], $error['wrong'], $actor);
+                if (null !== $refusal) {
+                    throw new \InvalidArgumentException($where.' : '.$error['target'].' : '.$refusal);
+                }
             }
         }
         $this->entityManager->flush();

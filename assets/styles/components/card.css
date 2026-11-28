@@ -173,6 +173,7 @@
 
     .px-empty {
         display: grid;
+        align-content: center; /* In a taller box (the generator's preview), the rows stay together. */
         justify-items: center;
         gap: var(--px-space-6);
         padding: var(--px-space-32) var(--px-space-16);

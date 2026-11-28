@@ -28,7 +28,7 @@
     {% if errors is not empty %}
         <twig:Px:Alert tone="danger" title="Rien n’est importé">{{ line_errors is not empty ? (line_errors|length > 1 ? line_errors|length ~ ' lignes du fichier sont refusées' : 'Une ligne du fichier est refusée') ~ ' : corrigez-le, puis importez-le de nouveau. Un relevé n’est importé qu’en entier.' : errors|first }}</twig:Px:Alert>
     {% endif %}
-    <form method="post" action="{{ path('app_bank_statement_import', {dossier: dossier.id}) }}" enctype="multipart/form-data" id="statement-import-form" data-turbo="false" novalidate data-controller="focus-error">
+    <form method="post" action="{{ path('app_bank_statement_import', {dossier: dossier.id}) }}" enctype="multipart/form-data" id="statement-import-form" class="px-stack" data-turbo="false" novalidate data-controller="focus-error">
         <input type="hidden" name="_token" value="{{ csrf_token('bank-' ~ dossier.id) }}">
         <twig:Px:Card title="Relevé">
             <div class="px-fieldgrid">

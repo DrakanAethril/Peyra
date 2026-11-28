@@ -27,7 +27,7 @@
     {% if errors is not empty %}
         <twig:Px:Alert tone="danger">La règle n’est pas enregistrée : {{ errors|length > 1 ? errors|length ~ ' champs sont à corriger' : 'un champ est à corriger' }}.</twig:Px:Alert>
     {% endif %}
-    <form method="post" action="{{ rule ? path('app_bank_rule', {dossier: dossier.id, id: rule.id}) : path('app_bank_rule_new', {dossier: dossier.id}) }}" id="rule-form" novalidate data-controller="focus-error">
+    <form method="post" action="{{ rule ? path('app_bank_rule', {dossier: dossier.id, id: rule.id}) : path('app_bank_rule_new', {dossier: dossier.id}) }}" id="rule-form" class="px-stack" novalidate data-controller="focus-error">
         <input type="hidden" name="_token" value="{{ csrf_token('bank-' ~ dossier.id) }}">
         {% if return_path %}<input type="hidden" name="return" value="{{ return_path }}">{% endif %}
         <twig:Px:Card title="Si le libellé de la ligne contient…">

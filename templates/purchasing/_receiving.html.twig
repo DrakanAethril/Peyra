@@ -20,10 +20,10 @@
             <tr>
                 <th scope="col">Article</th>
                 <th scope="col">Désignation</th>
-                <th scope="col" class="px-u-num">Commandé</th>
-                <th scope="col" class="px-u-num">{{ is_receipt ? 'Reçu avant' : 'Reçu' }}</th>
-                {% if is_receipt %}<th scope="col" class="px-u-num">Ce bon</th>{% endif %}
-                <th scope="col" class="px-u-num">{{ is_receipt ? 'Restait' : 'Reste à recevoir' }}</th>
+                <th scope="col" class="px-u-right">Commandé</th>
+                <th scope="col" class="px-u-right">{{ is_receipt ? 'Reçu avant' : 'Reçu' }}</th>
+                {% if is_receipt %}<th scope="col" class="px-u-right">Ce bon</th>{% endif %}
+                <th scope="col" class="px-u-right">{{ is_receipt ? 'Restait' : 'Reste à recevoir' }}</th>
             </tr>
         </thead>
         <tbody>

@@ -69,7 +69,7 @@
         </header>
 
         <section class="sd__to">
-            <span class="sd__label">{{ type.value == 'delivery' ? 'Livré à' : (type.invoicing ? 'Facturé à' : (type.value == 'receipt' ? 'Reçu de' : type.partyLabel)) }}</span>
+            <span class="sd__label">{{ type.value == 'delivery' ? 'Livré à' : (type.value == 'credit_note' ? 'Avoir à' : (type.invoicing ? 'Facturé à' : (type.value == 'receipt' ? 'Reçu de' : type.partyLabel))) }}</span>
             <b>{{ customer.name }}</b>
             {% for line in customer.lines %}<p>{{ line }}</p>{% endfor %}
             {% if customer.siren %}<p class="sd__small">SIREN {{ customer.siren }}</p>{% endif %}
@@ -95,7 +95,7 @@
                     <tr>
                         <td>{{ line.article }}</td>
                         <td>{{ line.designation }}</td>
-                        <td class="num">{{ line.quantity|quantity(line.quantity.strippedOfTrailingZeros.scale > 2 ? 3 : 2) }} {{ line.unit }}</td>
+                        <td class="num">{{ line.quantity|quantity(line.quantity.strippedOfTrailingZeros.scale > 2 ? 3 : 2) }} {{ line.unit }}{{ line.quantity.isGreaterThanOrEqualTo(2) and line.unit matches '/^\\p{L}{3,}$/u' and line.unit|last != 's' ? 's' }}</td>
                         {% if prices %}
                             <td class="num">{{ line.unitPrice|amount }}</td>
                             <td class="num">{{ line.discount is not null ? line.discount|percent : '' }}</td>

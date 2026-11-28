@@ -194,7 +194,13 @@ final readonly class StockMovements
             return null;
         }
 
-        return \sprintf('Stock insuffisant de %s %s : il manquerait %s %s au %s le %s.', $article->getCode(), $article->getDesignation(), FrenchFormat::number($short['missing']), $article->getUnit(), $short['location'], $short['date']->format('d/m/Y'));
+        $unit = $article->getUnit();
+        // « 2 pièces », never « 2 pièce » (review 2.12b); a symbol (m³, kg, ml) stays as it is.
+        if (1 === preg_match('/^\p{L}{3,}$/u', $unit) && !str_ends_with($unit, 's') && $short['missing']->isGreaterThanOrEqualTo(2)) {
+            $unit .= 's';
+        }
+
+        return \sprintf('Stock insuffisant de %s %s : il manquerait %s %s au %s le %s.', $article->getCode(), $article->getDesignation(), FrenchFormat::number($short['missing']), $unit, $short['location'], $short['date']->format('d/m/Y'));
     }
 
     private function article(Dossier $dossier, string $code): Article

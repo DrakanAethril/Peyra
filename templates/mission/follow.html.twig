@@ -1,6 +1,7 @@
 {#
  # Suivi d'une mission (step 2.10; maquette 6, design-ux.md § 4.10, design-ui.md § 4.16): the four
- # indicators, the pièces sent to the class, then the whole class on one page (A10) - a segment per
+ # indicators, « Où la classe bute » (the compared correction's most frequent gaps, review 2.12b) and
+ # the pièces sent to the class, then the whole class on one page (A10) - a segment per
  # task, the last activity, the alerts, the state -, filtered by state. The frame is redrawn when the
  # follow-up's private topic announces activity (never under the focus), and every minute; every two
  # seconds while a pièce is being sent. « Envoyer une pièce » and « Avancer la date des dossiers » are
@@ -48,25 +49,40 @@
                 <twig:Px:Kpi label="En cours" value="{{ counts.in_progress + blocked }}" note="{{ blocked > 0 ? 'dont ' ~ blocked ~ (blocked > 1 ? ' bloqués' : ' bloqué') : 'aucun bloqué' }}"/>
                 <twig:Px:Kpi label="Pas commencées" value="{{ counts.not_started }}" note="aucune activité depuis la mission"/>
             </div>
-            <twig:Px:Card title="Pièces envoyées à la classe" meta="{{ dispatches|length }}">
-                {% if dispatches is empty %}
-                    <p class="px-u-muted">Une pièce du dossier modèle envoyée pendant la séance arrive dans chaque dossier à sa date. « Envoyer une pièce » en haut de la page.</p>
-                {% else %}
-                    <ul class="px-stack">
-                        {% for dispatch in dispatches %}
-                            {% set total = dispatch.delivered + dispatch.skipped + dispatch.failures|length + dispatch.pending|length %}
-                            <li>
-                                <b>{{ dispatch.label }}</b>
-                                <span class="px-u-muted">· {{ dispatch.sentAt|date('d/m') }} à {{ dispatch.sentAt|clock }}</span><br>
-                                {% if dispatch.running %}<twig:Px:Badge tone="info">Envoi en cours · {{ total - dispatch.pending|length }} sur {{ total }}</twig:Px:Badge>
-                                {% else %}<twig:Px:Badge tone="success">Reçue par {{ dispatch.delivered }} {{ dispatch.delivered > 1 ? 'dossiers' : 'dossier' }}</twig:Px:Badge>{% endif %}
-                                {% if dispatch.skipped > 0 %} <span class="px-u-muted">{{ dispatch.skipped }} la {{ dispatch.skipped > 1 ? 'tenaient' : 'tenait' }} déjà</span>{% endif %}
-                                {% if dispatch.failures is not empty %} <twig:Px:Badge tone="danger">{{ dispatch.failures|length }} en échec</twig:Px:Badge>{% endif %}
-                            </li>
-                        {% endfor %}
-                    </ul>
+            <div class="px-stack">
+                <twig:Px:Card title="Où la classe bute" meta="{{ compared ? 'étudiants concernés sur ' ~ board.count : 'sans corrigé' }}">
+                    {% if not compared %}
+                        <p class="px-u-muted">Enregistrez le corrigé de la mission : les écarts les plus fréquents de la classe s’affichent ici.</p>
+                    {% elseif stumbles is empty %}
+                        <p class="px-u-muted">Aucun écart au corrigé pour l’instant.</p>
+                    {% else %}
+                        <ul class="px-meters">
+                            {% for one in stumbles %}
+                                <li class="px-meter"><span>{{ one.text }}</span>
+                                    <span class="px-meter__bar" style="--px-value: {{ (100 * one.count / max(board.count, 1))|round(1) }}%" role="img" aria-label="{{ one.count }} {{ one.count > 1 ? 'étudiants' : 'étudiant' }} sur {{ board.count }}"></span>
+                                    <b class="px-u-num">{{ one.count }}</b></li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </twig:Px:Card>
+                {% if dispatches is not empty %}
+                <twig:Px:Card title="Pièces envoyées à la classe" meta="{{ dispatches|length }}">
+                        <ul class="px-stack">
+                            {% for dispatch in dispatches %}
+                                {% set total = dispatch.delivered + dispatch.skipped + dispatch.failures|length + dispatch.pending|length %}
+                                <li>
+                                    <b>{{ dispatch.label }}</b>
+                                    <span class="px-u-muted">· {{ dispatch.sentAt|date('d/m') }} à {{ dispatch.sentAt|clock }}</span><br>
+                                    {% if dispatch.running %}<twig:Px:Badge tone="info">Envoi en cours · {{ total - dispatch.pending|length }} sur {{ total }}</twig:Px:Badge>
+                                    {% else %}<twig:Px:Badge tone="success">Reçue par {{ dispatch.delivered }} {{ dispatch.delivered > 1 ? 'dossiers' : 'dossier' }}</twig:Px:Badge>{% endif %}
+                                    {% if dispatch.skipped > 0 %} <span class="px-u-muted">{{ dispatch.skipped }} la {{ dispatch.skipped > 1 ? 'tenaient' : 'tenait' }} déjà</span>{% endif %}
+                                    {% if dispatch.failures is not empty %} <twig:Px:Badge tone="danger">{{ dispatch.failures|length }} en échec</twig:Px:Badge>{% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                </twig:Px:Card>
                 {% endif %}
-            </twig:Px:Card>
+            </div>
         </div>
 
         <twig:Px:Card :flush="true">
@@ -83,7 +99,8 @@
                     <thead><tr>
                         <th scope="col">{{ assignment.distribution.mode.value == 'group' ? 'Groupe' : 'Étudiant' }}</th>
                         <th scope="col">Tâches{% if assignment.mission.tasks|length > 0 %} 1 à {{ assignment.mission.tasks|length }}{% endif %}</th>
-                        <th scope="col" class="px-u-num">Dernier passage</th>
+                        {% if compared %}<th scope="col" class="px-u-right">Écritures conformes</th>{% endif %}
+                        <th scope="col" class="px-u-right">Dernier passage</th>
                         <th scope="col">Alertes</th>
                         <th scope="col">État</th>
                         <th scope="col"><span class="px-u-sr-only">Actions</span></th>
@@ -104,6 +121,7 @@
                                         </ol>
                                     {% endif %}
                                 </td>
+                                {% if compared %}<td class="px-u-num">{{ conforming[row.dossier.id] ?? '—' }}</td>{% endif %}
                                 <td class="px-u-num px-u-nowrap">
                                     {% if row.lastActiveAt is null %}<span class="px-u-muted">jamais</span>
                                     {% elseif row.lastActiveAt|date('Y-m-d') == now|date('Y-m-d') %}{{ row.lastActiveAt|clock }}
@@ -112,7 +130,10 @@
                                 <td>
                                     <span class="px-cluster">
                                         {% if row.unbalanced > 0 %}<twig:Px:Badge tone="warning">{{ row.unbalanced }} {{ row.unbalanced > 1 ? 'écritures déséquilibrées laissées' : 'écriture déséquilibrée laissée' }}</twig:Px:Badge>{% endif %}
-                                        {% if row.discarded > 0 %}<twig:Px:Badge tone="neutral">{{ row.discarded }} {{ row.discarded > 1 ? 'pièces écartées' : 'pièce écartée' }}</twig:Px:Badge>{% endif %}
+                                        {% if compared %}
+                                            {% set wrong = discarded_wrongly[row.dossier.id] ?? 0 %}
+                                            {% if wrong > 0 %}<twig:Px:Badge tone="danger">{{ wrong }} {{ wrong > 1 ? 'pièces écartées à tort' : 'pièce écartée à tort' }}</twig:Px:Badge>{% endif %}
+                                        {% elseif row.discarded > 0 %}<twig:Px:Badge tone="neutral">{{ row.discarded }} {{ row.discarded > 1 ? 'pièces écartées' : 'pièce écartée' }}</twig:Px:Badge>{% endif %}
                                         {% if row.comments > 0 %}<span class="px-u-muted px-u-nowrap">{{ row.comments }} commentaire{{ row.comments > 1 ? 's' : '' }}</span>{% endif %}
                                     </span>
                                 </td>
