@@ -145,6 +145,71 @@ final class FullCostsTest extends TestCase
         self::assertSame(['ATELIER' => null, 'DISTRIB' => null], $result->unitCosts);
     }
 
+    /**
+     * The demonstration's study (fixtures/demo/analytics.yaml, Menuiserie Vasseur, first quarter of
+     * 2026): the primary distribution is the analytic balance of the axis CENTRES without 601 and 602.
+     *   ADM 430,50 + 61,81 + 1 440,00 + 1 000,00 (supplétives) = 2 932,31; BE 480,00;
+     *   ATELIER 2 439,50 + 7 530,00 + 510,00 = 10 479,50; POSE 556,52 + 150,00 = 706,52.
+     * ADM = 2 932,31 + 10 % BE, BE = 480 + 15 % ADM → 0,985 ADM = 2 980,31 → ADM = 3 025,6954… =
+     * 3 025,70; BE = 480 + 453,854… = 933,85.
+     *   ADM → BE 15 % × 3 025,6954 = 453,85; BE → ADM 10 % × 933,854 = 93,39.
+     *   ADM gives 2 932,31 + 93,39 = 3 025,70: 3 025,70 − 453,85 = 2 571,85 at 60/25 → 1 815,4235 and
+     *   756,4265, floors 1 815,42 + 756,42 = 2 571,84, the cent to POSE (,65 > ,35): 756,43.
+     *   BE gives 480 + 453,85 = 933,85: 933,85 − 93,39 = 840,46 at 70/20 → 653,6911 and 186,7688,
+     *   floors 653,69 + 186,76, the cent to POSE: 186,77.
+     *   ATELIER 10 479,50 + 1 815,42 + 653,69 = 12 948,61, 2 400 h → 5,395… = 5,40;
+     *   POSE 706,52 + 756,43 + 186,77 = 1 649,72, 520 h → 3,172… = 3,17.
+     * PF009, 3 produced and sold at 7 950,00, nothing in stock: materials 1,86 × 1 228,75 = 2 285,48 +
+     * 0,54 × 1 180 = 637,20 + 3 × 132 = 396,00 + 4,5 × 9,40 = 42,30 + 3 × 14,80 = 44,40 + 9 × 21,90 =
+     * 197,10 + 1,5 × 36 = 54,00 = 3 656,48; labour 132 h × 32 = 4 224,00; workshop 132 × 5,40 = 712,80
+     * → production 8 593,28 (2 864,43 a unit), all sold; laying 36 × 3,17 = 114,12 → cost price
+     * 8 707,40 (2 902,47); sales 23 850,00 → result 15 142,60 (5 047,53 a unit).
+     */
+    public function testTheDemonstrationStudy(): void
+    {
+        $result = FullCosts::compute(new FullCostInput(
+            [
+                new CostCentre('ADMINISTRATION', 'Administration', CostCentreRole::Auxiliary, ['ATELIER' => BigDecimal::of(60), 'POSE' => BigDecimal::of(25), 'BUREAU_ETUDES' => BigDecimal::of(15)]),
+                new CostCentre('ATELIER', 'Atelier de fabrication', CostCentreRole::Production, unit: 'heure de main-d’œuvre directe', quantity: BigDecimal::of(2400)),
+                new CostCentre('BUREAU_ETUDES', 'Bureau d’études', CostCentreRole::Auxiliary, ['ATELIER' => BigDecimal::of(70), 'POSE' => BigDecimal::of(20), 'ADMINISTRATION' => BigDecimal::of(10)]),
+                new CostCentre('POSE', 'Pose sur chantier', CostCentreRole::Distribution, unit: 'heure de pose', quantity: BigDecimal::of(520)),
+            ],
+            [
+                new PrimaryCharge('606100', 'Fournitures', ['ADMINISTRATION' => self::euros('430.50'), 'ATELIER' => self::euros('2439.50')]),
+                new PrimaryCharge('606110', 'Carburants', ['ADMINISTRATION' => self::euros('61.81'), 'POSE' => self::euros('556.52')]),
+                new PrimaryCharge('613200', 'Locations immobilières', ['ADMINISTRATION' => self::euros('1440'), 'BUREAU_ETUDES' => self::euros('480'), 'ATELIER' => self::euros('7530'), 'POSE' => self::euros('150')]),
+                new PrimaryCharge('624100', 'Transports sur achats', ['ATELIER' => self::euros('510')]),
+                new PrimaryCharge(null, 'Charges supplétives', ['ADMINISTRATION' => self::euros('1000')]),
+            ],
+            self::euros('32'),
+            [self::product('PF009', '3', '3', '7950', '0', '0', '44', [
+                new CostMaterial('MP003', 'Chêne avivé 54 mm', BigDecimal::of('0.62'), self::euros('1228.75'), 'CMUP'),
+                new CostMaterial('MP002', 'Chêne avivé 41 mm', BigDecimal::of('0.18'), self::euros('1180'), 'CMUP'),
+                new CostMaterial('MP012', 'Panneau 3 plis', BigDecimal::of(1), self::euros('132'), 'CMUP'),
+                new CostMaterial('MC001', 'Colle', BigDecimal::of('1.5'), self::euros('9.40'), 'CMUP'),
+                new CostMaterial('MC002', 'Vis', BigDecimal::of(1), self::euros('14.80'), 'CMUP'),
+                new CostMaterial('MC005', 'Vernis', BigDecimal::of(3), self::euros('21.90'), 'CMUP'),
+                new CostMaterial('MC003', 'Abrasif', BigDecimal::of('0.5'), self::euros('36'), 'CMUP'),
+            ], ['ATELIER' => '44', 'POSE' => '12'])],
+        ));
+
+        self::assertSame(['ADMINISTRATION' => 302570, 'BUREAU_ETUDES' => 93385], self::cents($result->solutions));
+        $given = array_values(array_filter($result->distribution, static fn ($row): bool => 'given' === $row->kind));
+        self::assertSame(['ADMINISTRATION' => -302570, 'BUREAU_ETUDES' => 45385, 'ATELIER' => 181542, 'POSE' => 75643], self::cents($given[0]->amounts));
+        self::assertSame(['ADMINISTRATION' => 9339, 'BUREAU_ETUDES' => -93385, 'ATELIER' => 65369, 'POSE' => 18677], self::cents($given[1]->amounts));
+        self::assertSame(['ATELIER' => 1294861, 'POSE' => 164972], self::cents($result->totals));
+        self::assertSame(['ATELIER' => 540, 'POSE' => 317], self::cents($result->unitCosts));
+
+        $costs = $result->products[0];
+        self::assertSame(365648, $costs->purchase[\count($costs->purchase) - 1]->amount->cents);
+        self::assertSame(['PF009.materials' => 365648, 'PF009.labour' => 422400, 'PF009.centre.ATELIER' => 71280, 'PF009.production' => 859328], self::lines($costs->production));
+        self::assertSame(286443, $costs->production[3]->unit?->cents);
+        self::assertSame(['PF009.cppv' => 859328, 'PF009.distribution.POSE' => 11412, 'PF009.cost_price' => 870740], self::lines($costs->costPrice));
+        self::assertSame(290247, $costs->costPrice[2]->unit?->cents);
+        self::assertSame(['PF009.sales' => 2385000, '' => 870740, 'PF009.result' => 1514260], self::lines($costs->result));
+        self::assertSame(504753, $costs->result[2]->unit?->cents);
+    }
+
     public function testRefusesWhatCannotBeCalculated(): void
     {
         $auxiliary = static fn (array $key): CostCentre => new CostCentre('ADM', 'Administration', CostCentreRole::Auxiliary, array_map(static fn (string $rate): BigDecimal => BigDecimal::of($rate), $key));

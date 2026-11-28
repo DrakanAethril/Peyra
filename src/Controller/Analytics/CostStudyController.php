@@ -137,7 +137,7 @@ final class CostStudyController extends AbstractController
         foreach (PostValue::stringsByKey($request, 'answers') as $cell => $cents) {
             $typed[$cell] = 1 === preg_match('/^-?\d{1,15}$/', $cents) ? (int) $cents : null;
         }
-        $door->saveAnswers($entity, [...array_map(static fn (int $cents): ?int => $cents, $entity->getAnswers()), ...$typed], array_keys($result->cells()), $me);
+        $door->saveAnswers($entity, [...$entity->getAnswers(), ...$typed], array_keys($result->cells()), $me);
         $this->addFlash('status', 'Tableaux enregistrés.');
 
         return $this->redirectToRoute('products' === PostValue::trimmed($request, 'step') ? 'app_costs_products' : 'app_costs_study', ['dossier' => $dossier->getId(), 'study' => $study]);
@@ -269,5 +269,4 @@ final class CostStudyController extends AbstractController
     {
         return $studies->find($id) ?? throw new NotFoundHttpException();
     }
-
 }
