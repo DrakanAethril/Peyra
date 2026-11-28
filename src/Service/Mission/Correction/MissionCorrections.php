@@ -9,6 +9,7 @@ use App\Entity\Identity\User;
 use App\Entity\Mission\MissionAssessment;
 use App\Entity\Mission\MissionAssignment;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Mission\GapType;
 use App\Enum\Mission\PositioningLevel;
 use App\Repository\Mission\MissionAnswerKeyRepository;
 use App\Repository\Mission\MissionAssessmentRepository;
@@ -199,6 +200,12 @@ final readonly class MissionCorrections
     {
         $gaps = [];
         foreach ($comparison->entries->gaps as $gap) {
+            if (GapType::ExtraEntry === $gap->type) {
+                // An entry in excess is told, and grouped, by the student's own pièce.
+                $piece = $comparison->submittedEntries[$gap->submitted[0] ?? 0]['document'] ?? '';
+                $gaps[] = ['signature' => $gap->signature().'|'.EntryComparator::piece($piece), 'text' => GapSentences::entry($gap, $piece)];
+                continue;
+            }
             $gaps[] = ['signature' => $gap->signature(), 'text' => GapSentences::entry($gap, null === $gap->entry ? '' : ($pieces[$gap->entry] ?? ''))];
         }
         foreach ($comparison->pieces->findings as $finding) {

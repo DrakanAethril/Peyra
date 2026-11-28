@@ -24,7 +24,7 @@ final class GapSentences
 
         return match ($gap->type) {
             GapType::MissingEntry => 'Écriture manquante'.('' === $piece ? '' : ' : pièce '.$piece),
-            GapType::ExtraEntry => 'Écriture en trop',
+            GapType::ExtraEntry => 'Écriture en trop'.('' === $piece ? '' : ' : pièce '.$piece),
             GapType::Journal => $on.'journal '.$gap->found.' au lieu de '.$gap->expected,
             GapType::Date => $on.'date '.self::day($gap->found).' au lieu du '.self::day($gap->expected),
             GapType::Account => $on.'compte '.$gap->found.' au lieu de '.$gap->expected,
