@@ -18,6 +18,7 @@ enum MissionModule: string
     case Accounting = 'accounting';
     case Bank = 'bank';
     case Closing = 'closing';
+    case Tax = 'tax';
     case Payroll = 'payroll';
     case Steering = 'steering';
 
@@ -30,6 +31,7 @@ enum MissionModule: string
             self::Accounting => 'Comptabilité',
             self::Bank => 'Banque',
             self::Closing => 'Immobilisations et clôture',
+            self::Tax => 'Fiscalité',
             self::Payroll => 'Paie et social',
             self::Steering => 'Pilotage',
         };
@@ -53,6 +55,7 @@ enum MissionModule: string
             'accounting' => self::Accounting,
             'bank' => self::Bank,
             'closing', 'assets' => self::Closing,
+            'tax' => self::Tax,
             'payroll' => self::Payroll,
             'analytics', 'costs', 'budgets', 'financial-analysis' => self::Steering,
             default => null,

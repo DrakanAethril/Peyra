@@ -1,8 +1,8 @@
 {#
  # The PGI inside a dossier (design-ux.md § 2.1): the rail of its modules, the switcher, the global
  # search (Ctrl K), the date chip and - in a group's dossier - the member's profile chip in the top bar, and, for a teacher, the ribbon that says whose dossier this is (C4). Only the
- # modules that exist are in the rail: Fiscalité and the others arrive with their steps.
- # A screen sets `rail_current` (dashboard, documents, sales, inventory, accounting, bank, closing, payroll, steering, si) and `dossier_title` outside
+ # modules that exist are in the rail.
+ # A screen sets `rail_current` (dashboard, documents, sales, inventory, accounting, bank, closing, tax, payroll, steering, si) and `dossier_title` outside
  # any block, and fills page_head, page, module_tabs and `facts` (the status bar without a message).
  #}
 {% extends 'layout/pgi.html.twig' %}
@@ -19,6 +19,7 @@
     {% set accounting_open = mission_opens(dossier, 'accounting') %}
     {% set bank_open = mission_opens(dossier, 'bank') %}
     {% set closing_open = mission_opens(dossier, 'closing') %}
+    {% set tax_open = is_granted('TAX_READ', dossier) and mission_opens(dossier, 'tax') %}
     {% set payroll_open = is_granted('PAYROLL_READ', dossier) and mission_opens(dossier, 'payroll') %}
     <twig:Px:RailItem href="{{ path('app_dossier_dashboard', {dossier: dossier.id}) }}" icon="house" label="Tableau de bord" :current="(rail_current ?? '') == 'dashboard'"/>
     {% if mission_opens(dossier, 'documents') %}<twig:Px:RailItem href="{{ path('app_documents', {dossier: dossier.id}) }}" icon="inbox" label="Pièces" :current="(rail_current ?? '') == 'documents'" :count="view.documentsToProcess" countLabel="{{ view.documentsToProcess }} pièce{{ view.documentsToProcess > 1 ? 's' : '' }} à traiter"/>{% endif %}
@@ -28,11 +29,12 @@
             {% if purchases_open %}<twig:Px:RailItem href="{{ is_granted('PURCHASES_READ', dossier) ? path('app_sales_documents', {dossier: dossier.id, side: 'purchases', type: 'purchase_order'}) : path('app_inventory_articles', {dossier: dossier.id}) }}" icon="package" label="Achats et stocks" :current="(rail_current ?? '') == 'inventory'"/>{% endif %}
         </twig:Px:RailGroup>
     {% endif %}
-    {% if accounting_open or bank_open or closing_open or payroll_open %}
+    {% if accounting_open or bank_open or closing_open or tax_open or payroll_open %}
         <twig:Px:RailGroup label="Comptabilité">
             {% if accounting_open %}<twig:Px:RailItem href="{{ path('app_accounting_entry', {dossier: dossier.id}) }}" icon="book-text" label="Comptabilité" :current="(rail_current ?? '') == 'accounting'"/>{% endif %}
             {% if bank_open %}<twig:Px:RailItem href="{{ path('app_bank_reconciliation', {dossier: dossier.id}) }}" icon="landmark" label="Banque" :current="(rail_current ?? '') == 'bank'"/>{% endif %}
             {% if closing_open %}<twig:Px:RailItem href="{{ path('app_assets', {dossier: dossier.id}) }}" icon="lock" label="Immobilisations et clôture" :current="(rail_current ?? '') == 'closing'"/>{% endif %}
+            {% if tax_open %}<twig:Px:RailItem href="{{ path('app_tax_vat', {dossier: dossier.id}) }}" icon="percent" label="Fiscalité" :current="(rail_current ?? '') == 'tax'"/>{% endif %}
             {% if payroll_open %}<twig:Px:RailItem href="{{ path('app_payroll_employees', {dossier: dossier.id}) }}" icon="users" label="Paie et social" :current="(rail_current ?? '') == 'payroll'"/>{% endif %}
         </twig:Px:RailGroup>
     {% endif %}

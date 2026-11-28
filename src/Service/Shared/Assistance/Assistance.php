@@ -213,4 +213,25 @@ final readonly class Assistance
     {
         return $teacher || AssistanceLevel::None !== $this->level;
     }
+
+    /**
+     * The VAT return (design-ux.md § 3.2, « CA3 »): computed from the books at G, « à contrôler »; typed by
+     * the student at B, A and 0. A teacher always sees the calculation, beside what was typed.
+     */
+    public function calculatesVatReturn(bool $teacher): bool
+    {
+        return $teacher || AssistanceLevel::Guided === $this->level;
+    }
+
+    /** The VAT preparatory state (bases and taxes read from the entries) is shown but at 0, where the student works from the books. */
+    public function showsVatPreparation(bool $teacher): bool
+    {
+        return $teacher || AssistanceLevel::None !== $this->level;
+    }
+
+    /** Entries of the period still in the brouillard stop the return from being prepared (G and B). */
+    public function blocksVatReturnOnDrafts(): bool
+    {
+        return $this->blocks();
+    }
 }
