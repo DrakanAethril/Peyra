@@ -98,6 +98,12 @@ final class MissionCorrectionTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('table', 'FA-1 : compte 607000 au lieu de 601000');
         self::assertSelectorTextContains('table', 'Écriture manquante : pièce RLV-1');
+        // The live follow-up reads the same comparison (maquette 6, review 2.12b): where the class
+        // stumbles, and each copy's conforming entries.
+        $crawler = $client->request('GET', '/teacher/missions/'.$given.'/follow');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('FA-1 : compte 607000 au lieu de 601000', $crawler->filter('.px-meters')->text());
+        self::assertSelectorTextContains('table', 'Écritures conformes');
 
         $crawler = $client->request('GET', $correction.'/'.$lucas->getId());
         self::assertResponseIsSuccessful();

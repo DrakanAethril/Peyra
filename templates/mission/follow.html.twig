@@ -109,7 +109,7 @@
                         {% for row in follow_rows %}
                             <tr data-rows-target="row">
                                 <td class="px-u-fill">
-                                    <span class="px-follow-who"><twig:Px:Avatar name="{{ row.displayName }}" size="sm"/><b>{{ row.sortName }}</b>{% if row.members is not empty %} <span class="px-u-muted">· {{ row.members|join(', ') }}</span>{% endif %}</span>
+                                    <span class="px-follow-who"><twig:Px:Avatar name="{{ row.displayName }}" size="sm"/><a class="px-link" href="{{ path('app_dossier_dashboard', {dossier: row.dossier.id}) }}" target="_blank" rel="noopener"><b>{{ row.sortName }}</b></a>{% if row.members is not empty %} <span class="px-u-muted">· {{ row.members|join(', ') }}</span>{% endif %}</span>
                                 </td>
                                 <td>
                                     {% if row.tasks is empty %}<span class="px-u-muted">—</span>{% else %}
