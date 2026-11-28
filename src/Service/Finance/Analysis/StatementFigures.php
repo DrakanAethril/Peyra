@@ -95,6 +95,36 @@ final readonly class StatementFigures
         return $this->balances[$code] ?? Money::zero();
     }
 
+    /** The gross amount of balance sheet posts (their accounts in the post's sign, depreciation left out). */
+    public function gross(string ...$codes): Money
+    {
+        $total = Money::zero();
+        foreach ($codes as $code) {
+            foreach ($this->balancePosts[$code] ?? [] as $account) {
+                if (!$account['depreciation']) {
+                    $total = $total->plus($account['amount']);
+                }
+            }
+        }
+
+        return $total;
+    }
+
+    /** The depreciation and impairment of every asset post. */
+    public function depreciation(): Money
+    {
+        $total = Money::zero();
+        foreach ($this->balancePosts as $accounts) {
+            foreach ($accounts as $account) {
+                if ($account['depreciation']) {
+                    $total = $total->plus($account['amount']);
+                }
+            }
+        }
+
+        return $total;
+    }
+
     /** The sum of lines of the income statement, each in its natural sign. */
     public function lines(string ...$codes): Money
     {
