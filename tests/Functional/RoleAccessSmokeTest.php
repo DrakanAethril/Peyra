@@ -610,6 +610,9 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/teacher/library/distributions/'.$id.'/reset' => ['student' => 404, 'teacher' => 303, 'admin' => 404, 'refused' => 302],
             // The follow-up of the mission given to it (step 2.10): the distribution's author's alone.
             '/teacher/missions/'.$given.'/follow' => $author,
+            // Its compared correction (step 2.11b), by student and by error: the same author's alone.
+            '/teacher/missions/'.$given.'/correction' => $author,
+            '/teacher/missions/'.$given.'/correction?view=errors' => $author,
         ];
         foreach ($table as $url => $expected) {
             $actual = [];

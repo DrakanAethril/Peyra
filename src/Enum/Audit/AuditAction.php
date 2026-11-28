@@ -314,6 +314,11 @@ enum AuditAction: string
 
     case PieceDispatched = 'mission.piece_dispatched';
 
+    /** A copy's positioning decided, a mission's correction published (step 2.11b). */
+    case MissionAssessed = 'mission.assessed';
+
+    case MissionCorrectionPublished = 'mission.correction_published';
+
     case DocumentSent = 'document.sent';
 
     /** A fixed asset's fiche created (step 3.4). */
@@ -458,6 +463,8 @@ enum AuditAction: string
             self::MissionTaskDeclared => 'Tâche de mission cochée ou rouverte',
             self::MissionSubmitted => 'Mission rendue',
             self::MissionCommentPosted => 'Commentaire de l’enseignant',
+            self::MissionAssessed => 'Positionnement décidé',
+            self::MissionCorrectionPublished => 'Correction publiée',
             self::PieceDispatched => 'Pièce envoyée à la classe',
             self::DocumentSent => 'Pièce reçue de l’enseignant',
             self::FixedAssetCreated => 'Immobilisation créée',

@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Mission\Correction;
+
+use App\Enum\Mission\PositioningLevel;
+
+/**
+ * The positioning the tool proposes for a copy (step 2.11b; conception § 6: « le résultat propose
+ * un positionnement par activité du référentiel ; l'enseignant décide »), a pure function. The
+ * answer key's entries are not tied to an activity, so one level is proposed for every activity the
+ * mission aims at, read on the share of what was to do that is right: the expected entries written
+ * without a gap and the errors to find that were found, over those two counts plus every entry in
+ * excess and every pièce gap (each one a thing done wrong that no expected count holds). From 90 %
+ * Maîtrisé, from 70 % Acquis, from 40 % En cours d'acquisition, else Non acquis; nothing to judge
+ * (no answer key entry, nothing to find) proposes nothing.
+ */
+final class PositioningProposal
+{
+    public static function propose(int $expected, int $conforming, int $toFind, int $spotted, int $extraEntries, int $pieceGaps): ?PositioningLevel
+    {
+        $units = $expected + $toFind + $extraEntries + $pieceGaps;
+        if (0 === $expected + $toFind) {
+            return null;
+        }
+        $rate = ($conforming + $spotted) / $units;
+
+        return match (true) {
+            $rate >= 0.9 => PositioningLevel::Mastered,
+            $rate >= 0.7 => PositioningLevel::Acquired,
+            $rate >= 0.4 => PositioningLevel::Acquiring,
+            default => PositioningLevel::NotAcquired,
+        };
+    }
+
+    public static function of(DossierComparison $comparison): ?PositioningLevel
+    {
+        return self::propose(
+            $comparison->entries->expectedCount,
+            $comparison->entries->conformingCount(),
+            $comparison->pieces->toFind(),
+            $comparison->pieces->spotted(),
+            \count($comparison->entries->extraEntries()),
+            \count($comparison->pieces->gaps),
+        );
+    }
+}

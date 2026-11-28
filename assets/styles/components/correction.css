@@ -1,0 +1,17 @@
+/*
+ * Correction comparée (step 2.11b; design-ui.md `Px:EntryDiff`): the cell at fault is never told by
+ * colour alone - weight and a 2 px underline, the pill saying it in words.
+ */
+@layer px.components {
+    .px-diff__title {
+        font: 600 var(--px-fs-14) / 1.3 var(--px-font-title);
+        margin: 0;
+    }
+
+    .px-table td.px-diff__fault {
+        color: var(--px-danger-text);
+        font-weight: 600;
+        text-decoration: underline 2px;
+        text-underline-offset: 3px;
+    }
+}

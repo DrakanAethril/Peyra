@@ -1,0 +1,9 @@
+{# One side of a row of « Attendu » face à « Saisi » (step 2.11b): `line` (or a ghost), the cell at `fault` marked when `show`. #}
+{% if line %}
+    <td class="px-u-code{{ fault == 'account' and show ? ' px-diff__fault' }}">{{ line.account }}</td>
+    <td class="px-u-fill{{ fault == 'thirdParty' and show ? ' px-diff__fault' }}">{{ line.label }}{% if line.thirdParty %} <span class="px-u-muted">· {{ line.thirdParty }}</span>{% endif %}</td>
+    <td class="px-u-num{{ fault == 'amount' and show and line.debit > 0 ? ' px-diff__fault' }}">{{ line.debit > 0 ? line.debit|amount_cell : '' }}</td>
+    <td class="px-u-num{{ fault == 'amount' and show and line.credit > 0 ? ' px-diff__fault' }}">{{ line.credit > 0 ? line.credit|amount_cell : '' }}</td>
+{% else %}
+    <td class="px-u-code"></td><td class="px-u-fill"></td><td class="px-u-num">—</td><td class="px-u-num"></td>
+{% endif %}

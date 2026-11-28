@@ -27,6 +27,7 @@
         <twig:block name="actions">
             <twig:Px:Button icon="send" data-px-open="follow-piece">Envoyer une pièce</twig:Px:Button>
             <twig:Px:Button icon="calendar" data-px-open="follow-date">Avancer la date des dossiers</twig:Px:Button>
+            <twig:Px:Button href="{{ path('app_mission_correction', {id: assignment.id}) }}" variant="primary">Corriger</twig:Px:Button>
         </twig:block>
     </twig:Px:PageHead>
 {% endblock %}

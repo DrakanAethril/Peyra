@@ -1222,7 +1222,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `EntryComparator` and `PieceComparator` are pure over primitives (pairing by pièce then by third parties and total;
   lines compared as nets per account and third party; typed `Gap` / `PieceGap`, `signature()` for the view by error);
   `DossierCorrections::compare()` reads a dossier at its « Rendu » point, else as it stands, its entries being those
-  outside the answer key's `baseline`. Nothing is stored: a comparison is read again each time.
+  outside its `MissionStart` (taken by `MissionAssignments::give()`: a chained mission compares from where it was given),
+  else outside the answer key's `baseline`; entries are read by `EntryRows` (one query, held equal to
+  `AnswerKeys::entryRowsById()` by a test). Only the teacher's correction screen (`MissionCorrections`) calls it; a
+  student reads their gaps through `StudentCorrection` alone, after publication (AnswerKeyStaysHomeTest checks both).
+  Only the decision is stored (`MissionAssessment`: a level per activity, a comment).
 
 ## Référentiel and assistance levels (built at step 2.8)
 
