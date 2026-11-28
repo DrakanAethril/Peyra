@@ -65,10 +65,10 @@ final readonly class Documents
      *
      * @param array<string, mixed> $generation
      */
-    public function generated(Dossier $dossier, string $pdf, string $fileName, ThirdParty $supplier, PrintedInvoice $printed, array $generation, User $actor): Document
+    public function generated(Dossier $dossier, string $pdf, string $fileName, ThirdParty $supplier, PrintedInvoice $printed, array $generation, User|string $actor): Document
     {
         $key = $this->files->storeContents((int) $dossier->getId(), self::CATEGORY, 'pdf', $pdf);
-        $document = new Document($dossier, $printed->type, $key, mb_substr($fileName, 0, 255), 'application/pdf', $dossier->getDossierDate(), $actor);
+        $document = new Document($dossier, $printed->type, $key, mb_substr($fileName, 0, 255), 'application/pdf', $dossier->getDossierDate(), $actor instanceof User ? $actor : null);
         $document->read($printed->type, $supplier, $printed->number, $printed->date, $printed->dueDate, $printed->orderReference, $printed->vatLines, $printed->totalExcludingTax, $printed->totalVat, $printed->totalIncludingTax);
         $document->generatedFrom($generation);
         $this->entityManager->persist($document);
@@ -192,7 +192,7 @@ final readonly class Documents
      * The dossier's date a template's open pièce arrives on (a mission's « Pièces », step 2.9a): a
      * student's copy shows it once its date has come (DocumentRepository). The caller flushes.
      */
-    public function scheduleArrival(Document $document, \DateTimeImmutable $on, User $actor): void
+    public function scheduleArrival(Document $document, \DateTimeImmutable $on, User|string $actor): void
     {
         $dossier = $document->getDossier();
         if (!$dossier->isTemplate() || !$document->getState()->isOpen()) {

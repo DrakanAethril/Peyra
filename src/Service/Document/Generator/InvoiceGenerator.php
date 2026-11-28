@@ -87,7 +87,7 @@ final readonly class InvoiceGenerator
     }
 
     /** @return list<Document> the pièce, twice for a « doublon » */
-    public function generate(Dossier $dossier, PreparedInvoice $invoice, User $actor): array
+    public function generate(Dossier $dossier, PreparedInvoice $invoice, User|string $actor): array
     {
         $pdf = $this->pdf($dossier, $invoice);
         $copies = $invoice->operation->has(InvoiceFault::Duplicate) ? 2 : 1;
