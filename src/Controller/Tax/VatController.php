@@ -6,6 +6,7 @@ namespace App\Controller\Tax;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
+use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Tax\VatRegime;
 use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Entry\AssistanceLevels;
@@ -14,7 +15,9 @@ use App\Service\Tax\Vat\Ca3Input;
 use App\Service\Tax\Vat\VatItem;
 use App\Service\Tax\Vat\VatPeriod;
 use App\Service\Tax\Vat\VatReturns;
+use App\Service\Tax\Vat\VatSettlements;
 use App\Service\Tax\Vat\VatWorkbench;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,8 +28,9 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
  * Fiscalité › TVA (step 3.1a; design-ux.md §§ 3.2 and 4.6, maquette 3): the returns of the exercise by
  * period, the dossier's VAT settings, then a return's steps - « Préparation » (bases and taxes read
  * from the entries, by code and rate and by account, entries set apart, drafts left) and « Cadrage et
- * CA3 » (the 3310-CA3 line by line, each line leading to what it is made of). Filing is step 3.2,
- * the liquidation step 3.1b. Reading: TAX_READ; writing: TAX_ENTER (general accounting's area).
+ * CA3 » (the 3310-CA3 line by line, each line leading to what it is made of, and the cadrage with the
+ * books, step 3.1b) and « Liquidation » (the liquidation entry and the payment of the VAT due, through
+ * the gateway, step 3.1b). Filing is step 3.2. Reading: TAX_READ; writing: TAX_ENTER.
  */
 #[Route('/d/{dossier}/tax/vat', requirements: ['dossier' => '\d+'])]
 final class VatController extends AbstractController
@@ -119,7 +123,7 @@ final class VatController extends AbstractController
             }
             $typed = $bench->form->complete($detail);
             if ([] === $errors) {
-                $faults = $returns->record($dossier, $bench, $detail, 'prepare' === $request->request->getString('action'), $assistance->blocksVatReturnOnDrafts(), $me);
+                $faults = $returns->record($dossier, $bench, $detail, 'prepare' === $request->request->getString('action'), $assistance->blocksVatReturnOnDrafts(), $me, $assistance->blocksVatReturnOnGaps());
                 if ([] === $faults) {
                     $this->addFlash('status', 'prepare' === $request->request->getString('action') ? 'Déclaration préparée.' : 'Déclaration enregistrée.');
 
@@ -136,9 +140,56 @@ final class VatController extends AbstractController
             'vat_computed' => $computed,
             'teacher_view' => $teacher && !$computed,
             'shown' => $shown,
+            'checks' => $assistance->showsVatReconciliation($teacher) ? $bench->checks($shown) : null,
             'errors' => $errors,
             'editable' => $this->isGranted(DossierRightVoter::TAX_ENTER, $dossier),
         ], new Response(status: [] === $errors ? 200 : 422));
+    }
+
+    /** « Liquidation » (step 3.1b): the liquidation entry of a prepared return, then the payment of the VAT due. */
+    #[Route('/{start}/liquidation', name: 'app_tax_vat_settlement', requirements: ['start' => '\d{4}-\d{2}-01'], methods: ['GET'])]
+    public function settlement(Dossier $dossier, string $start, VatReturns $returns, VatSettlements $settlements): Response
+    {
+        $bench = $returns->workbench($dossier, $this->period($dossier, $start, $returns));
+        $liquidation = $settlements->liquidation($dossier, $bench);
+        $payment = $settlements->payment($dossier, $bench);
+        $written = $settlements->written($dossier, $bench->period, false);
+        $paid = $settlements->written($dossier, $bench->period, true);
+
+        return $this->render('tax/vat/settlement.html.twig', [
+            'dossier' => $dossier,
+            'bench' => $bench,
+            'behaviour' => $settlements->behaviour($dossier),
+            'document' => VatSettlements::document($bench->period),
+            'liquidation' => $liquidation,
+            'entry' => $written + ['proposal' => $liquidation?->entry, 'check' => null === $liquidation?->entry ? null : $settlements->check($dossier, $liquidation->entry)],
+            'payment' => $paid + ['proposal' => [] === $written['standing'] ? null : $payment, 'check' => null === $payment || [] === $written['standing'] ? null : $settlements->check($dossier, $payment)],
+        ]);
+    }
+
+    #[Route('/{start}/liquidation/{what}', name: 'app_tax_vat_settlement_post', requirements: ['start' => '\d{4}-\d{2}-01', 'what' => 'entry|payment'], methods: ['POST'])]
+    public function postSettlement(Dossier $dossier, string $start, string $what, Request $request, VatReturns $returns, VatSettlements $settlements, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
+    {
+        $bench = $returns->workbench($dossier, $this->period($dossier, $start, $returns));
+        $this->denyUnless(DossierRightVoter::TAX_ENTER, $dossier);
+        if (!$this->isCsrfTokenValid('vat-settlement-'.$dossier->getId().'-'.$start, $request->request->getString('_token')) || AccountingBehaviour::LetEnter === $settlements->behaviour($dossier)) {
+            throw $this->createNotFoundException();
+        }
+        $payment = 'payment' === $what;
+        $proposal = $payment ? $settlements->payment($dossier, $bench) : $settlements->liquidation($dossier, $bench)?->entry;
+        $blocked = [] !== $settlements->written($dossier, $bench->period, $payment)['standing'] || ($payment && [] === $settlements->written($dossier, $bench->period, false)['standing']);
+        if (null === $proposal || $blocked) {
+            throw $this->createNotFoundException();
+        }
+        $check = $settlements->record($dossier, $proposal, $me);
+        if ($check->posted) {
+            $entityManager->flush();
+            $this->addFlash('status', $payment ? 'Paiement de la TVA passé au brouillard.' : 'Écriture de liquidation passée au brouillard.');
+        } else {
+            $this->addFlash('error', 'L’écriture n’est pas passée : '.implode(' ', array_unique([...array_values($check->errors), ...array_map(static fn ($control): string => $control->message, array_filter($check->controls(), static fn ($control): bool => $control->blocking))])));
+        }
+
+        return $this->redirectToRoute('app_tax_vat_settlement', ['dossier' => $dossier->getId(), 'start' => $start], Response::HTTP_SEE_OTHER);
     }
 
     /** « Détail d'une ligne » (F5): the entries a line of the computed CA3 is made of. */

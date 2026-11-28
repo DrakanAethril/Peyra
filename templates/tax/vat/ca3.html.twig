@@ -4,7 +4,8 @@
  # from the books, « à contrôler », each line leading to the entries it is made of (F5 on a focused
  # line); at B, A and 0 the student types the detail lines and the form chains its totals. A teacher
  # sees the calculation beside what was typed. F10 saves, Ctrl Entrée prepares (stopped at G and B by
- # drafts of the period). The cadrage with the books comes with step 3.1b, filing with 3.2.
+ # drafts of the period, and by a cadrage gap). The cadrage with the books (step 3.1b) follows the form
+ # but at 0; a prepared return whose entries changed since says so. Filing is step 3.2.
  #}
 {% extends 'tax/_layout.html.twig' %}
 
@@ -36,6 +37,12 @@
         {% if errors is not empty %}
             <twig:Px:Alert tone="danger" title="La déclaration n’est pas enregistrée.">
                 {% for fault in faults %}{{ fault }} {% endfor %}{% if faults|length < errors|length %}Un montant se saisit à l’euro, sans centimes.{% endif %}
+            </twig:Px:Alert>
+        {% endif %}
+        {% if bench.booksChangedSincePreparation() %}
+            {% set late = bench.validatedSincePreparation() %}
+            <twig:Px:Alert tone="warning" title="Les écritures de la période ont changé depuis la préparation du {{ bench.return.preparedOn|date_fr }}.">
+                La déclaration ne les reprend pas : préparez-la de nouveau.{% if late is not empty %} À regarder d’abord : {% for fact in late %}<span class="px-u-code">{{ fact.document }}</span>{{ not loop.last ? ', ' }}{% endfor %}.{% endif %}
             </twig:Px:Alert>
         {% endif %}
         {% if bench.reading.apart is not empty and (vat_computed or teacher_view) %}
@@ -82,6 +89,31 @@
                 {% endfor %}
             </twig:Px:Card>
         </form>
+        {% if checks is not null %}
+            {% set gaps = checks|filter(c => not c.ok)|length %}
+            <twig:Px:Card title="Cadrage avec la comptabilité" meta="{{ checks|length }} contrôles · {{ gaps == 0 ? 'aucun écart' : gaps ~ ' écart' ~ (gaps > 1 ? 's' : '') }}" :flush="true">
+                <twig:Px:Table caption="Cadrage de la déclaration avec la comptabilité" :rows="false">
+                    <thead>
+                        <tr><th scope="col">Contrôle</th><th scope="col">Lignes</th><th scope="col" class="px-u-right">Comptabilité</th><th scope="col" class="px-u-right">Déclaration</th><th scope="col" class="px-u-right">Écart</th><th scope="col">Explication</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for check in checks %}
+                            <tr>
+                                <td>{{ check.label }}</td>
+                                <td class="px-u-code">{{ check.lines|join(', ') }}</td>
+                                <td class="px-u-num">{{ check.accounting|amount }}</td>
+                                <td class="px-u-num">{{ check.declared|whole_euros }}</td>
+                                <td class="px-u-num{{ check.ok ? '' : ' px-table__gap' }}">{{ check.gap|amount }}</td>
+                                <td>{% for why in check.explanations %}{{ why }} {% endfor %}{% if not check.ok %}<a class="px-link" href="{{ path('app_tax_vat_preparation', {dossier: dossier.id, start: bench.period.key}) }}">Voir les écritures</a>{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            </twig:Px:Card>
+        {% endif %}
+        {% if bench.state.value == 'prepared' %}
+            <p><twig:Px:Button href="{{ path('app_tax_vat_settlement', {dossier: dossier.id, start: bench.period.key}) }}">Liquidation</twig:Px:Button></p>
+        {% endif %}
         {% if bench.previousCredit %}<p class="px-u-muted">Crédit reporté de la déclaration précédente : {{ bench.previousCredit|whole_euros }} €.</p>{% endif %}
     </div>
 {% endblock %}
