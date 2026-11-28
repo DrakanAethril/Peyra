@@ -54,7 +54,7 @@ enum MissionModule: string
             'bank' => self::Bank,
             'closing', 'assets' => self::Closing,
             'payroll' => self::Payroll,
-            'analytics', 'costs' => self::Steering,
+            'analytics', 'costs', 'budgets' => self::Steering,
             default => null,
         };
     }

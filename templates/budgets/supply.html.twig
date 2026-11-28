@@ -1,0 +1,215 @@
+{#
+ # A budget, step 3 « Approvisionnements » (step 5.3): each material's supply hypotheses (purchase
+ # price, opening and safety stocks, delivery delay, cost of an order, holding rate, quantity ordered
+ # - empty for the Wilson model's; F10 saves), then - worked out at each display - the needs drawn
+ # from the production and the nomenclatures, the Wilson model, the budget of supply month by month
+ # and the calendar of orders and deliveries. Each table exports; at « Aucun filet » they are to fill.
+ #}
+{% extends 'budgets/_budget.html.twig' %}
+
+{% set step = 'supply' %}
+
+{% block budget_body %}
+    {% set saved_rows = form.rows %}
+    {% if can_edit %}
+    <form method="post" action="{{ path('app_budgets_save', {dossier: dossier.id, budget: budget.id}) }}" id="budget-hypotheses" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('budget-' ~ budget.id) }}">
+        <input type="hidden" name="step" value="supply">
+        <twig:Px:Card title="Matières approvisionnées" meta="Hypothèses d’approvisionnement" :flush="true">
+            <twig:Px:Table caption="Prix, stocks, délai, coûts de commande et de possession, quantité commandée de chaque matière">
+                <thead><tr>
+                    <th scope="col">Article</th>
+                    <th scope="col" class="px-u-right">Prix d’achat</th>
+                    <th scope="col" class="px-u-right">Stock initial</th>
+                    <th scope="col" class="px-u-right">Stock de sécurité</th>
+                    <th scope="col" class="px-u-right">Délai (jours)</th>
+                    <th scope="col" class="px-u-right">Coût d’une commande</th>
+                    <th scope="col" class="px-u-right">Taux de possession (%/an)</th>
+                    <th scope="col" class="px-u-right">Quantité commandée</th>
+                </tr></thead>
+                <tbody>
+                    {% for index in 0..(saved_rows|length + new_rows - 1) %}
+                        {% set row = saved_rows[index] ?? {} %}
+                        {% set at = 'material.' ~ index ~ '.' %}
+                        {% set name = 'materials[' ~ index ~ ']' %}
+                        <tr>
+                            <td><twig:Px:Input id="material-{{ index }}-article" name="{{ name }}[article]" value="{{ row.article ?? '' }}" size="sm" :error="errors[at ~ 'article'] ?? null" class="px-u-code" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Code article" aria-label="Article de la matière {{ index + 1 }}"/></td>
+                            <td><twig:Px:AmountInput id="material-{{ index }}-price" name="{{ name }}[price]" :value="(row.price ?? '') matches '/^\\d+$/' ? row.price + 0 : null" :grid="true" :error="errors[at ~ 'price'] ?? null" aria-label="Prix d’achat de la matière {{ index + 1 }}"/></td>
+                            {% for field, what in {initial: 'Stock initial', safety: 'Stock de sécurité', delay: 'Délai de livraison en jours'} %}
+                                <td><twig:Px:Input id="material-{{ index }}-{{ field }}" name="{{ name }}[{{ field }}]" value="{{ row[field] ?? '' }}" size="sm" :error="errors[at ~ field] ?? null" class="px-u-num" maxlength="20" inputmode="decimal" autocomplete="off" aria-label="{{ what }}, matière {{ index + 1 }}"/></td>
+                            {% endfor %}
+                            <td><twig:Px:AmountInput id="material-{{ index }}-orderCost" name="{{ name }}[orderCost]" :value="(row.orderCost ?? '') matches '/^\\d+$/' ? row.orderCost + 0 : null" :grid="true" :error="errors[at ~ 'orderCost'] ?? null" aria-label="Coût de passation d’une commande, matière {{ index + 1 }}"/></td>
+                            {% for field, what in {rate: 'Taux de possession annuel', quantity: 'Quantité commandée à chaque livraison'} %}
+                                <td><twig:Px:Input id="material-{{ index }}-{{ field }}" name="{{ name }}[{{ field }}]" value="{{ row[field] ?? '' }}" size="sm" :error="errors[at ~ field] ?? null" class="px-u-num" maxlength="20" inputmode="decimal" autocomplete="off" placeholder="{{ field == 'quantity' ? 'Wilson' : '' }}" aria-label="{{ what }}, matière {{ index + 1 }}"/></td>
+                            {% endfor %}
+                        </tr>
+                        {% for field in ['article', 'price', 'initial', 'safety', 'delay', 'orderCost', 'rate', 'quantity'] %}{% if errors[at ~ field] is defined %}<tr><td colspan="8" class="px-field__error">Matière {{ index + 1 }} : {{ errors[at ~ field] }}</td></tr>{% endif %}{% endfor %}
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+            <twig:block name="foot"><p class="px-u-muted">Une matière se nomme par le code de son article ; ses besoins viennent de la production et des nomenclatures de l’étape « Ventes et production ». Quantité commandée vide : la quantité économique du modèle de Wilson.</p></twig:block>
+        </twig:Px:Card>
+    </form>
+    {% endif %}
+
+    {% if plan_refusal %}
+        <twig:Px:Alert tone="warning">Les budgets ne se calculent pas : {{ plan_refusal }}</twig:Px:Alert>
+    {% endif %}
+
+    {% if plan and (plan.needs is not empty or plan.supplies is not empty) %}
+        <form method="post" action="{{ path('app_budgets_answers', {dossier: dossier.id, budget: budget.id}) }}" id="budget-answers" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('budget-' ~ budget.id) }}">
+            <input type="hidden" name="step" value="supply">
+            {% set cells = plan.cells %}
+            <div class="px-stack">
+                <twig:Px:Card title="Besoins en matières" meta="Production × quantité de la nomenclature" :flush="true">
+                    <twig:block name="actions">
+                        <twig:Px:ExportMenu id="export-needs" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'needs', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'needs', format: 'csv'}) }}"/>
+                    </twig:block>
+                    {% if plan.needs is empty %}
+                        <twig:Px:Empty icon="package" title="Aucune nomenclature" text="Donnez aux produits leur nomenclature à l’étape « Ventes et production »."/>
+                    {% else %}
+                        <twig:Px:Table caption="Besoins de chaque matière, mois par mois" class="px-budget-grid" :stickyFirst="true">
+                            <thead><tr>
+                                <th scope="col">Matière</th>
+                                {% for month in plan.months %}<th scope="col" class="px-u-right">{{ month|date('m/Y') }}</th>{% endfor %}
+                                <th scope="col" class="px-u-right">Total</th>
+                            </tr></thead>
+                            <tbody>
+                                {% for need in plan.needs %}
+                                    <tr>
+                                        <th scope="row" title="{{ need.label }}"><span class="px-u-code">{{ need.code }}</span></th>
+                                        {% for quantity in need.needs %}
+                                            <td class="px-u-num" title="{{ fill ? '' : need.formulas[loop.index0] }}">{{ include('costs/_cell.html.twig', {cell: 'need.' ~ need.code ~ '.' ~ loop.index0, amount: cells['need.' ~ need.code ~ '.' ~ loop.index0], cell_label: 'Besoin de ' ~ need.code ~ ', ' ~ plan.months[loop.index0]|period}) }}</td>
+                                        {% endfor %}
+                                        <td class="px-u-num">{{ fill ? '' : need.total|quantity }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </twig:Px:Table>
+                    {% endif %}
+                    <twig:block name="foot"><p class="px-u-muted">Besoin du mois = Σ production du produit × quantité de la matière par unité{% if not fill and plan.needs is not empty %} ; le détail d’une case s’affiche à son survol{% endif %}.</p></twig:block>
+                </twig:Px:Card>
+
+                {% if plan.supplies is not empty %}
+                    <twig:Px:Card title="Modèle de Wilson" meta="Quantité économique de commande" :flush="true">
+                        <twig:block name="actions">
+                            <twig:Px:ExportMenu id="export-wilson" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'wilson', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'wilson', format: 'csv'}) }}"/>
+                        </twig:block>
+                        <twig:Px:Table caption="Consommation annuelle, quantité économique, nombre de commandes, période et coûts de gestion du stock">
+                            <thead><tr>
+                                <th scope="col">Matière</th>
+                                <th scope="col" class="px-u-right">Consommation annuelle D</th>
+                                <th scope="col" class="px-u-right">Quantité économique Q*</th>
+                                <th scope="col" class="px-u-right">Commandes N</th>
+                                <th scope="col" class="px-u-right">Période (jours)</th>
+                                <th scope="col" class="px-u-right">Coût de passation</th>
+                                <th scope="col" class="px-u-right">Coût de possession</th>
+                                <th scope="col" class="px-u-right">Coût total</th>
+                            </tr></thead>
+                            <tbody>
+                                {% for supply in plan.supplies %}
+                                    {% set code = supply.material.code %}
+                                    {% set wilson = supply.wilson %}
+                                    <tr>
+                                        <th scope="row" title="{{ supply.material.label }}"><span class="px-u-code">{{ code }}</span></th>
+                                        {% if wilson is null %}
+                                            <td colspan="7" class="px-u-muted">Pas de quantité économique : il y faut une consommation, un prix d’achat et un taux de possession.</td>
+                                        {% else %}
+                                            <td class="px-u-num">{{ fill ? '' : wilson.yearly.toScale(2, constant('Brick\\Math\\RoundingMode::HalfUp'))|quantity }}</td>
+                                            <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'wilson.' ~ code ~ '.q', amount: cells['wilson.' ~ code ~ '.q'], cell_label: 'Quantité économique, ' ~ code}) }}</td>
+                                            <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'wilson.' ~ code ~ '.n', amount: cells['wilson.' ~ code ~ '.n'], cell_label: 'Nombre de commandes, ' ~ code}) }}</td>
+                                            <td class="px-u-num">{{ fill ? '' : wilson.period|quantity }}</td>
+                                            <td class="px-u-num">{{ fill ? '' : wilson.orderingCost|amount }}</td>
+                                            <td class="px-u-num">{{ fill ? '' : wilson.holdingCost|amount }}</td>
+                                            <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'wilson.' ~ code ~ '.cost', amount: wilson.totalCost, cell_label: 'Coût total de gestion, ' ~ code}) }}</td>
+                                        {% endif %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </twig:Px:Table>
+                        <twig:block name="foot"><p class="px-u-muted">D = besoins des {{ budget.months }} mois × 12 ÷ {{ budget.months }} ; Q* = √(2 × D × coût d’une commande ÷ (prix × taux)), à deux décimales ; N = D ÷ Q* ; période = 360 ÷ N ; passation = N × coût d’une commande ; possession = Q* ÷ 2 × prix × taux.</p></twig:block>
+                    </twig:Px:Card>
+
+                    <twig:Px:Card title="Budget des approvisionnements" meta="Livraisons à quantité constante" :flush="true">
+                        <twig:block name="actions">
+                            <twig:Px:ExportMenu id="export-supply" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'supply', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'supply', format: 'csv'}) }}"/>
+                        </twig:block>
+                        <twig:Px:Table caption="Stock initial, livraisons, consommation, stock final et achats de chaque matière, mois par mois" class="px-budget-grid" :stickyFirst="true">
+                            <thead><tr>
+                                <th scope="col">Matière</th>
+                                {% for month in plan.months %}<th scope="col" class="px-u-right">{{ month|date('m/Y') }}</th>{% endfor %}
+                                <th scope="col" class="px-u-right">Total</th>
+                            </tr></thead>
+                            {% for supply in plan.supplies %}
+                                {% set code = supply.material.code %}
+                                <tbody>
+                                    <tr class="px-table__section"><th colspan="{{ plan.months|length + 2 }}" scope="rowgroup"><span class="px-u-code">{{ code }}</span> · {{ supply.material.label }}{% if supply.orderQuantity and not fill %} · par {{ supply.orderQuantity|quantity }}{{ supply.material.orderQuantity is null ? ' (Wilson)' : '' }}{% endif %}</th></tr>
+                                    {% if supply.refusal %}
+                                        <tr><td colspan="{{ plan.months|length + 2 }}">Non calculé : {{ supply.refusal }}</td></tr>
+                                    {% else %}
+                                        <tr><th scope="row">Stock initial</th>{% for month in supply.months %}<td class="px-u-num">{{ fill and not loop.first ? '' : month.opening|quantity }}</td>{% endfor %}<td></td></tr>
+                                        <tr><th scope="row">+ Livraisons</th>{% for month in supply.months %}<td class="px-u-num">{{ fill ? '' : (month.deliveries > 0 ? month.delivered|quantity : '') }}</td>{% endfor %}<td></td></tr>
+                                        <tr><th scope="row">− Consommation</th>{% for month in supply.months %}<td class="px-u-num">{{ fill ? '' : month.consumed|quantity }}</td>{% endfor %}<td class="px-u-num">{{ fill ? '' : supply.need.total|quantity }}</td></tr>
+                                        <tr class="px-table__subtotal">
+                                            <th scope="row">= Stock final</th>
+                                            {% for month in supply.months %}
+                                                <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'supply.' ~ code ~ '.closing.' ~ loop.index0, amount: cells['supply.' ~ code ~ '.closing.' ~ loop.index0], cell_label: 'Stock final de ' ~ code ~ ', ' ~ plan.months[loop.index0]|period}) }}</td>
+                                            {% endfor %}
+                                            <td></td>
+                                        </tr>
+                                        <tr>
+                                            <th scope="row">Achats HT</th>
+                                            {% for month in supply.months %}
+                                                <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'supply.' ~ code ~ '.purchase.' ~ loop.index0, amount: month.purchases, cell_label: 'Achats de ' ~ code ~ ', ' ~ plan.months[loop.index0]|period}) }}</td>
+                                            {% endfor %}
+                                            <td class="px-u-num">{{ fill ? '' : supply.purchasesTotal|amount }}</td>
+                                        </tr>
+                                    {% endif %}
+                                </tbody>
+                            {% endfor %}
+                        </twig:Px:Table>
+                        <twig:block name="foot"><p class="px-u-muted">La consommation d’un mois court également sur ses jours ; quand le stock atteindrait le stock de sécurité, la quantité commandée arrive ce jour-là (jour arrondi au supérieur), commandée le délai de livraison plus tôt. Achats = livraisons du mois × prix d’achat.</p></twig:block>
+                    </twig:Px:Card>
+
+                    {% if not fill %}
+                        <twig:Px:Card title="Calendrier des commandes et des livraisons" :flush="true">
+                            <twig:block name="actions">
+                                <twig:Px:ExportMenu id="export-deliveries" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'deliveries', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'deliveries', format: 'csv'}) }}"/>
+                            </twig:block>
+                            {% set deliveries = plan.supplies|reduce((all, s) => all|merge(s.deliveries|map(d => {code: s.material.code, delivery: d})), []) %}
+                            {% if deliveries is empty %}
+                                <twig:Px:Empty icon="calendar" title="Aucune livraison" text="Le stock ne descend sous le stock de sécurité d’aucune matière pendant le budget."/>
+                            {% else %}
+                                <twig:Px:Table caption="Date de commande, date de livraison, quantité et stock trouvé à la livraison">
+                                    <thead><tr>
+                                        <th scope="col">Matière</th>
+                                        <th scope="col">Commande le</th>
+                                        <th scope="col">Livraison le</th>
+                                        <th scope="col" class="px-u-right">Quantité</th>
+                                        <th scope="col" class="px-u-right">Stock à la livraison</th>
+                                    </tr></thead>
+                                    <tbody>
+                                        {% for item in deliveries %}
+                                            <tr>
+                                                <td class="px-u-code">{{ item.code }}</td>
+                                                <td>{{ item.delivery.orderedOn|date_fr }}</td>
+                                                <td>{{ item.delivery.deliveredOn|date_fr }}</td>
+                                                <td class="px-u-num">{{ item.delivery.quantity|quantity }}</td>
+                                                <td class="px-u-num">{{ item.delivery.stockBefore|quantity }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </twig:Px:Table>
+                            {% endif %}
+                        </twig:Px:Card>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </form>
+    {% elseif not plan_refusal %}
+        <twig:Px:Card>
+            <twig:Px:Empty icon="package" title="Aucune matière" text="Donnez une nomenclature aux produits, puis nommez ici les matières dont l’approvisionnement est budgété."/>
+        </twig:Px:Card>
+    {% endif %}
+{% endblock %}

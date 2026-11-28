@@ -348,6 +348,9 @@ enum AuditAction: string
     /** A cost study created, its hypotheses or its answers saved, or deleted (lot 5, step 5.2). */
     case CostStudyChanged = 'analytics.cost_study_changed';
 
+    /** A budget created, its hypotheses or its answers saved, or deleted (lot 5, step 5.3). */
+    case BudgetChanged = 'analytics.budget_changed';
+
     public function label(): string
     {
         return match ($this) {
@@ -479,6 +482,7 @@ enum AuditAction: string
             self::AnalyticMovementRecorded => 'Opération analytique enregistrée',
             self::AnalyticMovementDeleted => 'Opération analytique supprimée',
             self::CostStudyChanged => 'Étude de coûts modifiée',
+            self::BudgetChanged => 'Budget modifié',
         };
     }
 }

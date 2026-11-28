@@ -1,0 +1,50 @@
+{#
+ # Pilotage › Budgets (lot 5, step 5.3): the dossier's budgets - each its months, its sales forecast,
+ # its budgets of sales, production and supply. « Nouveau budget » for whoever enters in Pilotage.
+ #}
+{% extends 'analytics/_layout.html.twig' %}
+
+{% set module_current = 'budgets' %}
+{% set dossier_title = 'Budgets' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Budgets" :trail="[
+        {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
+        {label: 'Budgets', href: path('app_budgets', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions">
+            {% if can_edit %}<twig:Px:Button href="{{ path('app_budgets_new', {dossier: dossier.id}) }}" variant="primary" icon="plus">Nouveau budget</twig:Px:Button>{% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <twig:Px:Card :flush="true">
+        {% if budgets is empty %}
+            <twig:Px:Empty icon="chart-column" title="Aucun budget" text="Un budget prévoit les ventes d’après leur historique (moindres carrés, coefficients saisonniers), puis établit mois par mois les budgets des ventes, de production et des approvisionnements."/>
+        {% else %}
+            <twig:Px:Table caption="Budgets du dossier">
+                <thead><tr>
+                    <th scope="col">Budget</th>
+                    <th scope="col">Période</th>
+                    <th scope="col" class="px-u-right">Produits</th>
+                    <th scope="col" class="px-u-right">Matières</th>
+                </tr></thead>
+                <tbody>
+                    {% for budget in budgets %}
+                        <tr>
+                            <td><a href="{{ path('app_budgets_forecast', {dossier: dossier.id, budget: budget.id}) }}">{{ budget.label }}</a></td>
+                            <td>{{ budget.firstMonth|period }} à {{ budget.lastDay|period }}</td>
+                            <td class="px-u-num">{{ budget.products|length }}</td>
+                            <td class="px-u-num">{{ budget.materials|length }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+    </twig:Px:Card>
+{% endblock %}
+
+{% block facts %}
+    <span>Tableaux recalculés à chaque affichage d’après les hypothèses du budget</span>
+{% endblock %}

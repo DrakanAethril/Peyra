@@ -1,0 +1,185 @@
+{#
+ # A budget, step 1 « Prévision des ventes » (step 5.3): the budget's name and months, the observed
+ # sales and how to read them (F10 saves), then - worked out at each display - the series with its
+ # centred moving averages, the least-squares line and its sums, the seasonal coefficients and the
+ # forecasts. Each table exports; at « Aucun filet » they are to fill.
+ #}
+{% extends 'budgets/_budget.html.twig' %}
+
+{% set step = 'forecast' %}
+{% set season_options = [
+    {value: '1', label: '1 (année)'},
+    {value: '2', label: '2 (semestres)'},
+    {value: '4', label: '4 (trimestres)'},
+    {value: '12', label: '12 (mois)'},
+] %}
+{% set basis_options = [
+    {value: 'trend', label: 'Tendance'},
+    {value: 'moving', label: 'Moyennes mobiles'},
+] %}
+
+{% block budget_body %}
+    {% if can_edit %}
+    <form method="post" action="{{ path('app_budgets_save', {dossier: dossier.id, budget: budget.id}) }}" id="budget-hypotheses" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('budget-' ~ budget.id) }}">
+        <input type="hidden" name="step" value="forecast">
+        <div class="px-split">
+            <twig:Px:Card title="Budget">
+                <div class="px-fieldgrid">
+                    <twig:Px:Field id="label" label="Nom du budget" :required="true" :wide="true" :error="errors.label ?? null">
+                        <twig:Px:Input id="label" value="{{ form.fields.label }}" :required="true" :error="errors.label ?? null" maxlength="80" autocomplete="off"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="firstMonth" label="Premier mois" :required="true" :error="errors.firstMonth ?? null">
+                        <twig:Px:Input id="firstMonth" type="month" value="{{ form.fields.firstMonth }}" :required="true" :error="errors.firstMonth ?? null"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="months" label="Nombre de mois" hint="De 1 à 12." :required="true" :error="errors.months ?? null">
+                        <twig:Px:Input id="months" value="{{ form.fields.months }}" hint="1" :required="true" :error="errors.months ?? null" class="px-u-num" inputmode="numeric" maxlength="2" autocomplete="off"/>
+                    </twig:Px:Field>
+                </div>
+            </twig:Px:Card>
+            <twig:Px:Card title="Ventes observées">
+                <div class="px-fieldgrid">
+                    <twig:Px:Field id="firstYear" label="Année de la première" :required="true" :error="errors['forecast.firstYear'] ?? null">
+                        <twig:Px:Input id="firstYear" value="{{ form.forecast.firstYear }}" :required="true" :error="errors['forecast.firstYear'] ?? null" class="px-u-num" inputmode="numeric" maxlength="4" autocomplete="off"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="seasons" label="Saisons par an" :required="true" :error="errors['forecast.seasons'] ?? null">
+                        <twig:Px:Select id="seasons" :options="season_options" value="{{ form.forecast.seasons }}" :required="true" :error="errors['forecast.seasons'] ?? null"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="basis" label="Rapports à la" :required="true" :error="errors['forecast.basis'] ?? null">
+                        <twig:Px:Select id="basis" :options="basis_options" value="{{ form.forecast.basis }}" :required="true" :error="errors['forecast.basis'] ?? null"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="horizon" label="Périodes à prévoir" hint="De 1 à 24." :required="true" :error="errors['forecast.horizon'] ?? null">
+                        <twig:Px:Input id="horizon" value="{{ form.forecast.horizon }}" hint="1" :required="true" :error="errors['forecast.horizon'] ?? null" class="px-u-num" inputmode="numeric" maxlength="2" autocomplete="off"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="observations" label="Observations, dans l’ordre" :wide="true" hint="Une par ligne, ou séparées par « ; », en quantités ou en euros : la première est la saison 1 de l’année de la première." :error="errors['forecast.observations'] ?? null">
+                        <twig:Px:Input id="observations" :area="true" value="{{ form.forecast.observations }}" hint="1" :error="errors['forecast.observations'] ?? null" rows="8" spellcheck="false"/>
+                    </twig:Px:Field>
+                </div>
+            </twig:Px:Card>
+        </div>
+    </form>
+    {% endif %}
+
+    {% if forecast_refusal %}
+        <twig:Px:Alert tone="warning">La prévision ne se calcule pas : {{ forecast_refusal }}</twig:Px:Alert>
+    {% endif %}
+
+    {% if forecast %}
+        <form method="post" action="{{ path('app_budgets_answers', {dossier: dossier.id, budget: budget.id}) }}" id="budget-answers" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('budget-' ~ budget.id) }}">
+            <input type="hidden" name="step" value="forecast">
+            {% set cells = forecast.cells %}
+            <div class="px-stack">
+                <twig:Px:Card title="Série observée" meta="{{ forecast.n }} observations · {{ forecast.basis.label|lower }}" :flush="true">
+                    <twig:block name="actions">
+                        <twig:Px:ExportMenu id="export-series" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'series', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'series', format: 'csv'}) }}"/>
+                    </twig:block>
+                    <twig:Px:Table caption="Ventes observées, moyennes mobiles centrées, tendance et rapports">
+                        <thead><tr>
+                            <th scope="col" class="px-u-right">Rang t</th>
+                            <th scope="col">Période</th>
+                            <th scope="col" class="px-u-right">Ventes observées</th>
+                            {% if forecast.seasons > 1 %}<th scope="col" class="px-u-right">Moyenne mobile centrée</th>{% endif %}
+                            <th scope="col" class="px-u-right">Tendance a t + b</th>
+                            {% if forecast.seasons > 1 %}<th scope="col" class="px-u-right">{{ forecast.basis.value == 'moving' ? 'Rapport à la moyenne mobile' : 'Rapport à la tendance' }}</th>{% endif %}
+                        </tr></thead>
+                        <tbody>
+                            {% for row in forecast.rows %}
+                                <tr>
+                                    <td class="px-u-num">{{ row.t }}</td>
+                                    <td>{{ row.label }}</td>
+                                    <td class="px-u-num">{{ row.observed|decimal }}</td>
+                                    {% if forecast.seasons > 1 %}
+                                        <td class="px-u-num">{{ row.movingAverage is null ? '' : include('costs/_cell.html.twig', {cell: 'forecast.mm.' ~ row.t, amount: cells['forecast.mm.' ~ row.t], cell_label: 'Moyenne mobile centrée, ' ~ row.label}) }}</td>
+                                    {% endif %}
+                                    <td class="px-u-num">{{ fill ? '' : row.trend|quantity }}</td>
+                                    {% if forecast.seasons > 1 %}<td class="px-u-num">{{ fill or row.ratio is null ? '' : row.ratio.toScale(4, constant('Brick\\Math\\RoundingMode::HalfUp'))|quantity(4) }}</td>{% endif %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                    <twig:block name="foot">{% if forecast.seasons > 1 %}<p class="px-u-muted">Moyenne mobile centrée d’ordre {{ forecast.seasons }} : {% if forecast.seasons is even %}la moitié des deux observations extrêmes plus les {{ forecast.seasons - 1 }} observations entre elles, divisé par {{ forecast.seasons }}{% endif %}, à deux décimales. Rapport = ventes ÷ {{ forecast.basis.value == 'moving' ? 'moyenne mobile' : 'tendance' }}.</p>{% endif %}</twig:block>
+                </twig:Px:Card>
+
+                <div class="px-split">
+                    <twig:Px:Card title="Ajustement linéaire" meta="Méthode des moindres carrés, t = 1 à {{ forecast.n }}" :flush="true">
+                        <twig:Px:Table caption="Sommes et coefficients de la droite des moindres carrés">
+                            <thead><tr>
+                                <th scope="col">Ligne</th>
+                                <th scope="col" class="px-u-right">Valeur</th>
+                                <th scope="col">Calcul</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr><td>Σt</td><td class="px-u-num">{{ fill ? '' : forecast.sumT|decimal }}</td><td class="px-u-muted">somme des rangs</td></tr>
+                                <tr><td>Σy</td><td class="px-u-num">{{ fill ? '' : forecast.sumY|decimal }}</td><td class="px-u-muted">somme des ventes</td></tr>
+                                <tr><td>Σty</td><td class="px-u-num">{{ fill ? '' : forecast.sumTY|decimal }}</td><td class="px-u-muted">somme des produits rang × ventes</td></tr>
+                                <tr><td>Σt²</td><td class="px-u-num">{{ fill ? '' : forecast.sumT2|decimal }}</td><td class="px-u-muted">somme des carrés des rangs</td></tr>
+                                <tr><td>t̄ et ȳ</td><td class="px-u-num">{{ fill ? '' : forecast.meanT.toScale(2, constant('Brick\\Math\\RoundingMode::HalfUp'))|quantity ~ ' · ' ~ forecast.meanY.toScale(2, constant('Brick\\Math\\RoundingMode::HalfUp'))|quantity }}</td><td class="px-u-muted">moyennes des rangs et des ventes</td></tr>
+                                <tr class="px-table__subtotal"><td>a</td><td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'forecast.a', amount: cells['forecast.a'], cell_label: 'Coefficient a'}) }}</td><td class="px-u-muted">(Σty − n·t̄·ȳ) ÷ (Σt² − n·t̄²), à deux décimales</td></tr>
+                                <tr class="px-table__subtotal"><td>b</td><td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'forecast.b', amount: cells['forecast.b'], cell_label: 'Coefficient b'}) }}</td><td class="px-u-muted">ȳ − a·t̄, a non arrondi, à deux décimales</td></tr>
+                            </tbody>
+                        </twig:Px:Table>
+                        <twig:block name="foot"><p class="px-u-muted">La tendance d’un rang t est a t + b, avec a et b arrondis.</p></twig:block>
+                    </twig:Px:Card>
+
+                    <twig:Px:Card title="Coefficients saisonniers" meta="{{ forecast.seasons > 1 ? forecast.basis.label : 'Sans saisonnalité' }}" :flush="true">
+                        <twig:block name="actions">
+                            <twig:Px:ExportMenu id="export-coefficients" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'coefficients', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'coefficients', format: 'csv'}) }}"/>
+                        </twig:block>
+                        <twig:Px:Table caption="Moyenne des rapports de chaque saison et coefficient corrigé">
+                            <thead><tr>
+                                <th scope="col">Saison</th>
+                                <th scope="col" class="px-u-right">Moyenne des rapports</th>
+                                <th scope="col" class="px-u-right">Coefficient</th>
+                            </tr></thead>
+                            <tbody>
+                                {% for season, coefficient in forecast.coefficients %}
+                                    <tr>
+                                        <td>{{ forecast.seasonLabels[season] }}</td>
+                                        <td class="px-u-num">{{ fill ? '' : forecast.rawCoefficients[season].toScale(4, constant('Brick\\Math\\RoundingMode::HalfUp'))|quantity(4) }}</td>
+                                        <td class="px-u-num">{{ forecast.seasons > 1 ? include('costs/_cell.html.twig', {cell: 'forecast.cs.' ~ season, amount: cells['forecast.cs.' ~ season], cell_label: 'Coefficient, ' ~ forecast.seasonLabels[season]}) : coefficient|quantity }}</td>
+                                    </tr>
+                                {% endfor %}
+                                {% if forecast.seasons > 1 and not fill %}
+                                    <tr class="px-table__subtotal"><td>Somme</td><td class="px-u-num">{{ forecast.rawSum.toScale(4, constant('Brick\\Math\\RoundingMode::HalfUp'))|quantity(4) }}</td><td class="px-u-num">{{ forecast.seasons }}</td></tr>
+                                {% endif %}
+                            </tbody>
+                        </twig:Px:Table>
+                        <twig:block name="foot">{% if forecast.seasons > 1 %}<p class="px-u-muted">Coefficient = moyenne des rapports de la saison × {{ forecast.seasons }} ÷ somme des moyennes, pour que les coefficients totalisent {{ forecast.seasons }} ; à deux décimales.</p>{% endif %}</twig:block>
+                    </twig:Px:Card>
+                </div>
+
+                <twig:Px:Card title="Prévisions" meta="{{ forecast.forecasts|length }} périodes après la dernière observation" :flush="true">
+                    <twig:block name="actions">
+                        <twig:Px:ExportMenu id="export-forecast" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'forecast', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'forecast', format: 'csv'}) }}"/>
+                    </twig:block>
+                    <twig:Px:Table caption="Tendance, coefficient saisonnier et prévision de chaque période">
+                        <thead><tr>
+                            <th scope="col" class="px-u-right">Rang t</th>
+                            <th scope="col">Période</th>
+                            <th scope="col" class="px-u-right">Tendance a t + b</th>
+                            <th scope="col" class="px-u-right">Coefficient</th>
+                            <th scope="col" class="px-u-right">Prévision</th>
+                        </tr></thead>
+                        <tbody>
+                            {% for point in forecast.forecasts %}
+                                <tr>
+                                    <td class="px-u-num">{{ point.t }}</td>
+                                    <td>{{ point.label }}</td>
+                                    <td class="px-u-num">{{ fill ? '' : point.trend|quantity }}</td>
+                                    <td class="px-u-num">{{ fill ? '' : point.coefficient|quantity }}</td>
+                                    <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'forecast.f.' ~ point.t, amount: cells['forecast.f.' ~ point.t], cell_label: 'Prévision, ' ~ point.label}) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                    <twig:block name="foot"><p class="px-u-muted">Prévision = tendance × coefficient de la saison, à deux décimales. Reportez-la dans les quantités vendues de l’étape « Ventes et production ».</p></twig:block>
+                </twig:Px:Card>
+            </div>
+        </form>
+    {% elseif not forecast_refusal %}
+        <twig:Px:Card>
+            <twig:Px:Empty icon="chart-column" title="Aucune observation" text="Saisissez les ventes des périodes passées, dans l’ordre, puis enregistrez : la droite des moindres carrés, les coefficients saisonniers et les prévisions sont calculés."/>
+        </twig:Px:Card>
+    {% endif %}
+{% endblock %}
