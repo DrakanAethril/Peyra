@@ -9,16 +9,18 @@
 {% set module_current = 'financial' %}
 {% set dossier_title = 'Analyse financière' %}
 {% set status_keys = can_edit ? [{combo: 'F10', verb: 'Enregistrer'}] : [] %}
-{% set views = {management: 'Soldes et CAF', functional: 'Bilan fonctionnel'} %}
+{% set views = {management: 'Soldes et CAF', functional: 'Bilan fonctionnel', ratios: 'Ratios', funding: 'Financement et flux', comparison: 'N / N-1', comment: 'Commentaire'} %}
 
 {% block page_head %}
     <twig:Px:PageHead title="Analyse financière{{ reading.statements.available ? ' au ' ~ reading.statements.at|date_fr : '' }}" :trail="[
         {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
         {label: 'Analyse financière', href: path('app_financial_analysis', {dossier: dossier.id})},
-        {label: views[analysis_view], href: path(analysis_view == 'functional' ? 'app_financial_analysis_functional' : 'app_financial_analysis', {dossier: dossier.id})},
+        {label: views[analysis_view], href: path(view_routes[analysis_view], {dossier: dossier.id})},
     ]">
         <twig:block name="actions">
-            {% if can_edit and reading.statements.available %}
+            {% if can_edit and reading.statements.available and analysis_view == 'comment' %}
+                <twig:Px:Button type="submit" variant="primary" form="analysis-comment" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>
+            {% elseif can_edit and reading.statements.available %}
                 {% if fill %}<twig:Px:Button type="submit" form="analysis-answers" icon="save">Enregistrer les tableaux</twig:Px:Button>{% endif %}
                 <twig:Px:Button type="submit" variant="primary" form="analysis-retreatments" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>
             {% endif %}
@@ -27,10 +29,11 @@
 {% endblock %}
 
 {% block page %}
-    <twig:Px:Tabs label="Analyse financière" :tabs="[
-        {label: 'Soldes et CAF', href: path('app_financial_analysis', {dossier: dossier.id}), current: analysis_view == 'management'},
-        {label: 'Bilan fonctionnel', href: path('app_financial_analysis_functional', {dossier: dossier.id}), current: analysis_view == 'functional'},
-    ]"/>
+    {% set analysis_tabs = [] %}
+    {% for key, label in views %}
+        {% set analysis_tabs = analysis_tabs|merge([{label: label, href: path(view_routes[key], {dossier: dossier.id}), current: analysis_view == key}]) %}
+    {% endfor %}
+    <twig:Px:Tabs label="Analyse financière" :tabs="analysis_tabs"/>
 
     {% if not reading.statements.available %}
         <twig:Px:Empty icon="landmark" title="Analyse non disponible" text="{{ reading.statements.unavailable }}"/>
@@ -48,7 +51,7 @@
             <twig:Px:Alert tone="info">Les chiffres saisis par l’étudiant sont écrits sous ceux de l’outil ; « Écart » quand ils diffèrent.</twig:Px:Alert>
         {% endif %}
         <p class="px-u-muted">Exercice {{ reading.statements.exercise.code }}, du {{ reading.statements.exercise.startsOn|date_fr }} au {{ reading.statements.at|date_fr }}, brouillard inclus : les tableaux sont recalculés à chaque affichage d’après les états financiers et les retraitements.</p>
-        {{ include('financial_analysis/_retreatments.html.twig') }}
+        {% if analysis_view != 'comment' %}{{ include('financial_analysis/_retreatments.html.twig') }}{% endif %}
         {{ analysis_body }}
     {% endif %}
 {% endblock %}

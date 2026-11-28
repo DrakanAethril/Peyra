@@ -1,0 +1,39 @@
+{#
+ # Pilotage › Analyse financière › Ratios (step 5.4b): structure, activity, profitability and rotation,
+ # each with its calculation; the exercise on the analysis (retreatments included), the previous one on
+ # its books. At « Aucun filet » the exercise's ratios are to fill, in hundredths.
+ #}
+{% extends 'financial_analysis/_layout.html.twig' %}
+
+{% block analysis_body %}
+    {% set export = {dossier: dossier.id} %}
+    {% set before_values = {} %}
+    {% for ratio in reading.previousRatios ?? [] %}{% set before_values = before_values|merge({(ratio.key): ratio.value}) %}{% endfor %}
+    <form method="post" action="{{ path('app_financial_analysis_answers', export) }}" id="analysis-answers" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token('financial-analysis-' ~ dossier.id) }}">
+        <input type="hidden" name="view" value="ratios">
+        <twig:Px:Card title="Ratios" meta="{{ reading.previousRatios is null ? 'Exercice précédent sans écritures : pas de colonne N-1' : 'N-1 lu sur les comptes, sans retraitement' }}" :flush="true">
+            <twig:block name="actions">
+                <twig:Px:ExportMenu id="export-ratios" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'ratios', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'ratios', format: 'csv'})) }}"/>
+            </twig:block>
+            <twig:Px:Table caption="Ratios de structure, d’activité, de rentabilité et de rotation">
+                <thead><tr><th scope="col">Ratio</th><th scope="col" class="px-u-right">N</th><th scope="col" class="px-u-right">N-1</th><th scope="col">Unité</th><th scope="col">Calcul</th></tr></thead>
+                {% for family, family_label in constant('App\\Service\\Finance\\Analysis\\FinancialRatios::FAMILIES') %}
+                    <tbody>
+                        <tr class="px-table__subtotal"><th scope="rowgroup" colspan="5">{{ family_label }}</th></tr>
+                        {% for ratio in reading.ratios|filter(r => r.family == family) %}
+                            <tr>
+                                <th scope="row">{{ ratio.label }}</th>
+                                <td class="px-u-num">{% if ratio.value is null %}—{% else %}{{ include('costs/_cell.html.twig', {cell: ratio.cell, amount: ratio.hundredths, cell_label: ratio.label}) }}{% endif %}</td>
+                                <td class="px-u-num">{{ before_values[ratio.key] is defined and before_values[ratio.key] is not null ? before_values[ratio.key]|decimal : '—' }}</td>
+                                <td>{{ ratio.unit }}</td>
+                                <td class="px-u-muted">{{ ratio.formula }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                {% endfor %}
+            </twig:Px:Table>
+            <twig:block name="foot"><p class="px-u-muted">Valeurs arrondies au centième. Les durées sont comptées en jours de l’année commerciale (30 jours par mois) sur la période lue ; sur une partie d’exercice, les rentabilités ne sont pas annualisées. Les crédits clients et fournisseurs comptent la TVA au taux normal.</p></twig:block>
+        </twig:Px:Card>
+    </form>
+{% endblock %}
