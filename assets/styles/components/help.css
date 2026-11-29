@@ -1,0 +1,171 @@
+/*
+ * Aide (lot 7, step 7.1, gabarit D of design-ux.md § 3.1): the contents page's sections, an
+ * article at reading width (72 characters) on a white sheet with its outline « Sur cette page »
+ * on the right, sticky under the page head, and the text of an article (`px-prose`).
+ */
+@layer px.components {
+    .px-helpindex {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: var(--px-gap);
+        align-items: start;
+
+        & .px-card {
+            scroll-margin-top: calc(var(--px-pagehead-h) + var(--px-space-8));
+        }
+    }
+
+    .px-helpindex__list {
+        display: grid;
+        gap: var(--px-space-12);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        & a {
+            font-weight: var(--px-fw-semibold);
+            text-decoration: none;
+        }
+
+        & p {
+            margin: var(--px-space-2) 0 0;
+            color: var(--px-text-muted);
+        }
+    }
+
+    .px-helparticle {
+        display: grid;
+        grid-template-columns: minmax(0, calc(72ch + 2 * var(--px-space-32))) minmax(180px, 240px);
+        gap: var(--px-space-24);
+        align-items: start;
+    }
+
+    .px-helparticle__outline {
+        position: sticky;
+        inset-block-start: calc(var(--px-pagehead-h) + var(--px-space-8));
+        display: grid;
+        gap: var(--px-space-8);
+        font-size: var(--px-fs-12);
+
+        & h2 {
+            color: var(--px-text-muted);
+            font-family: var(--px-font-ui);
+            font-size: var(--px-fs-11);
+            font-weight: var(--px-fw-semibold);
+            letter-spacing: var(--px-track-caps);
+            text-transform: uppercase;
+        }
+
+        & ol {
+            display: grid;
+            gap: var(--px-space-6);
+            margin: 0;
+            padding: 0 0 0 var(--px-space-10);
+            border-left: 2px solid var(--px-border);
+            list-style: none;
+        }
+
+        & a {
+            color: var(--px-text);
+            text-decoration: none;
+        }
+    }
+
+    .px-helparticle__next {
+        margin-top: var(--px-space-32);
+        padding-top: var(--px-space-16);
+        border-top: 1px solid var(--px-border);
+    }
+
+    .px-prose {
+        padding: var(--px-space-24) var(--px-space-32) var(--px-space-32);
+        border: 1px solid var(--px-border);
+        border-radius: var(--px-radius-lg);
+        background: var(--px-surface);
+        font-size: var(--px-fs-14);
+        line-height: 1.6;
+
+        & > * + * {
+            margin-top: var(--px-space-12);
+        }
+
+        & h2,
+        & h3 {
+            scroll-margin-top: calc(var(--px-pagehead-h) + var(--px-space-8));
+            color: var(--px-text-strong);
+            font-family: var(--px-font-title);
+            font-weight: var(--px-fw-semibold);
+            line-height: var(--px-lh-tight);
+        }
+
+        & h2 {
+            margin-top: var(--px-space-32);
+            font-size: var(--px-fs-18);
+        }
+
+        & h3 {
+            margin-top: var(--px-space-20);
+            font-size: var(--px-fs-14);
+        }
+
+        & ol,
+        & ul {
+            display: grid;
+            gap: var(--px-space-6);
+            padding-left: var(--px-space-24);
+        }
+
+        & ol {
+            list-style: decimal;
+        }
+
+        & ul {
+            list-style: disc;
+        }
+
+        & img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            margin-block: var(--px-space-8);
+            border: 1px solid var(--px-border);
+            border-radius: var(--px-radius-md);
+            box-shadow: var(--px-shadow-paper);
+        }
+
+        & code {
+            padding: 0 var(--px-space-4);
+            border-radius: var(--px-radius-xs);
+            background: var(--px-surface-sunken);
+            font-family: var(--px-font-mono);
+            font-size: 0.9em;
+        }
+
+        & blockquote {
+            padding: var(--px-space-8) var(--px-space-12);
+            border-left: 3px solid var(--px-info-border);
+            background: var(--px-info-tint);
+            color: var(--px-text);
+        }
+
+        & a:not([class]) {
+            text-decoration: underline;
+        }
+    }
+
+    .px-prose__lead {
+        color: var(--px-text-muted);
+        font-size: var(--px-fs-14);
+    }
+
+    @media (width < 1100px) {
+        .px-helparticle {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .px-helparticle__outline {
+            position: static;
+            grid-row: 1;
+        }
+    }
+}
