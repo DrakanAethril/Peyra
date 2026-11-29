@@ -25,6 +25,9 @@ enum AuditAction: string
     /** The dossier's date moved by a teacher. */
     case DossierDateMoved = 'dossier.date_moved';
 
+    /** Somebody opened the dossier: the journal of accesses (step 5.7), one line a person and half hour. */
+    case DossierOpened = 'dossier.opened';
+
     /** A member's profile in a group's dossier given, changed or taken away by a teacher (step 1.7). */
     case MemberProfileChanged = 'dossier.member_profile_changed';
 
@@ -379,6 +382,7 @@ enum AuditAction: string
             self::RegulatoryFileInstalled => 'Millésime réglementaire installé',
             self::RegulatoryValueAdded => 'Valeur réglementaire datée ajoutée',
             self::DossierCreated => 'Dossier créé',
+            self::DossierOpened => 'Dossier ouvert',
             self::DossierCompanyChanged => 'Fiche société modifiée',
             self::DossierDateMoved => 'Date du dossier changée',
             self::MemberProfileChanged => 'Profil d’un membre changé',
