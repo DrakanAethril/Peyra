@@ -14,7 +14,7 @@ order: 1
 
 ![La page de connexion de Peyra](se-connecter-connexion.png)
 
-Peyra ne garde aucun mot de passe. Si vous avez oublié le vôtre, la ligne **Mot de passe oublié**, sous le bouton, vous dit comment faire.
+Peyra ne garde aucun mot de passe : il demande le vôtre à l’annuaire de l’établissement, à chaque connexion. Si vous l’avez oublié, la ligne **Mot de passe oublié**, sous le bouton, vous dit comment faire.
 
 Si Peyra répond « Votre compte n’est pas encore autorisé dans Peyra », demandez à un administrateur de Peyra de vous ajouter aux enseignants de la filière.
 
@@ -28,7 +28,7 @@ Vous arrivez sur l’**Accueil** de l’espace enseignant. Quatre indicateurs r�
 
 - **Accueil** : la page ci-dessus ;
 - **Classes** : vos classes, leurs étudiants, leurs dossiers et leurs missions ;
-- **Bibliothèque** : les dossiers modèles et les missions que vous préparez ;
+- **Bibliothèque** : les dossiers modèles et les missions que vous préparez, et leur distribution aux classes ;
 - **Pièces** : le générateur de factures, relevés et autres documents ;
 - **Paramètres** : les valeurs réglementaires (taux, plafonds) de chaque année.
 
@@ -44,4 +44,4 @@ Peyra est un PGI d’entraînement. Vos étudiants y tiennent la comptabilité e
 - **Les données sont fictives.** Les sociétés, leurs salariés et leurs tiers sont inventés. Les seules personnes réelles sont vos étudiants et vous : leurs noms et la trace de leur travail, que leurs enseignants lisent.
 - **Chaque dossier a sa propre date**, que vous avancez quand vous le décidez. Elle ne suit pas le calendrier.
 
-Pour découvrir l’application telle qu’un étudiant la voit, ouvrez [vos classes](/teacher/classes), puis le dossier d’un étudiant. Si un étudiant s’est trompé, l’article [Points de restauration, remise à l’état de départ, date du dossier](points-de-restauration.md) vous dit comment reprendre.
+Pour la suite, lisez [Vos classes](classes.md), puis [Visiter le dossier de démonstration](dossier-de-demonstration.md).
