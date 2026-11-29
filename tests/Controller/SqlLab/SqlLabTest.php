@@ -68,7 +68,8 @@ final class SqlLabTest extends WebTestCase
         $base = '/teacher/library/'.$template->getId().'/distribute';
         $crawler = $client->request('GET', $base.'/summary?'.http_build_query(['class' => $cg1->getId(), 'step' => 1, 'pick' => $students, 'mode' => 'individual']));
         $token = (string) $crawler->filter('form[action="'.$base.'"] input[name="_token"]')->attr('value');
-        $client->request('POST', $base, ['_token' => $token, 'class' => $cg1->getId(), 'pick' => $students, 'mode' => 'individual']);
+        $launch = (string) $crawler->filter('form[action="'.$base.'"] input[name="launch"]')->attr('value');
+        $client->request('POST', $base, ['_token' => $token, 'launch' => $launch, 'class' => $cg1->getId(), 'pick' => $students, 'mode' => 'individual']);
         self::assertResponseStatusCodeSame(303);
 
         $container = $client->getContainer();
