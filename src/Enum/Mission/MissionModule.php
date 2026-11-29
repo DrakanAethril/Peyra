@@ -57,7 +57,7 @@ enum MissionModule: string
             'closing', 'assets' => self::Closing,
             'tax' => self::Tax,
             'payroll' => self::Payroll,
-            'analytics', 'costs', 'budgets', 'financial-analysis' => self::Steering,
+            'analytics', 'costs', 'budgets', 'financial-analysis', 'investments', 'indicators' => self::Steering,
             default => null,
         };
     }

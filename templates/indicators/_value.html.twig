@@ -1,0 +1,12 @@
+{#
+ # An indicator's figure (step 5.7): an amount, or a delay in days; `signed` writes « + » before a
+ # positive change. Takes `value` (Money, int or null), `days`, `signed`.
+ #}
+{%- set signed = signed|default(false) -%}
+{%- if value is null -%}
+    —
+{%- elseif days -%}
+    {{ signed and value > 0 ? '+' : '' }}{{ value < 0 ? '−' : '' }}{{ value|abs }}&nbsp;{{ value|abs > 1 ? 'jours' : 'jour' }}
+{%- else -%}
+    {{ signed and value.positive ? '+' : '' }}{{ value|amount }}&nbsp;€
+{%- endif -%}

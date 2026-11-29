@@ -58,6 +58,10 @@
         fill: none;
     }
 
+    .px-chart__bar {
+        fill: var(--px-viz-1);
+    }
+
     .px-chart__point {
         fill: var(--px-viz-1);
     }

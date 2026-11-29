@@ -56,7 +56,9 @@ final readonly class DashboardReader
         }
 
         $current = DashboardIndicators::compute($this->figures($dossier, $window, $numbers), $window->days(), $vat);
-        $previous = null === $previousWindow ? null : DashboardIndicators::compute($this->figures($dossier, $previousWindow, $numbers), $previousWindow->days(), $vat);
+        // A previous window the books hold nothing in (an exercise opened without its entries) is not compared.
+        $before = null === $previousWindow ? null : $this->figures($dossier, $previousWindow, $numbers);
+        $previous = null === $before || null === $previousWindow || ([] === $before->movements && [] === $before->balances) ? null : DashboardIndicators::compute($before, $previousWindow->days(), $vat);
 
         return new DashboardReading(
             $span,
