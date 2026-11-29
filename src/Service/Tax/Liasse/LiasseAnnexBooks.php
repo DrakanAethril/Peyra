@@ -54,7 +54,7 @@ final readonly class LiasseAnnexBooks
             }
             $disposals[] = new LiasseDisposal(
                 $asset->getCode(),
-                \sprintf('%s, acquis le %s', $asset->getLabel(), FrenchFormat::date($asset->getAcquiredOn())),
+                \sprintf('%s · %s, acquisition du %s', $asset->getCode(), $asset->getLabel(), FrenchFormat::date($asset->getAcquiredOn())),
                 $asset->getAccount()->getNumber(),
                 $calculation->cost,
                 $calculation->depreciation()->plus($calculation->derogatory),

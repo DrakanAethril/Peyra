@@ -130,7 +130,7 @@ final readonly class LiasseAnnexFeed
 
         foreach ($disposals as $disposal) {
             $code = static fn (string $column): string => LiasseForms::disposalCode($column, $disposal->code);
-            $label = $disposal->code.' · '.$disposal->label;
+            $label = $disposal->label;
             $origin = CorporateTaxRounding::euros($disposal->cost->cents);
             $other = CorporateTaxRounding::euros($disposal->depreciation->cents);
             $price = CorporateTaxRounding::euros($disposal->price->cents);

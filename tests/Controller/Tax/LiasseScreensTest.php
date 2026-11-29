@@ -104,6 +104,40 @@ final class LiasseScreensTest extends WebTestCase
         self::assertSelectorTextContains('main', '2026 Déposée le 15/03/2027 2065-2027-000001');
     }
 
+    /**
+     * The annexed tables (step 3.7c) from the same books: no fixed asset, no provision; the 2057 lists the
+     * receivables - clients 120 000, VAT 8 000, the instalment 2 000, all at one year at most - and the debts -
+     * VAT collected 20 000, suppliers 48 500, the overdraft 2 000 -, both equal to the balance sheet's.
+     */
+    public function testTheAnnexedTablesFedFromTheBooks(): void
+    {
+        [$client, $dossier] = $this->school();
+
+        $crawler = $client->request('GET', $this->url($dossier, '/tax/liasse/2057'));
+        self::assertResponseIsSuccessful();
+        self::assertSame(['120000', '8000', '2000', '130000', '0'], array_map(static fn (string $code): ?string => $crawler->filter('input[name="amount['.$code.']"]')->attr('value'), ['UX', 'VB', 'VM', 'VU', 'VV']));
+        self::assertSame(['48500', '20000', '2000', '70500'], array_map(static fn (string $code): ?string => $crawler->filter('input[name="amount['.$code.']"]')->attr('value'), ['8B', 'VW', 'VG', 'VZ']));
+        self::assertSelectorTextContains('main', "VT · VU · VV Totaux 130\u{202F}000");
+        foreach (['2054', '2055', '2056'] as $view) {
+            $client->request('GET', $this->url($dossier, '/tax/liasse/'.$view));
+            self::assertResponseIsSuccessful();
+        }
+        $client->request('GET', $this->url($dossier, '/tax/liasse/2059'));
+        self::assertSelectorTextContains('main', 'Néant');
+        self::assertSelectorTextContains('main', '2059-D-SD Réserve spéciale des plus-values à long terme');
+
+        $client->request('GET', $this->url($dossier, '/tax/liasse/controls'));
+        self::assertSelectorTextContains('main', "Créances de l'état des échéances (2057, VT) égales aux créances brutes du bilan (2050, BB + BF + BH + BX + BZ + CH) 130\u{202F}000 130\u{202F}000 Tenu");
+        self::assertSelectorTextContains('main', "(2051, EC - DW - D1) 70\u{202F}500 70\u{202F}500 Tenu");
+
+        // A case of the annex typed apart from the books says why, like any other.
+        $token = (string) $crawler->filter('#liasse-form input[name="_token"]')->attr('value');
+        $client->request('POST', $this->url($dossier, '/tax/liasse/save'), ['_token' => $token, 'view' => '2057', 'amount' => ['UX' => '119000'], 'note' => ['UX' => 'Avoir à établir']]);
+        self::assertResponseRedirects($this->url($dossier, '/tax/liasse/2057'));
+        $client->request('GET', $this->url($dossier, '/tax/liasse/controls'));
+        self::assertSelectorTextContains('main', "(2050, BB + BF + BH + BX + BZ + CH) 129\u{202F}000 130\u{202F}000 \u{2212}\u{00A0}1\u{202F}000 En échec");
+    }
+
     public function testAtNoSafetyNetEveryCaseIsTyped(): void
     {
         [$client, $dossier, $ines] = $this->school();
