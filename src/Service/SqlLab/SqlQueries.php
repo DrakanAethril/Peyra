@@ -64,7 +64,7 @@ final readonly class SqlQueries
      *
      * @return array{query: ?SqlQuery, errors: array<string, string>}
      */
-    public function save(Dossier $dossier, ?SqlQuery $query, string $title, string $text, array $result, string $taskKey, User $actor): array
+    public function save(Dossier $dossier, ?SqlQuery $query, string $title, string $text, array $result, string $taskKey, User|string $actor): array
     {
         $errors = [];
         $title = trim($title);

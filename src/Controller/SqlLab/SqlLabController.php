@@ -15,11 +15,10 @@ use App\Service\SqlLab\SqlDatabaseFile;
 use App\Service\SqlLab\SqlQueries;
 use App\Service\SqlLab\TeachingSchema;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -73,11 +72,16 @@ final class SqlLabController extends AbstractController
 
     /** The dossier's base: what the page queries, and what « Télécharger la base » saves. */
     #[Route('/database.sqlite', name: 'app_sql_lab_database', methods: ['GET'])]
-    public function database(Dossier $dossier, SqlDatabaseFile $databases): BinaryFileResponse
+    public function database(Dossier $dossier, SqlDatabaseFile $databases): Response
     {
-        $response = new BinaryFileResponse($databases->write($dossier), headers: ['Content-Type' => 'application/vnd.sqlite3', 'Cache-Control' => 'no-store'], autoEtag: false, autoLastModified: false);
-        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, (new AsciiSlugger('fr'))->slug('base '.$dossier->getName())->lower()->toString().'.sqlite');
-        $response->deleteFileAfterSend();
+        $path = $databases->write($dossier);
+        try {
+            $bytes = (string) file_get_contents($path);
+        } finally {
+            @unlink($path);
+        }
+        $response = new Response($bytes, headers: ['Content-Type' => 'application/vnd.sqlite3', 'Cache-Control' => 'no-store']);
+        $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, (new AsciiSlugger('fr'))->slug('base '.$dossier->getName())->lower()->toString().'.sqlite'));
 
         return $response;
     }

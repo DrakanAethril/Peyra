@@ -85,7 +85,7 @@ final readonly class SqlDatabaseFile
             $pdo = new \PDO('sqlite:'.$path, null, null, [
                 \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
                 \PDO::ATTR_STRINGIFY_FETCHES => true,
-                \PDO::SQLITE_ATTR_OPEN_FLAGS => \PDO::SQLITE_OPEN_READONLY,
+                \Pdo\Sqlite::ATTR_OPEN_FLAGS => \Pdo\Sqlite::OPEN_READONLY,
             ]);
             $pdo->exec('PRAGMA query_only = ON');
             $statement = $pdo->query($sql);

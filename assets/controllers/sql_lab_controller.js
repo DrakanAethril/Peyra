@@ -220,10 +220,18 @@ export default class extends Controller {
 
     drawResult() {
         const { columns, rows, truncated, ms } = this.last;
-        this.headTarget.innerHTML = `<tr>${columns.map((column) => `<th scope="col">${escapeHtml(column)}</th>`).join('')}</tr>`;
+        // A column is numeric when every value it holds is a number; decimal once one is not whole,
+        // and then every number of it is written with its cents (SQLite keeps 1234.00 as 1234).
+        const kinds = columns.map((_, i) => {
+            const values = rows.map((row) => row[i]).filter((value) => value !== null && value !== undefined);
+            const numeric = values.length > 0 && values.every((value) => typeof value === 'number');
+
+            return { numeric, decimal: numeric && values.some((value) => !Number.isInteger(value)) };
+        });
+        this.headTarget.innerHTML = `<tr>${columns.map((column, i) => `<th scope="col"${kinds[i].numeric ? ' class="px-u-right"' : ''}>${escapeHtml(column)}</th>`).join('')}</tr>`;
         this.bodyTarget.innerHTML = rows.length === 0
             ? `<tr><td colspan="${Math.max(columns.length, 1)}" class="px-u-muted">Aucune ligne.</td></tr>`
-            : rows.map((row) => `<tr>${row.map((value) => cell(value)).join('')}</tr>`).join('');
+            : rows.map((row) => `<tr>${row.map((value, i) => cell(value, kinds[i].decimal)).join('')}</tr>`).join('');
         this.metaTarget.textContent = `${rows.length.toLocaleString('fr-FR')} ligne${rows.length > 1 ? 's' : ''}${truncated ? ` (les ${MAX_ROWS.toLocaleString('fr-FR')} premières)` : ''} · ${ms} ms`;
         this.hintTarget.hidden = true;
     }
@@ -377,14 +385,14 @@ function text(value) {
     return String(value);
 }
 
-function cell(value) {
+function cell(value, decimal) {
     if (value === null || value === undefined) {
         return '<td class="px-u-muted">NULL</td>';
     }
     if (typeof value === 'number') {
-        const shown = Number.isInteger(value)
-            ? String(value)
-            : value.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+        const shown = decimal
+            ? value.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 6 })
+            : String(value);
 
         return `<td class="px-u-num">${shown}</td>`;
     }

@@ -90,6 +90,12 @@
         caret-color: var(--px-code-text);
     }
 
+    .px-code__input:focus,
+    .px-code__input:focus-visible {
+        box-shadow: none;
+        outline: 0;
+    }
+
     .px-code__input::selection {
         background: var(--px-code-selection);
     }
