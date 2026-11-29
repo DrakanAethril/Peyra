@@ -169,6 +169,11 @@
         color: var(--px-danger-text);
     }
 
+    .px-checks__hint {
+        display: block;
+        color: var(--px-text-muted);
+    }
+
     /* ---------------------------------------------------------------- Empty state */
 
     .px-empty {

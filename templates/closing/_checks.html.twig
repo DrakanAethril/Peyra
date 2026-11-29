@@ -1,0 +1,15 @@
+{#
+ # The controls before a closing (step 3.8, ClosingChecks): each with the screen that settles it and, at
+ # level G, why it matters. `checks`, `controls` (false at « Aucun filet »: only the refusals are drawn).
+ #}
+{% if checks is empty %}
+    <twig:Px:Checks :items="[{state: 'passed', text: controls ? 'Tous les contrôles sont passés.' : 'Aucun filet : seules les règles de la clôture sont vérifiées, et aucune ne l’empêche.'}]"/>
+{% else %}
+    <twig:Px:Checks :items="checks|map(check => {
+        state: check.state,
+        text: check.label ~ ' · ' ~ check.text,
+        href: check.route ? path(check.route, {dossier: dossier.id}|merge(check.query)) : null,
+        hint: check.explanation,
+    })"/>
+    {% if not controls %}<p class="px-field__hint">Aucun filet : seules les règles de la clôture sont vérifiées.</p>{% endif %}
+{% endif %}

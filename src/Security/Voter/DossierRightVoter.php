@@ -63,6 +63,8 @@ final class DossierRightVoter extends Voter
     /** Fiscalité (lot 3, step 3.1): general accounting's area. */
     public const string TAX_READ = 'TAX_READ';
     public const string TAX_ENTER = 'TAX_ENTER';
+    /** Close a period or the exercise (lot 3, step 3.8): general accounting's area, at the level that validates. */
+    public const string CLOSE = 'DOSSIER_CLOSE';
 
     public function __construct(private readonly DossierVoter $dossiers, private readonly DossierRights $rights)
     {
@@ -70,7 +72,7 @@ final class DossierRightVoter extends Voter
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return (\in_array($attribute, [self::SETTINGS, self::PAYROLL_READ, self::PAYROLL_SETTINGS, self::PAYROLL_ENTER, self::SALES_READ, self::SALES_ENTER, self::SALES_VALIDATE, self::PURCHASES_READ, self::PURCHASES_ENTER, self::PURCHASES_VALIDATE, self::ASSETS_READ, self::ASSETS_ENTER, self::ANALYTICS_READ, self::ANALYTICS_ENTER, self::TAX_READ, self::TAX_ENTER], true) && $subject instanceof Dossier)
+        return (\in_array($attribute, [self::SETTINGS, self::PAYROLL_READ, self::PAYROLL_SETTINGS, self::PAYROLL_ENTER, self::SALES_READ, self::SALES_ENTER, self::SALES_VALIDATE, self::PURCHASES_READ, self::PURCHASES_ENTER, self::PURCHASES_VALIDATE, self::ASSETS_READ, self::ASSETS_ENTER, self::ANALYTICS_READ, self::ANALYTICS_ENTER, self::TAX_READ, self::TAX_ENTER, self::CLOSE], true) && $subject instanceof Dossier)
             || (\in_array($attribute, [self::JOURNAL_READ, self::JOURNAL_ENTER, self::JOURNAL_VALIDATE], true) && $subject instanceof Journal);
     }
 
@@ -97,6 +99,7 @@ final class DossierRightVoter extends Voter
             self::ANALYTICS_ENTER => [DossierArea::General, AccessLevel::Enter],
             self::TAX_READ => [DossierArea::General, AccessLevel::Read],
             self::TAX_ENTER => [DossierArea::General, AccessLevel::Enter],
+            self::CLOSE => [DossierArea::General, AccessLevel::Validate],
             self::JOURNAL_READ => [null, AccessLevel::Read],
             self::JOURNAL_ENTER => [null, AccessLevel::Enter],
             default => [null, AccessLevel::Validate],

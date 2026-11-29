@@ -98,6 +98,17 @@ final class DossierRightVoterTest extends KernelTestCase
         self::assertSame([true, true], $rights($people['durand']));
     }
 
+    /** Clôture (step 3.8): the general accounting's area at the level that validates - the chief accountant's, and every right without a profile. */
+    public function testOnlyTheChiefAccountantCloses(): void
+    {
+        self::bootKernel();
+        [$dossier, $people] = $this->groupDossier();
+        $voter = self::getContainer()->get(DossierRightVoter::class);
+        $closes = static fn (User $user): bool => VoterInterface::ACCESS_GRANTED === $voter->vote(new UsernamePasswordToken($user, 'main', $user->getRoles()), $dossier, [DossierRightVoter::CLOSE]);
+
+        self::assertSame([false, false, true, true], [$closes($people['ines']), $closes($people['theo']), $closes($people['chloe']), $closes($people['durand'])]);
+    }
+
     public function testNobodyOutsideTheDossier(): void
     {
         self::bootKernel();

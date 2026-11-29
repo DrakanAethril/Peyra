@@ -89,4 +89,10 @@ class Period implements DossierOwned
     {
         $this->state = PeriodState::Closed;
     }
+
+    /** A teacher's gesture, the last closed period of an open exercise only (App\Service\Accounting\Closing\Closings). */
+    public function reopen(): void
+    {
+        $this->state = PeriodState::Open;
+    }
 }

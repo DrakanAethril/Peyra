@@ -197,6 +197,50 @@ final class EntryRepository extends ServiceEntityRepository
             ->getQuery()->getResult();
     }
 
+    /**
+     * The entries of an exercise with their lines, accounts and third parties - the validated ones, and
+     * the brouillard too when asked -, by date then id: what its closing reads (step 3.8).
+     *
+     * @return list<Entry>
+     */
+    public function findForClosing(Exercise $exercise, bool $withDrafts): array
+    {
+        $query = $this->createQueryBuilder('e')
+            ->addSelect('l', 'a', 't')
+            ->leftJoin('e.lines', 'l')
+            ->leftJoin('l.account', 'a')
+            ->leftJoin('l.thirdParty', 't')
+            ->andWhere('e.exercise = :exercise')
+            ->setParameter('exercise', $exercise)
+            ->orderBy('e.entryDate', 'ASC')
+            ->addOrderBy('e.id', 'ASC')
+            ->addOrderBy('l.position', 'ASC');
+        if (!$withDrafts) {
+            $query->andWhere('e.state = :validated')->setParameter('validated', EntryState::Validated);
+        }
+
+        /* @var list<Entry> */
+        return $query->getQuery()->getResult();
+    }
+
+    /**
+     * The brouillard of an exercise, in date order then as drafted (its closing validates it).
+     *
+     * @return list<Entry>
+     */
+    public function findDraftsInExercise(Exercise $exercise): array
+    {
+        /* @var list<Entry> */
+        return $this->createQueryBuilder('e')
+            ->andWhere('e.exercise = :exercise')
+            ->andWhere('e.state = :draft')
+            ->setParameter('exercise', $exercise)
+            ->setParameter('draft', EntryState::Draft)
+            ->orderBy('e.entryDate', 'ASC')
+            ->addOrderBy('e.id', 'ASC')
+            ->getQuery()->getResult();
+    }
+
     /** How many entries of the exercise are still in the brouillard. */
     public function countDraftsInExercise(Exercise $exercise): int
     {
