@@ -10,6 +10,7 @@ use App\Enum\Mission\PositioningLevel;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Security\Voter\DistributionVoter;
 use App\Service\Mission\Correction\CorrectionBoard;
+use App\Service\Mission\Correction\LiasseCorrections;
 use App\Service\Mission\Correction\MissionCorrections;
 use App\Service\Mission\Correction\SqlCorrections;
 use App\Service\Mission\MissionRefused;
@@ -51,7 +52,7 @@ final class MissionCorrectionController extends AbstractController
     }
 
     #[Route('/{copy}', name: 'app_mission_correction_copy', requirements: ['copy' => '\d+'], methods: ['GET', 'POST'])]
-    public function copy(int $id, int $copy, Request $request, MissionAssignmentRepository $assignments, MissionCorrections $corrections, SqlCorrections $queries, ClockInterface $clock, #[CurrentUser] User $me): Response
+    public function copy(int $id, int $copy, Request $request, MissionAssignmentRepository $assignments, MissionCorrections $corrections, SqlCorrections $queries, LiasseCorrections $liasses, ClockInterface $clock, #[CurrentUser] User $me): Response
     {
         $assignment = $this->assignment($id, $assignments);
         $now = $clock->now();
@@ -106,6 +107,7 @@ final class MissionCorrectionController extends AbstractController
             'errors' => $errors,
             'others' => self::others($board, $sheet->gaps, (int) $sheet->dossier->getId()),
             'queries' => $queries->compare($assignment, $sheet->dossier),
+            'liasse' => $liasses->compare($assignment, $sheet->dossier),
         ], new Response(status: [] === $errors ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
