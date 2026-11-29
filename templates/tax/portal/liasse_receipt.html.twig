@@ -1,0 +1,25 @@
+{# The acknowledgement of a tax return filed on the simulated tax portal (step 3.7b): number, day, the figures it declared. #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'liasse' %}
+{% set dossier_title = 'Accusé de la liasse ' ~ bench.exercise.code %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Portail fiscal · Accusé de réception" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'Portail fiscal', href: path('app_tax_portal', {dossier: dossier.id})},
+        {label: 'Liasse ' ~ bench.exercise.code, href: path('app_tax_portal_liasse_receipt', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions"><twig:Px:Button href="{{ path('app_tax_liasse', {dossier: dossier.id}) }}">Liasse fiscale</twig:Px:Button></twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% embed 'portal/_frame.html.twig' with {portal: 'Portail fiscal', portal_title: 'Accusé de réception · liasse fiscale ' ~ bench.exercise.code, portal_meta: 'N° ' ~ bench.filing.number} %}
+        {% block portal_body %}
+            <twig:Px:Alert tone="success">Liasse reçue le {{ bench.filing.filedOn|date_fr }} et enregistrée sous le n° <span class="px-u-code">{{ bench.filing.number }}</span>.</twig:Px:Alert>
+            {{ include('tax/portal/_liasse_summary.html.twig') }}
+            <p class="px-u-muted">L’accusé de réception se conserve : il prouve le dépôt. La liasse ne se modifie plus.</p>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

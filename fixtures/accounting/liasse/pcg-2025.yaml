@@ -1,0 +1,154 @@
+# The tax return (« liasse ») of a dossier on the PCG 2025 (step 3.7b): which posts of the financial
+# statements (fixtures/accounting/financial-statements/pcg-2025.yaml, codes internal to Peyra) feed each
+# case of the 2050 to 2053 (cases of the millésime: config/regulatory, fiscal.corporate_tax.form_20xx).
+# Read whole by App\Service\Tax\Liasse\LiasseMappings; LiasseMappingsTest sends every account of the
+# chart to exactly one case.
+#
+# A case takes whole posts (`posts`), in their gross column or, with `depreciation: true`, in their
+# depreciation column; or only the accounts of a post its `accounts` name - an account goes to the case
+# naming it by the longest number, the rest of the post to the case that names the post without
+# `accounts`. `rounding` names the cases that carry the difference rounding each case to the euro leaves:
+# on the income statement (a product or a charge, so that 2053 HN is the books' result rounded once) and
+# on the balance sheet (an asset or a liability, so that a balance sheet balanced in cents stays balanced
+# in euros). `verified: false`: a correspondence Peyra chose, listed in A-VERIFIER.md.
+
+chart: pcg-2025
+forms: Liasse du régime réel normal, millésime 2026 (exercices 2025)
+source: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+consulted: '2026-11-29'
+verified: false
+note: Correspondance établie par Peyra d'après les intitulés des postes et des cases (notice 2032-NOT-SD non relue ligne à ligne).
+
+rounding: { products: FQ, charges: GE, assets: BZ, liabilities: EA }
+
+cases:
+  # 2050 - actif
+  - { case: AA, posts: [AA] }
+  - { case: AB, posts: [AB] }
+  - { case: AC, posts: [AB], depreciation: true }
+  - { case: CX, posts: [AC] }
+  - { case: CQ, posts: [AC], depreciation: true }
+  - { case: AF, posts: [AD] }
+  - { case: AG, posts: [AD], depreciation: true }
+  - { case: AH, posts: [AE] }
+  - { case: AI, posts: [AE], depreciation: true }
+  - { case: AJ, posts: [AF] }
+  - { case: AK, posts: [AF], depreciation: true }
+  - { case: AL, posts: [AG] }
+  - { case: AM, posts: [AG], depreciation: true }
+  - { case: AN, posts: [AH] }
+  - { case: AO, posts: [AH], depreciation: true }
+  - { case: AP, posts: [AI] }
+  - { case: AQ, posts: [AI], depreciation: true }
+  - { case: AR, posts: [AJ] }
+  - { case: AS, posts: [AJ], depreciation: true }
+  - { case: AT, posts: [AK] }
+  - { case: AU, posts: [AK], depreciation: true }
+  - { case: AV, posts: [AL] }
+  - { case: AW, posts: [AL], depreciation: true }
+  - { case: CS, posts: [AM] }
+  - { case: CT, posts: [AM], depreciation: true }
+  - { case: CU, posts: [AO] }
+  - { case: CV, posts: [AO], depreciation: true }
+  - { case: BB, posts: [AN] }
+  - { case: BC, posts: [AN], depreciation: true }
+  - { case: BD, posts: [AP] }
+  - { case: BE, posts: [AP], depreciation: true }
+  - { case: BF, posts: [AQ] }
+  - { case: BG, posts: [AQ], depreciation: true }
+  - { case: BH, posts: [AR] }
+  - { case: BI, posts: [AR], depreciation: true }
+  - { case: BL, posts: [BA] }
+  - { case: BM, posts: [BA], depreciation: true }
+  - { case: BN, posts: [BB], accounts: ['33'] }
+  - { case: BO, posts: [BB], accounts: ['393'], depreciation: true }
+  - { case: BP, posts: [BB], accounts: ['34'] }
+  - { case: BQ, posts: [BB], accounts: ['394'], depreciation: true }
+  - { case: BR, posts: [BC] }
+  - { case: BS, posts: [BC], depreciation: true }
+  - { case: BT, posts: [BD] }
+  - { case: BU, posts: [BD], depreciation: true }
+  - { case: BV, posts: [BE] }
+  - { case: BX, posts: [BF] }
+  - { case: BY, posts: [BF], depreciation: true }
+  - { case: BZ, posts: [BG] }
+  - { case: CA, posts: [BG], depreciation: true }
+  - { case: CB, posts: [BI] }
+  - { case: CD, posts: [BJ, BK], verified: false, note: "Les actions propres (502) sont des valeurs mobilières de placement de la liasse" }
+  - { case: CE, posts: [BK], depreciation: true }
+  - { case: CF, posts: [BM, BL], verified: false, note: "Les instruments financiers à terme et jetons détenus (52 débiteur), sans ligne au 2050, rejoignent les disponibilités" }
+  - { case: CH, posts: [BH] }
+  - { case: CW, posts: [CA] }
+  - { case: CM, posts: [CB] }
+  - { case: CN, posts: [CC] }
+  # 2051 - passif
+  - { case: DA, posts: [DA] }
+  - { case: DB, posts: [DB] }
+  - { case: DC, posts: [DC, DD] }
+  - { case: DD, posts: [DE] }
+  - { case: DE, posts: [DF] }
+  - { case: DF, posts: [DG] }
+  - { case: DG, posts: [DH] }
+  - { case: DH, posts: [DI] }
+  - { case: DI, posts: [DJ] }
+  - { case: DJ, posts: [DK] }
+  - { case: DK, posts: [DL] }
+  - { case: DM, posts: [DM], accounts: ['1671'], verified: false, note: "Titres participatifs (1671) du poste « Autres fonds propres »" }
+  - { case: DN, posts: [DM], verified: false, note: "Avances conditionnées (1674) et le reste du poste « Autres fonds propres »" }
+  - { case: DP, posts: [EA] }
+  - { case: DQ, posts: [EB] }
+  - { case: DS, posts: [FA] }
+  - { case: DT, posts: [FB] }
+  - { case: DU, posts: [FC] }
+  - { case: DV, posts: [FD] }
+  - { case: D1, posts: [FE] }
+  - { case: DW, posts: [FF] }
+  - { case: DX, posts: [FG] }
+  - { case: DY, posts: [FH] }
+  - { case: DZ, posts: [FI] }
+  - { case: EA, posts: [FJ] }
+  - { case: EB, posts: [FK] }
+  - { case: ED, posts: [GA] }
+  # 2052 - compte de résultat ; la colonne « France » reçoit tout le chiffre d'affaires, l'export se saisit
+  - { case: FA, posts: [RA] }
+  - { case: FD, posts: [RB], accounts: ['701', '702', '703', '7091', '7092', '7093'], verified: false, note: "Production vendue de biens : 701 à 703 et leurs rabais (notice 2032)" }
+  - { case: FG, posts: [RB], verified: false, note: "Production vendue de services : 704 à 708, leurs rabais et 709 (compte de regroupement)" }
+  - { case: FM, posts: [RD] }
+  - { case: FN, posts: [RE] }
+  - { case: FO, posts: [RF] }
+  - { case: FP, posts: [RG] }
+  - { case: F1, posts: [RH] }
+  - { case: FQ, posts: [RI] }
+  - { case: FS, posts: [SA] }
+  - { case: FT, posts: [SB] }
+  - { case: FU, posts: [SC] }
+  - { case: FV, posts: [SD] }
+  - { case: FW, posts: [SE] }
+  - { case: FX, posts: [SF] }
+  - { case: FY, posts: [SG] }
+  - { case: FZ, posts: [SH] }
+  - { case: GA, posts: [SI] }
+  - { case: GB, posts: [SJ] }
+  - { case: GC, posts: [SK] }
+  - { case: GD, posts: [SL] }
+  - { case: G1, posts: [SM] }
+  - { case: GE, posts: [SN] }
+  - { case: GH, posts: [TA] }
+  - { case: GI, posts: [TB] }
+  - { case: GJ, posts: [UA] }
+  - { case: GK, posts: [UB] }
+  - { case: GL, posts: [UC] }
+  - { case: GM, posts: [UD] }
+  - { case: GN, posts: [UE] }
+  - { case: GO, posts: [UG] }
+  - { case: G2, posts: [UF] }
+  - { case: GQ, posts: [VA] }
+  - { case: GR, posts: [VB] }
+  - { case: GS, posts: [VC] }
+  - { case: G3, posts: [VD] }
+  - { case: GT, posts: [VE] }
+  # 2053
+  - { case: HD, posts: [WA] }
+  - { case: HH, posts: [WB] }
+  - { case: HJ, posts: [XA] }
+  - { case: HK, posts: [XB] }

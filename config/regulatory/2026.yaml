@@ -1330,3 +1330,258 @@ entries:
       à-nouveaux : débits de 110, 120 et 106 pour les origines, crédits de 1061, des autres réserves, de 457 et
       de 110 pour les affectations. Le report à nouveau débiteur (119) et les renseignements divers ne sont pas
       construits.
+
+  # --- Liasse du régime réel normal (étape 3.7b) -------------------------------------------------
+  # Chaque formulaire : ses sections (colonnes et lignes) ; une ligne porte ses cases (`codes`, une par
+  # colonne, ~ là où le formulaire n'imprime pas de case), son intitulé, la rubrique où elle s'inscrit
+  # (`heading`) ; `sums` donne, case par case, les cases qu'un total additionne (« - » retranche) ;
+  # `roles` nomme les cases que Peyra lit ailleurs (contrôles, arrondi). Aucune case n'est écrite dans
+  # le code : la correspondance des postes du bilan et du compte de résultat avec ces cases est
+  # fixtures/accounting/liasse/<plan>.yaml.
+  - key: fiscal.corporate_tax.form_2050
+    label: 2050-SD Bilan - actif - lignes, cases et totaux
+    value:
+      form: "2050-SD"
+      title: "Bilan - actif"
+      roles: {assets_gross: CO, assets_depreciation: "1A"}
+      sections:
+        - columns: ["Brut", "Amortissements, provisions"]
+          net: true
+          lines:
+            - {codes: [AA, ~], label: "Capital souscrit non appelé (I)"}
+            - {codes: [AB, AC], label: "Frais d'établissement", heading: "Actif immobilisé · Immobilisations incorporelles"}
+            - {codes: [CX, CQ], label: "Frais de développement", heading: "Actif immobilisé · Immobilisations incorporelles"}
+            - {codes: [AF, AG], label: "Concessions, brevets et droits similaires", heading: "Actif immobilisé · Immobilisations incorporelles"}
+            - {codes: [AH, AI], label: "Fonds commercial", heading: "Actif immobilisé · Immobilisations incorporelles"}
+            - {codes: [AJ, AK], label: "Autres immobilisations incorporelles", heading: "Actif immobilisé · Immobilisations incorporelles"}
+            - {codes: [AL, AM], label: "Avances et acomptes sur immobilisations incorporelles", heading: "Actif immobilisé · Immobilisations incorporelles"}
+            - {codes: [AN, AO], label: "Terrains", heading: "Actif immobilisé · Immobilisations corporelles"}
+            - {codes: [AP, AQ], label: "Constructions", heading: "Actif immobilisé · Immobilisations corporelles"}
+            - {codes: [AR, AS], label: "Installations techniques, matériel et outillage industriels", heading: "Actif immobilisé · Immobilisations corporelles"}
+            - {codes: [AT, AU], label: "Autres immobilisations corporelles", heading: "Actif immobilisé · Immobilisations corporelles"}
+            - {codes: [AV, AW], label: "Immobilisations en cours, avances et acomptes", heading: "Actif immobilisé · Immobilisations corporelles"}
+            - {codes: [CS, CT], label: "Participations", heading: "Actif immobilisé · Immobilisations financières"}
+            - {codes: [CU, CV], label: "Titres immobilisés de l'activité de portefeuille", heading: "Actif immobilisé · Immobilisations financières"}
+            - {codes: [BB, BC], label: "Créances rattachées à des participations", heading: "Actif immobilisé · Immobilisations financières"}
+            - {codes: [BD, BE], label: "Autres titres immobilisés", heading: "Actif immobilisé · Immobilisations financières"}
+            - {codes: [BF, BG], label: "Prêts", heading: "Actif immobilisé · Immobilisations financières"}
+            - {codes: [BH, BI], label: "Autres immobilisations financières", heading: "Actif immobilisé · Immobilisations financières"}
+            - codes: [BJ, BK]
+              label: "Total (II)"
+              sums: {BJ: [AB, CX, AF, AH, AJ, AL, AN, AP, AR, AT, AV, CS, CU, BB, BD, BF, BH], BK: [AC, CQ, AG, AI, AK, AM, AO, AQ, AS, AU, AW, CT, CV, BC, BE, BG, BI]}
+            - {codes: [BL, BM], label: "Matières premières, approvisionnements", heading: "Actif circulant · Stocks"}
+            - {codes: [BN, BO], label: "En cours de production de biens", heading: "Actif circulant · Stocks"}
+            - {codes: [BP, BQ], label: "En cours de production de services", heading: "Actif circulant · Stocks"}
+            - {codes: [BR, BS], label: "Produits intermédiaires et finis", heading: "Actif circulant · Stocks"}
+            - {codes: [BT, BU], label: "Marchandises", heading: "Actif circulant · Stocks"}
+            - {codes: [BV, BW], label: "Avances et acomptes versés sur commandes", heading: "Actif circulant"}
+            - {codes: [BX, BY], label: "Clients et comptes rattachés", heading: "Actif circulant · Créances"}
+            - {codes: [BZ, CA], label: "Autres créances", heading: "Actif circulant · Créances"}
+            - {codes: [CB, CC], label: "Capital souscrit et appelé, non versé", heading: "Actif circulant · Créances"}
+            - {codes: [CD, CE], label: "Valeurs mobilières de placement", heading: "Actif circulant · Divers"}
+            - {codes: [CF, CG], label: "Disponibilités", heading: "Actif circulant · Divers"}
+            - {codes: [CH, CI], label: "Charges constatées d'avance", heading: "Actif circulant · Comptes de régularisation"}
+            - codes: [CJ, CK]
+              label: "Total (III)"
+              sums: {CJ: [BL, BN, BP, BR, BT, BV, BX, BZ, CB, CD, CF, CH], CK: [BM, BO, BQ, BS, BU, BW, BY, CA, CC, CE, CG, CI]}
+            - {codes: [CW, ~], label: "Frais d'émission d'emprunt à étaler (IV)"}
+            - {codes: [CM, ~], label: "Primes de remboursement des obligations (V)"}
+            - {codes: [CN, ~], label: "Écarts de conversion actif (VI)"}
+            - codes: [CO, "1A"]
+              label: "Total général (I à VI)"
+              sums: {CO: [AA, BJ, CJ, CW, CM, CN], "1A": [BK, CK]}
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2026 : la liasse du millésime 2027 n'est pas publiée (27/11/2026), la structure du millésime 2026 est reprise ; totaux et rubriques non relus sur le PDF. Cases et intitulés des données préparées (lecture du PDF de la liasse millésime 2026, 27/11/2026) ;
+      rubriques et totaux (II, III, total général) selon la mise en page du formulaire. La colonne 3 (net) n'a pas de
+      case imprimée : brut moins amortissements. Les renvois (CP, CR) et la colonne de l'exercice N-1 ne sont pas
+      construits.
+  - key: fiscal.corporate_tax.form_2051
+    label: 2051-SD Bilan - passif avant répartition - lignes, cases et totaux
+    value:
+      form: "2051-SD"
+      title: "Bilan - passif avant répartition"
+      roles: {liabilities: EE, balance_sheet_result: DI}
+      sections:
+        - columns: ["Exercice N"]
+          lines:
+            - {codes: [DA], label: "Capital social ou individuel", heading: "Capitaux propres"}
+            - {codes: [DB], label: "Primes d'émission, de fusion, d'apport", heading: "Capitaux propres"}
+            - {codes: [DC], label: "Écarts de réévaluation (dont écart d'équivalence)", heading: "Capitaux propres"}
+            - {codes: [DD], label: "Réserve légale", heading: "Capitaux propres · Réserves"}
+            - {codes: [DE], label: "Réserves statutaires ou contractuelles", heading: "Capitaux propres · Réserves"}
+            - {codes: [DF], label: "Réserves réglementées", heading: "Capitaux propres · Réserves"}
+            - {codes: [DG], label: "Autres réserves", heading: "Capitaux propres · Réserves"}
+            - {codes: [DH], label: "Report à nouveau", heading: "Capitaux propres"}
+            - {codes: [DI], label: "Résultat de l'exercice (bénéfice ou perte)", heading: "Capitaux propres"}
+            - {codes: [DJ], label: "Subventions d'investissement", heading: "Capitaux propres"}
+            - {codes: [DK], label: "Provisions réglementées", heading: "Capitaux propres"}
+            - {codes: [DL], label: "Total (I)", sums: {DL: [DA, DB, DC, DD, DE, DF, DG, DH, DI, DJ, DK]}}
+            - {codes: [DM], label: "Produit des émissions de titres participatifs", heading: "Autres fonds propres"}
+            - {codes: [DN], label: "Avances conditionnées", heading: "Autres fonds propres"}
+            - {codes: [DO], label: "Total (II)", sums: {DO: [DM, DN]}}
+            - {codes: [DP], label: "Provisions pour risques", heading: "Provisions pour risques et charges"}
+            - {codes: [DQ], label: "Provisions pour charges", heading: "Provisions pour risques et charges"}
+            - {codes: [DR], label: "Total (III)", sums: {DR: [DP, DQ]}}
+            - {codes: [DS], label: "Emprunts obligataires convertibles", heading: "Dettes"}
+            - {codes: [DT], label: "Autres emprunts obligataires", heading: "Dettes"}
+            - {codes: [DU], label: "Emprunts et dettes auprès des établissements de crédit", heading: "Dettes"}
+            - {codes: [DV], label: "Emprunts et dettes financières divers", heading: "Dettes"}
+            - {codes: [D1], label: "Instruments financiers à terme", heading: "Dettes"}
+            - {codes: [DW], label: "Avances et acomptes reçus sur commandes en cours", heading: "Dettes"}
+            - {codes: [DX], label: "Dettes fournisseurs et comptes rattachés", heading: "Dettes"}
+            - {codes: [DY], label: "Dettes fiscales et sociales", heading: "Dettes"}
+            - {codes: [DZ], label: "Dettes sur immobilisations et comptes rattachés", heading: "Dettes"}
+            - {codes: [EA], label: "Autres dettes", heading: "Dettes"}
+            - {codes: [EB], label: "Produits constatés d'avance", heading: "Dettes · Comptes de régularisation"}
+            - {codes: [EC], label: "Total (IV)", sums: {EC: [DS, DT, DU, DV, D1, DW, DX, DY, DZ, EA, EB]}}
+            - {codes: [ED], label: "Écarts de conversion passif (V)"}
+            - {codes: [EE], label: "Total général (I à V)", sums: {EE: [DL, DO, DR, EC, ED]}}
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2026 : la liasse du millésime 2027 n'est pas publiée (27/11/2026), la structure du millésime 2026 est reprise ; totaux et rubriques non relus sur le PDF. Cases et intitulés des données préparées (lecture du PDF, 27/11/2026) ; totaux I à V selon la mise en page
+      du formulaire. Les renvois (EK, EF, EG, EH) et la colonne N-1 ne sont pas construits.
+  - key: fiscal.corporate_tax.form_2052
+    label: 2052-SD Compte de résultat de l'exercice (en liste) - lignes, cases et totaux
+    value:
+      form: "2052-SD"
+      title: "Compte de résultat de l'exercice (en liste)"
+      roles: {}
+      sections:
+        - title: "Produits d'exploitation · chiffre d'affaires"
+          columns: ["France", "Exportations et livraisons intracommunautaires", "Total"]
+          lines:
+            - {codes: [FA, FB, FC], label: "Ventes de marchandises", sums: {FC: [FA, FB]}}
+            - {codes: [FD, FE, FF], label: "Production vendue - biens", sums: {FF: [FD, FE]}}
+            - {codes: [FG, FH, FI], label: "Production vendue - services", sums: {FI: [FG, FH]}}
+            - {codes: [FJ, FK, FL], label: "Chiffre d'affaires net", sums: {FJ: [FA, FD, FG], FK: [FB, FE, FH], FL: [FC, FF, FI]}}
+        - title: "Produits et charges"
+          columns: ["Exercice N"]
+          lines:
+            - {codes: [FM], label: "Production stockée", heading: "Produits d'exploitation"}
+            - {codes: [FN], label: "Production immobilisée", heading: "Produits d'exploitation"}
+            - {codes: [FO], label: "Subventions d'exploitation", heading: "Produits d'exploitation"}
+            - {codes: [FP], label: "Reprises sur amortissements et provisions, transferts de charges", heading: "Produits d'exploitation"}
+            - {codes: [F1], label: "Produits des cessions d'immobilisations incorporelles et corporelles", heading: "Produits d'exploitation"}
+            - {codes: [FQ], label: "Autres produits", heading: "Produits d'exploitation"}
+            - {codes: [FR], label: "Total des produits d'exploitation (I)", sums: {FR: [FL, FM, FN, FO, FP, F1, FQ]}}
+            - {codes: [FS], label: "Achats de marchandises (y compris droits de douane)", heading: "Charges d'exploitation"}
+            - {codes: [FT], label: "Variation de stock (marchandises)", heading: "Charges d'exploitation"}
+            - {codes: [FU], label: "Achats de matières premières et autres approvisionnements (y compris droits de douane)", heading: "Charges d'exploitation"}
+            - {codes: [FV], label: "Variation de stock (matières premières et approvisionnements)", heading: "Charges d'exploitation"}
+            - {codes: [FW], label: "Autres achats et charges externes", heading: "Charges d'exploitation"}
+            - {codes: [FX], label: "Impôts, taxes et versements assimilés", heading: "Charges d'exploitation"}
+            - {codes: [FY], label: "Salaires et traitements", heading: "Charges d'exploitation"}
+            - {codes: [FZ], label: "Charges sociales", heading: "Charges d'exploitation"}
+            - {codes: [GA], label: "Dotations d'exploitation - sur immobilisations : dotations aux amortissements", heading: "Charges d'exploitation"}
+            - {codes: [GB], label: "Dotations d'exploitation - sur immobilisations : dotations aux dépréciations", heading: "Charges d'exploitation"}
+            - {codes: [GC], label: "Dotations d'exploitation - sur actif circulant : dotations aux dépréciations", heading: "Charges d'exploitation"}
+            - {codes: [GD], label: "Dotations d'exploitation - pour risques et charges : dotations aux provisions", heading: "Charges d'exploitation"}
+            - {codes: [G1], label: "Valeurs comptables des immobilisations incorporelles et corporelles cédées", heading: "Charges d'exploitation"}
+            - {codes: [GE], label: "Autres charges", heading: "Charges d'exploitation"}
+            - {codes: [GF], label: "Total des charges d'exploitation (II)", sums: {GF: [FS, FT, FU, FV, FW, FX, FY, FZ, GA, GB, GC, GD, G1, GE]}}
+            - {codes: [GG], label: "1 - Résultat d'exploitation (I - II)", sums: {GG: [FR, -GF]}}
+            - {codes: [GH], label: "Bénéfice attribué ou perte transférée (III)", heading: "Opérations en commun"}
+            - {codes: [GI], label: "Perte supportée ou bénéfice transféré (IV)", heading: "Opérations en commun"}
+            - {codes: [GJ], label: "Produits financiers de participations", heading: "Produits financiers"}
+            - {codes: [GK], label: "Produits des autres valeurs mobilières et créances de l'actif immobilisé", heading: "Produits financiers"}
+            - {codes: [GL], label: "Autres intérêts et produits assimilés", heading: "Produits financiers"}
+            - {codes: [GM], label: "Reprises sur dépréciations et provisions, transferts de charges", heading: "Produits financiers"}
+            - {codes: [GN], label: "Différences positives de change", heading: "Produits financiers"}
+            - {codes: [GO], label: "Produits nets sur cessions de valeurs mobilières de placement", heading: "Produits financiers"}
+            - {codes: [G2], label: "Produits des cessions d'immobilisations financières", heading: "Produits financiers"}
+            - {codes: [GP], label: "Total des produits financiers (V)", sums: {GP: [GJ, GK, GL, GM, GN, GO, G2]}}
+            - {codes: [GQ], label: "Dotations financières aux amortissements et provisions", heading: "Charges financières"}
+            - {codes: [GR], label: "Intérêts et charges assimilées", heading: "Charges financières"}
+            - {codes: [GS], label: "Différences négatives de change", heading: "Charges financières"}
+            - {codes: [G3], label: "Valeurs comptables des immobilisations financières cédées", heading: "Charges financières"}
+            - {codes: [GT], label: "Charges nettes sur cessions de valeurs mobilières de placement", heading: "Charges financières"}
+            - {codes: [GU], label: "Total des charges financières (VI)", sums: {GU: [GQ, GR, GS, G3, GT]}}
+            - {codes: [GV], label: "2 - Résultat financier (V - VI)", sums: {GV: [GP, -GU]}}
+            - {codes: [GW], label: "3 - Résultat courant avant impôts (I - II + III - IV + V - VI)", sums: {GW: [GG, GH, -GI, GV]}}
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2026 : la liasse du millésime 2027 n'est pas publiée (27/11/2026), la structure du millésime 2026 est reprise ; totaux et rubriques non relus sur le PDF. Cases et intitulés des données préparées (lecture du PDF, 27/11/2026 ; F1, G1, G2, G3 nées du règlement ANC
+      2022-06) ; totaux et résultats selon l'enchaînement du formulaire. Les cases III (GH) et IV (GI), sur une ligne du
+      formulaire, sont écrites sur deux. La colonne N-1 n'est pas construite.
+  - key: fiscal.corporate_tax.form_2053
+    label: 2053-SD Compte de résultat de l'exercice (suite) - lignes, cases et totaux
+    value:
+      form: "2053-SD"
+      title: "Compte de résultat de l'exercice (suite)"
+      roles: {net_result: HN, profit_tax: HK}
+      sections:
+        - columns: ["Exercice N"]
+          lines:
+            - {codes: [HD], label: "Total des produits exceptionnels (VII)"}
+            - {codes: [HH], label: "Total des charges exceptionnelles (VIII)"}
+            - {codes: [HI], label: "4 - Résultat exceptionnel (VII - VIII)", sums: {HI: [HD, -HH]}}
+            - {codes: [HJ], label: "Participation des salariés aux résultats de l'entreprise (IX)"}
+            - {codes: [HK], label: "Impôts sur les bénéfices (X)"}
+            - {codes: [HL], label: "Total des produits (I + III + V + VII)", sums: {HL: [FR, GH, GP, HD]}}
+            - {codes: [HM], label: "Total des charges (II + IV + VI + VIII + IX + X)", sums: {HM: [GF, GI, GU, HH, HJ, HK]}}
+            - {codes: [HN], label: "5 - Bénéfice ou perte (total des produits - total des charges)", sums: {HN: [HL, -HM]}}
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2026 : la liasse du millésime 2027 n'est pas publiée (27/11/2026), la structure du millésime 2026 est reprise ; totaux et rubriques non relus sur le PDF. Cases et intitulés des données préparées (lecture du PDF, 27/11/2026) : depuis le règlement ANC 2022-06, seules
+      HD et HH totalisent le résultat exceptionnel. Les renvois (HP, HQ, HX, HS…) et la colonne N-1 ne sont pas construits.
+  - key: fiscal.corporate_tax.form_2065
+    label: 2065-SD Déclaration de résultat de l'impôt sur les sociétés - cadres repris par Peyra
+    value:
+      form: "2065-SD"
+      title: "Impôt sur les sociétés - déclaration de résultat"
+      frames:
+        - {code: A, title: "Identification de l'entreprise"}
+        - {code: B, title: "Activité"}
+        - {code: C, title: "Récapitulation des éléments d'imposition"}
+        - {code: D, title: "Imputations"}
+        - {code: E, title: "Contribution annuelle sur les revenus locatifs"}
+        - {code: F, title: "Comptabilité informatisée ; contribution exceptionnelle sur les bénéfices des grandes entreprises"}
+        - {code: G, title: "2065 bis - Répartition des produits des actions et parts sociales distribués"}
+        - {code: H, title: "2065 bis - Rémunérations nettes versées aux membres de certaines sociétés"}
+        - {code: I, title: "2065 bis - Divers"}
+      result:
+        normal: "Bénéfice imposable au taux normal"
+        loss: "Déficit"
+        reduced: "Bénéfice imposable au taux de 15 %"
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2065-sd/2026/2065-sd_5381.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2026 : la liasse du millésime 2027 n'est pas publiée (27/11/2026), la structure du millésime 2026 est reprise ; totaux et rubriques non relus sur le PDF. Cadres des données préparées (2065-SD millésime 2026, CERFA 11084*28) ; le formulaire n'imprime pas de cases
+      codées. Peyra reprend le cadre C, 1 (résultat fiscal) du 2058-A et du calcul de l'IS : bénéfice au taux normal,
+      déficit, bénéfice au taux réduit ; les plus-values, abattements, imputations, contributions et le 2065 bis ne sont
+      pas construits (« Néant »). Le cadre J du 2065 bis (régime simplifié) n'est pas repris.
+  - key: fiscal.corporate_tax.liasse_controls
+    label: Liasse - contrôles de cohérence entre les tableaux
+    value:
+      - {key: balance, label: "Bilan équilibré : total de l'actif net (2050, CO - 1A) égal au total du passif (2051, EE)", left: [CO, "-1A"], right: [EE], portal: true}
+      - {key: result, label: "Résultat du compte de résultat (2053, HN) égal au résultat du bilan (2051, DI)", left: [HN], right: [DI], portal: true}
+      - {key: fiscal_result, label: "Le 2058-A reprend le résultat comptable (WA - WS) de la liasse (2053, HN)", left: [WA, -WS], right: [HN]}
+      - {key: profit_tax, label: "L'impôt sur les sociétés réintégré (2058-A, I7) est la charge d'impôt de la liasse (2053, HK)", left: [I7], right: [HK]}
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Contrôles retenus par Peyra, pratique des logiciels de liasse (non publiés par l'administration sous cette forme) ;
+      `portal: true` : le portail simulé refuse une liasse qui ne les tient pas (cahier des charges EDI-TDFC non relu).

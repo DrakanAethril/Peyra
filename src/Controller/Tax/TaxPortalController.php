@@ -14,6 +14,7 @@ use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Tax\Corporate\CorporateTaxReturns;
 use App\Service\Tax\Corporate\CorporateTaxSlip;
+use App\Service\Tax\Liasse\Liasses;
 use App\Service\Tax\Portal\VatFilings;
 use App\Service\Tax\Vat\VatPeriod;
 use App\Service\Tax\Vat\VatReturns;
@@ -32,7 +33,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
  * - identification, alerts, returns to file, history -; a return's télédéclaration (« Déposer la
  * déclaration », Ctrl Entrée after the confirmation bar, TAX_ENTER), rejected with its motives
  * (explained at level G) and nothing kept, or accepted with its acknowledgement; the télépaiement of
- * the VAT due; and, for a teacher, the filed return compared line by line with the CA3 the books give.
+ * the VAT due; the tax return (3.7b) to file and filed; and, for a teacher, the filed return compared line by line with the CA3 the books give.
  * Reading: TAX_READ. Nothing leaves Peyra.
  */
 #[Route('/d/{dossier}/tax', requirements: ['dossier' => '\d+'])]
@@ -52,7 +53,7 @@ final class TaxPortalController extends AbstractController
     }
 
     #[Route('/portal', name: 'app_tax_portal', methods: ['GET'])]
-    public function portal(Dossier $dossier, VatReturns $returns, VatFilings $filings, CorporateTaxReturns $corporate, AssistanceLevels $levels): Response
+    public function portal(Dossier $dossier, VatReturns $returns, VatFilings $filings, CorporateTaxReturns $corporate, Liasses $liasses, AssistanceLevels $levels): Response
     {
         $this->denyUnless(DossierRightVoter::TAX_READ, $dossier);
         $deadlines = $filings->calendar($dossier);
@@ -65,6 +66,8 @@ final class TaxPortalController extends AbstractController
             'to_file' => array_values(array_filter($deadlines, static fn (array $row): bool => VatReturnState::Prepared === $row['return']?->getState())),
             'history' => $filings->history($dossier),
             'corporate_slips' => array_values(array_filter($slips, static fn (CorporateTaxSlip $slip): bool => FiscalDeadlineState::Upcoming !== $slip->state)),
+            'liasse_exercise' => $liasses->isBuiltFor($dossier) ? $liasses->exercise($dossier) : null,
+            'liasse_filings' => $liasses->history($dossier),
         ]);
     }
 

@@ -1,0 +1,14 @@
+{# Lines of a 2058 form taken up in the tax return (step 3.7b): case, label, amount; takes `form_lines` (TaxFormLine or TaxFormBox), `caption`, `strong` (codes in bold) and the bench. #}
+<twig:Px:Table caption="{{ caption }}" :rows="false">
+    <thead><tr><th scope="col">Case</th><th scope="col">Rubrique</th><th scope="col" class="px-u-right">Montant</th></tr></thead>
+    <tbody>
+        {% for line in form_lines %}
+            {% set bold = line.code in strong %}
+            <tr{% if bold %} class="px-table__subtotal"{% endif %}>
+                <td class="px-u-code">{{ line.code }}</td>
+                <td>{{ line.label }}</td>
+                <td class="px-u-num">{% if bold %}<b>{{ bench.value(line.code)|whole_euros }}</b>{% else %}{{ bench.value(line.code)|whole_euros }}{% endif %}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</twig:Px:Table>

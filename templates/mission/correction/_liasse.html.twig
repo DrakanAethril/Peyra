@@ -1,0 +1,33 @@
+{#
+ # The tax return corrected by comparison (step 3.7b): the return the student filed against the answer
+ # key's, case by case - only the cases that differ.
+ #}
+<section class="px-stack" aria-label="Liasse fiscale">
+    <h2 class="px-diff__title">Liasse fiscale</h2>
+    {% if liasse.filed is null %}
+        <twig:Px:Badge tone="danger">Liasse non déposée</twig:Px:Badge>
+    {% elseif liasse.reference is null %}
+        <p>Liasse déposée le {{ liasse.filed.filedOn|date_fr }} (accusé <span class="px-u-code">{{ liasse.filed.number }}</span>) ; le corrigé n’a pas de liasse à comparer.</p>
+    {% else %}
+        <p>Liasse déposée le {{ liasse.filed.filedOn|date_fr }} (accusé <span class="px-u-code">{{ liasse.filed.number }}</span>), comparée à : {{ liasse.reference|lower }}. {{ liasse.compared - liasse.rows|length }} case{{ liasse.compared - liasse.rows|length > 1 ? 's' : '' }} sur {{ liasse.compared }} conforme{{ liasse.compared - liasse.rows|length > 1 ? 's' : '' }}.</p>
+        {% if liasse.rows is empty %}
+            <twig:Px:Badge tone="success">Conforme au corrigé</twig:Px:Badge>
+        {% else %}
+            <twig:Px:Table caption="Cases de la liasse qui diffèrent du corrigé" :rows="false">
+                <thead><tr><th scope="col">Formulaire</th><th scope="col">Case</th><th scope="col">Rubrique</th><th scope="col" class="px-u-right">Déposé</th><th scope="col" class="px-u-right">Corrigé</th><th scope="col" class="px-u-right">Écart</th></tr></thead>
+                <tbody>
+                    {% for row in liasse.rows %}
+                        <tr>
+                            <td>{{ row.form }}</td>
+                            <td class="px-u-code">{{ row.code }}</td>
+                            <td>{{ row.label }}</td>
+                            <td class="px-u-num">{{ row.filed|whole_euros }}</td>
+                            <td class="px-u-num">{{ row.expected|whole_euros }}</td>
+                            <td class="px-u-num px-table__gap">{{ (row.filed - row.expected)|whole_euros }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+    {% endif %}
+</section>

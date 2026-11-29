@@ -1,0 +1,3 @@
+{# The form of a view of the tax return (step 3.7b): « Enregistrer » (F10) posts it, the view named. #}
+<input type="hidden" name="_token" value="{{ csrf_token('liasse-' ~ dossier.id) }}">
+<input type="hidden" name="view" value="{{ liasse_view }}">
