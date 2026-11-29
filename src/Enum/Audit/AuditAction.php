@@ -370,6 +370,9 @@ enum AuditAction: string
     /** An investment study created, its hypotheses or answers saved, or deleted (lot 5, step 5.5). */
     case InvestmentStudyChanged = 'finance.investment_study_changed';
 
+    /** The hypotheses of a cycle of the inventory work saved (lot 3, step 3.5). */
+    case InventoryWorkChanged = 'closing.inventory_work_changed';
+
     public function label(): string
     {
         return match ($this) {
@@ -509,6 +512,7 @@ enum AuditAction: string
             self::VatReturnPaid => 'TVA télépayée',
             self::FinancialAnalysisChanged => 'Analyse financière modifiée',
             self::InvestmentStudyChanged => 'Étude d’investissement modifiée',
+            self::InventoryWorkChanged => 'Travaux d’inventaire enregistrés',
         };
     }
 }

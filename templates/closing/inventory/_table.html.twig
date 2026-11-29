@@ -1,0 +1,25 @@
+{# A table an inventory assistant computes (step 3.5). Takes `table` (InventoryTable). #}
+<twig:Px:Table caption="{{ table.title }}" density="compact">
+    <thead>
+        <tr>{% for column in table.columns %}<th scope="col"{% if column.numeric %} class="px-u-right"{% endif %}>{{ column.label }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+        {% for row in table.rows %}
+            <tr>
+                {% for cell in row %}
+                    {% set column = table.columns[loop.index0] %}
+                    <td class="{{ column.numeric ? 'px-u-num' : (loop.first ? '' : 'px-u-nowrap') }}">{{ table.show(cell) }}</td>
+                {% endfor %}
+            </tr>
+        {% endfor %}
+    </tbody>
+    {% if table.total %}
+        <tfoot>
+            <tr>
+                {% for cell in table.total %}
+                    {% if loop.first %}<th scope="row">{{ cell }}</th>{% else %}<td class="{{ table.columns[loop.index0].numeric ? 'px-u-num' : '' }}">{{ table.show(cell, true) }}</td>{% endif %}
+                {% endfor %}
+            </tr>
+        </tfoot>
+    {% endif %}
+</twig:Px:Table>

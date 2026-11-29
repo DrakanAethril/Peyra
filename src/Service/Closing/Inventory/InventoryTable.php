@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Closing\Inventory;
 
+use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 
 /**
@@ -25,5 +26,15 @@ final readonly class InventoryTable
         public ?array $total = null,
         public bool $folded = false,
     ) {
+    }
+
+    /** A cell as the screen prints it: an amount in French (nothing for zero, except in a total), a text as is. */
+    public function show(string|Money|null $cell, bool $total = false): string
+    {
+        if ($cell instanceof Money) {
+            return $total ? FrenchFormat::amount($cell) : FrenchFormat::amountCell($cell);
+        }
+
+        return $cell ?? '';
     }
 }

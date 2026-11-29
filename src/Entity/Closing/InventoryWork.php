@@ -40,7 +40,7 @@ class InventoryWork implements DossierOwned
     private InventoryWorkKind $kind;
 
     /** @var list<array<string, string|int|bool>> */
-    #[ORM\Column(type: Types::JSON)]
+    #[ORM\Column(name: 'hypotheses', type: Types::JSON)]
     private array $lines = [];
 
     public function __construct(Dossier $dossier, Exercise $exercise, InventoryWorkKind $kind)
