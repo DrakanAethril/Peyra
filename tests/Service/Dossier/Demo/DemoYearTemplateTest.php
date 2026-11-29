@@ -113,6 +113,8 @@ final class DemoYearTemplateTest extends KernelTestCase
             $reading = self::getContainer()->get(FinancialStatementsReader::class)->read($this->dossier, EntryScope::Validated);
             self::assertTrue($reading->report()->isBalanced(), 'Le bilan s’équilibre après inventaire.');
             $corporate = self::getContainer()->get(CorporateTaxReturns::class);
+            // A new request reads the books again: the tax's workbench is memoised within one.
+            $corporate->reset();
             $exercise = $corporate->exercise($this->dossier) ?? throw new \LogicException('2026');
             $liasse = self::getContainer()->get(Liasses::class)->workbench($this->dossier, $exercise, true, true) ?? throw new \LogicException('The liasse is built for the PCG 2026.');
             // The liasse takes the balance up: the result of its balance sheet is its income statement's.

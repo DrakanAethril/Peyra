@@ -201,7 +201,7 @@ final readonly class DemoYearMissions
         $bench = $this->vatReturns->workbench($dossier, $period);
         $this->fail('vat', $this->vatReturns->record($dossier, $bench, $bench->computation->values, true, false, $actor));
         $bench = $this->vatReturns->workbench($dossier, $period);
-        $liquidation = $this->vatSettlements->liquidation($dossier, $bench)?->entry ?? throw new \LogicException('The prepared return proposes its liquidation.');
+        $liquidation = ($this->vatSettlements->liquidation($dossier, $bench) ?? throw new \LogicException('The prepared return proposes its liquidation.'))->entry ?? throw new \LogicException('The prepared return proposes its liquidation.');
         $check = $this->vatSettlements->record($dossier, $liquidation, $actor);
         $this->fail('vat', $check->posted ? [] : $check->errors);
         $this->entityManager->flush();
@@ -221,7 +221,7 @@ final readonly class DemoYearMissions
     private function inventory(Dossier $dossier, User $actor): void
     {
         $exercise = $this->inventory->exercise($dossier) ?? throw new \LogicException('An exercise to inventory.');
-        $calculates = Assistance::at($this->levels->for($dossier))->calculatesInventory();
+        $calculates = Assistance::at($this->levels->for($dossier))->calculatesInventory(false);
         foreach ($this->inventory->board($dossier, $exercise, $calculates) as $row) {
             $kind = null === $row->kind ? null : InventoryWorkKind::tryFrom($row->kind);
             if (InventoryWorkState::ToPost === $row->state && null !== $kind && InventoryWorkKind::Reversals !== $kind) {
@@ -236,6 +236,8 @@ final readonly class DemoYearMissions
         $bench = $this->corporateTax->workbench($dossier, $exercise, true) ?? throw new \LogicException('The corporate tax reads the statements.');
         $proposal = $this->corporateTax->taxProposal($dossier, $bench) ?? throw new \LogicException('The tax of the exercise is proposed.');
         $this->fail('corporate_tax', $this->corporateTax->post($dossier, $proposal, $actor)->errors);
+        // As a next request would: the books changed under the memoised workbench.
+        $this->corporateTax->reset();
     }
 
     private function close(Dossier $dossier, User $actor, \DateTimeImmutable $now): void

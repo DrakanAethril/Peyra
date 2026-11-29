@@ -143,7 +143,7 @@ final class VatSettlementTest extends TestCase
         $reading = VatEntryReading::read($entries, self::rates(), self::eu());
         $ca3 = Ca3Calculator::compute($form, $reading);
         $turnover = VatReconciliation::reconcile($form, $ca3->values, $ca3, $reading, $entries)[0];
-        self::assertSame('Chiffre d’affaires (comptes 70, escomptes accordés 665)', $turnover->label);
+        self::assertSame('Chiffre d’affaires (comptes 70, escomptes et créances irrécouvrables 665, 654)', $turnover->label);
         self::assertSame([5451200, 0, 0], [$turnover->accounting, $turnover->unread, $turnover->gap()]);
     }
 

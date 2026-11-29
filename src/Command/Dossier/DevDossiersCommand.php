@@ -193,7 +193,8 @@ final class DevDossiersCommand extends Command
         $template = $this->installer->findYearTemplate() ?? throw new \LogicException('The year template is installed.');
         $made = 0;
         // The install clears the entity manager: the classes are read again.
-        foreach ($this->classes->findByYear($this->years->findCurrent() ?? $year) as $class) {
+        $year = $this->years->findCurrent() ?? throw new \LogicException('The current year exists.');
+        foreach ($this->classes->findByYear($year) as $class) {
             $author = $this->authorOf($class);
             if (ClassLevel::Second !== $class->getLevel() || null === $author) {
                 continue;

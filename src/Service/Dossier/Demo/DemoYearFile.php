@@ -34,7 +34,7 @@ final readonly class DemoYearFile
         $day = static function (mixed $text, string $where) use ($path): \DateTimeImmutable {
             $date = \is_string($text) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $text) : false;
 
-            return false !== $date && \is_string($text) && $date->format('Y-m-d') === $text ? $date : throw new \InvalidArgumentException($path.' : '.$where.' : une date AAAA-MM-JJ est attendue.');
+            return false !== $date && $date->format('Y-m-d') === $text ? $date : throw new \InvalidArgumentException($path.' : '.$where.' : une date AAAA-MM-JJ est attendue.');
         };
         $text = static fn (mixed $value, string $where): string => \is_string($value) && '' !== trim($value) ? trim($value) : throw new \InvalidArgumentException($path.' : '.$where.' : un texte est attendu.');
         $allocation = $data['allocation'];
