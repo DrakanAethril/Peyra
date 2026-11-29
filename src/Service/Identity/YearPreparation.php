@@ -33,7 +33,7 @@ final readonly class YearPreparation
         }
         $checks = [new PreparationCheck(true, \sprintf('Année courante : %s.', $year->getLabel()), 'years')];
 
-        $classes = $this->classes->findByYear($year);
+        $classes = $this->classes->findRealByYear($year);
         $checks[] = [] === $classes
             ? new PreparationCheck(false, \sprintf('L’année %s n’a pas encore de classe.', $year->getLabel()), 'classes')
             : new PreparationCheck(true, \sprintf('%d %s en %s.', \count($classes), \count($classes) > 1 ? 'classes' : 'classe', $year->getLabel()), 'classes');
@@ -47,7 +47,7 @@ final readonly class YearPreparation
 
         $previous = $this->years->findPrevious($year);
         if (null !== $previous) {
-            $firstYear = array_filter($this->classes->findByYear($previous), static fn ($c): bool => ClassLevel::First === $c->getLevel());
+            $firstYear = array_filter($this->classes->findRealByYear($previous), static fn ($c): bool => ClassLevel::First === $c->getLevel());
             $without = array_values(array_filter($firstYear, static fn ($c): bool => null === $c->getNextClass()));
             if ([] !== $firstYear) {
                 $checks[] = [] === $without

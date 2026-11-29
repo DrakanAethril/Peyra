@@ -18,6 +18,16 @@
         <twig:block name="badge">
             {% if current %}<twig:Px:Chip>{{ current.schoolClass.label }}</twig:Px:Chip>{% elseif year %}<twig:Px:Badge tone="warning" label="Sans classe en {{ year.label }}"/>{% endif %}
             {% if student.departed %}<twig:Px:Badge tone="neutral" label="Sorti de la filière"/>{% endif %}
+            {% if student.testAccount %}<twig:Px:Badge tone="warning" label="Étudiant fictif"/>{% endif %}
+        </twig:block>
+        <twig:block name="actions">
+            {% if is_granted('CAN_SWITCH_USER', student) and not is_granted('IS_IMPERSONATOR') %}
+                <form method="post" action="{{ path('app_impersonate_start') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('impersonate') }}">
+                    <input type="hidden" name="user" value="{{ student.id }}">
+                    <twig:Px:Button type="submit" icon="eye">Se connecter en tant que {{ student.displayName }}</twig:Px:Button>
+                </form>
+            {% endif %}
         </twig:block>
     </twig:Px:PageHead>
 {% endblock %}

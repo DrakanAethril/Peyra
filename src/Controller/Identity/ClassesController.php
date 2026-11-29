@@ -64,7 +64,7 @@ final class ClassesController extends AbstractController
             'row' => $board->row($class, $me),
             'enrolments' => $enrolments->findByClass($class),
             'teachers' => $teachers->findByClass($class),
-            'others' => array_values(array_filter($classes->findByYear($class->getSchoolYear()), static fn (SchoolClass $c): bool => $c !== $class)),
+            'others' => array_values(array_filter($classes->findByYear($class->getSchoolYear()), static fn (SchoolClass $c): bool => $c !== $class && $c->isTest() === $class->isTest())),
             'previous' => $classes->findLeadingTo($class),
             'can_place' => $this->isGranted(SchoolClassVoter::PLACE, $class),
             'history' => !$this->isGranted(SchoolClassVoter::PLACE, $class),

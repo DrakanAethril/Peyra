@@ -6,8 +6,10 @@ namespace App\Repository\Identity;
 
 use App\Entity\Identity\Enrolment;
 use App\Entity\Identity\SchoolYear;
+use App\Entity\Identity\TeacherClass;
 use App\Entity\Identity\User;
 use App\Enum\Identity\AccountKind;
+use App\Enum\Identity\EntryBasis;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -110,7 +112,8 @@ final class UserRepository extends ServiceEntityRepository
 
     /**
      * Students without an enrolment in the year (« À placer », conception § 3 bis), « Nom Prénom »
-     * order: those still in the field, or those marked as having left it.
+     * order: those still in the field, or those marked as having left it. The fictitious students of
+     * a test class are never waiting for a class: they stay in the one they were made for.
      *
      * @return list<User>
      */
@@ -122,8 +125,10 @@ final class UserRepository extends ServiceEntityRepository
             ->andWhere('u.kind = :student')
             ->andWhere('e.id IS NULL')
             ->andWhere($departed ? 'u.departedAt IS NOT NULL' : 'u.departedAt IS NULL')
+            ->andWhere('u.entryBasis <> :test')
             ->setParameter('year', $year)
             ->setParameter('student', AccountKind::Student)
+            ->setParameter('test', EntryBasis::TestAccount)
             ->orderBy('u.sortName', 'ASC')
             ->getQuery()
             ->getResult();
@@ -137,8 +142,10 @@ final class UserRepository extends ServiceEntityRepository
             ->andWhere('u.kind = :student')
             ->andWhere('e.id IS NULL')
             ->andWhere('u.departedAt IS NULL')
+            ->andWhere('u.entryBasis <> :test')
             ->setParameter('year', $year)
             ->setParameter('student', AccountKind::Student)
+            ->setParameter('test', EntryBasis::TestAccount)
             ->getQuery()
             ->getSingleScalarResult();
     }
@@ -156,7 +163,8 @@ final class UserRepository extends ServiceEntityRepository
     }
 
     /**
-     * Students whose name or login contains the text, for « Ajouter des étudiants » to a class.
+     * Students whose name or login contains the text, for « Ajouter des étudiants » to a class: people
+     * of the directory, never the fictitious students of a test class.
      *
      * @return list<User>
      */
@@ -168,12 +176,45 @@ final class UserRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('u')
             ->andWhere('u.kind = :student')
             ->andWhere('LOWER(u.displayName) LIKE :like OR LOWER(u.sortName) LIKE :like OR LOWER(u.login) LIKE :like')
+            ->andWhere('u.entryBasis <> :test')
             ->setParameter('student', AccountKind::Student)
+            ->setParameter('test', EntryBasis::TestAccount)
             ->setParameter('like', $like)
             ->orderBy('u.sortName', 'ASC')
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * Students whose name or login contains the text, for « Se connecter en tant que »: the
+     * fictitious students of a test class included, and, when a teacher is named, only the
+     * students of one of their classes of `year`.
+     *
+     * @return list<User>
+     */
+    public function searchStudentsToEnter(string $text, ?User $teacher, ?SchoolYear $year, int $limit = 10): array
+    {
+        $like = '%'.addcslashes(mb_strtolower($text), '%_\\').'%';
+        $query = $this->createQueryBuilder('u')
+            ->andWhere('u.kind = :student')
+            ->andWhere('LOWER(u.displayName) LIKE :like OR LOWER(u.sortName) LIKE :like OR LOWER(u.login) LIKE :like')
+            ->setParameter('student', AccountKind::Student)
+            ->setParameter('like', $like)
+            ->orderBy('u.sortName', 'ASC')
+            ->setMaxResults($limit);
+        if (null !== $teacher) {
+            if (null === $year) {
+                return [];
+            }
+            $query->join(Enrolment::class, 'e', 'WITH', 'e.student = u AND e.schoolYear = :year')
+                ->join(TeacherClass::class, 't', 'WITH', 't.schoolClass = e.schoolClass AND t.teacher = :teacher')
+                ->setParameter('year', $year)
+                ->setParameter('teacher', $teacher);
+        }
+
+        /* @var list<User> */
+        return $query->getQuery()->getResult();
     }
 
     /**

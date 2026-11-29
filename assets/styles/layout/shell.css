@@ -675,6 +675,17 @@
         }
     }
 
+    /* Somebody else's account (« Se connecter en tant que »): red, the colour of what cannot be missed. */
+    .px-contextbar--impersonation {
+        background: var(--px-danger);
+        color: var(--px-text-on-action);
+
+        & a,
+        & b {
+            color: var(--px-text-on-action);
+        }
+    }
+
     /* ---------------------------------------------------------------- Small screens */
 
     .px-smallscreen {

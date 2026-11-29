@@ -21,6 +21,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 
 /**
  * Opens the dossier of a route's `{dossier}` (README of the plan, § 8): the dossier is loaded,
@@ -75,15 +76,26 @@ final readonly class DossierRouteListener
         $request->attributes->set('dossier', $dossier);
 
         $user = $this->security->getUser();
-        if ($request->isMethodSafe() && $user instanceof User && $user->isStudent()) {
+        // A teacher in a student's account (« Se connecter en tant que ») is not the student's visit:
+        // « dernier passage » stays theirs, and the journal of accesses names who really opened it.
+        $impersonator = $this->impersonator();
+        if ($request->isMethodSafe() && $user instanceof User && $user->isStudent() && null === $impersonator) {
             $this->noteVisit($dossier, $request->attributes);
         }
         if ($request->isMethodSafe() && $user instanceof User && $request->hasSession() && DossierKind::Snapshot !== $dossier->getKind()) {
-            $this->noteAccess($dossier, $user, $request->getSession());
+            $this->noteAccess($dossier, $impersonator ?? $user, $request->getSession(), null === $impersonator ? null : $user);
         }
     }
 
-    private function noteAccess(Dossier $dossier, User $user, SessionInterface $session): void
+    private function impersonator(): ?User
+    {
+        $token = $this->security->getToken();
+        $original = $token instanceof SwitchUserToken ? $token->getOriginalToken()->getUser() : null;
+
+        return $original instanceof User ? $original : null;
+    }
+
+    private function noteAccess(Dossier $dossier, User $user, SessionInterface $session, ?User $as = null): void
     {
         $key = 'peyra.dossier_opened.'.$dossier->getId();
         $last = $session->get($key);
@@ -92,7 +104,7 @@ final readonly class DossierRouteListener
             return;
         }
         $session->set($key, $now);
-        $this->trail->inDossier($dossier, AuditAction::DossierOpened, $user, 'Ouverture du dossier');
+        $this->trail->inDossier($dossier, AuditAction::DossierOpened, $user, null === $as ? 'Ouverture du dossier' : 'Ouverture du dossier, connecté en tant que '.$as->getDisplayName());
         $this->entityManager->flush();
     }
 
