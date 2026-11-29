@@ -92,6 +92,10 @@ Run the suite both ways before pushing, as CI does: ParaTest gives every test fi
 process, so a test that leaks global state (an environment variable unset, a static) only breaks
 the files after it under `bin/phpunit`.
 
+**The php container's `var/` is an anonymous volume inside the Docker VM**, whose disk Formatool and
+the other track share: a full disk stops MariaDB mid-test (« server has gone away »). `var/log/*.log`
+are the usual culprits; empty them (`: > var/log/test.log` inside the container) rather than prune.
+
 Application commands (`src/Command/`). **Three are scheduled** (`app:restore-points:advance`,
 `app:distribution:advance` and `app:fec-import:advance`, every minute): `App\Scheduler\PeyraSchedule` holds the list, and
 `PeyraScheduleTest` pins it, so adding a task is a decision the test makes visible.
