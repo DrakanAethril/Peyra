@@ -358,6 +358,12 @@ enum AuditAction: string
     /** A VAT return saved, or prepared (its lines, the period). */
     case VatReturnRecorded = 'tax.vat_return_recorded';
 
+    /** A VAT return filed on the simulated tax portal, its acknowledgement (lot 3, step 3.2). */
+    case VatReturnFiled = 'tax.vat_return_filed';
+
+    /** The VAT due of a filed return paid on the simulated tax portal (télépaiement, step 3.2). */
+    case VatReturnPaid = 'tax.vat_return_paid';
+
     /** The retreatments or the answers of the financial analysis saved (lot 5, step 5.4). */
     case FinancialAnalysisChanged = 'finance.analysis_changed';
 
@@ -502,6 +508,8 @@ enum AuditAction: string
             self::BudgetChanged => 'Budget modifié',
             self::VatSettingsChanged => 'Réglages de TVA modifiés',
             self::VatReturnRecorded => 'Déclaration de TVA enregistrée',
+            self::VatReturnFiled => 'Déclaration de TVA déposée',
+            self::VatReturnPaid => 'TVA télépayée',
             self::FinancialAnalysisChanged => 'Analyse financière modifiée',
             self::InvestmentStudyChanged => 'Étude d’investissement modifiée',
             self::SqlQuerySaved => 'Requête SQL enregistrée',

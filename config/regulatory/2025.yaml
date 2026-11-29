@@ -1108,3 +1108,17 @@ entries:
     note: >-
       Les vingt-sept États membres depuis la sortie du Royaume-Uni (1er février 2020). Liste de mémoire, la page n'a pas été
       relue pendant l'étape. Sert à reconnaître une opération intracommunautaire par le pays du tiers.
+  - key: fiscal.vat.ca3_due_day
+    label: Déclaration 3310-CA3 - date limite de dépôt et de paiement, jour du mois suivant la période
+    value: 19
+    unit: jour du mois suivant
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/professionnel/calendrier-fiscal
+    consulted_on: 2026-11-28
+    verified: false
+    note: >-
+      Le calendrier fiscal dit « entre le 15 et le 24 (ou 26) du mois, à la date figurant dans votre espace
+      professionnel » : le jour exact dépend de la forme de l'entreprise, de l'initiale de son nom et de son
+      département (article 39 de l'annexe IV du CGI), que la page BOFiP n'a pas permis de relire. Peyra retient un jour
+      unique pour toutes les sociétés, le 19 (celui de design-ux.md § 4.6), sans report d'une échéance tombant un samedi,
+      un dimanche ou un jour férié. Règle reprise telle quelle pour 2025 et 2026.

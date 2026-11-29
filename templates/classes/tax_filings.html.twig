@@ -1,0 +1,62 @@
+{#
+ # Classe › Déclarations (design-ux.md § 3.3, gabarit L; step 3.2): the VAT returns the dossiers of the
+ # class filed on the simulated tax portal, by holder, each leading to its correction by comparison with
+ # the CA3 the dossier's books give.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set classes_tab = history ? 'past' : 'year' %}
+{% set classes_title = 'Déclarations · ' ~ class.label %}
+{% set switcher_class = history ? null : class %}
+{% set class_current = 'tax_filings' %}
+{% set filed = filing_rows|reduce((n, r) => n + r.filings|length, 0) %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ class.name }}" :trail="history
+        ? [{label: 'Classes', href: path('app_teacher_classes')}, {label: 'Années précédentes', href: path('app_teacher_classes_past')}, {label: 'Déclarations', href: path('app_teacher_class_tax_filings', {id: class.id})}]
+        : [{label: 'Classes', href: path('app_teacher_classes')}, {label: 'Classes de l’année', href: path('app_teacher_classes')}, {label: 'Déclarations', href: path('app_teacher_class_tax_filings', {id: class.id})}]">
+        <twig:block name="badge">
+            <twig:Px:Chip>{{ class.schoolYear.label }} · {{ class.level.label }}</twig:Px:Chip>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {{ include('classes/_class_tabs.html.twig') }}
+
+    <twig:Px:Card :flush="true" title="Déclarations de TVA déposées" meta="{{ filed }} dépôt{{ filed > 1 ? 's' : '' }} sur le portail fiscal simulé">
+        {% if filed == 0 %}
+            <twig:Px:Empty icon="send" title="Aucune déclaration déposée" text="Une déclaration de TVA qu’un étudiant de la classe dépose sur le portail fiscal de son dossier apparaît ici, à corriger par comparaison."/>
+        {% else %}
+            <twig:Px:Table caption="Déclarations déposées par les dossiers de la classe {{ class.label }}" :rows="true">
+                <thead><tr>
+                    <th scope="col">Étudiant</th>
+                    <th scope="col">Dossier</th>
+                    <th scope="col">Période</th>
+                    <th scope="col" class="px-u-right">Déposée le</th>
+                    <th scope="col">Accusé</th>
+                    <th scope="col" class="px-u-right">TVA due</th>
+                    <th scope="col">Paiement</th>
+                    <th scope="col"><span class="px-u-sr-only">Actions</span></th>
+                </tr></thead>
+                <tbody>
+                    {% for line in filing_rows %}
+                        {% for filing in line.filings %}
+                            {% set filed_period = filing.vatReturn.period %}
+                            <tr>
+                                <td>{{ line.row.holderLabel }}</td>
+                                <td>{{ line.row.dossier.name }}</td>
+                                <td>{{ filed_period.label }}</td>
+                                <td class="px-u-num">{{ filing.filedOn|date_fr }}{% if filing.late %} <twig:Px:Badge tone="danger">Hors délai</twig:Px:Badge>{% endif %}</td>
+                                <td class="px-u-code">{{ filing.number }}</td>
+                                <td class="px-u-num">{{ filing.amountDue|whole_euros }}</td>
+                                <td>{% if filing.amountDue <= 0 %}<span class="px-u-muted">Rien à payer</span>{% elseif filing.paid %}Le {{ filing.paidOn|date_fr }}{% else %}<twig:Px:Badge tone="warning">À payer</twig:Px:Badge>{% endif %}</td>
+                                <td class="px-u-right"><twig:Px:Button size="sm" icon="scale" href="{{ path('app_tax_portal_vat_comparison', {dossier: line.row.dossier.id, start: filed_period.key}) }}">Corriger</twig:Px:Button></td>
+                            </tr>
+                        {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+    </twig:Px:Card>
+{% endblock %}

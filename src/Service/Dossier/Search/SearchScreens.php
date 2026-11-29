@@ -36,7 +36,7 @@ final readonly class SearchScreens
         'app_accounting_edition_general_ledger', 'app_accounting_edition_trial_balance',
         'app_accounting_edition_third_party_balance', 'app_accounting_edition_aged_balance',
         'app_accounting_accounts', 'app_accounting_journals', 'app_third_parties', 'app_accounting_templates',
-        'app_accounting_subscriptions', 'app_bank_statements', 'app_bank_reconciliation', 'app_bank_rules', 'app_closing_fec', 'app_tax_vat', 'app_tax_vat_settings', 'app_dossier_company', 'app_dossier_users', 'app_dossier_audit',
+        'app_accounting_subscriptions', 'app_bank_statements', 'app_bank_reconciliation', 'app_bank_rules', 'app_closing_fec', 'app_tax_vat', 'app_tax_vat_settings', 'app_tax_calendar', 'app_tax_portal', 'app_dossier_company', 'app_dossier_users', 'app_dossier_audit',
         'app_dossier_restore_points', 'app_sql_lab', 'app_sql_lab_schema', 'app_due_schedule', 'app_payment_proposal', 'app_payroll_employees', 'app_payroll_register', 'app_payroll_items', 'app_payroll_bodies', 'app_payroll_establishment',
     ];
 
@@ -144,6 +144,8 @@ final readonly class SearchScreens
         $tax = !$this->authorization->isGranted(DossierRightVoter::TAX_READ, $dossier) ? [] : [
             $screen('app_tax_vat', 'Déclarations de TVA', 'Fiscalité', 'percent', 'tva ca3 declaration preparation cadrage liquidation paiement credit de tva'),
             $screen('app_tax_vat_settings', 'Réglages de TVA', 'Fiscalité', 'percent', 'tva regime reel normal mensuel trimestriel franchise coefficient de deduction debits'),
+            $screen('app_tax_calendar', 'Échéancier fiscal', 'Fiscalité', 'calendar', 'echeancier fiscal echeances date limite retard tva ca3'),
+            $screen('app_tax_portal', 'Portail fiscal (simulé)', 'Fiscalité', 'send', 'portail fiscal espace professionnel teledeclaration depot accuse de reception telepaiement historique impots'),
         ];
 
         return [

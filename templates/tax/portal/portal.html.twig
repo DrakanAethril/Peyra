@@ -1,0 +1,76 @@
+{#
+ # Fiscalité › Portail fiscal (simulé) (step 3.2; design-ux.md § 3.2 and A13): the company's simulated
+ # « espace professionnel » - identification, the alerts of the fiscal calendar at the dossier's date,
+ # the prepared returns to file, and the history of the filings with their acknowledgement and payment.
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'portal' %}
+{% set dossier_title = 'Portail fiscal' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Portail fiscal (simulé)" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'Portail fiscal', href: path('app_tax_portal', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions"><twig:Px:Button href="{{ path('app_tax_calendar', {dossier: dossier.id}) }}" icon="calendar">Échéancier fiscal</twig:Px:Button></twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% embed 'portal/_frame.html.twig' with {portal: 'Portail fiscal', portal_title: 'Espace professionnel · ' ~ dossier.company.denomination, portal_meta: 'Au ' ~ dossier.dossierDate|date_fr} %}
+        {% block portal_body %}
+            {{ include('tax/portal/_identification.html.twig') }}
+            {% for alert in alerts %}
+                <twig:Px:Alert tone="{{ alert.state.value == 'near' ? 'warning' : 'danger' }}">
+                    TVA {{ alert.period.label|lower }} : {{ alert.state.label|lower }}, échéance le {{ alert.due_on|date_fr }}.
+                    {% if alert.state.value == 'payment_late' %}La déclaration est déposée, la TVA due n’est pas payée.{% elseif alert.state.value == 'late' %}La déclaration n’est pas déposée.{% endif %}
+                </twig:Px:Alert>
+            {% endfor %}
+            <twig:Px:Card title="Déclarations à déposer" :flush="true">
+                {% if to_file is empty %}
+                    <twig:Px:Empty icon="send" title="Aucune déclaration à déposer." text="Une déclaration de TVA préparée à l’étape « Cadrage et CA3 » attend ici son dépôt."/>
+                {% else %}
+                    <twig:Px:Table caption="Déclarations préparées, à déposer" :rows="false">
+                        <thead><tr><th scope="col">Déclaration</th><th scope="col">Période</th><th scope="col">Échéance</th><th scope="col"><span class="px-u-sr-only">Action</span></th></tr></thead>
+                        <tbody>
+                            {% for row in to_file %}
+                                <tr>
+                                    <td>TVA 3310-CA3</td>
+                                    <td>{{ row.period.label }}</td>
+                                    <td class="px-u-num">{{ row.due_on|date_fr }}</td>
+                                    <td class="px-u-right"><twig:Px:Button size="sm" icon="send" href="{{ path('app_tax_portal_vat', {dossier: dossier.id, start: row.period.key}) }}">Télédéclarer</twig:Px:Button></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                {% endif %}
+            </twig:Px:Card>
+            <twig:Px:Card title="Historique" meta="{{ history|length }} dépôt{{ history|length > 1 ? 's' : '' }}" :flush="true">
+                {% if history is empty %}
+                    <twig:Px:Empty icon="send" title="Aucun dépôt." text="Les déclarations déposées, leurs accusés de réception et leurs paiements se retrouvent ici."/>
+                {% else %}
+                    <twig:Px:Table caption="Déclarations déposées" :rows="false">
+                        <thead>
+                            <tr><th scope="col">Déclaration</th><th scope="col">Période</th><th scope="col">Déposée le</th><th scope="col">Accusé</th><th scope="col" class="px-u-right">TVA due</th><th scope="col">Paiement</th><th scope="col"><span class="px-u-sr-only">Action</span></th></tr>
+                        </thead>
+                        <tbody>
+                            {% for filing in history %}
+                                {% set filed_period = filing.vatReturn.period %}
+                                <tr>
+                                    <td>TVA 3310-CA3</td>
+                                    <td>{{ filed_period.label }}</td>
+                                    <td class="px-u-num">{{ filing.filedOn|date_fr }}{% if filing.late %} <twig:Px:Badge tone="danger">Hors délai</twig:Px:Badge>{% endif %}</td>
+                                    <td class="px-u-code">{{ filing.number }}</td>
+                                    <td class="px-u-num">{{ filing.amountDue|whole_euros }}</td>
+                                    <td>{% if filing.amountDue <= 0 %}<span class="px-u-muted">Rien à payer</span>{% elseif filing.paid %}Payée le {{ filing.paidOn|date_fr }}{% else %}<twig:Px:Badge tone="warning">À payer</twig:Px:Badge>{% endif %}</td>
+                                    <td class="px-u-right"><twig:Px:Button size="sm" href="{{ path('app_tax_portal_vat_receipt', {dossier: dossier.id, start: filed_period.key}) }}">Accusé</twig:Px:Button></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                {% endif %}
+            </twig:Px:Card>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}
