@@ -7,6 +7,8 @@ namespace App\Security;
 use App\Entity\Identity\User;
 use App\Repository\Identity\UserRepository;
 use App\Service\Identity\EntryPolicy;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -25,6 +27,7 @@ final readonly class UserProvider implements UserProviderInterface
     public function __construct(
         private UserRepository $users,
         private EntryPolicy $policy,
+        #[Autowire(service: 'monolog.logger.auth')] private LoggerInterface $logger,
     ) {
     }
 
@@ -47,6 +50,14 @@ final readonly class UserProvider implements UserProviderInterface
         }
         $decision = $this->policy->decide($fresh->getLogin(), $fresh->getDirectoryId(), $fresh->getDirectoryGroups());
         if (!$decision->isAdmitted() || $decision->kind !== $fresh->getKind()) {
+            // Written down (App\EventListener\SignOutJournalListener): the session ends here.
+            $this->logger->warning('Connexion retirée : la règle d’entrée ne laisse plus entrer ce compte', [
+                'user' => $fresh->getLogin(),
+                'admitted' => $decision->isAdmitted(),
+                'kind' => $fresh->getKind()->value,
+                'decided_kind' => $decision->kind?->value,
+            ]);
+
             throw new UserNotFoundException('The entry rule no longer lets this account in.');
         }
 
