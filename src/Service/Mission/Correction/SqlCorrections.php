@@ -58,6 +58,7 @@ final readonly class SqlCorrections
         }
         $mission = $assignment->getMission();
         $version = hash('xxh128', json_encode([$mission->getTasks(), $this->answerKeys->findOneByMission($mission)?->getQueries() ?? []], \JSON_THROW_ON_ERROR));
+
         return $this->cache->get(\sprintf('misses.%d.%d.%s', (int) $assignment->getId(), (int) $point->getSnapshot()->getId(), $version), fn (): int => self::misses($this->compare($assignment, $dossier)));
     }
 
