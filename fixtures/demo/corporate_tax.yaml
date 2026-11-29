@@ -1,0 +1,10 @@
+# Menuiserie Vasseur SARL - its corporate tax (Fiscalité › Impôt sur les sociétés, step 3.7a): only what
+# the books do not say, through the door (CorporateTaxReturns). The dossier holds no return of 2025: its
+# tax, 6 525,00 (donnees/demo: result 2025 36 425,00 after tax, the balance of 725,00 owed in the opening
+# balance on 444000), is typed as the reference of the 2026 instalments - 6 525 ÷ 4 = 1 631,25, rounded to
+# 1 631 (IS-2026-AC1 of the 16/03/2026, entries.yaml). No deficit is carried from 2025. The capital of the
+# SARL is fully paid up and held by the Vasseur family: the SMEs' reduced rate applies.
+exercise: '2026'
+reference_tax: 6525
+carried_forward: 0
+sme_capital: true
