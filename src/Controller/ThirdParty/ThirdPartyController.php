@@ -87,7 +87,7 @@ final class ThirdPartyController extends AbstractController
 
         $today = $dossier->getDossierDate();
         $view = $this->view($dossier, $draft, $thirdParty, $accounts);
-        $view['outstanding'] = $ledger->thirdPartyBalance($thirdParty, $ledger->exerciseStart($dossier, $today), $today, EntryScope::WithDrafts);
+        $view['outstanding'] = $ledger->thirdPartyBalance($thirdParty, $ledger->openItemsStart($dossier, $today), $today, EntryScope::WithDrafts);
         $view['deletion_refusal'] = $sheet->deletionRefusal($thirdParty);
 
         return $this->render('third_party/fiche.html.twig', $view, new Response(status: $status));

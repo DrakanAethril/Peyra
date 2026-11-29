@@ -41,6 +41,36 @@ final readonly class LedgerReader
     }
 
     /**
+     * The first day a third party's open items and balance are read from (review 3.9): the exercise's,
+     * or, while the exercises just before it are still open, the first of them - the next exercise
+     * has no à-nouveaux until the previous one is closed, and a December invoice is still owed in
+     * January. Only for third-party (balance-sheet) readings: charges and products start with their
+     * exercise. Null when no exercise holds the day.
+     */
+    public function openItemsStart(Dossier $dossier, \DateTimeImmutable $day): ?\DateTimeImmutable
+    {
+        $exercises = $this->exercises->findByDossier($dossier);
+        $start = null;
+        foreach ($exercises as $exercise) {
+            if (null === $start) {
+                if ($exercise->getStartsOn() <= $day && $exercise->getEndsOn() >= $day) {
+                    $start = $exercise->getStartsOn();
+                    if ($exercise->isClosed()) {
+                        return $start;
+                    }
+                }
+                continue;
+            }
+            if ($exercise->isClosed() || $exercise->getEndsOn()->modify('+1 day')->format('Y-m-d') !== $start->format('Y-m-d')) {
+                break;
+            }
+            $start = $exercise->getStartsOn();
+        }
+
+        return $start;
+    }
+
+    /**
      * What each account's lines add up to, for the accounts that carry lines in the window.
      *
      * @return array<int, Totals> by account id

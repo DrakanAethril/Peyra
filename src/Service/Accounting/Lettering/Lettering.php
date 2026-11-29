@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Accounting\Lettering;
 
+use App\Entity\Accounting\Entry;
 use App\Entity\Accounting\EntryLine;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
@@ -33,6 +34,8 @@ use Doctrine\ORM\EntityManagerInterface;
  *   § 6.3: « tant que la période n'est pas close »).
  * - `proposals()` reads the automatic lettering of an account; `letterProposals()` letters them,
  *   each group its letter in date order.
+ * - `carryIntoOpening()` gives the à-nouveaux of a closing the letters of the groups the next
+ *   exercise already shares (Closings, review 3.9).
  *
  * Each gesture runs under a lock on the account's row - two tabs never take one letter -, reads
  * the account's lines again under it, dates the letters with the dossier's date (the FEC's DateLet),
@@ -184,6 +187,36 @@ final readonly class Lettering
 
             return $letters;
         });
+    }
+
+    /**
+     * The letters a closing carries into the next exercise's à-nouveaux (review 3.9): each line of the
+     * opening entry named by its index takes the letter of the group it comes from, which lines of the
+     * next exercise already carry - a December invoice and its January payment stay one group. Called by
+     * Closings inside its transaction, the closing being the gesture; letters were unique over both open
+     * exercises when they were set, so none is taken twice.
+     *
+     * @param array<int, string> $letters by index of the entry's lines
+     */
+    public function carryIntoOpening(Entry $opening, array $letters, User|string $actor): void
+    {
+        if ([] === $letters) {
+            return;
+        }
+        $lines = $opening->getLines();
+        $on = max($opening->getDossier()->getDossierDate(), $opening->getEntryDate());
+        $carried = [];
+        foreach ($letters as $index => $letter) {
+            $line = $lines[$index] ?? throw new \LogicException('The à-nouveaux carry the line the letter is for.');
+            $line->letteringSet($letter, $on);
+            $carried[] = \sprintf('%s sur %s', $letter, LetteringKey::ofLine($line)->describe());
+        }
+        $carried = array_values(array_unique($carried));
+        $this->auditTrail->inDossier($opening->getDossier(), AuditAction::LinesLettered, $actor, \sprintf('Lettrages repris dans les à-nouveaux %s : %s', $opening->getNumberLabel(), implode(', ', $carried)), [
+            'dossier' => $opening->getDossier()->getId(),
+            'entry' => $opening->getId(),
+            'letters' => $carried,
+        ]);
     }
 
     /** The area of the key's lettering, for a refusal and for the screen. */

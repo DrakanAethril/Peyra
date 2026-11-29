@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Service\Accounting\Closing;
 
 use App\Entity\Dossier\Dossier;
+use App\Entity\Dossier\Exercise;
 use App\Entity\Identity\User;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Accounting\EntryState;
@@ -15,18 +16,26 @@ use App\Enum\Identity\EntryBasis;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\EntryLineRepository;
 use App\Repository\Accounting\EntryRepository;
+use App\Repository\Dossier\ExerciseRepository;
 use App\Service\Accounting\Closing\Closings;
+use App\Service\Accounting\Ledger\EntryDraft;
+use App\Service\Accounting\Ledger\EntryLineDraft;
+use App\Service\Accounting\Ledger\EntryRefused;
 use App\Service\Accounting\Ledger\EntryScope;
+use App\Service\Accounting\Ledger\Ledger;
 use App\Service\Accounting\Ledger\LedgerReader;
+use App\Service\Accounting\Lettering\Lettering;
 use App\Service\Closing\Inventory\InventoryWorks;
 use App\Service\Dossier\Copy\CopyPlan;
 use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
+use App\Service\Dossier\DossierDates;
 use App\Service\Dossier\Restore\RestorePoints;
 use App\Service\Dossier\Restore\RestoreRunner;
 use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Assistance\Assistance;
+use App\Service\Shared\Money;
 use App\Tests\Support\CanonicalDossierExport;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -71,6 +80,124 @@ final class ClosingsDemoTest extends KernelTestCase
             self::assertSame(['2027', false], [$outcome->next->getCode(), $outcome->reversalsPosted]);
             self::assertSame([], $works->standing($this->dossier, 'EXT-2027'));
         });
+    }
+
+    /**
+     * Review 3.9: the date carried to 05/01/2027 opens 2027 before 2026 is closed; a December invoice is
+     * paid in January and lettered with its payment. Closing 2026 then adds its à-nouveaux to 2027 and
+     * rewrites nothing: 2027 opens on what 2026 closed on, the payment counted once, the lettering whole,
+     * 2026 refusing its entries, a copy of the dossier whole.
+     */
+    public function testJanuaryIsEnteredBefore2026Closes(): void
+    {
+        $context = self::getContainer()->get(DossierContext::class);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $context->within($this->dossier, function () use ($entityManager): void {
+            $ledger = self::getContainer()->get(Ledger::class);
+            $amount = Money::cents(144_000);
+            $invoice = $ledger->draft($this->dossier, new EntryDraft('ACH', new \DateTimeImmutable('2026-12-15'), 'FA-REV-39', 'Facture de décembre', [
+                EntryLineDraft::debit('607000', Money::cents(120_000)),
+                EntryLineDraft::debit('445660', Money::cents(24_000)),
+                EntryLineDraft::credit('401000', $amount, 'Facture de décembre', 'F0001', new \DateTimeImmutable('2027-01-15')),
+            ]), 'test');
+            $ledger->validate([$invoice], 'test');
+
+            self::assertNotNull(self::getContainer()->get(DossierDates::class)->move($this->dossier, new \DateTimeImmutable('2027-01-05'), $this->teacher, new \DateTimeImmutable('2026-11-29 08:05')));
+            $entityManager->flush();
+            $next = self::getContainer()->get(ExerciseRepository::class)->findAt($this->dossier, new \DateTimeImmutable('2027-01-05')) ?? throw new \LogicException('The date opened 2027.');
+            self::assertSame(['2027', '2027-01-01', '2027-12-31', false], [$next->getCode(), $next->getStartsOn()->format('Y-m-d'), $next->getEndsOn()->format('Y-m-d'), $next->isClosed()]);
+
+            $payment = $ledger->draft($this->dossier, new EntryDraft('BQ1', new \DateTimeImmutable('2027-01-05'), 'VIR-REV-39', 'Règlement de la facture de décembre', [
+                EntryLineDraft::debit('401000', $amount, 'Règlement FA-REV-39', 'F0001'),
+                EntryLineDraft::credit('512100', $amount, 'Règlement FA-REV-39'),
+            ]), 'test');
+            $ledger->validate([$payment], 'test');
+            $invoiceLine = $invoice->getLines()[2];
+            $letter = self::getContainer()->get(Lettering::class)->letter($this->dossier, [(int) $invoiceLine->getId(), (int) $payment->getLines()[0]->getId()], 'test')->letter;
+            // Before the closing, the open items of a third party read across both exercises: nothing owed to F0001 on that invoice.
+            $reader = self::getContainer()->get(LedgerReader::class);
+            self::assertSame('2026-01-01', $reader->openItemsStart($this->dossier, new \DateTimeImmutable('2027-01-05'))?->format('Y-m-d'));
+
+            $closing = $this->balances('2026-01-01', '2026-12-31', EntryScope::WithDrafts);
+            $result = 0;
+            foreach ($closing as $number => $balance) {
+                if (\in_array(((string) $number)[0], ['6', '7'], true)) {
+                    $result -= $balance;
+                }
+            }
+            $exercise = self::getContainer()->get(ExerciseRepository::class)->findAt($this->dossier, new \DateTimeImmutable('2026-12-31')) ?? throw new \LogicException('2026');
+            $outcome = self::getContainer()->get(Closings::class)->closeExercise($this->dossier, $exercise, $this->teacher, Assistance::at(AssistanceLevel::Warnings), new \DateTimeImmutable('2026-11-29 08:10'));
+
+            self::assertSame(['2027', false], [$outcome->next->getCode(), $outcome->nextOpened]);
+            self::assertSame($next->getId(), $outcome->next->getId());
+            $opening = $outcome->opening ?? throw new \LogicException('The à-nouveaux are written.');
+            self::assertSame(['AN-2027-00001', '2027-01-01'], [$opening->getNumberLabel(), $opening->getEntryDate()->format('Y-m-d')]);
+
+            // The opening balance sheet of 2027 is the closing one of 2026, account by account.
+            $expected = [];
+            foreach ($closing as $number => $balance) {
+                $class = ((string) $number)[0];
+                if ($class >= '1' && $class <= '5' && 0 !== $balance) {
+                    $expected[$number] = $balance;
+                }
+            }
+            $expected['120000'] = ($expected['120000'] ?? 0) - $result;
+            ksort($expected);
+            self::assertSame($expected, array_filter($this->balances('2027-01-01', '2027-01-01', EntryScope::Validated)));
+
+            // January's payment is still there, once: 2027 at its end is the opening plus the payment.
+            self::assertSame(EntryState::Validated, $payment->getState());
+            $january = array_filter($this->balances('2027-01-01', '2027-01-31', EntryScope::Validated));
+            self::assertSame($expected['512100'] - 144_000, $january['512100']);
+            self::assertSame(($expected['401000'] ?? 0) + 144_000, $january['401000'] ?? 0);
+
+            // The invoice is carried with its letter: its group is whole in 2027, the payment's partner.
+            $carried = array_values(array_filter($opening->getLines(), static fn ($line): bool => 'F0001' === $line->getThirdParty()?->getCode() && str_contains($line->getLabel(), 'FA-REV-39')));
+            self::assertCount(1, $carried);
+            self::assertSame([$letter, 144_000], [$carried[0]->getLetter(), $carried[0]->getCredit()->cents]);
+            $group = array_filter(
+                self::getContainer()->get(EntryLineRepository::class)->findOnAccount($invoiceLine->getAccount(), $invoiceLine->getThirdParty(), true),
+                static fn ($line): bool => $letter === $line->getLetter(),
+            );
+            self::assertCount(2, $group);
+            self::assertSame(0, array_sum(array_map(static fn ($line): int => $line->getDebit()->cents - $line->getCredit()->cents, $group)));
+            self::assertSame(['2027'], array_values(array_unique(array_map(static fn ($line): string => $line->getEntry()->getExercise()->getCode(), $group))));
+
+            // 2026 is closed: it takes no entry any more.
+            try {
+                $ledger->draft($this->dossier, new EntryDraft('OD', new \DateTimeImmutable('2026-12-20'), 'OD-REV-39', 'Après la clôture', [
+                    EntryLineDraft::debit('607000', Money::cents(1_000)),
+                    EntryLineDraft::credit('512100', Money::cents(1_000)),
+                ]), 'test');
+                self::fail('A closed exercise takes no entry.');
+            } catch (EntryRefused $refused) {
+                self::assertStringContainsString('L’exercice 2026 est clos', implode(' ', $refused->errors));
+            }
+        });
+
+        $points = self::getContainer()->get(RestorePoints::class);
+        $point = $points->create($this->dossier, 'Après clôture', RestorePointOrigin::Manual, $this->teacher, new \DateTimeImmutable('2026-11-29 08:20'));
+        $entityManager->flush();
+        self::assertTrue(self::getContainer()->get(RestoreRunner::class)->preparePoint((int) $point->getId(), new \DateTimeImmutable('2026-11-29 08:21')));
+        $export = new CanonicalDossierExport(self::getContainer()->get(Connection::class), self::getContainer()->get(CopyPlan::class), self::getContainer()->get(DossierCopier::class));
+        self::assertSame($export->of($this->dossier), $export->of($point->getSnapshot()));
+    }
+
+    /** The date opens the exercise that follows the last one, and only that one. */
+    public function testTheDateOpensTheFollowingExerciseOnly(): void
+    {
+        $dates = self::getContainer()->get(DossierDates::class);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $codes = fn (): array => self::getContainer()->get(DossierContext::class)->within($this->dossier, fn (): array => array_map(static fn (Exercise $exercise): string => $exercise->getCode(), self::getContainer()->get(ExerciseRepository::class)->findByDossier($this->dossier)));
+
+        $dates->move($this->dossier, new \DateTimeImmutable('2028-02-01'), $this->teacher, new \DateTimeImmutable('2026-11-29 08:05'));
+        $entityManager->flush();
+        self::assertSame(['2026', '2025'], $codes());
+
+        $dates->move($this->dossier, new \DateTimeImmutable('2027-12-31'), $this->teacher, new \DateTimeImmutable('2026-11-29 08:06'));
+        $dates->move($this->dossier, new \DateTimeImmutable('2027-03-01'), $this->teacher, new \DateTimeImmutable('2026-11-29 08:07'));
+        $entityManager->flush();
+        self::assertSame(['2027', '2026', '2025'], $codes());
     }
 
     public function testTheOpeningOf2027IsTheClosingOf2026(): void

@@ -31,7 +31,7 @@ final readonly class DueSchedule
 
     public function read(Dossier $dossier, ThirdPartyKind $kind, \DateTimeImmutable $at): DueScheduleReport
     {
-        $lines = $this->reader->linesByThirdParty($dossier, $this->reader->exerciseStart($dossier, $at), $at, EntryScope::WithDrafts);
+        $lines = $this->reader->linesByThirdParty($dossier, $this->reader->openItemsStart($dossier, $at), $at, EntryScope::WithDrafts);
         $sign = ThirdPartyKind::Customer === $kind ? 1 : -1;
 
         $items = [];

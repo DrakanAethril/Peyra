@@ -34,28 +34,22 @@ final class LetteringAtClosing
     }
 
     /**
-     * The letter groups shared between the exercise closing and a later one - « A sur 401000 · F0012 » -:
-     * the closing would leave the later lines lettered with lines it no longer reads, so it refuses them.
+     * The letter groups shared between the exercise closing and a later one, « 401000|F0012|A » - a
+     * December invoice lettered with its January payment while both exercises are open: the closing
+     * carries their lines of the closing exercise with their letter (OpeningEntries), so that the group
+     * stays whole in the next one (review 3.9; 3.8 refused the closing instead).
      *
      * @param list<array{account: string, thirdParty: string, letter: string, closing: bool}> $lettered the lettered lines of every open exercise
      *
      * @return list<string>
      */
-    public static function crossing(array $lettered): array
+    public static function crossingKeys(array $lettered): array
     {
         $sides = [];
-        $names = [];
         foreach ($lettered as $line) {
-            $key = $line['account'].'|'.$line['thirdParty'].'|'.mb_strtoupper($line['letter']);
-            $sides[$key][$line['closing'] ? 'in' : 'out'] = true;
-            $names[$key] = \sprintf('%s sur %s%s', mb_strtoupper($line['letter']), $line['account'], '' === $line['thirdParty'] ? '' : ' · '.$line['thirdParty']);
+            $sides[$line['account'].'|'.$line['thirdParty'].'|'.mb_strtoupper($line['letter'])][$line['closing'] ? 'in' : 'out'] = true;
         }
-        $crossing = [];
-        foreach ($sides as $key => $side) {
-            if (isset($side['in'], $side['out'])) {
-                $crossing[] = $names[$key];
-            }
-        }
+        $crossing = array_keys(array_filter($sides, static fn (array $side): bool => isset($side['in'], $side['out'])));
         sort($crossing);
 
         return $crossing;
