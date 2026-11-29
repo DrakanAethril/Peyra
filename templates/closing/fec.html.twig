@@ -8,11 +8,12 @@
 
 {% set dossier_title = 'FEC' ~ (exercise ? ' ' ~ exercise.code : '') %}
 {% set fec_url = path('app_closing_fec', {dossier: dossier.id}) %}
+{% set close_view = 'fec' %}
 
 {% block page_head %}
     <twig:Px:PageHead title="{{ exercise ? 'FEC de l’exercice ' ~ exercise.code : 'FEC' }}" :trail="[
         {label: 'Immobilisations et clôture', href: fec_url},
-        {label: 'Clôture', href: fec_url},
+        {label: 'Clôture', href: path('app_closing_periods', {dossier: dossier.id})},
         {label: 'FEC', href: fec_url},
     ]">
         <twig:block name="badge">{% if fec %} {% if fec.report.conform %}<twig:Px:Badge tone="success" label="Conforme"/>{% else %}<twig:Px:Badge tone="danger" label="Non conforme"/>{% endif %}{% endif %}</twig:block>
@@ -25,6 +26,8 @@
 {% endblock %}
 
 {% block page %}
+    {{ include('closing/_close_tabs.html.twig') }}
+
     {% if fec is null %}
         <twig:Px:Card>
             <twig:Px:Empty icon="calendar" title="Aucun exercice ouvert" text="Le FEC rassemble les écritures validées d’un exercice : ouvrez d’abord l’exercice du dossier, sur la fiche de la société.">

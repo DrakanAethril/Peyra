@@ -1,0 +1,102 @@
+{#
+ # Immobilisations et clôture › Clôture › Périodes (step 3.8; design-ux.md §§ 3.2 « Clôture de période »,
+ # gabarit L, and 4.8): the months of an exercise and their state; the next one to close with its controls
+ # and « Clore la période » (barre de confirmation: the brouillard is validated, nothing more is entered in
+ # it); the last closed one reopened by the teacher alone.
+ #}
+{% extends 'closing/_layout.html.twig' %}
+
+{% set dossier_title = 'Clôture des périodes' %}
+{% set close_view = 'periods' %}
+{% set periods_url = path('app_closing_periods', {dossier: dossier.id}) %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ exercise ? 'Périodes de l’exercice ' ~ exercise.code : 'Périodes' }}" :trail="[
+        {label: 'Immobilisations et clôture', href: path('app_assets', {dossier: dossier.id})},
+        {label: 'Clôture', href: periods_url},
+        {label: 'Périodes', href: periods_url},
+    ]">
+        <twig:block name="badge">{% if exercise %} {% if exercise.closed %}<twig:Px:Badge tone="success" label="Exercice clos"/>{% else %}<twig:Px:Badge tone="info" label="Exercice ouvert"/>{% endif %}{% endif %}</twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {{ include('closing/_close_tabs.html.twig') }}
+
+    {% if exercise is null %}
+        <twig:Px:Card>
+            <twig:Px:Empty icon="calendar" title="Aucun exercice" text="Ouvrez d’abord l’exercice du dossier, sur la fiche de la société."/>
+        </twig:Px:Card>
+    {% else %}
+        <div class="px-split">
+            <twig:Px:Card title="Les mois de l’exercice" meta="du {{ exercise.startsOn|date_fr }} au {{ exercise.endsOn|date_fr }}">
+                <twig:block name="actions">
+                    {% if exercises|length > 1 %}
+                        {% for one in exercises|reverse %}
+                            <twig:Px:FilterChip label="Exercice {{ one.code }}" href="{{ path('app_closing_periods', {dossier: dossier.id, exercise: one.code}) }}" :current="one.id == exercise.id"/>
+                        {% endfor %}
+                    {% endif %}
+                </twig:block>
+                <twig:block name="content">
+                    <twig:Px:Table caption="Périodes de l’exercice {{ exercise.code }}" variant="plain" density="compact">
+                        <thead><tr>
+                            <th scope="col">Période</th>
+                            <th scope="col">Du</th>
+                            <th scope="col">Au</th>
+                            <th scope="col">État</th>
+                            <th scope="col"><span class="px-u-sr-only">Action</span></th>
+                        </tr></thead>
+                        <tbody>
+                            {% for period in periods %}
+                                <tr>
+                                    <th scope="row">{{ period.label }}</th>
+                                    <td class="px-u-num">{{ period.startsOn|date('d/m/Y') }}</td>
+                                    <td class="px-u-num">{{ period.endsOn|date('d/m/Y') }}</td>
+                                    <td><twig:Px:Badge :of="period.state"/>{% if next and next.id == period.id %} <span class="px-field__hint">à clore</span>{% endif %}</td>
+                                    <td class="px-u-right">
+                                        {% if last and last.id == period.id and can_reopen %}
+                                            <form method="post" action="{{ path('app_closing_period_reopen', {dossier: dossier.id, start: period.startsOn|date('Y-m')}) }}">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('closing-reopen-' ~ dossier.id) }}">
+                                                <twig:Px:ConfirmButton label="Rouvrir" confirmLabel="Rouvrir {{ period.label|lower }}" variant="secondary" size="sm" icon="lock-open"/>
+                                            </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                    {% if last and not can_reopen %}<p class="px-field__hint">Seul votre enseignant peut rouvrir une période.</p>{% endif %}
+                    {% if exercise.closed %}<p class="px-field__hint">L’exercice est clos : seul le retour à un point de restauration posé avant sa clôture le rouvre.</p>{% endif %}
+                </twig:block>
+            </twig:Px:Card>
+
+            {% if next %}
+                <twig:Px:Card title="Clore {{ next.label|lower }}" meta="contrôles préalables">
+                    <twig:block name="content">
+                        {{ include('closing/_checks.html.twig') }}
+                        {% if can_close %}
+                            <form method="post" action="{{ path('app_closing_period_close', {dossier: dossier.id, start: next.startsOn|date('Y-m')}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('closing-period-' ~ dossier.id) }}">
+                                <p>Plus aucune écriture ne pourra être passée en {{ next.label|lower }} ; ce qui reste au brouillard est validé définitivement.</p>
+                                {% if blocked %}
+                                    <p class="px-field__hint">Réglez d’abord les contrôles bloquants.</p>
+                                {% else %}
+                                    <twig:Px:ConfirmButton label="Clore la période" confirmLabel="Clore {{ next.label|lower }} ?" variant="secondary" icon="lock"/>
+                                {% endif %}
+                            </form>
+                        {% else %}
+                            <p class="px-field__hint">Votre profil ne permet pas de clore une période.</p>
+                        {% endif %}
+                    </twig:block>
+                </twig:Px:Card>
+            {% elseif not exercise.closed %}
+                <twig:Px:Card title="Toutes les périodes sont closes">
+                    <twig:block name="content">
+                        <p>Il reste à clore l’exercice : ses contrôles, puis les à-nouveaux de l’exercice suivant.</p>
+                        <twig:Px:Button href="{{ path('app_closing_exercise', {dossier: dossier.id}) }}" variant="primary">Clôture de l’exercice</twig:Px:Button>
+                    </twig:block>
+                </twig:Px:Card>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}

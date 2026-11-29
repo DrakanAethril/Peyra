@@ -456,6 +456,9 @@ final class PxComponentsTest extends KernelTestCase
 
         $checks = $this->renderTwigComponent('Px:Checks', ['items' => [['state' => 'blocking', 'text' => 'Période close.']]])->toString();
         self::assertStringContainsString('<span class="px-u-sr-only">Bloquant : </span>Période close.', $checks);
+
+        $linked = $this->renderTwigComponent('Px:Checks', ['items' => [['state' => 'warning', 'text' => '2 écritures au brouillard.', 'href' => '/brouillard', 'hint' => 'Une période close ne prend plus d’écriture.']]])->toString();
+        self::assertStringContainsString('2 écritures au brouillard. <a class="px-link" href="/brouillard">Ouvrir</a><span class="px-checks__hint">Une période close ne prend plus d’écriture.</span>', $linked);
     }
 }
 

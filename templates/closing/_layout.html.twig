@@ -2,8 +2,9 @@
  # Immobilisations et clôture (design-ux.md §§ 2.5 and A2): the module's tab bar. Lot 1 brings its
  # « Clôture » tab and its FEC view (step 1.9a), step 3.4 its « Immobilisations », « Dotations » and
  # « État des immobilisations » tabs, step 3.5 « Travaux d'inventaire »;
- # the statements and the closing of periods and exercises join it at lot 3. A screen sets
- # `closing_tab` ('assets', else the closing) and `dossier_title` outside any block.
+ # step 3.6 « États financiers », step 3.8 the closing of periods and of the exercise under « Clôture »
+ # (closing/_close_tabs.html.twig: Périodes, Exercice, FEC). A screen sets `closing_tab` ('assets', else
+ # the closing) and `dossier_title` outside any block.
  #}
 {% extends 'dossier/_layout.html.twig' %}
 
@@ -16,6 +17,6 @@
         {label: 'État des immobilisations', href: path('app_assets_statement', {dossier: dossier.id}), current: (closing_tab ?? '') == 'statement'},
         {label: 'Travaux d’inventaire', href: path('app_inventory', {dossier: dossier.id}), current: (closing_tab ?? '') == 'inventory'},
         {label: 'États financiers', href: path('app_closing_statements', {dossier: dossier.id}), current: (closing_tab ?? '') == 'financial'},
-        {label: 'Clôture', href: path('app_closing_fec', {dossier: dossier.id}), current: (closing_tab ?? '') not in ['assets', 'dotations', 'statement', 'inventory', 'financial']},
+        {label: 'Clôture', href: path('app_closing_periods', {dossier: dossier.id}), current: (closing_tab ?? '') not in ['assets', 'dotations', 'statement', 'inventory', 'financial']},
     ]"/>
 {% endblock %}

@@ -141,54 +141,63 @@ final readonly class Closings
         $dossier = $this->entityManager->find(Dossier::class, $dossier->getId()) ?? throw new \LogicException('The dossier exists.');
         $exercise = $this->entityManager->find(Exercise::class, $exercise->getId()) ?? throw new \LogicException('The exercise exists.');
 
-        [$validated, $next, $nextOpened, $opening] = $this->transactional(function () use ($dossier, $exercise, $actor, $assistance): array {
-            $this->entityManager->refresh($exercise, LockMode::PESSIMISTIC_WRITE);
-            $this->refuseIfBlocked(ClosingChecks::of($this->readings->exerciseFacts($dossier, $exercise), $assistance));
-            $drafts = $this->entries->findDraftsInExercise($exercise);
-            $this->validate($drafts, $actor);
+        $opened = null;
+        try {
+            [$validated, $next, $nextOpened, $opening] = $this->transactional(function () use ($dossier, $exercise, $actor, $assistance, &$opened): array {
+                $this->entityManager->refresh($exercise, LockMode::PESSIMISTIC_WRITE);
+                $this->refuseIfBlocked(ClosingChecks::of($this->readings->exerciseFacts($dossier, $exercise), $assistance));
+                $drafts = $this->entries->findDraftsInExercise($exercise);
+                $this->validate($drafts, $actor);
 
-            $next = $this->readings->next($dossier, $exercise);
-            $nextOpened = null === $next;
-            if (null === $next) {
-                $bounds = ClosingReadings::nextBounds($exercise);
-                try {
-                    $next = $this->exercises->open($dossier, $bounds['code'], $bounds['start'], $bounds['end']);
-                } catch (\InvalidArgumentException) {
-                    throw new ClosingRefused([\sprintf('L’exercice suivant (du %s au %s) ne peut pas s’ouvrir : il chevauche un autre exercice du dossier.', FrenchFormat::date($bounds['start']), FrenchFormat::date($bounds['end']))]);
+                $next = $this->readings->next($dossier, $exercise);
+                $nextOpened = null === $next;
+                if (null === $next) {
+                    $bounds = ClosingReadings::nextBounds($exercise);
+                    try {
+                        $next = $opened = $this->exercises->open($dossier, $bounds['code'], $bounds['start'], $bounds['end']);
+                    } catch (\InvalidArgumentException) {
+                        throw new ClosingRefused([\sprintf('L’exercice suivant (du %s au %s) ne peut pas s’ouvrir : il chevauche un autre exercice du dossier.', FrenchFormat::date($bounds['start']), FrenchFormat::date($bounds['end']))]);
+                    }
+                    $this->entityManager->flush();
                 }
-                $this->entityManager->flush();
-            }
 
-            $computation = $this->readings->opening($exercise, false);
-            if (!$computation->isBalanced()) {
-                throw new ClosingRefused([\sprintf('Les à-nouveaux ne s’équilibrent pas (%s au débit, %s au crédit).', FrenchFormat::amount($computation->debit()), FrenchFormat::amount($computation->credit()))]);
-            }
-            $opening = null;
-            if ([] !== $computation->lines) {
-                $journal = $this->journals->findByType($dossier, JournalType::Opening)[0] ?? throw new ClosingRefused(['Le dossier n’a pas de journal d’à-nouveaux.']);
-                $draft = new EntryDraft($journal->getCode(), $next->getStartsOn(), ClosingReadings::openingDocument($next->getCode()), 'À-nouveaux de l’exercice '.$next->getCode(), $computation->lines);
-                try {
-                    $opening = $this->ledger->draft($dossier, $draft, $actor, EntryOrigin::Opening, 'closing');
-                    $this->ledger->validate([$opening], $actor);
-                } catch (EntryRefused $refused) {
-                    throw new ClosingRefused(array_values(array_map(static fn (string $error): string => 'À-nouveaux : '.$error, $refused->errors)));
+                $computation = $this->readings->opening($exercise, false);
+                if (!$computation->isBalanced()) {
+                    throw new ClosingRefused([\sprintf('Les à-nouveaux ne s’équilibrent pas (%s au débit, %s au crédit).', FrenchFormat::amount($computation->debit()), FrenchFormat::amount($computation->credit()))]);
                 }
-            }
+                $opening = null;
+                if ([] !== $computation->lines) {
+                    $journal = $this->journals->findByType($dossier, JournalType::Opening)[0] ?? throw new ClosingRefused(['Le dossier n’a pas de journal d’à-nouveaux.']);
+                    $draft = new EntryDraft($journal->getCode(), $next->getStartsOn(), ClosingReadings::openingDocument($next->getCode()), 'À-nouveaux de l’exercice '.$next->getCode(), $computation->lines);
+                    try {
+                        $opening = $this->ledger->draft($dossier, $draft, $actor, EntryOrigin::Opening, 'closing');
+                        $this->ledger->validate([$opening], $actor);
+                    } catch (EntryRefused $refused) {
+                        throw new ClosingRefused(array_values(array_map(static fn (string $error): string => 'À-nouveaux : '.$error, $refused->errors)));
+                    }
+                }
 
-            foreach ($this->periods->findByExercise($exercise) as $period) {
-                $period->close();
-            }
-            $exercise->close();
-            $this->auditTrail->inDossier($dossier, AuditAction::ExerciseClosed, $actor, \sprintf('Exercice %s clos, à-nouveaux de l’exercice %s générés', $exercise->getCode(), $next->getCode()), [
-                'exercise' => $exercise->getCode(),
-                'next' => $next->getCode(),
-                'validated' => \count($drafts),
-                'opening' => $opening?->getNumberLabel(),
-                'result' => $computation->result->cents,
-            ]);
+                foreach ($this->periods->findByExercise($exercise) as $period) {
+                    $period->close();
+                }
+                $exercise->close();
+                $this->auditTrail->inDossier($dossier, AuditAction::ExerciseClosed, $actor, \sprintf('Exercice %s clos, à-nouveaux de l’exercice %s générés', $exercise->getCode(), $next->getCode()), [
+                    'exercise' => $exercise->getCode(),
+                    'next' => $next->getCode(),
+                    'validated' => \count($drafts),
+                    'opening' => $opening?->getNumberLabel(),
+                    'result' => $computation->result->cents,
+                ]);
 
-            return [\count($drafts), $next, $nextOpened, $opening];
-        });
+                return [\count($drafts), $next, $nextOpened, $opening];
+            });
+        } catch (\Throwable $failure) {
+            // The rows are rolled back; the exercise opened meanwhile must not stay in memory to be flushed later.
+            if (null !== $opened) {
+                $this->forget($opened);
+            }
+            throw $failure;
+        }
 
         return new ExerciseClosingOutcome($validated, $point, $next, $nextOpened, $opening, $this->postReversals($dossier, $next, $actor));
     }
@@ -214,6 +223,19 @@ final readonly class Closings
             $this->logger->warning('Reversals not posted at the closing of dossier {dossier}: {message}', ['dossier' => $dossier->getId(), 'message' => $exception->getMessage(), 'exception' => $exception]);
 
             return false;
+        }
+    }
+
+    /** An exercise opened by a closing that was rolled back: it and its periods detached from the unit of work. */
+    private function forget(Exercise $exercise): void
+    {
+        foreach ($this->entityManager->getUnitOfWork()->getIdentityMap()[Period::class] ?? [] as $period) {
+            if ($period instanceof Period && $period->getExercise() === $exercise) {
+                $this->entityManager->detach($period);
+            }
+        }
+        if ($this->entityManager->contains($exercise)) {
+            $this->entityManager->detach($exercise);
         }
     }
 
@@ -260,8 +282,6 @@ final readonly class Closings
             $connection->commit();
         } catch (\Throwable $failure) {
             $connection->rollBack();
-            // What the gesture changed in memory (a period closed, an exercise opened) must not be flushed later.
-            $this->entityManager->clear();
             throw $failure;
         }
 
