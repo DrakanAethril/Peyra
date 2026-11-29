@@ -1570,6 +1570,246 @@ entries:
       codées. Peyra reprend le cadre C, 1 (résultat fiscal) du 2058-A et du calcul de l'IS : bénéfice au taux normal,
       déficit, bénéfice au taux réduit ; les plus-values, abattements, imputations, contributions et le 2065 bis ne sont
       pas construits (« Néant »). Le cadre J du 2065 bis (régime simplifié) n'est pas repris.
+  - key: fiscal.corporate_tax.form_2054
+    label: 2054-SD Immobilisations - lignes, cases et totaux
+    value:
+      form: "2054-SD"
+      title: "Immobilisations"
+      roles: {}
+      sections:
+        - title: "Cadre A · Valeur brute et augmentations"
+          columns: ["Valeur brute au début", "Réévaluation", "Acquisitions, apports"]
+          lines:
+            - {codes: ["CZ", "D8", "D9"], label: "Frais d'établissement et de développement (total I)", heading: "Immobilisations incorporelles"}
+            - {codes: ["KD", "KE", "KF"], label: "Autres postes d'immobilisations incorporelles (total II)", heading: "Immobilisations incorporelles"}
+            - {codes: ["KG", "KH", "KI"], label: "Terrains", heading: "Immobilisations corporelles"}
+            - {codes: ["KJ", "KK", "KL"], label: "Constructions sur sol propre", heading: "Immobilisations corporelles"}
+            - {codes: ["KM", "KN", "KO"], label: "Constructions sur sol d'autrui", heading: "Immobilisations corporelles"}
+            - {codes: ["KP", "KQ", "KR"], label: "Installations générales, agencements et aménagements des constructions", heading: "Immobilisations corporelles"}
+            - {codes: ["KS", "KT", "KU"], label: "Installations techniques, matériel et outillage industriels", heading: "Immobilisations corporelles"}
+            - {codes: ["KV", "KW", "KX"], label: "Autres immobilisations corporelles : installations générales, agencements, aménagements divers", heading: "Immobilisations corporelles"}
+            - {codes: ["KY", "KZ", "LA"], label: "Autres immobilisations corporelles : matériel de transport", heading: "Immobilisations corporelles"}
+            - {codes: ["LB", "LC", "LD"], label: "Autres immobilisations corporelles : matériel de bureau et informatique, mobilier", heading: "Immobilisations corporelles"}
+            - {codes: ["LE", "LF", "LG"], label: "Autres immobilisations corporelles : emballages récupérables et divers", heading: "Immobilisations corporelles"}
+            - {codes: ["LH", "LI", "LJ"], label: "Immobilisations corporelles en cours", heading: "Immobilisations corporelles"}
+            - {codes: ["LK", "LL", "LM"], label: "Avances et acomptes", heading: "Immobilisations corporelles"}
+            - {codes: ["LN", "LO", "LP"], label: "Total III (immobilisations corporelles)", sums: {"LN": ["KG", "KJ", "KM", "KP", "KS", "KV", "KY", "LB", "LE", "LH", "LK"], "LO": ["KH", "KK", "KN", "KQ", "KT", "KW", "KZ", "LC", "LF", "LI", "LL"], "LP": ["KI", "KL", "KO", "KR", "KU", "KX", "LA", "LD", "LG", "LJ", "LM"]}}
+            - {codes: ["8G", "8M", "8T"], label: "Participations évaluées par mise en équivalence", heading: "Immobilisations financières"}
+            - {codes: ["8U", "8V", "8W"], label: "Autres participations", heading: "Immobilisations financières"}
+            - {codes: ["1P", "1R", "1S"], label: "Autres titres immobilisés", heading: "Immobilisations financières"}
+            - {codes: ["1T", "1U", "1V"], label: "Prêts et autres immobilisations financières", heading: "Immobilisations financières"}
+            - {codes: ["LQ", "LR", "LS"], label: "Total IV (immobilisations financières)", sums: {"LQ": ["8G", "8U", "1P", "1T"], "LR": ["8M", "8V", "1R", "1U"], "LS": ["8T", "8W", "1S", "1V"]}}
+            - {codes: ["0G", "0H", "0J"], label: "Total général (I + II + III + IV)", sums: {"0G": ["CZ", "KD", "LN", "LQ"], "0H": ["D8", "KE", "LO", "LR"], "0J": ["D9", "KF", "LP", "LS"]}}
+        - title: "Cadre B · Diminutions et valeur brute en fin d'exercice"
+          columns: ["Virements", "Cessions, mises hors service", "Valeur brute en fin", "Réévaluation légale"]
+          lines:
+            - {codes: ["IN", "C0", "D0", "D7"], label: "Frais d'établissement et de développement (total I)", heading: "Immobilisations incorporelles", sums: {"D0": ["CZ", "D8", "D9", "-IN", "-C0"]}}
+            - {codes: ["IO", "LV", "LW", "1X"], label: "Autres postes d'immobilisations incorporelles (total II)", heading: "Immobilisations incorporelles", sums: {"LW": ["KD", "KE", "KF", "-IO", "-LV"]}}
+            - {codes: ["IP", "LX", "LY", "LZ"], label: "Terrains", heading: "Immobilisations corporelles", sums: {"LY": ["KG", "KH", "KI", "-IP", "-LX"]}}
+            - {codes: ["IQ", "MA", "MB", "MC"], label: "Constructions sur sol propre", heading: "Immobilisations corporelles", sums: {"MB": ["KJ", "KK", "KL", "-IQ", "-MA"]}}
+            - {codes: ["IR", "MD", "ME", "MF"], label: "Constructions sur sol d'autrui", heading: "Immobilisations corporelles", sums: {"ME": ["KM", "KN", "KO", "-IR", "-MD"]}}
+            - {codes: ["IS", "MG", "MH", "MI"], label: "Installations générales, agencements et aménagements des constructions", heading: "Immobilisations corporelles", sums: {"MH": ["KP", "KQ", "KR", "-IS", "-MG"]}}
+            - {codes: ["IT", "MJ", "MK", "ML"], label: "Installations techniques, matériel et outillage industriels", heading: "Immobilisations corporelles", sums: {"MK": ["KS", "KT", "KU", "-IT", "-MJ"]}}
+            - {codes: ["IU", "MM", "MN", "MO"], label: "Autres immobilisations corporelles : installations générales, agencements, aménagements divers", heading: "Immobilisations corporelles", sums: {"MN": ["KV", "KW", "KX", "-IU", "-MM"]}}
+            - {codes: ["IV", "MP", "MQ", "MR"], label: "Autres immobilisations corporelles : matériel de transport", heading: "Immobilisations corporelles", sums: {"MQ": ["KY", "KZ", "LA", "-IV", "-MP"]}}
+            - {codes: ["IW", "MS", "MT", "MU"], label: "Autres immobilisations corporelles : matériel de bureau et informatique, mobilier", heading: "Immobilisations corporelles", sums: {"MT": ["LB", "LC", "LD", "-IW", "-MS"]}}
+            - {codes: ["IX", "MV", "MW", "MX"], label: "Autres immobilisations corporelles : emballages récupérables et divers", heading: "Immobilisations corporelles", sums: {"MW": ["LE", "LF", "LG", "-IX", "-MV"]}}
+            - {codes: ["MY", "MZ", "NA", "NB"], label: "Immobilisations corporelles en cours", heading: "Immobilisations corporelles", sums: {"NA": ["LH", "LI", "LJ", "-MY", "-MZ"]}}
+            - {codes: ["NC", "ND", "NE", "NF"], label: "Avances et acomptes", heading: "Immobilisations corporelles", sums: {"NE": ["LK", "LL", "LM", "-NC", "-ND"]}}
+            - {codes: ["IY", "NG", "NH", "NI"], label: "Total III (immobilisations corporelles)", sums: {"IY": ["IP", "IQ", "IR", "IS", "IT", "IU", "IV", "IW", "IX", "MY", "NC"], "NG": ["LX", "MA", "MD", "MG", "MJ", "MM", "MP", "MS", "MV", "MZ", "ND"], "NH": ["LY", "MB", "ME", "MH", "MK", "MN", "MQ", "MT", "MW", "NA", "NE"], "NI": ["LZ", "MC", "MF", "MI", "ML", "MO", "MR", "MU", "MX", "NB", "NF"]}}
+            - {codes: ["IZ", "0U", "M7", "0W"], label: "Participations évaluées par mise en équivalence", heading: "Immobilisations financières", sums: {"M7": ["8G", "8M", "8T", "-IZ", "-0U"]}}
+            - {codes: ["I0", "0X", "0Y", "0Z"], label: "Autres participations", heading: "Immobilisations financières", sums: {"0Y": ["8U", "8V", "8W", "-I0", "-0X"]}}
+            - {codes: ["I1", "2B", "2C", "2D"], label: "Autres titres immobilisés", heading: "Immobilisations financières", sums: {"2C": ["1P", "1R", "1S", "-I1", "-2B"]}}
+            - {codes: ["I2", "2E", "2F", "2G"], label: "Prêts et autres immobilisations financières", heading: "Immobilisations financières", sums: {"2F": ["1T", "1U", "1V", "-I2", "-2E"]}}
+            - {codes: ["I3", "NJ", "NK", "2H"], label: "Total IV (immobilisations financières)", sums: {"I3": ["IZ", "I0", "I1", "I2"], "NJ": ["0U", "0X", "2B", "2E"], "NK": ["M7", "0Y", "2C", "2F"], "2H": ["0W", "0Z", "2D", "2G"]}}
+            - {codes: ["I4", "0K", "0L", "0M"], label: "Total général (I + II + III + IV)", sums: {"I4": ["IN", "IO", "IY", "I3"], "0K": ["C0", "LV", "NG", "NJ"], "0L": ["D0", "LW", "NH", "NK"], "0M": ["D7", "1X", "NI", "2H"]}}
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2026 : la liasse du millésime 2027 n'est pas publiée (29/11/2026), la structure du millésime 2026 est reprise. Cases lues sur le PDF officiel (2054-SD, pdftotext, 29/11/2026) ; les « Ø » du formulaire sont des zéros. La valeur brute de fin (colonne 3 du cadre B) est calculée : début + augmentations - diminutions. Les « dont composants » (L9, M1 à M3) ne sont pas construits. Rubriques et totaux selon la mise en page du formulaire, non relus case par case : verified false (A-VERIFIER).
+  - key: fiscal.corporate_tax.form_2055
+    label: 2055-SD Amortissements - lignes, cases et totaux
+    value:
+      form: "2055-SD"
+      title: "Amortissements"
+      roles: {}
+      sections:
+        - title: "Cadre A · Situations et mouvements de l'exercice des amortissements techniques"
+          columns: ["Au début", "Dotations", "Sorties et reprises", "À la fin"]
+          lines:
+            - {codes: ["CY", "EL", "EM", "EN"], label: "Frais d'établissement et de développement", heading: "Immobilisations incorporelles", sums: {"EN": ["CY", "EL", "-EM"]}}
+            - {codes: ["RE", "RF", "RI", "RJ"], label: "Fonds commercial", heading: "Immobilisations incorporelles", sums: {"RJ": ["RE", "RF", "-RI"]}}
+            - {codes: ["PE", "PF", "PG", "PH"], label: "Autres immobilisations incorporelles", heading: "Immobilisations incorporelles", sums: {"PH": ["PE", "PF", "-PG"]}}
+            - {codes: ["RK", "RM", "RN", "RO"], label: "Total I (immobilisations incorporelles)", sums: {"RK": ["CY", "RE", "PE"], "RM": ["EL", "RF", "PF"], "RN": ["EM", "RI", "PG"], "RO": ["EN", "RJ", "PH"]}}
+            - {codes: ["PI", "PJ", "PK", "PL"], label: "Terrains", heading: "Immobilisations corporelles", sums: {"PL": ["PI", "PJ", "-PK"]}}
+            - {codes: ["PM", "PN", "PO", "PQ"], label: "Constructions sur sol propre", heading: "Immobilisations corporelles", sums: {"PQ": ["PM", "PN", "-PO"]}}
+            - {codes: ["PR", "PS", "PT", "PU"], label: "Constructions sur sol d'autrui", heading: "Immobilisations corporelles", sums: {"PU": ["PR", "PS", "-PT"]}}
+            - {codes: ["PV", "PW", "PX", "PY"], label: "Installations générales, agencements et aménagements des constructions", heading: "Immobilisations corporelles", sums: {"PY": ["PV", "PW", "-PX"]}}
+            - {codes: ["PZ", "QA", "QB", "QC"], label: "Installations techniques, matériel et outillage industriels", heading: "Immobilisations corporelles", sums: {"QC": ["PZ", "QA", "-QB"]}}
+            - {codes: ["QD", "QE", "QF", "QG"], label: "Autres immobilisations corporelles : installations générales, agencements, aménagements divers", heading: "Immobilisations corporelles", sums: {"QG": ["QD", "QE", "-QF"]}}
+            - {codes: ["QH", "QI", "QJ", "QK"], label: "Autres immobilisations corporelles : matériel de transport", heading: "Immobilisations corporelles", sums: {"QK": ["QH", "QI", "-QJ"]}}
+            - {codes: ["QL", "QM", "QN", "QO"], label: "Autres immobilisations corporelles : matériel de bureau et informatique, mobilier", heading: "Immobilisations corporelles", sums: {"QO": ["QL", "QM", "-QN"]}}
+            - {codes: ["QP", "QR", "QS", "QT"], label: "Autres immobilisations corporelles : emballages récupérables et divers", heading: "Immobilisations corporelles", sums: {"QT": ["QP", "QR", "-QS"]}}
+            - {codes: ["QU", "QV", "QW", "QX"], label: "Total II (immobilisations corporelles)", sums: {"QU": ["PI", "PM", "PR", "PV", "PZ", "QD", "QH", "QL", "QP"], "QV": ["PJ", "PN", "PS", "PW", "QA", "QE", "QI", "QM", "QR"], "QW": ["PK", "PO", "PT", "PX", "QB", "QF", "QJ", "QN", "QS"], "QX": ["PL", "PQ", "PU", "PY", "QC", "QG", "QK", "QO", "QT"]}}
+            - {codes: ["0N", "0P", "0Q", "0R"], label: "Total général (I + II)", sums: {"0N": ["RK", "QU"], "0P": ["RM", "QV"], "0Q": ["RN", "QW"], "0R": ["RO", "QX"]}}
+        - title: "Cadre B · Mouvements de la provision pour amortissements dérogatoires"
+          columns: ["Dotations", "Reprises", "Mouvement net"]
+          lines:
+            - {codes: ["NW", "NY", "NZ"], label: "Total général non ventilé (dotations NP + NQ + NR, reprises NS + NT + NU)", sums: {"NZ": ["NW", "-NY"]}}
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2026 : la liasse du millésime 2027 n'est pas publiée (29/11/2026), la structure du millésime 2026 est reprise. Cases lues sur le PDF officiel (2055-SD, pdftotext, 29/11/2026). Le montant de fin est calculé : début + dotations - diminutions. Cadre B : seuls les totaux non ventilés (NW, NY, NZ) sont construits, la ventilation par nature (M9 à X8, NL à NV) ne l'est pas ; cadre C (charges réparties) non construit. Rubriques et totaux selon la mise en page du formulaire, non relus case par case : verified false (A-VERIFIER).
+  - key: fiscal.corporate_tax.form_2056
+    label: 2056-SD Provisions inscrites au bilan - lignes, cases et totaux
+    value:
+      form: "2056-SD"
+      title: "Provisions inscrites au bilan"
+      roles: {}
+      sections:
+        - columns: ["Au début", "Dotations", "Reprises", "À la fin"]
+          lines:
+            - {codes: ["3T", "TA", "TB", "TC"], label: "Provisions pour reconstitution des gisements miniers et pétroliers", heading: "Provisions réglementées", sums: {"TC": ["3T", "TA", "-TB"]}}
+            - {codes: ["3U", "TD", "TE", "TF"], label: "Provisions pour investissement (art. 237 bis A-II du CGI)", heading: "Provisions réglementées", sums: {"TF": ["3U", "TD", "-TE"]}}
+            - {codes: ["3V", "TG", "TH", "TI"], label: "Provisions pour hausse des prix", heading: "Provisions réglementées", sums: {"TI": ["3V", "TG", "-TH"]}}
+            - {codes: ["3X", "TM", "TN", "TO"], label: "Amortissements dérogatoires", heading: "Provisions réglementées", sums: {"TO": ["3X", "TM", "-TN"]}}
+            - {codes: ["D3", "D4", "D5", "D6"], label: "dont majorations exceptionnelles de 30 %", heading: "Provisions réglementées", sums: {"D6": ["D3", "D4", "-D5"]}}
+            - {codes: ["IJ", "IK", "IL", "IM"], label: "Provisions pour prêts d'installation (art. 39 quinquies H du CGI)", heading: "Provisions réglementées", sums: {"IM": ["IJ", "IK", "-IL"]}}
+            - {codes: ["3Y", "TP", "TQ", "TR"], label: "Autres provisions réglementées", heading: "Provisions réglementées", sums: {"TR": ["3Y", "TP", "-TQ"]}}
+            - {codes: ["3Z", "TS", "TT", "TU"], label: "Total I (provisions réglementées)", sums: {"3Z": ["3T", "3U", "3V", "3X", "IJ", "3Y"], "TS": ["TA", "TD", "TG", "TM", "IK", "TP"], "TT": ["TB", "TE", "TH", "TN", "IL", "TQ"], "TU": ["TC", "TF", "TI", "TO", "IM", "TR"]}}
+            - {codes: ["4A", "4B", "4C", "4D"], label: "Provisions pour litiges", heading: "Provisions pour risques et charges", sums: {"4D": ["4A", "4B", "-4C"]}}
+            - {codes: ["4E", "4F", "4G", "4H"], label: "Provisions pour garanties données aux clients", heading: "Provisions pour risques et charges", sums: {"4H": ["4E", "4F", "-4G"]}}
+            - {codes: ["4N", "4P", "4R", "4S"], label: "Provisions pour amendes et pénalités", heading: "Provisions pour risques et charges", sums: {"4S": ["4N", "4P", "-4R"]}}
+            - {codes: ["4T", "4U", "4V", "4W"], label: "Provisions pour pertes de change", heading: "Provisions pour risques et charges", sums: {"4W": ["4T", "4U", "-4V"]}}
+            - {codes: ["4X", "4Y", "4Z", "5A"], label: "Provisions pour pensions et obligations similaires", heading: "Provisions pour risques et charges", sums: {"5A": ["4X", "4Y", "-4Z"]}}
+            - {codes: ["5B", "5C", "5D", "5E"], label: "Provisions pour impôts", heading: "Provisions pour risques et charges", sums: {"5E": ["5B", "5C", "-5D"]}}
+            - {codes: ["5F", "5H", "5J", "5K"], label: "Provisions pour renouvellement des immobilisations", heading: "Provisions pour risques et charges", sums: {"5K": ["5F", "5H", "-5J"]}}
+            - {codes: ["EO", "EP", "EQ", "ER"], label: "Provisions pour gros entretien et grandes révisions", heading: "Provisions pour risques et charges", sums: {"ER": ["EO", "EP", "-EQ"]}}
+            - {codes: ["5R", "5S", "5T", "5U"], label: "Provisions pour charges sociales et fiscales sur congés à payer", heading: "Provisions pour risques et charges", sums: {"5U": ["5R", "5S", "-5T"]}}
+            - {codes: ["5V", "5W", "5X", "5Y"], label: "Autres provisions pour risques et charges", heading: "Provisions pour risques et charges", sums: {"5Y": ["5V", "5W", "-5X"]}}
+            - {codes: ["5Z", "TV", "TW", "TX"], label: "Total II (provisions pour risques et charges)", sums: {"5Z": ["4A", "4E", "4N", "4T", "4X", "5B", "5F", "EO", "5R", "5V"], "TV": ["4B", "4F", "4P", "4U", "4Y", "5C", "5H", "EP", "5S", "5W"], "TW": ["4C", "4G", "4R", "4V", "4Z", "5D", "5J", "EQ", "5T", "5X"], "TX": ["4D", "4H", "4S", "4W", "5A", "5E", "5K", "ER", "5U", "5Y"]}}
+            - {codes: ["6A", "6B", "6C", "6D"], label: "Sur immobilisations incorporelles", heading: "Provisions pour dépréciation", sums: {"6D": ["6A", "6B", "-6C"]}}
+            - {codes: ["6E", "6F", "6G", "6H"], label: "Sur immobilisations corporelles", heading: "Provisions pour dépréciation", sums: {"6H": ["6E", "6F", "-6G"]}}
+            - {codes: ["02", "03", "04", "05"], label: "Sur titres mis en équivalence", heading: "Provisions pour dépréciation", sums: {"05": ["02", "03", "-04"]}}
+            - {codes: ["9U", "9V", "9W", "9X"], label: "Sur titres de participation", heading: "Provisions pour dépréciation", sums: {"9X": ["9U", "9V", "-9W"]}}
+            - {codes: ["06", "07", "08", "09"], label: "Sur autres immobilisations financières", heading: "Provisions pour dépréciation", sums: {"09": ["06", "07", "-08"]}}
+            - {codes: ["6N", "6P", "6R", "6S"], label: "Sur stocks et en cours", heading: "Provisions pour dépréciation", sums: {"6S": ["6N", "6P", "-6R"]}}
+            - {codes: ["6T", "6U", "6V", "6W"], label: "Sur comptes clients", heading: "Provisions pour dépréciation", sums: {"6W": ["6T", "6U", "-6V"]}}
+            - {codes: ["6X", "6Y", "6Z", "7A"], label: "Autres provisions pour dépréciation", heading: "Provisions pour dépréciation", sums: {"7A": ["6X", "6Y", "-6Z"]}}
+            - {codes: ["7B", "TY", "TZ", "UA"], label: "Total III (provisions pour dépréciation)", sums: {"7B": ["6A", "6E", "02", "9U", "06", "6N", "6T", "6X"], "TY": ["6B", "6F", "03", "9V", "07", "6P", "6U", "6Y"], "TZ": ["6C", "6G", "04", "9W", "08", "6R", "6V", "6Z"], "UA": ["6D", "6H", "05", "9X", "09", "6S", "6W", "7A"]}}
+            - {codes: ["7C", "UB", "UC", "UD"], label: "Total général (I + II + III)", sums: {"7C": ["3Z", "5Z", "7B"], "UB": ["TS", "TV", "TY"], "UC": ["TT", "TW", "TZ"], "UD": ["TU", "TX", "UA"]}}
+        - title: "Dont dotations et reprises"
+          columns: ["Dotations", "Reprises"]
+          lines:
+            - {codes: ["UE", "UF"], label: "Dont dotations et reprises d'exploitation"}
+            - {codes: ["UG", "UH"], label: "Dont dotations et reprises financières"}
+            - {codes: ["UJ", "UK"], label: "Dont dotations et reprises exceptionnelles"}
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2026 : la liasse du millésime 2027 n'est pas publiée (29/11/2026), la structure du millésime 2026 est reprise. Cases lues sur le PDF officiel (2056-SD, pdftotext, 29/11/2026). Le montant de fin est calculé : début + dotations - reprises ; la ligne « dont majorations exceptionnelles de 30 % » n'entre pas dans le total I. La dépréciation des titres mis en équivalence (case 10) n'est pas construite. Rubriques et totaux selon la mise en page du formulaire, non relus case par case : verified false (A-VERIFIER).
+  - key: fiscal.corporate_tax.form_2057
+    label: 2057-SD État des échéances des créances et des dettes - lignes, cases et totaux
+    value:
+      form: "2057-SD"
+      title: "État des échéances des créances et des dettes à la clôture de l'exercice"
+      roles: {}
+      sections:
+        - title: "Cadre A · État des créances"
+          columns: ["Montant brut", "À 1 an au plus", "À plus d'un an"]
+          lines:
+            - {codes: ["UL", "UM", "UN"], label: "Créances rattachées à des participations", heading: "Créances de l'actif immobilisé"}
+            - {codes: ["UP", "UR", "US"], label: "Prêts", heading: "Créances de l'actif immobilisé"}
+            - {codes: ["UT", "UV", "UW"], label: "Autres immobilisations financières", heading: "Créances de l'actif immobilisé"}
+            - {codes: ["VA", ~, ~], label: "Clients douteux ou litigieux", heading: "Créances de l'actif circulant"}
+            - {codes: ["UX", ~, ~], label: "Autres créances clients", heading: "Créances de l'actif circulant"}
+            - {codes: ["UO", ~, ~], label: "Créance représentative de titres prêtés ou remis en garantie", heading: "Créances de l'actif circulant"}
+            - {codes: ["UY", ~, ~], label: "Personnel et comptes rattachés", heading: "Créances de l'actif circulant"}
+            - {codes: ["UZ", ~, ~], label: "Sécurité sociale et autres organismes sociaux", heading: "Créances de l'actif circulant"}
+            - {codes: ["VM", ~, ~], label: "État et autres collectivités publiques : impôts sur les bénéfices", heading: "Créances de l'actif circulant"}
+            - {codes: ["VB", ~, ~], label: "État et autres collectivités publiques : taxe sur la valeur ajoutée", heading: "Créances de l'actif circulant"}
+            - {codes: ["VN", ~, ~], label: "État et autres collectivités publiques : autres impôts, taxes et versements assimilés", heading: "Créances de l'actif circulant"}
+            - {codes: ["VP", ~, ~], label: "État et autres collectivités publiques : divers", heading: "Créances de l'actif circulant"}
+            - {codes: ["VC", ~, ~], label: "Groupe et associés", heading: "Créances de l'actif circulant"}
+            - {codes: ["VR", ~, ~], label: "Débiteurs divers (dont créances relatives à des opérations de pension de titres)", heading: "Créances de l'actif circulant"}
+            - {codes: ["VS", ~, ~], label: "Charges constatées d'avance"}
+            - {codes: ["VT", "VU", "VV"], label: "Totaux", sums: {"VT": ["UL", "UP", "UT", "VA", "UX", "UO", "UY", "UZ", "VM", "VB", "VN", "VP", "VC", "VR", "VS"]}}
+        - title: "Cadre A · Renvois"
+          columns: ["Montant"]
+          lines:
+            - {codes: ["VD"], label: "Prêts accordés en cours d'exercice"}
+            - {codes: ["VE"], label: "Remboursements obtenus en cours d'exercice"}
+            - {codes: ["VF"], label: "Prêts et avances consentis aux associés (personnes physiques)"}
+        - title: "Cadre B · État des dettes"
+          columns: ["Montant brut", "À 1 an au plus"]
+          lines:
+            - {codes: ["7Y", ~], label: "Emprunts obligataires convertibles"}
+            - {codes: ["7Z", ~], label: "Autres emprunts obligataires"}
+            - {codes: ["VG", ~], label: "Emprunts et dettes auprès des établissements de crédit : à 1 an maximum à l'origine"}
+            - {codes: ["VH", ~], label: "Emprunts et dettes auprès des établissements de crédit : à plus d'1 an à l'origine"}
+            - {codes: ["8A", ~], label: "Emprunts et dettes financières divers"}
+            - {codes: ["8B", ~], label: "Fournisseurs et comptes rattachés"}
+            - {codes: ["8C", ~], label: "Personnel et comptes rattachés"}
+            - {codes: ["8D", ~], label: "Sécurité sociale et autres organismes sociaux"}
+            - {codes: ["8E", ~], label: "État et autres collectivités publiques : impôts sur les bénéfices"}
+            - {codes: ["VW", ~], label: "État et autres collectivités publiques : taxe sur la valeur ajoutée"}
+            - {codes: ["VX", ~], label: "État et autres collectivités publiques : obligations cautionnées"}
+            - {codes: ["VQ", ~], label: "État et autres collectivités publiques : autres impôts, taxes et assimilés"}
+            - {codes: ["8J", ~], label: "Dettes sur immobilisations et comptes rattachés"}
+            - {codes: ["VI", ~], label: "Groupe et associés"}
+            - {codes: ["8K", ~], label: "Autres dettes (dont dettes relatives à des opérations de pension de titres)"}
+            - {codes: ["Z2", ~], label: "Dette représentative de titres empruntés ou remis en garantie"}
+            - {codes: ["8L", ~], label: "Produits constatés d'avance"}
+            - {codes: ["VY", "VZ"], label: "Totaux", sums: {"VY": ["7Y", "7Z", "VG", "VH", "8A", "8B", "8C", "8D", "8E", "VW", "VX", "VQ", "8J", "VI", "8K", "Z2", "8L"]}}
+        - title: "Cadre B · Renvois"
+          columns: ["Montant"]
+          lines:
+            - {codes: ["VJ"], label: "Emprunts souscrits en cours d'exercice"}
+            - {codes: ["VK"], label: "Emprunts remboursés en cours d'exercice"}
+            - {codes: ["VL"], label: "Divers emprunts et dettes contractés auprès des associés personnes physiques"}
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2026 : la liasse du millésime 2027 n'est pas publiée (29/11/2026), la structure du millésime 2026 est reprise. Cases lues sur le PDF officiel (2057-SD, pdftotext, 29/11/2026). Le formulaire n'imprime de case aux colonnes « à 1 an au plus » et « à plus d'un an » que pour l'actif immobilisé et les totaux (VU, VV, VZ) ; les colonnes « à plus d'1 an et 5 ans au plus » et « à plus de 5 ans » des dettes, sans case, ne sont pas construites, ni la provision Z1. Rubriques et totaux selon la mise en page du formulaire, non relus case par case : verified false (A-VERIFIER).
+  - key: fiscal.corporate_tax.form_2059a
+    label: 2059-A-SD Détermination des plus et moins-values - colonnes repris par Peyra
+    value:
+      form: "2059-A-SD"
+      title: "Détermination des plus et moins-values"
+      columns:
+        - {key: origin, label: "Valeur d'origine (2)"}
+        - {key: tax_free, label: "Amort. en franchise (4)"}
+        - {key: other, label: "Autres amort. (5)"}
+        - {key: residual, label: "Valeur résiduelle (6)", sum: [origin, -tax_free, -other]}
+        - {key: price, label: "Prix de vente (7)"}
+        - {key: global, label: "Plus ou moins-value (8)", sum: [price, -residual]}
+        - {key: short, label: "Court terme (9)"}
+      total: "Totaux des éléments cédés (cadre A : plus ou moins-value nette à court terme, colonne 9)"
+      empty: ["2059-B-SD Suivi des plus-values à court terme et des plus-values de fusion ou d'apport", "2059-C-SD Suivi des moins-values à long terme", "2059-D-SD Réserve spéciale des plus-values à long terme"]
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2026 : la liasse du millésime 2027 n'est pas publiée (29/11/2026), la structure du millésime 2026 est reprise. Le formulaire n'imprime pas de cases codées : une ligne par immobilisation cédée de l'exercice, colonnes lues sur le
+      PDF officiel (2059-A-SD, 29/11/2026). Peyra reprend la valeur d'origine, les autres amortissements (amortissements
+      comptables et dérogatoires pratiqués jusqu'à la sortie), la valeur résiduelle, le prix et la plus ou moins-value,
+      portée en court terme (société à l'IS, éléments autres que des titres de participation). Valeur nette réévaluée (3),
+      long terme (10), plus-values à 19 % (11) et lignes 13 à 20 non construites. 2059-B, C, D : néant pour une société à
+      l'IS sans plus-value à long terme ni étalement.
   - key: fiscal.corporate_tax.liasse_controls
     label: Liasse - contrôles de cohérence entre les tableaux
     value:
@@ -1577,6 +1817,16 @@ entries:
       - {key: result, label: "Résultat du compte de résultat (2053, HN) égal au résultat du bilan (2051, DI)", left: [HN], right: [DI], portal: true}
       - {key: fiscal_result, label: "Le 2058-A reprend le résultat comptable (WA - WS) de la liasse (2053, HN)", left: [WA, -WS], right: [HN]}
       - {key: profit_tax, label: "L'impôt sur les sociétés réintégré (2058-A, I7) est la charge d'impôt de la liasse (2053, HK)", left: [I7], right: [HK]}
+      - {key: fixed_assets, label: "Valeur brute des immobilisations en fin d'exercice (2054, 0L) égale à l'actif immobilisé brut du bilan (2050, BJ)", left: ["0L"], right: [BJ], tolerance: 5}
+      - {key: depreciation, label: "Amortissements (2055, 0R) et dépréciations (2056, UA) en fin d'exercice égaux à la colonne amortissements et dépréciations du bilan (2050, 1A)", left: ["0R", UA], right: ["1A"], tolerance: 5}
+      - {key: regulated_provisions, label: "Provisions réglementées en fin d'exercice (2056, TU) égales à celles du bilan (2051, DK)", left: [TU], right: [DK], tolerance: 5}
+      - {key: risk_provisions, label: "Provisions pour risques et charges en fin d'exercice (2056, TX) égales à celles du bilan (2051, DR)", left: [TX], right: [DR], tolerance: 5}
+      - {key: provision_dotations, label: "Dotations aux provisions (2056, UB) égales à leur ventilation d'exploitation, financière et exceptionnelle (UE + UG + UJ)", left: [UB], right: [UE, UG, UJ], tolerance: 5}
+      - {key: provision_reversals, label: "Reprises de provisions (2056, UC) égales à leur ventilation d'exploitation, financière et exceptionnelle (UF + UH + UK)", left: [UC], right: [UF, UH, UK], tolerance: 5}
+      - {key: derogatory, label: "Mouvement des amortissements dérogatoires : 2055 (NW - NY) égal à 2056 (TM - TN)", left: [NW, -NY], right: [TM, -TN], tolerance: 2}
+      - {key: receivables, label: "Créances de l'état des échéances (2057, VT) égales aux créances brutes du bilan (2050, BB + BF + BH + BX + BZ + CH)", left: [VT], right: [BB, BF, BH, BX, BZ, CH], tolerance: 5}
+      - {key: debts, label: "Dettes de l'état des échéances (2057, VY) égales aux dettes du bilan hors avances reçues et instruments financiers (2051, EC - DW - D1)", left: [VY], right: [EC, -DW, -D1], tolerance: 5}
+      - {key: disposals, label: "Prix de vente des éléments cédés (2059-A) égaux aux produits des cessions d'immobilisations (2052, F1 + G2)", left: ["2059A-price"], right: [F1, G2], tolerance: 2}
     unit: structure
     effective_from: 2026-01-01
     source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
@@ -1585,3 +1835,5 @@ entries:
     note: >-
       Contrôles retenus par Peyra, pratique des logiciels de liasse (non publiés par l'administration sous cette forme) ;
       `portal: true` : le portail simulé refuse une liasse qui ne les tient pas (cahier des charges EDI-TDFC non relu).
+      Tableaux annexes (étape 3.7c) : `tolerance` est l'écart d'arrondi à l'euro admis entre des tableaux alimentés
+      séparément (registre des immobilisations, mouvements des comptes, postes du bilan), choisi par Peyra.

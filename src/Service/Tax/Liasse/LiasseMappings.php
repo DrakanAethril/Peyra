@@ -93,7 +93,80 @@ final class LiasseMappings
             \is_string($note) ? $note : null,
             $rounding,
             $sources,
+            \is_array($data['annex'] ?? null) ? self::annex($data['annex'], $fault) : throw $fault('annex: a map is expected'),
         );
+    }
+
+    /**
+     * The annexed tables' correspondence (step 3.7c), read whole.
+     *
+     * @param array<array-key, mixed>           $data
+     * @param \Closure(string): \LogicException $fault
+     */
+    private static function annex(array $data, \Closure $fault): LiasseAnnexMapping
+    {
+        $case = static fn (mixed $value, string $where): string => \is_string($value) && '' !== $value ? $value : throw $fault('annex: '.$where.': a case is expected');
+        $optional = static fn (mixed $value, string $where): ?string => null === $value ? null : $case($value, $where);
+        $accounts = static function (mixed $value, string $where) use ($fault): array {
+            $numbers = self::texts($value, 'annex: '.$where.': accounts', $fault);
+            foreach ($numbers as $number) {
+                if (1 !== preg_match('/^[1-8]\d{0,7}$/', $number)) {
+                    throw $fault('annex: '.$where.': « '.$number.' » is not an account number');
+                }
+            }
+
+            return [] === $numbers ? throw $fault('annex: '.$where.': no account') : $numbers;
+        };
+        $rows = static fn (mixed $value, string $where): array => \is_array($value) && array_is_list($value) ? $value : throw $fault('annex: '.$where.': a list is expected');
+        $map = static fn (mixed $value, string $where): array => \is_array($value) ? $value : throw $fault('annex: '.$where.': a map is expected');
+
+        $register = [];
+        foreach ($rows($data['register'] ?? null, 'register') as $i => $row) {
+            $row = $map($row, 'register['.$i.']');
+            $gross = array_map(static fn (mixed $code): string => $case($code, 'register['.$i.'].gross'), $rows($row['gross'] ?? null, 'register['.$i.'].gross'));
+            $depreciation = array_map(static fn (mixed $code): string => $case($code, 'register['.$i.'].depreciation'), $rows($row['depreciation'] ?? [], 'register['.$i.'].depreciation'));
+            if (3 !== \count($gross) || !\in_array(\count($depreciation), [0, 3], true)) {
+                throw $fault('annex: register['.$i.']: three cases (start, increase, decrease) are expected');
+            }
+            $register[] = ['accounts' => $accounts($row['accounts'] ?? null, 'register['.$i.']'), 'gross' => $gross, 'depreciation' => $depreciation];
+        }
+
+        $movements = [];
+        $all = $map($data['movements'] ?? null, 'movements');
+        foreach (LiasseAnnexMapping::MOVEMENT_TABLES as $table) {
+            foreach ($rows($all[$table] ?? null, 'movements.'.$table) as $i => $row) {
+                $row = $map($row, 'movements.'.$table.'['.$i.']');
+                $where = 'movements.'.$table.'['.$i.']';
+                $movements[$table][] = ['accounts' => $accounts($row['accounts'] ?? null, $where), 'opening' => $optional($row['opening'] ?? null, $where), 'credit' => $optional($row['credit'] ?? null, $where), 'debit' => $optional($row['debit'] ?? null, $where)];
+            }
+        }
+
+        $income = [];
+        foreach ($rows($data['income'] ?? null, 'income') as $i => $row) {
+            $row = $map($row, 'income['.$i.']');
+            $income[] = ['case' => $case($row['case'] ?? null, 'income['.$i.']'), 'accounts' => $accounts($row['accounts'] ?? null, 'income['.$i.']')];
+        }
+
+        $maturities = [];
+        $sides = $map($data['maturities'] ?? null, 'maturities');
+        foreach (LiasseAnnexMapping::SIDES as $side) {
+            $node = $map($sides[$side] ?? null, 'maturities.'.$side);
+            $lines = [];
+            foreach ($rows($node['lines'] ?? null, 'maturities.'.$side.'.lines') as $i => $line) {
+                $line = $map($line, 'maturities.'.$side.'['.$i.']');
+                $where = 'maturities.'.$side.'['.$i.']';
+                $lines[] = ['case' => $case($line['case'] ?? null, $where), 'accounts' => $accounts($line['accounts'] ?? null, $where), 'short' => $optional($line['short'] ?? null, $where), 'long' => $optional($line['long'] ?? null, $where)];
+            }
+            $maturities[$side] = [
+                'posts' => self::texts($node['posts'] ?? null, 'annex: maturities.'.$side.'.posts', $fault),
+                'short' => $case($node['short'] ?? null, 'maturities.'.$side.'.short'),
+                'long' => $optional($node['long'] ?? null, 'maturities.'.$side.'.long'),
+                'lines' => $lines,
+            ];
+        }
+        $note = $data['note'] ?? null;
+
+        return new LiasseAnnexMapping(false !== ($data['verified'] ?? true), \is_string($note) ? $note : null, $register, $movements, $income, $maturities);
     }
 
     /**

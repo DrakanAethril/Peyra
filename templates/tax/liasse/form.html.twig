@@ -1,9 +1,10 @@
 {#
- # Fiscalité › Liasse fiscale › 2050, 2051, 2052 or 2053 (step 3.7b): the form as the millésime draws it -
+ # Fiscalité › Liasse fiscale › 2050 to 2057, 2059-A (steps 3.7b, 3.7c): the form as the millésime draws it -
  # its sections, columns, rubrics, lines and cases, its totals worked out case by case. A case Peyra feeds
  # shows the books' amount (G, B, A) and may be typed with the line's justification; at « Aucun filet »
  # every case is typed. Beside it, where the level shows them and to a teacher: the accounts the case
- # reads (and what the rounding to the euro added), and the gap of a case typed with the books.
+ # reads (and what the rounding to the euro added), and the gap of a case typed with the books. The 2059-A
+ # has a line per fixed asset disposed of in the exercise, and says « néant » for the 2059-B, C and D.
  #}
 {% extends 'tax/liasse/_layout.html.twig' %}
 
@@ -18,7 +19,11 @@
     <form method="post" action="{{ path('app_tax_liasse_save', {dossier: dossier.id}) }}" id="liasse-form" novalidate data-controller="focus-error">
         {{ include('tax/liasse/_form_open.html.twig') }}
         <div class="px-stack">
-        {% for section in liasse_form.sections %}
+        {% set disposals_form = liasse_form.key == '2059a' %}
+        {% if disposals_form and liasse_form.lines|length == 1 %}
+            <twig:Px:Empty icon="landmark" title="Néant" text="Aucune immobilisation n’est sortie de l’actif pendant l’exercice : le 2059-A ne porte aucune ligne."/>
+        {% endif %}
+        {% for section in (disposals_form and liasse_form.lines|length == 1) ? [] : liasse_form.sections %}
             {% set table_width = 2 + section.columns|length + (section.net ? 1 : 0) + 1 + (checks ? 2 : 0) %}
             <twig:Px:Card title="{{ section.title ?? liasse_form.title }}" :flush="true">
                 <twig:Px:Table caption="{{ liasse_form.form }} · {{ section.title ?? liasse_form.title }}" :rows="false" class="px-taxform">
@@ -87,6 +92,11 @@
                 </twig:Px:Table>
             </twig:Px:Card>
         {% endfor %}
+        {% if disposals_form %}
+            <twig:Px:Card title="Autres tableaux des plus et moins-values">
+                <p>{% for title in bench.forms.empty2059 %}{{ title }}{% if not loop.last %} ; {% endif %}{% endfor %} : néant. Le dossier ne les alimente pas : une société à l’impôt sur les sociétés porte ses plus et moins-values en court terme, hors titres de participation, et ne les étale pas.</p>
+            </twig:Px:Card>
+        {% endif %}
         </div>
     </form>
 {% endblock %}

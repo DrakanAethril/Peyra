@@ -11,6 +11,7 @@ use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\PostValue;
+use App\Service\Tax\Liasse\LiasseForms;
 use App\Service\Tax\Liasse\Liasses;
 use App\Service\Tax\Liasse\LiasseWorkbench;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,15 +25,15 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 /**
  * Fiscalité › Liasse fiscale (step 3.7b; design-ux.md § 3.2, « Liasse fiscale », gabarit E): the tax return
  * of the corporate tax's exercise - the 2065, the 2050 and 2051 (balance sheet), the 2052 and 2053 (income
- * statement), the 2058-A, B and C taken up from Impôt sur les sociétés, and the coherence controls between
- * the tables. At G, B and A each case is fed from the books and may be changed with a justification; at
+ * statement), the annexed tables 2054 to 2057 and 2059-A (step 3.7c), the 2058-A, B and C taken up from
+ * Impôt sur les sociétés, and the coherence controls between the tables. At G, B and A each case is fed from the books and may be changed with a justification; at
  * « Aucun filet » every case is typed. « Enregistrer » (F10) keeps what a view sends; « Télédéclarer » is
  * on the simulated portal (LiassePortalController). Reading: TAX_READ; writing: TAX_ENTER.
  */
 #[Route('/d/{dossier}/tax/liasse', requirements: ['dossier' => '\d+'])]
 final class LiasseController extends AbstractController
 {
-    public const array VIEWS = ['2065' => '2065 · Déclaration de résultat', '2050' => '2050 · Bilan actif', '2051' => '2051 · Bilan passif', '2052' => '2052 · Compte de résultat', '2053' => '2053 · Compte de résultat (suite)', '2058' => '2058-A, B, C · Résultat fiscal', 'controls' => 'Contrôles de cohérence'];
+    public const array VIEWS = ['2065' => '2065 · Déclaration de résultat', '2050' => '2050 · Bilan actif', '2051' => '2051 · Bilan passif', '2052' => '2052 · Compte de résultat', '2053' => '2053 · Compte de résultat (suite)', '2054' => '2054 · Immobilisations', '2055' => '2055 · Amortissements', '2056' => '2056 · Provisions', '2057' => '2057 · Échéances des créances et des dettes', '2059' => '2059-A · Plus et moins-values', '2058' => '2058-A, B, C · Résultat fiscal', 'controls' => 'Contrôles de cohérence'];
 
     #[Route('', name: 'app_tax_liasse', methods: ['GET'])]
     public function declaration(Dossier $dossier, Liasses $liasses, AssistanceLevels $levels): Response
@@ -40,7 +41,7 @@ final class LiasseController extends AbstractController
         return $this->view('2065', $dossier, $liasses, $levels);
     }
 
-    #[Route('/{view}', name: 'app_tax_liasse_view', requirements: ['view' => '2050|2051|2052|2053|2058|controls'], methods: ['GET'])]
+    #[Route('/{view}', name: 'app_tax_liasse_view', requirements: ['view' => '2050|2051|2052|2053|2054|2055|2056|2057|2059|2058|controls'], methods: ['GET'])]
     public function form(Dossier $dossier, string $view, Liasses $liasses, AssistanceLevels $levels): Response
     {
         return $this->view($view, $dossier, $liasses, $levels);
@@ -91,7 +92,7 @@ final class LiasseController extends AbstractController
             'exercise' => $exercise,
             'built' => $liasses->isBuiltFor($dossier),
             'bench' => $bench,
-            'liasse_form' => null === $bench ? null : $bench->forms->form($view),
+            'liasse_form' => null === $bench ? null : $bench->forms->form('2059' === $view ? LiasseForms::DISPOSALS : $view),
             'checks' => $checks,
             'blocking' => $assistance->blocksLiasseOnIncoherence(),
             'gaps' => null === $bench ? [] : $bench->gaps(),

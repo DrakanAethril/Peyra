@@ -20,7 +20,7 @@ use App\Service\Tax\Liasse\LiasseWorkbench;
  * comparaison à la correction de mission »): the return the student filed on the portal - read in their
  * dossier at its « Rendu » point, else as it stands, like DossierCorrections - against the answer key's,
  * the one filed in the answer key's dossier or, without one, the return its books feed. Case by case,
- * the 2050 to 2053 and the 2065's frame C; only the cases that differ are listed. Nothing when neither
+ * the 2050 to 2057, the 2059-A's lines of both and the 2065's frame C; only the cases that differ are listed. Nothing when neither
  * the student nor the answer key filed one: a mission without the return says nothing of it. Part of the answer
  * key's home: only the teacher's correction screen calls it.
  *
@@ -64,7 +64,7 @@ final readonly class LiasseCorrections
             return null;
         }
 
-        $forms = LiasseForms::of($this->regulatory->at(($reference ?? $filed)['end']));
+        $forms = LiasseForms::of($this->regulatory->at(($reference ?? $filed)['end']), LiasseForms::disposalsIn(($filed['values'] ?? []) + ($reference['values'] ?? [])));
         $compared = null === $filed || null === $reference ? ['rows' => [], 'compared' => 0] : self::rows($forms, $filed['values'], $reference['values']);
 
         return [
