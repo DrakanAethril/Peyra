@@ -6,6 +6,7 @@ namespace App\Service\Assets\Statement;
 
 use App\Entity\Assets\FixedAsset;
 use App\Entity\Dossier\Dossier;
+use App\Entity\Dossier\Exercise;
 use App\Enum\Assets\DepreciationMethod;
 use App\Repository\Assets\FixedAssetRepository;
 use App\Repository\Dossier\ExerciseRepository;
@@ -40,9 +41,13 @@ final readonly class FixedAssetStatements
     public function at(Dossier $dossier): ?FixedAssetStatement
     {
         $exercise = $this->exercises->findAt($dossier, $dossier->getDossierDate());
-        if (null === $exercise) {
-            return null;
-        }
+
+        return null === $exercise ? null : $this->of($dossier, $exercise);
+    }
+
+    /** The state of a given exercise, drawn up on the dossier's date or the exercise's end once past (the tax return's 2054 and 2055, step 3.7c). */
+    public function of(Dossier $dossier, Exercise $exercise): FixedAssetStatement
+    {
         $at = min($dossier->getDossierDate(), $exercise->getEndsOn());
         $start = $exercise->getStartsOn();
         $before = $start->modify('-1 day');

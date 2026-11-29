@@ -19,7 +19,9 @@ use App\Service\Tax\Corporate\CorporateTaxRounding;
  *   in euros - the difference goes to a liability when the assets exceed, to an asset otherwise.
  *
  * Every case shows where its amount comes from (the accounts and their posts) and what the rounding
- * added. An account of no case (a fault of the correspondence) is reported, never placed.
+ * added. An account of no case (a fault of the correspondence) is reported, never placed. The annexed
+ * tables (step 3.7c) come fed apart (LiasseAnnexFeed) and are taken as they are: no rounding gap is
+ * carried onto them, their controls admit it.
  */
 final readonly class LiasseFeed
 {
@@ -39,11 +41,11 @@ final readonly class LiasseFeed
     ) {
     }
 
-    public static function compute(LiasseForms $forms, LiasseMapping $mapping, StatementsReport $report): self
+    public static function compute(LiasseForms $forms, LiasseMapping $mapping, StatementsReport $report, ?LiasseAnnexFeed $annex = null): self
     {
-        $cents = [];
-        $sources = [];
-        $unmapped = [];
+        $cents = $annex->cents ?? [];
+        $sources = $annex->sources ?? [];
+        $unmapped = $annex->unmapped ?? [];
         foreach ([...$report->assets, ...$report->liabilities, ...$report->income] as $rubric) {
             foreach ($rubric->posts as $post) {
                 foreach ($post->accounts as $account) {
@@ -63,7 +65,7 @@ final readonly class LiasseFeed
 
         $values = [];
         foreach ($forms->enteredCodes() as $code) {
-            $values[$code] = CorporateTaxRounding::euros($cents[$code] ?? 0);
+            $values[$code] = $annex->values[$code] ?? CorporateTaxRounding::euros($cents[$code] ?? 0);
         }
         foreach (array_keys($cents) as $code) {
             if (!\array_key_exists($code, $values)) {

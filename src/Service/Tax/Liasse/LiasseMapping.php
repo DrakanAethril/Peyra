@@ -8,7 +8,8 @@ namespace App\Service\Tax\Liasse;
  * The correspondence of a chart's posts with the cases of the tax return (step 3.7b): an account of a
  * post goes to the case that names it by the longest number, else to the case that takes the post
  * without naming accounts - each column (gross, depreciation) apart. `rounding` names the cases that
- * receive what rounding each case to the euro leaves (LiasseFeed). Pure.
+ * receive what rounding each case to the euro leaves (LiasseFeed); `annex` what feeds the annexed tables
+ * (step 3.7c). Pure.
  */
 final readonly class LiasseMapping
 {
@@ -25,6 +26,7 @@ final readonly class LiasseMapping
         public ?string $note,
         public array $rounding,
         public array $sources,
+        public ?LiasseAnnexMapping $annex = null,
     ) {
     }
 

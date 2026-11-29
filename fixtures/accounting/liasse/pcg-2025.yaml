@@ -152,3 +152,111 @@ cases:
   - { case: HH, posts: [WB] }
   - { case: HJ, posts: [XA] }
   - { case: HK, posts: [XB] }
+
+# The annexed tables (step 3.7c): what feeds the 2054 to 2057 and the 2059-A. Read by LiasseMappings
+# into a LiasseAnnexMapping; within each list an account goes to the row naming it by the longest number.
+# LiasseMappingsTest sends every account of the chart a table reads to exactly one row.
+annex:
+  verified: false
+  note: Correspondance établie par Peyra d'après les intitulés des comptes et des lignes des tableaux (notice 2032-NOT-SD non relue ligne à ligne).
+  # 2054 and 2055 - the register of fixed assets (FixedAssetStatements), each asset by its account:
+  # its gross value at the start, what entered, what left (2054); its depreciation likewise (2055).
+  register:
+    - { accounts: ['201', '203'], gross: [CZ, D9, C0], depreciation: [CY, EL, EM] }
+    - { accounts: ['207'], gross: [KD, KF, LV], depreciation: [RE, RF, RI] }
+    - { accounts: ['205', '206', '208', '232', '237'], gross: [KD, KF, LV], depreciation: [PE, PF, PG] }
+    - { accounts: ['211', '212'], gross: [KG, KI, LX], depreciation: [PI, PJ, PK] }
+    - { accounts: ['213'], gross: [KJ, KL, MA], depreciation: [PM, PN, PO] }
+    - { accounts: ['2135'], gross: [KP, KR, MG], depreciation: [PV, PW, PX] }
+    - { accounts: ['214'], gross: [KM, KO, MD], depreciation: [PR, PS, PT] }
+    - { accounts: ['215'], gross: [KS, KU, MJ], depreciation: [PZ, QA, QB] }
+    - { accounts: ['2181'], gross: [KV, KX, MM], depreciation: [QD, QE, QF] }
+    - { accounts: ['2182'], gross: [KY, LA, MP], depreciation: [QH, QI, QJ] }
+    - { accounts: ['2183', '2184'], gross: [LB, LD, MS], depreciation: [QL, QM, QN] }
+    - { accounts: ['218'], gross: [LE, LG, MV], depreciation: [QP, QR, QS] }
+    - { accounts: ['231'], gross: [LH, LJ, MZ] }
+    - { accounts: ['238'], gross: [LK, LM, ND] }
+    - { accounts: ['262'], gross: ['8G', '8T', '0U'] }
+    - { accounts: ['261', '266'], gross: ['8U', '8W', '0X'] }
+    - { accounts: ['271', '272', '273', '277'], gross: ['1P', '1S', '2B'] }
+    - { accounts: ['267', '268', '274', '275', '276', '278'], gross: ['1T', '1V', '2E'] }
+  # 2056, 2055 cadre B and the renvois of the 2057 - the movements of the exercise outside the
+  # à-nouveaux: `opening` the credit balance the exercise opened on, `credit` its credits, `debit` its debits.
+  movements:
+    provisions:
+      - { accounts: ['143'], opening: 3V, credit: TG, debit: TH }
+      - { accounts: ['145'], opening: 3X, credit: TM, debit: TN }
+      - { accounts: ['14'], opening: 3Y, credit: TP, debit: TQ }
+      - { accounts: ['1511'], opening: 4A, credit: 4B, debit: 4C }
+      - { accounts: ['1512'], opening: 4E, credit: 4F, debit: 4G }
+      - { accounts: ['1514'], opening: 4N, credit: 4P, debit: 4R }
+      - { accounts: ['1515'], opening: 4T, credit: 4U, debit: 4V }
+      - { accounts: ['1521'], opening: 4X, credit: 4Y, debit: 4Z }
+      - { accounts: ['1523'], opening: 5B, credit: 5C, debit: 5D }
+      - { accounts: ['1524'], opening: 5F, credit: 5H, debit: 5J }
+      - { accounts: ['1525'], opening: EO, credit: EP, debit: EQ }
+      - { accounts: ['15'], opening: 5V, credit: 5W, debit: 5X }
+      - { accounts: ['290', '2932'], opening: 6A, credit: 6B, debit: 6C }
+      - { accounts: ['291', '292', '293'], opening: 6E, credit: 6F, debit: 6G }
+      - { accounts: ['2962'], opening: '02', credit: '03', debit: '04' }
+      - { accounts: ['2961', '2966'], opening: 9U, credit: 9V, debit: 9W }
+      - { accounts: ['296', '297'], opening: '06', credit: '07', debit: '08' }
+      - { accounts: ['39'], opening: 6N, credit: 6P, debit: 6R }
+      - { accounts: ['491'], opening: 6T, credit: 6U, debit: 6V }
+      - { accounts: ['49', '59'], opening: 6X, credit: 6Y, debit: 6Z }
+    derogatory:
+      - { accounts: ['145'], credit: NW, debit: NY }
+    loans:
+      - { accounts: ['164'], credit: VJ, debit: VK }
+      - { accounts: ['274'], debit: VD, credit: VE }
+  # 2056 « dont » - the dotations and reversals of the income statement, by their account.
+  income:
+    - { case: UE, accounts: ['6815', '6816', '6817'] }
+    - { case: UF, accounts: ['7815', '7816', '7817'] }
+    - { case: UG, accounts: ['6865', '6866'] }
+    - { case: UH, accounts: ['7865', '7866'] }
+    - { case: UJ, accounts: ['6872', '6873', '6874', '6875', '6876'] }
+    - { case: UK, accounts: ['7872', '7873', '7874', '7875', '7876'] }
+  # 2057 - the gross accounts of the balance sheet's receivables and debts posts, by term as the annexe
+  # reads them (fixtures/accounting/financial-statements, `maturities`): at more than one year an account
+  # of `long_term`, less what the loans' tables of the inventory work say falls due within the year.
+  maturities:
+    receivables:
+      posts: [AN, AQ, AR, BF, BG, BH]
+      short: VU
+      long: VV
+      lines:
+        - { case: UL, accounts: ['267', '268'], short: UM, long: UN }
+        - { case: UP, accounts: ['274'], short: UR, long: US }
+        - { case: UT, accounts: ['275', '276', '278'], short: UV, long: UW }
+        - { case: VA, accounts: ['416'] }
+        - { case: UX, accounts: ['411', '413', '418'] }
+        - { case: UY, accounts: ['42'] }
+        - { case: UZ, accounts: ['43'] }
+        - { case: VM, accounts: ['444'] }
+        - { case: VB, accounts: ['445'] }
+        - { case: VN, accounts: ['447'] }
+        - { case: VP, accounts: ['44'] }
+        - { case: VC, accounts: ['45'] }
+        - { case: VR, accounts: ['40', '46'] }
+        - { case: VS, accounts: ['486'] }
+    debts:
+      posts: [FA, FB, FC, FD, FG, FH, FI, FJ, FK]
+      short: VZ
+      lines:
+        - { case: 7Y, accounts: ['161'] }
+        - { case: 7Z, accounts: ['163'] }
+        - { case: VG, accounts: ['51'], note: "Concours bancaires courants ; un emprunt du 164 est porté à plus d'un an à l'origine, sa durée n'étant pas lue" }
+        - { case: VH, accounts: ['164'] }
+        - { case: 8A, accounts: ['16', '17'] }
+        - { case: 8B, accounts: ['40'] }
+        - { case: 8C, accounts: ['42'] }
+        - { case: 8D, accounts: ['43'] }
+        - { case: 8E, accounts: ['444'] }
+        - { case: VW, accounts: ['445'] }
+        - { case: VX, accounts: ['446'] }
+        - { case: VQ, accounts: ['44'] }
+        - { case: 8J, accounts: ['269', '279', '404', '405', '4084'] }
+        - { case: VI, accounts: ['45'] }
+        - { case: 8K, accounts: ['41', '46', '50'] }
+        - { case: 8L, accounts: ['487'] }

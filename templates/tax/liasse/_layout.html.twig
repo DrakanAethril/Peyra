@@ -1,6 +1,7 @@
 {#
  # Fiscalité › Liasse fiscale (step 3.7b, gabarit E; design-ux.md § 3.2): the views' tabs - the 2065, the
- # 2050 to 2053, the 2058-A, B and C taken up, the coherence controls -, the exercise, why there is none
+ # 2050 to 2053, the annexed tables 2054 to 2057 and 2059-A (step 3.7c), the 2058-A, B and C taken up, the
+ # coherence controls -, the exercise, why there is none
  # (no exercise, another regime, a chart without statements), the state of the filing, the controls that
  # fail, « Enregistrer » (F10) where the view has fields and « Télédéclarer » on the portal. A child sets
  # `has_form` and fills `liasse_body`; the rest comes from the controller (LiasseController).
@@ -32,6 +33,11 @@
         {label: '2051 Passif', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2051'}), current: liasse_view == '2051'},
         {label: '2052 Résultat', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2052'}), current: liasse_view == '2052'},
         {label: '2053 Résultat (suite)', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2053'}), current: liasse_view == '2053'},
+        {label: '2054', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2054'}), current: liasse_view == '2054'},
+        {label: '2055', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2055'}), current: liasse_view == '2055'},
+        {label: '2056', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2056'}), current: liasse_view == '2056'},
+        {label: '2057', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2057'}), current: liasse_view == '2057'},
+        {label: '2059-A', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2059'}), current: liasse_view == '2059'},
         {label: '2058-A, B, C', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2058'}), current: liasse_view == '2058'},
         {label: 'Contrôles', href: path('app_tax_liasse_view', {dossier: dossier.id, view: 'controls'}), current: liasse_view == 'controls'},
     ]"/>

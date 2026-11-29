@@ -16,7 +16,7 @@ final readonly class LiasseCheck
 
     public function holds(): bool
     {
-        return $this->left === $this->right;
+        return abs($this->left - $this->right) <= $this->rule->tolerance;
     }
 
     /** Left minus right. */
