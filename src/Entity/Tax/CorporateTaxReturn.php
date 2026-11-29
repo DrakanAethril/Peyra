@@ -18,7 +18,9 @@ use Doctrine\ORM\Mapping as ORM;
  * case), the deficits carried from the previous exercise when no return of it says them, whether the
  * capital meets the SMEs' condition, the taxes of reference of the instalments. The fiscal result, the
  * tax, the instalments and the balance are worked out again at each display; what was paid is read
- * from the books by its pièce. One row per dossier and exercise.
+ * from the books by its pièce. One row per dossier and exercise. The tax return (step 3.7b) keeps here,
+ * the same way, only the cases of the 2050 to 2053 and of the 2065 the person typed, with their
+ * justification: the rest is fed from the books at each display.
  */
 #[ORM\Entity(repositoryClass: CorporateTaxReturnRepository::class)]
 #[ORM\Table(name: 'corporate_tax_return')]
@@ -39,6 +41,10 @@ class CorporateTaxReturn implements DossierOwned
     /** @var array<string, array{amount: int, note: string}> case => whole euros and justification */
     #[ORM\Column(name: 'entered_lines', type: Types::JSON)]
     private array $lines = [];
+
+    /** @var array<string, array{amount: int, note: string}> case of the tax return => whole euros and justification */
+    #[ORM\Column(type: Types::JSON)]
+    private array $liasseLines = [];
 
     /** The deficits still to carry from the previous exercise (2058-B, K4), in whole euros; null: none stated. */
     #[ORM\Column(nullable: true)]
@@ -89,6 +95,27 @@ class CorporateTaxReturn implements DossierOwned
             }
         }
         ksort($this->lines);
+    }
+
+    /** @return array<string, array{amount: int, note: string}> */
+    public function getLiasseLines(): array
+    {
+        return $this->liasseLines;
+    }
+
+    /**
+     * @param array<string, array{amount: int, note: string}|null> $lines the cases to set; null drops one; the others are kept
+     */
+    public function recordLiasseLines(array $lines): void
+    {
+        foreach ($lines as $code => $line) {
+            if (null === $line) {
+                unset($this->liasseLines[$code]);
+            } else {
+                $this->liasseLines[$code] = $line;
+            }
+        }
+        ksort($this->liasseLines);
     }
 
     public function getCarriedForward(): ?int

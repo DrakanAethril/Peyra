@@ -379,6 +379,12 @@ enum AuditAction: string
     /** The corporate tax of an exercise saved: lines of the 2058-A or 2058-C, deficits, capital, taxes of reference (lot 3, step 3.7a). */
     case CorporateTaxChanged = 'tax.corporate_tax_changed';
 
+    /** Cases of the tax return (liasse 2050 to 2053, 2065) typed with their justification (lot 3, step 3.7b). */
+    case LiasseChanged = 'tax.liasse_changed';
+
+    /** The tax return filed on the simulated tax portal, its acknowledgement (lot 3, step 3.7b). */
+    case LiasseFiled = 'tax.liasse_filed';
+
     /** A query of the Requêteur SQL saved with its result, or joined to a mission's task (lot 5, step 5.6). */
     case SqlQuerySaved = 'sql.query_saved';
 
@@ -524,6 +530,8 @@ enum AuditAction: string
             self::InvestmentStudyChanged => 'Étude d’investissement modifiée',
             self::InventoryWorkChanged => 'Travaux d’inventaire enregistrés',
             self::CorporateTaxChanged => 'Impôt sur les sociétés enregistré',
+            self::LiasseChanged => 'Liasse fiscale enregistrée',
+            self::LiasseFiled => 'Liasse fiscale déposée',
             self::SqlQuerySaved => 'Requête SQL enregistrée',
         };
     }
