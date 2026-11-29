@@ -18,6 +18,10 @@ on:
       - '**.md'
   pull_request: ~
   workflow_dispatch: ~
+  # The one-process halves, every night on staging (02:30 UTC): see the single-process job. A
+  # scheduled run that fails is mailed by GitHub to whoever last changed this schedule.
+  schedule:
+    - cron: '30 2 * * *'
 
 permissions:
   contents: read
@@ -48,6 +52,8 @@ jobs:
   # that does not answer, a wait past an hour and a quarter - means the full run.
   release:
     name: Already tested
+    # Not at night: the scheduled run is the one-process halves alone.
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 85
     outputs:
@@ -66,7 +72,7 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
           RUN_ID: ${{ github.run_id }}
         run: |
-          git fetch --quiet --no-tags --depth=2 origin "$HEAD_SHA" || { echo "Cannot fetch $HEAD_SHA: full run."; exit 0; }
+          git fetch --quiet --no-tags --depth=20 origin "$HEAD_SHA" || { echo "Cannot fetch $HEAD_SHA: full run."; exit 0; }
           if [ "$(git rev-parse "$HEAD_SHA^{tree}")" != "$(git rev-parse "HEAD^{tree}")" ]; then
             echo "The merge with main differs from the branch head: full run."; exit 0
           fi
@@ -74,10 +80,15 @@ jobs:
           if [ "$HEAD_REF" = "staging" ]; then
             target="$HEAD_SHA"; why="the push to staging of the same commit"
           else
+            # A release commit, or several stacked: up to the last commit that changed code, as long
+            # as everything since is config/changelog.yaml alone.
+            only_changelog() { [ -n "$1" ] && ! printf '%s\n' "$1" | grep -qvx 'config/changelog.yaml'; }
             parent=$(git rev-parse --verify --quiet "$HEAD_SHA^1") || { echo "No parent: full run."; exit 0; }
-            changed=$(git diff --name-only "$parent" "$HEAD_SHA")
-            if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvx 'config/changelog.yaml'; then
-              target="$parent"; why="the release commit's parent"
+            if only_changelog "$(git diff --name-only "$parent" "$HEAD_SHA")"; then
+              while grand=$(git rev-parse --verify --quiet "$parent^1") && only_changelog "$(git diff --name-only "$grand" "$parent")"; do
+                parent="$grand"
+              done
+              target="$parent"; why="the last code commit under the release commit"
             fi
           fi
           [ -n "$target" ] || { echo "Code not tested elsewhere: full run."; exit 0; }
@@ -283,10 +294,10 @@ jobs:
   single-process:
     name: Tests in one process (${{ matrix.shard }}/2)
     needs: release
-    # Once before production rather than at every push: these halves exist to catch a test that
-    # leaks global state into the next ones, which a release can wait for. They run on the pull
-    # request to main (whatever the release job found: they never ran on this code) and by hand.
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    # Every night on staging and by hand, never on the way to production: these halves catch a test
+    # that leaks global state into the next ones, a fault of the tests that never reaches the
+    # application - not something a release should wait for (the user's decision of 2026-11-29).
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -298,6 +309,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # A scheduled run starts from the default branch (main); the night's test is staging's.
+          ref: ${{ github.event_name == 'schedule' && 'staging' || '' }}
 
       - name: Write .env.dev.local
         run: cp .env.dev.local.example .env.dev.local
