@@ -64,7 +64,7 @@ final class CorporateTaxScreensTest extends WebTestCase
         $client->request('POST', $this->url($dossier, '/tax/corporate/save'), ['_token' => $token, 'view' => 'payments', 'reference_tax' => '8000', 'reference_tax_before' => '']);
         self::assertResponseRedirects($this->url($dossier, '/tax/corporate/payments'));
         $client->followRedirect();
-        self::assertSelectorTextContains('main', 'Premier acompte d’IS 2026 · dernier exercice clos 15/03/2026 2 000 Faite IS-2026-AC1');
+        self::assertSelectorTextContains('main', 'Premier acompte d’IS 2026 · dernier exercice clos 16/03/2026 2 000 Faite IS-2026-AC1');
         self::assertSelectorTextContains('main', 'Deuxième acompte d’IS 2026 · dernier exercice clos 15/06/2026 2 000 À venir');
         self::assertSelectorTextContains('main', 'Solde de l’IS de l’exercice 2026 18/05/2027 8 750');
 

@@ -17,8 +17,8 @@ use App\Repository\Mission\MissionAssignmentRepository;
 use App\Repository\Mission\MissionProgressRepository;
 use App\Repository\Mission\MissionRepository;
 use App\Service\Accounting\Closing\Closings;
+use App\Service\Accounting\Consultation\Brouillard;
 use App\Service\Accounting\Entry\AssistanceLevels;
-use App\Service\Accounting\Ledger\Ledger;
 use App\Service\Assets\FixedAssetPostings;
 use App\Service\Closing\Inventory\InventoryWorks;
 use App\Service\Dossier\Demo\DemoYearMissionFile;
@@ -45,7 +45,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * latest given being the one its dossiers play. Each is created in the name of the distribution's author
  * through the mission's own door, its answer key played in the answer key's copy by the gestures the file
  * names - each through the door its screen uses (VatReturns, VatSettlements and VatFilings; FixedAssetPostings;
- * InventoryWorks; CorporateTaxReturns; the Ledger; Closings) - and recorded, then given; its first students
+ * InventoryWorks; CorporateTaxReturns; the Brouillard; Closings) - and recorded, then given; its first students
  * play their gestures the same way, tick the declared tasks and hand in. Beside AnswerKeys because it plays
  * answer keys (AnswerKeyStaysHomeTest); called by app:dev:dossiers only.
  *
@@ -75,7 +75,7 @@ final readonly class DemoYearMissions
         private FixedAssetPostings $fixedAssets,
         private InventoryWorks $inventory,
         private CorporateTaxReturns $corporateTax,
-        private Ledger $ledger,
+        private Brouillard $brouillard,
         private EntryRepository $entries,
         private Closings $closings,
         #[Autowire('%kernel.project_dir%/fixtures/demo/year_missions.yaml')]
@@ -164,7 +164,7 @@ final readonly class DemoYearMissions
                 'dotations' => $this->fail('dotations', $this->fixedAssets->postDotations($dossier, $actor)->errors),
                 'inventory' => $this->inventory($dossier, $actor),
                 'corporate_tax' => $this->corporateTax($dossier, $actor),
-                'validate' => $this->ledger->validate($this->entries->findDrafts(), $actor),
+                'validate' => $this->validate($dossier, $actor),
                 'close' => $this->close($dossier, $actor, $now),
                 default => throw new \InvalidArgumentException('year_missions.yaml : geste inconnu : '.$gesture),
             };
@@ -265,6 +265,13 @@ final readonly class DemoYearMissions
         $this->corporateTax->reset();
 
         return $this->corporateTax->workbench($dossier, $exercise, false) ?? throw new \LogicException('The corporate tax reads the statements.');
+    }
+
+    /** « Valider le brouillard », every draft ticked, through the screen's door; one held back is a fault. */
+    private function validate(Dossier $dossier, User $actor): void
+    {
+        $outcome = $this->brouillard->validate($dossier, array_map(static fn ($entry): int => (int) $entry->getId(), $this->entries->findDrafts()), $actor);
+        $this->fail('validate', array_values(array_filter([$outcome->fault, $outcome->held > 0 ? $outcome->held.' écriture(s) retenue(s) au brouillard.' : null])));
     }
 
     private function close(Dossier $dossier, User $actor, \DateTimeImmutable $now): void
