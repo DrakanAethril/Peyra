@@ -79,8 +79,8 @@ final class HiringFormalitiesTest extends KernelTestCase
         self::assertSame(1, $formalities->checklist($yanis, new \DateTimeImmutable('2026-03-31'))->affiliationsMissing);
 
         $events = $entityManager->getRepository(AuditEvent::class);
-        self::assertSame(1, $events->count(['action' => AuditAction::HiringDeclared]));
-        self::assertSame(2, $events->count(['action' => AuditAction::HiringFormalitiesChanged]));
+        self::assertSame(1, $events->count(['action' => AuditAction::HiringDeclared, 'dossierId' => $dossier->getId()]));
+        self::assertSame(2, $events->count(['action' => AuditAction::HiringFormalitiesChanged, 'dossierId' => $dossier->getId()]));
 
         // The register: the hire in order.
         $rows = PersonnelRegister::rows([$yanis], new \DateTimeImmutable('2026-03-31'));

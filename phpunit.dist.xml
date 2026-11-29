@@ -42,5 +42,7 @@
     <extensions>
         <!-- Each test runs inside a transaction rolled back at its end (dama/doctrine-test-bundle). -->
         <bootstrap class="DAMA\DoctrineTestBundle\PHPUnit\PHPUnitExtension"/>
+        <!-- ...and the files of the rows the test database was prepared with put back after each test (tests/README.md). -->
+        <bootstrap class="App\Tests\Support\DemoFilesGuard"/>
     </extensions>
 </phpunit>

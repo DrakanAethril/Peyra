@@ -24,6 +24,7 @@ use App\Service\Shared\Money;
 use App\Tests\Support\BuildsLedger;
 use App\Tests\Support\BuildsSchool;
 use App\Tests\Support\SignsIn;
+use App\Tests\Support\StartsWithoutRegulatoryValues;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -36,6 +37,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class RightsScreensTest extends WebTestCase
 {
+    use StartsWithoutRegulatoryValues;
     use BuildsLedger;
     use BuildsSchool;
     use SignsIn;
@@ -212,6 +214,8 @@ final class RightsScreensTest extends WebTestCase
     public function testTheControlsPointAtWhatIsAbnormal(): void
     {
         [$client, $dossier] = $this->group();
+        // No VAT rate in this base: the millésimes the test database was prepared with go first.
+        self::forgetRegulatoryValues($client->getContainer()->get(EntityManagerInterface::class));
         $this->as($client, 'ines.morel');
 
         $crawler = $client->request('GET', $this->url($dossier, '/controls'));

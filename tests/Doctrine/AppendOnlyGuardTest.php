@@ -10,6 +10,7 @@ use App\Entity\Regulatory\RegulatoryValue;
 use App\Enum\Audit\AuditAction;
 use App\Service\Audit\AuditTrail;
 use App\Tests\Support\RegulatoryFixtures;
+use App\Tests\Support\StartsWithoutRegulatoryValues;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -19,6 +20,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class AppendOnlyGuardTest extends KernelTestCase
 {
+    use StartsWithoutRegulatoryValues;
+
     public function testARegulatoryValueIsNeverChanged(): void
     {
         $value = $this->stored();
@@ -49,12 +52,14 @@ final class AppendOnlyGuardTest extends KernelTestCase
 
     public function testAddingIsAllowed(): void
     {
+        self::forgetRegulatoryValues($this->em());
+        $trail = $this->em()->getRepository(AuditEvent::class)->count([]);
         $this->stored();
         $this->em()->persist(RegulatoryFixtures::fromFile('social.smic_hourly', '2026-06-01', '12.31'));
         $this->em()->flush();
 
         self::assertCount(2, $this->em()->getRepository(RegulatoryValue::class)->findAll());
-        self::assertCount(0, $this->em()->getRepository(AuditEvent::class)->findAll());
+        self::assertSame($trail, $this->em()->getRepository(AuditEvent::class)->count([]), 'Nothing written to the trail.');
     }
 
     private function stored(): RegulatoryValue

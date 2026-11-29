@@ -24,12 +24,14 @@ use App\Service\Payroll\Settings\PayrollEstablishmentRules;
 use App\Service\Payroll\Settings\PayrollEstablishmentSheet;
 use App\Service\Regulatory\RegulatorySync;
 use App\Tests\Support\SavesDossiers;
+use App\Tests\Support\StartsWithoutRegulatoryValues;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /** The payroll's settings in a dossier (step 4.1): the standard plan, a rubrique by hand, the bodies, the establishment. */
 final class PayrollSettingsTest extends KernelTestCase
 {
+    use StartsWithoutRegulatoryValues;
     use SavesDossiers;
 
     public function testTheStandardPlanGoesIntoAnEmptyPlanOnce(): void
@@ -45,7 +47,7 @@ final class PayrollSettingsTest extends KernelTestCase
         $plan = self::getContainer()->get(PayrollItemRepository::class)->findPlan($dossier);
         self::assertSame(['1000', '1010'], [$plan[0]->getCode(), $plan[1]->getCode()], 'The gross pay first.');
         self::assertSame('4200', $plan[57]->getCode(), 'The withholding tax last.');
-        self::assertSame(1, self::getContainer()->get(EntityManagerInterface::class)->getRepository(AuditEvent::class)->count(['action' => AuditAction::PayrollPlanInstalled]));
+        self::assertSame(1, self::getContainer()->get(EntityManagerInterface::class)->getRepository(AuditEvent::class)->count(['action' => AuditAction::PayrollPlanInstalled, 'dossierId' => $dossier->getId()]));
 
         $this->expectException(\LogicException::class);
         $installer->installStandard($dossier, 'test');
@@ -55,6 +57,8 @@ final class PayrollSettingsTest extends KernelTestCase
     {
         [$dossier, $student] = $this->setUpDossier();
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        // Before the millésimes are installed (the test database is prepared with them).
+        self::forgetRegulatoryValues($entityManager);
         $bodies = self::getContainer()->get(PayrollBodySheet::class);
         $bodyDraft = new PayrollBodyDraft();
         [$bodyDraft->kind, $bodyDraft->name] = ['urssaf', 'Urssaf Rhône-Alpes'];
@@ -77,7 +81,7 @@ final class PayrollSettingsTest extends KernelTestCase
         self::assertNotNull($spec, implode(' ', $draft->errors));
         $item = $sheet->create($dossier, $spec, $student);
         $entityManager->flush();
-        self::assertSame(1, $entityManager->getRepository(AuditEvent::class)->count(['action' => AuditAction::PayrollItemCreated]));
+        self::assertSame(1, $entityManager->getRepository(AuditEvent::class)->count(['action' => AuditAction::PayrollItemCreated, 'dossierId' => $dossier->getId()]));
 
         self::assertNotNull($sheet->check(PayrollItemDraft::of($item), $dossier, $item), 'Its own code is not « taken ».');
         $duplicate = PayrollItemDraft::of($item);

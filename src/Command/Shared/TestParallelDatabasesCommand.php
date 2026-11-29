@@ -22,9 +22,10 @@ use Symfony\Component\Filesystem\Filesystem;
  * those copies from whichever test database the connection opens - `<database>_test` on a
  * workstation, `<database>_testci` on CI, where the migrations have just been replayed into it. Each
  * copy is dropped and written again, so running it after a schema change is the whole upgrade.
- * Each process's file storage (`var/cache/test/storage<token>`, config/packages/flysystem.yaml) is
- * emptied with it: the new databases number their dossiers from where the source stands, and a file
- * an earlier run left under a dossier's id would be read as that dossier's.
+ * Each process's file storage (`var/test-storage<token>`, config/packages/flysystem.yaml) is
+ * replaced by a copy of the source's: the rows copied may name files - the demonstration installed
+ * once into the test database (tests/README.md) carries its pièces - and a file an earlier run left
+ * under a dossier's id would otherwise be read as that dossier's.
  *
  * A copy rather than `doctrine:schema:update` per database: it is faster, and it carries the rows
  * the migrations insert, so the tests run on exactly what the migrations produced.
@@ -37,12 +38,15 @@ use Symfony\Component\Filesystem\Filesystem;
 )]
 final class TestParallelDatabasesCommand extends Command
 {
+    /** Each token's file storage is this directory, under the project, followed by the token (config/packages/flysystem.yaml). */
+    public const string STORAGE = '/var/test-storage';
+
     public function __construct(
         private readonly Connection $connection,
         #[Autowire('%kernel.environment%')]
         private readonly string $environment,
-        #[Autowire('%kernel.cache_dir%')]
-        private readonly string $cacheDir,
+        #[Autowire('%kernel.project_dir%')]
+        private readonly string $projectDir,
     ) {
         parent::__construct();
     }
@@ -94,9 +98,14 @@ final class TestParallelDatabasesCommand extends Command
         $this->connection->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
         try {
             $filesystem = new Filesystem();
+            $sourceStorage = $this->projectDir.self::STORAGE.substr($source, \strlen($prefix));
             foreach ($targets as $token => $target) {
                 $this->copy($source, $target, $tables, $characterSet, $collation);
-                $filesystem->remove($this->cacheDir.'/storage'.($token + 1));
+                $targetStorage = $this->projectDir.self::STORAGE.($token + 1);
+                $filesystem->remove($targetStorage);
+                if (is_dir($sourceStorage)) {
+                    $filesystem->mirror($sourceStorage, $targetStorage);
+                }
                 $io->writeln(\sprintf('%s → %s (%d tables)', $source, $target, \count($tables)));
             }
         } finally {

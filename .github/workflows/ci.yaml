@@ -243,6 +243,15 @@ jobs:
         if: needs.release.outputs.only != 'true'
         run: docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:schema:validate
 
+      # The demonstration installed once into the test database, with the millésimes it reads: some
+      # forty tests use it, and each installed it again (35 to 40 s each, most of the run). The
+      # copies below carry it, rows and files; a test that still finds it missing installs it.
+      - name: Install the demonstration into the test database
+        if: needs.release.outputs.only != 'true'
+        run: |
+          docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:regulatory:sync --no-interaction
+          docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:demo:install --no-interaction
+
       # One database per ParaTest process (`peyra_test1`…), copied from the one the migrations were
       # just replayed into, rows included. The test cache is warmed first, or the processes would
       # all compile the container into the same directory at once.
@@ -323,6 +332,8 @@ jobs:
           docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:database:create --if-not-exists
           docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
           docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console cache:warmup
+          docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:regulatory:sync --no-interaction
+          docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:demo:install --no-interaction
 
       # The list is sorted explicitly (LC_ALL=C): an order read from the file system would differ
       # from one runner to the next, and a leak found once could hide the next time.

@@ -621,6 +621,12 @@ Conception § 5, held by code in `src/Entity/Accounting/`, `src/Service/Accounti
   code whose kind accepts the account's nature (its own collective, or 416000/419100 for a
   customer); a general account's line may name only the third party kept on it (455100). A due
   date only on a lettrable account.
+- **`App\Doctrine\ReferenceMemo`** keeps, for a request or a command batch, what the Ledger would
+  read again at every entry (accounts by number, journals and third parties by code, the period of a
+  day, analytic sections, the analytic catalogue): an entity answered again only while Doctrine
+  manages it and it still fits, a miss never kept, the catalogue forgotten at a flush touching the
+  analytic plan or an account, everything at a clear and between two requests. `validate()` loads a
+  batch's lines in one query and locks it with one SELECT … FOR UPDATE. Never cache a lookup elsewhere.
 - **`LedgerReader`**: every figure is an aggregate query over the lines - `accountTotals()`,
   `accountBalance()`, `thirdPartyTotals()`, `thirdPartyBalance()`, `movements()` (running balance),
   `trialBalance()`, `generalLedger()` - over a window of days and an `EntryScope` (validated only,
@@ -1722,6 +1728,11 @@ Reach for these rather than re-implement them; each has its test.
   `phpdoc_align` off.
 - **No Rector in the toolchain.** Never run `ControllerMethodInjectionToConstructorRector` nor
   `RemoveDefaultValueFromAssignedPropertyRector` (see Formatool's `CLAUDE.md` for why).
+- **The test database carries the demonstration** (tests/README.md): installed once after the
+  migrations, copied with each ParaTest database and its files, its files put back after each test
+  (`DemoFilesGuard`). A test that needs it absent says so (`StartsWithoutDemonstration`,
+  `StartsWithoutRegulatoryValues`); one that reads the audit trail reads its own lines
+  (`ReadsItsOwnTrail`); never count a whole table.
 - **Tests**: unit tests over pure services, one test per Voter, a functional smoke test that requests
   each main screen as a student and as a teacher. The accounting engine's invariants, the
   correction and payroll are tested on reference cases of each millésime. ParaTest for the suite.

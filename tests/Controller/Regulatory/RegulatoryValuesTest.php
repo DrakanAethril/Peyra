@@ -11,6 +11,7 @@ use App\Enum\Regulatory\RegulatoryOrigin;
 use App\Repository\Regulatory\RegulatoryValueRepository;
 use App\Tests\Support\RegulatoryFixtures;
 use App\Tests\Support\SignsIn;
+use App\Tests\Support\StartsWithoutRegulatoryValues;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -23,6 +24,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class RegulatoryValuesTest extends WebTestCase
 {
     use SignsIn;
+    use StartsWithoutRegulatoryValues;
 
     public function testAMillesimeListsItsValuesFilteredByDomain(): void
     {
@@ -144,6 +146,7 @@ final class RegulatoryValuesTest extends WebTestCase
     {
         $client = $this->signedIn('prof.martin');
         $this->seed($client);
+        $trail = $this->em($client)->getRepository(AuditEvent::class)->count([]);
 
         $crawler = $client->request('GET', '/teacher/regulatory/social.smic_hourly/new');
         $client->submit($crawler->filter('#regulatory-form')->form(), ['effective_from' => '', 'leaf' => ['0' => 'douze'], 'source_url' => 'urssaf.fr', 'consulted_on' => '2027-02-31', 'verified' => '1']);
@@ -160,7 +163,7 @@ final class RegulatoryValuesTest extends WebTestCase
         $client->submit($crawler->filter('#regulatory-form')->form(), ['effective_from' => '2026-06-01', 'leaf' => ['0' => '12,31'], 'source_url' => 'https://www.urssaf.fr/accueil/outils-documentation/taux-baremes.html', 'consulted_on' => '2026-11-27', 'verified' => '1']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.px-alert', 'Rien ne change : c’est déjà la valeur du 01/06/2026.');
-        self::assertSame(0, $this->em($client)->getRepository(AuditEvent::class)->count([]));
+        self::assertSame($trail, $this->em($client)->getRepository(AuditEvent::class)->count([]), 'Nothing written to the trail.');
     }
 
     public function testAForgedPostIsRefused(): void
@@ -188,6 +191,7 @@ final class RegulatoryValuesTest extends WebTestCase
         $client = static::createClient();
         $this->submitLogin($client, $login);
         self::assertResponseRedirects();
+        self::forgetRegulatoryValues($this->em($client));
 
         return $client;
     }
