@@ -286,7 +286,7 @@ never by discipline.
 - **The correction is a pure function over primitives**, tested as such (§ 6). The answer key never
   reaches a student's browser, and the teacher's decision is the only assessment kept.
 - **The SQL tool never touches the application database** (§ 7): a documented teaching schema,
-  exported to SQLite and queried read-only in the browser.
+  exported to SQLite and queried read-only in the browser (« SQL query tool » below).
 - **Personal data** are the students' names and the trace of their work, read by their teachers.
   The companies and employees are fictitious.
 
@@ -1452,6 +1452,12 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   Step 5.4b adds `/ratios`, `/funding`, `/comparison`, `/comment`: the pure `FinancialRatios` (days in 30/360 of the period, `commercialDays()`) and `FundingTable` (PCG funding table and cash flows **on the books, without retreatment**, against the previous exercise's balance sheet or, without entries there, the opening balance - `FinancialStatementsReader::opening()`); its two identities (ΔFRNG of the table = ΔFRNG of the two balance sheets, flows = ΔTN) hold by construction and are tested - a line added to one side must come with its counterpart. The comment is `FinancialAnalysis::$comments` (text by `AnalysisCommentRubric`).
 - `FinancialAnalysis` (one per dossier, made at its first save) keeps only `Retreatments` (cents; external staff and lease payments null = proposed from 621/612, but at « Aucun filet ») and the answers; same cells as the costs (`costs/_cell.html.twig`). Demonstration: `fixtures/demo/financial_analysis.yaml` (the forklift's lease).
 - **Pilotage › Investissement** (step 5.5, `/d/{dossier}/investments…`, `src/Service/Finance/Investment/`): an `InvestmentStudy` keeps only hypotheses (`project`, `financing` JSON) like a budget; `InvestmentStudyReader` works out the pure `InvestmentProject` (flows, NPV = sum of the discounted flows rounded each, IRR by bisection in `BigDecimal` to `InvestmentRounding::IRR_TOLERANCE` - never a float), `FinancingComparison`, `FundingPlan`. **`LoanSchedule` is the one amortisation table** (annuities or constant amortisation, any periodicity: the caller passes the period's rate) - the inventory's loans (3.5) use it rather than another. Demonstration: `fixtures/demo/investments.yaml`.
+
+## SQL query tool (built at step 5.6)
+
+- **Système d'information › Requêteur SQL** (`/d/{dossier}/sql[/{query}|/schema|/database.sqlite]`, `src/Service/SqlLab/`): `TeachingSchema` is the one description of the thirteen French tables (DDL with its comments kept in `sqlite_master`, the tree, the diagram `SchemaDiagram`); `SqlProjection` fills them through the ORM in the dossier's context (amounts as exact euro texts, never a float), `SqlDatabaseFile` writes the SQLite file with pdo_sqlite. **The browser runs every query** (`sql_lab_controller.js`, sql.js 1.13.0 vendored in `assets/sqljs/`, `NOTICE`): the server never runs a student's query - only a teacher's (the answer key's, the demonstration's) through `SqlDatabaseFile::run()`, read-only. A table added to the projection is a column list in `TeachingSchema` and a row map in `SqlProjection`, both or the fill throws.
+- `SqlQuery` (DossierOwned, `SqlQueries` the one door) keeps a saved query's text and the result the browser printed (`SqlResult`, texts or null). **A mission task of check `query`** ticks itself once a query is joined to it (`MissionDetections`, `query:<key>`); the answer key's query is the one the teacher joined in the answer key's copy, read by `AnswerKeys::record()` into `MissionAnswerKey::$queries`; `SqlCorrections` (Mission/Correction) runs it on the student's base at « Rendu » and compares the **results** with the pure `SqlResultComparator` (numbers to the cent, rows as a bag unless the reference has a top-level ORDER BY, `SqlText`).
+- The dev asset server needs `asset_mapper.extensions.wasm` to send `application/wasm` (Caddy knows it in production).
 
 ## Cross-cutting building blocks (built at step 0.6a)
 
