@@ -4,7 +4,7 @@
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        padding: 1px var(--px-space-8);
+        padding: 2px var(--px-space-8);
         border-radius: var(--px-radius-pill);
         font-family: var(--px-font-ui);
         font-size: var(--px-fs-12);

@@ -3,15 +3,25 @@
     .px-card {
         display: grid;
         min-width: 0;
-        overflow: hidden;
         background: var(--px-surface);
         border: 1px solid var(--px-border);
-        border-radius: var(--px-radius-lg);
+        border-radius: var(--px-radius-md);
+        box-shadow: var(--px-shadow-card);
     }
 
-    /* A card holding a picker lets its list out: the list is anchored under the field. */
-    .px-card:has(.px-picker) {
-        overflow: visible;
+    /*
+     * A card never clips: a calendar, a picker list or a menu opened in it is drawn over what
+     * lies beyond its edge. The rounded corners are carried by the first and last child instead
+     * (a table wrapper or a head with its own ground follows the card's curve).
+     */
+    .px-card > :first-child {
+        border-start-start-radius: inherit;
+        border-start-end-radius: inherit;
+    }
+
+    .px-card > :last-child {
+        border-end-start-radius: inherit;
+        border-end-end-radius: inherit;
     }
 
     /* An ordinal (« 1er ») in the meta is raised without opening the line. */
@@ -25,14 +35,14 @@
         flex-wrap: wrap; /* the filters give way to a second line before the title is squeezed onto two */
         align-items: center;
         gap: var(--px-space-4) var(--px-space-8);
-        min-height: 36px;
-        padding: var(--px-space-8) var(--px-space-12);
+        min-height: 44px;
+        padding: var(--px-space-10) var(--px-space-16);
         border-block-end: 1px solid var(--px-border-row);
 
         & > h2,
         & > h3 {
             color: var(--px-text-strong);
-            font-size: var(--px-fs-13);
+            font-size: var(--px-fs-14);
             font-weight: var(--px-fw-semibold);
         }
 
@@ -58,7 +68,7 @@
     .px-card__body {
         display: grid;
         gap: var(--px-space-8);
-        padding: var(--px-space-10) var(--px-space-12);
+        padding: var(--px-space-16);
     }
 
     .px-card--flush > .px-card__body {
@@ -70,7 +80,7 @@
         display: flex;
         align-items: center;
         gap: var(--px-space-8);
-        padding: 7px var(--px-space-12);
+        padding: var(--px-space-8) var(--px-space-16);
         border-block-start: 1px solid var(--px-border-row);
         color: var(--px-text-muted);
         font-size: var(--px-fs-12);
@@ -91,10 +101,11 @@
         display: grid;
         gap: 1px;
         align-content: start;
-        padding: 9px var(--px-space-12);
+        padding: var(--px-space-12) var(--px-space-16);
         background: var(--px-surface);
         border: 1px solid var(--px-border);
-        border-radius: var(--px-radius-lg);
+        border-radius: var(--px-radius-md);
+        box-shadow: var(--px-shadow-card);
         color: inherit;
         text-decoration: none;
     }
@@ -112,17 +123,18 @@
     }
 
     .px-kpi__label {
-        color: var(--px-text-muted);
+        color: var(--px-neutral-text);
         font-size: var(--px-fs-12);
         font-weight: var(--px-fw-medium);
     }
 
     .px-kpi__value {
         color: var(--px-text-strong);
-        font-size: var(--px-fs-20);
+        font-size: var(--px-fs-24);
         font-weight: var(--px-fw-semibold);
         line-height: 1.2;
-        letter-spacing: -.02em;
+        letter-spacing: -.01em;
+        font-variant-numeric: tabular-nums;
     }
 
     .px-kpi__value--ok {

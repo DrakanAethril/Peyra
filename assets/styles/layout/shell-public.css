@@ -15,7 +15,7 @@
         padding: var(--px-space-32);
         background: var(--px-surface);
         border: 1px solid var(--px-border);
-        border-radius: var(--px-radius-lg);
+        border-radius: var(--px-radius-md);
     }
 
     .px-public__card--wide {
