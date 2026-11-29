@@ -241,6 +241,37 @@ Gotchas met while building it:
   missing (listed at its end). No colour in `components/` or `layout/` — `DesignTokensTest` refuses
   one, checks every `var(--px-…)` is declared, and recomputes the contrast pairs of § 2.3 from the
   file.
+- **Direction A « Atelier »** (2026-11-29, lot 1): same token names, new values - ground `#f6f7f9`,
+  text `#14202b` (muted `#5b6b7b`, labels `neutral-text` `#4a5866`), borders `#e3e7ed` / `#cfd6df`,
+  rail `#12344d` with a 10 % white active item and a 3 px gold marker, success `#1e8a5a` (text
+  `#17704a`), warning `#b7791f` (text `#8a5a10`). Inter everywhere, titles included (the teacher
+  space no longer loads the serif for titles; page title 24 px there, 20 px in the student space),
+  tabular figures on the body. Radius 8 px for cards, popovers, dialogs, 6 px for controls; controls
+  36 px (buttons 32 px, except beside a field where they take the field's 36 px); card shadow
+  `--px-shadow-card`, popover shadow `--px-shadow-pop`. **A card never clips** (no `overflow`): the
+  first and last child carry its corners, so a calendar, a picker list or a menu opened inside is
+  drawn above its edge - never put `overflow: hidden` on an ancestor of a popover. A button beside
+  a field (`.px-formline__control`, `.px-formrow`, a `.px-cluster` holding a `.px-field`) stands on
+  the field's bottom edge and is as tall; those height rules sit in `px.utilities` to beat
+  `.px-btn`. `.px-fieldgrid` takes as many 240 px columns as fit and caps a field at 360 px
+  (`--wide` 740 px, `__full` uncapped): a field is as wide as its content needs, a hint wraps inside
+  it. **Teacher space** (lot 2, `layout/shell-teacher.css`): 32 px page margin and 16 px between
+  cards (`--px-page-gutter`, `--px-gap`), the top bar, module tabs, page head and status bar start on
+  the content's line, tabs and steps inside the page sit on the cards' edge, KPI figures 28 px, figures
+  (`.px-u-num`) in Inter tabular rather than mono, a select in a table cell capped at 360 px. A rule
+  on a *component* class (`.px-tabs`, `.px-kpi`) must sit in `px.components`, not `px.layout`: the
+  later layer wins whatever the specificity. New layout classes: `.px-split--form` (a form and its
+  result, the result 320-440 px), `.px-formline__control--auto` (the control keeps its width, a date,
+  and the button follows it). A date in a table is `px-u-nowrap`, never `px-u-code` (mono is for codes).
+  **Student space** (lot 3, `layout/shell-student.css`): the PGI shell keeps its 16 px gutters, row
+  heights and monospaced grids (entry, lettering, tax form, payslip, stock count: nothing there may
+  gain height) and takes the rest of A through the tokens and lot 1's rules - Inter, the gold-marked
+  rail, cards that never clip (F4 pickers, date pickers, export menus and Ctrl K were checked open).
+  Tabs and steps inside the page sit on the cards' edge as in the teacher space. Amounts and figures
+  (`.px-u-num`) are Inter tabular **outside** those five grids and stay mono inside them; codes stay
+  mono everywhere. A date in a table whose header is left-aligned is `px-u-nowrap`, not `px-u-num`
+  (which right-aligns it). The « Poser un point » form is a `.px-formline` (the button on the input's
+  bottom edge, the hint below); `.px-restore-pose` and its 19 px margin hack are gone.
 - **Components** `Px:*`: class in `src/Twig/Components/Px/` when there is a rule to hold (refused
   variant or tone, a count without its words, a trail starting with « Accueil »…), template in
   `templates/components/Px/`. Screens use the component, never the raw classes; the layout classes
@@ -599,6 +630,12 @@ Conception § 5, held by code in `src/Entity/Accounting/`, `src/Service/Accounti
   code whose kind accepts the account's nature (its own collective, or 416000/419100 for a
   customer); a general account's line may name only the third party kept on it (455100). A due
   date only on a lettrable account.
+- **`App\Doctrine\ReferenceMemo`** keeps, for a request or a command batch, what the Ledger would
+  read again at every entry (accounts by number, journals and third parties by code, the period of a
+  day, analytic sections, the analytic catalogue): an entity answered again only while Doctrine
+  manages it and it still fits, a miss never kept, the catalogue forgotten at a flush touching the
+  analytic plan or an account, everything at a clear and between two requests. `validate()` loads a
+  batch's lines in one query and locks it with one SELECT … FOR UPDATE. Never cache a lookup elsewhere.
 - **`LedgerReader`**: every figure is an aggregate query over the lines - `accountTotals()`,
   `accountBalance()`, `thirdPartyTotals()`, `thirdPartyBalance()`, `movements()` (running balance),
   `trialBalance()`, `generalLedger()` - over a window of days and an `EntryScope` (validated only,
@@ -1700,6 +1737,11 @@ Reach for these rather than re-implement them; each has its test.
   `phpdoc_align` off.
 - **No Rector in the toolchain.** Never run `ControllerMethodInjectionToConstructorRector` nor
   `RemoveDefaultValueFromAssignedPropertyRector` (see Formatool's `CLAUDE.md` for why).
+- **The test database carries the demonstration** (tests/README.md): installed once after the
+  migrations, copied with each ParaTest database and its files, its files put back after each test
+  (`DemoFilesGuard`). A test that needs it absent says so (`StartsWithoutDemonstration`,
+  `StartsWithoutRegulatoryValues`); one that reads the audit trail reads its own lines
+  (`ReadsItsOwnTrail`); never count a whole table.
 - **Tests**: unit tests over pure services, one test per Voter, a functional smoke test that requests
   each main screen as a student and as a teacher. The accounting engine's invariants, the
   correction and payroll are tested on reference cases of each millésime. ParaTest for the suite.
@@ -1711,6 +1753,13 @@ Reach for these rather than re-implement them; each has its test.
   may skip it — on the `push` trigger only, never on `pull_request`. A newer push cancels a pull
   request's run, **never a push to `staging`** (a group per run): two tracks push more often than
   a run lasts.
+- **Code already tested is never tested again** (the user's rule of 2026-11-29). The first job,
+  « Already tested », finds the commit whose Checks run vouches for the code - the push to
+  staging of the same commit, for the pull request from staging; the parent, for a release commit
+  (`config/changelog.yaml` alone changed) - waits for that run if it is still going, and when it
+  succeeded Checks only checks the release file (`.github/scripts/release_files.py`, ChangelogTest's
+  rules). The one-process halves run on the pull request to main only (and by hand): a leak of
+  global state can wait for the release. The release note goes in a commit of its own, after the code.
 
 ## Git workflow
 
@@ -1724,7 +1773,10 @@ Reach for these rather than re-implement them; each has its test.
 - **Commit messages are French**, `type(scope): …`, with **no `Co-Authored-By` trailer**. Commits are
   SSH-signed.
 - **A production deploy is the only action always confirmed before running**: a pull request from
-  `staging` to `main`, merged once green. Each release writes its note in `config/changelog.yaml`
+  `staging` to `main`, merged once green. The merge deploys by itself (`.github/workflows/deploy.yaml`: VPN, `deploy-prod.sh`
+  over SSH on Peyra's server, `/login` awaited from the internet, Discord announcement; secrets
+  `PEYRA_*` in the `production` environment, listed at the top of the workflow). The `peyra-deploy`
+  skill walks the whole release. Each release writes its note in `config/changelog.yaml`
   (CalVer, the date it went live; read by `/changelog`, a public screen like « À propos »;
   `ChangelogTest` refuses a version that is not its date) before the pull request.
 

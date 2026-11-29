@@ -1,0 +1,31 @@
+/*
+ * What the student space (the PGI shell) takes of direction A, and what it deliberately keeps: it
+ * imitates professional accounting software, so rows, gutters and the monospaced grids stay as dense
+ * as they were. Nothing here may add height to a row or a line.
+ */
+
+/* Tabs and steps inside the page sit on the cards' edge, not indented a second time (component classes: their layer). */
+@layer px.components {
+    body[data-shell="student"] .px-page .px-tabs,
+    body[data-shell="student"] .px-page .px-stepper:not(.px-stepper--vertical) {
+        padding-inline: 0;
+    }
+
+    body[data-shell="student"] .px-page .px-tabs__tab:first-child {
+        padding-inline-start: 0;
+    }
+}
+
+/*
+ * Figures outside the dense grids take the interface's face, tabular and right-aligned, so a column
+ * of amounts still lines up to the unit; the entry, lettering, tax-form, payslip and stock-count
+ * grids keep the monospace they are measured in (their cells are typed into, and their columns are
+ * sized in characters). Mono stays for codes everywhere.
+ */
+@layer px.utilities {
+    body[data-shell="student"] .px-u-num:not(:where(.px-entry, .px-lettering, .px-taxform, .px-payslip, .px-stock-count) *) {
+        font-family: var(--px-font-ui);
+        font-size: var(--px-fs-13);
+        font-weight: var(--px-fw-medium);
+    }
+}

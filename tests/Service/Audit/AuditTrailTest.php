@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Audit;
 
+use App\Entity\Audit\AuditEvent;
 use App\Entity\Identity\User;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Identity\AccountKind;
@@ -37,7 +38,11 @@ final class AuditTrailTest extends KernelTestCase
         self::assertSame('Valeur réglementaire datée ajoutée', $lines[0]->getAction()->label());
         self::assertSame(['correction' => false], $lines[0]->getDetails());
 
-        $system = self::getContainer()->get(AuditEventRepository::class)->findForSubject('regulatory_file', '2026');
+        // The line written here, not the one of the millésimes installed with the test database.
+        $system = array_values(array_filter(
+            self::getContainer()->get(AuditEventRepository::class)->findForSubject('regulatory_file', '2026'),
+            static fn (AuditEvent $event): bool => '2026-11-27 14:02:00' === $event->getOccurredAt()->format('Y-m-d H:i:s'),
+        ));
         self::assertNull($system[0]->getActor());
         self::assertSame('app:regulatory:sync', $system[0]->getActorName());
         self::assertSame(255, mb_strlen($system[0]->getSummary()), 'A sentence too long is cut, never refused.');

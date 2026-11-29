@@ -6,7 +6,7 @@
         gap: var(--px-space-10);
         padding: var(--px-space-8) var(--px-space-12);
         border: 1px solid;
-        border-radius: var(--px-radius-lg);
+        border-radius: var(--px-radius-md);
         color: var(--px-text);
         font-size: var(--px-fs-13);
 
@@ -76,7 +76,7 @@
         padding: var(--px-space-6) var(--px-space-12);
         background: var(--px-mission-bg);
         border: 1px solid var(--px-mission-border);
-        border-radius: var(--px-radius-lg);
+        border-radius: var(--px-radius-md);
         color: var(--px-mission-text);
         font-size: var(--px-fs-13);
 

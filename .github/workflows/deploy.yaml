@@ -1,0 +1,180 @@
+---
+# Production deploy, as Formatool's (.github/workflows/deploy.yaml there holds the long reasons):
+# a push to main reaches the school's network through its OpenVPN, SSHes into Peyra's server and
+# runs deploy-prod.sh there (gitignored, copied by hand: design/validated/prod/PREMIER-DEPLOIEMENT.md),
+# then waits for the public address to answer and announces the release on Discord.
+#
+# Secrets in the « production » environment (Settings › Environments), the variable at the
+# repository's level; Formatool's are the same names with BEAUP_ for PEYRA_:
+#   PEYRA_VPN_OVPN_CONFIG          the .ovpn client profile, whole
+#   PEYRA_VPN_AUTH_USERNAME        the VPN account
+#   PEYRA_VPN_AUTH_PASSWORD
+#   PEYRA_DEPLOY_HOST              Peyra's server, as seen through the VPN
+#   PEYRA_DEPLOY_USER              the account that runs deploy-prod.sh (docker group)
+#   PEYRA_DEPLOY_PATH              the checkout on the server (/srv/peyra)
+#   PEYRA_DEPLOY_SSH_PRIVATE_KEY   the private half of a key in that account's authorized_keys
+#   PEYRA_DISCORD_NOTIFS_WEBHOOK   the Discord webhook of the release channel (may be Formatool's: one channel)
+#   vars.PEYRA_APP_URL             https://pgi.beaupeyrat.org - a variable, not a secret
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+  # Re-runs a deploy from the Actions tab without a new merge.
+  workflow_dispatch: ~
+
+permissions:
+  contents: read
+
+# One deploy at a time, queued rather than cancelled: an in-flight `docker compose up` on the server
+# is never interrupted.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to production
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      # Only for the announcements: the version and its summary are read from config/changelog.yaml
+      # of the commit being deployed. The server pulls its own copy.
+      - name: Checkout the deployed commit
+        uses: actions/checkout@v7
+
+      - name: Prepare the announcer
+        run: python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml
+
+      # Before anything is touched, so a deploy stuck on the VPN shows as clearly as one that fails.
+      # A silent Discord never stops a deploy.
+      - name: Announce the start on Discord
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.PEYRA_DISCORD_NOTIFS_WEBHOOK }}
+          APP_URL: ${{ vars.PEYRA_APP_URL }}
+        run: python3 .github/scripts/announce_release.py --phase start
+
+      # Bounded: an apt mirror that stops answering would otherwise hold the runner, and every later
+      # deploy queued behind it, for the six-hour default (Formatool met it on 2026-08-19).
+      - name: Install OpenVPN
+        timeout-minutes: 5
+        run: sudo apt-get update && sudo apt-get install -y openvpn openvpn-systemd-resolved iputils-ping
+
+      - name: Write OpenVPN client config
+        env:
+          VPN_OVPN_CONFIG: ${{ secrets.PEYRA_VPN_OVPN_CONFIG }}
+        run: |
+          install -m 600 /dev/null "$RUNNER_TEMP/client.ovpn"
+          printf '%s' "$VPN_OVPN_CONFIG" > "$RUNNER_TEMP/client.ovpn"
+
+      - name: Write OpenVPN auth file
+        env:
+          VPN_AUTH_USERNAME: ${{ secrets.PEYRA_VPN_AUTH_USERNAME }}
+          VPN_AUTH_PASSWORD: ${{ secrets.PEYRA_VPN_AUTH_PASSWORD }}
+        run: |
+          install -m 600 /dev/null "$RUNNER_TEMP/auth.txt"
+          printf '%s\n%s\n' "$VPN_AUTH_USERNAME" "$VPN_AUTH_PASSWORD" > "$RUNNER_TEMP/auth.txt"
+
+      - name: Connect to VPN
+        run: |
+          sudo openvpn --config "$RUNNER_TEMP/client.ovpn" \
+            --auth-user-pass "$RUNNER_TEMP/auth.txt" \
+            --daemon --log /tmp/openvpn.log
+
+      # SSH's own port rather than a ping: a hardened host may drop ICMP and still accept SSH.
+      - name: Wait for VPN
+        timeout-minutes: 1
+        env:
+          DEPLOY_HOST: ${{ secrets.PEYRA_DEPLOY_HOST }}
+        run: until timeout 2 bash -c "echo > /dev/tcp/$DEPLOY_HOST/22" 2> /dev/null; do sleep 2; done
+
+      - name: Dump OpenVPN log on failure
+        if: failure()
+        run: sudo cat /tmp/openvpn.log
+
+      - name: Write SSH deploy key
+        env:
+          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.PEYRA_DEPLOY_SSH_PRIVATE_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+
+      - name: Add deploy host to known_hosts
+        env:
+          DEPLOY_HOST: ${{ secrets.PEYRA_DEPLOY_HOST }}
+        run: ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      # deploy-prod.sh must already be at $DEPLOY_PATH on the server, executable: it is gitignored
+      # (it carries the machine's own values) and `git reset` never places it. It fetches main,
+      # rebuilds the images without cache, migrates on start, syncs the millésimes and checks
+      # /health from the machine itself. Bounded far above its normal duration: the bound ends the
+      # waiting on a dead connection, never the script, which keeps running on the server.
+      - name: Deploy over SSH
+        timeout-minutes: 40
+        env:
+          DEPLOY_USER: ${{ secrets.PEYRA_DEPLOY_USER }}
+          DEPLOY_HOST: ${{ secrets.PEYRA_DEPLOY_HOST }}
+          DEPLOY_PATH: ${{ secrets.PEYRA_DEPLOY_PATH }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" DEPLOY_PATH="$DEPLOY_PATH" bash -s <<'REMOTE_SCRIPT'
+            set -euo pipefail
+            "$DEPLOY_PATH/deploy-prod.sh"
+          REMOTE_SCRIPT
+
+      - name: Disconnect VPN
+        if: always()
+        run: sudo pkill openvpn || true
+
+      # From the open internet, VPN dropped: the path a user takes, the establishment's nginx and
+      # the DNS included. A site that never comes back is a failed deploy, and the failure notice
+      # below is what should fire.
+      - name: Wait for the login page to answer
+        if: success()
+        timeout-minutes: 10
+        env:
+          APP_URL: ${{ vars.PEYRA_APP_URL }}
+        run: |
+          if [ -z "$APP_URL" ]; then
+            echo "PEYRA_APP_URL is not set - nothing to poll, moving on."
+            exit 0
+          fi
+
+          url="${APP_URL%/}/login"
+          deadline=$((SECONDS + 540))
+
+          while :; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$url" || true)
+
+            if [ "$code" = "200" ]; then
+              echo "$url answers 200 after ${SECONDS}s - the application is back."
+              exit 0
+            fi
+
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "$url still answers $code after ${SECONDS}s - giving up."
+              exit 1
+            fi
+
+            echo "$url answers $code, still starting up - retrying in 10s (${SECONDS}s elapsed)."
+            sleep 10
+          done
+
+      - name: Announce the release on Discord
+        if: success()
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.PEYRA_DISCORD_NOTIFS_WEBHOOK }}
+          APP_URL: ${{ vars.PEYRA_APP_URL }}
+        run: python3 .github/scripts/announce_release.py --phase success
+
+      # Last, VPN already down, with the link to this run.
+      - name: Announce the failure on Discord
+        if: failure()
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.PEYRA_DISCORD_NOTIFS_WEBHOOK }}
+          APP_URL: ${{ vars.PEYRA_APP_URL }}
+        run: python3 .github/scripts/announce_release.py --phase failure

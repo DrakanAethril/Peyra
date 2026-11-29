@@ -7,13 +7,13 @@
         justify-content: center;
         gap: var(--px-space-6);
         min-height: var(--px-control-md);
-        padding: 0 11px;
+        padding: 0 12px;
         border: 1px solid var(--px-border-strong);
-        border-radius: var(--px-radius-md);
+        border-radius: var(--px-radius-sm);
         background: var(--px-surface);
         color: var(--px-text);
         font-size: var(--px-fs-13);
-        font-weight: var(--px-fw-semibold);
+        font-weight: var(--px-fw-medium);
         line-height: 1.2;
         white-space: nowrap;
         text-decoration: none;

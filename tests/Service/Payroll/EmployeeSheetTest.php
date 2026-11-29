@@ -111,9 +111,9 @@ final class EmployeeSheetTest extends KernelTestCase
         $entityManager->flush();
         self::assertSame([], self::getContainer()->get(EmployeeRepository::class)->findByDossier($dossier));
         $events = $entityManager->getRepository(AuditEvent::class);
-        self::assertSame(1, $events->count(['action' => AuditAction::EmployeeCreated]));
-        self::assertSame(4, $events->count(['action' => AuditAction::EmployeeChanged]));
-        self::assertSame(1, $events->count(['action' => AuditAction::EmployeeDeleted]));
+        self::assertSame(1, $events->count(['action' => AuditAction::EmployeeCreated, 'dossierId' => $dossier->getId()]));
+        self::assertSame(4, $events->count(['action' => AuditAction::EmployeeChanged, 'dossierId' => $dossier->getId()]));
+        self::assertSame(1, $events->count(['action' => AuditAction::EmployeeDeleted, 'dossierId' => $dossier->getId()]));
     }
 
     /** @return array{Dossier, User} */

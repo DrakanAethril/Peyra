@@ -63,11 +63,40 @@ docker compose exec -e APP_ENV=test php bin/console doctrine:migrations:migrate 
 
 `--allow-no-migration` only matters until the first migration exists.
 
+## The demonstration in the test database
+
+Some forty tests work on the demonstration (Menuiserie Vasseur, both templates). Each one asks
+`DemoInstaller::installTemplate()`, which does nothing when it is already there, then
+`findTemplate()`. Installing it takes 35 to 40 s; installed once into the test database, the tests
+find it and skip that. So, after the migrations:
+
+```console
+docker compose exec -e APP_ENV=test php bin/console app:regulatory:sync --no-interaction
+docker compose exec -e APP_ENV=test php bin/console app:demo:install --no-interaction
+```
+
+Without it the suite still passes, only slower: each of those tests installs the demonstration
+inside its own transaction. With it, two things hold the database the run started from:
+
+- the rows: DAMA rolls back each test's transaction;
+- the files: its pièces live in the test storage, `var/test-storage<TEST_TOKEN>` (outside the cache,
+  so a `cache:clear` keeps them), and a test that deletes some (a restore point, a dossier deleted)
+  gets them back at its end from `tests/Support/DemoFilesGuard`, which read them when the process
+  started.
+
+A test that needs the demonstration absent deletes it itself, inside its transaction
+(`DemoInstallCommandTest`, which proves the installation from nothing).
+
+Recreating the test database (drop, create, migrate), empty `var/test-storage` too, inside the
+container (`docker compose exec php rm -rf var/test-storage`): the new demonstration takes the same
+dossier ids, and its files would join the ones the previous installation left there.
+
 ## Running the suite in parallel
 
 ParaTest runs the suite in several processes, and each process opens its own database,
 `<database>_test<N>`: ParaTest sets `TEST_TOKEN` to the process number, and `dbname_suffix` appends
-it. Those databases are copies of `<database>_test`, tables and rows, written by
+it. Those databases are copies of `<database>_test`, tables and rows - the demonstration included,
+its files copied with it into each process's storage -, written by
 `app:test:parallel-databases` (dropped and written again at each run, so running it after a schema
 change is the whole upgrade). Warm the test cache first, or the processes all compile the container
 into the same directory at once:
@@ -90,4 +119,6 @@ in `peyra_testci`: replaying its sequence on a workstation leaves your own `peyr
 docker compose exec -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:database:create --if-not-exists
 docker compose exec -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 docker compose exec -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:schema:validate
+docker compose exec -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:regulatory:sync --no-interaction
+docker compose exec -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:demo:install --no-interaction
 ```

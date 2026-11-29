@@ -29,8 +29,9 @@ flysystem:
             options:
                 source: 'documents.%env(PEYRA_STORAGE)%'
 
-# A directory under the cache instead: each test run, and each ParaTest process's cache, starts
-# from nothing, and a test never reaches the development volume.
+# A directory of the test run's own instead, never the development volume. Outside the cache, so
+# that a cache:clear does not take the files of the demonstration the test database was prepared
+# with (tests/README.md): app:test:parallel-databases copies it with each database.
 when@test:
     flysystem:
         storages:
@@ -39,4 +40,5 @@ when@test:
                 options:
                     # One directory per ParaTest process, as each has its own database: two
                     # processes number their dossiers alike, and a dossier's files are its prefix.
-                    directory: '%kernel.cache_dir%/storage%env(default::TEST_TOKEN)%'
+                    # App\Command\Shared\TestParallelDatabasesCommand::STORAGE names the same place.
+                    directory: '%kernel.project_dir%/var/test-storage%env(default::TEST_TOKEN)%'

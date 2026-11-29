@@ -83,7 +83,7 @@
                                     <td class="px-u-code">{{ line.account }}</td>
                                     <td class="px-u-code">{{ line.thirdParty }}</td>
                                     <td>{{ line.label }}</td>
-                                    <td class="px-u-num">{{ line.dueDate ? line.dueDate|date('d/m/Y') : '' }}</td>
+                                    <td class="px-u-nowrap">{{ line.dueDate ? line.dueDate|date('d/m/Y') : '' }}</td>
                                     <td class="px-u-num">{{ line.debit.isZero() ? '' : line.debit|amount }}</td>
                                     <td class="px-u-num">{{ line.credit.isZero() ? '' : line.credit|amount }}</td>
                                 </tr>

@@ -70,7 +70,9 @@ final class TemplateLibraryTest extends KernelTestCase
         $this->entityManager->flush();
 
         $library = self::getContainer()->get(TemplateLibrary::class);
-        $cards = $library->cards($this->durand);
+        // The cards of this test's templates: the common library also holds the demonstration the
+        // test database was prepared with.
+        $cards = array_values(array_filter($library->cards($this->durand), static fn (TemplateCard $card): bool => \in_array($card->template, [$mine, $hers, $common], true)));
 
         self::assertSame([[$mine, TemplateShelf::Mine], [$hers, TemplateShelf::Shared], [$common, TemplateShelf::Common]], array_map(static fn (TemplateCard $card): array => [$card->template, $card->shelf], $cards));
         self::assertTrue($cards[1]->sharedForChange);

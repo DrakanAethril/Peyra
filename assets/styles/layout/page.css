@@ -35,7 +35,7 @@
         & > * {
             font-family: var(--px-font-ui);
         }
-        font-size: var(--px-fs-18);
+        font-size: var(--px-fs-20);
         font-weight: var(--px-fw-semibold);
         line-height: var(--px-lh-tight);
         letter-spacing: var(--px-track-title);
@@ -124,6 +124,11 @@
         grid-template-columns: 250px minmax(0, 1fr);
     }
 
+    /* A form with its result beside it (the generator's pièce and its PDF): the form takes what the preview leaves. */
+    .px-split--form {
+        grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+    }
+
     /* The payslip (maquette 4): the employees and the elements of the month beside the payslip. */
     .px-split--payslip {
         grid-template-columns: 340px minmax(0, 1fr);
@@ -140,6 +145,7 @@
         .px-split--doc,
         .px-split--even,
         .px-split--side,
+        .px-split--form,
         .px-split--payslip {
             grid-template-columns: minmax(0, 1fr);
         }
@@ -159,20 +165,29 @@
 }
 
 @layer px.layout {
-    /* A short form on one line: one field whose control row also holds the button. */
+    /*
+     * Fields and their buttons share one line: a button next to a field is aligned on the field's
+     * own box (the control, never the label above it) and takes its height.
+     */
     .px-formline > .px-field {
         max-width: 520px;
     }
 
     .px-formline__control {
         display: flex;
-        align-items: center;
+        align-items: stretch;
         gap: var(--px-space-8);
 
         & > :first-child {
             flex: 1;
             min-width: 0;
         }
+
+    }
+
+    /* The control keeps its own width (a date), the button follows it. */
+    .px-formline__control--auto > :first-child {
+        flex: 0 0 auto;
     }
 
     /* A form of a few short fields side by side, its button at the end of the line. */
@@ -180,37 +195,49 @@
         display: flex;
         flex-wrap: wrap;
         align-items: flex-end;
-        gap: var(--px-space-12);
+        gap: var(--px-space-16) var(--px-space-12);
 
         & > .px-field {
-            flex: 0 1 220px;
-            min-width: 160px;
+            flex: 0 1 200px;
+            min-width: 140px;
+        }
+
+        & > .px-field--short {
+            flex-basis: 140px;
         }
 
         & > .px-field--wide {
             flex-basis: 320px;
         }
 
-        & > .px-btn,
         & > .px-check {
-            margin-block-end: 2px;
+            align-items: center;
         }
     }
 
-    /* A fiche's fields on four columns (design-ux.md § 3.1, gabarit F), two under 1280 px. */
+    /* A cluster that holds a field with its button(s): the buttons stand on the field's bottom edge. */
+    .px-cluster:has(> .px-field) {
+        align-items: flex-end;
+    }
+
+    /* A fiche's fields on as many columns as the width holds, 190 px at least (design-ux.md § 3.1, gabarit F). */
     .px-fieldgrid {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: var(--px-space-12) var(--px-space-16);
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: var(--px-space-16) var(--px-space-16);
+        align-items: start;
+
+        /* A field is as wide as its content needs, not as the grid could stretch it (a hint wraps at 360 px). */
+        & > .px-field:not(.px-field--wide, .px-fieldgrid__full) {
+            max-width: 360px;
+        }
+
+        & > .px-field--wide {
+            max-width: 740px;
+        }
 
         & > .px-fieldgrid__full {
             grid-column: 1 / -1;
-        }
-    }
-
-    @media (max-width: 1279.98px) {
-        .px-fieldgrid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
 
@@ -281,5 +308,15 @@
         margin: 0;
         padding: 0;
         list-style: none;
+    }
+}
+
+/* A button beside a field is as tall as the field: in the utilities layer, to win over .px-btn. */
+@layer px.utilities {
+    .px-formline__control > .px-btn,
+    .px-formrow > .px-btn,
+    .px-formrow > .px-check,
+    .px-cluster:has(> .px-field) > .px-btn {
+        min-height: var(--px-control-lg);
     }
 }

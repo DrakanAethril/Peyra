@@ -55,6 +55,7 @@ use App\Service\Banking\Proposal\PaymentProposals;
 use App\Service\Banking\Reconciliation\ReconciliationBoard;
 use App\Service\Document\Preparation\AnswerKey;
 use App\Service\Document\Processing\PieceProposal;
+use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
 use App\Service\Finance\Analysis\FinancialAnalysisReader;
@@ -77,6 +78,15 @@ final class DemoInstallCommandTest extends KernelTestCase
     public function testInstallsTheTemplateOnceWithItsExercises(): void
     {
         $tester = new CommandTester(new Application(self::bootKernel())->find('app:demo:install'));
+        // The test database is usually prepared with the demonstration (tests/README.md): deleted
+        // here, inside the test's transaction, so that the command installs it from nothing. Its
+        // files come back after the test (DemoFilesGuard).
+        $installer = self::getContainer()->get(DemoInstaller::class);
+        foreach ([$installer->findTemplate(), $installer->findYearTemplate()] as $installed) {
+            if (null !== $installed) {
+                self::getContainer()->get(DossierEraser::class)->deleteDossier($installed);
+            }
+        }
         // As production syncs the millésimes before installing it: the DPAE reads the regulatory delays (step 4.2b).
         self::getContainer()->get(RegulatorySync::class)->run(new \DateTimeImmutable('2026-11-28 10:00'));
 

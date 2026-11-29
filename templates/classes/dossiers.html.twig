@@ -73,7 +73,7 @@
                                     {% endif %}
                                     <td>{{ row.holderLabel }}{% if row.group %} <twig:Px:Badge tone="neutral" label="Groupe"/>{% endif %}</td>
                                     <td class="px-u-fill"><a class="px-link" href="{{ path('app_dossier_dashboard', {dossier: row.dossier.id}) }}">{{ row.dossier.name }}</a></td>
-                                    <td class="px-u-code">{{ row.dossier.dossierDate|date('d/m/Y') }}</td>
+                                    <td class="px-u-nowrap">{{ row.dossier.dossierDate|date('d/m/Y') }}</td>
                                     <td>
                                         {% if row.restoring %}
                                             <twig:Px:Badge tone="info" label="Retour à un point en cours"/>
@@ -85,7 +85,7 @@
                                             <span class="px-u-muted">Aucun</span>
                                         {% endif %}
                                     </td>
-                                    <td>{% if row.start %}<span class="px-u-code">{{ row.start.createdAt|date('d/m/Y') }}</span>{% else %}<span class="px-u-muted">Aucun</span>{% endif %}</td>
+                                    <td>{% if row.start %}<span class="px-u-nowrap">{{ row.start.createdAt|date('d/m/Y') }}</span>{% else %}<span class="px-u-muted">Aucun</span>{% endif %}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>

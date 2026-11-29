@@ -21,6 +21,8 @@ on:
 
 permissions:
   contents: read
+  # Read by « Release commit », which asks whether the parent commit's runs were green.
+  checks: read
 
 # A pull request's runs share one group, and a newer push to it cancels the run it supersedes.
 # A push to staging is never cancelled nor held back: two build tracks push there more often than
@@ -31,8 +33,77 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Code already tested is never tested again (the user's rule of 2026-11-29). This job finds the
+  # commit whose Checks run vouches for the code under test, waits for that run when it is still
+  # going (an idle runner polling the API), and tells Checks to skip the suite when it succeeded:
+  #
+  # - a pull request from staging whose head the push to staging is testing, or has tested: that
+  #   push run (the merge into main must have the head's tree, or main would carry something it
+  #   never saw);
+  # - a release commit - config/changelog.yaml alone changed, the note written before the pull
+  #   request to main - whose code is its parent's: the parent's push run.
+  #
+  # Checks then only checks the release file; it still reports, so a required status check would be
+  # satisfied as before. Anything unexpected - a root commit, a vouching run red or missing, an API
+  # that does not answer, a wait past an hour and a quarter - means the full run.
+  release:
+    name: Already tested
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    outputs:
+      only: ${{ steps.release.outputs.only }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Find the run that already tested this code
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          HEAD_REF: ${{ github.head_ref }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          git fetch --quiet --no-tags --depth=2 origin "$HEAD_SHA" || { echo "Cannot fetch $HEAD_SHA: full run."; exit 0; }
+          if [ "$(git rev-parse "$HEAD_SHA^{tree}")" != "$(git rev-parse "HEAD^{tree}")" ]; then
+            echo "The merge with main differs from the branch head: full run."; exit 0
+          fi
+          target=""
+          if [ "$HEAD_REF" = "staging" ]; then
+            target="$HEAD_SHA"; why="the push to staging of the same commit"
+          else
+            parent=$(git rev-parse --verify --quiet "$HEAD_SHA^1") || { echo "No parent: full run."; exit 0; }
+            changed=$(git diff --name-only "$parent" "$HEAD_SHA")
+            if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvx 'config/changelog.yaml'; then
+              target="$parent"; why="the release commit's parent"
+            fi
+          fi
+          [ -n "$target" ] || { echo "Code not tested elsewhere: full run."; exit 0; }
+          # Green once a Checks run of another workflow run succeeded on it, pending while one is still going.
+          verdict='[.check_runs[] | select(.name == "Checks" and (.html_url | contains("/runs/" + env.RUN_ID + "/") | not))]
+            | if length == 0 then "missing" elif any(.conclusion == "success") then "green" elif any(.status != "completed") then "pending" else "red" end'
+          start=$SECONDS
+          while :; do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$target/check-runs?per_page=100" --jq "$verdict") || state=error
+            case "$state" in
+              green)
+                echo "Already tested by $why ($target): checking the release file only."
+                echo "only=true" >> "$GITHUB_OUTPUT"
+                exit 0 ;;
+              pending) ;;
+              missing) [ $((SECONDS - start)) -lt 300 ] || { echo "No Checks run on $target: full run."; exit 0; } ;;
+              *) echo "Checks on $target is $state: full run."; exit 0 ;;
+            esac
+            [ $((SECONDS - start)) -lt 4500 ] || { echo "Checks on $target still going after 75 minutes: full run."; exit 0; }
+            echo "Waiting for Checks on $target ($state)…"
+            sleep 60
+          done
+
   checks:
     name: Checks
+    needs: release
     runs-on: ubuntu-latest
     # The job itself lasts about a quarter of an hour; the margin absorbs a slow runner. At 30
     # minutes, when it still carried the single-process pass, it was cut and the run said nothing.
@@ -46,11 +117,13 @@ jobs:
       # Gitignored because it is credential-shaped; the tracked template is already filled with
       # fictitious values, so a copy is the whole setup (DECISIONS.md, 0.1).
       - name: Write .env.dev.local
+        if: needs.release.outputs.only != 'true'
         run: cp .env.dev.local.example .env.dev.local
 
       # The production files are never built here, but they must stay a valid Compose model: the
       # server finds out otherwise, mid-deploy. The template stands in for the server's secrets.
       - name: Validate the production Compose files
+        if: needs.release.outputs.only != 'true'
         run: |
           cp .env.prod.local.example .env.prod.local
           PUBLIC_URL=https://pgi.example.org docker compose -f compose.yaml -f compose.prod.yaml config --quiet
@@ -64,6 +137,7 @@ jobs:
       # changing the provider, record every platform (`terraform providers lock -platform=linux_amd64
       # -platform=linux_arm64 -platform=darwin_amd64 -platform=darwin_arm64 -platform=windows_amd64`).
       - name: Check the Terraform configuration
+        if: needs.release.outputs.only != 'true'
         run: |
           work="$(mktemp -d)"
           cp -R infra/terraform/. "$work"
@@ -73,9 +147,11 @@ jobs:
           terraform validate -no-color
 
       - name: Set up Docker Buildx
+        if: needs.release.outputs.only != 'true'
         uses: docker/setup-buildx-action@v4
 
       - name: Build Docker images
+        if: needs.release.outputs.only != 'true'
         uses: docker/bake-action@v7
         with:
           pull: true
@@ -98,6 +174,7 @@ jobs:
       # repository secret: GITHUB_TOKEN is minted per run, and `contents: read` is all a public
       # zipball needs.
       - name: Start services
+        if: needs.release.outputs.only != 'true'
         env:
           COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
         run: docker compose up --wait --no-build
@@ -106,33 +183,41 @@ jobs:
       # composer's auto-scripts; run it again explicitly, or every page dies on « vendor asset is
       # missing » should that first install have been cut short (Formatool met it).
       - name: Install the import map's vendor files
+        if: needs.release.outputs.only != 'true'
         run: docker compose exec -T php bin/console importmap:install
 
       # The stack answering at all is itself a check: it catches a service that no longer boots.
       - name: Check HTTP reachability
+        if: needs.release.outputs.only != 'true'
         run: curl --insecure --fail-with-body https://localhost:8143/health
 
       # --- Checks that need no database ------------------------------------------------------
 
       - name: Coding standard
+        if: needs.release.outputs.only != 'true'
         run: docker compose exec -T php composer cs-check
 
       - name: Lint YAML
+        if: needs.release.outputs.only != 'true'
         run: docker compose exec -T php bin/console lint:yaml config
 
       - name: Lint Twig
+        if: needs.release.outputs.only != 'true'
         run: docker compose exec -T php bin/console lint:twig templates
 
       # Catches a service that is declared but cannot be built: a wrong argument type, a removed
       # class still referenced, an environment variable nothing provides.
       - name: Lint the service container
+        if: needs.release.outputs.only != 'true'
         run: docker compose exec -T php bin/console lint:container
 
       # PHPStan reads the compiled dev container to resolve service ids.
       - name: Warm the dev cache
+        if: needs.release.outputs.only != 'true'
         run: docker compose exec -T php bin/console cache:warmup
 
       - name: Static analysis
+        if: needs.release.outputs.only != 'true'
         run: docker compose exec -T php composer phpstan
 
       # --- Checks that need a database -------------------------------------------------------
@@ -142,29 +227,48 @@ jobs:
       # application user may create it: frankenphp/mariadb/10-test-databases.sh granted it on the
       # fresh volume.
       - name: Create the test database
+        if: needs.release.outputs.only != 'true'
         run: docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:database:create --if-not-exists
 
       # The whole history replayed onto an empty database rather than doctrine:schema:create: the
       # migrations are what production runs, and nobody exercises them by hand.
       # --allow-no-migration only matters until the first migration exists.
       - name: Run migrations from scratch
+        if: needs.release.outputs.only != 'true'
         run: docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 
       # And the schema those migrations produce is the one the entities expect: a migration
       # somebody forgot to write fails here.
       - name: Validate the schema against the mapping
+        if: needs.release.outputs.only != 'true'
         run: docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:schema:validate
+
+      # The demonstration installed once into the test database, with the millésimes it reads: some
+      # forty tests use it, and each installed it again (35 to 40 s each, most of the run). The
+      # copies below carry it, rows and files; a test that still finds it missing installs it.
+      - name: Install the demonstration into the test database
+        if: needs.release.outputs.only != 'true'
+        run: |
+          docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:regulatory:sync --no-interaction
+          docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:demo:install --no-interaction
 
       # One database per ParaTest process (`peyra_test1`…), copied from the one the migrations were
       # just replayed into, rows included. The test cache is warmed first, or the processes would
       # all compile the container into the same directory at once.
       - name: Prepare the parallel test databases
+        if: needs.release.outputs.only != 'true'
         run: |
           docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console cache:warmup
           docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:test:parallel-databases --processes=4
 
       - name: Run the test suite
+        if: needs.release.outputs.only != 'true'
         run: docker compose exec -T -e APP_ENV=test php vendor/bin/paratest --processes=4
+
+      # Stricter than the application, which drops a line it cannot read rather than break the
+      # page. On a release commit this is the check that stands in for the suite.
+      - name: Check the release file
+        run: python3 .github/scripts/release_files.py
 
       - name: Dump service logs on failure
         if: failure()
@@ -178,6 +282,11 @@ jobs:
   # stays under twenty minutes. A leak is caught by the files after it in its own half.
   single-process:
     name: Tests in one process (${{ matrix.shard }}/2)
+    needs: release
+    # Once before production rather than at every push: these halves exist to catch a test that
+    # leaks global state into the next ones, which a release can wait for. They run on the pull
+    # request to main (whatever the release job found: they never ran on this code) and by hand.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -223,6 +332,8 @@ jobs:
           docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:database:create --if-not-exists
           docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
           docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console cache:warmup
+          docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:regulatory:sync --no-interaction
+          docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:demo:install --no-interaction
 
       # The list is sorted explicitly (LC_ALL=C): an order read from the file system would differ
       # from one runner to the next, and a leak found once could hide the next time.

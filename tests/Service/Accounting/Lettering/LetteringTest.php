@@ -7,7 +7,6 @@ namespace App\Tests\Service\Accounting\Lettering;
 use App\Doctrine\LedgerRefused;
 use App\Entity\Accounting\Entry;
 use App\Entity\Accounting\EntryLine;
-use App\Entity\Audit\AuditEvent;
 use App\Entity\Dossier\Dossier;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Accounting\LetteringMode;
@@ -24,6 +23,7 @@ use App\Service\Accounting\Lettering\LetteringRefused;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Rights\DossierRights;
 use App\Tests\Support\BuildsLedger;
+use App\Tests\Support\ReadsItsOwnTrail;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -35,6 +35,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class LetteringTest extends KernelTestCase
 {
+    use ReadsItsOwnTrail;
     use BuildsLedger;
 
     public function testASelectionThatBalancesIsLetteredOnTheDossiersDate(): void
@@ -232,11 +233,5 @@ final class LetteringTest extends KernelTestCase
     private function lettering(): Lettering
     {
         return self::getContainer()->get(Lettering::class);
-    }
-
-    /** @return list<AuditEvent> */
-    private function audit(AuditAction $action): array
-    {
-        return self::getContainer()->get(EntityManagerInterface::class)->getRepository(AuditEvent::class)->findBy(['action' => $action], ['id' => 'ASC']);
     }
 }

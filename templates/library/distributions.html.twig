@@ -39,7 +39,7 @@
                             <td class="px-u-fill"><a class="px-link" href="{{ path('app_library_distribution', {id: distribution.id}) }}">{{ distribution.title }}</a></td>
                             <td class="px-u-nowrap">{{ distribution.schoolClass.label }}</td>
                             <td class="px-u-nowrap">{{ distribution.mode.label }}</td>
-                            <td class="px-u-code px-u-nowrap">{{ distribution.createdAt|date('d/m/Y') }}</td>
+                            <td class="px-u-nowrap">{{ distribution.createdAt|date('d/m/Y') }}</td>
                             <td class="px-u-nowrap">{{ row.progress.sentence }}</td>
                         </tr>
                     {% endfor %}
