@@ -12,6 +12,17 @@
         <twig:block name="foot">{{ rail_foot }}</twig:block>
     </twig:Px:Rail>
     <div class="px-shell__col">
+        {# « Se connecter en tant que » (ImpersonationRule): above everything and impossible to miss,
+           since from here every gesture is written under the other person's name. Leaving goes to
+           the home page: the page open now was reached with the other account's rights.
+           data-turbo-prefetch="false": Turbo would follow the link on hover and leave at once. #}
+        {% if is_granted('IS_IMPERSONATOR') %}
+            {% set impersonator = app.token.originalToken.user %}
+            <div class="px-contextbar px-contextbar--impersonation" role="status">
+                <span>Vous êtes connecté en tant que <b>{{ app.user.displayName }}</b> ({{ app.user.login }}) · tout ce que vous faites est fait en son nom</span>
+                <a href="{{ impersonation_exit_path(path('app_home')) }}" data-turbo-prefetch="false">Revenir au compte de {{ impersonator.displayName }}</a>
+            </div>
+        {% endif %}
         {{ context_bar }}
         <twig:Px:TopBar>
             <twig:block name="start">{{ topbar_start }}</twig:block>

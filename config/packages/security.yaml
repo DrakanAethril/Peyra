@@ -27,6 +27,11 @@ security:
                 path: app_logout
                 target: app_login
                 enable_csrf: true
+            # « Se connecter en tant que » (?_switch_user=<stable id>, `_exit` to leave). The firewall
+            # asks App\Security\Voter\ImpersonationVoter about the account asked for: an
+            # administrator enters any teacher or student, a teacher a student of their classes this
+            # year, nobody an administrator. ImpersonationJournalListener writes both ways.
+            switch_user: { role: CAN_SWITCH_USER }
 
     # Only the first matching rule applies. Every PUBLIC_ACCESS rule precedes the catch-all.
     access_control:

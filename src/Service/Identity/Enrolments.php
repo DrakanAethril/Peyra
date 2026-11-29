@@ -42,7 +42,8 @@ final readonly class Enrolments
     /**
      * Places each student in the class for its year: a student without a class there is enrolled, a
      * student in another class of that year is moved, one already there is left as is. Placing
-     * someone marked as having left brings them back.
+     * someone marked as having left brings them back. A fictitious student (TestStudents) is placed
+     * in a test class only, and a person of the directory never in one: the other is left aside.
      *
      * @param list<User> $students
      */
@@ -53,7 +54,8 @@ final readonly class Enrolments
         $existing = $this->enrolments->findByStudentsAndYear(self::ids($students), $year);
         $placed = $moved = $unchanged = 0;
         foreach ($students as $student) {
-            if (!$student->isStudent()) {
+            if (!$student->isStudent() || $student->isTestAccount() !== $class->isTest()) {
+                // A fictitious account lives in a test class only, a person of the directory never.
                 continue;
             }
             $student->clearDeparture();

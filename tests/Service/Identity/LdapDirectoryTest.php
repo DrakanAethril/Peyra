@@ -53,6 +53,18 @@ final class LdapDirectoryTest extends TestCase
         self::assertNull($this->directory->find(''));
     }
 
+    public function testSearchesByLoginFirstNameOrSurname(): void
+    {
+        self::assertSame(['prof.durand'], array_map(static fn ($p): string => $p->login, $this->directory->search('durand')));
+        self::assertSame(['prof.durand'], array_map(static fn ($p): string => $p->login, $this->directory->search('Sophie')));
+        $durand = $this->directory->search('prof.dur')[0] ?? null;
+        self::assertNotNull($durand);
+        self::assertSame(['cg-1', 'teacher'], $durand->groups);
+        self::assertCount(2, $this->directory->search('prof', 2));
+        self::assertSame([], $this->directory->search('d'));
+        self::assertSame([], $this->directory->search('*)(uid=*'));
+    }
+
     public function testChecksThePasswordByABindAsThePerson(): void
     {
         $person = $this->directory->find('prof.leroy');

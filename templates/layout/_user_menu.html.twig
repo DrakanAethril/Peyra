@@ -30,6 +30,12 @@
             {% elseif me.teacher %}
                 <a class="px-menu__item" role="menuitem" href="{{ path('app_teacher_memo') }}"><twig:ux:icon name="keyboard" aria-hidden="true"/>Aide-mémoire de l’étudiant</a>
             {% endif %}
+            {% if me.teacher and not is_granted('IS_IMPERSONATOR') %}
+                <a class="px-menu__item" role="menuitem" href="{{ path('app_impersonate') }}"><twig:ux:icon name="eye" aria-hidden="true"/>Se connecter en tant que…</a>
+            {% endif %}
+            {% if is_granted('IS_IMPERSONATOR') %}
+                <a class="px-menu__item" role="menuitem" href="{{ impersonation_exit_path(path('app_home')) }}" data-turbo-prefetch="false"><twig:ux:icon name="log-out" aria-hidden="true"/>Revenir à mon compte</a>
+            {% endif %}
             <a class="px-menu__item" role="menuitem" href="{{ path('app_about') }}"><twig:ux:icon name="info" aria-hidden="true"/>À propos</a>
             <a class="px-menu__item" role="menuitem" href="{{ path('app_changelog') }}"><twig:ux:icon name="history" aria-hidden="true"/>Journal des versions</a>
             <div class="px-menu__sep" role="separator"></div>

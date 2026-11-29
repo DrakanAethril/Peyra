@@ -15,6 +15,7 @@
                 <td>
                     <a class="px-link" href="{{ path('app_teacher_class', {id: row.schoolClass.id}) }}">{{ row.schoolClass.name }}</a>
                     {% if row.mine %} <twig:Px:Badge tone="info" label="Votre classe"/>{% endif %}
+                    {% if row.schoolClass.test %} <twig:Px:Badge tone="warning" label="Classe de test"/>{% endif %}
                 </td>
                 <td>{{ row.schoolClass.level.label }}</td>
                 <td class="px-u-num">{{ row.students }}</td>

@@ -82,6 +82,20 @@ final class InMemoryDirectory implements Directory
         return $this->people[mb_strtolower(trim($login))] ?? null;
     }
 
+    public function search(string $text, int $limit = 10): array
+    {
+        if ($this->down) {
+            throw new DirectoryUnavailable('The test directory is down.');
+        }
+        $text = mb_strtolower(trim($text));
+        if (mb_strlen($text) < 2) {
+            return [];
+        }
+        $found = array_filter($this->people, static fn (DirectoryPerson $p): bool => str_contains(mb_strtolower($p->login), $text) || str_contains(mb_strtolower($p->displayName), $text));
+
+        return \array_slice(array_values($found), 0, $limit);
+    }
+
     public function checkPassword(DirectoryPerson $person, #[\SensitiveParameter] string $password): bool
     {
         if ($this->down) {

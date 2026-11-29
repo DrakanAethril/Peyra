@@ -45,7 +45,7 @@ final class DirectoryMappingController extends AbstractController
             'year' => $year,
             'groups' => null === $year ? [] : $mappings->groups($year),
             'mapped' => null === $year ? [] : $mappings->classByGroup($year),
-            'year_classes' => null === $year ? [] : $classes->findByYear($year),
+            'year_classes' => null === $year ? [] : $classes->findRealByYear($year),
         ]);
     }
 
@@ -56,7 +56,7 @@ final class DirectoryMappingController extends AbstractController
             throw new NotFoundHttpException('Invalid CSRF token.');
         }
         $byId = [];
-        foreach ($classes->findByYear($year) as $class) {
+        foreach ($classes->findRealByYear($year) as $class) {
             $byId[(int) $class->getId()] = $class;
         }
         $posted = PostValue::stringsByKey($request, 'group');

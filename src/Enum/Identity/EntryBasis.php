@@ -25,6 +25,12 @@ enum EntryBasis: string implements HasBadge
     /** A teacher an administrator authorised by name (Administration › Enseignants de la filière). */
     case NamedAuthorization = 'named_authorization';
 
+    /**
+     * A fictitious student Peyra created itself in a test class (TestStudents): no directory entry,
+     * no password, reached only through « Se connecter en tant que ».
+     */
+    case TestAccount = 'test_account';
+
     public function label(): string
     {
         return match ($this) {
@@ -32,6 +38,7 @@ enum EntryBasis: string implements HasBadge
             self::TeacherGroup => 'Groupe de l’annuaire',
             self::BootstrapList => 'Liste d’amorçage',
             self::NamedAuthorization => 'Autorisé nommément',
+            self::TestAccount => 'Compte de test',
         };
     }
 
@@ -40,6 +47,7 @@ enum EntryBasis: string implements HasBadge
         return match ($this) {
             self::StudentGroup, self::TeacherGroup => BadgeTone::Neutral,
             self::BootstrapList, self::NamedAuthorization => BadgeTone::Info,
+            self::TestAccount => BadgeTone::Warning,
         };
     }
 }

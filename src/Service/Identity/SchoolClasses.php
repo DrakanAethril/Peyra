@@ -34,7 +34,7 @@ final readonly class SchoolClasses
     }
 
     /** @return SchoolClass|string the class, or the reason it was not created */
-    public function create(SchoolYear $year, string $name, ?ClassLevel $level, User $actor, \DateTimeImmutable $at): SchoolClass|string
+    public function create(SchoolYear $year, string $name, ?ClassLevel $level, User $actor, \DateTimeImmutable $at, bool $test = false): SchoolClass|string
     {
         $refusal = $this->nameRefusal($year, $name, $level, null);
         if (null !== $refusal) {
@@ -42,22 +42,28 @@ final readonly class SchoolClasses
         }
         \assert(null !== $level);
         $class = new SchoolClass($year, trim($name), $level, $at);
+        $class->setTest($test);
         $this->entityManager->persist($class);
-        $this->journal->record($at, $actor, AdministrationAction::ClassCreated, $class->getLabel(), $class->getLabel(), $level->label());
+        $this->journal->record($at, $actor, AdministrationAction::ClassCreated, $class->getLabel(), $class->getLabel(), $level->label().($test ? ', classe de test' : ''));
         $this->entityManager->flush();
 
         return $class;
     }
 
     /** @return string|null the refusal, or null once saved */
-    public function update(SchoolClass $class, string $name, ?ClassLevel $level, ?SchoolClass $next, User $actor, \DateTimeImmutable $at): ?string
+    public function update(SchoolClass $class, string $name, ?ClassLevel $level, ?SchoolClass $next, User $actor, \DateTimeImmutable $at, ?bool $test = null): ?string
     {
+        $test ??= $class->isTest();
         $refusal = $this->nameRefusal($class->getSchoolYear(), $name, $level, $class);
         if (null !== $refusal) {
             return $refusal;
         }
         \assert(null !== $level);
-        $nextRefusal = $this->nextClassRefusal($class, $next);
+        $testRefusal = $this->testRefusal($class, $test);
+        if (null !== $testRefusal) {
+            return $testRefusal;
+        }
+        $nextRefusal = $this->nextClassRefusal($class, $next, $test);
         if (null !== $nextRefusal) {
             return $nextRefusal;
         }
@@ -69,23 +75,55 @@ final readonly class SchoolClasses
         if ($next !== $class->getNextClass()) {
             $changes[] = 'Classe suivante : '.($next?->getLabel() ?? 'aucune');
         }
+        if ($test !== $class->isTest()) {
+            $changes[] = $test ? 'Classe de test' : 'N’est plus une classe de test';
+        }
         if ([] === $changes) {
             return null;
         }
         $class->rename(trim($name), $level);
         $class->setNextClass($next);
+        $class->setTest($test);
         $this->journal->record($at, $actor, AdministrationAction::ClassUpdated, $class->getLabel(), $class->getLabel(), implode(' · ', $changes));
         $this->entityManager->flush();
 
         return null;
     }
 
-    /** A next class belongs to a later year. */
-    public function nextClassRefusal(SchoolClass $class, ?SchoolClass $next): ?string
+    /**
+     * A next class belongs to a later year; a test class has none and is nobody's (its fictitious
+     * students never take part in a passage de classe).
+     */
+    public function nextClassRefusal(SchoolClass $class, ?SchoolClass $next, ?bool $test = null): ?string
     {
-        return null !== $next && $next->getSchoolYear()->getStartsOn() <= $class->getSchoolYear()->getStartsOn()
+        if (null === $next) {
+            return null;
+        }
+        if ($test ?? $class->isTest()) {
+            return 'Une classe de test n’a pas de classe suivante.';
+        }
+        if ($next->isTest()) {
+            return 'Une classe de test ne peut pas être une classe suivante.';
+        }
+
+        return $next->getSchoolYear()->getStartsOn() <= $class->getSchoolYear()->getStartsOn()
             ? 'La classe suivante appartient à une année qui commence après celle-ci.'
             : null;
+    }
+
+    /**
+     * A class becomes a test class, or stops being one, only while it has never had a student: a
+     * test class holds fictitious accounts only, any other class people of the directory only.
+     */
+    public function testRefusal(SchoolClass $class, bool $test): ?string
+    {
+        if ($test === $class->isTest() || 0 === $this->enrolments->countByClass($class)) {
+            return null;
+        }
+
+        return $class->isTest()
+            ? 'Une classe de test qui a eu des étudiants le reste.'
+            : 'Seule une classe qui n’a jamais eu d’étudiant devient une classe de test.';
     }
 
     /** Whether a class may be deleted: it never had a student (its enrolments are the history). */

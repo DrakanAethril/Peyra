@@ -13,6 +13,22 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.11.29.2'
+      date: '2026-11-29'
+      summary: 'Un enseignant qui ne s’est jamais connecté peut être rattaché à une classe, une classe de test accueille des étudiants fictifs, et l’on peut se connecter en tant qu’un autre compte pour voir Peyra avec ses yeux.'
+      entries:
+        - type: nouveaute
+          title: 'Rattacher un enseignant qui ne s’est jamais connecté'
+          detail: 'l’administrateur le retrouve dans l’annuaire de l’établissement et l’ajoute à une classe ; il retrouve sa classe à sa première connexion.'
+        - type: nouveaute
+          title: 'Classe de test'
+          detail: 'une classe d’essai peuplée d’étudiants fictifs, tenue à l’écart de la rentrée et du passage de classe.'
+        - type: nouveaute
+          title: 'Se connecter en tant que'
+          detail: 'un enseignant voit Peyra comme un étudiant de ses classes, un administrateur comme n’importe quel enseignant ou étudiant ; un bandeau rouge le rappelle, et chaque connexion est inscrite au journal d’administration.'
+        - type: fix
+          title: 'Les pièces s’affichent de nouveau'
+          detail: 'les factures et autres pièces d’un dossier ne s’ouvraient pas : le document restait vide.'
     - version: '2026.11.29'
       date: '2026-11-29'
       summary: 'Première version de Peyra : le dossier de l’étudiant, la distribution et le suivi de la classe, la fiscalité et la clôture, la paie, le pilotage et l’aide des enseignants.'

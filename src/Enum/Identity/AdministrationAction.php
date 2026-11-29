@@ -26,6 +26,9 @@ enum AdministrationAction: string
     case StudentDeparted = 'student_departed';
     case StudentReturned = 'student_returned';
     case StudentAssistanceChanged = 'student_assistance_changed';
+    case TestStudentsCreated = 'test_students_created';
+    case ImpersonationStarted = 'impersonation_started';
+    case ImpersonationEnded = 'impersonation_ended';
 
     public function label(): string
     {
@@ -49,6 +52,9 @@ enum AdministrationAction: string
             self::StudentDeparted => 'Étudiant sorti de la filière',
             self::StudentReturned => 'Étudiant remis à placer',
             self::StudentAssistanceChanged => 'Niveau d’assistance propre changé',
+            self::TestStudentsCreated => 'Étudiants de test créés',
+            self::ImpersonationStarted => 'Connexion en tant que',
+            self::ImpersonationEnded => 'Retour à son compte',
         };
     }
 }
