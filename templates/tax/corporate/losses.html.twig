@@ -1,0 +1,42 @@
+{#
+ # Fiscalité › Impôt sur les sociétés › 2058-B, frame I (step 3.7a): the deficits carried from the
+ # previous exercise - its return's total when the dossier holds it, else typed -, those imputed on the
+ # profit within the millésime's ceiling, those left, the exercise's deficit and the total to carry.
+ #}
+{% extends 'tax/corporate/_layout.html.twig' %}
+
+{% set has_form = not bench or not bench.carriedFromPrevious %}
+
+{% block corporate_body %}
+    {% set losses = bench.forms.losses %}
+    {% set editable = is_granted('TAX_ENTER', dossier) and not bench.carriedFromPrevious %}
+    <p class="px-u-muted">Les déficits reportés s’imputent sur le bénéfice dans la limite de {{ bench.rules.lossCeiling|whole_euros }} €, majorée de {{ bench.rules.lossExcessShare.multipliedBy(100)|percent }} du bénéfice qui la dépasse.</p>
+    <form method="post" action="{{ path('app_tax_corporate_save', {dossier: dossier.id}) }}" id="corporate-tax-form" novalidate data-controller="focus-error">
+        {{ include('tax/corporate/_form_open.html.twig') }}
+        <twig:Px:Card title="I. Suivi des déficits" :flush="true">
+            <twig:Px:Table caption="Suivi des déficits" :rows="false">
+                <thead><tr><th scope="col">Case</th><th scope="col">Rubrique</th><th scope="col" class="px-u-right">Montant</th><th scope="col">D’où vient le montant</th></tr></thead>
+                <tbody>
+                    {% for role, box in losses %}
+                        <tr{% if role == 'total' %} class="px-table__subtotal"{% endif %}>
+                            <td class="px-u-code">{{ box.code }}</td>
+                            <td>{{ box.label }}</td>
+                            <td class="px-u-num">
+                                {% if role == 'carried_forward' and editable %}
+                                    <input class="px-input px-input--sm px-u-num px-taxform__amount" name="carried_forward" id="carried_forward" value="{{ posted.carried_forward ?? (bench.return and bench.return.carriedForward is not null ? bench.return.carriedForward : '') }}" inputmode="numeric" autocomplete="off" aria-label="Case {{ box.code }}, montant en euros"{% if errors.carried_forward is defined %} aria-invalid="true" title="{{ errors.carried_forward }}"{% endif %} autofocus>
+                                {% else %}{{ bench.result.value(box.code)|whole_euros }}{% endif %}
+                            </td>
+                            <td class="px-u-muted">
+                                {% if role == 'carried_forward' %}{{ bench.carriedFromPrevious ? 'Case YK de l’exercice précédent' : 'Saisi : le dossier ne tient pas la déclaration de l’exercice précédent' }}
+                                {% elseif role == 'imputed' %}<a class="px-link" href="{{ path('app_tax_corporate', {dossier: dossier.id}) }}">2058-A, case {{ bench.forms.result.imputed.code }}</a>
+                                {% elseif role == 'year_loss' %}<a class="px-link" href="{{ path('app_tax_corporate', {dossier: dossier.id}) }}">2058-A, case {{ bench.forms.result.to_carry.code }}</a>
+                                {% elseif role == 'remaining' %}{{ losses.carried_forward.code }} − {{ losses.imputed.code }}
+                                {% else %}{{ losses.remaining.code }} + {{ losses.year_loss.code }}{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        </twig:Px:Card>
+    </form>
+{% endblock %}

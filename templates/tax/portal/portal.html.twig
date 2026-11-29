@@ -1,7 +1,7 @@
 {#
  # Fiscalité › Portail fiscal (simulé) (step 3.2; design-ux.md § 3.2 and A13): the company's simulated
  # « espace professionnel » - identification, the alerts of the fiscal calendar at the dossier's date,
- # the prepared returns to file, and the history of the filings with their acknowledgement and payment.
+ # the prepared returns to file, the corporate tax's relevés open (3.7a), and the history of the filings with their acknowledgement and payment.
  #}
 {% extends 'tax/_layout.html.twig' %}
 
@@ -46,6 +46,26 @@
                     </twig:Px:Table>
                 {% endif %}
             </twig:Px:Card>
+                    {% if corporate_slips is not empty %}
+                <twig:Px:Card title="Impôt sur les sociétés" meta="Acomptes (2571) et solde (2572)" :flush="true">
+                    <twig:Px:Table caption="Relevés d’impôt sur les sociétés à déposer" :rows="false">
+                        <thead>
+                            <tr><th scope="col">Échéance</th><th scope="col">Obligation</th><th scope="col">État</th><th scope="col" class="px-u-right">Montant</th><th scope="col"><span class="px-u-sr-only">Action</span></th></tr>
+                        </thead>
+                        <tbody>
+                            {% for slip in corporate_slips %}
+                                <tr>
+                                    <td class="px-u-num{{ slip.state.value == 'late' ? ' px-table__gap' : '' }}">{{ slip.dueOn|date_fr }}</td>
+                                    <td>{{ slip.label }} ({{ slip.form }})</td>
+                                    <td><twig:Px:Badge :of="slip.state"/></td>
+                                    <td class="px-u-num">{% if slip.amount is not null and slip.amount > 0 %}{{ slip.amount|whole_euros }}{% endif %}</td>
+                                    <td class="px-u-right"><twig:Px:Button size="sm" href="{{ path('app_tax_portal_corporate', {dossier: dossier.id, exercise: slip.exercise.code, slip: slip.key}) }}">{{ slip.paid ? 'Accusé' : 'Télédéclarer' }}</twig:Px:Button></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                </twig:Px:Card>
+            {% endif %}
             <twig:Px:Card title="Historique" meta="{{ history|length }} dépôt{{ history|length > 1 ? 's' : '' }}" :flush="true">
                 {% if history is empty %}
                     <twig:Px:Empty icon="send" title="Aucun dépôt." text="Les déclarations déposées, leurs accusés de réception et leurs paiements se retrouvent ici."/>

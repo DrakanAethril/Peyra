@@ -420,6 +420,8 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/closing/statements/trial-balance', '/closing/statements/annex', '/closing/statements/posts/BM', '/closing/statements.pdf',
             '/tax/vat', '/tax/vat/settings', '/tax/vat/2026-01-01', '/tax/vat/2026-01-01/ca3', '/tax/vat/2026-01-01/liquidation',
             '/tax/calendar', '/tax/portal', '/tax/portal/vat/2026-01-01',
+            '/tax/corporate', '/tax/corporate/losses', '/tax/corporate/allocation', '/tax/corporate/tax', '/tax/corporate/payments',
+            '/tax/portal/corporate/2026/balance',
             '/payroll/items', '/payroll/items/new', '/payroll/items/2200', '/payroll/bodies', '/payroll/bodies/new',
             '/payroll/bodies/'.$bodyId, '/payroll/establishment',
             '/payroll/employees', '/payroll/employees?state=present&q=vas', '/payroll/employees/new', '/payroll/employees/S001',
