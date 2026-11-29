@@ -95,7 +95,7 @@ final readonly class HelpLibrary
         }
         $input = (new FrontMatterParser(new SymfonyYamlFrontMatterParser()))->parse((string) file_get_contents($file));
         $header = $input->getFrontMatter();
-        if (!\is_array($header) || array_keys($header) !== self::HEADER) {
+        if (!\is_array($header) || self::HEADER !== array_keys($header)) {
             throw new \UnexpectedValueException(\sprintf('docs/aide/enseignant/%s: the header holds title, summary, section and order, in that order.', $name));
         }
         $title = $header['title'];
