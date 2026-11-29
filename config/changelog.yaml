@@ -26,6 +26,9 @@ releases:
         - type: nouveaute
           title: 'Se connecter en tant que'
           detail: 'un enseignant voit Peyra comme un étudiant de ses classes, un administrateur comme n’importe quel enseignant ou étudiant ; un bandeau rouge le rappelle, et chaque connexion est inscrite au journal d’administration.'
+        - type: fix
+          title: 'Les pièces s’affichent de nouveau'
+          detail: 'les factures et autres pièces d’un dossier ne s’ouvraient pas : le document restait vide.'
     - version: '2026.11.29'
       date: '2026-11-29'
       summary: 'Première version de Peyra : le dossier de l’étudiant, la distribution et le suivi de la classe, la fiscalité et la clôture, la paie, le pilotage et l’aide des enseignants.'
