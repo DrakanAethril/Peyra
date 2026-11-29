@@ -28,9 +28,9 @@ final class LetteringAtClosingTest extends TestCase
         ]));
     }
 
-    public function testAGroupSharedWithALaterExerciseIsNamed(): void
+    public function testAGroupSharedWithALaterExerciseIsFound(): void
     {
-        self::assertSame(['A sur 411000 · C0001'], LetteringAtClosing::crossing([
+        self::assertSame(['411000|C0001|A'], LetteringAtClosing::crossingKeys([
             ['account' => '411000', 'thirdParty' => 'C0001', 'letter' => 'A', 'closing' => true],
             ['account' => '411000', 'thirdParty' => 'C0001', 'letter' => 'a', 'closing' => false],
             ['account' => '401000', 'thirdParty' => 'F0001', 'letter' => 'B', 'closing' => true],

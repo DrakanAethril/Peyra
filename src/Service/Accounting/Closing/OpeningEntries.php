@@ -16,7 +16,10 @@ use App\Service\Shared\Money;
  * - on a lettrable account, every line whose letter group does not balance within the exercise (a line
  *   not lettered, or lettered in part) is carried as it is - its side, its third party, its due date,
  *   its pièce in the label -, so that the next exercise letters and pays it; a group that balances is
- *   settled and carried by nobody;
+ *   settled and carried by nobody; a group the next exercise already shares (a December invoice
+ *   lettered with its January payment, the next exercise being open) is carried with its letter
+ *   (`letters`), which the closing sets on the à-nouveau so that the group stays whole in the next
+ *   exercise (review 3.9);
  * - on any other account, one line per account and third party, for its balance;
  * - classes 6 and 7 make the result: a profit on 120000 (credit), a loss on 129000 (debit);
  * - classes 0, 8 and 9 are not carried: what they hold is `leftOut`, and the entry then does not
@@ -29,9 +32,13 @@ final class OpeningEntries
     public const string PROFIT_ACCOUNT = '120000';
     public const string LOSS_ACCOUNT = '129000';
 
-    /** @param list<ClosingLine> $lines */
-    public static function compute(array $lines, string $exerciseCode, string $balanceLabel): OpeningComputation
+    /**
+     * @param list<ClosingLine> $lines
+     * @param list<string>      $crossing the letter groups shared with the next exercise, « account|thirdParty|LETTER » (LetteringAtClosing::crossingKeys())
+     */
+    public static function compute(array $lines, string $exerciseCode, string $balanceLabel, array $crossing = []): OpeningComputation
     {
+        $crossing = array_flip($crossing);
         $result = Money::zero();
         $leftOut = Money::zero();
         $groups = [];
@@ -44,6 +51,8 @@ final class OpeningEntries
 
         /** @var array<string, list<EntryLineDraft>> $carried */
         $carried = [];
+        /** @var array<string, list<string|null>> $carriedLetters */
+        $carriedLetters = [];
         /** @var array<string, Money> $balances */
         $balances = [];
         foreach ($lines as $line) {
@@ -65,6 +74,7 @@ final class OpeningEntries
                     continue;
                 }
                 $carried[$key][] = new EntryLineDraft($line->account, $line->thirdParty, self::label($line), $line->debit, $line->credit, $line->dueDate);
+                $carriedLetters[$key][] = null !== $line->letter && isset($crossing[$key.'|'.mb_strtoupper($line->letter)]) ? $line->letter : null;
                 continue;
             }
             $balances[$key] = ($balances[$key] ?? Money::zero())->plus($line->balance());
@@ -77,15 +87,26 @@ final class OpeningEntries
             $carried[$key][] = $balance->isPositive()
                 ? EntryLineDraft::debit($account, $balance, $balanceLabel, $thirdParty)
                 : EntryLineDraft::credit($account, $balance->negated(), $balanceLabel, $thirdParty);
+            $carriedLetters[$key][] = null;
         }
         ksort($carried, \SORT_STRING);
-        $out = array_merge(...array_values($carried));
+        $out = [];
+        $letters = [];
+        foreach ($carried as $key => $drafts) {
+            foreach ($drafts as $index => $draft) {
+                $letter = $carriedLetters[$key][$index] ?? null;
+                if (null !== $letter) {
+                    $letters[\count($out)] = $letter;
+                }
+                $out[] = $draft;
+            }
+        }
         if (!$result->isZero()) {
             $label = 'Résultat de l’exercice '.$exerciseCode;
             $out[] = $result->isPositive() ? EntryLineDraft::credit(self::PROFIT_ACCOUNT, $result, $label) : EntryLineDraft::debit(self::LOSS_ACCOUNT, $result->negated(), $label);
         }
 
-        return new OpeningComputation($out, $result, $leftOut);
+        return new OpeningComputation($out, $result, $leftOut, $letters);
     }
 
     private static function key(ClosingLine $line): string

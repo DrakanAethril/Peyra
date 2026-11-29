@@ -15,6 +15,7 @@ use App\Repository\Dossier\RestorePointRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\Copy\DossierEraser;
+use App\Service\Dossier\Exercises;
 use App\Service\Shared\Storage\DossierFiles;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -44,6 +45,7 @@ final readonly class Restorations
         private DossierFiles $files,
         private AuditTrail $auditTrail,
         private RestoreQueue $queue,
+        private Exercises $exercises,
     ) {
     }
 
@@ -123,6 +125,8 @@ final readonly class Restorations
         $this->entityManager->clear();
         $restoration = $this->restorations->find($restorationId) ?? throw new \LogicException('The return outlives its own work.');
         $restoration->markDone($now);
+        // The point may be older than the exercise the dossier's date has entered since (review 3.9): it opens again, empty.
+        $this->exercises->openFollowing($restoration->getDossier(), $restoration->getDossier()->getDossierDate());
         $this->auditTrail->inDossier($restoration->getDossier(), AuditAction::DossierRestored, $restoration->getRequestedBy() ?? 'Peyra', \sprintf(
             'Dossier revenu au point « %s » posé le %s (date du dossier %s)',
             $restoration->getPointName(),

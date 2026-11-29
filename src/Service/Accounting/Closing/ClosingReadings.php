@@ -25,7 +25,7 @@ use App\Repository\Payroll\PayrollMonthClosureRepository;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\LedgerReader;
 use App\Service\Closing\Inventory\InventoryWorks;
-use App\Service\Dossier\Library\TemplateFactory;
+use App\Service\Dossier\Exercises;
 use App\Service\Dossier\Restore\RestorePointRules;
 use App\Service\Payroll\Statement\PayrollEntries;
 use App\Service\Shared\FrenchFormat;
@@ -80,10 +80,7 @@ final readonly class ClosingReadings
     /** @return array{code: string, start: \DateTimeImmutable, end: \DateTimeImmutable} the bounds of the next exercise when it has to be opened: twelve months */
     public static function nextBounds(Exercise $exercise): array
     {
-        $start = $exercise->getEndsOn()->modify('+1 day');
-        $end = $start->modify('+1 year')->modify('-1 day');
-
-        return ['code' => TemplateFactory::exerciseCode($start, $end), 'start' => $start, 'end' => $end];
+        return Exercises::followingBounds($exercise);
     }
 
     public static function openingDocument(string $code): string
@@ -105,6 +102,11 @@ final readonly class ClosingReadings
         } elseif ($period->isClosed()) {
             $refusals[] = \sprintf('La période %s est déjà close.', mb_strtolower($period->getLabel()));
         } else {
+            // The à-nouveaux of the exercise before are dated this one's first day: its periods wait for its closing (review 3.9).
+            $earlierExercise = $this->exerciseToClose($dossier);
+            if (null !== $earlierExercise && $earlierExercise->getStartsOn() < $exercise->getStartsOn()) {
+                $refusals[] = \sprintf('L’exercice %s n’est pas clos : ses à-nouveaux entreront dans celui-ci, dont les périodes se closent après lui.', $earlierExercise->getCode());
+            }
             foreach ($this->periods->findByExercise($exercise) as $earlier) {
                 if ($earlier->getStartsOn() < $period->getStartsOn() && !$earlier->isClosed()) {
                     $refusals[] = \sprintf('Les périodes se closent dans l’ordre : closez d’abord %s.', mb_strtolower($earlier->getLabel()));
@@ -170,12 +172,6 @@ final readonly class ClosingReadings
         if (null !== $resultAccount && null === $this->accounts->findOneByNumber($dossier, $resultAccount)) {
             $refusals[] = \sprintf('Le compte %s, qui reçoit le résultat, n’est pas dans le plan du dossier : ajoutez-le.', $resultAccount);
         }
-        $crossing = LetteringAtClosing::crossing(array_map(static fn (array $line): array => [
-            'account' => $line['account'], 'thirdParty' => $line['thirdParty'], 'letter' => $line['letter'], 'closing' => $line['exercise'] === $exercise->getId(),
-        ], $this->lines->findLetteredInOpenExercises()));
-        if ([] !== $crossing) {
-            $refusals[] = \sprintf('Un lettrage relie cet exercice au suivant (%s) : délettrez-le, la clôture reprend chaque ligne non lettrée en à-nouveau.', implode(', ', $crossing));
-        }
         if (RestorePointRules::limitReached($this->points->countAgainstLimit($dossier))) {
             $refusals[] = 'La clôture pose d’abord un point de restauration, et '.mb_lcfirst(RestorePointRules::LIMIT_REACHED);
         }
@@ -228,7 +224,11 @@ final readonly class ClosingReadings
     /** The à-nouveaux the closing would generate - from the validated lines, plus the brouillard it would validate when asked. */
     public function opening(Exercise $exercise, bool $withDrafts): OpeningComputation
     {
-        return OpeningEntries::compute($this->closingLines($exercise, $withDrafts), $exercise->getCode(), 'Solde au '.FrenchFormat::date($exercise->getEndsOn()));
+        $crossing = LetteringAtClosing::crossingKeys(array_map(static fn (array $line): array => [
+            'account' => $line['account'], 'thirdParty' => $line['thirdParty'], 'letter' => $line['letter'], 'closing' => $line['exercise'] === $exercise->getId(),
+        ], $this->lines->findLetteredInOpenExercises()));
+
+        return OpeningEntries::compute($this->closingLines($exercise, $withDrafts), $exercise->getCode(), 'Solde au '.FrenchFormat::date($exercise->getEndsOn()), $crossing);
     }
 
     /** @return list<ClosingLine> */
