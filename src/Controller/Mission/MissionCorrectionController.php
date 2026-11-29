@@ -14,6 +14,7 @@ use App\Service\Mission\Correction\LiasseCorrections;
 use App\Service\Mission\Correction\MissionCorrections;
 use App\Service\Mission\Correction\SqlCorrections;
 use App\Service\Mission\MissionRefused;
+use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\PostValue;
 use App\Service\Shared\QueryValue;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -83,7 +84,7 @@ final class MissionCorrectionController extends AbstractController
             try {
                 $corrections->decide($assignment, $sheet->dossier, $levels, $comment, $me, $now);
                 $next = $board->copies[$position + 1] ?? null;
-                $this->addFlash('status', \sprintf('Positionnement de %s enregistré.', $sheet->name));
+                $this->addFlash('status', \sprintf('Positionnement %s enregistré.', FrenchFormat::ofName($sheet->name)));
 
                 return null === $next
                     ? $this->redirectToRoute('app_mission_correction', ['id' => $id], Response::HTTP_SEE_OTHER)

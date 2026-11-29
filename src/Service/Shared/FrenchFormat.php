@@ -157,6 +157,12 @@ final class FrenchFormat
         return (\in_array((int) $date->format('n'), [4, 8, 10], true) ? 'd’' : 'de ').$period;
     }
 
+    /** « de Lucas Bernard », « d’Inès Morel »: a name after « de », elided before a vowel or a mute h. */
+    public static function ofName(string $name): string
+    {
+        return (1 === preg_match('/^[aeiouyhàâäéèêëîïôöùûü]/iu', $name) ? 'd’' : 'de ').$name;
+    }
+
     /** « 10 h 42 », a real time of day. */
     public static function clock(\DateTimeInterface $time): string
     {
