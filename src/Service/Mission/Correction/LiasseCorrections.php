@@ -64,7 +64,7 @@ final readonly class LiasseCorrections
             return null;
         }
 
-        $forms = LiasseForms::of($this->regulatory->at(($reference ?? $filed)['end'] ?? throw new \LogicException('A return has its exercise.')));
+        $forms = LiasseForms::of($this->regulatory->at(($reference ?? $filed)['end']));
         $compared = null === $filed || null === $reference ? ['rows' => [], 'compared' => 0] : self::rows($forms, $filed['values'], $reference['values']);
 
         return [
