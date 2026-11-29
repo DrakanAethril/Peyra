@@ -1,8 +1,21 @@
 # Peyra en production
 
-Première version (étape 0.5b du plan de réalisation) : rendre le dépôt déployable derrière le
-reverse proxy de l'établissement. Les sauvegardes planifiées, les millésimes et le journal des
-versions viendront compléter ce document (étape 7.6).
+Le guide de l'administrateur : installer, mettre à jour, sauvegarder, restaurer, changer un secret,
+passer à l'année suivante, surveiller et réparer. Chaque commande qui s'y trouve a été rejouée dans la
+pile de développement (ou, pour le serveur, décrite d'après ses fichiers) ; ce qui n'existe pas encore
+y est dit à l'endroit concerné (« Supervision et alertes »).
+
+| Je veux… | Section |
+|---|---|
+| installer Peyra pour la première fois | « Premier déploiement » |
+| livrer une nouvelle version | « Mise à jour », « Le journal des versions » |
+| savoir si tout va bien | « Vérifier que tout va bien » |
+| sauvegarder, ou restaurer après un incident | « Sauvegarde », « Restauration » |
+| changer un mot de passe ou une clé | « Changer un secret » |
+| passer à la nouvelle année scolaire | « Passage d'année » |
+| mettre à jour les taux et plafonds | « Les millésimes réglementaires » |
+| comprendre ce que fait le serveur la nuit | « Tâches planifiées » |
+| réparer une panne | « Supervision et alertes », « En cas de panne », « Diagnostics » |
 
 ## Vue d'ensemble
 
@@ -455,12 +468,82 @@ qu'elle ferait sans rien écrire :
 dc exec php bin/console app:regulatory:sync --dry-run
 ```
 
+**Chaque début d'année** (le SMIC, les plafonds de la sécurité sociale, les seuils de TVA et les taux
+de cotisations changent le plus souvent au 1er janvier, parfois en cours d'année) :
+
+1. Lisez, dans Paramètres › Paramètres réglementaires, les valeurs de l'année : chacune porte sa
+   source, le jour où elle a été lue et la marque « vérifiée » ou non. Une valeur non vérifiée est à
+   contrôler sur la page officielle avant l'usage en classe.
+2. Pour une valeur isolée, un administrateur la saisit dans l'écran (nouvelle ligne avec sa date
+   d'effet) : elle prime sur le fichier et la synchronisation ne la touche plus.
+3. Pour tout un millésime, ajoutez `config/regulatory/<année>.yaml` dans le dépôt (le gabarit et la
+   description d'une entrée sont en tête de `2026.yaml`), faites-le relire, fusionnez-le : le
+   prochain `./deploy-prod.sh` l'installe. Une valeur dont on connaît déjà le changement de l'an
+   prochain a sa place dans le fichier courant, avec sa date d'effet.
+4. Après le déploiement, `dc exec php bin/console app:regulatory:sync --dry-run` ne doit plus rien
+   annoncer à installer ; les valeurs « conservées » sont celles qu'un administrateur a saisies.
+
+## Passage d'année
+
+À la rentrée, dans cet ordre (les écrans sont ceux de Paramètres › Administration, réservés aux
+administrateurs, sauf le passage de classe, ouvert aux enseignants) :
+
+1. **Années scolaires › Nouvelle année** : les dates sont proposées (le lendemain de la dernière
+   année). La case « Reprendre les classes et la correspondance de <année précédente> » est cochée
+   par défaut : les classes de la nouvelle année sont créées avec leur nom, leur niveau et leur
+   correspondance de groupes de l'annuaire, et les classes de 1re année nomment la classe de 2e année
+   comme classe suivante quand il n'y en a qu'une. L'encart « Préparer l'année » liste ce qu'il reste :
+   année courante, classes, groupes de l'annuaire sans classe, classe suivante des classes de 1re
+   année, un enseignant par classe.
+2. **Classes** (`/teacher/admin/classes`) : vérifiez la **classe suivante** de chaque classe de 1re
+   année, ajoutez les enseignants des classes, et corrigez la correspondance si un groupe de
+   l'annuaire a changé de nom (`/teacher/admin/directory`).
+3. **Rendre courante** la nouvelle année (deux clics ; la toute première année créée l'est d'office) :
+   l'ancienne rejoint « Années précédentes », en lecture seule.
+4. **Passage de classe** (Classes › Passage de classe, par les enseignants) : les étudiants de 1re
+   année passent dans la classe suivante, les autres redoublent, restent à placer ou sortent de la
+   filière. Les nouveaux étudiants sont placés à leur première connexion par leur groupe de
+   l'annuaire.
+5. **Les dossiers** ne sont ni copiés ni déplacés : un dossier est à l'étudiant, pas à sa classe, et le
+   suit dans sa nouvelle classe. Les dossiers de l'année passée restent lisibles en « Années
+   précédentes ». Les nouveaux étudiants reçoivent leurs dossiers par une distribution de leurs
+   enseignants (aide « Distribuer un dossier »). Rien ne supprime un dossier, un compte ou une
+   inscription tout seul.
+6. Les millésimes réglementaires de la nouvelle année (« Les millésimes réglementaires », ci-dessus),
+   puis un `./deploy-prod.sh` si le dépôt en a reçu de nouveaux.
+
+Avant de commencer, faites une sauvegarde de la base (« Sauvegarde ») : le passage de classe se défait
+élève par élève, pas en bloc.
+
+## Le journal des versions
+
+`config/changelog.yaml` raconte chaque livraison ; l'écran `/changelog` (menu de l'avatar › Journal
+des versions, lisible sans connexion) et la page « À propos » le lisent. Il part avec le code : rien à
+lancer sur le serveur. À chaque livraison, **avant** de fusionner `staging` dans `main`, ajoutez une
+entrée en tête du fichier :
+
+```yaml
+releases:
+    - version: '2026.12.01'        # le jour de la livraison ; 2026.12.01.2 pour une seconde le même jour
+      date: '2026-12-01'
+      summary: 'Deux phrases pour les enseignants.'
+      entries:
+        - type: nouveaute          # nouveaute, modification, fix, interne (replié à l'écran), autre
+          title: 'Ce qui change'
+          detail: 'Une phrase de précision.'
+```
+
+La version est la date : un test (`ChangelogTest`) refuse une entrée dont le numéro n'est pas sa date,
+et une entrée mal formée est ignorée par l'écran plutôt que de le casser. La première entrée du dépôt
+porte la date où la construction a été déclarée prête : remplacez-la par le jour de la première
+livraison. « À propos » affiche, lui, le commit déployé (`PEYRA_VERSION`, posée par `deploy-prod.sh`).
+
 ## Retour en arrière
 
 Le code revient en arrière par git, la base par sa sauvegarde :
 
-1. Si la version fautive a joué des migrations, restaurer la sauvegarde prise juste avant (voir
-   « Sauvegarde ») ; les migrations de Peyra ne sont pas rejouées à l'envers automatiquement.
+1. Si la version fautive a joué des migrations, restaurer la sauvegarde prise juste avant
+   (« Restauration ») ; les migrations de Peyra ne sont pas rejouées à l'envers automatiquement.
 2. Revenir sur le commit précédent sans attendre un correctif de `main` :
 
    ```console
@@ -473,18 +556,82 @@ Le code revient en arrière par git, la base par sa sauvegarde :
 3. Corriger sur `main` (par une pull request, comme toute livraison). Le prochain
    `./deploy-prod.sh` remet le clone sur `origin/main`.
 
+## Tâches planifiées
+
+Le service `worker` (même image que `php`, `messenger:consume scheduler_default`) lance les tâches de
+`App\Scheduler\PeyraSchedule`. Il n'y a pas de crontab sur la machine, et aucune tâche ne supprime
+un dossier, un compte ou une inscription.
+
+| Commande | Quand | Ce qu'elle fait |
+|---|---|---|
+| `app:restore-points:advance` | chaque minute | termine les points de restauration encore en préparation et les retours à un point en cours qu'une requête a laissés (un worker redémarré) |
+| `app:distribution:advance` | chaque minute | fait les dossiers d'une distribution laissés en attente, un par passage, puis sert les pièces envoyées à une classe encore en attente |
+| `app:fec-import:advance` | chaque minute | reprend les passes d'un import de FEC qu'une requête a laissées ; un import dont une passe échoue s'arrête, il n'est jamais relancé tout seul |
+
+Elles ne trouvent presque toujours rien à faire : ce sont des filets, pas le travail courant (les
+écrans font le leur dans la requête). Ce qu'il faut savoir :
+
+- **Les voir** : `dc exec php bin/console debug:scheduler` (la liste et la prochaine exécution), et
+  `dc logs --tail=50 worker` : une ligne par exécution, « Scheduled task "…" exited with code 0 »
+  suivie de la sortie de la commande. Une tâche qui sort avec un code autre que 0 est journalisée au
+  niveau erreur, avec sa sortie.
+- **Le worker redémarre toutes les heures** (`--time-limit=3600`, `restart: unless-stopped`) : c'est
+  voulu, il repart seul. Une tâche tombée pendant qu'il était arrêté est jouée une fois à son retour
+  (`processOnlyLastMissedRun`). `dc ps` doit montrer `worker` « Up » ; sinon `dc up -d worker`.
+- **Un verrou par ressource** (dossier, distribution) sur le volume `app_locks`, partagé par `php` et
+  `worker` : une commande lancée à la main et la tâche planifiée ne travaillent jamais en même temps
+  sur la même chose. On peut donc lancer à la main, sans risque, `dc exec php bin/console
+  app:distribution:advance` pour finir tout de suite ce qui attend.
+- **En développement**, le worker est facultatif : `docker compose --profile worker up -d worker`.
+- **Pas d'autre tâche** : la sauvegarde, le renouvellement des certificats et la surveillance ne sont
+  pas des tâches de Peyra (« Sauvegarde », « Supervision et alertes »).
+
+Ajouter une tâche est une décision : `PeyraScheduleTest` fixe la liste.
+
+## Vérifier que tout va bien
+
+Après un déploiement, et chaque fois qu'on doute (les commandes `dc` : « Diagnostics ») :
+
+| Commande | Réponse attendue |
+|---|---|
+| `curl -fsS http://127.0.0.1:8080/health` (sur la machine) et `https://pgi.beaupeyrat.org/health` | `{"status":"ok"}` : PHP répond, la base n'est pas sollicitée |
+| `dc ps` | `php` « healthy », `worker` et `gotenberg` « Up » |
+| `dc exec php bin/console doctrine:migrations:status` | « Already at latest version », `New 0` : la base est à jour et joignable |
+| `dc exec php bin/console app:ldap:check [identifiant]` | « L'annuaire répond et le compte de service se lie » ; avec un identifiant, comment la personne est lue et ce que la règle d'entrée en fait |
+| `dc exec php bin/console app:pdf:check` | « Gotenberg répond et produit un PDF » : fabrique un document d'une page, le relit, ne garde rien |
+| `dc exec php bin/console app:storage:check` | « Le stockage écrit, lit, liste et supprime » : un fichier à elle sous `healthcheck/`, effacé aussitôt ; aucune clé n'est affichée. Sur S3, c'est la preuve que la clé et la politique tiennent |
+| `dc exec php bin/console app:regulatory:sync --dry-run` | rien à installer (les valeurs « conservées » sont celles d'un administrateur) |
+| `dc logs --tail=50 worker` | une ligne « exited with code 0 » par tâche et par minute |
+
+Les trois commandes `app:…:check` sortent avec un code autre que 0 quand elles échouent et disent
+quoi regarder ensuite : un script de supervision peut s'en servir tel quel.
+
 ## Sauvegarde
 
-- **La base**, avec l'utilisateur de Peyra, qui a tous les droits nécessaires sur sa base :
+Quatre choses à sauvegarder, à la fréquence où vous accepteriez de les perdre. Au minimum : la base
+**chaque nuit** et **avant toute mise à jour qui porte des migrations** (on ne revient pas en arrière
+sur une migration jouée). Peyra ne sauvegarde rien lui-même ; la planification (cron ou tâche de la
+machine) est celle de l'établissement.
+
+- **La base**, avec l'utilisateur de Peyra (`user_pgi`), qui a tous les droits sur sa base. Le client
+  MariaDB n'est pas dans l'image de Peyra : l'image officielle le fournit sans rien installer, et le mot
+  de passe passe par l'environnement plutôt que par la ligne de commande :
 
   ```console
-  mariadb-dump --single-transaction --routines --triggers -h <serveur> -u user_pgi -p pgi_mngmt | gzip > pgi_mngmt-$(date +%F).sql.gz
+  docker run --rm -e MYSQL_PWD='<mot de passe>' mariadb:11.8 \
+    mariadb-dump --single-transaction --routines --triggers -h <serveur> -u user_pgi pgi_mngmt \
+    | gzip > pgi_mngmt-$(date +%F).sql.gz
   ```
 
-  Restauration : `gunzip -c pgi_mngmt-AAAA-MM-JJ.sql.gz | mariadb -h <serveur> -u user_pgi -p pgi_mngmt`.
+  `--single-transaction` donne une image cohérente sans bloquer les écrans. Le fichier contient les
+  noms des étudiants et leurs dossiers : gardez-le chiffré et hors de la machine. Contrôle rapide :
+  `gunzip -c pgi_mngmt-AAAA-MM-JJ.sql.gz | grep -c '^CREATE TABLE'` donne le nombre de tables (82 le
+  29/11/2026) ; une sauvegarde qui n'a jamais été restaurée n'est pas une sauvegarde (« Restauration »).
 - **Les fichiers des dossiers** : sur S3 (`PEYRA_STORAGE=s3`), le compartiment créé par Terraform
   est versionné : un fichier supprimé ou remplacé reste récupérable 90 jours (« Le compartiment S3
-  (Terraform) »). En `local`, ils sont dans le volume `app_storage`, à copier avec la base :
+  (Terraform) »). Cela protège d'une erreur, pas de la perte du compte AWS : pour une copie hors AWS,
+  `aws s3 sync` depuis la machine d'un exploitant qui a un profil de lecture. En `local`, ils sont dans
+  le volume `app_storage`, à copier avec la base :
 
   ```console
   docker run --rm -v peyra_app_storage:/d:ro -v "$PWD":/out debian:13-slim tar czf /out/peyra-fichiers-$(date +%F).tgz -C /d .
@@ -495,8 +642,120 @@ Le code revient en arrière par git, la base par sa sauvegarde :
   Caddy : rien à sauvegarder.
 - **Les fichiers du serveur** (`.env.prod.local`, `deploy-prod.sh`, `certs/`), et l'état Terraform
   (`infra/terraform/terraform.tfstate`, sur la machine d'où vous l'avez lancé) : une copie hors de la
-  machine, chiffrée ; sans `APP_SECRET`, toute session ouverte est perdue, sans les clés Mercure le
-  suivi en direct s'arrête.
+  machine, chiffrée. Sans `.env.prod.local`, il faudrait retrouver chaque secret : les clés Mercure se
+  régénèrent, mais le mot de passe du compte de service de l'annuaire et la clé S3 se redemandent à
+  leurs propriétaires.
+- **Le code** est dans git : rien à sauvegarder.
+
+## Restauration
+
+La base est restaurée **par-dessus** l'existante : le fichier de la sauvegarde supprime et recrée chaque
+table (`DROP TABLE IF EXISTS`), il n'y a donc pas de base à vider avant. Les migrations ne sont pas
+rejouées : la sauvegarde porte déjà son état (`doctrine_migration_versions`).
+
+1. Arrêtez l'application, pour qu'aucune écriture ne passe pendant la restauration :
+   `dc stop php worker`.
+2. Restaurez :
+
+   ```console
+   gunzip -c pgi_mngmt-AAAA-MM-JJ.sql.gz | docker run --rm -i -e MYSQL_PWD='<mot de passe>' mariadb:11.8 \
+     mariadb -h <serveur> -u user_pgi pgi_mngmt
+   ```
+
+3. Si la sauvegarde est antérieure à la version déployée, remettez le code au commit qui lui
+   correspond (« Retour en arrière »), ou laissez `./deploy-prod.sh` rejouer les migrations qui
+   manquent à la base restaurée : au redémarrage, `php` joue les migrations nouvelles avant d'écouter.
+4. Redémarrez (`./deploy-prod.sh`, ou `dc up -d` si le code n'a pas changé), puis « Vérifier que tout va
+   bien » : `migrations:status` doit montrer la base à jour, et un dossier doit s'ouvrir.
+5. **Les fichiers** vont avec la base. Une base restaurée à une date et un compartiment plus récent ne
+   se contredisent pas (les fichiers de plus sont des orphelins inoffensifs) ; l'inverse, des
+   fichiers perdus qu'une ligne de la base nomme encore, se rattrape par les versions du compartiment
+   (console AWS, « Afficher les versions ») ou par la copie du volume `app_storage` :
+   `docker run --rm -v peyra_app_storage:/d -v "$PWD":/in debian:13-slim tar xzf /in/peyra-fichiers-AAAA-MM-JJ.tgz -C /d`.
+
+**Essayer une restauration sans toucher à la production** : sur une machine à part, une pile de
+développement ou une base MariaDB 11.8 jetable (`docker run -d -e MARIADB_ROOT_PASSWORD=… mariadb:11.8`)
+reçoit le même fichier ; avec `DATABASE_URL` pointée vers elle, `bin/console doctrine:migrations:status`
+doit répondre « Already at latest version ». C'est ce que le dossier de développement a fait pour ce
+guide : sauvegarde (82 tables), restauration par-dessus la base, mêmes tables, mêmes lignes
+(59 migrations, 35 dossiers), `migrations:status` à jour.
+
+## Changer un secret
+
+Compose lit `.env.prod.local` à la **création** des conteneurs : après chaque modification, recréez
+`php` et `worker` (`./deploy-prod.sh`, ou, sans reconstruire l'image, `dc up -d --force-recreate php
+worker`), puis « Vérifier que tout va bien ». Faites passer un secret par un canal sûr (une session SSH),
+jamais par courriel ni messagerie, et ne le copiez jamais dans git.
+
+| Secret | Quand | Comment | Effet |
+|---|---|---|---|
+| `APP_SECRET` | sur soupçon de fuite, ou par hygiène | `openssl rand -hex 32` dans `.env.prod.local`, recréer | Aucun visible : les sessions sont des fichiers du volume `php_sessions` et leur identifiant est aléatoire, personne n'est déconnecté (vérifié : une session ouverte reste valable avec un autre `APP_SECRET`). La valeur ne signe que les adresses signées de Symfony, que Peyra n'utilise pas |
+| `MERCURE_PUBLISHER_JWT_KEY`, `MERCURE_SUBSCRIBER_JWT_KEY` | idem | `openssl rand -hex 32` chacune, deux valeurs différentes ; recréer `php` **et** `worker` (le hub est dans `php`, le worker publie) | Le suivi en direct est coupé le temps du redémarrage : les pages de suivi ouvertes se rouvrent d'un rechargement |
+| mot de passe de `DATABASE_URL` | départ d'un administrateur, fuite | changer le mot de passe de `user_pgi` sur le serveur MariaDB (`ALTER USER`), puis la valeur dans `DATABASE_URL` (en encodant `@ : / # ? %`), recréer | Court arrêt le temps du redémarrage ; entre les deux gestes, l'application ne se connecte plus : enchaînez-les |
+| `LDAP_SEARCH_PASSWORD` | le compte de service est renouvelé côté annuaire | le même que celui de Formatool s'il le partage : changez-le d'abord côté annuaire, puis ici, recréer, `app:ldap:check` | Personne ne peut se connecter entre les deux gestes (les sessions ouvertes continuent) ; Peyra ne garde aucun mot de passe d'étudiant |
+| `certs/ldap-ca.pem` | le certificat de l'annuaire est renouvelé | remplacer le fichier, recréer, `app:ldap:check` | idem |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | clé exposée, ou par hygiène | `terraform plan -replace=aws_iam_access_key.storage` puis `apply` (« Le compartiment S3 »), recopier les deux valeurs, recréer, `app:storage:check` | L'ancienne clé cesse de fonctionner dès l'`apply` : le dépôt et la lecture de fichiers échouent jusqu'à la recréation |
+| `PEYRA_ADMIN_LOGINS` | arrivée ou départ d'un administrateur | liste d'identifiants séparés par des virgules ; les autres administrateurs se désignent dans Paramètres › Administration | Pris au démarrage |
+
+`TRUSTED_PROXIES`, `PUBLIC_URL` et les adresses (`FORMATOOL_URL`) ne sont pas des secrets mais se changent
+de la même façon.
+
+## Supervision et alertes
+
+Ce que Peyra fournit :
+
+- `/health` répond 200 tant que PHP sert des requêtes, **sans toucher à la base** : il distingue
+  « l'application est debout » de « sa base est tombée ». La sonde de Docker (`php` « healthy ») interroge
+  Caddy, pas l'application : `dc ps` ne prouve pas que les pages s'affichent.
+- Les journaux de `php` et de `worker` vont sur la sortie d'erreur en JSON, bornés à 5 × 10 Mo par
+  service (3 × 10 Mo pour `gotenberg`) : `dc logs --tail=200 php`. En production, une erreur est
+  journalisée avec les messages qui l'ont précédée ; les 404 et 405 ne le sont pas.
+- Chaque tâche planifiée écrit une ligne par exécution (« Tâches planifiées »).
+- Les trois contrôles `app:ldap:check`, `app:pdf:check` et `app:storage:check` (code de sortie non nul
+  en cas d'échec).
+- Dans l'application, pour un administrateur : Paramètres › Administration › Journal des connexions et
+  Journal d'administration.
+
+**Ce que Peyra n'a pas** : aucune alerte n'est envoyée (ni courriel, ni Discord, ni autre : Peyra n'envoie
+aucun courriel), aucune sauvegarde ni aucun renouvellement de certificat. Quelqu'un doit regarder. Le
+plus simple, à la charge de l'établissement :
+
+- une sonde extérieure (celle qui surveille déjà Formatool, ou un `curl -fsS https://pgi.beaupeyrat.org/health`
+  toutes les cinq minutes) : un site qui ne répond pas, ou nginx qui rend 502, se voit de l'extérieur
+  seulement ;
+- une tâche de la machine qui lance chaque nuit les trois `app:…:check` et `doctrine:migrations:status`
+  et prévient si l'un sort en erreur ;
+- le journal du worker relu après chaque mise à jour.
+
+Cet écart est connu : le brancher sur l'alerte de l'établissement est une décision de l'exploitant, pas
+une fonction de Peyra.
+
+## En cas de panne
+
+Dans l'ordre : `dc ps`, `dc logs --tail=200 php`, puis les contrôles de « Vérifier que tout va bien ».
+Le tableau de « Diagnostics » donne la cause d'après le symptôme ; voici ce qu'on fait ensuite.
+
+| Panne | Ce que les gens voient | Ce qu'on fait |
+|---|---|---|
+| **Peyra ne répond pas du tout** (502 de nginx) | une page d'erreur de nginx | `curl http://127.0.0.1:8080/health` sur la machine : si rien, `dc ps` puis `dc up -d` (ou `./deploy-prod.sh`) ; si ça répond, c'est nginx, le port 8080 ou le pare-feu |
+| **La base est injoignable** | « L'opération n'a pas abouti » sur chaque écran ; `/health` répond encore | le serveur MariaDB (partagé avec Formatool : la panne se voit aussi chez lui), le réseau, `DATABASE_URL` ; `php` redémarre tout seul au retour de la base. Une base corrompue : « Restauration » |
+| **L'annuaire est injoignable** | personne ne peut ouvrir de session ; les sessions ouvertes continuent | `app:ldap:check` ; le certificat (`certs/ldap-ca.pem`), le compte de service, l'annuaire lui-même |
+| **Gotenberg est tombé** | « Le document n'a pas pu être produit » sur les éditions et les PDF ; la saisie n'est pas touchée | `app:pdf:check`, `dc restart gotenberg` ; rien n'est perdu, on relance l'édition |
+| **Le stockage répond mal** | les envois de pièces échouent avec une phrase ; la saisie comptable n'est pas touchée | `app:storage:check` : `AccessDenied` = clé ou politique, `NoSuchBucket` = nom ou région ; `terraform plan` doit répondre `No changes.` |
+| **Mercure ne diffuse plus** | le suivi de la classe ne se met plus à jour tout seul ; recharger la page le met à jour | les clés Mercure, `PUBLIC_URL`, la `location /.well-known/mercure` de nginx |
+| **Le worker est arrêté** | rien de visible tout de suite ; un point de restauration, une distribution ou un import de FEC laissé en route reste en attente | `dc ps`, `dc logs worker`, `dc up -d worker` ; ou lancer à la main la commande `…:advance` concernée |
+| **Une mise à jour casse quelque chose** | selon le défaut | « Retour en arrière » : le code revient par git, la base par sa sauvegarde si des migrations ont été jouées |
+| **Une donnée a été effacée par erreur** | un dossier ou une écriture manque | les points de restauration du dossier (aide « Points de restauration ») pour un dossier ; la sauvegarde de la base et les versions du compartiment pour le reste |
+| **Disque plein sur la machine** | des conteneurs qui ne démarrent plus | `docker system df`, `docker image prune -f` (le script le fait à chaque déploiement) ; les journaux sont bornés, les volumes ne grossissent que par `app_storage` en stockage local |
+
+Après toute panne : « Vérifier que tout va bien », puis un `dc logs --tail=100 worker` : le worker
+reprend ce que la panne avait laissé en route.
+
+## Sauvegarde du dépôt et de ce guide
+
+Ce guide, `infra/terraform/` et `compose.prod.yaml` sont dans le dépôt ; les fichiers de la machine
+(`deploy-prod.sh`, `.env.prod.local`, `certs/`) n'y sont pas : leur modèle est dans « Les fichiers du
+serveur ». Un changement du script sur le serveur se reporte à la main dans ce document.
 
 ## Diagnostics
 
@@ -519,9 +778,9 @@ alias dc='docker compose -f compose.yaml -f compose.prod.yaml'
 | Le journal des connexions montre l'adresse de nginx, ou une adresse en `172.…` | `TRUSTED_PROXIES` ne contient pas l'adresse que Peyra voit. Docker la remplace par celle de son pont quand nginx arrive en IPv6 (proxy de Docker) : mettez l'adresse affichée, ou `REMOTE_ADDR` si le pare-feu ferme le port à tout autre |
 | Les liens ou les redirections partent en `http://` | `TRUSTED_PROXIES` (ci-dessus) et l'en-tête `X-Forwarded-Proto` du bloc nginx |
 | Le suivi en direct ne bouge pas | la `location /.well-known/mercure` de nginx (`proxy_buffering off`), les clés Mercure, `PUBLIC_URL` |
-| Un document PDF ne sort pas (« Le document n'a pas pu être produit ») | `dc logs --tail=100 gotenberg` et `dc logs php` (ligne « Gotenberg failed on … ») ; `dc restart gotenberg` |
-| Un envoi de fichier échoue | `PEYRA_STORAGE` et les `S3_*` (les sorties de Terraform) ; les journaux de `php` : `AccessDenied` = clé ou politique (`terraform plan` doit dire `No changes.`), `NoSuchBucket` = nom ou région ; au-delà de 64 Mo, c'est nginx qui refuse (413) |
-| Une tâche planifiée échoue | `dc logs worker` : une ligne par exécution (« Scheduled task … exited with code … »), la fin de sa sortie quand elle échoue |
+| Un document PDF ne sort pas (« Le document n'a pas pu être produit ») | `dc exec php bin/console app:pdf:check`, puis `dc logs --tail=100 gotenberg` et `dc logs php` (ligne « Gotenberg failed on … ») ; `dc restart gotenberg` |
+| Un envoi de fichier échoue | `dc exec php bin/console app:storage:check` ; `PEYRA_STORAGE` et les `S3_*` (les sorties de Terraform) ; les journaux de `php` : `AccessDenied` = clé ou politique (`terraform plan` doit dire `No changes.`), `NoSuchBucket` = nom ou région ; au-delà de 64 Mo, c'est nginx qui refuse (413) |
+| Une tâche planifiée échoue | `dc logs worker` : une ligne par exécution (« Scheduled task … exited with code … »), la fin de sa sortie quand elle échoue ; `dc exec php bin/console debug:scheduler` |
 | Une valeur réglementaire manque ou paraît fausse | `dc exec php bin/console app:regulatory:sync --dry-run` (ce qui reste à installer, les valeurs « conservées » d'un administrateur) ; Paramètres › Paramètres réglementaires, la fiche de la valeur et son historique |
 | « À propos » affiche une autre version | `PEYRA_VERSION` est exportée par `deploy-prod.sh` : un déploiement à la main doit l'exporter aussi |
 

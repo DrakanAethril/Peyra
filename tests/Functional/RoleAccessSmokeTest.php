@@ -104,6 +104,7 @@ final class RoleAccessSmokeTest extends WebTestCase
     {
         $public = ['student' => 200, 'teacher' => 200, 'admin' => 200, 'refused' => 200];
         yield 'À propos' => ['/about', $public];
+        yield 'Journal des versions' => ['/changelog', $public];
         yield 'Santé' => ['/health', $public];
         yield 'Accueil' => ['/', ['student' => 302, 'teacher' => 302, 'admin' => 302, 'refused' => 302]];
         yield 'Mes dossiers' => ['/dossiers', ['student' => 200, 'teacher' => 404, 'admin' => 404, 'refused' => 302]];

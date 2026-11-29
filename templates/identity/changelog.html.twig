@@ -1,0 +1,51 @@
+{#
+ # « Journal des versions »: what each delivery changed (config/changelog.yaml), in the public
+ # shell like « À propos ». The lines typed « interne » (the code itself) are folded.
+ #}
+{% extends 'layout/public.html.twig' %}
+
+{% block title %}Journal des versions · Peyra{% endblock %}
+
+{% block card_class %}px-public__card--wide{% endblock %}
+
+{% block brand %}
+    <div class="px-public__brand px-public__brand--sm">
+        <img src="{{ asset('brand/seal.svg') }}" alt="" width="48" height="48">
+        {{ source('@brand/wordmark.svg') }}
+        <span class="px-public__tagline">PGI pédagogique</span>
+    </div>
+{% endblock %}
+
+{% block card %}
+    <div class="px-public__body">
+        <h1 class="px-public__title">Journal des versions</h1>
+        {% for release in releases %}
+            <section class="px-public__release" aria-labelledby="release-{{ loop.index }}">
+                <h2 id="release-{{ loop.index }}">Version {{ release.version }} <small>{{ release.date|date('d/m/Y') }}</small></h2>
+                {% if release.summary %}<p>{{ release.summary }}</p>{% endif %}
+                {% set visible = release.entries|filter(e => e.type.value != 'interne') %}
+                {% set internal = release.entries|filter(e => e.type.value == 'interne') %}
+                {% if visible %}
+                    <ul>
+                        {% for entry in visible %}
+                            <li><strong>{{ entry.type.label }}</strong> · {{ entry.title }}{% if entry.detail %} : {{ entry.detail }}{% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                {% if internal %}
+                    <details>
+                        <summary>{{ internal|length }} {{ internal|length > 1 ? 'lignes internes' : 'ligne interne' }}</summary>
+                        <ul>
+                            {% for entry in internal %}
+                                <li>{{ entry.title }}{% if entry.detail %} : {{ entry.detail }}{% endif %}</li>
+                            {% endfor %}
+                        </ul>
+                    </details>
+                {% endif %}
+            </section>
+        {% else %}
+            <p class="px-public__note">Aucune version n’est encore consignée.</p>
+        {% endfor %}
+        <twig:Px:Button href="{{ path('app_about') }}" icon="chevron-left">Revenir à « À propos »</twig:Px:Button>
+    </div>
+{% endblock %}

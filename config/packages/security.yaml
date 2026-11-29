@@ -30,7 +30,7 @@ security:
 
     # Only the first matching rule applies. Every PUBLIC_ACCESS rule precedes the catch-all.
     access_control:
-        - { path: ^/(login|about|health)$, roles: PUBLIC_ACCESS }
+        - { path: ^/(login|about|changelog|health)$, roles: PUBLIC_ACCESS }
         # Development and test only: the routes do not exist in production.
         - { path: ^/_design(/|$), roles: PUBLIC_ACCESS }
         - { path: ^/_dev/, roles: PUBLIC_ACCESS }
