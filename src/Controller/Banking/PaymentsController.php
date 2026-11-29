@@ -20,10 +20,13 @@ use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Accounting\Lettering\LetteringRefused;
 use App\Service\Banking\BankingRefused;
+use App\Service\Banking\Payment\PaymentListExport;
 use App\Service\Banking\Payment\PaymentRequest;
 use App\Service\Banking\Payment\Payments;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\DateValue;
+use App\Service\Shared\Export\ExportFormat;
+use App\Service\Shared\Export\TableExport;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 use App\Service\Shared\PostValue;
@@ -104,6 +107,17 @@ final class PaymentsController extends AbstractController
             'methods' => Payments::methods($way),
             'can_enter' => $this->isGranted($this->enterRight($way), $dossier),
         ] + $this->layout($way));
+    }
+
+    /** The payments of the filter for the spreadsheet (step 5.7). */
+    #[Route('/{direction}/export.{format}', name: 'app_payments_export', requirements: ['direction' => 'receipts|disbursements', 'format' => 'csv|xlsx'], methods: ['GET'])]
+    public function export(Dossier $dossier, string $direction, string $format, Request $request, PaymentRepository $payments): Response
+    {
+        $way = $this->direction($direction);
+        $this->assertReads($dossier, $way);
+        $table = PaymentListExport::table($way, $payments->findLatestFirst($dossier, $way, PaymentMethod::tryFrom(QueryValue::trimmed($request, 'method'))));
+
+        return TableExport::response($table, ExportFormat::from($format), $table->name.' '.$dossier->getName());
     }
 
     #[Route('/{direction}/new', name: 'app_payment_new', requirements: ['direction' => 'receipts|disbursements'], methods: ['GET', 'POST'])]

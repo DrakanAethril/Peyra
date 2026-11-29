@@ -9,7 +9,10 @@ use App\Entity\Payroll\Employee;
 use App\Enum\Payroll\EmployeeState;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Security\Voter\DossierRightVoter;
+use App\Service\Payroll\EmployeeListExport;
 use App\Service\Payroll\Hiring\HiringFormalities;
+use App\Service\Shared\Export\ExportFormat;
+use App\Service\Shared\Export\TableExport;
 use App\Service\Shared\ListPage;
 use App\Service\Shared\QueryValue;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -63,5 +66,20 @@ final class EmployeesController extends AbstractController
             'state' => $state,
             'search' => $search,
         ]);
+    }
+
+    /** The employees of the filter for the spreadsheet (step 5.7), state and search kept. */
+    #[Route('/export.{format}', name: 'app_payroll_employees_export', requirements: ['format' => 'csv|xlsx'], methods: ['GET'])]
+    public function export(Dossier $dossier, Request $request, string $format, EmployeeRepository $employees): Response
+    {
+        if (!$this->isGranted(DossierRightVoter::PAYROLL_READ, $dossier)) {
+            throw new NotFoundHttpException('The payroll is closed to this profile.');
+        }
+        $today = $dossier->getDossierDate();
+        $needle = mb_strtolower(QueryValue::trimmed($request, 'q'));
+        $state = EmployeeState::tryFrom(QueryValue::trimmed($request, 'state'));
+        $shown = array_values(array_filter($employees->findByDossier($dossier), static fn (Employee $e): bool => ('' === $needle || str_contains(mb_strtolower($e->getRegistrationNumber().' '.$e->getSortName().' '.$e->getFullName()), $needle)) && (null === $state || $e->stateAt($today) === $state)));
+
+        return TableExport::response(EmployeeListExport::table($shown, $today), ExportFormat::from($format), 'salaries '.$dossier->getName());
     }
 }

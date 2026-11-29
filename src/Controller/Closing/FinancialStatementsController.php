@@ -12,8 +12,11 @@ use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Assets\Statement\FixedAssetStatements;
 use App\Service\Closing\Statements\FinancialStatementsReader;
+use App\Service\Closing\Statements\StatementExports;
 use App\Service\Closing\Statements\StatementsReading;
 use App\Service\Shared\Assistance\Assistance;
+use App\Service\Shared\Export\ExportFormat;
+use App\Service\Shared\Export\TableExport;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Pdf\PdfRenderer;
 use App\Service\Shared\QueryValue;
@@ -92,6 +95,19 @@ final class FinancialStatementsController extends AbstractController
             'back' => ReturnPath::of(QueryValue::trimmed($request, 'return'), (int) $dossier->getId()) ?? $this->generateUrl('app_closing_statements', ['dossier' => $dossier->getId()]),
             'here' => ReturnPath::here($request->getPathInfo(), (string) $request->getQueryString()),
         ]);
+    }
+
+    /** A statement for the spreadsheet (step 5.7): the balance sheet, the income statement or the intermediate balances. */
+    #[Route('/{table}.{format}', name: 'app_closing_statements_export', requirements: ['table' => 'balance-sheet|income|intermediate', 'format' => 'csv|xlsx'], methods: ['GET'])]
+    public function export(Dossier $dossier, string $table, string $format, Request $request, FinancialStatementsReader $reader): Response
+    {
+        $reading = $reader->read($dossier, self::scope($request));
+        if (!$reading->isAvailable()) {
+            throw new NotFoundHttpException((string) $reading->unavailable);
+        }
+        $export = StatementExports::table($table, $reading);
+
+        return TableExport::response($export, ExportFormat::from($format), $export->name.' '.$dossier->getName());
     }
 
     /** The « plaquette »: every statement and the annexe in one PDF, A4 portrait. */

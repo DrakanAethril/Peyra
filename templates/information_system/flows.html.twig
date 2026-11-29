@@ -1,0 +1,66 @@
+{#
+ # Système d'information › Flux d'information (step 5.7, P7): the schema of the dossier's flows - each
+ # source of entries (the modules through the accounting engine's one door, the keyboard, the
+ # à-nouveaux, the reversals) with how many entries of the exercise it brought, the books in the
+ # middle, what reads them on the right, each leading to its screen - then the same as a table.
+ # `flows` (InformationFlows::read()) and `outputs` come from the controller.
+ #}
+{% extends 'dossier/_layout.html.twig' %}
+
+{% set rail_current = 'si' %}
+{% set dossier_title = 'Flux d’information' %}
+
+{% block module_tabs %}{% set si_current = 'flows' %}{{ include('dossier/_si_tabs.html.twig') }}{% endblock %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Flux d’information du dossier" :trail="[
+        {label: 'Système d’information', href: path('app_dossier_company', {dossier: dossier.id})},
+        {label: 'Flux d’information', href: path('app_dossier_flows', {dossier: dossier.id})},
+    ]"/>
+{% endblock %}
+
+{% block page %}
+    {% set sources = flows.sources %}
+    {% set row = 40 %}
+    {% set height = sources|length * row + 20 %}
+    {% set middle = height / 2 %}
+    {% set out_row = (height - 20) / outputs|length %}
+    <p class="px-u-muted">{% if flows.exercise %}Exercice {{ flows.exercise }} : {{ flows.total }} écriture{{ flows.total > 1 ? 's' : '' }}, dont {{ flows.validated }} validée{{ flows.validated > 1 ? 's' : '' }}.{% else %}Aucun exercice ne contient la date du dossier.{% endif %} Les modules ne passent pas d’écriture eux-mêmes : ils la demandent au moteur comptable, par une seule porte, qui applique le niveau d’assistance de la mission.</p>
+    <twig:Px:Card>
+        <figure class="px-chart px-flow">
+            <figcaption>D’où viennent les écritures de l’exercice, et qui les lit ?</figcaption>
+            <svg viewBox="0 0 960 {{ height }}" role="img" aria-label="Schéma des flux : {{ sources|filter(s => s.count > 0)|map(s => s.label ~ ' ' ~ s.count ~ ' écritures')|join(', ') }} vers la comptabilité, lue par {{ outputs|map(o => o[0])|join(', ') }}.">
+                {% for source in sources %}
+                    {% set y = 10 + loop.index0 * row %}
+                    <line class="px-flow__link{{ source.count > 0 ? ' is-active' : '' }}" x1="270" y1="{{ y + 16 }}" x2="380" y2="{{ middle }}"/>
+                    <rect class="px-flow__box{{ source.count > 0 ? '' : ' is-empty' }}" x="1" y="{{ y }}" width="268" height="32" rx="4"/>
+                    <text class="px-flow__label" x="12" y="{{ y + 14 }}">{{ source.label }}</text>
+                    <text x="12" y="{{ y + 27 }}">{{ source.detail }}</text>
+                    <text class="px-flow__count" x="258" y="{{ y + 21 }}" text-anchor="end">{{ source.count }}</text>
+                {% endfor %}
+                <rect class="px-flow__box px-flow__box--core" x="380" y="{{ middle - 40 }}" width="200" height="80" rx="6"/>
+                <text class="px-flow__label" x="480" y="{{ middle - 12 }}" text-anchor="middle">Comptabilité</text>
+                <text x="480" y="{{ middle + 6 }}" text-anchor="middle">journaux, {{ flows.total }} écritures</text>
+                <text x="480" y="{{ middle + 22 }}" text-anchor="middle">{{ flows.validated }} validées, {{ flows.total - flows.validated }} au brouillard</text>
+                {% for output in outputs %}
+                    {% set y = 10 + loop.index0 * out_row + (out_row - 32) / 2 %}
+                    <line class="px-flow__link is-active" x1="580" y1="{{ middle }}" x2="690" y2="{{ y + 16 }}"/>
+                    <a href="{{ path(output[2], {dossier: dossier.id}) }}">
+                        <rect class="px-flow__box" x="690" y="{{ y }}" width="268" height="32" rx="4"/>
+                        <text class="px-flow__label" x="702" y="{{ y + 14 }}">{{ output[0] }}</text>
+                        <text x="702" y="{{ y + 27 }}">{{ output[1] }}</text>
+                    </a>
+                {% endfor %}
+            </svg>
+            <details>
+                <summary>Voir les données</summary>
+                <twig:Px:Table caption="Sources des écritures de l’exercice">
+                    <thead><tr><th scope="col">Source</th><th scope="col">Nature</th><th scope="col" class="px-u-right">Écritures</th><th scope="col" class="px-u-right">dont validées</th></tr></thead>
+                    <tbody>
+                        {% for source in sources %}<tr><td>{{ source.label }}</td><td>{{ source.detail }}</td><td class="px-u-num">{{ source.count }}</td><td class="px-u-num">{{ source.validated }}</td></tr>{% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            </details>
+        </figure>
+    </twig:Px:Card>
+{% endblock %}

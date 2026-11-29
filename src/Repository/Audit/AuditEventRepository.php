@@ -56,7 +56,7 @@ final class AuditEventRepository extends ServiceEntityRepository
             ->andWhere('e.action NOT IN (:restore)')
             ->setParameter('dossier', $dossierId)
             ->setParameter('since', $since)
-            ->setParameter('restore', [AuditAction::RestorePointPosed, AuditAction::RestorePointFailed, AuditAction::RestorePointDeleted, AuditAction::DossierRestored, AuditAction::DossierRestorationFailed])
+            ->setParameter('restore', [AuditAction::DossierOpened, AuditAction::RestorePointPosed, AuditAction::RestorePointFailed, AuditAction::RestorePointDeleted, AuditAction::DossierRestored, AuditAction::DossierRestorationFailed])
             ->getQuery()
             ->getSingleScalarResult();
     }
@@ -73,7 +73,7 @@ final class AuditEventRepository extends ServiceEntityRepository
         $held = [];
         foreach ($values as $value) {
             $action = $value instanceof AuditAction ? $value : (\is_string($value) ? AuditAction::tryFrom($value) : null);
-            if (null !== $action) {
+            if (null !== $action && AuditAction::DossierOpened !== $action) {
                 $held[] = $action;
             }
         }
@@ -91,6 +91,9 @@ final class AuditEventRepository extends ServiceEntityRepository
         }
         if (null !== $criteria->action) {
             $query->andWhere('e.action = :action')->setParameter('action', $criteria->action);
+        } else {
+            // An opening is not a gesture: the journal of accesses reads them (step 5.7), the trail does not.
+            $query->andWhere('e.action <> :opened')->setParameter('opened', AuditAction::DossierOpened);
         }
         if ('' !== $criteria->text) {
             $query->andWhere('e.summary LIKE :text OR e.actorName LIKE :text')

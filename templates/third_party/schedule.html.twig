@@ -22,6 +22,8 @@
         {label: 'Échéancier', href: path('app_due_schedule', {dossier: dossier.id, side: side})},
     ]">
         <twig:block name="actions">
+            {% set kept = overdue_only ? {overdue: 1} : {} %}
+            <twig:Px:ExportMenu xlsx="{{ path('app_due_schedule_export', {dossier: dossier.id, side: side, format: 'xlsx'}|merge(kept)) }}" csv="{{ path('app_due_schedule_export', {dossier: dossier.id, side: side, format: 'csv'}|merge(kept)) }}"/>
             <twig:Px:Button href="{{ path('app_accounting_edition_aged_balance', {dossier: dossier.id, kind: customers ? null : 'supplier'}) }}" icon="clock">Balance âgée</twig:Px:Button>
         </twig:block>
     </twig:Px:PageHead>

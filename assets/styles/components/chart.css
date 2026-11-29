@@ -58,6 +58,10 @@
         fill: none;
     }
 
+    .px-chart__bar {
+        fill: var(--px-viz-1);
+    }
+
     .px-chart__point {
         fill: var(--px-viz-1);
     }
@@ -72,5 +76,51 @@
 
     .px-chart details {
         margin-block-start: var(--px-space-8);
+    }
+
+    /* The schema of the dossier's flows (step 5.7): boxes, the links between them, the counts. */
+    .px-flow svg {
+        max-width: 960px;
+    }
+
+    .px-flow__box {
+        fill: var(--px-surface);
+        stroke: var(--px-border-strong);
+        stroke-width: 1;
+    }
+
+    .px-flow__box.is-empty {
+        stroke-dasharray: 3 3;
+    }
+
+    .px-flow__box--core {
+        stroke: var(--px-viz-1);
+        stroke-width: 2;
+    }
+
+    .px-flow a:hover .px-flow__box,
+    .px-flow a:focus .px-flow__box {
+        stroke: var(--px-viz-1);
+    }
+
+    .px-flow__link {
+        stroke: var(--px-viz-grid);
+        stroke-width: 1;
+    }
+
+    .px-flow__link.is-active {
+        stroke: var(--px-viz-1);
+        stroke-width: 1.5;
+    }
+
+    .px-chart text.px-flow__label {
+        fill: var(--px-text-strong);
+        font-weight: var(--px-fw-semibold);
+        font-size: var(--px-fs-12);
+    }
+
+    .px-chart text.px-flow__count {
+        fill: var(--px-text-strong);
+        font-size: var(--px-fs-12);
     }
 }

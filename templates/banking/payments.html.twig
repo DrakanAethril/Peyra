@@ -17,6 +17,8 @@
         {label: 'Règlements', href: path('app_payments', {dossier: dossier.id, direction: slug})},
     ]">
         <twig:block name="actions">
+            {% set kept = method ? {method: method.value} : {} %}
+            <twig:Px:ExportMenu xlsx="{{ path('app_payments_export', {dossier: dossier.id, direction: slug, format: 'xlsx'}|merge(kept)) }}" csv="{{ path('app_payments_export', {dossier: dossier.id, direction: slug, format: 'csv'}|merge(kept)) }}"/>
             {% if direction.value == 'receipt' %}<twig:Px:Button href="{{ path('app_payment_deposit', {dossier: dossier.id}) }}" icon="landmark">Remise de chèques</twig:Px:Button>{% endif %}
             {% if can_enter %}<twig:Px:Button href="{{ path('app_payment_new', {dossier: dossier.id, direction: slug}) }}" variant="primary" icon="plus" shortcut="N">{{ direction.value == 'receipt' ? 'Nouvel encaissement' : 'Nouveau décaissement' }}</twig:Px:Button>{% endif %}
         </twig:block>

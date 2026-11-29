@@ -152,6 +152,54 @@ final class RightsScreensTest extends WebTestCase
         self::assertStringContainsString(';15/03/2026;Inès Morel;Étudiant;Comptable fournisseurs;Écriture enregistrée au brouillard;', $csv);
     }
 
+    public function testTheAccessesAreJournaledApartFromTheGestures(): void
+    {
+        [$client, $dossier] = $this->group();
+        $this->as($client, 'ines.morel');
+
+        // Two screens in one session: one opening, kept out of the trail.
+        $crawler = $client->request('GET', $this->url($dossier, '/audit'));
+        self::assertSame('Écriture enregistrée au brouillard', trim($crawler->filter('main tbody tr')->first()->filter('td')->eq(3)->text()));
+        self::assertStringNotContainsString('Dossier ouvert', $crawler->filter('#audit-action')->text());
+        $crawler = $client->request('GET', $this->url($dossier, '/accesses'));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.px-moduletabs [aria-current="page"]', 'Journal des accès');
+        $rows = $crawler->filter('main tbody tr');
+        self::assertCount(1, $rows);
+        self::assertSame('Inès Morel Comptable fournisseurs', self::spaces($rows->first()->filter('td')->eq(2)->text()));
+        self::assertSame('15/03/2026', trim($rows->first()->filter('td')->eq(1)->text()));
+
+        $this->as($client, 'prof.martin');
+        $crawler = $client->request('GET', $this->url($dossier, '/accesses?role=teacher'));
+        self::assertCount(1, $crawler->filter('main tbody tr'));
+        self::assertSame('Jean-Pierre Martin Enseignant', self::spaces($crawler->filter('main tbody tr td')->eq(2)->text()));
+        $client->request('GET', $this->url($dossier, '/accesses/export.csv'));
+        $csv = (string) $client->getInternalResponse()->getContent();
+        self::assertSame(3, substr_count($csv, "\r\n"), $csv);
+        self::assertStringContainsString(';Inès Morel;Étudiant;Comptable fournisseurs;Dossier ouvert;Ouverture du dossier', $csv);
+    }
+
+    public function testTheControlsPointAtWhatIsAbnormal(): void
+    {
+        [$client, $dossier] = $this->group();
+        $this->as($client, 'ines.morel');
+
+        $crawler = $client->request('GET', $this->url($dossier, '/controls'));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Contrôles de cohérence');
+        // The bank paid the supplier with nothing in it: 512000 is creditor; no VAT rate is installed in this base, which the VAT control says.
+        $checks = self::spaces($crawler->filter('main .px-checks')->text());
+        self::assertStringContainsString('Comptes anormalement soldés : 1 anomalie', $checks);
+        self::assertStringContainsString('Séquences de pièces : aucune anomalie', $checks);
+        self::assertStringContainsString('Aucun taux de TVA en vigueur à la date du dossier', $crawler->filter('main')->text());
+        self::assertStringContainsString('512000', $crawler->filter('main table')->first()->text());
+        self::assertSelectorExists('main a[href*="/accounting/consultation?account=512000"]');
+
+        $crawler = $client->request('GET', $this->url($dossier, '/flows'));
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('2 écritures, dont 0 validée', self::spaces($crawler->filter('main')->text()));
+    }
+
     /** @return array{KernelBrowser, Dossier} */
     private function group(): array
     {

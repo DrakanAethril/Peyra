@@ -15,6 +15,8 @@
         {label: 'Boîte de réception', href: path('app_documents', {dossier: dossier.id})},
     ]">
         <twig:block name="actions">
+            {% set kept = {q: search ?: null, state: state ? state.value : null}|filter(v => v is not null) %}
+            <twig:Px:ExportMenu xlsx="{{ path('app_documents_export', {dossier: dossier.id, format: 'xlsx'}|merge(kept)) }}" csv="{{ path('app_documents_export', {dossier: dossier.id, format: 'csv'}|merge(kept)) }}"/>
             {% if can_edit %}<twig:Px:Button href="{{ path('app_document_new', {dossier: dossier.id}) }}" variant="primary" icon="upload" shortcut="N">Déposer une pièce</twig:Px:Button>{% endif %}
         </twig:block>
     </twig:Px:PageHead>

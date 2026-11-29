@@ -256,4 +256,10 @@ final readonly class Assistance
     {
         return $this->blocks();
     }
+
+    /** The coherence controls of Système d'information explain what each looks for at G (design-ux.md § 3.2 « Contrôles d'anomalies »). */
+    public function explainsAnomalies(): bool
+    {
+        return AssistanceLevel::Guided === $this->level;
+    }
 }

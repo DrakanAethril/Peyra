@@ -6,14 +6,18 @@ namespace App\Security;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
+use App\Enum\Audit\AuditAction;
+use App\Enum\Dossier\DossierKind;
 use App\Repository\Dossier\DossierRepository;
 use App\Security\Voter\DossierVoter;
+use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\DossierContext;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\ParameterBag;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -25,7 +29,9 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * receives the Dossier as its `dossier` argument.
  *
  * A student's visit is noted (« dernier passage »); when the date moved since their last one, the
- * request carries `dossier_date_moved` and the date chip flashes once (design-ux.md A18).
+ * request carries `dossier_date_moved` and the date chip flashes once (design-ux.md A18). Every
+ * person's opening goes to the journal of accesses (step 5.7): a line of the dossier's trail, once a
+ * person and half hour (their session remembers when).
  *
  * After the firewall (priority 8): access_control has spoken, the person is known.
  */
@@ -36,12 +42,16 @@ final readonly class DossierRouteListener
     /** A visit is noted at most every five minutes, unless the date moved since the last one. */
     private const int VISIT_EVERY_SECONDS = 300;
 
+    /** An opening is written to the journal of accesses at most every half hour for one person. */
+    private const int ACCESS_EVERY_SECONDS = 1800;
+
     public function __construct(
         private DossierRepository $dossiers,
         private Security $security,
         private DossierContext $context,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
+        private AuditTrail $trail,
     ) {
     }
 
@@ -68,6 +78,22 @@ final readonly class DossierRouteListener
         if ($request->isMethodSafe() && $user instanceof User && $user->isStudent()) {
             $this->noteVisit($dossier, $request->attributes);
         }
+        if ($request->isMethodSafe() && $user instanceof User && $request->hasSession() && DossierKind::Snapshot !== $dossier->getKind()) {
+            $this->noteAccess($dossier, $user, $request->getSession());
+        }
+    }
+
+    private function noteAccess(Dossier $dossier, User $user, SessionInterface $session): void
+    {
+        $key = 'peyra.dossier_opened.'.$dossier->getId();
+        $last = $session->get($key);
+        $now = $this->clock->now()->getTimestamp();
+        if (\is_int($last) && $now - $last < self::ACCESS_EVERY_SECONDS) {
+            return;
+        }
+        $session->set($key, $now);
+        $this->trail->inDossier($dossier, AuditAction::DossierOpened, $user, 'Ouverture du dossier');
+        $this->entityManager->flush();
     }
 
     private function noteVisit(Dossier $dossier, ParameterBag $attributes): void
