@@ -348,6 +348,23 @@ the directory. Built at step 0.4; the pieces:
   the teachers; the last one never goes (`Administrators`). Every gesture of the administration
   screens goes to the administration journal; every sign-in to the sign-in journal. Both are read
   under Paramètres › Administration (`/teacher/admin/…`, `ROLE_ADMIN`).
+- **« Se connecter en tant que »** (the user's decision of 2026-11-29): Symfony's `switch_user` on
+  the `main` firewall, `role: CAN_SWITCH_USER`, decided by `ImpersonationVoter` on the account asked
+  for - the rule is the pure `ImpersonationRule`. An administrator enters any teacher or student
+  (never an administrator, never themselves); a teacher a student of one of their classes **this
+  school year** (`DossierHolders::teachesThisYear()`), the fictitious students of a test class
+  included; a student nobody; one hop only. Once inside one acts **as the other person in
+  everything**: a red banner on every screen (`layout/_shell.html.twig`) and
+  `ImpersonationJournalListener` writes each entry and exit to the administration journal. The
+  picker is `/teacher/impersonate` (user menu) and a button on a student's record; the
+  `_switch_user` parameter works on any address, so the voter, not the screen, is the door. While
+  impersonating, a student's « dernier passage » is not noted and the journal of accesses names the
+  teacher (`DossierRouteListener`).
+- **A teacher who has never signed in** is named in a class all the same: « Ajouter un enseignant »
+  (Administration › Classes) also searches the directory (`Directory::search()`, login, first name
+  or surname) and offers the teachers the entry rule would let in, as `login:<login>`; adding one
+  makes their account through `AccountProvisioner::provisionTeacher()` - the account their first
+  sign-in would have made, `lastLoginAt` left empty.
 - `/_dev/login-as/<login>` (dev and test only) signs in without a password, the rule still applied:
   `bin/shot` uses it (`PEYRA_SHOT_LOGIN`).
 
@@ -405,6 +422,17 @@ Conception § 3 bis, held by code in `src/Service/Identity/`:
   and the next class of last year's first-year classes when the new year has a single second-year
   class); teachers are never taken over. `YearPreparation` lists what the rentrée still needs.
 - `User::$sortName` is « Nom Prénom » (`sn givenName`): lists of people show and sort on it.
+- **A test class** (`SchoolClass::$test`, ticked at creation or while the class never had a
+  student, `SchoolClasses::testRefusal()`) holds **fictitious students** only, which
+  `TestStudents` creates from the class's sheet (« Étudiants fictifs », 30 at once, 60 a class):
+  accounts of basis `EntryBasis::TestAccount`, stable id `peyra-test:<random>` - nothing a
+  directory gives, so no sign-in ever reaches them -, logins `test-<class>-<nn>`, no password;
+  « Se connecter en tant que » is the only way in, and `UserProvider` lets them in without the
+  entry rule. `Enrolments::place()` puts a fictitious student in a test class only and a person of
+  the directory never in one. A test class has no next class and is nobody's
+  (`nextClassRefusal()`), and the directory mapping, the rentrée's checks, the passage de classe
+  and the taking over of a year read `SchoolClassRepository::findRealByYear()`; fictitious
+  students are never « à placer » nor offered by « Ajouter un étudiant ».
 - `app:dev:school` (dev and test only) builds 2025-2026 and 2026-2027 with their classes; students
   are placed by their own first sign-in, as in production. Classes are the institution's: they are
   never part of the demonstration dossier (`app:demo:install`, lot 1).

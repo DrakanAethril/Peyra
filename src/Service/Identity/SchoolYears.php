@@ -114,7 +114,7 @@ final readonly class SchoolYears
     private function takeOver(SchoolYear $previous, SchoolYear $year, User $actor, \DateTimeImmutable $at): void
     {
         $created = [];
-        foreach ($this->classes->findByYear($previous) as $old) {
+        foreach ($this->classes->findRealByYear($previous) as $old) {
             $class = new SchoolClass($year, $old->getName(), $old->getLevel(), $at);
             $this->entityManager->persist($class);
             $created[$old->getName()] = $class;
@@ -132,7 +132,7 @@ final readonly class SchoolYears
         if (1 !== \count($secondYear)) {
             return;
         }
-        foreach ($this->classes->findByYear($previous) as $old) {
+        foreach ($this->classes->findRealByYear($previous) as $old) {
             if (ClassLevel::First === $old->getLevel() && null === $old->getNextClass()) {
                 $old->setNextClass($secondYear[0]);
                 $this->journal->record($at, $actor, AdministrationAction::ClassUpdated, $old->getLabel(), $old->getLabel(), 'Classe suivante : '.$secondYear[0]->getLabel());

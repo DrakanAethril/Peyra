@@ -166,6 +166,15 @@ class User implements UserInterface
         return AccountKind::Student === $this->kind;
     }
 
+    /**
+     * A fictitious student of a test class (TestStudents): the directory knows nothing of them, so
+     * no sign-in ever reaches this account; « Se connecter en tant que » is the only way in.
+     */
+    public function isTestAccount(): bool
+    {
+        return EntryBasis::TestAccount === $this->entryBasis;
+    }
+
     public function getEntryBasis(): EntryBasis
     {
         return $this->entryBasis;

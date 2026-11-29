@@ -37,6 +37,14 @@ class SchoolClass
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?SchoolClass $nextClass = null;
 
+    /**
+     * A test class: its students are fictitious accounts Peyra created (TestStudents), never a
+     * person of the directory, and it stays out of the passage de classe, the rentrée's checks and
+     * the directory mapping. Set while the class has never had a student.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $test = false;
+
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
@@ -89,6 +97,17 @@ class SchoolClass
     public function setNextClass(?SchoolClass $nextClass): void
     {
         $this->nextClass = $nextClass;
+    }
+
+    public function isTest(): bool
+    {
+        return $this->test;
+    }
+
+    /** SchoolClasses checks the class has never had a student. */
+    public function setTest(bool $test): void
+    {
+        $this->test = $test;
     }
 
     public function getCreatedAt(): \DateTimeImmutable

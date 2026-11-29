@@ -40,6 +40,11 @@ final readonly class UserProvider implements UserProviderInterface
             throw new UnsupportedUserException(\sprintf('Unsupported user "%s".', $user::class));
         }
         $fresh = $this->loadUserByIdentifier($user->getUserIdentifier());
+        if ($fresh->isTestAccount()) {
+            // A fictitious student of a test class (TestStudents): nobody of the directory, reached
+            // only through « Se connecter en tant que ».
+            return $fresh;
+        }
         $decision = $this->policy->decide($fresh->getLogin(), $fresh->getDirectoryId(), $fresh->getDirectoryGroups());
         if (!$decision->isAdmitted() || $decision->kind !== $fresh->getKind()) {
             throw new UserNotFoundException('The entry rule no longer lets this account in.');

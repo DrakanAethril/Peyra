@@ -18,6 +18,7 @@
             <twig:Px:Chip>{{ class.schoolYear.label }} · {{ class.level.label }}</twig:Px:Chip>
             {% if history %}<twig:Px:Badge tone="neutral" label="En lecture"/>{% endif %}
             {% if row.mine %}<twig:Px:Badge tone="info" label="Votre classe"/>{% endif %}
+            {% if class.test %}<twig:Px:Badge tone="warning" label="Classe de test"/>{% endif %}
         </twig:block>
     </twig:Px:PageHead>
 {% endblock %}
@@ -25,7 +26,9 @@
 {% block page %}
     {{ include('classes/_class_tabs.html.twig') }}
 
-    {% if can_place %}
+    {% if class.test %}
+        <twig:Px:Alert tone="info">Classe de test : ses étudiants sont fictifs. Ouvrez la fiche de l’un d’eux, puis « Se connecter en tant que » pour voir Peyra avec ses yeux.{% if is_granted('ROLE_ADMIN') %} D’autres se créent dans <a class="px-link" href="{{ path('app_admin_class', {id: class.id}) }}">Administration › Classes</a>.{% endif %}</twig:Px:Alert>
+    {% elseif can_place %}
         <twig:Px:Card title="Ajouter un étudiant" meta="un étudiant déjà dans une autre classe de l’année en change ; ses dossiers ne bougent pas">
             <form method="post" action="{{ path('app_teacher_class_add', {id: class.id}) }}" class="px-formline">
                 <input type="hidden" name="_token" value="{{ csrf_token('class-add-' ~ class.id) }}">

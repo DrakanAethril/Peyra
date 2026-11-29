@@ -58,7 +58,7 @@ final readonly class Promotion
     {
         $next = $source->getNextClass() ?? throw new \LogicException('A passage starts from a class that names its next class.');
 
-        return $this->classes->findByYear($next->getSchoolYear());
+        return $this->classes->findRealByYear($next->getSchoolYear());
     }
 
     /**
@@ -71,7 +71,7 @@ final readonly class Promotion
         $next = $source->getNextClass() ?? throw new \LogicException('A passage starts from a class that names its next class.');
         $targetYear = $next->getSchoolYear();
         $targets = [];
-        foreach ($this->classes->findByYear($targetYear) as $class) {
+        foreach ($this->classes->findRealByYear($targetYear) as $class) {
             $targets[(int) $class->getId()] = $class;
         }
 

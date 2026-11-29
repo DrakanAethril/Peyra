@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Identity;
 
 use App\Entity\Identity\User;
+use App\Enum\Identity\AccountKind;
 use App\Repository\Identity\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -22,6 +23,33 @@ final readonly class AccountProvisioner
         private EntityManagerInterface $entityManager,
         private InitialPlacement $initialPlacement,
     ) {
+    }
+
+    /**
+     * The account of a teacher who has not signed in yet, made so that an administrator can name
+     * them in a class (« Ajouter un enseignant »): the same account their first sign-in would have
+     * made, its last sign-in left empty. A teacher who already has one finds it refreshed.
+     */
+    public function provisionTeacher(DirectoryPerson $person, EntryDecision $decision, \DateTimeImmutable $at): User
+    {
+        if (!$decision->isAdmitted() || AccountKind::Teacher !== $decision->kind) {
+            throw new \LogicException('Only a teacher the entry rule lets in gets an account ahead of their first sign-in.');
+        }
+
+        $user = $this->users->findOneByDirectoryId($person->stableId);
+        if (null === $user) {
+            $user = new User($person->stableId, $person->login, $person->displayName, $decision->kind, $decision->basis, $person->groups, $at, $person->sortName);
+            $user->setEmail($person->email);
+            $this->entityManager->persist($user);
+        } else {
+            $user->refreshFromDirectory($person->login, $person->displayName, $person->email, $person->groups, $decision->kind, $decision->basis, $person->sortName);
+        }
+        if ($this->policy->isBootstrapAdministrator($person->login)) {
+            $user->makeAdministrator($at, null);
+        }
+        $this->entityManager->flush();
+
+        return $user;
     }
 
     public function provision(DirectoryPerson $person, EntryDecision $decision, \DateTimeImmutable $at): User

@@ -62,6 +62,10 @@ final readonly class DirectoryGroupMappings
             if (null !== $class && $class->getSchoolYear() !== $year) {
                 throw new \LogicException('A group points to a class of the year being mapped.');
             }
+            if (null !== $class && $class->isTest()) {
+                // A test class holds fictitious students only: nobody of the directory is placed there.
+                throw new \LogicException('A group never points to a test class.');
+            }
             $mapping = $existing[$group] ?? null;
             if ($mapping?->getSchoolClass() === $class) {
                 continue;

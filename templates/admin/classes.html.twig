@@ -33,6 +33,7 @@
                 <twig:Px:Field id="class-level" label="Année du BTS" :required="true">
                     <twig:Px:Select id="class-level" name="level" placeholder="Choisir…" :required="true" value="{{ level ? level.value : '' }}" :options="[{value: 1, label: '1re année'}, {value: 2, label: '2e année'}]"/>
                 </twig:Px:Field>
+                <label class="px-check"><input type="checkbox" name="test" value="1"{% if test %} checked{% endif %}> <span>Classe de test : des étudiants fictifs, créés par Peyra, pour essayer</span></label>
                 <twig:Px:Button type="submit" variant="primary" icon="plus">Créer la classe</twig:Px:Button>
             </form>
         </twig:Px:Card>
@@ -59,12 +60,13 @@
                     <tbody>
                         {% for row in class_rows %}
                             <tr data-rows-target="row">
-                                <td><a class="px-link" href="{{ path('app_admin_class', {id: row.schoolClass.id}) }}">{{ row.schoolClass.name }}</a></td>
+                                <td><a class="px-link" href="{{ path('app_admin_class', {id: row.schoolClass.id}) }}">{{ row.schoolClass.name }}</a>{% if row.schoolClass.test %} <twig:Px:Badge tone="warning" label="Classe de test"/>{% endif %}</td>
                                 <td>{{ row.schoolClass.level.label }}</td>
                                 <td class="px-u-num">{{ row.students }}</td>
                                 <td>{% if row.teacherNames %}{{ row.teacherNames }}{% else %}<twig:Px:Badge tone="warning" label="Aucun enseignant"/>{% endif %}</td>
                                 <td>
                                     {% if row.schoolClass.nextClass %}{{ row.schoolClass.nextClass.label }}
+                                    {% elseif row.schoolClass.test %}<span class="px-u-muted">Aucune (classe de test)</span>
                                     {% elseif row.schoolClass.level.value == 1 %}<twig:Px:Badge tone="warning" label="À renseigner"/>
                                     {% else %}<span class="px-u-muted">Aucune (fin du BTS)</span>{% endif %}
                                 </td>

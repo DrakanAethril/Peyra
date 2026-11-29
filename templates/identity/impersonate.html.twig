@@ -1,0 +1,38 @@
+{#
+ # « Se connecter en tant que » (ImpersonationController): one account picked in the autocomplete,
+ # then the whole of Peyra as that person sees it, with a red banner and the way back. An
+ # administrator picks a teacher or a student; a teacher a student of their classes this year.
+ #}
+{% extends 'teacher/_layout.html.twig' %}
+
+{% block title %}Se connecter en tant que · Peyra{% endblock %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Se connecter en tant que"/>
+{% endblock %}
+
+{% block page %}
+    <twig:Px:Card title="Choisir le compte" meta="{{ administrator ? 'un enseignant ou un étudiant' : 'un étudiant de vos classes de l’année' }}">
+        <form method="post" action="{{ path('app_impersonate_start') }}" class="px-formline">
+            <input type="hidden" name="_token" value="{{ csrf_token('impersonate') }}">
+            <twig:Px:Field id="impersonate" label="{{ administrator ? 'Enseignant ou étudiant' : 'Étudiant' }}" :required="true" hint="Tapez deux lettres du nom ou de l’identifiant. Les étudiants fictifs des classes de test sont dans la liste.">
+                <div class="px-formline__control">
+                    <div class="px-picker" data-controller="user-picker" data-user-picker-url-value="{{ path('app_impersonate_search') }}" data-user-picker-empty-value="Personne ne correspond.">
+                        <input type="text" id="impersonate" name="user_label" class="px-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="impersonate-list"
+                               aria-describedby="impersonate_hint" autocomplete="off" required autofocus
+                               data-user-picker-target="input" data-action="input->user-picker#search keydown->user-picker#keydown">
+                        <input type="hidden" name="user" value="" data-user-picker-target="value">
+                        <div class="px-popover px-picker__panel" data-user-picker-target="panel" hidden>
+                            <ul class="px-picker__list" id="impersonate-list" role="listbox" aria-label="Comptes" data-user-picker-target="list"></ul>
+                            <p class="px-picker__foot"><twig:Px:Kbd combo="ArrowUp"/><twig:Px:Kbd combo="ArrowDown"/> choisir <twig:Px:Kbd combo="Enter"/> valider <twig:Px:Kbd combo="Escape"/> fermer</p>
+                        </div>
+                    </div>
+                    <twig:Px:Button type="submit" variant="primary" icon="eye">Se connecter</twig:Px:Button>
+                </div>
+            </twig:Px:Field>
+        </form>
+        <twig:Px:Alert tone="warning">Vous verrez Peyra exactement comme cette personne, et tout ce que vous ferez sera fait en son nom. Un bandeau rouge le rappelle en haut de chaque écran, avec le lien pour revenir à votre compte. L’entrée et la sortie sont écrites dans le journal d’administration.</twig:Px:Alert>
+    </twig:Px:Card>
+{% endblock %}
+
+{% block status %}{% for message in app.flashes('status') %}<span>{{ message }}</span>{% else %}<span>{{ app.user.displayName }}</span>{% endfor %}{% endblock %}

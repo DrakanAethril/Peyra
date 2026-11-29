@@ -31,6 +31,17 @@ final class SchoolClassRepository extends ServiceEntityRepository
     }
 
     /**
+     * The year's classes but its test classes, by level then name: the ones the directory mapping,
+     * the rentrée's checks, the passage de classe and the taking over of a year deal with.
+     *
+     * @return list<SchoolClass>
+     */
+    public function findRealByYear(SchoolYear $year): array
+    {
+        return array_values(array_filter($this->findByYear($year), static fn (SchoolClass $c): bool => !$c->isTest()));
+    }
+
+    /**
      * Classes whose next class belongs to `year`: the sources of a « passage de classe » into it.
      *
      * @return list<SchoolClass>

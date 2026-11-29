@@ -44,20 +44,41 @@ final readonly class LdapDirectory implements Directory
                 return null;
             }
             $entry = $entries[0];
+            $groups = $this->groupsOf($entry);
+        } catch (ExceptionInterface $exception) {
+            throw new DirectoryUnavailable('The directory did not answer the search.', 0, $exception);
+        }
 
-            $groupFilter = \sprintf('(&(objectClass=%s)(member=%s))', $this->groupObjectClass, $this->ldap->escape($entry->getDn(), '', LdapInterface::ESCAPE_FILTER));
-            $groups = [];
-            foreach ($this->ldap->query($this->baseDn, $groupFilter, ['filter' => ['cn']])->execute() as $group) {
-                $cn = $group->getAttribute('cn', false)[0] ?? null;
-                if (null !== $cn) {
-                    $groups[] = $cn;
+        return self::personOf($entry, $groups, $this->usernameAttribute, $this->stableIdAttribute);
+    }
+
+    public function search(string $text, int $limit = 10): array
+    {
+        $text = trim($text);
+        if (mb_strlen($text) < 2 || $limit < 1) {
+            return [];
+        }
+
+        $people = [];
+        try {
+            $this->ldap->bind($this->searchDn, $this->searchPassword);
+            $escaped = $this->ldap->escape($text, '', LdapInterface::ESCAPE_FILTER);
+            $filter = \sprintf('(&(%1$s=*)(|(%1$s=*%2$s*)(givenName=*%2$s*)(sn=*%2$s*)))', $this->usernameAttribute, $escaped);
+            $entries = $this->ldap->query($this->baseDn, $filter, [
+                'filter' => [$this->usernameAttribute, 'cn', 'givenName', 'sn', 'displayName', 'mail', 'uidNumber', $this->stableIdAttribute],
+                'maxItems' => $limit,
+            ])->execute()->toArray();
+            foreach (\array_slice($entries, 0, $limit) as $entry) {
+                $person = self::personOf($entry, $this->groupsOf($entry), $this->usernameAttribute, $this->stableIdAttribute);
+                if (null !== $person) {
+                    $people[] = $person;
                 }
             }
         } catch (ExceptionInterface $exception) {
             throw new DirectoryUnavailable('The directory did not answer the search.', 0, $exception);
         }
 
-        return self::personOf($entry, $groups, $this->usernameAttribute, $this->stableIdAttribute);
+        return $people;
     }
 
     public function checkPassword(DirectoryPerson $person, #[\SensitiveParameter] string $password): bool
@@ -75,6 +96,25 @@ final readonly class LdapDirectory implements Directory
         }
 
         return true;
+    }
+
+    /**
+     * The `cn` of every group naming the entry as `member`.
+     *
+     * @return list<string>
+     */
+    private function groupsOf(Entry $entry): array
+    {
+        $groupFilter = \sprintf('(&(objectClass=%s)(member=%s))', $this->groupObjectClass, $this->ldap->escape($entry->getDn(), '', LdapInterface::ESCAPE_FILTER));
+        $groups = [];
+        foreach ($this->ldap->query($this->baseDn, $groupFilter, ['filter' => ['cn']])->execute() as $group) {
+            $cn = $group->getAttribute('cn', false)[0] ?? null;
+            if (null !== $cn) {
+                $groups[] = $cn;
+            }
+        }
+
+        return $groups;
     }
 
     /**
