@@ -50,7 +50,7 @@ final class SuppliersController extends AbstractController
             'shown_total' => \count($found),
             'list_page' => $page,
             'search' => $search,
-            'outstanding' => $ledger->thirdPartyTotals($dossier, $ledger->exerciseStart($dossier, $dossier->getDossierDate()), $dossier->getDossierDate(), EntryScope::WithDrafts),
+            'outstanding' => $ledger->thirdPartyTotals($dossier, $ledger->openItemsStart($dossier, $dossier->getDossierDate()), $dossier->getDossierDate(), EntryScope::WithDrafts),
             'overdue' => $schedule->read($dossier, ThirdPartyKind::Supplier, $dossier->getDossierDate())->overdueByThirdParty(),
         ]);
     }
@@ -64,7 +64,7 @@ final class SuppliersController extends AbstractController
         }
         $needle = mb_strtolower(QueryValue::trimmed($request, 'q'));
         $found = array_values(array_filter($thirdParties->findByDossier($dossier), static fn (ThirdParty $t): bool => ThirdPartyKind::Supplier === $t->getKind() && ('' === $needle || str_contains(mb_strtolower($t->getCode().' '.($t->getAuxiliaryCode() ?? '').' '.$t->getName()), $needle))));
-        $table = ThirdPartyListExport::table('Fournisseurs', $found, $ledger->thirdPartyTotals($dossier, $ledger->exerciseStart($dossier, $dossier->getDossierDate()), $dossier->getDossierDate(), EntryScope::WithDrafts), $schedule->read($dossier, ThirdPartyKind::Supplier, $dossier->getDossierDate())->overdueByThirdParty());
+        $table = ThirdPartyListExport::table('Fournisseurs', $found, $ledger->thirdPartyTotals($dossier, $ledger->openItemsStart($dossier, $dossier->getDossierDate()), $dossier->getDossierDate(), EntryScope::WithDrafts), $schedule->read($dossier, ThirdPartyKind::Supplier, $dossier->getDossierDate())->overdueByThirdParty());
 
         return TableExport::response($table, ExportFormat::from($format), 'fournisseurs '.$dossier->getName());
     }

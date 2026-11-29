@@ -90,6 +90,34 @@ final class OpeningEntriesTest extends TestCase
         self::assertSame($closing, $carried);
     }
 
+    /**
+     * Review 3.9: 2027 is open before 2026 closes. F0001's December invoice (1 200,00) is lettered A with
+     * its payment of January 2027, and F0002's (500,00) lettered b in part with a January instalment;
+     * F0003's December invoice is lettered C with its December payment. The two open items are carried
+     * with their letter, so that their group stays whole in 2027; the settled one is carried by nobody.
+     */
+    public function testAGroupSharedWithTheNextExerciseKeepsItsLetter(): void
+    {
+        $opening = OpeningEntries::compute([
+            self::line('607000', 170_000, 0, 'FF12'),
+            self::line('401000', 0, 120_000, 'FF12', 'F0001', 'A'),
+            self::line('401000', 0, 50_000, 'FF13', 'F0002', 'b'),
+            self::line('606000', 30_000, 0, 'FF14'),
+            self::line('401000', 0, 30_000, 'FF14', 'F0003', 'C'),
+            self::line('401000', 30_000, 0, 'RG14', 'F0003', 'C'),
+            self::line('512000', 0, 30_000, 'RG14'),
+        ], '2026', 'Solde au 31/12/2026', ['401000|F0001|A', '401000|F0002|B']);
+
+        self::assertSame([
+            ['401000', 'F0001', 'FF12 · Libellé FF12', 0, 120_000, null],
+            ['401000', 'F0002', 'FF13 · Libellé FF13', 0, 50_000, null],
+            ['512000', '', 'Solde au 31/12/2026', 0, 30_000, null],
+            ['129000', '', 'Résultat de l’exercice 2026', 200_000, 0, null],
+        ], array_map(self::row(...), $opening->lines));
+        self::assertSame([0 => 'A', 1 => 'b'], $opening->letters);
+        self::assertTrue($opening->isBalanced());
+    }
+
     public function testALossGoesTo129(): void
     {
         $opening = OpeningEntries::compute([

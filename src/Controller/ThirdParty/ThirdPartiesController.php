@@ -65,7 +65,7 @@ final class ThirdPartiesController extends AbstractController
             'kind' => $kind,
             'search' => $search,
             'account' => $account,
-            'outstanding' => $ledger->thirdPartyTotals($dossier, $ledger->exerciseStart($dossier, $dossier->getDossierDate()), $dossier->getDossierDate(), EntryScope::WithDrafts),
+            'outstanding' => $ledger->thirdPartyTotals($dossier, $ledger->openItemsStart($dossier, $dossier->getDossierDate()), $dossier->getDossierDate(), EntryScope::WithDrafts),
         ]);
     }
 

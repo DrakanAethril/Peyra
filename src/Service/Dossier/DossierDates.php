@@ -16,10 +16,13 @@ use Doctrine\ORM\EntityManagerInterface;
  * month or back to replay one. The move is written to the dossier's history (the chip's « trois
  * derniers changements ») and to the audit trail, signed with the teacher's name. The caller
  * checks DossierVoter::SET_DATE and flushes.
+ *
+ * A date that enters the twelve months after the dossier's last exercise opens that exercise
+ * (Exercises::openFollowing(), review 3.9): January is entered before the previous year is closed.
  */
 final readonly class DossierDates
 {
-    public function __construct(private EntityManagerInterface $entityManager, private AuditTrail $auditTrail)
+    public function __construct(private EntityManagerInterface $entityManager, private AuditTrail $auditTrail, private Exercises $exercises)
     {
     }
 
@@ -34,6 +37,7 @@ final readonly class DossierDates
         $change = new DossierDateChange($dossier, $from, $to, $at, $by);
         $this->entityManager->persist($change);
         $dossier->moveDate($to, $at);
+        $this->exercises->openFollowing($dossier, $to);
         $this->auditTrail->inDossier(
             $dossier,
             AuditAction::DossierDateMoved,
