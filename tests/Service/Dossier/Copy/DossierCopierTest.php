@@ -8,6 +8,8 @@ use App\Entity\Accounting\Entry;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierOwned;
 use App\Entity\Identity\User;
+use App\Entity\Tax\CorporateTaxReturn;
+use App\Entity\Tax\LiasseFiling;
 use App\Entity\Tax\VatFiling;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Accounting\EntryState;
@@ -24,6 +26,7 @@ use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\JournalRepository;
 use App\Repository\Dossier\PeriodRepository;
 use App\Repository\Payroll\EmployeeRepository;
+use App\Repository\Tax\CorporateTaxReturnRepository;
 use App\Service\Accounting\Entry\GridGroup;
 use App\Service\Accounting\Entry\GridLine;
 use App\Service\Accounting\Entry\PendingEntries;
@@ -47,6 +50,7 @@ use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\Money;
 use App\Service\Shared\Storage\DossierFiles;
+use App\Service\Tax\Liasse\Liasses;
 use App\Service\Tax\Portal\VatFilings;
 use App\Service\Tax\Vat\VatReturns;
 use App\Tests\Support\CanonicalDossierExport;
@@ -134,6 +138,15 @@ final class DossierCopierTest extends KernelTestCase
             // January's return filed on the simulated tax portal (step 3.2).
             $filing = self::getContainer()->get(VatFilings::class)->file($this->source, $vat->workbench($this->source, $bench->period), $this->teacher);
             \assert($filing instanceof VatFiling);
+            // The tax return (step 3.7b): a case typed with its justification, and a filing frozen.
+            $exercise = self::getContainer()->get(Liasses::class)->exercise($this->source) ?? throw new \LogicException('The demonstration has its exercise.');
+            $return = self::getContainer()->get(CorporateTaxReturnRepository::class)->findOne($this->source, $exercise);
+            if (null === $return) {
+                $return = new CorporateTaxReturn($this->source, $exercise);
+                $entityManager->persist($return);
+            }
+            $return->recordLiasseLines(['BX' => ['amount' => 1, 'note' => 'Essai']]);
+            $entityManager->persist(new LiasseFiling($return, '2065-2027-000001', new \DateTimeImmutable('2027-03-15'), ['FD' => 100, 'BX' => 1], ['BX' => 'Essai']));
         });
         self::getContainer()->get(DossierDates::class)->move($this->source, new \DateTimeImmutable('2026-02-28'), $this->teacher, $at);
         $entityManager->flush();

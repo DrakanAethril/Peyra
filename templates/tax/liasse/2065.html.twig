@@ -1,0 +1,75 @@
+{#
+ # Fiscalité › Liasse fiscale › 2065 (step 3.7b): the declaration of result of the corporate tax, frame by
+ # frame - the company, its activity, frame C's fiscal result (the profit at the normal rate, at the reduced
+ # rate, the deficit), taken up from the 2058-A and the calculation of the tax at G, B and A, typed at
+ # « Aucun filet » -, the frames Peyra does not build said « Néant ».
+ #}
+{% extends 'tax/liasse/_layout.html.twig' %}
+
+{% set has_form = bench and not bench.fed %}
+
+{% block liasse_body %}
+    {% set company = dossier.company %}
+    <form method="post" action="{{ path('app_tax_liasse_save', {dossier: dossier.id}) }}" id="liasse-form" novalidate data-controller="focus-error">
+        {{ include('tax/liasse/_form_open.html.twig') }}
+        <div class="px-stack">
+        <p class="px-u-muted">2065-SD · {{ bench.forms.title2065 }}.</p>
+        {% set empty_frames = [] %}
+        {% for frame in bench.forms.frames2065 %}
+            {% if frame.code in ['A', 'B', 'C', 'F'] %}
+            <twig:Px:Card title="Cadre {{ frame.code }} · {{ frame.title }}">
+                {% if frame.code == 'A' %}
+                    <dl class="px-facts">
+                        <dt>Dénomination</dt><dd>{{ company.denomination }}</dd>
+                        <dt>SIREN</dt><dd>{{ company.siren }}</dd>
+                        <dt>Adresse</dt><dd>{{ company.street }}{{ company.street2 ? ', ' ~ company.street2 : '' }}, {{ company.postalCode }} {{ company.city }}</dd>
+                        <dt>Exercice</dt><dd>du {{ exercise.startsOn|date_fr }} au {{ exercise.endsOn|date_fr }}</dd>
+                        <dt>Régime</dt><dd>{{ company.profitTaxRegime.label }}</dd>
+                    </dl>
+                {% elseif frame.code == 'B' %}
+                    <dl class="px-facts">
+                        <dt>Activité</dt><dd>{{ company.activity }}</dd>
+                        <dt>Code NAF</dt><dd>{{ company.nafCode ?? '—' }}</dd>
+                    </dl>
+                {% elseif frame.code == 'C' %}
+                    <twig:Px:Table caption="Cadre C, 1. Résultat fiscal" :rows="false" class="px-taxform">
+                        <thead><tr><th scope="col">1. Résultat fiscal</th><th scope="col" class="px-u-right">Montant</th><th scope="col">D’où vient le montant</th></tr></thead>
+                        <tbody>
+                            {% for role, label in bench.forms.result2065 %}
+                                {% set key = '2065-' ~ role %}
+                                {% set amount_error = errors['amount_' ~ key] ?? null %}
+                                <tr>
+                                    <td>{{ label }}</td>
+                                    <td class="px-u-num">
+                                        {% if can_edit %}
+                                            {% set declared_amount = bench.value(key) %}
+                                            <input class="px-input px-input--sm px-u-num px-taxform__amount" name="amount[{{ key }}]" id="amount-{{ key }}" value="{{ posted.amount[key] ?? (declared_amount != 0 ? declared_amount : '') }}" inputmode="numeric" autocomplete="off" aria-label="{{ label }}, en euros"{% if amount_error %} aria-invalid="true" title="{{ amount_error }}"{% endif %}>
+                                        {% else %}{{ bench.value(key)|whole_euros }}{% endif %}
+                                    </td>
+                                    <td class="px-taxform__source">
+                                        {% if bench.fed or checks %}
+                                            {% if role == 'loss' %}2058-A, case {{ bench.corporate.forms.result.to_carry.code }}{% elseif role == 'reduced' %}Calcul de l’IS : base au taux réduit{% else %}Calcul de l’IS : base au taux normal (2058-A, case {{ bench.corporate.forms.result.taxable.code }}, moins la base au taux réduit){% endif %}
+                                            {% if not bench.fed %} · <span class="{{ gaps[key] is defined ? 'px-u-strong' : 'px-u-muted' }}">attendu {{ bench.fed2065[role]|whole_euros }}</span>{% endif %}
+                                        {% else %}<span class="px-u-muted">Saisie</span>{% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                    <p class="px-u-muted">Plus-values, abattements et exonérations, option outre-mer : néant.</p>
+                {% elseif frame.code == 'F' %}
+                    <dl class="px-facts"><dt>Logiciel de comptabilité</dt><dd>Peyra (dossier pédagogique)</dd><dt>Contribution exceptionnelle</dt><dd>Néant</dd></dl>
+                {% endif %}
+            </twig:Px:Card>
+            {% else %}
+                {% set empty_frames = empty_frames|merge([frame]) %}
+            {% endif %}
+        {% endfor %}
+        {% if empty_frames is not empty %}
+            <twig:Px:Card title="Autres cadres">
+                <dl class="px-facts">{% for frame in empty_frames %}<dt>Cadre {{ frame.code }} · {{ frame.title }}</dt><dd>Néant</dd>{% endfor %}</dl>
+            </twig:Px:Card>
+        {% endif %}
+        </div>
+    </form>
+{% endblock %}

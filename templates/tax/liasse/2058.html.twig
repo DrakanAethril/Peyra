@@ -1,0 +1,25 @@
+{#
+ # Fiscalité › Liasse fiscale › 2058-A, B, C (step 3.7b): the determination of the fiscal result, the
+ # deficits and the allocation of the result as Impôt sur les sociétés works them out (step 3.7a), taken up
+ # whole in the return - they are changed there, not here; once filed, as they were filed.
+ #}
+{% extends 'tax/liasse/_layout.html.twig' %}
+
+{% block liasse_body %}
+    {% set tax_forms = bench.corporate.forms %}
+    <p class="px-u-muted">
+        Les tableaux 2058 sont ceux de l’impôt sur les sociétés de l’exercice{% if bench.filed %}, tels que déposés{% endif %}.
+        {% if not bench.filed and is_granted('TAX_ENTER', dossier) %}<a class="px-link" href="{{ path('app_tax_corporate', {dossier: dossier.id}) }}">Les modifier dans Impôt sur les sociétés</a>.{% endif %}
+    </p>
+    <div class="px-stack">
+    <twig:Px:Card title="2058-A · Détermination du résultat fiscal" :flush="true">
+        {{ include('tax/liasse/_2058_lines.html.twig', {form_lines: [...tax_forms.reintegrations, tax_forms.reintegrationsTotal, ...tax_forms.deductions, tax_forms.deductionsTotal, ...tax_forms.result], caption: '2058-A', strong: [tax_forms.reintegrationsTotal.code, tax_forms.deductionsTotal.code, tax_forms.result.taxable.code, tax_forms.result.to_carry.code]}) }}
+    </twig:Px:Card>
+    <twig:Px:Card title="2058-B · Déficits" :flush="true">
+        {{ include('tax/liasse/_2058_lines.html.twig', {form_lines: tax_forms.losses, caption: '2058-B, cadre I', strong: [tax_forms.losses.total.code]}) }}
+    </twig:Px:Card>
+    <twig:Px:Card title="2058-C · Affectation du résultat" :flush="true">
+        {{ include('tax/liasse/_2058_lines.html.twig', {form_lines: [...tax_forms.origins, tax_forms.originsTotal, ...tax_forms.allocations, tax_forms.allocationsTotal], caption: '2058-C', strong: [tax_forms.originsTotal.code, tax_forms.allocationsTotal.code]}) }}
+    </twig:Px:Card>
+    </div>
+{% endblock %}

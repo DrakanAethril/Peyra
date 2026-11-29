@@ -14,6 +14,7 @@ use App\Service\Accounting\Ledger\Totals;
 use App\Service\Closing\Statements\AccountAmount;
 use App\Service\Closing\Statements\FinancialStatements;
 use App\Service\Closing\Statements\StatementLayouts;
+use App\Service\Closing\Statements\StatementsReport;
 use App\Service\Shared\Money;
 
 /**
@@ -68,6 +69,29 @@ final readonly class CorporateTaxBooks
         }
 
         return ['result' => $result, 'turnover' => $report->turnover->amount, 'lines' => array_filter($lines)];
+    }
+
+    /**
+     * The exercise's financial statements as the corporate tax reads them (the tax return of step 3.7b
+     * is fed from them): its trial balance from its first day up to the dossier's date or its end,
+     * brouillard included. Null when the dossier's chart has no statements.
+     */
+    public function report(Dossier $dossier, Exercise $exercise): ?StatementsReport
+    {
+        $layout = $this->layouts->for($dossier->getChartCode());
+        if (null === $layout) {
+            return null;
+        }
+        $totals = $this->reader->accountTotals($dossier, $exercise->getStartsOn(), min($dossier->getDossierDate(), $exercise->getEndsOn()), EntryScope::WithDrafts);
+        $amounts = [];
+        foreach ($this->accounts->findPlan($dossier) as $account) {
+            $found = $totals[(int) $account->getId()] ?? null;
+            if (null !== $found) {
+                $amounts[] = new AccountAmount($account->getNumber(), $account->getLabel(), $found->balance());
+            }
+        }
+
+        return FinancialStatements::compute($layout, $amounts, null);
     }
 
     /**

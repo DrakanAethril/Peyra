@@ -289,6 +289,28 @@ final readonly class Assistance
         return $teacher || AssistanceLevel::None !== $this->level;
     }
 
+    /**
+     * The tax return (step 3.7b; design-ux.md § 3.2, « Liasse fiscale »): its cases are fed from the books
+     * at G, B and A, each one modifiable with a justification; at « Aucun filet » the student fills them
+     * all, and the teacher corrects by comparison.
+     */
+    public function feedsLiasse(): bool
+    {
+        return AssistanceLevel::None !== $this->level;
+    }
+
+    /** The books beside each case, the gaps and the coherence controls between the tables: shown but at 0; a teacher always sees them. */
+    public function showsLiasseChecks(bool $teacher): bool
+    {
+        return $teacher || AssistanceLevel::None !== $this->level;
+    }
+
+    /** A coherence control that fails stops « Télédéclarer » (G and B, « B : incohérence bloquante »); at A it is a warning. */
+    public function blocksLiasseOnIncoherence(): bool
+    {
+        return $this->blocks();
+    }
+
     /** The coherence controls of Système d'information explain what each looks for at G (design-ux.md § 3.2 « Contrôles d'anomalies »). */
     public function explainsAnomalies(): bool
     {
