@@ -1754,9 +1754,10 @@ Reach for these rather than re-implement them; each has its test.
   request's run, **never a push to `staging`** (a group per run): two tracks push more often than
   a run lasts.
 - **Code already tested is never tested again** (the user's rule of 2026-11-29). The first job,
-  « Already tested », finds the commit whose Checks run vouches for the code - the push to
-  staging of the same commit, for the pull request from staging; the last code commit under it, for
-  a release commit (`config/changelog.yaml` alone changed since, several stacked included) - waits
+  « Already tested », finds the commit whose Checks run vouches for the code - the last code commit
+  under a release commit (`config/changelog.yaml` alone changed since, several stacked included),
+  whether on a push or on the pull request; else, for the pull request from staging, the push of the
+  same commit - waits
   for that run if it is still going, and when it succeeded Checks only checks the release file
   (`.github/scripts/release_files.py`, ChangelogTest's rules). The one-process halves run every night
   on staging (schedule) and by hand, never on the way to production: a leak of global state between

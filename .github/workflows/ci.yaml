@@ -77,19 +77,18 @@ jobs:
             echo "The merge with main differs from the branch head: full run."; exit 0
           fi
           target=""
-          if [ "$HEAD_REF" = "staging" ]; then
+          # A release commit, or several stacked: the last commit that changed code under them, as
+          # long as everything since is config/changelog.yaml alone. Its own push run tested it.
+          only_changelog() { [ -n "$1" ] && ! printf '%s\n' "$1" | grep -qvx 'config/changelog.yaml'; }
+          code="$HEAD_SHA"
+          while parent=$(git rev-parse --verify --quiet "$code^1") && only_changelog "$(git diff --name-only "$parent" "$code")"; do
+            code="$parent"
+          done
+          if [ "$code" != "$HEAD_SHA" ]; then
+            target="$code"; why="the last code commit under the release commit"
+          elif [ "$HEAD_REF" = "staging" ]; then
+            # The pull request from staging: the push to staging of that very commit.
             target="$HEAD_SHA"; why="the push to staging of the same commit"
-          else
-            # A release commit, or several stacked: up to the last commit that changed code, as long
-            # as everything since is config/changelog.yaml alone.
-            only_changelog() { [ -n "$1" ] && ! printf '%s\n' "$1" | grep -qvx 'config/changelog.yaml'; }
-            parent=$(git rev-parse --verify --quiet "$HEAD_SHA^1") || { echo "No parent: full run."; exit 0; }
-            if only_changelog "$(git diff --name-only "$parent" "$HEAD_SHA")"; then
-              while grand=$(git rev-parse --verify --quiet "$parent^1") && only_changelog "$(git diff --name-only "$grand" "$parent")"; do
-                parent="$grand"
-              done
-              target="$parent"; why="the last code commit under the release commit"
-            fi
           fi
           [ -n "$target" ] || { echo "Code not tested elsewhere: full run."; exit 0; }
           # Green once a Checks run of another workflow run succeeded on it, pending while one is still going.
