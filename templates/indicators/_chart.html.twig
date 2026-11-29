@@ -1,0 +1,40 @@
+{#
+ # A chart of the dashboard (step 5.7; design-ui.md § 4.17), its geometry computed by TrendChart: bars
+ # from zero (a flow per month) or a line with its points (the cash at each month's end), the label
+ # of each month under the axis, the values in a folded table beneath. Takes `chart`, `title`,
+ # `column` (the values' heading).
+ #}
+{% set width = constant('App\\Service\\Finance\\Dashboard\\TrendChart::WIDTH') %}
+{% set height = constant('App\\Service\\Finance\\Dashboard\\TrendChart::HEIGHT') %}
+{% set left = constant('App\\Service\\Finance\\Dashboard\\TrendChart::LEFT') %}
+{% set right = width - constant('App\\Service\\Finance\\Dashboard\\TrendChart::RIGHT') %}
+<figure class="px-chart">
+    <figcaption>{{ title }}</figcaption>
+    <svg viewBox="0 0 {{ width }} {{ height }}" role="img" aria-label="{{ chart.summary }}">
+        {% for tick in chart.yTicks %}
+            <line class="px-chart__grid" x1="{{ left }}" x2="{{ right }}" y1="{{ tick.y }}" y2="{{ tick.y }}"/>
+            <text x="{{ left - 6 }}" y="{{ tick.y }}" dy="4" text-anchor="end">{{ tick.label }}</text>
+        {% endfor %}
+        <line class="px-chart__axis" x1="{{ left }}" x2="{{ right }}" y1="{{ chart.zero }}" y2="{{ chart.zero }}"/>
+        {% if chart.bars %}
+            {% for point in chart.points %}
+                <rect class="px-chart__bar" x="{{ point.x - chart.barWidth / 2 }}" y="{{ point.top }}" width="{{ chart.barWidth }}" height="{{ point.height }}" rx="2"/>
+            {% endfor %}
+        {% else %}
+            <path class="px-chart__series-1" d="{{ chart.path }}"/>
+            {% for point in chart.points %}<circle class="px-chart__point" cx="{{ point.x }}" cy="{{ point.y }}" r="3"/>{% endfor %}
+        {% endif %}
+        {% for point in chart.points %}
+            <text x="{{ point.x }}" y="{{ height - 10 }}" text-anchor="middle">{{ point.label }}</text>
+        {% endfor %}
+    </svg>
+    <details>
+        <summary>Voir les données</summary>
+        <twig:Px:Table caption="Valeurs du graphique : {{ title }}">
+            <thead><tr><th scope="col">Mois</th><th scope="col" class="px-u-right">{{ column }}</th></tr></thead>
+            <tbody>
+                {% for point in chart.points %}<tr><td>{{ point.label }}</td><td class="px-u-num">{{ point.value|amount }}</td></tr>{% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    </details>
+</figure>

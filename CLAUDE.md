@@ -1475,6 +1475,12 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
 - `SqlQuery` (DossierOwned, `SqlQueries` the one door) keeps a saved query's text and the result the browser printed (`SqlResult`, texts or null). **A mission task of check `query`** ticks itself once a query is joined to it (`MissionDetections`, `query:<key>`); the answer key's query is the one the teacher joined in the answer key's copy, read by `AnswerKeys::record()` into `MissionAnswerKey::$queries`; `SqlCorrections` (Mission/Correction) runs it on the student's base at « Rendu » and compares the **results** with the pure `SqlResultComparator` (numbers to the cent, rows as a bag unless the reference has a top-level ORDER BY, `SqlText`).
 - The dev asset server needs `asset_mapper.extensions.wasm` to send `application/wasm` (Caddy knows it in production).
 
+## Exports, dashboard and P7 (built at step 5.7)
+
+- **Pilotage › Tableau de bord** (`/d/{dossier}/indicators[?span=month|quarter|exercise]`, `ANALYTICS_READ`, `src/Service/Finance/Dashboard/`): fixed indicators only (the composable dashboards are postponed). The pure `DashboardIndicators` (formulas written once in `IndicatorKey::formula()`), `DashboardWindows` (a window never leaves its exercise; a previous window without lines is not compared) and `TrendChart` (SVG geometry, `chart.css`); `DashboardReader` reads `LedgerReader::accountTotals()` as (number, amount) pairs - never an account number as an array key.
+- **Système d'information › Contrôles, Journal des accès, Flux d'information** (`/d/{dossier}/controls|accesses|flows`, readings for whoever opens the dossier): `CoherenceChecks` is pure (one function per `ControlKey`, normal sides in `CoherenceChecks::SIDES`), `CoherenceReader` feeds it. **An opening is a trail line `DossierOpened`** written by `DossierRouteListener` (once a person and half hour, session key), which `AuditEventRepository` keeps out of the trail, its actions and `countDossierSince()` unless asked by name.
+- `ColumnKind::Number` exports an exact decimal string (days, hours, a rate) as a spreadsheet number; a Money in any column is an amount. States and lists gained `…/export.{csv|xlsx}` (statements, fixed assets, échéanciers, clients, fournisseurs, commercial documents, pièces, règlements, salariés).
+
 ## Cross-cutting building blocks (built at step 0.6a)
 
 Reach for these rather than re-implement them; each has its test.

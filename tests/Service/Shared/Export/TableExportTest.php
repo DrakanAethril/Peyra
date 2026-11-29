@@ -78,6 +78,35 @@ final class TableExportTest extends TestCase
         self::assertStringStartsWith('PK', (string) $response->getContent());
     }
 
+    public function testANumberIsANumberInBothFormatsAndAnythingElseStaysText(): void
+    {
+        $table = new ExportTable('Délais', [new Column('Indicateur'), new Column('Valeur', ColumnKind::Number)]);
+        $table->add(['Délai clients (jours)', '47']);
+        $table->add(['Taux de marge (%)', '-12.5']);
+        $table->add(['Rotation', 'non calculable']);
+
+        self::assertSame("\u{FEFF}Indicateur;Valeur\r\nDélai clients (jours);47\r\nTaux de marge (%);-12,5\r\nRotation;non calculable\r\n", TableExport::csv($table));
+
+        $path = (string) tempnam(sys_get_temp_dir(), 'xlsx-test-');
+        file_put_contents($path, TableExport::xlsx($table));
+        try {
+            $reader = new Reader();
+            $reader->open($path);
+            $rows = [];
+            foreach ($reader->getSheetIterator() as $sheet) {
+                foreach ($sheet->getRowIterator() as $row) {
+                    $rows[] = $row->toArray();
+                }
+            }
+            $reader->close();
+        } finally {
+            @unlink($path);
+        }
+        self::assertEqualsWithDelta(47.0, $rows[1][1], 0.0001);
+        self::assertEqualsWithDelta(-12.5, $rows[2][1], 0.0001);
+        self::assertSame('non calculable', $rows[3][1]);
+    }
+
     public function testARowHasOneCellPerColumn(): void
     {
         $this->expectException(\InvalidArgumentException::class);

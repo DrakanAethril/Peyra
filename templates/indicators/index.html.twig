@@ -1,0 +1,106 @@
+{#
+ # Pilotage › Tableau de bord (step 5.7, gabarit T): the span chosen (chips, GET), the fixed indicators
+ # of the window against the previous one (each a link to the state that explains it), the two charts
+ # of the exercise's months, then the table of the calculations - every figure with its formula.
+ # `reading` (DashboardReading) and `spans` come from the controller.
+ #}
+{% extends 'analytics/_layout.html.twig' %}
+
+{% set module_current = 'indicators' %}
+{% set dossier_title = 'Tableau de bord' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Tableau de bord" :trail="[
+        {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
+        {label: 'Tableau de bord', href: path('app_indicators', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions">
+            {% if reading.available %}
+                <twig:Px:ExportMenu id="export-indicators" xlsx="{{ path('app_indicators_export', {dossier: dossier.id, table: 'indicators', format: 'xlsx', span: reading.span.value}) }}" csv="{{ path('app_indicators_export', {dossier: dossier.id, table: 'indicators', format: 'csv', span: reading.span.value}) }}"/>
+            {% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% if not reading.available %}
+        <twig:Px:Empty icon="chart-column" title="Tableau de bord non disponible" text="{{ reading.unavailable }}"/>
+    {% else %}
+        {% set window = reading.window %}
+        {% set before = reading.previousWindow %}
+        {% set start = window.exerciseStart|date('Y-m-d') %}
+        {% set end = window.to|date('Y-m-d') %}
+        {% set trial = {dossier: dossier.id, from: window.from|date('Y-m-d'), to: end} %}
+        {% set links = {
+            sales: path('app_accounting_edition_trial_balance', trial|merge({account_from: '70', account_to: '70'})),
+            margin: path('app_accounting_edition_trial_balance', trial|merge({account_from: '60', account_to: '70'})),
+            cash: path('app_accounting_edition_trial_balance', {dossier: dossier.id, from: start, to: end, account_from: '5', account_to: '5'}),
+            receivables: path('app_accounting_edition_third_party_balance', {dossier: dossier.id, from: start, to: end, kind: 'customer'}),
+            customer_days: path('app_accounting_edition_aged_balance', {dossier: dossier.id, at: end}),
+            payables: path('app_accounting_edition_third_party_balance', {dossier: dossier.id, from: start, to: end, kind: 'supplier'}),
+            supplier_days: path('app_accounting_edition_aged_balance', {dossier: dossier.id, at: end, kind: 'supplier'}),
+            payroll: path('app_accounting_edition_trial_balance', trial|merge({account_from: '64', account_to: '64'})),
+        } %}
+
+        <div class="px-filters">
+            {% for one in spans %}
+                <twig:Px:FilterChip label="{{ one.label }}" href="{{ path('app_indicators', {dossier: dossier.id, span: one.value}) }}" :current="reading.span == one"/>
+            {% endfor %}
+        </div>
+        <p class="px-u-muted">{{ window.label }}{% if before and reading.previous is not null %}, comparé à : {{ before.label|lower }}{% elseif before %} : aucune écriture sur la période précédente ({{ before.label|lower }}){% else %} : aucune période précédente dans un exercice du dossier{% endif %} · brouillard inclus, recalculé à chaque affichage.</p>
+
+        <div class="px-kpis">
+            {% for indicator in reading.current %}
+                {% set previous = reading.previousOf(indicator.key) %}
+                {% set change = reading.changeOf(indicator) %}
+                {% set note %}
+                    {%- if indicator.value is null -%}{{ indicator.missing }}
+                    {%- elseif previous is null -%}pas de période précédente à comparer
+                    {%- elseif previous.value is null -%}précédente : non calculable
+                    {%- else -%}précédente : {{ include('indicators/_value.html.twig', {value: previous.value, days: indicator.days}) }}{% if change and change.percent is not null %} · {{ change.percent.positive ? '+' : '' }}{{ change.percent|percent }}{% endif %}
+                    {%- endif -%}
+                {% endset %}
+                <twig:Px:Kpi label="{{ indicator.key.label }}" value="{{ include('indicators/_value.html.twig', {value: indicator.value, days: indicator.days})|striptags|replace({'&nbsp;': ' '}) }}" note="{{ note|striptags|replace({'&nbsp;': ' '}) }}" href="{{ links[indicator.key.value] }}"/>
+            {% endfor %}
+        </div>
+
+        {% if reading.salesChart %}
+            <div class="px-split px-split--even">
+                <twig:Px:Card>
+                    {{ include('indicators/_chart.html.twig', {chart: reading.salesChart, title: 'Chiffre d’affaires HT : combien l’entreprise a-t-elle facturé chaque mois ? (€)', column: 'Chiffre d’affaires HT'}) }}
+                </twig:Px:Card>
+                <twig:Px:Card>
+                    {{ include('indicators/_chart.html.twig', {chart: reading.cashChart, title: 'Trésorerie : de combien disposait-elle en banque et en caisse à la fin de chaque mois ? (€)', column: 'Trésorerie'}) }}
+                </twig:Px:Card>
+            </div>
+        {% endif %}
+
+        <twig:Px:Card title="Calculs" meta="{{ window.label }}{{ before ? ' et ' ~ before.label|lower : '' }}" :flush="true">
+            <twig:block name="actions">
+                <twig:Px:ExportMenu id="export-months" label="Exporter les mois" xlsx="{{ path('app_indicators_export', {dossier: dossier.id, table: 'months', format: 'xlsx', span: reading.span.value}) }}" csv="{{ path('app_indicators_export', {dossier: dossier.id, table: 'months', format: 'csv', span: reading.span.value}) }}"/>
+            </twig:block>
+            <twig:Px:Table caption="Indicateurs du tableau de bord et leur calcul" variant="plain">
+                <thead><tr>
+                    <th scope="col">Indicateur</th>
+                    <th scope="col" class="px-u-right">{{ window.label }}</th>
+                    <th scope="col" class="px-u-right">{{ before ? before.label : 'Précédente' }}</th>
+                    <th scope="col" class="px-u-right">Écart</th>
+                    <th scope="col">Calcul</th>
+                </tr></thead>
+                <tbody>
+                    {% for indicator in reading.current %}
+                        {% set previous = reading.previousOf(indicator.key) %}
+                        {% set change = reading.changeOf(indicator) %}
+                        <tr>
+                            <th scope="row">{{ indicator.key.label }}</th>
+                            <td class="px-u-num">{{ include('indicators/_value.html.twig', {value: indicator.value, days: indicator.days}) }}</td>
+                            <td class="px-u-num">{{ include('indicators/_value.html.twig', {value: previous ? previous.value : null, days: indicator.days}) }}</td>
+                            <td class="px-u-num">{{ include('indicators/_value.html.twig', {value: change ? change.difference : null, days: indicator.days, signed: true}) }}</td>
+                            <td class="px-u-muted">{{ indicator.key.formula }}{% if indicator.value is null %} — {{ indicator.missing }}{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        </twig:Px:Card>
+    {% endif %}
+{% endblock %}

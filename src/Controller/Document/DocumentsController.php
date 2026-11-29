@@ -12,7 +12,10 @@ use App\Enum\Document\DocumentType;
 use App\Repository\Document\DocumentRepository;
 use App\Security\Voter\DossierVoter;
 use App\Service\Accounting\Chart\AccountSearch;
+use App\Service\Document\DocumentListExport;
 use App\Service\Document\Documents;
+use App\Service\Shared\Export\ExportFormat;
+use App\Service\Shared\Export\TableExport;
 use App\Service\Shared\ListPage;
 use App\Service\Shared\PostValue;
 use App\Service\Shared\QueryValue;
@@ -64,6 +67,17 @@ final class DocumentsController extends AbstractController
             'state' => $state,
             'search' => $search,
         ]);
+    }
+
+    /** The pièces of the filter for the spreadsheet (step 5.7), state and search kept. */
+    #[Route('/export.{format}', name: 'app_documents_export', requirements: ['format' => 'csv|xlsx'], methods: ['GET'])]
+    public function export(Dossier $dossier, Request $request, string $format, DocumentRepository $documents): Response
+    {
+        $search = QueryValue::trimmed($request, 'q');
+        $state = DocumentState::tryFrom(QueryValue::trimmed($request, 'state'));
+        $shown = array_values(array_filter($documents->findByDossier($dossier), static fn (Document $d): bool => ('' === $search || self::matches($d, $search)) && (null === $state || $d->getState() === $state)));
+
+        return TableExport::response(DocumentListExport::table($shown), ExportFormat::from($format), 'pieces '.$dossier->getName());
     }
 
     #[Route('/new', name: 'app_document_new', methods: ['GET', 'POST'])]

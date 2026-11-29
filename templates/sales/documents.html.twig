@@ -21,6 +21,7 @@
         {label: doc_type.plural, href: path('app_sales_documents', {dossier: dossier.id, side: side, type: doc_type.value})},
     ]">
         <twig:block name="actions">
+            <twig:Px:ExportMenu xlsx="{{ path('app_sales_documents_export', {dossier: dossier.id, side: side, type: doc_type.value, format: 'xlsx'}) }}" csv="{{ path('app_sales_documents_export', {dossier: dossier.id, side: side, type: doc_type.value, format: 'csv'}) }}"/>
             {% if can_create %}<twig:Px:Button href="{{ path('app_sales_document_new', {dossier: dossier.id, side: side, type: doc_type.value}) }}" variant="primary" icon="plus" shortcut="N">Nouveau : {{ doc_type.label|lower }}</twig:Px:Button>{% endif %}
         </twig:block>
     </twig:Px:PageHead>
