@@ -12,7 +12,7 @@
         <li class="px-checks__item is-{{ item.state }}">
             <span class="px-checks__mark" aria-hidden="true">{{ marks[item.state] }}</span>
             <span><span class="px-u-sr-only">{{ words[item.state] }}</span>{{ item.text }}
-                {%- if item.href ?? false %} <a class="px-link" href="{{ item.href }}">{{ item.action ?? 'Ouvrir' }}</a>{% endif %}
+                {%- if item.href ?? false %} <a class="px-link px-link--text" href="{{ item.href }}">{{ item.action ?? 'Ouvrir' }}</a>{% endif %}
                 {%- if item.hint ?? false %}<span class="px-checks__hint">{{ item.hint }}</span>{% endif -%}
             </span>
         </li>

@@ -8,9 +8,10 @@
  #}
 {% props id, url, name = null, value = null, accountLabel = null, nature = null, hint = null, error = null, required = false, listLabel = 'Comptes' %}
 {% set described = [hint ? id ~ '_hint' : null, error ? id ~ '_error' : null, id ~ '_account']|filter(v => v is not null)|join(' ') %}
-<div{{ attributes.defaults({class: 'px-accountpicker'}) }} data-controller="account-picker" data-account-picker-url-value="{{ url }}"{% if nature %} data-account-picker-nature-value="{{ nature }}"{% endif %}>
+{% set accessible_name = attributes.all()['aria-label'] ?? null %}
+<div{{ attributes.without('aria-label').defaults({class: 'px-accountpicker'}) }} data-controller="account-picker" data-account-picker-url-value="{{ url }}"{% if nature %} data-account-picker-nature-value="{{ nature }}"{% endif %}>
     <div class="px-picker px-picker--account">
-        <input type="text" id="{{ id }}" name="{{ name ?? id }}" value="{{ value }}" class="px-input px-u-code" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ id }}_list"
+        <input type="text" id="{{ id }}" name="{{ name ?? id }}" value="{{ value }}" class="px-input px-u-code" role="combobox"{% if accessible_name %} aria-label="{{ accessible_name }}"{% endif %} aria-autocomplete="list" aria-expanded="false" aria-controls="{{ id }}_list"
                aria-describedby="{{ described }}"{% if error %} aria-invalid="true"{% endif %}{% if required %} required{% endif %} autocomplete="off" spellcheck="false" maxlength="17"
                data-account-picker-target="input" data-action="focus->account-picker#select input->account-picker#search keydown->account-picker#keydown">
         <div class="px-popover px-picker__panel" data-account-picker-target="panel" hidden>

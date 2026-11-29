@@ -67,6 +67,11 @@
             white-space: nowrap;
         }
 
+        /* A text longer than its cell ends in an ellipsis, not cut short (the field shows it whole once focused). */
+        & tbody td > input {
+            text-overflow: ellipsis;
+        }
+
         & tbody td:not(:has(> input)) {
             padding: 0 var(--px-space-10);
         }
@@ -426,7 +431,7 @@
 /* Day and document carried from the entry's first line: above .px-u-code's own colour. */
 @layer px.utilities {
     .px-entry__lines td.is-carried {
-        color: var(--px-text-disabled);
+        color: var(--px-text-muted);
     }
 }
 

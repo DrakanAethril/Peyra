@@ -200,15 +200,15 @@
         <div class="px-split px-split--even">
             <twig:Px:Card title="Totaux" meta="{{ editable ? 'Lignes enregistrées (F10)' : '' }}">
                 <dl class="px-facts">
-                    {% if not totals.discounts.isZero %}<dt>Remises</dt><dd class="px-u-num">{{ totals.discounts.negated|amount }}</dd>{% endif %}
+                    {% if not totals.discounts.isZero %}<dt>Remises</dt><dd class="px-u-num">{{ totals.discounts.negated|amount_eur }}</dd>{% endif %}
                     <dt>Total HT</dt><dd class="px-u-num">{{ totals.excludingTax|amount_eur }}</dd>
                     {% if not totals.cashDiscount.isZero %}
-                        <dt>Escompte {{ document.cashDiscount|percent }}</dt><dd class="px-u-num">{{ totals.cashDiscount.negated|amount }}</dd>
+                        <dt>Escompte {{ document.cashDiscount|percent }}</dt><dd class="px-u-num">{{ totals.cashDiscount.negated|amount_eur }}</dd>
                         <dt>Net financier</dt><dd class="px-u-num">{{ totals.netFinancial|amount_eur }}</dd>
                     {% endif %}
-                    {% for vat in totals.vatLines %}<dt>TVA {{ vat.rate|percent }} sur {{ vat.base|amount }}</dt><dd class="px-u-num">{{ vat.vat|amount }}</dd>{% endfor %}
+                    {% for vat in totals.vatLines %}<dt>TVA {{ vat.rate|percent }} sur {{ vat.base|amount }}</dt><dd class="px-u-num">{{ vat.vat|amount_eur }}</dd>{% endfor %}
                     <dt>Total TTC</dt><dd class="px-u-num"><b>{{ totals.includingTax|amount_eur }}</b></dd>
-                    {% for deposit in totals.deposits %}<dt>Acompte {{ deposit.number }} du {{ deposit.date|date_fr }}</dt><dd class="px-u-num">{{ deposit.includingTax.negated|amount }}</dd>{% endfor %}
+                    {% for deposit in totals.deposits %}<dt>Acompte {{ deposit.number }} du {{ deposit.date|date_fr }}</dt><dd class="px-u-num">{{ deposit.includingTax.negated|amount_eur }}</dd>{% endfor %}
                     {% if totals.deposits is not empty %}<dt>Net à payer</dt><dd class="px-u-num"><b>{{ totals.amountDue|amount_eur }}</b></dd>{% endif %}
                 </dl>
             </twig:Px:Card>

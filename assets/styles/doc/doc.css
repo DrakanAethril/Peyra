@@ -436,3 +436,10 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
+
+/* An ordinal (« 1er ») raised without opening the line: the default sup pushes the line box apart. */
+.px-doc sup {
+    font-size: 0.65em;
+    line-height: 0;
+    vertical-align: 0.4em;
+}

@@ -41,7 +41,7 @@
                 <p>Entré{{ employee.sex.value == 'F' ? 'e' : '' }} le {{ employee.hiredOn|date_fr }}{% if employee.nir %} · <span class="px-doc__nowrap">n° de sécurité sociale {{ nir }}</span>{% endif %}</p>
             </div>
         </header>
-        <p class="px-doc__band">Bulletin de paie · du 1er au {{ pay_day|date('j') }} {{ month|period }} · paiement le {{ pay_day|date_fr }} par virement</p>
+        <p class="px-doc__band">Bulletin de paie · du 1<sup>er</sup> au {{ pay_day|date('j') }} {{ month|period }} · paiement le {{ pay_day|date_fr }} par virement</p>
 
         <table class="px-doc__table px-doc__table--payslip">
             <colgroup><col><col style="width: 24mm"><col style="width: 20mm"><col style="width: 22mm"><col style="width: 20mm"><col style="width: 22mm"></colgroup>

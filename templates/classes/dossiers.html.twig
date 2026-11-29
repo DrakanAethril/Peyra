@@ -78,7 +78,7 @@
                                         {% if row.restoring %}
                                             <twig:Px:Badge tone="info" label="Retour à un point en cours"/>
                                         {% elseif row.lastPoint %}
-                                            <a class="px-link" href="{{ path('app_dossier_restore_points', {dossier: row.dossier.id}) }}">{{ row.lastPoint.name }}</a>
+                                            <a class="px-link px-link--text" href="{{ path('app_dossier_restore_points', {dossier: row.dossier.id}) }}">{{ row.lastPoint.name }}</a>
                                             <span class="px-u-muted px-u-nowrap">· {{ row.lastPoint.createdAt|date('d/m/Y H:i') }}</span>
                                             {% if not row.lastPoint.ready %} <twig:Px:Badge :of="row.lastPoint.state"/>{% endif %}
                                         {% else %}

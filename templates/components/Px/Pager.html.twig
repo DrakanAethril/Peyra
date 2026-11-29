@@ -1,6 +1,8 @@
 {# Px:Pager - see App\Twig\Components\Px\Pager. #}
+{# An empty list draws no foot: its empty state says it (« Aucune ligne · Lignes 25 50 100 » counted nothing). #}
+{% if total > 0 %}
 <nav{{ attributes.defaults({class: 'px-pager'}) }} aria-label="Pagination">
-    <span>{% if total == 0 %}Aucune ligne{% else %}{{ this.first }} à {{ this.last }} sur {{ total }}{% endif %}</span>
+    <span>{{ this.first }} à {{ this.last }} sur {{ total }}</span>
     {% if sizes %}
         <span class="px-pager__sizes" role="group" aria-label="Lignes par page">
             <span aria-hidden="true">Lignes</span>
@@ -31,3 +33,4 @@
         </span>
     {% endif %}
 </nav>
+{% endif %}

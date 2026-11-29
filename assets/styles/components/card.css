@@ -16,8 +16,9 @@
 
     .px-card__head {
         display: flex;
+        flex-wrap: wrap; /* the filters give way to a second line before the title is squeezed onto two */
         align-items: center;
-        gap: var(--px-space-8);
+        gap: var(--px-space-4) var(--px-space-8);
         min-height: 36px;
         padding: var(--px-space-8) var(--px-space-12);
         border-block-end: 1px solid var(--px-border-row);

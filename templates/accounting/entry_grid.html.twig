@@ -66,6 +66,9 @@
          data-entry-grid-peek-url-value="{{ path('app_accounting_consultation_peek', {dossier: dossier.id}) }}"
          data-entry-grid-entry-url-value="{{ path('app_accounting_entry_show', {dossier: dossier.id, id: 0})|replace({'/0': '/__ID__'}) }}">
 
+        {# First stop after « Aller au contenu »: the grid is a dozen stops away behind the head and its filters. #}
+        {% if editable %}<a class="px-skip" href="#" data-action="entry-grid#skipToGrid">Aller à la grille de saisie</a>{% endif %}
+
         <form class="px-entry__context" method="get" action="{{ grid_url }}" data-turbo-action="advance">
             <div class="px-entry__pick">
                 <label for="entry-journal">Journal <twig:Px:Kbd combo="Alt+J"/></label>
