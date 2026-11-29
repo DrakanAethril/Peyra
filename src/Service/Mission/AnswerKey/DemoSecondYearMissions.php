@@ -29,8 +29,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * The two missions of lot 5 given to the second-year class's distribution in development (review
- * 5.8, `fixtures/demo/second_year_missions.yaml`): « Coût de revient et seuil de rentabilité », then
- * « Requêtes SQL sur le dossier » - the latest given being the one its dossiers play. Each is
+ * 5.8, `fixtures/demo/second_year_missions.yaml`): « Requêtes SQL sur le dossier », then « Coût de
+ * revient et seuil de rentabilité » - the latest given being the one its dossiers play. Each is
  * created in the name of the distribution's author through the mission's own door, its answer key
  * played in the answer key's copy (the cost study written there, the queries joined to their tasks
  * with the result the server computes for a teacher) and recorded, then given; its first students

@@ -24,9 +24,10 @@
         {label: copy.name, href: path('app_mission_correction_copy', {id: assignment.id, copy: copy.dossier.id})},
     ]">
         <twig:block name="badge">
+            {% set gap_count = copy.gapCount + query_gaps %}
             {% if comparison is null %}<twig:Px:Badge tone="neutral">Pas de corrigé</twig:Px:Badge>
-            {% elseif copy.gapCount == 0 %}<twig:Px:Badge tone="success">Aucun écart</twig:Px:Badge>
-            {% else %}<twig:Px:Badge tone="warning">{{ copy.gapCount }} écart{{ copy.gapCount > 1 ? 's' }}</twig:Px:Badge>{% endif %}
+            {% elseif gap_count == 0 %}<twig:Px:Badge tone="success">Aucun écart</twig:Px:Badge>
+            {% else %}<twig:Px:Badge tone="warning">{{ gap_count }} écart{{ gap_count > 1 ? 's' }}</twig:Px:Badge>{% endif %}
         </twig:block>
         <twig:block name="actions">
             {% if previous %}<twig:Px:Button href="{{ path('app_mission_correction_copy', {id: assignment.id, copy: previous.dossier.id}) }}" icon="chevron-left" shortcut="F7">Précédent</twig:Px:Button>{% endif %}

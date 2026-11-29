@@ -17,6 +17,7 @@ use App\Service\SqlLab\SqlQueryFailed;
 use App\Service\SqlLab\SqlResult;
 use App\Service\SqlLab\SqlResultComparator;
 use App\Service\SqlLab\SqlText;
+use App\Service\SqlLab\SqlVerdict;
 
 /**
  * The queries of a mission corrected by their result (step 5.6, conception § 7): for each query
@@ -37,6 +38,30 @@ final readonly class SqlCorrections
         private SqlDatabaseFile $databases,
         private DossierContext $context,
     ) {
+    }
+
+    /**
+     * How many query tasks a copy misses (review 5.8: the copies' list and badge read « aucun écart »
+     * over a wrong query): an answer key's query the student's result does not match, or no query
+     * joined to the task. A task whose answer key has no query counts for nothing.
+     *
+     * @param list<SqlTaskCorrection> $corrections
+     */
+    public static function misses(array $corrections): int
+    {
+        return \count(array_filter($corrections, static fn (array $one): bool => null !== $one['expected'] && SqlVerdict::Same !== $one['comparison']?->verdict));
+    }
+
+    /** Whether the mission has a query task: only then does its correction run queries. */
+    public static function concerns(MissionAssignment $assignment): bool
+    {
+        foreach ($assignment->getMission()->getTasks() as $task) {
+            if (MissionTaskCheck::Query->value === $task['check']) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return list<SqlTaskCorrection> one per query task of the mission, in its order; empty without one */
