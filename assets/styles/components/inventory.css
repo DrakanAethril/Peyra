@@ -1,0 +1,23 @@
+/*
+ * The hypotheses of an inventory cycle (step 3.5): a text and a choice take the room of a label, an
+ * account, a code or a decimal the width of a number.
+ */
+@layer px.components {
+    .px-inventory {
+        & td:has(> .px-input, > .px-select) {
+            padding-block: var(--px-space-4);
+        }
+
+        & .px-inventory__text {
+            min-width: 14rem;
+        }
+
+        & .px-inventory__choice {
+            min-width: 11rem;
+        }
+
+        & .px-inventory__code {
+            width: 7rem;
+        }
+    }
+}

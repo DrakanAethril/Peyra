@@ -132,6 +132,16 @@ final class FinancialStatementsTest extends TestCase
             ['Dettes fiscales et sociales', [120_000, 120_000, 0]],
             ['Total', [2_590_000, 590_000, 2_000_000]],
         ], self::rows(FinancialStatements::maturities($report, true)));
+
+        // The loan's table says 3 500 of its 20 000 falls due within the year (step 3.5): moved to the
+        // first column; a part above what the account holds is capped to it.
+        self::assertSame([
+            ['Emprunts et dettes auprès des établissements de crédit', [2_070_000, 420_000, 1_650_000]],
+            ['Dettes fournisseurs et comptes rattachés', [400_000, 400_000, 0]],
+            ['Dettes fiscales et sociales', [120_000, 120_000, 0]],
+            ['Total', [2_590_000, 940_000, 1_650_000]],
+        ], self::rows(FinancialStatements::maturities($report, true, ['164000' => Money::euros('3500.00')])));
+        self::assertSame([2_070_000, 2_070_000, 0], self::rows(FinancialStatements::maturities($report, true, ['164000' => Money::euros('25000.00')]))[0][1]);
     }
 
     private static function layout(): StatementLayout

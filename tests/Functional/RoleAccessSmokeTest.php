@@ -16,6 +16,7 @@ use App\Entity\Payroll\PayrollEstablishment;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\JournalType;
 use App\Enum\Banking\PaymentDirection;
+use App\Enum\Closing\InventoryWorkKind;
 use App\Enum\Document\DocumentType;
 use App\Enum\Dossier\DistributionMode;
 use App\Enum\Dossier\DossierKind;
@@ -48,6 +49,7 @@ use App\Service\Banking\Payment\PaymentRequest;
 use App\Service\Banking\Payment\Payments;
 use App\Service\Banking\Rule\BankRules;
 use App\Service\Banking\Statement\BankStatements;
+use App\Service\Closing\Inventory\InventoryWorks;
 use App\Service\Document\Documents;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Restore\RestorePoints;
@@ -361,6 +363,13 @@ final class RoleAccessSmokeTest extends WebTestCase
 
             return $study->getId();
         });
+        $client->getContainer()->get(DossierContext::class)->within($saved, static function () use ($client, $saved): void {
+            $works = $client->getContainer()->get(InventoryWorks::class);
+            $exercise = $works->exercise($saved) ?? throw new \LogicException('An exercise to inventory.');
+            self::assertSame([], $works->save($saved, $exercise, InventoryWorkKind::Accruals, [['nature' => 'cca', 'label' => 'Assurances', 'account' => '616100', 'amount' => '120000', 'from' => '2026-10-01', 'to' => '2027-09-30']], 'test')['errors']);
+            self::assertSame([], $works->save($saved, $exercise, InventoryWorkKind::Loans, [['label' => 'Emprunt', 'account' => '164000', 'capital' => '1000000', 'rate' => '400', 'start' => '2025-06-30', 'months' => '1', 'periods' => '24', 'mode' => 'annuity']], 'test')['errors']);
+            $client->getContainer()->get(EntityManagerInterface::class)->flush();
+        });
         $countId = $client->getContainer()->get(DossierContext::class)->within($saved, static fn (): ?int => $client->getContainer()->get(StockCounts::class)->open($saved, $saved->getDossierDate(), 'Dépôt principal', 'test')->getId());
         [$statementId, $statementLineId, $ruleId] = $client->getContainer()->get(DossierContext::class)->within($saved, static function () use ($client, $saved): array {
             $journal = $client->getContainer()->get(JournalRepository::class)->findOneByCode($saved, 'BQ1') ?? throw new \LogicException('BQ1');
@@ -404,6 +413,9 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/users', '/audit', '/audit?role=teacher&action=accounting.entry_validated&q=ACH', '/audit/export.csv', '/audit/export.xlsx',
             '/closing/fec', '/closing/fec?exercise=2026', '/closing/fec/download', '/assets', '/assets/new', '/assets/M01', '/assets/M01/disposal',
             '/assets/dotations', '/assets/statement', '/assets/statement.pdf',
+            '/closing/inventory', '/closing/inventory/reversals', '/closing/inventory/stocks', '/closing/inventory/receivables',
+            '/closing/inventory/securities', '/closing/inventory/accruals', '/closing/inventory/provisions', '/closing/inventory/conversion',
+            '/closing/inventory/loans',
             '/closing/statements', '/closing/statements?scope=validated', '/closing/statements/income', '/closing/statements/intermediate',
             '/closing/statements/trial-balance', '/closing/statements/annex', '/closing/statements/posts/BM', '/closing/statements.pdf',
             '/tax/vat', '/tax/vat/settings', '/tax/vat/2026-01-01', '/tax/vat/2026-01-01/ca3', '/tax/vat/2026-01-01/liquidation',

@@ -1,0 +1,26 @@
+# Menuiserie Vasseur SARL - the hypotheses of the inventory work of 2026 (Immobilisations et clôture ›
+# Travaux d'inventaire, lot 3, step 3.5), installed by DemoInstaller through InventoryWorks, as the form
+# posts them. The year-end of the scenario (plan, `donnees/demo/operations-2026.md` § 3.4 and
+# `immobilisations.yaml`): their entries are proposed once the dossier's date reaches 31/12/2026
+# (step 3.9). Amounts and percentages in euros (« 14280.00 », « 50.00 »), days ISO; every other value
+# as typed in the form.
+exercise: '2026'
+works:
+  accruals:
+    - { nature: cca, label: "Assurances 01/10/2026 - 30/09/2027", account: '616100', amount: '14280.00', from: '2026-10-01', to: '2027-09-30' }
+    - { nature: fae, label: "Résidence Les Tilleuls, 8 fenêtres posées le 30/12", account: '704000', amount: '12960.00', vat: '2592.00' }
+    - { nature: fnp, label: "Électricité de décembre", account: '606100', amount: '1640.00', vat: '328.00' }
+    - { nature: fnp, label: "Laquage Thermolaquage Forézien du 22/12", account: '604000', amount: '520.00', vat: '104.00' }
+    - { nature: aar, label: "Ristourne annuelle Hartmann (2 % de 6 240,00)", account: '609000', amount: '124.80', third_party: F0006 }
+    - { nature: cap, label: "Congés payés acquis au 31/12", account: '641200', amount: '19150.00', counterpart: '428200' }
+    - { nature: cap, label: "Charges sociales sur congés payés", account: '645100', amount: '8230.00', counterpart: '438200' }
+  stocks:
+    - { account: '310000', final: '44870.00', impairment: '1150.00' }
+    - { account: '321000', final: '5210.00' }
+    - { account: '331000', final: '14200.00' }
+    - { account: '355000', final: '9300.00' }
+  receivables:
+    - { third_party: C0042, status: doubtful, amount: '18432.60', rate: '20', loss: '50.00' }
+  loans:
+    - { label: "E0001 Banque Populaire 2023 (fourgon, plaqueuse)", account: '164100', capital: '40000.00', rate: '4.10', start: '2023-06-30', months: '1', periods: '60', mode: annuity }
+    - { label: "E0002 Banque Populaire 2026 (centre d’usinage)", account: '164200', capital: '70000.00', rate: '3.60', start: '2026-03-10', months: '1', periods: '84', mode: annuity }
