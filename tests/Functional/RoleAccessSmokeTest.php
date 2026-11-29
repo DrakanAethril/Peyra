@@ -469,6 +469,7 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/financial-analysis/ratios.xlsx',
             '/investments', '/investments/'.$investmentId, '/investments/'.$investmentId.'/financing', '/investments/'.$investmentId.'/plan',
             '/investments/'.$investmentId.'/flows.xlsx', '/investments/'.$investmentId.'/loan.csv', '/investments/'.$investmentId.'/comparison.xlsx', '/investments/'.$investmentId.'/plan.csv',
+            '/sql', '/sql/schema', '/sql/database.sqlite',
         ];
         foreach (array_map(static fn (string $path): string => '/d/'.$dossier.$path, $screens) as $url) {
             $actual = [];

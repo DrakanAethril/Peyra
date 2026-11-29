@@ -63,6 +63,12 @@ Lucide icons (assets/icons/*.svg, except the files prefixed px-)
     ISC License (Feather: MIT), full text in assets/icons/LICENSE-lucide.txt.
     Copied one by one from lucide-static 1.82.0, stroke width set to 1.75.
 
+sql.js (assets/sqljs/sql-wasm.js, assets/sqljs/sql-wasm.wasm)
+    Copyright (c) 2017 sql.js authors; portions of its Makefile Copyright 2017
+    Ryusei Yamaguchi. MIT License, full text in assets/sqljs/LICENSE-sqljs.txt.
+    sql.js 1.13.0, the WebAssembly build of SQLite 3.49.1 (SQLite itself is in
+    the public domain), unmodified: the browser side of the SQL query tool.
+
 Peyra's own brand files (assets/brand/) are part of this program and under the
 AGPL. Their letters were vectorised from Spectral Bold (the P of the seal) and
 Manrope ExtraBold (the word PEYRA, Copyright 2019 The Manrope Project Authors,

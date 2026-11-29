@@ -76,6 +76,8 @@ use App\Service\Sales\SalesDocumentDraft;
 use App\Service\Sales\SalesDocuments;
 use App\Service\Shared\Money;
 use App\Service\Shared\Portal\PortalFault;
+use App\Service\SqlLab\SqlDatabaseFile;
+use App\Service\SqlLab\SqlQueries;
 use App\Service\ThirdParty\ThirdPartyRules;
 use App\Service\ThirdParty\ThirdPartySheet;
 use Doctrine\ORM\EntityManagerInterface;
@@ -140,6 +142,8 @@ final readonly class DemoInstaller
         private InvestmentStudies $investments,
         private InventoryWorks $inventory,
         private ExerciseRepository $inventoryExercises,
+        private SqlDatabaseFile $sqlDatabases,
+        private SqlQueries $sqlQueries,
         private AssistanceLevels $assistanceLevels,
         private InvoiceGenerator $invoices,
         private Documents $documents,
@@ -194,6 +198,7 @@ final readonly class DemoInstaller
         $documentFile = DemoDocumentFile::read($this->directory.'/documents.yaml');
         $dayToDayFile = DemoDayToDayFile::read($this->directory.'/day_to_day.yaml');
         $missionFile = DemoMissionFile::read($this->directory.'/mission.yaml');
+        $sqlQueryFile = DemoSqlQueryFile::read($this->directory.'/sql_queries.yaml');
         $dossier = new Dossier(DossierKind::Template, $file->company, $file->dossierDate, null, null, $at, null);
         $dossier->describeInLibrary($file->library['title'], $file->library['description'], $file->library['level'], $file->library['processes']);
         $this->entityManager->persist($dossier);
@@ -247,6 +252,7 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installDocuments($dossier, $documentFile, $actor));
         $this->context->within($dossier, fn () => $this->installDayToDay($dossier, $dayToDayFile, $actor));
         $this->context->within($dossier, fn () => $this->installMissionPieces($dossier, $missionFile, $actor));
+        $this->context->within($dossier, fn () => $this->installSqlQueries($dossier, $sqlQueryFile, $actor));
         $this->auditTrail->inDossier(
             $dossier,
             AuditAction::DossierCreated,
@@ -497,6 +503,22 @@ final readonly class DemoInstaller
             if ([] !== $saved['errors']) {
                 throw new \InvalidArgumentException(\sprintf('inventory.yaml : works.%s : %s', (string) $kind, json_encode($saved['errors'], \JSON_UNESCAPED_UNICODE)));
             }
+        }
+    }
+
+    /** The saved queries (Requêteur SQL, step 5.6): each run on the dossier's base as it now stands, saved with its result. */
+    private function installSqlQueries(Dossier $dossier, DemoSqlQueryFile $file, string $actor): void
+    {
+        $path = $this->sqlDatabases->write($dossier);
+        try {
+            foreach ($file->queries as $index => $query) {
+                $saved = $this->sqlQueries->save($dossier, null, $query['title'], $query['sql'], SqlDatabaseFile::run($path, $query['sql'])->toArray(), '', $actor);
+                if ([] !== $saved['errors']) {
+                    throw new \InvalidArgumentException('sql_queries.yaml : queries['.$index.'] : '.implode(' ', $saved['errors']));
+                }
+            }
+        } finally {
+            @unlink($path);
         }
     }
 

@@ -12,8 +12,10 @@ use App\Entity\Mission\MissionAnswerKey;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Dossier\CopyKind;
 use App\Enum\Dossier\DossierKind;
+use App\Enum\Mission\MissionTaskCheck;
 use App\Repository\Document\DocumentRepository;
 use App\Repository\Mission\MissionAnswerKeyRepository;
+use App\Repository\SqlLab\SqlQueryRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\DossierContext;
@@ -39,6 +41,7 @@ final readonly class AnswerKeys
         private DossierContext $context,
         private DocumentRepository $documents,
         private AuditTrail $auditTrail,
+        private SqlQueryRepository $sqlQueries,
     ) {
     }
 
@@ -96,17 +99,42 @@ final readonly class AnswerKeys
         if (null === $answerKey || null === $copy) {
             throw MissionRefused::of(['answerKey' => 'Jouez d’abord la mission dans le dossier du corrigé.']);
         }
-        [$entries, $pieces] = $this->context->within($copy, function () use ($copy, $answerKey): array {
+        [$entries, $pieces, $queries] = $this->context->within($copy, function () use ($copy, $answerKey, $mission): array {
             $rows = $this->entryRows($copy);
             $expected = AnswerKeyReading::expected($rows, $answerKey->getBaseline(), $answerKey->getEntries());
 
-            return [$expected, $this->pieces($copy, $expected)];
+            return [$expected, $this->pieces($copy, $expected), $this->queries($mission)];
         });
-        $answerKey->record($entries, $pieces, $teacher, $now);
+        $answerKey->record($entries, $pieces, $queries, $teacher, $now);
         $this->auditTrail->record(AuditAction::MissionAnswerKeyRecorded, $teacher, 'mission', (string) $mission->getId(), \sprintf('Corrigé de la mission « %s » enregistré : %d écriture%s, %d pièce%s', $mission->getTitle(), \count($entries), \count($entries) > 1 ? 's' : '', \count($pieces), \count($pieces) > 1 ? 's' : ''));
         $this->entityManager->flush();
 
         return $answerKey;
+    }
+
+    /**
+     * The queries the teacher joined to the mission's query tasks in the copy (step 5.6), in its
+     * context: by task key, the last one joined.
+     *
+     * @return array<string, string>
+     */
+    private function queries(Mission $mission): array
+    {
+        $keys = [];
+        foreach ($mission->getTasks() as $task) {
+            if (MissionTaskCheck::Query->value === $task['check']) {
+                $keys[$task['key']] = true;
+            }
+        }
+        $queries = [];
+        foreach ($this->sqlQueries->findAllJoined() as $query) {
+            $key = (string) $query->getTaskKey();
+            if (isset($keys[$key])) {
+                $queries[$key] = $query->getText();
+            }
+        }
+
+        return $queries;
     }
 
     /**

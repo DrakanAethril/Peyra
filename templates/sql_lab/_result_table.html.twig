@@ -1,0 +1,17 @@
+{#
+ # A query's result drawn as a raw table (design-ui.md § 4.7, `--raw`): `sql_result` (SqlResult),
+ # `caption`, at most `limit` rows (20 by default) and the count of those left out. A value that
+ # reads as a number is aligned right; NULL is written so.
+ #}
+{% set limit = limit ?? 20 %}
+<twig:Px:Table caption="{{ caption }}" variant="raw" density="compact">
+    <thead><tr>{% for column in sql_result.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+    <tbody>
+        {% for values in sql_result.rows|slice(0, limit) %}
+            <tr>{% for value in values %}<td class="{{ value is null ? 'px-u-muted' : (value matches '/^-?\\d+(\\.\\d+)?$/' ? 'px-u-num' : '') }}">{{ value ?? 'NULL' }}</td>{% endfor %}</tr>
+        {% else %}
+            <tr><td colspan="{{ sql_result.columns|length }}" class="px-u-muted">Aucune ligne.</td></tr>
+        {% endfor %}
+    </tbody>
+</twig:Px:Table>
+{% if sql_result.rows|length > limit %}<p class="px-u-muted">… et {{ sql_result.rows|length - limit }} ligne{{ sql_result.rows|length - limit > 1 ? 's' }} de plus.</p>{% endif %}
