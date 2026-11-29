@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Tax\Portal;
 
 use App\Enum\Tax\FiscalDeadlineState;
+use App\Service\Shared\Portal\WorkingDays;
 use App\Service\Tax\Vat\VatPeriod;
 
 /**
@@ -22,7 +23,8 @@ final class FiscalCalendar
     {
         $next = $period->end->modify('first day of next month');
 
-        return $next->setDate((int) $next->format('Y'), (int) $next->format('n'), min($dueDay, (int) $next->format('t')));
+        // A deadline on a day off is carried to the next working day (review 3.9).
+        return WorkingDays::carried($next->setDate((int) $next->format('Y'), (int) $next->format('n'), min($dueDay, (int) $next->format('t'))));
     }
 
     /**
