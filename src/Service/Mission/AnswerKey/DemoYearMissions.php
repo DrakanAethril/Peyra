@@ -6,6 +6,7 @@ namespace App\Service\Mission\AnswerKey;
 
 use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\Dossier;
+use App\Entity\Dossier\Exercise;
 use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
 use App\Enum\Closing\InventoryWorkKind;
@@ -31,6 +32,7 @@ use App\Service\Mission\Play\StudentMissions;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\Portal\PortalFault;
 use App\Service\Tax\Corporate\CorporateTaxReturns;
+use App\Service\Tax\Corporate\CorporateTaxWorkbench;
 use App\Service\Tax\Portal\VatFilings;
 use App\Service\Tax\Vat\VatReturns;
 use App\Service\Tax\Vat\VatSettlements;
@@ -233,11 +235,36 @@ final readonly class DemoYearMissions
     private function corporateTax(Dossier $dossier, User $actor): void
     {
         $exercise = $this->corporateTax->exercise($dossier) ?? throw new \LogicException('An exercise for the corporate tax.');
-        $bench = $this->corporateTax->workbench($dossier, $exercise, true) ?? throw new \LogicException('The corporate tax reads the statements.');
+        $prefill = Assistance::at($this->levels->for($dossier))->prefillsTaxResult();
+        $bench = $this->typeTaxResult($dossier, $exercise, $prefill, $actor);
         $proposal = $this->corporateTax->taxProposal($dossier, $bench) ?? throw new \LogicException('The tax of the exercise is proposed.');
         $this->fail('corporate_tax', $this->corporateTax->post($dossier, $proposal, $actor)->errors);
+        $this->entityManager->flush();
         // As a next request would: the books changed under the memoised workbench.
         $this->corporateTax->reset();
+        // The tax passed, the profit (WA) and the tax reintegrated (I7) are typed again.
+        $this->typeTaxResult($dossier, $exercise, $prefill, $actor);
+    }
+
+    /**
+     * The 2058-A as the student reads it in the books: where the level leaves it to them, they type each
+     * line the books give (review 3.9: the tax was posted beside an empty 2058-A, XN at 0).
+     */
+    private function typeTaxResult(Dossier $dossier, Exercise $exercise, bool $prefill, User $actor): CorporateTaxWorkbench
+    {
+        $bench = $this->corporateTax->workbench($dossier, $exercise, $prefill) ?? throw new \LogicException('The corporate tax reads the statements.');
+        if ($prefill) {
+            return $bench;
+        }
+        $amounts = [];
+        foreach ($bench->books as $code => $book) {
+            $amounts[$code] = (string) $book->euros();
+        }
+        $this->fail('corporate_tax', $this->corporateTax->save($dossier, $bench, $amounts, [], [], $actor));
+        $this->entityManager->flush();
+        $this->corporateTax->reset();
+
+        return $this->corporateTax->workbench($dossier, $exercise, false) ?? throw new \LogicException('The corporate tax reads the statements.');
     }
 
     private function close(Dossier $dossier, User $actor, \DateTimeImmutable $now): void

@@ -95,6 +95,10 @@ final class DemoYearTemplateTest extends KernelTestCase
             $form = $november->form;
             $declared = $november->declared();
             self::assertSame(3_956, $declared[$form->role('net_vat_due')]->tax, 'La CA3 de novembre de la maquette 3.');
+            // October recalculated by the independent script (tests/Service/Tax/reference/revue_3_9.py): 08 97 861 / 19 572,
+            // 9B 2 326 / 233, 20 9 270, 28 10 535.
+            $october = $returns->workbench($this->dossier, $returns->periods($this->dossier)[9]['period']);
+            self::assertSame(10_535, $october->declared()[$october->form->role('net_vat_due')]->tax);
 
             // Both banks reconciled to the end of December.
             $statements = self::getContainer()->get(BankStatementRepository::class)->findBy([]);
@@ -116,6 +120,16 @@ final class DemoYearTemplateTest extends KernelTestCase
             // A new request reads the books again: the tax's workbench is memoised within one.
             $corporate->reset();
             $exercise = $corporate->exercise($this->dossier) ?? throw new \LogicException('2026');
+            // Recalculated by the independent script: dotations 29 002,88 (I07's 2 150,00 with its sale), reprise of
+            // I05's dérogatoire 592,84, the insurance prepaid 10 710,00; the result before tax 55 459,93, so XN 55 460
+            // and the tax 15 % x 42 500 + 25 % x 12 960 = 9 615.
+            self::assertSame(2_900_288, $this->movement('6811', '2026-12-31'));
+            self::assertSame(-59_284, $this->movement('7872', '2026-12-31'));
+            self::assertSame(1_071_000, $this->balance('486000', '2026-12-31'));
+            $tax = $corporate->workbench($this->dossier, $exercise, false) ?? throw new \LogicException('2026');
+            self::assertSame(55_460, $tax->result->value('XN'));
+            self::assertSame(9_615, $tax->tax->tax);
+            self::assertSame([], $tax->gaps(), 'La 2058-A reprend les livres, l’impôt passé.');
             $liasse = self::getContainer()->get(Liasses::class)->workbench($this->dossier, $exercise, true, true) ?? throw new \LogicException('The liasse is built for the PCG 2026.');
             // The liasse takes the balance up: the result of its balance sheet is its income statement's.
             self::assertSame($liasse->value('HN'), $liasse->value('DI'), 'DI = HN : le résultat 2025 est affecté.');
@@ -124,6 +138,20 @@ final class DemoYearTemplateTest extends KernelTestCase
                 self::assertTrue($check->holds(), $check->rule->label.' : '.$check->gap());
             }
         });
+    }
+
+    /** The balance in cents (debit positive) of the accounts under a prefix over 2026, validated entries. */
+    private function movement(string $prefix, string $until): int
+    {
+        $sum = 0;
+        $totals = self::getContainer()->get(LedgerReader::class)->accountTotals($this->dossier, new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable($until), EntryScope::Validated);
+        foreach (self::getContainer()->get(AccountRepository::class)->findBy([]) as $account) {
+            if (str_starts_with($account->getNumber(), $prefix)) {
+                $sum += ($totals[(int) $account->getId()] ?? null)?->balance()->cents ?? 0;
+            }
+        }
+
+        return $sum;
     }
 
     /** An account's balance in cents (debit positive) up to a day, validated entries. */

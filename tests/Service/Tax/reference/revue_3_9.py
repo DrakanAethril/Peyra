@@ -19,11 +19,12 @@ template, « Vasseur, exercice 2026 », and its first student played the invento
    outside the liquidation entry (pièce TVA-2026-10); each line rounded once to the euro (art. 1724 of
    the CGI: half up), then 16 = the lines with tax, 23 = 19 + 20, 28 = 16 - 23 (no credit carried in
    from September).
-2. The dotations of 2026 and one inventory work: linear on 30/360 days from the putting into service,
-   prorated on the days of 2026; the machining centre I13 by components (74 500,00 over 10 years and
+2. The dotations of 2026 and one inventory work: the plan built annuity by annuity, linear on 30/360
+   days from the putting into service, each annuity rounded to the cent and the last one the remainder
+   (I02 and I04 end in 2026); the machining centre I13 by components (74 500,00 over 10 years and
    12 000,00 over 5 years from 01/04/2026); the van I07 up to its sale on 30/06/2026; the dust extractor
-   I14 from 20/11/2026; I05's fiscal declining plan beside the linear one gives the dérogatoire's
-   reprise. Then the prepaid insurance: 14 280,00 from 01/10/2026 to 30/09/2027, 9 months ahead.
+   I14 from 20/11/2026; I05's fiscal declining plan (rate x 1,75, linear once higher) beside the linear
+   one gives the dérogatoire's reprise. Then the prepaid insurance: 14 280,00 from 01/10/2026 to 30/09/2027, 9 months ahead.
 3. The corporate tax of 2026: the accounting result before tax read from the FEC after the inventory
    (classes 7 less 6, the tax 695 excluded), no deduction or reintegration (the 2058-A holds none in the
    demonstration), rounded down to the euro; 15 % up to 42 500 (an SME whose capital is paid up and held
@@ -97,52 +98,92 @@ def ca3_october(rows):
 
 
 def days360(a, b):
-    """From a to b inclusive, 30/360."""
-    d1, d2 = min(a.day, 30), min(b.day, 30)
-    if b.day == 31:
-        d2 = 30
-    return (b.year - a.year) * 360 + (b.month - a.month) * 30 + (d2 - d1) + 1
+    """From a to b inclusive, months of 30 days (the last day of a month counts as its 30th)."""
+    def day(d):
+        nxt = date.fromordinal(d.toordinal() + 1)
+        return 30 if nxt.month != d.month else min(d.day, 30)
+    return (b.year - a.year) * 360 + (b.month - a.month) * 30 + (day(b) - min(a.day, 30)) + 1
 
 
-def linear(cost, years, start, end):
-    return cents(D(cost) * days360(start, end) / (360 * years))
+def linear_plan(cost, years, start, until=None):
+    """The textbook plan: one annuity per calendar year, prorated on 30/360 days the first year, each
+    rounded to the cent, the last one the remainder (net book value brought to zero)."""
+    cost, plan, done = D(cost), {}, D(0)
+    end = date(start.year + years, start.month, start.day)
+    end = date.fromordinal(end.toordinal() - 1)
+    for year in range(start.year, end.year + 1):
+        first, last = max(start, date(year, 1, 1)), min(end, date(year, 12, 31))
+        if until is not None and first > until:
+            break
+        stop = last if until is None else min(last, until)
+        annuity = cost - done if stop == end else cents(cost * days360(first, stop) / (360 * years))
+        plan[year] = annuity
+        done += annuity
+    return plan
 
 
-def dotations_2026():
-    print('2. Dotations 2026 (linéaire 30/360)')
-    y0, y1 = date(2026, 1, 1), date(2026, 12, 31)
-    plans = {
-        # code: (cost, years, in service, last day counted in 2026, cumulated before 2026)
+def declining_plan(cost, years, start):
+    """The fiscal declining plan (art. 39 A of the CGI): rate = linear rate x 1.75 for 5 or 6 years,
+    from the first day of the month of acquisition, months prorated the first year; linear on the
+    remaining duration once that rate is higher; the last annuity the remainder."""
+    cost, rate = D(cost), D(1) / years * D('1.75')
+    first = date(start.year, start.month, 1)
+    months_left = years * 12
+    plan, net, switched = {}, cost, False
+    year = first.year
+    while months_left > 0:
+        months = 12 - first.month + 1 if year == first.year else min(12, months_left)
+        if not switched and D(12) / months_left > rate:
+            switched = True
+        if months >= months_left:
+            annuity = net
+        elif switched:
+            annuity = cents(net * months / months_left)
+        else:
+            annuity = cents(net * rate * months / 12)
+        plan[year] = annuity
+        net -= annuity
+        months_left -= months
+        year += 1
+    return plan
+
+
+def dotations_2026(rows):
+    print('2. Dotations 2026 (plan linéaire annuité par annuité, 30/360) et un travail d’inventaire')
+    assets = {
+        # code: (cost, years, in service) - fixtures/demo/fixed_assets.yaml, copied by hand
         'I02': ('6800.00', 3, date(2023, 3, 1)),
         'I03': ('42000.00', 10, date(2019, 6, 1)),
         'I04': ('18500.00', 8, date(2018, 4, 1)),
         'I05': ('12400.00', 5, date(2021, 9, 15)),
         'I06': ('26000.00', 7, date(2024, 10, 1)),
-        'I07': ('21500.00', 5, date(2022, 2, 1)),
         'I08': ('34000.00', 5, date(2023, 7, 1)),
         'I09': ('4200.00', 3, date(2024, 1, 15)),
         'I10': ('5600.00', 10, date(2020, 1, 1)),
+        'I11': ('9800.00', 10, date(2014, 5, 12)),
+        'I13a': ('74500.00', 10, date(2026, 4, 1)),
+        'I13b': ('12000.00', 5, date(2026, 4, 1)),
+        'I14': ('6000.00', 8, date(2026, 11, 20)),
     }
     total = D(0)
-    for code, (cost, years, start) in plans.items():
-        stop = date(start.year + years, start.month, start.day)  # the day after the plan's last day
-        last = min(y1, date(2026, 6, 30) if code == 'I07' else y1)
-        if stop <= y0:
-            continue
-        before = linear(cost, years, start, date(2025, 12, 31))
-        upto = linear(cost, years, start, min(last, stop.fromordinal(stop.toordinal() - 1)))
-        annual = min(upto, D(cost)) - min(before, D(cost))
+    for code, (cost, years, start) in assets.items():
+        annual = linear_plan(cost, years, start).get(2026, D(0))
         total += annual
-        print('   %s %10s' % (code, annual))
-    i13 = linear('74500.00', 10, date(2026, 4, 1), y1) + linear('12000.00', 5, date(2026, 4, 1), y1)
-    i14 = linear('6000.00', 8, date(2026, 11, 20), y1)
-    print('   I13 %10s (composants : %s + %s)' % (i13, linear('74500.00', 10, date(2026, 4, 1), y1), linear('12000.00', 5, date(2026, 4, 1), y1)))
-    print('   I14 %10s' % i14)
-    total += i13 + i14
-    print('   total des dotations 2026 : %s (dont I07 jusqu’au 30/06 : passée avec la cession)' % total)
+        print('   %-4s %10s' % (code, annual))
+    i07 = linear_plan('21500.00', 5, date(2022, 2, 1), until=date(2026, 6, 30)).get(2026, D(0))
+    print('   I07  %10s (jusqu’à la cession du 30/06, passée avec elle)' % i07)
+    total += i07
+    fiscal = declining_plan('12400.00', 5, date(2021, 9, 15))
+    reprise = linear_plan('12400.00', 5, date(2021, 9, 15))[2026] - fiscal[2026]
+    print('   total des dotations 2026 : %s ; I05 dégressif fiscal %s → reprise du dérogatoire %s'
+          % (total, ' / '.join('%d %s' % kv for kv in fiscal.items()), reprise))
+    booked = sum((r['Debit'] - r['Credit'] for r in rows if r['CompteNum'].startswith('6811') and r['date'].year == 2026), D(0))
+    booked_reprise = sum((r['Credit'] - r['Debit'] for r in rows if r['CompteNum'].startswith('7872') and r['date'].year == 2026), D(0))
+    print('   passé en comptabilité : 6811 %s ; 7872 %s' % (booked, booked_reprise))
     cca = cents(D('14280.00') * days360(date(2027, 1, 1), date(2027, 9, 30)) / days360(date(2026, 10, 1), date(2027, 9, 30)))
-    print('   charge constatée d’avance, assurance 14 280,00 du 01/10/2026 au 30/09/2027 : %s (270 jours sur 360 en 2027)' % cca)
-    return total, cca
+    booked_cca = sum((r['Debit'] - r['Credit'] for r in rows if r['CompteNum'].startswith('486') and r['PieceRef'].startswith('INV-REG')), D(0))
+    print('   charge constatée d’avance, assurance 14 280,00 du 01/10/2026 au 30/09/2027 : %s (270 jours sur 360 en 2027) ; passée : %s' % (cca, booked_cca))
+    return total, reprise, cca
 
 
 def corporate_tax(rows):
@@ -162,5 +203,5 @@ def corporate_tax(rows):
 if __name__ == '__main__':
     fec = read_fec(sys.argv[1])
     ca3_october(fec)
-    dotations_2026()
+    dotations_2026(fec)
     corporate_tax(fec)

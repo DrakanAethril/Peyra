@@ -207,6 +207,11 @@ final readonly class Closings
     {
         try {
             $computation = $this->inventory->computation($dossier, $next, InventoryWorkKind::Reversals);
+            // Closed on the exercise's last day, the reversals wait for the dossier's date to reach the next
+            // one's first: Travaux d'inventaire proposes them then (review 3.9: the closing said nothing).
+            if (!$computation->isEmpty() && $dossier->getDossierDate() < $next->getStartsOn()) {
+                return false;
+            }
             $proposal = $this->inventory->proposal($dossier, $next, InventoryWorkKind::Reversals, $computation);
             if (null === $proposal || [] !== $this->inventory->standing($dossier, $proposal->document)) {
                 return null;

@@ -56,6 +56,23 @@ final class ClosingsDemoTest extends KernelTestCase
         self::getContainer()->get(EntityManagerInterface::class)->flush();
     }
 
+    /** Closed on its last day, 2026 leaves its reversals to Travaux d'inventaire until 01/01/2027, and says so (review 3.9). */
+    public function testClosedOnItsLastDayTheReversalsWait(): void
+    {
+        self::getContainer()->get(DossierContext::class)->within($this->dossier, function (): void {
+            $works = self::getContainer()->get(InventoryWorks::class);
+            $this->dossier->moveDate(new \DateTimeImmutable('2026-12-31'), new \DateTimeImmutable('2026-11-29 08:05'));
+            $exercise = $works->exercise($this->dossier) ?? throw new \LogicException('2026');
+            self::assertTrue($works->post($this->dossier, $exercise, InventoryWorkKind::Accruals, 'test')->posted);
+            self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+            $outcome = self::getContainer()->get(Closings::class)->closeExercise($this->dossier, $exercise, $this->teacher, Assistance::at(AssistanceLevel::Warnings), new \DateTimeImmutable('2026-11-29 08:10'));
+
+            self::assertSame(['2027', false], [$outcome->next->getCode(), $outcome->reversalsPosted]);
+            self::assertSame([], $works->standing($this->dossier, 'EXT-2027'));
+        });
+    }
+
     public function testTheOpeningOf2027IsTheClosingOf2026(): void
     {
         $context = self::getContainer()->get(DossierContext::class);
