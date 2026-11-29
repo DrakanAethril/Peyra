@@ -1,0 +1,7 @@
+[
+    {"file": "se-connecter-connexion.png", "path": "/login"},
+    {"file": "se-connecter-accueil.png", "login": "prof.durand", "path": "/teacher"},
+    {"file": "points-de-restauration-classe.png", "login": "prof.durand", "path": "/teacher/classes", "follow": ["BTS CG 1", "Dossiers"],
+     "eval": "[...document.querySelectorAll('tbody tr')].find((row) => row.cells[1].innerText.trim() === 'Garnier Théo').querySelector('input[type=checkbox]').click()"},
+    {"file": "points-de-restauration-dossier.png", "login": "prof.durand", "path": "/teacher/classes", "follow": ["BTS CG 1", "Dossiers", "Morel Inès › Menuiserie Vasseur SARL", "Système d’information", "Points de restauration"]}
+]
