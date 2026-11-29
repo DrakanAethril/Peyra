@@ -82,4 +82,13 @@
         color: inherit;
         text-decoration: none;
     }
+
+    /* Aide-mémoire de l'étudiant (step 7.3): one plain sheet, a card never cut in two. */
+    .px-memo {
+        max-width: none;
+
+        & .px-card {
+            break-inside: avoid;
+        }
+    }
 }
