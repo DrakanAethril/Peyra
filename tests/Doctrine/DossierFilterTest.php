@@ -58,7 +58,9 @@ final class DossierFilterTest extends KernelTestCase
 
     public function testAGlobalEntityIsReadWithoutContext(): void
     {
-        self::assertCount(2, self::getContainer()->get(DossierRepository::class)->findCommonTemplates());
+        $ids = array_map(static fn (Dossier $dossier): ?int => $dossier->getId(), self::getContainer()->get(DossierRepository::class)->findCommonTemplates());
+        self::assertContains($this->vasseur->getId(), $ids);
+        self::assertContains($this->other->getId(), $ids);
     }
 
     public function testAContextReadsItsDossierOnly(): void

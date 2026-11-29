@@ -9,8 +9,11 @@ use App\Entity\Identity\User;
 use App\Enum\Dossier\DossierKind;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Dossier\DossierShareRepository;
+use App\Service\Dossier\Copy\DossierEraser;
+use App\Service\Dossier\Demo\DemoInstaller;
 use App\Tests\Support\SavesDossiers;
 use App\Tests\Support\SignsIn;
+use App\Tests\Support\StartsWithoutDemonstration;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -23,6 +26,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class LibraryScreensTest extends WebTestCase
 {
+    use StartsWithoutDemonstration;
     use SavesDossiers;
     use SignsIn;
 
@@ -30,6 +34,7 @@ final class LibraryScreensTest extends WebTestCase
     {
         $client = static::createClient();
         $client->disableReboot();
+        self::forgetDemonstration(self::getContainer()->get(DemoInstaller::class), self::getContainer()->get(DossierEraser::class));
         $this->submitLogin($client, 'prof.martin');
         $this->signOut($client);
         $this->submitLogin($client, 'prof.durand');

@@ -7,7 +7,6 @@ namespace App\Tests\Service\Accounting\Ledger;
 use App\Doctrine\LedgerRefused;
 use App\Entity\Accounting\Entry;
 use App\Entity\Accounting\EntryLine;
-use App\Entity\Audit\AuditEvent;
 use App\Enum\Accounting\EntryOrigin;
 use App\Enum\Accounting\EntryState;
 use App\Enum\Audit\AuditAction;
@@ -21,6 +20,7 @@ use App\Service\Accounting\Ledger\Ledger;
 use App\Service\Dossier\Exercises;
 use App\Service\Shared\Money;
 use App\Tests\Support\BuildsLedger;
+use App\Tests\Support\ReadsItsOwnTrail;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -31,6 +31,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class LedgerTest extends KernelTestCase
 {
+    use ReadsItsOwnTrail;
     use BuildsLedger;
 
     private const array PURCHASE = ['607000 D 3465.10', '445660 D 693.02', '401000/F0001 C 4158.12'];
@@ -292,11 +293,5 @@ final class LedgerTest extends KernelTestCase
     private function entries(): EntryRepository
     {
         return self::getContainer()->get(EntryRepository::class);
-    }
-
-    /** @return list<AuditEvent> */
-    private function audit(AuditAction $action): array
-    {
-        return self::getContainer()->get(EntityManagerInterface::class)->getRepository(AuditEvent::class)->findBy(['action' => $action], ['id' => 'ASC']);
     }
 }

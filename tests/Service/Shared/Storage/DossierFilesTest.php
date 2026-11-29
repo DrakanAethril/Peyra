@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Shared\Storage;
 
+use App\Command\Shared\TestParallelDatabasesCommand;
 use App\Service\Shared\Storage\DossierFiles;
 use App\Service\Shared\Storage\UploadPolicy;
 use App\Service\Shared\Storage\UploadRefusal;
@@ -102,7 +103,7 @@ final class DossierFilesTest extends KernelTestCase
         $kernel = self::$kernel;
         self::assertNotNull($kernel);
         $token = getenv('TEST_TOKEN');
-        self::assertFileExists($kernel->getCacheDir().'/storage'.(\is_string($token) ? $token : '').'/'.$key, 'The test environment writes under the cache, never to the development volume.');
+        self::assertFileExists($kernel->getProjectDir().TestParallelDatabasesCommand::STORAGE.(\is_string($token) ? $token : '').'/'.$key, 'The test environment writes to a storage of its own, never to the development volume.');
 
         $this->expectException(UploadRefusal::class);
         $files->storeUpload($dossier, 'pieces', new UploadedFile($path, 'releve.csv', 'text/csv', null, true), UploadPolicy::platform()->restrictTo('pdf'));

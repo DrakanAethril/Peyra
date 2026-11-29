@@ -16,6 +16,7 @@ use App\Service\Regulatory\InvalidRegulatoryFile;
 use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Regulatory\RegulatorySync;
 use App\Tests\Support\RegulatoryFixtures;
+use App\Tests\Support\StartsWithoutRegulatoryValues;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -26,11 +27,19 @@ use Symfony\Component\Filesystem\Filesystem;
  */
 final class RegulatorySyncTest extends KernelTestCase
 {
+    use StartsWithoutRegulatoryValues;
+
+    private int $trailStart = 0;
+
     private string $directory;
 
     protected function setUp(): void
     {
         self::bootKernel();
+        self::forgetRegulatoryValues(self::getContainer()->get(EntityManagerInterface::class));
+        // The trail already holds the lines of the database the test starts from: this test reads its own.
+        $start = self::getContainer()->get(EntityManagerInterface::class)->getConnection()->fetchOne('SELECT COALESCE(MAX(id), 0) FROM audit_event');
+        $this->trailStart = is_numeric($start) ? (int) $start : 0;
         $this->directory = sys_get_temp_dir().'/peyra-regulatory-'.bin2hex(random_bytes(6));
         (new Filesystem())->mkdir($this->directory);
     }
@@ -166,10 +175,16 @@ final class RegulatorySyncTest extends KernelTestCase
         return self::getContainer()->get(RegulatoryValueRepository::class)->findAllInReadingOrder();
     }
 
-    /** @return list<AuditEvent> newest first */
+    /** @return list<AuditEvent> the lines this test wrote, newest first */
     private function events(): array
     {
-        return $this->em()->getRepository(AuditEvent::class)->findBy([], ['id' => 'DESC']);
+        /* @var list<AuditEvent> */
+        return $this->em()->getRepository(AuditEvent::class)->createQueryBuilder('e')
+            ->andWhere('e.id > :start')
+            ->setParameter('start', $this->trailStart)
+            ->orderBy('e.id', 'DESC')
+            ->getQuery()
+            ->getResult();
     }
 
     private function administrator(): User
