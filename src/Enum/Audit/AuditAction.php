@@ -376,6 +376,13 @@ enum AuditAction: string
     /** The hypotheses of a cycle of the inventory work saved (lot 3, step 3.5). */
     case InventoryWorkChanged = 'closing.inventory_work_changed';
 
+    /** A period closed - its brouillard validated -, or reopened by a teacher (lot 3, step 3.8). */
+    case PeriodClosed = 'closing.period_closed';
+    case PeriodReopened = 'closing.period_reopened';
+
+    /** An exercise closed: its periods, its brouillard validated, the next exercise's à-nouveaux generated (lot 3, step 3.8). */
+    case ExerciseClosed = 'closing.exercise_closed';
+
     /** The corporate tax of an exercise saved: lines of the 2058-A or 2058-C, deficits, capital, taxes of reference (lot 3, step 3.7a). */
     case CorporateTaxChanged = 'tax.corporate_tax_changed';
 
@@ -529,6 +536,9 @@ enum AuditAction: string
             self::FinancialAnalysisChanged => 'Analyse financière modifiée',
             self::InvestmentStudyChanged => 'Étude d’investissement modifiée',
             self::InventoryWorkChanged => 'Travaux d’inventaire enregistrés',
+            self::PeriodClosed => 'Période close',
+            self::PeriodReopened => 'Période rouverte',
+            self::ExerciseClosed => 'Exercice clos',
             self::CorporateTaxChanged => 'Impôt sur les sociétés enregistré',
             self::LiasseChanged => 'Liasse fiscale enregistrée',
             self::LiasseFiled => 'Liasse fiscale déposée',

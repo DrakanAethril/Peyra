@@ -412,6 +412,7 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/accounting/lettering', '/accounting/lettering?account=401SCIE', '/accounting/lettering?account=401SCIE&all=1&auto=amount',
             '/accounting/lettering?account=401000', '/accounting/opening', '/accounting/opening?exercise=2026',
             '/users', '/audit', '/audit?role=teacher&action=accounting.entry_validated&q=ACH', '/audit/export.csv', '/audit/export.xlsx',
+            '/closing/periods', '/closing/periods?exercise=2025', '/closing/exercise',
             '/closing/fec', '/closing/fec?exercise=2026', '/closing/fec/download', '/assets', '/assets/new', '/assets/M01', '/assets/M01/disposal',
             '/assets/dotations', '/assets/statement', '/assets/statement.pdf',
             '/closing/inventory', '/closing/inventory/reversals', '/closing/inventory/stocks', '/closing/inventory/receivables',

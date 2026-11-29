@@ -1,0 +1,11 @@
+{#
+ # Immobilisations et clôture › Clôture (step 3.8): its three views - the periods, the exercise, the FEC
+ # (step 1.9a). The including screen sets `close_view`.
+ #}
+<twig:Px:Tabs label="Clôture" :tabs="[
+    {label: 'Périodes', href: path('app_closing_periods', {dossier: dossier.id}), current: close_view == 'periods'},
+    {label: 'Exercice et à-nouveaux', href: path('app_closing_exercise', {dossier: dossier.id}), current: close_view == 'exercise'},
+    {label: 'FEC', href: path('app_closing_fec', {dossier: dossier.id}), current: close_view == 'fec'},
+]"/>
+
+{% for fault in app.flashes('closing_fault') %}<twig:Px:Alert tone="danger" title="Clôture refusée">{{ fault }}</twig:Px:Alert>{% endfor %}
