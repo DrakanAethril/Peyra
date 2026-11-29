@@ -28,10 +28,15 @@ final class VatReconciliation
 
         $salesLines = array_values(array_unique(array_filter(array_map(static fn (VatOperation $operation): ?string => $form->baseLine($operation), self::SALES))));
         $sales = array_filter($reading->items, static fn (VatItem $item): bool => \in_array($item->operation, self::SALES, true));
+        // What else the return's sales lines hold (review 3.9): a cash discount granted with its VAT (665 beside 4457)
+        // lowers the taxable turnover, a fixed asset sold with VAT (757, 775 beside 4457) adds to it.
+        $taxed = array_values(array_filter($books, static fn (VatEntryFact $entry): bool => [] !== array_filter($entry->lines, static fn ($line): bool => str_starts_with($line->account, '4457'))));
+        $discounts = self::movement($taxed, static fn (string $a): bool => str_starts_with($a, '665'), true);
+        $others = self::movement($taxed, static fn (string $a): bool => str_starts_with($a, '7') && !str_starts_with($a, '70'), false);
         $turnover = self::check(
-            'Chiffre d’affaires (comptes 70)',
+            'Chiffre d’affaires (comptes 70'.(0 !== $others ? ', autres produits taxés' : '').(0 !== $discounts ? ', escomptes accordés 665' : '').')',
             $salesLines,
-            self::movement($books, static fn (string $a): bool => str_starts_with($a, '70'), false),
+            self::movement($books, static fn (string $a): bool => str_starts_with($a, '70'), false) + $others - $discounts,
             array_sum(array_map(static fn (VatItem $item): int => $item->base, $sales)),
             array_sum(array_map(static fn (string $line): int => $computed->value($line)->base ?? 0, $salesLines)),
             array_sum(array_map(static fn (string $line): int => ($declared[$line] ?? new Ca3Value())->base ?? 0, $salesLines)),

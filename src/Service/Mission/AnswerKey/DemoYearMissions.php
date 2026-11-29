@@ -194,7 +194,7 @@ final readonly class DemoYearMissions
         return $mission;
     }
 
-    /** The month of the dossier's date: its return prepared, its liquidation passed, then filed and paid on the portal. */
+    /** The month of the dossier's date: its return prepared, its liquidation passed, then - once the month is over - filed and paid on the portal. */
     private function vat(Dossier $dossier, User $actor): void
     {
         $period = $this->vatReturns->period($dossier, $dossier->getDossierDate()->modify('first day of this month')) ?? throw new \LogicException('The month is a period of VAT.');
@@ -205,6 +205,10 @@ final readonly class DemoYearMissions
         $check = $this->vatSettlements->record($dossier, $liquidation, $actor);
         $this->fail('vat', $check->posted ? [] : $check->errors);
         $this->entityManager->flush();
+        // The portal takes a return once its period is over: December's, in January.
+        if ($dossier->getDossierDate() <= $period->end) {
+            return;
+        }
         $filing = $this->vatFilings->file($dossier, $bench, $actor);
         if (\is_array($filing)) {
             $this->fail('vat', array_map(static fn (PortalFault $fault): string => $fault->motive, $filing));

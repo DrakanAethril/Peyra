@@ -380,7 +380,7 @@ final readonly class DemoInstaller
         $this->installEntries($dossierId, $entryFile, $actor, $drafts);
         $dossier = $this->fresh($dossierId);
         $this->context->within($dossier, fn () => $this->installLetterings($dossier, $letterings, $actor, true));
-        $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor));
+        $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor, false));
         $this->context->within($dossier, fn () => $this->fileVatReturns($dossier, $actor, $at));
         $dossier = $this->fresh($dossierId);
 
@@ -581,7 +581,7 @@ final readonly class DemoInstaller
      * account's movements of its days as the books carry them, but those the bank has not passed,
      * plus the bank's own lines -, the reconciled ones pointed entry by entry and validated.
      */
-    private function installBank(Dossier $dossier, DemoBankFile $file, string $actor): void
+    private function installBank(Dossier $dossier, DemoBankFile $file, string $actor, bool $byLine = true): void
     {
         foreach ($file->rules as $rule) {
             $this->bankRules->save($dossier, null, $rule['pattern'], $rule['account'], $rule['vatRate'], $rule['label'], $actor);
@@ -609,11 +609,23 @@ final readonly class DemoInstaller
             $statement = $this->bankStatements->import($journal, $definition['number'], $definition['from'], $definition['to'], $opening, $csv, \sprintf('releve-%s-%02d.csv', mb_strtolower($definition['journal']), $definition['number']), $actor);
             $closing[$definition['journal']] = $statement->getClosingBalance();
             if ($definition['reconciled']) {
+                $lineIds = [];
+                $entryIds = [];
                 foreach ($statement->getLines() as $position => $line) {
                     $entry = $rows[$position][1];
-                    if (null !== $entry) {
+                    if (null === $entry) {
+                        continue;
+                    }
+                    if ($byLine) {
                         $this->pointings->point($statement, [(int) $line->getId()], [(int) $entry->getId()], $actor);
                     }
+                    $lineIds[] = (int) $line->getId();
+                    $entryIds[] = (int) $entry->getId();
+                }
+                // The year's statements (bank_2026.yaml) are pointed whole, under one letter: a pointing reads every
+                // movement of the account, and twelve months line by line took minutes.
+                if (!$byLine && [] !== $lineIds) {
+                    $this->pointings->point($statement, $lineIds, $entryIds, $actor);
                 }
                 $this->pointings->validate($statement, $actor);
             }

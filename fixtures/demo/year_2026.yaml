@@ -276,9 +276,9 @@ entries:
     label: "Transports Chabanne TC-26-0041"
     validated: true
     lines:
-      - { account: '624200', debit: '480.00' }
-      - { account: '445660', debit: '96.00' }
-      - { account: '401000', third_party: F0014, credit: '576.00', due: '2026-05-31' }
+      - { account: '624200', debit: '700.00' }
+      - { account: '445660', debit: '140.00' }
+      - { account: '401000', third_party: F0014, credit: '840.00', due: '2026-05-31' }
   - journal: ACH
     date: '2026-04-12'
     document: F26-0292
@@ -288,6 +288,15 @@ entries:
       - { account: '601400', debit: '1610.70' }
       - { account: '445660', debit: '322.14' }
       - { account: '401000', third_party: F0002, credit: '1932.84', due: '2026-05-31' }
+  - journal: ACH
+    date: '2026-04-13'
+    document: GV-2604-104
+    label: "Garage du Vizézy GV-2604-104"
+    validated: true
+    lines:
+      - { account: '615500', debit: '520.00' }
+      - { account: '445660', debit: '104.00' }
+      - { account: '401000', third_party: F0015, credit: '624.00', due: '2026-04-13' }
   - journal: VTE
     date: '2026-04-13'
     document: FV-2026-0053
@@ -298,6 +307,14 @@ entries:
       - { account: '701000', credit: '2360.00', analytic: "AGENCEMENT" }
       - { account: '704000', credit: '364.00' }
       - { account: '445710', label: "TVA 20 %", credit: '544.80' }
+  - journal: BQ2
+    date: '2026-04-13'
+    document: VIR-GARA-104
+    label: "Garage du Vizézy VIR-GARA-104"
+    validated: true
+    lines:
+      - { account: '401000', third_party: F0015, debit: '624.00' }
+      - { account: '512200', credit: '624.00' }
   - journal: VTE
     date: '2026-04-14'
     document: FV-2026-0054
@@ -364,6 +381,15 @@ entries:
     lines:
       - { account: '401000', third_party: F0003, debit: '3856.32' }
       - { account: '512200', credit: '3856.32' }
+  - journal: ACH
+    date: '2026-04-15'
+    document: OPL-130415
+    label: "Outils Pro Loire OPL-130415"
+    validated: true
+    lines:
+      - { account: '606300', debit: '600.00' }
+      - { account: '445660', debit: '120.00' }
+      - { account: '401000', third_party: F0008, credit: '720.00', due: '2026-05-31' }
   - journal: VTE
     date: '2026-04-15'
     document: FV-2026-0055
@@ -425,9 +451,9 @@ entries:
     label: "Thermolaquage Forézien TF-2026-044"
     validated: true
     lines:
-      - { account: '611000', debit: '620.00' }
-      - { account: '445660', debit: '124.00' }
-      - { account: '401000', third_party: F0017, credit: '744.00', due: '2026-05-31' }
+      - { account: '611000', debit: '1100.00' }
+      - { account: '445660', debit: '220.00' }
+      - { account: '401000', third_party: F0017, credit: '1320.00', due: '2026-05-31' }
   - journal: BQ2
     date: '2026-04-20'
     document: PRLV-ELEC-04
@@ -728,8 +754,8 @@ entries:
     lines:
       - { account: '445710', debit: '17924.76' }
       - { account: '445200', debit: '53.40' }
-      - { account: '445660', credit: '8236.51' }
-      - { account: '445670', credit: '9741.65' }
+      - { account: '445660', credit: '8600.51' }
+      - { account: '445670', credit: '9377.65' }
   - journal: BQ2
     date: '2026-05-02'
     document: PRLV-SCIV-05
@@ -896,9 +922,9 @@ entries:
     label: "Transports Chabanne TC-26-0051"
     validated: true
     lines:
-      - { account: '624200', debit: '480.00' }
-      - { account: '445660', debit: '96.00' }
-      - { account: '401000', third_party: F0014, credit: '576.00', due: '2026-06-30' }
+      - { account: '624200', debit: '700.00' }
+      - { account: '445660', debit: '140.00' }
+      - { account: '401000', third_party: F0014, credit: '840.00', due: '2026-06-30' }
   - journal: BQ1
     date: '2026-05-11'
     document: CB-STU-0511
@@ -947,6 +973,15 @@ entries:
       - { account: '601400', debit: '1334.58' }
       - { account: '445660', debit: '266.92' }
       - { account: '401000', third_party: F0002, credit: '1601.50', due: '2026-06-30' }
+  - journal: ACH
+    date: '2026-05-13'
+    document: GV-2605-105
+    label: "Garage du Vizézy GV-2605-105"
+    validated: true
+    lines:
+      - { account: '615500', debit: '520.00' }
+      - { account: '445660', debit: '104.00' }
+      - { account: '401000', third_party: F0015, credit: '624.00', due: '2026-05-13' }
   - journal: VTE
     date: '2026-05-13'
     document: FV-2026-0071
@@ -982,6 +1017,23 @@ entries:
     lines:
       - { account: '512200', debit: '3268.80' }
       - { account: '411000', third_party: C0022, credit: '3268.80' }
+  - journal: BQ2
+    date: '2026-05-13'
+    document: VIR-GARA-105
+    label: "Garage du Vizézy VIR-GARA-105"
+    validated: true
+    lines:
+      - { account: '401000', third_party: F0015, debit: '624.00' }
+      - { account: '512200', credit: '624.00' }
+  - journal: ACH
+    date: '2026-05-15'
+    document: OPL-130515
+    label: "Outils Pro Loire OPL-130515"
+    validated: true
+    lines:
+      - { account: '606300', debit: '600.00' }
+      - { account: '445660', debit: '120.00' }
+      - { account: '401000', third_party: F0008, credit: '720.00', due: '2026-06-30' }
   - journal: BQ2
     date: '2026-05-15'
     document: IS-2025-SOLDE
@@ -1097,9 +1149,9 @@ entries:
     label: "Thermolaquage Forézien TF-2026-054"
     validated: true
     lines:
-      - { account: '611000', debit: '620.00' }
-      - { account: '445660', debit: '124.00' }
-      - { account: '401000', third_party: F0017, credit: '744.00', due: '2026-06-30' }
+      - { account: '611000', debit: '1100.00' }
+      - { account: '445660', debit: '220.00' }
+      - { account: '401000', third_party: F0017, credit: '1320.00', due: '2026-06-30' }
   - journal: VTE
     date: '2026-05-19'
     document: FV-2026-0073
@@ -1337,9 +1389,9 @@ entries:
     lines:
       - { account: '445710', debit: '16905.62' }
       - { account: '445200', debit: '709.60' }
-      - { account: '445660', credit: '7720.72' }
-      - { account: '445670', credit: '122.73' }
-      - { account: '445510', credit: '9771.77' }
+      - { account: '445660', credit: '8084.72' }
+      - { account: '445670', credit: '486.73' }
+      - { account: '445510', credit: '9043.77' }
   - journal: VTE
     date: '2026-06-01'
     document: FV-2026-0081
@@ -1400,20 +1452,28 @@ entries:
       - { account: '512200', credit: '1256.47' }
   - journal: BQ2
     date: '2026-06-01'
+    document: VIR-OUTI-130415
+    label: "Outils Pro Loire VIR-OUTI-130415"
+    validated: true
+    lines:
+      - { account: '401000', third_party: F0008, debit: '720.00' }
+      - { account: '512200', credit: '720.00' }
+  - journal: BQ2
+    date: '2026-06-01'
     document: VIR-CHAB-0041
     label: "Transports Chabanne VIR-CHAB-0041"
     validated: true
     lines:
-      - { account: '401000', third_party: F0014, debit: '576.00' }
-      - { account: '512200', credit: '576.00' }
+      - { account: '401000', third_party: F0014, debit: '840.00' }
+      - { account: '512200', credit: '840.00' }
   - journal: BQ2
     date: '2026-06-01'
     document: VIR-THER-044
     label: "Thermolaquage Forézien VIR-THER-044"
     validated: true
     lines:
-      - { account: '401000', third_party: F0017, debit: '744.00' }
-      - { account: '512200', credit: '744.00' }
+      - { account: '401000', third_party: F0017, debit: '1320.00' }
+      - { account: '512200', credit: '1320.00' }
   - journal: BQ2
     date: '2026-06-02'
     document: PRLV-SCIV-06
@@ -1600,9 +1660,9 @@ entries:
     label: "Transports Chabanne TC-26-0061"
     validated: true
     lines:
-      - { account: '624200', debit: '480.00' }
-      - { account: '445660', debit: '96.00' }
-      - { account: '401000', third_party: F0014, credit: '576.00', due: '2026-07-31' }
+      - { account: '624200', debit: '700.00' }
+      - { account: '445660', debit: '140.00' }
+      - { account: '401000', third_party: F0014, credit: '840.00', due: '2026-07-31' }
   - journal: VTE
     date: '2026-06-11'
     document: FV-2026-0087
@@ -1640,6 +1700,24 @@ entries:
     lines:
       - { account: '512200', debit: '2947.20' }
       - { account: '411000', third_party: C0055, credit: '2947.20' }
+  - journal: ACH
+    date: '2026-06-13'
+    document: GV-2606-106
+    label: "Garage du Vizézy GV-2606-106"
+    validated: true
+    lines:
+      - { account: '615500', debit: '520.00' }
+      - { account: '445660', debit: '104.00' }
+      - { account: '401000', third_party: F0015, credit: '624.00', due: '2026-06-13' }
+  - journal: ACH
+    date: '2026-06-15'
+    document: OPL-130615
+    label: "Outils Pro Loire OPL-130615"
+    validated: true
+    lines:
+      - { account: '606300', debit: '600.00' }
+      - { account: '445660', debit: '120.00' }
+      - { account: '401000', third_party: F0008, credit: '720.00', due: '2026-07-31' }
   - journal: BQ2
     date: '2026-06-15'
     document: IS-2026-AC2
@@ -1648,6 +1726,14 @@ entries:
     lines:
       - { account: '444000', debit: '1631.00' }
       - { account: '512200', credit: '1631.00' }
+  - journal: BQ2
+    date: '2026-06-15'
+    document: VIR-GARA-106
+    label: "Garage du Vizézy VIR-GARA-106"
+    validated: true
+    lines:
+      - { account: '401000', third_party: F0015, debit: '624.00' }
+      - { account: '512200', credit: '624.00' }
   - journal: BQ2
     date: '2026-06-15'
     document: VIR-BATI-0048
@@ -1782,9 +1868,9 @@ entries:
     label: "Thermolaquage Forézien TF-2026-064"
     validated: true
     lines:
-      - { account: '611000', debit: '620.00' }
-      - { account: '445660', debit: '124.00' }
-      - { account: '401000', third_party: F0017, credit: '744.00', due: '2026-07-31' }
+      - { account: '611000', debit: '1100.00' }
+      - { account: '445660', debit: '220.00' }
+      - { account: '401000', third_party: F0017, credit: '1320.00', due: '2026-07-31' }
   - journal: VTE
     date: '2026-06-19'
     document: FV-2026-0092
@@ -1817,8 +1903,8 @@ entries:
     label: "Télérèglement de la TVA de mai 2026 (CA3)"
     validated: true
     lines:
-      - { account: '445510', debit: '9771.77' }
-      - { account: '512200', credit: '9771.77' }
+      - { account: '445510', debit: '9043.77' }
+      - { account: '512200', credit: '9043.77' }
   - journal: ACH
     date: '2026-06-20'
     document: PRL-26-00620
@@ -2068,12 +2154,20 @@ entries:
       - { account: '512200', credit: '1041.07' }
   - journal: BQ2
     date: '2026-06-30'
+    document: VIR-OUTI-130515
+    label: "Outils Pro Loire VIR-OUTI-130515"
+    validated: true
+    lines:
+      - { account: '401000', third_party: F0008, debit: '720.00' }
+      - { account: '512200', credit: '720.00' }
+  - journal: BQ2
+    date: '2026-06-30'
     document: VIR-CHAB-0051
     label: "Transports Chabanne VIR-CHAB-0051"
     validated: true
     lines:
-      - { account: '401000', third_party: F0014, debit: '576.00' }
-      - { account: '512200', credit: '576.00' }
+      - { account: '401000', third_party: F0014, debit: '840.00' }
+      - { account: '512200', credit: '840.00' }
   - journal: OD
     date: '2026-06-30'
     document: TVA-2026-06
@@ -2081,8 +2175,8 @@ entries:
     validated: true
     lines:
       - { account: '445710', debit: '18817.72' }
-      - { account: '445660', credit: '8445.50' }
-      - { account: '445510', credit: '10372.22' }
+      - { account: '445660', credit: '8809.50' }
+      - { account: '445510', credit: '10008.22' }
   - journal: VTE
     date: '2026-07-01'
     document: FV-2026-0098
@@ -2305,9 +2399,9 @@ entries:
     label: "Transports Chabanne TC-26-0071"
     validated: true
     lines:
-      - { account: '624200', debit: '480.00' }
-      - { account: '445660', debit: '96.00' }
-      - { account: '401000', third_party: F0014, credit: '576.00', due: '2026-08-31' }
+      - { account: '624200', debit: '700.00' }
+      - { account: '445660', debit: '140.00' }
+      - { account: '401000', third_party: F0014, credit: '840.00', due: '2026-08-31' }
   - journal: ACH
     date: '2026-07-12'
     document: F26-0502
@@ -2317,6 +2411,15 @@ entries:
       - { account: '601400', debit: '1610.70' }
       - { account: '445660', debit: '322.14' }
       - { account: '401000', third_party: F0002, credit: '1932.84', due: '2026-08-31' }
+  - journal: ACH
+    date: '2026-07-13'
+    document: GV-2607-107
+    label: "Garage du Vizézy GV-2607-107"
+    validated: true
+    lines:
+      - { account: '615500', debit: '520.00' }
+      - { account: '445660', debit: '104.00' }
+      - { account: '401000', third_party: F0015, credit: '624.00', due: '2026-07-13' }
   - journal: BQ2
     date: '2026-07-13'
     document: VIR-VIEU-0087
@@ -2333,6 +2436,23 @@ entries:
     lines:
       - { account: '512200', debit: '5832.00' }
       - { account: '411000', third_party: C0055, credit: '5832.00' }
+  - journal: BQ2
+    date: '2026-07-13'
+    document: VIR-GARA-107
+    label: "Garage du Vizézy VIR-GARA-107"
+    validated: true
+    lines:
+      - { account: '401000', third_party: F0015, debit: '624.00' }
+      - { account: '512200', credit: '624.00' }
+  - journal: ACH
+    date: '2026-07-15'
+    document: OPL-130715
+    label: "Outils Pro Loire OPL-130715"
+    validated: true
+    lines:
+      - { account: '606300', debit: '600.00' }
+      - { account: '445660', debit: '120.00' }
+      - { account: '401000', third_party: F0008, credit: '720.00', due: '2026-08-31' }
   - journal: VTE
     date: '2026-07-15'
     document: FV-2026-0105
@@ -2462,9 +2582,9 @@ entries:
     label: "Thermolaquage Forézien TF-2026-074"
     validated: true
     lines:
-      - { account: '611000', debit: '620.00' }
-      - { account: '445660', debit: '124.00' }
-      - { account: '401000', third_party: F0017, credit: '744.00', due: '2026-08-31' }
+      - { account: '611000', debit: '1100.00' }
+      - { account: '445660', debit: '220.00' }
+      - { account: '401000', third_party: F0017, credit: '1320.00', due: '2026-08-31' }
   - journal: BQ2
     date: '2026-07-20'
     document: PRLV-ELEC-07
@@ -2521,8 +2641,8 @@ entries:
     label: "Télérèglement de la TVA de juin 2026 (CA3)"
     validated: true
     lines:
-      - { account: '445510', debit: '10372.22' }
-      - { account: '512200', credit: '10372.22' }
+      - { account: '445510', debit: '10008.22' }
+      - { account: '512200', credit: '10008.22' }
   - journal: VTE
     date: '2026-07-21'
     document: FV-2026-0109
@@ -2766,20 +2886,28 @@ entries:
       - { account: '512200', credit: '1316.30' }
   - journal: BQ2
     date: '2026-07-31'
+    document: VIR-OUTI-130615
+    label: "Outils Pro Loire VIR-OUTI-130615"
+    validated: true
+    lines:
+      - { account: '401000', third_party: F0008, debit: '720.00' }
+      - { account: '512200', credit: '720.00' }
+  - journal: BQ2
+    date: '2026-07-31'
     document: VIR-CHAB-0061
     label: "Transports Chabanne VIR-CHAB-0061"
     validated: true
     lines:
-      - { account: '401000', third_party: F0014, debit: '576.00' }
-      - { account: '512200', credit: '576.00' }
+      - { account: '401000', third_party: F0014, debit: '840.00' }
+      - { account: '512200', credit: '840.00' }
   - journal: BQ2
     date: '2026-07-31'
     document: VIR-THER-064
     label: "Thermolaquage Forézien VIR-THER-064"
     validated: true
     lines:
-      - { account: '401000', third_party: F0017, debit: '744.00' }
-      - { account: '512200', credit: '744.00' }
+      - { account: '401000', third_party: F0017, debit: '1320.00' }
+      - { account: '512200', credit: '1320.00' }
   - journal: OD
     date: '2026-07-31'
     document: TVA-2026-07
@@ -2788,8 +2916,8 @@ entries:
     lines:
       - { account: '445710', debit: '17986.44' }
       - { account: '445200', debit: '53.40' }
-      - { account: '445660', credit: '8169.51' }
-      - { account: '445510', credit: '9870.33' }
+      - { account: '445660', credit: '8533.51' }
+      - { account: '445510', credit: '9506.33' }
   - journal: BQ2
     date: '2026-08-02'
     document: PRLV-SCIV-08
@@ -2925,9 +3053,9 @@ entries:
     label: "Transports Chabanne TC-26-0081"
     validated: true
     lines:
-      - { account: '624200', debit: '480.00' }
-      - { account: '445660', debit: '96.00' }
-      - { account: '401000', third_party: F0014, credit: '576.00', due: '2026-09-30' }
+      - { account: '624200', debit: '700.00' }
+      - { account: '445660', debit: '140.00' }
+      - { account: '401000', third_party: F0014, credit: '840.00', due: '2026-09-30' }
   - journal: ACH
     date: '2026-08-12'
     document: F26-0572
@@ -2946,6 +3074,23 @@ entries:
       - { account: '411000', third_party: C0017, debit: '9870.00', due: '2026-10-15' }
       - { account: '701000', credit: '8225.00' }
       - { account: '445710', label: "TVA 20 %", credit: '1645.00' }
+  - journal: ACH
+    date: '2026-08-13'
+    document: GV-2608-108
+    label: "Garage du Vizézy GV-2608-108"
+    validated: true
+    lines:
+      - { account: '615500', debit: '520.00' }
+      - { account: '445660', debit: '104.00' }
+      - { account: '401000', third_party: F0015, credit: '624.00', due: '2026-08-13' }
+  - journal: BQ2
+    date: '2026-08-13'
+    document: VIR-GARA-108
+    label: "Garage du Vizézy VIR-GARA-108"
+    validated: true
+    lines:
+      - { account: '401000', third_party: F0015, debit: '624.00' }
+      - { account: '512200', credit: '624.00' }
   - journal: BQ2
     date: '2026-08-14'
     document: VIR-BATI-0082
@@ -2994,6 +3139,15 @@ entries:
     lines:
       - { account: '401000', third_party: F0003, debit: '5207.40' }
       - { account: '512200', credit: '5207.40' }
+  - journal: ACH
+    date: '2026-08-15'
+    document: OPL-130815
+    label: "Outils Pro Loire OPL-130815"
+    validated: true
+    lines:
+      - { account: '606300', debit: '600.00' }
+      - { account: '445660', debit: '120.00' }
+      - { account: '401000', third_party: F0008, credit: '720.00', due: '2026-09-30' }
   - journal: ACH
     date: '2026-08-16'
     document: FA-2608-0148
@@ -3052,9 +3206,9 @@ entries:
     label: "Thermolaquage Forézien TF-2026-084"
     validated: true
     lines:
-      - { account: '611000', debit: '620.00' }
-      - { account: '445660', debit: '124.00' }
-      - { account: '401000', third_party: F0017, credit: '744.00', due: '2026-09-30' }
+      - { account: '611000', debit: '1100.00' }
+      - { account: '445660', debit: '220.00' }
+      - { account: '401000', third_party: F0017, credit: '1320.00', due: '2026-09-30' }
   - journal: BQ2
     date: '2026-08-19'
     document: VIR-GITE-0108
@@ -3069,8 +3223,8 @@ entries:
     label: "Télérèglement de la TVA de juillet 2026 (CA3)"
     validated: true
     lines:
-      - { account: '445510', debit: '9870.33' }
-      - { account: '512200', credit: '9870.33' }
+      - { account: '445510', debit: '9506.33' }
+      - { account: '512200', credit: '9506.33' }
   - journal: BQ2
     date: '2026-08-20'
     document: PRLV-ELEC-08
@@ -3330,20 +3484,28 @@ entries:
       - { account: '512200', credit: '1256.47' }
   - journal: BQ2
     date: '2026-08-31'
+    document: VIR-OUTI-130715
+    label: "Outils Pro Loire VIR-OUTI-130715"
+    validated: true
+    lines:
+      - { account: '401000', third_party: F0008, debit: '720.00' }
+      - { account: '512200', credit: '720.00' }
+  - journal: BQ2
+    date: '2026-08-31'
     document: VIR-CHAB-0071
     label: "Transports Chabanne VIR-CHAB-0071"
     validated: true
     lines:
-      - { account: '401000', third_party: F0014, debit: '576.00' }
-      - { account: '512200', credit: '576.00' }
+      - { account: '401000', third_party: F0014, debit: '840.00' }
+      - { account: '512200', credit: '840.00' }
   - journal: BQ2
     date: '2026-08-31'
     document: VIR-THER-074
     label: "Thermolaquage Forézien VIR-THER-074"
     validated: true
     lines:
-      - { account: '401000', third_party: F0017, debit: '744.00' }
-      - { account: '512200', credit: '744.00' }
+      - { account: '401000', third_party: F0017, debit: '1320.00' }
+      - { account: '512200', credit: '1320.00' }
   - journal: OD
     date: '2026-08-31'
     document: TVA-2026-08
@@ -3351,8 +3513,8 @@ entries:
     validated: true
     lines:
       - { account: '445710', debit: '7037.06' }
-      - { account: '445660', credit: '3426.57' }
-      - { account: '445510', credit: '3610.49' }
+      - { account: '445660', credit: '3790.57' }
+      - { account: '445510', credit: '3246.49' }
   - journal: VTE
     date: '2026-09-01'
     document: FV-2026-0124
@@ -3577,9 +3739,9 @@ entries:
     label: "Transports Chabanne TC-26-0091"
     validated: true
     lines:
-      - { account: '624200', debit: '480.00' }
-      - { account: '445660', debit: '96.00' }
-      - { account: '401000', third_party: F0014, credit: '576.00', due: '2026-10-31' }
+      - { account: '624200', debit: '700.00' }
+      - { account: '445660', debit: '140.00' }
+      - { account: '401000', third_party: F0014, credit: '840.00', due: '2026-10-31' }
   - journal: VTE
     date: '2026-09-11'
     document: FV-2026-0131
@@ -3599,6 +3761,23 @@ entries:
       - { account: '601400', debit: '1395.94' }
       - { account: '445660', debit: '279.19' }
       - { account: '401000', third_party: F0002, credit: '1675.13', due: '2026-10-31' }
+  - journal: ACH
+    date: '2026-09-13'
+    document: GV-2609-109
+    label: "Garage du Vizézy GV-2609-109"
+    validated: true
+    lines:
+      - { account: '615500', debit: '520.00' }
+      - { account: '445660', debit: '104.00' }
+      - { account: '401000', third_party: F0015, credit: '624.00', due: '2026-09-13' }
+  - journal: BQ2
+    date: '2026-09-14'
+    document: VIR-GARA-109
+    label: "Garage du Vizézy VIR-GARA-109"
+    validated: true
+    lines:
+      - { account: '401000', third_party: F0015, debit: '624.00' }
+      - { account: '512200', credit: '624.00' }
   - journal: BQ2
     date: '2026-09-14'
     document: VIR-BATI-0098
@@ -3639,6 +3818,15 @@ entries:
     lines:
       - { account: '401000', third_party: F0003, debit: '4970.70' }
       - { account: '512200', credit: '4970.70' }
+  - journal: ACH
+    date: '2026-09-15'
+    document: OPL-130915
+    label: "Outils Pro Loire OPL-130915"
+    validated: true
+    lines:
+      - { account: '606300', debit: '600.00' }
+      - { account: '445660', debit: '120.00' }
+      - { account: '401000', third_party: F0008, credit: '720.00', due: '2026-10-31' }
   - journal: VTE
     date: '2026-09-15'
     document: FV-2026-0132
@@ -3735,9 +3923,9 @@ entries:
     label: "Thermolaquage Forézien TF-2026-094"
     validated: true
     lines:
-      - { account: '611000', debit: '620.00' }
-      - { account: '445660', debit: '124.00' }
-      - { account: '401000', third_party: F0017, credit: '744.00', due: '2026-10-31' }
+      - { account: '611000', debit: '1100.00' }
+      - { account: '445660', debit: '220.00' }
+      - { account: '401000', third_party: F0017, credit: '1320.00', due: '2026-10-31' }
   - journal: ACH
     date: '2026-09-20'
     document: PRL-26-00920
@@ -3771,8 +3959,8 @@ entries:
     label: "Télérèglement de la TVA de août 2026 (CA3)"
     validated: true
     lines:
-      - { account: '445510', debit: '3610.49' }
-      - { account: '512200', credit: '3610.49' }
+      - { account: '445510', debit: '3246.49' }
+      - { account: '512200', credit: '3246.49' }
   - journal: BQ1
     date: '2026-09-22'
     document: CB-STU-0922
@@ -3965,20 +4153,28 @@ entries:
       - { account: '512200', credit: '382.92' }
   - journal: BQ2
     date: '2026-09-30'
+    document: VIR-OUTI-130815
+    label: "Outils Pro Loire VIR-OUTI-130815"
+    validated: true
+    lines:
+      - { account: '401000', third_party: F0008, debit: '720.00' }
+      - { account: '512200', credit: '720.00' }
+  - journal: BQ2
+    date: '2026-09-30'
     document: VIR-CHAB-0081
     label: "Transports Chabanne VIR-CHAB-0081"
     validated: true
     lines:
-      - { account: '401000', third_party: F0014, debit: '576.00' }
-      - { account: '512200', credit: '576.00' }
+      - { account: '401000', third_party: F0014, debit: '840.00' }
+      - { account: '512200', credit: '840.00' }
   - journal: BQ2
     date: '2026-09-30'
     document: VIR-THER-084
     label: "Thermolaquage Forézien VIR-THER-084"
     validated: true
     lines:
-      - { account: '401000', third_party: F0017, debit: '744.00' }
-      - { account: '512200', credit: '744.00' }
+      - { account: '401000', third_party: F0017, debit: '1320.00' }
+      - { account: '512200', credit: '1320.00' }
   - journal: OD
     date: '2026-09-30'
     document: TVA-2026-09
@@ -3987,8 +4183,8 @@ entries:
     lines:
       - { account: '445710', debit: '14953.56' }
       - { account: '445200', debit: '559.20' }
-      - { account: '445660', credit: '7836.63' }
-      - { account: '445510', credit: '7676.13' }
+      - { account: '445660', credit: '8200.63' }
+      - { account: '445510', credit: '7312.13' }
   - journal: ACH
     date: '2026-10-01'
     document: CW-INV-261001
@@ -4219,9 +4415,9 @@ entries:
     label: "Transports Chabanne TC-26-0101"
     validated: true
     lines:
-      - { account: '624200', debit: '480.00' }
-      - { account: '445660', debit: '96.00' }
-      - { account: '401000', third_party: F0014, credit: '576.00', due: '2026-11-30' }
+      - { account: '624200', debit: '700.00' }
+      - { account: '445660', debit: '140.00' }
+      - { account: '401000', third_party: F0014, credit: '840.00', due: '2026-11-30' }
   - journal: BQ2
     date: '2026-10-12'
     document: PRLV-DELO-10
@@ -4282,6 +4478,15 @@ entries:
     lines:
       - { account: '512200', debit: '3648.00' }
       - { account: '411000', third_party: C0055, credit: '3648.00' }
+  - journal: ACH
+    date: '2026-10-13'
+    document: GV-2610-110
+    label: "Garage du Vizézy GV-2610-110"
+    validated: true
+    lines:
+      - { account: '615500', debit: '520.00' }
+      - { account: '445660', debit: '104.00' }
+      - { account: '401000', third_party: F0015, credit: '624.00', due: '2026-10-13' }
   - journal: VTE
     date: '2026-10-13'
     document: FV-2026-0149
@@ -4291,6 +4496,14 @@ entries:
       - { account: '411000', third_party: C0022, debit: '3756.00', due: '2026-11-12' }
       - { account: '701000', credit: '3130.00', analytic: "AGENCEMENT" }
       - { account: '445710', label: "TVA 20 %", credit: '626.00' }
+  - journal: BQ2
+    date: '2026-10-13'
+    document: VIR-GARA-110
+    label: "Garage du Vizézy VIR-GARA-110"
+    validated: true
+    lines:
+      - { account: '401000', third_party: F0015, debit: '624.00' }
+      - { account: '512200', credit: '624.00' }
   - journal: VTE
     date: '2026-10-14'
     document: FV-2026-0150
@@ -4301,6 +4514,15 @@ entries:
       - { account: '701000', credit: '4140.00', analytic: "FENETRES" }
       - { account: '704000', credit: '720.00' }
       - { account: '445710', label: "TVA 20 %", credit: '972.00' }
+  - journal: ACH
+    date: '2026-10-15'
+    document: OPL-131015
+    label: "Outils Pro Loire OPL-131015"
+    validated: true
+    lines:
+      - { account: '606300', debit: '600.00' }
+      - { account: '445660', debit: '120.00' }
+      - { account: '401000', third_party: F0008, credit: '720.00', due: '2026-11-30' }
   - journal: VTE
     date: '2026-10-15'
     document: FV-2026-0151
@@ -4401,9 +4623,9 @@ entries:
     label: "Thermolaquage Forézien TF-2026-104"
     validated: true
     lines:
-      - { account: '611000', debit: '620.00' }
-      - { account: '445660', debit: '124.00' }
-      - { account: '401000', third_party: F0017, credit: '744.00', due: '2026-11-30' }
+      - { account: '611000', debit: '1100.00' }
+      - { account: '445660', debit: '220.00' }
+      - { account: '401000', third_party: F0017, credit: '1320.00', due: '2026-11-30' }
   - journal: VTE
     date: '2026-10-19'
     document: FV-2026-0153
@@ -4436,8 +4658,8 @@ entries:
     label: "Télérèglement de la TVA de septembre 2026 (CA3)"
     validated: true
     lines:
-      - { account: '445510', debit: '7676.13' }
-      - { account: '512200', credit: '7676.13' }
+      - { account: '445510', debit: '7312.13' }
+      - { account: '512200', credit: '7312.13' }
   - journal: BQ2
     date: '2026-10-20'
     document: PRLV-ELEC-10
@@ -4649,8 +4871,8 @@ entries:
     lines:
       - { account: '445710', debit: '19751.36' }
       - { account: '445200', debit: '53.40' }
-      - { account: '445660', credit: '8905.53' }
-      - { account: '445510', credit: '10899.23' }
+      - { account: '445660', credit: '9269.53' }
+      - { account: '445510', credit: '10535.23' }
   - journal: BQ2
     date: '2026-11-02'
     document: PRLV-SCIV-11
@@ -4983,8 +5205,8 @@ entries:
     label: "Télérèglement de la TVA de octobre 2026 (CA3)"
     validated: true
     lines:
-      - { account: '445510', debit: '10899.23' }
-      - { account: '512200', credit: '10899.23' }
+      - { account: '445510', debit: '10535.23' }
+      - { account: '512200', credit: '10535.23' }
   - journal: VTE
     date: '2026-11-20'
     document: FV-2026-0168
@@ -5148,20 +5370,28 @@ entries:
       - { account: '512200', credit: '1340.23' }
   - journal: BQ2
     date: '2026-11-30'
+    document: VIR-OUTI-131015
+    label: "Outils Pro Loire VIR-OUTI-131015"
+    validated: true
+    lines:
+      - { account: '401000', third_party: F0008, debit: '720.00' }
+      - { account: '512200', credit: '720.00' }
+  - journal: BQ2
+    date: '2026-11-30'
     document: VIR-CHAB-0101
     label: "Transports Chabanne VIR-CHAB-0101"
     validated: true
     lines:
-      - { account: '401000', third_party: F0014, debit: '576.00' }
-      - { account: '512200', credit: '576.00' }
+      - { account: '401000', third_party: F0014, debit: '840.00' }
+      - { account: '512200', credit: '840.00' }
   - journal: BQ2
     date: '2026-11-30'
     document: VIR-THER-104
     label: "Thermolaquage Forézien VIR-THER-104"
     validated: true
     lines:
-      - { account: '401000', third_party: F0017, debit: '744.00' }
-      - { account: '512200', credit: '744.00' }
+      - { account: '401000', third_party: F0017, debit: '1320.00' }
+      - { account: '512200', credit: '1320.00' }
   - journal: OD
     date: '2026-11-30'
     document: TVA-2026-11
@@ -5205,8 +5435,8 @@ entries:
     label: "Thermolaquage Forézien VIR-THER-094"
     validated: true
     lines:
-      - { account: '401000', third_party: F0017, debit: '744.00' }
-      - { account: '512200', credit: '744.00' }
+      - { account: '401000', third_party: F0017, debit: '1320.00' }
+      - { account: '512200', credit: '1320.00' }
   - journal: BQ1
     date: '2026-12-01'
     document: REM-0042
@@ -5404,9 +5634,9 @@ entries:
     label: "Transports Chabanne TC-26-0121"
     validated: true
     lines:
-      - { account: '624200', debit: '480.00' }
-      - { account: '445660', debit: '96.00' }
-      - { account: '401000', third_party: F0014, credit: '576.00', due: '2027-01-31' }
+      - { account: '624200', debit: '700.00' }
+      - { account: '445660', debit: '140.00' }
+      - { account: '401000', third_party: F0014, credit: '840.00', due: '2027-01-31' }
   - journal: VTE
     date: '2026-12-11'
     document: FV-2026-0179
@@ -5434,6 +5664,15 @@ entries:
       - { account: '601400', debit: '2377.70' }
       - { account: '445660', debit: '475.54' }
       - { account: '401000', third_party: F0002, credit: '2853.24', due: '2027-01-31' }
+  - journal: ACH
+    date: '2026-12-13'
+    document: GV-2612-112
+    label: "Garage du Vizézy GV-2612-112"
+    validated: true
+    lines:
+      - { account: '615500', debit: '520.00' }
+      - { account: '445660', debit: '104.00' }
+      - { account: '401000', third_party: F0015, credit: '624.00', due: '2026-12-13' }
   - journal: VTE
     date: '2026-12-14'
     document: FV-2026-0180
@@ -5452,6 +5691,23 @@ entries:
     lines:
       - { account: '512200', debit: '6144.00' }
       - { account: '411000', third_party: C0055, credit: '6144.00' }
+  - journal: BQ2
+    date: '2026-12-14'
+    document: VIR-GARA-112
+    label: "Garage du Vizézy VIR-GARA-112"
+    validated: true
+    lines:
+      - { account: '401000', third_party: F0015, debit: '624.00' }
+      - { account: '512200', credit: '624.00' }
+  - journal: ACH
+    date: '2026-12-15'
+    document: OPL-131215
+    label: "Outils Pro Loire OPL-131215"
+    validated: true
+    lines:
+      - { account: '606300', debit: '600.00' }
+      - { account: '445660', debit: '120.00' }
+      - { account: '401000', third_party: F0008, credit: '720.00', due: '2027-01-31' }
   - journal: VTE
     date: '2026-12-15'
     document: FV-2026-0181
@@ -5596,9 +5852,9 @@ entries:
     label: "Thermolaquage Forézien TF-2026-124"
     validated: true
     lines:
-      - { account: '611000', debit: '620.00' }
-      - { account: '445660', debit: '124.00' }
-      - { account: '401000', third_party: F0017, credit: '744.00', due: '2027-01-31' }
+      - { account: '611000', debit: '1100.00' }
+      - { account: '445660', debit: '220.00' }
+      - { account: '401000', third_party: F0017, credit: '1320.00', due: '2027-01-31' }
   - journal: ACH
     date: '2026-12-20'
     document: PRL-26-01220

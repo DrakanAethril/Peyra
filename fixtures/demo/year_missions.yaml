@@ -12,8 +12,8 @@
 # work, by rank in the class's alphabetical order: the gestures they make, the declared tasks they tick,
 # whether they hand in.
 #
-# Gestures: `vat` the return of the period's month prepared as the books give it, its liquidation passed
-# (VatSettlements) and the return filed on the portal; `inventory` the cycles named passed through their
+# Gestures: `vat` the return of the dossier's month prepared as the books give it and its liquidation passed
+# (VatSettlements) - filed and paid on the portal only once the month is over (December's, in January); `inventory` the cycles named passed through their
 # assistants (InventoryWorks), `dotations` the year's depreciation (FixedAssetPostings), `corporate_tax` the
 # tax of the exercise passed (CorporateTaxReturns), `validate` the brouillard validated, `close` the exercise
 # closed with its à-nouveaux (Closings, the teacher's gesture: the student's door asks the same). Format:
@@ -22,9 +22,9 @@
 missions:
   - title: "TVA du mois"
     statement: |-
-      Nous sommes le 31/12/2026. La CA3 de décembre de Menuiserie Vasseur est à préparer, à liquider et à déposer sur l’espace professionnel avant le 19/01/2027.
+      Nous sommes le 31/12/2026. La CA3 de décembre de Menuiserie Vasseur est à préparer et à liquider ; elle se déposera sur l’espace professionnel en janvier, avant le 19/01/2027.
       Contrôlez d’abord les écritures du mois (Fiscalité › TVA › Préparation : opérations retenues et écartées, taux, autoliquidation), établissez la CA3 ligne par ligne, puis vérifiez le cadrage avec la comptabilité (chiffre d’affaires, 4457 et 4456).
-      Passez l’écriture de liquidation, puis télédéclarez et payez sur le portail fiscal.
+      Passez l’écriture de liquidation, et vérifiez dans l’échéancier fiscal que les onze mois précédents sont déposés et payés.
     due_days: 7
     level: warnings
     behaviour: propose
@@ -34,10 +34,10 @@ missions:
       - { key: preparation, title: "Préparer la déclaration", instruction: "Relisez les opérations de décembre retenues par la préparation et celles qu’elle écarte ; corrigez une écriture fausse plutôt que la déclaration.", check: declared }
       - { key: ca3, title: "Établir la CA3", instruction: "Établissez la CA3 de décembre ligne par ligne et contrôlez le cadrage (CA, TVA collectée, TVA déductible).", check: declared }
       - { key: liquidation, title: "Liquider la TVA", instruction: "Passez l’écriture de liquidation (pièce TVA-2026-12), puis validez le brouillard.", check: drafts }
-      - { key: portail, title: "Déposer et payer", instruction: "Télédéclarez la CA3 sur l’espace professionnel simulé, gardez l’accusé de réception, ordonnez le paiement.", check: declared }
+      - { key: echeancier, title: "Contrôler l’échéancier", instruction: "Échéancier fiscal : les CA3 de janvier à novembre sont faites, celle de décembre est à déposer avant le 19/01/2027.", check: declared }
     answer: [vat, validate]
     plays:
-      - { rank: 0, gestures: [vat, validate], declare: [preparation, ca3, portail], submit: true }
+      - { rank: 0, gestures: [vat, validate], declare: [preparation, ca3, echeancier], submit: true }
 
   - title: "Travaux d’inventaire et clôture"
     statement: |-

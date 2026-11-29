@@ -184,11 +184,16 @@ final class DevDossiersCommand extends Command
      */
     private function distributeYear(SymfonyStyle $io): int
     {
+        $year = $this->years->findCurrent() ?? throw new \LogicException('The current year exists.');
+        $classes = array_values(array_filter($this->classes->findByYear($year), fn (SchoolClass $class): bool => ClassLevel::Second === $class->getLevel() && null !== $this->authorOf($class)));
+        if ([] === $classes) {
+            return 0;
+        }
         $this->installer->installYearTemplate($this->getName() ?? 'app:dev:dossiers', $this->clock->now());
         $template = $this->installer->findYearTemplate() ?? throw new \LogicException('The year template is installed.');
-        $year = $this->years->findCurrent() ?? throw new \LogicException('The current year exists.');
         $made = 0;
-        foreach ($this->classes->findByYear($year) as $class) {
+        // The install clears the entity manager: the classes are read again.
+        foreach ($this->classes->findByYear($this->years->findCurrent() ?? $year) as $class) {
             $author = $this->authorOf($class);
             if (ClassLevel::Second !== $class->getLevel() || null === $author) {
                 continue;

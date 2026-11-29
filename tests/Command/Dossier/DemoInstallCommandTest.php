@@ -55,6 +55,7 @@ use App\Service\Banking\Proposal\PaymentProposals;
 use App\Service\Banking\Reconciliation\ReconciliationBoard;
 use App\Service\Document\Preparation\AnswerKey;
 use App\Service\Document\Processing\PieceProposal;
+use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
 use App\Service\Finance\Analysis\FinancialAnalysisReader;
 use App\Service\Inventory\Stock\StockReader;
@@ -80,13 +81,15 @@ final class DemoInstallCommandTest extends KernelTestCase
         self::getContainer()->get(RegulatorySync::class)->run(new \DateTimeImmutable('2026-11-28 10:00'));
 
         self::assertSame(0, $tester->execute([]));
-        self::assertStringContainsString('Menuiserie Vasseur SARL installé dans la bibliothèque commune', $tester->getDisplay());
+        self::assertStringContainsString('Menuiserie Vasseur SARL (Vasseur, à-nouveaux 2026) installé dans la bibliothèque commune', $tester->getDisplay());
+        // And the whole exercise's (review 3.9; DemoYearTemplateTest reads it).
+        self::assertStringContainsString('Menuiserie Vasseur SARL (Vasseur, exercice 2026) installé dans la bibliothèque commune', $tester->getDisplay());
         self::assertSame(0, $tester->execute([]));
         self::assertStringContainsString('déjà installé', $tester->getDisplay());
 
         $templates = self::getContainer()->get(DossierRepository::class)->findCommonTemplates();
-        self::assertCount(1, $templates);
-        $vasseur = $templates[0];
+        self::assertCount(2, $templates);
+        $vasseur = self::getContainer()->get(DemoInstaller::class)->findTemplate() ?? throw new \LogicException('Installed.');
         self::assertSame(DossierKind::Template, $vasseur->getKind());
         self::assertNull($vasseur->getOwner());
         self::assertSame('2026-03-31', $vasseur->getDossierDate()->format('Y-m-d'), 'La fin du premier trimestre, dont les écritures sont saisies.');
