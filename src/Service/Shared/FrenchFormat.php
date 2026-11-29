@@ -143,6 +143,12 @@ final class FrenchFormat
         return self::MONTHS[(int) $date->format('n')].' '.$date->format('Y');
     }
 
+    /** « janv. », « mars »: a month on a chart's axis. */
+    public static function shortMonth(\DateTimeInterface $date): string
+    {
+        return self::SHORT_MONTHS[(int) $date->format('n')];
+    }
+
     /** « de mars 2026 », « d’avril 2026 »: the month after « de », elided before a vowel. */
     public static function ofPeriod(\DateTimeInterface $date): string
     {

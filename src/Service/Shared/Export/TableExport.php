@@ -31,6 +31,7 @@ final class TableExport
 {
     private const string AMOUNT_FORMAT = '#,##0.00';
     private const string DAY_FORMAT = 'dd/mm/yyyy';
+    private const string NUMBER_FORMAT = '#,##0.##########';
 
     public static function csv(ExportTable $table): string
     {
@@ -66,10 +67,11 @@ final class TableExport
             $writer->addRow(new Row(array_map(static fn (Column $column): Cell => Cell::fromValue($column->title, $bold), $table->columns)));
             $amount = new Style(format: self::AMOUNT_FORMAT);
             $day = new Style(format: self::DAY_FORMAT);
+            $number = new Style(format: self::NUMBER_FORMAT);
             foreach ($table->rows() as $cells) {
                 $row = [];
                 foreach ($cells as $index => $cell) {
-                    $row[] = self::xlsxCell($table->columns[$index]->kind, $cell, $amount, $day);
+                    $row[] = self::xlsxCell($table->columns[$index]->kind, $cell, $amount, $day, $number);
                 }
                 $writer->addRow(new Row($row));
             }
@@ -111,16 +113,19 @@ final class TableExport
             null === $cell => '',
             $cell instanceof Money => ColumnKind::AmountCell === $kind && $cell->isZero() ? '' : self::csvAmount($cell),
             $cell instanceof \DateTimeImmutable => $cell->format('d/m/Y'),
+            ColumnKind::Number === $kind && self::isDecimal($cell) => str_replace('.', ',', $cell),
             default => $cell,
         };
     }
 
-    private static function xlsxCell(ColumnKind $kind, string|Money|\DateTimeImmutable|null $cell, Style $amount, Style $day): Cell
+    private static function xlsxCell(ColumnKind $kind, string|Money|\DateTimeImmutable|null $cell, Style $amount, Style $day, Style $number): Cell
     {
         return match (true) {
             null === $cell => Cell::fromValue(null),
             $cell instanceof Money => ColumnKind::AmountCell === $kind && $cell->isZero() ? Cell::fromValue(null) : new Cell\NumericCell($cell->cents / 100, $amount),
             $cell instanceof \DateTimeImmutable => new Cell\DateTimeCell($cell, $day),
+            // An exact decimal becomes the spreadsheet's number here, at the file's boundary, as the cents do.
+            ColumnKind::Number === $kind && self::isDecimal($cell) => new Cell\NumericCell((float) $cell, $number),
             // A code stays text even when it is all digits (« 401000 », « 00012 »); so does any text.
             default => new Cell\StringCell($cell, null),
         };
@@ -131,9 +136,15 @@ final class TableExport
         return $column->width ?? match ($column->kind) {
             ColumnKind::Day => 12,
             ColumnKind::Amount, ColumnKind::AmountCell => 14,
-            ColumnKind::Code => 12,
+            ColumnKind::Code, ColumnKind::Number => 12,
             ColumnKind::Text => 24,
         };
+    }
+
+    /** « 12 », « -3.5 », « 0.25 »: what a Number column holds; anything else stays text. */
+    private static function isDecimal(string $cell): bool
+    {
+        return 1 === preg_match('/^-?\d+(\.\d+)?$/', $cell);
     }
 
     /** A sheet's name: 31 characters at most, none of \ / ? * [ ] : (Excel's rule). */
