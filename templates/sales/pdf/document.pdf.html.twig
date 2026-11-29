@@ -95,7 +95,7 @@
                     <tr>
                         <td>{{ line.article }}</td>
                         <td>{{ line.designation }}</td>
-                        <td class="num">{{ line.quantity|quantity(line.quantity.strippedOfTrailingZeros.scale > 2 ? 3 : 2) }} {{ line.unit }}{{ line.quantity.isGreaterThanOrEqualTo(2) and line.unit matches '/^\\p{L}{3,}$/u' and line.unit|last != 's' ? 's' }}</td>
+                        <td class="num">{{ line.quantity|quantity(line.quantity.strippedOfTrailingZeros.scale > 2 ? 3 : (line.quantity.strippedOfTrailingZeros.scale > 0 ? 2 : 0)) }} {{ line.unit }}{{ line.quantity.isGreaterThanOrEqualTo(2) and line.unit matches '/^\\p{L}{3,}$/u' and line.unit|last != 's' ? 's' }}</td>
                         {% if prices %}
                             <td class="num">{{ line.unitPrice|amount }}</td>
                             <td class="num">{{ line.discount is not null ? line.discount|percent : '' }}</td>

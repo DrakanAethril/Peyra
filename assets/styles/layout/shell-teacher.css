@@ -9,10 +9,6 @@
             letter-spacing: 0;
         }
 
-        & .px-statusbar__keys {
-            display: none;
-        }
-
         & .px-page {
             max-width: 1440px;
         }

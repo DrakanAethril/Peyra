@@ -1,5 +1,5 @@
 {#
- # The teacher space (design-ux.md § 2.4): same skeleton, Spectral titles, comfortable rows, no keys in the status bar.
+ # The teacher space (design-ux.md § 2.4): same skeleton, Spectral titles, comfortable rows, no keys in the status bar (the shell is handed none, whatever a screen declares).
  # A screen extends it and fills the blocks below; it may set, outside any block,
  # `rail_home` (the brand's link) and `status_keys` (list of {combo, verb}, at most four).
  #   rail, rail_foot            Px:RailGroup / Px:RailItem entries
@@ -41,7 +41,7 @@
         foot: foot_html,
         rail_home: rail_home ?? '#main',
         rail_label: 'Espace enseignant',
-        status_keys: status_keys ?? [],
+        status_keys: [],
     }) }}
 {% endblock %}
 

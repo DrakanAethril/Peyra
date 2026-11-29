@@ -29,7 +29,6 @@
 {% endblock %}
 
 {% block page %}
-    <twig:Px:Stepper label="Retour à un point de restauration" :steps="[{label: 'Récapitulatif', href: return_url, state: 'current'}]"/>
 
     {% if error %}<twig:Px:Alert tone="danger">{{ error }}</twig:Px:Alert>{% endif %}
 

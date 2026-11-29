@@ -44,9 +44,14 @@
 
     .px-recap {
         margin: 0;
-        padding-left: var(--px-space-16);
+        padding-left: var(--px-space-20);
         display: grid;
         gap: var(--px-space-4);
+        list-style: disc outside; /* the reset takes the bullets away: a recap is a list a person reads item by item */
+
+        &:is(ol) {
+            list-style: decimal outside;
+        }
 
         & b {
             font-variant-numeric: tabular-nums;

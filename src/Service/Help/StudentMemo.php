@@ -29,8 +29,24 @@ final readonly class StudentMemo
      */
     public function shortcuts(): array
     {
+        return $this->readList('GLOBAL_SHORTCUTS');
+    }
+
+    /**
+     * The keys of the entry grid and the payslip, from the same file (GRID_SHORTCUTS).
+     *
+     * @return list<array{combo: string, key: string, label: string}>
+     */
+    public function gridShortcuts(): array
+    {
+        return $this->readList('GRID_SHORTCUTS');
+    }
+
+    /** @return list<array{combo: string, key: string, label: string}> */
+    private function readList(string $name): array
+    {
         $source = @file_get_contents($this->registryFile);
-        if (false === $source || 1 !== preg_match('/GLOBAL_SHORTCUTS\s*=\s*\[(.*?)\n\];/s', $source, $block)) {
+        if (false === $source || 1 !== preg_match('/'.$name.'\s*=\s*\[(.*?)\n\];/s', $source, $block)) {
             throw new \RuntimeException('The shortcut registry cannot be read.');
         }
         preg_match_all("/combo:\s*'((?:[^'\\\\]|\\\\.)*)',\s*label:\s*'((?:[^'\\\\]|\\\\.)*)'/", $block[1], $found, \PREG_SET_ORDER);

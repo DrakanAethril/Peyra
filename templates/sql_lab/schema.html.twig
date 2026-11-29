@@ -27,7 +27,7 @@
 {% block page %}
     <div class="px-stack">
         <twig:Px:Card title="Schéma relationnel" meta="{{ tables|length }} tables · une flèche va d’une colonne à la clé de la table qu’elle désigne">
-            <svg class="px-schema-diagram" viewBox="0 0 {{ diagram.width }} {{ diagram.height }}" role="img" aria-label="Schéma relationnel des {{ tables|length }} tables du dossier">
+            <svg class="px-schema-diagram" viewBox="0 0 {{ diagram.width }} {{ diagram.height }}" role="group" aria-label="Schéma relationnel des {{ tables|length }} tables du dossier">
                 {% for link in diagram.links %}<path class="px-schema-diagram__link" d="{{ link.path }}"><title>{{ link.from }} → {{ link.to }}</title></path>{% endfor %}
                 {% for box in diagram.boxes %}
                     <a href="#table-{{ box.table.name }}">
