@@ -17,6 +17,10 @@
         {label: views[statements_view], href: path('app_closing_statements' ~ (statements_view == 'balance_sheet' ? '' : '_' ~ statements_view), {dossier: dossier.id}|merge(kept))},
     ]">
         <twig:block name="actions">
+            {% set export_table = {balance_sheet: 'balance-sheet', income: 'income', intermediate: 'intermediate', trial_balance: null, annex: null}[statements_view] ?? null %}
+            {% if reading.available and export_table %}
+                <twig:Px:ExportMenu id="export-statement" xlsx="{{ path('app_closing_statements_export', {dossier: dossier.id, table: export_table, format: 'xlsx'}|merge(kept)) }}" csv="{{ path('app_closing_statements_export', {dossier: dossier.id, table: export_table, format: 'csv'}|merge(kept)) }}"/>
+            {% endif %}
             {% if reading.available %}
                 <twig:Px:Button variant="primary" icon="printer" href="{{ path('app_closing_statements_pdf', {dossier: dossier.id}|merge(kept)) }}" target="_blank" rel="noopener" data-turbo="false">Aperçu PDF</twig:Px:Button>
             {% endif %}

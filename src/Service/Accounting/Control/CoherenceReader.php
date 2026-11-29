@@ -77,7 +77,7 @@ final readonly class CoherenceReader
     /** @return list<array{journal: string, exercise: string, number: int}> */
     private function numbers(Exercise $exercise): array
     {
-        $rows = $this->entityManager->createQueryBuilder()
+        $rows = self::arrays($this->entityManager->createQueryBuilder()
             ->select('j.code AS journal', 'e.number AS number')
             ->from(Entry::class, 'e')
             ->join('e.journal', 'j')
@@ -86,7 +86,7 @@ final readonly class CoherenceReader
             ->andWhere('e.number IS NOT NULL')
             ->setParameter('exercise', $exercise)
             ->setParameter('validated', EntryState::Validated)
-            ->getQuery()->getScalarResult();
+            ->getQuery()->getScalarResult());
         $numbers = [];
         foreach ($rows as $row) {
             $numbers[] = ['journal' => self::text($row['journal'] ?? null), 'exercise' => $exercise->getCode(), 'number' => self::integer($row['number'] ?? null)];
@@ -98,7 +98,7 @@ final readonly class CoherenceReader
     /** @return list<array{id: int, journal: string, sales: bool, document: string, thirdParty: ?string, reversal: bool, reversed: bool}> */
     private function documents(Exercise $exercise): array
     {
-        $rows = $this->entityManager->createQueryBuilder()
+        $rows = self::arrays($this->entityManager->createQueryBuilder()
             ->select('e.id AS id', 'j.code AS journal', 'j.type AS type', 'e.document AS document', 'e.origin AS origin', 'IDENTITY(e.reversalOf) AS reversalOf')
             ->from(Entry::class, 'e')
             ->join('e.journal', 'j')
@@ -108,7 +108,7 @@ final readonly class CoherenceReader
             ->setParameter('types', [JournalType::Purchases, JournalType::Sales])
             ->orderBy('e.entryDate', 'ASC')
             ->addOrderBy('e.id', 'ASC')
-            ->getQuery()->getScalarResult();
+            ->getQuery()->getScalarResult());
         $reversed = [];
         foreach ($rows as $row) {
             if (null !== ($row['reversalOf'] ?? null)) {
@@ -116,7 +116,7 @@ final readonly class CoherenceReader
             }
         }
         $parties = [];
-        foreach ($this->entityManager->createQueryBuilder()
+        foreach (self::arrays($this->entityManager->createQueryBuilder()
             ->select('IDENTITY(l.entry) AS entry', 't.code AS code')
             ->from(EntryLine::class, 'l')
             ->join('l.entry', 'e')
@@ -124,7 +124,7 @@ final readonly class CoherenceReader
             ->where('e.exercise = :exercise')
             ->setParameter('exercise', $exercise)
             ->orderBy('l.position', 'ASC')
-            ->getQuery()->getScalarResult() as $row) {
+            ->getQuery()->getScalarResult()) as $row) {
             $parties[self::integer($row['entry'] ?? null)] ??= self::text($row['code'] ?? null);
         }
 
@@ -148,7 +148,7 @@ final readonly class CoherenceReader
     /** @return list<array{id: int, label: string, lines: list<array{0: string, 1: Money}>}> */
     private function vatEntries(Exercise $exercise): array
     {
-        $rows = $this->entityManager->createQueryBuilder()
+        $rows = self::arrays($this->entityManager->createQueryBuilder()
             ->select('e.id AS id', 'j.code AS journal', 'e.document AS document', 'a.number AS number', 'SUM(l.debit) AS debit', 'SUM(l.credit) AS credit')
             ->from(EntryLine::class, 'l')
             ->join('l.entry', 'e')
@@ -160,7 +160,7 @@ final readonly class CoherenceReader
             ->setParameter('types', [JournalType::Purchases, JournalType::Sales])
             ->groupBy('e.id', 'j.code', 'e.document', 'a.number')
             ->orderBy('e.id', 'ASC')
-            ->getQuery()->getScalarResult();
+            ->getQuery()->getScalarResult());
         $entries = [];
         foreach ($rows as $row) {
             $id = self::integer($row['id'] ?? null);
@@ -199,5 +199,22 @@ final readonly class CoherenceReader
     private static function integer(mixed $value): int
     {
         return \is_int($value) || (\is_string($value) && is_numeric($value)) ? (int) $value : 0;
+    }
+
+    /**
+     * The rows of a scalar result, each an array.
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private static function arrays(mixed $rows): array
+    {
+        $arrays = [];
+        foreach (\is_array($rows) ? $rows : [] as $row) {
+            if (\is_array($row)) {
+                $arrays[] = $row;
+            }
+        }
+
+        return $arrays;
     }
 }

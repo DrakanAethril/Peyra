@@ -15,6 +15,8 @@
         {label: 'Fournisseurs', href: path('app_purchase_suppliers', {dossier: dossier.id})},
     ]">
         <twig:block name="actions">
+            {% set kept = search ? {q: search} : {} %}
+            <twig:Px:ExportMenu xlsx="{{ path('app_purchase_suppliers_export', {dossier: dossier.id, format: 'xlsx'}|merge(kept)) }}" csv="{{ path('app_purchase_suppliers_export', {dossier: dossier.id, format: 'csv'}|merge(kept)) }}"/>
             {% if can_edit %}<twig:Px:Button href="{{ path('app_third_party_new', {dossier: dossier.id, kind: 'supplier'}) }}" variant="primary" icon="plus" shortcut="N">Nouveau fournisseur</twig:Px:Button>{% endif %}
         </twig:block>
     </twig:Px:PageHead>

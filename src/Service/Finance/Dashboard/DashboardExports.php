@@ -22,7 +22,7 @@ final class DashboardExports
             new Column('Indicateur', width: 34),
             new Column('Unité', width: 8),
             new Column((string) $reading->window?->label, ColumnKind::Number, 18),
-            new Column($reading->previousWindow?->label ?? 'Période précédente', ColumnKind::Number, 18),
+            new Column(null === $reading->previousWindow ? 'Période précédente' : $reading->previousWindow->label, ColumnKind::Number, 18),
             new Column('Écart', ColumnKind::Number, 14),
             new Column('Écart (%)', ColumnKind::Number, 10),
             new Column('Calcul', width: 90),

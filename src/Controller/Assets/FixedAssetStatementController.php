@@ -9,8 +9,11 @@ use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Edition\Editions;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Assets\Statement\FixedAssetStatement;
+use App\Service\Assets\Statement\FixedAssetStatementExport;
 use App\Service\Assets\Statement\FixedAssetStatements;
 use App\Service\Shared\Assistance\Assistance;
+use App\Service\Shared\Export\ExportFormat;
+use App\Service\Shared\Export\TableExport;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Pdf\PdfRenderer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -57,6 +60,17 @@ final class FixedAssetStatementController extends AbstractController
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_INLINE, $file),
         ]);
+    }
+
+    #[Route('/export.{format}', name: 'app_assets_statement_export', requirements: ['format' => 'csv|xlsx'], methods: ['GET'])]
+    public function export(Dossier $dossier, string $format, FixedAssetStatements $statements, AssistanceLevels $levels): Response
+    {
+        $context = $this->context($dossier, $statements, $levels);
+        if (null === $context['statement']) {
+            throw new NotFoundHttpException('No exercise holds the dossier’s date.');
+        }
+
+        return TableExport::response(FixedAssetStatementExport::table($context['statement'], $context['calculates']), ExportFormat::from($format), 'etat des immobilisations '.$dossier->getName());
     }
 
     /** @return array{dossier: Dossier, statement: ?FixedAssetStatement, calculates: bool} */

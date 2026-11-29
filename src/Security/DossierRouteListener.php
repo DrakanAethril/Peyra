@@ -6,10 +6,10 @@ namespace App\Security;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
-use App\Repository\Dossier\DossierRepository;
-use App\Security\Voter\DossierVoter;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Dossier\DossierKind;
+use App\Repository\Dossier\DossierRepository;
+use App\Security\Voter\DossierVoter;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\DossierContext;
 use Doctrine\ORM\EntityManagerInterface;

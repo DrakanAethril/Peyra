@@ -40,13 +40,13 @@ final readonly class InformationFlows
         $exercise = $this->exercises->findAt($dossier, $dossier->getDossierDate());
         $counts = [];
         if (null !== $exercise) {
-            foreach ($this->entityManager->createQueryBuilder()
+            foreach (self::arrays($this->entityManager->createQueryBuilder()
                 ->select('e.origin AS origin', 'e.source AS source', 'e.state AS state', 'COUNT(e.id) AS entries')
                 ->from(Entry::class, 'e')
                 ->where('e.exercise = :exercise')
                 ->setParameter('exercise', $exercise)
                 ->groupBy('e.origin', 'e.source', 'e.state')
-                ->getQuery()->getScalarResult() as $row) {
+                ->getQuery()->getScalarResult()) as $row) {
                 $origin = self::value($row['origin'] ?? null);
                 $key = EntryOrigin::Proposal->value === $origin ? 'module:'.self::value($row['source'] ?? null) : 'origin:'.$origin;
                 $count = (int) (is_numeric($row['entries'] ?? null) ? $row['entries'] : 0);
@@ -84,5 +84,22 @@ final readonly class InformationFlows
     private static function value(mixed $value): string
     {
         return $value instanceof \BackedEnum ? (string) $value->value : (\is_scalar($value) ? (string) $value : '');
+    }
+
+    /**
+     * The rows of a scalar result, each an array.
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private static function arrays(mixed $rows): array
+    {
+        $arrays = [];
+        foreach (\is_array($rows) ? $rows : [] as $row) {
+            if (\is_array($row)) {
+                $arrays[] = $row;
+            }
+        }
+
+        return $arrays;
     }
 }

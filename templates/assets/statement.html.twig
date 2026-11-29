@@ -14,6 +14,7 @@
     ]">
         <twig:block name="actions">
             {% if statement and not statement.empty %}
+                <twig:Px:ExportMenu xlsx="{{ path('app_assets_statement_export', {dossier: dossier.id, format: 'xlsx'}) }}" csv="{{ path('app_assets_statement_export', {dossier: dossier.id, format: 'csv'}) }}"/>
                 <twig:Px:Button href="{{ path('app_assets_statement_pdf', {dossier: dossier.id}) }}" icon="printer" target="_blank" data-turbo="false">Aperçu PDF</twig:Px:Button>
             {% endif %}
         </twig:block>

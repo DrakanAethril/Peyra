@@ -17,6 +17,8 @@
         {label: 'Salariés', href: path('app_payroll_employees', {dossier: dossier.id})},
     ]">
         <twig:block name="actions">
+            {% set kept = {q: search ?: null, state: state ? state.value : null}|filter(v => v is not null) %}
+            <twig:Px:ExportMenu xlsx="{{ path('app_payroll_employees_export', {dossier: dossier.id, format: 'xlsx'}|merge(kept)) }}" csv="{{ path('app_payroll_employees_export', {dossier: dossier.id, format: 'csv'}|merge(kept)) }}"/>
             {% if can_edit %}<twig:Px:Button href="{{ path('app_payroll_employee_new', {dossier: dossier.id}) }}" variant="primary" icon="plus" shortcut="N">Nouveau salarié</twig:Px:Button>{% endif %}
         </twig:block>
     </twig:Px:PageHead>

@@ -99,10 +99,10 @@ final readonly class TrendChart
     /** The step of an axis spanning `$euros`: the first of 1, 2, 2,5 and 5 times a power of ten giving at most four intervals. */
     private static function step(int $euros): int
     {
-        for ($power = 1; ; $power *= 10) {
+        for ($power = 1;; $power *= 10) {
             foreach ([10, 20, 25, 50] as $mantissa) {
                 $step = intdiv($mantissa * $power, 10);
-                if ($step > 0 && $step * 4 >= $euros) {
+                if ($step * 4 >= $euros) {
                     return $step;
                 }
             }

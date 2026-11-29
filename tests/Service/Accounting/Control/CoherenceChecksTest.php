@@ -46,7 +46,7 @@ final class CoherenceChecksTest extends TestCase
             'Produit 706000',
         ], ['Caisse '.$result->anomalies[0]->reference, 'Banque '.$result->anomalies[1]->reference, 'Produit '.$result->anomalies[2]->reference]);
         self::assertCount(3, $result->anomalies);
-        self::assertSame("531000 Caisse : solde créditeur 120,00, son sens normal est débiteur.", $result->anomalies[0]->text);
+        self::assertSame('531000 Caisse : solde créditeur 120,00, son sens normal est débiteur.', $result->anomalies[0]->text);
         self::assertStringContainsString('découvert', $result->anomalies[1]->text);
         self::assertSame(Anomaly::ACCOUNT, $result->anomalies[2]->subject);
     }

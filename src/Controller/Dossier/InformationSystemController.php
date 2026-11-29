@@ -54,7 +54,7 @@ final class InformationSystemController extends AbstractController
 
         return $this->render('information_system/accesses.html.twig', [
             'dossier' => $dossier,
-            'role' => $criteria->role?->value ?? '',
+            'role' => null === $criteria->role ? '' : $criteria->role->value,
             'events' => $events->findDossierPage($id, $criteria, $page->offset(), $page->perPage),
             'total' => $total,
             'role_counts' => [

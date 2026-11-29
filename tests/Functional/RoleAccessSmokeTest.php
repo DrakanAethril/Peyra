@@ -458,6 +458,13 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/investments', '/investments/'.$investmentId, '/investments/'.$investmentId.'/financing', '/investments/'.$investmentId.'/plan',
             '/investments/'.$investmentId.'/flows.xlsx', '/investments/'.$investmentId.'/loan.csv', '/investments/'.$investmentId.'/comparison.xlsx', '/investments/'.$investmentId.'/plan.csv',
             '/sql', '/sql/schema', '/sql/database.sqlite',
+            '/indicators', '/indicators?span=quarter', '/indicators?span=exercise', '/indicators/indicators.xlsx', '/indicators/months.csv?span=quarter',
+            '/controls', '/accesses', '/accesses?role=teacher', '/accesses/export.csv', '/accesses/export.xlsx', '/flows',
+            '/closing/statements/balance-sheet.xlsx', '/closing/statements/income.csv', '/closing/statements/intermediate.xlsx?scope=validated',
+            '/assets/statement/export.xlsx', '/sales/schedule/export.xlsx', '/purchases/schedule/export.csv?overdue=1',
+            '/sales/customers/export.xlsx', '/purchases/suppliers/export.csv?q=scie', '/sales/invoice/export.xlsx', '/purchases/purchase_order/export.csv',
+            '/documents/export.xlsx?state=to_process', '/payments/receipts/export.xlsx', '/payments/disbursements/export.csv?method=transfer',
+            '/payroll/employees/export.xlsx?state=present',
         ];
         foreach (array_map(static fn (string $path): string => '/d/'.$dossier.$path, $screens) as $url) {
             $actual = [];

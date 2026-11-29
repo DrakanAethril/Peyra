@@ -10,6 +10,9 @@ use App\Enum\Sales\SalesDocumentType;
 use App\Repository\Sales\SalesDocumentRepository;
 use App\Security\Voter\DossierRightVoter;
 use App\Service\Purchasing\Receipts;
+use App\Service\Sales\SalesDocumentListExport;
+use App\Service\Shared\Export\ExportFormat;
+use App\Service\Shared\Export\TableExport;
 use App\Service\Shared\ListPage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -64,5 +67,18 @@ final class SalesDocumentsController extends AbstractController
             'shown_total' => \count($rows),
             'list_page' => $page,
         ]);
+    }
+
+    /** The list for the spreadsheet (step 5.7): every document of the type, not only the page shown. */
+    #[Route('/{type}/export.{format}', name: 'app_sales_documents_export', requirements: ['type' => self::TYPES, 'format' => 'csv|xlsx'], methods: ['GET'])]
+    public function export(Dossier $dossier, string $side, string $type, string $format, SalesDocumentRepository $documents): Response
+    {
+        $shown = SalesDocumentType::from($type);
+        if ($shown->side() !== $side || !$this->isGranted($shown->isPurchase() ? DossierRightVoter::PURCHASES_READ : DossierRightVoter::SALES_READ, $dossier)) {
+            throw new NotFoundHttpException('This side is closed to this profile.');
+        }
+        $rows = array_values(array_filter($documents->findOfTypes($dossier, $shown->family()), static fn (SalesDocument $d): bool => $d->getType() === $shown));
+
+        return TableExport::response(SalesDocumentListExport::table($shown, $rows), ExportFormat::from($format), $shown->plural().' '.$dossier->getName());
     }
 }
