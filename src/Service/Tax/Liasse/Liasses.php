@@ -37,6 +37,7 @@ final readonly class Liasses
         private CorporateTaxReturnRepository $returns,
         private LiasseFilingRepository $filings,
         private LiasseMappings $mappings,
+        private LiasseAnnexBooks $annex,
         private RegulatoryReader $regulatory,
         private AuditTrail $audit,
         private EntityManagerInterface $entityManager,
@@ -67,9 +68,24 @@ final readonly class Liasses
         if (null === $corporate || null === $mapping || null === $report) {
             return null;
         }
-        $forms = LiasseForms::of($this->regulatory->at($exercise->getEndsOn()));
-        $feed = LiasseFeed::compute($forms, $mapping, $report);
         $filing = $this->filings->findOne($dossier, $exercise);
+        $disposals = $this->annex->disposals($dossier, $exercise);
+        $lines2059 = [];
+        foreach ($disposals as $disposal) {
+            $lines2059[$disposal->code] = ['key' => $disposal->code, 'label' => $disposal->label];
+        }
+        if (null !== $filing) {
+            // A filed return keeps the 2059-A it declared, whatever the register says since.
+            $declared2059 = [];
+            foreach (LiasseForms::disposalsIn($filing->getDeclared()) as $line) {
+                $declared2059[$line['key']] = $lines2059[$line['key']] ?? $line;
+            }
+            $lines2059 = $declared2059;
+        }
+        $forms = LiasseForms::of($this->regulatory->at($exercise->getEndsOn()), array_values($lines2059));
+        $fedDisposals = array_values(array_filter($disposals, static fn (LiasseDisposal $disposal): bool => isset($lines2059[$disposal->code])));
+        $annex = null === $mapping->annex ? null : $this->annex->feed($dossier, $exercise, $mapping->annex, $report, $fedDisposals);
+        $feed = LiasseFeed::compute($forms, $mapping, $report, $annex);
         $typed = $this->returns->findOne($dossier, $exercise)?->getLiasseLines() ?? [];
 
         $fed2065 = [
