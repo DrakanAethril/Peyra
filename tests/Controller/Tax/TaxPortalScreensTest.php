@@ -88,7 +88,7 @@ final class TaxPortalScreensTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', '19/02/2026 Déclaration et paiement de la TVA (CA3) Janvier 2026 Faite');
         self::assertSelectorTextContains('main', '19/03/2026 Déclaration et paiement de la TVA (CA3) Février 2026 Échéance proche');
-        self::assertSelectorTextContains('main', '19/04/2026 Déclaration et paiement de la TVA (CA3) Mars 2026 À venir');
+        self::assertSelectorTextContains('main', '20/04/2026 Déclaration et paiement de la TVA (CA3) Mars 2026 À venir');
         $client->request('GET', $this->url($dossier, '/tax/portal'));
         self::assertSelectorTextContains('main', 'TVA février 2026 : échéance proche, échéance le 19/03/2026.');
         self::assertSelectorTextContains('main', 'CA3-2026-000001');

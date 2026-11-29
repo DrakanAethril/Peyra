@@ -166,12 +166,12 @@ final class CorporateTaxTest extends TestCase
             CorporateTaxSchedule::instalments($rules, new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-12-31'), $reference, $before),
         );
 
-        // 6 525 ÷ 4 = 1 631,25, rounded to 1 631 (the demonstration's tax of 2025).
-        self::assertSame([['2026-03-15', 1631], ['2026-06-15', 1631], ['2026-09-15', 1631], ['2026-12-15', 1631]], $year(6525));
+        // 6 525 ÷ 4 = 1 631,25, rounded to 1 631 (the demonstration's tax of 2025); Sunday 15/03/2026 is carried to Monday 16/03.
+        self::assertSame([['2026-03-16', 1631], ['2026-06-15', 1631], ['2026-09-15', 1631], ['2026-12-15', 1631]], $year(6525));
         // The first on the year before last (8 000 ÷ 4 = 2 000), the second brings the first two to 10 000 ÷ 2 = 5 000.
-        self::assertSame([['2026-03-15', 2000], ['2026-06-15', 3000], ['2026-09-15', 2500], ['2026-12-15', 2500]], $year(10000, 8000));
+        self::assertSame([['2026-03-16', 2000], ['2026-06-15', 3000], ['2026-09-15', 2500], ['2026-12-15', 2500]], $year(10000, 8000));
         self::assertSame([], $year(2999), 'Under 3 000 €, no instalment.');
-        self::assertSame([['2026-03-15', 750], ['2026-06-15', 750], ['2026-09-15', 750], ['2026-12-15', 750]], $year(3000));
+        self::assertSame([['2026-03-16', 750], ['2026-06-15', 750], ['2026-09-15', 750], ['2026-12-15', 750]], $year(3000));
         self::assertSame([], $year(null), 'No tax of reference: nothing to work out.');
 
         $shifted = CorporateTaxSchedule::dueDates($rules, new \DateTimeImmutable('2026-07-01'), new \DateTimeImmutable('2027-06-30'));
@@ -181,7 +181,8 @@ final class CorporateTaxTest extends TestCase
     public function testTheBalancesDueDate(): void
     {
         $rules = self::rules('2026-12-31');
-        self::assertSame('2027-05-15', CorporateTaxSchedule::balanceDueOn($rules, new \DateTimeImmutable('2026-12-31'))->format('Y-m-d'));
+        // Saturday 15/05/2027 is carried past Whit Monday 17/05 to Tuesday 18/05.
+        self::assertSame('2027-05-18', CorporateTaxSchedule::balanceDueOn($rules, new \DateTimeImmutable('2026-12-31'))->format('Y-m-d'));
         self::assertSame('2027-10-15', CorporateTaxSchedule::balanceDueOn($rules, new \DateTimeImmutable('2027-06-30'))->format('Y-m-d'));
         self::assertSame('2027-01-15', CorporateTaxSchedule::balanceDueOn($rules, new \DateTimeImmutable('2026-09-30'))->format('Y-m-d'));
     }

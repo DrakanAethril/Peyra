@@ -1,0 +1,39 @@
+# Menuiserie Vasseur SARL - the second template of the demonstration (review 3.9 of lot 3): its whole
+# exercise 2026, dated 31/12/2026, before the inventory work and the closing. Built by
+# DemoInstaller::installYearTemplate() from the first quarter's files and these:
+#
+# - year_2026.yaml, April to December (its header says what it holds), payslips_2026.yaml (the payroll of
+#   April to December) and bank_2026.yaml (the statements of both banks, January to December, reconciled);
+#   the rent and the lease from the subscriptions (subscriptions.yaml), generated up to the date; the van
+#   I07's way out on 30/06 from its fiche (fixed_assets.yaml); the returns of VAT of January to November
+#   prepared, filed on the simulated portal the day their payment left the bank, and paid;
+# - not installed here: the first quarter's day-to-day of 31/03 (day_to_day.yaml: year_2026.yaml settles
+#   it in April), the pièces of the mission of lot 2 (mission.yaml) and the saved SQL queries of lot 5.
+#
+# The allocation of the result of 2025 is voted by the general meeting of 26/06/2026 (ouverture-2026.yaml of
+# the prepared data: dividends 24 000,00, other reserves 10 000,00, retained earnings 2 425,00; the legal
+# reserve is full at 10 % of the capital): written through the entry template AFFRES every dossier receives
+# (step 3.3), its result typed and its lines filled as F6 would. Format: DemoYearFile.
+dossier_date: '2026-12-31'
+
+library:
+  title: Vasseur, exercice 2026
+  level: second
+  processes: [P2, P3]
+  description: >-
+    La même menuiserie, son exercice 2026 entier : douze mois de ventes, d'achats, de banque et de paie,
+    la TVA déclarée chaque mois sur l'espace professionnel simulé (décembre reste à faire), le résultat
+    2025 affecté, la fourgonnette cédée, le centre d'usinage en service, deux emprunts. Daté du
+    31/12/2026, avant les travaux d'inventaire : il porte les deux missions du lot 3, « TVA du mois » et
+    « Travaux d'inventaire et clôture ».
+
+allocation:
+  date: '2026-06-26'
+  template: AFFRES
+  document: AGO-2026-06-26
+  result: '36425.00'
+  third_party: A0002
+  lines:
+    '106800': '10000.00'
+    '457000': '24000.00'
+    '110000': '2425.00'

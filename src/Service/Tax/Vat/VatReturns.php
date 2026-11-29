@@ -16,6 +16,7 @@ use App\Repository\Tax\VatReturnRepository;
 use App\Repository\Tax\VatSettingsRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Regulatory\RegulatoryReader;
+use Brick\Math\BigDecimal;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -47,11 +48,12 @@ final readonly class VatReturns
     public function saveSettings(Dossier $dossier, VatRegime $regime, bool $servicesOnDebits, string $coefficient, User $actor): array
     {
         $coefficient = str_replace(',', '.', trim($coefficient));
-        if (1 !== preg_match('/^\d{1,3}(\.\d{1,2})?$/', $coefficient) || (float) $coefficient <= 0.0 || (float) $coefficient > 100.0) {
+        // An exact decimal, never a float (review 3.9).
+        if (1 !== preg_match('/^\d{1,3}(\.\d{1,2})?$/', $coefficient) || !BigDecimal::of($coefficient)->isPositive() || BigDecimal::of($coefficient)->isGreaterThan(100)) {
             return ['coefficient' => 'Un pourcentage entre 0 et 100, deux décimales au plus.'];
         }
         $settings = $this->settingsOf($dossier);
-        $settings->describe($regime, $servicesOnDebits, number_format((float) $coefficient, 2, '.', ''));
+        $settings->describe($regime, $servicesOnDebits, (string) BigDecimal::of($coefficient)->toScale(2));
         $this->entityManager->persist($settings);
         $this->audit->inDossier($dossier, AuditAction::VatSettingsChanged, $actor, \sprintf('Réglages de TVA : %s, coefficient de déduction %s %%', $regime->label(), $settings->getDeductionCoefficient()));
         $this->entityManager->flush();
@@ -124,7 +126,7 @@ final readonly class VatReturns
      *
      * @return array<string, string> faults by line (or « drafts »); empty when recorded
      */
-    public function record(Dossier $dossier, VatWorkbench $bench, array $detail, bool $prepare, bool $blocksOnDrafts, User $actor, bool $blocksOnGaps = false): array
+    public function record(Dossier $dossier, VatWorkbench $bench, array $detail, bool $prepare, bool $blocksOnDrafts, User|string $actor, bool $blocksOnGaps = false): array
     {
         if (VatReturnState::Filed === $bench->state()) {
             return ['filed' => 'La déclaration est déposée sur le portail fiscal : elle ne se modifie plus.'];

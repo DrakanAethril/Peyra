@@ -140,8 +140,7 @@ final class FinancialStatements
                 if ($account->depreciation) {
                     continue;
                 }
-                $isLong = [] !== array_filter($layout->longTerm, static fn (string $prefix): bool => str_starts_with($account->number, $prefix));
-                if (!$isLong) {
+                if (!self::isLongTerm($account->number, $layout->longTerm)) {
                     $short = $short->plus($account->amount);
                     continue;
                 }
@@ -157,6 +156,24 @@ final class FinancialStatements
         }
 
         return [] === $rows ? [] : [...$rows, TableRow::total('Total', $rows, 3)];
+    }
+
+    /**
+     * Whether an account of the receivables and debts is read at more than one year: its number starts with one of
+     * the layout's `long_term`, but accrued interest (1688, 1788, 2688, 2768), which falls due within the year
+     * (review 3.9: the loans' accrued interest was classed beyond one year).
+     *
+     * @param list<string> $longTerm
+     */
+    public static function isLongTerm(string $number, array $longTerm): bool
+    {
+        foreach (['1688', '1788', '2688', '2768'] as $accrued) {
+            if (str_starts_with($number, $accrued)) {
+                return false;
+            }
+        }
+
+        return [] !== array_filter($longTerm, static fn (string $prefix): bool => str_starts_with($number, $prefix));
     }
 
     /** An account's amount in its natural sign on the income statement: a charge debit - credit, a product credit - debit. */

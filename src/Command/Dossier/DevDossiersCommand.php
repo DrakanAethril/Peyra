@@ -28,6 +28,7 @@ use App\Service\Dossier\Distribution\DistributionRunner;
 use App\Service\Dossier\Distribution\Distributions;
 use App\Service\Mission\AnswerKey\DemoMission;
 use App\Service\Mission\AnswerKey\DemoSecondYearMissions;
+use App\Service\Mission\AnswerKey\DemoYearMissions;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -76,6 +77,7 @@ final class DevDossiersCommand extends Command
         private readonly DemoMission $mission,
         private readonly DemoSecondYearMissions $secondYear,
         private readonly DistributionRepository $distributionRepository,
+        private readonly DemoYearMissions $yearMissions,
     ) {
         parent::__construct();
     }
@@ -116,6 +118,7 @@ final class DevDossiersCommand extends Command
                 }
             }
         }
+        $made += $this->distributeYear($io);
         $io->success(0 === $made ? 'Chaque étudiant placé a déjà son dossier.' : \sprintf('%d %s.', $made, $made > 1 ? 'dossiers créés' : 'dossier créé'));
 
         return Command::SUCCESS;
@@ -172,6 +175,44 @@ final class DevDossiersCommand extends Command
         }
         $mission = $this->mission->give($distribution, $played, $this->clock->now());
         $io->writeln(\sprintf('  Mission « %s » donnée à %s%s', $mission->getTitle(), $distribution->getSchoolClass()->getName(), $played ? ', trois copies avancées dont deux rendues' : ''));
+    }
+
+    /**
+     * The year's template (« Vasseur, exercice 2026 », review 3.9) distributed to each second-year class, its
+     * students holding no copy of it yet, then the two missions of lot 3 given to that distribution
+     * (`fixtures/demo/year_missions.yaml`), the first students playing the last one.
+     */
+    private function distributeYear(SymfonyStyle $io): int
+    {
+        $year = $this->years->findCurrent() ?? throw new \LogicException('The current year exists.');
+        $classes = array_values(array_filter($this->classes->findByYear($year), fn (SchoolClass $class): bool => ClassLevel::Second === $class->getLevel() && null !== $this->authorOf($class)));
+        if ([] === $classes) {
+            return 0;
+        }
+        $this->installer->installYearTemplate($this->getName() ?? 'app:dev:dossiers', $this->clock->now());
+        $template = $this->installer->findYearTemplate() ?? throw new \LogicException('The year template is installed.');
+        $made = 0;
+        // The install clears the entity manager: the classes are read again.
+        $year = $this->years->find($year->getId()) ?? throw new \LogicException('The current year exists.');
+        foreach ($this->classes->findByYear($year) as $class) {
+            $author = $this->authorOf($class);
+            if (ClassLevel::Second !== $class->getLevel() || null === $author) {
+                continue;
+            }
+            $plan = $this->planner->plan($template, $class, DistributionChoices::first());
+            if ([] !== $plan->ticked()) {
+                $made += $this->distribute($this->distributions->launch($plan, $author, $this->clock->now()), $io);
+            }
+            foreach ($this->distributionRepository->findByAuthor($author) as $distribution) {
+                if ($distribution->getTemplate() === $template && $distribution->getSchoolClass() === $class && !$this->yearMissions->isGiven($distribution)) {
+                    foreach ($this->yearMissions->give($distribution, true, $this->clock->now()) as $mission) {
+                        $io->writeln(\sprintf('  Mission « %s » donnée à %s', $mission->getTitle(), $class->getName()));
+                    }
+                }
+            }
+        }
+
+        return $made;
     }
 
     /** The class's first teacher by name: who follows the missions given to its distribution. */

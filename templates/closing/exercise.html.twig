@@ -57,7 +57,7 @@
                             {% if drafts > 0 %}{{ drafts }} {{ drafts > 1 ? 'écritures du brouillard validées définitivement' : 'écriture du brouillard validée définitivement' }}, {% endif %}
                             {{ open_periods }} {{ open_periods > 1 ? 'périodes closes' : 'période close' }}, puis l’exercice {{ exercise.code }} : il ne prend plus aucune écriture.</li>
                         <li><b>À-nouveaux</b> de l’exercice {{ next ? next.code : next_bounds.code }}{% if not next %} (ouvert du {{ next_bounds.start|date_fr }} au {{ next_bounds.end|date_fr }}){% endif %} :
-                            {{ opening.lines|length }} {{ opening.lines|length > 1 ? 'lignes' : 'ligne' }}, pièce AN-{{ next ? next.code : next_bounds.code }}, validées dans le journal d’à-nouveaux ; les extournes des travaux d’inventaire suivent au brouillard.</li>
+                            {{ opening.lines|length }} {{ opening.lines|length > 1 ? 'lignes' : 'ligne' }}, pièce AN-{{ next ? next.code : next_bounds.code }}, validées dans le journal d’à-nouveaux ; les extournes des travaux d’inventaire suivent au brouillard{% set next_start = next ? next.startsOn : next_bounds.start %}{% if dossier.dossierDate < next_start %}, une fois la date du dossier au {{ next_start|date_fr }} (Travaux d’inventaire){% endif %}.</li>
                     </ol>
                 </twig:block>
             </twig:Px:Card>

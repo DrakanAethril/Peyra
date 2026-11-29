@@ -47,6 +47,22 @@ final class VatEntryReadingTest extends TestCase
         self::assertSame([VatOperation::DeductibleOther, null, 700], [$reading->items[0]->operation, $reading->items[0]->rate, $reading->items[0]->tax]);
     }
 
+    /**
+     * The van sold 7 500,00 + VAT 1 500,00 (review 3.9): the way-out entry carries the dotation's complement
+     * (2 150,00 on 681120) and the book value out (2 508,33 on 657000) beside the price; the rate reads on the
+     * product 757000 alone, 20 %.
+     */
+    public function testASaleOfAFixedAssetReadsOnItsPrice(): void
+    {
+        $reading = VatEntryReading::read([self::entry(1, 'CES-I07', [
+            ['681120', '2150.00', ''], ['281820', '', '2150.00'], ['281820', '18991.67', ''], ['657000', '2508.33', ''],
+            ['218200', '', '21500.00'], ['462000', '9000.00', ''], ['757000', '', '7500.00'], ['445710', '', '1500.00'],
+        ])], self::rates(), self::eu());
+
+        self::assertSame([], $reading->apart);
+        self::assertSame([[VatOperation::DomesticSale, 'normal', 750000, 150000]], array_map(static fn (VatItem $item): array => [$item->operation, $item->rate, $item->base, $item->tax], $reading->items));
+    }
+
     /** Goods from outside the Union with autoliquidated VAT are an import, deducted on line 20 with its « dont ». */
     public function testAnImportIsAutoliquidated(): void
     {

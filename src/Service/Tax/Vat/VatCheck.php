@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Service\Tax\Vat;
 
+use App\Service\Shared\FrenchFormat;
+use App\Service\Shared\Money;
+
 /**
  * One control of the cadrage (step 3.1b): what the books hold (cents), what the return declares (whole
  * euros), and the gap split into its three causes - entries the preparation did not keep (`unread`),
@@ -54,6 +57,7 @@ final readonly class VatCheck
 
     private static function euros(int $cents): string
     {
-        return ($cents < 0 ? "\u{2212}\u{00A0}" : '').number_format(abs($cents) / 100, 2, ',', "\u{202F}");
+        // Whole cents, never a float (review 3.9).
+        return FrenchFormat::amount(Money::cents($cents));
     }
 }

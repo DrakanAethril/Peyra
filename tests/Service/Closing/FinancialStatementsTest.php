@@ -142,6 +142,12 @@ final class FinancialStatementsTest extends TestCase
             ['Total', [2_590_000, 940_000, 1_650_000]],
         ], self::rows(FinancialStatements::maturities($report, true, ['164000' => Money::euros('3500.00')])));
         self::assertSame([2_070_000, 2_070_000, 0], self::rows(FinancialStatements::maturities($report, true, ['164000' => Money::euros('25000.00')]))[0][1]);
+
+        // Accrued interest falls due within the year, whatever its class (review 3.9).
+        self::assertTrue(FinancialStatements::isLongTerm('164000', ['16', '17', '26', '27']));
+        self::assertFalse(FinancialStatements::isLongTerm('168800', ['16', '17', '26', '27']));
+        self::assertFalse(FinancialStatements::isLongTerm('276800', ['16', '17', '26', '27']));
+        self::assertFalse(FinancialStatements::isLongTerm('401000', ['16', '17', '26', '27']));
     }
 
     private static function layout(): StatementLayout

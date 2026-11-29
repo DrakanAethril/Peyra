@@ -20,7 +20,7 @@ use Symfony\Component\Yaml\Yaml;
 final readonly class DemoPayslipFile
 {
     /**
-     * @param list<array{month: \DateTimeImmutable, elements: array<string, PayslipElements>, removed: array<string, list<string>>, post: bool, salariesPaidOn: ?\DateTimeImmutable, contributionsPaidOn: ?\DateTimeImmutable}> $months
+     * @param list<array{month: \DateTimeImmutable, elements: array<string, PayslipElements>, removed: array<string, list<string>>, post: bool, salariesPaidOn: ?\DateTimeImmutable, contributionsPaidOn: ?\DateTimeImmutable, contributionsOnly: bool}> $months
      */
     private function __construct(public array $months)
     {
@@ -63,6 +63,8 @@ final readonly class DemoPayslipFile
                 'post' => true === ($entry['post'] ?? false),
                 'salariesPaidOn' => self::day($entry['salaries_paid_on'] ?? null, $where),
                 'contributionsPaidOn' => self::day($entry['contributions_paid_on'] ?? null, $where),
+                // A month another file installed, whose contributions only are paid here (review 3.9).
+                'contributionsOnly' => true === ($entry['contributions_only'] ?? false),
             ];
         }
 
