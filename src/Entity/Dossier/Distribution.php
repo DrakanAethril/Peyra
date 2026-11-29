@@ -19,6 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: DistributionRepository::class)]
 #[ORM\Table(name: 'distribution')]
+#[ORM\UniqueConstraint(name: 'uniq_distribution_launch_key', columns: ['launch_key'])]
 class Distribution
 {
     #[ORM\Id]
@@ -55,6 +56,14 @@ class Distribution
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
+    /**
+     * The récapitulatif's own key (step 7.7): the same « Distribuer » sent twice - a double click, a
+     * repeated request - finds the distribution it already made instead of making a second one.
+     * Null when a command made it.
+     */
+    #[ORM\Column(length: 32, nullable: true)]
+    private ?string $launchKey = null;
+
     public function __construct(Dossier $template, ?User $author, SchoolClass $schoolClass, DistributionMode $mode, \DateTimeImmutable $startDate, \DateTimeImmutable $createdAt)
     {
         if (!$template->isTemplate() || (null !== $author && !$author->isTeacher())) {
@@ -67,6 +76,16 @@ class Distribution
         $this->mode = $mode;
         $this->startDate = $startDate->setTime(0, 0);
         $this->createdAt = $createdAt;
+    }
+
+    public function launchedAs(string $key): void
+    {
+        $this->launchKey = $key;
+    }
+
+    public function getLaunchKey(): ?string
+    {
+        return $this->launchKey;
     }
 
     public function getId(): ?int

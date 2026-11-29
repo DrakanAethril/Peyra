@@ -16,6 +16,7 @@ use App\Enum\Dossier\DistributionMode;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Dossier\RestorePointOrigin;
 use App\Repository\Dossier\DistributionCopyRepository;
+use App\Repository\Dossier\DistributionRepository;
 use App\Repository\Identity\UserRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Copy\DossierCopier;
@@ -49,6 +50,7 @@ final readonly class Distributions
         private EntityManagerInterface $entityManager,
         private Connection $connection,
         private DistributionCopyRepository $copies,
+        private DistributionRepository $distributions,
         private UserRepository $users,
         private DossierCopier $copier,
         private DossierEraser $eraser,
@@ -71,14 +73,35 @@ final readonly class Distributions
      * teacher's: its follow-up and its missions are its author's alone, so a command names one too
      * (review 2.12a).
      *
+     * A récapitulatif's key (`$launchKey`) makes the gesture idempotent (step 7.7): the same key sent
+     * again, even at the same instant, answers the distribution it made, and makes nothing.
+     *
      * @throws DistributionRefused
      */
-    public function launch(DistributionPlan $plan, User $by, \DateTimeImmutable $now): Distribution
+    public function launch(DistributionPlan $plan, User $by, \DateTimeImmutable $now, ?string $launchKey = null): Distribution
+    {
+        if (null === $launchKey) {
+            return $this->create($plan, $by, $now, null);
+        }
+        $lock = $this->locks->createLock('distribution-launch-'.$launchKey);
+        $lock->acquire(true);
+        try {
+            return $this->distributions->findOneBy(['launchKey' => $launchKey]) ?? $this->create($plan, $by, $now, $launchKey);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** @throws DistributionRefused */
+    private function create(DistributionPlan $plan, User $by, \DateTimeImmutable $now, ?string $launchKey): Distribution
     {
         if (!$plan->isValid()) {
             throw new DistributionRefused(array_values($plan->faults)[0]);
         }
         $distribution = new Distribution($plan->template, $by, $plan->schoolClass, $plan->mode, $plan->startDate, $now);
+        if (null !== $launchKey) {
+            $distribution->launchedAs($launchKey);
+        }
         $this->entityManager->persist($distribution);
         if (DistributionMode::Group === $plan->mode) {
             foreach ($plan->groups() as $group) {
