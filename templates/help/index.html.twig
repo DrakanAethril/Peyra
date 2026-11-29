@@ -1,0 +1,32 @@
+{#
+ # Aide, the contents page (lot 7, step 7.1): the three sections in their order, each article with
+ # its one-sentence summary. Opened by the teacher space's « ? ».
+ #}
+{% extends 'teacher/_layout.html.twig' %}
+
+{% block title %}Aide · Espace enseignant · Peyra{% endblock %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Aide"/>
+{% endblock %}
+
+{% block page %}
+    <div class="px-helpindex">
+        {% for entry in sections %}
+            <twig:Px:Card title="{{ entry.section.label }}" id="{{ entry.section.value }}">
+                {% if entry.articles is empty %}
+                    <p class="px-u-muted">Les articles de cette rubrique sont en cours d’écriture.</p>
+                {% else %}
+                    <ol class="px-helpindex__list">
+                        {% for article in entry.articles %}
+                            <li>
+                                <a href="{{ path('app_help_article', {slug: article.slug}) }}">{{ article.title }}</a>
+                                <p>{{ article.summary }}</p>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                {% endif %}
+            </twig:Px:Card>
+        {% endfor %}
+    </div>
+{% endblock %}

@@ -139,6 +139,18 @@ final class ProductionConfigurationTest extends TestCase
         }
     }
 
+    public function testTheTeachersHelpReachesTheImage(): void
+    {
+        // docs/ and **/*.md stay out of the image, but HelpLibrary reads docs/aide/enseignant/*.md:
+        // the exception comes after both, or production has no help (checked with a build on 2026-11-29).
+        $dockerignore = (string) file_get_contents(self::ROOT.'/.dockerignore');
+        $back = strpos($dockerignore, "\n!docs/aide/**\n");
+        self::assertNotFalse($back);
+        self::assertStringContainsString("\n!docs/aide/\n", $dockerignore);
+        self::assertGreaterThan(strpos($dockerignore, "\ndocs/\n"), $back);
+        self::assertGreaterThan(strpos($dockerignore, "\n**/*.md\n"), $back);
+    }
+
     /** @return list<string> every environment variable named by config/ and src/ */
     private function variablesRead(): array
     {

@@ -1,0 +1,42 @@
+{#
+ # Aide › an article (lot 7, step 7.1, gabarit D of design-ux.md § 3.1): the text at reading width,
+ # its outline « Sur cette page » on the right, the next article at the end. The HTML is
+ # HelpLibrary's, escaped and checked there.
+ #}
+{% extends 'teacher/_layout.html.twig' %}
+
+{% block title %}{{ article.title }} · Aide · Peyra{% endblock %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ article.title }}" :trail="[
+        {label: 'Aide', href: path('app_help')},
+        {label: article.section.label, href: path('app_help') ~ '#' ~ article.section.value},
+        {label: article.title, href: path('app_help_article', {slug: article.slug})},
+    ]"/>
+{% endblock %}
+
+{% block page %}
+    <div class="px-helparticle">
+        <article class="px-prose">
+            <p class="px-prose__lead">{{ article.summary }}</p>
+            {{ article.html|raw }}
+            <nav class="px-helparticle__next" aria-label="Article suivant">
+                {% if next %}
+                    <twig:Px:Button href="{{ path('app_help_article', {slug: next.slug}) }}" icon="arrow-right">Article suivant : {{ next.title }}</twig:Px:Button>
+                {% else %}
+                    <twig:Px:Button href="{{ path('app_help') }}" icon="book-text">Revenir au sommaire</twig:Px:Button>
+                {% endif %}
+            </nav>
+        </article>
+        {% if article.outline is not empty %}
+            <nav class="px-helparticle__outline" aria-labelledby="px-help-outline">
+                <h2 id="px-help-outline">Sur cette page</h2>
+                <ol>
+                    {% for heading in article.outline %}
+                        <li><a href="#{{ heading.id }}">{{ heading.label }}</a></li>
+                    {% endfor %}
+                </ol>
+            </nav>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -32,3 +32,7 @@ certs/
 deploy-prod.sh
 # The operator's Terraform (its local state holds a secret key): never in an image.
 infra/
+# The teachers' help is part of the release (App\Service\Help\HelpLibrary reads it): back in,
+# after docs/ and **/*.md above.
+!docs/aide/
+!docs/aide/**

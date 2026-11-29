@@ -5,6 +5,7 @@
  # sections, module_tabs. Only the modules that exist are in the rail: Référentiel arrives with
  # its lot. « Paramètres » opens on the regulatory values, which every teacher reads;
  # its administration sections are drawn for administrators only (teacher/_settings_tabs.html.twig).
+ # The « ? » of the top bar opens Aide (step 7.1); the help screens light no rail entry.
  #}
 {% extends 'layout/teacher.html.twig' %}
 
@@ -22,5 +23,6 @@
 
 {% block topbar_end %}
     <twig:Px:Chip tone="role">Espace enseignant</twig:Px:Chip>
+    <twig:Px:IconButton icon="circle-help" label="Aide" href="{{ path('app_help') }}"/>
     {{ include('layout/_user_menu.html.twig') }}
 {% endblock %}
