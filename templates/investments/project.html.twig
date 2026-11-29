@@ -72,7 +72,7 @@
             <div class="px-stack">
                 <twig:Px:Card title="Flux nets de trésorerie" meta="Fin d’année" :flush="true">
                     <twig:block name="actions">
-                        <twig:Px:ExportMenu id="export-flows" xlsx="{{ path('app_investments_export', export|merge({table: 'flows', format: 'xlsx'})) }}" csv="{{ path('app_investments_export', export|merge({table: 'flows', format: 'csv'})) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-flows" xlsx="{{ path('app_investments_export', export|merge({table: 'flows', format: 'xlsx'})) }}" csv="{{ path('app_investments_export', export|merge({table: 'flows', format: 'csv'})) }}"/>
                     </twig:block>
                     <twig:Px:Table caption="Flux nets de trésorerie du projet, année par année" class="px-budget-grid" :stickyFirst="true">
                         <thead><tr>

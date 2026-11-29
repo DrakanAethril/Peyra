@@ -85,7 +85,7 @@
             <div class="px-stack">
                 <twig:Px:Card title="Budget des ventes" meta="Hors taxes, quantité × prix de vente" :flush="true">
                     <twig:block name="actions">
-                        <twig:Px:ExportMenu id="export-sales" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'sales', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'sales', format: 'csv'}) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-sales" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'sales', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'sales', format: 'csv'}) }}"/>
                     </twig:block>
                     <twig:Px:Table caption="Ventes hors taxes de chaque produit, mois par mois" class="px-budget-grid" :stickyFirst="true">
                         <thead><tr>
@@ -118,7 +118,7 @@
 
                 <twig:Px:Card title="Budget de production" meta="En quantités" :flush="true">
                     <twig:block name="actions">
-                        <twig:Px:ExportMenu id="export-production" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'production', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'production', format: 'csv'}) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-production" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'production', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'production', format: 'csv'}) }}"/>
                     </twig:block>
                     <twig:Px:Table caption="Stock initial, ventes, stock final voulu et production de chaque produit, mois par mois" class="px-budget-grid" :stickyFirst="true">
                         <thead><tr>

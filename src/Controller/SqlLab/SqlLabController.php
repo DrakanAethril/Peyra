@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\SqlLab\SqlQuery;
 use App\Repository\SqlLab\SqlQueryRepository;
+use App\Security\Voter\DossierRightVoter;
 use App\Security\Voter\DossierVoter;
 use App\Service\Shared\JsonRequestPayload;
 use App\Service\SqlLab\SchemaDiagram;
@@ -70,11 +71,21 @@ final class SqlLabController extends AbstractController
         ]);
     }
 
-    /** The dossier's base: what the page queries, and what « Télécharger la base » saves. */
+    /**
+     * The dossier's base: what the page queries, and what « Télécharger la base » saves. A table the
+     * viewer's profile does not read on its screens comes empty (review 5.8): the payroll without
+     * PAYROLL_READ, the invoices without SALES_READ, the fixed assets without ASSETS_READ.
+     */
     #[Route('/database.sqlite', name: 'app_sql_lab_database', methods: ['GET'])]
     public function database(Dossier $dossier, SqlDatabaseFile $databases): Response
     {
-        $path = $databases->write($dossier);
+        $withheld = [];
+        foreach ([DossierRightVoter::PAYROLL_READ => ['salarie', 'bulletin'], DossierRightVoter::SALES_READ => ['facture', 'ligne_facture'], DossierRightVoter::ASSETS_READ => ['immobilisation']] as $right => $tables) {
+            if (!$this->isGranted($right, $dossier)) {
+                $withheld = [...$withheld, ...$tables];
+            }
+        }
+        $path = $databases->write($dossier, $withheld);
         try {
             $bytes = (string) file_get_contents($path);
         } finally {

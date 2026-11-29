@@ -38,7 +38,7 @@
             <input type="hidden" name="step" value="plan">
             <twig:Px:Card title="Plan de financement" meta="Année 0 : le départ" :flush="true">
                 <twig:block name="actions">
-                    <twig:Px:ExportMenu id="export-plan" xlsx="{{ path('app_investments_export', export|merge({table: 'plan', format: 'xlsx'})) }}" csv="{{ path('app_investments_export', export|merge({table: 'plan', format: 'csv'})) }}"/>
+                    <twig:Px:ExportMenu :withheld="fill" id="export-plan" xlsx="{{ path('app_investments_export', export|merge({table: 'plan', format: 'xlsx'})) }}" csv="{{ path('app_investments_export', export|merge({table: 'plan', format: 'csv'})) }}"/>
                 </twig:block>
                 <twig:Px:Table caption="Ressources, emplois, écart et trésorerie de chaque année" class="px-budget-grid" :stickyFirst="true">
                     <thead><tr>

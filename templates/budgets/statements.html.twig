@@ -61,7 +61,7 @@
             <div class="px-stack">
                 <twig:Px:Card title="Compte de résultat prévisionnel" meta="{{ budget.firstMonth|period }} à {{ budget.lastDay|period }}" :flush="true">
                     <twig:block name="actions">
-                        <twig:Px:ExportMenu id="export-income" xlsx="{{ path('app_budgets_export', export|merge({table: 'income', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'income', format: 'csv'})) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-income" xlsx="{{ path('app_budgets_export', export|merge({table: 'income', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'income', format: 'csv'})) }}"/>
                     </twig:block>
                     <twig:Px:Table caption="Produits, charges et résultat, mois par mois et sur le budget" class="px-budget-grid" :stickyFirst="true">
                         <thead><tr>
@@ -102,7 +102,7 @@
                         {% if not fill %}
                             {% if statements.balanced %}<twig:Px:Badge tone="success" label="Équilibré"/>{% else %}<twig:Px:Badge tone="danger" label="Écart {{ statements.assetsTotal.minus(statements.liabilitiesTotal)|amount }}"/>{% endif %}
                         {% endif %}
-                        <twig:Px:ExportMenu id="export-balance" xlsx="{{ path('app_budgets_export', export|merge({table: 'balance', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'balance', format: 'csv'})) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-balance" xlsx="{{ path('app_budgets_export', export|merge({table: 'balance', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'balance', format: 'csv'})) }}"/>
                     </twig:block>
                     <div class="px-split">
                         <twig:Px:Table caption="Actif du bilan prévisionnel">

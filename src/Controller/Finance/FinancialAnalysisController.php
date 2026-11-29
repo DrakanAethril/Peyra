@@ -152,12 +152,15 @@ final class FinancialAnalysisController extends AbstractController
     public function export(Dossier $dossier, string $table, string $format, FinancialAnalysisReader $reader, FinancialAnalysisRepository $analyses, AssistanceLevels $levels): Response
     {
         $this->read($dossier);
-        $fill = $this->fills($dossier, $levels);
-        $reading = $reader->read($dossier, !$fill);
+        // At « Aucun filet » a student finds the figures: the export would write what the screen keeps back (review 5.8).
+        if ($this->fills($dossier, $levels)) {
+            throw new NotFoundHttpException();
+        }
+        $reading = $reader->read($dossier, true);
         if (null === $reading->management || (\in_array($table, ['funding', 'flows'], true) && null === $reading->funding) || ('comparison' === $table && null === $reading->comparison)) {
             throw new NotFoundHttpException();
         }
-        $export = FinancialAnalysisReports::table($table, $reading, self::shown($fill, $analyses->findOf($dossier)?->getAnswers() ?? []));
+        $export = FinancialAnalysisReports::table($table, $reading, self::shown(false, $analyses->findOf($dossier)?->getAnswers() ?? []));
 
         return TableExport::response($export, ExportFormat::from($format), $export->name.' '.$dossier->getCompany()->getName());
     }

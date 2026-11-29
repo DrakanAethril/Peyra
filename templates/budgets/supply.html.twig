@@ -64,7 +64,7 @@
             <div class="px-stack">
                 <twig:Px:Card title="Besoins en matières" meta="Production × quantité de la nomenclature" :flush="true">
                     <twig:block name="actions">
-                        <twig:Px:ExportMenu id="export-needs" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'needs', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'needs', format: 'csv'}) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-needs" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'needs', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'needs', format: 'csv'}) }}"/>
                     </twig:block>
                     {% if plan.needs is empty %}
                         <twig:Px:Empty icon="package" title="Aucune nomenclature" text="Donnez aux produits leur nomenclature à l’étape « Ventes et production »."/>
@@ -94,7 +94,7 @@
                 {% if plan.supplies is not empty %}
                     <twig:Px:Card title="Modèle de Wilson" meta="Quantité économique de commande" :flush="true">
                         <twig:block name="actions">
-                            <twig:Px:ExportMenu id="export-wilson" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'wilson', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'wilson', format: 'csv'}) }}"/>
+                            <twig:Px:ExportMenu :withheld="fill" id="export-wilson" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'wilson', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'wilson', format: 'csv'}) }}"/>
                         </twig:block>
                         <twig:Px:Table caption="Consommation annuelle, quantité économique, nombre de commandes, période et coûts de gestion du stock">
                             <thead><tr>
@@ -133,7 +133,7 @@
 
                     <twig:Px:Card title="Budget des approvisionnements" meta="Livraisons à quantité constante" :flush="true">
                         <twig:block name="actions">
-                            <twig:Px:ExportMenu id="export-supply" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'supply', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'supply', format: 'csv'}) }}"/>
+                            <twig:Px:ExportMenu :withheld="fill" id="export-supply" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'supply', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'supply', format: 'csv'}) }}"/>
                         </twig:block>
                         <twig:Px:Table caption="Stock initial, livraisons, consommation, stock final et achats de chaque matière, mois par mois" class="px-budget-grid" :stickyFirst="true">
                             <thead><tr>
@@ -175,7 +175,7 @@
                     {% if not fill %}
                         <twig:Px:Card title="Calendrier des commandes et des livraisons" :flush="true">
                             <twig:block name="actions">
-                                <twig:Px:ExportMenu id="export-deliveries" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'deliveries', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'deliveries', format: 'csv'}) }}"/>
+                                <twig:Px:ExportMenu :withheld="fill" id="export-deliveries" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'deliveries', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'deliveries', format: 'csv'}) }}"/>
                             </twig:block>
                             {% set deliveries = plan.supplies|reduce((all, s) => all|merge(s.deliveries|map(d => {code: s.material.code, delivery: d})), []) %}
                             {% if deliveries is empty %}

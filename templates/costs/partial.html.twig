@@ -83,7 +83,7 @@
                 {% if partial.products is not empty %}
                     <twig:Px:Card title="Marges par produit" meta="Coût variable, marge sur coût variable, marge sur coût spécifique" :flush="true">
                         <twig:block name="actions">
-                            <twig:Px:ExportMenu id="export-partial" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'partial', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'partial', format: 'csv'}) }}"/>
+                            <twig:Px:ExportMenu :withheld="fill" id="export-partial" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'partial', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'partial', format: 'csv'}) }}"/>
                         </twig:block>
                         <twig:Px:Table caption="Compte de résultat différentiel de chaque produit">
                             <thead><tr>
@@ -185,7 +185,7 @@
 
                 <twig:Px:Card title="Imputation rationnelle des charges fixes" meta="Centres dont l’activité normale est donnée" :flush="true">
                     <twig:block name="actions">
-                        {% if partial.rational is not empty %}<twig:Px:ExportMenu id="export-rational" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'rational', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'rational', format: 'csv'}) }}"/>{% endif %}
+                        {% if partial.rational is not empty %}<twig:Px:ExportMenu :withheld="fill" id="export-rational" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'rational', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'rational', format: 'csv'}) }}"/>{% endif %}
                     </twig:block>
                     {% if partial.rational is empty %}
                         <twig:Px:Empty icon="percent" title="Aucune activité normale" text="Saisissez l’activité normale d’un centre principal, puis enregistrez : ses charges fixes sont imputées à proportion de son activité réelle."/>

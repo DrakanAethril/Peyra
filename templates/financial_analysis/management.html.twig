@@ -14,7 +14,7 @@
         <div class="px-stack">
             <twig:Px:Card title="Soldes intermédiaires de gestion" meta="Tableau du PCG, lu sur le compte de résultat" :flush="true">
                 <twig:block name="actions">
-                    <twig:Px:ExportMenu id="export-sig" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'sig', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'sig', format: 'csv'})) }}"/>
+                    <twig:Px:ExportMenu :withheld="fill" id="export-sig" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'sig', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'sig', format: 'csv'})) }}"/>
                 </twig:block>
                 <twig:Px:Table caption="Soldes intermédiaires de gestion, du premier au dernier">
                     <thead><tr><th scope="col">Solde</th><th scope="col" class="px-u-right">Montant</th><th scope="col">Calcul</th></tr></thead>
@@ -33,7 +33,7 @@
 
             <twig:Px:Card title="Soldes retraités" meta="Personnel extérieur et crédit-bail" :flush="true">
                 <twig:block name="actions">
-                    <twig:Px:ExportMenu id="export-retreated" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'retreated', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'retreated', format: 'csv'})) }}"/>
+                    <twig:Px:ExportMenu :withheld="fill" id="export-retreated" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'retreated', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'retreated', format: 'csv'})) }}"/>
                 </twig:block>
                 <twig:Px:Table caption="Soldes intermédiaires de gestion retraités">
                     <thead><tr><th scope="col">Ligne</th><th scope="col" class="px-u-right">PCG</th><th scope="col" class="px-u-right">Retraitement</th><th scope="col" class="px-u-right">Retraité</th><th scope="col">Calcul</th></tr></thead>
@@ -54,7 +54,7 @@
             <div class="px-split">
                 <twig:Px:Card title="Capacité d’autofinancement" meta="Méthode soustractive" :flush="true">
                     <twig:block name="actions">
-                        <twig:Px:ExportMenu id="export-caf" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'caf', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'caf', format: 'csv'})) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-caf" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'caf', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'caf', format: 'csv'})) }}"/>
                     </twig:block>
                     {{ include('financial_analysis/_caf.html.twig', {lines: management.subtractive, total: management.cafFromEbe, total_cell: 'caf.subtractive', caption: 'CAF à partir de l’excédent brut d’exploitation'}) }}
                 </twig:Px:Card>
@@ -70,7 +70,7 @@
 
             <twig:Px:Card title="Répartition de la valeur ajoutée" meta="Valeur ajoutée du PCG : {{ fill ? 'à calculer' : management.valueAdded|amount }}" :flush="true">
                 <twig:block name="actions">
-                    <twig:Px:ExportMenu id="export-value-added" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'value-added', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'value-added', format: 'csv'})) }}"/>
+                    <twig:Px:ExportMenu :withheld="fill" id="export-value-added" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'value-added', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'value-added', format: 'csv'})) }}"/>
                 </twig:block>
                 <twig:Px:Table caption="Ce que la valeur ajoutée rémunère">
                     <thead><tr><th scope="col">Bénéficiaire</th><th scope="col" class="px-u-right">Montant</th><th scope="col" class="px-u-right">Part de la VA (%)</th><th scope="col">Calcul</th></tr></thead>

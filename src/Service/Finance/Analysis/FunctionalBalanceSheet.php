@@ -15,7 +15,8 @@ use App\Service\Shared\Money;
  *   the bond redemption premiums (169) less the financial debts;
  * - the uses: fixed assets and the costs spread over several exercises (481) stable; stocks,
  *   advances paid, customers, prepaid charges and the operating receivables (409, 425, 43, 445)
- *   operating; the other receivables (444, 45, 462, 465, 467…) outside operations; marketable
+ *   operating; the VAT on fixed assets (44562, as the BTS CG textbooks have it - review 5.8) and the
+ *   other receivables (444, 45, 462, 465, 467…) outside operations; marketable
  *   securities and cash at bank active cash;
  * - the resources: equity, other funds and provisions own resources; loans (164 and the other
  *   financial debts) stable; bank overdrafts (51 in credit) passive cash; advances received,
@@ -33,6 +34,9 @@ final class FunctionalBalanceSheet
 {
     /** Receivables of « Autres créances » (BG) that belong to operations. */
     public const array OPERATING_RECEIVABLES = ['409', '425', '43', '445'];
+
+    /** Those of them that do not: the VAT on fixed assets, a receivable born of an investment. */
+    public const array NON_OPERATING_RECEIVABLES = ['44562'];
 
     /** Debts of « Dettes fiscales et sociales » (FH) that do not: the income tax. */
     public const array NON_OPERATING_TAX = ['444'];
@@ -92,7 +96,7 @@ final class FunctionalBalanceSheet
         return match (true) {
             'AA' === $post => [FunctionalMass::OwnResources, -1, ''],
             'CB' === $post => [FunctionalMass::FinancialDebts, -1, ''],
-            'BG' === $post => StatementFigures::starts($number, self::OPERATING_RECEIVABLES) ? [FunctionalMass::OperatingAssets, 1, ':exploitation'] : [FunctionalMass::OtherAssets, 1, ':hors'],
+            'BG' === $post => StatementFigures::starts($number, self::OPERATING_RECEIVABLES) && !StatementFigures::starts($number, self::NON_OPERATING_RECEIVABLES) ? [FunctionalMass::OperatingAssets, 1, ':exploitation'] : [FunctionalMass::OtherAssets, 1, ':hors'],
             \in_array($post, ['BA', 'BB', 'BC', 'BD', 'BE', 'BF', 'BH'], true) => [FunctionalMass::OperatingAssets, 1, ''],
             \in_array($post, ['BJ', 'BK', 'BM'], true) => [FunctionalMass::CashAssets, 1, ''],
             \in_array($post, ['BI', 'BL', 'CC'], true) => [FunctionalMass::OtherAssets, 1, ''],

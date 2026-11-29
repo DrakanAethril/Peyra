@@ -233,8 +233,13 @@ final class BudgetController extends AbstractController
     {
         $this->read($dossier);
         $entity = $this->budget($budgets, $budget);
+        // At « Aucun filet » a student finds the figures: the export would write what the screen keeps back
+        // (review 5.8). « Réalisé » has nothing to find.
+        if ('actual' !== $table && $this->fills($dossier, $levels)) {
+            throw new NotFoundHttpException();
+        }
         $calculation = $reader->calculate($entity);
-        $shown = self::shown($this->fills($dossier, $levels), $entity);
+        $shown = self::shown(false, $entity);
         if (\in_array($table, BudgetReports::FORECAST_TABLES, true)) {
             $export = BudgetReports::forecast($table, $calculation['forecast'] ?? throw new NotFoundHttpException(), $shown);
         } elseif (\in_array($table, ['investments', 'vat', 'cash'], true)) {

@@ -8,7 +8,11 @@ namespace App\Service\Shared\Csv;
  * The CSV files people exchange with a spreadsheet, both ways (plan of accounts, third parties…).
  *
  * Written: UTF-8 with a byte order mark (so a spreadsheet reads the accents), `;` between fields
- * (the French spreadsheet's own), CRLF between lines, a field quoted only when it must be.
+ * (the French spreadsheet's own), CRLF between lines, a field quoted only when it must be. A text
+ * a spreadsheet would run as a formula (« =… », « +… », « -… », « @… », a tab or a carriage return
+ * first; a number such as « -138,00 » excepted) is written behind an apostrophe, which the
+ * spreadsheet shows as text: what a student typed never runs on their teacher's computer (review
+ * 5.8). Read: that apostrophe is dropped again, so a file exported then imported is unchanged.
  *
  * Read: the byte order mark dropped, Windows-1252 recognised when the bytes are not UTF-8 (a file
  * saved by an older spreadsheet), the separator guessed from the first line (`;`, tab or `,`),
@@ -58,7 +62,7 @@ final class CsvText
         try {
             while (false !== ($cells = fgetcsv($handle, null, $separator, '"', ''))) {
                 ++$line;
-                $cells = array_map(static fn (?string $cell): string => trim((string) $cell), $cells);
+                $cells = array_map(static fn (?string $cell): string => self::unguard(trim((string) $cell)), $cells);
                 if ([''] === array_unique($cells)) {
                     continue;
                 }
@@ -83,8 +87,26 @@ final class CsvText
         return $counts[$best] > 0 ? $best : ';';
     }
 
+    /** « =1+1 » → « '=1+1 »: a text the spreadsheet would run as a formula; a plain number stays. */
+    public static function guard(string $value): string
+    {
+        if ('' === $value || !\in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) || 1 === preg_match('/^[+-]?\d+([.,]\d+)?$/', $value)) {
+            return $value;
+        }
+
+        return "'".$value;
+    }
+
+    private static function unguard(string $value): string
+    {
+        $rest = substr($value, 1);
+
+        return str_starts_with($value, "'") && self::guard($rest) !== $rest ? $rest : $value;
+    }
+
     private static function field(string $value): string
     {
+        $value = self::guard($value);
         if (1 === preg_match('/[;"\r\n]/', $value) || $value !== trim($value)) {
             return '"'.str_replace('"', '""', $value).'"';
         }

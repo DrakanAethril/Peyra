@@ -189,17 +189,18 @@ final class CostStudyController extends AbstractController
     {
         $this->read($dossier);
         $entity = $this->study($studies, $study);
-        $calculation = $reader->calculate($entity);
-        $result = $calculation['result'] ?? throw new NotFoundHttpException();
-        $fill = $this->fills($dossier, $levels);
-        if ($fill && \in_array($table, ['results', 'absorption'], true)) {
+        // At « Aucun filet » a student finds the figures: the export would write what the screen keeps back (review 5.8).
+        if ($this->fills($dossier, $levels)) {
             throw new NotFoundHttpException();
         }
+        $calculation = $reader->calculate($entity);
+        $result = $calculation['result'] ?? throw new NotFoundHttpException();
+        $shown = self::shown(false, $entity);
         if (\in_array($table, ['partial', 'rational'], true)) {
             $partial = $calculation['partial'] ?? throw new NotFoundHttpException();
-            $export = 'partial' === $table ? CostReports::partial($partial, self::shown($fill, $entity)) : CostReports::rational($partial, self::shown($fill, $entity));
+            $export = 'partial' === $table ? CostReports::partial($partial, $shown) : CostReports::rational($partial, $shown);
         } else {
-            $export = CostReports::table($table, $result, self::shown($fill, $entity));
+            $export = CostReports::table($table, $result, $shown);
         }
 
         return TableExport::response($export, ExportFormat::from($format), $export->name.' '.$entity->getLabel());

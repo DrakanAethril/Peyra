@@ -9,7 +9,7 @@ Requêteur SQL › « Télécharger la base ») and the CSV exports of the three
 Usage, the development stack running and the demonstration installed (dossier 1):
 
     curl -sk -c jar https://localhost:8343/_dev/login-as/prof.martin
-    for t in costs/1/distribution costs/1/costs budgets/1/cash budgets/1/supply financial-analysis/functional; do
+    for t in costs/1/distribution costs/1/costs costs/1/results budgets/1/cash budgets/1/supply financial-analysis/functional; do
         curl -sk -b jar -o "$(echo $t | tr / _).csv" "https://localhost:8343/d/1/$t.csv"; done
     curl -sk -b jar -o base.sqlite https://localhost:8343/d/1/sql/database.sqlite
     python3 -I revue_5_8.py <that folder>
@@ -35,8 +35,8 @@ Usage, the development stack running and the demonstration installed (dossier 1)
    value; own resources = equity, the result (classes 7 − 6) and the unallocated 120000, provisions,
    depreciation of assets and the lease's accumulated theoretical depreciation; stable financial
    debts = loans + the lease's remaining value; operating current assets = stocks, customers, 409 and
-   VAT receivables; non-operating = 444; current liabilities by account; cash = 51 and 53 in debit.
-   The script also gives the textbook's other reading of 44562 (VAT on fixed assets, non-operating).
+   VAT receivables but 44562; non-operating = 444 and 44562 (VAT on fixed assets, as the textbooks
+   have it - second pass of the review); current liabilities by account; cash = 51 and 53 in debit.
 """
 import csv
 import sqlite3
@@ -259,8 +259,8 @@ uses = total(['20', '21', '22', '23', '26', '27']) + LEASE
 result = -total(['6', '7'])
 own = -total(['10', '11', '12', '13', '14', '15']) + result - total(['28', '29', '39', '49', '59']) + LEASE_DEPRECIATION
 debts = -total(['16']) + (LEASE - LEASE_DEPRECIATION)
-operating_assets = total(['3']) - total(['39']) + total(['409', '41'], only=lambda n: n > 0) + total(['445'], only=lambda n: n > 0) + total(['43'], only=lambda n: n > 0) + total(['486'])
-other_assets = total(['444'], only=lambda n: n > 0)
+operating_assets = total(['3']) - total(['39']) + total(['409', '41'], only=lambda n: n > 0) + total(['445'], only=lambda n: n > 0) - total(['44562'], only=lambda n: n > 0) + total(['43'], only=lambda n: n > 0) + total(['486'])
+other_assets = total(['444', '44562'], only=lambda n: n > 0)
 cash_assets = total(['51', '53'], only=lambda n: n > 0)
 operating_liabilities = -total(['401', '403', '408', '419', '42', '43', '442', '445', '447'], only=lambda n: n < 0) - total(['487'])
 other_liabilities = -total(['404', '405', '455', '457'], only=lambda n: n < 0) - total(['444'], only=lambda n: n < 0)
@@ -278,8 +278,6 @@ frng = own + debts - uses
 bfre = operating_assets - operating_liabilities
 bfrhe = other_assets - other_liabilities
 print('FRNG %s, BFRE %s, BFRHE %s, TN %s ; FRNG − BFR − TN = %s' % (frng, bfre, bfrhe, cash_assets - cash_liabilities, frng - bfre - bfrhe - (cash_assets - cash_liabilities)))
-vat_on_assets = total(['44562'], only=lambda n: n > 0)
-print('Lecture des manuels (44562, TVA sur immobilisations, hors exploitation) : BFRE %s, BFRHE %s' % (bfre - vat_on_assets, bfrhe + vat_on_assets))
 
 print('\n%d écart(s)' % len(FAILURES) + ('' if not FAILURES else ' : ' + ', '.join(FAILURES)))
 sys.exit(1 if FAILURES else 0)

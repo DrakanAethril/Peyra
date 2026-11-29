@@ -1,6 +1,7 @@
 {#
  # Pilotage › Analyse financière › N / N-1 (step 5.4b): each table of the analysis against the previous
- # exercise, on the books (without retreatment), with the change and its rate.
+ # exercise, on the books (without retreatment), with the change and its rate. At « Aucun filet » the
+ # exercise's figures are the student's to find (review 5.8): only N-1 is drawn.
  #}
 {% extends 'financial_analysis/_layout.html.twig' %}
 
@@ -11,7 +12,7 @@
     {% else %}
         <twig:Px:Card title="Comparaison N / N-1" meta="{{ reading.statements.exercise.code }} et {{ reading.before }}, sur les comptes, sans retraitement" :flush="true">
             <twig:block name="actions">
-                <twig:Px:ExportMenu id="export-comparison" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'comparison', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'comparison', format: 'csv'})) }}"/>
+                <twig:Px:ExportMenu :withheld="fill" id="export-comparison" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'comparison', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'comparison', format: 'csv'})) }}"/>
             </twig:block>
             {% for title, lines in reading.comparison %}
                 <twig:Px:Table caption="{{ title }}">
@@ -20,10 +21,10 @@
                         {% for line in lines %}
                             <tr>
                                 <th scope="row">{{ line.label }}</th>
-                                <td class="px-u-num">{{ line.now|amount }}</td>
+                                <td class="px-u-num">{{ fill ? '' : line.now|amount }}</td>
                                 <td class="px-u-num">{{ line.before|amount }}</td>
-                                <td class="px-u-num">{{ line.change|amount }}</td>
-                                <td class="px-u-num">{{ line.rate is null ? '—' : line.rate|decimal }}</td>
+                                <td class="px-u-num">{{ fill ? '' : line.change|amount }}</td>
+                                <td class="px-u-num">{{ fill ? '' : (line.rate is null ? '—' : line.rate|decimal) }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>

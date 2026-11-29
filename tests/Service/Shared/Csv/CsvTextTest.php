@@ -25,6 +25,17 @@ final class CsvTextTest extends TestCase
         self::assertSame([['line' => 1, 'cells' => ['numero', 'intitule']], ['line' => 2, 'cells' => ['601000', 'Achats ; matières']]], $rows);
     }
 
+    /** Review 5.8: what a student typed never runs as a formula when the teacher opens the file; numbers stay numbers. */
+    public function testWritesAFormulaAsTextAndReadsItBack(): void
+    {
+        $text = CsvText::write([['libelle', 'montant'], ['=HYPERLINK("http://x";"y")', '-138,00'], ['+33 6 12', '1234.56'], ['@SUM(A1)', '-'], ['- remise', '']]);
+
+        self::assertSame("\u{FEFF}libelle;montant\r\n\"'=HYPERLINK(\"\"http://x\"\";\"\"y\"\")\";-138,00\r\n'+33 6 12;1234.56\r\n'@SUM(A1);'-\r\n'- remise;\r\n", $text);
+        self::assertSame(['=HYPERLINK("http://x";"y")', '-138,00'], CsvText::read($text, 10)[1]['cells']);
+        self::assertSame(['@SUM(A1)', '-'], CsvText::read($text, 10)[3]['cells']);
+        self::assertSame("'texte", CsvText::guard("'texte"));
+    }
+
     public function testGuessesTheSeparatorSkipsBlankLinesAndReadsWindows1252(): void
     {
         $rows = CsvText::read("601000,Achats\n\n  \n".mb_convert_encoding("602100,Matières consommables\r\n", 'Windows-1252', 'UTF-8'), 10);

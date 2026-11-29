@@ -18,7 +18,7 @@
                 <twig:Px:Card title="Tableau de financement" meta="Comparé à : {{ reading.before }} · sur les comptes, sans retraitement" :flush="true">
                     <twig:block name="actions">
                         {% if not fill %}{% if funding.agrees %}<twig:Px:Badge tone="success" label="Concordant"/>{% else %}<twig:Px:Badge tone="danger" label="Non concordant"/>{% endif %}{% endif %}
-                        <twig:Px:ExportMenu id="export-funding" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'funding', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'funding', format: 'csv'})) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-funding" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'funding', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'funding', format: 'csv'})) }}"/>
                     </twig:block>
                     <div class="px-split">
                         {% for side in ['uses', 'resources'] %}
@@ -64,7 +64,7 @@
                 <twig:Px:Card title="Tableau des flux de trésorerie" meta="Méthode indirecte, à partir de la CAF" :flush="true">
                     <twig:block name="actions">
                         {% if not fill %}{% if funding.flowsAgree %}<twig:Px:Badge tone="success" label="Concordant"/>{% else %}<twig:Px:Badge tone="danger" label="Non concordant"/>{% endif %}{% endif %}
-                        <twig:Px:ExportMenu id="export-flows" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'flows', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'flows', format: 'csv'})) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-flows" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'flows', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'flows', format: 'csv'})) }}"/>
                     </twig:block>
                     <twig:Px:Table caption="Flux de trésorerie de l’exercice">
                         <thead><tr><th scope="col">Flux</th><th scope="col" class="px-u-right">Montant</th><th scope="col">Calcul</th></tr></thead>
