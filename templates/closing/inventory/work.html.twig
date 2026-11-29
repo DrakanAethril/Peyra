@@ -1,0 +1,110 @@
+{#
+ # One cycle of the inventory work (step 3.5, gabarit E; design-ux.md § 3.2): its hypotheses, a line
+ # per row (the stored ones, then three empty rows; a row emptied is dropped at « Enregistrer », F10),
+ # what they come to and the entry proposed - « Passer l'écriture au brouillard » through the gateway,
+ # or the journal to enter it in. At « Aucun filet » the calculation and the proposal are the teacher's.
+ #}
+{% extends 'closing/_layout.html.twig' %}
+
+{% set closing_tab = 'inventory' %}
+{% set dossier_title = kind.label %}
+{% set can_edit = is_granted('ASSETS_ENTER', dossier) and kind.hasHypotheses %}
+{% set status_keys = can_edit ? [{combo: 'F10', verb: 'Enregistrer'}] : [] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ kind.label }} · exercice {{ exercise.code }}" :trail="[
+        {label: 'Immobilisations et clôture', href: path('app_assets', {dossier: dossier.id})},
+        {label: 'Travaux d’inventaire', href: path('app_inventory', {dossier: dossier.id})},
+        {label: kind.label, href: path('app_inventory_work', {dossier: dossier.id, kind: kind.value})},
+    ]">
+        <twig:block name="actions">
+            {% if can_edit %}<twig:Px:Button type="submit" variant="primary" form="inventory-form" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>{% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% if errors is not empty %}
+        <twig:Px:Alert tone="danger">Les hypothèses ne sont pas enregistrées : {{ errors|length > 1 ? errors|length ~ ' lignes sont à corriger' : 'une ligne est à corriger' }}.</twig:Px:Alert>
+    {% endif %}
+
+    <p class="px-u-muted">{{ explanation }}</p>
+
+    {% if kind.hasHypotheses %}
+        <form method="post" action="{{ path('app_inventory_work_save', {dossier: dossier.id, kind: kind.value}) }}" id="inventory-form" novalidate data-controller="focus-error">
+            <input type="hidden" name="_token" value="{{ csrf_token('inventory-' ~ kind.value ~ '-' ~ dossier.id) }}">
+            <twig:Px:Card title="Hypothèses" :flush="true">
+                <twig:Px:Table caption="Hypothèses : {{ kind.label }}" density="compact" class="px-inventory">
+                    <thead>
+                        <tr>
+                            {% for field in fields %}<th scope="col"{% if field.numeric %} class="px-u-right"{% endif %}>{{ field.label }}{% if field.required %} <span aria-hidden="true">*</span>{% endif %}</th>{% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for index in 0..(lines|length + blank_lines - 1) %}
+                            {% set line = lines[index] ?? null %}
+                            {% set line_errors = errors[index] ?? {} %}
+                            <tr>
+                                {% for field in fields %}
+                                    {% set id = 'row-' ~ index ~ '-' ~ field.key %}
+                                    {% set name = 'rows[' ~ index ~ '][' ~ field.key ~ ']' %}
+                                    {% set value = line ? line[field.key] : field.blank %}
+                                    {% set error = line_errors[field.key] ?? null %}
+                                    <td{% if field.numeric %} class="px-u-right"{% endif %}>
+                                        {% if field.type.value in ['amount', 'hundredths'] %}
+                                            <twig:Px:AmountInput id="{{ id }}" name="{{ name }}" :value="line ? value : null" :grid="true" unit="{{ field.type.value == 'hundredths' ? '%' : null }}" :error="error" aria-label="{{ field.label }}"/>
+                                        {% elseif field.type.value == 'date' %}
+                                            <twig:Px:DateInput id="{{ id }}" name="{{ name }}" :reference="exercise.endsOn" :value="value ? date(value) : null" :error="error" aria-label="{{ field.label }}"/>
+                                        {% elseif field.type.value == 'choice' %}
+                                            <twig:Px:Select id="{{ id }}" name="{{ name }}" :options="field.options" value="{{ value }}" size="sm" :error="error" class="px-inventory__choice" aria-label="{{ field.label }}"/>
+                                        {% elseif field.type.value == 'flag' %}
+                                            <label class="px-check"><input type="checkbox" id="{{ id }}" name="{{ name }}" value="1"{% if value %} checked{% endif %}><span class="px-u-sr-only">{{ field.label }}</span></label>
+                                        {% else %}
+                                            <twig:Px:Input id="{{ id }}" name="{{ name }}" value="{{ line ? value : '' }}" size="sm" :error="error" class="{{ field.type.value in ['account', 'third_party', 'decimal', 'count'] ? 'px-u-code px-inventory__code' : 'px-inventory__text' }}" autocomplete="off" spellcheck="false" aria-label="{{ field.label }}"/>
+                                        {% endif %}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                            {% if line_errors is not empty %}
+                                <tr class="px-tlines__errors"><td colspan="{{ fields|length }}"><twig:ux:icon name="circle-alert" aria-hidden="true"/>{{ line_errors|join(' ') }}</td></tr>
+                            {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+                <twig:block name="foot"><p class="px-u-muted">Videz une ligne pour la retirer ; trois lignes vides attendent les suivantes, d’autres viennent après l’enregistrement.</p></twig:block>
+            </twig:Px:Card>
+        </form>
+    {% endif %}
+
+    {% if not calculates %}
+        <twig:Px:Card title="Écriture">
+            <p class="px-u-muted">Au niveau « Aucun filet », l’écriture est à calculer vous-même et à saisir dans le journal {% if journal %}<span class="px-u-code">{{ journal.code }}</span>{% else %}des opérations diverses{% endif %}, pièce <span class="px-u-code">{{ document }}</span>, au {{ day|date_fr }}.</p>
+            {% if entry.entries is not empty %}{{ include('payroll/_entry_links.html.twig', {entries: entry.entries}) }}{% endif %}
+        </twig:Px:Card>
+    {% elseif computation and errors is empty %}
+        {% for table in computation.tables %}
+            {% if table.rows is not empty %}
+                {% if table.folded %}<details class="px-card px-card--flush"><summary class="px-card__head"><h2>{{ table.title }}</h2></summary>{% endif %}
+                {% if not table.folded %}<twig:Px:Card title="{{ table.title }}" :flush="true">{{ include('closing/inventory/_table.html.twig') }}</twig:Px:Card>{% else %}{{ include('closing/inventory/_table.html.twig') }}{% endif %}
+                {% if table.folded %}</details>{% endif %}
+            {% endif %}
+        {% endfor %}
+        {% for note in computation.notes %}<twig:Px:Alert tone="info">{{ note }}</twig:Px:Alert>{% endfor %}
+
+        {% if not reached and not computation.empty %}
+            <twig:Px:Alert tone="info">L’écriture se propose quand la date du dossier atteint le {{ day|date_fr }}.</twig:Px:Alert>
+        {% elseif computation.empty and entry.entries is empty %}
+            <twig:Px:Empty icon="check" title="Rien à passer." text="{{ kind.hasHypotheses ? 'Les hypothèses ne demandent aucune écriture.' : 'Aucune écriture de l’exercice précédent n’est à extourner.' }}"/>
+        {% endif %}
+        {% if entry.proposal or entry.entries is not empty %}
+            {{ include('assets/_entry_card.html.twig', {
+                card_id: 'inventory-entry',
+                title: 'Écriture d’inventaire',
+                post_url: path('app_inventory_work_post', {dossier: dossier.id, kind: kind.value}),
+                token_id: 'inventory-post-' ~ kind.value ~ '-' ~ dossier.id,
+            }) }}
+        {% endif %}
+    {% endif %}
+{% endblock %}
+
+{% block facts %}<span>Pièce · <b>{{ document }}</b></span><span>Au · <b>{{ day|date_fr }}</b></span><span>Comptabilisation · <b>{{ behaviour.label }}</b></span>{% endblock %}

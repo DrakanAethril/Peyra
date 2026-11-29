@@ -204,6 +204,16 @@ final readonly class Assistance
     }
 
     /**
+     * Each cycle of the inventory work shows what its hypotheses come to and proposes its entry (G, B
+     * and A; lot 3, « Chaque assistant d'inventaire propose ses écritures »); at « Aucun filet » the
+     * student computes and enters them alone, and the assistant serves the teacher's correction.
+     */
+    public function calculatesInventory(bool $teacher): bool
+    {
+        return $teacher || AssistanceLevel::None !== $this->level;
+    }
+
+    /**
      * The tables of a cost study are calculated by the tool from the hypotheses the student sets
      * (G, B and A; design-ux.md § 3.2, « Coûts complets »); at « Aucun filet » they are the student's
      * to fill, cell by cell, and the tool's calculation is shown to the teacher beside their figures.
