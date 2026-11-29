@@ -15,7 +15,7 @@
 releases:
     - version: '2026.11.29'
       date: '2026-11-29'
-      summary: 'Première version de Peyra : le dossier de l’étudiant, la distribution et le suivi de la classe, la paie, les états de gestion et l’aide des enseignants.'
+      summary: 'Première version de Peyra : le dossier de l’étudiant, la distribution et le suivi de la classe, la fiscalité et la clôture, la paie, le pilotage et l’aide des enseignants.'
       entries:
         - type: nouveaute
           title: 'Dossier de société'
@@ -24,8 +24,14 @@ releases:
           title: 'Distribution et suivi de la classe'
           detail: 'un dossier modèle distribué à une classe, des missions, un suivi en direct et une correction par comparaison avec le corrigé.'
         - type: nouveaute
+          title: 'Fiscalité et clôture'
+          detail: 'TVA et portail fiscal simulé, immobilisations, travaux d’inventaire, états financiers, impôt sur les sociétés, liasse et clôture de l’exercice.'
+        - type: nouveaute
           title: 'Paie'
           detail: 'salariés, bulletins, déclarations sociales et leur passage en comptabilité.'
+        - type: nouveaute
+          title: 'Pilotage et système d’information'
+          detail: 'comptabilité analytique, coûts, budgets, analyse financière, investissement et financement, requêteur SQL, tableau de bord du dossier.'
         - type: nouveaute
           title: 'Aide des enseignants'
           detail: 'onze articles, un sommaire et l’aide-mémoire de l’étudiant.'

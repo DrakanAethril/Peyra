@@ -138,6 +138,10 @@ an expression returns (awaited); a Chrome that stops answering is given up after
 `/_design/teacher` and `/_design/public`), development and test only: every Px component in every
 state, in both shells.
 
+`PlayedYearTest` replays the year of step 7.7 from an empty base through the screens (rentrée, distribution,
+the missions of `app:dev:dossiers`, follow-up, correction, closing, passage de classe): a gesture that breaks
+the chain breaks it.
+
 The test database (`peyra_test`, and `peyra_test1`… for ParaTest through
 `app:test:parallel-databases`) is described in `tests/README.md`, with the sequence CI replays.
 
@@ -170,7 +174,8 @@ terminates TLS. What the repository holds for it, each piece pinned by `Producti
   importmap's two inline scripts allowed by their sha256 (stable from page to page, so Turbo runs nothing twice),
   `wasm-unsafe-eval` for sql.js. No inline `<script>` nor `on…=` attribute in a template: a script is a Stimulus
   controller. A service the application leans on is down (Gotenberg, storage): a 503 that says which
-  (`UnavailableServiceListener`).
+  (`UnavailableServiceListener`). A worker's database connection that the server dropped (MariaDB
+  restarted) is asked `SELECT 1` and reopened before the request (`DatabaseReconnectListener`), instead of a 500.
 - **`.env.prod.local.example`** names every variable production reads that Compose does not set:
   a new `%env()%` or `#[Autowire(env:)]` fails the test until it is added there.
 - **Three body-size ceilings**: nginx's `client_max_body_size 64m`, PHP's 64M/65M
@@ -822,7 +827,9 @@ Lot 1, step 1.5b (design-ux.md § 3.1, gabarit R; design-ui.md §§ 3.6 and 4.18
   explicit widths (30 / 34 / 36 %): without them Chromium squeezed the title onto two lines.
   `doc.css` adds `px-doc__group`, `px-doc__subtotal`, `px-doc__dim`, `px-doc__entryhead`; a code
   cell stays on one line. Each PDF of the demonstration takes under a second (design-ux § 6.4's
-  two seconds hold without a background job).
+  two seconds hold without a background job). **Past `EditionPdfVolume::MAX_LINES` (3 000 lines)** the
+  journals and the general ledger are never sent to Gotenberg (a class's year, 15 000 lines, ran past its
+  30 s): the PDF route answers 303 to the screen, which offers the same edition month by month (step 7.7).
 
 ## Global search (built at step 1.5c)
 
@@ -1055,6 +1062,10 @@ Lot 1, step 1.8c (design-ux.md § 4.2), held by code in `src/Service/Dossier/Dis
   logged, said on the line (« Relancer »), and the other copies go on. `app:distribution:advance` finishes
   what a stopped worker left. The progress page (`/teacher/library/distributions/{id}`) listens to
   `DistributionLive::topic()` (`distribution_live_url()`) and polls every two seconds while copies are pending.
+- **« Distribuer » is idempotent** (step 7.7): the récapitulatif carries a key of its own (`launch`, 32 hex,
+  UNIQUE `distribution.launch_key`); the same key sent again, even at the same instant (a lock per key),
+  answers the distribution already made. `TransactionRetry` makes a deadlocked copy again up to six times,
+  each wait longer than the last: two pages making copies at once used to lose three quick retries.
 - Moving the date of a distribution goes through `DossierDates::move()` dossier by dossier, for those the
   teacher may date (`DossierVoter::SET_DATE`: a teacher of the class this year); withdrawing deletes each
   dossier through `DossierEraser::deleteDossier()` (the copies detached first: the unit of work must not
