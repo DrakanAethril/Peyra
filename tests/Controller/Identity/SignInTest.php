@@ -222,6 +222,8 @@ final class SignInTest extends WebTestCase
         $client->request('GET', '/dossiers');
         $logout = $client->getCrawler()->filter('a[href^="/logout"]')->attr('href');
         self::assertNotNull($logout);
+        // Never prefetched by Turbo on hover: the GET itself signs out.
+        self::assertSame('false', $client->getCrawler()->filter('a[href^="/logout"]')->attr('data-turbo-prefetch'));
         $client->request('GET', $logout);
         self::assertResponseRedirects('/login');
 
