@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Tax\Liasse;
 
+use App\Service\Closing\Statements\FinancialStatements;
 use App\Service\Assets\Statement\StatementRow;
 use App\Service\Closing\Statements\AccountMovement;
 use App\Service\Closing\Statements\StatementsReport;
@@ -159,7 +160,7 @@ final readonly class LiasseAnnexFeed
      */
     public static function term(string $number, Money $amount, array $longTerm, array $dueWithinYear): array
     {
-        if ([] === array_filter($longTerm, static fn (string $prefix): bool => str_starts_with($number, $prefix))) {
+        if (!FinancialStatements::isLongTerm($number, $longTerm)) {
             return [$amount, Money::zero()];
         }
         $within = $dueWithinYear[$number] ?? Money::zero();
