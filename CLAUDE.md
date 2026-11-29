@@ -1711,6 +1711,12 @@ Reach for these rather than re-implement them; each has its test.
   may skip it — on the `push` trigger only, never on `pull_request`. A newer push cancels a pull
   request's run, **never a push to `staging`** (a group per run): two tracks push more often than
   a run lasts.
+- **A release commit skips the suite**: a commit that changes `config/changelog.yaml` and nothing
+  else, on top of a parent whose three jobs succeeded, is recognised by the first job (« Release
+  commit », which waits for the parent's runs when they are still going); Checks then only checks
+  the file (`.github/scripts/release_files.py`, ChangelogTest's rules, stricter than the page) and
+  the one-process halves are skipped. Code already tested is never tested again: the release note
+  goes in a commit of its own, after the code.
 
 ## Git workflow
 
