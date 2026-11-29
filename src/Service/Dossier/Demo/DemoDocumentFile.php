@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Dossier\Demo;
+
+use App\Service\Document\Generator\InvoiceOrder;
+use Symfony\Component\Yaml\Yaml;
+
+/**
+ * `fixtures/demo/documents.yaml` read and checked for its shape (review 2.12a): the pièces of
+ * January, each as the generator's form takes it - read here into an InvoiceOrder, which
+ * InvoiceRules then checks like the teacher's form (a fault fails the installation, named).
+ */
+final readonly class DemoDocumentFile
+{
+    /** @param list<InvoiceOrder> $orders */
+    private function __construct(public array $orders)
+    {
+    }
+
+    public static function read(string $path): self
+    {
+        $data = Yaml::parseFile($path);
+        $list = \is_array($data) ? ($data['pieces'] ?? null) : null;
+        if (!\is_array($list) || !array_is_list($list)) {
+            throw new \InvalidArgumentException($path.' : une liste « pieces » est attendue.');
+        }
+        $orders = [];
+        foreach ($list as $index => $piece) {
+            $orders[] = self::orderOf($piece, 'documents.yaml : pieces['.$index.']');
+        }
+
+        return new self($orders);
+    }
+
+    /**
+     * One pièce as the generator's form takes it: supplier, number, date, `due`, `order`, its lines
+     * and the generator's `faults` (`duplicate`: the pièce arrives twice) - shared with the
+     * mission's pièces (DemoMissionFile).
+     */
+    public static function orderOf(mixed $piece, string $where): InvoiceOrder
+    {
+        if (!\is_array($piece) || !\is_array($piece['lines'] ?? null) || !array_is_list($piece['lines']) || \count($piece['lines']) > InvoiceOrder::LINE_ROWS) {
+            throw new \InvalidArgumentException($where.' : un dictionnaire avec ses lignes (six au plus) est attendu.');
+        }
+        $parameters = [
+            'kind' => self::text($piece['kind'] ?? ''),
+            'supplier' => self::text($piece['supplier'] ?? null),
+            'number' => self::text($piece['number'] ?? null),
+            'date' => self::text($piece['date'] ?? null),
+            'dueDate' => self::text($piece['due'] ?? ''),
+            'orderReference' => self::text($piece['order'] ?? ''),
+            'faults' => array_map(self::text(...), \is_array($piece['faults'] ?? null) ? array_values($piece['faults']) : []),
+        ];
+        foreach ($piece['lines'] as $i => $line) {
+            $price = \is_array($line) ? self::text($line['price'] ?? null) : '';
+            if (!\is_array($line) || 1 !== preg_match('/^-?\d{1,13}\.\d{2}$/', $price)) {
+                throw new \InvalidArgumentException($where.'.lines['.$i.'] : un prix en euros, deux décimales, entre guillemets, est attendu.');
+            }
+            $parameters['line_designation_'.$i] = self::text($line['designation'] ?? null);
+            $parameters['line_quantity_'.$i] = self::text($line['quantity'] ?? null);
+            $parameters['line_price_'.$i] = (string) (int) str_replace('.', '', $price);
+            $parameters['line_rate_'.$i] = self::text($line['rate'] ?? null);
+        }
+
+        return InvoiceOrder::fromParameters($parameters);
+    }
+
+    private static function text(mixed $value): string
+    {
+        return \is_scalar($value) ? trim((string) $value) : '';
+    }
+}

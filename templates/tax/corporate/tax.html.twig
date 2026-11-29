@@ -1,0 +1,78 @@
+{#
+ # Fiscalité › Impôt sur les sociétés › Calcul de l'IS (step 3.7a): the taxable profit, whether the SMEs'
+ # reduced rate applies (turnover brought to twelve months, the capital's condition the person states,
+ # F10), the share at each rate and its tax, the tax rounded to the euro, then the entry of the
+ # exercise's tax through the gateway (pièce IS-<exercice>, its last day). At « Aucun filet » the student
+ # works it out and enters it alone.
+ #}
+{% extends 'tax/corporate/_layout.html.twig' %}
+
+{% set has_form = true %}
+
+{% block corporate_body %}
+    {% set tax = bench.tax %}
+    {% set editable = is_granted('TAX_ENTER', dossier) %}
+    <form method="post" action="{{ path('app_tax_corporate_save', {dossier: dossier.id}) }}" id="corporate-tax-form" novalidate>
+        {{ include('tax/corporate/_form_open.html.twig') }}
+        <input type="hidden" name="sme_capital_sent" value="1">
+        <twig:Px:Card title="Taux réduit des PME">
+            <label class="px-check"><input type="checkbox" name="sme_capital" value="1"{% if bench.smeCapital %} checked{% endif %}{% if not editable %} disabled{% endif %}> <span>Capital entièrement libéré et détenu à 75 % au moins par des personnes physiques</span></label>
+            {% if calculates %}
+                <p class="px-u-muted">Chiffre d’affaires de l’exercice {{ tax.turnover|whole_euros }} €{% if tax.months != 12 %}, {{ tax.annualTurnover|whole_euros }} € ramené à douze mois{% endif %} pour un plafond de {{ bench.rules.turnoverCeiling|whole_euros }} €.
+                    {% if tax.reducedRateApplies %}Le taux réduit s’applique jusqu’à {{ tax.reducedCeiling|whole_euros }} € de bénéfice{% if tax.months != 12 %} ({{ tax.months }} mois){% endif %}.{% else %}Le taux réduit ne s’applique pas : {{ tax.reasons|join(' ; ') }}.{% endif %}</p>
+            {% endif %}
+        </twig:Px:Card>
+    </form>
+
+    {% if not calculates %}
+        <twig:Px:Card title="Impôt sur les sociétés">
+            <p class="px-u-muted">Au niveau « Aucun filet », l’impôt est à calculer vous-même sur le résultat fiscal ({{ bench.result.taxableProfit|whole_euros }} € déclarés en {{ bench.forms.result.taxable.code }}) et son écriture à saisir dans le journal des opérations diverses, pièce <span class="px-u-code">{{ document }}</span>, au {{ exercise.endsOn|date_fr }}.</p>
+            {% if entry.entries is not empty %}{{ include('payroll/_entry_links.html.twig', {entries: entry.entries}) }}{% endif %}
+        </twig:Px:Card>
+    {% else %}
+        <twig:Px:Card title="Impôt sur les sociétés de l’exercice {{ exercise.code }}" :flush="true">
+            <twig:Px:Table caption="Calcul de l’impôt sur les sociétés" :rows="false">
+                <thead><tr><th scope="col">Base</th><th scope="col" class="px-u-right">Bénéfice imposable</th><th scope="col" class="px-u-right">Taux</th><th scope="col" class="px-u-right">Impôt</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td>Résultat fiscal ({{ bench.forms.result.taxable.code }}) · <a class="px-link" href="{{ path('app_tax_corporate', {dossier: dossier.id}) }}">2058-A</a></td>
+                        <td class="px-u-num">{{ tax.taxableProfit|whole_euros }}</td><td></td><td></td>
+                    </tr>
+                    <tr>
+                        <td>Taux réduit des PME</td>
+                        <td class="px-u-num">{{ tax.reducedBase|whole_euros }}</td>
+                        <td class="px-u-num">{{ tax.reducedRate.multipliedBy(100)|percent }}</td>
+                        <td class="px-u-num">{{ tax.reducedTax|decimal }}</td>
+                    </tr>
+                    <tr>
+                        <td>Taux normal</td>
+                        <td class="px-u-num">{{ tax.normalBase|whole_euros }}</td>
+                        <td class="px-u-num">{{ tax.normalRate.multipliedBy(100)|percent }}</td>
+                        <td class="px-u-num">{{ tax.normalTax|decimal }}</td>
+                    </tr>
+                    <tr class="px-table__subtotal">
+                        <th scope="row" colspan="3">Impôt sur les sociétés, arrondi à l’euro</th>
+                        <td class="px-u-num"><b>{{ tax.tax|whole_euros }}</b></td>
+                    </tr>
+                </tbody>
+            </twig:Px:Table>
+        </twig:Px:Card>
+
+        {% if blocked %}
+            <twig:Px:Alert tone="danger">L’écriture de l’impôt attend que le 2058-A et le 2058-C reprennent la comptabilité.</twig:Px:Alert>
+        {% elseif tax.tax <= 0 and entry.entries is empty %}
+            <twig:Px:Empty icon="check" title="Aucun impôt." text="Le résultat fiscal de l’exercice ne donne pas d’impôt à comptabiliser."/>
+        {% elseif dossier.dossierDate < exercise.endsOn %}
+            <twig:Px:Alert tone="info">L’écriture de l’impôt se propose quand la date du dossier atteint le {{ exercise.endsOn|date_fr }}, dernier jour de l’exercice.</twig:Px:Alert>
+        {% endif %}
+        {% if entry.proposal or entry.entries is not empty %}
+            {{ include('assets/_entry_card.html.twig', {
+                card_id: 'corporate-tax-entry',
+                title: 'Écriture de l’impôt',
+                post_url: path('app_tax_corporate_tax_post', {dossier: dossier.id}),
+                token_id: 'corporate-tax-post-' ~ dossier.id,
+                can_post: is_granted('TAX_ENTER', dossier),
+            }) }}
+        {% endif %}
+    {% endif %}
+{% endblock %}

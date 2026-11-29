@@ -1,0 +1,66 @@
+{#
+ # Système d'information › Contrôles (step 5.7, P7; design-ux.md § 3.2 « Contrôles d'anomalies »,
+ # gabarit L): the coherence controls run at each display over the exercise of the dossier's date -
+ # a list of checks first (passed, or how many anomalies), then each control's anomalies, each leading
+ # to its account, third party or entry. At level G (and for a teacher) every control says what it
+ # looks for. `report` (CoherenceReport) and `explained` come from the controller.
+ #}
+{% extends 'dossier/_layout.html.twig' %}
+
+{% set rail_current = 'si' %}
+{% set dossier_title = 'Contrôles' %}
+{% set here = path('app_dossier_controls', {dossier: dossier.id}) %}
+
+{% block module_tabs %}{% set si_current = 'controls' %}{{ include('dossier/_si_tabs.html.twig') }}{% endblock %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Contrôles de cohérence" :trail="[
+        {label: 'Système d’information', href: path('app_dossier_company', {dossier: dossier.id})},
+        {label: 'Contrôles', href: here},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button variant="primary" href="{{ here }}" icon="refresh-cw">Lancer les contrôles</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% if not report.available %}
+        <twig:Px:Empty icon="shield-check" title="Rien à contrôler" text="{{ report.unavailable }}"/>
+    {% else %}
+        <p class="px-u-muted">Exercice {{ report.exercise.code }}, du {{ report.exercise.startsOn|date_fr }} au {{ report.at|date_fr }}, brouillard inclus : les contrôles relisent la comptabilité à chaque affichage et ne corrigent rien.</p>
+        <twig:Px:Card title="Synthèse" meta="{{ report.anomalyCount == 0 ? 'aucune anomalie' : report.anomalyCount ~ (report.anomalyCount > 1 ? ' anomalies' : ' anomalie') }}">
+            <twig:Px:Checks :items="report.results|map(r => {state: r.passed ? 'passed' : 'warning', text: r.key.label ~ (r.passed ? ' : aucune anomalie' : ' : ' ~ r.anomalies|length ~ (r.anomalies|length > 1 ? ' anomalies' : ' anomalie'))})"/>
+        </twig:Px:Card>
+        {% for result in report.results %}
+            {% if not result.passed or explained %}
+                <twig:Px:Card title="{{ result.key.label }}" meta="{{ result.passed ? 'contrôle passé' : result.anomalies|length ~ (result.anomalies|length > 1 ? ' anomalies' : ' anomalie') }}" :flush="not result.passed">
+                    {% if result.passed %}
+                        <p class="px-u-muted">{{ result.key.explanation }}</p>
+                    {% else %}
+                        <twig:Px:Table caption="{{ result.key.label }} : anomalies" variant="plain">
+                            <thead><tr><th scope="col">Anomalie</th><th scope="col"><span class="px-u-sr-only">Ouvrir</span></th></tr></thead>
+                            <tbody>
+                                {% for anomaly in result.anomalies %}
+                                    <tr>
+                                        <td>{{ anomaly.text }}</td>
+                                        <td class="px-u-right px-u-nowrap">
+                                            {% if anomaly.subject == 'account' %}
+                                                <a class="px-link" href="{{ path('app_accounting_consultation', {dossier: dossier.id, account: anomaly.reference, return: here}) }}">Consulter</a>
+                                            {% elseif anomaly.subject == 'third_party' %}
+                                                <a class="px-link" href="{{ path('app_third_party', {dossier: dossier.id, code: anomaly.reference}) }}">Fiche du tiers</a>
+                                            {% elseif anomaly.subject == 'entry' %}
+                                                <a class="px-link" href="{{ path('app_accounting_entry_show', {dossier: dossier.id, id: anomaly.reference, return: here}) }}">Écriture</a>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </twig:Px:Table>
+                    {% endif %}
+                    <twig:block name="foot">{% if explained and not result.passed %}<p class="px-u-muted">{{ result.key.explanation }}</p>{% endif %}</twig:block>
+                </twig:Px:Card>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,61 @@
+{#
+ # Pilotage › Investissement (lot 5, step 5.5): the dossier's investment studies, and a new one by
+ # its name for whoever enters in Pilotage.
+ #}
+{% extends 'analytics/_layout.html.twig' %}
+
+{% set module_current = 'investments' %}
+{% set dossier_title = 'Investissement' %}
+{% set status_keys = can_edit ? [{combo: 'F10', verb: 'Créer'}] : [] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Investissement et financement" :trail="[
+        {label: 'Pilotage', href: path('app_analytics_balance', {dossier: dossier.id})},
+        {label: 'Investissement', href: path('app_investments', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions">
+            {% if can_edit %}<twig:Px:Button type="submit" variant="primary" form="investment-new" icon="plus" shortcut="F10 Ctrl+S">Nouvelle étude</twig:Px:Button>{% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% if can_edit %}
+        <form method="post" action="{{ path('app_investments', {dossier: dossier.id}) }}" id="investment-new" novalidate data-controller="focus-error">
+            <input type="hidden" name="_token" value="{{ csrf_token('investment-new-' ~ dossier.id) }}">
+            <twig:Px:Card title="Nouvelle étude">
+                <div class="px-fieldgrid">
+                    <twig:Px:Field id="label" label="Nom de l’étude" hint="Par exemple : centre d’usinage." :required="true" :wide="true" :error="errors.label ?? null">
+                        <twig:Px:Input id="label" value="{{ label }}" hint="1" :required="true" :error="errors.label ?? null" maxlength="80" autocomplete="off"/>
+                    </twig:Px:Field>
+                </div>
+            </twig:Px:Card>
+        </form>
+    {% endif %}
+    <twig:Px:Card :flush="true">
+        {% if studies is empty %}
+            <twig:Px:Empty icon="chart-column" title="Aucune étude" text="Une étude calcule les flux nets de trésorerie d’un projet, sa VAN, son TRI, son délai de récupération et son indice de profitabilité, puis compare l’autofinancement, l’emprunt et le crédit-bail et établit le plan de financement."/>
+        {% else %}
+            <twig:Px:Table caption="Études d’investissement du dossier">
+                <thead><tr>
+                    <th scope="col">Étude</th>
+                    <th scope="col" class="px-u-right">Investissement HT</th>
+                    <th scope="col" class="px-u-right">Durée (ans)</th>
+                </tr></thead>
+                <tbody>
+                    {% for study in studies %}
+                        <tr>
+                            <td><a href="{{ path('app_investments_project', {dossier: dossier.id, study: study.id}) }}">{{ study.label }}</a></td>
+                            <td class="px-u-num">{% if amounts[study.id] is defined %}{{ amounts[study.id]|amount }}{% endif %}</td>
+                            <td class="px-u-num">{{ study.project.years ?? '' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+    </twig:Px:Card>
+{% endblock %}
+
+{% block facts %}
+    <span>Tableaux recalculés à chaque affichage d’après les hypothèses de l’étude</span>
+{% endblock %}

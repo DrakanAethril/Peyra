@@ -1,0 +1,63 @@
+/*
+ * The live follow-up of a mission (design-ui.md § 4.16, maquette 6; step 2.10): the four
+ * indicators two by two, a segment per task, who each row is.
+ */
+@layer px.components {
+    .px-kpis--pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* One segment per task: done, blocked (the current task of a blocked student), not done. */
+    .px-segments {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+
+        & li {
+            width: 18px;
+            height: 6px;
+            border-radius: var(--px-radius-pill);
+            background: var(--px-border);
+        }
+
+        & li.is-done {
+            background: var(--px-success);
+        }
+
+        & li.is-blocked {
+            height: 8px;
+            background: var(--px-danger);
+        }
+    }
+
+    .px-follow-who {
+        display: flex;
+        align-items: center;
+        gap: var(--px-space-8);
+
+        & b {
+            color: var(--px-text-strong);
+            font-weight: var(--px-fw-semibold);
+        }
+    }
+
+    /* « Où la classe bute » (design-ui.md § 4.16): a gap, its gauge over the class, how many made it. */
+    .px-meters {
+        display: grid;
+        gap: var(--px-space-10);
+    }
+
+    .px-meter {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 120px 30px;
+        align-items: center;
+        gap: var(--px-space-12);
+    }
+
+    .px-meter__bar {
+        height: 6px;
+        border-radius: var(--px-radius-pill);
+        background: linear-gradient(to right, var(--px-warning) var(--px-value, 0%), var(--px-surface-inset) var(--px-value, 0%));
+        box-shadow: inset 0 0 0 1px var(--px-warning-text);
+    }
+}

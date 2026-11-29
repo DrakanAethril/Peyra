@@ -1,0 +1,1778 @@
+# Peyra - paramètres réglementaires, millésime 2025 : les valeurs datées que les calculs lisent à la
+# date du dossier (App\Service\Regulatory\RegulatoryReader). Installées par app:regulatory:sync à
+# chaque déploiement ; un administrateur les complète sous Paramètres › Paramètres réglementaires.
+#
+# Une entrée :
+#
+#   - key: social.smic_hourly        # domaine.nom, en anglais et snake_case ; domaines : social,
+# fiscal
+#     label: SMIC horaire brut       # le libellé affiché
+#     value: 12.02                   # un nombre, un texte, ou une structure (tableau, liste de
+# tranches)
+#     unit: EUR/heure                # percent (6.90 = 6,90 %), EUR, EUR/mois, coefficient, text…
+#     effective_from: 2025-01-01     # date d’effet ; un changement déjà connu pour l’an prochain a
+# sa place ici
+#     source_url: https://www.urssaf.fr/…   # la page officielle lue
+#     consulted_on: 2026-11-27       # le jour où elle a été lue
+#     verified: true                 # true seulement si la valeur a été lue sur la source ; sinon
+# false
+#     note: …                        # facultatif
+#
+# Une même clé peut revenir à plusieurs dates d'effet (SMIC de janvier et de juin). Corriger une
+# valeur déjà installée, c'est la réécrire ici : la synchronisation ajoute une ligne qui la remplace
+# et garde l'ancienne dans l'historique ; elle ne touche jamais à une valeur saisie par un
+# administrateur. Les données préparées pour Peyra (sources, marques verified) entrent ici avec les
+# modules qui les lisent : TVA et fiscalité au lot 3, paie au lot 4.
+#
+# Les valeurs sociales (lot 4, étape 4.1) viennent des données préparées pour Peyra
+# (plan/donnees/reglementaire/social-2025.yaml, recherche du 27/11/2026), sources et marques
+# verified gardées. Écarts avec elles : les taux d'exemple d'accident du travail et de versement
+# mobilité n'y sont pas (ce sont des données de l'établissement, saisies dans Paie et social ›
+# Paramètres de paie) ; maladie et allocations familiales gardent leur taux réduit et son seuil,
+# mais leur taux plein se lit sous employer_rate comme en 2026 ; la majoration des heures
+# complémentaires est ajoutée (service-public, 28/11/2026).
+millesime: 2025
+consulted_on: 2026-11-27
+entries:
+  # --- SMIC -------------------------------------------------------------------------------------
+  - key: social.smic_hourly
+    label: SMIC horaire brut
+    value: 11.88
+    unit: EUR/heure
+    effective_from: 2024-11-01
+    source_url: https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/montant-smic.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: Historique 2025 de la page Urssaf (« au 1er janvier 2025 ») ; BOSS SMIC_H_METROP 11,88 du 01/11/2024 au 31/12/2025. Pas de revalorisation en cours d'année 2025.
+  - key: social.smic_monthly
+    label: SMIC mensuel brut (35 h, 151,67 h)
+    value: 1801.80
+    unit: EUR/mois
+    effective_from: 2024-11-01
+    source_url: https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/montant-smic.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: ""
+  - key: social.smic_hourly_minor
+    label: SMIC horaire minoré des jeunes de moins de 18 ans sans 6 mois de pratique
+    value: {age_17_to_18: 10.69, under_17: 9.50}
+    unit: EUR/heure
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/montant-smic.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: Mensuels 1 621,62 € et 1 441,44 €.
+  - key: social.minimum_garanti
+    label: Minimum garanti (MG)
+    value: 4.22
+    unit: EUR
+    effective_from: 2024-11-01
+    source_url: https://boss.gouv.fr/portail/accueil/table-des-parametres.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: Table des paramètres du BOSS (CSV 202601, AEN_REPA_MG).
+
+  # --- Plafond de la sécurité sociale -------------------------------------------------------------
+  - key: social.pss_annual
+    label: Plafond annuel de la sécurité sociale (PASS)
+    value: 47100
+    unit: EUR/an
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/plafonds-securite-sociale.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: Historique 2025 de la page Urssaf.
+  - key: social.pmss
+    label: Plafond mensuel de la sécurité sociale (PMSS)
+    value: 3925
+    unit: EUR/mois
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/plafonds-securite-sociale.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: Trimestre 11 775 €, quinzaine 1 963 €, semaine 906 €.
+  - key: social.pss_daily
+    label: Plafond journalier de la sécurité sociale
+    value: 216
+    unit: EUR/jour
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/plafonds-securite-sociale.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: ""
+  - key: social.pss_hourly
+    label: Plafond horaire de la sécurité sociale
+    value: 29
+    unit: EUR/heure
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/plafonds-securite-sociale.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: ""
+
+  # --- Cotisations URSSAF ----------------------------------------------------------------------
+  - key: social.contrib.health
+    label: Assurance maladie, maternité, invalidité, décès
+    value:
+      base: brut_total
+      employee_rate: 0
+      employer_rate: 13.00
+      employer_rate_reduced: 7.00
+      reduced_rate_threshold_smic: 2.25
+      reduced_rate_threshold: "rémunération annuelle ≤ 2,25 SMIC (SMIC du 1er janvier 2025) - 4 054,14 €/mois, 48 648,60 €/an"
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/files/live/sites/urssaffr/files/autres/SUPPORT-WEBCONFERENCE-NOUVELLES-MESURES-2025.pdf
+    consulted_on: 2026-11-27
+    verified: true
+    note: >-
+      Seuil abaissé de 2,5 à 2,25 SMIC au 1er janvier 2025 (support Urssaf/CNOEC « Nouvelles mesures 2025 »).
+      BOSS : COT_AM_SS_METROP = 7 sur 2025. Exception : employeurs à exonération dégressive spécifique
+      (ZRR, ZFRR, JEI, Lodéom) - 2,5 SMIC au 31/12/2023. Taux plein 13 % au-delà du seuil.
+  - key: social.contrib.csa
+    label: Contribution solidarité autonomie (CSA)
+    value: {base: brut_total, employer_rate: 0.30}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://boss.gouv.fr/portail/accueil/table-des-parametres.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: BOSS COT_SA_SS_METROP 0,3 en 2025.
+  - key: social.contrib.old_age_capped
+    label: Assurance vieillesse plafonnée
+    value: {base: brut, ceiling: PSS, employee_rate: 6.90, employer_rate: 8.55}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/taux-cotisations-secteur-prive.html
+    consulted_on: 2026-11-27
+    verified: false
+    note: >-
+      Taux lus sur la page Urssaf version 2026 ; aucun changement annoncé pour ces deux taux entre 2025 et 2026
+      (seule la part patronale déplafonnée a bougé). Le total patronal 2025 8,55 + 2,02 = 10,57 est confirmé par
+      le BOSS (COT_AV_SS_METROP 10,57 en 2025) ; la part salariale 2025 n'a pas été lue sur une page datée 2025.
+  - key: social.contrib.old_age_uncapped
+    label: Assurance vieillesse déplafonnée
+    value: {base: brut_total, employee_rate: 0.40, employer_rate: 2.02}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/actualites/informations-nouvelle-annee.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: Part patronale 2,02 % lue (« passe de 2,02 % à 2,11 % » au 01/01/2026). Part salariale 0,40 % - même réserve que la vieillesse plafonnée (lue en version 2026 seulement).
+  - key: social.contrib.family
+    label: Allocations familiales
+    value:
+      base: brut_total
+      employer_rate: 5.25
+      employer_rate_reduced: 3.45
+      reduced_rate_threshold_smic: 3.3
+      reduced_rate_threshold: "rémunération annuelle ≤ 3,3 SMIC (SMIC du 1er janvier 2025) - 5 946,07 €/mois, 71 351,28 €/an"
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/files/live/sites/urssaffr/files/autres/SUPPORT-WEBCONFERENCE-NOUVELLES-MESURES-2025.pdf
+    consulted_on: 2026-11-27
+    verified: true
+    note: Seuil abaissé de 3,5 à 3,3 SMIC au 1er janvier 2025. BOSS COT_AF_SS_METROP 3,45 en 2025.
+  - key: social.contrib.work_accident
+    label: Accidents du travail - maladies professionnelles (AT/MP)
+    value: {base: brut_total, employer_rate: notified_per_company, mutualised_part_in_reduction: {"2025-01-01": 0.46, "2025-05-01": 0.50}}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://boss.gouv.fr/portail/accueil/table-des-parametres.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: Taux notifié par la Carsat. En 2025 les taux AT/MP de l'année ne sont entrés en vigueur qu'au 1er mai 2025 (support Urssaf 2025). Part mutualisée retenue dans la réduction générale - 0,46 puis 0,50 (BOSS COT_AT_SS_METROP).
+  - key: social.contrib.fnal
+    label: Fonds national d'aide au logement (FNAL)
+    value:
+      - {headcount: "< 50", base: brut, ceiling: PSS, employer_rate: 0.10}
+      - {headcount: ">= 50", base: brut_total, ceiling: none, employer_rate: 0.50}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://boss.gouv.fr/portail/accueil/table-des-parametres.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: BOSS COT_FNAL_49 / COT_FNAL_50 en 2025. L'assiette (plafonnée / totale) est lue sur la page Urssaf 2026, sans changement connu.
+  - key: social.contrib.mobility
+    label: Versement mobilité
+    value: {headcount: ">= 11", base: brut_total, employer_rate: rate_of_territory}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/taux-cotisations-secteur-prive.html
+    consulted_on: 2026-11-27
+    verified: false
+    note: Règle (≥ 11 salariés, taux de l'AOM) lue en version 2026 ; taux 2,00 % = EXEMPLE pédagogique. Versement mobilité régional (max 0,15 %) créé par la LF 2025.
+  - key: social.contrib.social_dialogue
+    label: Contribution au dialogue social
+    value: {base: brut_total, employer_rate: 0.016}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/taux-cotisations-secteur-prive.html
+    consulted_on: 2026-11-27
+    verified: false
+    note: Lu en version 2026 ; taux inchangé de longue date, non relu sur une source datée 2025.
+  - key: social.contrib.unemployment
+    label: Contribution d'assurance chômage
+    value: {base: brut, ceiling: "4 PSS (188 400 €/an, 15 700 €/mois)", employee_rate: 0, employer_rate: 4.05}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://boss.gouv.fr/portail/accueil/table-des-parametres.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: BOSS COT_CH_UN_METROP 4,05 du 01/01/2025 au 30/04/2025.
+  - key: social.contrib.unemployment
+    label: Contribution d'assurance chômage
+    value: {base: brut, ceiling: "4 PSS (188 400 €/an, 15 700 €/mois)", employee_rate: 0, employer_rate: 4.00}
+    unit: percent
+    effective_from: 2025-05-01
+    source_url: https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/assurance-chomage-ags.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: « 4,00 % à compter du 1er mai 2025 ».
+  - key: social.contrib.ags
+    label: Cotisation AGS (garantie des salaires)
+    value: {base: brut, ceiling: 4 PSS, employer_rate: 0.25}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.ags-garantie-salaires.org/experts-partenaires/professionnels-du-droit/documentation/fiche-ags
+    consulted_on: 2026-11-27
+    verified: true
+    note: Fiche de l'AGS (organisme gestionnaire, hors liste des domaines demandés) - « depuis le 1er janvier 2025 fixé à 0,25 % ». Taux maintenu par décisions du 26/06/2025 et du 16/12/2025 (résultats de recherche, non relus).
+  - key: social.contrib.csg_deductible
+    label: CSG déductible
+    value: {base: "98,25 % du brut dans la limite de 4 PASS, puis 100 %", employee_rate: 6.80}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/csg-crds.html
+    consulted_on: 2026-11-27
+    verified: false
+    note: Taux et abattement lus en version 2026 ; inchangés depuis 2018 à notre connaissance, non relus sur une source datée 2025. Abattement plafonné à 4 PASS = 188 400 € en 2025.
+  - key: social.contrib.csg_non_deductible
+    label: CSG non déductible
+    value: {base: "98,25 % du brut dans la limite de 4 PASS", employee_rate: 2.40}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/csg-crds.html
+    consulted_on: 2026-11-27
+    verified: false
+    note: Même réserve.
+  - key: social.contrib.crds
+    label: CRDS
+    value: {base: "98,25 % du brut dans la limite de 4 PASS", employee_rate: 0.50}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/csg-crds.html
+    consulted_on: 2026-11-27
+    verified: false
+    note: Même réserve.
+  - key: social.contrib.vocational_training
+    label: Contribution à la formation professionnelle (CFP)
+    value:
+      - {headcount: "< 11", employer_rate: 0.55}
+      - {headcount: ">= 11", employer_rate: 1.00}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/taux-cotisations-secteur-prive.html
+    consulted_on: 2026-11-27
+    verified: false
+    note: Lu en version 2026 ; taux légaux inchangés depuis 2019 à notre connaissance.
+  - key: social.contrib.apprenticeship_tax
+    label: Taxe d'apprentissage
+    value: {principal_part: 0.59, balance_part: 0.09, total: 0.68}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/taux-cotisations-secteur-prive.html
+    consulted_on: 2026-11-27
+    verified: false
+    note: Lu en version 2026 ; inchangé à notre connaissance.
+  - key: social.contrib.forfait_social_prevoyance
+    label: Forfait social sur contributions patronales de prévoyance complémentaire
+    value:
+      - {headcount: "< 11", rate: 0}
+      - {headcount: ">= 11", rate: 8}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/forfait-social.html
+    consulted_on: 2026-11-27
+    verified: false
+    note: Lu en version 2026 ; inchangé à notre connaissance.
+
+  - key: social.csg_abatement
+    label: Abattement pour frais professionnels sur l'assiette CSG/CRDS
+    value: {rate: 1.75, limit_pss: 4}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/csg-crds.html
+    consulted_on: 2026-11-28
+    verified: false
+    note: Lu en version 2026 (« la réduction de 1,75 % ne s'applique toutefois que dans la limite de 4 plafonds annuels de la Sécurité sociale ») ; inchangé depuis 2018 à notre connaissance, non relu sur une source datée 2025. limit_pss - nombre de plafonds de la sécurité sociale.
+
+  # --- Tranches de rémunération -------------------------------------------------------------------
+  - key: social.ceiling_proration
+    label: Plafond du mois - proratisation (entrée, sortie, absence sans aucun versement)
+    value: "Plafond mensuel × nombre de jours calendaires de la période d'emploi ÷ nombre de jours calendaires du mois ; la période d'emploi perd les journées entières d'absence qui n'ont donné lieu à aucun versement, même partiel. Une absence d'une ou plusieurs heures ou demi-journées, les congés payés, une absence en partie payée par l'employeur (maintien de salaire), les jours non travaillés d'un temps partiel ne réduisent pas le plafond."
+    unit: text
+    effective_from: 2018-01-01
+    source_url: https://www.net-entreprises.fr/media/documentation/dsn-rubrique-unite-de-mesure-valeur40.pdf
+    consulted_on: 2026-11-28
+    verified: true
+    note: >-
+      Fiche consigne DSN 2713 (net-entreprises, décembre 2025), « Les règles de calcul », qui reprend l'article
+      R. 242-2 du code de la sécurité sociale (décret n° 2017-858) et la fiche « Assiette générale » du BOSS
+      (§ 850, 930, 940) ; exemple 7 : embauche le 15 janvier, 17 jours. L'arrondi du plafond proratisé au centime
+      n'est pas écrit dans la fiche (choix du moteur, A-VERIFIER).
+  - key: social.ceiling_brackets
+    label: Tranches de rémunération, en plafonds de la sécurité sociale
+    value:
+      tranche_1: {from: 0, to: 1}
+      tranche_2: {from: 1, to: 8}
+      tranches_1_2: {from: 0, to: 8}
+      four_ceilings: {from: 0, to: 4}
+    unit: PSS
+    effective_from: 2019-01-01
+    source_url: https://reglementation.agirc-arrco.fr/home/baremes/listes-area/baremes-1/cotisations-au-regime-agirc-arrco-en-2026.html
+    consulted_on: 2026-11-28
+    verified: true
+    note: Tranche 1 de 0 à 1 PSS et tranche 2 de 1 à 8 PSS (Agirc-Arrco, depuis le régime unifié de 2019) ; 4 PSS pour l'assurance chômage, l'AGS et l'Apec (urssaf.fr, assurance chômage et AGS). Bornes en plafonds mensuels sur un bulletin mensuel ; la borne basse incluse, la haute exclue.
+
+  # --- Agirc-Arrco ------------------------------------------------------------------------------
+  - key: social.agirc_arrco.tranches
+    label: Tranches Agirc-Arrco
+    value: {t1: "0 à 1 PSS (3 925 €/mois, 47 100 €/an)", t2: "1 à 8 PSS (jusqu'à 31 400 €/mois, 376 800 €/an)"}
+    unit: EUR
+    effective_from: 2025-01-01
+    source_url: https://reglementation.agirc-arrco.fr/home/liste-fiche-reglementaires/listes-area/liste-de-fiches-reglementaires/taux-de-cotisations.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: Bornes = PSS 2025 (verified) × 1 et × 8.
+  - key: social.agirc_arrco.t1
+    label: Agirc-Arrco tranche 1 (taux appelé)
+    value: {calc_rate: 6.20, call_rate: 127, global_rate: 7.87, employee_rate: 3.15, employer_rate: 4.72}
+    unit: percent
+    effective_from: 2019-01-01
+    source_url: https://reglementation.agirc-arrco.fr/home/liste-fiche-reglementaires/listes-area/liste-de-fiches-reglementaires/taux-de-cotisations.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: La fiche réglementaire indique ces taux « depuis le 1er janvier 2019 » ; répartition 60/40 lue sur le barème 2026, identique.
+  - key: social.agirc_arrco.t2
+    label: Agirc-Arrco tranche 2 (taux appelé)
+    value: {calc_rate: 17.00, call_rate: 127, global_rate: 21.59, employee_rate: 8.64, employer_rate: 12.95}
+    unit: percent
+    effective_from: 2019-01-01
+    source_url: https://reglementation.agirc-arrco.fr/home/liste-fiche-reglementaires/listes-area/liste-de-fiches-reglementaires/taux-de-cotisations.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: ""
+  - key: social.agirc_arrco.ceg
+    label: Contribution d'équilibre général (CEG)
+    value:
+      - {base: T1, global_rate: 2.15, employee_rate: 0.86, employer_rate: 1.29}
+      - {base: T2, global_rate: 2.70, employee_rate: 1.08, employer_rate: 1.62}
+    unit: percent
+    effective_from: 2019-01-01
+    source_url: https://reglementation.agirc-arrco.fr/home/liste-fiche-reglementaires/listes-area/liste-de-fiches-reglementaires/taux-de-cotisations.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: ""
+  - key: social.agirc_arrco.cet
+    label: Contribution d'équilibre technique (CET)
+    value: {base: "T1 + T2 si salaire > PSS", global_rate: 0.35, employee_rate: 0.14, employer_rate: 0.21}
+    unit: percent
+    effective_from: 2019-01-01
+    source_url: https://reglementation.agirc-arrco.fr/home/liste-fiche-reglementaires/listes-area/liste-de-fiches-reglementaires/taux-de-cotisations.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: ""
+  - key: social.apec
+    label: Cotisation APEC (cadres)
+    value: {base: "dans la limite de 4 PSS (15 700 €/mois)", global_rate: 0.06, employee_rate: 0.024, employer_rate: 0.036}
+    unit: percent
+    effective_from: 2011-01-01
+    source_url: https://reglementation.agirc-arrco.fr/home/liste-fiche-reglementaires/listes-area/liste-de-fiches-reglementaires/taux-de-cotisations.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: « Depuis le 1er janvier 2011 … 0,06 % … 0,036 % pour l'employeur et 0,024 % pour le cadre ».
+  - key: social.executive_death_insurance_minimum
+    label: Prévoyance des cadres - cotisation minimale obligatoire
+    value: {base: T1, employer_rate: 1.50, employee_rate: 0}
+    unit: percent
+    effective_from: 2018-01-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000036732016
+    consulted_on: 2026-11-27
+    verified: true
+    note: ANI du 17 novembre 2017, article 1er.
+
+  # --- Réduction générale 2025 ------------------------------------------------------------------
+  - key: social.general_reduction.regime
+    label: Réduction générale - formule du millésime
+    value: rgcp
+    unit: text
+    effective_from: 2025-01-01
+    source_url: https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006073189/LEGISCTA000006185779/2025-10-03
+    consulted_on: 2026-11-28
+    verified: true
+    note: >-
+      « rgcp » - la réduction générale des cotisations patronales de l'article D241-7 CSS (version du 7 avril
+      2025), lue sous social.general_reduction.parameters ; « rgdu » à partir du 1er janvier 2026. Le moteur de
+      bulletin choisit la formule par cette valeur (étape 4.3b).
+  - key: social.general_reduction.parameters
+    label: Réduction générale des cotisations patronales (RGCP) - paramètres 2025
+    value:
+      formula: "C = (T ÷ 0,6) × (1,6 × SMIC annuel ÷ rémunération annuelle brute − 1)"
+      exit_threshold_smic: 1.6
+      smic_reference: "SMIC en vigueur au 1er janvier 2025 (11,88 €), même en cas de revalorisation"
+      smic_monthly_reference: 1801.80
+      smic_hourly_reference: 11.88
+      smic_annual: "1 820 × SMIC horaire (temps plein), ajusté temps partiel / absences, majoré des HS et HC"
+      t: {lt_50: 0.3194, ge_50: 0.3234}
+      coefficient_decimals: 4
+    unit: coefficient
+    effective_from: 2025-01-01
+    source_url: https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006073189/LEGISCTA000006185779/2025-10-03
+    consulted_on: 2026-11-27
+    verified: true
+    note: >-
+      Article D241-7 CSS (version du 7 avril 2025 au 1er janvier 2026). T de janvier à avril 2025 - 0,3194 / 0,3234
+      (chômage 4,05 %, AT mutualisé 0,46 %). « Moins de 50 / 50 et plus » = employeurs FNAL 0,10 % (1° de
+      l'article L. 813-5 CCH) / FNAL 0,50 % (2°). BOSS COT_RGD_T_49 31,94 et COT_RGD_T_50 32,34.
+  - key: social.general_reduction.parameters
+    label: Réduction générale des cotisations patronales (RGCP) - paramètres à partir de mai 2025
+    value:
+      formula: "C = (T ÷ 0,6) × (1,6 × SMIC annuel ÷ rémunération annuelle brute − 1)"
+      exit_threshold_smic: 1.6
+      smic_reference: "SMIC en vigueur au 1er janvier 2025 (11,88 €), même en cas de revalorisation"
+      smic_monthly_reference: 1801.80
+      smic_hourly_reference: 11.88
+      smic_annual: "1 820 × SMIC horaire (temps plein), ajusté temps partiel / absences, majoré des HS et HC"
+      t: {lt_50: 0.3193, ge_50: 0.3233}
+      coefficient_decimals: 4
+    unit: coefficient
+    effective_from: 2025-05-01
+    source_url: https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000051430146
+    consulted_on: 2026-11-27
+    verified: true
+    note: >-
+      Décret n° 2025-318 du 4 avril 2025, art. 1er 5° a et art. 5 - « 0,3194 » → « 0,3193 », « 0,3234 » →
+      « 0,3233 » pour les périodes d'emploi à compter du 1er mai 2025 (chômage 4,00 %, AT mutualisé 0,50 %).
+  - key: social.general_reduction.covered_contributions
+    label: Réduction générale 2025 - composition de T (calcul de contrôle)
+    value: {health: 7.00, old_age: 10.57, family: 3.45, work_accident_mutualised: "0,46 puis 0,50", agirc_arrco: 6.01, fnal: "0,10 / 0,50", csa: 0.30, unemployment: "4,05 puis 4,00"}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://boss.gouv.fr/portail/accueil/table-des-parametres.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: Taux lus dans la table du BOSS ; la somme (31,94 / 31,93 et 32,34 / 32,33) a été recalculée et retombe exactement sur T.
+
+  # --- Heures supplémentaires -------------------------------------------------------------------
+  - key: social.overtime.premium
+    label: Majorations légales des heures supplémentaires (à défaut d'accord)
+    value: {hours_36_to_43: 25, from_44: 50}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://boss.gouv.fr/portail/accueil/exonerations/exonerations-heures-supplementai.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: Règle légale (code du travail L3121-36), inchangée.
+  - key: social.overtime.complementary_premium
+    label: Majoration légale des heures complémentaires (temps partiel, à défaut d'accord de branche)
+    value: {up_to_one_tenth: 10, beyond_one_tenth: 25}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.service-public.gouv.fr/particuliers/vosdroits/F32428
+    consulted_on: 2026-11-28
+    verified: true
+    note: « 10 % pour chaque heure complémentaire accomplie dans la limite de 1/10e de la durée de travail fixé dans le contrat », « 25 % pour chaque heure accomplie au-delà de 1/10e (et dans la limite de 1/3) » (page vérifiée le 19/11/2026 ; règle stable, reprise telle quelle pour 2025 et 2026). Un accord de branche étendu peut fixer un autre taux, au moins 10 %.
+  - key: social.overtime.employee_reduction_rate
+    label: Réduction de cotisations salariales sur heures supplémentaires
+    value: {max_rate: 11.31}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://boss.gouv.fr/portail/accueil/exonerations/exonerations-heures-supplementai.html
+    consulted_on: 2026-11-27
+    verified: false
+    note: Lu dans la version 2026 du BOSS ; 11,31 % = 6,90 + 0,40 + 3,15 + 0,86, taux identiques en 2025. Exonération d'IR des HS dans la limite de 7 500 €/an (non relue).
+  - key: social.overtime.employer_flat_deduction
+    label: Déduction forfaitaire patronale sur heures supplémentaires
+    value:
+      - {headcount: "< 20", amount_per_hour: 1.50}
+      - {headcount: "20 à 249", amount_per_hour: 0.50}
+      - {headcount: ">= 250", amount_per_hour: 0}
+    unit: EUR/heure
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/actualites/informations-nouvelle-annee.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: Le BOSS décrit 1,50 € (< 20) et 0,50 € (≥ 20, heures à compter du 01/10/2022) ; l'Urssaf écrit que « le seuil de 250 salariés … est supprimé » au 1er janvier 2026, donc en 2025 les entreprises de 250 salariés et plus n'y avaient pas droit.
+  - key: social.overtime.income_tax_exemption
+    label: Heures supplémentaires et complémentaires - exonération d'impôt sur le revenu
+    value: {annual_limit: 7500}
+    unit: EUR/an (montant net imposable)
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/node/26331
+    consulted_on: 2026-11-28
+    verified: false
+    note: >-
+      Article 81 quater du CGI : exonération « dans la limite de 7 500 € nets » par an (impots.gouv.fr, fiche des
+      revenus 2022 ; « montant brut × 0,93319 = montant net », soit le brut moins la CSG déductible de 98,25 % × 6,80 %).
+      Plafond reconduit selon service-public pour les revenus 2025, non relu sur une page datée 2025. Le montant
+      exonéré est la rémunération des heures, moins les cotisations salariales qui restent dues sur elles et la CSG
+      déductible (méthode de l'étape 4.3c, non relue sur le BOSS).
+
+  # --- Avantages en nature ----------------------------------------------------------------------
+  - key: social.benefit_in_kind.meal
+    label: Avantage en nature nourriture - cas général
+    value: {per_meal: 5.45, per_day_two_meals: 10.90}
+    unit: EUR
+    effective_from: 2025-01-01
+    source_url: https://boss.gouv.fr/portail/accueil/table-des-parametres.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: BOSS AEN_REPA_UN 5,45 / AEN_REPA_JOURN 10,9 en 2025.
+  - key: social.benefit_in_kind.meal_voucher_exemption
+    label: Titres-restaurant - exonération maximale de la part patronale
+    value: {max_employer_share: 7.26, voucher_value_range: "12,10 € à 14,52 €"}
+    unit: EUR
+    effective_from: 2025-01-01
+    source_url: https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/avantages-en-nature.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: Historique 2025 de la page Urssaf.
+  - key: social.benefit_in_kind.housing_scale
+    label: Avantage en nature logement - barème forfaitaire mensuel
+    value:
+      - {gross_monthly_below: 1962.50, one_room: 78.70, per_room: 42.10}
+      - {from: 1962.50, to: 2354.99, one_room: 91.80, per_room: 58.90}
+      - {from: 2355.00, to: 2747.49, one_room: 104.80, per_room: 78.70}
+      - {from: 2747.50, to: 3532.49, one_room: 117.90, per_room: 98.20}
+      - {from: 3532.50, to: 4317.49, one_room: 144.50, per_room: 124.50}
+      - {from: 4317.50, to: 5102.49, one_room: 170.40, per_room: 150.40}
+      - {from: 5102.50, to: 5887.49, one_room: 196.80, per_room: 183.30}
+      - {from: 5887.50, one_room: 222.70, per_room: 209.60}
+    unit: EUR/mois
+    effective_from: 2025-01-01
+    source_url: https://boss.gouv.fr/portail/accueil/table-des-parametres.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: BOSS AEN_LOG_T1…T8 (2025).
+  - key: social.benefit_in_kind.vehicle
+    label: Avantage en nature véhicule - évaluation forfaitaire annuelle
+    value:
+      from_2025_02_01: {purchased_5y_or_less: "15 % (20 % avec carburant)", purchased_over_5y: "10 % (15 % avec carburant)", leased: "50 % du coût global (67 % avec carburant)", electric: "abattement 70 % dans la limite de 4 582 €/an"}
+      before_2025_02_01: {purchased_5y_or_less: "9 % (12 % avec carburant)", purchased_over_5y: "6 % (9 % avec carburant)", leased: "30 % (40 % avec carburant)", electric: "abattement 50 % dans la limite de 2 000,30 €/an"}
+    unit: text
+    effective_from: 2025-02-01
+    source_url: https://www.urssaf.fr/files/live/sites/urssaffr/files/autres/SUPPORT-WEBCONFERENCE-NOUVELLES-MESURES-2025.pdf
+    consulted_on: 2026-11-27
+    verified: true
+    note: Arrêté du 25 février 2025 ; s'applique aux véhicules mis à disposition à compter du 1er février 2025, l'ancien barème restant pour les véhicules mis à disposition avant.
+
+  # --- Frais professionnels ---------------------------------------------------------------------
+  - key: social.expenses.meal_allowances
+    label: Indemnités de repas - limites d'exonération
+    value: {meal_at_workplace: 7.40, meal_on_travel_restaurant: 21.10, meal_on_travel_not_restaurant: 10.30}
+    unit: EUR/repas
+    effective_from: 2025-01-01
+    source_url: https://boss.gouv.fr/portail/accueil/table-des-parametres.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: BOSS FNO_REST_INT / FNO_REST_RESTO / FNO_REST_EXT (2025).
+  - key: social.expenses.long_distance_travel
+    label: Grand déplacement en métropole - indemnités journalières (3 premiers mois)
+    value: {meal: 21.10, lodging_paris_92_93_94: 75.60, lodging_other: 56.10, after_15pct_cut: {paris: 64.30, other: 47.70}, after_30pct_cut: {paris: 53.00, other: 39.30}}
+    unit: EUR/jour
+    effective_from: 2025-01-01
+    source_url: https://boss.gouv.fr/portail/accueil/table-des-parametres.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: BOSS FGD_REPA_METROP, FGD_LOG_PARIS*, FGD_LOG_AUTRE* (2025).
+  - key: social.expenses.telework
+    label: Indemnité forfaitaire de télétravail (hors accord)
+    value: {per_day: 2.70, monthly_cap: 59.40, per_month_for_1_day_week: 10.90}
+    unit: EUR
+    effective_from: 2025-01-01
+    source_url: https://boss.gouv.fr/portail/accueil/table-des-parametres.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: BOSS FTT_MAXJ / FTT_LIMIT / FTT_MAXM (2025).
+
+  # --- Apprentis --------------------------------------------------------------------------------
+  - key: social.apprentice.employee_exemption
+    label: Apprentis - exonération des cotisations salariales et de CSG/CRDS
+    value:
+      contracts_until_2025_02_28: "cotisations salariales sur la part ≤ 79 % du SMIC (1 423,42 €) ; CSG/CRDS totalement exonérées"
+      contracts_from_2025_03_01: "cotisations salariales ET CSG/CRDS sur la part ≤ 50 % du SMIC (900,90 €)"
+    unit: percent of SMIC
+    effective_from: 2025-03-01
+    source_url: https://www.service-public.fr/particuliers/vosdroits/F2918
+    consulted_on: 2026-11-27
+    verified: true
+    note: Service-public distingue les contrats débutés « depuis le 1er mars 2025 » et « au plus tard le 28 février 2025 » (LFSS 2025). Montants en euros = calcul sur SMIC 1 801,80 €.
+  - key: social.apprentice.minimum_pay
+    label: Apprentis - rémunération minimale en % du SMIC
+    value:
+      year_1: {age_16_17: 27, age_18_20: 43, age_21_25: 53, age_26_plus: 100}
+      year_2: {age_16_17: 39, age_18_20: 51, age_21_25: 61, age_26_plus: 100}
+      year_3: {age_16_17: 55, age_18_20: 67, age_21_25: 78, age_26_plus: 100}
+    unit: percent of SMIC
+    effective_from: 2019-01-01
+    source_url: https://www.service-public.fr/particuliers/vosdroits/F2918
+    consulted_on: 2026-11-27
+    verified: false
+    note: Grille lue sur la page en vigueur (vérifiée le 08/09/2026) ; inchangée depuis la réforme de 2018 à notre connaissance, mais non relue sur une source datée 2025.
+
+  # --- Congés payés -----------------------------------------------------------------------------
+  - key: social.paid_leave.pay
+    label: Indemnité de congés payés - règle du dixième (le maintien de salaire s'il est plus favorable)
+    value: {tenth_of_reference_pay: 10}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.service-public.gouv.fr/particuliers/vosdroits/F33359
+    consulted_on: 2026-11-28
+    verified: true
+    note: >-
+      « l'indemnité de congés payés est égale à 1/10e de la rémunération brute totale perçue au cours de la
+      période de référence » ; maintien : « la rémunération perçue si le salarié avait continué de travailler » ;
+      « C'est le montant le plus avantageux qui est versé. » (page vérifiée le 06/02/2026 ; code du travail
+      L3141-24 à L3141-31). Règle stable, reprise telle quelle pour 2025 et 2026. Le dixième d'un congé est la
+      part des jours pris sur les jours acquis.
+
+  - key: social.paid_leave.reference_period
+    label: Congés payés - début de la période de référence, à défaut d'accord (provision pour congés payés)
+    value: {start_month: 6, start_day: 1}
+    unit: date
+    effective_from: 2025-01-01
+    source_url: https://www.service-public.gouv.fr/particuliers/vosdroits/F2258
+    consulted_on: 2026-11-28
+    verified: true
+    note: >-
+      « En l'absence de convention ou d'accord, la période de référence est fixée du 1er juin de l'année
+      précédente au 31 mai de l'année en cours » (code du travail R3141-4). Lu par la provision pour congés
+      payés (étape 4.5) : les congés acquis depuis ce jour et non encore pris.
+
+  # --- IJSS -------------------------------------------------------------------------------------
+  - key: social.sick_pay.ijss
+    label: Indemnités journalières maladie (IJSS) - règle de calcul
+    value: {rate: "50 % du SJB", daily_base: "3 derniers salaires bruts ÷ 91,25", salary_cap: "1,8 SMIC", waiting_days: 3, max_daily_ijss_computed: 53.31}
+    unit: text
+    effective_from: 2025-01-01
+    source_url: https://www.service-public.fr/particuliers/vosdroits/F3053
+    consulted_on: 2026-11-27
+    verified: true
+    note: Arrêts ayant débuté avant le 1er avril 2025 - plafond 1,8 SMIC (lu). IJ max 53,31 € = calcul (1,8 × 1 801,80 × 3 / 91,25 × 50 %), non lu.
+  - key: social.sick_pay.ijss
+    label: Indemnités journalières maladie (IJSS) - règle de calcul
+    value: {rate: "50 % du SJB", daily_base: "3 derniers salaires bruts ÷ 91,25", salary_cap: "1,4 SMIC", waiting_days: 3, max_daily_ijss_computed: 41.47}
+    unit: text
+    effective_from: 2025-04-01
+    source_url: https://www.service-public.fr/particuliers/vosdroits/F3053
+    consulted_on: 2026-11-27
+    verified: true
+    note: Arrêts débutant à partir du 1er avril 2025 - plafond 1,4 SMIC (lu). IJ max 41,47 € = calcul (1,4 × 1 801,80 = 2 522,52 ; × 3 / 91,25 = 82,93 ; × 50 %), non lu.
+
+  - key: social.sick_pay.employer_complement
+    label: Maladie - indemnité complémentaire légale de l'employeur (maintien de salaire)
+    value:
+      first_period_rate: 90
+      first_period: "90 % de la rémunération brute que le salarié aurait perçue, pendant les 30 premiers jours"
+      second_period: "deux tiers de cette rémunération pendant les 30 jours suivants (durées allongées de 10 jours par période de 5 ans d'ancienneté au-delà d'un an, 90 jours au plus chacune)"
+      deduction: "sous déduction des indemnités journalières de la sécurité sociale (et d'un régime de prévoyance)"
+      seniority: "1 an d'ancienneté au premier jour de l'absence"
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.service-public.gouv.fr/particuliers/vosdroits/F175
+    consulted_on: 2026-11-28
+    verified: false
+    note: >-
+      Règle lue sur la page de 2026 (vérifiée le 1er novembre 2026), reprise pour 2025 sans source datée de 2025 (articles L1226-1 et D1226-1 et suivants du code du travail). La page dit
+      le versement dû « dès votre 1er jour d'absence » ; d'autres sources donnent encore un délai de 7 jours
+      (D1226-3) : le moteur ne décide pas du délai, les heures maintenues sont saisies (A-VERIFIER). Seule la
+      première période (90 %) a un taux lu par le moteur.
+
+  # --- Prélèvement à la source ------------------------------------------------------------------
+  - key: social.withholding_tax.default_rate_grid
+    label: Prélèvement à la source - grille du taux par défaut (métropole, mensuelle)
+    value:
+      - {from: 0, to: 1591, rate: 0}
+      - {from: 1591, to: 1653, rate: 0.5}
+      - {from: 1653, to: 1759, rate: 1.3}
+      - {from: 1759, to: 1877, rate: 2.1}
+      - {from: 1877, to: 2006, rate: 2.9}
+      - {from: 2006, to: 2113, rate: 3.5}
+      - {from: 2113, to: 2253, rate: 4.1}
+      - {from: 2253, to: 2666, rate: 5.3}
+      - {from: 2666, to: 3052, rate: 7.5}
+      - {from: 3052, to: 3476, rate: 9.9}
+      - {from: 3476, to: 3913, rate: 11.9}
+      - {from: 3913, to: 4566, rate: 13.8}
+      - {from: 4566, to: 5475, rate: 15.8}
+      - {from: 5475, to: 6851, rate: 17.9}
+      - {from: 6851, to: 8557, rate: 20}
+      - {from: 8557, to: 11877, rate: 24}
+      - {from: 11877, to: 16086, rate: 28}
+      - {from: 16086, to: 25251, rate: 33}
+      - {from: 25251, to: 54088, rate: 38}
+      - {from: 54088, rate: 43}
+    unit: percent (bornes en EUR, borne basse incluse, borne haute exclue)
+    effective_from: 2025-01-01
+    source_url: https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20240228
+    consulted_on: 2026-11-27
+    verified: true
+    note: Grille « 2024 » (version BOFIP en vigueur du 28/02/2024 au 10/04/2025), restée applicable de janvier à avril 2025 faute de loi de finances (LF 2025 du 14 février 2025, ajustement au 1er mai 2025).
+  - key: social.withholding_tax.default_rate_grid
+    label: Prélèvement à la source - grille du taux par défaut (métropole, mensuelle)
+    value:
+      - {from: 0, to: 1620, rate: 0}
+      - {from: 1620, to: 1683, rate: 0.5}
+      - {from: 1683, to: 1791, rate: 1.3}
+      - {from: 1791, to: 1911, rate: 2.1}
+      - {from: 1911, to: 2042, rate: 2.9}
+      - {from: 2042, to: 2151, rate: 3.5}
+      - {from: 2151, to: 2294, rate: 4.1}
+      - {from: 2294, to: 2714, rate: 5.3}
+      - {from: 2714, to: 3107, rate: 7.5}
+      - {from: 3107, to: 3539, rate: 9.9}
+      - {from: 3539, to: 3983, rate: 11.9}
+      - {from: 3983, to: 4648, rate: 13.8}
+      - {from: 4648, to: 5574, rate: 15.8}
+      - {from: 5574, to: 6974, rate: 17.9}
+      - {from: 6974, to: 8711, rate: 20}
+      - {from: 8711, to: 12091, rate: 24}
+      - {from: 12091, to: 16376, rate: 28}
+      - {from: 16376, to: 25706, rate: 33}
+      - {from: 25706, to: 55062, rate: 38}
+      - {from: 55062, rate: 43}
+    unit: percent (bornes en EUR, borne basse incluse, borne haute exclue)
+    effective_from: 2025-05-01
+    source_url: https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20250410
+    consulted_on: 2026-11-27
+    verified: true
+    note: « à compter du 1er mai 2025 » (loi n° 2025-127 du 14 février 2025, art. 2).
+
+  - key: social.net_social_amount
+    label: Montant net social - définition
+    value: "Revenus d'activité bruts (salaires, primes, HS, avantages en nature…), hors financement par l'employeur des garanties collectives de santé, de prévoyance et de retraite supplémentaire, diminués des cotisations et contributions sociales à la charge du salarié, y compris sa part de ces garanties collectives."
+    unit: text
+    effective_from: 2024-01-01
+    source_url: https://solidarites.gouv.fr/sites/solidarite/files/2023-12/Montant-net-social-Fiche-technique-Gestionnaires-de-paie-decembre-2023.pdf
+    consulted_on: 2026-11-28
+    verified: true
+    note: >-
+      Fiche « Gestionnaire de paie » du ministère des Solidarités (décembre 2023, définition en vigueur au
+      1er janvier 2024) : revenus bruts « dont on déduit la totalité des cotisations et contributions sociales
+      précomptées au salarié dès lors qu'elles sont instaurées par une obligation légale ou conventionnelle ou
+      qu'elles financent des garanties complémentaires collectives » ; « la contribution du salarié au
+      financement d'une protection sociale individuelle n'est pas déduite, tandis que la contribution de
+      l'employeur n'est pas ajoutée ». Inchangée jusqu'en 2026 : le BOSS (mise à jour du 2 octobre 2026, lue
+      sur open.lefebvre-dalloz.fr le 28/11/2026) annonce l'ajout des contributions patronales de protection
+      sociale complémentaire pour les revenus dus à compter du 1er janvier 2027 seulement, par un décret en
+      projet. Le moteur de bulletin en fait : brut - cotisations salariales.
+
+  # --- Formalités d'embauche (étape 4.2b) ---------------------------------------------------------
+  - key: social.hiring.dpae_earliest_days
+    label: DPAE - dépôt au plus tôt avant l'embauche
+    value: 8
+    unit: jours
+    effective_from: 2025-01-01
+    source_url: https://entreprendre.service-public.gouv.fr/vosdroits/F23107
+    consulted_on: 2026-11-28
+    verified: true
+    note: « au plus tôt dans les 8 jours précédant la date de l'embauche », et au plus tard avant la prise de poste (articles R1221-1 à R1221-5 du code du travail). Règle stable, reprise telle quelle pour 2025 et 2026.
+  - key: social.hiring.information_visit_months
+    label: Visite d'information et de prévention - délai après la prise de poste
+    value: {general: 3, adult_apprentice: 2}
+    unit: mois
+    effective_from: 2025-01-01
+    source_url: https://www.service-public.gouv.fr/particuliers/vosdroits/F34061
+    consulted_on: 2026-11-28
+    verified: true
+    note: « dans un délai maximum de 3 mois à partir de la prise effective du poste de travail » ; l'apprenti majeur « dans les 2 mois qui suivent l'embauche » ; le salarié ou l'apprenti de moins de 18 ans et le travailleur de nuit, « avant son affectation » (articles R4624-10 à R4624-15, R6222-40-1 du code du travail). Règle stable, reprise telle quelle pour 2025 et 2026.
+
+  - key: social.dsn.due_day
+    label: DSN mensuelle - échéance de dépôt et de paiement des cotisations, jour du mois suivant selon l'effectif
+    value: {headcount_threshold: 50, from_threshold: 5, below_threshold: 15}
+    unit: jour du mois suivant
+    effective_from: 2025-01-01
+    source_url: https://entreprendre.service-public.gouv.fr/vosdroits/F34059
+    consulted_on: 2026-11-28
+    verified: true
+    note: >-
+      « 50 salariés et plus : la DSN doit être faite au plus tard le 5 du mois qui suit la période de
+      travail rémunérée » ; « moins de 50 salariés : au plus tard le 15 ». Les cotisations sont payées à
+      cette échéance (paie versée dans le mois) et le prélèvement à la source est reversé avec elles. Ni
+      le décalage de paie (échéance du 15 pour 50 salariés et plus, sur information préalable de
+      l'Urssaf) ni le report d'une échéance tombant un samedi, un dimanche ou un jour férié ne sont pris
+      en compte. Règle stable, reprise telle quelle pour 2025 et 2026.
+
+  # --- TVA : taux (lot 2, étape 2.2b : les taux qu'un enseignant propose pour une erreur glissée ;
+  # la TVA du lot 3 les lit aussi) ------------------------------------------------------------------
+  - key: fiscal.vat.rates
+    label: Taux de TVA (France métropolitaine)
+    value: {normal: 20, intermediate: 10, reduced: 5.5, super_reduced: 2.1}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/3310-ca3-sd/2025/3310-ca3-sd_4931.pdf
+    consulted_on: 2026-11-27
+    verified: true
+    note: Taux imprimés sur la 3310-CA3-SD millésime 2025 (lignes 08 20 %, 09 5,5 %, 9B 10 %, T6 2,1 %).
+
+  # --- Apprenti et fin de contrat (étape 4.3e) ---------------------------------------------------
+  - key: social.apprentice.exemption
+    label: Apprentis - part du SMIC exonérée de cotisations salariales (et de CSG/CRDS) selon la date du contrat
+    value: {regime_from: "2025-03-01", smic_share: 50, former_smic_share: 79}
+    unit: percent of SMIC
+    effective_from: 2025-01-01
+    source_url: https://www.service-public.gouv.fr/particuliers/vosdroits/F2918
+    consulted_on: 2026-11-28
+    verified: true
+    note: >-
+      Contrats débutant à partir du 1er mars 2025 : « salaire de l'apprenti exonéré de cotisations salariales dans la
+      limite de 50 % du Smic » et « exonéré de CSG et de CRDS dans la limite de 50 % du Smic » ; contrats débutant au
+      plus tard le 28 février 2025 : cotisations salariales « dans la limite de 79 % du Smic », « salaire exonéré de
+      CSG et de CRDS » (page vérifiée le 08/09/2026 ; décret 2025-290). Le moteur lit le SMIC mensuel du jour
+      (social.smic_monthly), proratise le seuil aux jours de la période d'emploi d'un mois d'entrée ou de sortie (pas au
+      temps partiel ni aux absences, selon des sources secondaires) et n'exonère que les cotisations salariales dont le
+      taux est réglementaire (non relu sur le BOSS, injoignable).
+  - key: social.end_of_contract.fixed_term_indemnity
+    label: Indemnité de fin de contrat à durée déterminée (prime de précarité)
+    value: {rate: 10}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.service-public.gouv.fr/particuliers/vosdroits/F803
+    consulted_on: 2026-11-28
+    verified: true
+    note: >-
+      « au minimum à 10 % de la rémunération brute totale versée durant le contrat de travail » (page vérifiée le
+      06/10/2026 ; L1243-8 du code du travail). Non due notamment en cas de faute grave, de rupture anticipée à
+      l'initiative du salarié, de force majeure, de refus d'un CDI proposé. Règle stable, reprise pour 2025 et 2026.
+  - key: social.severance.dismissal_legal
+    label: Indemnité légale de licenciement - ancienneté minimale et fractions de mois de salaire par année
+    value: {min_seniority_months: 8, threshold_years: 10, first_numerator: 1, first_denominator: 4, beyond_numerator: 1, beyond_denominator: 3}
+    unit: fraction of monthly salary
+    effective_from: 2025-01-01
+    source_url: https://www.service-public.gouv.fr/particuliers/vosdroits/F987
+    consulted_on: 2026-11-28
+    verified: true
+    note: >-
+      « au moins 8 mois d'ancienneté ininterrompus » ; « 1/4 de mois de salaire par année d'ancienneté jusqu'à 10 ans,
+      1/3 de mois de salaire par année d'ancienneté après 10 ans » ; « en cas d'année incomplète, l'indemnité est
+      calculée proportionnellement au nombre de mois complets » ; salaire de référence : le plus favorable de la moyenne
+      des 12 ou des 3 derniers mois (page vérifiée le 20/11/2026 ; R1234-2 et R1234-4 du code du travail). Règle stable
+      depuis 2017, reprise pour 2025 et 2026.
+  - key: social.severance.exemption
+    label: Indemnités de rupture - limites d'exonération (impôt, cotisations) en multiples du PASS
+    value: {tax_pss: 6, tax_remuneration_times: 2, tax_indemnity_percent: 50, social_pss: 2, fully_subject_pss: 10}
+    unit: multiple of PASS
+    effective_from: 2025-01-01
+    source_url: https://www.service-public.gouv.fr/particuliers/vosdroits/F408
+    consulted_on: 2026-11-28
+    verified: false
+    note: >-
+      Impôt (F408, vérifiée le 15/04/2026 ; CGI art. 80 duodecies) : montant légal ou conventionnel exonéré en totalité ;
+      au-delà, exonération dans la limite du plus favorable de « 2 fois le montant de la rémunération brute » de l'année
+      précédente et de la « moitié de l'indemnité », au plus 282 600 € en 2025 et 288 360 € en 2026 (6 PASS). Cotisations
+      (exonérées dans la même limite et dans celle de 2 PASS, rien d'exonéré au-delà de 10 PASS) et CSG/CRDS (dues sans
+      abattement sur ce qui dépasse le plus petit du montant légal et de la part exonérée de cotisations) : sources
+      secondaires seulement (culture-rh.com, legisocial.fr), urssaf.fr et boss.gouv.fr injoignables.
+  - key: social.apprentice.income_tax_exemption
+    label: Apprentis - salaire exonéré d'impôt sur le revenu dans la limite du SMIC annuel
+    value: {annual_limit: 21622}
+    unit: EUR/an
+    effective_from: 2025-01-01
+    source_url: https://www.service-public.gouv.fr/particuliers/vosdroits/F11249
+    consulted_on: 2026-11-28
+    verified: true
+    note: >-
+      « ces salaires sont exonérés jusqu'à 21 622 € » pour les revenus de 2025 (CGI art. 81 bis ; page vérifiée le
+      01/01/2026), soit 11,88 € × 1 820 h. Pour le prélèvement à la source, le moteur consomme la limite au fil de
+      l'année (cumul de l'exonération) : modalité non relue sur le BOFiP.
+  - key: social.contrib.conventional_termination
+    label: Contribution patronale spécifique sur l'indemnité de rupture conventionnelle
+    value: {employer_rate: 30}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.francetravail.org/accueil/actualites/2026/rupture-conventionnelle-en-2026-quelles-nouvelles-regles-et-impacts-pour-employeurs-et-salaries.html
+    consulted_on: 2026-11-28
+    verified: false
+    note: >-
+      30 % depuis le 1er septembre 2023 (CSS L137-12), sur la part de l'indemnité exonérée de cotisations sociales ;
+      porté à 40 % au 1er janvier 2026 par la LFSS 2026 (article 15). Lu sur des sources secondaires (France Travail,
+      open.lefebvre-dalloz.fr), urssaf.fr injoignable. Le salarié en droit à une retraite à taux plein n'est pas couvert.
+
+  # --- Amortissements (lot 3, étape 3.4 : le dégressif des immobilisations) -----------------------
+  - key: fiscal.depreciation.declining_balance_coefficients
+    label: Amortissement dégressif - coefficients fiscaux selon la durée d'utilisation
+    value: {three_or_four_years: 1.25, five_or_six_years: 1.75, over_six_years: 2.25}
+    unit: coefficient
+    effective_from: 2001-01-01
+    source_url: https://bofip.impots.gouv.fr/bofip/4699-PGP.html
+    consulted_on: 2026-11-27
+    verified: true
+    note: >-
+      BOI-BIC-AMT-20-20-30 (version en vigueur depuis le 12/09/2012), art. 39 A CGI : 1,25 pour une durée de 3 ou
+      4 ans, 1,75 pour 5 ou 6 ans, 2,25 au-delà de 6 ans ; aucun dégressif en dessous de 3 ans. Taux dégressif =
+      taux linéaire × coefficient, à compter du premier jour du mois d'acquisition ; passage au linéaire quand le
+      taux linéaire sur la durée restante devient supérieur. Règle stable, reprise telle quelle pour 2025 et 2026.
+
+  # --- TVA : régularisation sur immobilisations (lot 3, étape 3.4b : cession sans TVA) ------------
+  - key: fiscal.vat.asset_regularisation_years
+    label: TVA déduite sur une immobilisation - période de régularisation, en années (bien meuble, immeuble)
+    value: {movable: 5, building: 20}
+    unit: ans
+    effective_from: 2008-01-01
+    source_url: https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006069569/LEGISCTA000006162803/
+    consulted_on: 2026-11-28
+    verified: false
+    note: >-
+      CGI, annexe II, art. 207 : la TVA déduite sur une immobilisation cédée sans TVA avant la fin de la période de
+      régularisation est reversée pour autant de cinquièmes (biens meubles) ou de vingtièmes (immeubles) qu'il reste
+      d'années à courir ; l'année d'acquisition compte pour la première, celle de la cession comme écoulée. Valeurs de
+      mémoire, ni Légifrance ni le BOFiP (BOI-TVA-DED-60-20-10) n'ont répondu à la consultation : à relire.
+
+  # --- TVA : régimes, codes et formulaire CA3 (lot 3, étape 3.1a) ------------------------------------
+  - key: fiscal.vat.franchise_thresholds
+    label: Franchise en base de TVA - seuils de chiffre d'affaires HT
+    value:
+      sales_and_accommodation: {base: 85000, increased: 93500}
+      services: {base: 37500, increased: 41250}
+    unit: EUR
+    effective_from: 2025-01-01
+    source_url: https://entreprendre.service-public.fr/vosdroits/F21746
+    consulted_on: 2026-11-27
+    verified: true
+    note: >-
+      Fiche vérifiée le 01/01/2026 et page TVA d'impots.gouv (modifiée le 21/05/2026). Seuil de base - chiffre d'affaires
+      N-1 ; seuil majoré - chiffre d'affaires N (dépassement : sortie de la franchise). Le seuil unique de 25 000 € de la
+      LF 2025 a été abandonné.
+  - key: fiscal.vat.normal_regime
+    label: Régime réel normal de TVA - périodicité
+    value: {declaration: "3310-CA3 mensuelle", quarterly_if_annual_vat_below: 4000}
+    unit: EUR
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/3310-ca3-sd/2025/3310-ca3-sd_5047.pdf
+    consulted_on: 2026-11-27
+    verified: false
+    note: CA3 trimestrielle possible si la TVA due annuellement est inférieure à 4 000 € (notice 3310-NOT-CA3-SD).
+  - key: fiscal.vat.ca3_form_lines
+    label: Déclaration 3310-CA3-SD - cadres, lignes et cases (millésime 2025, CERFA 10963*30)
+    value:
+      groups:
+        - title: "A. Montant des opérations réalisées - opérations imposables (HT)"
+          lines:
+            - {line: "A1", label: "Ventes, prestations de services", box: "0979", cols: base}
+            - {line: "A2", label: "Autres opérations imposables", box: "0981", cols: base}
+            - {line: "A3", label: "Achats de prestations de services réalisés auprès d'un assujetti non établi en France (art. 283-2 du CGI)", box: "0044", cols: base}
+            - {line: "A4", label: "Importations (autres que les produits pétroliers)", box: "0056", cols: base}
+            - {line: "A5", label: "Sorties de régime fiscal suspensif (autres que les produits pétroliers) et sorties de régime particulier douanier", box: "0051", cols: base}
+            - {line: "B1", label: "Mises à la consommation de produits pétroliers", box: "0048", cols: base}
+            - {line: "B2", label: "Acquisitions intracommunautaires", box: "0031", cols: base}
+            - {line: "B3", label: "Achats d'électricité, de gaz naturel, de chaleur ou de froid imposables en France", box: "0030", cols: base}
+            - {line: "B4", label: "Achats de biens ou de prestations de services réalisés auprès d'un assujetti non établi en France (art. 283-1 du CGI)", box: "0040", cols: base}
+            - {line: "B5", label: "Régularisations", box: "0036", cols: base}
+        - title: "A. Montant des opérations réalisées - opérations non imposables"
+          lines:
+            - {line: "E1", label: "Exportations hors UE", box: "0032", cols: base}
+            - {line: "E2", label: "Autres opérations non imposables", box: "0033", cols: base}
+            - {line: "E3", label: "Ventes à distance taxables dans un autre État membre au profit des personnes non assujetties - Ventes B to C", box: "0047", cols: base}
+            - {line: "E4", label: "Importations (autres que les produits pétroliers)", box: "0052", cols: base}
+            - {line: "E5", label: "Sorties de régime fiscal suspensif (autres que les produits pétroliers)", box: "0053", cols: base}
+            - {line: "E6", label: "Importations placées sous régime fiscal suspensif (autres que les produits pétroliers)", box: "0054", cols: base}
+            - {line: "F1", label: "Acquisitions intracommunautaires", box: "0055", cols: base}
+            - {line: "F2", label: "Livraisons intracommunautaires à destination d'une personne assujettie - Ventes B to B", box: "0034", cols: base}
+            - {line: "F3", label: "Livraisons d'électricité, de gaz naturel, de chaleur ou de froid non imposables en France", box: "0029", cols: base}
+            - {line: "F4", label: "Mises à la consommation de produits pétroliers", box: "0049", cols: base}
+            - {line: "F5", label: "Importations de produits pétroliers placées sous régime fiscal suspensif", box: "0050", cols: base}
+            - {line: "F6", label: "Achats en franchise", box: "0037", cols: base}
+            - {line: "F7", label: "Ventes de biens ou prestations de services réalisées par un assujetti non établi en France (art. 283-1 du CGI)", box: "0043", cols: base}
+            - {line: "F8", label: "Régularisations", box: "0039", cols: base}
+            - {line: "F9", label: "Opérations internes réalisées entre membres d'un assujetti unique", box: "0061", cols: base}
+        - title: "B. Décompte de la TVA à payer - TVA brute"
+          lines:
+            - {line: "08", label: "Taux normal 20 % (base HT et taxe due)", box: "0207", cols: base_tax}
+            - {line: "09", label: "Taux réduit 5,5 %", box: "0105", cols: base_tax}
+            - {line: "9B", label: "Taux réduit 10 %", box: "0151", cols: base_tax}
+            - {line: "10", label: "DOM - taux normal 8,5 %", box: "0201", cols: base_tax}
+            - {line: "11", label: "DOM - taux réduit 2,1 %", box: "0100", cols: base_tax}
+            - {line: "T1", label: "DOM - taux de 1,75 %", box: "1120", cols: base_tax}
+            - {line: "T2", label: "DOM - taux de 1,05 %", box: "1110", cols: base_tax}
+            - {line: "TC", label: "Corse - taux de 13 %", box: "1090", cols: base_tax}
+            - {line: "T3", label: "Corse - taux de 10 %", box: "1081", cols: base_tax}
+            - {line: "T4", label: "Corse - taux de 2,1 %", box: "1050", cols: base_tax}
+            - {line: "T5", label: "Corse - taux de 0,9 %", box: "1040", cols: base_tax}
+            - {line: "T6", label: "France continentale - taux de 2,1 %", box: "1010", cols: base_tax}
+            - {line: "T7", label: "Retenue de TVA sur droits d'auteur", box: "0990", cols: base_tax}
+            - {line: "13", label: "Anciens taux", box: "0900", cols: base_tax}
+            - {line: "P1", label: "Produits pétroliers - taux normal 20 %", box: "0208", cols: base_tax}
+            - {line: "P2", label: "Produits pétroliers - taux réduit 13 %", box: "0152", cols: base_tax}
+            - {line: "I1", label: "Importations - taux normal 20 %", box: "0210", cols: base_tax}
+            - {line: "I2", label: "Importations - taux réduit 10 %", box: "0211", cols: base_tax}
+            - {line: "I3", label: "Importations - taux réduit 8,5 %", box: "0212", cols: base_tax}
+            - {line: "I4", label: "Importations - taux réduit 5,5 %", box: "0213", cols: base_tax}
+            - {line: "I5", label: "Importations - taux réduit 2,1 %", box: "0214", cols: base_tax}
+            - {line: "I6", label: "Importations - taux réduit 1,05 %", box: "0215", cols: base_tax}
+            - {line: "15", label: "TVA antérieurement déduite à reverser", box: "0600", cols: tax}
+            - {line: "5B", label: "Sommes à ajouter, y compris acompte congés", box: "0602", cols: tax}
+            - {line: "16", label: "Total de la TVA brute due (lignes 08 à 5B)", box: "", cols: total}
+            - {line: "17", label: "Dont TVA sur acquisitions intracommunautaires", box: "0035", cols: of_which}
+            - {line: "18", label: "Dont TVA sur opérations à destination de Monaco", box: "0038", cols: of_which}
+        - title: "B. Décompte de la TVA à payer - TVA déductible"
+          lines:
+            - {line: "19", label: "Biens constituant des immobilisations", box: "0703", cols: tax}
+            - {line: "20", label: "Autres biens et services", box: "0702", cols: tax}
+            - {line: "21", label: "Autre TVA à déduire", box: "0059", cols: tax}
+            - {line: "22", label: "Report du crédit apparaissant ligne 27 de la précédente déclaration", box: "8001", cols: tax}
+            - {line: "2C", label: "Sommes à imputer, y compris acompte congés", box: "0603", cols: tax}
+            - {line: "22A", label: "Coefficient de taxation unique applicable pour la période s'il est différent de 100 %", box: "", cols: rate}
+            - {line: "23", label: "Total TVA déductible (lignes 19 à 2C)", box: "", cols: total}
+            - {line: "24", label: "Dont TVA déductible sur importations hors produits pétroliers", box: "0710", cols: of_which}
+            - {line: "2E", label: "Dont TVA déductible sur les produits pétroliers", box: "0711", cols: of_which}
+        - title: "B. Décompte de la TVA à payer - crédit, TVA due"
+          lines:
+            - {line: "25", label: "Crédit de TVA (ligne 23 - ligne 16)", box: "0705", cols: total}
+            - {line: "TD", label: "TVA due (ligne 16 - ligne 23)", box: "8900", cols: total}
+            - {line: "26", label: "Remboursement de crédit de TVA demandé sur formulaire n° 3519", box: "8002", cols: tax}
+            - {line: "AA", label: "Crédit de TVA transféré à la société tête de groupe (3310-CA3G)", box: "8005", cols: none}
+            - {line: "27", label: "Crédit de TVA à reporter (ligne 25 - ligne 26), à reporter ligne 22 de la déclaration suivante", box: "8003", cols: total}
+            - {line: "X5", label: "Crédit d'accise sur les énergies des consommateurs imputé sur la TVA", box: "8103", cols: none}
+            - {line: "28", label: "TVA nette due (ligne TD - ligne X5)", box: "8901", cols: total}
+            - {line: "29", label: "Taxes assimilées calculées sur l'annexe n° 3310-A", box: "9979", cols: none}
+            - {line: "Y5", label: "Remboursement de reliquat d'accise sur les énergies demandé par les consommateurs", box: "8113", cols: none}
+            - {line: "Y6", label: "Reliquat d'accise transféré à la société tête de groupe", box: "8114", cols: none}
+            - {line: "Z5", label: "Total de l'accise sur les énergies dû par les consommateurs", box: "8123", cols: none}
+            - {line: "AB", label: "Total à payer acquitté par la société tête de groupe (lignes 28 + 29 + Z5)", box: "9991", cols: none}
+            - {line: "32", label: "Total à payer (lignes 28 + 29 + Z5 - AB)", box: "9992", cols: total}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/3310-ca3-sd/2025/3310-ca3-sd_4931.pdf
+    consulted_on: 2026-11-27
+    verified: true
+    note: >-
+      Lu sur le PDF officiel du formulaire ; les millésimes 2025 et 2026 portent les mêmes lignes et les mêmes cases. cols
+      dit ce que porte une ligne dans Peyra : base, base_tax (base et taxe), tax, total (calculé, fiscal.vat.ca3_totals),
+      of_which (« dont »), rate (coefficient), none (accise sur les énergies, annexe 3310-A et groupes : non construits).
+  - key: fiscal.vat.ca3_totals
+    label: Déclaration 3310-CA3 - enchaînement des totaux et du solde
+    value:
+      gross_vat: {line: "16", sums_group: 2}
+      deductible_vat: {line: "23", sums_group: 3}
+      previous_credit: "22"
+      credit: "25"
+      vat_due: "TD"
+      refund: "26"
+      credit_to_carry: "27"
+      net_vat_due: "28"
+      total_due: "32"
+      coefficient: "22A"
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/3310-ca3-sd/2026/3310-ca3-sd_5377.pdf
+    consulted_on: 2026-11-27
+    verified: true
+    note: >-
+      Lu sur le formulaire (millésimes 2025 et 2026, mêmes lignes) : ligne 16 = total des lignes 08 à 5B (groupe 2 de
+      fiscal.vat.ca3_form_lines, lignes à taxe) ; ligne 23 = total des lignes 19 à 2C (groupe 3) ; 25 = 23 - 16 (crédit),
+      TD = 16 - 23 (TVA due) ; 27 = 25 - 26, à reporter ligne 22 de la déclaration suivante ; 28 = TD - X5 ; 32 = 28 + 29 +
+      Z5 - AB. Peyra ne construit ni l'accise sur les énergies (X5, Z5), ni l'annexe 3310-A (29), ni les groupes (AA, AB).
+  - key: fiscal.vat.codes
+    label: Codes de TVA - nature d'une opération et lignes de la CA3 qu'elle alimente
+    value:
+      domestic_sale: {label: "Ventes et prestations en France", base_line: "A1", rate_lines: {normal: "08", intermediate: "9B", reduced: "09", super_reduced: "T6"}}
+      intra_acquisition: {label: "Acquisitions intracommunautaires de biens (TVA autoliquidée)", base_line: "B2", rate_lines: {normal: "08", intermediate: "9B", reduced: "09", super_reduced: "T6"}, of_which_line: "17"}
+      foreign_services: {label: "Prestations reçues d'un assujetti non établi en France (TVA autoliquidée, art. 283-2)", base_line: "A3", rate_lines: {normal: "08", intermediate: "9B", reduced: "09", super_reduced: "T6"}}
+      domestic_reverse_charge: {label: "Autoliquidation en France (sous-traitance du bâtiment, art. 283-2 nonies)", base_line: "A2", rate_lines: {normal: "08", intermediate: "9B", reduced: "09", super_reduced: "T6"}}
+      import: {label: "Importations (TVA autoliquidée)", base_line: "A4", rate_lines: {normal: "I1", intermediate: "I2", reduced: "I4", super_reduced: "I5"}}
+      intra_supply: {label: "Livraisons intracommunautaires à un assujetti (exonérées)", base_line: "F2"}
+      export: {label: "Exportations hors de l'Union européenne (exonérées)", base_line: "E1"}
+      deductible_assets: {label: "TVA déductible sur immobilisations", tax_line: "19"}
+      deductible_other: {label: "TVA déductible sur autres biens et services", tax_line: "20"}
+      deductible_import: {label: "TVA déductible sur importations", tax_line: "20", of_which_line: "24"}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/3310-ca3-sd/2026/3310-ca3-sd_5377.pdf
+    consulted_on: 2026-11-28
+    verified: false
+    note: >-
+      Rattachement établi d'après les intitulés du formulaire (fiscal.vat.ca3_form_lines), la notice 3310-NOT-CA3-SD n'a pas
+      été relue pendant l'étape : base des acquisitions intracommunautaires en B2 et taxe sur la ligne du taux avec « dont »
+      ligne 17 ; services d'un prestataire non établi en A3 ; importations autoliquidées en A4 et lignes I1 à I5, déduction
+      en 20 avec « dont » ligne 24 ; autoliquidation intérieure (sous-traitance du bâtiment) en A2, le point le moins sûr ;
+      livraisons intracommunautaires en F2, exportations en E1. À relire sur la notice.
+  - key: fiscal.vat.eu_member_states
+    label: États membres de l'Union européenne (codes pays ISO 3166 ; la Grèce s'écrit EL dans un numéro de TVA)
+    value: [AT, BE, BG, CY, CZ, DE, DK, EE, ES, FI, FR, GR, HR, HU, IE, IT, LT, LU, LV, MT, NL, PL, PT, RO, SE, SI, SK]
+    unit: text
+    effective_from: 2020-02-01
+    source_url: https://european-union.europa.eu/principles-countries-history/eu-countries_fr
+    consulted_on: 2026-11-28
+    verified: false
+    note: >-
+      Les vingt-sept États membres depuis la sortie du Royaume-Uni (1er février 2020). Liste de mémoire, la page n'a pas été
+      relue pendant l'étape. Sert à reconnaître une opération intracommunautaire par le pays du tiers.
+  - key: fiscal.vat.ca3_due_day
+    label: Déclaration 3310-CA3 - date limite de dépôt et de paiement, jour du mois suivant la période
+    value: 19
+    unit: jour du mois suivant
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/professionnel/calendrier-fiscal
+    consulted_on: 2026-11-28
+    verified: false
+    note: >-
+      Le calendrier fiscal dit « entre le 15 et le 24 (ou 26) du mois, à la date figurant dans votre espace
+      professionnel » : le jour exact dépend de la forme de l'entreprise, de l'initiale de son nom et de son
+      département (article 39 de l'annexe IV du CGI), que la page BOFiP n'a pas permis de relire. Peyra retient un jour
+      unique pour toutes les sociétés, le 19 (celui de design-ux.md § 4.6), sans report d'une échéance tombant un samedi,
+      un dimanche ou un jour férié. Règle reprise telle quelle pour 2025 et 2026.
+
+  - key: fiscal.corporate_tax.rates
+    label: Impôt sur les sociétés - taux normal et taux réduit des PME
+    value: {normal_rate: 25, sme_reduced_rate: 15, sme_reduced_rate_profit_ceiling: 42500, sme_turnover_ceiling: 10000000}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/international-professionnel/fiscalite-des-entreprises
+    consulted_on: 2026-11-27
+    verified: true
+    note: >-
+      Données préparées (taux normal lu « pour les exercices ouverts à compter du 1er janvier 2022 »). Taux réduit
+      de 15 % jusqu'à 42 500 € de bénéfice par période de douze mois, si le chiffre d'affaires HT ramené à douze
+      mois est au plus de 10 000 000 € et le capital entièrement libéré et détenu à 75 % au moins par des personnes
+      physiques (service-public F23575). Les taux sont en pourcentage.
+  - key: fiscal.corporate_tax.instalments
+    label: IS - échéances des acomptes et du solde
+    value: {instalment_dates: ["03-15", "06-15", "09-15", "12-15"], no_instalment_below: 3000, balance_day: 15, balance_months_after_close: 4, balance_months_after_december_close: 5}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://entreprendre.service-public.gouv.fr/vosdroits/F23575
+    consulted_on: 2026-11-27
+    verified: false
+    note: >-
+      Lu en version 2026 (aucun acompte si l'impôt est inférieur à 3 000 € ; acomptes les 15 mars, 15 juin,
+      15 septembre et 15 décembre ; solde le 15 du 4e mois suivant la clôture, le 15 mai pour une clôture au
+      31 décembre), inchangé à notre connaissance pour 2025. Dates en mois-jour ; une échéance un jour non ouvré
+      n'est pas reportée.
+  - key: fiscal.corporate_tax.loss_carryforward
+    label: IS - plafond d'imputation des déficits reportés en avant
+    value: {ceiling: 1000000, excess_share: 50}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://entreprendre.service-public.gouv.fr/vosdroits/F23628
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      « Il est limité à 1 million € par an, majoré de 50 % de la fraction du bénéfice supérieure à ce plafond »
+      (page vérifiée le 20/02/2026 ; article 209 I du CGI, règle des exercices clos depuis le 31/12/2012). Lu sur la
+      page actuelle, non sur une source datée 2025.
+  # --- Impôt sur les sociétés (step 3.7a) --------------------------------------------------------
+  - key: fiscal.corporate_tax.instalment_fraction
+    label: IS - fraction de l'impôt de référence versée à chaque acompte
+    value: 0.25
+    unit: coefficient
+    effective_from: 2025-01-01
+    source_url: https://bofip.impots.gouv.fr/bofip/3558-PGP.html
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Chaque acompte vaut le quart de l'impôt calculé sur le résultat du dernier exercice clos (taux normal et
+      taux réduit des PME) ; le premier acompte d'un exercice se calcule sur l'avant-dernier exercice clos et
+      se régularise au deuxième. Règle des données préparées (connaissance générale) : la page BOFiP
+      BOI-IS-DECLA-20-10-10 refuse la lecture automatique (403) et ses extraits ne donnent plus les
+      pourcentages. À relire.
+  - key: fiscal.corporate_tax.form_2058a
+    label: 2058-A-SD Détermination du résultat fiscal - lignes reprises par Peyra et lecture des comptes
+    value:
+      reintegrations:
+        - {code: WA, label: "Bénéfice comptable de l'exercice", books: profit}
+        - {code: WD, label: "Avantages personnels non déductibles (sauf amortissements)"}
+        - {code: WE, label: "Amortissements excédentaires (art. 39-4 du CGI) et autres amortissements non déductibles"}
+        - {code: WF, label: "Autres charges et dépenses somptuaires (art. 39-4 du CGI)"}
+        - {code: WG, label: "Taxe sur les véhicules des sociétés (entreprises à l'IS)", books: debit_balance, accounts: ["63514"]}
+        - {code: XE, label: "Charges non admises en déduction du résultat fiscal", sum: [WD, WE, WF, WG]}
+        - {code: WI, label: "Provisions et charges à payer non déductibles (2058-B, cadre III)"}
+        - {code: WJ, label: "Amendes et pénalités", books: debit_balance, accounts: ["6582"]}
+        - {code: XZ, label: "Charges financières (art. 39-1-3° et 212 bis du CGI)"}
+        - {code: XW, label: "Provisions, amendes et charges financières non déductibles", sum: [WI, WJ, XZ]}
+        - {code: I7, label: "Impôt sur les sociétés", books: debit_balance, accounts: ["695", "696"]}
+        - {code: WL, label: "Quote-part dans les bénéfices réalisés par une société de personnes ou un GIE"}
+        - {code: I8, label: "Moins-values nettes à long terme imposées aux taux de 15 % ou de 19 %"}
+        - {code: WN, label: "Fraction imposable des plus-values nettes à court terme réalisées au cours d'exercices antérieurs"}
+        - {code: WQ, label: "Réintégrations diverses (à détailler sur feuillet séparé)"}
+      reintegrations_total: {code: WR, label: "Total I"}
+      deductions:
+        - {code: WS, label: "Perte comptable de l'exercice", books: loss}
+        - {code: WT, label: "Quote-part dans les pertes subies par une société de personnes ou un GIE"}
+        - {code: WU, label: "Provisions et charges à payer non déductibles, antérieurement taxées et réintégrées dans le résultat comptable de l'exercice (2058-B, cadre III)"}
+        - {code: WV, label: "Plus-values nettes à long terme imposées au taux de 15 %"}
+        - {code: WH, label: "Plus-values nettes à long terme imposées au taux de 0 %"}
+        - {code: WP, label: "Plus-values nettes à long terme imposées au taux de 19 %"}
+        - {code: WZ, label: "Fraction des plus-values nettes à court terme de l'exercice dont l'imposition est différée"}
+        - {code: XA, label: "Régime des sociétés mères et des filiales : produits nets des actions et parts d'intérêts"}
+        - {code: XD, label: "Majoration d'amortissement"}
+        - {code: XG, label: "Déductions diverses (à détailler sur feuillet séparé)"}
+      deductions_total: {code: XH, label: "Total II"}
+      result:
+        profit: {code: XI, label: "Résultat fiscal avant imputation des déficits reportables : bénéfice (I moins II)"}
+        loss: {code: XJ, label: "Résultat fiscal avant imputation des déficits reportables : déficit (II moins I)"}
+        imputed: {code: XL, label: "Déficits antérieurs imputés sur les résultats de l'exercice"}
+        taxable: {code: XN, label: "Résultat fiscal : bénéfice"}
+        to_carry: {code: XO, label: "Résultat fiscal : déficit reportable en avant"}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: true
+    note: >-
+      Cases et intitulés relus sur le PDF de la liasse millésime 2026 (exercices 2025) le 29/11/2026, les mêmes pour
+      les exercices 2026 ; WE, WG, WQ et XG attribués avec la notice 2032-NOT-SD (mise en page ambiguë). Peyra ne
+      reprend que les lignes courantes (régimes particuliers, zones d'entreprises, report en arrière, taxation au
+      tonnage non construits). « books » dit ce que Peyra lit dans les comptes des PCG 2025 et 2026 : profit et
+      loss, le résultat du compte de résultat ; debit_balance, le solde débiteur des comptes nommés (63514 taxe
+      sur les véhicules des sociétés, 6582 pénalités et amendes fiscales et pénales, 695 et 696 impôts sur les
+      bénéfices). Une ligne `sum` est un sous-total ; Total I et Total II additionnent les autres lignes.
+  - key: fiscal.corporate_tax.form_2058b
+    label: 2058-B-SD cadre I - suivi des déficits
+    value:
+      carried_forward: {code: K4, label: "Déficits restant à reporter au titre de l'exercice précédent"}
+      imputed: {code: K5, label: "Déficits imputés (ligne XL du 2058-A)"}
+      remaining: {code: K6, label: "Déficits reportables (K4 moins K5)"}
+      year_loss: {code: YJ, label: "Déficit de l'exercice (ligne XO du 2058-A)"}
+      total: {code: YK, label: "Total des déficits restant à reporter (K6 plus YJ)"}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: true
+    note: >-
+      Relu sur le PDF de la liasse millésime 2026 le 29/11/2026. Les déficits transférés (K4 bis, K4 ter) et le
+      report en arrière (XB) ne sont pas construits.
+  - key: fiscal.corporate_tax.form_2058c
+    label: 2058-C-SD - tableau d'affectation du résultat et lecture des comptes
+    value:
+      origins:
+        - {code: "0C", label: "Report à nouveau figurant au bilan de l'exercice antérieur", books: debit_movements, accounts: ["110"]}
+        - {code: "0D", label: "Résultat de l'exercice précédent", books: debit_movements, accounts: ["120"]}
+        - {code: "0E", label: "Prélèvements sur les réserves", books: debit_movements, accounts: ["106"]}
+      origins_total: {code: "0F", label: "Total I"}
+      allocations:
+        - {code: ZB, label: "Affectations aux réserves : réserves légales", books: credit_movements, accounts: ["1061"]}
+        - {code: ZD, label: "Affectations aux réserves : autres réserves", books: credit_movements, accounts: ["1062", "1063", "1064", "1068"]}
+        - {code: ZE, label: "Dividendes", books: credit_movements, accounts: ["457"]}
+        - {code: ZF, label: "Autres répartitions"}
+        - {code: ZG, label: "Report à nouveau", books: credit_movements, accounts: ["110"]}
+      allocations_total: {code: ZH, label: "Total II"}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: true
+    note: >-
+      Cases relues sur le PDF de la liasse millésime 2026 le 29/11/2026 (origines ØC, ØD, ØE, total ØF : le zéro
+      barré est écrit 0). Le total I doit égaler le total II. Peyra lit les mouvements de l'exercice hors
+      à-nouveaux : débits de 110, 120 et 106 pour les origines, crédits de 1061, des autres réserves, de 457 et
+      de 110 pour les affectations. Le report à nouveau débiteur (119) et les renseignements divers ne sont pas
+      construits.
+
+  # --- Liasse du régime réel normal (étape 3.7b) -------------------------------------------------
+  # Chaque formulaire : ses sections (colonnes et lignes) ; une ligne porte ses cases (`codes`, une par
+  # colonne, ~ là où le formulaire n'imprime pas de case), son intitulé, la rubrique où elle s'inscrit
+  # (`heading`) ; `sums` donne, case par case, les cases qu'un total additionne (« - » retranche) ;
+  # `roles` nomme les cases que Peyra lit ailleurs (contrôles, arrondi). Aucune case n'est écrite dans
+  # le code : la correspondance des postes du bilan et du compte de résultat avec ces cases est
+  # fixtures/accounting/liasse/<plan>.yaml.
+  - key: fiscal.corporate_tax.form_2050
+    label: 2050-SD Bilan - actif - lignes, cases et totaux
+    value:
+      form: "2050-SD"
+      title: "Bilan - actif"
+      roles: {assets_gross: CO, assets_depreciation: "1A"}
+      sections:
+        - columns: ["Brut", "Amortissements, provisions"]
+          net: true
+          lines:
+            - {codes: [AA, ~], label: "Capital souscrit non appelé (I)"}
+            - {codes: [AB, AC], label: "Frais d'établissement", heading: "Actif immobilisé · Immobilisations incorporelles"}
+            - {codes: [CX, CQ], label: "Frais de développement", heading: "Actif immobilisé · Immobilisations incorporelles"}
+            - {codes: [AF, AG], label: "Concessions, brevets et droits similaires", heading: "Actif immobilisé · Immobilisations incorporelles"}
+            - {codes: [AH, AI], label: "Fonds commercial", heading: "Actif immobilisé · Immobilisations incorporelles"}
+            - {codes: [AJ, AK], label: "Autres immobilisations incorporelles", heading: "Actif immobilisé · Immobilisations incorporelles"}
+            - {codes: [AL, AM], label: "Avances et acomptes sur immobilisations incorporelles", heading: "Actif immobilisé · Immobilisations incorporelles"}
+            - {codes: [AN, AO], label: "Terrains", heading: "Actif immobilisé · Immobilisations corporelles"}
+            - {codes: [AP, AQ], label: "Constructions", heading: "Actif immobilisé · Immobilisations corporelles"}
+            - {codes: [AR, AS], label: "Installations techniques, matériel et outillage industriels", heading: "Actif immobilisé · Immobilisations corporelles"}
+            - {codes: [AT, AU], label: "Autres immobilisations corporelles", heading: "Actif immobilisé · Immobilisations corporelles"}
+            - {codes: [AV, AW], label: "Immobilisations en cours, avances et acomptes", heading: "Actif immobilisé · Immobilisations corporelles"}
+            - {codes: [CS, CT], label: "Participations", heading: "Actif immobilisé · Immobilisations financières"}
+            - {codes: [CU, CV], label: "Titres immobilisés de l'activité de portefeuille", heading: "Actif immobilisé · Immobilisations financières"}
+            - {codes: [BB, BC], label: "Créances rattachées à des participations", heading: "Actif immobilisé · Immobilisations financières"}
+            - {codes: [BD, BE], label: "Autres titres immobilisés", heading: "Actif immobilisé · Immobilisations financières"}
+            - {codes: [BF, BG], label: "Prêts", heading: "Actif immobilisé · Immobilisations financières"}
+            - {codes: [BH, BI], label: "Autres immobilisations financières", heading: "Actif immobilisé · Immobilisations financières"}
+            - codes: [BJ, BK]
+              label: "Total (II)"
+              sums: {BJ: [AB, CX, AF, AH, AJ, AL, AN, AP, AR, AT, AV, CS, CU, BB, BD, BF, BH], BK: [AC, CQ, AG, AI, AK, AM, AO, AQ, AS, AU, AW, CT, CV, BC, BE, BG, BI]}
+            - {codes: [BL, BM], label: "Matières premières, approvisionnements", heading: "Actif circulant · Stocks"}
+            - {codes: [BN, BO], label: "En cours de production de biens", heading: "Actif circulant · Stocks"}
+            - {codes: [BP, BQ], label: "En cours de production de services", heading: "Actif circulant · Stocks"}
+            - {codes: [BR, BS], label: "Produits intermédiaires et finis", heading: "Actif circulant · Stocks"}
+            - {codes: [BT, BU], label: "Marchandises", heading: "Actif circulant · Stocks"}
+            - {codes: [BV, BW], label: "Avances et acomptes versés sur commandes", heading: "Actif circulant"}
+            - {codes: [BX, BY], label: "Clients et comptes rattachés", heading: "Actif circulant · Créances"}
+            - {codes: [BZ, CA], label: "Autres créances", heading: "Actif circulant · Créances"}
+            - {codes: [CB, CC], label: "Capital souscrit et appelé, non versé", heading: "Actif circulant · Créances"}
+            - {codes: [CD, CE], label: "Valeurs mobilières de placement", heading: "Actif circulant · Divers"}
+            - {codes: [CF, CG], label: "Disponibilités", heading: "Actif circulant · Divers"}
+            - {codes: [CH, CI], label: "Charges constatées d'avance", heading: "Actif circulant · Comptes de régularisation"}
+            - codes: [CJ, CK]
+              label: "Total (III)"
+              sums: {CJ: [BL, BN, BP, BR, BT, BV, BX, BZ, CB, CD, CF, CH], CK: [BM, BO, BQ, BS, BU, BW, BY, CA, CC, CE, CG, CI]}
+            - {codes: [CW, ~], label: "Frais d'émission d'emprunt à étaler (IV)"}
+            - {codes: [CM, ~], label: "Primes de remboursement des obligations (V)"}
+            - {codes: [CN, ~], label: "Écarts de conversion actif (VI)"}
+            - codes: [CO, "1A"]
+              label: "Total général (I à VI)"
+              sums: {CO: [AA, BJ, CJ, CW, CM, CN], "1A": [BK, CK]}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2025 (millésime 2026). Totaux et rubriques non relus sur le PDF : verified false (A-VERIFIER). Cases et intitulés des données préparées (lecture du PDF de la liasse millésime 2026, 27/11/2026) ;
+      rubriques et totaux (II, III, total général) selon la mise en page du formulaire. La colonne 3 (net) n'a pas de
+      case imprimée : brut moins amortissements. Les renvois (CP, CR) et la colonne de l'exercice N-1 ne sont pas
+      construits.
+  - key: fiscal.corporate_tax.form_2051
+    label: 2051-SD Bilan - passif avant répartition - lignes, cases et totaux
+    value:
+      form: "2051-SD"
+      title: "Bilan - passif avant répartition"
+      roles: {liabilities: EE, balance_sheet_result: DI}
+      sections:
+        - columns: ["Exercice N"]
+          lines:
+            - {codes: [DA], label: "Capital social ou individuel", heading: "Capitaux propres"}
+            - {codes: [DB], label: "Primes d'émission, de fusion, d'apport", heading: "Capitaux propres"}
+            - {codes: [DC], label: "Écarts de réévaluation (dont écart d'équivalence)", heading: "Capitaux propres"}
+            - {codes: [DD], label: "Réserve légale", heading: "Capitaux propres · Réserves"}
+            - {codes: [DE], label: "Réserves statutaires ou contractuelles", heading: "Capitaux propres · Réserves"}
+            - {codes: [DF], label: "Réserves réglementées", heading: "Capitaux propres · Réserves"}
+            - {codes: [DG], label: "Autres réserves", heading: "Capitaux propres · Réserves"}
+            - {codes: [DH], label: "Report à nouveau", heading: "Capitaux propres"}
+            - {codes: [DI], label: "Résultat de l'exercice (bénéfice ou perte)", heading: "Capitaux propres"}
+            - {codes: [DJ], label: "Subventions d'investissement", heading: "Capitaux propres"}
+            - {codes: [DK], label: "Provisions réglementées", heading: "Capitaux propres"}
+            - {codes: [DL], label: "Total (I)", sums: {DL: [DA, DB, DC, DD, DE, DF, DG, DH, DI, DJ, DK]}}
+            - {codes: [DM], label: "Produit des émissions de titres participatifs", heading: "Autres fonds propres"}
+            - {codes: [DN], label: "Avances conditionnées", heading: "Autres fonds propres"}
+            - {codes: [DO], label: "Total (II)", sums: {DO: [DM, DN]}}
+            - {codes: [DP], label: "Provisions pour risques", heading: "Provisions pour risques et charges"}
+            - {codes: [DQ], label: "Provisions pour charges", heading: "Provisions pour risques et charges"}
+            - {codes: [DR], label: "Total (III)", sums: {DR: [DP, DQ]}}
+            - {codes: [DS], label: "Emprunts obligataires convertibles", heading: "Dettes"}
+            - {codes: [DT], label: "Autres emprunts obligataires", heading: "Dettes"}
+            - {codes: [DU], label: "Emprunts et dettes auprès des établissements de crédit", heading: "Dettes"}
+            - {codes: [DV], label: "Emprunts et dettes financières divers", heading: "Dettes"}
+            - {codes: [D1], label: "Instruments financiers à terme", heading: "Dettes"}
+            - {codes: [DW], label: "Avances et acomptes reçus sur commandes en cours", heading: "Dettes"}
+            - {codes: [DX], label: "Dettes fournisseurs et comptes rattachés", heading: "Dettes"}
+            - {codes: [DY], label: "Dettes fiscales et sociales", heading: "Dettes"}
+            - {codes: [DZ], label: "Dettes sur immobilisations et comptes rattachés", heading: "Dettes"}
+            - {codes: [EA], label: "Autres dettes", heading: "Dettes"}
+            - {codes: [EB], label: "Produits constatés d'avance", heading: "Dettes · Comptes de régularisation"}
+            - {codes: [EC], label: "Total (IV)", sums: {EC: [DS, DT, DU, DV, D1, DW, DX, DY, DZ, EA, EB]}}
+            - {codes: [ED], label: "Écarts de conversion passif (V)"}
+            - {codes: [EE], label: "Total général (I à V)", sums: {EE: [DL, DO, DR, EC, ED]}}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2025 (millésime 2026). Totaux et rubriques non relus sur le PDF : verified false (A-VERIFIER). Cases et intitulés des données préparées (lecture du PDF, 27/11/2026) ; totaux I à V selon la mise en page
+      du formulaire. Les renvois (EK, EF, EG, EH) et la colonne N-1 ne sont pas construits.
+  - key: fiscal.corporate_tax.form_2052
+    label: 2052-SD Compte de résultat de l'exercice (en liste) - lignes, cases et totaux
+    value:
+      form: "2052-SD"
+      title: "Compte de résultat de l'exercice (en liste)"
+      roles: {}
+      sections:
+        - title: "Produits d'exploitation · chiffre d'affaires"
+          columns: ["France", "Exportations et livraisons intracommunautaires", "Total"]
+          lines:
+            - {codes: [FA, FB, FC], label: "Ventes de marchandises", sums: {FC: [FA, FB]}}
+            - {codes: [FD, FE, FF], label: "Production vendue - biens", sums: {FF: [FD, FE]}}
+            - {codes: [FG, FH, FI], label: "Production vendue - services", sums: {FI: [FG, FH]}}
+            - {codes: [FJ, FK, FL], label: "Chiffre d'affaires net", sums: {FJ: [FA, FD, FG], FK: [FB, FE, FH], FL: [FC, FF, FI]}}
+        - title: "Produits et charges"
+          columns: ["Exercice N"]
+          lines:
+            - {codes: [FM], label: "Production stockée", heading: "Produits d'exploitation"}
+            - {codes: [FN], label: "Production immobilisée", heading: "Produits d'exploitation"}
+            - {codes: [FO], label: "Subventions d'exploitation", heading: "Produits d'exploitation"}
+            - {codes: [FP], label: "Reprises sur amortissements et provisions, transferts de charges", heading: "Produits d'exploitation"}
+            - {codes: [F1], label: "Produits des cessions d'immobilisations incorporelles et corporelles", heading: "Produits d'exploitation"}
+            - {codes: [FQ], label: "Autres produits", heading: "Produits d'exploitation"}
+            - {codes: [FR], label: "Total des produits d'exploitation (I)", sums: {FR: [FL, FM, FN, FO, FP, F1, FQ]}}
+            - {codes: [FS], label: "Achats de marchandises (y compris droits de douane)", heading: "Charges d'exploitation"}
+            - {codes: [FT], label: "Variation de stock (marchandises)", heading: "Charges d'exploitation"}
+            - {codes: [FU], label: "Achats de matières premières et autres approvisionnements (y compris droits de douane)", heading: "Charges d'exploitation"}
+            - {codes: [FV], label: "Variation de stock (matières premières et approvisionnements)", heading: "Charges d'exploitation"}
+            - {codes: [FW], label: "Autres achats et charges externes", heading: "Charges d'exploitation"}
+            - {codes: [FX], label: "Impôts, taxes et versements assimilés", heading: "Charges d'exploitation"}
+            - {codes: [FY], label: "Salaires et traitements", heading: "Charges d'exploitation"}
+            - {codes: [FZ], label: "Charges sociales", heading: "Charges d'exploitation"}
+            - {codes: [GA], label: "Dotations d'exploitation - sur immobilisations : dotations aux amortissements", heading: "Charges d'exploitation"}
+            - {codes: [GB], label: "Dotations d'exploitation - sur immobilisations : dotations aux dépréciations", heading: "Charges d'exploitation"}
+            - {codes: [GC], label: "Dotations d'exploitation - sur actif circulant : dotations aux dépréciations", heading: "Charges d'exploitation"}
+            - {codes: [GD], label: "Dotations d'exploitation - pour risques et charges : dotations aux provisions", heading: "Charges d'exploitation"}
+            - {codes: [G1], label: "Valeurs comptables des immobilisations incorporelles et corporelles cédées", heading: "Charges d'exploitation"}
+            - {codes: [GE], label: "Autres charges", heading: "Charges d'exploitation"}
+            - {codes: [GF], label: "Total des charges d'exploitation (II)", sums: {GF: [FS, FT, FU, FV, FW, FX, FY, FZ, GA, GB, GC, GD, G1, GE]}}
+            - {codes: [GG], label: "1 - Résultat d'exploitation (I - II)", sums: {GG: [FR, -GF]}}
+            - {codes: [GH], label: "Bénéfice attribué ou perte transférée (III)", heading: "Opérations en commun"}
+            - {codes: [GI], label: "Perte supportée ou bénéfice transféré (IV)", heading: "Opérations en commun"}
+            - {codes: [GJ], label: "Produits financiers de participations", heading: "Produits financiers"}
+            - {codes: [GK], label: "Produits des autres valeurs mobilières et créances de l'actif immobilisé", heading: "Produits financiers"}
+            - {codes: [GL], label: "Autres intérêts et produits assimilés", heading: "Produits financiers"}
+            - {codes: [GM], label: "Reprises sur dépréciations et provisions, transferts de charges", heading: "Produits financiers"}
+            - {codes: [GN], label: "Différences positives de change", heading: "Produits financiers"}
+            - {codes: [GO], label: "Produits nets sur cessions de valeurs mobilières de placement", heading: "Produits financiers"}
+            - {codes: [G2], label: "Produits des cessions d'immobilisations financières", heading: "Produits financiers"}
+            - {codes: [GP], label: "Total des produits financiers (V)", sums: {GP: [GJ, GK, GL, GM, GN, GO, G2]}}
+            - {codes: [GQ], label: "Dotations financières aux amortissements et provisions", heading: "Charges financières"}
+            - {codes: [GR], label: "Intérêts et charges assimilées", heading: "Charges financières"}
+            - {codes: [GS], label: "Différences négatives de change", heading: "Charges financières"}
+            - {codes: [G3], label: "Valeurs comptables des immobilisations financières cédées", heading: "Charges financières"}
+            - {codes: [GT], label: "Charges nettes sur cessions de valeurs mobilières de placement", heading: "Charges financières"}
+            - {codes: [GU], label: "Total des charges financières (VI)", sums: {GU: [GQ, GR, GS, G3, GT]}}
+            - {codes: [GV], label: "2 - Résultat financier (V - VI)", sums: {GV: [GP, -GU]}}
+            - {codes: [GW], label: "3 - Résultat courant avant impôts (I - II + III - IV + V - VI)", sums: {GW: [GG, GH, -GI, GV]}}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2025 (millésime 2026). Totaux et rubriques non relus sur le PDF : verified false (A-VERIFIER). Cases et intitulés des données préparées (lecture du PDF, 27/11/2026 ; F1, G1, G2, G3 nées du règlement ANC
+      2022-06) ; totaux et résultats selon l'enchaînement du formulaire. Les cases III (GH) et IV (GI), sur une ligne du
+      formulaire, sont écrites sur deux. La colonne N-1 n'est pas construite.
+  - key: fiscal.corporate_tax.form_2053
+    label: 2053-SD Compte de résultat de l'exercice (suite) - lignes, cases et totaux
+    value:
+      form: "2053-SD"
+      title: "Compte de résultat de l'exercice (suite)"
+      roles: {net_result: HN, profit_tax: HK}
+      sections:
+        - columns: ["Exercice N"]
+          lines:
+            - {codes: [HD], label: "Total des produits exceptionnels (VII)"}
+            - {codes: [HH], label: "Total des charges exceptionnelles (VIII)"}
+            - {codes: [HI], label: "4 - Résultat exceptionnel (VII - VIII)", sums: {HI: [HD, -HH]}}
+            - {codes: [HJ], label: "Participation des salariés aux résultats de l'entreprise (IX)"}
+            - {codes: [HK], label: "Impôts sur les bénéfices (X)"}
+            - {codes: [HL], label: "Total des produits (I + III + V + VII)", sums: {HL: [FR, GH, GP, HD]}}
+            - {codes: [HM], label: "Total des charges (II + IV + VI + VIII + IX + X)", sums: {HM: [GF, GI, GU, HH, HJ, HK]}}
+            - {codes: [HN], label: "5 - Bénéfice ou perte (total des produits - total des charges)", sums: {HN: [HL, -HM]}}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2025 (millésime 2026). Totaux et rubriques non relus sur le PDF : verified false (A-VERIFIER). Cases et intitulés des données préparées (lecture du PDF, 27/11/2026) : depuis le règlement ANC 2022-06, seules
+      HD et HH totalisent le résultat exceptionnel. Les renvois (HP, HQ, HX, HS…) et la colonne N-1 ne sont pas construits.
+  - key: fiscal.corporate_tax.form_2065
+    label: 2065-SD Déclaration de résultat de l'impôt sur les sociétés - cadres repris par Peyra
+    value:
+      form: "2065-SD"
+      title: "Impôt sur les sociétés - déclaration de résultat"
+      frames:
+        - {code: A, title: "Identification de l'entreprise"}
+        - {code: B, title: "Activité"}
+        - {code: C, title: "Récapitulation des éléments d'imposition"}
+        - {code: D, title: "Imputations"}
+        - {code: E, title: "Contribution annuelle sur les revenus locatifs"}
+        - {code: F, title: "Comptabilité informatisée ; contribution exceptionnelle sur les bénéfices des grandes entreprises"}
+        - {code: G, title: "2065 bis - Répartition des produits des actions et parts sociales distribués"}
+        - {code: H, title: "2065 bis - Rémunérations nettes versées aux membres de certaines sociétés"}
+        - {code: I, title: "2065 bis - Divers"}
+      result:
+        normal: "Bénéfice imposable au taux normal"
+        loss: "Déficit"
+        reduced: "Bénéfice imposable au taux de 15 %"
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2065-sd/2026/2065-sd_5381.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2025 (millésime 2026). Totaux et rubriques non relus sur le PDF : verified false (A-VERIFIER). Cadres des données préparées (2065-SD millésime 2026, CERFA 11084*28) ; le formulaire n'imprime pas de cases
+      codées. Peyra reprend le cadre C, 1 (résultat fiscal) du 2058-A et du calcul de l'IS : bénéfice au taux normal,
+      déficit, bénéfice au taux réduit ; les plus-values, abattements, imputations, contributions et le 2065 bis ne sont
+      pas construits (« Néant »). Le cadre J du 2065 bis (régime simplifié) n'est pas repris.
+  - key: fiscal.corporate_tax.form_2054
+    label: 2054-SD Immobilisations - lignes, cases et totaux
+    value:
+      form: "2054-SD"
+      title: "Immobilisations"
+      roles: {}
+      sections:
+        - title: "Cadre A · Valeur brute et augmentations"
+          columns: ["Valeur brute au début", "Réévaluation", "Acquisitions, apports"]
+          lines:
+            - {codes: ["CZ", "D8", "D9"], label: "Frais d'établissement et de développement (total I)", heading: "Immobilisations incorporelles"}
+            - {codes: ["KD", "KE", "KF"], label: "Autres postes d'immobilisations incorporelles (total II)", heading: "Immobilisations incorporelles"}
+            - {codes: ["KG", "KH", "KI"], label: "Terrains", heading: "Immobilisations corporelles"}
+            - {codes: ["KJ", "KK", "KL"], label: "Constructions sur sol propre", heading: "Immobilisations corporelles"}
+            - {codes: ["KM", "KN", "KO"], label: "Constructions sur sol d'autrui", heading: "Immobilisations corporelles"}
+            - {codes: ["KP", "KQ", "KR"], label: "Installations générales, agencements et aménagements des constructions", heading: "Immobilisations corporelles"}
+            - {codes: ["KS", "KT", "KU"], label: "Installations techniques, matériel et outillage industriels", heading: "Immobilisations corporelles"}
+            - {codes: ["KV", "KW", "KX"], label: "Autres immobilisations corporelles : installations générales, agencements, aménagements divers", heading: "Immobilisations corporelles"}
+            - {codes: ["KY", "KZ", "LA"], label: "Autres immobilisations corporelles : matériel de transport", heading: "Immobilisations corporelles"}
+            - {codes: ["LB", "LC", "LD"], label: "Autres immobilisations corporelles : matériel de bureau et informatique, mobilier", heading: "Immobilisations corporelles"}
+            - {codes: ["LE", "LF", "LG"], label: "Autres immobilisations corporelles : emballages récupérables et divers", heading: "Immobilisations corporelles"}
+            - {codes: ["LH", "LI", "LJ"], label: "Immobilisations corporelles en cours", heading: "Immobilisations corporelles"}
+            - {codes: ["LK", "LL", "LM"], label: "Avances et acomptes", heading: "Immobilisations corporelles"}
+            - {codes: ["LN", "LO", "LP"], label: "Total III (immobilisations corporelles)", sums: {"LN": ["KG", "KJ", "KM", "KP", "KS", "KV", "KY", "LB", "LE", "LH", "LK"], "LO": ["KH", "KK", "KN", "KQ", "KT", "KW", "KZ", "LC", "LF", "LI", "LL"], "LP": ["KI", "KL", "KO", "KR", "KU", "KX", "LA", "LD", "LG", "LJ", "LM"]}}
+            - {codes: ["8G", "8M", "8T"], label: "Participations évaluées par mise en équivalence", heading: "Immobilisations financières"}
+            - {codes: ["8U", "8V", "8W"], label: "Autres participations", heading: "Immobilisations financières"}
+            - {codes: ["1P", "1R", "1S"], label: "Autres titres immobilisés", heading: "Immobilisations financières"}
+            - {codes: ["1T", "1U", "1V"], label: "Prêts et autres immobilisations financières", heading: "Immobilisations financières"}
+            - {codes: ["LQ", "LR", "LS"], label: "Total IV (immobilisations financières)", sums: {"LQ": ["8G", "8U", "1P", "1T"], "LR": ["8M", "8V", "1R", "1U"], "LS": ["8T", "8W", "1S", "1V"]}}
+            - {codes: ["0G", "0H", "0J"], label: "Total général (I + II + III + IV)", sums: {"0G": ["CZ", "KD", "LN", "LQ"], "0H": ["D8", "KE", "LO", "LR"], "0J": ["D9", "KF", "LP", "LS"]}}
+        - title: "Cadre B · Diminutions et valeur brute en fin d'exercice"
+          columns: ["Virements", "Cessions, mises hors service", "Valeur brute en fin", "Réévaluation légale"]
+          lines:
+            - {codes: ["IN", "C0", "D0", "D7"], label: "Frais d'établissement et de développement (total I)", heading: "Immobilisations incorporelles", sums: {"D0": ["CZ", "D8", "D9", "-IN", "-C0"]}}
+            - {codes: ["IO", "LV", "LW", "1X"], label: "Autres postes d'immobilisations incorporelles (total II)", heading: "Immobilisations incorporelles", sums: {"LW": ["KD", "KE", "KF", "-IO", "-LV"]}}
+            - {codes: ["IP", "LX", "LY", "LZ"], label: "Terrains", heading: "Immobilisations corporelles", sums: {"LY": ["KG", "KH", "KI", "-IP", "-LX"]}}
+            - {codes: ["IQ", "MA", "MB", "MC"], label: "Constructions sur sol propre", heading: "Immobilisations corporelles", sums: {"MB": ["KJ", "KK", "KL", "-IQ", "-MA"]}}
+            - {codes: ["IR", "MD", "ME", "MF"], label: "Constructions sur sol d'autrui", heading: "Immobilisations corporelles", sums: {"ME": ["KM", "KN", "KO", "-IR", "-MD"]}}
+            - {codes: ["IS", "MG", "MH", "MI"], label: "Installations générales, agencements et aménagements des constructions", heading: "Immobilisations corporelles", sums: {"MH": ["KP", "KQ", "KR", "-IS", "-MG"]}}
+            - {codes: ["IT", "MJ", "MK", "ML"], label: "Installations techniques, matériel et outillage industriels", heading: "Immobilisations corporelles", sums: {"MK": ["KS", "KT", "KU", "-IT", "-MJ"]}}
+            - {codes: ["IU", "MM", "MN", "MO"], label: "Autres immobilisations corporelles : installations générales, agencements, aménagements divers", heading: "Immobilisations corporelles", sums: {"MN": ["KV", "KW", "KX", "-IU", "-MM"]}}
+            - {codes: ["IV", "MP", "MQ", "MR"], label: "Autres immobilisations corporelles : matériel de transport", heading: "Immobilisations corporelles", sums: {"MQ": ["KY", "KZ", "LA", "-IV", "-MP"]}}
+            - {codes: ["IW", "MS", "MT", "MU"], label: "Autres immobilisations corporelles : matériel de bureau et informatique, mobilier", heading: "Immobilisations corporelles", sums: {"MT": ["LB", "LC", "LD", "-IW", "-MS"]}}
+            - {codes: ["IX", "MV", "MW", "MX"], label: "Autres immobilisations corporelles : emballages récupérables et divers", heading: "Immobilisations corporelles", sums: {"MW": ["LE", "LF", "LG", "-IX", "-MV"]}}
+            - {codes: ["MY", "MZ", "NA", "NB"], label: "Immobilisations corporelles en cours", heading: "Immobilisations corporelles", sums: {"NA": ["LH", "LI", "LJ", "-MY", "-MZ"]}}
+            - {codes: ["NC", "ND", "NE", "NF"], label: "Avances et acomptes", heading: "Immobilisations corporelles", sums: {"NE": ["LK", "LL", "LM", "-NC", "-ND"]}}
+            - {codes: ["IY", "NG", "NH", "NI"], label: "Total III (immobilisations corporelles)", sums: {"IY": ["IP", "IQ", "IR", "IS", "IT", "IU", "IV", "IW", "IX", "MY", "NC"], "NG": ["LX", "MA", "MD", "MG", "MJ", "MM", "MP", "MS", "MV", "MZ", "ND"], "NH": ["LY", "MB", "ME", "MH", "MK", "MN", "MQ", "MT", "MW", "NA", "NE"], "NI": ["LZ", "MC", "MF", "MI", "ML", "MO", "MR", "MU", "MX", "NB", "NF"]}}
+            - {codes: ["IZ", "0U", "M7", "0W"], label: "Participations évaluées par mise en équivalence", heading: "Immobilisations financières", sums: {"M7": ["8G", "8M", "8T", "-IZ", "-0U"]}}
+            - {codes: ["I0", "0X", "0Y", "0Z"], label: "Autres participations", heading: "Immobilisations financières", sums: {"0Y": ["8U", "8V", "8W", "-I0", "-0X"]}}
+            - {codes: ["I1", "2B", "2C", "2D"], label: "Autres titres immobilisés", heading: "Immobilisations financières", sums: {"2C": ["1P", "1R", "1S", "-I1", "-2B"]}}
+            - {codes: ["I2", "2E", "2F", "2G"], label: "Prêts et autres immobilisations financières", heading: "Immobilisations financières", sums: {"2F": ["1T", "1U", "1V", "-I2", "-2E"]}}
+            - {codes: ["I3", "NJ", "NK", "2H"], label: "Total IV (immobilisations financières)", sums: {"I3": ["IZ", "I0", "I1", "I2"], "NJ": ["0U", "0X", "2B", "2E"], "NK": ["M7", "0Y", "2C", "2F"], "2H": ["0W", "0Z", "2D", "2G"]}}
+            - {codes: ["I4", "0K", "0L", "0M"], label: "Total général (I + II + III + IV)", sums: {"I4": ["IN", "IO", "IY", "I3"], "0K": ["C0", "LV", "NG", "NJ"], "0L": ["D0", "LW", "NH", "NK"], "0M": ["D7", "1X", "NI", "2H"]}}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2025 (millésime 2026). Cases lues sur le PDF officiel (2054-SD, pdftotext, 29/11/2026) ; les « Ø » du formulaire sont des zéros. La valeur brute de fin (colonne 3 du cadre B) est calculée : début + augmentations - diminutions. Les « dont composants » (L9, M1 à M3) ne sont pas construits. Rubriques et totaux selon la mise en page du formulaire, non relus case par case : verified false (A-VERIFIER).
+  - key: fiscal.corporate_tax.form_2055
+    label: 2055-SD Amortissements - lignes, cases et totaux
+    value:
+      form: "2055-SD"
+      title: "Amortissements"
+      roles: {}
+      sections:
+        - title: "Cadre A · Situations et mouvements de l'exercice des amortissements techniques"
+          columns: ["Au début", "Dotations", "Sorties et reprises", "À la fin"]
+          lines:
+            - {codes: ["CY", "EL", "EM", "EN"], label: "Frais d'établissement et de développement", heading: "Immobilisations incorporelles", sums: {"EN": ["CY", "EL", "-EM"]}}
+            - {codes: ["RE", "RF", "RI", "RJ"], label: "Fonds commercial", heading: "Immobilisations incorporelles", sums: {"RJ": ["RE", "RF", "-RI"]}}
+            - {codes: ["PE", "PF", "PG", "PH"], label: "Autres immobilisations incorporelles", heading: "Immobilisations incorporelles", sums: {"PH": ["PE", "PF", "-PG"]}}
+            - {codes: ["RK", "RM", "RN", "RO"], label: "Total I (immobilisations incorporelles)", sums: {"RK": ["CY", "RE", "PE"], "RM": ["EL", "RF", "PF"], "RN": ["EM", "RI", "PG"], "RO": ["EN", "RJ", "PH"]}}
+            - {codes: ["PI", "PJ", "PK", "PL"], label: "Terrains", heading: "Immobilisations corporelles", sums: {"PL": ["PI", "PJ", "-PK"]}}
+            - {codes: ["PM", "PN", "PO", "PQ"], label: "Constructions sur sol propre", heading: "Immobilisations corporelles", sums: {"PQ": ["PM", "PN", "-PO"]}}
+            - {codes: ["PR", "PS", "PT", "PU"], label: "Constructions sur sol d'autrui", heading: "Immobilisations corporelles", sums: {"PU": ["PR", "PS", "-PT"]}}
+            - {codes: ["PV", "PW", "PX", "PY"], label: "Installations générales, agencements et aménagements des constructions", heading: "Immobilisations corporelles", sums: {"PY": ["PV", "PW", "-PX"]}}
+            - {codes: ["PZ", "QA", "QB", "QC"], label: "Installations techniques, matériel et outillage industriels", heading: "Immobilisations corporelles", sums: {"QC": ["PZ", "QA", "-QB"]}}
+            - {codes: ["QD", "QE", "QF", "QG"], label: "Autres immobilisations corporelles : installations générales, agencements, aménagements divers", heading: "Immobilisations corporelles", sums: {"QG": ["QD", "QE", "-QF"]}}
+            - {codes: ["QH", "QI", "QJ", "QK"], label: "Autres immobilisations corporelles : matériel de transport", heading: "Immobilisations corporelles", sums: {"QK": ["QH", "QI", "-QJ"]}}
+            - {codes: ["QL", "QM", "QN", "QO"], label: "Autres immobilisations corporelles : matériel de bureau et informatique, mobilier", heading: "Immobilisations corporelles", sums: {"QO": ["QL", "QM", "-QN"]}}
+            - {codes: ["QP", "QR", "QS", "QT"], label: "Autres immobilisations corporelles : emballages récupérables et divers", heading: "Immobilisations corporelles", sums: {"QT": ["QP", "QR", "-QS"]}}
+            - {codes: ["QU", "QV", "QW", "QX"], label: "Total II (immobilisations corporelles)", sums: {"QU": ["PI", "PM", "PR", "PV", "PZ", "QD", "QH", "QL", "QP"], "QV": ["PJ", "PN", "PS", "PW", "QA", "QE", "QI", "QM", "QR"], "QW": ["PK", "PO", "PT", "PX", "QB", "QF", "QJ", "QN", "QS"], "QX": ["PL", "PQ", "PU", "PY", "QC", "QG", "QK", "QO", "QT"]}}
+            - {codes: ["0N", "0P", "0Q", "0R"], label: "Total général (I + II)", sums: {"0N": ["RK", "QU"], "0P": ["RM", "QV"], "0Q": ["RN", "QW"], "0R": ["RO", "QX"]}}
+        - title: "Cadre B · Mouvements de la provision pour amortissements dérogatoires"
+          columns: ["Dotations", "Reprises", "Mouvement net"]
+          lines:
+            - {codes: ["NW", "NY", "NZ"], label: "Total général non ventilé (dotations NP + NQ + NR, reprises NS + NT + NU)", sums: {"NZ": ["NW", "-NY"]}}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2025 (millésime 2026). Cases lues sur le PDF officiel (2055-SD, pdftotext, 29/11/2026). Le montant de fin est calculé : début + dotations - diminutions. Cadre B : seuls les totaux non ventilés (NW, NY, NZ) sont construits, la ventilation par nature (M9 à X8, NL à NV) ne l'est pas ; cadre C (charges réparties) non construit. Rubriques et totaux selon la mise en page du formulaire, non relus case par case : verified false (A-VERIFIER).
+  - key: fiscal.corporate_tax.form_2056
+    label: 2056-SD Provisions inscrites au bilan - lignes, cases et totaux
+    value:
+      form: "2056-SD"
+      title: "Provisions inscrites au bilan"
+      roles: {}
+      sections:
+        - columns: ["Au début", "Dotations", "Reprises", "À la fin"]
+          lines:
+            - {codes: ["3T", "TA", "TB", "TC"], label: "Provisions pour reconstitution des gisements miniers et pétroliers", heading: "Provisions réglementées", sums: {"TC": ["3T", "TA", "-TB"]}}
+            - {codes: ["3U", "TD", "TE", "TF"], label: "Provisions pour investissement (art. 237 bis A-II du CGI)", heading: "Provisions réglementées", sums: {"TF": ["3U", "TD", "-TE"]}}
+            - {codes: ["3V", "TG", "TH", "TI"], label: "Provisions pour hausse des prix", heading: "Provisions réglementées", sums: {"TI": ["3V", "TG", "-TH"]}}
+            - {codes: ["3X", "TM", "TN", "TO"], label: "Amortissements dérogatoires", heading: "Provisions réglementées", sums: {"TO": ["3X", "TM", "-TN"]}}
+            - {codes: ["D3", "D4", "D5", "D6"], label: "dont majorations exceptionnelles de 30 %", heading: "Provisions réglementées", sums: {"D6": ["D3", "D4", "-D5"]}}
+            - {codes: ["IJ", "IK", "IL", "IM"], label: "Provisions pour prêts d'installation (art. 39 quinquies H du CGI)", heading: "Provisions réglementées", sums: {"IM": ["IJ", "IK", "-IL"]}}
+            - {codes: ["3Y", "TP", "TQ", "TR"], label: "Autres provisions réglementées", heading: "Provisions réglementées", sums: {"TR": ["3Y", "TP", "-TQ"]}}
+            - {codes: ["3Z", "TS", "TT", "TU"], label: "Total I (provisions réglementées)", sums: {"3Z": ["3T", "3U", "3V", "3X", "IJ", "3Y"], "TS": ["TA", "TD", "TG", "TM", "IK", "TP"], "TT": ["TB", "TE", "TH", "TN", "IL", "TQ"], "TU": ["TC", "TF", "TI", "TO", "IM", "TR"]}}
+            - {codes: ["4A", "4B", "4C", "4D"], label: "Provisions pour litiges", heading: "Provisions pour risques et charges", sums: {"4D": ["4A", "4B", "-4C"]}}
+            - {codes: ["4E", "4F", "4G", "4H"], label: "Provisions pour garanties données aux clients", heading: "Provisions pour risques et charges", sums: {"4H": ["4E", "4F", "-4G"]}}
+            - {codes: ["4N", "4P", "4R", "4S"], label: "Provisions pour amendes et pénalités", heading: "Provisions pour risques et charges", sums: {"4S": ["4N", "4P", "-4R"]}}
+            - {codes: ["4T", "4U", "4V", "4W"], label: "Provisions pour pertes de change", heading: "Provisions pour risques et charges", sums: {"4W": ["4T", "4U", "-4V"]}}
+            - {codes: ["4X", "4Y", "4Z", "5A"], label: "Provisions pour pensions et obligations similaires", heading: "Provisions pour risques et charges", sums: {"5A": ["4X", "4Y", "-4Z"]}}
+            - {codes: ["5B", "5C", "5D", "5E"], label: "Provisions pour impôts", heading: "Provisions pour risques et charges", sums: {"5E": ["5B", "5C", "-5D"]}}
+            - {codes: ["5F", "5H", "5J", "5K"], label: "Provisions pour renouvellement des immobilisations", heading: "Provisions pour risques et charges", sums: {"5K": ["5F", "5H", "-5J"]}}
+            - {codes: ["EO", "EP", "EQ", "ER"], label: "Provisions pour gros entretien et grandes révisions", heading: "Provisions pour risques et charges", sums: {"ER": ["EO", "EP", "-EQ"]}}
+            - {codes: ["5R", "5S", "5T", "5U"], label: "Provisions pour charges sociales et fiscales sur congés à payer", heading: "Provisions pour risques et charges", sums: {"5U": ["5R", "5S", "-5T"]}}
+            - {codes: ["5V", "5W", "5X", "5Y"], label: "Autres provisions pour risques et charges", heading: "Provisions pour risques et charges", sums: {"5Y": ["5V", "5W", "-5X"]}}
+            - {codes: ["5Z", "TV", "TW", "TX"], label: "Total II (provisions pour risques et charges)", sums: {"5Z": ["4A", "4E", "4N", "4T", "4X", "5B", "5F", "EO", "5R", "5V"], "TV": ["4B", "4F", "4P", "4U", "4Y", "5C", "5H", "EP", "5S", "5W"], "TW": ["4C", "4G", "4R", "4V", "4Z", "5D", "5J", "EQ", "5T", "5X"], "TX": ["4D", "4H", "4S", "4W", "5A", "5E", "5K", "ER", "5U", "5Y"]}}
+            - {codes: ["6A", "6B", "6C", "6D"], label: "Sur immobilisations incorporelles", heading: "Provisions pour dépréciation", sums: {"6D": ["6A", "6B", "-6C"]}}
+            - {codes: ["6E", "6F", "6G", "6H"], label: "Sur immobilisations corporelles", heading: "Provisions pour dépréciation", sums: {"6H": ["6E", "6F", "-6G"]}}
+            - {codes: ["02", "03", "04", "05"], label: "Sur titres mis en équivalence", heading: "Provisions pour dépréciation", sums: {"05": ["02", "03", "-04"]}}
+            - {codes: ["9U", "9V", "9W", "9X"], label: "Sur titres de participation", heading: "Provisions pour dépréciation", sums: {"9X": ["9U", "9V", "-9W"]}}
+            - {codes: ["06", "07", "08", "09"], label: "Sur autres immobilisations financières", heading: "Provisions pour dépréciation", sums: {"09": ["06", "07", "-08"]}}
+            - {codes: ["6N", "6P", "6R", "6S"], label: "Sur stocks et en cours", heading: "Provisions pour dépréciation", sums: {"6S": ["6N", "6P", "-6R"]}}
+            - {codes: ["6T", "6U", "6V", "6W"], label: "Sur comptes clients", heading: "Provisions pour dépréciation", sums: {"6W": ["6T", "6U", "-6V"]}}
+            - {codes: ["6X", "6Y", "6Z", "7A"], label: "Autres provisions pour dépréciation", heading: "Provisions pour dépréciation", sums: {"7A": ["6X", "6Y", "-6Z"]}}
+            - {codes: ["7B", "TY", "TZ", "UA"], label: "Total III (provisions pour dépréciation)", sums: {"7B": ["6A", "6E", "02", "9U", "06", "6N", "6T", "6X"], "TY": ["6B", "6F", "03", "9V", "07", "6P", "6U", "6Y"], "TZ": ["6C", "6G", "04", "9W", "08", "6R", "6V", "6Z"], "UA": ["6D", "6H", "05", "9X", "09", "6S", "6W", "7A"]}}
+            - {codes: ["7C", "UB", "UC", "UD"], label: "Total général (I + II + III)", sums: {"7C": ["3Z", "5Z", "7B"], "UB": ["TS", "TV", "TY"], "UC": ["TT", "TW", "TZ"], "UD": ["TU", "TX", "UA"]}}
+        - title: "Dont dotations et reprises"
+          columns: ["Dotations", "Reprises"]
+          lines:
+            - {codes: ["UE", "UF"], label: "Dont dotations et reprises d'exploitation"}
+            - {codes: ["UG", "UH"], label: "Dont dotations et reprises financières"}
+            - {codes: ["UJ", "UK"], label: "Dont dotations et reprises exceptionnelles"}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2025 (millésime 2026). Cases lues sur le PDF officiel (2056-SD, pdftotext, 29/11/2026). Le montant de fin est calculé : début + dotations - reprises ; la ligne « dont majorations exceptionnelles de 30 % » n'entre pas dans le total I. La dépréciation des titres mis en équivalence (case 10) n'est pas construite. Rubriques et totaux selon la mise en page du formulaire, non relus case par case : verified false (A-VERIFIER).
+  - key: fiscal.corporate_tax.form_2057
+    label: 2057-SD État des échéances des créances et des dettes - lignes, cases et totaux
+    value:
+      form: "2057-SD"
+      title: "État des échéances des créances et des dettes à la clôture de l'exercice"
+      roles: {}
+      sections:
+        - title: "Cadre A · État des créances"
+          columns: ["Montant brut", "À 1 an au plus", "À plus d'un an"]
+          lines:
+            - {codes: ["UL", "UM", "UN"], label: "Créances rattachées à des participations", heading: "Créances de l'actif immobilisé"}
+            - {codes: ["UP", "UR", "US"], label: "Prêts", heading: "Créances de l'actif immobilisé"}
+            - {codes: ["UT", "UV", "UW"], label: "Autres immobilisations financières", heading: "Créances de l'actif immobilisé"}
+            - {codes: ["VA", ~, ~], label: "Clients douteux ou litigieux", heading: "Créances de l'actif circulant"}
+            - {codes: ["UX", ~, ~], label: "Autres créances clients", heading: "Créances de l'actif circulant"}
+            - {codes: ["UO", ~, ~], label: "Créance représentative de titres prêtés ou remis en garantie", heading: "Créances de l'actif circulant"}
+            - {codes: ["UY", ~, ~], label: "Personnel et comptes rattachés", heading: "Créances de l'actif circulant"}
+            - {codes: ["UZ", ~, ~], label: "Sécurité sociale et autres organismes sociaux", heading: "Créances de l'actif circulant"}
+            - {codes: ["VM", ~, ~], label: "État et autres collectivités publiques : impôts sur les bénéfices", heading: "Créances de l'actif circulant"}
+            - {codes: ["VB", ~, ~], label: "État et autres collectivités publiques : taxe sur la valeur ajoutée", heading: "Créances de l'actif circulant"}
+            - {codes: ["VN", ~, ~], label: "État et autres collectivités publiques : autres impôts, taxes et versements assimilés", heading: "Créances de l'actif circulant"}
+            - {codes: ["VP", ~, ~], label: "État et autres collectivités publiques : divers", heading: "Créances de l'actif circulant"}
+            - {codes: ["VC", ~, ~], label: "Groupe et associés", heading: "Créances de l'actif circulant"}
+            - {codes: ["VR", ~, ~], label: "Débiteurs divers (dont créances relatives à des opérations de pension de titres)", heading: "Créances de l'actif circulant"}
+            - {codes: ["VS", ~, ~], label: "Charges constatées d'avance"}
+            - {codes: ["VT", "VU", "VV"], label: "Totaux", sums: {"VT": ["UL", "UP", "UT", "VA", "UX", "UO", "UY", "UZ", "VM", "VB", "VN", "VP", "VC", "VR", "VS"]}}
+        - title: "Cadre A · Renvois"
+          columns: ["Montant"]
+          lines:
+            - {codes: ["VD"], label: "Prêts accordés en cours d'exercice"}
+            - {codes: ["VE"], label: "Remboursements obtenus en cours d'exercice"}
+            - {codes: ["VF"], label: "Prêts et avances consentis aux associés (personnes physiques)"}
+        - title: "Cadre B · État des dettes"
+          columns: ["Montant brut", "À 1 an au plus"]
+          lines:
+            - {codes: ["7Y", ~], label: "Emprunts obligataires convertibles"}
+            - {codes: ["7Z", ~], label: "Autres emprunts obligataires"}
+            - {codes: ["VG", ~], label: "Emprunts et dettes auprès des établissements de crédit : à 1 an maximum à l'origine"}
+            - {codes: ["VH", ~], label: "Emprunts et dettes auprès des établissements de crédit : à plus d'1 an à l'origine"}
+            - {codes: ["8A", ~], label: "Emprunts et dettes financières divers"}
+            - {codes: ["8B", ~], label: "Fournisseurs et comptes rattachés"}
+            - {codes: ["8C", ~], label: "Personnel et comptes rattachés"}
+            - {codes: ["8D", ~], label: "Sécurité sociale et autres organismes sociaux"}
+            - {codes: ["8E", ~], label: "État et autres collectivités publiques : impôts sur les bénéfices"}
+            - {codes: ["VW", ~], label: "État et autres collectivités publiques : taxe sur la valeur ajoutée"}
+            - {codes: ["VX", ~], label: "État et autres collectivités publiques : obligations cautionnées"}
+            - {codes: ["VQ", ~], label: "État et autres collectivités publiques : autres impôts, taxes et assimilés"}
+            - {codes: ["8J", ~], label: "Dettes sur immobilisations et comptes rattachés"}
+            - {codes: ["VI", ~], label: "Groupe et associés"}
+            - {codes: ["8K", ~], label: "Autres dettes (dont dettes relatives à des opérations de pension de titres)"}
+            - {codes: ["Z2", ~], label: "Dette représentative de titres empruntés ou remis en garantie"}
+            - {codes: ["8L", ~], label: "Produits constatés d'avance"}
+            - {codes: ["VY", "VZ"], label: "Totaux", sums: {"VY": ["7Y", "7Z", "VG", "VH", "8A", "8B", "8C", "8D", "8E", "VW", "VX", "VQ", "8J", "VI", "8K", "Z2", "8L"]}}
+        - title: "Cadre B · Renvois"
+          columns: ["Montant"]
+          lines:
+            - {codes: ["VJ"], label: "Emprunts souscrits en cours d'exercice"}
+            - {codes: ["VK"], label: "Emprunts remboursés en cours d'exercice"}
+            - {codes: ["VL"], label: "Divers emprunts et dettes contractés auprès des associés personnes physiques"}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2025 (millésime 2026). Cases lues sur le PDF officiel (2057-SD, pdftotext, 29/11/2026). Le formulaire n'imprime de case aux colonnes « à 1 an au plus » et « à plus d'un an » que pour l'actif immobilisé et les totaux (VU, VV, VZ) ; les colonnes « à plus d'1 an et 5 ans au plus » et « à plus de 5 ans » des dettes, sans case, ne sont pas construites, ni la provision Z1. Rubriques et totaux selon la mise en page du formulaire, non relus case par case : verified false (A-VERIFIER).
+  - key: fiscal.corporate_tax.form_2059a
+    label: 2059-A-SD Détermination des plus et moins-values - colonnes repris par Peyra
+    value:
+      form: "2059-A-SD"
+      title: "Détermination des plus et moins-values"
+      columns:
+        - {key: origin, label: "Valeur d'origine (2)"}
+        - {key: tax_free, label: "Amort. en franchise (4)"}
+        - {key: other, label: "Autres amort. (5)"}
+        - {key: residual, label: "Valeur résiduelle (6)", sum: [origin, -tax_free, -other]}
+        - {key: price, label: "Prix de vente (7)"}
+        - {key: global, label: "Plus ou moins-value (8)", sum: [price, -residual]}
+        - {key: short, label: "Court terme (9)"}
+      total: "Totaux des éléments cédés (cadre A : plus ou moins-value nette à court terme, colonne 9)"
+      empty: ["2059-B-SD Suivi des plus-values à court terme et des plus-values de fusion ou d'apport", "2059-C-SD Suivi des moins-values à long terme", "2059-D-SD Réserve spéciale des plus-values à long terme"]
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Exercices 2025 (millésime 2026). Le formulaire n'imprime pas de cases codées : une ligne par immobilisation cédée de l'exercice, colonnes lues sur le
+      PDF officiel (2059-A-SD, 29/11/2026). Peyra reprend la valeur d'origine, les autres amortissements (amortissements
+      comptables et dérogatoires pratiqués jusqu'à la sortie), la valeur résiduelle, le prix et la plus ou moins-value,
+      portée en court terme (société à l'IS, éléments autres que des titres de participation). Valeur nette réévaluée (3),
+      long terme (10), plus-values à 19 % (11) et lignes 13 à 20 non construites. 2059-B, C, D : néant pour une société à
+      l'IS sans plus-value à long terme ni étalement.
+  - key: fiscal.corporate_tax.liasse_controls
+    label: Liasse - contrôles de cohérence entre les tableaux
+    value:
+      - {key: balance, label: "Bilan équilibré : total de l'actif net (2050, CO - 1A) égal au total du passif (2051, EE)", left: [CO, "-1A"], right: [EE], portal: true}
+      - {key: result, label: "Résultat du compte de résultat (2053, HN) égal au résultat du bilan (2051, DI)", left: [HN], right: [DI], portal: true}
+      - {key: fiscal_result, label: "Le 2058-A reprend le résultat comptable (WA - WS) de la liasse (2053, HN)", left: [WA, -WS], right: [HN]}
+      - {key: profit_tax, label: "L'impôt sur les sociétés réintégré (2058-A, I7) est la charge d'impôt de la liasse (2053, HK)", left: [I7], right: [HK]}
+      - {key: fixed_assets, label: "Valeur brute des immobilisations en fin d'exercice (2054, 0L) égale à l'actif immobilisé brut du bilan (2050, BJ)", left: ["0L"], right: [BJ], tolerance: 5}
+      - {key: depreciation, label: "Amortissements (2055, 0R) et dépréciations (2056, UA) en fin d'exercice égaux à la colonne amortissements et dépréciations du bilan (2050, 1A)", left: ["0R", UA], right: ["1A"], tolerance: 5}
+      - {key: regulated_provisions, label: "Provisions réglementées en fin d'exercice (2056, TU) égales à celles du bilan (2051, DK)", left: [TU], right: [DK], tolerance: 5}
+      - {key: risk_provisions, label: "Provisions pour risques et charges en fin d'exercice (2056, TX) égales à celles du bilan (2051, DR)", left: [TX], right: [DR], tolerance: 5}
+      - {key: provision_dotations, label: "Dotations aux provisions (2056, UB) égales à leur ventilation d'exploitation, financière et exceptionnelle (UE + UG + UJ)", left: [UB], right: [UE, UG, UJ], tolerance: 5}
+      - {key: provision_reversals, label: "Reprises de provisions (2056, UC) égales à leur ventilation d'exploitation, financière et exceptionnelle (UF + UH + UK)", left: [UC], right: [UF, UH, UK], tolerance: 5}
+      - {key: derogatory, label: "Mouvement des amortissements dérogatoires : 2055 (NW - NY) égal à 2056 (TM - TN)", left: [NW, -NY], right: [TM, -TN], tolerance: 2}
+      - {key: receivables, label: "Créances de l'état des échéances (2057, VT) égales aux créances brutes du bilan (2050, BB + BF + BH + BX + BZ + CH)", left: [VT], right: [BB, BF, BH, BX, BZ, CH], tolerance: 5}
+      - {key: debts, label: "Dettes de l'état des échéances (2057, VY) égales aux dettes du bilan hors avances reçues et instruments financiers (2051, EC - DW - D1)", left: [VY], right: [EC, -DW, -D1], tolerance: 5}
+      - {key: disposals, label: "Prix de vente des éléments cédés (2059-A) égaux aux produits des cessions d'immobilisations (2052, F1 + G2)", left: ["2059A-price"], right: [F1, G2], tolerance: 2}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Contrôles retenus par Peyra, pratique des logiciels de liasse (non publiés par l'administration sous cette forme) ;
+      `portal: true` : le portail simulé refuse une liasse qui ne les tient pas (cahier des charges EDI-TDFC non relu).
+      Tableaux annexes (étape 3.7c) : `tolerance` est l'écart d'arrondi à l'euro admis entre des tableaux alimentés
+      séparément (registre des immobilisations, mouvements des comptes, postes du bilan), choisi par Peyra.

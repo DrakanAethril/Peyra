@@ -1,0 +1,222 @@
+[
+    {
+        "file": "se-connecter-connexion.png",
+        "path": "/login"
+    },
+    {
+        "file": "se-connecter-accueil.png",
+        "login": "prof.durand",
+        "path": "/teacher"
+    },
+    {
+        "file": "points-de-restauration-classe.png",
+        "login": "prof.durand",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 1",
+            "Dossiers"
+        ],
+        "eval": "[...document.querySelectorAll('tbody tr')].find((row) => row.cells[1].innerText.trim() === 'Garnier Théo').querySelector('input[type=checkbox]').click()"
+    },
+    {
+        "file": "points-de-restauration-dossier.png",
+        "login": "prof.durand",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 1",
+            "Dossiers",
+            "Morel Inès › Menuiserie Vasseur SARL",
+            "Système d’information",
+            "Points de restauration"
+        ]
+    },
+    {
+        "file": "classes-etudiants.png",
+        "login": "prof.durand",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 1"
+        ]
+    },
+    {
+        "file": "classes-passage.png",
+        "login": "prof.durand",
+        "path": "/teacher/classes/promotion"
+    },
+    {
+        "file": "demo-bibliotheque.png",
+        "login": "prof.durand",
+        "path": "/teacher/library"
+    },
+    {
+        "file": "demo-tableau-de-bord.png",
+        "login": "prof.durand",
+        "path": "/teacher/library",
+        "follow": [
+            "Ouvrir"
+        ]
+    },
+    {
+        "file": "demo-brouillard.png",
+        "login": "prof.durand",
+        "path": "/teacher/library",
+        "follow": [
+            "Ouvrir",
+            "Comptabilité"
+        ]
+    },
+    {
+        "file": "modele-depart.png",
+        "login": "prof.durand",
+        "path": "/teacher/library/new"
+    },
+    {
+        "file": "modele-societe.png",
+        "login": "prof.durand",
+        "path": "/teacher/library/new/empty"
+    },
+    {
+        "file": "modele-plan-comptes.png",
+        "login": "prof.durand",
+        "path": "/teacher/library",
+        "follow": [
+            "Ouvrir",
+            "Comptabilité",
+            "Paramètres comptables"
+        ]
+    },
+    {
+        "file": "modele-a-nouveaux.png",
+        "login": "prof.durand",
+        "path": "/teacher/library",
+        "follow": [
+            "Ouvrir",
+            "Comptabilité",
+            "À-nouveaux"
+        ]
+    },
+    {
+        "file": "pieces-generateur.png",
+        "login": "prof.martin",
+        "path": "/teacher/documents/generator/1"
+    },
+    {
+        "file": "pieces-preparation.png",
+        "login": "prof.martin",
+        "path": "/d/1/documents",
+        "follow": [
+            "Facture d’achat F26-0118",
+            "Mode préparation"
+        ]
+    },
+    {
+        "file": "distribuer-qui.png",
+        "login": "prof.durand",
+        "path": "/teacher/library",
+        "follow": [
+            "Distribuer"
+        ]
+    },
+    {
+        "file": "distribuer-groupes.png",
+        "login": "prof.durand",
+        "path": "/teacher/library/1/distribute/how?class=3&step=1&mode=group&pick[]=6&pick[]=5&pick[]=8&pick[]=3&pick[]=4&pick[]=7"
+    },
+    {
+        "file": "distribuer-suivi.png",
+        "login": "prof.durand",
+        "path": "/teacher/library/distributions",
+        "follow": [
+            "Vasseur, à-nouveaux 2026"
+        ]
+    },
+    {
+        "file": "mission-general.png",
+        "login": "prof.durand",
+        "path": "/teacher/library/missions",
+        "follow": [
+            "Avril, de la pièce à l’écriture"
+        ]
+    },
+    {
+        "file": "mission-taches.png",
+        "login": "prof.durand",
+        "path": "/teacher/library/missions",
+        "follow": [
+            "Avril, de la pièce à l’écriture",
+            "Tâches"
+        ]
+    },
+    {
+        "file": "mission-reglages.png",
+        "login": "prof.durand",
+        "path": "/teacher/library/missions",
+        "follow": [
+            "Avril, de la pièce à l’écriture",
+            "Réglages"
+        ]
+    },
+    {
+        "file": "mission-distributions.png",
+        "login": "prof.durand",
+        "path": "/teacher/library/missions",
+        "follow": [
+            "Avril, de la pièce à l’écriture",
+            "Distributions"
+        ]
+    },
+    {
+        "file": "corrige-ecritures.png",
+        "login": "prof.durand",
+        "path": "/teacher/library/missions",
+        "follow": [
+            "Avril, de la pièce à l’écriture",
+            "Corrigé"
+        ],
+        "height": 1100
+    },
+    {
+        "file": "suivi-classe.png",
+        "login": "prof.durand",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 1",
+            "Missions",
+            "Avril, de la pièce à l’écriture"
+        ]
+    },
+    {
+        "file": "suivi-commentaire.png",
+        "login": "prof.durand",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 1",
+            "Missions",
+            "Avril, de la pièce à l’écriture",
+            "LB Bernard Lucas › Commenter"
+        ]
+    },
+    {
+        "file": "correction-classe.png",
+        "login": "prof.durand",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 1",
+            "Missions",
+            "Avril, de la pièce à l’écriture",
+            "Corriger"
+        ]
+    },
+    {
+        "file": "correction-copie.png",
+        "login": "prof.durand",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 1",
+            "Missions",
+            "Avril, de la pièce à l’écriture",
+            "Corriger",
+            "MC Manon Chevalier › Corriger"
+        ]
+    }
+]

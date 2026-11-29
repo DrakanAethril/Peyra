@@ -1,0 +1,445 @@
+/*
+ * The paper (design-ui.md § 3.6 and § 4.18): invoices, payslips, statements and the states Peyra
+ * edits, the same sheet on screen (in the viewer) and in the PDF. Lengths in mm and pt only: an
+ * element wider than the page makes Chromium shrink the whole document. The ink is its own and
+ * fixed - a document is printed, it does not follow the screen's theme - hence the colours here,
+ * the one stylesheet besides tokens.css allowed to write them (DesignTokensTest reads components/
+ * and layout/).
+ */
+:root {
+    --doc-ink: #0f1b2a;
+    --doc-muted: #5b6b7c;
+    --doc-rule: #7d8b9c;
+    --doc-head: #f4f6f8;
+    --doc-paper: #ffffff;
+    --doc-sans: "Inter", system-ui, sans-serif;
+    --doc-serif: "Spectral", Georgia, serif;
+    --doc-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+.px-docbody {
+    margin: 0;
+    color: var(--doc-ink);
+    background: var(--doc-paper);
+    font-family: var(--doc-sans);
+    font-size: 9pt;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.px-doc {
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.px-doc *,
+.px-doc *::before,
+.px-doc *::after {
+    box-sizing: border-box;
+}
+
+.px-doc h1,
+.px-doc h2,
+.px-doc p {
+    margin: 0;
+}
+
+/* Title of a document: 14 pt, Spectral 600. */
+.px-doc__title {
+    font-family: var(--doc-serif);
+    font-weight: 600;
+    font-size: 14pt;
+    line-height: 1.2;
+}
+
+.px-doc__subtitle {
+    margin-top: 1mm;
+    color: var(--doc-muted);
+    font-size: 8pt;
+}
+
+/* A financial statement: the posts' labels take half the width, the figures share the rest. */
+.px-doc__table--statement :is(th, td):first-child {
+    width: 50%;
+}
+
+/* A part of a bound set of statements (the « plaquette » of the annual accounts): each on a new page, under its title. */
+.px-doc__part + .px-doc__part {
+    break-before: page;
+}
+
+.px-doc .px-doc__parttitle {
+    margin: 0 0 3mm;
+    font-family: var(--doc-serif);
+    font-weight: 600;
+    font-size: 12pt;
+    break-after: avoid;
+}
+
+/* Qualified by .px-doc: the reset of .px-doc h2 above would otherwise take its margins away. */
+.px-doc .px-doc__section {
+    margin: 3mm 0 1mm;
+    font-size: 7pt;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--doc-muted);
+    break-after: avoid;
+}
+
+/* Tables: fixed layout, never wider than the page; header 7.5 pt capitals on the head grey. */
+.px-doc__table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+}
+
+.px-doc__table thead {
+    display: table-header-group;
+}
+
+.px-doc__table th {
+    padding: 1.2mm 1.5mm;
+    background: var(--doc-head);
+    border-bottom: 0.5pt solid var(--doc-rule);
+    font-size: 7.5pt;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    text-align: left;
+    color: var(--doc-muted);
+}
+
+/* A state whose figure columns are narrow (the livre de paie): their heads wrap rather than overlap. */
+.px-doc__table--wraphead thead th,
+.px-doc__table--wraphead thead th.px-doc__num {
+    white-space: normal;
+    vertical-align: bottom;
+}
+
+.px-doc__table td {
+    height: 6mm;
+    padding: 0.8mm 1.5mm;
+    border-bottom: 0.25pt solid var(--doc-rule);
+    vertical-align: middle; /* Inter and Plex Mono share no baseline metrics: centred, the row reads level */
+    overflow-wrap: anywhere;
+}
+
+.px-doc__table tr {
+    break-inside: avoid;
+}
+
+/* Totals once, at the end: a footer group would repeat them at the foot of every page. */
+.px-doc__table tfoot {
+    display: table-row-group;
+    break-inside: avoid;
+}
+
+.px-doc__table tfoot td,
+.px-doc__table tfoot th {
+    background: none;
+    border-top: 0.75pt solid var(--doc-ink);
+    border-bottom: 0.75pt solid var(--doc-ink);
+    color: var(--doc-ink);
+    font-size: 8.5pt;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+/* A state's groups (a journal's month, an account, a class): an intertitle row, then a subtotal row. */
+.px-doc__table .px-doc__group {
+    break-after: avoid;
+}
+
+.px-doc__table .px-doc__group > th {
+    padding-top: 2.5mm;
+    background: none;
+    border-bottom: 0.5pt solid var(--doc-rule);
+    color: var(--doc-ink);
+    font-size: 8pt;
+    letter-spacing: 0;
+    text-transform: none;
+    break-after: avoid;
+}
+
+.px-doc__table .px-doc__subtotal > * {
+    border-bottom: 0.5pt solid var(--doc-rule);
+    font-weight: 600;
+    text-align: left;
+}
+
+.px-doc__table .px-doc__subtotal > th {
+    padding: 0.8mm 1.5mm;
+    background: none;
+    color: var(--doc-ink);
+    font-size: 8.5pt;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.px-doc__table .px-doc__subtotal > .px-doc__num {
+    text-align: right;
+}
+
+/* A post under its heading in a financial statement. */
+.px-doc__table .px-doc__indent > :first-child {
+    padding-left: 5mm;
+}
+
+/* Muted lines of a state: what an account carried the eve of the window. */
+.px-doc__table .px-doc__dim > * {
+    color: var(--doc-muted);
+}
+
+/* The continuation lines of an entry in a journal: no rule between them, one above the entry. */
+.px-doc__table .px-doc__entryhead > * {
+    border-top: 0.5pt solid var(--doc-rule);
+}
+
+.px-doc__table .px-doc__cell-cut {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Figures: mono, right-aligned, tabular. */
+.px-doc__num,
+.px-doc__table th.px-doc__num {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.px-doc__table td.px-doc__num,
+.px-doc__table tfoot .px-doc__num {
+    font-family: var(--doc-mono);
+    font-size: 8.5pt;
+}
+
+.px-doc__code {
+    font-family: var(--doc-mono);
+}
+
+/* A code in a table cell stays on one line, cut rather than wrapped (a date, a document, a number). */
+.px-doc__table td.px-doc__code {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.px-doc__totals {
+    break-inside: avoid;
+}
+
+/* A paragraph of a letter-like document (a contract, an acknowledgement): 9.5 pt, justified. */
+.px-doc__clause {
+    margin: 1.5mm 0;
+    font-size: 9.5pt;
+    line-height: 1.45;
+    text-align: justify;
+}
+
+.px-doc .px-doc__clause {
+    margin: 1.5mm 0;
+}
+
+/* Two signature boxes side by side, at the end of a contract. */
+.px-doc__signatures {
+    width: 100%;
+    margin-top: 8mm;
+    border-collapse: collapse;
+    table-layout: fixed;
+    break-inside: avoid;
+}
+
+.px-doc__signatures td {
+    height: 30mm;
+    padding: 2mm;
+    vertical-align: top;
+    border: 0.5pt solid var(--doc-rule);
+    font-size: 9pt;
+}
+
+.px-doc__dim-text {
+    color: var(--doc-muted);
+    font-size: 7.5pt;
+}
+
+/* Legal mentions, in the foot of an invoice: 7.5 pt, muted. */
+.px-doc__legal {
+    margin-top: 6mm;
+    color: var(--doc-muted);
+    font-size: 7.5pt;
+}
+
+/* On screen, outside the viewer: the sheet on a grey table, at its paper width. */
+@media screen {
+    html:has(.px-docbody--preview) {
+        background: var(--doc-head);
+    }
+
+    .px-docbody--preview {
+        width: 297mm;
+        min-height: 210mm;
+        margin: 8mm auto;
+        padding: 12mm;
+        box-shadow: 0 0.5mm 3mm rgb(15 27 42 / 0.15);
+    }
+
+    .px-docbody--preview.px-docbody--portrait {
+        width: 210mm;
+        min-height: 297mm;
+        padding: 15mm;
+    }
+
+    .px-doc__running {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: end;
+        gap: 4mm;
+        margin-bottom: 6mm;
+        padding-bottom: 2mm;
+        border-bottom: 0.5pt solid var(--doc-rule);
+        font-size: 8pt;
+    }
+
+    .px-doc__running .px-doc__title {
+        font-size: 12pt;
+    }
+
+    .px-doc__running > :last-child {
+        text-align: right;
+    }
+
+    .px-doc__running-company {
+        font-size: 10pt;
+        font-weight: 600;
+    }
+}
+
+@media print {
+    .px-doc__running {
+        display: none;
+    }
+}
+
+/*
+ * The payslip, clarified model (design-ui.md § 4.18): employer and employee side by side, the band
+ * of the period, a compact table (lines of 5 mm, 8 pt), four cases of the same width - the net paid
+ * framed at 0.75 pt, 12 pt -, the year to date, the mentions. « Duplicata » above it when reprinted.
+ */
+.px-doc--payslip .px-doc__parties {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6mm;
+    margin-bottom: 3mm;
+    font-size: 8pt;
+    line-height: 1.4;
+}
+
+.px-doc--payslip .px-doc__party-name {
+    font-family: var(--doc-serif);
+    font-size: 12pt;
+    font-weight: 600;
+}
+
+.px-doc--payslip .px-doc__band {
+    margin-bottom: 2mm;
+    padding: 1.5mm 2mm;
+    background: var(--doc-head);
+    border-top: 0.5pt solid var(--doc-rule);
+    border-bottom: 0.5pt solid var(--doc-rule);
+    font-size: 9pt;
+    font-weight: 600;
+}
+
+.px-doc--payslip .px-doc__duplicate {
+    margin-bottom: 2mm;
+    font-size: 10pt;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-align: right;
+    text-transform: uppercase;
+}
+
+.px-doc__table--payslip td,
+.px-doc__table--payslip th {
+    height: 5mm;
+    font-size: 8pt;
+}
+
+.px-doc__table--payslip thead th,
+.px-doc__table--payslip thead th.px-doc__num {
+    font-size: 7pt;
+    white-space: normal;
+    vertical-align: bottom;
+}
+
+.px-doc__cases {
+    width: 100%;
+    margin-top: 4mm;
+    border-collapse: separate;
+    border-spacing: 2mm 0;
+    table-layout: fixed;
+    break-inside: avoid;
+}
+
+.px-doc__cases td {
+    padding: 2mm;
+    vertical-align: top;
+    border: 0.5pt solid var(--doc-rule);
+}
+
+.px-doc__cases span,
+.px-doc__cases small {
+    display: block;
+    color: var(--doc-muted);
+    font-size: 7.5pt;
+}
+
+.px-doc__cases b {
+    display: block;
+    margin: 1mm 0;
+    font-family: var(--doc-mono);
+    font-size: 10pt;
+    text-align: right;
+}
+
+.px-doc__cases .px-doc__case--net {
+    border-width: 0.75pt;
+    border-color: var(--doc-ink);
+}
+
+.px-doc__cases .px-doc__case--net b {
+    font-size: 12pt;
+    font-weight: 600;
+}
+
+.px-doc__table--year {
+    margin-top: 4mm;
+}
+
+/* A run of text kept on one line (a social security number). */
+.px-doc__nowrap {
+    white-space: nowrap;
+}
+
+/* The payslip's sections (design-ui.md § 4.18): an intertitle in 7 pt capitals on the head grey. */
+.px-doc__table--payslip .px-doc__group > th {
+    padding: 1mm 1.5mm;
+    background: var(--doc-head);
+    color: var(--doc-muted);
+    font-size: 7pt;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+/* An ordinal (« 1er ») raised without opening the line: the default sup pushes the line box apart. */
+.px-doc sup {
+    font-size: 0.65em;
+    line-height: 0;
+    vertical-align: 0.4em;
+}

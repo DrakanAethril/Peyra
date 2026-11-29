@@ -1,0 +1,26 @@
+# Menuiserie Vasseur SARL - an investment study (Pilotage › Investissement, lot 5, step 5.5), installed by
+# DemoInstaller through InvestmentStudies. The numerically controlled machine of the budget (budgets.yaml:
+# 24 000,00 bought in April 2026, depreciated over 8 years, a loan of 20 000,00): the extra turnover it
+# brings and its cash charges are the scenario's (fictitious), the rates the budget's (IS 25 %). Amounts in
+# euros with two decimals, rates in percent.
+studies:
+  - label: Centre d’usinage à commande numérique
+    project:
+      amount: '24000.00'
+      years: '8'
+      residual: '2000.00'
+      working_capital: '1500.00'
+      discount_rate: '8'
+      tax_rate: '25'
+      revenues: ['9000.00', '9500.00', '10000.00', '10000.00', '10000.00', '9500.00', '9000.00', '8500.00']
+      charges: ['3000.00', '3100.00', '3200.00', '3200.00', '3300.00', '3300.00', '3400.00', '3400.00']
+    financing:
+      loan_capital: '20000.00'
+      loan_rate: '4'
+      loan_years: '5'
+      loan_mode: annuity
+      rent: '4200.00'
+      lease_years: '5'
+      option: '800.00'
+      contribution: '4000.00'
+      opening_cash: '5000.00'

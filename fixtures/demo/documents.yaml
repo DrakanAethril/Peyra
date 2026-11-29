@@ -1,0 +1,68 @@
+# Menuiserie Vasseur SARL - the pièces of January (review 2.12a): the purchase invoices of
+# operations-2026.md § 2.1, each printed by the teacher's generator of pièces (InvoiceGenerator) in
+# its supplier's look, arriving on its own date and already posted - its entry is the one
+# entries.yaml writes under the same number (the quarter is entered). Their read data are what
+# they print, so the inbox, the sheet of a pièce and its viewer show the real paper. February and
+# March's pièces are not printed: their entries stand alone, as in a dossier taken over.
+#
+# Each pièce is what the generator's form takes: the supplier's code, the number, the date, the due
+# date (none: the supplier's terms), the order it answers, up to six lines - designation, quantity
+# (decimal comma), unit price excluding tax in euros (a discount is negative), VAT rate.
+
+pieces:
+  - { supplier: F0007, number: CW-INV-260102, date: '2026-01-02', lines: [{ designation: "Abonnement trimestriel au logiciel de conception, janvier à mars (autoliquidation, reverse charge)", quantity: '3', price: '89.00', rate: '0' }] }
+  - { supplier: F0011, number: FT-2601-30418, date: '2026-01-03', lines: [{ designation: "Téléphonie et internet, janvier 2026", quantity: '1', price: '98.00', rate: '20' }] }
+  - { supplier: F0013, number: DEL-2026-0004, date: '2026-01-05', lines: [{ designation: "Honoraires de tenue et de conseil, janvier 2026", quantity: '1', price: '800.00', rate: '20' }] }
+  - { supplier: F0010, number: ELE-2512-77412, date: '2026-01-07', lines: [{ designation: "Électricité de décembre 2025", quantity: '1', price: '1550.00', rate: '20' }] }
+  - supplier: F0001
+    number: FA-2601-0012
+    date: '2026-01-08'
+    due: '2026-02-07'
+    order: CF-2026-0001
+    lines:
+      - { designation: "Chêne avivé 27 mm, m³", quantity: '1,80', price: '1150.00', rate: '20' }
+      - { designation: "Chêne avivé 54 mm, m³", quantity: '1,20', price: '1240.00', rate: '20' }
+      - { designation: "Remise 5 %", quantity: '1', price: '-177.90', rate: '20' }
+      - { designation: "Port", quantity: '1', price: '85.00', rate: '20' }
+  - { supplier: F0016, number: BFM-26-0118, date: '2026-01-12', due: '2026-02-11', lines: [{ designation: "Fournitures de bureau", quantity: '1', price: '142.60', rate: '20' }] }
+  - supplier: F0003
+    number: PRL-26-00231
+    date: '2026-01-13'
+    due: '2026-03-17'
+    lines:
+      - { designation: "MDF 19 mm", quantity: '20', price: '38.90', rate: '20' }
+      - { designation: "Contreplaqué okoumé 18 mm", quantity: '10', price: '64.50', rate: '20' }
+      - { designation: "Panneau 3 plis chêne 19 mm", quantity: '6', price: '132.00', rate: '20' }
+  - supplier: F0004
+    number: FM-2026-0047
+    date: '2026-01-15'
+    due: '2026-02-28'
+    lines:
+      - { designation: "Double vitrage 4/16/4 argon, m²", quantity: '18,40', price: '63.50', rate: '20' }
+      - { designation: "Triple vitrage, m²", quantity: '4,80', price: '98.00', rate: '20' }
+  - supplier: F0002
+    number: F26-0042
+    date: '2026-01-16'
+    due: '2026-02-28'
+    lines:
+      - { designation: "Crémone à levier", quantity: '20', price: '18.40', rate: '20' }
+      - { designation: "Paumelle de fenêtre 140 mm", quantity: '120', price: '3.10', rate: '20' }
+      - { designation: "Serrure 3 points", quantity: '4', price: '112.00', rate: '20' }
+      - { designation: "Poignée de fenêtre laiton", quantity: '30', price: '9.80', rate: '20' }
+  - supplier: F0005
+    number: VLP-26-0031
+    date: '2026-01-20'
+    due: '2026-02-19'
+    lines:
+      - { designation: "Lasure chêne clair, l", quantity: '40', price: '17.50', rate: '20' }
+      - { designation: "Vernis escalier, l", quantity: '20', price: '21.90', rate: '20' }
+  - { supplier: F0017, number: TF-2026-009, date: '2026-01-21', due: '2026-02-28', lines: [{ designation: "Laquage de 40 m de rejets d’eau", quantity: '1', price: '640.00', rate: '20' }] }
+  - supplier: F0008
+    number: OPL-126034
+    date: '2026-01-22'
+    due: '2026-02-28'
+    lines:
+      - { designation: "Abrasif grain 120, rouleau", quantity: '6', price: '36.00', rate: '20' }
+      - { designation: "Fraises et lames de scie", quantity: '1', price: '486.50', rate: '20' }
+  - { supplier: F0015, number: GV-2601-118, date: '2026-01-26', lines: [{ designation: "Entretien du Renault Master", quantity: '1', price: '412.80', rate: '20' }] }
+  - { supplier: F0014, number: TC-26-0041, date: '2026-01-30', due: '2026-02-28', lines: [{ designation: "Transport de 12 blocs-portes à Turin", quantity: '1', price: '360.00', rate: '20' }] }

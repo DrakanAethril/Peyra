@@ -1,0 +1,17 @@
+{#
+ # One figure of a cost table (step 5.2): the tool's figure; at « Aucun filet » the field the student
+ # fills (`cell` named, `fill`); for a teacher reading a student's figures, theirs under the tool's
+ # with « Écart » when they differ (`compare`). `amount` null: an empty cell.
+ #}
+{% if amount is not null %}
+    {% if cell and fill %}
+        <twig:Px:AmountInput id="answer-{{ cell|replace({'.': '-'}) }}" name="answers[{{ cell }}]" :value="answers[cell] ?? null" :grid="true" aria-label="{{ cell_label }}"/>
+    {% else %}
+        {{ amount|amount }}
+        {% if cell and compare %}
+            <span class="px-cost-typed">
+                {% if answers[cell] is defined %}saisi {{ answers[cell]|amount }}{% if not answers[cell].equals(amount) %} <twig:Px:Badge tone="danger" label="Écart"/>{% endif %}{% else %}non saisi{% endif %}
+            </span>
+        {% endif %}
+    {% endif %}
+{% endif %}

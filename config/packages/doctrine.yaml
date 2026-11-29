@@ -1,0 +1,51 @@
+doctrine:
+    dbal:
+        url: '%env(resolve:DATABASE_URL)%'
+
+        profiling_collect_backtrace: '%kernel.debug%'
+        types:
+            # A Money in a BIGINT of cents (App\Service\Shared\Money): never a float for money.
+            money: App\Doctrine\Type\MoneyType
+    orm:
+        validate_xml_mapping: true
+        naming_strategy: doctrine.orm.naming_strategy.underscore
+        auto_mapping: true
+        mappings:
+            App:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Entity'
+                prefix: 'App\Entity'
+        filters:
+            # Every DossierOwned row is read inside a dossier's context, or the query throws
+            # (App\Service\Dossier\DossierContext writes its parameter).
+            dossier:
+                class: App\Doctrine\Filter\DossierFilter
+                enabled: true
+
+when@test:
+    doctrine:
+        dbal:
+            # "TEST_TOKEN" is typically set by ParaTest
+            dbname_suffix: '_test%env(default::TEST_TOKEN)%'
+            # The queries are still collected (PaymentsTest counts them), not their backtraces: installing the
+            # year's template (review 3.9) runs tens of thousands of queries, and their backtraces outgrew 1 Go.
+            profiling_collect_backtrace: false
+
+when@prod:
+    doctrine:
+        orm:
+            query_cache_driver:
+                type: pool
+                pool: doctrine.system_cache_pool
+            result_cache_driver:
+                type: pool
+                pool: doctrine.result_cache_pool
+
+    framework:
+        cache:
+            pools:
+                doctrine.result_cache_pool:
+                    adapter: cache.app
+                doctrine.system_cache_pool:
+                    adapter: cache.system

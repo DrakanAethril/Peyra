@@ -1,0 +1,7 @@
+{# The views of a class (design-ux.md § 2.6): Étudiants, Dossiers, Missions, Déclarations (step 3.2). A screen sets `class_current`. #}
+<twig:Px:Tabs label="{{ class.name }}" :tabs="[
+    {label: 'Étudiants', href: path('app_teacher_class', {id: class.id}), current: class_current == 'students'},
+    {label: 'Dossiers', href: path('app_teacher_class_dossiers', {id: class.id}), current: class_current == 'dossiers'},
+    {label: 'Missions', href: path('app_teacher_class_missions', {id: class.id}), current: class_current == 'missions'},
+    {label: 'Déclarations', href: path('app_teacher_class_tax_filings', {id: class.id}), current: class_current == 'tax_filings'},
+]"/>

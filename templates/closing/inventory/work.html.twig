@@ -1,0 +1,95 @@
+{#
+ # One cycle of the inventory work (step 3.5, gabarit E; design-ux.md § 3.2): its hypotheses, a line
+ # per row (the stored ones, then three empty rows, more by « Ajouter une ligne » or Inser - review 3.9; a row
+ # emptied is dropped at « Enregistrer », F10),
+ # what they come to and the entry proposed - « Passer l'écriture au brouillard » through the gateway,
+ # or the journal to enter it in. At « Aucun filet » the calculation and the proposal are the teacher's.
+ #}
+{% extends 'closing/_layout.html.twig' %}
+
+{% set closing_tab = 'inventory' %}
+{% set dossier_title = kind.label %}
+{% set can_edit = is_granted('ASSETS_ENTER', dossier) and kind.hasHypotheses %}
+{% set status_keys = can_edit ? [{combo: 'F10', verb: 'Enregistrer'}] : [] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ kind.label }} · exercice {{ exercise.code }}" :trail="[
+        {label: 'Immobilisations et clôture', href: path('app_assets', {dossier: dossier.id})},
+        {label: 'Travaux d’inventaire', href: path('app_inventory', {dossier: dossier.id})},
+        {label: kind.label, href: path('app_inventory_work', {dossier: dossier.id, kind: kind.value})},
+    ]">
+        <twig:block name="actions">
+            {% if can_edit %}<twig:Px:Button type="submit" variant="primary" form="inventory-form" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>{% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% if errors is not empty %}
+        <twig:Px:Alert tone="danger">Les hypothèses ne sont pas enregistrées : {{ errors|length > 1 ? errors|length ~ ' lignes sont à corriger' : 'une ligne est à corriger' }}.</twig:Px:Alert>
+    {% endif %}
+
+    <p class="px-u-muted">{{ explanation }}</p>
+
+    {% if kind.hasHypotheses %}
+        <form method="post" action="{{ path('app_inventory_work_save', {dossier: dossier.id, kind: kind.value}) }}" id="inventory-form" novalidate data-controller="focus-error blank-rows" data-blank-rows-next-value="{{ lines|length + blank_lines }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('inventory-' ~ kind.value ~ '-' ~ dossier.id) }}">
+            <twig:Px:Card title="Hypothèses" :flush="true">
+                <twig:Px:Table caption="Hypothèses : {{ kind.label }}" density="compact" class="px-inventory">
+                    <thead>
+                        <tr>
+                            {% for field in fields %}<th scope="col"{% if field.numeric %} class="px-u-right"{% endif %}>{{ field.label }}{% if field.required %} <span aria-hidden="true">*</span>{% endif %}</th>{% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for index in 0..(lines|length + blank_lines - 1) %}
+                            {% set line = lines[index] ?? null %}
+                            {% set line_errors = errors[index] ?? {} %}
+                            {{ include('closing/inventory/_hypothesis_row.html.twig') }}
+                            {% if line_errors is not empty %}
+                                <tr class="px-tlines__errors"><td colspan="{{ fields|length }}"><twig:ux:icon name="circle-alert" aria-hidden="true"/>{{ line_errors|join(' ') }}</td></tr>
+                            {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+                {% if can_edit %}
+                    {# Review 3.9: one more empty line without saving first (Inser), as the entry templates' lines. #}
+                    <template data-blank-rows-target="prototype">{{ include('closing/inventory/_hypothesis_row.html.twig', {index: '__N__', line: null, line_errors: {}}) }}</template>
+                {% endif %}
+                <twig:block name="foot">{% if can_edit %}<p class="px-cluster"><twig:Px:Button size="sm" icon="plus" shortcut="Insert" data-action="blank-rows#add">Ajouter une ligne</twig:Px:Button><span class="px-u-muted">Videz une ligne pour la retirer.</span></p>{% endif %}</twig:block>
+            </twig:Px:Card>
+        </form>
+    {% endif %}
+
+    {% if not calculates %}
+        <twig:Px:Card title="Écriture">
+            <p class="px-u-muted">Au niveau « Aucun filet », l’écriture est à calculer vous-même et à saisir dans le journal {% if journal %}<span class="px-u-code">{{ journal.code }}</span>{% else %}des opérations diverses{% endif %}, pièce <span class="px-u-code">{{ document }}</span>, au {{ day|date_fr }}.</p>
+            {% if entry.entries is not empty %}{{ include('payroll/_entry_links.html.twig', {entries: entry.entries}) }}{% endif %}
+        </twig:Px:Card>
+    {% elseif computation and errors is empty %}
+        {% for table in computation.tables %}
+            {% if table.rows is not empty %}
+                {% if table.folded %}<details class="px-card px-card--flush"><summary class="px-card__head"><h2>{{ table.title }}</h2></summary>{% endif %}
+                {% if not table.folded %}<twig:Px:Card title="{{ table.title }}" :flush="true">{{ include('closing/inventory/_table.html.twig') }}</twig:Px:Card>{% else %}{{ include('closing/inventory/_table.html.twig') }}{% endif %}
+                {% if table.folded %}</details>{% endif %}
+            {% endif %}
+        {% endfor %}
+        {% for note in computation.notes %}<twig:Px:Alert tone="info">{{ note }}</twig:Px:Alert>{% endfor %}
+
+        {% if not reached and not computation.empty %}
+            <twig:Px:Alert tone="info">L’écriture se propose quand la date du dossier atteint le {{ day|date_fr }}.</twig:Px:Alert>
+        {% elseif computation.empty and entry.entries is empty %}
+            <twig:Px:Empty icon="check" title="Rien à passer." text="{{ kind.hasHypotheses ? 'Les hypothèses ne demandent aucune écriture.' : 'Aucune écriture de l’exercice précédent n’est à extourner.' }}"/>
+        {% endif %}
+        {% if entry.proposal or entry.entries is not empty %}
+            {{ include('assets/_entry_card.html.twig', {
+                card_id: 'inventory-entry',
+                title: 'Écriture d’inventaire',
+                post_url: path('app_inventory_work_post', {dossier: dossier.id, kind: kind.value}),
+                token_id: 'inventory-post-' ~ kind.value ~ '-' ~ dossier.id,
+            }) }}
+        {% endif %}
+    {% endif %}
+{% endblock %}
+
+{% block facts %}<span>Pièce · <b>{{ document }}</b></span><span>Au · <b>{{ day|date_fr }}</b></span><span>Comptabilisation · <b>{{ behaviour.label }}</b></span>{% endblock %}

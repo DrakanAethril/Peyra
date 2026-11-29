@@ -1,0 +1,262 @@
+# The tax return (« liasse ») of a dossier on the PCG 2025 (step 3.7b): which posts of the financial
+# statements (fixtures/accounting/financial-statements/pcg-2025.yaml, codes internal to Peyra) feed each
+# case of the 2050 to 2053 (cases of the millésime: config/regulatory, fiscal.corporate_tax.form_20xx).
+# Read whole by App\Service\Tax\Liasse\LiasseMappings; LiasseMappingsTest sends every account of the
+# chart to exactly one case.
+#
+# A case takes whole posts (`posts`), in their gross column or, with `depreciation: true`, in their
+# depreciation column; or only the accounts of a post its `accounts` name - an account goes to the case
+# naming it by the longest number, the rest of the post to the case that names the post without
+# `accounts`. `rounding` names the cases that carry the difference rounding each case to the euro leaves:
+# on the income statement (a product or a charge, so that 2053 HN is the books' result rounded once) and
+# on the balance sheet (an asset or a liability, so that a balance sheet balanced in cents stays balanced
+# in euros). `verified: false`: a correspondence Peyra chose, listed in A-VERIFIER.md.
+
+chart: pcg-2025
+forms: Liasse du régime réel normal, millésime 2026 (exercices 2025)
+source: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+consulted: '2026-11-29'
+verified: false
+note: Correspondance établie par Peyra d'après les intitulés des postes et des cases (notice 2032-NOT-SD non relue ligne à ligne).
+
+rounding: { products: FQ, charges: GE, assets: BZ, liabilities: EA }
+
+cases:
+  # 2050 - actif
+  - { case: AA, posts: [AA] }
+  - { case: AB, posts: [AB] }
+  - { case: AC, posts: [AB], depreciation: true }
+  - { case: CX, posts: [AC] }
+  - { case: CQ, posts: [AC], depreciation: true }
+  - { case: AF, posts: [AD] }
+  - { case: AG, posts: [AD], depreciation: true }
+  - { case: AH, posts: [AE] }
+  - { case: AI, posts: [AE], depreciation: true }
+  - { case: AJ, posts: [AF] }
+  - { case: AK, posts: [AF], depreciation: true }
+  - { case: AL, posts: [AG] }
+  - { case: AM, posts: [AG], depreciation: true }
+  - { case: AN, posts: [AH] }
+  - { case: AO, posts: [AH], depreciation: true }
+  - { case: AP, posts: [AI] }
+  - { case: AQ, posts: [AI], depreciation: true }
+  - { case: AR, posts: [AJ] }
+  - { case: AS, posts: [AJ], depreciation: true }
+  - { case: AT, posts: [AK] }
+  - { case: AU, posts: [AK], depreciation: true }
+  - { case: AV, posts: [AL] }
+  - { case: AW, posts: [AL], depreciation: true }
+  - { case: CS, posts: [AM] }
+  - { case: CT, posts: [AM], depreciation: true }
+  - { case: CU, posts: [AO] }
+  - { case: CV, posts: [AO], depreciation: true }
+  - { case: BB, posts: [AN] }
+  - { case: BC, posts: [AN], depreciation: true }
+  - { case: BD, posts: [AP] }
+  - { case: BE, posts: [AP], depreciation: true }
+  - { case: BF, posts: [AQ] }
+  - { case: BG, posts: [AQ], depreciation: true }
+  - { case: BH, posts: [AR] }
+  - { case: BI, posts: [AR], depreciation: true }
+  - { case: BL, posts: [BA] }
+  - { case: BM, posts: [BA], depreciation: true }
+  - { case: BN, posts: [BB], accounts: ['33'] }
+  - { case: BO, posts: [BB], accounts: ['393'], depreciation: true }
+  - { case: BP, posts: [BB], accounts: ['34'] }
+  - { case: BQ, posts: [BB], accounts: ['394'], depreciation: true }
+  - { case: BR, posts: [BC] }
+  - { case: BS, posts: [BC], depreciation: true }
+  - { case: BT, posts: [BD] }
+  - { case: BU, posts: [BD], depreciation: true }
+  - { case: BV, posts: [BE] }
+  - { case: BX, posts: [BF] }
+  - { case: BY, posts: [BF], depreciation: true }
+  - { case: BZ, posts: [BG] }
+  - { case: CA, posts: [BG], depreciation: true }
+  - { case: CB, posts: [BI] }
+  - { case: CD, posts: [BJ, BK], verified: false, note: "Les actions propres (502) sont des valeurs mobilières de placement de la liasse" }
+  - { case: CE, posts: [BK], depreciation: true }
+  - { case: CF, posts: [BM, BL], verified: false, note: "Les instruments financiers à terme et jetons détenus (52 débiteur), sans ligne au 2050, rejoignent les disponibilités" }
+  - { case: CH, posts: [BH] }
+  - { case: CW, posts: [CA] }
+  - { case: CM, posts: [CB] }
+  - { case: CN, posts: [CC] }
+  # 2051 - passif
+  - { case: DA, posts: [DA] }
+  - { case: DB, posts: [DB] }
+  - { case: DC, posts: [DC, DD] }
+  - { case: DD, posts: [DE] }
+  - { case: DE, posts: [DF] }
+  - { case: DF, posts: [DG] }
+  - { case: DG, posts: [DH] }
+  - { case: DH, posts: [DI] }
+  - { case: DI, posts: [DJ] }
+  - { case: DJ, posts: [DK] }
+  - { case: DK, posts: [DL] }
+  - { case: DM, posts: [DM], accounts: ['1671'], verified: false, note: "Titres participatifs (1671) du poste « Autres fonds propres »" }
+  - { case: DN, posts: [DM], verified: false, note: "Avances conditionnées (1674) et le reste du poste « Autres fonds propres »" }
+  - { case: DP, posts: [EA] }
+  - { case: DQ, posts: [EB] }
+  - { case: DS, posts: [FA] }
+  - { case: DT, posts: [FB] }
+  - { case: DU, posts: [FC] }
+  - { case: DV, posts: [FD] }
+  - { case: D1, posts: [FE] }
+  - { case: DW, posts: [FF] }
+  - { case: DX, posts: [FG] }
+  - { case: DY, posts: [FH] }
+  - { case: DZ, posts: [FI] }
+  - { case: EA, posts: [FJ] }
+  - { case: EB, posts: [FK] }
+  - { case: ED, posts: [GA] }
+  # 2052 - compte de résultat ; la colonne « France » reçoit tout le chiffre d'affaires, l'export se saisit
+  - { case: FA, posts: [RA] }
+  - { case: FD, posts: [RB], accounts: ['701', '702', '703', '7091', '7092', '7093'], verified: false, note: "Production vendue de biens : 701 à 703 et leurs rabais (notice 2032)" }
+  - { case: FG, posts: [RB], verified: false, note: "Production vendue de services : 704 à 708, leurs rabais et 709 (compte de regroupement)" }
+  - { case: FM, posts: [RD] }
+  - { case: FN, posts: [RE] }
+  - { case: FO, posts: [RF] }
+  - { case: FP, posts: [RG] }
+  - { case: F1, posts: [RH] }
+  - { case: FQ, posts: [RI] }
+  - { case: FS, posts: [SA] }
+  - { case: FT, posts: [SB] }
+  - { case: FU, posts: [SC] }
+  - { case: FV, posts: [SD] }
+  - { case: FW, posts: [SE] }
+  - { case: FX, posts: [SF] }
+  - { case: FY, posts: [SG] }
+  - { case: FZ, posts: [SH] }
+  - { case: GA, posts: [SI] }
+  - { case: GB, posts: [SJ] }
+  - { case: GC, posts: [SK] }
+  - { case: GD, posts: [SL] }
+  - { case: G1, posts: [SM] }
+  - { case: GE, posts: [SN] }
+  - { case: GH, posts: [TA] }
+  - { case: GI, posts: [TB] }
+  - { case: GJ, posts: [UA] }
+  - { case: GK, posts: [UB] }
+  - { case: GL, posts: [UC] }
+  - { case: GM, posts: [UD] }
+  - { case: GN, posts: [UE] }
+  - { case: GO, posts: [UG] }
+  - { case: G2, posts: [UF] }
+  - { case: GQ, posts: [VA] }
+  - { case: GR, posts: [VB] }
+  - { case: GS, posts: [VC] }
+  - { case: G3, posts: [VD] }
+  - { case: GT, posts: [VE] }
+  # 2053
+  - { case: HD, posts: [WA] }
+  - { case: HH, posts: [WB] }
+  - { case: HJ, posts: [XA] }
+  - { case: HK, posts: [XB] }
+
+# The annexed tables (step 3.7c): what feeds the 2054 to 2057 and the 2059-A. Read by LiasseMappings
+# into a LiasseAnnexMapping; within each list an account goes to the row naming it by the longest number.
+# LiasseMappingsTest sends every account of the chart a table reads to exactly one row.
+annex:
+  verified: false
+  note: Correspondance établie par Peyra d'après les intitulés des comptes et des lignes des tableaux (notice 2032-NOT-SD non relue ligne à ligne).
+  # 2054 and 2055 - the register of fixed assets (FixedAssetStatements), each asset by its account:
+  # its gross value at the start, what entered, what left (2054); its depreciation likewise (2055).
+  register:
+    - { accounts: ['201', '203'], gross: [CZ, D9, C0], depreciation: [CY, EL, EM] }
+    - { accounts: ['207'], gross: [KD, KF, LV], depreciation: [RE, RF, RI] }
+    - { accounts: ['205', '206', '208', '232', '237'], gross: [KD, KF, LV], depreciation: [PE, PF, PG] }
+    - { accounts: ['211', '212'], gross: [KG, KI, LX], depreciation: [PI, PJ, PK] }
+    - { accounts: ['213'], gross: [KJ, KL, MA], depreciation: [PM, PN, PO] }
+    - { accounts: ['2135'], gross: [KP, KR, MG], depreciation: [PV, PW, PX] }
+    - { accounts: ['214'], gross: [KM, KO, MD], depreciation: [PR, PS, PT] }
+    - { accounts: ['215'], gross: [KS, KU, MJ], depreciation: [PZ, QA, QB] }
+    - { accounts: ['2181'], gross: [KV, KX, MM], depreciation: [QD, QE, QF] }
+    - { accounts: ['2182'], gross: [KY, LA, MP], depreciation: [QH, QI, QJ] }
+    - { accounts: ['2183', '2184'], gross: [LB, LD, MS], depreciation: [QL, QM, QN] }
+    - { accounts: ['218'], gross: [LE, LG, MV], depreciation: [QP, QR, QS] }
+    - { accounts: ['231'], gross: [LH, LJ, MZ] }
+    - { accounts: ['238'], gross: [LK, LM, ND] }
+    - { accounts: ['262'], gross: ['8G', '8T', '0U'] }
+    - { accounts: ['261', '266'], gross: ['8U', '8W', '0X'] }
+    - { accounts: ['271', '272', '273', '277'], gross: ['1P', '1S', '2B'] }
+    - { accounts: ['267', '268', '274', '275', '276', '278'], gross: ['1T', '1V', '2E'] }
+  # 2056, 2055 cadre B and the renvois of the 2057 - the movements of the exercise outside the
+  # à-nouveaux: `opening` the credit balance the exercise opened on, `credit` its credits, `debit` its debits.
+  movements:
+    provisions:
+      - { accounts: ['143'], opening: 3V, credit: TG, debit: TH }
+      - { accounts: ['145'], opening: 3X, credit: TM, debit: TN }
+      - { accounts: ['14'], opening: 3Y, credit: TP, debit: TQ }
+      - { accounts: ['1511'], opening: 4A, credit: 4B, debit: 4C }
+      - { accounts: ['1512'], opening: 4E, credit: 4F, debit: 4G }
+      - { accounts: ['1514'], opening: 4N, credit: 4P, debit: 4R }
+      - { accounts: ['1515'], opening: 4T, credit: 4U, debit: 4V }
+      - { accounts: ['1521'], opening: 4X, credit: 4Y, debit: 4Z }
+      - { accounts: ['1523'], opening: 5B, credit: 5C, debit: 5D }
+      - { accounts: ['1524'], opening: 5F, credit: 5H, debit: 5J }
+      - { accounts: ['1525'], opening: EO, credit: EP, debit: EQ }
+      - { accounts: ['15'], opening: 5V, credit: 5W, debit: 5X }
+      - { accounts: ['290', '2932'], opening: 6A, credit: 6B, debit: 6C }
+      - { accounts: ['291', '292', '293'], opening: 6E, credit: 6F, debit: 6G }
+      - { accounts: ['2962'], opening: '02', credit: '03', debit: '04' }
+      - { accounts: ['2961', '2966'], opening: 9U, credit: 9V, debit: 9W }
+      - { accounts: ['296', '297'], opening: '06', credit: '07', debit: '08' }
+      - { accounts: ['39'], opening: 6N, credit: 6P, debit: 6R }
+      - { accounts: ['491'], opening: 6T, credit: 6U, debit: 6V }
+      - { accounts: ['49', '59'], opening: 6X, credit: 6Y, debit: 6Z }
+    derogatory:
+      - { accounts: ['145'], credit: NW, debit: NY }
+    loans:
+      - { accounts: ['164'], credit: VJ, debit: VK }
+      - { accounts: ['274'], debit: VD, credit: VE }
+  # 2056 « dont » - the dotations and reversals of the income statement, by their account.
+  income:
+    - { case: UE, accounts: ['6815', '6816', '6817'] }
+    - { case: UF, accounts: ['7815', '7816', '7817'] }
+    - { case: UG, accounts: ['6865', '6866'] }
+    - { case: UH, accounts: ['7865', '7866'] }
+    - { case: UJ, accounts: ['6872', '6873', '6874', '6875', '6876'] }
+    - { case: UK, accounts: ['7872', '7873', '7874', '7875', '7876'] }
+  # 2057 - the gross accounts of the balance sheet's receivables and debts posts, by term as the annexe
+  # reads them (fixtures/accounting/financial-statements, `maturities`): at more than one year an account
+  # of `long_term`, less what the loans' tables of the inventory work say falls due within the year.
+  maturities:
+    receivables:
+      posts: [AN, AQ, AR, BF, BG, BH]
+      short: VU
+      long: VV
+      lines:
+        - { case: UL, accounts: ['267', '268'], short: UM, long: UN }
+        - { case: UP, accounts: ['274'], short: UR, long: US }
+        - { case: UT, accounts: ['275', '276', '278'], short: UV, long: UW }
+        - { case: VA, accounts: ['416'] }
+        - { case: UX, accounts: ['411', '413', '418'] }
+        - { case: UY, accounts: ['42'] }
+        - { case: UZ, accounts: ['43'] }
+        - { case: VM, accounts: ['444'] }
+        - { case: VB, accounts: ['445'] }
+        - { case: VN, accounts: ['447'] }
+        - { case: VP, accounts: ['44'] }
+        - { case: VC, accounts: ['45'] }
+        - { case: VR, accounts: ['40', '46'] }
+        - { case: VS, accounts: ['486'] }
+    debts:
+      posts: [FA, FB, FC, FD, FG, FH, FI, FJ, FK]
+      short: VZ
+      lines:
+        - { case: 7Y, accounts: ['161'] }
+        - { case: 7Z, accounts: ['163'] }
+        - { case: VG, accounts: ['51'], note: "Concours bancaires courants ; un emprunt du 164 est porté à plus d'un an à l'origine, sa durée n'étant pas lue" }
+        - { case: VH, accounts: ['164'] }
+        - { case: 8A, accounts: ['16', '17'] }
+        - { case: 8B, accounts: ['40'] }
+        - { case: 8C, accounts: ['42'] }
+        - { case: 8D, accounts: ['43'] }
+        - { case: 8E, accounts: ['444'] }
+        - { case: VW, accounts: ['445'] }
+        - { case: VX, accounts: ['446'] }
+        - { case: VQ, accounts: ['44'] }
+        - { case: 8J, accounts: ['269', '279', '404', '405', '4084'] }
+        - { case: VI, accounts: ['45'] }
+        - { case: 8K, accounts: ['41', '46', '50'] }
+        - { case: 8L, accounts: ['487'] }

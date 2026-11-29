@@ -1,0 +1,20 @@
+{#
+ # Px:Checks - a list of checks (design-ui.md § 4.10). `items`: list of {state: passed|warning|blocking,
+ # text, href?, action?, hint?}. Each mark says its state in words to a screen reader; `href` adds a
+ # link to the screen that settles the check (`action` its words, « Ouvrir » by default), `hint` a line
+ # that says why it matters (step 3.8, level G).
+ #}
+{% props items %}
+{% set marks = {passed: '✓', warning: '!', blocking: '×'} %}
+{% set words = {passed: 'Contrôle passé : ', warning: 'À vérifier : ', blocking: 'Bloquant : '} %}
+<ul{{ attributes.defaults({class: 'px-checks'}) }}>
+    {% for item in items %}
+        <li class="px-checks__item is-{{ item.state }}">
+            <span class="px-checks__mark" aria-hidden="true">{{ marks[item.state] }}</span>
+            <span><span class="px-u-sr-only">{{ words[item.state] }}</span>{{ item.text }}
+                {%- if item.href ?? false %} <a class="px-link px-link--text" href="{{ item.href }}">{{ item.action ?? 'Ouvrir' }}</a>{% endif %}
+                {%- if item.hint ?? false %}<span class="px-checks__hint">{{ item.hint }}</span>{% endif -%}
+            </span>
+        </li>
+    {% endfor %}
+</ul>

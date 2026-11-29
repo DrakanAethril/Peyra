@@ -1,0 +1,82 @@
+{#
+ # The PGI inside a dossier (design-ux.md § 2.1): the rail of its modules, the switcher, the global
+ # search (Ctrl K), the date chip and - in a group's dossier - the member's profile chip in the top bar, and, for a teacher, the ribbon that says whose dossier this is (C4). Only the
+ # modules that exist are in the rail.
+ # A screen sets `rail_current` (dashboard, documents, sales, inventory, accounting, bank, closing, tax, payroll, steering, si) and `dossier_title` outside
+ # any block, and fills page_head, page, module_tabs and `facts` (the status bar without a message).
+ #}
+{% extends 'layout/pgi.html.twig' %}
+
+{% set view = dossier_shell(dossier) %}
+{% set rail_home = path('app_dossier_dashboard', {dossier: dossier.id}) %}
+
+{% block title %}{{ dossier_title }} · {{ dossier.name }} · Peyra{% endblock %}
+
+{% block rail %}
+    {# The modules the dossier's mission closes are not drawn for a student (mission_opens, step 2.9a). #}
+    {% set sales_open = is_granted('SALES_READ', dossier) and mission_opens(dossier, 'sales') %}
+    {% set purchases_open = mission_opens(dossier, 'purchases') %}
+    {% set accounting_open = mission_opens(dossier, 'accounting') %}
+    {% set bank_open = mission_opens(dossier, 'bank') %}
+    {% set closing_open = mission_opens(dossier, 'closing') %}
+    {% set tax_open = is_granted('TAX_READ', dossier) and mission_opens(dossier, 'tax') %}
+    {% set payroll_open = is_granted('PAYROLL_READ', dossier) and mission_opens(dossier, 'payroll') %}
+    <twig:Px:RailItem href="{{ path('app_dossier_dashboard', {dossier: dossier.id}) }}" icon="house" label="Tableau de bord" :current="(rail_current ?? '') == 'dashboard'"/>
+    {% if mission_opens(dossier, 'documents') %}<twig:Px:RailItem href="{{ path('app_documents', {dossier: dossier.id}) }}" icon="inbox" label="Pièces" :current="(rail_current ?? '') == 'documents'" :count="view.documentsToProcess" countLabel="{{ view.documentsToProcess }} pièce{{ view.documentsToProcess > 1 ? 's' : '' }} à traiter"/>{% endif %}
+    {% if sales_open or purchases_open %}
+        <twig:Px:RailGroup label="Gestion">
+            {% if sales_open %}<twig:Px:RailItem href="{{ path('app_sales_documents', {dossier: dossier.id, side: 'sales', type: 'quote'}) }}" icon="tag" label="Ventes" :current="(rail_current ?? '') == 'sales'"/>{% endif %}
+            {% if purchases_open %}<twig:Px:RailItem href="{{ is_granted('PURCHASES_READ', dossier) ? path('app_sales_documents', {dossier: dossier.id, side: 'purchases', type: 'purchase_order'}) : path('app_inventory_articles', {dossier: dossier.id}) }}" icon="package" label="Achats et stocks" :current="(rail_current ?? '') == 'inventory'"/>{% endif %}
+        </twig:Px:RailGroup>
+    {% endif %}
+    {% if accounting_open or bank_open or closing_open or tax_open or payroll_open %}
+        <twig:Px:RailGroup label="Comptabilité">
+            {% if accounting_open %}<twig:Px:RailItem href="{{ path('app_accounting_entry', {dossier: dossier.id}) }}" icon="book-text" label="Comptabilité" :current="(rail_current ?? '') == 'accounting'"/>{% endif %}
+            {% if bank_open %}<twig:Px:RailItem href="{{ path('app_bank_reconciliation', {dossier: dossier.id}) }}" icon="landmark" label="Banque" :current="(rail_current ?? '') == 'bank'"/>{% endif %}
+            {% if closing_open %}<twig:Px:RailItem href="{{ path('app_assets', {dossier: dossier.id}) }}" icon="building-2" label="Immobilisations et clôture" :current="(rail_current ?? '') == 'closing'"/>{% endif %}
+            {% if tax_open %}<twig:Px:RailItem href="{{ path('app_tax_vat', {dossier: dossier.id}) }}" icon="percent" label="Fiscalité" :current="(rail_current ?? '') == 'tax'"/>{% endif %}
+            {% if payroll_open %}<twig:Px:RailItem href="{{ path('app_payroll_employees', {dossier: dossier.id}) }}" icon="users" label="Paie et social" :current="(rail_current ?? '') == 'payroll'"/>{% endif %}
+        </twig:Px:RailGroup>
+    {% endif %}
+    <twig:Px:RailGroup label="Analyse">
+        {% if is_granted('ANALYTICS_READ', dossier) and mission_opens(dossier, 'steering') %}<twig:Px:RailItem href="{{ path('app_analytics_balance', {dossier: dossier.id}) }}" icon="chart-column" label="Pilotage" :current="(rail_current ?? '') == 'steering'"/>{% endif %}
+        <twig:Px:RailItem href="{{ path('app_dossier_company', {dossier: dossier.id}) }}" icon="database" label="Système d’information" :current="(rail_current ?? '') == 'si'"/>
+    </twig:Px:RailGroup>
+{% endblock %}
+
+{% block page_banner %}{{ include('dossier/_mission.html.twig') }}{% endblock %}
+
+{% block context_bar %}
+    {% if view.teacher %}
+        {% if dossier.template %}
+            <twig:Px:ContextBar tone="template" backLabel="Revenir à la bibliothèque" backHref="{{ path('app_library_template', {dossier: dossier.id}) }}">Dossier modèle · {{ dossier.libraryTitle }}{% if dossier.owner is null %} · bibliothèque commune{% endif %}{% if view.canEdit %} · vos modifications valent pour les prochaines distributions{% endif %}</twig:Px:ContextBar>
+        {% elseif dossier.kind.value == 'answer_key' %}
+            {% set key_mission = answer_key_mission(dossier) %}
+            <twig:Px:ContextBar tone="template" backLabel="Revenir au corrigé de la mission" backHref="{{ key_mission ? path('app_mission_answer_key', {id: key_mission.id}) : path('app_library_missions') }}">Corrigé{% if key_mission %} de la mission « {{ key_mission.title }} »{% endif %} · ce que vous faites ici devient le corrigé quand vous l’enregistrez</twig:Px:ContextBar>
+        {% elseif view.holders|length == 1 %}
+            <twig:Px:ContextBar backLabel="Revenir à la fiche de l’étudiant" backHref="{{ path('app_teacher_student', {id: view.holders[0].id}) }}">Dossier de {{ view.holderNames }} · {{ view.canEdit ? 'vos actions sont signées de votre nom' : 'en lecture' }}</twig:Px:ContextBar>
+        {% else %}
+            <twig:Px:ContextBar backLabel="Revenir à l’accueil" backHref="{{ path('app_teacher_home') }}">Dossier du groupe {{ view.holderNames }} · {{ view.canEdit ? 'vos actions sont signées de votre nom' : 'en lecture' }}</twig:Px:ContextBar>
+        {% endif %}
+    {% endif %}
+{% endblock %}
+
+{% block topbar_start %}{{ include('dossier/_switcher.html.twig') }}{% endblock %}
+
+{% block topbar_search %}<twig:Px:CommandPalette src="{{ path('app_dossier_search', {dossier: dossier.id}) }}"/>{% endblock %}
+
+{% block topbar_end %}
+    <span hidden data-controller="dossier-live" data-dossier-live-url-value="{{ dossier_live_url(dossier) }}" data-dossier-live-waiting-value="{{ path('app_dossier_restoring', {dossier: dossier.id}) }}"></span>
+    {{ include('dossier/_date_chip.html.twig') }}
+    {% if view.profile %}<twig:Px:Chip tone="role" icon="user" title="Votre profil dans ce dossier de groupe : {{ view.profile.description }}">{{ view.profile.label }}</twig:Px:Chip>{% endif %}
+    {{ include('layout/_user_menu.html.twig') }}
+{% endblock %}
+
+{% block status %}
+    {%- for message in app.flashes('status') %}<span>{{ message }}</span>{% else %}{% if view.dateMoved %}<span>Votre enseignant a fixé la date du dossier au <b>{{ dossier.dossierDate|date_fr }}</b></span>{% else %}{{ block('facts') }}{% endif %}{% endfor -%}
+{% endblock %}
+
+{% block facts %}
+    <span>Date du dossier · <b>{{ dossier.dossierDate|date_fr }}</b></span>
+    {% if view.period %}<span>Période · <b>{{ view.period.label }}</b>{{ view.period.closed ? ' (close)' : '' }}</span>{% endif %}
+{% endblock %}

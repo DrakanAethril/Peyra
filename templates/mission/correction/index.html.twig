@@ -1,0 +1,105 @@
+{#
+ # Correction comparée, the copies (step 2.11b; design-ux.md § 4.10 points 5, 6 and 8): every copy of
+ # the mission compared with the answer key - by student (conforming entries, errors found, gaps, the
+ # level proposed and the level decided) or by error (each gap with the students who made it, the
+ # most frequent first) -, and « Publier la correction ». Never a student's screen.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set classes_tab = 'year' %}
+{% set classes_title = 'Correction · ' ~ assignment.mission.title %}
+{% set switcher_class = class %}
+{% set correction_url = path('app_mission_correction', {id: assignment.id}) %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Correction · {{ assignment.mission.title }}" :trail="[
+        {label: 'Classes', href: path('app_teacher_classes')},
+        {label: class.name, href: path('app_teacher_class', {id: class.id})},
+        {label: 'Missions', href: path('app_teacher_class_missions', {id: class.id})},
+        {label: assignment.mission.title, href: path('app_mission_follow', {id: assignment.id})},
+        {label: 'Correction', href: correction_url},
+    ]">
+        <twig:block name="badge">
+            {% if assignment.correctionPublished %}<twig:Px:Badge tone="success">Publiée le {{ assignment.correctionPublishedAt|date('d/m/Y') }}</twig:Px:Badge>
+            {% else %}<twig:Px:Badge tone="neutral">Non publiée</twig:Px:Badge>{% endif %}
+        </twig:block>
+        <twig:block name="actions">
+            {% if not assignment.correctionPublished %}
+                <form method="post" action="{{ path('app_mission_correction_publish', {id: assignment.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('mission-correction-' ~ assignment.id) }}">
+                    <twig:Px:ConfirmButton label="Publier la correction" confirmLabel="Confirmer la publication" variant="secondary" icon="send"/>
+                </form>
+            {% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        {% if not board.hasAnswerKey %}
+            <twig:Px:Alert tone="warning">Pas de corrigé pour cette mission : la comparaison ne propose rien. Positionnez à la lecture du dossier.</twig:Px:Alert>
+        {% endif %}
+        <p class="px-u-muted">{{ board.decidedCount }} copie{{ board.decidedCount > 1 ? 's' : '' }} positionnée{{ board.decidedCount > 1 ? 's' : '' }} sur {{ board.copies|length }}. {{ assignment.correctionPublished ? 'Chaque étudiant lit ses écarts, son positionnement et votre commentaire.' : 'Rien n’est visible des étudiants avant la publication.' }}</p>
+        <twig:Px:Tabs label="Vue" :tabs="[
+            {label: 'Par étudiant', href: correction_url, current: view == 'students'},
+            {label: 'Par erreur', href: correction_url ~ '?view=errors', current: view == 'errors'},
+        ]"/>
+
+        {% if board.copies is empty %}
+            <twig:Px:Empty icon="users" title="Aucune copie" text="Les dossiers de la distribution apparaissent ici une fois copiés."/>
+        {% elseif view == 'errors' %}
+            {% if errors is empty %}
+                <twig:Px:Empty icon="check" title="Aucun écart" text="{{ board.hasAnswerKey ? 'Aucune copie ne s’écarte du corrigé.' : 'Sans corrigé, aucun écart n’est relevé.' }}"/>
+            {% else %}
+                <twig:Px:Card :flush="true">
+                <twig:Px:Table caption="Écarts de la classe, les plus fréquents d’abord" :rows="true">
+                    <thead><tr>
+                        <th scope="col">Écart</th>
+                        <th scope="col" class="px-u-right">Étudiants</th>
+                        <th scope="col">Qui</th>
+                    </tr></thead>
+                    <tbody>
+                        {% for error in errors %}
+                            <tr data-rows-target="row">
+                                <td class="px-u-nowrap"><b>{{ error.text }}</b></td>
+                                <td class="px-u-num">{{ error.count }}</td>
+                                <td class="px-u-fill">
+                                    {% for one in error.copies %}<a class="px-link" href="{{ path('app_mission_correction_copy', {id: assignment.id, copy: one.dossier.id}) }}">{{ one.name }}</a>{{ not loop.last ? ', ' }}{% endfor %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+                </twig:Px:Card>
+            {% endif %}
+        {% else %}
+            <twig:Px:Card :flush="true">
+            <twig:Px:Table caption="Copies de la classe" :rows="true">
+                <thead><tr>
+                    <th scope="col">{{ assignment.distribution.mode.value == 'group' ? 'Groupe' : 'Étudiant' }}</th>
+                    <th scope="col" class="px-u-right">Écritures conformes</th>
+                    <th scope="col" class="px-u-right">Erreurs repérées</th>
+                    <th scope="col" class="px-u-right">Écarts</th>
+                    <th scope="col">Proposé</th>
+                    <th scope="col">Décidé</th>
+                    <th scope="col"><span class="px-u-sr-only">Actions</span></th>
+                </tr></thead>
+                <tbody>
+                    {% for one in board.copies %}
+                        {% set comparison = one.comparison %}
+                        <tr data-rows-target="row">
+                            <td class="px-u-fill"><span class="px-follow-who"><twig:Px:Avatar name="{{ one.name }}" size="sm"/><b>{{ one.name }}</b></span></td>
+                            <td class="px-u-num">{% if comparison %}{{ comparison.entries.conformingCount }} / {{ comparison.entries.expectedCount }}{% else %}—{% endif %}</td>
+                            <td class="px-u-num">{% if comparison and comparison.pieces.toFind > 0 %}{{ comparison.pieces.spotted }} / {{ comparison.pieces.toFind }}{% else %}—{% endif %}</td>
+                            <td class="px-u-num">{{ comparison ? one.gapCount + (query_gaps[one.dossier.id] ?? 0) : '—' }}</td>
+                            <td>{% if one.proposal %}<twig:Px:Badge :of="one.proposal"/>{% else %}<span class="px-u-muted">—</span>{% endif %}</td>
+                            <td>{% if one.assessment %}<twig:Px:Badge tone="success">Positionnée</twig:Px:Badge>{% else %}<span class="px-u-muted">À faire</span>{% endif %}</td>
+                            <td class="px-u-right px-u-nowrap"><a class="px-link" href="{{ path('app_mission_correction_copy', {id: assignment.id, copy: one.dossier.id}) }}">Corriger</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+            </twig:Px:Card>
+        {% endif %}
+    </div>
+{% endblock %}

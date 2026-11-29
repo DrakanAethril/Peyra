@@ -1,0 +1,49 @@
+{#
+ # A comment on a dossier from the follow-up of a mission (step 2.10; design-ux.md § 4.10): what was
+ # already said, then a text the student reads in the mission's panel. F10 or Ctrl Entrée posts it.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set classes_tab = 'year' %}
+{% set classes_title = 'Commentaire · ' ~ holder %}
+{% set switcher_class = class %}
+{% set follow_url = path('app_mission_follow', {id: assignment.id}) %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Commentaire à {{ holder }}" :trail="[
+        {label: 'Classes', href: path('app_teacher_classes')},
+        {label: class.name, href: path('app_teacher_class', {id: class.id})},
+        {label: 'Missions', href: path('app_teacher_class_missions', {id: class.id})},
+        {label: assignment.mission.title, href: follow_url},
+        {label: holder, href: path('app_mission_follow_comment', {id: assignment.id, target: dossier.id})},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ follow_url }}" icon="chevron-left">Revenir au suivi</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-split">
+        <twig:Px:Card title="Nouveau commentaire" meta="lu par l’étudiant dans le panneau de la mission">
+            <form method="post" action="{{ path('app_mission_follow_comment', {id: assignment.id, target: dossier.id}) }}" class="px-stack" novalidate data-controller="focus-error">
+                <input type="hidden" name="_token" value="{{ csrf_token('mission-follow-' ~ assignment.id) }}">
+                <twig:Px:Field id="body" label="Commentaire" :required="true" :error="error">
+                    <twig:Px:Input id="body" :area="true" value="{{ body }}" :required="true" :error="error" rows="6" maxlength="2000" autofocus/>
+                </twig:Px:Field>
+                <div class="px-cluster"><twig:Px:Button type="submit" variant="primary" icon="send" shortcut="F10 Ctrl+Enter">Laisser le commentaire</twig:Px:Button></div>
+            </form>
+        </twig:Px:Card>
+        <twig:Px:Card title="Déjà dit" meta="{{ comments|length }}">
+            {% if comments is empty %}
+                <p class="px-u-muted">Aucun commentaire sur ce dossier pour cette mission.</p>
+            {% else %}
+                <ul class="px-stack">
+                    {% for comment in comments %}
+                        <li><span class="px-u-muted">{{ comment.author.displayName }} · {{ comment.postedAt|date('d/m/Y') }} à {{ comment.postedAt|clock }}</span><p>{{ comment.body|nl2br }}</p></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </twig:Px:Card>
+    </div>
+{% endblock %}

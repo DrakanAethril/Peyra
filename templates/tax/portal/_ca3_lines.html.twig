@@ -1,0 +1,42 @@
+{#
+ # A filed or to-be-filed CA3, read only (step 3.2): frame by frame, the lines that carry an amount and
+ # the totals, in whole euros. `form` is the millésime's Ca3Form, `declared` the return's lines; with
+ # `books_ca3`, the teacher's comparison: the CA3 the books give beside it and the gap, in red.
+ #}
+{% set comparing = books_ca3 is defined and books_ca3 is not null %}
+{% for group in form.groups %}
+    {% set filed_lines = form.displayed(group.lines, true, declared) %}
+    {% set computed_lines = comparing ? form.displayed(group.lines, true, books_ca3) : [] %}
+    {% set ca3_lines = group.lines|filter(l => l in filed_lines or l in computed_lines) %}
+    {% if ca3_lines is not empty %}
+        <twig:Px:Table caption="{{ group.title }}" :rows="false">
+            <thead>
+                <tr><th scope="colgroup" colspan="{{ comparing ? 7 : 5 }}">{{ group.title }}</th></tr>
+                <tr>
+                    <th scope="col">Ligne</th><th scope="col">Rubrique</th><th scope="col">Case</th>
+                    <th scope="col" class="px-u-right">Base HT</th><th scope="col" class="px-u-right">Taxe</th>
+                    {% if comparing %}<th scope="col" class="px-u-right">Calcul depuis les écritures</th><th scope="col" class="px-u-right">Écart</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in ca3_lines %}
+                    {% set value = declared[line.line] ?? null %}
+                    <tr{% if line.isTotal() %} class="px-table__subtotal"{% endif %}>
+                        <td class="px-u-code">{{ line.line }}</td>
+                        <td>{{ line.label }}</td>
+                        <td class="px-u-code px-u-muted">{{ line.box }}</td>
+                        <td class="px-u-num">{% if line.hasBase() and value and value.base %}{{ value.base|whole_euros }}{% endif %}</td>
+                        <td class="px-u-num">{% if line.hasTax() and value and value.tax is not null %}{{ value.tax|whole_euros }}{% endif %}</td>
+                        {% if comparing %}
+                            {% set c = books_ca3[line.line] ?? null %}
+                            {% set gap_base = (value ? value.base ?? 0 : 0) - (c ? c.base ?? 0 : 0) %}
+                            {% set gap_tax = (value ? value.tax ?? 0 : 0) - (c ? c.tax ?? 0 : 0) %}
+                            <td class="px-u-num px-u-muted">{% if c %}{{ c.base ? c.base|whole_euros ~ (c.tax is not null ? ' · ' : '') : '' }}{{ c.tax is not null ? c.tax|whole_euros : '' }}{% endif %}</td>
+                            <td class="px-u-num{{ gap_base != 0 or gap_tax != 0 ? ' px-table__gap' : '' }}">{% if gap_base != 0 %}{{ gap_base|whole_euros }}{{ gap_tax != 0 ? ' · ' : '' }}{% endif %}{% if gap_tax != 0 %}{{ gap_tax|whole_euros }}{% endif %}</td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    {% endif %}
+{% endfor %}

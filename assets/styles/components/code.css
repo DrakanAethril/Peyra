@@ -1,0 +1,245 @@
+/*
+ * Code and tree (design-ui.md § 4.15, Requêteur SQL, step 5.6). `px-code` is a block of SQL on the
+ * dark code ground: read-only (`--block`) or the editor (`--editor`), where a transparent textarea
+ * lies over the coloured view - same font, same padding, same wrapping, so each line of the view
+ * stands under the line typed; the line numbers sit in the gutter of the view's lines. `px-tree`
+ * is the schema beside the editor: a table per <details>, its columns below.
+ */
+@layer px.components {
+    .px-code {
+        background: var(--px-code-bg);
+        color: var(--px-code-text);
+        font-family: var(--px-font-mono);
+        font-size: var(--px-fs-12);
+        line-height: var(--px-lh-code);
+        border-radius: var(--px-radius-sm);
+        tab-size: 4;
+    }
+
+    .px-code--block {
+        margin: 0;
+        padding: var(--px-space-10) var(--px-space-12);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .px-code b {
+        color: var(--px-code-keyword);
+        font-weight: var(--px-fw-semibold);
+    }
+
+    .px-code u {
+        color: var(--px-code-string);
+        text-decoration: none;
+    }
+
+    .px-code i {
+        color: var(--px-code-gutter);
+        font-style: normal;
+    }
+
+    .px-code--editor {
+        display: grid;
+        min-height: calc(8 * 1.65em + 2 * var(--px-space-10));
+        padding-inline-start: 34px;
+    }
+
+    .px-code--editor:focus-within {
+        box-shadow: var(--px-ring);
+    }
+
+    .px-code__view,
+    .px-code__input {
+        grid-area: 1 / 1;
+        margin: 0;
+        padding: var(--px-space-10) var(--px-space-12) var(--px-space-10) var(--px-space-8);
+        font: inherit;
+        line-height: inherit;
+        letter-spacing: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        tab-size: 4;
+    }
+
+    .px-code__view {
+        pointer-events: none;
+    }
+
+    /* A line of the view: its number in the gutter, before it. */
+    .px-code__line {
+        display: block;
+        position: relative;
+        min-height: 1.65em;
+    }
+
+    .px-code__line::before {
+        content: attr(data-n);
+        position: absolute;
+        inset-inline-end: calc(100% + var(--px-space-8) + var(--px-space-8));
+        color: var(--px-code-gutter);
+        user-select: none;
+    }
+
+    .px-code__input {
+        border: 0;
+        outline: 0;
+        resize: none;
+        overflow: hidden;
+        background: transparent;
+        color: transparent;
+        caret-color: var(--px-code-text);
+    }
+
+    .px-code__input:focus,
+    .px-code__input:focus-visible {
+        box-shadow: none;
+        outline: 0;
+    }
+
+    .px-code__input::selection {
+        background: var(--px-code-selection);
+    }
+
+    .px-code__input::placeholder {
+        color: var(--px-code-gutter);
+    }
+
+    /* The schema beside the editor: a table, then its columns. */
+    .px-tree {
+        font-family: var(--px-font-mono);
+        font-size: var(--px-fs-12);
+    }
+
+    .px-tree details {
+        border-block-end: 1px solid var(--px-border-row);
+    }
+
+    .px-tree summary {
+        display: flex;
+        align-items: baseline;
+        gap: var(--px-space-8);
+        padding: var(--px-space-6) var(--px-space-12);
+        font-weight: var(--px-fw-semibold);
+        cursor: pointer;
+    }
+
+    .px-tree summary:focus-visible {
+        box-shadow: var(--px-ring-inset);
+        outline: 0;
+    }
+
+    .px-tree summary small,
+    .px-tree__type {
+        margin-inline-start: auto;
+        font-family: var(--px-font-ui);
+        font-size: var(--px-fs-11);
+        font-weight: var(--px-fw-regular);
+        color: var(--px-text-muted);
+        text-align: end;
+    }
+
+    .px-tree ul {
+        margin: 0 0 var(--px-space-6);
+        padding: 0;
+        list-style: none;
+    }
+
+    .px-tree li {
+        display: flex;
+        align-items: baseline;
+        gap: var(--px-space-8);
+        padding: var(--px-space-2) var(--px-space-12) var(--px-space-2) 30px;
+    }
+
+    .px-tree li[title] {
+        cursor: help;
+    }
+
+    /* The relational diagram (Schéma des données): boxes and the keys between them, drawn by the server. */
+    .px-schema-diagram {
+        display: block;
+        width: 100%;
+        height: auto;
+        font-family: var(--px-font-mono);
+        font-size: 11px;
+    }
+
+    .px-schema-diagram__box {
+        fill: var(--px-surface);
+        stroke: var(--px-border-strong);
+    }
+
+    .px-schema-diagram__head {
+        fill: var(--px-brand-night);
+    }
+
+    .px-schema-diagram__title {
+        fill: var(--px-text-on-action);
+        font-weight: var(--px-fw-semibold);
+    }
+
+    .px-schema-diagram__column {
+        fill: var(--px-text);
+    }
+
+    .px-schema-diagram__key {
+        fill: var(--px-text-strong);
+        font-weight: var(--px-fw-semibold);
+    }
+
+    .px-schema-diagram__link {
+        fill: none;
+        stroke: var(--px-action);
+        stroke-width: 1.25;
+        opacity: .55;
+    }
+
+    /* Mes requêtes and the history: a list of links in a flush card, and its note when empty. */
+    .px-linklist {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .px-linklist li {
+        display: flex;
+        align-items: center;
+        gap: var(--px-space-8);
+        padding: var(--px-space-6) var(--px-space-12);
+        border-block-end: 1px solid var(--px-border-row);
+    }
+
+    .px-linklist li[aria-current] {
+        background: var(--px-action-soft);
+    }
+
+    .px-linklist a,
+    .px-linklist button {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--px-action);
+        text-decoration: none;
+        text-align: start;
+    }
+
+    .px-linklist button {
+        font-family: var(--px-font-mono);
+        font-size: var(--px-fs-12);
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+    }
+
+    .px-linklist a:hover,
+    .px-linklist button:hover {
+        text-decoration: underline;
+    }
+
+    .px-sql-note {
+        margin: 0;
+        padding: var(--px-space-10) var(--px-space-12);
+    }
+}

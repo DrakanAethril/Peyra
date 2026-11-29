@@ -1,0 +1,7 @@
+{# The company as the simulated tax portal identifies it (step 3.2): from the fiche société, already known to the portal. #}
+<dl class="px-facts">
+    <dt>Entreprise</dt><dd>{{ dossier.company.denomination }}</dd>
+    <dt>SIREN</dt><dd>{{ dossier.company.siren }}</dd>
+    <dt>Adresse</dt><dd>{{ dossier.company.street }}, {{ dossier.company.postalCode }} {{ dossier.company.city }}</dd>
+    <dt>Régime de TVA</dt><dd>{{ settings.regime.label }}</dd>
+</dl>

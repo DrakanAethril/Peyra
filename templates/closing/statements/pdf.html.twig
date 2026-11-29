@@ -1,0 +1,39 @@
+{#
+ # The « plaquette » of the annual accounts (step 3.6): the balance sheet (assets, then liabilities), the
+ # income statement, the intermediate management balances, the simplified annexe and the trial balance
+ # after the inventory, each part on a new page, under a state's header (doc/_report), A4 portrait.
+ #}
+{% extends 'doc/_report.html.twig' %}
+
+{% block content %}
+    {% set previous = reading.report.hasPrevious %}
+    <section class="px-doc__part">
+        <h2 class="px-doc__parttitle">Bilan actif</h2>
+        <table class="px-doc__table px-doc__table--statement">{{ include('closing/statements/_balance_sheet.html.twig', {side: 'assets'}) }}</table>
+    </section>
+    <section class="px-doc__part">
+        <h2 class="px-doc__parttitle">Bilan passif</h2>
+        <table class="px-doc__table px-doc__table--statement">{{ include('closing/statements/_balance_sheet.html.twig', {side: 'liabilities'}) }}</table>
+        {% if not reading.report.balanced %}
+            <p class="px-doc__legal">Le bilan présente un écart de {{ reading.report.gap|amount }} : des comptes n’entrent dans aucun poste ({% for account in reading.report.unclassified %}{{ account.number }}{{ not loop.last ? ', ' : '' }}{% endfor %}).</p>
+        {% endif %}
+    </section>
+    <section class="px-doc__part">
+        <h2 class="px-doc__parttitle">Compte de résultat</h2>
+        <table class="px-doc__table px-doc__table--statement">{{ include('closing/statements/_income.html.twig') }}</table>
+    </section>
+    <section class="px-doc__part">
+        <h2 class="px-doc__parttitle">Soldes intermédiaires de gestion</h2>
+        <table class="px-doc__table px-doc__table--statement">{{ include('closing/statements/_intermediate.html.twig') }}</table>
+        <p class="px-doc__legal">{{ reading.report.layout.intermediateNote }}</p>
+    </section>
+    <section class="px-doc__part">
+        <h2 class="px-doc__parttitle">Annexe</h2>
+        {{ include('closing/statements/_annex_pdf.html.twig') }}
+    </section>
+    <section class="px-doc__part">
+        <h2 class="px-doc__parttitle">Balance après inventaire</h2>
+        <table class="px-doc__table px-doc__table--statement">{{ include('closing/statements/_trial_balance.html.twig') }}</table>
+    </section>
+    <p class="px-doc__legal">Document fictif établi par Peyra, PGI pédagogique : la société est inventée.</p>
+{% endblock %}

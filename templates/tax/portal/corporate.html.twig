@@ -1,0 +1,71 @@
+{#
+ # A relevé of corporate tax on the simulated tax portal (step 3.7a): an instalment (2571) or a balance
+ # (2572) - the company, the exercise, the due date, the amount -, then « Télédéclarer et payer » (Ctrl
+ # Entrée after the confirmation bar), or, once an entry of its pièce stands, « reçu et payé ».
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'portal' %}
+{% set dossier_title = 'Relevé ' ~ slip.form %}
+{% set let_enter = behaviour.value == 'let_enter' %}
+{% set can_pay = is_granted('TAX_ENTER', dossier) and proposal and not let_enter and check and check.writable %}
+{% set status_keys = can_pay ? [{combo: 'Ctrl+Enter', verb: 'Télédéclarer et payer'}] : [] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Portail fiscal · Relevé {{ slip.form }}" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'Portail fiscal', href: path('app_tax_portal', {dossier: dossier.id})},
+        {label: slip.label, href: path('app_tax_portal_corporate', {dossier: dossier.id, exercise: slip.exercise.code, slip: slip.key})},
+    ]">
+        <twig:block name="actions"><twig:Px:Button href="{{ path('app_tax_corporate_payments', {dossier: dossier.id}) }}">Acomptes et solde</twig:Px:Button></twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% embed 'portal/_frame.html.twig' with {portal: 'Portail fiscal', portal_title: (slip.balance ? 'Relevé de solde 2572' : 'Relevé d’acompte 2571') ~ ' · ' ~ dossier.company.denomination, portal_meta: 'Échéance le ' ~ slip.dueOn|date_fr} %}
+        {% block portal_body %}
+            <dl class="px-facts">
+                <dt>Entreprise</dt><dd>{{ dossier.company.denomination }}</dd>
+                <dt>SIREN</dt><dd>{{ dossier.company.siren }}</dd>
+                <dt>Exercice</dt><dd>{{ slip.exercise.startsOn|date_fr }} – {{ slip.exercise.endsOn|date_fr }}</dd>
+                <dt>Objet</dt><dd>{{ slip.label }}</dd>
+                <dt>Échéance</dt><dd>{{ slip.dueOn|date_fr }}</dd>
+                <dt>Montant</dt><dd>{% if slip.amount is null %}À calculer{% elseif slip.amount < 0 %}Excédent de {{ (0 - slip.amount)|whole_euros }} €{% else %}{{ slip.amount|whole_euros }} €{% endif %}</dd>
+            </dl>
+            {% if explained and slip.amount is not null %}
+                <p class="px-u-muted">{% if slip.balance %}Le solde est l’impôt de l’exercice diminué des acomptes versés.{% else %}L’acompte se calcule sur l’impôt du {{ slip.basis }}.{% endif %}</p>
+            {% endif %}
+            {% if slip.paid %}
+                <twig:Px:Alert tone="{{ slip.paidOn and slip.paidOn > slip.dueOn ? 'warning' : 'success' }}">Relevé reçu et payé le {{ slip.paidOn|date_fr }} ({{ (slip.paidCents)|amount }} €, pièce <span class="px-u-code">{{ slip.document }}</span>){{ slip.paidOn > slip.dueOn ? ', après l’échéance : l’entreprise encourt une majoration' : '' }}.</twig:Px:Alert>
+                {{ include('payroll/_entry_links.html.twig', {entries: slip.written.entries}) }}
+            {% elseif slip.amount is null %}
+                <p class="px-u-muted">Au niveau « Aucun filet », le montant est à calculer vous-même et le paiement à saisir dans le journal de banque, pièce <span class="px-u-code">{{ slip.document }}</span>.</p>
+            {% elseif slip.amount <= 0 %}
+                <p class="px-u-muted">Rien à payer : les acomptes versés couvrent l’impôt de l’exercice.</p>
+            {% elseif blocked %}
+                <twig:Px:Alert tone="danger">Le solde attend que le 2058-A et le 2058-C reprennent la comptabilité.</twig:Px:Alert>
+            {% elseif dossier.dossierDate < slip.opensOn %}
+                <p class="px-u-muted">Le relevé se dépose à partir du {{ slip.opensOn|date_fr }}.</p>
+            {% elseif let_enter %}
+                <p>À vous de saisir le paiement dans le journal de banque, pièce <span class="px-u-code">{{ slip.document }}</span>, à la date du dossier.</p>
+            {% elseif proposal %}
+                {% if check and check.errors is not empty %}<twig:Px:Alert tone="danger">Le paiement ne peut pas passer : {{ check.errors|join(' ') }}</twig:Px:Alert>{% endif %}
+                {% if check %}{% for control in check.controls %}<twig:Px:Alert tone="{{ control.blocking ? 'danger' : 'warning' }}">{{ control.message }}</twig:Px:Alert>{% endfor %}{% endif %}
+                {{ include('payroll/_proposal_lines.html.twig', {proposal: proposal, caption: 'Écriture du paiement'}) }}
+                {% if can_pay %}
+                    <div class="px-portal__actions" data-controller="confirm-bar">
+                        <div class="px-portal__actions" data-confirm-bar-target="actions">
+                            <twig:Px:Button variant="primary" icon="send" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Télédéclarer et payer {{ slip.amount|whole_euros }} €</twig:Px:Button>
+                        </div>
+                        <form class="px-confirmbar" method="post" action="{{ path('app_tax_portal_corporate_pay', {dossier: dossier.id, exercise: slip.exercise.code, slip: slip.key}) }}" role="alertdialog" aria-labelledby="corporate-pay-confirm-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                            <input type="hidden" name="_token" value="{{ csrf_token('corporate-tax-pay-' ~ dossier.id ~ '-' ~ slip.exercise.code ~ '-' ~ slip.key) }}">
+                            <p id="corporate-pay-confirm-text">Déposer le relevé {{ slip.form }} et ordonner le télépaiement de {{ slip.amount|whole_euros }} € sur le compte bancaire de l’entreprise ?</p>
+                            <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                            <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Télédéclarer et payer</twig:Px:Button>
+                        </form>
+                    </div>
+                {% endif %}
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

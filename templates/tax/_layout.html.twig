@@ -1,0 +1,19 @@
+{#
+ # Fiscalité (design-ux.md § 2.5, step 3.1a): the module's tab bar - the VAT returns, the dossier's VAT
+ # settings, the corporate tax (3.7a), the tax return (3.7b), the fiscal calendar and the simulated tax portal (3.2).
+ # A screen sets `tax_tab` ('vat', 'settings', 'corporate', 'liasse', 'calendar' or 'portal') and `dossier_title` outside any block.
+ #}
+{% extends 'dossier/_layout.html.twig' %}
+
+{% set rail_current = 'tax' %}
+
+{% block module_tabs %}
+    <twig:Px:ModuleTabs label="Fiscalité" :tabs="[
+        {label: 'Déclarations de TVA', href: path('app_tax_vat', {dossier: dossier.id}), current: (tax_tab ?? '') == 'vat'},
+        {label: 'Réglages de TVA', href: path('app_tax_vat_settings', {dossier: dossier.id}), current: (tax_tab ?? '') == 'settings'},
+        {label: 'Impôt sur les sociétés', href: path('app_tax_corporate', {dossier: dossier.id}), current: (tax_tab ?? '') == 'corporate'},
+        {label: 'Liasse fiscale', href: path('app_tax_liasse', {dossier: dossier.id}), current: (tax_tab ?? '') == 'liasse'},
+        {label: 'Échéancier fiscal', href: path('app_tax_calendar', {dossier: dossier.id}), current: (tax_tab ?? '') == 'calendar'},
+        {label: 'Portail fiscal', href: path('app_tax_portal', {dossier: dossier.id}), current: (tax_tab ?? '') == 'portal'},
+    ]"/>
+{% endblock %}

@@ -1,0 +1,138 @@
+{#
+ # A VAT return › Cadrage et CA3 (step 3.1a; design-ux.md § 4.6 step 3, maquette 3): the 3310-CA3 of the
+ # millésime, frame by frame, with its line numbers and boxes, in whole euros. At G the form is computed
+ # from the books, « à contrôler », each line leading to the entries it is made of (F5 on a focused
+ # line); at B, A and 0 the student types the detail lines and the form chains its totals. A teacher
+ # sees the calculation beside what was typed. F10 saves, Ctrl Entrée prepares (stopped at G and B by
+ # drafts of the period, and by a cadrage gap). The cadrage with the books (step 3.1b) stands at the form's
+ # right, as on maquette 3 (review 3.9), but at 0; a prepared return whose entries changed since says so. Once filed on the portal (3.2), the
+ # return is read only.
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'vat' %}
+{% set dossier_title = 'CA3 ' ~ bench.period.label %}
+{% set form = bench.form %}
+{% set calc = bench.computation.values %}
+{% set status_keys = [{combo: 'F5', verb: 'détail de la ligne'}] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="CA3 · {{ bench.period.label }}" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'TVA', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: bench.period.label, href: path('app_tax_vat_ca3', {dossier: dossier.id, start: bench.period.key})},
+    ]">
+        <twig:block name="badge"> <twig:Px:Badge :of="bench.state"/></twig:block>
+        <twig:block name="actions">
+            {% if bench.state.value == 'filed' %}
+                <twig:Px:Button href="{{ path('app_tax_portal_vat_receipt', {dossier: dossier.id, start: bench.period.key}) }}" icon="send">Accusé de réception</twig:Px:Button>
+            {% elseif editable %}
+                <twig:Px:Button type="submit" form="vat-ca3" name="action" value="save" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>
+                <twig:Px:Button type="submit" variant="primary" form="vat-ca3" name="action" value="prepare" shortcut="Ctrl+Enter">Préparer la déclaration</twig:Px:Button>
+            {% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        {{ include('tax/vat/_steps.html.twig', {step: 'ca3'}) }}
+        {% set faults = errors|filter((v, k) => not (k starts with 'base_' or k starts with 'tax_')) %}
+        {% if errors is not empty %}
+            <twig:Px:Alert tone="danger" title="La déclaration n’est pas enregistrée.">
+                {% for fault in faults %}{{ fault }} {% endfor %}{% if faults|length < errors|length %}Un montant se saisit à l’euro, sans centimes.{% endif %}
+            </twig:Px:Alert>
+        {% endif %}
+        {% if bench.booksChangedSincePreparation() %}
+            {% set late = bench.validatedSincePreparation() %}
+            <twig:Px:Alert tone="warning" title="Les écritures de la période ont changé depuis la préparation du {{ bench.return.preparedOn|date_fr }}.">
+                La déclaration ne les reprend pas : préparez-la de nouveau.{% if late is not empty %} À regarder d’abord : {% for fact in late %}<span class="px-u-code">{{ fact.document }}</span>{{ not loop.last ? ', ' }}{% endfor %}.{% endif %}
+            </twig:Px:Alert>
+        {% endif %}
+        {% if bench.reading.apart is not empty and (vat_computed or teacher_view) %}
+            <twig:Px:Alert tone="warning" title="{{ bench.reading.apart|length }} écriture{{ bench.reading.apart|length > 1 ? 's' : '' }} mise{{ bench.reading.apart|length > 1 ? 's' : '' }} à part">Leur TVA n’est pas dans le formulaire : voir la préparation.</twig:Px:Alert>
+        {% endif %}
+        <div class="{{ checks is not null ? 'px-split px-split--ca3' : 'px-stack' }}">
+        <form method="post" id="vat-ca3" novalidate data-controller="focus-error row-detail" data-action="keydown->row-detail#key">
+            <input type="hidden" name="_token" value="{{ csrf_token('vat-return-' ~ dossier.id ~ '-' ~ bench.period.key) }}">
+            <twig:Px:Card title="Formulaire 3310-CA3" meta="{{ vat_computed ? 'Calculé depuis les écritures, à contrôler ; montants arrondis à l’euro, lignes sans montant masquées.' : 'À remplir, montants à l’euro ; les totaux se calculent.' }}" :flush="true">
+                {% for group in form.groups %}
+                    {% set ca3_lines = form.displayed(group.lines, vat_computed, shown) %}
+                    {% if ca3_lines is not empty %}
+                        <twig:Px:Table caption="{{ group.title }}" :rows="false">
+                            <thead>
+                                <tr><th scope="colgroup" colspan="{{ teacher_view ? 7 : 6 }}">{{ group.title }}</th></tr>
+                                <tr><th scope="col">Ligne</th><th scope="col">Rubrique</th><th scope="col">Case</th><th scope="col" class="px-u-right">Base HT</th><th scope="col" class="px-u-right">Taxe</th>{% if teacher_view %}<th scope="col" class="px-u-right">Calcul de l’outil</th>{% endif %}<th scope="col"><span class="px-u-sr-only">Détail</span></th></tr>
+                            </thead>
+                            <tbody>
+                                {% for line in ca3_lines %}
+                                    {% set value = shown[line.line] ?? null %}
+                                    {% set input = editable and bench.state.value != 'filed' and (line.line == form.role('refund') or (not vat_computed and line.isEntered())) %}
+                                    <tr{% if line.isTotal() %} class="px-table__subtotal"{% endif %}>
+                                        <td class="px-u-code">{{ line.line }}</td>
+                                        <td>{{ line.label }}</td>
+                                        <td class="px-u-code px-u-muted">{{ line.box }}</td>
+                                        <td class="px-u-num">
+                                            {% if line.hasBase() %}
+                                                {% if input %}<input class="px-input px-input--sm px-u-num" name="base_{{ line.line }}" id="base_{{ line.line }}" value="{{ value and value.base is not null ? value.base : '' }}" inputmode="numeric" autocomplete="off" aria-label="Ligne {{ line.line }}, base"{% if errors['base_' ~ line.line] is defined %} aria-invalid="true"{% endif %}>
+                                                {% elseif value and value.base %}{{ value.base|whole_euros }}{% endif %}
+                                            {% endif %}
+                                        </td>
+                                        <td class="px-u-num">
+                                            {% if line.hasTax() %}
+                                                {% if input and not line.isTotal() %}<input class="px-input px-input--sm px-u-num" name="tax_{{ line.line }}" id="tax_{{ line.line }}" value="{{ value and value.tax is not null ? value.tax : '' }}" inputmode="numeric" autocomplete="off" aria-label="Ligne {{ line.line }}, taxe"{% if errors['tax_' ~ line.line] is defined or errors[line.line] is defined %} aria-invalid="true"{% endif %}>
+                                                {% elseif value and value.tax is not null %}{{ value.tax|whole_euros }}{% endif %}
+                                            {% elseif line.cols == 'rate' and bench.settings.deductionCoefficient != '100.00' %}{{ bench.settings.deductionCoefficient|replace({'.': ','}) }} %{% endif %}
+                                        </td>
+                                        {% if teacher_view %}<td class="px-u-num px-u-muted">{% set c = calc[line.line] ?? null %}{% if c %}{{ c.base ? c.base|whole_euros ~ (c.tax is not null ? ' · ' : '') : '' }}{{ c.tax is not null ? c.tax|whole_euros : '' }}{% endif %}</td>{% endif %}
+                                        <td class="px-u-right">{% if (vat_computed or teacher_view) and bench.computation.sourcesOf(line.line) is not empty %}<a class="px-link" data-row-detail href="{{ path('app_tax_vat_line', {dossier: dossier.id, start: bench.period.key, line: line.line}) }}" title="Détail de la ligne (F5)">Détail</a>{% endif %}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </twig:Px:Table>
+                    {% endif %}
+                {% endfor %}
+            </twig:Px:Card>
+        </form>
+        {% if checks is not null %}
+            {% set gaps = checks|filter(c => not c.ok)|length %}
+            <twig:Px:Card title="Cadrage avec la comptabilité" meta="{{ checks|length }} contrôles · {{ gaps == 0 ? 'aucun écart' : gaps ~ ' écart' ~ (gaps > 1 ? 's' : '') }}" :flush="true">
+                <twig:Px:Table caption="Cadrage de la déclaration avec la comptabilité" :rows="false">
+                    <thead>
+                        <tr><th scope="col">Contrôle</th><th scope="col" class="px-u-right">Comptabilité</th><th scope="col" class="px-u-right">Déclaration</th><th scope="col" class="px-u-right">Écart</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for check in checks %}
+                            <tr>
+                                <td>{{ check.label }} <span class="px-u-code px-u-muted">{{ check.lines|join(', ') }}</span></td>
+                                <td class="px-u-num">{{ check.accounting|amount }}</td>
+                                <td class="px-u-num">{{ check.declared|whole_euros }}</td>
+                                <td class="px-u-num{{ check.ok ? '' : ' px-table__gap' }}">{{ check.gap|amount }}</td>
+                            </tr>
+                            {% if check.explanations is not empty or not check.ok %}
+                                <tr><td colspan="4" class="px-u-muted">{% for why in check.explanations %}{{ why }} {% endfor %}{% if not check.ok %}<a class="px-link" href="{{ path('app_tax_vat_preparation', {dossier: dossier.id, start: bench.period.key}) }}">Voir les écritures</a>{% endif %}</td></tr>
+                            {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            </twig:Px:Card>
+        {% endif %}
+        </div>
+        {% if bench.state.value == 'filed' %}
+            <twig:Px:Alert tone="success">Déclaration déposée sur le portail fiscal : elle ne se modifie plus.</twig:Px:Alert>
+        {% endif %}
+        {% if bench.state.isPrepared() %}
+            <p>
+                {% if bench.state.value == 'prepared' %}<twig:Px:Button variant="primary" icon="send" href="{{ path('app_tax_portal_vat', {dossier: dossier.id, start: bench.period.key}) }}">Télédéclarer</twig:Px:Button>{% endif %}
+                <twig:Px:Button href="{{ path('app_tax_vat_settlement', {dossier: dossier.id, start: bench.period.key}) }}">Liquidation</twig:Px:Button>
+            </p>
+        {% endif %}
+        {% if bench.previousCredit %}<p class="px-u-muted">Crédit reporté de la déclaration précédente : {{ bench.previousCredit|whole_euros }} €.</p>{% endif %}
+    </div>
+{% endblock %}
+
+{% block facts %}
+    {{ parent() }}
+    <span>Régime · <b>{{ bench.settings.regime.label }}</b></span>
+    {% if bench.return and bench.return.preparedOn %}<span>Préparée le <b>{{ bench.return.preparedOn|date_fr }}</b></span>{% endif %}
+{% endblock %}

@@ -36,6 +36,78 @@ free to keep, modify and redistribute the code that references them.
 Third-party components
 --------------------------------------------------------------------------------
 
-This project will incorporate or bundle third-party works, each under its own
+This project incorporates or bundles third-party works, each under its own
 licence. Those licences are unchanged by this project's own licensing, and their
 notices are listed here as each component is added.
+
+Inter (assets/fonts/inter-var-latin.woff2)
+    Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter).
+    SIL Open Font License 1.1, full text in assets/fonts/OFL-Inter.txt.
+    Subset of Inter[opsz,wght] (latin and latin extended, weights 400 to 700,
+    optical size fixed at 14) made with fontTools.
+
+IBM Plex Mono (assets/fonts/IBMPlexMono-*-Latin1.woff2, IBMPlexMono-*-Pi.woff2)
+    Copyright 2017 IBM Corp., with Reserved Font Name "Plex".
+    SIL Open Font License 1.1, full text in assets/fonts/OFL-IBMPlexMono.txt.
+    IBM's own split files from the @ibm/plex-mono package, unmodified.
+
+Spectral (assets/fonts/spectral-600-latin.woff2)
+    Copyright 2017 The Spectral Project Authors
+    (https://github.com/productiontype/Spectral).
+    SIL Open Font License 1.1, full text in assets/fonts/OFL-Spectral.txt.
+    Subset of Spectral SemiBold (latin and latin extended) made with fontTools.
+
+Lucide icons (assets/icons/*.svg, except the files prefixed px-)
+    Copyright (c) Lucide Icons and Contributors; parts derived from Feather,
+    Copyright (c) 2013-2023 Cole Bemis.
+    ISC License (Feather: MIT), full text in assets/icons/LICENSE-lucide.txt.
+    Copied one by one from lucide-static 1.82.0, stroke width set to 1.75.
+
+sql.js (assets/sqljs/sql-wasm.js, assets/sqljs/sql-wasm.wasm)
+    Copyright (c) 2017 sql.js authors; portions of its Makefile Copyright 2017
+    Ryusei Yamaguchi. MIT License, full text in assets/sqljs/LICENSE-sqljs.txt.
+    sql.js 1.13.0, the WebAssembly build of SQLite 3.49.1 (SQLite itself is in
+    the public domain), unmodified: the browser side of the SQL query tool.
+
+league/commonmark (installed by Composer under vendor/league/commonmark)
+    Copyright (c) 2014-2022, Colin O'Dell; some code based on commonmark.js
+    (copyright 2014-2018, John MacFarlane) and commonmark-java (copyright
+    2015-2016, Atlassian Pty Ltd). BSD 3-Clause License, full text in its
+    LICENSE file. Renders the teachers' help (docs/aide/), unmodified. It brings
+    league/config (BSD 3-Clause), dflydev/dot-access-data (MIT, Copyright (c)
+    2012 Dragonfly Development Inc.) and nette/schema and nette/utils (New BSD
+    License, or GPL 2.0 or 3.0 at the user's choice; used under the BSD).
+
+Stimulus (assets/vendor/@hotwired/stimulus/stimulus.index.js)
+    Copyright (c) 2021 Basecamp, LLC. MIT License. Version 3.2.2, the file
+    bundled by jsDelivr (its header says so), unmodified; installed by
+    `importmap:install` from importmap.php.
+
+Turbo (assets/vendor/@hotwired/turbo/turbo.index.js)
+    Copyright (c) 2021 37signals LLC. MIT License. Version 8.0.23, bundled by
+    jsDelivr, unmodified; installed the same way.
+
+Composer packages (installed under vendor/, in the development and the production
+image; none is copied into the repository)
+    Symfony components and bundles, Doctrine, Flysystem, the AWS SDK for PHP and
+    the others listed in composer.lock. The production dependencies carry MIT,
+    BSD-3-Clause or Apache-2.0 licences (nette/schema and nette/utils: BSD-3-Clause
+    or GPL, used under the BSD), each with its LICENSE file in its own folder under
+    vendor/. Nothing here is under a licence the AGPL cannot include.
+
+Reference data (fixtures/pcg/, fixtures/accounting/, config/referential/,
+config/regulatory/)
+    Written from official texts, with their source named at the head of each YAML
+    file and on each regulatory value (the charts of accounts in CSV carry a
+    « vérifié » column): the plan comptable général (règlement de l'Autorité des
+    normes comptables), the BTS Comptabilité et gestion référentiel (arrêté du
+    3 novembre 2014 modifié, fiche RNCP 39159) and the rates, ceilings and scales
+    of the social and tax administrations (URSSAF, service-public.fr, impots.gouv.fr
+    and others). They are the regulation's figures and wording, not creative works
+    of this project; every regulatory value carries its source and a « vérifié »
+    mark, and the operator checks them before use in class (docs/production.md).
+
+Peyra's own brand files (assets/brand/) are part of this program and under the
+AGPL. Their letters were vectorised from Spectral Bold (the P of the seal) and
+Manrope ExtraBold (the word PEYRA, Copyright 2019 The Manrope Project Authors,
+SIL Open Font License 1.1); no font file of either is bundled.

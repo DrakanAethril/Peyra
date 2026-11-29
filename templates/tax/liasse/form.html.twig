@@ -1,0 +1,102 @@
+{#
+ # Fiscalité › Liasse fiscale › 2050 to 2057, 2059-A (steps 3.7b, 3.7c): the form as the millésime draws it -
+ # its sections, columns, rubrics, lines and cases, its totals worked out case by case. A case Peyra feeds
+ # shows the books' amount (G, B, A) and may be typed with the line's justification; at « Aucun filet »
+ # every case is typed. Beside it, where the level shows them and to a teacher: the accounts the case
+ # reads (and what the rounding to the euro added), and the gap of a case typed with the books. The 2059-A
+ # has a line per fixed asset disposed of in the exercise, and says « néant » for the 2059-B, C and D.
+ #}
+{% extends 'tax/liasse/_layout.html.twig' %}
+
+{% set has_form = true %}
+
+{% block liasse_body %}
+    {% set consult = {dossier: dossier.id, from: exercise.startsOn|date('Y-m-d'), to: min(dossier.dossierDate, exercise.endsOn)|date('Y-m-d')} %}
+    <p class="px-u-muted">
+        {{ liasse_form.form }} · {{ liasse_form.title }}.
+        {% if bench.filed %}Montants déposés, en euros.{% elseif bench.fed %}Chaque case est reprise des comptes, arrondie à l’euro ; une case modifiée se justifie.{% else %}Chaque case se saisit en euros entiers ; les totaux se calculent.{% endif %}
+    </p>
+    <form method="post" action="{{ path('app_tax_liasse_save', {dossier: dossier.id}) }}" id="liasse-form" novalidate data-controller="focus-error">
+        {{ include('tax/liasse/_form_open.html.twig') }}
+        <div class="px-stack">
+        {% set disposals_form = liasse_form.key == '2059a' %}
+        {% if disposals_form and liasse_form.lines|length == 1 %}
+            <twig:Px:Empty icon="landmark" title="Néant" text="Aucune immobilisation n’est sortie de l’actif pendant l’exercice : le 2059-A ne porte aucune ligne."/>
+        {% endif %}
+        {% for section in (disposals_form and liasse_form.lines|length == 1) ? [] : liasse_form.sections %}
+            {% set table_width = 2 + section.columns|length + (section.net ? 1 : 0) + 1 + (checks ? 2 : 0) %}
+            <twig:Px:Card title="{{ section.title ?? liasse_form.title }}" :flush="true">
+                <twig:Px:Table caption="{{ liasse_form.form }} · {{ section.title ?? liasse_form.title }}" :rows="false" class="px-taxform">
+                    <thead>
+                        <tr>
+                            <th scope="col">Cases</th>
+                            <th scope="col">Rubrique</th>
+                            {% for column in section.columns %}<th scope="col" class="px-u-right">{{ column }}</th>{% endfor %}
+                            {% if section.net %}<th scope="col" class="px-u-right">Net</th>{% endif %}
+                            <th scope="col">Justification</th>
+                            {% if checks %}<th scope="col">D’où vient le montant</th><th scope="col" class="px-u-right">Écart</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set shown_heading = null %}
+                        {% for line in section.lines %}
+                            {% if line.heading and line.heading != shown_heading %}
+                                <tr class="px-table__section"><th colspan="{{ table_width }}" scope="rowgroup">{{ line.heading }}</th></tr>
+                            {% endif %}
+                            {% set shown_heading = line.heading ?? shown_heading %}
+                            {% set key = line.presentCodes|first %}
+                            {% set note_error = errors['note_' ~ key] ?? null %}
+                            <tr{% if line.total %} class="px-table__subtotal"{% endif %}>
+                                <td class="px-u-code">{{ line.presentCodes|join(' · ') }}</td>
+                                <td>{{ line.label }}</td>
+                                {% for code in line.codes %}
+                                    <td class="px-u-num">
+                                        {% if code is null %}
+                                        {% elseif line.computes(code) %}<b>{{ bench.value(code)|whole_euros }}</b>
+                                        {% elseif can_edit %}
+                                            {% set amount_error = errors['amount_' ~ code] ?? null %}
+                                            {% set declared_amount = bench.declared[code] ?? 0 %}
+                                            {% set shown_amount = posted.amount[code] ?? ((bench.fed or declared_amount != 0) ? declared_amount : '') %}
+                                            <input class="px-input px-input--sm px-u-num px-taxform__amount" name="amount[{{ code }}]" id="amount-{{ code }}" value="{{ shown_amount }}" inputmode="numeric" autocomplete="off" aria-label="Case {{ code }}, {{ line.label }}, en euros"{% if amount_error %} aria-invalid="true" title="{{ amount_error }}"{% endif %}>
+                                        {% else %}{{ bench.value(code)|whole_euros }}{% endif %}
+                                    </td>
+                                {% endfor %}
+                                {% if section.net %}
+                                    <td class="px-u-num">{% set net = bench.value(line.codes[0] ?? '') - (line.codes[1] ? bench.value(line.codes[1]) : 0) %}{% if line.total %}<b>{{ net|whole_euros }}</b>{% else %}{{ net|whole_euros }}{% endif %}</td>
+                                {% endif %}
+                                <td>
+                                    {% if line.total %}
+                                    {% elseif can_edit %}
+                                        <input class="px-input px-input--sm px-taxform__note" name="note[{{ key }}]" id="note-{{ key }}" value="{{ posted.note[key] ?? bench.lineNote(line) }}" maxlength="255" autocomplete="off" aria-label="{{ line.label }}, justification"{% if note_error %} aria-invalid="true" title="{{ note_error }}"{% endif %}>
+                                    {% else %}{{ bench.lineNote(line) }}{% endif %}
+                                </td>
+                                {% if checks %}
+                                    <td class="px-taxform__source">
+                                        {% if not line.total %}
+                                            {% for code in line.enteredCodes|filter(code => (bench.feed.sources[code] ?? []) is not empty or (bench.feed.rounding[code] ?? 0)) %}
+                                                {% if line.enteredCodes|length > 1 %}<span class="px-u-code">{{ code }}</span> {% endif %}
+                                                {% for source in bench.feed.sources[code] ?? [] %}{% if source.number %}<a class="px-link px-u-code" href="{{ path('app_accounting_consultation', consult|merge({account: source.number})) }}" title="{{ source.label }} · poste « {{ source.postLabel }} »">{{ source.number }}</a>{% else %}<a class="px-link" href="{{ path('app_closing_statements_income', {dossier: dossier.id}) }}">{{ source.label }}</a>{% endif %} {{ source.cents|amount }}{% if not loop.last %} · {% endif %}{% endfor %}
+                                                {% if bench.feed.rounding[code] ?? 0 %}{{ (bench.feed.sources[code] ?? []) is empty ? '' : ' · ' }}<span title="Écart d’arrondi à l’euro porté sur cette case">arrondi +{{ bench.feed.rounding[code]|whole_euros }}</span>{% endif %}
+                                                {% if not loop.last %}<br>{% endif %}
+                                            {% endfor %}
+                                        {% endif %}
+                                    </td>
+                                    {% set line_gaps = line.enteredCodes|filter(code => gaps[code] is defined) %}
+                                    <td class="px-u-num{{ line_gaps is empty ? '' : ' px-table__gap' }}">
+                                        {% for code in line_gaps %}{{ line.enteredCodes|length > 1 ? code ~ ' ' : '' }}{{ gaps[code]|whole_euros }}{% if not loop.last %} · {% endif %}{% endfor %}
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            </twig:Px:Card>
+        {% endfor %}
+        {% if disposals_form %}
+            <twig:Px:Card title="Autres tableaux des plus et moins-values">
+                <p>{% for title in bench.forms.empty2059 %}{{ title }}{% if not loop.last %} ; {% endif %}{% endfor %} : néant. Le dossier ne les alimente pas : une société à l’impôt sur les sociétés porte ses plus et moins-values en court terme, hors titres de participation, et ne les étale pas.</p>
+            </twig:Px:Card>
+        {% endif %}
+        </div>
+    </form>
+{% endblock %}

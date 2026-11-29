@@ -1,0 +1,7 @@
+{#- An amount of a statement (step 3.6): on screen a non-zero one leads to its post's accounts (`href`), on paper it is the figure alone; empty for zero unless `zero`. Takes `value`, `href`, `num`. -#}
+<td class="{{ num }}">
+{%- if value.isZero and not (zero ?? false) -%}
+{%- elseif href ?? null -%}<a class="px-table__drill" href="{{ href }}">{{ value|amount }}</a>
+{%- else -%}{{ value|amount }}
+{%- endif -%}
+</td>

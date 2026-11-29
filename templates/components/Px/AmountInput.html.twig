@@ -1,0 +1,8 @@
+{# Px:AmountInput - see App\Twig\Components\Px\AmountInput. #}
+{# An aria-label given to the component names the visible field, not the wrapper (a span takes none). #}
+{% set accessible_name = attributes.all()['aria-label'] ?? null %}
+<span{{ attributes.without('aria-label').defaults({class: 'px-amount' ~ (grid ? ' px-amount--grid' : '') ~ (unit ? ' px-amount--unit' : ''), 'data-controller': 'amount-input'}) }}>
+    <input type="text" id="{{ id }}" class="px-input px-amount__input" inputmode="decimal" autocomplete="off" spellcheck="false"{% if accessible_name %} aria-label="{{ accessible_name }}"{% endif %} value="{{ this.display }}" data-amount-input-target="visible" data-action="focus->amount-input#selectAll input->amount-input#filter blur->amount-input#commit keydown.enter->amount-input#commit"{% if this.describedBy %} aria-describedby="{{ this.describedBy }}"{% endif %}{% if error %} aria-invalid="true"{% endif %}{% if required %} aria-required="true"{% endif %}>
+    {% if unit %}<span class="px-amount__unit" aria-hidden="true">{{ unit }}</span>{% endif %}
+    <input type="hidden" name="{{ name ?? id }}" value="{{ cents }}" data-amount-input-target="cents">
+</span>

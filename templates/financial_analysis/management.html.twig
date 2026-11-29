@@ -1,0 +1,92 @@
+{#
+ # Pilotage › Analyse financière › Soldes et CAF (step 5.4a): the management balances of the PCG
+ # (step 3.6), the retreated ones, the CAF both ways and the sharing of the value added - each line
+ # with its calculation, each table exported; at « Aucun filet » the figures are to fill.
+ #}
+{% extends 'financial_analysis/_layout.html.twig' %}
+
+{% block analysis_body %}
+    {% set management = reading.management %}
+    {% set export = {dossier: dossier.id} %}
+    <form method="post" action="{{ path('app_financial_analysis_answers', export) }}" id="analysis-answers" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token('financial-analysis-' ~ dossier.id) }}">
+        <input type="hidden" name="view" value="management">
+        <div class="px-stack">
+            <twig:Px:Card title="Soldes intermédiaires de gestion" meta="Tableau du PCG, lu sur le compte de résultat" :flush="true">
+                <twig:block name="actions">
+                    <twig:Px:ExportMenu :withheld="fill" id="export-sig" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'sig', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'sig', format: 'csv'})) }}"/>
+                </twig:block>
+                <twig:Px:Table caption="Soldes intermédiaires de gestion, du premier au dernier">
+                    <thead><tr><th scope="col">Solde</th><th scope="col" class="px-u-right">Montant</th><th scope="col">Calcul</th></tr></thead>
+                    <tbody>
+                        {% for line in management.sig %}
+                            <tr class="px-table__subtotal">
+                                <th scope="row">{{ line.label }}</th>
+                                <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: line.cell, amount: line.amount, cell_label: line.label}) }}</td>
+                                <td class="px-u-muted">{{ line.formula }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+                <twig:block name="foot"><p class="px-u-muted">{{ reading.statements.report.layout.intermediateNote }} Le détail de chaque solde est sous Immobilisations et clôture › États financiers.</p></twig:block>
+            </twig:Px:Card>
+
+            <twig:Px:Card title="Soldes retraités" meta="Personnel extérieur et crédit-bail" :flush="true">
+                <twig:block name="actions">
+                    <twig:Px:ExportMenu :withheld="fill" id="export-retreated" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'retreated', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'retreated', format: 'csv'})) }}"/>
+                </twig:block>
+                <twig:Px:Table caption="Soldes intermédiaires de gestion retraités">
+                    <thead><tr><th scope="col">Ligne</th><th scope="col" class="px-u-right">PCG</th><th scope="col" class="px-u-right">Retraitement</th><th scope="col" class="px-u-right">Retraité</th><th scope="col">Calcul</th></tr></thead>
+                    <tbody>
+                        {% for line in management.retreated %}
+                            <tr{% if line.cell %} class="px-table__subtotal"{% endif %}>
+                                <th scope="row">{{ line.label }}</th>
+                                <td class="px-u-num">{{ fill and line.cell ? '' : line.pcg|amount }}</td>
+                                <td class="px-u-num">{{ fill ? '' : line.change|amount_cell }}</td>
+                                <td class="px-u-num">{% if line.cell %}{{ include('costs/_cell.html.twig', {cell: line.cell, amount: line.retreated, cell_label: line.label ~ ' retraité'}) }}{% else %}{{ fill ? '' : line.retreated|amount }}{% endif %}</td>
+                                <td class="px-u-muted">{{ line.formula }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            </twig:Px:Card>
+
+            <div class="px-split">
+                <twig:Px:Card title="Capacité d’autofinancement" meta="Méthode soustractive" :flush="true">
+                    <twig:block name="actions">
+                        <twig:Px:ExportMenu :withheld="fill" id="export-caf" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'caf', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'caf', format: 'csv'})) }}"/>
+                    </twig:block>
+                    {{ include('financial_analysis/_caf.html.twig', {lines: management.subtractive, total: management.cafFromEbe, total_cell: 'caf.subtractive', caption: 'CAF à partir de l’excédent brut d’exploitation'}) }}
+                </twig:Px:Card>
+                <twig:Px:Card title="Capacité d’autofinancement" meta="Méthode additive" :flush="true">
+                    <twig:block name="actions">
+                        {% if not fill %}
+                            {% if management.cafAgrees %}<twig:Px:Badge tone="success" label="Les deux méthodes concordent"/>{% else %}<twig:Px:Badge tone="danger" label="Écart {{ management.cafFromEbe.minus(management.cafFromResult)|amount }}"/>{% endif %}
+                        {% endif %}
+                    </twig:block>
+                    {{ include('financial_analysis/_caf.html.twig', {lines: management.additive, total: management.cafFromResult, total_cell: 'caf.additive', caption: 'CAF à partir du résultat de l’exercice'}) }}
+                </twig:Px:Card>
+            </div>
+
+            <twig:Px:Card title="Répartition de la valeur ajoutée" meta="Valeur ajoutée du PCG : {{ fill ? 'à calculer' : management.valueAdded|amount }}" :flush="true">
+                <twig:block name="actions">
+                    <twig:Px:ExportMenu :withheld="fill" id="export-value-added" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'value-added', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'value-added', format: 'csv'})) }}"/>
+                </twig:block>
+                <twig:Px:Table caption="Ce que la valeur ajoutée rémunère">
+                    <thead><tr><th scope="col">Bénéficiaire</th><th scope="col" class="px-u-right">Montant</th><th scope="col" class="px-u-right">Part de la VA (%)</th><th scope="col">Calcul</th></tr></thead>
+                    <tbody>
+                        {% for share in management.sharing %}
+                            <tr>
+                                <th scope="row">{{ share.label }}</th>
+                                <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'va.' ~ share.key, amount: share.amount, cell_label: share.label}) }}</td>
+                                <td class="px-u-num">{% if share.percent is not null %}{{ include('costs/_cell.html.twig', {cell: 'va.' ~ share.key ~ '.share', amount: management.cells['va.' ~ share.key ~ '.share'], cell_label: 'Part de la valeur ajoutée : ' ~ share.label}) }}{% endif %}</td>
+                                <td class="px-u-muted">{{ share.formula }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+                <twig:block name="foot"><p class="px-u-muted">Chaque part est le montant rapporté à la valeur ajoutée, arrondie au centième le plus proche ; « Entreprise et associés » est ce qui reste (dotations, résultat, impôt sur les bénéfices et dividendes).</p></twig:block>
+            </twig:Px:Card>
+        </div>
+    </form>
+{% endblock %}

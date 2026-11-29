@@ -1,0 +1,66 @@
+{#
+ # Fiscalité › Liasse fiscale (step 3.7b, gabarit E; design-ux.md § 3.2): the views' tabs - the 2065, the
+ # 2050 to 2053, the annexed tables 2054 to 2057 and 2059-A (step 3.7c), the 2058-A, B and C taken up, the
+ # coherence controls -, the exercise, why there is none
+ # (no exercise, another regime, a chart without statements), the state of the filing, the controls that
+ # fail, « Enregistrer » (F10) where the view has fields and « Télédéclarer » on the portal. A child sets
+ # `has_form` and fills `liasse_body`; the rest comes from the controller (LiasseController).
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'liasse' %}
+{% set dossier_title = views[liasse_view] %}
+{% set can_edit = bench and not bench.filed and is_granted('TAX_ENTER', dossier) and (has_form ?? false) %}
+{% set status_keys = can_edit ? [{combo: 'F10', verb: 'Enregistrer'}] : [] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Liasse fiscale{{ exercise ? ' · exercice ' ~ exercise.code : '' }}" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'Liasse fiscale', href: path('app_tax_liasse', {dossier: dossier.id})},
+        {label: views[liasse_view], href: liasse_view == '2065' ? path('app_tax_liasse', {dossier: dossier.id}) : path('app_tax_liasse_view', {dossier: dossier.id, view: liasse_view})},
+    ]">
+        <twig:block name="actions">
+            {% if can_edit %}<twig:Px:Button type="submit" variant="primary" form="liasse-form" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>{% endif %}
+            {% if bench %}<twig:Px:Button href="{{ path(bench.filed ? 'app_tax_portal_liasse_receipt' : 'app_tax_portal_liasse', {dossier: dossier.id}) }}" icon="send">{{ bench.filed ? 'Accusé de réception' : 'Télédéclarer' }}</twig:Px:Button>{% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <twig:Px:Tabs label="Liasse fiscale" :tabs="[
+        {label: '2065', href: path('app_tax_liasse', {dossier: dossier.id}), current: liasse_view == '2065'},
+        {label: '2050 Actif', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2050'}), current: liasse_view == '2050'},
+        {label: '2051 Passif', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2051'}), current: liasse_view == '2051'},
+        {label: '2052 Résultat', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2052'}), current: liasse_view == '2052'},
+        {label: '2053 Résultat (suite)', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2053'}), current: liasse_view == '2053'},
+        {label: '2054', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2054'}), current: liasse_view == '2054'},
+        {label: '2055', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2055'}), current: liasse_view == '2055'},
+        {label: '2056', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2056'}), current: liasse_view == '2056'},
+        {label: '2057', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2057'}), current: liasse_view == '2057'},
+        {label: '2059-A', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2059'}), current: liasse_view == '2059'},
+        {label: '2058-A, B, C', href: path('app_tax_liasse_view', {dossier: dossier.id, view: '2058'}), current: liasse_view == '2058'},
+        {label: 'Contrôles', href: path('app_tax_liasse_view', {dossier: dossier.id, view: 'controls'}), current: liasse_view == 'controls'},
+    ]"/>
+
+    {% if not exercise %}
+        <twig:Px:Empty icon="landmark" title="Aucun exercice" text="Aucun exercice du dossier ne contient sa date : la liasse se dépose pour l’exercice de l’impôt sur les sociétés."/>
+    {% elseif not built %}
+        <twig:Px:Empty icon="landmark" title="Liasse non disponible pour ce régime" text="Peyra établit la liasse du régime réel normal à l’impôt sur les sociétés (2065, 2050 et suivants) ; ce dossier relève de « {{ dossier.company.profitTaxRegime.label }} »."/>
+    {% elseif not bench %}
+        <twig:Px:Empty icon="landmark" title="Non disponible pour ce plan comptable" text="La liasse se lit sur les états financiers, que Peyra établit pour les PCG 2025 et 2026."/>
+    {% else %}
+        {% if errors is not empty %}
+            <twig:Px:Alert tone="danger">Rien n’est enregistré : {{ errors|length > 1 ? errors|length ~ ' champs sont à corriger' : 'un champ est à corriger' }}.</twig:Px:Alert>
+        {% endif %}
+        {% if bench.filed %}
+            <twig:Px:Alert tone="success">Liasse déposée sur le portail fiscal le {{ bench.filing.filedOn|date_fr }} (accusé <span class="px-u-code">{{ bench.filing.number }}</span>) : elle ne se modifie plus.</twig:Px:Alert>
+        {% elseif checks and bench.failing is not empty and liasse_view != 'controls' %}
+            <twig:Px:Alert tone="{{ blocking ? 'danger' : 'warning' }}">{{ bench.failing|length }} contrôle{{ bench.failing|length > 1 ? 's' : '' }} de cohérence en échec{{ blocking ? ' : la télédéclaration attend que la liasse les tienne' : '' }}. <a class="px-link" href="{{ path('app_tax_liasse_view', {dossier: dossier.id, view: 'controls'}) }}">Voir les contrôles</a></twig:Px:Alert>
+        {% endif %}
+        {# Captured here, once the workbench exists: a block called inside a component's content would be looked up in the component. #}
+        {% set liasse_body %}{{ block('liasse_body') }}{% endset %}
+        {{ liasse_body }}
+    {% endif %}
+{% endblock %}
+
+{% block facts %}{% if exercise %}<span>Exercice · <b>{{ exercise.startsOn|date_fr }} – {{ exercise.endsOn|date_fr }}</b></span>{% if bench %}<span>Comptes lus au · <b>{{ min(dossier.dossierDate, exercise.endsOn)|date_fr }}</b></span>{% endif %}{% endif %}{% endblock %}

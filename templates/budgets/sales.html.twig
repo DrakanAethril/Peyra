@@ -1,0 +1,155 @@
+{#
+ # A budget, step 2 « Ventes et production » (step 5.3, gabarit G: months in columns): each product's
+ # price, opening stock and nomenclature, then month by month its quantity sold and the stock wanted
+ # at the month's end (F10 saves); then - worked out at each display - the budget of sales in value
+ # and the budget of production. Each table exports; at « Aucun filet » they are to fill.
+ #}
+{% extends 'budgets/_budget.html.twig' %}
+
+{% set step = 'sales' %}
+
+{% block budget_body %}
+    {% set saved_rows = form.rows %}
+    {% if can_edit %}
+    <form method="post" action="{{ path('app_budgets_save', {dossier: dossier.id, budget: budget.id}) }}" id="budget-hypotheses" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('budget-' ~ budget.id) }}">
+        <input type="hidden" name="step" value="sales">
+        <div class="px-stack">
+            <twig:Px:Card title="Produits" meta="Articles du dossier" :flush="true">
+                <twig:Px:Table caption="Prix de vente, stock initial et nomenclature de chaque produit">
+                    <thead><tr>
+                        <th scope="col">Article</th>
+                        <th scope="col" class="px-u-right">Prix de vente HT</th>
+                        <th scope="col" class="px-u-right">Stock initial</th>
+                        <th scope="col">Nomenclature (par unité produite)</th>
+                    </tr></thead>
+                    <tbody>
+                        {% for index in 0..(saved_rows|length + new_rows - 1) %}
+                            {% set row = saved_rows[index] ?? {} %}
+                            {% set at = 'product.' ~ index ~ '.' %}
+                            {% set name = 'products[' ~ index ~ ']' %}
+                            <tr>
+                                <td><twig:Px:Input id="product-{{ index }}-article" name="{{ name }}[article]" value="{{ row.article ?? '' }}" size="sm" :error="errors[at ~ 'article'] ?? null" class="px-u-code" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Code article" aria-label="Article du produit {{ index + 1 }}"/></td>
+                                <td><twig:Px:AmountInput id="product-{{ index }}-price" name="{{ name }}[price]" :value="(row.price ?? '') matches '/^\\d+$/' ? row.price + 0 : null" :grid="true" :error="errors[at ~ 'price'] ?? null" aria-label="Prix de vente du produit {{ index + 1 }}"/></td>
+                                <td><twig:Px:Input id="product-{{ index }}-initial" name="{{ name }}[initial]" value="{{ row.initial ?? '' }}" size="sm" :error="errors[at ~ 'initial'] ?? null" class="px-u-num" maxlength="20" inputmode="decimal" autocomplete="off" aria-label="Stock initial du produit {{ index + 1 }}"/></td>
+                                <td><twig:Px:Input id="product-{{ index }}-materials" name="{{ name }}[materials]" value="{{ row.materials ?? '' }}" size="sm" :error="errors[at ~ 'materials'] ?? null" class="px-u-code" maxlength="255" autocomplete="off" spellcheck="false" placeholder="MP004:12,4 MP014:1,18" aria-label="Nomenclature du produit {{ index + 1 }}"/></td>
+                            </tr>
+                            {% for field in ['article', 'price', 'initial', 'materials'] %}{% if errors[at ~ field] is defined %}<tr><td colspan="4" class="px-field__error">Produit {{ index + 1 }} : {{ errors[at ~ field] }}</td></tr>{% endif %}{% endfor %}
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+                <twig:block name="foot"><p class="px-u-muted">Un produit se nomme par le code de son article ; une ligne vide n’est pas gardée. La nomenclature donne les matières consommées par unité produite, CODE:quantité.</p></twig:block>
+            </twig:Px:Card>
+
+            {% if saved_rows|filter(r => (r.article ?? '') != '') is not empty %}
+                <twig:Px:Card title="Quantités par mois" meta="Ventes et stock final voulu" :flush="true">
+                    <twig:Px:Table caption="Quantités vendues et stock voulu à la fin de chaque mois, par produit" class="px-budget-grid" :stickyFirst="true">
+                        <thead><tr>
+                            <th scope="col">Produit</th>
+                            {% for month in months %}<th scope="col" class="px-u-right">{{ month|date('m/Y') }}</th>{% endfor %}
+                        </tr></thead>
+                        {% for index, row in saved_rows|filter(r => (r.article ?? '') != '') %}
+                            {% set name = 'products[' ~ index ~ ']' %}
+                            <tbody>
+                                {% for kind, what in {s: 'Ventes', f: 'Stock final'} %}
+                                    <tr>
+                                        <th scope="row"><span class="px-u-code">{{ row.article }}</span> {{ what|lower }}</th>
+                                        {% for month in months %}
+                                            {% set field = kind ~ loop.index0 %}
+                                            <td><twig:Px:Input id="product-{{ index }}-{{ field }}" name="{{ name }}[{{ field }}]" value="{{ row[field] ?? '' }}" size="sm" :error="errors['product.' ~ index ~ '.' ~ field] ?? null" class="px-u-num" maxlength="20" inputmode="decimal" autocomplete="off" aria-label="{{ what }}, {{ row.article }}, {{ month|period }}"/></td>
+                                        {% endfor %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        {% endfor %}
+                    </twig:Px:Table>
+                    <twig:block name="foot">
+                        {% for key, error in errors|filter((e, k) => k matches '/^product\\.\\d+\\.[sf]\\d+$/') %}<p class="px-field__error">{{ error }}</p>{% endfor %}
+                        <p class="px-u-muted">Une case vide vaut 0. Le stock final d’un mois est le stock initial du suivant.</p>
+                    </twig:block>
+                </twig:Px:Card>
+            {% endif %}
+        </div>
+    </form>
+    {% endif %}
+
+    {% if plan_refusal %}
+        <twig:Px:Alert tone="warning">Les budgets ne se calculent pas : {{ plan_refusal }}</twig:Px:Alert>
+    {% endif %}
+
+    {% if plan and plan.products is not empty %}
+        <form method="post" action="{{ path('app_budgets_answers', {dossier: dossier.id, budget: budget.id}) }}" id="budget-answers" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('budget-' ~ budget.id) }}">
+            <input type="hidden" name="step" value="sales">
+            {% set cells = plan.cells %}
+            <div class="px-stack">
+                <twig:Px:Card title="Budget des ventes" meta="Hors taxes, quantité × prix de vente" :flush="true">
+                    <twig:block name="actions">
+                        <twig:Px:ExportMenu :withheld="fill" id="export-sales" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'sales', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'sales', format: 'csv'}) }}"/>
+                    </twig:block>
+                    <twig:Px:Table caption="Ventes hors taxes de chaque produit, mois par mois" class="px-budget-grid" :stickyFirst="true">
+                        <thead><tr>
+                            <th scope="col">Produit</th>
+                            {% for month in plan.months %}<th scope="col" class="px-u-right">{{ month|date('m/Y') }}</th>{% endfor %}
+                            <th scope="col" class="px-u-right">Total</th>
+                        </tr></thead>
+                        <tbody>
+                            {% for product_plan in plan.products %}
+                                {% set code = product_plan.product.code %}
+                                <tr>
+                                    <th scope="row" title="{{ product_plan.product.label }}"><span class="px-u-code">{{ code }}</span><span class="px-cost-typed">{{ product_plan.quantityTotal|decimal }} × {{ product_plan.product.price|amount }}</span></th>
+                                    {% for amount in product_plan.amounts %}
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'sales.' ~ code ~ '.' ~ loop.index0, amount: amount, cell_label: 'Ventes de ' ~ code ~ ', ' ~ plan.months[loop.index0]|period}) }}</td>
+                                    {% endfor %}
+                                    <td class="px-u-num">{{ fill ? '' : product_plan.salesTotal|amount }}</td>
+                                </tr>
+                            {% endfor %}
+                            <tr class="px-table__total">
+                                <th scope="row">Total des ventes HT</th>
+                                {% for total in plan.salesByMonth %}
+                                    <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'sales.total.' ~ loop.index0, amount: total, cell_label: 'Total des ventes, ' ~ plan.months[loop.index0]|period}) }}</td>
+                                {% endfor %}
+                                <td class="px-u-num">{{ fill ? '' : plan.salesTotal|amount }}</td>
+                            </tr>
+                        </tbody>
+                    </twig:Px:Table>
+                    <twig:block name="foot"><p class="px-u-muted">Ventes du mois = quantité vendue × prix de vente HT, au centime.</p></twig:block>
+                </twig:Px:Card>
+
+                <twig:Px:Card title="Budget de production" meta="En quantités" :flush="true">
+                    <twig:block name="actions">
+                        <twig:Px:ExportMenu :withheld="fill" id="export-production" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'production', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'production', format: 'csv'}) }}"/>
+                    </twig:block>
+                    <twig:Px:Table caption="Stock initial, ventes, stock final voulu et production de chaque produit, mois par mois" class="px-budget-grid" :stickyFirst="true">
+                        <thead><tr>
+                            <th scope="col">Produit</th>
+                            {% for month in plan.months %}<th scope="col" class="px-u-right">{{ month|date('m/Y') }}</th>{% endfor %}
+                            <th scope="col" class="px-u-right">Total</th>
+                        </tr></thead>
+                        {% for product_plan in plan.products %}
+                            {% set code = product_plan.product.code %}
+                            <tbody>
+                                <tr class="px-table__section"><th colspan="{{ plan.months|length + 2 }}" scope="rowgroup"><span class="px-u-code">{{ code }}</span> · {{ product_plan.product.label }}</th></tr>
+                                <tr><th scope="row">Stock initial</th>{% for quantity in product_plan.openings %}<td class="px-u-num">{{ quantity|decimal }}</td>{% endfor %}<td></td></tr>
+                                <tr><th scope="row">+ Ventes</th>{% for quantity in product_plan.product.sales %}<td class="px-u-num">{{ quantity|decimal }}</td>{% endfor %}<td class="px-u-num">{{ product_plan.quantityTotal|decimal }}</td></tr>
+                                <tr><th scope="row">+ Stock final voulu</th>{% for quantity in product_plan.product.finalStocks %}<td class="px-u-num">{{ quantity|decimal }}</td>{% endfor %}<td></td></tr>
+                                <tr class="px-table__subtotal">
+                                    <th scope="row">= Production</th>
+                                    {% for quantity in product_plan.production %}
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'production.' ~ code ~ '.' ~ loop.index0, amount: cells['production.' ~ code ~ '.' ~ loop.index0], cell_label: 'Production de ' ~ code ~ ', ' ~ plan.months[loop.index0]|period}) }}</td>
+                                    {% endfor %}
+                                    <td class="px-u-num">{{ fill ? '' : product_plan.productionTotal|decimal }}</td>
+                                </tr>
+                            </tbody>
+                        {% endfor %}
+                    </twig:Px:Table>
+                    <twig:block name="foot"><p class="px-u-muted">Production = ventes + stock final voulu − stock initial ; le stock initial d’un mois est le stock final du précédent.</p></twig:block>
+                </twig:Px:Card>
+            </div>
+        </form>
+    {% elseif not plan_refusal %}
+        <twig:Px:Card>
+            <twig:Px:Empty icon="package" title="Aucun produit" text="Nommez les produits du budget par leur article, avec leur prix de vente, puis enregistrez : leurs quantités par mois s’ouvrent, et les budgets des ventes et de production sont calculés."/>
+        </twig:Px:Card>
+    {% endif %}
+{% endblock %}

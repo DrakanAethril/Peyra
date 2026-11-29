@@ -1,0 +1,384 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Tax\Vat;
+
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+
+/**
+ * Reads the « codes de TVA » in the entries (step 3.1a). An entry carries no VAT code: the nature of
+ * an operation is read from the VAT account it uses (4457 collected, 4452 due by the buyer, 44562 on
+ * fixed assets, 4456 on the rest, 4458 not due yet) and from its third party's country (another
+ * member state, or outside the Union); its rate from the tax over the base of the entry's charge,
+ * product or fixed asset lines, matched against the millésime's rates. Pure.
+ *
+ * - A liquidation entry (a line on 4455 or 44567) is no operation: left out.
+ * - VAT on receipts (445800) becomes due when a payment moves it to 445710: its base is the tax over
+ *   the rate of the invoices settled.
+ * - A sale (accounts 70) with no VAT is an intra-community supply or an export by its customer's
+ *   country, else it is set apart; collected VAT whose base or rate does not read is set apart too, and
+ *   declared once the entry is corrected. Deductible VAT is always counted, its rate shown when it reads.
+ * - Several VAT lines in one entry are matched to their bases by trying each split of its base lines.
+ */
+final class VatEntryReading
+{
+    /** Charge and fixed asset accounts of goods: an autoliquidated purchase of these is an acquisition of goods, else a service. */
+    private const array GOODS = ['601', '602', '605', '606', '607', '21', '23'];
+
+    /** The most base lines an entry with several VAT lines is split over (beyond, the entry is set apart). */
+    private const int MAX_SPLIT_LINES = 10;
+
+    /**
+     * @param list<VatEntryFact>      $entries
+     * @param array<string, BigDecimal> $rates     rate key => fraction (0.2 for 20 %)
+     * @param list<string>            $euCountries
+     */
+    public static function read(array $entries, array $rates, array $euCountries, string $homeCountry = 'FR'): VatReading
+    {
+        $items = [];
+        $apart = [];
+        $drafts = [];
+        foreach ($entries as $entry) {
+            if (!$entry->validated) {
+                $drafts[] = $entry;
+                continue;
+            }
+            if (self::isLiquidation($entry)) {
+                continue;
+            }
+            [$entryItems, $entryApart] = self::readEntry($entry, $rates, $euCountries, $homeCountry);
+            array_push($items, ...$entryItems);
+            array_push($apart, ...$entryApart);
+        }
+
+        return new VatReading($items, $apart, $drafts);
+    }
+
+    /**
+     * The rates of the VAT an invoice left on receipts (445800), read as collected VAT would be: what a
+     * payment that settles it makes due is at these rates.
+     *
+     * @param array<string, BigDecimal> $rates
+     *
+     * @return list<string>
+     */
+    public static function receiptRates(VatEntryFact $invoice, array $rates): array
+    {
+        $lines = array_map(static fn (VatLineFact $line): VatLineFact => str_starts_with($line->account, '4458') ? new VatLineFact('4457', $line->debit, $line->credit, $line->country) : $line, $invoice->lines);
+        [$items] = self::readEntry(new VatEntryFact($invoice->entryId, $invoice->journal, $invoice->date, $invoice->document, $invoice->label, $lines), $rates, [], '');
+
+        return array_values(array_unique(array_filter(array_map(static fn (VatItem $item): ?string => $item->rate, $items), static fn (?string $rate): bool => null !== $rate)));
+    }
+
+    /** A liquidation entry (a line on 4455 or 44567) declares nothing: the reading and the cadrage leave it out. */
+    public static function isLiquidation(VatEntryFact $entry): bool
+    {
+        foreach ($entry->lines as $line) {
+            if (str_starts_with($line->account, '4455') || str_starts_with($line->account, '44567')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<string, BigDecimal> $rates
+     * @param list<string>              $euCountries
+     *
+     * @return array{list<VatItem>, list<VatApart>}
+     */
+    private static function readEntry(VatEntryFact $entry, array $rates, array $euCountries, string $homeCountry): array
+    {
+        $collected = self::linesOn($entry, static fn (string $a): bool => str_starts_with($a, '4457'));
+        $reverse = self::linesOn($entry, static fn (string $a): bool => str_starts_with($a, '4452'));
+        $deductible = self::linesOn($entry, static fn (string $a): bool => str_starts_with($a, '4456') && !str_starts_with($a, '44567'));
+        $pending = self::linesOn($entry, static fn (string $a): bool => str_starts_with($a, '4458'));
+        $country = self::country($entry);
+        $items = [];
+        $apart = [];
+
+        if ([] !== $reverse) {
+            $base = self::baseLines($entry, ['2', '6'], false);
+            $tax = self::sum($reverse);
+            $operation = self::reverseOperation($country, $base, $euCountries, $homeCountry);
+            $rate = self::rateOf(self::total($base), $tax, \count($base), $rates);
+            if (null === $rate) {
+                $apart[] = self::apart($entry, 'TVA autoliquidée dont le taux ne se lit pas sur la base', $tax);
+            } else {
+                $items[] = self::item($entry, $operation, $rate, self::total($base), $tax, $base, $reverse);
+            }
+            foreach ($deductible as $line) {
+                $deduction = VatOperation::Import === $operation ? VatOperation::DeductibleImport : (str_starts_with($line->account, '44562') ? VatOperation::DeductibleAssets : VatOperation::DeductibleOther);
+                $items[] = self::item($entry, $deduction, $rate, self::total($base), $line->debit - $line->credit, $base, [$line]);
+            }
+
+            return [$items, $apart];
+        }
+
+        if ([] !== $collected) {
+            if ([] !== $pending && [] === self::baseLines($entry, ['7'], true)) {
+                // VAT on receipts made due by a payment: 445800 → 445710.
+                $tax = self::sum($collected);
+                if (1 === \count(array_unique($entry->transferRates)) && isset($rates[$entry->transferRates[0]])) {
+                    $rate = $entry->transferRates[0];
+                    $base = BigDecimal::of($tax)->dividedBy($rates[$rate], 0, RoundingMode::HalfUp)->toInt();
+                    $items[] = self::item($entry, VatOperation::DomesticSale, $rate, $base, $tax, [], $collected);
+                } else {
+                    $apart[] = self::apart($entry, 'TVA sur les encaissements dont la facture réglée ne dit pas le taux', $tax);
+                }
+            } else {
+                $saleBase = self::baseLines($entry, [] === $deductible ? ['6', '7'] : ['7'], true);
+                [$found, $missing] = self::split($entry, VatOperation::DomesticSale, $collected, $saleBase, true, $rates);
+                if (null !== $missing && [] !== ($products = self::baseLines($entry, ['7'], true)) && \count($products) < \count($saleBase)) {
+                    // A sale of a fixed asset carries its charges beside its price (the dotation's complement, the book
+                    // value out on 657): the rate reads on the products alone (review 3.9).
+                    [$found, $missing] = self::split($entry, VatOperation::DomesticSale, $collected, $products, true, $rates);
+                }
+                array_push($items, ...$found);
+                if (null !== $missing) {
+                    $apart[] = self::apart($entry, $missing, self::sum($collected));
+                }
+            }
+        } elseif ([] === $pending && [] !== self::linesOn($entry, static fn (string $a): bool => str_starts_with($a, '70'))) {
+            $base = self::baseLines($entry, ['6', '7'], true);
+            if (null !== $country && $country !== $homeCountry) {
+                $operation = \in_array($country, $euCountries, true) ? VatOperation::IntraSupply : VatOperation::Export;
+                $items[] = self::item($entry, $operation, null, self::total($base), 0, $base, []);
+            } else {
+                $apart[] = self::apart($entry, 'Vente sans TVA à un client établi en France', 0);
+            }
+        }
+
+        if ([] !== $deductible) {
+            $purchaseBase = self::baseLines($entry, [] === $collected ? ['2', '6', '7'] : ['2', '6'], false);
+            foreach (self::groupDeductible($deductible) as $operation => $lines) {
+                [$found] = self::split($entry, VatOperation::from($operation), $lines, $purchaseBase, false, $rates, true);
+                array_push($items, ...$found);
+            }
+        }
+
+        return [$items, $apart];
+    }
+
+    /**
+     * @param list<VatLineFact> $lines
+     *
+     * @return array<string, list<VatLineFact>>
+     */
+    private static function groupDeductible(array $lines): array
+    {
+        $groups = [];
+        foreach ($lines as $line) {
+            $operation = str_starts_with($line->account, '44562') ? VatOperation::DeductibleAssets : VatOperation::DeductibleOther;
+            $groups[$operation->value][] = $line;
+        }
+
+        return $groups;
+    }
+
+    /**
+     * Matches VAT lines to base lines. One VAT line takes every base line; several try each split of
+     * the base lines between them, each part's rate reading. A deduction that does not read is still
+     * counted, without a rate.
+     *
+     * @param list<VatLineFact>         $vatLines
+     * @param list<VatLineFact>         $baseLines
+     * @param array<string, BigDecimal> $rates
+     *
+     * @return array{list<VatItem>, ?string} the items, and the reason when the collected VAT does not read
+     */
+    private static function split(VatEntryFact $entry, VatOperation $operation, array $vatLines, array $baseLines, bool $creditSide, array $rates, bool $countAnyway = false): array
+    {
+        $taxes = array_map(static fn (VatLineFact $line): int => $creditSide ? $line->credit - $line->debit : $line->debit - $line->credit, $vatLines);
+        if (1 === \count($vatLines)) {
+            $rate = self::rateOf(self::total($baseLines), $taxes[0], \count($baseLines), $rates);
+            if (null === $rate && !$countAnyway) {
+                return [[], [] === $baseLines ? 'TVA collectée sans base (aucun compte de produit dans l’écriture)' : 'TVA collectée dont le taux ne se lit pas sur la base'];
+            }
+
+            return [[self::item($entry, $operation, $rate, self::total($baseLines), $taxes[0], $baseLines, $vatLines)], null];
+        }
+        $assignment = \count($baseLines) <= self::MAX_SPLIT_LINES ? self::assign($baseLines, $taxes, $rates, 0, array_fill(0, \count($taxes), [])) : null;
+        if (null === $assignment) {
+            if ($countAnyway) {
+                return [array_map(static fn (VatLineFact $line, int $tax): VatItem => self::item($entry, $operation, null, 0, $tax, [], [$line]), $vatLines, $taxes), null];
+            }
+
+            return [[], 'Plusieurs lignes de TVA que l’outil ne sait pas rattacher à leurs bases'];
+        }
+        $items = [];
+        foreach ($vatLines as $index => $line) {
+            [$rate, $lines] = $assignment[$index];
+            $items[] = self::item($entry, $operation, $rate, self::total($lines), $taxes[$index], $lines, [$line]);
+        }
+
+        return [$items, null];
+    }
+
+    /**
+     * Each base line given to one VAT line, depth first; a complete split whose every part reads at a
+     * rate is the answer.
+     *
+     * @param list<VatLineFact>             $baseLines
+     * @param list<int>                     $taxes
+     * @param array<string, BigDecimal>     $rates
+     * @param list<list<VatLineFact>>       $parts
+     *
+     * @return list<array{string, list<VatLineFact>}>|null
+     */
+    private static function assign(array $baseLines, array $taxes, array $rates, int $next, array $parts): ?array
+    {
+        if ($next === \count($baseLines)) {
+            $answer = [];
+            foreach ($taxes as $index => $tax) {
+                $rate = [] === $parts[$index] ? null : self::rateOf(self::total($parts[$index]), $tax, \count($parts[$index]), $rates);
+                if (null === $rate) {
+                    return null;
+                }
+                $answer[] = [$rate, $parts[$index]];
+            }
+
+            return $answer;
+        }
+        foreach (array_keys($taxes) as $index) {
+            $tried = $parts;
+            $tried[$index][] = $baseLines[$next];
+            $answer = self::assign($baseLines, $taxes, $rates, $next + 1, $tried);
+            if (null !== $answer) {
+                return $answer;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The rate whose tax on the base comes nearest the tax booked, within a cent per base line.
+     *
+     * @param array<string, BigDecimal> $rates
+     */
+    private static function rateOf(int $base, int $tax, int $baseLines, array $rates): ?string
+    {
+        if (0 === $base || 0 === $tax || ($base < 0) !== ($tax < 0)) {
+            return null;
+        }
+        $tolerance = max(1, $baseLines);
+        $best = null;
+        $bestGap = null;
+        foreach ($rates as $key => $rate) {
+            $expected = BigDecimal::of($base)->multipliedBy($rate)->toScale(0, RoundingMode::HalfUp)->toInt();
+            $gap = abs($expected - $tax);
+            if ($gap <= $tolerance && (null === $bestGap || $gap < $bestGap)) {
+                $best = $key;
+                $bestGap = $gap;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * @param list<VatLineFact> $base
+     * @param list<string>      $euCountries
+     */
+    private static function reverseOperation(?string $country, array $base, array $euCountries, string $homeCountry): VatOperation
+    {
+        if (null === $country || $country === $homeCountry) {
+            return VatOperation::DomesticReverseCharge;
+        }
+        $goods = [] !== $base;
+        foreach ($base as $line) {
+            $isGoods = false;
+            foreach (self::GOODS as $prefix) {
+                $isGoods = $isGoods || str_starts_with($line->account, $prefix);
+            }
+            $goods = $goods && $isGoods;
+        }
+        if (!$goods) {
+            return VatOperation::ForeignServices;
+        }
+
+        return \in_array($country, $euCountries, true) ? VatOperation::IntraAcquisition : VatOperation::Import;
+    }
+
+    private static function country(VatEntryFact $entry): ?string
+    {
+        foreach ($entry->lines as $line) {
+            if (null !== $line->country) {
+                return $line->country;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param callable(string): bool $accepts
+     *
+     * @return list<VatLineFact>
+     */
+    private static function linesOn(VatEntryFact $entry, callable $accepts): array
+    {
+        return array_values(array_filter($entry->lines, static fn (VatLineFact $line): bool => $accepts($line->account)));
+    }
+
+    /**
+     * The base lines of an entry - its lines on the classes named -, signed on the side of the operation
+     * (credit for a sale, debit for a purchase) through `total()`.
+     *
+     * @param list<string> $classes
+     *
+     * @return list<VatLineFact>
+     */
+    private static function baseLines(VatEntryFact $entry, array $classes, bool $creditSide): array
+    {
+        $lines = [];
+        foreach ($entry->lines as $line) {
+            if (\in_array($line->account[0], $classes, true) && !str_starts_with($line->account, '28') && !str_starts_with($line->account, '29')) {
+                $lines[] = $creditSide ? new VatLineFact($line->account, $line->credit, $line->debit, $line->country) : $line;
+            }
+        }
+
+        return $lines;
+    }
+
+    /** @param list<VatLineFact> $lines read on the operation's side (debit positive) */
+    private static function total(array $lines): int
+    {
+        return array_sum(array_map(static fn (VatLineFact $line): int => $line->debit - $line->credit, $lines));
+    }
+
+    /** @param list<VatLineFact> $lines VAT lines whose tax is on the credit side (collected, due by the buyer) */
+    private static function sum(array $lines): int
+    {
+        return array_sum(array_map(static fn (VatLineFact $line): int => $line->credit - $line->debit, $lines));
+    }
+
+    /**
+     * @param list<VatLineFact> $baseLines
+     * @param list<VatLineFact> $taxLines
+     */
+    private static function item(VatEntryFact $entry, VatOperation $operation, ?string $rate, int $base, int $tax, array $baseLines, array $taxLines): VatItem
+    {
+        return new VatItem(
+            $operation,
+            $rate,
+            $base,
+            $tax,
+            $entry->entryId,
+            $entry->document,
+            $entry->date,
+            $entry->label,
+            array_values(array_unique(array_map(static fn (VatLineFact $line): string => $line->account, $baseLines))),
+            array_values(array_unique(array_map(static fn (VatLineFact $line): string => $line->account, $taxLines))),
+        );
+    }
+
+    private static function apart(VatEntryFact $entry, string $reason, int $tax): VatApart
+    {
+        return new VatApart($entry->entryId, $entry->document, $entry->date, $entry->label, $reason, $tax);
+    }
+}

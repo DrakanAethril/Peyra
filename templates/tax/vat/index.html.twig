@@ -1,0 +1,57 @@
+{#
+ # Fiscalité › Déclarations de TVA (step 3.1a, gabarit L; design-ux.md § 3.2): the periods of the
+ # exercise of the dossier's date under the dossier's regime, each with its state and « Préparer »; under
+ # the franchise en base, no return - the thresholds the turnover is watched against.
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'vat' %}
+{% set dossier_title = 'Déclarations de TVA' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Déclarations de TVA" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'TVA', href: path('app_tax_vat', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions"><twig:Px:Button href="{{ path('app_tax_vat_settings', {dossier: dossier.id}) }}" icon="settings">Réglages de TVA</twig:Px:Button></twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% if settings.regime.value == 'franchise' %}
+        <twig:Px:Card title="Franchise en base de TVA">
+            <p>La société ne facture pas de TVA et ne dépose aucune déclaration : ses factures portent la mention « TVA non applicable, art. 293 B du CGI ». Elle sort de la franchise quand son chiffre d’affaires dépasse le seuil de l’année.</p>
+        </twig:Px:Card>
+    {% elseif periods is empty %}
+        <twig:Px:Empty icon="calendar" title="Aucun exercice ne contient la date du dossier." text="Les déclarations de TVA se rangent par période de l’exercice."/>
+    {% else %}
+        <twig:Px:Card title="{{ settings.regime.label }}" meta="Exigibilité : {{ settings.servicesOnDebits ? 'sur les débits' : 'livraisons sur les débits, prestations sur les encaissements' }}" :flush="true">
+            <twig:Px:Table caption="Périodes de l’exercice" :rows="false">
+                <thead>
+                    <tr>
+                        <th scope="col">Période</th>
+                        <th scope="col">Du</th>
+                        <th scope="col">Au</th>
+                        <th scope="col">État</th>
+                        <th scope="col" class="px-u-right">TVA due</th>
+                        <th scope="col" class="px-u-right">Crédit à reporter</th>
+                        <th scope="col"><span class="px-u-sr-only">Action</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in periods %}
+                        <tr{% if row.period.contains(dossier.dossierDate) %} aria-current="true"{% endif %}>
+                            <td><a class="px-link" href="{{ path('app_tax_vat_preparation', {dossier: dossier.id, start: row.period.key}) }}">{{ row.period.label }}</a></td>
+                            <td class="px-u-num">{{ row.period.start|date_fr }}</td>
+                            <td class="px-u-num">{{ row.period.end|date_fr }}</td>
+                            <td><twig:Px:Badge :of="row.state"/></td>
+                            <td class="px-u-num">{{ row.due ? row.due|whole_euros : '' }}</td>
+                            <td class="px-u-num">{{ row.credit ? row.credit|whole_euros : '' }}</td>
+                            <td class="px-u-right"><twig:Px:Button size="sm" href="{{ path('app_tax_vat_preparation', {dossier: dossier.id, start: row.period.key}) }}">{{ row.state.isPrepared() ? 'Ouvrir' : 'Préparer' }}</twig:Px:Button></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        </twig:Px:Card>
+    {% endif %}
+{% endblock %}

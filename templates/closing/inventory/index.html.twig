@@ -1,0 +1,64 @@
+{#
+ # Immobilisations et clôture › Travaux d'inventaire (step 3.5, gabarit T; design-ux.md § 3.2): the
+ # exercise's inventory work, cycle by cycle - its pièce, where it stands, the amount of the entry its
+ # assistant computes (not at « Aucun filet ») -, what is done and what is left; each line opens its
+ # assistant, the dotations the screen of the fixed assets.
+ #}
+{% extends 'closing/_layout.html.twig' %}
+
+{% set closing_tab = 'inventory' %}
+{% set dossier_title = 'Travaux d’inventaire' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Travaux d’inventaire{{ exercise ? ' de l’exercice ' ~ exercise.code : '' }}" :trail="[
+        {label: 'Immobilisations et clôture', href: path('app_assets', {dossier: dossier.id})},
+        {label: 'Travaux d’inventaire', href: path('app_inventory', {dossier: dossier.id})},
+    ]"/>
+{% endblock %}
+
+{% block page %}
+    {% if not exercise %}
+        <twig:Px:Card>
+            <twig:Px:Empty icon="calendar" title="Aucun exercice ouvert à inventorier." text="Les travaux d’inventaire portent sur le plus ancien exercice ouvert terminé à la date du dossier, sinon sur celui de la date du dossier."/>
+        </twig:Px:Card>
+    {% else %}
+        <div class="px-kpis">
+            <twig:Px:Kpi label="Exercice" value="{{ exercise.code }}" note="du {{ exercise.startsOn|date_fr }} au {{ exercise.endsOn|date_fr }}"/>
+            <twig:Px:Kpi label="Travaux faits" value="{{ done }}" note="écriture passée ou rien à passer"/>
+            <twig:Px:Kpi label="Travaux restants" value="{{ left }}" :state="left > 0 ? 'alert' : 'ok'" note="{{ calculates ? 'écriture à passer' : 'écriture à saisir' }}"/>
+            <twig:Px:Kpi label="Écritures datées du" value="{{ exercise.endsOn|date_fr }}" note="{{ dossier.dossierDate < exercise.endsOn ? 'proposées quand la date du dossier l’atteint' : 'journal des opérations diverses' }}"/>
+        </div>
+
+        <twig:Px:Card title="Travaux de l’exercice" meta="Chaque ligne ouvre son assistant. Une écriture passée se lit par sa pièce, saisie par l’assistant ou à la main." :flush="true">
+            <twig:Px:Table caption="Travaux d’inventaire de l’exercice {{ exercise.code }}" :rows="true">
+                <thead>
+                    <tr>
+                        <th scope="col">Travail</th>
+                        <th scope="col">Pièce</th>
+                        <th scope="col">État</th>
+                        {% if calculates %}<th scope="col" class="px-u-right">Montant de l’écriture</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in board_rows %}
+                        {% set href = row.kind ? path(row.route, {dossier: dossier.id, kind: row.kind}) : path(row.route, {dossier: dossier.id}) %}
+                        <tr data-rows-target="row">
+                            <td>
+                                <a class="px-link" href="{{ href }}">{{ row.label }}</a>
+                                <div class="px-u-muted px-u-small">{{ row.description }}</div>
+                            </td>
+                            <td class="px-u-code px-u-nowrap">{{ row.document }}</td>
+                            <td><twig:Px:Badge :of="row.state"/></td>
+                            {% if calculates %}<td class="px-u-num">{{ row.amount is null ? '' : row.amount|amount_cell }}</td>{% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        </twig:Px:Card>
+        {% if not calculates %}
+            <twig:Px:Alert tone="info">Au niveau « Aucun filet », les écritures d’inventaire sont à calculer vous-même et à saisir dans le journal des opérations diverses, sous la pièce indiquée.</twig:Px:Alert>
+        {% endif %}
+    {% endif %}
+{% endblock %}
+
+{% block facts %}{% if exercise %}<span>Exercice · <b>{{ exercise.code }}</b></span>{% endif %}<span>Comptabilisation · <b>{{ behaviour.label }}</b></span>{% endblock %}

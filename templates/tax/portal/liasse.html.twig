@@ -1,0 +1,56 @@
+{#
+ # Liasse fiscale › Télédéclaration (step 3.7b): the simulated tax portal in the work area - the return as
+ # it receives it, then « Télédéclarer » (Ctrl Entrée after the confirmation bar). At G and B a coherence
+ # control that fails keeps the button closed; a rejection lists the portal's motives, explained at G, and
+ # nothing is kept; an accepted filing goes to its acknowledgement.
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'liasse' %}
+{% set dossier_title = 'Télédéclaration de la liasse ' ~ bench.exercise.code %}
+{% set can_file = is_granted('TAX_ENTER', dossier) and not held %}
+{% set status_keys = can_file ? [{combo: 'Ctrl+Enter', verb: 'Télédéclarer'}] : [] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Télédéclaration · liasse {{ bench.exercise.code }}" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'Liasse fiscale', href: path('app_tax_liasse', {dossier: dossier.id})},
+        {label: 'Télédéclaration', href: path('app_tax_portal_liasse', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions"><twig:Px:Button href="{{ path('app_tax_liasse_view', {dossier: dossier.id, view: 'controls'}) }}">Contrôles</twig:Px:Button></twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% embed 'portal/_frame.html.twig' with {portal: 'Portail fiscal', portal_title: 'Liasse fiscale 2065 et annexes · exercice ' ~ bench.exercise.code, portal_meta: 'Dépôt au ' ~ dossier.dossierDate|date_fr} %}
+        {% block portal_body %}
+            {% if faults is not empty %}
+                <twig:Px:Alert tone="danger">
+                    <strong>Liasse rejetée</strong> : {{ faults|length > 1 ? faults|length ~ ' motifs' : 'un motif' }}. Rien n’a été enregistré.
+                    <ul class="px-portal__faults">
+                        {% for fault in faults %}
+                            <li><span class="px-u-code">{{ fault.code }}</span> {{ fault.motive }}{% if explained %}<small>{{ fault.explanation }}</small>{% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                </twig:Px:Alert>
+            {% endif %}
+            {{ include('tax/portal/_liasse_summary.html.twig') }}
+            <p class="px-u-muted">La liasse se dépose après la clôture de l’exercice, avec l’impôt sur les sociétés. Une liasse déposée ne se modifie plus.</p>
+            {% if held %}
+                <twig:Px:Alert tone="danger">La télédéclaration attend que la liasse tienne ses contrôles de cohérence ({{ bench.failing|length }} en échec). <a class="px-link" href="{{ path('app_tax_liasse_view', {dossier: dossier.id, view: 'controls'}) }}">Voir les contrôles</a></twig:Px:Alert>
+            {% elseif can_file %}
+                <div class="px-portal__actions" data-controller="confirm-bar">
+                    <div class="px-portal__actions" data-confirm-bar-target="actions">
+                        <twig:Px:Button variant="primary" icon="send" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Télédéclarer la liasse</twig:Px:Button>
+                    </div>
+                    <form class="px-confirmbar" method="post" action="{{ path('app_tax_portal_liasse', {dossier: dossier.id}) }}" role="alertdialog" aria-labelledby="liasse-filing-confirm-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                        <input type="hidden" name="_token" value="{{ csrf_token('liasse-filing-' ~ dossier.id) }}">
+                        <p id="liasse-filing-confirm-text">Déposer la liasse fiscale de l’exercice {{ bench.exercise.code }} ? Une liasse déposée ne se reprend pas.</p>
+                        <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                        <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Télédéclarer</twig:Px:Button>
+                    </form>
+                </div>
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

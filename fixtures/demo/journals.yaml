@@ -1,0 +1,13 @@
+# Menuiserie Vasseur SARL - its journals (societe.yaml of the prepared data; the six lines of the
+# mock-up 5), and the cash journal of the till (review 2.12a: the shop's petty cash, so that a
+# payment « Espèces » has its journal). `counterpart` is the account a bank or cash journal
+# balances against.
+
+journals:
+  - { code: ACH, label: Achats, type: purchases }
+  - { code: VTE, label: Ventes, type: sales }
+  - { code: BQ1, label: Crédit Coopératif, type: bank, counterpart: '512100' }
+  - { code: BQ2, label: Banque Populaire, type: bank, counterpart: '512200' }
+  - { code: CAI, label: Caisse, type: cash, counterpart: '530000' }
+  - { code: OD, label: Opérations diverses, type: general }
+  - { code: AN, label: À-nouveaux, type: opening }

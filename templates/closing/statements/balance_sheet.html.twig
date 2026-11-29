@@ -1,0 +1,16 @@
+{#
+ # Immobilisations et clôture › États financiers › Bilan (step 3.6): the assets, then the liabilities,
+ # each amount leading to its post's accounts.
+ #}
+{% extends 'closing/statements/_layout.html.twig' %}
+
+{% set status_keys = [{combo: 'Enter', verb: 'Ouvrir le poste'}] %}
+
+{% block statements_body %}
+    <twig:Px:Table caption="Bilan actif au {{ reading.at|date_fr }}">
+        {{ include('closing/statements/_balance_sheet.html.twig', {side: 'assets'}) }}
+    </twig:Px:Table>
+    <twig:Px:Table caption="Bilan passif au {{ reading.at|date_fr }}">
+        {{ include('closing/statements/_balance_sheet.html.twig', {side: 'liabilities'}) }}
+    </twig:Px:Table>
+{% endblock %}

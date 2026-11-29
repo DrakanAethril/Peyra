@@ -1,0 +1,217 @@
+{#
+ # A budget, step 6 « Écarts » (step 5.3b): the months analysed and what each product actually sold,
+ # then the product whose costs are analysed - its actual production and the elements of its
+ # standard cost with what they actually cost (F10 saves); then - worked out at each display - the
+ # variances on turnover (price, quantity, composition), on margin and on costs (quantity and price;
+ # budget, activity and yield for a centre). Each table exports; at « Aucun filet » they are to fill.
+ #}
+{% extends 'budgets/_budget.html.twig' %}
+
+{% set step = 'variances' %}
+{% set kind_options = [{value: 'direct', label: 'Charge directe'}, {value: 'centre', label: 'Centre'}] %}
+
+{% block budget_body %}
+    {% set saved_rows = form.rows %}
+    {% if can_edit %}
+    <form method="post" action="{{ path('app_budgets_save', {dossier: dossier.id, budget: budget.id}) }}" id="budget-hypotheses" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('budget-' ~ budget.id) }}">
+        <input type="hidden" name="step" value="variances">
+        <div class="px-stack">
+            <div class="px-split">
+                <twig:Px:Card title="Ventes réalisées" :flush="true">
+                    <div class="px-fieldgrid">
+                        <twig:Px:Field id="months-analysed" label="Mois analysés" hint="Les premiers mois du budget, de 1 à {{ budget.months }}." :required="true" :error="errors.months ?? null">
+                            <twig:Px:Input id="months-analysed" name="months" value="{{ form.months ?? '' }}" hint="1" :required="true" :error="errors.months ?? null" class="px-u-num" inputmode="numeric" maxlength="2" autocomplete="off"/>
+                        </twig:Px:Field>
+                    </div>
+                    <twig:Px:Table caption="Quantité vendue et chiffre d’affaires réalisé de chaque produit sur les mois analysés">
+                        <thead><tr>
+                            <th scope="col">Produit</th>
+                            <th scope="col" class="px-u-right">Quantité vendue</th>
+                            <th scope="col" class="px-u-right">Chiffre d’affaires HT</th>
+                        </tr></thead>
+                        <tbody>
+                            {% for row in form.actuals %}
+                                {% set index = loop.index0 %}
+                                {% set at = 'actual.' ~ index ~ '.' %}
+                                <tr>
+                                    <th scope="row"><span class="px-u-code">{{ row.article }}</span><input type="hidden" name="actuals[{{ index }}][article]" value="{{ row.article }}"></th>
+                                    <td><twig:Px:Input id="actual-{{ index }}-quantity" name="actuals[{{ index }}][quantity]" value="{{ row.quantity ?? '' }}" size="sm" :error="errors[at ~ 'quantity'] ?? null" class="px-u-num" maxlength="20" inputmode="decimal" autocomplete="off" aria-label="Quantité vendue de {{ row.article }}"/></td>
+                                    <td><twig:Px:AmountInput id="actual-{{ index }}-revenue" name="actuals[{{ index }}][revenue]" :value="(row.revenue ?? '') matches '/^\\d+$/' ? row.revenue + 0 : null" :grid="true" :error="errors[at ~ 'revenue'] ?? null" aria-label="Chiffre d’affaires réalisé de {{ row.article }}"/></td>
+                                </tr>
+                                {% for field in ['article', 'quantity', 'revenue'] %}{% if errors[at ~ field] is defined %}<tr><td colspan="3" class="px-field__error">{{ row.article }} : {{ errors[at ~ field] }}</td></tr>{% endif %}{% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                    <twig:block name="foot"><p class="px-u-muted">Le budget de ces mois vient de l’étape « Ventes et production » ; le coût préétabli de chaque produit, de l’étape « Prévisionnels ».</p></twig:block>
+                </twig:Px:Card>
+                <twig:Px:Card title="Production analysée">
+                    <div class="px-fieldgrid">
+                        <twig:Px:Field id="article" label="Produit (code article)" :error="errors.article ?? null">
+                            <twig:Px:Input id="article" value="{{ form.article ?? '' }}" :error="errors.article ?? null" class="px-u-code" maxlength="12" autocomplete="off" spellcheck="false"/>
+                        </twig:Px:Field>
+                        <twig:Px:Field id="production" label="Production réelle" hint="Unités produites sur les mois analysés." :error="errors.production ?? null">
+                            <twig:Px:Input id="production" value="{{ form.production ?? '' }}" hint="1" :error="errors.production ?? null" class="px-u-num" maxlength="20" inputmode="decimal" autocomplete="off"/>
+                        </twig:Px:Field>
+                    </div>
+                </twig:Px:Card>
+            </div>
+
+            <twig:Px:Card title="Coût préétabli et coût réel" meta="Par élément du coût de production" :flush="true">
+                <twig:Px:Table caption="Éléments du coût préétabli d’une unité et ce qu’ils ont réellement coûté">
+                    <thead><tr>
+                        <th scope="col">Élément</th>
+                        <th scope="col">Nature</th>
+                        <th scope="col" class="px-u-right">Quantité par unité</th>
+                        <th scope="col" class="px-u-right">Coût préétabli unitaire</th>
+                        <th scope="col" class="px-u-right">Quantité réelle</th>
+                        <th scope="col" class="px-u-right">Coût réel</th>
+                        <th scope="col" class="px-u-right">Charges fixes budgétées</th>
+                        <th scope="col" class="px-u-right">Activité normale</th>
+                    </tr></thead>
+                    <tbody>
+                        {% for index in 0..(saved_rows|length + new_rows - 1) %}
+                            {% set row = saved_rows[index] ?? {} %}
+                            {% set at = 'element.' ~ index ~ '.' %}
+                            {% set name = 'elements[' ~ index ~ ']' %}
+                            <tr>
+                                <td><twig:Px:Input id="element-{{ index }}-label" name="{{ name }}[label]" value="{{ row.label ?? '' }}" size="sm" :error="errors[at ~ 'label'] ?? null" maxlength="80" autocomplete="off" aria-label="Élément {{ index + 1 }}"/></td>
+                                <td><twig:Px:Select id="element-{{ index }}-kind" name="{{ name }}[kind]" :options="kind_options" value="{{ row.kind ?? '' }}" placeholder="Nature…" size="sm" aria-label="Nature de l’élément {{ index + 1 }}"/></td>
+                                {% for field in ['stdQuantity', 'stdPrice', 'actualQuantity', 'actualCost', 'fixed', 'normal'] %}
+                                    <td>
+                                        {% if field in ['stdPrice', 'actualCost', 'fixed'] %}
+                                            <twig:Px:AmountInput id="element-{{ index }}-{{ field }}" name="{{ name }}[{{ field }}]" :value="(row[field] ?? '') matches '/^\\d+$/' ? row[field] + 0 : null" :grid="true" :error="errors[at ~ field] ?? null" aria-label="{{ field }}, élément {{ index + 1 }}"/>
+                                        {% else %}
+                                            <twig:Px:Input id="element-{{ index }}-{{ field }}" name="{{ name }}[{{ field }}]" value="{{ row[field] ?? '' }}" size="sm" :error="errors[at ~ field] ?? null" class="px-u-num" maxlength="20" inputmode="decimal" autocomplete="off" aria-label="{{ field }}, élément {{ index + 1 }}"/>
+                                        {% endif %}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                            {% for field in ['label', 'stdQuantity', 'stdPrice', 'actualQuantity', 'actualCost', 'fixed', 'normal'] %}{% if errors[at ~ field] is defined %}<tr><td colspan="8" class="px-field__error">Élément {{ index + 1 }} : {{ errors[at ~ field] }}</td></tr>{% endif %}{% endfor %}
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+                <twig:block name="foot"><p class="px-u-muted">Une charge directe : sa quantité par unité produite (kg, heures) au coût préétabli de l’unité. Un centre : ses unités d’œuvre par unité produite au coût préétabli de l’unité d’œuvre, ses charges fixes budgétées et son activité normale ; sa quantité réelle est son activité réelle.</p></twig:block>
+            </twig:Px:Card>
+        </div>
+    </form>
+    {% endif %}
+
+    {% if plan_refusal %}
+        <twig:Px:Alert tone="warning">Les budgets ne se calculent pas : {{ plan_refusal }}</twig:Px:Alert>
+    {% elseif variances_refusal %}
+        <twig:Px:Alert tone="warning">Les écarts ne se calculent pas : {{ variances_refusal }}</twig:Px:Alert>
+    {% endif %}
+
+    {% if sales_variances %}
+        {% set export = {dossier: dossier.id, budget: budget.id} %}
+        <form method="post" action="{{ path('app_budgets_answers', export) }}" id="budget-answers" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('budget-' ~ budget.id) }}">
+            <input type="hidden" name="step" value="variances">
+            <div class="px-stack">
+                {% for table, title in {turnover: 'Écarts sur chiffre d’affaires', margin: 'Écarts sur marge'} %}
+                    {% set margin = table == 'margin' %}
+                    {% set parts = table == 'margin' ? sales_variances.margin : sales_variances.turnover %}
+                    <twig:Px:Card title="{{ title }}" meta="{{ budget.variances.months }} mois · un écart positif est favorable" :flush="true">
+                        <twig:block name="actions">
+                            <twig:Px:ExportMenu :withheld="fill" id="export-{{ table }}" xlsx="{{ path('app_budgets_export', export|merge({table: table, format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: table, format: 'csv'})) }}"/>
+                        </twig:block>
+                        <twig:Px:Table caption="{{ title }}, par produit puis décomposé">
+                            <thead><tr>
+                                <th scope="col">Produit</th>
+                                <th scope="col" class="px-u-right">Quantité budgétée</th>
+                                <th scope="col" class="px-u-right">{{ margin ? 'Marge unitaire budgétée' : 'Prix budgété' }}</th>
+                                <th scope="col" class="px-u-right">{{ margin ? 'Marge budgétée' : 'CA budgété' }}</th>
+                                <th scope="col" class="px-u-right">Quantité réelle</th>
+                                <th scope="col" class="px-u-right">{{ margin ? 'Marge réelle au coût préétabli' : 'CA réel' }}</th>
+                                <th scope="col" class="px-u-right">{{ margin ? 'Réel à la marge budgétée' : 'Réel au prix budgété' }}</th>
+                            </tr></thead>
+                            <tbody>
+                                {% for product in sales_variances.products %}
+                                    <tr>
+                                        <th scope="row" title="{{ product.label }}"><span class="px-u-code">{{ product.code }}</span></th>
+                                        <td class="px-u-num">{{ product.budgetQuantity|quantity }}</td>
+                                        <td class="px-u-num">{{ (margin ? product.budgetUnitMargin : product.budgetPrice)|amount }}</td>
+                                        <td class="px-u-num">{{ fill ? '' : (margin ? product.budgetMargin : product.budgetRevenue)|amount }}</td>
+                                        <td class="px-u-num">{{ product.actualQuantity|quantity }}</td>
+                                        <td class="px-u-num">{{ fill and margin ? '' : (margin ? product.actualMargin : product.actualRevenue)|amount }}</td>
+                                        <td class="px-u-num">{{ fill ? '' : (margin ? product.actualAtBudgetMargin : product.actualAtBudgetPrice)|amount }}</td>
+                                    </tr>
+                                {% endfor %}
+                                <tr class="px-table__subtotal">
+                                    <th scope="row">Total</th>
+                                    <td class="px-u-num">{{ sales_variances.budgetQuantity|quantity }}</td>
+                                    <td class="px-u-num">{{ fill or parts.average is null ? '' : parts.average|amount }}</td>
+                                    <td class="px-u-num">{{ fill ? '' : parts.budget|amount }}</td>
+                                    <td class="px-u-num">{{ sales_variances.actualQuantity|quantity }}</td>
+                                    <td class="px-u-num">{{ fill ? '' : parts.actual|amount }}</td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </twig:Px:Table>
+                        <twig:Px:Table caption="Décomposition de l’écart global">
+                            <tbody>
+                                {% for part, label in sales_parts[table] %}
+                                    {% set amount = parts[part] %}
+                                    <tr{% if part == 'global' %} class="px-table__subtotal"{% endif %}>
+                                        <th scope="row">{{ label }}</th>
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'variance.' ~ table ~ '.' ~ part, amount: amount, cell_label: label}) }}</td>
+                                        <td>{% if not fill and not amount.isZero %}<twig:Px:Badge tone="{{ amount.isPositive ? 'success' : 'danger' }}" label="{{ amount.isPositive ? 'Favorable' : 'Défavorable' }}"/>{% endif %}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </twig:Px:Table>
+                    </twig:Px:Card>
+                {% endfor %}
+
+                {% if cost_variances %}
+                    <twig:Px:Card title="Écarts sur coûts" meta="{{ budget.variances.article }} · production réelle {{ cost_variances.production|quantity }} · un écart positif est défavorable" :flush="true">
+                        <twig:block name="actions">
+                            <twig:Px:ExportMenu :withheld="fill" id="export-costs" xlsx="{{ path('app_budgets_export', export|merge({table: 'costs', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'costs', format: 'csv'})) }}"/>
+                        </twig:block>
+                        <twig:Px:Table caption="Coût préétabli de la production réelle, coût réel et écarts de chaque élément">
+                            <thead><tr>
+                                <th scope="col">Élément</th>
+                                <th scope="col" class="px-u-right">Quantité préétablie</th>
+                                <th scope="col" class="px-u-right">Coût préétabli</th>
+                                <th scope="col" class="px-u-right">Coût réel</th>
+                                <th scope="col" class="px-u-right">Écart global</th>
+                                <th scope="col" class="px-u-right">Sur quantité / rendement</th>
+                                <th scope="col" class="px-u-right">Sur prix / budget</th>
+                                <th scope="col" class="px-u-right">Sur activité</th>
+                            </tr></thead>
+                            <tbody>
+                                {% for row in cost_variances.rows %}
+                                    {% set i = loop.index0 %}
+                                    <tr>
+                                        <th scope="row">{{ row.element.label }}{% if row.element.centre %} <span class="px-u-muted">(centre)</span>{% endif %}</th>
+                                        <td class="px-u-num">{{ fill ? '' : row.standardQuantity|quantity }}</td>
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'variance.cost.' ~ i ~ '.standard', amount: row.standardCost, cell_label: 'Coût préétabli, ' ~ row.element.label}) }}</td>
+                                        <td class="px-u-num">{{ row.element.actualCost|amount }}</td>
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'variance.cost.' ~ i ~ '.global', amount: row.global, cell_label: 'Écart global, ' ~ row.element.label}) }}</td>
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'variance.cost.' ~ i ~ '.quantity', amount: row.quantity, cell_label: (row.element.centre ? 'Écart sur rendement, ' : 'Écart sur quantité, ') ~ row.element.label}) }}</td>
+                                        <td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'variance.cost.' ~ i ~ '.price', amount: row.price, cell_label: (row.element.centre ? 'Écart sur budget, ' : 'Écart sur prix, ') ~ row.element.label}) }}</td>
+                                        <td class="px-u-num">{% if row.activity is not null %}{{ include('costs/_cell.html.twig', {cell: 'variance.cost.' ~ i ~ '.activity', amount: row.activity, cell_label: 'Écart sur activité, ' ~ row.element.label}) }}{% endif %}</td>
+                                    </tr>
+                                {% endfor %}
+                                <tr class="px-table__subtotal">
+                                    <th scope="row">Total</th>
+                                    <td></td>
+                                    <td class="px-u-num">{{ fill ? '' : cost_variances.standardTotal|amount }}</td>
+                                    <td class="px-u-num">{{ cost_variances.actualTotal|amount }}</td>
+                                    <td class="px-u-num">{{ fill ? '' : cost_variances.globalTotal|amount }}</td>
+                                    <td colspan="3"></td>
+                                </tr>
+                            </tbody>
+                        </twig:Px:Table>
+                        <twig:block name="foot"><p class="px-u-muted">Coût préétabli = quantité par unité × production réelle × coût unitaire. Charge directe : quantité = (quantité réelle − préétablie) × coût unitaire ; prix = coût réel − quantité réelle × coût unitaire. Centre : budget flexible = charges fixes + (coût de l’unité d’œuvre − fixes ÷ activité normale) × activité réelle ; budget = coût réel − budget flexible ; activité = budget flexible − activité réelle × coût de l’unité d’œuvre ; rendement = (activité réelle − préétablie) × coût de l’unité d’œuvre.</p></twig:block>
+                    </twig:Px:Card>
+                {% endif %}
+            </div>
+        </form>
+    {% elseif not plan_refusal and not variances_refusal %}
+        <twig:Px:Card>
+            <twig:Px:Empty icon="chart-column" title="Écarts à calculer" text="Saisissez les mois analysés et ce que chaque produit a réellement vendu, puis enregistrez (F10)."/>
+        </twig:Px:Card>
+    {% endif %}
+{% endblock %}

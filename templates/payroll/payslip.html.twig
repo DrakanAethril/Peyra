@@ -1,0 +1,255 @@
+{#
+ # Paie et social › Bulletins › an employee (steps 4.4a and 4.4b, gabarit X, maquette 4; design-ux.md
+ # § 4.7): the employees of the month on the left (↑ ↓ in the list), the « Éléments du mois » card
+ # under it, the payslip in the middle - one row per rubrique under the sections of the clarified
+ # model, its base and rate cells typed in (Entrée, Tab), a value forced set apart, Inser adds a
+ # rubrique and Ctrl+Suppr removes one, a click or F5 shows a line's calculation in the drawer - and
+ # the four figures under it. F10 or F9 saves and calculates; « Valider le bulletin » (Ctrl+Entrée,
+ # confirmation bar) freezes it; validated, it prints, is sent (simulated) or cancelled. Ctrl ↑ /
+ # Ctrl ↓: previous, next employee; held while something typed is not saved. The calculation is the
+ # engine's alone; the screen calculates nothing.
+ #}
+{% extends 'payroll/_layout.html.twig' %}
+
+{% set payroll_tab = 'payslips' %}
+{% set dossier_title = 'Bulletin de ' ~ employee.fullName %}
+{% set validated = status.value == 'validated' %}
+{% set can_enter = is_granted('PAYROLL_ENTER', dossier) %}
+{% set can_edit = can_enter and not validated %}
+{% set establishing = entry_check is not null and entry_check.typedByStudent %}
+{% set totals_hidden = establishing and not entry_check.complete %}
+{% set status_keys = [{combo: 'F5', verb: 'détail du calcul'}]|merge(can_edit ? [{combo: 'F9', verb: 'calculer'}, {combo: 'Insert', verb: 'ajouter une rubrique'}, {combo: 'Ctrl+Delete', verb: 'retirer la rubrique'}] : [])|merge(can_edit and status.toValidate ? [{combo: 'Ctrl+Enter', verb: 'valider'}] : [])|merge([{combo: 'Ctrl+ArrowUp', verb: 'salarié précédent'}, {combo: 'Ctrl+ArrowDown', verb: 'salarié suivant'}]) %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ employee.fullName }}" :trail="[
+        {label: 'Paie et social', href: path('app_payroll_employees', {dossier: dossier.id})},
+        {label: 'Bulletins', href: path('app_payroll_payslips', {dossier: dossier.id})},
+        {label: month|period|capitalize, href: path('app_payroll_payslips', {dossier: dossier.id})},
+    ]">
+        <twig:block name="badge"> <twig:Px:Badge :of="status"/>{% if payslip and payslip.sentOn %} <twig:Px:Badge tone="neutral" label="Envoyé le {{ payslip.sentOn|date_fr }}"/>{% endif %}</twig:block>
+        <twig:block name="actions">
+            <div class="px-entry-confirmable" data-controller="confirm-bar">
+                <div class="px-entry-actions" data-confirm-bar-target="actions">
+                    {% if previous %}<twig:Px:IconButton icon="chevron-up" label="Salarié précédent : {{ previous.fullName }} (Ctrl ↑)" href="{{ path('app_payroll_payslip', {dossier: dossier.id, number: previous.registrationNumber}) }}" shortcut="Ctrl+ArrowUp" data-payslip-leave=""/>{% endif %}
+                    {% if next %}<twig:Px:IconButton icon="chevron-down" label="Salarié suivant : {{ next.fullName }} (Ctrl ↓)" href="{{ path('app_payroll_payslip', {dossier: dossier.id, number: next.registrationNumber}) }}" shortcut="Ctrl+ArrowDown" data-payslip-leave=""/>{% endif %}
+                    {% if payslip_view %}<twig:Px:Button shortcut="F5" data-payslip-explain="">Détail d’une rubrique</twig:Px:Button>{% endif %}
+                    {% if validated %}
+                        <twig:Px:Button href="{{ path('app_payroll_payslip_pdf', {dossier: dossier.id, number: employee.registrationNumber}) }}" icon="file-text" target="_blank">{{ payslip.sentOn ? 'Duplicata PDF' : 'Aperçu PDF' }}</twig:Px:Button>
+                        {% if can_enter %}
+                            {% if not payslip.sentOn %}
+                                <form method="post" action="{{ path('app_payroll_payslip_send', {dossier: dossier.id, number: employee.registrationNumber}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('payslip-send-' ~ employee.id) }}">
+                                    <twig:Px:Button type="submit" icon="send">Envoyer au salarié</twig:Px:Button>
+                                </form>
+                            {% endif %}
+                            <twig:Px:Button data-action="confirm-bar#open">Annuler le bulletin</twig:Px:Button>
+                        {% endif %}
+                    {% elseif can_edit %}
+                        {% if payslip_view %}<twig:Px:IconButton icon="plus" label="Ajouter une rubrique (Inser)" shortcut="Insert" data-px-open="payslip-add"/>{% endif %}
+                        <twig:Px:Button type="submit" form="payslip-elements" :variant="status.toValidate ? 'secondary' : 'primary'" shortcut="F9 F10">{{ status.value == 'todo' ? 'Calculer le bulletin' : 'Recalculer' }}</twig:Px:Button>
+                        {% if status.toValidate %}<twig:Px:Button variant="primary" shortcut="Ctrl+Enter" data-action="confirm-bar#open" data-payslip-leave="">Valider le bulletin</twig:Px:Button>{% endif %}
+                    {% endif %}
+                </div>
+                {% if validated and can_enter %}
+                    <form class="px-confirmbar" method="post" action="{{ path('app_payroll_payslip_cancel', {dossier: dossier.id, number: employee.registrationNumber}) }}" role="alertdialog" aria-labelledby="payslip-cancel-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                        <input type="hidden" name="_token" value="{{ csrf_token('payslip-cancel-' ~ employee.id) }}">
+                        <p id="payslip-cancel-text">Annuler le bulletin de {{ employee.fullName }} ? Il redevient modifiable ; le journal garde le bulletin validé.</p>
+                        <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Garder le bulletin</twig:Px:Button>
+                        <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Annuler le bulletin</twig:Px:Button>
+                    </form>
+                {% elseif can_edit and status.toValidate %}
+                    <form class="px-confirmbar" method="post" action="{{ path('app_payroll_payslip_validate', {dossier: dossier.id, number: employee.registrationNumber}) }}" role="alertdialog" aria-labelledby="payslip-validate-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                        <input type="hidden" name="_token" value="{{ csrf_token('payslip-validate-' ~ employee.id) }}">
+                        <p id="payslip-validate-text">Valider le bulletin de {{ employee.fullName }} ? Il ne pourra plus être modifié, seulement annulé tant que {{ month|period }} n’est pas clos.</p>
+                        <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                        <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Valider le bulletin</twig:Px:Button>
+                    </form>
+                {% endif %}
+            </div>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div data-controller="payslip" data-action="input->payslip#changed">
+        <div data-payslip-target="unsaved" tabindex="-1" hidden>
+            <twig:Px:Alert tone="warning">Le bulletin a changé : enregistrez-le d’abord (F10) avant de le valider ou de passer à un autre salarié.</twig:Px:Alert>
+        </div>
+        {% for message in app.flashes('payslip_fault') %}<twig:Px:Alert tone="danger">{{ message }}</twig:Px:Alert>{% endfor %}
+        {% if errors.calculation is defined %}
+            <twig:Px:Alert tone="danger" title="Le bulletin ne se calcule pas">{{ errors.calculation }}</twig:Px:Alert>
+        {% elseif errors.remove is defined %}
+            <twig:Px:Alert tone="danger">{{ errors.remove }}</twig:Px:Alert>
+        {% elseif errors is not empty %}
+            <twig:Px:Alert tone="danger">Le bulletin n’est pas calculé : {{ errors|length > 1 ? errors|length ~ ' saisies sont à corriger' : 'une saisie est à corriger' }}.</twig:Px:Alert>
+        {% endif %}
+        {% if validated %}
+            <twig:Px:Alert tone="success">Bulletin validé le {{ payslip.validatedOn|date_fr }} : il est figé, ses lignes ne bougent plus. « Annuler le bulletin » le rend modifiable tant que {{ month|period }} n’est pas clos.</twig:Px:Alert>
+        {% endif %}
+        {% if not has_establishment %}
+            <twig:Px:Alert tone="warning" actionLabel="Renseigner l’établissement" actionHref="{{ path('app_payroll_establishment', {dossier: dossier.id}) }}">L’établissement n’est pas renseigné : son effectif et ses taux décident des cotisations.</twig:Px:Alert>
+        {% endif %}
+        {% if establishing %}
+            {% set missing = entry_check.missing %}
+            <twig:Px:Alert tone="info" title="Bulletin à établir">
+                {{- 'Ajoutez chaque rubrique (Inser) et saisissez sa base, son taux ou son montant ; ' -}}
+                F9 recalcule. {{ missing > 0 ? (missing > 1 ? missing ~ ' cellules restent à saisir' : 'Une cellule reste à saisir') ~ ' : les montants d’une ligne et les totaux s’affichent une fois ses cellules saisies.' : (payslip_view and (payslip_view.gross is not empty or payslip_view.contributions is not empty or payslip_view.after is not empty) ? 'Toutes les cellules sont saisies.' : 'Le bulletin ne porte encore aucune rubrique.') }}
+            </twig:Px:Alert>
+        {% endif %}
+        {% if last_entries.any %}
+            <twig:Px:Alert tone="info">Dernier bulletin du contrat : {{ employee.exitReason.label|lower }}, dernier jour le {{ employee.exitOn|date_fr }}. Les éléments de la fin de contrat se saisissent dans la carte.</twig:Px:Alert>
+        {% endif %}
+        {% if employee.withholdingRate is null %}
+            <twig:Px:Alert tone="info">Le taux de prélèvement à la source de {{ employee.fullName }} n’est pas renseigné. Le taux neutre s’applique.</twig:Px:Alert>
+        {% endif %}
+        <div class="px-split px-split--payslip">
+            <div class="px-stack">
+                <twig:Px:Card title="Salariés" meta="{{ employee_rows|length }} bulletin{{ employee_rows|length > 1 ? 's' : '' }}" :flush="true">
+                    <twig:Px:Table caption="Salariés {{ month|of_period }}" density="compact" :rows="true">
+                        <tbody>
+                            {% for other in employee_rows %}
+                                {% set other_terms = other.termsAt(pay_day) %}
+                                <tr data-rows-target="row"{% if other.id == employee.id %} class="is-current" aria-current="page"{% endif %}>
+                                    <td><a class="px-link" href="{{ path('app_payroll_payslip', {dossier: dossier.id, number: other.registrationNumber}) }}" data-payslip-leave="">{% if other.id == employee.id %}<b>{{ other.sortName }}</b>{% else %}{{ other.sortName }}{% endif %}</a><br><small class="px-u-muted">{{ other_terms.jobTitle }} · {{ other_terms.statusLabel|lower }}</small></td>
+                                    <td class="px-u-num"><twig:Px:Badge :of="statuses[other.id]"/></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                </twig:Px:Card>
+                <twig:Px:Card title="Éléments du mois" :flush="true">
+                    <form method="post" id="payslip-elements" action="{{ path('app_payroll_payslip', {dossier: dossier.id, number: employee.registrationNumber}) }}" novalidate data-controller="focus-error" data-payslip-target="form" data-action="submit->payslip#saving">
+                        <input type="hidden" name="_token" value="{{ csrf_token('payslip-' ~ employee.id) }}">
+                        <twig:Px:Table caption="Éléments du mois de {{ employee.fullName }}" density="compact" class="px-payslip__elements">
+                            <tbody>
+                                <tr><th scope="row">Horaire mensuel</th><td class="px-u-num">{{ terms.monthlyHours|hours }}</td></tr>
+                                <tr><th scope="row">Salaire de base</th><td class="px-u-num">{{ terms.baseSalary|amount }}</td></tr>
+                                <tr><th scope="row">Taux du prélèvement à la source</th><td class="px-u-num">{{ employee.withholdingRate is null ? 'taux neutre' : employee.withholdingRate|percent }}</td></tr>
+                                {% for field in fields %}
+                                    {% set field_id = 'el-' ~ field.kind ~ '-' ~ field.code %}
+                                    {% set field_error = errors[field.key] ?? null %}
+                                    <tr>
+                                        <th scope="row"><label for="{{ field_id }}">{{ field.label|replace({' %': ' %'}) }}</label>{% if field_error %}<p class="px-field__error" id="{{ field_id }}_error">{{ field_error }}</p>{% endif %}</th>
+                                        <td class="px-u-num"><twig:Px:Input id="{{ field_id }}" name="{{ field.kind }}[{{ field.code }}]" value="{{ typed[field.key] }}" size="sm" :error="field_error is not null" class="px-u-num" autocomplete="off" :disabled="not can_edit" placeholder="{{ field.unit }}" :autofocus="loop.first and can_edit and focus_line == ''"/></td>
+                                    </tr>
+                                {% endfor %}
+                                {% if takes_paid_leave %}
+                                    {% for part, part_label in {hours: 'Congés payés pris : heures', daysTaken: 'Congés payés : jours pris', daysAcquired: 'Congés payés : jours acquis', referenceGross: 'Congés payés : brut de la période de référence'} %}
+                                        {% set field_error = errors['paidLeave.' ~ part] ?? (loop.first ? errors['paidLeave'] ?? null : null) %}
+                                        <tr>
+                                            <th scope="row"><label for="el-leave-{{ part }}">{{ part_label }}</label>{% if field_error %}<p class="px-field__error">{{ field_error }}</p>{% endif %}</th>
+                                            <td class="px-u-num"><twig:Px:Input id="el-leave-{{ part }}" name="paidLeave[{{ part }}]" value="{{ typed['paidLeave.' ~ part] }}" size="sm" :error="field_error is not null" class="px-u-num" autocomplete="off" :disabled="not can_edit" placeholder="{{ part == 'referenceGross' ? '€' : (part == 'hours' ? 'h' : 'j') }}"/></td>
+                                        </tr>
+                                    {% endfor %}
+                                {% endif %}
+                                {% if last_entries.compensatoryLeave %}
+                                    {% for part, part_label in {hours: 'Congés acquis non pris : heures', daysTaken: 'Congés acquis non pris : jours restants', daysAcquired: 'Congés : jours acquis', referenceGross: 'Congés : brut de la période de référence avant ce mois'} %}
+                                        {% set field_error = errors['compensatoryLeave.' ~ part] ?? (loop.first ? errors['compensatoryLeave'] ?? null : null) %}
+                                        <tr>
+                                            <th scope="row"><label for="el-comp-{{ part }}">{{ part_label }}</label>{% if field_error %}<p class="px-field__error">{{ field_error }}</p>{% endif %}</th>
+                                            <td class="px-u-num"><twig:Px:Input id="el-comp-{{ part }}" name="compensatoryLeave[{{ part }}]" value="{{ typed['compensatoryLeave.' ~ part] }}" size="sm" :error="field_error is not null" class="px-u-num" autocomplete="off" :disabled="not can_edit" placeholder="{{ part == 'referenceGross' ? '€' : (part == 'hours' ? 'h' : 'j') }}"/></td>
+                                        </tr>
+                                    {% endfor %}
+                                {% endif %}
+                                {% if last_entries.severance %}
+                                    {% for part, part_label in {referenceSalary: 'Indemnité de rupture : salaire de référence', agreed: 'Indemnité convenue (rupture conventionnelle)', previousYearGross: 'Brut de l’année précédant la rupture'} %}
+                                        {% if part != 'agreed' or last_entries.agreed %}
+                                            {% set field_error = errors['severance.' ~ part] ?? null %}
+                                            <tr>
+                                                <th scope="row"><label for="el-sev-{{ part }}">{{ part_label }}</label>{% if field_error %}<p class="px-field__error">{{ field_error }}</p>{% endif %}</th>
+                                                <td class="px-u-num"><twig:Px:Input id="el-sev-{{ part }}" name="severance[{{ part }}]" value="{{ typed['severance.' ~ part] }}" size="sm" :error="field_error is not null" class="px-u-num" autocomplete="off" :disabled="not can_edit" placeholder="€"/></td>
+                                            </tr>
+                                        {% endif %}
+                                    {% endfor %}
+                                {% endif %}
+                                {% set field_error = errors['unpaidDays'] ?? null %}
+                                <tr>
+                                    <th scope="row"><label for="el-unpaid">Jours entiers d’absence sans aucun versement</label>{% if field_error %}<p class="px-field__error">{{ field_error }}</p>{% endif %}</th>
+                                    <td class="px-u-num"><twig:Px:Input id="el-unpaid" name="unpaidDays" value="{{ typed['unpaidDays'] }}" size="sm" :error="field_error is not null" class="px-u-num" autocomplete="off" :disabled="not can_edit" placeholder="j"/></td>
+                                </tr>
+                            </tbody>
+                        </twig:Px:Table>
+                    </form>
+                </twig:Px:Card>
+                {% if controls %}
+                    {% set blocking = assistance and assistance.blocksPayslipControls %}
+                    <twig:Px:Card title="Contrôles" meta="{{ controls.faults == 0 ? 'aucun défaut' : (controls.faults > 1 ? controls.faults ~ ' défauts' : 'un défaut') ~ (blocking ? ', bloquant' : ', signalé') }}">
+                        <twig:Px:Checks :items="controls.items|map(c => {state: c.tone == 'passed' ? 'passed' : (c.tone == 'fault' and blocking ? 'blocking' : 'warning'), text: c.text})"/>
+                    </twig:Px:Card>
+                {% endif %}
+            </div>
+            <div class="px-stack">
+                <twig:Px:Card title="Bulletin de paie" :meta="('du 1<sup>er</sup> au ' ~ (pay_day|date('j')) ~ ' ' ~ (month|period|e) ~ ' · paiement le ' ~ (pay_day|day_month(pay_day|date('Y'))|e) ~ ' par virement')|raw" :flush="true">
+                    {% if payslip_view is null %}
+                        {% if refusal %}
+                            <twig:Px:Empty icon="triangle-alert" title="Le bulletin ne se calcule pas" text="{{ refusal }}"/>
+                        {% else %}
+                            {% if assistance and assistance.startsPayslipEmpty %}
+                                <twig:Px:Empty icon="percent" title="Bulletin à établir" text="Saisissez les éléments du mois de {{ employee.fullName }}, puis F9 : le bulletin s’ouvre sans rubrique, et chacune s’ajoute (Inser) et se saisit ligne à ligne."/>
+                            {% else %}
+                                <twig:Px:Empty icon="percent" title="Bulletin à calculer" text="Saisissez les éléments du mois de {{ employee.fullName }}, puis calculez le bulletin (F9) : le calcul de chaque ligne s’affiche d’un clic."/>
+                            {% endif %}
+                        {% endif %}
+                    {% else %}
+                        <twig:Px:Table caption="Bulletin de {{ employee.fullName }}, {{ month|period }}" density="compact">
+                            <colgroup><col><col style="width: 108px"><col style="width: 92px"><col style="width: 100px"><col style="width: 92px"><col style="width: 100px"></colgroup>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Rubrique</th>
+                                    <th scope="col" class="px-u-right">Base</th>
+                                    <th scope="col" class="px-u-right">Taux salarié</th>
+                                    <th scope="col" class="px-u-right">Part salarié</th>
+                                    <th scope="col" class="px-u-right">Taux employeur</th>
+                                    <th scope="col" class="px-u-right">Part employeur</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in payslip_view.gross %}{{ include('payroll/_payslip_row.html.twig') }}{% endfor %}
+                                <tr class="px-table__subtotal"><th scope="row">Salaire brut</th><td></td><td></td><td class="px-u-num">{{ totals_hidden ? '' : result.gross|amount }}</td><td></td><td></td></tr>
+                                {% for block in payslip_view.contributions %}
+                                    <tr class="px-table__section"><th scope="rowgroup" colspan="6">{{ block.heading }}</th></tr>
+                                    {% for row in block.rows %}{{ include('payroll/_payslip_row.html.twig') }}{% endfor %}
+                                {% endfor %}
+                                <tr class="px-table__subtotal"><th scope="row">Total des cotisations et contributions</th><td></td><td></td><td class="px-u-num">{{ totals_hidden ? '' : result.totals.employeeContributions|amount }}</td><td></td><td class="px-u-num">{{ totals_hidden ? '' : result.totals.employerContributions|amount }}</td></tr>
+                                {% for block in payslip_view.after %}
+                                    <tr class="px-table__section"><th scope="rowgroup" colspan="6">{{ block.heading }}</th></tr>
+                                    {% for row in block.rows %}{{ include('payroll/_payslip_row.html.twig') }}{% endfor %}
+                                {% endfor %}
+                            </tbody>
+                        </twig:Px:Table>
+                    {% endif %}
+                </twig:Px:Card>
+                {% if payslip_view and not totals_hidden %}
+                    {% set totals = result.totals %}
+                    <div class="px-kpis">
+                        <twig:Px:Kpi label="Montant net social" value="{{ totals.netSocial|amount }}" note="à déclarer pour les prestations"/>
+                        <twig:Px:Kpi label="Net à payer avant impôt" value="{{ totals.netBeforeTax|amount }}" note="net imposable {{ totals.netTaxable|amount }}"/>
+                        <twig:Px:Kpi label="Impôt prélevé à la source" value="{{ totals.withholdingTax|amount }}" note="{{ totals.withholdingRate|percent }} du net imposable{{ totals.neutralRate ? ', taux neutre' : '' }}"/>
+                        <twig:Px:Kpi label="Net à payer" value="{{ totals.netPay|amount }}" note="coût employeur {{ totals.employerCost|amount }}"/>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        {% if can_edit and payslip_view %}
+            <twig:Px:Dialog id="payslip-add" title="Ajouter une rubrique">
+                <twig:block name="content">
+                    {% if addable is empty %}
+                        <p>Toutes les rubriques du plan de paie sont sur le bulletin.</p>
+                    {% else %}
+                        <p class="px-u-muted">Une rubrique du plan de paie que le bulletin ne porte pas : retirée, hors de ses conditions, ou sans élément ce mois-ci. Ajoutée, sa ligne se saisit dans le bulletin.</p>
+                        <div class="px-payslip__add">
+                            {% for spec in addable %}
+                                <twig:Px:Button type="submit" form="payslip-elements" name="add" value="{{ spec.code }}" variant="quiet" :autofocus="loop.first"><span class="px-u-code">{{ spec.code }}</span> {{ spec.label }} · {{ spec.kind.label|lower }}</twig:Px:Button>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </twig:block>
+            </twig:Px:Dialog>
+        {% endif %}
+        <twig:Px:Drawer id="payslip-detail" title="Détail du calcul" data-payslip-target="drawer">
+            <twig:block name="content"><div data-payslip-target="detail"></div></twig:block>
+        </twig:Px:Drawer>
+    </div>
+{% endblock %}
+
+{% block facts %}<span>Mois de paie · <b>{{ month|period }}</b></span><span>Jour de paie · <b>{{ pay_day|date_fr }}</b></span>{% if result and not totals_hidden %}<span>Brut · <b>{{ result.gross|amount }}</b></span><span>Cumul brut de l’année · <b>{{ result.yearToDate.gross|amount }}</b></span>{% endif %}{% endblock %}

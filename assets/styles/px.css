@@ -1,0 +1,44 @@
+/*
+ * Peyra's stylesheet for the screen (design-ui.md § 3). The order of the layers is declared once,
+ * here: the layer, never the order of the files nor specificity, decides who wins. Each file opens
+ * its own layer. Linked by the base template with media="screen"; print.css with media="print".
+ */
+@layer px.reset, px.tokens, px.base, px.layout, px.components, px.utilities;
+
+@import url("tokens.css");
+@import url("fonts.css");
+@import url("reset.css");
+@import url("base.css");
+@import url("layout/shell.css");
+@import url("layout/shell-teacher.css");
+@import url("layout/shell-public.css");
+@import url("layout/page.css");
+@import url("components/button.css");
+@import url("components/badge.css");
+@import url("components/field.css");
+@import url("components/table.css");
+@import url("components/card.css");
+@import url("components/banner.css");
+@import url("components/tabs.css");
+@import url("components/overlay.css");
+@import url("components/picker.css");
+@import url("components/entry.css");
+@import url("components/template.css");
+@import url("components/lettering.css");
+@import url("components/rights.css");
+@import url("components/library.css");
+@import url("components/restore.css");
+@import url("components/portal.css");
+@import url("components/viewer.css");
+@import url("components/piece.css");
+@import url("components/payslip.css");
+@import url("components/sales.css");
+@import url("components/stock-count.css");
+@import url("components/inventory.css");
+@import url("components/taxform.css");
+@import url("components/board.css");
+@import url("components/correction.css");
+@import url("components/costs.css");
+@import url("components/chart.css");
+@import url("components/code.css");
+@import url("components/help.css");

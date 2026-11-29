@@ -1,0 +1,52 @@
+{#
+ # Pilotage › Analytique › Balance analytique (step 5.1; design-ux.md § 3.2): the charges and the
+ # products of each section of the axis over the window, by account - the shares of the entry lines
+ # and the analytic operations -, the section's result, the axis's total.
+ #}
+{% extends 'analytics/_report.html.twig' %}
+
+{% set module_current = 'balance' %}
+{% set report_title = 'Balance analytique' %}
+{% set report_route = 'app_analytics_balance' %}
+{% set report_name = 'balance' %}
+
+{% block report_body %}
+    {% if sections is empty %}
+        <twig:Px:Empty icon="scale" title="Aucune section mouvementée" text="Aucune ligne n’est ventilée sur l’axe {{ axis.code }} du {{ window.from|date_fr }} au {{ window.to|date_fr }}{{ scope.value == 'validated' ? ' parmi les écritures validées' : '' }}."/>
+    {% else %}
+        <twig:Px:Table caption="Balance analytique de l’axe {{ axis.code }} du {{ window.from|date_fr }} au {{ window.to|date_fr }}">
+            <thead><tr>
+                <th scope="col">Compte</th>
+                <th scope="col">Intitulé</th>
+                <th scope="col" class="px-u-right">Charges</th>
+                <th scope="col" class="px-u-right">Produits</th>
+                <th scope="col" class="px-u-right">Résultat</th>
+            </tr></thead>
+            {% for item in sections %}
+                <tbody>
+                    <tr class="px-table__section"><th colspan="5" scope="rowgroup"><a class="px-link" href="{{ path('app_analytics_ledger', {dossier: dossier.id}|merge(kept)|merge({section: item.section.code})) }}">{{ item.section.code }}</a> · {{ item.section.label }}</th></tr>
+                    {% for line in item.lines %}
+                        <tr>
+                            <td class="px-u-code">{{ line.account }}</td>
+                            <td class="px-u-truncate px-u-fill" title="{{ line.label }}">{{ line.label }}</td>
+                            <td class="px-u-num">{{ line.charges|amount_cell }}</td>
+                            <td class="px-u-num">{{ line.products|amount_cell }}</td>
+                            <td class="px-u-num">{{ line.result|amount }}</td>
+                        </tr>
+                    {% endfor %}
+                    {% set section_total = item.total %}
+                    <tr class="px-table__subtotal"><th scope="row" colspan="2">{{ section_total.label }}</th><td class="px-u-num">{{ section_total.charges|amount }}</td><td class="px-u-num">{{ section_total.products|amount }}</td><td class="px-u-num">{{ section_total.result|amount }}</td></tr>
+                </tbody>
+            {% endfor %}
+            <tfoot>
+                <tr class="px-table__total"><th scope="row" colspan="2">{{ total.label }} {{ axis.code }} · {{ sections|length }} section{{ sections|length > 1 ? 's' : '' }}</th><td class="px-u-num">{{ total.charges|amount }}</td><td class="px-u-num">{{ total.products|amount }}</td><td class="px-u-num">{{ total.result|amount }}</td></tr>
+            </tfoot>
+        </twig:Px:Table>
+    {% endif %}
+{% endblock %}
+
+{% block facts %}
+    <span>Résultat = produits − charges, par section</span>
+    <span>Sources : lignes ventilées des comptes 6 et 7 et opérations analytiques</span>
+    <span>{{ scope.value == 'validated' ? 'Écritures validées' : 'Brouillard inclus' }}</span>
+{% endblock %}

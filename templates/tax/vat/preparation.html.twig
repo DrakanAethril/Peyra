@@ -1,0 +1,84 @@
+{#
+ # A VAT return › Préparation (step 3.1a; design-ux.md § 4.6 step 2): the preparatory state read from the
+ # period's validated entries - bases and taxes by code of VAT and rate, taxes by VAT account -, the
+ # entries set apart (collected VAT not declared until corrected) and the drafts of the period, which stop
+ # the return at G and B. Hidden from a student at level « Aucun filet ».
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'vat' %}
+{% set dossier_title = 'TVA ' ~ bench.period.label %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="TVA · {{ bench.period.label }}" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'TVA', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: bench.period.label, href: path('app_tax_vat_preparation', {dossier: dossier.id, start: bench.period.key})},
+    ]">
+        <twig:block name="badge"> <twig:Px:Badge :of="bench.state"/></twig:block>
+        <twig:block name="actions"><twig:Px:Button variant="primary" href="{{ path('app_tax_vat_ca3', {dossier: dossier.id, start: bench.period.key}) }}" shortcut="Ctrl+Enter">Cadrage et CA3</twig:Px:Button></twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        {{ include('tax/vat/_steps.html.twig', {step: 'preparation'}) }}
+        {% if bench.reading.drafts is not empty %}
+            <twig:Px:Alert tone="{{ blocks ? 'danger' : 'warning' }}" title="{{ bench.reading.drafts|length }} écriture{{ bench.reading.drafts|length > 1 ? 's' : '' }} de la période au brouillard">
+                {{ blocks ? 'Validez-les ou supprimez-les : la déclaration ne se prépare pas tant qu’il en reste.' : 'Elles ne comptent pas dans la déclaration tant qu’elles ne sont pas validées.' }}
+                {{ bench.reading.drafts|map(d => d.document)|join(', ') }}.
+            </twig:Px:Alert>
+        {% endif %}
+        {% if not shows %}
+            <twig:Px:Card title="État préparatoire">
+                <p class="px-u-muted">Au niveau « Aucun filet », la déclaration se prépare à partir des comptes : consultez les comptes 4456, 4457 et 70, puis remplissez la CA3.</p>
+            </twig:Px:Card>
+        {% else %}
+            <twig:Px:Card title="Bases et taxes par code de TVA et par taux" meta="Écritures validées du {{ bench.period.start|date_fr }} au {{ bench.period.end|date_fr }} ; montants au centime, avant l’arrondi de la déclaration." :flush="true">
+                {% if by_code is empty %}
+                    <twig:Px:Empty icon="file-text" title="Aucune opération soumise à la TVA dans la période." text="Les écritures validées de la période ne portent aucun compte de TVA ni vente."/>
+                {% else %}
+                    <twig:Px:Table caption="Bases et taxes par code de TVA" :rows="false">
+                        <thead><tr><th scope="col">Opération</th><th scope="col" class="px-u-right">Taux</th><th scope="col" class="px-u-right">Base HT</th><th scope="col" class="px-u-right">TVA</th><th scope="col" class="px-u-right">Écritures</th></tr></thead>
+                        <tbody>
+                            {% for row in by_code %}
+                                <tr><td>{{ row.label }}</td><td class="px-u-num">{{ bench.rateLabel(row.rate) }}</td><td class="px-u-num">{{ row.deductible ? '' : row.base|amount }}</td><td class="px-u-num">{{ row.tax|amount_cell }}</td><td class="px-u-num">{{ row.count }}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                {% endif %}
+            </twig:Px:Card>
+            {% if by_account is not empty %}
+                <twig:Px:Card title="TVA par compte" :flush="true">
+                    <twig:Px:Table caption="TVA par compte de TVA" :rows="false">
+                        <thead><tr><th scope="col">Compte</th><th scope="col" class="px-u-right">TVA</th><th scope="col" class="px-u-right">Écritures</th></tr></thead>
+                        <tbody>
+                            {% for row in by_account %}
+                                <tr><td class="px-u-code"><a class="px-link" href="{{ path('app_accounting_consultation', {dossier: dossier.id, account: row.account}) }}">{{ row.account }}</a></td><td class="px-u-num">{{ row.tax|amount }}</td><td class="px-u-num">{{ row.count }}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                </twig:Px:Card>
+            {% endif %}
+            <twig:Px:Card title="Écritures mises à part" meta="Leur TVA n’est pas déclarée tant que l’écriture n’est pas corrigée." :flush="true">
+                {% if bench.reading.apart is empty %}
+                    <twig:Px:Empty icon="check" title="Aucune écriture mise à part." text="Chaque écriture de la période se rattache à un code de TVA."/>
+                {% else %}
+                    <twig:Px:Table caption="Écritures mises à part" :rows="false">
+                        <thead><tr><th scope="col">Date</th><th scope="col">Pièce</th><th scope="col">Libellé</th><th scope="col">Motif</th><th scope="col" class="px-u-right">TVA</th></tr></thead>
+                        <tbody>
+                            {% for apart in bench.reading.apart %}
+                                <tr><td class="px-u-num">{{ apart.date|date_fr }}</td><td class="px-u-code"><a class="px-link" href="{{ path('app_accounting_entry_show', {dossier: dossier.id, id: apart.entryId}) }}">{{ apart.document }}</a></td><td class="px-u-truncate" title="{{ apart.label }}">{{ apart.label }}</td><td>{{ apart.reason }}</td><td class="px-u-num">{{ apart.tax|amount_cell }}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                {% endif %}
+            </twig:Px:Card>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block facts %}
+    {{ parent() }}
+    <span>Régime · <b>{{ bench.settings.regime.label }}</b></span>
+{% endblock %}

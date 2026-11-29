@@ -1,0 +1,11 @@
+{#
+ # Immobilisations et clôture › États financiers › Compte de résultat (step 3.6): the list form of the
+ # PCG 2025, each line leading to its accounts.
+ #}
+{% extends 'closing/statements/_layout.html.twig' %}
+
+{% block statements_body %}
+    <twig:Px:Table caption="Compte de résultat du {{ reading.exercise.startsOn|date_fr }} au {{ reading.at|date_fr }}">
+        {{ include('closing/statements/_income.html.twig') }}
+    </twig:Px:Table>
+{% endblock %}

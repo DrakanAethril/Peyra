@@ -1,0 +1,45 @@
+{#
+ # Fiscalité › Liasse fiscale › Contrôles (step 3.7b): the coherence controls between the tables - the
+ # balance sheet balances, the 2053's result is the 2051's, the 2058-A takes up the accounting result, the
+ # tax reintegrated is the tax charged -, each with both sides; the rounding the feed carried; at « Aucun
+ # filet » nothing before filing, the portal says what it refuses.
+ #}
+{% extends 'tax/liasse/_layout.html.twig' %}
+
+{% block liasse_body %}
+    {% if not checks %}
+        <twig:Px:Empty icon="shield-check" title="Contrôles non affichés" text="Au niveau « Aucun filet », la liasse se contrôle seule : le portail refuse au dépôt une liasse dont le bilan ne s’équilibre pas ou dont les résultats diffèrent, et votre enseignant la corrige."/>
+    {% else %}
+        <div class="px-stack">
+        <twig:Px:Card title="Contrôles de cohérence entre les tableaux" :flush="true">
+            <twig:Px:Table caption="Contrôles de cohérence" :rows="false">
+                <thead><tr><th scope="col">Contrôle</th><th scope="col" class="px-u-right">D’un côté</th><th scope="col" class="px-u-right">De l’autre</th><th scope="col" class="px-u-right">Écart</th><th scope="col">État</th></tr></thead>
+                <tbody>
+                    {% for check in bench.checks %}
+                        <tr>
+                            <td>{{ check.rule.label }}{% if check.rule.portal %} <span class="px-u-muted">· refusé par le portail</span>{% endif %}</td>
+                            <td class="px-u-num">{{ check.left|whole_euros }}</td>
+                            <td class="px-u-num">{{ check.right|whole_euros }}</td>
+                            <td class="px-u-num{{ check.holds ? '' : ' px-table__gap' }}">{% if not check.holds %}{{ check.gap|whole_euros }}{% endif %}</td>
+                            <td>{% if check.holds %}<twig:Px:Badge tone="success">Tenu</twig:Px:Badge>{% else %}<twig:Px:Badge tone="{{ blocking ? 'danger' : 'warning' }}">En échec</twig:Px:Badge>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        </twig:Px:Card>
+        {% if bench.fed %}
+            <twig:Px:Card title="Alimentation depuis la comptabilité">
+                <p>Chaque case reprend les comptes de ses postes du bilan et du compte de résultat (correspondance du plan {{ bench.mapping.chart }} : {{ bench.mapping.forms|lower }}), arrondie une fois à l’euro le plus proche.</p>
+                {% if bench.feed.rounding is empty %}
+                    <p class="px-u-muted">Aucun écart d’arrondi à reporter.</p>
+                {% else %}
+                    <p>Écarts d’arrondi portés pour que le résultat de la liasse soit celui des comptes et que le bilan reste équilibré : {% for code, amount in bench.feed.rounding %}<span class="px-u-code">{{ code }}</span> +{{ amount|whole_euros }} €{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+                {% endif %}
+                {% if bench.feed.unmapped is not empty %}
+                    <twig:Px:Alert tone="danger">Comptes sans case dans la correspondance : {{ bench.feed.unmapped|join(', ') }}.</twig:Px:Alert>
+                {% endif %}
+            </twig:Px:Card>
+        {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}

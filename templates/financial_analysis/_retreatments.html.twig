@@ -1,0 +1,36 @@
+{#
+ # The retreatments of the financial analysis (step 5.4a), on both views: what the books do not say.
+ # The external staff and the lease payments left empty take what the books propose (621, 612) but at
+ # « Aucun filet »; F10 saves them all. Read-only for whoever cannot enter.
+ #}
+{% set retreatment_fields = [
+    {id: 'externalStaff', label: 'Personnel extérieur', hint: fill ? 'Intérim et personnel détaché (621), passé en charges de personnel.' : 'Vide : ' ~ (reading.proposedStaff|amount) ~ ', lu au compte 621.'},
+    {id: 'leasePayments', label: 'Redevances de crédit-bail', hint: fill ? 'Loyers de l’exercice (612).' : 'Vide : ' ~ (reading.proposedLease|amount) ~ ', lu au compte 612.'},
+    {id: 'leaseDepreciation', label: 'Dotation théorique du crédit-bail', hint: 'Ce que le bien aurait coûté en amortissement sur l’exercice.'},
+    {id: 'leaseOrigin', label: 'Valeur d’origine du bien en crédit-bail', hint: 'Portée aux emplois stables.'},
+    {id: 'leaseAccumulated', label: 'Amortissements théoriques cumulés', hint: 'Depuis le début du contrat ; le reste est une dette financière.'},
+    {id: 'discountedBills', label: 'Effets escomptés non échus', hint: 'Rendus aux créances clients et à la trésorerie passive.'},
+] %}
+<twig:Px:Card title="Retraitements" meta="{{ can_edit ? 'Enregistrés avec F10' : 'Lecture seule' }}">
+    {% if can_edit %}
+        <form method="post" action="{{ path('app_financial_analysis_save', {dossier: dossier.id}) }}" id="analysis-retreatments" novalidate data-controller="focus-error">
+            <input type="hidden" name="_token" value="{{ csrf_token('financial-analysis-' ~ dossier.id) }}">
+            <input type="hidden" name="view" value="{{ analysis_view }}">
+            <div class="px-fieldgrid">
+                {% for field in retreatment_fields %}
+                    <twig:Px:Field id="{{ field.id }}" label="{{ field.label }}" hint="{{ field.hint }}" :error="errors[field.id] ?? null">
+                        <twig:Px:AmountInput id="{{ field.id }}" :value="fields[field.id] matches '/^\\d+$/' ? fields[field.id] + 0 : null" :error="errors[field.id] ?? null" unit="€"/>
+                    </twig:Px:Field>
+                {% endfor %}
+            </div>
+        </form>
+    {% else %}
+        <twig:Px:Table caption="Retraitements appliqués">
+            <tbody>
+                {% for field in retreatment_fields %}
+                    <tr><th scope="row">{{ field.label }}</th><td class="px-u-num">{{ attribute(reading.retreatments, field.id)|amount }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    {% endif %}
+</twig:Px:Card>

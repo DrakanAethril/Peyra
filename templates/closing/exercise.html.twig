@@ -1,0 +1,111 @@
+{#
+ # Immobilisations et clôture › Clôture › Exercice et à-nouveaux (step 3.8; design-ux.md §§ 3.2 « Clôture
+ # d'exercice et à-nouveaux », gabarit E, and 4.8): the exercise to close - the oldest still open -, in
+ # four steps on one page: the controls, the restore point posed first (the only way back to an open
+ # exercise), the closing (brouillard validated, periods and exercise closed), the à-nouveaux of the next
+ # exercise as they will be written; then « Clore l'exercice » (Ctrl Entrée).
+ #}
+{% extends 'closing/_layout.html.twig' %}
+
+{% set dossier_title = 'Clôture de l’exercice' %}
+{% set close_view = 'exercise' %}
+{% set exercise_url = path('app_closing_exercise', {dossier: dossier.id}) %}
+{% set ready = exercise and can_close and not blocked %}
+{% set status_keys = ready ? [{combo: 'Ctrl+Enter', verb: 'Clore l’exercice'}] : [] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ exercise ? 'Clôture de l’exercice ' ~ exercise.code : 'Clôture de l’exercice' }}" :trail="[
+        {label: 'Immobilisations et clôture', href: path('app_assets', {dossier: dossier.id})},
+        {label: 'Clôture', href: path('app_closing_periods', {dossier: dossier.id})},
+        {label: 'Exercice et à-nouveaux', href: exercise_url},
+    ]">
+        <twig:block name="actions">
+            {% if ready %}<twig:Px:Button type="submit" variant="primary" form="closing-exercise" icon="lock" shortcut="Ctrl+Enter">Clore l’exercice</twig:Px:Button>{% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {{ include('closing/_close_tabs.html.twig') }}
+
+    {% if exercise is null %}
+        <twig:Px:Card>
+            <twig:Px:Empty icon="lock" title="Aucun exercice ouvert" text="Tous les exercices du dossier sont clos : seul le retour à un point de restauration posé avant une clôture rouvre un exercice.">
+                <twig:block name="action"><twig:Px:Button href="{{ path('app_dossier_restore_points', {dossier: dossier.id}) }}">Points de restauration</twig:Px:Button></twig:block>
+            </twig:Px:Empty>
+        </twig:Px:Card>
+    {% else %}
+        <twig:Px:Stepper label="Clôture de l’exercice" :steps="[
+            {label: 'Contrôles', href: exercise_url, state: 'current'},
+            {label: 'Point de restauration'},
+            {label: 'Clôture'},
+            {label: 'À-nouveaux'},
+        ]"/>
+
+        <div class="px-split">
+            <twig:Px:Card title="1. Contrôles" meta="exercice du {{ exercise.startsOn|date_fr }} au {{ exercise.endsOn|date_fr }}">
+                <twig:block name="content">
+                    {{ include('closing/_checks.html.twig') }}
+                    {% if not can_close %}<p class="px-field__hint">Votre profil ne permet pas de clore l’exercice.</p>{% elseif blocked %}<p class="px-field__hint">Réglez d’abord les contrôles bloquants.</p>{% endif %}
+                </twig:block>
+            </twig:Px:Card>
+            <twig:Px:Card title="Ce que fait la clôture">
+                <twig:block name="content">
+                    <ol class="px-recap">
+                        <li><b>Point de restauration</b> « {{ point_name }} », posé avant tout le reste : c’est le seul chemin pour rouvrir l’exercice.</li>
+                        <li><b>Clôture</b> :
+                            {% if drafts > 0 %}{{ drafts }} {{ drafts > 1 ? 'écritures du brouillard validées définitivement' : 'écriture du brouillard validée définitivement' }}, {% endif %}
+                            {{ open_periods }} {{ open_periods > 1 ? 'périodes closes' : 'période close' }}, puis l’exercice {{ exercise.code }} : il ne prend plus aucune écriture.</li>
+                        <li><b>À-nouveaux</b> de l’exercice {{ next ? next.code : next_bounds.code }}{% if not next %} (ouvert du {{ next_bounds.start|date_fr }} au {{ next_bounds.end|date_fr }}){% endif %} :
+                            {{ opening.lines|length }} {{ opening.lines|length > 1 ? 'lignes' : 'ligne' }}, pièce AN-{{ next ? next.code : next_bounds.code }}, validées dans le journal d’à-nouveaux ; les extournes des travaux d’inventaire suivent au brouillard{% set next_start = next ? next.startsOn : next_bounds.start %}{% if dossier.dossierDate < next_start %}, une fois la date du dossier au {{ next_start|date_fr }} (Travaux d’inventaire){% endif %}.</li>
+                    </ol>
+                </twig:block>
+            </twig:Px:Card>
+        </div>
+
+        <twig:Px:Card title="À-nouveaux de l’exercice {{ next ? next.code : next_bounds.code }}" meta="{{ opening.result.isPositive() ? 'bénéfice de ' ~ opening.result|amount ~ ' en 120000' : (opening.result.isNegative() ? 'perte de ' ~ opening.result.abs()|amount ~ ' en 129000' : 'résultat nul') }}" flush>
+            <twig:block name="content">
+                {% if opening.lines is empty %}
+                    <twig:Px:Empty title="Aucun à-nouveau" text="L’exercice ne laisse aucun solde à reporter."/>
+                {% else %}
+                    <twig:Px:Table caption="À-nouveaux de l’exercice {{ next ? next.code : next_bounds.code }}, tels que la clôture les passera" density="compact">
+                        <thead><tr>
+                            <th scope="col">Compte</th>
+                            <th scope="col">Tiers</th>
+                            <th scope="col">Libellé</th>
+                            <th scope="col">Échéance</th>
+                            <th scope="col" class="px-u-right">Débit</th>
+                            <th scope="col" class="px-u-right">Crédit</th>
+                        </tr></thead>
+                        <tbody>
+                            {% for line in opening.lines %}
+                                <tr>
+                                    <td class="px-u-code">{{ line.account }}</td>
+                                    <td class="px-u-code">{{ line.thirdParty }}</td>
+                                    <td>{{ line.label }}</td>
+                                    <td class="px-u-num">{{ line.dueDate ? line.dueDate|date('d/m/Y') : '' }}</td>
+                                    <td class="px-u-num">{{ line.debit.isZero() ? '' : line.debit|amount }}</td>
+                                    <td class="px-u-num">{{ line.credit.isZero() ? '' : line.credit|amount }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot><tr>
+                            <th scope="row" colspan="4">Total{% if not opening.balanced %} · déséquilibré{% endif %}</th>
+                            <td class="px-u-num">{{ opening.debit|amount }}</td>
+                            <td class="px-u-num">{{ opening.credit|amount }}</td>
+                        </tr></tfoot>
+                    </twig:Px:Table>
+                {% endif %}
+            </twig:block>
+        </twig:Px:Card>
+
+        {% if ready %}
+            <form method="post" action="{{ path('app_closing_exercise_close', {dossier: dossier.id}) }}" id="closing-exercise" novalidate>
+                <input type="hidden" name="_token" value="{{ csrf_token('closing-exercise-' ~ dossier.id) }}">
+                <input type="hidden" name="exercise" value="{{ exercise.code }}">
+            </form>
+        {% endif %}
+    {% endif %}
+{% endblock %}
+
+{% block facts %}{% if exercise %}<span>Exercice · <b>{{ exercise.code }}</b></span><span>Brouillard · <b>{{ drafts }}</b></span>{% endif %}<span>Date du dossier · <b>{{ dossier.dossierDate|date_fr }}</b></span>{% endblock %}

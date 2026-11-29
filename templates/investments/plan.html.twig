@@ -1,0 +1,69 @@
+{#
+ # An investment study, step 3 « Plan de financement » (step 5.5): the owners' contribution and the
+ # opening cash (F10 saves), then - worked out at each display with the project and the loan - the
+ # financing plan year by year. The table exports; at « Aucun filet » the gaps and the cash are to
+ # fill.
+ #}
+{% extends 'investments/_study.html.twig' %}
+
+{% set step = 'plan' %}
+
+{% block study_body %}
+    {% set f = form.financing %}
+    {% if can_edit %}
+    <form method="post" action="{{ path('app_investments_save', export) }}" id="investment-hypotheses" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('investment-' ~ study.id) }}">
+        <input type="hidden" name="step" value="plan">
+        {% for field in ['loanCapital', 'loanRate', 'loanYears', 'loanMode', 'rent', 'leaseYears', 'option'] %}<input type="hidden" name="{{ field }}" value="{{ f[field] }}">{% endfor %}
+        <twig:Px:Card title="Ressources de départ">
+            <div class="px-fieldgrid">
+                <twig:Px:Field id="contribution" label="Apport des associés" hint="Au départ du projet." :error="errors.contribution ?? null">
+                    <twig:Px:AmountInput id="contribution" name="contribution" :value="f.contribution matches '/^\\d+$/' ? f.contribution + 0 : null" hint="1" :error="errors.contribution ?? null"/>
+                </twig:Px:Field>
+                <twig:Px:Field id="openingCash" label="Trésorerie de départ" :error="errors.openingCash ?? null">
+                    <twig:Px:AmountInput id="openingCash" name="openingCash" :value="f.openingCash matches '/^\\d+$/' ? f.openingCash + 0 : null" hint="1" :error="errors.openingCash ?? null"/>
+                </twig:Px:Field>
+            </div>
+            <twig:block name="foot"><p class="px-u-muted">L’emprunt est celui de l’étape « Financement » ; le crédit-bail n’entre pas dans le plan.</p></twig:block>
+        </twig:Px:Card>
+    </form>
+    {% endif %}
+
+    {% set plan = calculation.plan %}
+    {% if plan is null %}
+        <twig:Px:Alert tone="warning">Saisissez d’abord le projet : le plan de financement en reprend la CAF, l’investissement et le BFR.</twig:Px:Alert>
+    {% else %}
+        <form method="post" action="{{ path('app_investments_answers', export) }}" id="investment-answers" novalidate>
+            <input type="hidden" name="_token" value="{{ csrf_token('investment-' ~ study.id) }}">
+            <input type="hidden" name="step" value="plan">
+            <twig:Px:Card title="Plan de financement" meta="Année 0 : le départ" :flush="true">
+                <twig:block name="actions">
+                    <twig:Px:ExportMenu :withheld="fill" id="export-plan" xlsx="{{ path('app_investments_export', export|merge({table: 'plan', format: 'xlsx'})) }}" csv="{{ path('app_investments_export', export|merge({table: 'plan', format: 'csv'})) }}"/>
+                </twig:block>
+                <twig:Px:Table caption="Ressources, emplois, écart et trésorerie de chaque année" class="px-budget-grid" :stickyFirst="true">
+                    <thead><tr>
+                        <th scope="col">Ligne</th>
+                        {% for year in plan.years %}<th scope="col" class="px-u-right">Année {{ year.year }}</th>{% endfor %}
+                    </tr></thead>
+                    <tbody>
+                        {% for line, label in {caf: 'CAF (après intérêts et IS)', contribution: 'Apport des associés', borrowed: 'Emprunt', residual: 'Cession nette d’IS', recovered: 'Récupération du BFR', resources: '= Total des ressources', investment: 'Investissement', workingCapital: 'Besoin en fonds de roulement', repayment: 'Remboursement de l’emprunt', uses: '= Total des emplois'} %}
+                            <tr{% if line in ['resources', 'uses'] %} class="px-table__subtotal"{% endif %}>
+                                <th scope="row">{{ label }}</th>
+                                {% for year in plan.years %}<td class="px-u-num">{{ fill and line in ['caf', 'resources', 'uses'] ? '' : attribute(year, line)|amount_cell }}</td>{% endfor %}
+                            </tr>
+                        {% endfor %}
+                        <tr class="px-table__subtotal">
+                            <th scope="row">Écart (ressources − emplois)</th>
+                            {% for year in plan.years %}<td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'plan.' ~ year.year ~ '.gap', amount: year.gap, cell_label: 'Écart de l’année ' ~ year.year}) }}</td>{% endfor %}
+                        </tr>
+                        <tr>
+                            <th scope="row">Trésorerie en fin d’année ({{ plan.openingCash|amount }} au départ)</th>
+                            {% for year in plan.years %}<td class="px-u-num">{{ include('costs/_cell.html.twig', {cell: 'plan.' ~ year.year ~ '.cash', amount: year.closingCash, cell_label: 'Trésorerie en fin d’année ' ~ year.year}) }}</td>{% endfor %}
+                        </tr>
+                    </tbody>
+                </twig:Px:Table>
+                <twig:block name="foot"><p class="px-u-muted">CAF = EBE − intérêts − IS, IS = taux × (EBE − dotation − intérêts) ; trésorerie = trésorerie précédente + écart.{% if not fill %} {% if plan.lowestCash.negative %}<strong>Le plan ne tient pas</strong> : la trésorerie descend à {{ plan.lowestCash|amount }}.{% else %}Le plan tient : la trésorerie reste positive chaque année.{% endif %}{% endif %}</p></twig:block>
+            </twig:Px:Card>
+        </form>
+    {% endif %}
+{% endblock %}

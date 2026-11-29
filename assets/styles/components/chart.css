@@ -1,0 +1,126 @@
+/*
+ * The charts (design-ui.md § 4.17): SVG drawn by the server - lines of 2 px, the second series
+ * dashed, points of 3 px, a horizontal grid of 1 px, the x axis, Inter 11 px in tabular figures -
+ * in a figure whose values are in a folded table beneath. First used by the threshold (step 5.2b).
+ */
+@layer px.components {
+    .px-chart {
+        margin: 0;
+        padding: var(--px-space-16);
+    }
+
+    .px-chart figcaption {
+        margin-block-end: var(--px-space-8);
+        color: var(--px-text-strong);
+        font-weight: var(--px-fw-semibold);
+    }
+
+    .px-chart svg {
+        display: block;
+        width: 100%;
+        max-width: 720px;
+        height: auto;
+    }
+
+    .px-chart text {
+        fill: var(--px-viz-axis);
+        font-family: var(--px-font-ui);
+        font-size: var(--px-fs-11);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .px-chart__grid {
+        stroke: var(--px-viz-grid);
+        stroke-width: 1;
+    }
+
+    .px-chart__axis {
+        stroke: var(--px-viz-axis);
+        stroke-width: 1;
+    }
+
+    .px-chart__marker {
+        stroke: var(--px-viz-axis);
+        stroke-width: 1;
+        stroke-dasharray: 2 3;
+    }
+
+    .px-chart__series-1 {
+        stroke: var(--px-viz-1);
+        stroke-width: 2;
+        fill: none;
+    }
+
+    .px-chart__series-2 {
+        stroke: var(--px-viz-2);
+        stroke-width: 2;
+        stroke-dasharray: 4 3;
+        fill: none;
+    }
+
+    .px-chart__bar {
+        fill: var(--px-viz-1);
+    }
+
+    .px-chart__point {
+        fill: var(--px-viz-1);
+    }
+
+    .px-chart text.px-chart__label-1 {
+        fill: var(--px-viz-1);
+    }
+
+    .px-chart text.px-chart__label-2 {
+        fill: var(--px-viz-2);
+    }
+
+    .px-chart details {
+        margin-block-start: var(--px-space-8);
+    }
+
+    /* The schema of the dossier's flows (step 5.7): boxes, the links between them, the counts. */
+    .px-flow svg {
+        max-width: 960px;
+    }
+
+    .px-flow__box {
+        fill: var(--px-surface);
+        stroke: var(--px-border-strong);
+        stroke-width: 1;
+    }
+
+    .px-flow__box.is-empty {
+        stroke-dasharray: 3 3;
+    }
+
+    .px-flow__box--core {
+        stroke: var(--px-viz-1);
+        stroke-width: 2;
+    }
+
+    .px-flow a:hover .px-flow__box,
+    .px-flow a:focus .px-flow__box {
+        stroke: var(--px-viz-1);
+    }
+
+    .px-flow__link {
+        stroke: var(--px-viz-grid);
+        stroke-width: 1;
+    }
+
+    .px-flow__link.is-active {
+        stroke: var(--px-viz-1);
+        stroke-width: 1.5;
+    }
+
+    .px-chart text.px-flow__label {
+        fill: var(--px-text-strong);
+        font-weight: var(--px-fw-semibold);
+        font-size: var(--px-fs-12);
+    }
+
+    .px-chart text.px-flow__count {
+        fill: var(--px-text-strong);
+        font-size: var(--px-fs-12);
+    }
+}

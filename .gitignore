@@ -2,3 +2,50 @@
 /design
 
 .DS_Store
+
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+###< symfony/framework-bundle ###
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###
+
+###> friendsofphp/php-cs-fixer ###
+/.php-cs-fixer.php
+/.php-cs-fixer.cache
+###< friendsofphp/php-cs-fixer ###
+
+###> symfony/asset-mapper ###
+/public/assets/
+/assets/vendor/
+###< symfony/asset-mapper ###
+
+###> peyra/production ###
+# The server's own files, next to compose.yaml (docs/production.md): the deploy script, its
+# secrets (.env.prod.local, ignored above) and the directory's CA certificate.
+/deploy-prod.sh
+/certs/
+###< peyra/production ###
+
+###> peyra/terraform ###
+# infra/terraform/ runs from the operator's machine (docs/production.md). Its state holds the IAM
+# user's secret key, its variables name the real bucket and profile: none of them is committed.
+# The provider lock file (.terraform.lock.hcl) is, as Terraform asks.
+/infra/terraform/.terraform/
+/infra/terraform/*.tfstate
+/infra/terraform/*.tfstate.*
+/infra/terraform/.terraform.tfstate.lock.info
+/infra/terraform/*.tfvars
+!/infra/terraform/terraform.tfvars.example
+/infra/terraform/*.tfplan
+/infra/terraform/crash.log
+/infra/terraform/crash.*.log
+###< peyra/terraform ###

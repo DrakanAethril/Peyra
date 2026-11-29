@@ -1,0 +1,20 @@
+{#
+ # The schema beside the editor (maquette 5): each table of the teaching schema, opened on its
+ # columns - key, type, the table a column refers to, its comment as the title. The row counts are
+ # read in the base by the page once it is loaded (`data-sql-lab-target="count"`).
+ #}
+<div class="px-tree">
+    {% for table in tables %}
+        <details{% if loop.index <= 2 %} open{% endif %}>
+            <summary title="{{ table.comment }}">{{ table.name }}<small data-sql-lab-target="count" data-table="{{ table.name }}"></small></summary>
+            <ul>
+                {% for column in table.columns %}
+                    <li title="{{ column.comment }}">
+                        {% if column.primary %}<b>{{ column.name }}</b>{% else %}{{ column.name }}{% endif %}
+                        <span class="px-tree__type">{{ column.primary ? column.typeLabel ~ ' · clé' : (column.referencedTable ? '→ ' ~ column.referencedTable : column.typeLabel) }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </details>
+    {% endfor %}
+</div>

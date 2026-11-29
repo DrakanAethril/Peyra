@@ -1,0 +1,92 @@
+# Comptabilité analytique de Menuiserie Vasseur (lot 5, étape 5.1), d'après plan/donnees/demo/societe.yaml
+# (« analytique ») : deux axes, leurs sections, les ventilations par défaut des comptes - appliquées à
+# chaque ligne passée par le Ledger, saisie comme modules -, une clé, les comptes non incorporables,
+# et deux opérations analytiques du premier trimestre. Lu par App\Service\Dossier\Demo\DemoAnalyticsFile.
+
+axes:
+  - code: CENTRES
+    label: Centres d’analyse
+    sections:
+      - { code: ATELIER, label: Atelier de fabrication }
+      - { code: POSE, label: Pose sur chantier }
+      - { code: BUREAU_ETUDES, label: Bureau d’études }
+      - { code: ADMINISTRATION, label: Administration }
+  - code: FAMILLES
+    label: Familles de produits
+    sections:
+      - { code: FENETRES, label: Fenêtres }
+      - { code: PORTES, label: Portes }
+      - { code: ESCALIERS, label: Escaliers }
+      - { code: AGENCEMENT, label: Agencement }
+      - { code: VOLETS, label: Volets }
+
+keys:
+  - { code: LOCAUX, label: Surfaces occupées, spec: "ATELIER:80 BUREAU_ETUDES:5 ADMINISTRATION:15" }
+
+# Ventilations par défaut (societe.yaml, puis la revue 5.8), et les comptes non incorporables (impôt sur les bénéfices,
+# dotations exceptionnelles).
+accounts:
+  - { account: '601000', spec: ATELIER }
+  - { account: '602100', spec: ATELIER }
+  - { account: '624100', spec: ATELIER }
+  - { account: '613200', spec: LOCAUX }
+  - { account: '606100', spec: "ATELIER:85 ADMINISTRATION:15" }
+  - { account: '606110', spec: "POSE:90 ADMINISTRATION:10" }
+  # Review 5.8: the other indirect charges the quarter carries, so that the centres bear the workshop's
+  # costs (the payroll stays out: the direct labour is valued at the study's rate, the rest is not
+  # ventilated by the payroll - lot 5, step 5.1, « non fait »).
+  - { account: '606300', spec: "ATELIER:80 ADMINISTRATION:20" }
+  - { account: '606400', spec: ADMINISTRATION }
+  - { account: '611000', spec: POSE }
+  - { account: '612200', spec: ATELIER }
+  - { account: '615500', spec: "ATELIER:70 POSE:30" }
+  - { account: '616100', spec: LOCAUX }
+  - { account: '622600', spec: ADMINISTRATION }
+  - { account: '624200', spec: POSE }
+  - { account: '625100', spec: "POSE:80 ADMINISTRATION:20" }
+  - { account: '626000', spec: "ADMINISTRATION:70 BUREAU_ETUDES:30" }
+  - { account: '627800', spec: ADMINISTRATION }
+  - { account: '633300', spec: ADMINISTRATION }
+  - { account: '644000', spec: ADMINISTRATION }
+  - { account: '646000', spec: ADMINISTRATION }
+  - { account: '651100', spec: BUREAU_ETUDES }
+  - { account: '687000', non_incorporable: true }
+  - { account: '695000', non_incorporable: true }
+
+movements:
+  - kind: supplementary
+    date: '2026-03-31'
+    label: Rémunération des capitaux propres, 1er trimestre (80 000,00 × 5 % / 4)
+    lines:
+      - { section: ADMINISTRATION, amount: '1000.00' }
+  - kind: reallocation
+    date: '2026-03-31'
+    account: '613200'
+    label: Dépôt de l’atelier occupé par le matériel de pose en mars
+    lines:
+      - { section: ATELIER, amount: '-150.00' }
+      - { section: POSE, amount: '150.00' }
+
+# Une étude de coûts complets (étape 5.2) sur les centres du premier trimestre : l'administration et
+# le bureau d'études se rendent des services (prestations réciproques), l'atelier a pour unité
+# d'œuvre l'heure de main-d'œuvre directe, la pose l'heure de pose ; les deux produits des
+# nomenclatures de plan/donnees/demo/articles.yaml (NOM-FEN-125, NOM-ESC-QT14), leurs matières
+# valorisées au coût du stock. Hypothèses de quantités et d'heures de l'étude. Coûts partiels
+# (étape 5.2b) : part variable des centres principaux (atelier 40 %, pose 60 %) et leur activité
+# normale (2 500 h et 600 h : sous-activité au premier trimestre), charges fixes spécifiques de
+# l'escalier (300,00, son gabarit de débit). Lue par la même classe, enregistrée par CostStudies.
+cost_studies:
+  - label: Coûts du premier trimestre 2026
+    axis: CENTRES
+    start: '2026-01-01'
+    end: '2026-03-31'
+    direct_accounts: '601 602'
+    labour_rate: '32.00'
+    centres:
+      - { section: ADMINISTRATION, role: auxiliary, key: "ATELIER:60 POSE:25 BUREAU_ETUDES:15" }
+      - { section: BUREAU_ETUDES, role: auxiliary, key: "ATELIER:70 POSE:20 ADMINISTRATION:10" }
+      - { section: ATELIER, role: production, unit: "heure de main-d’œuvre directe", quantity: '2400', variable: '40', normal: '2500' }
+      - { section: POSE, role: distribution, unit: "heure de pose", quantity: '520', variable: '60', normal: '600' }
+    products:
+      - { article: PF001, produced: '24', sold: '20', price: '1380.00', hours: '9', units: "ATELIER:9 POSE:4", materials: "MP004:12,4 MP014:1,18 MP017:1 MP018:1 MP019:6 MP023:1 MP025:9 MP026:2,5 MC001:0,3 MC004:1,2" }
+      - { article: PF009, produced: '3', sold: '3', price: '7950.00', specific: '300.00', hours: '44', units: "ATELIER:44 POSE:12", materials: "MP003:0,62 MP002:0,18 MP012:1 MC001:1,5 MC002:1 MC005:3 MC003:0,5" }

@@ -1,0 +1,38 @@
+**/*.log
+**/*.md
+**/*.php~
+**/*.dist.php
+**/*.dist
+**/*.cache
+**/._*
+**/.dockerignore
+**/.DS_Store
+**/.git/
+**/.gitattributes
+**/.gitignore
+**/.gitmodules
+**/compose.*.yaml
+**/compose.yaml
+**/Dockerfile
+.github/
+design/
+docs/
+public/bundles/
+tests/
+var/
+vendor/
+.editorconfig
+.env.*.local
+.env.*.local.example
+.env.local
+.env.local.php
+.env.test
+# The server's own files, next to compose.yaml: never baked into the image.
+certs/
+deploy-prod.sh
+# The operator's Terraform (its local state holds a secret key): never in an image.
+infra/
+# The teachers' help is part of the release (App\Service\Help\HelpLibrary reads it): back in,
+# after docs/ and **/*.md above.
+!docs/aide/
+!docs/aide/**
