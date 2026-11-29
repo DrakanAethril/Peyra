@@ -117,6 +117,8 @@ final class RoleAccessSmokeTest extends WebTestCase
         $admins = ['student' => 404, 'teacher' => 404, 'admin' => 200, 'refused' => 302];
         yield 'Classes de l’année' => ['/teacher/classes', $teachers];
         yield 'Aide' => ['/teacher/help', $teachers];
+        yield 'Aide-mémoire (étudiant)' => ['/dossiers/aide-memoire', ['student' => 200, 'teacher' => 404, 'admin' => 404, 'refused' => 302]];
+        yield 'Aide-mémoire (enseignant)' => ['/teacher/aide-memoire', $teachers];
         yield 'Article d’aide' => ['/teacher/help/se-connecter', $teachers];
         yield 'Article d’aide inconnu' => ['/teacher/help/inconnu', ['student' => 404, 'teacher' => 404, 'admin' => 404, 'refused' => 302]];
         yield 'À placer' => ['/teacher/classes/unplaced', $teachers];

@@ -169,3 +169,31 @@
         }
     }
 }
+
+/*
+ * Aide-mémoire de l'étudiant (step 7.3): shortcuts and states as two-column lists, the cards one
+ * under the other, and a plain sheet when printed.
+ */
+@layer px.components {
+    .px-memo {
+        display: grid;
+        gap: var(--px-gap);
+        max-width: 900px;
+
+        & dl {
+            display: grid;
+            grid-template-columns: max-content 1fr;
+            gap: var(--px-space-8) var(--px-space-16);
+            align-items: baseline;
+            margin: 0 0 var(--px-space-12);
+        }
+
+        & dd {
+            margin: 0;
+        }
+
+        & ol {
+            padding-left: var(--px-space-20);
+        }
+    }
+}

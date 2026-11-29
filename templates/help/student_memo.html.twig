@@ -1,0 +1,64 @@
+{#
+ # Aide-mémoire de l'étudiant (lot 7, step 7.3): the shortcuts come from the browser's registry and
+ # the entry states from EntryState (StudentMemo), never typed here. The rest describes the screens
+ # as they are (restore points, « Rendre la mission »). Printed on one sheet (help.css, @media print).
+ #}
+{% extends layout %}
+
+{% block title %}Aide-mémoire · Peyra{% endblock %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Aide-mémoire"/>
+{% endblock %}
+
+{% block page %}
+    <div class="px-memo">
+        <twig:Px:Card title="Raccourcis clavier">
+            <dl class="px-memo__keys">
+                {% for shortcut in shortcuts %}
+                    <dt><twig:Px:Kbd :combo="shortcut.combo"/></dt>
+                    <dd>{{ shortcut.label }}</dd>
+                {% endfor %}
+            </dl>
+            <p class="px-u-muted">Sur Mac, Ctrl se lit ⌘ pour K, S, B, Z, A et D ; les touches F demandent parfois Fn.</p>
+        </twig:Px:Card>
+
+        <twig:Px:Card title="Les états d’une écriture">
+            <dl class="px-memo__states">
+                {% for state in states %}
+                    <dt><twig:Px:Badge :of="state"/></dt>
+                    <dd>
+                        {% if state.value == 'draft' %}
+                            L’écriture est saisie, pas encore définitive. Vous pouvez la modifier, la dupliquer ou la supprimer. Elle se trouve dans Comptabilité › Brouillard.
+                        {% else %}
+                            L’écriture est numérotée. Elle ne se modifie plus et ne se supprime pas : pour la corriger, utilisez <b>Contrepasser l’écriture</b>, ou <b>Contrepasser et ressaisir</b> pour repartir d’une copie.
+                        {% endif %}
+                    </dd>
+                {% endfor %}
+                <dt><twig:Px:Badge tone="neutral" label="Contrepassée"/></dt>
+                <dd>L’écriture a été annulée par une écriture inverse, qui porte l’étiquette « Contrepassation ».</dd>
+            </dl>
+            <p>Pour valider, ouvrez <b>Brouillard</b>, cochez les écritures et cliquez sur <b>Valider la sélection</b>, ou ouvrez une écriture et cliquez sur <b>Valider</b>. Une confirmation vous est demandée.</p>
+        </twig:Px:Card>
+
+        <twig:Px:Card title="Poser un point de restauration">
+            <p>Un point de restauration garde le dossier tel qu’il est à un moment. Posez-en un avant un geste risqué : vous pourrez y revenir.</p>
+            <ol>
+                <li>Ouvrez <b>Système d’information</b>, puis l’onglet <b>Points de restauration</b>.</li>
+                <li>Dans <b>Nom du point</b>, gardez le nom proposé ou tapez le vôtre.</li>
+                <li>Cliquez sur <b>Poser le point</b>, ou appuyez sur Entrée. La copie se prépare en arrière-plan : vous pouvez continuer à travailler.</li>
+            </ol>
+            <p>Pour revenir en arrière, cliquez sur <b>Revenir à ce point</b> sur la ligne voulue et lisez le récapitulatif avant de confirmer. Un dossier garde dix points au plus ; supprimez-en un pour en poser un nouveau.</p>
+        </twig:Px:Card>
+
+        <twig:Px:Card title="Rendre une mission">
+            <p>Quand votre enseignant vous donne une mission, une bande jaune apparaît en haut de chaque page du dossier : « Mission 1 · tâche 1 sur 3 ».</p>
+            <ol>
+                <li>Cliquez sur l’intitulé de la tâche, dans la bande, ou appuyez sur Alt M : le panneau de la mission s’ouvre.</li>
+                <li>Faites chaque tâche. Certaines se cochent d’elles-mêmes quand le travail est fait ; pour les autres, cliquez sur <b>Tâche terminée</b>.</li>
+                <li>En bas du panneau, cliquez sur <b>Rendre la mission</b>, puis sur <b>Confirmer le rendu</b>.</li>
+            </ol>
+            <p>Le rendu fige votre dossier dans un point de restauration « Rendu » : c’est lui que votre enseignant corrige. Vous pouvez continuer à travailler, mais plus cocher de tâche. Quand l’enseignant publie la correction, le panneau propose <b>Voir mes écarts, mon positionnement et le commentaire</b>.</p>
+        </twig:Px:Card>
+    </div>
+{% endblock %}

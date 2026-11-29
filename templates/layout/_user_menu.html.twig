@@ -25,6 +25,11 @@
             {% if me.student %}
                 <a class="px-menu__item" role="menuitem" href="{{ path('app_student_dossiers') }}"><twig:ux:icon name="folder-open" aria-hidden="true"/>Mes dossiers</a>
             {% endif %}
+            {% if me.student %}
+                <a class="px-menu__item" role="menuitem" href="{{ path('app_student_memo') }}"><twig:ux:icon name="keyboard" aria-hidden="true"/>Aide-mémoire</a>
+            {% elseif me.teacher %}
+                <a class="px-menu__item" role="menuitem" href="{{ path('app_teacher_memo') }}"><twig:ux:icon name="keyboard" aria-hidden="true"/>Aide-mémoire de l’étudiant</a>
+            {% endif %}
             <a class="px-menu__item" role="menuitem" href="{{ path('app_about') }}"><twig:ux:icon name="info" aria-hidden="true"/>À propos</a>
             <div class="px-menu__sep" role="separator"></div>
             <a class="px-menu__item" role="menuitem" href="{{ logout_path() }}"><twig:ux:icon name="log-out" aria-hidden="true"/>Se déconnecter</a>
