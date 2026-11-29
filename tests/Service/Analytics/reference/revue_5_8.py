@@ -9,7 +9,7 @@ Requêteur SQL › « Télécharger la base ») and the CSV exports of the three
 Usage, the development stack running and the demonstration installed (dossier 1):
 
     curl -sk -c jar https://localhost:8343/_dev/login-as/prof.martin
-    for t in costs/1/distribution costs/1/costs budgets/1/cash budgets/1/supply financial-analysis/functional; do
+    for t in costs/1/distribution costs/1/costs costs/1/results budgets/1/cash budgets/1/supply financial-analysis/functional; do
         curl -sk -b jar -o "$(echo $t | tr / _).csv" "https://localhost:8343/d/1/$t.csv"; done
     curl -sk -b jar -o base.sqlite https://localhost:8343/d/1/sql/database.sqlite
     python3 -I revue_5_8.py <that folder>
