@@ -30,7 +30,7 @@
                 <dt>Exercice</dt><dd>{{ slip.exercise.startsOn|date_fr }} – {{ slip.exercise.endsOn|date_fr }}</dd>
                 <dt>Objet</dt><dd>{{ slip.label }}</dd>
                 <dt>Échéance</dt><dd>{{ slip.dueOn|date_fr }}</dd>
-                <dt>Montant</dt><dd class="px-u-num">{% if slip.amount is null %}À calculer{% elseif slip.amount < 0 %}Excédent de {{ (0 - slip.amount)|whole_euros }} €{% else %}{{ slip.amount|whole_euros }} €{% endif %}</dd>
+                <dt>Montant</dt><dd>{% if slip.amount is null %}À calculer{% elseif slip.amount < 0 %}Excédent de {{ (0 - slip.amount)|whole_euros }} €{% else %}{{ slip.amount|whole_euros }} €{% endif %}</dd>
             </dl>
             {% if explained and slip.amount is not null %}
                 <p class="px-u-muted">{% if slip.balance %}Le solde est l’impôt de l’exercice diminué des acomptes versés.{% else %}L’acompte se calcule sur l’impôt du {{ slip.basis }}.{% endif %}</p>
