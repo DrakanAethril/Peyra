@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+/*
+ * bin/a11y <login> <path> [<path>…]
+ *
+ * Development-only accessibility audit (WCAG 2.1 A and AA rules of axe-core, MPL-2.0) of pages of
+ * the development application, signed in as <login>, in headless Chrome on the host. axe-core is
+ * NOT part of the repository nor of the image: install it anywhere (`npm i axe-core` in a scratch
+ * folder) and point PEYRA_AXE at its axe.min.js. Prints one line per violated rule and node.
+ * With PEYRA_A11Y_TABS=<n>, each page is also walked with n real Tab presses: every stop is listed
+ * with its accessible name, and flagged when nothing shows it has the focus (no outline, no ring)
+ * or when it is not visible.
+ * Same knobs as bin/shot: PEYRA_SHOT_BASE, PEYRA_SHOT_CHROME. Exit code 1 when anything is found.
+ */
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const tabs = Number(process.env.PEYRA_A11Y_TABS ?? 0);
+const [, , login, ...paths] = process.argv;
+const axePath = process.env.PEYRA_AXE;
+if (!login || paths.length === 0 || !axePath) {
+    console.error('Usage: PEYRA_AXE=/path/to/axe.min.js bin/a11y <login> <path> [<path>…]');
+    process.exit(2);
+}
+const axeSource = readFileSync(axePath, 'utf8');
+const origin = process.env.PEYRA_SHOT_BASE ?? 'https://localhost:8143';
+const chrome = process.env.PEYRA_SHOT_CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const profile = mkdtempSync(join(tmpdir(), 'peyra-a11y-'));
+const port = 9300 + Math.floor(Math.random() * 600);
+const browser = spawn(chrome, ['--headless=new', '--ignore-certificate-errors', '--disable-gpu', '--no-first-run', `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, '--window-size=1440,900', 'about:blank'], { stdio: 'ignore' });
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+let found = 0;
+try {
+    let wsUrl;
+    for (let i = 0; i < 50 && !wsUrl; i++) {
+        try {
+            wsUrl = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page')?.webSocketDebuggerUrl;
+        } catch {
+            await sleep(100);
+        }
+    }
+    const socket = new WebSocket(wsUrl);
+    await new Promise((done) => socket.addEventListener('open', done, { once: true }));
+    let next = 0;
+    const pending = new Map();
+    const loadWaiters = [];
+    socket.addEventListener('message', ({ data }) => {
+        const m = JSON.parse(data);
+        if (m.id && pending.has(m.id)) {
+            pending.get(m.id)(m);
+            pending.delete(m.id);
+        } else if (m.method === 'Page.loadEventFired') {
+            loadWaiters.splice(0).forEach((done) => done());
+        }
+    });
+    const send = (method, params = {}) => new Promise((done) => {
+        const id = ++next;
+        pending.set(id, done);
+        socket.send(JSON.stringify({ id, method, params }));
+    });
+    const visit = async (url) => {
+        const loaded = new Promise((done) => loadWaiters.push(done));
+        await send('Page.navigate', { url });
+        await Promise.race([loaded, sleep(20000)]);
+        await sleep(600);
+    };
+    await send('Page.enable');
+    await visit(`${origin}/_dev/login-as/${encodeURIComponent(login)}`);
+    for (const path of paths) {
+        await visit(origin + path);
+        await send('Runtime.evaluate', { expression: axeSource });
+        const { result } = await send('Runtime.evaluate', {
+            expression: `axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']}}).then(r => JSON.stringify({url: location.pathname, title: document.title.slice(0, 50), v: r.violations.map(v => ({id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 4).map(n => n.target.join(' ') + ' :: ' + (n.any[0]?.message ?? n.all[0]?.message ?? n.none[0]?.message ?? ''))}))}))`,
+            awaitPromise: true,
+            returnByValue: true,
+        });
+        if (tabs > 0) {
+            await send('Runtime.evaluate', { expression: 'document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0)' });
+            for (let i = 0; i < tabs; i++) {
+                await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+                await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+                const stop = await send('Runtime.evaluate', {
+                    expression: `(() => { const e = document.activeElement; if (!e || e === document.body) return 'BODY'; const c = getComputedStyle(e); const r = e.getBoundingClientRect(); const ring = (c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0) || (c.boxShadow !== 'none'); const name = (e.getAttribute('aria-label') || e.innerText || e.value || e.getAttribute('title') || e.getAttribute('placeholder') || '').trim().replace(/\\s+/g, ' ').slice(0, 40); return e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + ' [' + name + ']' + (ring ? '' : ' NO-RING') + (r.width < 1 || r.height < 1 ? ' INVISIBLE' : '') + (e.getAttribute('role') ? ' role=' + e.getAttribute('role') : '') + ' y=' + Math.round(r.top); })()`,
+                    returnByValue: true,
+                });
+                const line = stop.result.result.value;
+                console.log(`    tab ${String(i + 1).padStart(2)}: ${line}`);
+                if (/NO-RING|INVISIBLE/.test(line)) {
+                    found++;
+                }
+            }
+        }
+        const report = JSON.parse(result.result.value ?? '{"v":[]}');
+        console.log(`== ${path} -> ${report.url} [${report.title}] : ${report.v.length} rule(s)`);
+        for (const v of report.v) {
+            found++;
+            console.log(`  [${v.impact}] ${v.id}: ${v.help}`);
+            v.nodes.forEach((n) => console.log(`     - ${n}`));
+        }
+    }
+    socket.close();
+} finally {
+    browser.kill();
+    await sleep(200);
+    rmSync(profile, { recursive: true, force: true });
+}
+process.exit(found > 0 ? 1 : 0);

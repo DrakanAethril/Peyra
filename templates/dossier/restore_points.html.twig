@@ -67,7 +67,7 @@
                             {% set can_return = is_granted('RESTORE_POINT_RETURN', point) %}
                             <tr data-rows-target="row">
                                 <td class="px-u-fill">
-                                    {% if can_return and point.ready %}<a class="px-link" href="{{ path('app_dossier_restore_point_return', {dossier: dossier.id, point: point.id}) }}">{{ point.name }}</a>{% else %}{{ point.name }}{% endif %}
+                                    {% if can_return and point.ready %}<a class="px-link px-link--text" href="{{ path('app_dossier_restore_point_return', {dossier: dossier.id, point: point.id}) }}">{{ point.name }}</a>{% else %}{{ point.name }}{% endif %}
                                     {% if point.origin.value != 'manual' %}<span class="px-u-muted"> · {{ point.origin.label|lower }}</span>{% endif %}
                                 </td>
                                 <td class="px-u-code px-u-nowrap">{{ point.createdAt|date('d/m/Y') }} {{ point.createdAt|date('H:i') }}</td>

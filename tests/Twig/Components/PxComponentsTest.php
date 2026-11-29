@@ -225,8 +225,8 @@ final class PxComponentsTest extends KernelTestCase
     {
         $html = $this->renderTwigComponent('Px:Pager', ['total' => 0])->toString();
 
-        self::assertStringContainsString('Aucune ligne', $html);
-        self::assertStringNotContainsString('px-pager__pages', $html);
+        self::assertStringNotContainsString('px-pager', $html);
+        self::assertStringNotContainsString('Aucune ligne', $html);
     }
 
     public function testPagerSizesSetPerAndGoBackToTheFirstPage(): void
@@ -458,7 +458,7 @@ final class PxComponentsTest extends KernelTestCase
         self::assertStringContainsString('<span class="px-u-sr-only">Bloquant : </span>Période close.', $checks);
 
         $linked = $this->renderTwigComponent('Px:Checks', ['items' => [['state' => 'warning', 'text' => '2 écritures au brouillard.', 'href' => '/brouillard', 'hint' => 'Une période close ne prend plus d’écriture.']]])->toString();
-        self::assertStringContainsString('2 écritures au brouillard. <a class="px-link" href="/brouillard">Ouvrir</a><span class="px-checks__hint">Une période close ne prend plus d’écriture.</span>', $linked);
+        self::assertStringContainsString('2 écritures au brouillard. <a class="px-link px-link--text" href="/brouillard">Ouvrir</a><span class="px-checks__hint">Une période close ne prend plus d’écriture.</span>', $linked);
     }
 }
 

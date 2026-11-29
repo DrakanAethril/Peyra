@@ -124,7 +124,7 @@
     height: 6mm;
     padding: 0.8mm 1.5mm;
     border-bottom: 0.25pt solid var(--doc-rule);
-    vertical-align: baseline;
+    vertical-align: middle; /* Inter and Plex Mono share no baseline metrics: centred, the row reads level */
     overflow-wrap: anywhere;
 }
 
@@ -435,4 +435,11 @@
     font-size: 7pt;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+}
+
+/* An ordinal (« 1er ») raised without opening the line: the default sup pushes the line box apart. */
+.px-doc sup {
+    font-size: 0.65em;
+    line-height: 0;
+    vertical-align: 0.4em;
 }

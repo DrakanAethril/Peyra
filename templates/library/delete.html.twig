@@ -23,7 +23,6 @@
 {% endblock %}
 
 {% block page %}
-    <twig:Px:Stepper label="Suppression" :steps="[{label: 'Récapitulatif', href: path('app_library_delete', {dossier: dossier.id}), state: 'current'}]"/>
 
     <div class="px-split">
         <twig:Px:Card title="Ce qui sera supprimé" meta="sans retour possible">

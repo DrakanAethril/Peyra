@@ -32,6 +32,11 @@ final class StudentMemoPageTest extends WebTestCase
                 self::assertStringContainsString($shortcut['label'], $text, $login.' : '.$shortcut['combo']);
                 self::assertContains($shortcut['key'], $keys, $login.' : '.$shortcut['combo']);
             }
+            self::assertNotEmpty($memo->gridShortcuts());
+            foreach ($memo->gridShortcuts() as $shortcut) {
+                self::assertStringContainsString($shortcut['label'], $text, $login.' : grille '.$shortcut['combo']);
+                self::assertContains($shortcut['key'], $keys, $login.' : grille '.$shortcut['combo']);
+            }
             foreach ($memo->entryStates() as $state) {
                 self::assertStringContainsString($state->label(), $text, $login);
             }

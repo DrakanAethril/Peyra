@@ -310,7 +310,15 @@
         }
     }
 
-    p .px-link {
+    /* A link set among text is told apart by more than its colour (WCAG 1.4.1): in a paragraph, a definition, an
+       alert or a section row, and wherever a template says so (`px-link--text`: a link followed by text or a
+       badge in its cell or its item). A link alone in a cell stays bare (§ 4.4). */
+    p .px-link,
+    dd .px-link,
+    .px-alert .px-link,
+    .px-table__section .px-link,
+    .px-link--text {
         text-decoration: underline;
+        text-underline-offset: 2px;
     }
 }

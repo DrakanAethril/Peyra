@@ -38,6 +38,29 @@ export const GLOBAL_SHORTCUTS = [
     { combo: 'Ctrl+Enter', label: 'Valider, exécuter, déposer' },
 ];
 
+/**
+ * The keys of the entry grid and of the payslip grid, which answer inside them only (the grid's
+ * keydown handler, assets/controllers/entry_grid_controller.js and payslip_controller.js). They are
+ * not bound from here: this list is what the student's aide-mémoire prints, so a key the grids answer
+ * is named once, in words, and StudentMemoPageTest fails when the page does not carry it.
+ */
+export const GRID_SHORTCUTS = [
+    { combo: 'Tab', label: 'Champ suivant de la ligne (Maj Tab : le précédent)' },
+    { combo: 'Enter', label: 'Valider la cellule et aller au champ à remplir' },
+    { combo: 'F4', label: 'Chercher un compte ou un tiers (dans la cellule du compte)' },
+    { combo: 'Alt+Insert', label: 'Créer le compte ou le tiers qui manque' },
+    { combo: 'F5', label: 'Détail du compte de la ligne, ou du calcul d’une rubrique du bulletin' },
+    { combo: 'F6', label: 'Choisir un modèle d’écriture' },
+    { combo: 'Ctrl+F6', label: 'Sortir de la grille (Tab y reste)' },
+    { combo: '+', label: 'Équilibrer : la ligne prend le montant qui manque (cellule débit ou crédit)' },
+    { combo: 'Ctrl+D', label: 'Recopier la cellule de la ligne du dessus' },
+    { combo: 'Insert', label: 'Ajouter une ligne (une rubrique, dans le bulletin)' },
+    { combo: 'Ctrl+Delete', label: 'Retirer la ligne (la rubrique, dans le bulletin)' },
+    { combo: 'Ctrl+ArrowUp', label: 'Écriture précédente (salarié précédent, dans le bulletin)' },
+    { combo: 'Ctrl+ArrowDown', label: 'Écriture suivante (salarié suivant, dans le bulletin)' },
+    { combo: 'Escape', label: 'Abandonner la saisie de la cellule ou de la ligne' },
+];
+
 /** Aliases: a combination that triggers another one's element. */
 export const ALIASES = { 'Ctrl+S': 'F10', F1: '?' };
 

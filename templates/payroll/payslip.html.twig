@@ -179,7 +179,7 @@
                 {% endif %}
             </div>
             <div class="px-stack">
-                <twig:Px:Card title="Bulletin de paie" meta="du 1er au {{ pay_day|date('j') }} {{ month|period }} · paiement le {{ pay_day|day_month(pay_day|date('Y')) }} par virement" :flush="true">
+                <twig:Px:Card title="Bulletin de paie" :meta="('du 1<sup>er</sup> au ' ~ (pay_day|date('j')) ~ ' ' ~ (month|period|e) ~ ' · paiement le ' ~ (pay_day|day_month(pay_day|date('Y'))|e) ~ ' par virement')|raw" :flush="true">
                     {% if payslip_view is null %}
                         {% if refusal %}
                             <twig:Px:Empty icon="triangle-alert" title="Le bulletin ne se calcule pas" text="{{ refusal }}"/>

@@ -29,7 +29,7 @@
     <twig:Px:Card>
         <figure class="px-chart px-flow">
             <figcaption>D’où viennent les écritures de l’exercice, et qui les lit ?</figcaption>
-            <svg viewBox="0 0 960 {{ height }}" role="img" aria-label="Schéma des flux : {{ sources|filter(s => s.count > 0)|map(s => s.label ~ ' ' ~ s.count ~ ' écritures')|join(', ') }} vers la comptabilité, lue par {{ outputs|map(o => o[0])|join(', ') }}.">
+            <svg viewBox="0 0 960 {{ height }}" role="group" aria-label="Schéma des flux : {{ sources|filter(s => s.count > 0)|map(s => s.label ~ ' ' ~ s.count ~ ' écritures')|join(', ') }} vers la comptabilité, lue par {{ outputs|map(o => o[0])|join(', ') }}.">
                 {% for source in sources %}
                     {% set y = 10 + loop.index0 * row %}
                     <line class="px-flow__link{{ source.count > 0 ? ' is-active' : '' }}" x1="270" y1="{{ y + 16 }}" x2="380" y2="{{ middle }}"/>
