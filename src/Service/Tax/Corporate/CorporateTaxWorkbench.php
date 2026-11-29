@@ -76,5 +76,4 @@ final readonly class CorporateTaxWorkbench
 
         return $gaps;
     }
-
 }
