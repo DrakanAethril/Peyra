@@ -81,9 +81,11 @@ final class DemoInstallCommandTest extends KernelTestCase
         self::getContainer()->get(RegulatorySync::class)->run(new \DateTimeImmutable('2026-11-28 10:00'));
 
         self::assertSame(0, $tester->execute([]));
-        self::assertStringContainsString('Menuiserie Vasseur SARL (Vasseur, à-nouveaux 2026) installé dans la bibliothèque commune', $tester->getDisplay());
+        // The console wraps its messages at its width.
+        $display = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
+        self::assertStringContainsString('Menuiserie Vasseur SARL (Vasseur, à-nouveaux 2026) installé dans la bibliothèque commune', $display);
         // And the whole exercise's (review 3.9; DemoYearTemplateTest reads it).
-        self::assertStringContainsString('Menuiserie Vasseur SARL (Vasseur, exercice 2026) installé dans la bibliothèque commune', $tester->getDisplay());
+        self::assertStringContainsString('Menuiserie Vasseur SARL (Vasseur, exercice 2026) installé dans la bibliothèque commune', $display);
         self::assertSame(0, $tester->execute([]));
         self::assertStringContainsString('déjà installé', $tester->getDisplay());
 
