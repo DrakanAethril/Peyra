@@ -54,7 +54,7 @@
                                 {% endif %}
                             </td>
                             <td>{% if copy.state.value == 'failed' %}<twig:Px:Badge :of="copy.state" full="En échec : {{ copy.failure }}"/>{% else %}<twig:Px:Badge :of="copy.state"/>{% endif %}</td>
-                            <td class="px-u-code">{{ copy.dossier ? copy.dossier.dossierDate|date('d/m/Y') : '—' }}</td>
+                            <td class="px-u-nowrap">{{ copy.dossier ? copy.dossier.dossierDate|date('d/m/Y') : '—' }}</td>
                             <td class="px-u-right px-u-nowrap">
                                 {% if copy.dossier %}
                                     <twig:Px:Button size="sm" icon="folder-open" href="{{ path('app_dossier_dashboard', {dossier: copy.dossier.id}) }}">Ouvrir</twig:Px:Button>
@@ -74,12 +74,14 @@
 
     {% if progress.ready > 0 %}
         <twig:Px:Card title="Date des dossiers" meta="tous les dossiers prêts de la distribution">
-            <form method="post" action="{{ path('app_library_distribution_date', {id: distribution.id}) }}" class="px-restore-pose">
+            <form method="post" action="{{ path('app_library_distribution_date', {id: distribution.id}) }}" class="px-formline">
                 <input type="hidden" name="_token" value="{{ csrf_token('distribution-' ~ distribution.id) }}">
                 <twig:Px:Field id="date" label="Nouvelle date" hint="Chaque dossier garde l’historique de sa date ; les étudiants voient la puce clignoter à leur prochaine visite.">
-                    <twig:Px:DateInput id="date" :reference="dossier_date" :value="dossier_date" :hint="true"/>
+                    <div class="px-formline__control px-formline__control--auto">
+                        <twig:Px:DateInput id="date" :reference="dossier_date" :value="dossier_date" :hint="true"/>
+                        <twig:Px:Button type="submit" icon="calendar">Dater les dossiers</twig:Px:Button>
+                    </div>
                 </twig:Px:Field>
-                <twig:Px:Button type="submit" icon="calendar">Dater les dossiers</twig:Px:Button>
             </form>
         </twig:Px:Card>
     {% endif %}
