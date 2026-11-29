@@ -15,12 +15,14 @@ use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\AccountOrigin;
 use App\Enum\Accounting\JournalType;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Closing\InventoryWorkKind;
 use App\Enum\Dossier\DossierKind;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\JournalRepository;
 use App\Repository\Analytics\AnalyticAxisRepository;
 use App\Repository\Dossier\DossierRepository;
+use App\Repository\Dossier\ExerciseRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Chart\AccountNumber;
@@ -53,6 +55,8 @@ use App\Service\Banking\Reconciliation\Pointings;
 use App\Service\Banking\Rule\BankRules;
 use App\Service\Banking\Statement\BankStatements;
 use App\Service\Banking\Statement\StatementCsv;
+use App\Service\Closing\Inventory\InventoryFieldType;
+use App\Service\Closing\Inventory\InventoryWorks;
 use App\Service\Document\Documents;
 use App\Service\Document\Generator\InvoiceGenerator;
 use App\Service\Document\Preparation\PiecePreparation;
@@ -134,6 +138,8 @@ final readonly class DemoInstaller
         private Budgets $budgets,
         private FinancialAnalyses $financialAnalyses,
         private InvestmentStudies $investments,
+        private InventoryWorks $inventory,
+        private ExerciseRepository $inventoryExercises,
         private AssistanceLevels $assistanceLevels,
         private InvoiceGenerator $invoices,
         private Documents $documents,
@@ -184,6 +190,7 @@ final readonly class DemoInstaller
         $budgetFile = DemoBudgetFile::read($this->directory.'/budgets.yaml');
         $financialFile = DemoFinancialAnalysisFile::read($this->directory.'/financial_analysis.yaml');
         $investmentFile = DemoInvestmentFile::read($this->directory.'/investments.yaml');
+        $inventoryFile = DemoInventoryFile::read($this->directory.'/inventory.yaml');
         $documentFile = DemoDocumentFile::read($this->directory.'/documents.yaml');
         $dayToDayFile = DemoDayToDayFile::read($this->directory.'/day_to_day.yaml');
         $missionFile = DemoMissionFile::read($this->directory.'/mission.yaml');
@@ -236,6 +243,7 @@ final readonly class DemoInstaller
             }
         });
         $this->context->within($dossier, fn () => $this->installInvestments($dossier, $investmentFile, $actor));
+        $this->context->within($dossier, fn () => $this->installInventory($dossier, $inventoryFile, $actor));
         $this->context->within($dossier, fn () => $this->installDocuments($dossier, $documentFile, $actor));
         $this->context->within($dossier, fn () => $this->installDayToDay($dossier, $dayToDayFile, $actor));
         $this->context->within($dossier, fn () => $this->installMissionPieces($dossier, $missionFile, $actor));
@@ -457,6 +465,38 @@ final readonly class DemoInstaller
             $entity = $created['study'] ?? throw new \LogicException('Created.');
             $fail($this->investments->saveProject($entity, ['label' => $study['label'], 'comment' => ''] + $study['project'], $study['revenues'], $study['charges'], $actor));
             $fail($this->investments->saveFinancing($entity, $study['financing'], '', $actor));
+        }
+    }
+
+    /**
+     * The hypotheses of the inventory work (step 3.5), through its door: the amounts and percentages of the
+     * file, in euros, become the cents the form posts by the cycle's own columns.
+     */
+    private function installInventory(Dossier $dossier, DemoInventoryFile $file, string $actor): void
+    {
+        $exercise = null;
+        foreach ($this->inventoryExercises->findByDossier($dossier) as $candidate) {
+            $exercise = $candidate->getCode() === $file->exercise ? $candidate : $exercise;
+        }
+        if (null === $exercise) {
+            throw new \InvalidArgumentException(\sprintf('inventory.yaml : l’exercice %s n’existe pas.', $file->exercise));
+        }
+        foreach ($file->works as $kind => $lines) {
+            $cycle = InventoryWorkKind::from((string) $kind);
+            $fields = $this->inventory->assistant($cycle)->fields($this->inventory->context($dossier, $exercise, $cycle));
+            $posted = [];
+            foreach ($lines as $line) {
+                foreach ($fields as $field) {
+                    if (isset($line[$field->key]) && \in_array($field->type, [InventoryFieldType::Amount, InventoryFieldType::Hundredths], true)) {
+                        $line[$field->key] = (string) Money::euros($line[$field->key])->cents;
+                    }
+                }
+                $posted[] = $line;
+            }
+            $saved = $this->inventory->save($dossier, $exercise, $cycle, $posted, $actor);
+            if ([] !== $saved['errors']) {
+                throw new \InvalidArgumentException(\sprintf('inventory.yaml : works.%s : %s', (string) $kind, json_encode($saved['errors'], \JSON_UNESCAPED_UNICODE)));
+            }
         }
     }
 

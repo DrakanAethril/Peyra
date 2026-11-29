@@ -113,7 +113,7 @@ final class StocksAssistant implements InventoryAssistant
             $entry->debit($account, $values['final'])->credit($variation, $values['final']);
             $depreciation = $context->account(substr('39'.substr($account, 1), 0, \strlen($account)));
             $impairments[$depreciation] = ($impairments[$depreciation] ?? Money::zero())->plus($values['impairment']);
-            $rows[] = [$account, $initial, $values['final'], $values['final']->minus($initial), $variation, null, $values['impairment']->isZero() ? null : $values['impairment']];
+            $rows[] = [$account, $initial, $values['final'], $values['final']->minus($initial), $variation, null, null];
             $totals['initial'] = $totals['initial']->plus($initial);
             $totals['final'] = $totals['final']->plus($values['final']);
         }

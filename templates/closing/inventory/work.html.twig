@@ -28,11 +28,13 @@
         <twig:Px:Alert tone="danger">Les hypothèses ne sont pas enregistrées : {{ errors|length > 1 ? errors|length ~ ' lignes sont à corriger' : 'une ligne est à corriger' }}.</twig:Px:Alert>
     {% endif %}
 
+    <p class="px-u-muted">{{ explanation }}</p>
+
     {% if kind.hasHypotheses %}
         <form method="post" action="{{ path('app_inventory_work_save', {dossier: dossier.id, kind: kind.value}) }}" id="inventory-form" novalidate data-controller="focus-error">
             <input type="hidden" name="_token" value="{{ csrf_token('inventory-' ~ kind.value ~ '-' ~ dossier.id) }}">
-            <twig:Px:Card title="Hypothèses" meta="{{ explanation }}" :flush="true">
-                <twig:Px:Table caption="Hypothèses : {{ kind.label }}" density="compact">
+            <twig:Px:Card title="Hypothèses" :flush="true">
+                <twig:Px:Table caption="Hypothèses : {{ kind.label }}" density="compact" class="px-inventory">
                     <thead>
                         <tr>
                             {% for field in fields %}<th scope="col"{% if field.numeric %} class="px-u-right"{% endif %}>{{ field.label }}{% if field.required %} <span aria-hidden="true">*</span>{% endif %}</th>{% endfor %}
@@ -54,11 +56,11 @@
                                         {% elseif field.type.value == 'date' %}
                                             <twig:Px:DateInput id="{{ id }}" name="{{ name }}" :reference="exercise.endsOn" :value="value ? date(value) : null" :error="error" aria-label="{{ field.label }}"/>
                                         {% elseif field.type.value == 'choice' %}
-                                            <twig:Px:Select id="{{ id }}" name="{{ name }}" :options="field.options" value="{{ value }}" size="sm" :error="error" aria-label="{{ field.label }}"/>
+                                            <twig:Px:Select id="{{ id }}" name="{{ name }}" :options="field.options" value="{{ value }}" size="sm" :error="error" class="px-inventory__choice" aria-label="{{ field.label }}"/>
                                         {% elseif field.type.value == 'flag' %}
                                             <label class="px-check"><input type="checkbox" id="{{ id }}" name="{{ name }}" value="1"{% if value %} checked{% endif %}><span class="px-u-sr-only">{{ field.label }}</span></label>
                                         {% else %}
-                                            <twig:Px:Input id="{{ id }}" name="{{ name }}" value="{{ value }}" size="sm" :error="error" class="{{ field.type.value in ['account', 'third_party', 'decimal', 'count'] ? 'px-u-code' : '' }}" autocomplete="off" spellcheck="false" aria-label="{{ field.label }}"/>
+                                            <twig:Px:Input id="{{ id }}" name="{{ name }}" value="{{ line ? value : '' }}" size="sm" :error="error" class="{{ field.type.value in ['account', 'third_party', 'decimal', 'count'] ? 'px-u-code px-inventory__code' : 'px-inventory__text' }}" autocomplete="off" spellcheck="false" aria-label="{{ field.label }}"/>
                                         {% endif %}
                                     </td>
                                 {% endfor %}
@@ -72,10 +74,6 @@
                 <twig:block name="foot"><p class="px-u-muted">Videz une ligne pour la retirer ; trois lignes vides attendent les suivantes, d’autres viennent après l’enregistrement.</p></twig:block>
             </twig:Px:Card>
         </form>
-    {% else %}
-        <twig:Px:Card title="{{ kind.label }}">
-            <p>{{ explanation }}</p>
-        </twig:Px:Card>
     {% endif %}
 
     {% if not calculates %}

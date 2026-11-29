@@ -224,7 +224,7 @@ final class InventoryAssistantsTest extends TestCase
         return $values;
     }
 
-    /** @param array<string, string> $opening by account, in euros */
+    /** @param array<array-key, string> $opening by account, in euros */
     private static function context(array $opening = []): InventoryContext
     {
         $parties = [
