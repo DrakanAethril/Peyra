@@ -66,7 +66,7 @@ final class CorporateTaxScreensTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextContains('main', 'Premier acompte d’IS 2026 · dernier exercice clos 15/03/2026 2 000 Faite IS-2026-AC1');
         self::assertSelectorTextContains('main', 'Deuxième acompte d’IS 2026 · dernier exercice clos 15/06/2026 2 000 À venir');
-        self::assertSelectorTextContains('main', 'Solde de l’IS de l’exercice 2026 15/05/2027 8 750');
+        self::assertSelectorTextContains('main', 'Solde de l’IS de l’exercice 2026 18/05/2027 8 750');
 
         $client->request('GET', $this->url($dossier, '/tax/portal/corporate/2026/ac2'));
         self::assertResponseIsSuccessful();
@@ -111,7 +111,7 @@ final class CorporateTaxScreensTest extends WebTestCase
         self::assertCount(1, $crawler->filter('input[name="amount[WQ]"]'));
         self::assertSelectorTextContains('main', 'XN Résultat fiscal : bénéfice 60 000');
         $client->request('GET', $this->url($dossier, '/tax/corporate/payments'));
-        self::assertSelectorTextContains('main', 'Solde de l’IS de l’exercice 2026 15/05/2027 6 750');
+        self::assertSelectorTextContains('main', 'Solde de l’IS de l’exercice 2026 18/05/2027 6 750');
     }
 
     private function moveTo(KernelBrowser $client, Dossier $dossier, string $day): void
