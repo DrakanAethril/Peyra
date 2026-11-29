@@ -124,7 +124,7 @@ final readonly class VatReturns
      *
      * @return array<string, string> faults by line (or « drafts »); empty when recorded
      */
-    public function record(Dossier $dossier, VatWorkbench $bench, array $detail, bool $prepare, bool $blocksOnDrafts, User $actor, bool $blocksOnGaps = false): array
+    public function record(Dossier $dossier, VatWorkbench $bench, array $detail, bool $prepare, bool $blocksOnDrafts, User|string $actor, bool $blocksOnGaps = false): array
     {
         if (VatReturnState::Filed === $bench->state()) {
             return ['filed' => 'La déclaration est déposée sur le portail fiscal : elle ne se modifie plus.'];

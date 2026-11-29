@@ -1,0 +1,85 @@
+# Menuiserie Vasseur SARL - its payroll from April to December 2026, for the second template of the
+# demonstration, « Vasseur, exercice 2026 » (review 3.9 of lot 3), installed after payslips.yaml the same
+# way (DemoPayroll): each payslip calculated from its elements and validated, the month closed, its entry
+# and its payments handed to the accounting gateway. The salaries are paid on the month's last working
+# day, the contributions on the 15th of the next month (the next working day when the 15th is not);
+# December's fall due in January 2027, after the template's date. March's contributions, left to pay in
+# the first-quarter template, are paid here on 15/04.
+#
+# Elements as in payslips.yaml. Yanis Chabert (S011) is on a fixed-term contract from 01/04 to 30/09. The
+# events of operations-2026.md the employees' file does not carry (Lucie Perrin's resignation, Élodie
+# Masson's hiring, the SMIC of June, Damien Fournier's sick leave) are left out: the payroll engine's
+# missions play them (lot 4). Mehdi Benali works nine overtime hours in October; Thomas Lefèvre's meals of
+# November go on an expense report, so that his payslip is mock-up 4's.
+# Format: App\Service\Dossier\Demo\DemoPayslipFile.
+
+months:
+  - month: '2026-03'
+    contributions_only: true
+    contributions_paid_on: '2026-04-15'
+
+  - month: '2026-04'
+    elements: &usual
+      S001: {amounts: {'1400': '322.50'}}
+      S002: {rates: {'1010': '10'}}
+      S003: {rates: {'1010': '3'}, quantities: {'3000': '16'}}
+      S004: {removed: ['2010']}
+      S005: {rates: {'1010': '10'}}
+      S007: {rates: {'1010': '7'}}
+      S008: {rates: {'1010': '6'}, quantities: {'3000': '15'}}
+      S009: {rates: {'1010': '4'}}
+      S010: {rates: {'1010': '5'}}
+    post: true
+    salaries_paid_on: '2026-04-30'
+    contributions_paid_on: '2026-05-15'
+
+  - month: '2026-05'
+    elements: *usual
+    post: true
+    salaries_paid_on: '2026-05-29'
+    contributions_paid_on: '2026-06-15'
+
+  - month: '2026-06'
+    elements: *usual
+    post: true
+    salaries_paid_on: '2026-06-30'
+    contributions_paid_on: '2026-07-15'
+
+  - month: '2026-07'
+    elements: *usual
+    post: true
+    salaries_paid_on: '2026-07-31'
+    contributions_paid_on: '2026-08-17'
+
+  - month: '2026-08'
+    elements: *usual
+    post: true
+    salaries_paid_on: '2026-08-31'
+    contributions_paid_on: '2026-09-15'
+
+  - month: '2026-09'
+    elements: *usual
+    post: true
+    salaries_paid_on: '2026-09-30'
+    contributions_paid_on: '2026-10-15'
+
+  - month: '2026-10'
+    elements:
+      <<: *usual
+      S008: {rates: {'1010': '6'}, quantities: {'3000': '15', '1100': '9'}}
+    post: true
+    salaries_paid_on: '2026-10-30'
+    contributions_paid_on: '2026-11-16'
+
+  - month: '2026-11'
+    elements:
+      <<: *usual
+      S003: {rates: {'1010': '3'}}
+    post: true
+    salaries_paid_on: '2026-11-30'
+    contributions_paid_on: '2026-12-15'
+
+  - month: '2026-12'
+    elements: *usual
+    post: true
+    salaries_paid_on: '2026-12-31'

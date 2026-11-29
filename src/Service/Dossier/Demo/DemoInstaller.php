@@ -19,8 +19,10 @@ use App\Enum\Closing\InventoryWorkKind;
 use App\Enum\Dossier\DossierKind;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\EntryRepository;
+use App\Repository\Accounting\EntryTemplateRepository;
 use App\Repository\Accounting\JournalRepository;
 use App\Repository\Analytics\AnalyticAxisRepository;
+use App\Repository\Assets\FixedAssetRepository;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Dossier\ExerciseRepository;
 use App\Repository\Dossier\PeriodRepository;
@@ -30,6 +32,8 @@ use App\Service\Accounting\Chart\AccountNumber;
 use App\Service\Accounting\Chart\ChartInstaller;
 use App\Service\Accounting\Chart\ReferenceCharts;
 use App\Service\Accounting\Entry\AssistanceLevels;
+use App\Service\Accounting\Ledger\EntryDraft;
+use App\Service\Accounting\Ledger\EntryLineDraft;
 use App\Service\Accounting\Ledger\EntryRefused;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\Ledger;
@@ -40,12 +44,14 @@ use App\Service\Accounting\Lettering\LetteringRefused;
 use App\Service\Accounting\Subscription\SubscriptionRun;
 use App\Service\Accounting\Subscription\SubscriptionSheet;
 use App\Service\Accounting\Template\StandardTemplates;
+use App\Service\Accounting\Template\TemplateCall;
 use App\Service\Accounting\Template\TemplateFile;
 use App\Service\Accounting\Template\TemplateSheet;
 use App\Service\Analytics\AnalyticMovements;
 use App\Service\Analytics\AnalyticStructure;
 use App\Service\Analytics\Budgets\Budgets;
 use App\Service\Assets\FixedAssetDisposals;
+use App\Service\Assets\FixedAssetPostings;
 use App\Service\Assets\FixedAssetSheet;
 use App\Service\Audit\AuditTrail;
 use App\Service\Banking\BankingRefused;
@@ -79,6 +85,9 @@ use App\Service\Shared\Portal\PortalFault;
 use App\Service\SqlLab\SqlDatabaseFile;
 use App\Service\SqlLab\SqlQueries;
 use App\Service\Tax\Corporate\CorporateTaxReturns;
+use App\Service\Tax\Portal\VatFilings;
+use App\Service\Tax\Vat\VatReturns;
+use App\Service\Tax\Vat\VatSettlements;
 use App\Service\ThirdParty\ThirdPartyRules;
 use App\Service\ThirdParty\ThirdPartySheet;
 use Doctrine\ORM\EntityManagerInterface;
@@ -89,10 +98,15 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * `fixtures/demo/`: installed once as a template of the common library (app:demo:install, in
  * development and in production alike: it is the first template the référents get), which
  * app:dev:dossiers distributes to the development classes. Grows with each step.
+ *
+ * @phpstan-import-type Numbering from DemoSalesFile
  */
 final readonly class DemoInstaller
 {
     public const string DENOMINATION = 'Menuiserie Vasseur';
+
+    /** The second template's title in the library (fixtures/demo/year.yaml): the whole exercise 2026 (review 3.9). */
+    public const string YEAR_TITLE = 'Vasseur, exercice 2026';
 
     /**
      * Entries drafted, entries validated between two clearings of the entity manager: a flush
@@ -153,6 +167,11 @@ final readonly class DemoInstaller
         private Payments $payments,
         private StockCounts $stockCounts,
         private PiecePreparation $preparation,
+        private FixedAssetPostings $fixedAssetPostings,
+        private FixedAssetRepository $fixedAssets,
+        private EntryTemplateRepository $entryTemplates,
+        private VatReturns $vatReturns,
+        private VatFilings $vatFilings,
         #[Autowire('%kernel.project_dir%/fixtures/demo')]
         private string $directory,
     ) {
@@ -164,19 +183,49 @@ final readonly class DemoInstaller
      */
     public function installTemplate(string $actor, \DateTimeImmutable $at): ?Dossier
     {
-        if (null !== $this->dossiers->findCommonTemplateNamed(self::DENOMINATION)) {
+        if (null !== $this->findTemplate()) {
             return null;
         }
 
         return $this->build($actor, $at);
     }
 
-    public function findTemplate(): ?Dossier
+    /**
+     * The second template, « Vasseur, exercice 2026 » (review 3.9 of lot 3): the first quarter's dossier carried
+     * to 31/12/2026, before the inventory work; null when it is already installed.
+     */
+    public function installYearTemplate(string $actor, \DateTimeImmutable $at): ?Dossier
     {
-        return $this->dossiers->findCommonTemplateNamed(self::DENOMINATION);
+        if (null !== $this->findYearTemplate()) {
+            return null;
+        }
+
+        return $this->build($actor, $at, true);
     }
 
-    private function build(string $actor, \DateTimeImmutable $at): Dossier
+    /** The first quarter's template (the common library's Menuiserie Vasseur that is not the year's). */
+    public function findTemplate(): ?Dossier
+    {
+        return $this->findCommon(false);
+    }
+
+    public function findYearTemplate(): ?Dossier
+    {
+        return $this->findCommon(true);
+    }
+
+    private function findCommon(bool $year): ?Dossier
+    {
+        foreach ($this->dossiers->findCommonTemplates() as $template) {
+            if (self::DENOMINATION === $template->getCompany()->getDenomination() && (self::YEAR_TITLE === $template->getLibraryTitle()) === $year) {
+                return $template;
+            }
+        }
+
+        return null;
+    }
+
+    private function build(string $actor, \DateTimeImmutable $at, bool $year = false): Dossier
     {
         $file = DemoCompanyFile::read($this->directory.'/company.yaml');
         $chartFile = DemoChartFile::read($this->directory);
@@ -248,9 +297,13 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installFixedAssets($dossier, $fixedAssetFile, $actor));
         $this->context->within($dossier, fn () => $this->installSubscriptions($dossier, $subscriptionFile, $actor, $at));
         $this->context->within($dossier, fn () => $this->installLetterings($dossier, $letteringFile, $actor));
-        $this->context->within($dossier, fn () => $this->installSales($dossier, $salesFile, $actor));
+        // The year's template numbers its invoices on from the last one its entries carry (year_2026.yaml).
+        $numbering = $year ? self::lastNumbers(DemoEntryFile::read($this->directory.'/year_2026.yaml'), $salesFile->numbering) : $salesFile->numbering;
+        $this->context->within($dossier, fn () => $this->installSales($dossier, $salesFile, $actor, $numbering));
         $this->context->within($dossier, fn () => $this->installStock($dossier, $stockFile, $actor));
-        $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor));
+        if (!$year) {
+            $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor));
+        }
         $this->context->within($dossier, fn () => $this->installAnalyticMovements($dossier, $analyticsFile, $actor));
         $this->context->within($dossier, fn () => $this->installBudgets($dossier, $budgetFile, $actor));
         $this->context->within($dossier, function () use ($dossier, $financialFile, $actor): void {
@@ -263,9 +316,15 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installInventory($dossier, $inventoryFile, $actor));
         $this->context->within($dossier, fn () => $this->installCorporateTax($dossier, $corporateTaxFile, $actor));
         $this->context->within($dossier, fn () => $this->installDocuments($dossier, $documentFile, $actor));
-        $this->context->within($dossier, fn () => $this->installDayToDay($dossier, $dayToDayFile, $actor));
-        $this->context->within($dossier, fn () => $this->installMissionPieces($dossier, $missionFile, $actor));
-        $this->context->within($dossier, fn () => $this->installSqlQueries($dossier, $sqlQueryFile, $actor));
+        if ($year) {
+            // The year's template settles the day-to-day of 31/03 in April itself and carries neither the
+            // mission of lot 2 nor the saved queries of lot 5 (year.yaml).
+            $dossier = $this->extendToYearEnd((int) $dossier->getId(), $letteringFile, $actor, $at);
+        } else {
+            $this->context->within($dossier, fn () => $this->installDayToDay($dossier, $dayToDayFile, $actor));
+            $this->context->within($dossier, fn () => $this->installMissionPieces($dossier, $missionFile, $actor));
+            $this->context->within($dossier, fn () => $this->installSqlQueries($dossier, $sqlQueryFile, $actor));
+        }
         $this->auditTrail->inDossier(
             $dossier,
             AuditAction::DossierCreated,
@@ -276,6 +335,148 @@ final readonly class DemoInstaller
         $this->entityManager->flush();
 
         return $dossier;
+    }
+
+    /**
+     * The first quarter's dossier carried to the end of its exercise (review 3.9, year.yaml): the date moved,
+     * the payroll of April to December (payslips_2026.yaml), the subscriptions generated to the date, the
+     * allocation of 2025's result through its entry template, the van's way out from its fiche, then the
+     * entries of April to December (year_2026.yaml) drafted and validated by date with every draft of the
+     * dossier (the drafts of 31/03 included) - each journal numbered in the order of its days -, the letterings
+     * again, both banks' statements reconciled (bank_2026.yaml), the returns of VAT of January to November
+     * filed and paid on the portal, the sales numbering where the year left it, and its card.
+     */
+    private function extendToYearEnd(int $dossierId, DemoLetteringFile $letterings, string $actor, \DateTimeImmutable $at): Dossier
+    {
+        $file = DemoYearFile::read($this->directory.'/year.yaml');
+        $entryFile = DemoEntryFile::read($this->directory.'/year_2026.yaml');
+        $payslipFile = DemoPayslipFile::read($this->directory.'/payslips_2026.yaml');
+        $bankFile = DemoBankFile::read($this->directory.'/bank_2026.yaml');
+        $dossier = $this->fresh($dossierId);
+        $dossier->moveDate($file->dossierDate, $at);
+        $dossier->describeInLibrary($file->library['title'], $file->library['description'], $file->library['level'], $file->library['processes']);
+        $this->entityManager->flush();
+        $this->context->within($dossier, function () use ($dossier, $payslipFile, $file, $actor, $at): void {
+            $this->payroll->install($dossier, $payslipFile, $actor);
+            $outcome = $this->subscriptionRun->generate($dossier, $dossier->getDossierDate(), $actor, $at);
+            if ([] !== $outcome->faults) {
+                throw new \InvalidArgumentException('subscriptions.yaml : '.implode(' ', $outcome->faults));
+            }
+            $this->installAllocation($dossier, $file, $actor);
+            foreach ($this->fixedAssets->findByDossier($dossier) as $asset) {
+                if (null !== $asset->getDisposedOn() && !$this->fixedAssetDisposals->isPosted($dossier, $asset)) {
+                    $check = $this->fixedAssetPostings->postDisposal($dossier, $asset, $actor);
+                    if (!$check->posted) {
+                        throw new \InvalidArgumentException('fixed_assets.yaml : '.$asset->getCode().', sortie : '.implode(' ', $check->errors));
+                    }
+                }
+            }
+            $this->entityManager->flush();
+        });
+        $drafts = [];
+        $this->context->within($this->fresh($dossierId), function () use (&$drafts): void {
+            $drafts = array_map(static fn (Entry $entry): int => (int) $entry->getId(), $this->entries->findDrafts());
+        });
+        $this->installEntries($dossierId, $entryFile, $actor, $drafts);
+        $dossier = $this->fresh($dossierId);
+        $this->context->within($dossier, fn () => $this->installLetterings($dossier, $letterings, $actor, true));
+        $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor));
+        $this->context->within($dossier, fn () => $this->fileVatReturns($dossier, $actor, $at));
+        $dossier = $this->fresh($dossierId);
+
+        return $dossier;
+    }
+
+    /**
+     * The sales numbering carried past the documents a file of entries numbers (« FV-2026-0186 »).
+     *
+     * @param list<Numbering> $numbering
+     *
+     * @return list<Numbering>
+     */
+    private static function lastNumbers(DemoEntryFile $file, array $numbering): array
+    {
+        foreach ($numbering as $index => $sequence) {
+            $prefix = substr(SalesSequence::label($sequence['type'], $sequence['year'], 0), 0, -4);
+            foreach ($file->entries as $entry) {
+                $number = substr($entry['draft']->document, \strlen($prefix));
+                if (str_starts_with($entry['draft']->document, $prefix) && ctype_digit($number) && (int) $number > $numbering[$index]['last']) {
+                    $numbering[$index]['last'] = (int) $number;
+                    $numbering[$index]['date'] = $entry['draft']->date ?? $numbering[$index]['date'];
+                }
+            }
+        }
+
+        return $numbering;
+    }
+
+    /** The general meeting's allocation, called through its entry template as F6 calls it, its typed lines filled. */
+    private function installAllocation(Dossier $dossier, DemoYearFile $file, string $actor): void
+    {
+        $allocation = $file->allocation;
+        $template = $this->entryTemplates->findOneByCode($dossier, $allocation['template']) ?? throw new \InvalidArgumentException('year.yaml : le modèle '.$allocation['template'].' n’existe pas.');
+        $called = TemplateCall::lines($template, $allocation['date'], $allocation['result'], '', $allocation['thirdParty'], fn (string $number): ?Account => $this->accounts->findOneByNumber($dossier, $number));
+        if ([] !== $called['errors']) {
+            throw new \InvalidArgumentException('year.yaml : allocation : '.implode(' ', $called['errors']));
+        }
+        $lines = [];
+        foreach ($called['lines'] as $line) {
+            $typed = $allocation['lines'][$line->account] ?? null;
+            if (0 === $line->debit + $line->credit && null === $typed) {
+                continue;
+            }
+            $debit = 0 !== $line->debit ? Money::cents($line->debit) : null;
+            $credit = null !== $typed ? $typed : (0 !== $line->credit ? Money::cents($line->credit) : null);
+            $thirdParty = '' !== $line->thirdParty ? $line->thirdParty : (str_starts_with($line->account, '457') ? $allocation['thirdParty'] : '');
+            $lines[] = new EntryLineDraft($line->account, $thirdParty, $line->label, $debit, $credit);
+        }
+        try {
+            $this->ledger->draft($dossier, new EntryDraft($template->getJournal()->getCode(), $allocation['date'], $allocation['document'], $template->getLabel().' 2025 (assemblée du '.$allocation['date']->format('d/m/Y').')', $lines), $actor);
+        } catch (EntryRefused $refusal) {
+            throw new \InvalidArgumentException('year.yaml : allocation : '.implode(' ', $refusal->errors), 0, $refusal);
+        }
+        $this->entityManager->flush();
+    }
+
+    /**
+     * Each month of the exercise whose deadline the date has passed: its return prepared as the books give it
+     * (the « Préparée » of the CA3 screen at « Avertissements »), filed on the simulated portal on the day its
+     * payment left the bank (the 15th of the next month for a credit), then paid - the payment already in the
+     * books (TVA-AAAA-MM) is the one the portal reads. The date is put back afterwards.
+     */
+    private function fileVatReturns(Dossier $dossier, string $actor, \DateTimeImmutable $at): void
+    {
+        $date = $dossier->getDossierDate();
+        foreach ($this->vatReturns->periods($dossier) as $row) {
+            $period = $row['period'];
+            $due = $this->vatFilings->dueOn($period);
+            if ($due > $date) {
+                continue;
+            }
+            $paid = null;
+            foreach ($this->entries->findByDocumentReference($dossier, VatSettlements::document($period)) as $entry) {
+                if (JournalType::Bank === $entry->getJournal()->getType()) {
+                    $paid = $entry->getEntryDate();
+                }
+            }
+            $dossier->moveDate($paid ?? $period->end->modify('+15 days'), $at);
+            $bench = $this->vatReturns->workbench($dossier, $period);
+            $faults = $this->vatReturns->record($dossier, $bench, $bench->computation->values, true, false, $actor);
+            if ([] !== $faults) {
+                throw new \InvalidArgumentException('TVA '.$period->label().' : '.implode(' ', $faults));
+            }
+            $bench = $this->vatReturns->workbench($dossier, $period);
+            $filing = $this->vatFilings->file($dossier, $bench, $actor);
+            if (\is_array($filing)) {
+                throw new \InvalidArgumentException('TVA '.$period->label().' : '.implode(' ', array_map(static fn (PortalFault $fault): string => $fault->motive, $filing)));
+            }
+            if ($filing->getAmountDue() > 0) {
+                $this->vatFilings->pay($dossier, $filing, $bench, $actor);
+            }
+            $this->entityManager->flush();
+        }
+        $dossier->moveDate($date, $at);
+        $this->entityManager->flush();
     }
 
     /**
@@ -335,15 +536,18 @@ final readonly class DemoInstaller
      * used, then the commercial documents through SalesDocuments - drafted, transformed, validated
      * in the file's order. A fault names its place and installs nothing more.
      */
-    private function installSales(Dossier $dossier, DemoSalesFile $file, string $actor): void
+    /**
+     * @param list<Numbering> $numbering
+     */
+    private function installSales(Dossier $dossier, DemoSalesFile $file, string $actor, array $numbering): void
     {
         foreach ($file->articles as $draft) {
             $fields = $this->articleSheet->check($draft, $dossier) ?? throw new \InvalidArgumentException(\sprintf('sales.yaml : article %s : %s', $draft->code, implode(' ', $draft->errors)));
             $this->articleSheet->create($dossier, $fields, $actor);
             $this->entityManager->flush();
         }
-        foreach ($file->numbering as $numbering) {
-            $this->entityManager->persist(new SalesSequence($dossier, $numbering['type'], $numbering['year'], $numbering['last'], $numbering['date']));
+        foreach ($numbering as $sequence) {
+            $this->entityManager->persist(new SalesSequence($dossier, $sequence['type'], $sequence['year'], $sequence['last'], $sequence['date']));
         }
         $this->entityManager->flush();
         $made = [];
@@ -568,7 +772,8 @@ final readonly class DemoInstaller
         }
     }
 
-    private function installLetterings(Dossier $dossier, DemoLetteringFile $file, string $actor): void
+    /** @param bool $again the year's template letters the file's accounts again: one with nothing left to letter is skipped */
+    private function installLetterings(Dossier $dossier, DemoLetteringFile $file, string $actor, bool $again = false): void
     {
         foreach ($file->letterings as $index => $lettering) {
             $where = 'letterings.yaml : letterings['.$index.']';
@@ -577,6 +782,9 @@ final readonly class DemoInstaller
             try {
                 $this->lettering->letterProposals($dossier, LetteringKey::of($account, $thirdParty), $lettering['mode'], $actor);
             } catch (LetteringRefused $refused) {
+                if ($again) {
+                    continue;
+                }
                 throw new \InvalidArgumentException($where.' : '.$refused->getMessage(), previous: $refused);
             }
         }

@@ -58,6 +58,10 @@ final readonly class DemoPayroll
         $written = [];
         foreach ($file->months as $entry) {
             $month = $entry['month'];
+            if ($entry['contributionsOnly']) {
+                array_push($written, ...$this->post($dossier, $month, null, $entry['contributionsPaidOn'], $actor, false));
+                continue;
+            }
             $payDay = PayslipBook::payDay($month);
             foreach ($this->book->employeesOf($dossier, $month) as $employee) {
                 $number = $employee->getRegistrationNumber();
@@ -93,16 +97,19 @@ final readonly class DemoPayroll
     }
 
     /**
-     * The month's entry, then the salaries and the contributions on the days given.
+     * The month's entry (unless already written, `$withEntry` false: a month whose contributions only are paid
+     * here), then the salaries and the contributions on the days given.
      *
      * @return list<int>
      */
-    private function post(Dossier $dossier, \DateTimeImmutable $month, ?\DateTimeImmutable $salariesOn, ?\DateTimeImmutable $contributionsOn, string $actor): array
+    private function post(Dossier $dossier, \DateTimeImmutable $month, ?\DateTimeImmutable $salariesOn, ?\DateTimeImmutable $contributionsOn, string $actor, bool $withEntry = true): array
     {
         $statements = $this->statements->of($dossier, $month);
         $written = [];
-        $proposal = $this->posting->proposal($dossier, $statements) ?? throw new \LogicException('payslips.yaml : '.$month->format('Y-m').' ne donne aucune écriture.');
-        $written[] = $this->record($dossier, $proposal, $actor);
+        if ($withEntry) {
+            $proposal = $this->posting->proposal($dossier, $statements) ?? throw new \LogicException('payslips.yaml : '.$month->format('Y-m').' ne donne aucune écriture.');
+            $written[] = $this->record($dossier, $proposal, $actor);
+        }
         $bank = $this->journals->findOneByCode($dossier, self::BANK);
         $bankAccount = $bank?->getCounterpartAccount()?->getNumber() ?? throw new \LogicException('The demonstration pays its payroll from '.self::BANK.'.');
         foreach ($this->posting->payments($statements) as $payment) {

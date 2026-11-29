@@ -1,0 +1,61 @@
+# Menuiserie Vasseur SARL - the two missions of lot 3 (review 3.9), on the second template of the
+# demonstration, « Vasseur, exercice 2026 » (year.yaml), dated 31/12/2026: « TVA du mois » (the CA3 of
+# December, from the books to the portal) and « Travaux d'inventaire et clôture » (the year-end, from the
+# inventory's entries to the opening of 2027). From the plan's prepared data (donnees/demo/missions.md,
+# lot 3), at the template's date.
+#
+# What app:dev:dossiers (development only) does with them: the year's template is distributed to the
+# second-year class, then each mission is created in the name of the class's first teacher through the
+# mission's own door, its answer key played in the answer key's copy by the platform's own doors - the
+# `answer` gestures, in order - and recorded, then given (the latest given is the one the dossiers play:
+# the inventory, which needs Immobilisations et clôture and Fiscalité open). `plays` are its first students'
+# work, by rank in the class's alphabetical order: the gestures they make, the declared tasks they tick,
+# whether they hand in.
+#
+# Gestures: `vat` the return of the period's month prepared as the books give it, its liquidation passed
+# (VatSettlements) and the return filed on the portal; `inventory` the cycles named passed through their
+# assistants (InventoryWorks), `dotations` the year's depreciation (FixedAssetPostings), `corporate_tax` the
+# tax of the exercise passed (CorporateTaxReturns), `validate` the brouillard validated, `close` the exercise
+# closed with its à-nouveaux (Closings, the teacher's gesture: the student's door asks the same). Format:
+# DemoYearMissionFile.
+
+missions:
+  - title: "TVA du mois"
+    statement: |-
+      Nous sommes le 31/12/2026. La CA3 de décembre de Menuiserie Vasseur est à préparer, à liquider et à déposer sur l’espace professionnel avant le 19/01/2027.
+      Contrôlez d’abord les écritures du mois (Fiscalité › TVA › Préparation : opérations retenues et écartées, taux, autoliquidation), établissez la CA3 ligne par ligne, puis vérifiez le cadrage avec la comptabilité (chiffre d’affaires, 4457 et 4456).
+      Passez l’écriture de liquidation, puis télédéclarez et payez sur le portail fiscal.
+    due_days: 7
+    level: warnings
+    behaviour: propose
+    modules: [accounting, tax]
+    activities: [A3.2]
+    tasks:
+      - { key: preparation, title: "Préparer la déclaration", instruction: "Relisez les opérations de décembre retenues par la préparation et celles qu’elle écarte ; corrigez une écriture fausse plutôt que la déclaration.", check: declared }
+      - { key: ca3, title: "Établir la CA3", instruction: "Établissez la CA3 de décembre ligne par ligne et contrôlez le cadrage (CA, TVA collectée, TVA déductible).", check: declared }
+      - { key: liquidation, title: "Liquider la TVA", instruction: "Passez l’écriture de liquidation (pièce TVA-2026-12), puis validez le brouillard.", check: drafts }
+      - { key: portail, title: "Déposer et payer", instruction: "Télédéclarez la CA3 sur l’espace professionnel simulé, gardez l’accusé de réception, ordonnez le paiement.", check: declared }
+    answer: [vat, validate]
+    plays:
+      - { rank: 0, gestures: [vat, validate], declare: [preparation, ca3, portail], submit: true }
+
+  - title: "Travaux d’inventaire et clôture"
+    statement: |-
+      L’exercice 2026 de Menuiserie Vasseur se termine. Le cabinet vous confie les travaux d’inventaire, l’impôt sur les sociétés et la clôture.
+      Dans Immobilisations et clôture › Travaux d’inventaire : dotations aux amortissements de l’exercice, régularisations (charges constatées d’avance, factures à établir et non parvenues, avoir à recevoir, congés payés), stocks et leur dépréciation, client douteux (Agencements Rivoire, procédure de sauvegarde du 08/12 : dépréciation de 50 % du hors taxes), intérêts courus des emprunts.
+      Puis, dans Fiscalité › Impôt sur les sociétés, déterminez le résultat fiscal et passez l’impôt de l’exercice. Contrôlez les états financiers (le bilan s’équilibre, le résultat du bilan est celui du compte de résultat), validez le brouillard et clôturez l’exercice : les à-nouveaux de 2027 et les extournes suivent.
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [accounting, closing, tax]
+    activities: [A2.3, A2.4, A3.3]
+    tasks:
+      - { key: dotations, title: "Dotations aux amortissements", instruction: "Passez les dotations de l’exercice (plan de chaque immobilisation, dérogatoire compris).", check: declared }
+      - { key: inventaire, title: "Travaux d’inventaire", instruction: "Régularisations, stocks, créances, emprunts : chaque assistant propose son écriture, contrôlez-la avant de la passer.", check: declared }
+      - { key: impot, title: "Impôt sur les sociétés", instruction: "2058-A, 2058-B et 2058-C, puis l’écriture d’impôt de l’exercice (pièce IS-2026).", check: declared }
+      - { key: brouillard, title: "Valider le brouillard", instruction: "Plus aucune écriture de 2026 au brouillard.", check: drafts }
+      - { key: cloture, title: "Clôturer l’exercice", instruction: "Contrôles avant clôture, puis clôture de 2026 : à-nouveaux de 2027 et extournes.", check: declared }
+    answer: [dotations, inventory, corporate_tax, validate, close]
+    plays:
+      - { rank: 0, gestures: [dotations, inventory, corporate_tax, validate], declare: [dotations, inventaire, impot], submit: true }
+      - { rank: 1, gestures: [dotations], declare: [dotations], submit: false }
