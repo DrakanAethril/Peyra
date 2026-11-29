@@ -72,7 +72,7 @@
                                         <tr>
                                             {% if loop.first %}
                                                 <td class="px-u-code">{{ entry.journal }}</td>
-                                                <td class="px-u-num">{{ entry.date|date('d/m/Y') }}</td>
+                                                <td class="px-u-nowrap">{{ entry.date|date('d/m/Y') }}</td>
                                                 <td class="px-u-code">{{ entry.document }}{% if entry.state == 'draft' %} <twig:Px:Badge tone="warning">brouillard</twig:Px:Badge>{% endif %}</td>
                                             {% else %}
                                                 <td></td><td></td><td></td>
