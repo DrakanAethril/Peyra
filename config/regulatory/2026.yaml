@@ -1184,3 +1184,149 @@ entries:
       département (article 39 de l'annexe IV du CGI), que la page BOFiP n'a pas permis de relire. Peyra retient un jour
       unique pour toutes les sociétés, le 19 (celui de design-ux.md § 4.6), sans report d'une échéance tombant un samedi,
       un dimanche ou un jour férié. Règle reprise telle quelle pour 2025 et 2026.
+
+  - key: fiscal.corporate_tax.rates
+    label: Impôt sur les sociétés - taux normal et taux réduit des PME
+    value: {normal_rate: 25, sme_reduced_rate: 15, sme_reduced_rate_profit_ceiling: 42500, sme_turnover_ceiling: 10000000}
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://entreprendre.service-public.gouv.fr/vosdroits/F23575
+    consulted_on: 2026-11-29
+    verified: true
+    note: >-
+      « Un taux réduit fixé à 15 % peut s'appliquer pour la part des bénéfices allant jusqu'à 42 500 € » ; chiffre
+      d'affaires au plus de 10 000 000 € « ramené s'il y a lieu à 12 mois » ; capital entièrement libéré et détenu
+      pour au moins 75 % par des personnes physiques (page vérifiée le 17/02/2026). Taux normal 25 %
+      (impots.gouv.fr, fiscalité des entreprises, lu le 27/11/2026). Les taux sont en pourcentage.
+  - key: fiscal.corporate_tax.instalments
+    label: IS - échéances des acomptes et du solde
+    value: {instalment_dates: ["03-15", "06-15", "09-15", "12-15"], no_instalment_below: 3000, balance_day: 15, balance_months_after_close: 4, balance_months_after_december_close: 5}
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://entreprendre.service-public.gouv.fr/vosdroits/F23575
+    consulted_on: 2026-11-29
+    verified: true
+    note: >-
+      Paiement en quatre acomptes trimestriels et un solde ; aucun acompte si l'IS est inférieur à 3 000 € ; acomptes
+      les 15 mars, 15 juin, 15 septembre et 15 décembre ; solde le 15 du 4e mois suivant la clôture, le 15 mai pour
+      une clôture au 31 décembre (données préparées, page vérifiée le 17/02/2026). Dates en mois-jour ; une échéance
+      un jour non ouvré n'est pas reportée.
+  - key: fiscal.corporate_tax.loss_carryforward
+    label: IS - plafond d'imputation des déficits reportés en avant
+    value: {ceiling: 1000000, excess_share: 50}
+    unit: structure
+    effective_from: 2026-01-01
+    source_url: https://entreprendre.service-public.gouv.fr/vosdroits/F23628
+    consulted_on: 2026-11-29
+    verified: true
+    note: >-
+      « Il est limité à 1 million € par an, majoré de 50 % de la fraction du bénéfice supérieure à ce plafond »
+      (page vérifiée le 20/02/2026 ; article 209 I du CGI). La part du plafond s'exprime en pourcentage.
+  # --- Impôt sur les sociétés (step 3.7a) --------------------------------------------------------
+  - key: fiscal.corporate_tax.instalment_fraction
+    label: IS - fraction de l'impôt de référence versée à chaque acompte
+    value: 0.25
+    unit: coefficient
+    effective_from: 2025-01-01
+    source_url: https://bofip.impots.gouv.fr/bofip/3558-PGP.html
+    consulted_on: 2026-11-29
+    verified: false
+    note: >-
+      Chaque acompte vaut le quart de l'impôt calculé sur le résultat du dernier exercice clos (taux normal et
+      taux réduit des PME) ; le premier acompte d'un exercice se calcule sur l'avant-dernier exercice clos et
+      se régularise au deuxième. Règle des données préparées (connaissance générale) : la page BOFiP
+      BOI-IS-DECLA-20-10-10 refuse la lecture automatique (403) et ses extraits ne donnent plus les
+      pourcentages. À relire.
+  - key: fiscal.corporate_tax.form_2058a
+    label: 2058-A-SD Détermination du résultat fiscal - lignes reprises par Peyra et lecture des comptes
+    value:
+      reintegrations:
+        - {code: WA, label: "Bénéfice comptable de l'exercice", books: profit}
+        - {code: WD, label: "Avantages personnels non déductibles (sauf amortissements)"}
+        - {code: WE, label: "Amortissements excédentaires (art. 39-4 du CGI) et autres amortissements non déductibles"}
+        - {code: WF, label: "Autres charges et dépenses somptuaires (art. 39-4 du CGI)"}
+        - {code: WG, label: "Taxe sur les véhicules des sociétés (entreprises à l'IS)", books: debit_balance, accounts: ["63514"]}
+        - {code: XE, label: "Charges non admises en déduction du résultat fiscal", sum: [WD, WE, WF, WG]}
+        - {code: WI, label: "Provisions et charges à payer non déductibles (2058-B, cadre III)"}
+        - {code: WJ, label: "Amendes et pénalités", books: debit_balance, accounts: ["6582"]}
+        - {code: XZ, label: "Charges financières (art. 39-1-3° et 212 bis du CGI)"}
+        - {code: XW, label: "Provisions, amendes et charges financières non déductibles", sum: [WI, WJ, XZ]}
+        - {code: I7, label: "Impôt sur les sociétés", books: debit_balance, accounts: ["695", "696"]}
+        - {code: WL, label: "Quote-part dans les bénéfices réalisés par une société de personnes ou un GIE"}
+        - {code: I8, label: "Moins-values nettes à long terme imposées aux taux de 15 % ou de 19 %"}
+        - {code: WN, label: "Fraction imposable des plus-values nettes à court terme réalisées au cours d'exercices antérieurs"}
+        - {code: WQ, label: "Réintégrations diverses (à détailler sur feuillet séparé)"}
+      reintegrations_total: {code: WR, label: "Total I"}
+      deductions:
+        - {code: WS, label: "Perte comptable de l'exercice", books: loss}
+        - {code: WT, label: "Quote-part dans les pertes subies par une société de personnes ou un GIE"}
+        - {code: WU, label: "Provisions et charges à payer non déductibles, antérieurement taxées et réintégrées dans le résultat comptable de l'exercice (2058-B, cadre III)"}
+        - {code: WV, label: "Plus-values nettes à long terme imposées au taux de 15 %"}
+        - {code: WH, label: "Plus-values nettes à long terme imposées au taux de 0 %"}
+        - {code: WP, label: "Plus-values nettes à long terme imposées au taux de 19 %"}
+        - {code: WZ, label: "Fraction des plus-values nettes à court terme de l'exercice dont l'imposition est différée"}
+        - {code: XA, label: "Régime des sociétés mères et des filiales : produits nets des actions et parts d'intérêts"}
+        - {code: XD, label: "Majoration d'amortissement"}
+        - {code: XG, label: "Déductions diverses (à détailler sur feuillet séparé)"}
+      deductions_total: {code: XH, label: "Total II"}
+      result:
+        profit: {code: XI, label: "Résultat fiscal avant imputation des déficits reportables : bénéfice (I moins II)"}
+        loss: {code: XJ, label: "Résultat fiscal avant imputation des déficits reportables : déficit (II moins I)"}
+        imputed: {code: XL, label: "Déficits antérieurs imputés sur les résultats de l'exercice"}
+        taxable: {code: XN, label: "Résultat fiscal : bénéfice"}
+        to_carry: {code: XO, label: "Résultat fiscal : déficit reportable en avant"}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: true
+    note: >-
+      Cases et intitulés relus sur le PDF de la liasse millésime 2026 (exercices 2025) le 29/11/2026, les mêmes pour
+      les exercices 2026 ; WE, WG, WQ et XG attribués avec la notice 2032-NOT-SD (mise en page ambiguë). Peyra ne
+      reprend que les lignes courantes (régimes particuliers, zones d'entreprises, report en arrière, taxation au
+      tonnage non construits). « books » dit ce que Peyra lit dans les comptes des PCG 2025 et 2026 : profit et
+      loss, le résultat du compte de résultat ; debit_balance, le solde débiteur des comptes nommés (63514 taxe
+      sur les véhicules des sociétés, 6582 pénalités et amendes fiscales et pénales, 695 et 696 impôts sur les
+      bénéfices). Une ligne `sum` est un sous-total ; Total I et Total II additionnent les autres lignes.
+  - key: fiscal.corporate_tax.form_2058b
+    label: 2058-B-SD cadre I - suivi des déficits
+    value:
+      carried_forward: {code: K4, label: "Déficits restant à reporter au titre de l'exercice précédent"}
+      imputed: {code: K5, label: "Déficits imputés (ligne XL du 2058-A)"}
+      remaining: {code: K6, label: "Déficits reportables (K4 moins K5)"}
+      year_loss: {code: YJ, label: "Déficit de l'exercice (ligne XO du 2058-A)"}
+      total: {code: YK, label: "Total des déficits restant à reporter (K6 plus YJ)"}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: true
+    note: >-
+      Relu sur le PDF de la liasse millésime 2026 le 29/11/2026. Les déficits transférés (K4 bis, K4 ter) et le
+      report en arrière (XB) ne sont pas construits.
+  - key: fiscal.corporate_tax.form_2058c
+    label: 2058-C-SD - tableau d'affectation du résultat et lecture des comptes
+    value:
+      origins:
+        - {code: "0C", label: "Report à nouveau figurant au bilan de l'exercice antérieur", books: debit_movements, accounts: ["110"]}
+        - {code: "0D", label: "Résultat de l'exercice précédent", books: debit_movements, accounts: ["120"]}
+        - {code: "0E", label: "Prélèvements sur les réserves", books: debit_movements, accounts: ["106"]}
+      origins_total: {code: "0F", label: "Total I"}
+      allocations:
+        - {code: ZB, label: "Affectations aux réserves : réserves légales", books: credit_movements, accounts: ["1061"]}
+        - {code: ZD, label: "Affectations aux réserves : autres réserves", books: credit_movements, accounts: ["1062", "1063", "1064", "1068"]}
+        - {code: ZE, label: "Dividendes", books: credit_movements, accounts: ["457"]}
+        - {code: ZF, label: "Autres répartitions"}
+        - {code: ZG, label: "Report à nouveau", books: credit_movements, accounts: ["110"]}
+      allocations_total: {code: ZH, label: "Total II"}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf
+    consulted_on: 2026-11-29
+    verified: true
+    note: >-
+      Cases relues sur le PDF de la liasse millésime 2026 le 29/11/2026 (origines ØC, ØD, ØE, total ØF : le zéro
+      barré est écrit 0). Le total I doit égaler le total II. Peyra lit les mouvements de l'exercice hors
+      à-nouveaux : débits de 110, 120 et 106 pour les origines, crédits de 1061, des autres réserves, de 457 et
+      de 110 pour les affectations. Le report à nouveau débiteur (119) et les renseignements divers ne sont pas
+      construits.
