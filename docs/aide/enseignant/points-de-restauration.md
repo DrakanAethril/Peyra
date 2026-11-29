@@ -2,7 +2,7 @@
 title: Points de restauration, remise à l’état de départ, date du dossier
 summary: Quand un étudiant s’est trompé, ramener son dossier à un état antérieur, à l’état de la distribution ou à une autre date.
 section: conduire-la-classe
-order: 3
+order: 11
 ---
 
 ## Trois façons de reprendre
@@ -25,7 +25,7 @@ Aucun de ces gestes n’efface la piste d’audit du dossier : elle reçoit une 
 
 ![Les points de restauration du dossier d’une étudiante](points-de-restauration-dossier.png)
 
-Pour garder un état avant un geste risqué, tapez un nom dans **Nom du point** et cliquez sur **Poser le point**. Un dossier garde dix points au plus. Vos étudiants peuvent en poser eux aussi.
+Pour garder un état avant un geste risqué, tapez un nom dans **Nom du point** et cliquez sur **Poser le point**. Un dossier garde dix points au plus. Vos étudiants peuvent en poser eux aussi. Le point **État de départ** est posé par la distribution ; le point **Rendu**, quand l’étudiant rend sa mission.
 
 ## Remettre des dossiers à l’état de départ
 
@@ -35,8 +35,10 @@ Pour garder un état avant un geste risqué, tapez un nom dans **Nom du point** 
 
 ![Un dossier coché dans l’onglet Dossiers de la classe](points-de-restauration-classe.png)
 
-Avec les mêmes cases cochées, **Poser un point** pose un point de restauration dans chaque dossier, sous le nom que vous tapez à côté.
+Avec les mêmes cases cochées, **Poser un point** pose un point de restauration dans chaque dossier, sous le nom que vous tapez à côté. Pour toute une distribution à la fois, la page de la distribution porte aussi **Remettre à l’état de départ** (voir [Distribuer un dossier](distribuer.md)).
 
 ## Changer la date du dossier
 
 Dans le dossier de l’étudiant, cliquez sur **Date du dossier**, en haut à droite. Tapez la date voulue dans **Nouvelle date du dossier**, puis cliquez sur **Avancer la date**. Vous pouvez aussi revenir en arrière, pour rejouer un mois. Les échéances et les valeurs réglementaires se lisent à cette date.
+
+Pour changer la date de toute la classe d’un coup, utilisez **Avancer la date des dossiers** dans le suivi de la mission : voir [Suivre une mission en direct](suivre-une-mission.md).
