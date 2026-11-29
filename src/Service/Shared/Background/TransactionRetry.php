@@ -24,15 +24,22 @@ use Doctrine\Persistence\ManagerRegistry;
  * statement opens a fresh one at level 0.
  *
  * The work reads again what it needs at each attempt (ids, never entities of a previous attempt).
+ *
+ * The victim waits longer at each attempt (pause()): its rival is often a whole dossier copied in
+ * one transaction, seconds long, and three attempts a few tenths of a second apart all met it again
+ * - a distribution's copy said « en échec » for nothing (two progress pages making copies at the
+ * same moment, year played of step 7.7).
  */
 final readonly class TransactionRetry
 {
-    public const int ATTEMPTS = 3;
+    public const int ATTEMPTS = 6;
 
+    /** @param int $pauseUnit milliseconds, the scale of pause() (0 in the unit tests) */
     public function __construct(
         private Connection $connection,
         private EntityManagerInterface $entityManager,
         private ManagerRegistry $registry,
+        private int $pauseUnit = 400,
     ) {
     }
 
@@ -54,7 +61,7 @@ final readonly class TransactionRetry
                     throw $exception;
                 }
                 $this->recover();
-                usleep(random_int(50, 250) * 1000);
+                usleep(self::pause($attempt, $this->pauseUnit) * 1000);
             }
         }
     }
@@ -73,6 +80,15 @@ final readonly class TransactionRetry
         } else {
             $this->registry->resetManager();
         }
+    }
+
+    /**
+     * Milliseconds to wait after a failed attempt: between half a unit and a unit times the attempt,
+     * drawn so that two victims do not come back together (400 ms: at most 6 s over five waits).
+     */
+    public static function pause(int $attempt, int $unit): int
+    {
+        return random_int(intdiv($attempt * $unit, 2), $attempt * $unit);
     }
 
     /** Whether the database gave the transaction up, the exception itself or one it hides. */

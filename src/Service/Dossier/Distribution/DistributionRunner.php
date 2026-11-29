@@ -17,7 +17,7 @@ use Symfony\Component\Lock\LockFactory;
  * under it, so it is made once; a copy held by the other side is left to it.
  *
  * A transaction the database gave up (a deadlock with a copy made on the other side) is made again,
- * up to three times (TransactionRetry). A failure is logged at error level (it reaches the operator), said on the copy - « Relancer » -
+ * up to six times (TransactionRetry). A failure is logged at error level (it reaches the operator), said on the copy - « Relancer » -
  * and announced to the progress page like a success; the other copies are not touched.
  */
 final readonly class DistributionRunner
