@@ -7,10 +7,13 @@ namespace App\Controller\Tax;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\Tax\VatFiling;
+use App\Enum\Tax\FiscalDeadlineState;
 use App\Enum\Tax\VatReturnState;
 use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Shared\Assistance\Assistance;
+use App\Service\Tax\Corporate\CorporateTaxReturns;
+use App\Service\Tax\Corporate\CorporateTaxSlip;
 use App\Service\Tax\Portal\VatFilings;
 use App\Service\Tax\Vat\VatPeriod;
 use App\Service\Tax\Vat\VatReturns;
@@ -25,7 +28,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
  * Fiscalité › Échéancier fiscal and Portail fiscal (simulé) (step 3.2; design-ux.md §§ 3.2 and 4.6,
- * A13): the deadlines of the exercise at the dossier's date; the simulated « espace professionnel »
+ * A13): the deadlines of the exercise at the dossier's date, the corporate tax's relevés among them (3.7a); the simulated « espace professionnel »
  * - identification, alerts, returns to file, history -; a return's télédéclaration (« Déposer la
  * déclaration », Ctrl Entrée after the confirmation bar, TAX_ENTER), rejected with its motives
  * (explained at level G) and nothing kept, or accepted with its acknowledgement; the télépaiement of
@@ -36,7 +39,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class TaxPortalController extends AbstractController
 {
     #[Route('/calendar', name: 'app_tax_calendar', methods: ['GET'])]
-    public function calendar(Dossier $dossier, VatReturns $returns, VatFilings $filings): Response
+    public function calendar(Dossier $dossier, VatReturns $returns, VatFilings $filings, CorporateTaxReturns $corporate, AssistanceLevels $levels): Response
     {
         $this->denyUnless(DossierRightVoter::TAX_READ, $dossier);
 
@@ -44,14 +47,16 @@ final class TaxPortalController extends AbstractController
             'dossier' => $dossier,
             'settings' => $returns->settingsOf($dossier),
             'deadlines' => $filings->calendar($dossier),
+            'corporate_slips' => $this->corporateSlips($dossier, $corporate, $levels),
         ]);
     }
 
     #[Route('/portal', name: 'app_tax_portal', methods: ['GET'])]
-    public function portal(Dossier $dossier, VatReturns $returns, VatFilings $filings): Response
+    public function portal(Dossier $dossier, VatReturns $returns, VatFilings $filings, CorporateTaxReturns $corporate, AssistanceLevels $levels): Response
     {
         $this->denyUnless(DossierRightVoter::TAX_READ, $dossier);
         $deadlines = $filings->calendar($dossier);
+        $slips = $this->corporateSlips($dossier, $corporate, $levels);
 
         return $this->render('tax/portal/portal.html.twig', [
             'dossier' => $dossier,
@@ -59,6 +64,7 @@ final class TaxPortalController extends AbstractController
             'alerts' => array_values(array_filter($deadlines, static fn (array $row): bool => $row['state']->isAlert())),
             'to_file' => array_values(array_filter($deadlines, static fn (array $row): bool => VatReturnState::Prepared === $row['return']?->getState())),
             'history' => $filings->history($dossier),
+            'corporate_slips' => array_values(array_filter($slips, static fn (CorporateTaxSlip $slip): bool => FiscalDeadlineState::Upcoming !== $slip->state)),
         ]);
     }
 
@@ -157,6 +163,14 @@ final class TaxPortalController extends AbstractController
         $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $start);
 
         return (false === $day ? null : $returns->period($dossier, $day)) ?? throw new NotFoundHttpException('No such period.');
+    }
+
+    /** @return list<CorporateTaxSlip> the corporate tax's relevés at the dossier's date (step 3.7a) */
+    private function corporateSlips(Dossier $dossier, CorporateTaxReturns $corporate, AssistanceLevels $levels): array
+    {
+        $assistance = Assistance::at($levels->for($dossier));
+
+        return $corporate->slipsAt($dossier, $assistance->prefillsTaxResult(), $assistance->calculatesCorporateTax($this->isGranted('ROLE_TEACHER')));
     }
 
     private function denyUnless(string $attribute, Dossier $dossier): void

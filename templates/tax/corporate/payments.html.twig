@@ -1,0 +1,53 @@
+{#
+ # Fiscalité › Impôt sur les sociétés › Acomptes et solde (step 3.7a): the taxes of reference - the
+ # previous exercise's return when the dossier holds it, else typed (F10) -, the instalments (relevés
+ # 2571) and the balances (relevés 2572) with their due dates and states at the dossier's date, each
+ # paid on the simulated portal.
+ #}
+{% extends 'tax/corporate/_layout.html.twig' %}
+
+{% set has_form = not bench or not bench.referenceFromPrevious %}
+
+{% block corporate_body %}
+    {% set editable = is_granted('TAX_ENTER', dossier) and not bench.referenceFromPrevious %}
+    <form method="post" action="{{ path('app_tax_corporate_save', {dossier: dossier.id}) }}" id="corporate-tax-form" novalidate data-controller="focus-error">
+        {{ include('tax/corporate/_form_open.html.twig') }}
+        <twig:Px:Card title="Impôt de référence des acomptes">
+            {% if bench.referenceFromPrevious %}
+                <p>Impôt du dernier exercice clos : <b>{{ bench.reference|whole_euros }} €</b> (déclaration de l’exercice précédent){% if bench.referenceBefore is not null %} ; de l’avant-dernier : <b>{{ bench.referenceBefore|whole_euros }} €</b>{% endif %}.</p>
+            {% else %}
+                <div class="px-fieldgrid">
+                    <twig:Px:Field id="reference_tax" label="IS du dernier exercice clos (€)" hint="Le dossier ne tient pas la déclaration de l’exercice précédent : son impôt se saisit." :error="errors.reference_tax ?? null">
+                        <twig:Px:Input id="reference_tax" value="{{ posted.reference_tax ?? bench.reference }}" :error="errors.reference_tax ?? null" inputmode="numeric" autocomplete="off" class="px-u-num" autofocus/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="reference_tax_before" label="IS de l’avant-dernier exercice (€)" hint="Facultatif : le premier acompte se calcule sur lui, le deuxième le régularise." :error="errors.reference_tax_before ?? null">
+                        <twig:Px:Input id="reference_tax_before" value="{{ posted.reference_tax_before ?? bench.referenceBefore }}" :error="errors.reference_tax_before ?? null" inputmode="numeric" autocomplete="off" class="px-u-num"/>
+                    </twig:Px:Field>
+                </div>
+            {% endif %}
+            <p class="px-u-muted">Chaque acompte vaut {{ bench.rules.instalmentFraction.multipliedBy(100)|percent }} de l’impôt de référence ; aucun acompte n’est dû quand il reste sous {{ bench.rules.noInstalmentBelow|whole_euros }} €.</p>
+        </twig:Px:Card>
+    </form>
+
+    <twig:Px:Card title="Relevés à payer" meta="État au {{ dossier.dossierDate|date_fr }}, date du dossier" :flush="true">
+        <twig:Px:Table caption="Acomptes et solde de l’impôt sur les sociétés" :rows="false">
+            <thead>
+                <tr><th scope="col">Relevé</th><th scope="col">Objet</th><th scope="col">Échéance</th><th scope="col" class="px-u-right">Montant</th><th scope="col">État</th><th scope="col">Pièce</th><th scope="col"><span class="px-u-sr-only">Action</span></th></tr>
+            </thead>
+            <tbody>
+                {% for slip in slips %}
+                    <tr>
+                        <td class="px-u-code">{{ slip.form }}</td>
+                        <td>{{ slip.label }}{% if calculates and slip.basis %} <span class="px-u-muted">· {{ slip.basis }}</span>{% endif %}</td>
+                        <td class="px-u-num{{ slip.state.value == 'late' ? ' px-table__gap' : '' }}">{{ slip.dueOn|date_fr }}</td>
+                        <td class="px-u-num">{% if slip.amount is not null %}{{ slip.amount < 0 ? 'Excédent ' ~ (0 - slip.amount)|whole_euros : slip.amount|whole_euros }}{% endif %}</td>
+                        <td><twig:Px:Badge :of="slip.state"/></td>
+                        <td class="px-u-code">{{ slip.document }}{% if slip.paidOn %} <span class="px-u-muted">· {{ slip.paidOn|date_fr }}</span>{% endif %}</td>
+                        <td class="px-u-right"><twig:Px:Button size="sm" icon="send" href="{{ path('app_tax_portal_corporate', {dossier: dossier.id, exercise: slip.exercise.code, slip: slip.key}) }}">{{ slip.paid ? 'Accusé' : 'Portail' }}</twig:Px:Button></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+        <twig:block name="foot">{% if bench.instalments is empty %}<p class="px-u-muted">{{ bench.reference is null ? 'Sans impôt de référence, aucun acompte ne se calcule.' : 'L’impôt de référence reste sous le seuil : aucun acompte n’est dû.' }}</p>{% endif %}</twig:block>
+    </twig:Px:Card>
+{% endblock %}

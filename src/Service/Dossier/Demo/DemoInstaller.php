@@ -78,6 +78,7 @@ use App\Service\Shared\Money;
 use App\Service\Shared\Portal\PortalFault;
 use App\Service\SqlLab\SqlDatabaseFile;
 use App\Service\SqlLab\SqlQueries;
+use App\Service\Tax\Corporate\CorporateTaxReturns;
 use App\Service\ThirdParty\ThirdPartyRules;
 use App\Service\ThirdParty\ThirdPartySheet;
 use Doctrine\ORM\EntityManagerInterface;
@@ -141,6 +142,7 @@ final readonly class DemoInstaller
         private FinancialAnalyses $financialAnalyses,
         private InvestmentStudies $investments,
         private InventoryWorks $inventory,
+        private CorporateTaxReturns $corporateTax,
         private ExerciseRepository $inventoryExercises,
         private PeriodRepository $periods,
         private SqlDatabaseFile $sqlDatabases,
@@ -197,6 +199,7 @@ final readonly class DemoInstaller
         $financialFile = DemoFinancialAnalysisFile::read($this->directory.'/financial_analysis.yaml');
         $investmentFile = DemoInvestmentFile::read($this->directory.'/investments.yaml');
         $inventoryFile = DemoInventoryFile::read($this->directory.'/inventory.yaml');
+        $corporateTaxFile = DemoCorporateTaxFile::read($this->directory.'/corporate_tax.yaml');
         $documentFile = DemoDocumentFile::read($this->directory.'/documents.yaml');
         $dayToDayFile = DemoDayToDayFile::read($this->directory.'/day_to_day.yaml');
         $missionFile = DemoMissionFile::read($this->directory.'/mission.yaml');
@@ -258,6 +261,7 @@ final readonly class DemoInstaller
         });
         $this->context->within($dossier, fn () => $this->installInvestments($dossier, $investmentFile, $actor));
         $this->context->within($dossier, fn () => $this->installInventory($dossier, $inventoryFile, $actor));
+        $this->context->within($dossier, fn () => $this->installCorporateTax($dossier, $corporateTaxFile, $actor));
         $this->context->within($dossier, fn () => $this->installDocuments($dossier, $documentFile, $actor));
         $this->context->within($dossier, fn () => $this->installDayToDay($dossier, $dayToDayFile, $actor));
         $this->context->within($dossier, fn () => $this->installMissionPieces($dossier, $missionFile, $actor));
@@ -498,6 +502,27 @@ final readonly class DemoInstaller
             if ([] !== $saved['errors']) {
                 throw new \InvalidArgumentException(\sprintf('inventory.yaml : works.%s : %s', (string) $kind, json_encode($saved['errors'], \JSON_UNESCAPED_UNICODE)));
             }
+        }
+    }
+
+    /** What the corporate tax keeps (step 3.7a), through its door: the tax of reference, the deficits carried, the capital. */
+    private function installCorporateTax(Dossier $dossier, DemoCorporateTaxFile $file, string $actor): void
+    {
+        $exercise = null;
+        foreach ($this->inventoryExercises->findByDossier($dossier) as $candidate) {
+            $exercise = $candidate->getCode() === $file->exercise ? $candidate : $exercise;
+        }
+        $bench = null === $exercise ? null : $this->corporateTax->workbench($dossier, $exercise, true);
+        if (null === $bench) {
+            throw new \InvalidArgumentException(\sprintf('corporate_tax.yaml : l’exercice %s n’existe pas ou n’a pas d’états financiers.', $file->exercise));
+        }
+        $errors = $this->corporateTax->save($dossier, $bench, [], [], [
+            'reference_tax' => (string) $file->referenceTax,
+            'carried_forward' => (string) $file->carriedForward,
+            'sme_capital' => $file->smeCapital ? '1' : '0',
+        ], $actor);
+        if ([] !== $errors) {
+            throw new \InvalidArgumentException('corporate_tax.yaml : '.json_encode($errors, \JSON_UNESCAPED_UNICODE));
         }
     }
 

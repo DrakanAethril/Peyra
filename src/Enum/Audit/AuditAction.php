@@ -376,6 +376,9 @@ enum AuditAction: string
     /** The hypotheses of a cycle of the inventory work saved (lot 3, step 3.5). */
     case InventoryWorkChanged = 'closing.inventory_work_changed';
 
+    /** The corporate tax of an exercise saved: lines of the 2058-A or 2058-C, deficits, capital, taxes of reference (lot 3, step 3.7a). */
+    case CorporateTaxChanged = 'tax.corporate_tax_changed';
+
     /** A query of the Requêteur SQL saved with its result, or joined to a mission's task (lot 5, step 5.6). */
     case SqlQuerySaved = 'sql.query_saved';
 
@@ -520,6 +523,7 @@ enum AuditAction: string
             self::FinancialAnalysisChanged => 'Analyse financière modifiée',
             self::InvestmentStudyChanged => 'Étude d’investissement modifiée',
             self::InventoryWorkChanged => 'Travaux d’inventaire enregistrés',
+            self::CorporateTaxChanged => 'Impôt sur les sociétés enregistré',
             self::SqlQuerySaved => 'Requête SQL enregistrée',
         };
     }

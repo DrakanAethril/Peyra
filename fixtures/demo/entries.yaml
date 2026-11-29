@@ -1680,8 +1680,8 @@ entries:
     label: "Premier acompte d’impôt sur les sociétés 2026"
     validated: true
     lines:
-      - { account: '444000', debit: '1631.25' }
-      - { account: '512200', credit: '1631.25' }
+      - { account: '444000', debit: '1631.00' }
+      - { account: '512200', credit: '1631.00' }
   - journal: ACH
     date: '2026-03-16'
     document: MBI-2026-0311

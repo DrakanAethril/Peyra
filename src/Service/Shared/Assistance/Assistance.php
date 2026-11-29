@@ -257,6 +257,38 @@ final readonly class Assistance
         return $this->blocks();
     }
 
+    /**
+     * The 2058-A and 2058-C (step 3.7a; design-ux.md § 3.2, « Résultat fiscal et IS » - G : tableau de passage
+     * prérempli des charges évidentes): at G the lines Peyra reads in the books are filled from them, the
+     * others typed; at B, A and 0 every line is typed.
+     */
+    public function prefillsTaxResult(): bool
+    {
+        return AssistanceLevel::Guided === $this->level;
+    }
+
+    /** What the books say beside each line typed, and the gap: shown but at 0; a teacher always sees it. */
+    public function showsTaxResultChecks(bool $teacher): bool
+    {
+        return $teacher || AssistanceLevel::None !== $this->level;
+    }
+
+    /** A gap with the books stops the corporate tax's entry and its balance (G and B); at A it is a warning. */
+    public function blocksTaxResultOnGaps(): bool
+    {
+        return $this->blocks();
+    }
+
+    /**
+     * The tax, the instalments and the balance worked out from the fiscal result, and their entries proposed
+     * (G, B and A); at « Aucun filet » the student works them out and enters them alone, under the pièces the
+     * screen names. A teacher always sees the calculation.
+     */
+    public function calculatesCorporateTax(bool $teacher): bool
+    {
+        return $teacher || AssistanceLevel::None !== $this->level;
+    }
+
     /** The coherence controls of Système d'information explain what each looks for at G (design-ux.md § 3.2 « Contrôles d'anomalies »). */
     public function explainsAnomalies(): bool
     {

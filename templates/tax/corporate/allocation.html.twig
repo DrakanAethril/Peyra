@@ -1,0 +1,24 @@
+{#
+ # Fiscalité › Impôt sur les sociétés › 2058-C (step 3.7a): the allocation of the previous exercise's
+ # result decided during this one - origins (report à nouveau, result, reserves drawn on) and allocations
+ # (reserves, dividends, report à nouveau) -, read from the exercise's movements outside the à-nouveaux at
+ # G, typed otherwise; Total I equals Total II.
+ #}
+{% extends 'tax/corporate/_layout.html.twig' %}
+
+{% set has_form = true %}
+
+{% block corporate_body %}
+    {% if not bench.result.allocationBalances %}
+        <twig:Px:Alert tone="warning">Le total des origines ({{ bench.result.value(bench.forms.originsTotal.code)|whole_euros }}) n’égale pas celui des affectations ({{ bench.result.value(bench.forms.allocationsTotal.code)|whole_euros }}).</twig:Px:Alert>
+    {% endif %}
+    <form method="post" action="{{ path('app_tax_corporate_save', {dossier: dossier.id}) }}" id="corporate-tax-form" novalidate data-controller="focus-error">
+        {{ include('tax/corporate/_form_open.html.twig') }}
+        <twig:Px:Card title="Origines" :flush="true">
+            {{ include('tax/corporate/_lines.html.twig', {form_lines: bench.forms.origins, caption: 'Origines du résultat à affecter', total: bench.forms.originsTotal}) }}
+        </twig:Px:Card>
+        <twig:Px:Card title="Affectations" :flush="true">
+            {{ include('tax/corporate/_lines.html.twig', {form_lines: bench.forms.allocations, caption: 'Affectations', total: bench.forms.allocationsTotal}) }}
+        </twig:Px:Card>
+    </form>
+{% endblock %}

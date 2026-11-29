@@ -1391,6 +1391,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   tax is paid back like a body's contributions (`PAS-2026-03`, from the account the plan's tax rubrique credits); every payment
   falls due at `social.dsn.due_day` (`SocialDueDate`, by headcount); the échéancier social reads their pièces (`SocialSchedule`).
 
+## Corporate tax (built at step 3.7a)
+
+- **Fiscalité › Impôt sur les sociétés** (`/d/{dossier}/tax/corporate[/losses|/allocation|/tax|/payments]`, TAX_READ/ENTER, `src/Service/Tax/Corporate/`): `CorporateTaxReturn` keeps only what the person states (typed 2058 lines with their justification, deficits carried, the SMEs' capital condition, taxes of reference); `CorporateTaxReturns` (the door) works out at each reading the pure `TaxResultCalculator` (2058-A totals, deficits within `loss_carryforward`, 2058-B, 2058-C), `CorporateTaxCalculator` and `CorporateTaxSchedule` over the millésime of the exercise's last day. **No case nor account in the code**: `fiscal.corporate_tax.form_2058a|b|c` give the cases, labels and what Peyra reads in the books (`books`: profit, loss, debit_balance, debit/credit_movements); the code names roles (`result('taxable')`). Every fiscal rounding is `CorporateTaxRounding` (art. 1724).
+- Levels: `Assistance::prefillsTaxResult()` (G), `showsTaxResultChecks()`, `blocksTaxResultOnGaps()`, `calculatesCorporateTax()`. Entries through the gateway (module Tax), found again by pièce: `IS-<ex>`, `IS-<ex>-AC<n>`, `IS-<ex>-SOLDE`; the relevés 2571/2572 are paid on the portal (`CorporateTaxPortalController`), their state `FiscalCalendar::paymentState()`.
+
 ## Fixed assets (built at step 3.4a)
 
 - **Immobilisations et clôture › Immobilisations** (`/d/{dossier}/assets[/{code}]`, `FixedAssetsController`,
