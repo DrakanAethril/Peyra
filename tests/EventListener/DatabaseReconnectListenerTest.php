@@ -22,7 +22,8 @@ final class DatabaseReconnectListenerTest extends KernelTestCase
     {
         $worker = $this->connect();
         $before = $worker->fetchOne('SELECT CONNECTION_ID()');
-        $this->connect()->executeStatement('KILL '.(int) $before);
+        self::assertIsNumeric($before);
+        $this->connect()->executeStatement('KILL '.$before);
 
         self::assertTrue(new DatabaseReconnectListener($worker)->reviveIfDead());
         $after = $worker->fetchOne('SELECT CONNECTION_ID()');
