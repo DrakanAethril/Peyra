@@ -7,6 +7,7 @@ namespace App\Controller\Accounting\Edition;
 use App\Entity\Dossier\Dossier;
 use App\Service\Accounting\Edition\AccountRange;
 use App\Service\Accounting\Edition\EditionExports;
+use App\Service\Accounting\Edition\EditionPdfVolume;
 use App\Service\Accounting\Edition\Editions;
 use App\Service\Accounting\Edition\EditionWindow;
 use App\Service\Accounting\Edition\GeneralLedgerEdition;
@@ -48,7 +49,12 @@ final class GeneralLedgerController extends AbstractController
     #[Route('.pdf', name: 'app_accounting_edition_general_ledger_pdf', methods: ['GET'])]
     public function pdfView(Dossier $dossier, Request $request, Editions $editions, GeneralLedgerEdition $edition, PdfRenderer $renderer): Response
     {
-        return self::pdf($renderer, 'accounting/edition/pdf/general_ledger.html.twig', ['orientation' => 'landscape', ...$this->read($dossier, $request, $editions, $edition)], 'grand livre', $dossier);
+        $reading = $this->read($dossier, $request, $editions, $edition);
+        if (!$reading['pdf']->fits()) {
+            return $this->redirectToRoute('app_accounting_edition_general_ledger', ['dossier' => $dossier->getId(), ...array_filter(self::keep($reading['window'], $reading['scope'], ['account_from' => $reading['range']->from ?: null, 'account_to' => $reading['range']->to ?: null]))], Response::HTTP_SEE_OTHER);
+        }
+
+        return self::pdf($renderer, 'accounting/edition/pdf/general_ledger.html.twig', ['orientation' => 'landscape', ...$reading], 'grand livre', $dossier);
     }
 
     #[Route('/export.{format}', name: 'app_accounting_edition_general_ledger_export', requirements: ['format' => 'csv|xlsx'], methods: ['GET'])]
@@ -59,18 +65,21 @@ final class GeneralLedgerController extends AbstractController
         return TableExport::response(EditionExports::generalLedger($reading['report'], $reading['window']), ExportFormat::from($format), 'grand livre '.$dossier->getName());
     }
 
-    /** @return array{window: EditionWindow, scope: EntryScope, range: AccountRange, report: GeneralLedgerReport, report_header: ReportHeader, error: ?string} */
+    /** @return array{window: EditionWindow, scope: EntryScope, range: AccountRange, report: GeneralLedgerReport, pdf: EditionPdfVolume, report_header: ReportHeader, error: ?string} */
     private function read(Dossier $dossier, Request $request, Editions $editions, GeneralLedgerEdition $edition): array
     {
         $window = $editions->window($dossier, QueryValue::trimmed($request, 'from'), QueryValue::trimmed($request, 'to'));
         $scope = self::scope($request);
         $range = AccountRange::read(QueryValue::trimmed($request, 'account_from'), QueryValue::trimmed($request, 'account_to'));
 
+        $report = $edition->read($dossier, $window, $scope, $range);
+
         return [
             'window' => $window,
             'scope' => $scope,
             'range' => $range,
-            'report' => $edition->read($dossier, $window, $scope, $range),
+            'report' => $report,
+            'pdf' => EditionPdfVolume::of($report->movementCount(), $window),
             'report_header' => $editions->header($dossier, 'Grand livre', $window, $scope, [$range->describe()]),
             'error' => implode(' ', array_filter([$window->error, $range->error])) ?: null,
         ];

@@ -27,6 +27,12 @@ final readonly class JournalReport
         return array_sum(array_map(static fn (JournalSection $section): int => $section->entryCount(), $this->journals));
     }
 
+    /** The lines the edition prints, what its PDF's weight is measured in (EditionPdfVolume). */
+    public function lineCount(): int
+    {
+        return array_sum(array_map(static fn (Entry $entry): int => \count($entry->getLines()), $this->entries()));
+    }
+
     /** @return list<Entry> every entry of the edition, in its order */
     public function entries(): array
     {
