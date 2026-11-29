@@ -122,8 +122,7 @@ bin/load crawl|class|submit|fec|prepare …          # load and N+1 measurements
 
 In development every answer carries `X-Peyra-Queries: <n>; <ms>` (`QueryCountHeaderListener`, dev only): a count that
 grows with the dossier's rows is an N+1 - read a list's children by a fetch join, once (`EntryRepository::withLines()`),
-and pin it with a test that counts queries for two sizes (`EntryGridScreensTest`). The dev and test logs grow without
-bound (`var/log/*.log`, gigabytes after many suites): the Docker disk full once crashed MariaDB - empty them (`: > var/log/test.log`).
+and pin it with a test that counts queries for two sizes (`EntryGridScreensTest`).
 
 `bin/a11y` uses axe-core (MPL-2.0), a development tool installed in a scratch folder (`npm i axe-core`), never in the repository nor in the image: a form field takes its `aria-label` on the `<input>`, never on the wrapper. The grids' keys are named in `GRID_SHORTCUTS` (assets/shortcuts/registry.js), which the student's aide-mémoire prints.
 

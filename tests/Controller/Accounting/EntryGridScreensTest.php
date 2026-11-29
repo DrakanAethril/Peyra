@@ -17,7 +17,6 @@ use App\Tests\Support\BuildsLedger;
 use App\Tests\Support\BuildsSchool;
 use App\Tests\Support\SignsIn;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -181,7 +180,6 @@ final class EntryGridScreensTest extends WebTestCase
             }
             $client->getContainer()->get(DossierContext::class)->leave();
             $holder = $client->getContainer()->get('doctrine.debug_data_holder');
-            \assert($holder instanceof DebugDataHolder);
             $holder->reset();
             $client->request('GET', $this->url($dossier, '/accounting/entry?journal=ACH&period=2026-01-01'));
             self::assertResponseIsSuccessful();
