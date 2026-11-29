@@ -12,6 +12,7 @@ use App\Entity\Identity\User;
 use App\Enum\Dossier\DistributionMode;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Dossier\DossierProfile;
+use App\Enum\Identity\ClassLevel;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Dossier\DistributionRepository;
 use App\Repository\Dossier\DossierRepository;
@@ -26,6 +27,7 @@ use App\Service\Dossier\Distribution\DistributionPlanner;
 use App\Service\Dossier\Distribution\DistributionRunner;
 use App\Service\Dossier\Distribution\Distributions;
 use App\Service\Mission\AnswerKey\DemoMission;
+use App\Service\Mission\AnswerKey\DemoSecondYearMissions;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -43,7 +45,8 @@ use Symfony\Component\DependencyInjection\Attribute\When;
  * by name (review 2.12a: a distribution without an author had a follow-up nobody could open) - a
  * class without a teacher is left out, said -, and its copies are made here at once. Students are
  * enrolled by their first sign-in: sign them in, then run it. Each distribution made is given the
- * mission of lot 2 (DemoMission): its dossiers move to April, three students of a class play it.
+ * mission of lot 2 (DemoMission): its dossiers move to April, three students of a class play it - a
+ * second-year class's, the two missions of lot 5 instead (DemoSecondYearMissions, review 5.8).
  */
 #[When(env: 'dev')]
 #[When(env: 'test')]
@@ -71,6 +74,7 @@ final class DevDossiersCommand extends Command
         private readonly TeacherClassRepository $teachers,
         private readonly ClockInterface $clock,
         private readonly DemoMission $mission,
+        private readonly DemoSecondYearMissions $secondYear,
         private readonly DistributionRepository $distributionRepository,
     ) {
         parent::__construct();
@@ -153,6 +157,16 @@ final class DevDossiersCommand extends Command
      */
     private function giveMission(Distribution $distribution, bool $played, SymfonyStyle $io): void
     {
+        if (ClassLevel::Second === $distribution->getSchoolClass()->getLevel()) {
+            if ($this->secondYear->isGiven($distribution)) {
+                return;
+            }
+            foreach ($this->secondYear->give($distribution, $played, $this->clock->now()) as $mission) {
+                $io->writeln(\sprintf('  Mission « %s » donnée à %s', $mission->getTitle(), $distribution->getSchoolClass()->getName()));
+            }
+
+            return;
+        }
         if ($this->mission->isGiven($distribution)) {
             return;
         }

@@ -12,6 +12,8 @@ use Symfony\Component\Yaml\Yaml;
  * sections, the keys, each account's ventilation by default or « non incorporable », the analytic
  * operations, the cost studies (step 5.2). What they say is AnalyticStructure's, AnalyticMovements'
  * and CostStudies' to check: a refusal fails the installation.
+ *
+ * @phpstan-type DemoCostStudy array{label: string, axis: string, start: string, end: string, directAccounts: string, labourRate: string, centres: list<array<string, string>>, products: list<array<string, string>>}
  */
 final readonly class DemoAnalyticsFile
 {
@@ -20,7 +22,7 @@ final readonly class DemoAnalyticsFile
      * @param list<array{code: string, label: string, spec: string}>                                                                     $keys
      * @param list<array{account: string, spec: string, nonIncorporable: bool}>                                                          $accounts
      * @param list<array{kind: AnalyticMovementKind, date: string, label: string, account: string, lines: list<array<string, string>>}> $movements
-     * @param list<array{label: string, axis: string, start: string, end: string, directAccounts: string, labourRate: string, centres: list<array<string, string>>, products: list<array<string, string>>}> $costStudies
+     * @param list<DemoCostStudy>                                                                                                       $costStudies
      */
     private function __construct(
         public array $axes,
@@ -71,28 +73,40 @@ final readonly class DemoAnalyticsFile
 
         $studies = [];
         foreach (\array_key_exists('cost_studies', $data) ? self::list($data, 'cost_studies') : [] as $index => $study) {
-            $where = 'cost_studies['.$index.']';
-            $rows = static function (string $key) use ($study, $where): array {
-                $rows = [];
-                foreach (self::list($study, $key, $where) as $row) {
-                    $rows[] = array_map(static fn (mixed $value): string => \is_scalar($value) ? (string) $value : '', $row);
-                }
-
-                return $rows;
-            };
-            $studies[] = [
-                'label' => self::text($study, 'label', $where),
-                'axis' => self::text($study, 'axis', $where),
-                'start' => self::text($study, 'start', $where),
-                'end' => self::text($study, 'end', $where),
-                'directAccounts' => \is_string($study['direct_accounts'] ?? null) ? $study['direct_accounts'] : '',
-                'labourRate' => self::text($study, 'labour_rate', $where),
-                'centres' => $rows('centres'),
-                'products' => $rows('products'),
-            ];
+            $studies[] = self::costStudyOf($study, 'cost_studies['.$index.']');
         }
 
         return new self($axes, $keys, $accounts, $movements, $studies);
+    }
+
+    /**
+     * A cost study's hypotheses as the file writes them (also a mission's answer, review 5.8).
+     *
+     * @param array<mixed> $study
+     *
+     * @return DemoCostStudy
+     */
+    public static function costStudyOf(array $study, string $where): array
+    {
+        $rows = static function (string $key) use ($study, $where): array {
+            $rows = [];
+            foreach (self::list($study, $key, $where) as $row) {
+                $rows[] = array_map(static fn (mixed $value): string => \is_scalar($value) ? (string) $value : '', $row);
+            }
+
+            return $rows;
+        };
+
+        return [
+            'label' => self::text($study, 'label', $where),
+            'axis' => self::text($study, 'axis', $where),
+            'start' => self::text($study, 'start', $where),
+            'end' => self::text($study, 'end', $where),
+            'directAccounts' => \is_string($study['direct_accounts'] ?? null) ? $study['direct_accounts'] : '',
+            'labourRate' => self::text($study, 'labour_rate', $where),
+            'centres' => $rows('centres'),
+            'products' => $rows('products'),
+        ];
     }
 
     /**

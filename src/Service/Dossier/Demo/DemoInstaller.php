@@ -45,7 +45,6 @@ use App\Service\Accounting\Template\TemplateSheet;
 use App\Service\Analytics\AnalyticMovements;
 use App\Service\Analytics\AnalyticStructure;
 use App\Service\Analytics\Budgets\Budgets;
-use App\Service\Analytics\Costs\CostStudies;
 use App\Service\Assets\FixedAssetDisposals;
 use App\Service\Assets\FixedAssetSheet;
 use App\Service\Audit\AuditTrail;
@@ -137,7 +136,7 @@ final readonly class DemoInstaller
         private AnalyticStructure $analyticStructure,
         private AnalyticMovements $analyticMovements,
         private AnalyticAxisRepository $analyticAxes,
-        private CostStudies $costStudies,
+        private DemoCostStudies $demoCostStudies,
         private Budgets $budgets,
         private FinancialAnalyses $financialAnalyses,
         private InvestmentStudies $investments,
@@ -453,21 +452,7 @@ final readonly class DemoInstaller
             }
         }
         foreach ($file->costStudies as $index => $study) {
-            $fail = static fn (array $errors) => [] === $errors ? null : throw new \InvalidArgumentException('analytics.yaml : cost_studies['.$index.'] : '.implode(' ', array_map(static fn (string $field, string $error): string => $field.' : '.$error, array_keys($errors), $errors)));
-            $created = $this->costStudies->create($dossier, $study['label'], $this->analyticAxes->findOneBy(['dossier' => $dossier, 'code' => $study['axis']]), $study['start'], $study['end'], $actor);
-            $fail($created['errors']);
-            $products = array_map(static fn (array $row): array => [...$row, 'price' => (string) Money::euros($row['price'] ?? '0')->cents], $study['products']);
-            $fail($this->costStudies->save($created['study'] ?? throw new \LogicException('Created.'), [
-                'label' => $study['label'], 'start' => $study['start'], 'end' => $study['end'], 'directAccounts' => $study['directAccounts'],
-                'labourRate' => Money::euros($study['labourRate'])->cents, 'comment' => '',
-            ], $study['centres'], $products, $actor));
-            $fail($this->costStudies->savePartial(
-                $created['study'],
-                $study['centres'],
-                array_map(static fn (array $row): array => ['article' => mb_strtoupper($row['article'] ?? ''), 'specific' => '' === ($row['specific'] ?? '') ? '' : (string) Money::euros($row['specific'])->cents], $study['products']),
-                '',
-                $actor,
-            ));
+            $this->demoCostStudies->write($dossier, $study, $actor, 'analytics.yaml : cost_studies['.$index.']');
         }
     }
 
