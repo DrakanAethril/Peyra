@@ -42,8 +42,8 @@
                     {% for row in periods %}
                         <tr{% if row.period.contains(dossier.dossierDate) %} aria-current="true"{% endif %}>
                             <td><a class="px-link" href="{{ path('app_tax_vat_preparation', {dossier: dossier.id, start: row.period.key}) }}">{{ row.period.label }}</a></td>
-                            <td class="px-u-num">{{ row.period.start|date_fr }}</td>
-                            <td class="px-u-num">{{ row.period.end|date_fr }}</td>
+                            <td class="px-u-nowrap">{{ row.period.start|date_fr }}</td>
+                            <td class="px-u-nowrap">{{ row.period.end|date_fr }}</td>
                             <td><twig:Px:Badge :of="row.state"/></td>
                             <td class="px-u-num">{{ row.due ? row.due|whole_euros : '' }}</td>
                             <td class="px-u-num">{{ row.credit ? row.credit|whole_euros : '' }}</td>

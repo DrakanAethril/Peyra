@@ -263,6 +263,15 @@ Gotchas met while building it:
   later layer wins whatever the specificity. New layout classes: `.px-split--form` (a form and its
   result, the result 320-440 px), `.px-formline__control--auto` (the control keeps its width, a date,
   and the button follows it). A date in a table is `px-u-nowrap`, never `px-u-code` (mono is for codes).
+  **Student space** (lot 3, `layout/shell-student.css`): the PGI shell keeps its 16 px gutters, row
+  heights and monospaced grids (entry, lettering, tax form, payslip, stock count: nothing there may
+  gain height) and takes the rest of A through the tokens and lot 1's rules - Inter, the gold-marked
+  rail, cards that never clip (F4 pickers, date pickers, export menus and Ctrl K were checked open).
+  Tabs and steps inside the page sit on the cards' edge as in the teacher space. Amounts and figures
+  (`.px-u-num`) are Inter tabular **outside** those five grids and stay mono inside them; codes stay
+  mono everywhere. A date in a table whose header is left-aligned is `px-u-nowrap`, not `px-u-num`
+  (which right-aligns it). The « Poser un point » form is a `.px-formline` (the button on the input's
+  bottom edge, the hint below); `.px-restore-pose` and its 19 px margin hack are gone.
 - **Components** `Px:*`: class in `src/Twig/Components/Px/` when there is a rule to hold (refused
   variant or tone, a count without its words, a trail starting with « Accueil »…), template in
   `templates/components/Px/`. Screens use the component, never the raw classes; the layout classes

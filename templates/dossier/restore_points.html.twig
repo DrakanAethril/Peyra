@@ -36,12 +36,14 @@
             <twig:Px:Alert tone="warning">Ce dossier a déjà {{ limit }} points de restauration. Supprimez un point pour en poser un nouveau.</twig:Px:Alert>
         {% else %}
             <twig:Px:Card title="Poser un point" meta="{{ counted }} sur {{ limit }}">
-                <form class="px-restore-pose" method="post" action="{{ path('app_dossier_restore_point_pose', {dossier: dossier.id}) }}" novalidate data-controller="focus-error">
+                <form class="px-formline" method="post" action="{{ path('app_dossier_restore_point_pose', {dossier: dossier.id}) }}" novalidate data-controller="focus-error">
                     <input type="hidden" name="_token" value="{{ csrf_token('restore-points-' ~ dossier.id) }}">
                     <twig:Px:Field id="name" label="Nom du point" :required="true" hint="Une copie du dossier tel qu’il est maintenant. Elle se prépare en arrière-plan : le travail continue." :error="name_error">
-                        <twig:Px:Input id="name" value="{{ name }}" :required="true" :hint="true" :error="name_error" maxlength="80" autocomplete="off" :autofocus="focus"/>
+                        <div class="px-formline__control">
+                            <twig:Px:Input id="name" value="{{ name }}" :required="true" :hint="true" :error="name_error" maxlength="80" autocomplete="off" :autofocus="focus"/>
+                            <twig:Px:Button type="submit" variant="primary" icon="history">Poser le point</twig:Px:Button>
+                        </div>
                     </twig:Px:Field>
-                    <twig:Px:Button type="submit" variant="primary" icon="history">Poser le point</twig:Px:Button>
                 </form>
             </twig:Px:Card>
         {% endif %}

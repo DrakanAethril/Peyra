@@ -43,7 +43,7 @@
                             <tr data-rows-target="row">
                                 <td class="px-u-truncate px-u-fill"><a class="px-link" href="{{ path('app_document', {dossier: dossier.id, id: piece.id}) }}">{{ piece.type.label }} {{ piece.number ?? piece.fileName }}</a></td>
                                 <td class="px-u-truncate px-u-truncate-short" title="{{ piece.thirdParty ? piece.thirdParty.name : '' }}">{{ piece.thirdParty ? piece.thirdParty.name : '—' }}</td>
-                                <td class="px-u-num">{{ piece.documentDate ? piece.documentDate|date_fr : '—' }}</td>
+                                <td class="px-u-nowrap">{{ piece.documentDate ? piece.documentDate|date_fr : '—' }}</td>
                                 <td class="px-u-code">{{ piece.orderReference }}</td>
                                 <td class="px-u-num">{{ piece.totalExcludingTax ? piece.totalExcludingTax|amount : '' }}</td>
                                 <td class="px-u-num">{{ piece.totalIncludingTax ? piece.totalIncludingTax|amount : '' }}</td>

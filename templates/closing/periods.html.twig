@@ -50,8 +50,8 @@
                             {% for period in periods %}
                                 <tr>
                                     <th scope="row">{{ period.label }}</th>
-                                    <td class="px-u-num">{{ period.startsOn|date('d/m/Y') }}</td>
-                                    <td class="px-u-num">{{ period.endsOn|date('d/m/Y') }}</td>
+                                    <td class="px-u-nowrap">{{ period.startsOn|date('d/m/Y') }}</td>
+                                    <td class="px-u-nowrap">{{ period.endsOn|date('d/m/Y') }}</td>
                                     <td><twig:Px:Badge :of="period.state"/>{% if next and next.id == period.id %} <span class="px-field__hint">à clore</span>{% endif %}</td>
                                     <td class="px-u-right">
                                         {% if last and last.id == period.id and can_reopen %}

@@ -1,23 +1,8 @@
 /*
- * Système d'information › Points de restauration: the « Poser un point » form on one line (the
- * name, then its button), the actions of a point's row, the lines a return changes in the
+ * Système d'information › Points de restauration: the actions of a point's row, the lines a return changes in the
  * récapitulatif, and the waiting page of a dossier going back to a point.
  */
 @layer px.components {
-    .px-restore-pose {
-        display: flex;
-        align-items: flex-start;
-        gap: var(--px-space-12);
-
-        & .px-field {
-            flex: 0 1 420px;
-        }
-
-        & > .px-btn {
-            margin-top: 19px;
-        }
-    }
-
     .px-restore-actions {
         display: inline-flex;
         align-items: center;
