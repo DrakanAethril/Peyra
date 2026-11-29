@@ -1,0 +1,38 @@
+{#
+ # The mission's queries, corrected by their result (step 5.6): for each query task, the answer
+ # key's query and what it gives on the student's base, beside the query the student joined and the
+ # result their browser gave; the verdict compares the two results, never the two texts.
+ #}
+{% for task in queries %}
+    <section class="px-stack" aria-label="Tâche {{ task.rank }} · {{ task.title }}">
+        <h2 class="px-diff__title">Tâche {{ task.rank }} · {{ task.title }}</h2>
+        {% if task.reference is null %}
+            <twig:Px:Badge tone="neutral">Pas de requête dans le corrigé</twig:Px:Badge>
+        {% elseif task.referenceError %}
+            <twig:Px:Badge tone="danger">La requête du corrigé ne s’exécute pas sur cette base</twig:Px:Badge>
+        {% elseif task.submitted is null %}
+            <twig:Px:Badge tone="danger">Aucune requête jointe à la tâche</twig:Px:Badge>
+        {% elseif task.comparison %}
+            <twig:Px:Badge tone="{{ task.comparison.verdict.right ? 'success' : 'danger' }}">{{ task.comparison.sentence }}</twig:Px:Badge>
+        {% endif %}
+        <div class="px-split px-split--even">
+            <twig:Px:Card title="Requête du corrigé" meta="{{ task.expected ? task.expected.rows|length ~ ' ligne' ~ (task.expected.rows|length > 1 ? 's') ~ (task.ordered ? ' · l’ordre compte' : '') : '' }}">
+                {% if task.reference is null %}
+                    <p class="px-u-muted">Jouez la mission dans le dossier du corrigé et joignez-y une requête à cette tâche, puis enregistrez à nouveau le corrigé.</p>
+                {% else %}
+                    <pre class="px-code px-code--block">{{ task.reference }}</pre>
+                    {% if task.referenceError %}<twig:Px:Alert tone="danger">{{ task.referenceError }}</twig:Px:Alert>{% endif %}
+                    {% if task.expected %}{{ include('sql_lab/_result_table.html.twig', {sql_result: task.expected, caption: 'Résultat attendu · tâche ' ~ task.rank}) }}{% endif %}
+                {% endif %}
+            </twig:Px:Card>
+            <twig:Px:Card title="Requête de l’étudiant" meta="{{ task.submitted ? task.submitted.title : 'rien de joint' }}">
+                {% if task.submitted %}
+                    <pre class="px-code px-code--block">{{ task.submitted.text }}</pre>
+                    {{ include('sql_lab/_result_table.html.twig', {sql_result: task.submitted.result, caption: 'Résultat rendu · tâche ' ~ task.rank}) }}
+                {% else %}
+                    <p class="px-u-muted">L’étudiant n’a joint aucune requête à cette tâche.</p>
+                {% endif %}
+            </twig:Px:Card>
+        </div>
+    </section>
+{% endfor %}

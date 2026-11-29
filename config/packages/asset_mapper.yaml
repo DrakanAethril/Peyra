@@ -8,6 +8,10 @@ framework:
         excluded_patterns:
             - '*/assets/styles/doc/doc-fonts.css'
         missing_import_mode: strict
+        # The SQL query tool's WebAssembly (sql.js, step 5.6), served by the dev server with the type the
+        # browser compiles it under; in production Caddy's file server knows it.
+        extensions:
+            wasm: application/wasm
         # Every supported browser reads import maps: no polyfill fetched from a CDN, nothing leaves.
         importmap_polyfill: false
 

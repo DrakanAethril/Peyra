@@ -82,6 +82,8 @@
             {% endfor %}
         {% endif %}
 
+        {% if queries is not empty %}{{ include('mission/correction/_queries.html.twig') }}{% endif %}
+
         <div class="px-split px-split--even">
             <twig:Px:Card title="Lecture de l’écart">
                 {% set items = [] %}
