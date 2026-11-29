@@ -7,10 +7,10 @@
         color-scheme: light;
 
         /* Surfaces */
-        --px-bg: #f4f6f8;                 /* page */
+        --px-bg: #f6f7f9;                 /* page */
         --px-surface: #ffffff;            /* cards, top bar, status bar, fields */
         --px-surface-sunken: #fafbfc;     /* table head, totals row */
-        --px-surface-inset: #eef2f6;      /* neutral fills: tracks, skeleton, section rows */
+        --px-surface-inset: #eef1f5;      /* neutral fills: tracks, skeleton, section rows */
         --px-surface-viewer: #e9edf1;     /* behind a document */
         --px-paper: #ffffff;
         --px-overlay: rgba(15, 27, 42, .45);
@@ -19,36 +19,36 @@
         --px-avatar-bg: #dfe7ee;
 
         /* Text */
-        --px-text-strong: #0f1b2a;
-        --px-text: #334155;
-        --px-text-muted: #5b6b7c;
+        --px-text-strong: #14202b;
+        --px-text: #14202b;
+        --px-text-muted: #5b6b7b;
         --px-text-disabled: #8795a5;
         --px-text-on-action: #ffffff;
 
         /* Borders */
-        --px-border: #e3e8ee;             /* containers */
+        --px-border: #e3e7ed;             /* containers */
         --px-border-row: #eef1f5;         /* between table rows */
-        --px-border-strong: #d5dce4;      /* secondary buttons, totals rule */
+        --px-border-strong: #cfd6df;      /* secondary buttons, totals rule */
         --px-border-control: #7d8b9c;     /* inputs, checkboxes, radios (3:1) */
 
         /* Action (institution blue) */
         --px-action: #1b6ba8;
         --px-action-hover: #155a8e;
         --px-action-active: #12507e;
-        --px-action-tint: #e3eef8;        /* pressed toggle, date chip, info pill */
+        --px-action-tint: #e8f1f9;        /* pressed toggle, date chip, info pill */
         --px-action-soft: #f0f6fb;        /* current line, current step */
         --px-focus: #1b6ba8;
         --px-focus-on-dark: #f0cf8a;
 
         /* States: fill (dots, bars, solid buttons) / text / tint (pill) / row (table line) */
-        --px-success: #12805c;  --px-success-text: #0f6e4f;  --px-success-tint: #e3f5ec;
-        --px-warning: #f5b83d;  --px-warning-text: #8a5200;  --px-warning-tint: #fdf0d5;  --px-warning-row: #fffaf0;
-        --px-warning-on: #3a2a02;         /* text on the amber fill (rail counter) */
-        --px-danger: #c2372b;   --px-danger-text: #b3261b;   --px-danger-tint: #fde8e5;   --px-danger-row: #fef4f2;
+        --px-success: #1e8a5a;  --px-success-text: #17704a;  --px-success-tint: #e3f5ec;
+        --px-warning: #b7791f;  --px-warning-text: #8a5a10;  --px-warning-tint: #fdf3e1;  --px-warning-row: #fffaf0;
+        --px-warning-on: #1c1405;         /* text on the amber fill (rail counter) */
+        --px-danger: #c2372b;   --px-danger-text: #a82e23;   --px-danger-tint: #fde8e5;   --px-danger-row: #fef4f2;
         --px-danger-hover: #b3261b;
-        --px-info-text: #155a8e;          --px-info-tint: #e3eef8;
+        --px-info-text: #155a8e;          --px-info-tint: #e8f1f9;
         --px-info-border: #c4dbef;  --px-success-border: #bfe5d2;  --px-danger-border: #f5c6c0;   /* alert outlines, decorative */
-        --px-neutral: #8795a5;  --px-neutral-text: #4b5a6b;  --px-neutral-tint: #eef2f6;
+        --px-neutral: #8795a5;  --px-neutral-text: #4a5866;  --px-neutral-tint: #eef2f6;
         --px-role-text: #4b3aa8;          --px-role-tint: #ede9fb;   /* profile chip, teacher-in-dossier ribbon */
 
         /* Mission banner */
@@ -57,9 +57,9 @@
 
         /* Rail (night blue) */
         --px-rail-bg: #12344d;
-        --px-rail-hover: #1a4262;
-        --px-rail-active: #1f4d70;
-        --px-rail-text: #c6d6e4;
+        --px-rail-hover: #204058;
+        --px-rail-active: #2a485f;
+        --px-rail-text: #c9d6e2;
         --px-rail-text-active: #ffffff;
         --px-rail-label: #8fa9bf;
         --px-rail-accent: #c9a04e;        /* gold: active entry only */
@@ -70,8 +70,8 @@
 
         /* Data-viz: at most four series, in this order */
         --px-viz-1: #1b6ba8;  --px-viz-2: #12344d;  --px-viz-3: #a8813a;  --px-viz-4: #7d8b9c;
-        --px-viz-grid: #e3e8ee;  --px-viz-axis: #5b6b7c;
-        --px-viz-positive: #12805c;  --px-viz-negative: #c2372b;
+        --px-viz-grid: #e3e7ed;  --px-viz-axis: #5b6b7b;
+        --px-viz-positive: #1e8a5a;  --px-viz-negative: #c2372b;
 
         /* Brand (logo files only; never a UI colour) */
         --px-brand-blue: #1b6ba8;  --px-brand-night: #12344d;  --px-brand-gold: #c9a04e;
@@ -80,17 +80,17 @@
         --px-font-ui: "Inter", system-ui, "Segoe UI", sans-serif;
         --px-font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
         --px-font-serif: "Spectral", Georgia, serif;
-        --px-font-title: var(--px-font-ui);          /* the teacher shell sets it to the serif */
+        --px-font-title: var(--px-font-ui);          /* Inter in both spaces (direction A « Atelier ») */
 
         /* Type scale (rem on a 16 px root) */
         --px-fs-11: .6875rem;   /* column heads, rail labels, kbd */
         --px-fs-12: .75rem;     /* meta, pills, status bar, mono figures */
         --px-fs-13: .8125rem;   /* body, cells, buttons, fields */
         --px-fs-14: .875rem;    /* card title in a dialog, document title on paper */
-        --px-fs-18: 1.125rem;   /* page title */
-        --px-fs-20: 1.25rem;    /* KPI value, teacher page title */
-        --px-fs-24: 1.5rem;     /* login, empty state of a whole page */
-        --px-lh-tight: 1.25;  --px-lh-base: 1.4;  --px-lh-code: 1.65;
+        --px-fs-18: 1.125rem;   /* page title (student) */
+        --px-fs-20: 1.25rem;    /* KPI value */
+        --px-fs-24: 1.5rem;     /* page title, login, empty state of a whole page */
+                --px-lh-tight: 1.25;  --px-lh-base: 1.4;  --px-lh-code: 1.65;
         --px-fw-regular: 400;  --px-fw-medium: 500;  --px-fw-semibold: 600;  --px-fw-bold: 700;
         --px-track-caps: .05em;       /* uppercase column heads */
         --px-track-label: .09em;      /* uppercase rail labels */
@@ -103,10 +103,10 @@
         --px-space-24: 24px;  --px-space-32: 32px;  --px-space-40: 40px;  --px-space-48: 48px;
 
         /* Sizes */
-        --px-control-sm: 24px;  --px-control-md: 30px;  --px-control-lg: 36px;
+        --px-control-sm: 24px;  --px-control-md: 32px;  --px-control-lg: 36px;
         --px-row-compact: 28px;  --px-row-regular: 32px;  --px-row-comfortable: 40px;
-        --px-rail-w: 200px;  --px-rail-w-mini: 52px;
-        --px-topbar-h: 44px;  --px-worktabs-h: 34px;  --px-statusbar-h: 30px;
+        --px-rail-w: 220px;  --px-rail-w-mini: 52px;
+        --px-topbar-h: 52px;  --px-worktabs-h: 40px;  --px-statusbar-h: 30px;
         --px-icon: 16px;  --px-icon-sm: 14px;  --px-icon-lg: 20px;
         --px-page-gutter: 16px;  --px-gap: 12px;
 
@@ -117,7 +117,8 @@
         /* Shadows */
         --px-shadow-action: 0 1px 2px rgba(27, 107, 168, .35);    /* primary button */
         --px-shadow-paper: 0 2px 10px rgba(15, 27, 42, .14);       /* document in the viewer */
-        --px-shadow-pop: 0 6px 20px rgba(15, 27, 42, .14), 0 0 0 1px rgba(15, 27, 42, .06);  /* menu, popover, toast */
+        --px-shadow-pop: 0 8px 24px rgba(20, 32, 43, .14), 0 0 0 1px rgba(20, 32, 43, .06);
+        --px-shadow-card: 0 1px 2px rgba(20, 32, 43, .06);  /* menu, popover, toast */
         --px-shadow-dialog: 0 20px 48px rgba(15, 27, 42, .22);
         --px-shadow-sticky: 0 1px 0 var(--px-border), 0 4px 8px -6px rgba(15, 27, 42, .18);
 
@@ -144,7 +145,7 @@
         --px-skeleton-sheen: rgba(255, 255, 255, .65);
         --px-code-line: rgba(255, 255, 255, .06);
         --px-code-selection: rgba(159, 205, 240, .3);
-        --px-pagehead-h: 64px;                      /* sticky offset of a split view under the page head */
+        --px-pagehead-h: 76px;                      /* sticky offset of a split view under the page head */
     }
 
     @media (prefers-reduced-motion: reduce) {

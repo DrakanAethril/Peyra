@@ -99,9 +99,10 @@
         position: relative;
         display: flex;
         align-items: center;
-        gap: 9px;
-        min-height: 30px;
-        padding: var(--px-space-6) var(--px-space-8);
+        gap: var(--px-space-12);
+        min-height: var(--px-control-lg);
+        padding: var(--px-space-6) var(--px-space-12);
+        font-weight: var(--px-fw-medium);
         border-radius: var(--px-radius-sm);
         color: var(--px-rail-text);
         text-decoration: none;
@@ -128,17 +129,17 @@
         &[aria-current="page"] {
             background: var(--px-rail-active);
             color: var(--px-rail-text-active);
-            font-weight: var(--px-fw-semibold);
-            box-shadow: inset 2px 0 0 var(--px-rail-accent);
+            font-weight: var(--px-fw-medium);
+            box-shadow: inset 3px 0 0 var(--px-rail-accent);
         }
 
         &[aria-current="page"]:focus-visible {
-            box-shadow: inset 2px 0 0 var(--px-rail-accent), var(--px-ring-on-dark);
+            box-shadow: inset 3px 0 0 var(--px-rail-accent), var(--px-ring-on-dark);
         }
     }
 
     /* A long entry (« Immobilisations et clôture ») goes onto a second line rather than lose its
-       end: the rail keeps its 200 px (B9) and a label is never cut. */
+       end: the rail keeps its width (B9) and a label is never cut. */
     .px-rail__text {
         min-width: 0;
         white-space: normal;

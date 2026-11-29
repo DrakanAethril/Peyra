@@ -241,6 +241,19 @@ Gotchas met while building it:
   missing (listed at its end). No colour in `components/` or `layout/` — `DesignTokensTest` refuses
   one, checks every `var(--px-…)` is declared, and recomputes the contrast pairs of § 2.3 from the
   file.
+- **Direction A « Atelier »** (2026-11-29, lot 1): same token names, new values - ground `#f6f7f9`,
+  text `#14202b` (muted `#5b6b7b`, labels `neutral-text` `#4a5866`), borders `#e3e7ed` / `#cfd6df`,
+  rail `#12344d` with a 10 % white active item and a 3 px gold marker, success `#1e8a5a` (text
+  `#17704a`), warning `#b7791f` (text `#8a5a10`). Inter everywhere, titles included (the teacher
+  space no longer loads the serif for titles; page title 24 px there, 20 px in the student space),
+  tabular figures on the body. Radius 8 px for cards, popovers, dialogs, 6 px for controls; controls
+  36 px (buttons 32 px, except beside a field where they take the field's 36 px); card shadow
+  `--px-shadow-card`, popover shadow `--px-shadow-pop`. **A card never clips** (no `overflow`): the
+  first and last child carry its corners, so a calendar, a picker list or a menu opened inside is
+  drawn above its edge - never put `overflow: hidden` on an ancestor of a popover. A button beside
+  a field (`.px-formline__control`, `.px-formrow`, a `.px-cluster` holding a `.px-field`) stands on
+  the field's bottom edge and is as tall; those height rules sit in `px.utilities` to beat
+  `.px-btn`. `.px-fieldgrid` takes as many 190 px columns as fit.
 - **Components** `Px:*`: class in `src/Twig/Components/Px/` when there is a rule to hold (refused
   variant or tone, a count without its words, a trail starting with « Accueil »…), template in
   `templates/components/Px/`. Screens use the component, never the raw classes; the layout classes

@@ -80,7 +80,7 @@
     .px-prose {
         padding: var(--px-space-24) var(--px-space-32) var(--px-space-32);
         border: 1px solid var(--px-border);
-        border-radius: var(--px-radius-lg);
+        border-radius: var(--px-radius-md);
         background: var(--px-surface);
         font-size: var(--px-fs-14);
         line-height: 1.6;

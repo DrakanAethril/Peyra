@@ -140,7 +140,7 @@
         overflow: hidden;
         background: var(--px-surface);
         border: 0;
-        border-radius: var(--px-radius-lg);
+        border-radius: var(--px-radius-md);
         box-shadow: var(--px-shadow-dialog);
 
         &[open] {

@@ -6,7 +6,7 @@
         margin: auto;
         overflow: hidden;
         background: var(--px-surface);
-        border-radius: var(--px-radius-lg);
+        border-radius: var(--px-radius-md);
         box-shadow: var(--px-shadow-dialog);
 
         &[open] {
@@ -125,7 +125,7 @@
         min-width: 180px;
         padding: var(--px-space-4);
         background: var(--px-surface);
-        border-radius: var(--px-radius-lg);
+        border-radius: var(--px-radius-md);
         box-shadow: var(--px-shadow-pop);
     }
 
