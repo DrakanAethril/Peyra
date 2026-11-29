@@ -1764,7 +1764,10 @@ Reach for these rather than re-implement them; each has its test.
 - **Commit messages are French**, `type(scope): …`, with **no `Co-Authored-By` trailer**. Commits are
   SSH-signed.
 - **A production deploy is the only action always confirmed before running**: a pull request from
-  `staging` to `main`, merged once green. Each release writes its note in `config/changelog.yaml`
+  `staging` to `main`, merged once green. The merge deploys by itself (`.github/workflows/deploy.yaml`: VPN, `deploy-prod.sh`
+  over SSH on Peyra's server, `/login` awaited from the internet, Discord announcement; secrets
+  `PEYRA_*` in the `production` environment, listed at the top of the workflow). The `peyra-deploy`
+  skill walks the whole release. Each release writes its note in `config/changelog.yaml`
   (CalVer, the date it went live; read by `/changelog`, a public screen like « À propos »;
   `ChangelogTest` refuses a version that is not its date) before the pull request.
 
