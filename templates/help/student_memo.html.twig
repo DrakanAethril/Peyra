@@ -12,7 +12,8 @@
 {% endblock %}
 
 {% block page %}
-    <div class="px-memo">
+    {# tabindex: a page of text only, so the keyboard can scroll it (WCAG 2.1.1). #}
+    <div class="px-memo" tabindex="0" aria-label="Aide-mémoire">
         <twig:Px:Card title="Raccourcis clavier">
             <dl class="px-memo__keys">
                 {% for shortcut in shortcuts %}
@@ -21,6 +22,15 @@
                 {% endfor %}
             </dl>
             <p class="px-u-muted">Sur Mac, Ctrl se lit ⌘ pour K, S, B, Z, A et D ; les touches F demandent parfois Fn.</p>
+        </twig:Px:Card>
+
+        <twig:Px:Card title="Dans la grille de saisie et dans le bulletin">
+            <dl class="px-memo__keys">
+                {% for shortcut in grid_shortcuts %}
+                    <dt><twig:Px:Kbd :combo="shortcut.combo"/></dt>
+                    <dd>{{ shortcut.label }}</dd>
+                {% endfor %}
+            </dl>
         </twig:Px:Card>
 
         <twig:Px:Card title="Les états d’une écriture">

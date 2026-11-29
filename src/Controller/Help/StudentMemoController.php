@@ -33,6 +33,7 @@ final class StudentMemoController extends AbstractController
         return $this->render('help/student_memo.html.twig', [
             'layout' => $layout,
             'shortcuts' => $memo->shortcuts(),
+            'grid_shortcuts' => $memo->gridShortcuts(),
             'states' => $memo->entryStates(),
         ]);
     }

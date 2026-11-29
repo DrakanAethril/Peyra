@@ -773,6 +773,12 @@ export default class extends Controller {
         return this.pos ? this.groups.find((group) => group.key === this.pos.key) ?? null : null;
     }
 
+    /** The skip link ahead of the grid: the keyboard goes straight to the cell the grid last held (else the first). */
+    skipToGrid(event) {
+        event.preventDefault();
+        (this.tableTarget.querySelector('input.px-entry__cell[tabindex="0"]') ?? this.tableTarget.querySelector('input.px-entry__cell'))?.focus();
+    }
+
     /** Puts the focus in a cell (the group is drawn if needed); false when it is not editable. */
     focusCell(key, line, field) {
         const input = this.inputAt({ key, line, field });
