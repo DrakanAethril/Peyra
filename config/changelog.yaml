@@ -13,6 +13,23 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.11.29.3'
+      date: '2026-11-29'
+      summary: 'Peyra change d’apparence : une interface plus nette et plus moderne, dans l’espace enseignant comme dans les dossiers des étudiants, sans rien changer à ce que font les écrans. Les calendriers ne sont plus masqués et les boutons s’alignent sur leurs champs.'
+      entries:
+        - type: modification
+          title: 'Nouvelle apparence'
+          detail: 'typographie, couleurs, marges et cartes revues dans tous les écrans ; les grilles de saisie gardent leur densité et leurs raccourcis clavier.'
+        - type: fix
+          title: 'Les calendriers s’ouvrent au-dessus de la page'
+          detail: 'le calendrier d’un champ de date n’est plus coupé par le cadre qui le contient.'
+        - type: fix
+          title: 'Les boutons s’alignent sur leurs champs'
+          detail: 'un bouton placé à côté d’un champ est à sa hauteur, sur la même ligne.'
+        - type: interne
+          title: 'Écritures comptables enregistrées avec moins d’accès à la base'
+        - type: interne
+          title: 'Vérifications automatiques deux fois plus rapides, et mise en ligne automatisée'
     - version: '2026.11.29.2'
       date: '2026-11-29'
       summary: 'Un enseignant qui ne s’est jamais connecté peut être rattaché à une classe, une classe de test accueille des étudiants fictifs, et l’on peut se connecter en tant qu’un autre compte pour voir Peyra avec ses yeux.'
