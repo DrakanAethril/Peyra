@@ -191,6 +191,39 @@ final class EntryLineRepository extends ServiceEntityRepository
     }
 
     /**
+     * The lettered lines of the exercises still open, as the closing reads them (step 3.8): account,
+     * third party's code, letter and exercise.
+     *
+     * @return list<array{account: string, thirdParty: string, letter: string, exercise: int}>
+     */
+    public function findLetteredInOpenExercises(): array
+    {
+        $rows = $this->createQueryBuilder('l')
+            ->select('a.number AS account', 't.code AS thirdParty', 'l.letter AS letter', 'IDENTITY(e.exercise) AS exercise')
+            ->join('l.entry', 'e')
+            ->join('e.exercise', 'x')
+            ->join('l.account', 'a')
+            ->leftJoin('l.thirdParty', 't')
+            ->andWhere('x.closed = false')
+            ->andWhere('l.letter IS NOT NULL')
+            ->getQuery()->getArrayResult();
+        $lines = [];
+        foreach ($rows as $row) {
+            if (!\is_array($row)) {
+                continue;
+            }
+            $lines[] = [
+                'account' => \is_string($row['account'] ?? null) ? $row['account'] : '',
+                'thirdParty' => \is_string($row['thirdParty'] ?? null) ? $row['thirdParty'] : '',
+                'letter' => \is_string($row['letter'] ?? null) ? $row['letter'] : '',
+                'exercise' => is_numeric($row['exercise'] ?? null) ? (int) $row['exercise'] : 0,
+            ];
+        }
+
+        return $lines;
+    }
+
+    /**
      * How many lines of the brouillard sit on an account (narrowed to a third party's): they are
      * lettered once validated.
      */

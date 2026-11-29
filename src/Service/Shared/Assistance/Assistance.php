@@ -294,4 +294,26 @@ final readonly class Assistance
     {
         return AssistanceLevel::Guided === $this->level;
     }
+
+    /**
+     * The controls before closing a period or the exercise (design-ux.md §§ 3.2 and 4.8: brouillard, bank
+     * reconciled, VAT, payroll, suspense accounts, lettering, inventory, corporate tax) run at G, B and A;
+     * at « Aucun filet » only what is refused at every level remains (step 3.8).
+     */
+    public function runsClosingControls(): bool
+    {
+        return AssistanceLevel::None !== $this->level;
+    }
+
+    /** A failed control before closing stops it (G and B); at A it is a warning. */
+    public function blocksClosingControls(): bool
+    {
+        return $this->blocks();
+    }
+
+    /** Each control before closing says why it matters (G). */
+    public function explainsClosingControls(): bool
+    {
+        return AssistanceLevel::Guided === $this->level;
+    }
 }
