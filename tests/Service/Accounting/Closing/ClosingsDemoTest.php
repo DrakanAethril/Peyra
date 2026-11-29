@@ -18,6 +18,8 @@ use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\EntryLineRepository;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Dossier\ExerciseRepository;
+use App\Repository\Dossier\PeriodRepository;
+use App\Service\Accounting\Closing\ClosingReadings;
 use App\Service\Accounting\Closing\Closings;
 use App\Service\Accounting\Ledger\EntryDraft;
 use App\Service\Accounting\Ledger\EntryLineDraft;
@@ -206,6 +208,11 @@ final class ClosingsDemoTest extends KernelTestCase
         $entityManager->flush();
         self::assertSame(['2027', '2026', '2025'], $codes());
         $opened = $this->exerciseId('2027-03-01');
+        // January 2027 waits for 2026's closing: its à-nouveaux are dated 01/01/2027.
+        self::getContainer()->get(DossierContext::class)->within($this->dossier, function (): void {
+            $january = self::getContainer()->get(PeriodRepository::class)->findAt($this->dossier, new \DateTimeImmutable('2027-01-15')) ?? throw new \LogicException('January 2027.');
+            self::assertContains('L’exercice 2026 n’est pas clos : ses à-nouveaux entreront dans celui-ci, dont les périodes se closent après lui.', self::getContainer()->get(ClosingReadings::class)->periodFacts($this->dossier, $january)->refusals);
+        });
 
         $point = $entityManager->find(RestorePoint::class, $point->getId()) ?? throw new \LogicException('The point.');
         $return = self::getContainer()->get(Restorations::class)->returnTo($point, false, $this->teacher, new \DateTimeImmutable('2026-11-29 08:08'));

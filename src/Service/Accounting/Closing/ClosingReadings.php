@@ -102,6 +102,11 @@ final readonly class ClosingReadings
         } elseif ($period->isClosed()) {
             $refusals[] = \sprintf('La période %s est déjà close.', mb_strtolower($period->getLabel()));
         } else {
+            // The à-nouveaux of the exercise before are dated this one's first day: its periods wait for its closing (review 3.9).
+            $earlierExercise = $this->exerciseToClose($dossier);
+            if (null !== $earlierExercise && $earlierExercise->getStartsOn() < $exercise->getStartsOn()) {
+                $refusals[] = \sprintf('L’exercice %s n’est pas clos : ses à-nouveaux entreront dans celui-ci, dont les périodes se closent après lui.', $earlierExercise->getCode());
+            }
             foreach ($this->periods->findByExercise($exercise) as $earlier) {
                 if ($earlier->getStartsOn() < $period->getStartsOn() && !$earlier->isClosed()) {
                     $refusals[] = \sprintf('Les périodes se closent dans l’ordre : closez d’abord %s.', mb_strtolower($earlier->getLabel()));
