@@ -110,6 +110,7 @@ Application commands (`src/Command/`). **Three are scheduled** (`app:restore-poi
 
 ```console
 bin/shot /_design shot.png [width] [height]        # capture a page with headless Chrome (on the host)
+bin/doc-shots [name…]                              # replay the help's captures into public/aide/ (docs/aide/captures.json)
 ```
 
 `bin/shot` is a dependency-free Node script (host Node ≥ 22) that drives Chrome over the DevTools
@@ -1491,6 +1492,18 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
 - **Système d'information › Contrôles, Journal des accès, Flux d'information** (`/d/{dossier}/controls|accesses|flows`, readings for whoever opens the dossier): `CoherenceChecks` is pure (one function per `ControlKey`, normal sides in `CoherenceChecks::SIDES`), `CoherenceReader` feeds it. **An opening is a trail line `DossierOpened`** written by `DossierRouteListener` (once a person and half hour, session key), which `AuditEventRepository` keeps out of the trail, its actions and `countDossierSince()` unless asked by name.
 - **At « Aucun filet » a student exports no calculation table** (costs, budgets but « Réalisé », financial analysis, investments): the controller answers 404 and `<twig:Px:ExportMenu :withheld="fill">` draws nothing - an export writes figures the screen keeps back (review 5.8). A CSV field a spreadsheet would run as a formula goes out behind an apostrophe (`CsvText::guard()`, also in the SQL tool's JS export).
 - `ColumnKind::Number` exports an exact decimal string (days, hours, a rate) as a spreadsheet number; a Money in any column is an amount. States and lists gained `…/export.{csv|xlsx}` (statements, fixed assets, échéanciers, clients, fournisseurs, commercial documents, pièces, règlements, salariés).
+
+## Teachers' help (built at step 7.1)
+
+- Aide (`/teacher/help`, the teacher space's « ? »; teachers and administrators, a student 404s) reads
+  `docs/aide/enseignant/<slug>.md` through `App\Service\Help\HelpLibrary`: a YAML header `title`,
+  `summary`, `section` (`HelpSection`), `order`, in that order, then text from `##`. Raw HTML is escaped;
+  a link is `autre.md(#titre)`, `#titre`, `/teacher/…` or `https://…`, a picture a file of `public/aide/`,
+  anything else is drawn as text - `HelpLibraryTest` keeps every link leading somewhere.
+- Captures come from `bin/doc-shots [name…]` (host, like `bin/shot`), replaying `docs/aide/captures.json`
+  on the demonstration data: an entry reaches a class or a dossier by `follow`ing link texts, never by id.
+- **`.dockerignore` drops `docs/` and `**/*.md`**: `!docs/aide/**` after them brings the help back into
+  the image (`ProductionConfigurationTest`).
 
 ## Cross-cutting building blocks (built at step 0.6a)
 

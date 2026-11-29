@@ -69,6 +69,15 @@ sql.js (assets/sqljs/sql-wasm.js, assets/sqljs/sql-wasm.wasm)
     sql.js 1.13.0, the WebAssembly build of SQLite 3.49.1 (SQLite itself is in
     the public domain), unmodified: the browser side of the SQL query tool.
 
+league/commonmark (installed by Composer under vendor/league/commonmark)
+    Copyright (c) 2014-2022, Colin O'Dell; some code based on commonmark.js
+    (copyright 2014-2018, John MacFarlane) and commonmark-java (copyright
+    2015-2016, Atlassian Pty Ltd). BSD 3-Clause License, full text in its
+    LICENSE file. Renders the teachers' help (docs/aide/), unmodified. It brings
+    league/config (BSD 3-Clause), dflydev/dot-access-data (MIT, Copyright (c)
+    2012 Dragonfly Development Inc.) and nette/schema and nette/utils (New BSD
+    License, or GPL 2.0 or 3.0 at the user's choice; used under the BSD).
+
 Peyra's own brand files (assets/brand/) are part of this program and under the
 AGPL. Their letters were vectorised from Spectral Bold (the P of the seal) and
 Manrope ExtraBold (the word PEYRA, Copyright 2019 The Manrope Project Authors,
