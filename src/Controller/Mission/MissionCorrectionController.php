@@ -35,11 +35,18 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class MissionCorrectionController extends AbstractController
 {
     #[Route('', name: 'app_mission_correction', methods: ['GET'])]
-    public function index(int $id, Request $request, MissionAssignmentRepository $assignments, MissionCorrections $corrections, ClockInterface $clock): Response
+    public function index(int $id, Request $request, MissionAssignmentRepository $assignments, MissionCorrections $corrections, SqlCorrections $queries, ClockInterface $clock): Response
     {
         $assignment = $this->assignment($id, $assignments);
         $board = $corrections->read($assignment, $clock->now());
         $view = 'errors' === QueryValue::string($request, 'view') ? 'errors' : 'students';
+        // The queries a copy misses count among its gaps (review 5.8): each copy's base is written once.
+        $queryGaps = [];
+        if (SqlCorrections::concerns($assignment)) {
+            foreach ($board->copies as $sheet) {
+                $queryGaps[(int) $sheet->dossier->getId()] = SqlCorrections::misses($queries->compare($assignment, $sheet->dossier));
+            }
+        }
 
         return $this->render('mission/correction/index.html.twig', [
             'assignment' => $assignment,
@@ -47,6 +54,7 @@ final class MissionCorrectionController extends AbstractController
             'board' => $board,
             'view' => $view,
             'errors' => 'errors' === $view ? $board->byError() : [],
+            'query_gaps' => $queryGaps,
         ]);
     }
 
@@ -105,7 +113,8 @@ final class MissionCorrectionController extends AbstractController
             'comment' => $comment,
             'errors' => $errors,
             'others' => self::others($board, $sheet->gaps, (int) $sheet->dossier->getId()),
-            'queries' => $queries->compare($assignment, $sheet->dossier),
+            'queries' => $sqlCorrections = $queries->compare($assignment, $sheet->dossier),
+            'query_gaps' => SqlCorrections::misses($sqlCorrections),
         ], new Response(status: [] === $errors ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 

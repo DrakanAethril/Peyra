@@ -55,6 +55,7 @@ final readonly class DemoEntryFile
                     self::amount($line, 'debit', $at),
                     self::amount($line, 'credit', $at),
                     self::date($line, 'due', $at, false),
+                    self::optional($line, 'analytic', $at) ?? '',
                 );
             }
             $origin = EntryOrigin::tryFrom(self::optional($entry, 'origin', $where) ?? 'manual') ?? throw new \InvalidArgumentException($where.'.origin : origine inconnue.');

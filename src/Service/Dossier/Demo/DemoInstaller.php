@@ -23,6 +23,7 @@ use App\Repository\Accounting\JournalRepository;
 use App\Repository\Analytics\AnalyticAxisRepository;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Dossier\ExerciseRepository;
+use App\Repository\Dossier\PeriodRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Chart\AccountNumber;
@@ -44,7 +45,6 @@ use App\Service\Accounting\Template\TemplateSheet;
 use App\Service\Analytics\AnalyticMovements;
 use App\Service\Analytics\AnalyticStructure;
 use App\Service\Analytics\Budgets\Budgets;
-use App\Service\Analytics\Costs\CostStudies;
 use App\Service\Assets\FixedAssetDisposals;
 use App\Service\Assets\FixedAssetSheet;
 use App\Service\Audit\AuditTrail;
@@ -137,13 +137,14 @@ final readonly class DemoInstaller
         private AnalyticStructure $analyticStructure,
         private AnalyticMovements $analyticMovements,
         private AnalyticAxisRepository $analyticAxes,
-        private CostStudies $costStudies,
+        private DemoCostStudies $demoCostStudies,
         private Budgets $budgets,
         private FinancialAnalyses $financialAnalyses,
         private InvestmentStudies $investments,
         private InventoryWorks $inventory,
         private CorporateTaxReturns $corporateTax,
         private ExerciseRepository $inventoryExercises,
+        private PeriodRepository $periods,
         private SqlDatabaseFile $sqlDatabases,
         private SqlQueries $sqlQueries,
         private AssistanceLevels $assistanceLevels,
@@ -181,6 +182,7 @@ final readonly class DemoInstaller
         $chartFile = DemoChartFile::read($this->directory);
         $thirdPartyFile = DemoThirdPartyFile::read($this->directory.'/third_parties.yaml');
         $entryFile = DemoEntryFile::read($this->directory.'/entries.yaml');
+        $previousExerciseFile = DemoEntryFile::read($this->directory.'/exercise_2025.yaml');
         $templateFile = TemplateFile::read($this->directory.'/templates.yaml');
         $fixedAssetFile = DemoFixedAssetFile::read($this->directory.'/fixed_assets.yaml');
         $subscriptionFile = DemoSubscriptionFile::read($this->directory.'/subscriptions.yaml');
@@ -208,8 +210,13 @@ final readonly class DemoInstaller
         // An id first: the exercises enter the dossier's context.
         $this->entityManager->flush();
         $current = null;
+        // A closed exercise is opened first and closed once its entries are in (exercise_2025.yaml, review 5.8).
+        $toClose = [];
         foreach ($file->exercises as $exercise) {
-            $this->exercises->open($dossier, $exercise['code'], $exercise['start'], $exercise['end'], $exercise['closed']);
+            $this->exercises->open($dossier, $exercise['code'], $exercise['start'], $exercise['end']);
+            if ($exercise['closed']) {
+                $toClose[] = $exercise['code'];
+            }
             if ($exercise['start'] <= $file->dossierDate && $file->dossierDate <= $exercise['end']) {
                 $current = $exercise['start'];
             }
@@ -233,6 +240,8 @@ final readonly class DemoInstaller
         $this->context->within($dossier, function () use ($dossier, $payslipFile, $actor, &$payrollEntries): void {
             $payrollEntries = $this->payroll->install($dossier, $payslipFile, $actor);
         });
+        $this->installEntries($dossierId, $previousExerciseFile, $actor);
+        $this->closeExercises($dossierId, $toClose);
         $this->installEntries($dossierId, $entryFile, $actor, $payrollEntries);
         $dossier = $this->fresh($dossierId);
         $this->context->within($dossier, fn () => $this->installTemplates($dossier, $templateFile, $actor));
@@ -447,21 +456,7 @@ final readonly class DemoInstaller
             }
         }
         foreach ($file->costStudies as $index => $study) {
-            $fail = static fn (array $errors) => [] === $errors ? null : throw new \InvalidArgumentException('analytics.yaml : cost_studies['.$index.'] : '.implode(' ', array_map(static fn (string $field, string $error): string => $field.' : '.$error, array_keys($errors), $errors)));
-            $created = $this->costStudies->create($dossier, $study['label'], $this->analyticAxes->findOneBy(['dossier' => $dossier, 'code' => $study['axis']]), $study['start'], $study['end'], $actor);
-            $fail($created['errors']);
-            $products = array_map(static fn (array $row): array => [...$row, 'price' => (string) Money::euros($row['price'] ?? '0')->cents], $study['products']);
-            $fail($this->costStudies->save($created['study'] ?? throw new \LogicException('Created.'), [
-                'label' => $study['label'], 'start' => $study['start'], 'end' => $study['end'], 'directAccounts' => $study['directAccounts'],
-                'labourRate' => Money::euros($study['labourRate'])->cents, 'comment' => '',
-            ], $study['centres'], $products, $actor));
-            $fail($this->costStudies->savePartial(
-                $created['study'],
-                $study['centres'],
-                array_map(static fn (array $row): array => ['article' => mb_strtoupper($row['article'] ?? ''), 'specific' => '' === ($row['specific'] ?? '') ? '' : (string) Money::euros($row['specific'])->cents], $study['products']),
-                '',
-                $actor,
-            ));
+            $this->demoCostStudies->write($dossier, $study, $actor, 'analytics.yaml : cost_studies['.$index.']');
         }
     }
 
@@ -733,6 +728,28 @@ final readonly class DemoInstaller
                 }
             });
         }
+    }
+
+    /**
+     * The exercises the company file says closed, closed with their months once their entries are
+     * in - as the year-end closing will (lot 3): the demonstration installs a past year it never ran.
+     *
+     * @param list<string> $codes
+     */
+    private function closeExercises(int $dossierId, array $codes): void
+    {
+        $dossier = $this->fresh($dossierId);
+        $this->context->within($dossier, function () use ($dossier, $codes): void {
+            foreach ($this->inventoryExercises->findByDossier($dossier) as $exercise) {
+                if (\in_array($exercise->getCode(), $codes, true)) {
+                    $exercise->close();
+                    foreach ($this->periods->findByExercise($exercise) as $period) {
+                        $period->close();
+                    }
+                }
+            }
+            $this->entityManager->flush();
+        });
     }
 
     /** The dossier read again in an entity manager cleared of what the previous batch loaded. */

@@ -91,7 +91,7 @@
                             <td class="px-u-fill"><span class="px-follow-who"><twig:Px:Avatar name="{{ one.name }}" size="sm"/><b>{{ one.name }}</b></span></td>
                             <td class="px-u-num">{% if comparison %}{{ comparison.entries.conformingCount }} / {{ comparison.entries.expectedCount }}{% else %}—{% endif %}</td>
                             <td class="px-u-num">{% if comparison and comparison.pieces.toFind > 0 %}{{ comparison.pieces.spotted }} / {{ comparison.pieces.toFind }}{% else %}—{% endif %}</td>
-                            <td class="px-u-num">{{ comparison ? one.gapCount : '—' }}</td>
+                            <td class="px-u-num">{{ comparison ? one.gapCount + (query_gaps[one.dossier.id] ?? 0) : '—' }}</td>
                             <td>{% if one.proposal %}<twig:Px:Badge :of="one.proposal"/>{% else %}<span class="px-u-muted">—</span>{% endif %}</td>
                             <td>{% if one.assessment %}<twig:Px:Badge tone="success">Positionnée</twig:Px:Badge>{% else %}<span class="px-u-muted">À faire</span>{% endif %}</td>
                             <td class="px-u-right px-u-nowrap"><a class="px-link" href="{{ path('app_mission_correction_copy', {id: assignment.id, copy: one.dossier.id}) }}">Corriger</a></td>

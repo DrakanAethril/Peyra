@@ -105,7 +105,8 @@ final class EntryLineRepository extends ServiceEntityRepository
 
     /**
      * The lines of an account - narrowed to a third party's when one is given -, in date order,
-     * then entry and position. `validated` keeps the validated entries' only;
+     * then entry and position, but those of a closed exercise: history, whose open items the next
+     * exercise's opening balance carries (review 5.8). `validated` keeps the validated entries' only;
      * `refresh` reads the rows again over what the request already holds (under the lettering's
      * lock).
      *
@@ -115,6 +116,8 @@ final class EntryLineRepository extends ServiceEntityRepository
     {
         $query = $this->createQueryBuilder('l')
             ->join('l.entry', 'e')
+            ->join('e.exercise', 'x')
+            ->andWhere('x.closed = false')
             ->andWhere('l.account = :account')
             ->setParameter('account', $account)
             ->orderBy('e.entryDate')
@@ -164,8 +167,8 @@ final class EntryLineRepository extends ServiceEntityRepository
     }
 
     /**
-     * The validated lines of every lettrable account, with their account and third party: what the
-     * lettering's list adds up per account and third party.
+     * The validated lines of every lettrable account, with their account and third party, a closed
+     * exercise's left out: what the lettering's list adds up per account and third party.
      *
      * @return list<EntryLine>
      */
@@ -175,8 +178,10 @@ final class EntryLineRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('l')
             ->addSelect('a', 't')
             ->join('l.entry', 'e')
+            ->join('e.exercise', 'x')
             ->join('l.account', 'a')
             ->leftJoin('l.thirdParty', 't')
+            ->andWhere('x.closed = false')
             ->andWhere('e.state = :validated')
             ->andWhere('a.lettrable = true')
             ->setParameter('validated', EntryState::Validated)
