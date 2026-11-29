@@ -165,8 +165,11 @@ final class DocumentController extends AbstractController
         if (!$files->exists($dossierId, $key)) {
             throw new NotFoundHttpException('The pièce’s file is missing.');
         }
-        $response = new StreamedResponse(static function () use ($files, $dossierId, $key): void {
-            $stream = $files->readStream($dossierId, $key);
+        // Opened before the response exists: a storage that does not answer is then the « service
+        // indisponible » page (UnavailableServiceListener), never a PDF whose headers have left
+        // with no body - which every browser shows as a PDF it cannot load.
+        $stream = $files->readStream($dossierId, $key);
+        $response = new StreamedResponse(static function () use ($stream): void {
             fpassthru($stream);
             fclose($stream);
         });

@@ -55,6 +55,15 @@ final class StorageCheckCommand extends Command
             if ($this->storage->read($path) !== $contents) {
                 throw new \RuntimeException('Le fichier relu n’est pas celui qui a été écrit.');
             }
+            // As a pièce is served (DocumentController::download()): read as a stream, which the
+            // S3 client opens through PHP's own TLS rather than curl's.
+            $step = 'lire en flux';
+            $stream = $this->storage->readStream($path);
+            $streamed = stream_get_contents($stream);
+            fclose($stream);
+            if ($streamed !== $contents) {
+                throw new \RuntimeException('Le fichier relu en flux n’est pas celui qui a été écrit.');
+            }
             $step = 'taille';
             if ($this->storage->fileSize($path) !== \strlen($contents)) {
                 throw new \RuntimeException('La taille lue n’est pas celle du fichier écrit.');

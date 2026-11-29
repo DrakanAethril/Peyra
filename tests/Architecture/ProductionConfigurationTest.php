@@ -124,6 +124,23 @@ final class ProductionConfigurationTest extends TestCase
         }
     }
 
+    /**
+     * The image copies Debian's root certificates alone and names them with SSL_CERT_FILE, which
+     * the PHP command line honours but the FrankenPHP server did not: S3 objects are read as
+     * streams through fopen(), and every pièce opened in production failed on « certificate verify
+     * failed » until PHP was told where the bundle is (measured on the production image).
+     */
+    public function testPhpIsToldWhereTheRootCertificatesAre(): void
+    {
+        $bundle = '/etc/ssl/certs/ca-certificates.crt';
+        $dockerfile = (string) file_get_contents(self::ROOT.'/Dockerfile');
+        $ini = (string) file_get_contents(self::ROOT.'/frankenphp/conf.d/20-app.prod.ini');
+
+        self::assertStringContainsString('COPY --from=frankenphp_prod_builder '.$bundle.' '.$bundle, $dockerfile);
+        self::assertMatchesRegularExpression('#^openssl\.cafile = '.preg_quote($bundle, '#').'$#m', $ini);
+        self::assertMatchesRegularExpression('#^curl\.cainfo = '.preg_quote($bundle, '#').'$#m', $ini);
+    }
+
     public function testTheServersOwnFilesNeverReachGitNorTheImage(): void
     {
         $gitignore = (string) file_get_contents(self::ROOT.'/.gitignore');
