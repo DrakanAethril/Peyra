@@ -11,8 +11,8 @@ use Brick\Math\BigRational;
 /**
  * A loan's amortisation table (lot 3 inventory and lot 5 financing), a pure function: the capital,
  * the rate of one period in percent (an annual rate for yearly payments, the caller divides it for
- * another periodicity) and the number of periods. Each period's interest is the capital still owed
- * × the rate, to the cent; at constant annuities the annuity is C × i ÷ (1 − (1 + i)⁻ⁿ) to the cent
+ * another periodicity - exactly, as a fraction: 4,10 % ÷ 12) and the number of periods. Each period's
+ * interest is the capital still owed × the rate, to the cent; at constant annuities the annuity is C × i ÷ (1 − (1 + i)⁻ⁿ) to the cent
  * (C ÷ n at a nil rate) and the amortisation is what it leaves; at constant amortisation the
  * amortisation is C ÷ n. The last period repays what is left, so that the amortisations add up to
  * the capital exactly (InvestmentRounding).
@@ -22,7 +22,7 @@ final class LoanSchedule
     /** @var list<LoanRow> */
     public readonly array $rows;
 
-    public function __construct(public readonly LoanMode $mode, public readonly Money $capital, public readonly BigDecimal $ratePercent, public readonly int $periods)
+    public function __construct(public readonly LoanMode $mode, public readonly Money $capital, public readonly BigDecimal|BigRational $ratePercent, public readonly int $periods)
     {
         if ($periods < 1 || $capital->isNegative() || $ratePercent->isNegative()) {
             throw new \InvalidArgumentException('A loan has a capital, a rate and at least one period.');
