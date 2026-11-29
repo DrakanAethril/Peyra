@@ -23,6 +23,9 @@
     {% if section is null or rows is empty %}
         <twig:Px:Empty icon="book-text" title="Aucun mouvement" text="{{ section ? 'La section ' ~ section.code ~ ' n’a aucun mouvement' : 'L’axe ' ~ axis.code ~ ' n’a pas de section' }} du {{ window.from|date_fr }} au {{ window.to|date_fr }}."/>
     {% else %}
+        {# Read outside the table: inside <twig:Px:Table>, `rows` is the component's own prop. #}
+        {% set closing_balance = (rows|last).balance %}
+        {% set movement_count = rows|length %}
         <twig:Px:Table caption="Grand livre analytique de {{ section.code }} · {{ section.label }}">
             <thead><tr>
                 <th scope="col">Date</th>
@@ -49,8 +52,7 @@
                 {% endfor %}
             </tbody>
             <tfoot>
-                {% set last = rows|last %}
-                <tr class="px-table__total"><th scope="row" colspan="5">Solde de {{ section.code }} au {{ window.to|date_fr }} · {{ rows|length }} mouvement{{ rows|length > 1 ? 's' : '' }}</th><td></td><td></td><td class="px-u-num">{{ last.balance|balance }}</td></tr>
+                <tr class="px-table__total"><th scope="row" colspan="5">Solde de {{ section.code }} au {{ window.to|date_fr }} · {{ movement_count }} mouvement{{ movement_count > 1 ? 's' : '' }}</th><td></td><td></td><td class="px-u-num">{{ closing_balance|balance }}</td></tr>
             </tfoot>
         </twig:Px:Table>
     {% endif %}

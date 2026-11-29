@@ -165,6 +165,31 @@ final class EntryGridScreensTest extends WebTestCase
         self::assertSame([], $client->getContainer()->get(DossierContext::class)->within($dossier, static fn (): array => $client->getContainer()->get(EntryRepository::class)->findAll()));
     }
 
+    public function testTheMonthIsReadInTheSameQueriesWhateverItsEntries(): void
+    {
+        [$client, $dossier] = $this->school();
+        $counts = [];
+        $id = $dossier->getId();
+        // A first visit is noted (« dernier passage », journal of accesses): not the grid's reading.
+        $client->request('GET', $this->url($dossier, '/accounting/entry?journal=ACH&period=2026-01-01'));
+        foreach ([1, 6] as $round => $entries) {
+            $dossier = $client->getContainer()->get(EntityManagerInterface::class)->find(Dossier::class, $id) ?? throw new \LogicException('The dossier is saved.');
+            for ($i = 0; $i < $entries; ++$i) {
+                $this->entry($dossier, 'ACH', '2026-01-'.(10 + $round * 6 + $i), 'FA-'.$round.$i, ['607000 D 100.00', '445660 D 20.00', '401000/F0001 C 120.00'], true);
+                $this->entry($dossier, 'ACH', '2026-01-'.(10 + $round * 6 + $i), 'FB-'.$round.$i, ['607000 D 50.00', '401000/F0001 C 50.00'], false);
+            }
+            $client->getContainer()->get(DossierContext::class)->leave();
+            $holder = $client->getContainer()->get('doctrine.debug_data_holder');
+            $holder->reset();
+            $client->request('GET', $this->url($dossier, '/accounting/entry?journal=ACH&period=2026-01-01'));
+            self::assertResponseIsSuccessful();
+            $counts[] = \count($holder->getData()['default'] ?? []);
+        }
+
+        // Step 7.5: lines, ventilation, reversals and the controls' catalogue are read once for the month.
+        self::assertSame($counts[0], $counts[1], 'Deux écritures ou douze : la grille du mois se lit en autant de requêtes.');
+    }
+
     /** @return array{KernelBrowser, Dossier} */
     private function school(): array
     {

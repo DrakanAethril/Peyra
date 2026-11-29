@@ -1,0 +1,20 @@
+{#
+ # A service the application leans on is down (App\EventListener\UnavailableServiceListener): the PDF
+ # producer or the files' storage. What happened, that nothing saved is lost, what to do.
+ #}
+{% extends 'layout/public.html.twig' %}
+
+{% block title %}Service indisponible · Peyra{% endblock %}
+
+{% block card %}
+    <div class="px-public__body">
+        {% if what == 'pdf' %}
+            <h1 class="px-public__title">Le document n’a pas pu être produit</h1>
+            <p class="px-u-center">Le service qui fabrique les PDF ne répond pas. Vos saisies ne sont pas touchées : réessayez dans un instant.</p>
+        {% else %}
+            <h1 class="px-public__title">Les fichiers du dossier sont indisponibles</h1>
+            <p class="px-u-center">Le stockage des pièces ne répond pas : le fichier n’a pas été enregistré ni lu. Vos écritures et vos autres saisies sont conservées ; réessayez dans un instant.</p>
+        {% endif %}
+        <twig:Px:Button variant="primary" size="lg" href="/" :block="true">Revenir à l’accueil</twig:Px:Button>
+    </div>
+{% endblock %}

@@ -26,6 +26,7 @@ use App\Service\Regulatory\RegulatorySync;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
@@ -137,5 +138,25 @@ final class DevDossiersCommandTest extends KernelTestCase
         $corrections = self::getContainer()->get(SqlCorrections::class);
         self::assertSame(0, SqlCorrections::misses($corrections->compare($assignments[0], $camilleDossier)));
         self::assertSame(2, SqlCorrections::misses($corrections->compare($assignments[0], $leaDossier)), 'Seven clients where five are asked, and no query for the payment delay.');
+
+        // The copies' list keeps a handed-in copy's count, read at its « Rendu » point (step 7.5): the
+        // second reading writes no base.
+        $pool = self::getContainer()->get(self::sqlCorrectionsPool());
+        self::assertInstanceOf(ArrayAdapter::class, $pool);
+        $pool->clear();
+        self::assertSame(0, $corrections->missesOf($assignments[0], $camilleDossier));
+        self::assertSame(2, $corrections->missesOf($assignments[0], $leaDossier));
+        $kept = array_map(static fn (mixed $value): mixed => \is_string($value) ? unserialize($value) : $value, array_values($pool->getValues()));
+        self::assertSame([0, 2], $kept, 'Both copies are handed in: both counts are kept.');
+        self::assertSame(2, $corrections->missesOf($assignments[0], $leaDossier), 'Read back from what was kept.');
+    }
+
+    /**
+     * Declared `string` on purpose: PHPStan reads the dev container, where the pool stores to the
+     * filesystem; the test one is an array (config/packages/cache.yaml).
+     */
+    private static function sqlCorrectionsPool(): string
+    {
+        return 'peyra.sql_corrections';
     }
 }

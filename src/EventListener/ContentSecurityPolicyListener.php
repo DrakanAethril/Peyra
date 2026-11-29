@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\EventListener;
+
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\HttpKernel\Event\ResponseEvent;
+use Symfony\Component\HttpKernel\KernelEvents;
+
+/**
+ * The Content-Security-Policy of every HTML page (step 7.5; DECISIONS 0.5b had left it here): the
+ * page runs only the scripts of its own origin - the importmap's modules, sql.js and its
+ * WebAssembly for the query tool - and the two inline scripts the importmap writes, allowed by
+ * their hash rather than a nonce: their text is the same from one page to the next, so Turbo, which
+ * keeps the head of the first page, never sees a script it would run again. Styles allow inline
+ * `style` attributes (a few templates set a width); frames, forms, images and fonts stay on the
+ * origin; the Mercure hub is added when it lives elsewhere. Another listener's own header is left
+ * as it is.
+ */
+final readonly class ContentSecurityPolicyListener
+{
+    public function __construct(
+        #[Autowire(env: 'default::MERCURE_PUBLIC_URL')]
+        private ?string $hubUrl = null,
+    ) {
+    }
+
+    #[AsEventListener(event: KernelEvents::RESPONSE, priority: -900)]
+    public function onResponse(ResponseEvent $event): void
+    {
+        $response = $event->getResponse();
+        if (!$event->isMainRequest() || $response->headers->has('Content-Security-Policy') || !str_starts_with((string) $response->headers->get('Content-Type', 'text/html'), 'text/html')) {
+            return;
+        }
+        $content = $response->getContent();
+        if (false === $content) {
+            return;
+        }
+        $response->headers->set('Content-Security-Policy', self::policy(self::inlineScriptHashes($content), self::origin($this->hubUrl)));
+    }
+
+    /**
+     * @param list<string> $hashes 'sha256-…' sources
+     */
+    public static function policy(array $hashes, ?string $hubOrigin): string
+    {
+        $connect = null === $hubOrigin ? "'self'" : "'self' ".$hubOrigin;
+
+        return implode('; ', [
+            "default-src 'self'",
+            "script-src 'self' 'wasm-unsafe-eval'".implode('', array_map(static fn (string $hash): string => " '".$hash."'", $hashes)),
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: blob:",
+            "font-src 'self'",
+            'connect-src '.$connect,
+            "frame-src 'self'",
+            "frame-ancestors 'self'",
+            "form-action 'self'",
+            "base-uri 'self'",
+            "object-src 'none'",
+        ]);
+    }
+
+    /** @return list<string> the 'sha256-…' of each inline script of the page, in order, once each */
+    public static function inlineScriptHashes(string $html): array
+    {
+        preg_match_all('#<script\b(?![^>]*\bsrc=)[^>]*>(.*?)</script>#is', $html, $matches);
+        $hashes = [];
+        foreach ($matches[1] as $script) {
+            $hashes[] = 'sha256-'.base64_encode(hash('sha256', $script, true));
+        }
+
+        return array_values(array_unique($hashes));
+    }
+
+    /** The scheme, host and port of the hub's public address; null when it is relative or absent. */
+    private static function origin(?string $url): ?string
+    {
+        $parts = parse_url((string) $url);
+        if (!\is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
+            return null;
+        }
+
+        return $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
+    }
+}

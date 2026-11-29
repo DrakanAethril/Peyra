@@ -10,6 +10,8 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\Period;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\AssistanceLevel;
+use App\Service\Analytics\AnalyticAllocations;
+use App\Service\Analytics\AnalyticCatalogue;
 
 /**
  * What the checks of one grid need, read once per request (JournalGrid::context()): the journal
@@ -24,6 +26,8 @@ final class GridContext
 
     /** @var array<string, ThirdParty> by auxiliary code, then by code */
     private array $thirdParties = [];
+
+    private ?AnalyticCatalogue $catalogue = null;
 
     /**
      * @param list<Account>                                            $accounts
@@ -52,6 +56,12 @@ final class GridContext
                 $this->thirdParties['c'.$thirdParty->getAuxiliaryCode()] = $thirdParty;
             }
         }
+    }
+
+    /** The dossier's analytic catalogue, read once for every group of the grid (step 7.5). */
+    public function analyticCatalogue(AnalyticAllocations $allocations): AnalyticCatalogue
+    {
+        return $this->catalogue ??= $allocations->catalogue($this->dossier);
     }
 
     public function account(string $number): ?Account

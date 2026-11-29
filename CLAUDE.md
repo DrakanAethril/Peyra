@@ -117,7 +117,12 @@ Application commands (`src/Command/`). **Three are scheduled** (`app:restore-poi
 bin/shot /_design shot.png [width] [height]        # capture a page with headless Chrome (on the host)
 bin/a11y <login> <path>…                           # WCAG 2.1 A/AA audit (axe-core outside the repo, PEYRA_AXE) + real Tab walk (PEYRA_A11Y_TABS=n)
 bin/doc-shots [name…]                              # replay the help's captures into public/aide/ (docs/aide/captures.json)
+bin/load crawl|class|submit|fec|prepare …          # load and N+1 measurements on the dev stack (step 7.5; PEYRA_LOAD_BASE, PEYRA_COMPOSE)
 ```
+
+In development every answer carries `X-Peyra-Queries: <n>; <ms>` (`QueryCountHeaderListener`, dev only): a count that
+grows with the dossier's rows is an N+1 - read a list's children by a fetch join, once (`EntryRepository::withLines()`),
+and pin it with a test that counts queries for two sizes (`EntryGridScreensTest`).
 
 `bin/a11y` uses axe-core (MPL-2.0), a development tool installed in a scratch folder (`npm i axe-core`), never in the repository nor in the image: a form field takes its `aria-label` on the `<input>`, never on the wrapper. The grids' keys are named in `GRID_SHORTCUTS` (assets/shortcuts/registry.js), which the student's aide-mémoire prints.
 
@@ -161,6 +166,11 @@ terminates TLS. What the repository holds for it, each piece pinned by `Producti
   forced `true` under `when@prod`.
 - The Caddyfile sends the base security headers on every answer (and drops `Server`); HSTS is
   `compose.prod.yaml`'s, through `CADDY_SERVER_EXTRA_DIRECTIVES` - on localhost it would stick.
+- **Content-Security-Policy** (`ContentSecurityPolicyListener`, every HTML page): scripts of the origin only, the
+  importmap's two inline scripts allowed by their sha256 (stable from page to page, so Turbo runs nothing twice),
+  `wasm-unsafe-eval` for sql.js. No inline `<script>` nor `on…=` attribute in a template: a script is a Stimulus
+  controller. A service the application leans on is down (Gotenberg, storage): a 503 that says which
+  (`UnavailableServiceListener`).
 - **`.env.prod.local.example`** names every variable production reads that Compose does not set:
   a new `%env()%` or `#[Autowire(env:)]` fails the test until it is added there.
 - **Three body-size ceilings**: nginx's `client_max_body_size 64m`, PHP's 64M/65M

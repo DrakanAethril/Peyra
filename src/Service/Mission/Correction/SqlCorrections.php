@@ -18,6 +18,8 @@ use App\Service\SqlLab\SqlResult;
 use App\Service\SqlLab\SqlResultComparator;
 use App\Service\SqlLab\SqlText;
 use App\Service\SqlLab\SqlVerdict;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * The queries of a mission corrected by their result (step 5.6, conception § 7): for each query
@@ -37,7 +39,27 @@ final readonly class SqlCorrections
         private SqlQueryRepository $queries,
         private SqlDatabaseFile $databases,
         private DossierContext $context,
+        #[Autowire(service: 'peyra.sql_corrections')]
+        private CacheInterface $cache,
     ) {
+    }
+
+    /**
+     * How many query tasks a copy misses, for the copies' list. Each copy's base costs about 0,2 s
+     * (7 s for a class of 35, step 7.5): a copy handed in is read at its « Rendu » point, which never
+     * changes, so its count is kept, keyed by that point and by the mission's tasks and answer-key
+     * queries; a copy still at work is counted again at each display.
+     */
+    public function missesOf(MissionAssignment $assignment, Dossier $dossier): int
+    {
+        $point = $this->progress->findOneFor($assignment, $dossier)?->getRestorePoint();
+        if (null === $point || !$point->isReady()) {
+            return self::misses($this->compare($assignment, $dossier));
+        }
+        $mission = $assignment->getMission();
+        $version = hash('xxh128', json_encode([$mission->getTasks(), $this->answerKeys->findOneByMission($mission)?->getQueries() ?? []], \JSON_THROW_ON_ERROR));
+
+        return $this->cache->get(\sprintf('misses.%d.%d.%s', (int) $assignment->getId(), (int) $point->getSnapshot()->getId(), $version), fn (): int => self::misses($this->compare($assignment, $dossier)));
     }
 
     /**
