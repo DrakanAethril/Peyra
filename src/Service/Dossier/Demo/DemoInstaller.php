@@ -23,6 +23,7 @@ use App\Repository\Accounting\JournalRepository;
 use App\Repository\Analytics\AnalyticAxisRepository;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Dossier\ExerciseRepository;
+use App\Repository\Dossier\PeriodRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Chart\AccountNumber;
@@ -142,6 +143,7 @@ final readonly class DemoInstaller
         private InvestmentStudies $investments,
         private InventoryWorks $inventory,
         private ExerciseRepository $inventoryExercises,
+        private PeriodRepository $periods,
         private SqlDatabaseFile $sqlDatabases,
         private SqlQueries $sqlQueries,
         private AssistanceLevels $assistanceLevels,
@@ -179,6 +181,7 @@ final readonly class DemoInstaller
         $chartFile = DemoChartFile::read($this->directory);
         $thirdPartyFile = DemoThirdPartyFile::read($this->directory.'/third_parties.yaml');
         $entryFile = DemoEntryFile::read($this->directory.'/entries.yaml');
+        $previousExerciseFile = DemoEntryFile::read($this->directory.'/exercise_2025.yaml');
         $templateFile = TemplateFile::read($this->directory.'/templates.yaml');
         $fixedAssetFile = DemoFixedAssetFile::read($this->directory.'/fixed_assets.yaml');
         $subscriptionFile = DemoSubscriptionFile::read($this->directory.'/subscriptions.yaml');
@@ -205,8 +208,13 @@ final readonly class DemoInstaller
         // An id first: the exercises enter the dossier's context.
         $this->entityManager->flush();
         $current = null;
+        // A closed exercise is opened first and closed once its entries are in (exercise_2025.yaml, review 5.8).
+        $toClose = [];
         foreach ($file->exercises as $exercise) {
-            $this->exercises->open($dossier, $exercise['code'], $exercise['start'], $exercise['end'], $exercise['closed']);
+            $this->exercises->open($dossier, $exercise['code'], $exercise['start'], $exercise['end']);
+            if ($exercise['closed']) {
+                $toClose[] = $exercise['code'];
+            }
             if ($exercise['start'] <= $file->dossierDate && $file->dossierDate <= $exercise['end']) {
                 $current = $exercise['start'];
             }
@@ -230,6 +238,8 @@ final readonly class DemoInstaller
         $this->context->within($dossier, function () use ($dossier, $payslipFile, $actor, &$payrollEntries): void {
             $payrollEntries = $this->payroll->install($dossier, $payslipFile, $actor);
         });
+        $this->installEntries($dossierId, $previousExerciseFile, $actor);
+        $this->closeExercises($dossierId, $toClose);
         $this->installEntries($dossierId, $entryFile, $actor, $payrollEntries);
         $dossier = $this->fresh($dossierId);
         $this->context->within($dossier, fn () => $this->installTemplates($dossier, $templateFile, $actor));
@@ -708,6 +718,28 @@ final readonly class DemoInstaller
                 }
             });
         }
+    }
+
+    /**
+     * The exercises the company file says closed, closed with their months once their entries are
+     * in - as the year-end closing will (lot 3): the demonstration installs a past year it never ran.
+     *
+     * @param list<string> $codes
+     */
+    private function closeExercises(int $dossierId, array $codes): void
+    {
+        $dossier = $this->fresh($dossierId);
+        $this->context->within($dossier, function () use ($dossier, $codes): void {
+            foreach ($this->inventoryExercises->findByDossier($dossier) as $exercise) {
+                if (\in_array($exercise->getCode(), $codes, true)) {
+                    $exercise->close();
+                    foreach ($this->periods->findByExercise($exercise) as $period) {
+                        $period->close();
+                    }
+                }
+            }
+            $this->entityManager->flush();
+        });
     }
 
     /** The dossier read again in an entity manager cleared of what the previous batch loaded. */

@@ -1,14 +1,16 @@
 # Menuiserie Vasseur SARL - two queries saved in Système d'information › Requêteur SQL (lot 5, step 5.6),
 # installed by DemoInstaller through SqlQueries: each is run on the dossier's teaching base at installation and
 # saved with its result, as a student's browser would have saved it. Written on the teaching schema
-# (TeachingSchema): French table names, amounts in euros.
+# (TeachingSchema): French table names, amounts in euros. The base holds the exercise 2025 too
+# (exercise_2025.yaml): a query on 2026 says so by its dates.
 queries:
   - title: Encours clients
     sql: |-
       SELECT t.code, t.nom, SUM(l.debit - l.credit) AS encours
       FROM ligne_ecriture l
+      JOIN ecriture e ON e.id = l.ecriture_id
       JOIN tiers t ON t.id = l.tiers_id
-      WHERE l.compte LIKE '411%'
+      WHERE l.compte LIKE '411%' AND e.date >= '2026-01-01'
       GROUP BY t.code, t.nom
       HAVING encours > 0
       ORDER BY encours DESC
@@ -18,6 +20,6 @@ queries:
       FROM ligne_ecriture l
       JOIN compte c ON c.numero = l.compte
       JOIN ecriture e ON e.id = l.ecriture_id
-      WHERE c.classe = 6 AND e.etat = 'validee'
+      WHERE c.classe = 6 AND e.etat = 'validee' AND e.date >= '2026-01-01'
       GROUP BY l.compte, c.intitule
       ORDER BY montant DESC
