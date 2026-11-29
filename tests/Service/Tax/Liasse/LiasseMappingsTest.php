@@ -71,7 +71,7 @@ final class LiasseMappingsTest extends TestCase
     public function testEveryAccountOfTheAnnexedTablesFindsItsRow(string $chart, string $day): void
     {
         $layout = (new StatementLayouts(\dirname(__DIR__, 4).'/fixtures/accounting/financial-statements'))->for($chart) ?? throw new \LogicException($chart);
-        $annex = self::mappings()->for($chart)?->annex ?? throw new \LogicException($chart);
+        $annex = (self::mappings()->for($chart) ?? throw new \LogicException($chart))->annex ?? throw new \LogicException($chart);
         $reference = (new ReferenceCharts(\dirname(__DIR__, 4).'/fixtures/pcg'))->get($chart) ?? throw new \LogicException($chart);
         $entered = LiasseForms::of(self::regulatoryOn($day))->enteredCodes();
 
