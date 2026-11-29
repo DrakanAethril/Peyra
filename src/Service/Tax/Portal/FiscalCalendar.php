@@ -10,7 +10,8 @@ use App\Service\Tax\Vat\VatPeriod;
 /**
  * The fiscal calendar's rules (step 3.2; design-ux.md § 3.2 « Échéancier fiscal »: deadlines at the
  * dossier's date, late ones in red), pure: a CA3 is filed and paid by a day of the month after its
- * period (fiscal.vat.ca3_due_day), and an obligation's state is read at the dossier's date.
+ * period (fiscal.vat.ca3_due_day), and an obligation's state is read at the dossier's date; the
+ * corporate tax's payments (step 3.7a) have their own state, `paymentState()`.
  */
 final class FiscalCalendar
 {
@@ -45,5 +46,21 @@ final class FiscalCalendar
         }
 
         return $today >= $dueOn->modify(\sprintf('-%d days', self::NEAR_DAYS)) ? FiscalDeadlineState::Near : FiscalDeadlineState::ToFile;
+    }
+
+    /**
+     * A payment the portal receives with no return to prepare first - the corporate tax's relevés 2571 and
+     * 2572 (step 3.7a): done once paid; before it opens, upcoming; then to file, near within NEAR_DAYS of
+     * its deadline, late past it.
+     */
+    public static function paymentState(\DateTimeImmutable $opensOn, \DateTimeImmutable $dueOn, bool $paid, \DateTimeImmutable $today): FiscalDeadlineState
+    {
+        return match (true) {
+            $paid => FiscalDeadlineState::Done,
+            $today < $opensOn => FiscalDeadlineState::Upcoming,
+            $today > $dueOn => FiscalDeadlineState::Late,
+            $today >= $dueOn->modify(\sprintf('-%d days', self::NEAR_DAYS)) => FiscalDeadlineState::Near,
+            default => FiscalDeadlineState::ToFile,
+        };
     }
 }
