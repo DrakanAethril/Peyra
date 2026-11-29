@@ -145,6 +145,8 @@ final readonly class Payments
     {
         $query = $this->entityManager->createQueryBuilder()
             ->select('l', 'e', 't')->from(EntryLine::class, 'l')->join('l.entry', 'e')->join('l.thirdParty', 't')
+            // A closed exercise's lines are history: its open items are the next one's opening balance.
+            ->join('e.exercise', 'x')->andWhere('x.closed = false')
             ->andWhere('e.dossier = :dossier')->setParameter('dossier', $dossier)
             ->andWhere('t.kind = :kind')->setParameter('kind', $direction->thirdPartyKind())
             ->andWhere('l.account = t.account')

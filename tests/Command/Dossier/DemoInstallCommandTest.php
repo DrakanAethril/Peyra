@@ -24,10 +24,12 @@ use App\Enum\Payroll\WorkingTime;
 use App\Enum\Shared\BtsProcess;
 use App\Enum\ThirdParty\PaymentMethod;
 use App\Enum\ThirdParty\ThirdPartyKind;
+use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\EntryLineRepository;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\EntrySubscriptionRepository;
 use App\Repository\Accounting\EntryTemplateRepository;
+use App\Repository\Analytics\AnalyticAxisRepository;
 use App\Repository\Analytics\BudgetRepository;
 use App\Repository\Assets\FixedAssetRepository;
 use App\Repository\Banking\BankRuleRepository;
@@ -46,6 +48,7 @@ use App\Service\Accounting\Lettering\LetteringBoard;
 use App\Service\Accounting\Subscription\SubscriptionRun;
 use App\Service\Accounting\Subscription\SubscriptionSchedule;
 use App\Service\Accounting\Template\TemplateCall;
+use App\Service\Analytics\AnalyticReader;
 use App\Service\Analytics\Budgets\BudgetReader;
 use App\Service\Assets\FixedAssetPlans;
 use App\Service\Banking\Proposal\PaymentProposals;
@@ -153,7 +156,23 @@ final class DemoInstallCommandTest extends KernelTestCase
         // The install clears the entity manager as it goes: what follows reads lazily, inside the dossier.
         $context->enter($vasseur);
         $entries = $context->within($vasseur, static fn (): array => self::getContainer()->get(EntryRepository::class)->findBy([], ['id' => 'ASC']));
-        self::assertCount(247, $entries, 'Les à-nouveaux, les écritures du trimestre (sans la paie), les deux abonnements de mars, les 16 écritures que la paie passe par la passerelle et les deux règlements de fin mars (day_to_day.yaml).');
+        self::assertCount(250, $entries, 'La reprise de 2025, les à-nouveaux, les écritures du trimestre (sans la paie), les deux abonnements de mars, les 16 écritures que la paie passe par la passerelle et les deux règlements de fin mars (day_to_day.yaml).');
+        // The exercise 2025 in the books (review 5.8): one validated entry, the closing balance and the summarised
+        // income statement (ouverture-2026.yaml), its result the opening's 120000; then closed with its months.
+        $reprise = array_values(array_filter($entries, static fn ($entry): bool => 'REPRISE-2025' === $entry->getDocument()))[0];
+        self::assertSame(['OD-2025-00001', '2025-12-31', true], [$reprise->getNumberLabel(), $reprise->getEntryDate()->format('Y-m-d'), $reprise->getExercise()->isClosed()]);
+        $result = 0;
+        foreach ($reprise->getLines() as $line) {
+            if (\in_array($line->getAccount()->getNumber()[0], ['6', '7'], true)) {
+                $result += $line->getCredit()->cents - $line->getDebit()->cents;
+            }
+        }
+        self::assertSame(3_642_500, $result, 'Résultat 2025 : 36 425,00, le 120000 des à-nouveaux.');
+        // A closed exercise's lines are history: the lettering reads the customers' open items once, on the opening.
+        $customers = self::getContainer()->get(AccountRepository::class)->findOneBy(['number' => '411000']) ?? throw new \LogicException('411000');
+        $lettering = self::getContainer()->get(EntryLineRepository::class)->findOnAccount($customers, null, true);
+        self::assertSame([], array_filter($lettering, static fn ($line): bool => 'REPRISE-2025' === $line->getEntry()->getDocument()));
+        self::assertNotSame([], array_filter($lettering, static fn ($line): bool => 'AN-2026-001' === $line->getEntry()->getDocument()));
         $opening = array_values(array_filter($entries, static fn ($entry): bool => 'AN-2026-001' === $entry->getDocument()))[0];
         self::assertSame(['AN-2026-00001', 'AN-2026-001', '2026-01-01', EntryOrigin::Opening, 67], [$opening->getNumberLabel(), $opening->getDocument(), $opening->getEntryDate()->format('Y-m-d'), $opening->getOrigin(), \count($opening->getLines())]);
         self::assertSame([45_926_031, 45_926_031], [$opening->totalDebit()->cents, $opening->totalCredit()->cents]);
@@ -181,8 +200,8 @@ final class DemoInstallCommandTest extends KernelTestCase
         }
         ksort($states);
         self::assertSame([
-            'ACH brouillard' => 4, 'ACH validée' => 47, 'AN validée' => 1, 'BQ1 brouillard' => 1, 'BQ1 validée' => 31, 'BQ2 brouillard' => 2, 'BQ2 validée' => 103, 'CAI brouillard' => 1,
-            'OD validée' => 10, 'VTE brouillard' => 2, 'VTE validée' => 45,
+            'ACH brouillard' => 4, 'ACH validée' => 47, 'AN validée' => 1, 'BQ1 brouillard' => 1, 'BQ1 validée' => 31, 'BQ2 brouillard' => 2, 'BQ2 validée' => 104, 'CAI brouillard' => 1,
+            'CAI validée' => 1, 'OD validée' => 11, 'VTE brouillard' => 2, 'VTE validée' => 45,
         ], $states, 'États par journal.');
         $drafts = array_map(static fn ($entry): string => $entry->getDocument(), array_values(array_filter($entries, static fn ($entry): bool => !$entry->isValidated())));
         sort($drafts);
@@ -469,6 +488,20 @@ final class DemoInstallCommandTest extends KernelTestCase
             }
             ksort($unmatched);
             self::assertSame(['F0009' => 384_000, 'F0018' => 49_440, 'F0019' => 2_520_000], $unmatched);
+
+            // Review 5.8: the till is funded on 02/03 (300,00 from the Banque Populaire) before it pays 223,68 on
+            // 31/03; the sales carry their family - the staircases of the quarter, validated: PF009 7 950,00 and
+            // four PF010 at 4 200,00 = 24 750,00.
+            $till = self::getContainer()->get(AccountRepository::class)->findOneBy(['number' => '530000']) ?? throw new \LogicException('530000');
+            $till = self::getContainer()->get(LedgerReader::class)->accountBalance($till, new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-03-31'), EntryScope::WithDrafts)->balance()->cents;
+            self::assertSame(30_000 - 22_368, $till);
+            $families = self::getContainer()->get(AnalyticAxisRepository::class)->findOneBy(['code' => 'FAMILLES']) ?? throw new \LogicException('FAMILLES');
+            $sold = [];
+            foreach (self::getContainer()->get(AnalyticReader::class)->balance($families, new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-03-31'), EntryScope::Validated) as $section) {
+                $sold[$section->section->getCode()] = $section->total()->products->cents;
+            }
+            self::assertSame(2_475_000, $sold['ESCALIERS'] ?? null);
+            self::assertSame(['AGENCEMENT', 'ESCALIERS', 'FENETRES', 'PORTES', 'VOLETS'], array_keys($sold));
 
             // The budget 2026's steps 5.3b: January sells 8 × 1 380,00 + 1 × 7 950,00 = 18 990,00,
             // collecting 3 798,00 of VAT; the forecast balance sheet balances; over the quarter PF001

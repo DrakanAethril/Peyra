@@ -1,0 +1,113 @@
+# Menuiserie Vasseur SARL - the two missions of lot 5 (review 5.8), from the plan's prepared data
+# (donnees/demo/missions.md: M5-A « Coût de revient et seuil de rentabilité », Mission 9 « Requêtes
+# SQL sur le dossier »), moved to the template's date, 31/03/2026: the template holds the first
+# quarter only, where missions.md plays them on 30/09 and 30/11 - so the costs are the quarter's and
+# the SQL questions ask what the quarter answers.
+#
+# What app:dev:dossiers (development only) does with them: each is created in the name of the
+# second-year class's first teacher, through the mission's own door; its answer key is played in the
+# answer key's copy - `answer.cost_study` is the study written there with the statement's keys (the
+# teacher opens it beside the student's: the tool computes both, MissionAnswerKey keeps no cost),
+# `answer.queries` the query joined to each query task, which the correction runs on the student's
+# base and compares by its result - and recorded; then both are given to that class's distribution,
+# in this order - the latest given is the one its dossiers play, and the costs need Pilotage open
+# (the Requêteur SQL belongs to no module) -, and `plays` are its first students'
+# work, by rank in the class's alphabetical order: a study, the tasks they tick, their queries and
+# whether they hand in. In production a mission always has its teacher: the same missions are
+# written by hand from missions.md. Amounts in euros, rates in percent, as on the screens.
+
+missions:
+  - title: "Requêtes SQL sur le dossier"
+    statement: |-
+      Le gérant veut un point sur le risque client au 31/03/2026. Dans Système d’information › Requêteur SQL, écrivez une requête par question sur la base du dossier, puis enregistrez-la en la joignant à sa tâche.
+      La base contient aussi l’exercice 2025 : ne retenez que les écritures datées de 2026.
+      Concluez dans « Tâche terminée » de la dernière tâche : niveau de relance proposé pour chaque facture en retard, délai de paiement comparé au délai légal (60 jours date de facture, ou 45 jours fin de mois).
+    due_days: 7
+    level: warnings
+    behaviour: propose
+    modules: [accounting]
+    activities: [A7.1, A7.2, A1.4]
+    tasks:
+      - { key: encours, title: "Clients les plus exposés", instruction: "Les clients dont l’encours (solde du 411000 en 2026) dépasse 10 000 €, du plus exposé au moins exposé : code, nom, encours.", check: query }
+      - { key: retards, title: "Factures échues non réglées", instruction: "Les factures de vente non lettrées échues au 31/03/2026 : client, pièce, échéance, montant, retard en jours, du plus grand retard au plus petit.", check: query }
+      - { key: delai, title: "Délai moyen de paiement", instruction: "Le délai moyen, en jours, entre la facture et son règlement, sur les factures de 2026 lettrées ; une ligne.", check: query }
+      - { key: conclusions, title: "Relances et délai légal", instruction: "Un niveau de relance par facture en retard, et le délai de paiement comparé au délai légal.", check: declared }
+    answer:
+      queries:
+        encours: |-
+          SELECT t.code, t.nom, SUM(l.debit - l.credit) AS encours
+          FROM ligne_ecriture l
+          JOIN ecriture e ON e.id = l.ecriture_id
+          JOIN tiers t ON t.id = l.tiers_id
+          WHERE l.compte = '411000' AND e.date >= '2026-01-01'
+          GROUP BY t.code, t.nom
+          HAVING encours > 10000
+          ORDER BY encours DESC
+        retards: |-
+          SELECT t.nom AS client, e.piece, l.echeance, l.debit AS montant,
+                 CAST(julianday('2026-03-31') - julianday(l.echeance) AS INTEGER) AS retard_jours
+          FROM ligne_ecriture l
+          JOIN ecriture e ON e.id = l.ecriture_id
+          JOIN tiers t ON t.id = l.tiers_id
+          WHERE l.compte = '411000' AND e.date >= '2026-01-01' AND l.debit > 0
+            AND l.lettrage IS NULL AND l.echeance < '2026-03-31'
+          ORDER BY retard_jours DESC, e.piece
+        delai: |-
+          SELECT ROUND(AVG(julianday(r.date) - julianday(f.date)), 1) AS delai_moyen_jours
+          FROM ligne_ecriture fl
+          JOIN ecriture f ON f.id = fl.ecriture_id
+          JOIN (SELECT pl.tiers_id, pl.lettrage, MAX(pe.date) AS date
+                FROM ligne_ecriture pl JOIN ecriture pe ON pe.id = pl.ecriture_id
+                WHERE pl.compte = '411000' AND pl.credit > 0 AND pl.lettrage IS NOT NULL
+                GROUP BY pl.tiers_id, pl.lettrage) r ON r.tiers_id = fl.tiers_id AND r.lettrage = fl.lettrage
+          WHERE fl.compte = '411000' AND fl.debit > 0 AND f.journal = 'VTE' AND f.date >= '2026-01-01'
+    plays:
+      # The first student answers the three questions right and hands in; the second keeps the
+      # threshold of missions.md (5 000 €, seven clients where five are asked) and hands in.
+      - { rank: 0, queries: { encours: answer, retards: answer, delai: answer }, declare: [conclusions], submit: true }
+      - rank: 1
+        queries:
+          encours: |-
+            SELECT t.code, t.nom, SUM(l.debit - l.credit) AS encours
+            FROM ligne_ecriture l JOIN ecriture e ON e.id = l.ecriture_id JOIN tiers t ON t.id = l.tiers_id
+            WHERE l.compte = '411000' AND e.date >= '2026-01-01'
+            GROUP BY t.code, t.nom HAVING encours > 5000 ORDER BY encours DESC
+          retards: answer
+        submit: true
+
+  - title: "Coût de revient et seuil de rentabilité"
+    statement: |-
+      La direction veut connaître le coût de revient des deux produits phares du premier trimestre 2026 - la fenêtre chêne 2 vantaux PF001 (nomenclature NOM-FEN-125) et l’escalier chêne quart tournant PF009 (NOM-ESC-QT14) - et savoir à partir de quel chiffre d’affaires l’atelier couvre ses charges fixes.
+      Dans Pilotage › Coûts, créez l’étude « Coûts du premier trimestre (mission) » sur l’axe des centres, du 01/01/2026 au 31/03/2026, comptes directs 601 et 602, main-d’œuvre directe à 32,00 € l’heure.
+      Centres auxiliaires : l’Administration se répartit à 50 % sur l’Atelier, 30 % sur la Pose et 20 % sur le Bureau d’études ; le Bureau d’études à 60 % sur l’Atelier, 30 % sur la Pose et 10 % sur l’Administration (prestations réciproques).
+      Unités d’œuvre : Atelier, l’heure de main-d’œuvre directe, 2 400 heures ; Pose, l’heure de pose, 520 heures.
+      Produits : PF001, 24 produites, 20 vendues à 1 380,00, 9 h de MOD, 9 h d’atelier et 4 h de pose par unité ; PF009, 3 produits et vendus à 7 950,00, 44 h de MOD, 44 h d’atelier et 12 h de pose ; les matières selon les nomenclatures, au coût du stock.
+      Coûts partiels : part variable de l’Atelier 40 % pour une activité normale de 2 500 heures, de la Pose 60 % pour 600 heures ; charges fixes spécifiques de l’escalier 300,00 (son gabarit de débit). Concluez sur le seuil, la date du point mort et le levier dans le commentaire de l’étude.
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [accounting, steering]
+    activities: [A5.1, A5.2]
+    tasks:
+      - { key: centres, title: "Répartir les charges indirectes", instruction: "Rôles des centres, clés des centres auxiliaires et unités d’œuvre de l’énoncé ; lisez le coût de l’heure de MOD atelier et de l’heure de pose.", check: declared }
+      - { key: couts, title: "Coûts de PF001 et de PF009", instruction: "Coût de production, coût de revient et résultat analytique de chaque produit, d’après ses nomenclatures et ses heures.", check: declared }
+      - { key: seuil, title: "Coûts partiels et seuil de rentabilité", instruction: "Marge sur coût variable, seuil de rentabilité, point mort, marge et indice de sécurité, levier ; commentez dans l’étude.", check: declared }
+    answer:
+      cost_study:
+        label: Coûts du premier trimestre (corrigé)
+        axis: CENTRES
+        start: '2026-01-01'
+        end: '2026-03-31'
+        direct_accounts: '601 602'
+        labour_rate: '32.00'
+        centres:
+          - { section: ADMINISTRATION, role: auxiliary, key: "ATELIER:50 POSE:30 BUREAU_ETUDES:20" }
+          - { section: BUREAU_ETUDES, role: auxiliary, key: "ATELIER:60 POSE:30 ADMINISTRATION:10" }
+          - { section: ATELIER, role: production, unit: "heure de main-d’œuvre directe", quantity: '2400', variable: '40', normal: '2500' }
+          - { section: POSE, role: distribution, unit: "heure de pose", quantity: '520', variable: '60', normal: '600' }
+        products:
+          - { article: PF001, produced: '24', sold: '20', price: '1380.00', hours: '9', units: "ATELIER:9 POSE:4", materials: "MP004:12,4 MP014:1,18 MP017:1 MP018:1 MP019:6 MP023:1 MP025:9 MP026:2,5 MC001:0,3 MC004:1,2" }
+          - { article: PF009, produced: '3', sold: '3', price: '7950.00', specific: '300.00', hours: '44', units: "ATELIER:44 POSE:12", materials: "MP003:0,62 MP002:0,18 MP012:1 MC001:1,5 MC002:1 MC005:3 MC003:0,5" }
+    plays:
+      # The first student builds the study as the statement says, ticks the three tasks and hands in.
+      - { rank: 0, study: true, declare: [centres, couts, seuil], submit: true }

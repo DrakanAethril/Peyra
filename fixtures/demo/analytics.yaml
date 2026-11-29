@@ -23,7 +23,7 @@ axes:
 keys:
   - { code: LOCAUX, label: Surfaces occupées, spec: "ATELIER:80 BUREAU_ETUDES:5 ADMINISTRATION:15" }
 
-# Ventilations par défaut (societe.yaml), et les comptes non incorporables (impôt sur les bénéfices,
+# Ventilations par défaut (societe.yaml, puis la revue 5.8), et les comptes non incorporables (impôt sur les bénéfices,
 # dotations exceptionnelles).
 accounts:
   - { account: '601000', spec: ATELIER }
@@ -32,6 +32,24 @@ accounts:
   - { account: '613200', spec: LOCAUX }
   - { account: '606100', spec: "ATELIER:85 ADMINISTRATION:15" }
   - { account: '606110', spec: "POSE:90 ADMINISTRATION:10" }
+  # Review 5.8: the other indirect charges the quarter carries, so that the centres bear the workshop's
+  # costs (the payroll stays out: the direct labour is valued at the study's rate, the rest is not
+  # ventilated by the payroll - lot 5, step 5.1, « non fait »).
+  - { account: '606300', spec: "ATELIER:80 ADMINISTRATION:20" }
+  - { account: '606400', spec: ADMINISTRATION }
+  - { account: '611000', spec: POSE }
+  - { account: '612200', spec: ATELIER }
+  - { account: '615500', spec: "ATELIER:70 POSE:30" }
+  - { account: '616100', spec: LOCAUX }
+  - { account: '622600', spec: ADMINISTRATION }
+  - { account: '624200', spec: POSE }
+  - { account: '625100', spec: "POSE:80 ADMINISTRATION:20" }
+  - { account: '626000', spec: "ADMINISTRATION:70 BUREAU_ETUDES:30" }
+  - { account: '627800', spec: ADMINISTRATION }
+  - { account: '633300', spec: ADMINISTRATION }
+  - { account: '644000', spec: ADMINISTRATION }
+  - { account: '646000', spec: ADMINISTRATION }
+  - { account: '651100', spec: BUREAU_ETUDES }
   - { account: '687000', non_incorporable: true }
   - { account: '695000', non_incorporable: true }
 

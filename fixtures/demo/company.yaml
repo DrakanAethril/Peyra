@@ -25,7 +25,8 @@ company:
   vat_regime: real_normal_monthly
   profit_tax_regime: is_real_normal
 
-# 2025 exists only through its opening balance and its comparatives: closed.
+# 2025 is in the books through one entry, its closing balance and its income statement
+# (exercise_2025.yaml, review 5.8), installed before the exercise is closed.
 exercises:
   - { code: '2025', start: '2025-01-01', end: '2025-12-31', closed: true }
   - { code: '2026', start: '2026-01-01', end: '2026-12-31', closed: false }

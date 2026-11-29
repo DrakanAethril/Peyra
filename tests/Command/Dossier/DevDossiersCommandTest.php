@@ -13,11 +13,15 @@ use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\ClassLevel;
 use App\Enum\Identity\EnrolmentOrigin;
 use App\Enum\Identity\EntryBasis;
+use App\Repository\Analytics\CostStudyRepository;
 use App\Repository\Dossier\DistributionRepository;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Mission\MissionAnswerKeyRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Repository\Mission\MissionProgressRepository;
+use App\Service\Dossier\DossierContext;
+use App\Service\Mission\Correction\SqlCorrections;
+use App\Service\Mission\CurrentMission;
 use App\Service\Regulatory\RegulatorySync;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -83,5 +87,54 @@ final class DevDossiersCommandTest extends KernelTestCase
         self::assertCount(5, $answerKey->getEntries());
         self::assertSame('2026-04-10', $dossiers[0]->getDossierDate()->format('Y-m-d'));
         self::assertTrue(self::getContainer()->get(MissionProgressRepository::class)->findOneFor($assignments[0], $dossiers[0])?->isSubmitted());
+    }
+
+    /**
+     * Review 5.8: a second-year class plays the two missions of lot 5 (second_year_missions.yaml) instead
+     * of lot 2's - the SQL mission, then the costs, the latest given; their answer keys recorded (the
+     * three queries; the study written in the copy); the first student hands both in, the second keeps
+     * missions.md's threshold and misses two queries of three, which the correction counts as gaps.
+     */
+    public function testTheSecondYearPlaysTheMissionsOfLotFive(): void
+    {
+        $tester = new CommandTester(new Application(self::bootKernel())->find('app:dev:dossiers'));
+        self::getContainer()->get(RegulatorySync::class)->run(new \DateTimeImmutable('2026-11-28 10:00'));
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $at = new \DateTimeImmutable('2026-01-01');
+        $year = new SchoolYear(new \DateTimeImmutable('2026-09-01'), new \DateTimeImmutable('2027-08-31'), $at);
+        $year->markCurrent();
+        $class = new SchoolClass($year, 'BTS CG 2', ClassLevel::Second, $at);
+        $lea = new User('uid:lea', 'lea.boyer', 'Léa Boyer', AccountKind::Student, EntryBasis::StudentGroup, ['student', 'cg-2'], $at);
+        $camille = new User('uid:camille', 'camille.dufour', 'Camille Dufour', AccountKind::Student, EntryBasis::StudentGroup, ['student', 'cg-2'], $at);
+        $martin = new User('uid:martin', 'prof.martin', 'Jean-Pierre Martin', AccountKind::Teacher, EntryBasis::TeacherGroup, ['teacher', 'cg-2'], $at);
+        foreach ([$year, $class, $lea, $camille, $martin, new Enrolment($lea, $class, EnrolmentOrigin::Directory, $at, null), new Enrolment($camille, $class, EnrolmentOrigin::Directory, $at, null), new TeacherClass($martin, $class, $at, null)] as $entity) {
+            $entityManager->persist($entity);
+        }
+        $entityManager->flush();
+        self::assertSame(0, $tester->execute([]));
+        self::assertStringContainsString('Mission « Coût de revient et seuil de rentabilité » donnée à BTS CG 2', $tester->getDisplay());
+
+        $assignments = self::getContainer()->get(MissionAssignmentRepository::class)->findBy([], ['id' => 'ASC']);
+        self::assertSame(['Requêtes SQL sur le dossier', 'Coût de revient et seuil de rentabilité'], array_map(static fn ($assignment): string => $assignment->getMission()->getTitle(), $assignments));
+        $answerKeys = self::getContainer()->get(MissionAnswerKeyRepository::class);
+        self::assertCount(3, $answerKeys->findOneByMission($assignments[0]->getMission())?->getQueries() ?? []);
+        $copy = $answerKeys->findOneByMission($assignments[1]->getMission())?->getDossier() ?? throw new \LogicException('The answer key is played.');
+        $studies = self::getContainer()->get(DossierContext::class)->within($copy, static fn (): array => array_map(static fn ($study): string => $study->getLabel(), self::getContainer()->get(CostStudyRepository::class)->findBy([], ['id' => 'ASC'])));
+        self::assertContains('Coûts du premier trimestre (corrigé)', $studies);
+
+        $lea = $entityManager->find(User::class, $lea->getId()) ?? throw new \LogicException('Léa exists.');
+        $camille = $entityManager->find(User::class, $camille->getId()) ?? throw new \LogicException('Camille exists.');
+        $leaDossier = self::getContainer()->get(DossierRepository::class)->findForStudent($lea)[0];
+        $camilleDossier = self::getContainer()->get(DossierRepository::class)->findForStudent($camille)[0];
+        $progress = self::getContainer()->get(MissionProgressRepository::class);
+        // Ranked by their sort name, « Camille Dufour » then « Léa Boyer » here (no directory surname).
+        self::assertTrue($progress->findOneFor($assignments[0], $camilleDossier)?->isSubmitted());
+        self::assertTrue($progress->findOneFor($assignments[1], $camilleDossier)?->isSubmitted());
+        self::assertTrue($progress->findOneFor($assignments[0], $leaDossier)?->isSubmitted());
+        self::assertSame('Coût de revient et seuil de rentabilité', self::getContainer()->get(CurrentMission::class)->of($leaDossier)?->getTitle(), 'The latest given is played.');
+
+        $corrections = self::getContainer()->get(SqlCorrections::class);
+        self::assertSame(0, SqlCorrections::misses($corrections->compare($assignments[0], $camilleDossier)));
+        self::assertSame(2, SqlCorrections::misses($corrections->compare($assignments[0], $leaDossier)), 'Seven clients where five are asked, and no query for the payment delay.');
     }
 }
