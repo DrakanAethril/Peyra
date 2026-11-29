@@ -118,11 +118,15 @@ final class FinancialStatements
     /**
      * The annexe's state of receivables (`debts` false) or of debts by term: per post of the layout's
      * list that holds something, its gross amount, the part at one year at most and the part at more
-     * than one year (the accounts the layout reads as long-term); then the total.
+     * than one year (the accounts the layout reads as long-term, less what `dueWithinYear` says of a
+     * loan account: the capital falling due in the next twelve months, from the loans' tables of the
+     * inventory work, step 3.5); then the total.
+     *
+     * @param array<array-key, Money> $dueWithinYear by account number
      *
      * @return list<TableRow> the posts, the total last; empty when none holds anything
      */
-    public static function maturities(StatementsReport $report, bool $debts): array
+    public static function maturities(StatementsReport $report, bool $debts, array $dueWithinYear = []): array
     {
         $layout = $report->layout;
         $rows = [];
@@ -137,7 +141,15 @@ final class FinancialStatements
                     continue;
                 }
                 $isLong = [] !== array_filter($layout->longTerm, static fn (string $prefix): bool => str_starts_with($account->number, $prefix));
-                $isLong ? $long = $long->plus($account->amount) : $short = $short->plus($account->amount);
+                if (!$isLong) {
+                    $short = $short->plus($account->amount);
+                    continue;
+                }
+                $within = $dueWithinYear[$account->number] ?? Money::zero();
+                $within = $within->compareTo($account->amount) > 0 ? $account->amount : $within;
+                $within = $within->isNegative() ? Money::zero() : $within;
+                $short = $short->plus($within);
+                $long = $long->plus($account->amount->minus($within));
             }
             if (!$short->isZero() || !$long->isZero()) {
                 $rows[] = new TableRow($post->post->label, [$short->plus($long), $short, $long]);

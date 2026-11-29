@@ -126,6 +126,9 @@ final class StocksAssistant implements InventoryAssistant
         foreach ($impairments as $account => $new) {
             $account = (string) $account;
             $previous = $context->opening($account)->negated();
+            if ($previous->isZero() && $new->isZero()) {
+                continue;
+            }
             $entry->debit($account, $previous)->credit($context->account(self::REPRISE), $previous);
             $entry->debit($context->account(self::DOTATION), $new)->credit($account, $new);
             $rows[] = [$account, null, null, null, null, $previous, $new];

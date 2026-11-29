@@ -40,6 +40,7 @@ final class InventoryWorkRepository extends ServiceEntityRepository
      */
     public function findLatestUpTo(Dossier $dossier, InventoryWorkKind $kind, \DateTimeImmutable $start): ?InventoryWork
     {
+        /** @var list<InventoryWork> $found */
         $found = $this->createQueryBuilder('w')
             ->join('w.exercise', 'x')
             ->andWhere('w.dossier = :dossier')->setParameter('dossier', $dossier)
@@ -49,6 +50,6 @@ final class InventoryWorkRepository extends ServiceEntityRepository
             ->setMaxResults(1)
             ->getQuery()->getResult();
 
-        return \is_array($found) && ($found[0] ?? null) instanceof InventoryWork ? $found[0] : null;
+        return $found[0] ?? null;
     }
 }

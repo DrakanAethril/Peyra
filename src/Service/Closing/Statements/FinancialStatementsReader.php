@@ -10,12 +10,14 @@ use App\Repository\Dossier\ExerciseRepository;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\LedgerReader;
 use App\Service\Accounting\Ledger\Totals;
+use App\Service\Closing\Inventory\InventoryLoans;
 
 /**
  * Reads a dossier's books for its financial statements (step 3.6) and hands them to the pure
  * FinancialStatements: the trial balance of the exercise of the dossier's date from its first day
  * up to that date (or its end once past), the previous exercise's whole when it carries entries (the
- * comparative), and for the annexe what the à-nouveaux opened on. Runs in the dossier's context.
+ * comparative), and for the annexe what the à-nouveaux opened on and the loans' capital due within a
+ * year (the inventory work's tables, step 3.5). Runs in the dossier's context.
  */
 final readonly class FinancialStatementsReader
 {
@@ -24,6 +26,7 @@ final readonly class FinancialStatementsReader
         private AccountRepository $accounts,
         private LedgerReader $reader,
         private StatementLayouts $layouts,
+        private InventoryLoans $loans,
     ) {
     }
 
@@ -64,7 +67,7 @@ final readonly class FinancialStatementsReader
             $report,
             FinancialStatements::provisions($layout, $movements),
             FinancialStatements::maturities($report, false),
-            FinancialStatements::maturities($report, true),
+            FinancialStatements::maturities($report, true, $this->loans->dueWithinYear($dossier, $exercise, $at)),
         );
     }
 

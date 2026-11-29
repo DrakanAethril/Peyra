@@ -132,7 +132,7 @@ final class InventoryWorks
         foreach ($plan as $account) {
             $byId[(int) $account->getId()] = $account->getNumber();
         }
-        foreach ($this->ledger->openingTotals($dossier, $exercise->getStartsOn(), $exercise->getEndsOn(), EntryScope::All) as $id => $totals) {
+        foreach ($this->ledger->openingTotals($dossier, $exercise->getStartsOn(), $exercise->getEndsOn(), EntryScope::WithDrafts) as $id => $totals) {
             if (isset($byId[$id])) {
                 $opening[$byId[$id]] = $totals->balance();
             }

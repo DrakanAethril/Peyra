@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Service\Closing\Inventory\Assistant;
 
 use App\Enum\Closing\InventoryWorkKind;
+use App\Service\Accounting\Entry\GridLine;
 use App\Service\Closing\Inventory\InventoryComputation;
 use App\Service\Closing\Inventory\InventoryContext;
 use App\Service\Closing\Inventory\InventoryTable;
-use App\Service\Accounting\Entry\GridLine;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 
