@@ -16,8 +16,8 @@ use Symfony\Component\Lock\LockFactory;
  * under the import's lock (LOCK_DSN, seen by `php` and `worker` alike) and in its own
  * transaction: a pass cut short is rolled back and run again by the next one.
  *
- * A pass the database gave up (a deadlock with a copy made at the same moment) is run again, up to
- * three times (TransactionRetry). A pass that fails otherwise stops the import: logged at error level (it reaches the operator), said on
+ * A pass the database gave up (a deadlock with a copy made at the same moment) is run again, up
+ * to six times (TransactionRetry). A pass that fails otherwise stops the import: logged at error level (it reaches the operator), said on
  * the progress page - « Relancer » or « Abandonner » -, never retried on its own. Each pass is
  * announced to the page.
  */

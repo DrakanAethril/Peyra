@@ -66,7 +66,7 @@ final class TransactionRetryTest extends TestCase
         self::assertSame(TransactionRetry::ATTEMPTS, $calls);
     }
 
-    public function testItGivesUpAfterThreeAttempts(): void
+    public function testItGivesUpAfterSixAttempts(): void
     {
         $calls = 0;
         $this->expectException(DeadlockException::class);
@@ -76,8 +76,21 @@ final class TransactionRetryTest extends TestCase
                 throw self::deadlock();
             });
         } finally {
-            self::assertSame(3, $calls, 'Trois verrous mortels de suite : la copie est dite en échec.');
+            self::assertSame(6, $calls, 'Six verrous mortels de suite : la copie est dite en échec.');
         }
+    }
+
+    public function testEachPauseIsLongerThanThePrevious(): void
+    {
+        // Half a unit to a unit times the attempt: 200-400 ms, then 400-800, then 600-1 200…
+        foreach ([1 => [200, 400], 2 => [400, 800], 5 => [1000, 2000]] as $attempt => [$low, $high]) {
+            for ($draw = 0; $draw < 50; ++$draw) {
+                $pause = TransactionRetry::pause($attempt, 400);
+                self::assertGreaterThanOrEqual($low, $pause);
+                self::assertLessThanOrEqual($high, $pause);
+            }
+        }
+        self::assertSame(0, TransactionRetry::pause(3, 0));
     }
 
     public function testAnyOtherFailureStopsAtOnce(): void
@@ -130,7 +143,7 @@ final class TransactionRetryTest extends TestCase
         $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('isOpen')->willReturn(true);
 
-        return new TransactionRetry($connection, $entityManager, $this->createStub(ManagerRegistry::class));
+        return new TransactionRetry($connection, $entityManager, $this->createStub(ManagerRegistry::class), 0);
     }
 
     private function connection(): Connection

@@ -63,19 +63,30 @@ final class DistributionScreensTest extends WebTestCase
         self::assertSelectorTextContains('main', '2 dossiers seront créés depuis « Menuiserie Vasseur SARL », un par étudiant, à la date du 01/04/2026.');
         $form = $crawler->filter('form[action="'.$base.'"]');
         $token = (string) $form->filter('input[name="_token"]')->attr('value');
+        $key = (string) $form->filter('input[name="launch"]')->attr('value');
+        self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $key);
 
-        $client->request('POST', $base, ['_token' => 'forged'] + $two);
+        $client->request('POST', $base, ['_token' => 'forged', 'launch' => $key] + $two);
         self::assertResponseStatusCodeSame(404);
-        $client->request('POST', $base, ['_token' => $token, 'class' => $cg1->getId(), 'pick' => [$students['lucas.bernard']], 'mode' => 'group']);
+        $client->request('POST', $base, ['_token' => $token] + $two);
+        self::assertResponseStatusCodeSame(404, 'A récapitulatif without its key.');
+        $client->request('POST', $base, ['_token' => $token, 'launch' => $key, 'class' => $cg1->getId(), 'pick' => [$students['lucas.bernard']], 'mode' => 'group']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('main', 'Le groupe 1 n’a qu’un membre');
+        self::assertSelectorExists('input[name="launch"][value="'.$key.'"]');
 
-        $client->request('POST', $base, ['_token' => $token] + $two);
+        $distributions = $client->getContainer()->get(DistributionRepository::class);
+        $before = \count($distributions->findAll());
+        $client->request('POST', $base, ['_token' => $token, 'launch' => $key] + $two);
         self::assertResponseStatusCodeSame(303);
-        $distribution = $client->getContainer()->get(DistributionRepository::class)->findOneBy([], ['id' => 'DESC']);
+        $distribution = $distributions->findOneBy([], ['id' => 'DESC']);
         self::assertNotNull($distribution);
         $page = '/teacher/library/distributions/'.$distribution->getId();
         self::assertResponseRedirects($page);
+        // « Distribuer » sent a second time (a double click, a repeated request): the same distribution, nothing more.
+        $client->request('POST', $base, ['_token' => $token, 'launch' => $key] + $two);
+        self::assertResponseRedirects($page);
+        self::assertCount($before + 1, $distributions->findAll());
         // The copies were made once the answer had left (kernel.terminate).
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('main', 'Distribution terminée · 2 dossiers prêts sur 2');

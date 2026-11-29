@@ -72,6 +72,7 @@ final class DistributeController extends AbstractController
             'template' => $dossier,
             'plan' => $this->plan($dossier, $request, $planner, $me, DistributionChoices::fromQuery($request)),
             'error' => null,
+            'launch_key' => self::launchKey(),
         ]);
     }
 
@@ -82,20 +83,31 @@ final class DistributeController extends AbstractController
         if (!$this->isCsrfTokenValid('distribute-'.$dossier->getId(), $request->request->getString('_token'))) {
             throw new NotFoundHttpException('A stale form.');
         }
+        $key = PostValue::trimmed($request, 'launch');
+        if (1 !== preg_match('/^[0-9a-f]{32}$/', $key)) {
+            throw new NotFoundHttpException('A récapitulatif without its key.');
+        }
         $class = $planner->classFor($me, PostValue::nullableInt($request, 'class')) ?? throw new NotFoundHttpException('Not a class of the current year.');
         $plan = $planner->plan($dossier, $class, DistributionChoices::fromPost($request));
         try {
-            $distribution = $distributions->launch($plan, $me, $clock->now());
+            $distribution = $distributions->launch($plan, $me, $clock->now(), $key);
         } catch (DistributionRefused $refused) {
             return $this->render('library/distribute_summary.html.twig', [
                 'template' => $dossier,
                 'plan' => $plan,
                 'error' => $refused->getMessage(),
+                'launch_key' => $key,
             ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
         }
         $this->addFlash('status', 'Distribution lancée : '.lcfirst($plan->sentence()).' Les copies se font en arrière-plan.');
 
         return $this->redirectToRoute('app_library_distribution', ['id' => $distribution->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    /** The récapitulatif's key: sent twice, « Distribuer » makes one distribution (Distributions::launch()). */
+    private static function launchKey(): string
+    {
+        return bin2hex(random_bytes(16));
     }
 
     /** Whoever reads a template may hand it out (TemplateVoter::DISTRIBUTE); anything else is a 404. */

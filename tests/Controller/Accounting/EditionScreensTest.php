@@ -157,6 +157,38 @@ final class EditionScreensTest extends WebTestCase
         self::assertStringStartsWith('PK', (string) $client->getInternalResponse()->getContent());
     }
 
+    public function testAnEditionTooHeavyForOnePdfIsPrintedMonthByMonth(): void
+    {
+        [$client, $dossier] = $this->school();
+        // A March entry of 3 001 lines: the journals and the general ledger pass EditionPdfVolume::MAX_LINES.
+        $client->getContainer()->get(DossierContext::class)->enter($dossier);
+        $this->entry($dossier, 'ACH', '2026-03-02', 'FA-LOURDE', [...array_fill(0, 3000, '607000 D 1.00'), '401000/F0001 C 3000.00'], false, 'Facture détaillée');
+        $client->getContainer()->get(DossierContext::class)->leave();
+
+        foreach (['general-ledger', 'journals'] as $edition) {
+            $screen = $this->url($dossier, '/accounting/editions/'.$edition);
+            $crawler = $client->request('GET', $screen);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorNotExists('main .px-pagehead a[href^="'.$screen.'.pdf"]');
+            $alert = self::spaces($crawler->filter('main .px-alert')->text());
+            self::assertStringContainsString('un aperçu PDF en tient au plus 3 000. Imprimez-la mois par mois', $alert);
+            self::assertSame(['janvier 2026', 'février 2026', 'mars 2026'], $crawler->filter('main .px-alert a')->each(static fn (Crawler $link): string => $link->text()));
+            self::assertSame(
+                $screen.'.pdf?from=2026-03-01&to=2026-03-15',
+                $crawler->filter('main .px-alert a')->last()->attr('href'),
+            );
+
+            // The whole window is not sent to Gotenberg: back to the screen and its months.
+            $client->request('GET', $screen.'.pdf');
+            self::assertResponseRedirects($screen.'?from=2026-01-01&to=2026-03-15', 303);
+
+            // A month that fits is printed.
+            $client->request('GET', $screen.'.pdf?from=2026-02-01&to=2026-02-28');
+            self::assertResponseIsSuccessful();
+            self::assertStringStartsWith('%PDF-', (string) $client->getInternalResponse()->getContent());
+        }
+    }
+
     /**
      * ines.morel's dossier, her teacher placed; signed in as her.
      *

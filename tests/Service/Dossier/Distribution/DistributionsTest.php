@@ -130,6 +130,22 @@ final class DistributionsTest extends KernelTestCase
         self::assertCount(4, array_filter($again->lines, static fn ($line): bool => $line->holds));
     }
 
+    public function testTheSameRecapitulatifSentTwiceMakesOneDistribution(): void
+    {
+        $plan = self::getContainer()->get(DistributionPlanner::class)->plan($this->template, $this->schoolClass, DistributionChoices::first());
+        $distributions = self::getContainer()->get(Distributions::class);
+        $first = $distributions->launch($plan, $this->teacher, new \DateTimeImmutable(self::AT), str_repeat('a1', 16));
+        $again = $distributions->launch($plan, $this->teacher, new \DateTimeImmutable(self::AT), str_repeat('a1', 16));
+
+        self::assertSame($first->getId(), $again->getId());
+        self::assertSame(1, $this->rows('SELECT COUNT(*) FROM distribution WHERE template_id = ?', $this->template->getId()));
+        self::assertSame(4, $this->rows('SELECT COUNT(*) FROM distribution_copy WHERE distribution_id = ?', $first->getId()));
+
+        // Another récapitulatif is another gesture: the teacher may hand the template out again.
+        $other = $distributions->launch($plan, $this->teacher, new \DateTimeImmutable(self::AT), str_repeat('b2', 16));
+        self::assertNotSame($first->getId(), $other->getId());
+    }
+
     public function testTheStartingPointIsATeachersToDelete(): void
     {
         $distribution = $this->launch(DistributionChoices::first());

@@ -21,7 +21,9 @@
         <twig:block name="actions">
             {% if not report.isEmpty %}
                 <twig:Px:ExportMenu xlsx="{{ path(edition_route ~ '_export', {dossier: dossier.id, format: 'xlsx'}|merge(kept)) }}" csv="{{ path(edition_route ~ '_export', {dossier: dossier.id, format: 'csv'}|merge(kept)) }}"/>
-                <twig:Px:Button variant="primary" icon="printer" href="{{ path(edition_route ~ '_pdf', {dossier: dossier.id}|merge(kept)) }}" target="_blank" rel="noopener" data-turbo="false">Aperçu PDF</twig:Px:Button>
+                {% if pdf is not defined or pdf.fits %}
+                    <twig:Px:Button variant="primary" icon="printer" href="{{ path(edition_route ~ '_pdf', {dossier: dossier.id}|merge(kept)) }}" target="_blank" rel="noopener" data-turbo="false">Aperçu PDF</twig:Px:Button>
+                {% endif %}
             {% endif %}
         </twig:block>
     </twig:Px:PageHead>
@@ -34,6 +36,13 @@
     {{ include('accounting/_edition_tabs.html.twig') }}
 
     {% if error %}<twig:Px:Alert tone="danger">{{ error }}</twig:Px:Alert>{% endif %}
+    {% if pdf is defined and not pdf.fits and not report.isEmpty %}
+        {# EditionPdfVolume: past MAX_LINES Gotenberg would not finish; the same edition, month by month. #}
+        <twig:Px:Alert tone="info">
+            Cette édition compte {{ pdf.lines|number_format(0, ',', ' ') }} lignes : un aperçu PDF en tient au plus {{ constant('App\\Service\\Accounting\\Edition\\EditionPdfVolume::MAX_LINES')|number_format(0, ',', ' ') }}. Imprimez-la mois par mois, ou resserrez la sélection :
+            {% for month in pdf.months %}<a class="px-link" href="{{ path(edition_route ~ '_pdf', {dossier: dossier.id}|merge(kept)|merge({from: month.from|date('Y-m-d'), to: month.to|date('Y-m-d')})) }}" target="_blank" rel="noopener" data-turbo="false">{{ month.from|period }}</a>{{ not loop.last ? ' · ' : '.' }}{% endfor %}
+        </twig:Px:Alert>
+    {% endif %}
 
     <twig:Px:Card :flush="true">
         {{ edition_filters }}

@@ -8,6 +8,7 @@ use App\Entity\Accounting\Journal;
 use App\Entity\Dossier\Dossier;
 use App\Repository\Accounting\JournalRepository;
 use App\Service\Accounting\Edition\EditionExports;
+use App\Service\Accounting\Edition\EditionPdfVolume;
 use App\Service\Accounting\Edition\Editions;
 use App\Service\Accounting\Edition\EditionWindow;
 use App\Service\Accounting\Edition\JournalEdition;
@@ -51,6 +52,9 @@ final class JournalsEditionController extends AbstractController
     public function pdfView(Dossier $dossier, Request $request, Editions $editions, JournalEdition $edition, JournalRepository $journals, PdfRenderer $renderer): Response
     {
         $reading = $this->read($dossier, $request, $editions, $edition, $journals);
+        if (!$reading['pdf']->fits()) {
+            return $this->redirectToRoute('app_accounting_edition_journals', ['dossier' => $dossier->getId(), ...array_filter(self::keep($reading['window'], $reading['scope'], ['journal' => $reading['journal']?->getCode()]))], Response::HTTP_SEE_OTHER);
+        }
 
         return self::pdf($renderer, 'accounting/edition/pdf/journals.html.twig', ['orientation' => 'landscape', ...$reading], null === $reading['journal'] ? 'journaux' : 'journal '.$reading['journal']->getCode(), $dossier);
     }
@@ -63,7 +67,7 @@ final class JournalsEditionController extends AbstractController
         return TableExport::response(EditionExports::journals($reading['report']), ExportFormat::from($format), 'journaux '.$dossier->getName());
     }
 
-    /** @return array{window: EditionWindow, scope: EntryScope, journal: ?Journal, report: JournalReport, report_header: ReportHeader, error: ?string} */
+    /** @return array{window: EditionWindow, scope: EntryScope, journal: ?Journal, report: JournalReport, pdf: EditionPdfVolume, report_header: ReportHeader, error: ?string} */
     private function read(Dossier $dossier, Request $request, Editions $editions, JournalEdition $edition, JournalRepository $journals): array
     {
         $window = $editions->window($dossier, QueryValue::trimmed($request, 'from'), QueryValue::trimmed($request, 'to'));
@@ -73,11 +77,14 @@ final class JournalsEditionController extends AbstractController
         $unknown = '' !== $code && null === $journal ? \sprintf('Le dossier n’a pas de journal %s : tous les journaux sont édités.', $code) : null;
         $error = implode(' ', array_filter([$window->error, $unknown])) ?: null;
 
+        $report = $edition->read($dossier, $window, $scope, $journal);
+
         return [
             'window' => $window,
             'scope' => $scope,
             'journal' => $journal,
-            'report' => $edition->read($dossier, $window, $scope, $journal),
+            'report' => $report,
+            'pdf' => EditionPdfVolume::of($report->lineCount(), $window),
             'report_header' => $editions->header($dossier, null === $journal ? 'Journaux' : 'Journal '.$journal->getCode().' · '.$journal->getLabel(), $window, $scope),
             'error' => $error,
         ];

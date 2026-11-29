@@ -14,6 +14,15 @@ final class FrenchFormatTest extends TestCase
     private const string N = "\u{00A0}";
     private const string M = "\u{2212}";
 
+    public function testANameAfterDeIsElidedBeforeAVowel(): void
+    {
+        self::assertSame('de Lucas Bernard', FrenchFormat::ofName('Lucas Bernard'));
+        self::assertSame('d’Inès Morel', FrenchFormat::ofName('Inès Morel'));
+        self::assertSame('d’Adam Roussel', FrenchFormat::ofName('Adam Roussel'));
+        self::assertSame('d’Émilie Faure', FrenchFormat::ofName('Émilie Faure'));
+        self::assertSame('d’Hugo Lenoir', FrenchFormat::ofName('Hugo Lenoir'));
+    }
+
     public function testAmounts(): void
     {
         self::assertSame('3'.self::T.'248,40', FrenchFormat::amount(Money::cents(324840)));

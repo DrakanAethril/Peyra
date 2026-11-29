@@ -21,7 +21,7 @@ use Symfony\Component\Lock\LockFactory;
  * again under the lock, so it is done once.
  *
  * A transaction the database gave up (a deadlock with the work on another dossier) is made again,
- * up to three times (TransactionRetry). A failure is logged at error level (it reaches the
+ * up to six times (TransactionRetry). A failure is logged at error level (it reaches the
  * operator), said on the point or the return, and announced to the dossier's tabs like a success:
  * the dossier holds what it held.
  */
