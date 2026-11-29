@@ -14,8 +14,10 @@ l'application.
 
 ## État du projet
 
-**En construction**, lot par lot. Rien n'est encore utilisable en classe. Peyra est développé pour
-l'Institution Beaupeyrat, qui l'utilisera ; l'application ne lui appartient pas (voir Licence).
+**Construit lot par lot, pas encore livré.** Rien n'est déployé : le dépôt est prêt pour une première
+livraison (pile de production, guide de l'administrateur, journal des versions) et l'application n'a
+pas encore servi en classe. Peyra est développé pour l'Institution Beaupeyrat, qui l'utilisera ;
+l'application ne lui appartient pas (voir Licence).
 
 ## Démarrer en développement
 
@@ -104,11 +106,15 @@ production), `openldap` (un annuaire fictif, versionné dans `frankenphp/ldap/`)
 ## En production
 
 Peyra se déploie avec `compose.yaml` et `compose.prod.yaml`, derrière un reverse proxy qui termine
-TLS. `docs/production.md` décrit les prérequis, les fichiers propres au serveur (dont un gabarit
-versionné, `.env.prod.local.example`), le premier déploiement, la mise à jour, le retour en arrière,
-la sauvegarde et les diagnostics (`/health`, `bin/console app:ldap:check`). Les fichiers des dossiers
-vont dans un compartiment S3 privé que crée la configuration Terraform de `infra/terraform/`, lancée
-par l'exploitant depuis sa machine avec son profil AWS (même document).
+TLS. `docs/production.md` est le guide de l'administrateur : prérequis, fichiers propres au serveur
+(dont un gabarit versionné, `.env.prod.local.example`), premier déploiement, mise à jour, retour en
+arrière, sauvegarde et restauration, changement des secrets, passage d'année, tâches planifiées,
+supervision, pannes et diagnostics. Les contrôles se lancent à la console :
+`bin/console app:ldap:check` (annuaire), `app:pdf:check` (Gotenberg), `app:storage:check` (stockage des
+fichiers), et `/health` dit si l'application répond. Les fichiers des dossiers vont dans un
+compartiment S3 privé que crée la configuration Terraform de `infra/terraform/`, lancée par
+l'exploitant depuis sa machine avec son profil AWS (même document). Le journal des versions est
+`config/changelog.yaml`, lu par l'écran `/changelog`.
 
 ## Licence
 

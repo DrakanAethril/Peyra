@@ -105,3 +105,25 @@
         }
     }
 }
+
+@layer px.layout {
+    .px-public__release {
+        display: grid;
+        gap: var(--px-space-6);
+
+        & h2 {
+            font-size: var(--px-fs-14);
+            margin: 0;
+        }
+
+        & h2 small {
+            color: var(--px-text-muted);
+            font-weight: 400;
+        }
+
+        & ul {
+            margin: 0;
+            padding-left: var(--px-space-16);
+        }
+    }
+}
