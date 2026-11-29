@@ -65,7 +65,7 @@
                 {% else %}
                     <twig:Px:Card title="Coûts des produits" meta="{{ result.products|length }} produit{{ result.products|length > 1 ? 's' : '' }}" :flush="true">
                         <twig:block name="actions">
-                            <twig:Px:ExportMenu id="export-costs" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'costs', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'costs', format: 'csv'}) }}"/>
+                            <twig:Px:ExportMenu :withheld="fill" id="export-costs" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'costs', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'costs', format: 'csv'}) }}"/>
                         </twig:block>
                         <twig:Px:Table caption="Coûts de chaque produit, du coût d’achat au résultat analytique">
                             <thead><tr>
@@ -105,7 +105,7 @@
                     {% if not fill %}
                         <twig:Px:Card title="Résultats analytiques" :flush="true">
                             <twig:block name="actions">
-                                <twig:Px:ExportMenu id="export-results" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'results', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'results', format: 'csv'}) }}"/>
+                                <twig:Px:ExportMenu :withheld="fill" id="export-results" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'results', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'results', format: 'csv'}) }}"/>
                             </twig:block>
                             <twig:Px:Table caption="Résultat analytique de chaque produit étudié">
                                 <thead><tr>
@@ -137,7 +137,7 @@
 
                         <twig:Px:Card title="Imputation des centres principaux" meta="Ce que les produits étudiés ont reçu de chaque centre" :flush="true">
                             <twig:block name="actions">
-                                <twig:Px:ExportMenu id="export-absorption" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'absorption', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'absorption', format: 'csv'}) }}"/>
+                                <twig:Px:ExportMenu :withheld="fill" id="export-absorption" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'absorption', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'absorption', format: 'csv'}) }}"/>
                             </twig:block>
                             <twig:Px:Table caption="Charges des centres principaux imputées aux produits étudiés">
                                 <thead><tr>

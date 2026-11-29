@@ -14,7 +14,7 @@
         <input type="hidden" name="view" value="ratios">
         <twig:Px:Card title="Ratios" meta="{{ reading.previousRatios is null ? 'Exercice précédent sans écritures : pas de colonne N-1' : 'N-1 lu sur les comptes, sans retraitement' }}" :flush="true">
             <twig:block name="actions">
-                <twig:Px:ExportMenu id="export-ratios" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'ratios', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'ratios', format: 'csv'})) }}"/>
+                <twig:Px:ExportMenu :withheld="fill" id="export-ratios" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'ratios', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'ratios', format: 'csv'})) }}"/>
             </twig:block>
             <twig:Px:Table caption="Ratios de structure, d’activité, de rentabilité et de rotation">
                 <thead><tr><th scope="col">Ratio</th><th scope="col" class="px-u-right">N</th><th scope="col" class="px-u-right">N-1</th><th scope="col">Unité</th><th scope="col">Calcul</th></tr></thead>

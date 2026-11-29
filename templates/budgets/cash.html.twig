@@ -133,7 +133,7 @@
                 {% if cash.investments is not empty %}
                     <twig:Px:Card title="Budget des investissements" :flush="true">
                         <twig:block name="actions">
-                            <twig:Px:ExportMenu id="export-investments" xlsx="{{ path('app_budgets_export', export|merge({table: 'investments', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'investments', format: 'csv'})) }}"/>
+                            <twig:Px:ExportMenu :withheld="fill" id="export-investments" xlsx="{{ path('app_budgets_export', export|merge({table: 'investments', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'investments', format: 'csv'})) }}"/>
                         </twig:block>
                         <twig:Px:Table caption="Montant, TVA, décaissement et amortissement de chaque investissement">
                             <thead><tr>
@@ -165,7 +165,7 @@
 
                 <twig:Px:Card title="Budget de TVA" meta="Régime réel normal mensuel" :flush="true">
                     <twig:block name="actions">
-                        <twig:Px:ExportMenu id="export-vat" xlsx="{{ path('app_budgets_export', export|merge({table: 'vat', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'vat', format: 'csv'})) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-vat" xlsx="{{ path('app_budgets_export', export|merge({table: 'vat', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'vat', format: 'csv'})) }}"/>
                     </twig:block>
                     <twig:Px:Table caption="TVA collectée, déductible, due et décaissée, mois par mois" class="px-budget-grid" :stickyFirst="true">
                         <thead><tr>
@@ -192,7 +192,7 @@
 
                 <twig:Px:Card title="Budget de trésorerie" meta="Encaissements et décaissements" :flush="true">
                     <twig:block name="actions">
-                        <twig:Px:ExportMenu id="export-cash" xlsx="{{ path('app_budgets_export', export|merge({table: 'cash', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'cash', format: 'csv'})) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-cash" xlsx="{{ path('app_budgets_export', export|merge({table: 'cash', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'cash', format: 'csv'})) }}"/>
                     </twig:block>
                     <twig:Px:Table caption="Trésorerie de début, encaissements, décaissements et trésorerie de fin, mois par mois" class="px-budget-grid" :stickyFirst="true">
                         <thead><tr>

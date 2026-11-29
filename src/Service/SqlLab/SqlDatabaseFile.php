@@ -24,15 +24,24 @@ final readonly class SqlDatabaseFile
     {
     }
 
-    /** A new temporary file holding the dossier's base: the caller deletes it. */
-    public function write(Dossier $dossier): string
+    /**
+     * A new temporary file holding the dossier's base: the caller deletes it. The tables `withheld`
+     * are created empty: what the viewer's profile does not read (review 5.8, SqlLabController).
+     *
+     * @param list<string> $withheld table names
+     */
+    public function write(Dossier $dossier, array $withheld = []): string
     {
         $path = tempnam(sys_get_temp_dir(), 'peyra-sql-');
         if (false === $path) {
             throw new \RuntimeException('No temporary file for the SQL base.');
         }
         try {
-            self::fill($path, $this->projection->rows($dossier));
+            $rows = $this->projection->rows($dossier);
+            foreach ($withheld as $table) {
+                $rows[$table] = [];
+            }
+            self::fill($path, $rows);
         } catch (\Throwable $error) {
             @unlink($path);
             throw $error;

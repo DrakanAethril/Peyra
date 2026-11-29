@@ -72,7 +72,7 @@
             <div class="px-stack">
                 <twig:Px:Card title="Série observée" meta="{{ forecast.n }} observations · {{ forecast.basis.label|lower }}" :flush="true">
                     <twig:block name="actions">
-                        <twig:Px:ExportMenu id="export-series" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'series', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'series', format: 'csv'}) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-series" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'series', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'series', format: 'csv'}) }}"/>
                     </twig:block>
                     <twig:Px:Table caption="Ventes observées, moyennes mobiles centrées, tendance et rapports">
                         <thead><tr>
@@ -124,7 +124,7 @@
 
                     <twig:Px:Card title="Coefficients saisonniers" meta="{{ forecast.seasons > 1 ? forecast.basis.label : 'Sans saisonnalité' }}" :flush="true">
                         <twig:block name="actions">
-                            <twig:Px:ExportMenu id="export-coefficients" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'coefficients', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'coefficients', format: 'csv'}) }}"/>
+                            <twig:Px:ExportMenu :withheld="fill" id="export-coefficients" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'coefficients', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'coefficients', format: 'csv'}) }}"/>
                         </twig:block>
                         <twig:Px:Table caption="Moyenne des rapports de chaque saison et coefficient corrigé">
                             <thead><tr>
@@ -151,7 +151,7 @@
 
                 <twig:Px:Card title="Prévisions" meta="{{ forecast.forecasts|length }} périodes après la dernière observation" :flush="true">
                     <twig:block name="actions">
-                        <twig:Px:ExportMenu id="export-forecast" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'forecast', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'forecast', format: 'csv'}) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-forecast" xlsx="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'forecast', format: 'xlsx'}) }}" csv="{{ path('app_budgets_export', {dossier: dossier.id, budget: budget.id, table: 'forecast', format: 'csv'}) }}"/>
                     </twig:block>
                     <twig:Px:Table caption="Tendance, coefficient saisonnier et prévision de chaque période">
                         <thead><tr>

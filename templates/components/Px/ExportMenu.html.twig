@@ -1,9 +1,11 @@
 {#
  # Px:ExportMenu - « Exporter » and its menu of formats (lot 1, step 1.5: every list exports to a
  # spreadsheet), the avatar's menu pattern (menu_controller.js): the button opens it, ↑ ↓ choose,
- # Escape closes. `xlsx` and `csv` are the download addresses, with the list's filters.
+ # Escape closes. `xlsx` and `csv` are the download addresses, with the list's filters. `withheld`
+ # draws nothing: a calculation table at « Aucun filet » is not exported by the student (review 5.8).
  #}
-{% props xlsx, csv, id = 'export-menu', label = 'Exporter' %}
+{% props xlsx, csv, id = 'export-menu', label = 'Exporter', withheld = false %}
+{% if not withheld %}
 <div{{ attributes.defaults({class: 'px-menubutton'}) }} data-controller="menu" data-action="keydown->menu#keydown">
     <button type="button" class="px-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="{{ id }}" data-menu-target="button" data-action="menu#toggle">
         <twig:ux:icon name="download" aria-hidden="true"/><span>{{ label }}</span><twig:ux:icon name="chevron-down" aria-hidden="true"/>
@@ -15,3 +17,4 @@
         </div>
     </div>
 </div>
+{% endif %}

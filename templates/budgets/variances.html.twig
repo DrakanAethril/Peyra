@@ -114,7 +114,7 @@
                     {% set parts = table == 'margin' ? sales_variances.margin : sales_variances.turnover %}
                     <twig:Px:Card title="{{ title }}" meta="{{ budget.variances.months }} mois · un écart positif est favorable" :flush="true">
                         <twig:block name="actions">
-                            <twig:Px:ExportMenu id="export-{{ table }}" xlsx="{{ path('app_budgets_export', export|merge({table: table, format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: table, format: 'csv'})) }}"/>
+                            <twig:Px:ExportMenu :withheld="fill" id="export-{{ table }}" xlsx="{{ path('app_budgets_export', export|merge({table: table, format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: table, format: 'csv'})) }}"/>
                         </twig:block>
                         <twig:Px:Table caption="{{ title }}, par produit puis décomposé">
                             <thead><tr>
@@ -167,7 +167,7 @@
                 {% if cost_variances %}
                     <twig:Px:Card title="Écarts sur coûts" meta="{{ budget.variances.article }} · production réelle {{ cost_variances.production|quantity }} · un écart positif est défavorable" :flush="true">
                         <twig:block name="actions">
-                            <twig:Px:ExportMenu id="export-costs" xlsx="{{ path('app_budgets_export', export|merge({table: 'costs', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'costs', format: 'csv'})) }}"/>
+                            <twig:Px:ExportMenu :withheld="fill" id="export-costs" xlsx="{{ path('app_budgets_export', export|merge({table: 'costs', format: 'xlsx'})) }}" csv="{{ path('app_budgets_export', export|merge({table: 'costs', format: 'csv'})) }}"/>
                         </twig:block>
                         <twig:Px:Table caption="Coût préétabli de la production réelle, coût réel et écarts de chaque élément">
                             <thead><tr>

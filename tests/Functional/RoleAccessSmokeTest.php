@@ -14,6 +14,7 @@ use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\EmploymentTerms;
 use App\Entity\Payroll\PayrollEstablishment;
 use App\Entity\ThirdParty\ThirdParty;
+use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Accounting\JournalType;
 use App\Enum\Banking\PaymentDirection;
 use App\Enum\Closing\InventoryWorkKind;
@@ -546,6 +547,38 @@ final class RoleAccessSmokeTest extends WebTestCase
             $actual[$role] = $client->getResponse()->getStatusCode();
         }
         self::assertSame(['student' => 302, 'teacher' => 302, 'admin' => 404, 'refused' => 302], $actual, '/restoring');
+
+        // At « Aucun filet » the student finds the figures (review 5.8): a calculation table does not export, the
+        // N / N-1 view draws N-1 alone; « Réalisé » has nothing to find; the teacher exports as before.
+        self::ensureKernelShutdown();
+        $client = static::createClient();
+        $student = $this->account($client, self::ACCOUNTS['student']);
+        \assert($student instanceof User);
+        $student->setAssistanceLevel(AssistanceLevel::None);
+        $client->getContainer()->get('doctrine')->getManager()->flush();
+        $exports = [
+            '/costs/'.$studyId.'/distribution.xlsx' => 404, '/costs/'.$studyId.'/partial.csv' => 404,
+            '/budgets/'.$budgetId.'/forecast.xlsx' => 404, '/budgets/'.$budgetId.'/cash.csv' => 404, '/budgets/'.$budgetId.'/actual.xlsx' => 200,
+            '/financial-analysis/sig.xlsx' => 404, '/financial-analysis/functional.csv' => 404,
+            '/investments/'.$investmentId.'/flows.xlsx' => 404, '/investments/'.$investmentId.'/loan.csv' => 404,
+        ];
+        foreach ($exports as $path => $status) {
+            $actual = [];
+            foreach (['student' => self::ACCOUNTS['student'], 'teacher' => self::ACCOUNTS['teacher']] as $role => $login) {
+                self::ensureKernelShutdown();
+                $client = static::createClient();
+                $this->submitLogin($client, $login);
+                $client->request('GET', '/d/'.$dossier.$path);
+                $actual[$role] = $client->getResponse()->getStatusCode();
+            }
+            self::assertSame(['student' => $status, 'teacher' => 200], $actual, $path);
+        }
+        self::ensureKernelShutdown();
+        $client = static::createClient();
+        $this->submitLogin($client, self::ACCOUNTS['student']);
+        $client->request('GET', '/d/'.$dossier.'/costs/'.$studyId);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.px-menubutton', 'No « Exporter » for a table the student fills.');
     }
 
     /**

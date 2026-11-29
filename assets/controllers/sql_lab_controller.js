@@ -282,9 +282,11 @@ export default class extends Controller {
         if (this.last === null || this.last.error) {
             return;
         }
+        // A text the spreadsheet would run as a formula is written behind an apostrophe (CsvText::guard, review 5.8).
+        const guard = (value) => (/^[=+\-@\t\r]/.test(value) && !/^[+-]?\d+([.,]\d+)?$/.test(value) ? `'${value}` : value);
         const quote = (value) => (/[;"\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value);
-        const lines = [this.last.columns.map(quote).join(';')];
-        this.last.rows.forEach((row) => lines.push(row.map((value) => quote(typeof value === 'number' ? String(value).replace('.', ',') : (text(value) ?? ''))).join(';')));
+        const lines = [this.last.columns.map((column) => quote(guard(column))).join(';')];
+        this.last.rows.forEach((row) => lines.push(row.map((value) => quote(typeof value === 'number' ? String(value).replace('.', ',') : guard(text(value) ?? ''))).join(';')));
         const blob = new Blob([`﻿${lines.join('\r\n')}\r\n`], { type: 'text/csv;charset=utf-8' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);

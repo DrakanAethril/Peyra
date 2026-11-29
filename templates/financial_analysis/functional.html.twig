@@ -18,7 +18,7 @@
                     {% if not fill %}
                         {% if functional.balanced %}<twig:Px:Badge tone="success" label="Équilibré"/>{% else %}<twig:Px:Badge tone="danger" label="Écart {{ functional.uses.minus(functional.resources)|amount }}"/>{% endif %}
                     {% endif %}
-                    <twig:Px:ExportMenu id="export-functional" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'functional', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'functional', format: 'csv'})) }}"/>
+                    <twig:Px:ExportMenu :withheld="fill" id="export-functional" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'functional', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'functional', format: 'csv'})) }}"/>
                 </twig:block>
                 <div class="px-split">
                     {% for side in [true, false] %}
@@ -56,7 +56,7 @@
 
             <twig:Px:Card title="Équilibre financier" :flush="true">
                 <twig:block name="actions">
-                    <twig:Px:ExportMenu id="export-indicators" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'indicators', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'indicators', format: 'csv'})) }}"/>
+                    <twig:Px:ExportMenu :withheld="fill" id="export-indicators" xlsx="{{ path('app_financial_analysis_export', export|merge({table: 'indicators', format: 'xlsx'})) }}" csv="{{ path('app_financial_analysis_export', export|merge({table: 'indicators', format: 'csv'})) }}"/>
                 </twig:block>
                 <twig:Px:Table caption="Fonds de roulement, besoin en fonds de roulement et trésorerie nette">
                     <thead><tr><th scope="col">Indicateur</th><th scope="col" class="px-u-right">Montant</th><th scope="col">Calcul</th></tr></thead>

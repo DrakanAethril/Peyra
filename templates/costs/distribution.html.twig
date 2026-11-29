@@ -77,7 +77,7 @@
             <div class="px-stack">
                 <twig:Px:Card title="Tableau de répartition des charges indirectes" meta="du {{ study.periodStart|date_fr }} au {{ study.periodEnd|date_fr }}" :flush="true">
                     <twig:block name="actions">
-                        <twig:Px:ExportMenu id="export-distribution" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'distribution', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'distribution', format: 'csv'}) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-distribution" xlsx="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'distribution', format: 'xlsx'}) }}" csv="{{ path('app_costs_export', {dossier: dossier.id, study: study.id, table: 'distribution', format: 'csv'}) }}"/>
                     </twig:block>
                     <twig:Px:Table caption="Répartition primaire et secondaire, unités d’œuvre">
                         <thead><tr>

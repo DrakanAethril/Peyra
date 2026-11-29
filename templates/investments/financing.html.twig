@@ -60,7 +60,7 @@
                 {% if loan %}
                     <twig:Px:Card title="Tableau d’amortissement de l’emprunt" meta="{{ loan.mode.label }}" :flush="true">
                         <twig:block name="actions">
-                            <twig:Px:ExportMenu id="export-loan" xlsx="{{ path('app_investments_export', export|merge({table: 'loan', format: 'xlsx'})) }}" csv="{{ path('app_investments_export', export|merge({table: 'loan', format: 'csv'})) }}"/>
+                            <twig:Px:ExportMenu :withheld="fill" id="export-loan" xlsx="{{ path('app_investments_export', export|merge({table: 'loan', format: 'xlsx'})) }}" csv="{{ path('app_investments_export', export|merge({table: 'loan', format: 'csv'})) }}"/>
                         </twig:block>
                         <twig:Px:Table caption="Capital dû, intérêts, amortissement et annuité de chaque année">
                             <thead><tr>
@@ -99,7 +99,7 @@
                 {% set comparison = calculation.comparison %}
                 <twig:Px:Card title="Comparaison des modes de financement" meta="Décaissements nets d’IS actualisés à {{ calculation.project.input.discountRate|decimal }} %" :flush="true">
                     <twig:block name="actions">
-                        <twig:Px:ExportMenu id="export-comparison" xlsx="{{ path('app_investments_export', export|merge({table: 'comparison', format: 'xlsx'})) }}" csv="{{ path('app_investments_export', export|merge({table: 'comparison', format: 'csv'})) }}"/>
+                        <twig:Px:ExportMenu :withheld="fill" id="export-comparison" xlsx="{{ path('app_investments_export', export|merge({table: 'comparison', format: 'xlsx'})) }}" csv="{{ path('app_investments_export', export|merge({table: 'comparison', format: 'csv'})) }}"/>
                     </twig:block>
                     <twig:Px:Table caption="Décaissements, économies d’IS et coût actualisé de chaque mode de financement">
                         <thead><tr>

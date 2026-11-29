@@ -8,8 +8,11 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierMember;
 use App\Entity\Identity\SchoolYear;
 use App\Entity\Identity\User;
+use App\Entity\Payroll\Employee;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Dossier\DossierProfile;
+use App\Enum\Payroll\ContractType;
+use App\Enum\Payroll\Sex;
 use App\Repository\Dossier\DossierMemberRepository;
 use App\Repository\Identity\SchoolYearRepository;
 use App\Service\Accounting\Ledger\EntryDraft;
@@ -125,6 +128,33 @@ final class RightsScreensTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    /** Review 5.8: the SQL tool's base holds back what the profile does not read on its screens - here the payroll. */
+    public function testTheSqlBaseHoldsBackWhatTheProfileDoesNotRead(): void
+    {
+        [$client, $dossier] = $this->group();
+        $client->getContainer()->get(DossierContext::class)->within($dossier, static function () use ($client, $dossier): void {
+            $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
+            $entityManager->persist(new Employee($dossier, 'S001', 'Vasseur', 'Paul', Sex::Male, new \DateTimeImmutable('1988-02-11'), ContractType::Permanent, new \DateTimeImmutable('2012-09-03')));
+            $entityManager->flush();
+        });
+        $employees = function (string $login) use ($client, $dossier): int {
+            $this->as($client, $login);
+            $client->request('GET', $this->url($dossier, '/sql/database.sqlite'));
+            self::assertResponseIsSuccessful();
+            $path = (string) tempnam(sys_get_temp_dir(), 'peyra-test-');
+            try {
+                file_put_contents($path, (string) $client->getResponse()->getContent());
+
+                return (int) new \PDO('sqlite:'.$path)->query('SELECT COUNT(*) FROM salarie')->fetchColumn();
+            } finally {
+                @unlink($path);
+            }
+        };
+
+        self::assertSame(0, $employees('ines.morel'), 'Comptable fournisseurs: the payroll is closed.');
+        self::assertSame(1, $employees('chloe.fabre'), 'Without a profile, everything reads.');
+    }
+
     public function testTheTrailIsReadFilteredAndExported(): void
     {
         [$client, $dossier] = $this->group();
@@ -147,7 +177,7 @@ final class RightsScreensTest extends WebTestCase
 
         $client->request('GET', $this->url($dossier, '/audit/export.csv?role=student'));
         self::assertResponseIsSuccessful();
-        $csv = (string) $client->getInternalResponse()->getContent();
+        $csv = (string) $client->getResponse()->getContent();
         self::assertStringContainsString('Date réelle;Date du dossier;Auteur;Rôle;Profil;Action;Détail', $csv);
         self::assertStringContainsString(';15/03/2026;Inès Morel;Étudiant;Comptable fournisseurs;Écriture enregistrée au brouillard;', $csv);
     }
@@ -174,7 +204,7 @@ final class RightsScreensTest extends WebTestCase
         self::assertCount(1, $crawler->filter('main tbody tr'));
         self::assertSame('Jean-Pierre Martin Enseignant', self::spaces($crawler->filter('main tbody tr td')->eq(2)->text()));
         $client->request('GET', $this->url($dossier, '/accesses/export.csv'));
-        $csv = (string) $client->getInternalResponse()->getContent();
+        $csv = (string) $client->getResponse()->getContent();
         self::assertSame(3, substr_count($csv, "\r\n"), $csv);
         self::assertStringContainsString(';Inès Morel;Étudiant;Comptable fournisseurs;Dossier ouvert;Ouverture du dossier', $csv);
     }

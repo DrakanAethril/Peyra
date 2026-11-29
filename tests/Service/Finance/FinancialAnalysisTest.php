@@ -78,6 +78,22 @@ final class FinancialAnalysisTest extends TestCase
         self::assertSame(6_723_000, $result->uses()->jsonSerialize());
     }
 
+    public function testTheVatOnFixedAssetsIsOutsideOperations(): void
+    {
+        // Review 5.8: 600 of VAT on a machine (445620), paid from the bank (512100 15 030 - 600 = 14 430): a receivable
+        // outside operations, as the BTS CG textbooks have it. Outside operations 700 + 600 = 1 300; operating assets
+        // unchanged at 15 100; active cash 400 + 14 430 = 14 830; BFRHE 1 300 - 1 800 = -500; FRNG unchanged.
+        $balance = array_map(static fn (AccountAmount $account): AccountAmount => '512100' === $account->number ? self::account('512100', '14430.00') : $account, self::balance());
+        $balance[] = self::account('445620', '600.00');
+        $report = FinancialStatements::compute(self::layout(), $balance);
+        self::assertTrue($report->isBalanced());
+        $result = FunctionalBalanceSheet::compute(StatementFigures::of($report), self::retreatments());
+
+        $cells = self::cents($result->cells());
+        self::assertSame([1_510_000, 130_000, 1_483_000, 2_203_000, 990_000, -50_000], [$cells['functional.ACE'], $cells['functional.ACHE'], $cells['functional.TA'], $cells['functional.FRNG'], $cells['functional.BFRE'], $cells['functional.BFRHE']]);
+        self::assertIdentities($result);
+    }
+
     public function testWithoutRetreatmentsTheUsesAreTheGrossAssets(): void
     {
         $result = FunctionalBalanceSheet::compute(self::figures(), Retreatments::none());

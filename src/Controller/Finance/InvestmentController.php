@@ -162,7 +162,11 @@ final class InvestmentController extends AbstractController
     {
         $this->read($dossier);
         $entity = $this->study($studies, $study);
-        $export = InvestmentReports::table($table, InvestmentStudyReader::calculate($entity), self::shown($this->fills($dossier, $levels), $entity)) ?? throw new NotFoundHttpException();
+        // At « Aucun filet » a student finds the figures: the export would write what the screen keeps back (review 5.8).
+        if ($this->fills($dossier, $levels)) {
+            throw new NotFoundHttpException();
+        }
+        $export = InvestmentReports::table($table, InvestmentStudyReader::calculate($entity), self::shown(false, $entity)) ?? throw new NotFoundHttpException();
 
         return TableExport::response($export, ExportFormat::from($format), $export->name.' '.$entity->getLabel());
     }
