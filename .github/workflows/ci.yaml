@@ -33,21 +33,21 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # A release commit - the note written on staging before the pull request to main - changes
-  # config/changelog.yaml and nothing else. Its code is its parent's, so running the whole suite
-  # again (about fifty minutes, twice over: the push and the pull request) tests nothing new. When
-  # the commit touches that file alone and its parent's three jobs (Checks and both halves of the
-  # one-process suite) succeeded, Checks only checks the file and the one-process jobs are skipped;
-  # Checks still reports, so a required status check would be satisfied as before.
+  # Code already tested is never tested again (the user's rule of 2026-11-29). This job finds the
+  # commit whose Checks run vouches for the code under test, waits for that run when it is still
+  # going (an idle runner polling the API), and tells Checks to skip the suite when it succeeded:
   #
-  # The parent's runs may still be going - the note is often pushed right after the code: this job
-  # then waits for them, an idle runner polling the API, rather than start the suite again. On a pull
-  # request the checkout is the merge into main, whose tree must equal the branch head's, or main
-  # would carry something the parent's runs never saw. Anything unexpected - a root commit, a parent
-  # with a red or missing run, an API that does not answer, a wait past an hour and a quarter -
-  # means the full run.
+  # - a pull request from staging whose head the push to staging is testing, or has tested: that
+  #   push run (the merge into main must have the head's tree, or main would carry something it
+  #   never saw);
+  # - a release commit - config/changelog.yaml alone changed, the note written before the pull
+  #   request to main - whose code is its parent's: the parent's push run.
+  #
+  # Checks then only checks the release file; it still reports, so a required status check would be
+  # satisfied as before. Anything unexpected - a root commit, a vouching run red or missing, an API
+  # that does not answer, a wait past an hour and a quarter - means the full run.
   release:
-    name: Release commit
+    name: Already tested
     runs-on: ubuntu-latest
     timeout-minutes: 85
     outputs:
@@ -58,41 +58,46 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Recognise a release commit
+      - name: Find the run that already tested this code
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          HEAD_REF: ${{ github.head_ref }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           git fetch --quiet --no-tags --depth=2 origin "$HEAD_SHA" || { echo "Cannot fetch $HEAD_SHA: full run."; exit 0; }
-          parent=$(git rev-parse --verify --quiet "$HEAD_SHA^1") || { echo "No parent: full run."; exit 0; }
           if [ "$(git rev-parse "$HEAD_SHA^{tree}")" != "$(git rev-parse "HEAD^{tree}")" ]; then
             echo "The merge with main differs from the branch head: full run."; exit 0
           fi
-          changed=$(git diff --name-only "$parent" "$HEAD_SHA")
-          if [ -z "$changed" ] || printf '%s\n' "$changed" | grep -qvx 'config/changelog.yaml'; then
-            echo "Not a release commit: full run."; exit 0
+          target=""
+          if [ "$HEAD_REF" = "staging" ]; then
+            target="$HEAD_SHA"; why="the push to staging of the same commit"
+          else
+            parent=$(git rev-parse --verify --quiet "$HEAD_SHA^1") || { echo "No parent: full run."; exit 0; }
+            changed=$(git diff --name-only "$parent" "$HEAD_SHA")
+            if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvx 'config/changelog.yaml'; then
+              target="$parent"; why="the release commit's parent"
+            fi
           fi
-          # Per job name: green once one of its runs succeeded, pending while one is still going,
-          # red otherwise. All three green: the release files only.
-          verdict='[.check_runs[] | select(.name == "Checks" or (.name | startswith("Tests in one process")))]
-            | group_by(.name)
-            | map(if any(.conclusion == "success") then "green" elif any(.status != "completed") then "pending" else "red" end)
-            | if length < 3 then "missing" elif all(. == "green") then "green" elif any(. == "red") then "red" else "pending" end'
+          [ -n "$target" ] || { echo "Code not tested elsewhere: full run."; exit 0; }
+          # Green once a Checks run of another workflow run succeeded on it, pending while one is still going.
+          verdict='[.check_runs[] | select(.name == "Checks" and (.html_url | contains("/runs/" + env.RUN_ID + "/") | not))]
+            | if length == 0 then "missing" elif any(.conclusion == "success") then "green" elif any(.status != "completed") then "pending" else "red" end'
           start=$SECONDS
           while :; do
-            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$parent/check-runs?per_page=100" --jq "$verdict") || state=error
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$target/check-runs?per_page=100" --jq "$verdict") || state=error
             case "$state" in
               green)
-                echo "Release commit on top of a green $parent: checking the release file only."
+                echo "Already tested by $why ($target): checking the release file only."
                 echo "only=true" >> "$GITHUB_OUTPUT"
                 exit 0 ;;
               pending) ;;
-              missing) [ $((SECONDS - start)) -lt 300 ] || { echo "$parent has no run of its three jobs: full run."; exit 0; } ;;
-              *) echo "$parent's runs are $state: full run."; exit 0 ;;
+              missing) [ $((SECONDS - start)) -lt 300 ] || { echo "No Checks run on $target: full run."; exit 0; } ;;
+              *) echo "Checks on $target is $state: full run."; exit 0 ;;
             esac
-            [ $((SECONDS - start)) -lt 4500 ] || { echo "$parent's runs still going after 75 minutes: full run."; exit 0; }
-            echo "Waiting for $parent's runs ($state)…"
+            [ $((SECONDS - start)) -lt 4500 ] || { echo "Checks on $target still going after 75 minutes: full run."; exit 0; }
+            echo "Waiting for Checks on $target ($state)…"
             sleep 60
           done
 
@@ -269,8 +274,10 @@ jobs:
   single-process:
     name: Tests in one process (${{ matrix.shard }}/2)
     needs: release
-    # Skipped on a release commit: its parent ran these very files.
-    if: needs.release.outputs.only != 'true'
+    # Once before production rather than at every push: these halves exist to catch a test that
+    # leaks global state into the next ones, which a release can wait for. They run on the pull
+    # request to main (whatever the release job found: they never ran on this code) and by hand.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
