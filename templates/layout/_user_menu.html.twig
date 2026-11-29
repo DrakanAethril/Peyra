@@ -39,7 +39,9 @@
             <a class="px-menu__item" role="menuitem" href="{{ path('app_about') }}"><twig:ux:icon name="info" aria-hidden="true"/>À propos</a>
             <a class="px-menu__item" role="menuitem" href="{{ path('app_changelog') }}"><twig:ux:icon name="history" aria-hidden="true"/>Journal des versions</a>
             <div class="px-menu__sep" role="separator"></div>
-            <a class="px-menu__item" role="menuitem" href="{{ logout_path() }}"><twig:ux:icon name="log-out" aria-hidden="true"/>Se déconnecter</a>
+            {# data-turbo-prefetch="false": Turbo prefetches a link on hover, and /logout signs out on a
+               GET - hovering alone would end the session, unseen until the next click (Formatool met it). #}
+            <a class="px-menu__item" role="menuitem" href="{{ logout_path() }}" data-turbo-prefetch="false"><twig:ux:icon name="log-out" aria-hidden="true"/>Se déconnecter</a>
         </div>
     </div>
 </div>
