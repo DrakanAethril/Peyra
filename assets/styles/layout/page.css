@@ -129,7 +129,13 @@
         grid-template-columns: 340px minmax(0, 1fr);
     }
 
+    /* The CA3 (maquette 3): the form, and the cadrage with the books at its right. */
+    .px-split--ca3 {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+
     @media (max-width: 1023.98px) {
+        .px-split--ca3,
         .px-split,
         .px-split--doc,
         .px-split--even,

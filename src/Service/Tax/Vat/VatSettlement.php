@@ -6,6 +6,8 @@ namespace App\Service\Tax\Vat;
 
 use App\Service\Accounting\Entry\GridLine;
 use App\Service\Document\Processing\PieceProposal;
+use App\Service\Shared\FrenchFormat;
+use App\Service\Shared\Money;
 
 /**
  * The liquidation entry of a VAT return (step 3.1b; maquette 3, « Écriture de liquidation »), from the
@@ -68,7 +70,7 @@ final class VatSettlement
             }
         }
         if (abs($rounding) > 50 * max(1, $taxLines)) {
-            return new VatSettlementProposal(null, $rounding, \sprintf('La déclaration s’écarte des écritures de la période de %s € : l’écart dépasse l’arrondi à l’euro. Cadrez la déclaration avant de la liquider.', number_format(abs($rounding) / 100, 2, ',', "\u{202F}")));
+            return new VatSettlementProposal(null, $rounding, \sprintf('La déclaration s’écarte des écritures de la période de %s € : l’écart dépasse l’arrondi à l’euro. Cadrez la déclaration avant de la liquider.', FrenchFormat::amount(Money::cents(abs($rounding)))));
         }
 
         $net = [];

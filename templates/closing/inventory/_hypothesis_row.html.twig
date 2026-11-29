@@ -1,0 +1,22 @@
+{# One line of a cycle's hypotheses (work.html.twig): `index`, `line` (null: empty), `line_errors`, `fields`, `exercise`. #}
+<tr>
+    {% for field in fields %}
+        {% set id = 'row-' ~ index ~ '-' ~ field.key %}
+        {% set name = 'rows[' ~ index ~ '][' ~ field.key ~ ']' %}
+        {% set value = line ? line[field.key] : field.blank %}
+        {% set error = line_errors[field.key] ?? null %}
+        <td{% if field.numeric %} class="px-u-right"{% endif %}>
+            {% if field.type.value in ['amount', 'hundredths'] %}
+                <twig:Px:AmountInput id="{{ id }}" name="{{ name }}" :value="line ? value : null" :grid="true" unit="{{ field.type.value == 'hundredths' ? '%' : null }}" :error="error" aria-label="{{ field.label }}"/>
+            {% elseif field.type.value == 'date' %}
+                <twig:Px:DateInput id="{{ id }}" name="{{ name }}" :reference="exercise.endsOn" :value="value ? date(value) : null" :error="error" aria-label="{{ field.label }}"/>
+            {% elseif field.type.value == 'choice' %}
+                <twig:Px:Select id="{{ id }}" name="{{ name }}" :options="field.options" value="{{ value }}" size="sm" :error="error" class="px-inventory__choice" aria-label="{{ field.label }}"/>
+            {% elseif field.type.value == 'flag' %}
+                <label class="px-check"><input type="checkbox" id="{{ id }}" name="{{ name }}" value="1"{% if value %} checked{% endif %}><span class="px-u-sr-only">{{ field.label }}</span></label>
+            {% else %}
+                <twig:Px:Input id="{{ id }}" name="{{ name }}" value="{{ line ? value : '' }}" size="sm" :error="error" class="{{ field.type.value in ['account', 'third_party', 'decimal', 'count'] ? 'px-u-code px-inventory__code' : 'px-inventory__text' }}" autocomplete="off" spellcheck="false" aria-label="{{ field.label }}"/>
+            {% endif %}
+        </td>
+    {% endfor %}
+</tr>

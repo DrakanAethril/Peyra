@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Tax\Corporate;
 
+use App\Service\Shared\Portal\WorkingDays;
 use Brick\Math\BigDecimal;
 
 /**
@@ -17,7 +18,8 @@ use Brick\Math\BigDecimal;
  *   is known, then the second brings the first two to twice the fraction of the last exercise's tax
  *   (without that tax, every instalment is the fraction of the last one's);
  * - the balance (relevé 2572) is the exercise's tax less the instalments paid, due on the millésime's
- *   day of the fourth month after the closing, the fifth after a closing on 31 December.
+ *   day of the fourth month after the closing, the fifth after a closing on 31 December;
+ * - a date that falls on a Saturday, a Sunday or a public holiday is carried to the next working day.
  */
 final class CorporateTaxSchedule
 {
@@ -56,7 +58,8 @@ final class CorporateTaxSchedule
             foreach ($rules->instalmentDates as $date) {
                 $day = new \DateTimeImmutable(\sprintf('%04d-%02d-%02d', $year, $date['month'], $date['day']));
                 if ($day >= $start && $day <= $end) {
-                    $days[] = $day;
+                    // A deadline on a day off is carried to the next working day (review 3.9).
+                    $days[] = WorkingDays::carried($day);
                 }
             }
         }
@@ -70,6 +73,6 @@ final class CorporateTaxSchedule
         $months = '12-31' === $end->format('m-d') ? $rules->balanceMonthsAfterDecemberClose : $rules->balanceMonthsAfterClose;
         $month = $end->modify('first day of this month')->modify(\sprintf('+%d months', $months));
 
-        return $month->setDate((int) $month->format('Y'), (int) $month->format('n'), min($rules->balanceDay, (int) $month->format('t')));
+        return WorkingDays::carried($month->setDate((int) $month->format('Y'), (int) $month->format('n'), min($rules->balanceDay, (int) $month->format('t'))));
     }
 }

@@ -131,6 +131,34 @@ final class VatSettlementTest extends TestCase
         self::assertNotNull($settlement->fault);
     }
 
+    /**
+     * A 2 % cash discount granted on a sale of 14 400,00 HT (operations-2026.md, May): 288,00 on 665000 and its
+     * VAT 57,60 on 445710 lower the taxable turnover; the cadrage reads 70 less 665 (review 3.9): 48 600 + 6 200
+     * - 288 = 54 512,00, which the return declares, rounded to 54 512.
+     */
+    public function testACashDiscountLowersTheTurnover(): void
+    {
+        $form = Ca3Form::of(self::regulatoryOn('2026-11-30'));
+        $entries = [...self::november(), self::entry(9, 'AV-1', [['665000', '288.00', ''], ['445710', '57.60', ''], ['411000', '', '345.60']])];
+        $reading = VatEntryReading::read($entries, self::rates(), self::eu());
+        $ca3 = Ca3Calculator::compute($form, $reading);
+        $turnover = VatReconciliation::reconcile($form, $ca3->values, $ca3, $reading, $entries)[0];
+        self::assertSame('Chiffre d’affaires (comptes 70, escomptes et créances irrécouvrables 665, 654)', $turnover->label);
+        self::assertSame([5451200, 0, 0], [$turnover->accounting, $turnover->unread, $turnover->gap()]);
+    }
+
+    /** A van sold 7 500,00 + VAT 1 500,00 in the month: the turnover's cadrage adds its price, 54 800 + 7 500 = 62 300,00. */
+    public function testAFixedAssetSoldAddsToTheTurnover(): void
+    {
+        $form = Ca3Form::of(self::regulatoryOn('2026-11-30'));
+        $entries = [...self::november(), self::entry(9, 'CES-I07', [['681120', '2150.00', ''], ['281820', '', '2150.00'], ['281820', '18991.67', ''], ['657000', '2508.33', ''], ['218200', '', '21500.00'], ['462000', '9000.00', ''], ['757000', '', '7500.00'], ['445710', '', '1500.00']])];
+        $reading = VatEntryReading::read($entries, self::rates(), self::eu());
+        $ca3 = Ca3Calculator::compute($form, $reading);
+        [$turnover, $collected] = VatReconciliation::reconcile($form, $ca3->values, $ca3, $reading, $entries);
+        self::assertSame(['Chiffre d’affaires (comptes 70, autres produits taxés)', 6230000, 0], [$turnover->label, $turnover->accounting, $turnover->gap()]);
+        self::assertSame([1184000, 0], [$collected->accounting, $collected->gap()]);
+    }
+
     /** @return list<VatEntryFact> */
     private static function november(): array
     {

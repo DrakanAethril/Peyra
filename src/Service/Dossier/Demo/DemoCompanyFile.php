@@ -86,7 +86,7 @@ final readonly class DemoCompanyFile
      *
      * @return array{title: string, description: string, level: TemplateLevel, processes: list<BtsProcess>}
      */
-    private static function library(array $card): array
+    public static function library(array $card): array
     {
         $level = TemplateLevel::tryFrom(self::string($card, 'level')) ?? throw new \InvalidArgumentException('library.level : first, second ou both.');
         $processes = [];

@@ -115,7 +115,8 @@ final class DevDossiersCommandTest extends KernelTestCase
         self::assertStringContainsString('Mission « Coût de revient et seuil de rentabilité » donnée à BTS CG 2', $tester->getDisplay());
 
         $assignments = self::getContainer()->get(MissionAssignmentRepository::class)->findBy([], ['id' => 'ASC']);
-        self::assertSame(['Requêtes SQL sur le dossier', 'Coût de revient et seuil de rentabilité'], array_map(static fn ($assignment): string => $assignment->getMission()->getTitle(), $assignments));
+        // Then the year's template with the two missions of lot 3 (review 3.9), a distribution of its own.
+        self::assertSame(['Requêtes SQL sur le dossier', 'Coût de revient et seuil de rentabilité', 'TVA du mois', 'Travaux d’inventaire et clôture'], array_map(static fn ($assignment): string => $assignment->getMission()->getTitle(), $assignments));
         $answerKeys = self::getContainer()->get(MissionAnswerKeyRepository::class);
         self::assertCount(3, $answerKeys->findOneByMission($assignments[0]->getMission())?->getQueries() ?? []);
         $copy = $answerKeys->findOneByMission($assignments[1]->getMission())?->getDossier() ?? throw new \LogicException('The answer key is played.');

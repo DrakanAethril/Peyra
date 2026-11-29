@@ -28,6 +28,9 @@ when@test:
         dbal:
             # "TEST_TOKEN" is typically set by ParaTest
             dbname_suffix: '_test%env(default::TEST_TOKEN)%'
+            # The queries are still collected (PaymentsTest counts them), not their backtraces: installing the
+            # year's template (review 3.9) runs tens of thousands of queries, and their backtraces outgrew 1 Go.
+            profiling_collect_backtrace: false
 
 when@prod:
     doctrine:

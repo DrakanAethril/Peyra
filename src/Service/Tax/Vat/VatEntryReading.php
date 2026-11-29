@@ -132,6 +132,11 @@ final class VatEntryReading
             } else {
                 $saleBase = self::baseLines($entry, [] === $deductible ? ['6', '7'] : ['7'], true);
                 [$found, $missing] = self::split($entry, VatOperation::DomesticSale, $collected, $saleBase, true, $rates);
+                if (null !== $missing && [] !== ($products = self::baseLines($entry, ['7'], true)) && \count($products) < \count($saleBase)) {
+                    // A sale of a fixed asset carries its charges beside its price (the dotation's complement, the book
+                    // value out on 657): the rate reads on the products alone (review 3.9).
+                    [$found, $missing] = self::split($entry, VatOperation::DomesticSale, $collected, $products, true, $rates);
+                }
                 array_push($items, ...$found);
                 if (null !== $missing) {
                     $apart[] = self::apart($entry, $missing, self::sum($collected));

@@ -14,10 +14,13 @@ final class FiscalCalendarTest extends TestCase
 {
     public function testADeadlineIsTheDayOfTheMonthAfterThePeriod(): void
     {
-        self::assertSame('2026-04-19', FiscalCalendar::dueOn(self::march(), 19)->format('Y-m-d'));
-        self::assertSame('2026-04-19', FiscalCalendar::dueOn(new VatPeriod(new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-03-31')), 19)->format('Y-m-d'), 'A quarter too.');
+        self::assertSame('2026-03-19', FiscalCalendar::dueOn(new VatPeriod(new \DateTimeImmutable('2026-02-01'), new \DateTimeImmutable('2026-02-28')), 19)->format('Y-m-d'));
+        // Sunday 19/04/2026 is carried to Monday 20/04, a quarter too.
+        self::assertSame('2026-04-20', FiscalCalendar::dueOn(self::march(), 19)->format('Y-m-d'));
+        self::assertSame('2026-04-20', FiscalCalendar::dueOn(new VatPeriod(new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-03-31')), 19)->format('Y-m-d'), 'A quarter too.');
         self::assertSame('2027-01-19', FiscalCalendar::dueOn(new VatPeriod(new \DateTimeImmutable('2026-12-01'), new \DateTimeImmutable('2026-12-31')), 19)->format('Y-m-d'));
-        self::assertSame('2026-02-28', FiscalCalendar::dueOn(new VatPeriod(new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-01-31')), 31)->format('Y-m-d'), 'Never past the month’s end.');
+        self::assertSame('2026-04-30', FiscalCalendar::dueOn(new VatPeriod(new \DateTimeImmutable('2026-03-01'), new \DateTimeImmutable('2026-03-31')), 31)->format('Y-m-d'), 'Never past the month’s end.');
+        self::assertSame('2026-03-02', FiscalCalendar::dueOn(new VatPeriod(new \DateTimeImmutable('2026-01-01'), new \DateTimeImmutable('2026-01-31')), 31)->format('Y-m-d'), 'Saturday 28/02 carried to Monday 02/03.');
     }
 
     public function testTheStatesAtTheDossiersDate(): void
