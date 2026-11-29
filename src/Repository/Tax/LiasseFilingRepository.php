@@ -36,7 +36,7 @@ final class LiasseFilingRepository extends ServiceEntityRepository
     /** @return list<LiasseFiling> the dossier's filings, the latest first */
     public function findOfDossier(Dossier $dossier): array
     {
-        return array_values($this->findBy(['dossier' => $dossier], ['filedOn' => 'DESC', 'id' => 'DESC']));
+        return $this->findBy(['dossier' => $dossier], ['filedOn' => 'DESC', 'id' => 'DESC']);
     }
 
     public function countOfDossier(Dossier $dossier): int

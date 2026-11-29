@@ -1,7 +1,7 @@
 {#
  # Fiscalité › Portail fiscal (simulé) (step 3.2; design-ux.md § 3.2 and A13): the company's simulated
  # « espace professionnel » - identification, the alerts of the fiscal calendar at the dossier's date,
- # the prepared returns to file, the corporate tax's relevés open (3.7a), and the history of the filings with their acknowledgement and payment.
+ # the prepared returns to file, the corporate tax's relevés open (3.7a), the tax return to file and filed (3.7b), and the history of the filings with their acknowledgement and payment.
  #}
 {% extends 'tax/_layout.html.twig' %}
 
@@ -60,6 +60,32 @@
                                     <td><twig:Px:Badge :of="slip.state"/></td>
                                     <td class="px-u-num">{% if slip.amount is not null and slip.amount > 0 %}{{ slip.amount|whole_euros }}{% endif %}</td>
                                     <td class="px-u-right"><twig:Px:Button size="sm" href="{{ path('app_tax_portal_corporate', {dossier: dossier.id, exercise: slip.exercise.code, slip: slip.key}) }}">{{ slip.paid ? 'Accusé' : 'Télédéclarer' }}</twig:Px:Button></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                </twig:Px:Card>
+            {% endif %}
+            {% if liasse_exercise or liasse_filings is not empty %}
+                {% set liasse_filed = liasse_filings|filter(filing => liasse_exercise and filing.exercise.id == liasse_exercise.id)|first %}
+                <twig:Px:Card title="Liasse fiscale" meta="2065 et annexes" :flush="true">
+                    <twig:Px:Table caption="Liasses fiscales" :rows="false">
+                        <thead><tr><th scope="col">Exercice</th><th scope="col">État</th><th scope="col">Accusé</th><th scope="col"><span class="px-u-sr-only">Action</span></th></tr></thead>
+                        <tbody>
+                            {% if liasse_exercise and not liasse_filed %}
+                                <tr>
+                                    <td>{{ liasse_exercise.code }}</td>
+                                    <td>{% if dossier.dossierDate > liasse_exercise.endsOn %}<twig:Px:Badge tone="warning">À déposer</twig:Px:Badge>{% else %}<span class="px-u-muted">À déposer après la clôture du {{ liasse_exercise.endsOn|date_fr }}</span>{% endif %}</td>
+                                    <td></td>
+                                    <td class="px-u-right"><twig:Px:Button size="sm" icon="send" href="{{ path('app_tax_portal_liasse', {dossier: dossier.id}) }}">Télédéclarer</twig:Px:Button></td>
+                                </tr>
+                            {% endif %}
+                            {% for filing in liasse_filings %}
+                                <tr>
+                                    <td>{{ filing.exercise.code }}</td>
+                                    <td>Déposée le {{ filing.filedOn|date_fr }}</td>
+                                    <td class="px-u-code">{{ filing.number }}</td>
+                                    <td class="px-u-right">{% if liasse_filed and filing.id == liasse_filed.id %}<twig:Px:Button size="sm" href="{{ path('app_tax_portal_liasse_receipt', {dossier: dossier.id}) }}">Accusé</twig:Px:Button>{% endif %}</td>
                                 </tr>
                             {% endfor %}
                         </tbody>

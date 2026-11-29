@@ -1,0 +1,20 @@
+{# The figures that sum up a tax return on the simulated portal (step 3.7b): the company, the exercise, the totals of the balance sheet, the turnover, the results and the 2065's frame C. Takes `bench`. #}
+{% set liasse_forms = bench.forms %}
+<dl class="px-facts">
+    <dt>Entreprise</dt><dd>{{ dossier.company.denomination }}</dd>
+    <dt>SIREN</dt><dd>{{ dossier.company.siren }}</dd>
+    <dt>Exercice</dt><dd>du {{ bench.exercise.startsOn|date_fr }} au {{ bench.exercise.endsOn|date_fr }}</dd>
+    <dt>Régime</dt><dd>{{ dossier.company.profitTaxRegime.label }}</dd>
+</dl>
+<twig:Px:Table caption="Liasse fiscale, chiffres principaux" :rows="false">
+    <thead><tr><th scope="col">Formulaire</th><th scope="col">Rubrique</th><th scope="col" class="px-u-right">Montant</th></tr></thead>
+    <tbody>
+        <tr><td>2050</td><td>Total de l’actif net</td><td class="px-u-num">{{ (bench.value(liasse_forms.role('assets_gross')) - bench.value(liasse_forms.role('assets_depreciation')))|whole_euros }}</td></tr>
+        <tr><td>2051</td><td>Total du passif</td><td class="px-u-num">{{ bench.value(liasse_forms.role('liabilities'))|whole_euros }}</td></tr>
+        <tr><td>2051</td><td>Résultat de l’exercice</td><td class="px-u-num">{{ bench.value(liasse_forms.role('balance_sheet_result'))|whole_euros }}</td></tr>
+        <tr><td>2053</td><td>Bénéfice ou perte</td><td class="px-u-num">{{ bench.value(liasse_forms.role('net_result'))|whole_euros }}</td></tr>
+        {% for role, label in liasse_forms.result2065 %}
+            <tr><td>2065</td><td>{{ label }}</td><td class="px-u-num">{{ bench.value('2065-' ~ role)|whole_euros }}</td></tr>
+        {% endfor %}
+    </tbody>
+</twig:Px:Table>
