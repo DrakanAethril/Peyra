@@ -23,7 +23,10 @@ when@test:
                 action_level: error
                 handler: nested
                 excluded_http_codes: [404, 405]
-                channels: ["!event"]
+                # Neither the queries nor an unbounded buffer: installing the year's template (review 3.9) buffered
+                # tens of thousands of them, and every error a test expects wrote them all to test.log (2 Go).
+                channels: ["!event", "!doctrine"]
+                buffer_size: 500
             nested:
                 type: stream
                 path: "%kernel.logs_dir%/%kernel.environment%.log"
