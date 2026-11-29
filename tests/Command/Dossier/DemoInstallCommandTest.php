@@ -168,6 +168,11 @@ final class DemoInstallCommandTest extends KernelTestCase
             }
         }
         self::assertSame(3_642_500, $result, 'Résultat 2025 : 36 425,00, le 120000 des à-nouveaux.');
+        // A closed exercise's lines are history: the lettering reads the customers' open items once, on the opening.
+        $customers = self::getContainer()->get(AccountRepository::class)->findOneBy(['number' => '411000']) ?? throw new \LogicException('411000');
+        $lettering = self::getContainer()->get(EntryLineRepository::class)->findOnAccount($customers, null, true);
+        self::assertSame([], array_filter($lettering, static fn ($line): bool => 'REPRISE-2025' === $line->getEntry()->getDocument()));
+        self::assertNotSame([], array_filter($lettering, static fn ($line): bool => 'AN-2026-001' === $line->getEntry()->getDocument()));
         $opening = array_values(array_filter($entries, static fn ($entry): bool => 'AN-2026-001' === $entry->getDocument()))[0];
         self::assertSame(['AN-2026-00001', 'AN-2026-001', '2026-01-01', EntryOrigin::Opening, 67], [$opening->getNumberLabel(), $opening->getDocument(), $opening->getEntryDate()->format('Y-m-d'), $opening->getOrigin(), \count($opening->getLines())]);
         self::assertSame([45_926_031, 45_926_031], [$opening->totalDebit()->cents, $opening->totalCredit()->cents]);
