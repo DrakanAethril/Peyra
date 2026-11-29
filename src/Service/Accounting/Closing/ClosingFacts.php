@@ -14,7 +14,7 @@ use App\Service\Shared\Money;
 final readonly class ClosingFacts
 {
     /**
-     * @param array<string, Money>|null $suspense  suspense accounts (471 to 475) not settled: number => balance
+     * @param array<int|string, Money>|null $suspense suspense accounts (471 to 475) not settled: number => balance (PHP makes the numbers integer keys)
      * @param list<string>|null         $vat       VAT periods not filed or not reconciled, in words; null: nothing to declare
      * @param list<string>|null         $bank      bank journals not reconciled up to the last day, in words; null: no bank journal moved
      * @param list<string>|null         $payroll   payroll months not closed or not posted, in words; null: no payslip

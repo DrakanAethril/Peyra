@@ -51,7 +51,7 @@ final class ClosingChecks
                 'Comptes d’attente',
                 [] === $facts->suspense,
                 'Les comptes d’attente (471 à 475) sont soldés.',
-                'Comptes d’attente non soldés : '.implode(', ', array_map(static fn (string $number, Money $balance): string => \sprintf('%s (%s %s)', $number, FrenchFormat::amount($balance->abs()), $balance->isNegative() ? 'C' : 'D'), array_keys($facts->suspense), array_values($facts->suspense))).'.',
+                'Comptes d’attente non soldés : '.implode(', ', array_map(static fn (int|string $number, Money $balance): string => \sprintf('%s (%s %s)', $number, FrenchFormat::amount($balance->abs()), $balance->isNegative() ? 'C' : 'D'), array_keys($facts->suspense), array_values($facts->suspense))).'.',
                 'Un compte d’attente range une opération dont on ignore encore l’imputation : à la clôture, chacune a trouvé son compte.',
                 'app_accounting_consultation',
                 ['account' => (string) array_key_first($facts->suspense)],
