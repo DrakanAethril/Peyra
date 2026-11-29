@@ -14,6 +14,12 @@
         overflow: visible;
     }
 
+    /* An ordinal (« 1er ») in the meta is raised without opening the line. */
+    .px-card__head small sup {
+        font-size: 0.7em;
+        line-height: 0;
+    }
+
     .px-card__head {
         display: flex;
         flex-wrap: wrap; /* the filters give way to a second line before the title is squeezed onto two */

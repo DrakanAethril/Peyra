@@ -110,8 +110,11 @@ Application commands (`src/Command/`). **Three are scheduled** (`app:restore-poi
 
 ```console
 bin/shot /_design shot.png [width] [height]        # capture a page with headless Chrome (on the host)
+bin/a11y <login> <path>…                           # WCAG 2.1 A/AA audit (axe-core outside the repo, PEYRA_AXE) + real Tab walk (PEYRA_A11Y_TABS=n)
 bin/doc-shots [name…]                              # replay the help's captures into public/aide/ (docs/aide/captures.json)
 ```
+
+`bin/a11y` uses axe-core (MPL-2.0), a development tool installed in a scratch folder (`npm i axe-core`), never in the repository nor in the image: a form field takes its `aria-label` on the `<input>`, never on the wrapper. The grids' keys are named in `GRID_SHORTCUTS` (assets/shortcuts/registry.js), which the student's aide-mémoire prints.
 
 `bin/shot` is a dependency-free Node script (host Node ≥ 22) that drives Chrome over the DevTools
 protocol: it waits for the fonts, captures the viewport (height `0` = the whole document, for the

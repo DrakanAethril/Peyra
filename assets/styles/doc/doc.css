@@ -124,7 +124,7 @@
     height: 6mm;
     padding: 0.8mm 1.5mm;
     border-bottom: 0.25pt solid var(--doc-rule);
-    vertical-align: baseline;
+    vertical-align: middle; /* Inter and Plex Mono share no baseline metrics: centred, the row reads level */
     overflow-wrap: anywhere;
 }
 
