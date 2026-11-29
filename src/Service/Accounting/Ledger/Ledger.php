@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service\Accounting\Ledger;
 
+use App\Doctrine\ReferenceMemo;
+use App\Entity\Accounting\Account;
 use App\Entity\Accounting\Entry;
 use App\Entity\Accounting\EntryLine;
 use App\Entity\Accounting\Journal;
@@ -11,7 +13,9 @@ use App\Entity\Analytics\AnalyticAllocation;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\Period;
 use App\Entity\Identity\User;
+use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\EntryOrigin;
+use App\Enum\Accounting\EntryState;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Dossier\AccessLevel;
 use App\Repository\Accounting\AccountRepository;
@@ -61,18 +65,22 @@ final readonly class Ledger
         private AuditTrail $auditTrail,
         private DossierRights $rights,
         private AnalyticAllocations $analytics,
+        private ReferenceMemo $memo,
     ) {
     }
 
     /** The draft checked against the dossier: its fields when it may be written, else null with its errors filled. */
     public function check(Dossier $dossier, EntryDraft $draft): ?EntryFields
     {
+        // The same journal, period, accounts and third parties are asked for at every entry of a
+        // batch: ReferenceMemo answers them again while Doctrine still manages them.
+        $id = (int) $dossier->getId();
         $fields = EntryRules::check(
             $draft,
-            fn (string $code): ?Journal => $this->journals->findOneByCode($dossier, $code),
-            fn (\DateTimeImmutable $day): ?Period => $this->periods->findAt($dossier, $day),
-            fn (string $number) => $this->accounts->findOneByNumber($dossier, $number),
-            fn (string $code) => $this->thirdParties->findOneByCode($dossier, $code),
+            fn (string $code): ?Journal => $this->memo->entity('journal|'.$id.'|'.$code, fn (): ?Journal => $this->journals->findOneByCode($dossier, $code), static fn (Journal $j): bool => $j->getCode() === $code),
+            fn (\DateTimeImmutable $day): ?Period => $this->memo->entity('period|'.$id.'|'.$day->format('Y-m-d'), fn (): ?Period => $this->periods->findAt($dossier, $day), static fn (Period $p): bool => $p->getStartsOn()->format('Y-m-d') <= $day->format('Y-m-d') && $p->getEndsOn()->format('Y-m-d') >= $day->format('Y-m-d')),
+            fn (string $number): ?Account => $this->memo->entity('account|'.$id.'|'.$number, fn (): ?Account => $this->accounts->findOneByNumber($dossier, $number), static fn (Account $a): bool => $a->getNumber() === $number),
+            fn (string $code): ?ThirdParty => $this->memo->entity('third-party|'.$id.'|'.$code, fn (): ?ThirdParty => $this->thirdParties->findOneByCode($dossier, $code), static fn (ThirdParty $t): bool => $t->getCode() === $code),
         );
         if (null === $fields) {
             return null;
@@ -135,6 +143,9 @@ final readonly class Ledger
      */
     public function validate(array $entries, User|string $actor): void
     {
+        // Each entry is checked again from its lines: loaded here at once, not one query a line and
+        // a ventilation (a caller that reloaded its entries by id brings them without their lines).
+        $this->entries->loadLines($entries);
         $errors = [];
         foreach ($entries as $entry) {
             if ($entry->isValidated()) {
@@ -165,10 +176,15 @@ final readonly class Ledger
             // Read again under the journals' lock: another request may have validated some of
             // these drafts since they were loaded (two people validating one brouillard), and a
             // stale draft would be numbered - and its number rewritten - a second time.
+            // One SELECT … FOR UPDATE for the whole batch; only an entry found validated meanwhile
+            // is refreshed, for its number in the refusal.
             $validated = [];
+            $states = $this->entries->lockedStates($entries);
             foreach ($entries as $entry) {
-                $this->entityManager->refresh($entry, LockMode::PESSIMISTIC_WRITE);
-                if ($entry->isValidated()) {
+                if (!isset($states[(int) $entry->getId()])) {
+                    $validated['entry.'.$entry->getId()] = \sprintf('L’écriture %s n’existe plus.', self::describe($entry));
+                } elseif (EntryState::Validated === $states[(int) $entry->getId()]) {
+                    $this->entityManager->refresh($entry);
                     $validated['entry.'.$entry->getId()] = \sprintf('L’écriture %s est déjà validée.', $entry->getNumberLabel());
                 }
             }

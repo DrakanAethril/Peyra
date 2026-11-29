@@ -11,6 +11,7 @@ use App\Entity\Dossier\Exercise;
 use App\Entity\Dossier\Period;
 use App\Enum\Accounting\EntryState;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -295,6 +296,54 @@ final class EntryRepository extends ServiceEntityRepository
      * and third party, their ventilation (section and axis) - one query where a line at a time
      * made one each (step 7.5).
      */
+    /**
+     * Loads, in one query, the lines of these entries with their accounts, third parties and
+     * ventilations - what the Ledger reads to check them again before validating. An entry already
+     * managed gets its collections filled; nothing is reloaded that was already there.
+     *
+     * @param list<Entry> $entries
+     */
+    public function loadLines(array $entries): void
+    {
+        if ([] === $entries) {
+            return;
+        }
+        $this->withLines($this->createQueryBuilder('e'))
+            ->andWhere('e IN (:entries)')
+            ->setParameter('entries', $entries)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * The state of these entries in the database, their rows locked for the rest of the transaction
+     * (SELECT … FOR UPDATE): one query for a whole validation rather than a refresh per entry.
+     *
+     * @param list<Entry> $entries
+     *
+     * @return array<int, EntryState> by entry id
+     */
+    public function lockedStates(array $entries): array
+    {
+        if ([] === $entries) {
+            return [];
+        }
+        /** @var list<array{id: int|string, state: EntryState}> $rows */
+        $rows = $this->createQueryBuilder('e')
+            ->select('e.id', 'e.state')
+            ->andWhere('e IN (:entries)')
+            ->setParameter('entries', $entries)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getArrayResult();
+        $states = [];
+        foreach ($rows as $row) {
+            $states[(int) $row['id']] = $row['state'];
+        }
+
+        return $states;
+    }
+
     private function withLines(QueryBuilder $query): QueryBuilder
     {
         return $query

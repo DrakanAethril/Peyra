@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Analytics;
 
+use App\Doctrine\ReferenceMemo;
 use App\Entity\Accounting\Account;
 use App\Entity\Analytics\AnalyticSection;
 use App\Entity\Dossier\Dossier;
@@ -27,10 +28,17 @@ final readonly class AnalyticAllocations
         private AnalyticSectionRepository $sections,
         private AnalyticKeyRepository $keys,
         private AnalyticAccountSettingRepository $settings,
+        private ReferenceMemo $memo,
     ) {
     }
 
+    /** Read once per dossier until a flush touches the analytic plan or an account (ReferenceMemo). */
     public function catalogue(Dossier $dossier): AnalyticCatalogue
+    {
+        return $this->memo->value('analytic-catalogue|'.$dossier->getId(), fn (): AnalyticCatalogue => $this->readCatalogue($dossier));
+    }
+
+    private function readCatalogue(Dossier $dossier): AnalyticCatalogue
     {
         $sectionAxes = [];
         foreach ($this->sections->findBy(['dossier' => $dossier]) as $section) {
@@ -133,7 +141,12 @@ final readonly class AnalyticAllocations
         foreach ($byAxis as $axisShares) {
             $amounts = AllocationSplit::split($amount, array_map(static fn (AnalyticShare $share): BigDecimal => $share->rate, $axisShares));
             foreach ($axisShares as $i => $share) {
-                $section = $this->sections->findOneBy(['dossier' => $dossier, 'code' => $share->section]) ?? throw new \LogicException('A section read is in the dossier.');
+                $code = $share->section;
+                $section = $this->memo->entity(
+                    'analytic-section|'.$dossier->getId().'|'.$code,
+                    fn (): ?AnalyticSection => $this->sections->findOneBy(['dossier' => $dossier, 'code' => $code]),
+                    static fn (AnalyticSection $known): bool => $known->getCode() === $code,
+                ) ?? throw new \LogicException('A section read is in the dossier.');
                 if ($amounts[$i]->isZero()) {
                     continue;
                 }
