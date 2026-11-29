@@ -11,6 +11,7 @@ use App\Entity\Dossier\Exercise;
 use App\Entity\Dossier\Period;
 use App\Enum\Accounting\EntryState;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -33,11 +34,12 @@ final class EntryRepository extends ServiceEntityRepository
      */
     public function findDrafts(?Journal $journal = null, ?Period $period = null): array
     {
-        $query = $this->createQueryBuilder('e')
+        $query = $this->withLines($this->createQueryBuilder('e'))
             ->andWhere('e.state = :draft')
             ->setParameter('draft', EntryState::Draft)
             ->orderBy('e.entryDate', 'ASC')
-            ->addOrderBy('e.id', 'ASC');
+            ->addOrderBy('e.id', 'ASC')
+            ->addOrderBy('l.position', 'ASC');
         if (null !== $journal) {
             $query->andWhere('e.journal = :journal')->setParameter('journal', $journal);
         }
@@ -67,6 +69,45 @@ final class EntryRepository extends ServiceEntityRepository
         return $this->findOneBy(['reversalOf' => $entry]);
     }
 
+    /**
+     * The reversals of these entries in one query (the grid's month, step 7.5), by the id of the
+     * entry each reverses.
+     *
+     * @param list<Entry> $entries
+     *
+     * @return array<int, Entry>
+     */
+    public function findReversalsOf(array $entries): array
+    {
+        if ([] === $entries) {
+            return [];
+        }
+        $reversals = [];
+        /** @var list<Entry> $found */
+        $found = $this->createQueryBuilder('e')
+            ->andWhere('e.reversalOf IN (:entries)')
+            ->setParameter('entries', $entries)
+            ->getQuery()->getResult();
+        foreach ($found as $reversal) {
+            $reversed = $reversal->getReversalOf();
+            if (null !== $reversed) {
+                $reversals[(int) $reversed->getId()] = $reversal;
+            }
+        }
+
+        return $reversals;
+    }
+
+    /** How many entries of the dossier are in the brouillard (the grid's counter). */
+    public function countDrafts(): int
+    {
+        return (int) $this->createQueryBuilder('e')
+            ->select('COUNT(e.id)')
+            ->andWhere('e.state = :draft')
+            ->setParameter('draft', EntryState::Draft)
+            ->getQuery()->getSingleScalarResult();
+    }
+
     /** How many entries the journal carries; `validated` counts the validated ones only. */
     public function countInJournal(Journal $journal, bool $validated = false): int
     {
@@ -90,11 +131,7 @@ final class EntryRepository extends ServiceEntityRepository
     public function findInJournalPeriod(Journal $journal, Period $period): array
     {
         /* @var list<Entry> */
-        return $this->createQueryBuilder('e')
-            ->addSelect('l', 'a', 't')
-            ->leftJoin('e.lines', 'l')
-            ->leftJoin('l.account', 'a')
-            ->leftJoin('l.thirdParty', 't')
+        return $this->withLines($this->createQueryBuilder('e'))
             ->andWhere('e.journal = :journal')
             ->andWhere('e.period = :period')
             ->setParameter('journal', $journal)
@@ -251,5 +288,22 @@ final class EntryRepository extends ServiceEntityRepository
             ->setParameter('exercise', $exercise)
             ->setParameter('draft', EntryState::Draft)
             ->getQuery()->getSingleScalarResult();
+    }
+
+    /**
+     * An entry read with all that the grid and the brouillard draw of it: its lines, their account
+     * and third party, their ventilation (section and axis) - one query where a line at a time
+     * made one each (step 7.5).
+     */
+    private function withLines(QueryBuilder $query): QueryBuilder
+    {
+        return $query
+            ->addSelect('l', 'a', 't', 'al', 'als', 'alx')
+            ->leftJoin('e.lines', 'l')
+            ->leftJoin('l.account', 'a')
+            ->leftJoin('l.thirdParty', 't')
+            ->leftJoin('l.allocations', 'al')
+            ->leftJoin('al.section', 'als')
+            ->leftJoin('als.axis', 'alx');
     }
 }

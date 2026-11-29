@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Accounting;
 
+use App\Entity\Accounting\Account;
 use App\Entity\Accounting\Journal;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\Period;
@@ -72,7 +73,7 @@ final class EntryGridController extends AbstractController
     private const string SESSION_KEY = 'entry_grid';
 
     #[Route('', name: 'app_accounting_entry', methods: ['GET'])]
-    public function index(Dossier $dossier, Request $request, JournalRepository $journals, PeriodRepository $periods, EntryRepository $entries, PendingEntryRepository $pendingRows, PendingEntries $pending, JournalGrid $grid, EntryTemplateRepository $templates, AccountRepository $accounts, DossierRights $rights, AnalyticSectionRepository $sections, #[CurrentUser] User $me): Response
+    public function index(Dossier $dossier, Request $request, JournalRepository $journals, PeriodRepository $periods, EntryRepository $entries, PendingEntryRepository $pendingRows, PendingEntries $pending, JournalGrid $grid, EntryTemplateRepository $templates, DossierRights $rights, AnalyticSectionRepository $sections, #[CurrentUser] User $me): Response
     {
         $remembered = $this->remembered($request, $dossier);
         $readable = array_values(array_filter($journals->findByDossier($dossier), fn (Journal $one): bool => $this->isGranted(DossierRightVoter::JOURNAL_READ, $one)));
@@ -109,7 +110,7 @@ final class EntryGridController extends AbstractController
             'profile_note' => null === $closed ? $profileNote : null,
             'can_validate' => $this->isGranted(DossierRightVoter::JOURNAL_VALIDATE, $journal),
             'others' => $others,
-            'drafts_count' => \count($entries->findDrafts()),
+            'drafts_count' => $entries->countDrafts(),
             'level' => $context->level,
             'guided_open' => $editable && Assistance::at($context->level)->opensGuidedEntry($this->isGranted('ROLE_TEACHER'), $this->missions->opensGuidedEntry($dossier)),
             'grid' => [
@@ -121,7 +122,7 @@ final class EntryGridController extends AbstractController
                 'exercise' => ['start' => $period->getExercise()->getStartsOn()->format('Y-m-d'), 'end' => $period->getExercise()->getEndsOn()->format('Y-m-d')],
                 'dossierDate' => $dossier->getDossierDate()->format('Y-m-d'),
                 'focus' => QueryValue::nullableInt($request, 'entry'),
-                'templates' => $this->templatesOf($dossier, $journal, $templates, $accounts),
+                'templates' => $this->templatesOf($dossier, $journal, $templates, $context->account(...)),
                 'accountRefusal' => $editable ? $rights->refusal($dossier, $me, DossierArea::Settings, AccessLevel::Enter, Gesture::account()) : null,
                 'analytic' => $analytic,
             ],
@@ -224,9 +225,11 @@ final class EntryGridController extends AbstractController
      * The journal's entry templates as F6 lists them: code, label, the amount a call asks and the
      * rate it proposes.
      *
+     * @param callable(string): ?Account $accountOf the grid's plan
+     *
      * @return list<array{code: string, label: string, asks: bool, base: string, rate: string, party: bool}>
      */
-    private function templatesOf(Dossier $dossier, Journal $journal, EntryTemplateRepository $templates, AccountRepository $accounts): array
+    private function templatesOf(Dossier $dossier, Journal $journal, EntryTemplateRepository $templates, callable $accountOf): array
     {
         $list = [];
         foreach ($templates->findByDossier($dossier, $journal) as $template) {
@@ -236,7 +239,7 @@ final class EntryGridController extends AbstractController
                 'asks' => $template->asksAmount(),
                 'base' => $template->getBase()?->label() ?? '',
                 'rate' => str_replace('.', ',', (string) $template->getVatRate()),
-                'party' => TemplateCall::asksThirdParty($template, static fn (string $number) => $accounts->findOneByNumber($dossier, $number)),
+                'party' => TemplateCall::asksThirdParty($template, $accountOf),
             ];
         }
 
@@ -251,7 +254,7 @@ final class EntryGridController extends AbstractController
             'groups' => $grid->groups($context, $me),
             'revision' => $pending->revision($context->journal, $context->period, $me),
             'counterpartBalance' => $grid->counterpartBalance($context),
-            'draftsCount' => \count($entries->findDrafts()),
+            'draftsCount' => $entries->countDrafts(),
             'saved' => $outcome->saved + $outcome->discarded,
             'validated' => null === $outcome->validated ? 0 : \count($outcome->validated),
         ]);

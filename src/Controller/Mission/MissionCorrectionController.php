@@ -41,11 +41,11 @@ final class MissionCorrectionController extends AbstractController
         $assignment = $this->assignment($id, $assignments);
         $board = $corrections->read($assignment, $clock->now());
         $view = 'errors' === QueryValue::string($request, 'view') ? 'errors' : 'students';
-        // The queries a copy misses count among its gaps (review 5.8): each copy's base is written once.
+        // The queries a copy misses count among its gaps (review 5.8): kept for a copy handed in (7.5).
         $queryGaps = [];
         if (SqlCorrections::concerns($assignment)) {
             foreach ($board->copies as $sheet) {
-                $queryGaps[(int) $sheet->dossier->getId()] = SqlCorrections::misses($queries->compare($assignment, $sheet->dossier));
+                $queryGaps[(int) $sheet->dossier->getId()] = $queries->missesOf($assignment, $sheet->dossier);
             }
         }
 

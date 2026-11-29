@@ -1,0 +1,411 @@
+#!/usr/bin/env python3
+"""
+bin/load - the load and N+1 measurements of step 7.5, replayable on the development stack.
+
+Plain Python 3 (standard library only), on the host. Signs in through the development route
+/_dev/login-as/<login>, so it works against the development stack only. Every answer of the dev
+stack carries `X-Peyra-Queries: <n>; <ms>` (App\\EventListener\\QueryCountHeaderListener), which is
+what tells an N+1 apart from a slow page.
+
+    bin/load prepare [--count 29] [--group cg-2]
+        Adds the fictitious accounts charge.01 ... charge.NN to the development directory (student
+        group and the class group given), then signs each in once: their first sign-in places them
+        in the class of that group, as in production. Idempotent.
+
+    bin/load crawl <login> [--dossier ID] [--limit 400] [--out file.tsv]
+        Visits every screen of a dossier reachable by a link from its home (GET only, exports
+        included, at most three addresses per route shape), and prints for each: status, time,
+        queries. Run it on a small and on a large dossier: a count that grows with the data is an
+        N+1.
+
+    bin/load submit --logins a,b,...
+        Each student hands their mission in (« Rendre la mission »), as the end of a session: what
+        the correction of a whole class is then measured on (the copies' list, its second display).
+
+    bin/load fec [--entries 10000] [--year 2026] > file.txt
+        Writes a FEC of the given number of entries, five lines each (three charges, the VAT, the
+        supplier among fifty), dated through the year, balanced: 10 000 entries make the 50 000
+        lines the import is measured on (FecImport::MAX_ENTRIES is 10 000 entries).
+
+    bin/load class [--minutes 10] [--prefix charge.] [--count 35] [--logins a,b] [--teacher prof.martin]
+                   [--think 3]
+        A class at work: each student, in their own thread, signs in, opens their dossier, then for
+        the given minutes walks the screens of a student at work (dashboard, entry grid, search,
+        balance, ledger, third parties, documents) and enters an entry every few screens (line
+        kept, F10, Ctrl Entrée in the OD journal). The teacher follows the class (their home, the
+        mission follow-up). Prints, per route shape: count, median, 95th percentile, max, queries,
+        and every failure.
+
+Environment: PEYRA_LOAD_BASE (default https://localhost:8143), PEYRA_COMPOSE (the compose command
+of `prepare`, default "docker compose"; the B track uses ./dc).
+"""
+
+import argparse
+import concurrent.futures
+import http.cookiejar
+import json
+import os
+import random
+import re
+import shlex
+import ssl
+import statistics
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+BASE = os.environ.get('PEYRA_LOAD_BASE', 'https://localhost:8143').rstrip('/')
+CONTEXT = ssl.create_default_context()
+CONTEXT.check_hostname = False
+CONTEXT.verify_mode = ssl.CERT_NONE
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+class Session:
+    """One person's browser: a cookie jar, redirects followed."""
+
+    def __init__(self, login):
+        self.login = login
+        self.jar = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(
+            urllib.request.HTTPCookieProcessor(self.jar),
+            urllib.request.HTTPSHandler(context=CONTEXT),
+        )
+
+    def request(self, method, path, body=None, headers=None):
+        """(status, seconds, queries, text, final path)"""
+        data = None
+        all_headers = {'Accept': 'text/html,application/json'}
+        if headers:
+            all_headers.update(headers)
+        if body is not None:
+            data = json.dumps(body).encode()
+            all_headers['Content-Type'] = 'application/json'
+        req = urllib.request.Request(BASE + path, data=data, method=method, headers=all_headers)
+        start = time.monotonic()
+        try:
+            with self.opener.open(req, timeout=120) as res:
+                text = res.read()
+                status = res.status
+                queries = res.headers.get('X-Peyra-Queries', '')
+                final = urllib.parse.urlparse(res.geturl()).path
+        except urllib.error.HTTPError as error:
+            text = error.read()
+            status = error.code
+            queries = error.headers.get('X-Peyra-Queries', '')
+            final = path
+        except Exception as error:  # a reset, a timeout: a failure of the run, not of the script
+            return 0, time.monotonic() - start, None, str(error), path
+        elapsed = time.monotonic() - start
+        count = int(queries.split(';')[0]) if queries else None
+        try:
+            text = text.decode('utf-8')
+        except UnicodeDecodeError:
+            text = ''
+        return status, elapsed, count, text, final
+
+    def sign_in(self):
+        status, _, _, _, _ = self.request('GET', '/_dev/login-as/' + self.login)
+        if status != 200:
+            raise SystemExit(f'{self.login}: sign-in refused ({status})')
+
+
+def shape(path):
+    """The route shape of a path: numbers and codes replaced, the query string dropped."""
+    path = path.split('?')[0]
+    path = re.sub(r'/d/\d+', '/d/{d}', path)
+    path = re.sub(r'/\d{4}-\d{2}-\d{2}', '/{date}', path)
+    path = re.sub(r'/\d+(?=/|$|\.)', '/{n}', path)
+    path = re.sub(r'/[A-Z][A-Z0-9-]*\d[A-Z0-9-]*(?=/|$|\.)', '/{code}', path)
+    return path
+
+
+def student_dossier(session):
+    status, _, _, text, final = session.request('GET', '/dossiers')
+    match = re.search(r'^/d/(\d+)', final) or re.search(r'href="/d/(\d+)', text)
+    if not match:
+        raise SystemExit(f'{session.login}: no dossier ({status} {final})')
+    return int(match.group(1))
+
+
+def hrefs(text):
+    return [h.replace('&amp;', '&') for h in re.findall(r'href="(/[^"#]*)"', text)]
+
+
+# ---------------------------------------------------------------- prepare
+
+def prepare(args):
+    compose = shlex.split(os.environ.get('PEYRA_COMPOSE', 'docker compose'))
+    users, members = [], []
+    for i in range(1, args.count + 1):
+        login = f'charge.{i:02d}'
+        dn = f'uid={login},ou=users,dc=peyra,dc=lan'
+        users.append(
+            f'dn: {dn}\nobjectClass: inetOrgPerson\nobjectClass: posixAccount\nuid: {login}\n'
+            f'cn: Charge {i:02d}\ngivenName: Charge\nsn: Charge {i:02d}\ndisplayName: Charge {i:02d}\n'
+            f'mail: {login}@peyra.test\nuidNumber: {49000 + i}\ngidNumber: {49000 + i}\n'
+            f'homeDirectory: /home/{login}\nuserPassword: peyra-dev\n'
+        )
+        members.append(dn)
+    ldif = '\n'.join(users)
+    for group in ('student', args.group):
+        ldif += f'\ndn: cn={group},ou=groups,dc=peyra,dc=lan\nchangetype: modify\nadd: member\n'
+        ldif += ''.join(f'member: {m}\n' for m in members)
+    ldif = ldif.replace('dn: uid=', 'dn: uid=', 1)
+    # -c: an account or a membership already there is not an error.
+    script = 'ldapmodify -c -a -x -H ldap://localhost:1389 -D cn=admin,dc=peyra,dc=lan -w "$LDAP_ADMIN_PASSWORD"'
+    result = subprocess.run(compose + ['exec', '-T', 'openldap', 'sh', '-c', script], input=ldif.encode(), capture_output=True)
+    refused = [line for line in result.stderr.decode().splitlines() if 'Already exists' not in line and 'Type or value exists' not in line and line.strip()]
+    if refused:
+        print('\n'.join(refused[:10]))
+    for i in range(1, args.count + 1):
+        Session(f'charge.{i:02d}').sign_in()
+    print(f'{args.count} comptes charge.NN dans {args.group}, chacun connecté une fois.')
+
+
+# ---------------------------------------------------------------- crawl
+
+SKIP = re.compile(r'/logout|/_dev/|/delete|/withdraw|/reset|/restore|/abandon|/retry')
+
+
+def crawl(args):
+    session = Session(args.login)
+    session.sign_in()
+    dossier = args.dossier or student_dossier(session)
+    prefix = f'/d/{dossier}'
+    queue, seen, per_shape, rows = [prefix], set(), {}, []
+    while queue and len(rows) < args.limit:
+        path = queue.pop(0)
+        if path in seen:
+            continue
+        seen.add(path)
+        key = shape(path)
+        per_shape[key] = per_shape.get(key, 0) + 1
+        if per_shape[key] > 3:
+            continue
+        status, elapsed, queries, text, _ = session.request('GET', path)
+        rows.append((path, status, elapsed, queries))
+        print(f'{status}\t{elapsed:6.2f} s\t{queries if queries is not None else "-":>5} q\t{path}', flush=True)
+        if status == 200 and '<html' in text[:2000].lower():
+            for href in hrefs(text):
+                if href.startswith(prefix) and not SKIP.search(href) and href not in seen:
+                    queue.append(href)
+    if args.out:
+        with open(args.out, 'w') as out:
+            for path, status, elapsed, queries in rows:
+                out.write(f'{path}\t{status}\t{elapsed:.3f}\t{queries}\n')
+    slow = sorted(rows, key=lambda r: -r[2])[:10]
+    print('\nLes plus lents :')
+    for path, status, elapsed, queries in slow:
+        print(f'  {elapsed:6.2f} s  {queries} q  {path}')
+    many = sorted(rows, key=lambda r: -(r[3] or 0))[:10]
+    print('Le plus de requêtes :')
+    for path, status, elapsed, queries in many:
+        print(f'  {queries} q  {elapsed:6.2f} s  {path}')
+    failed = [r for r in rows if r[1] not in (200, 302)]
+    print(f'{len(rows)} écrans, {len(failed)} en échec' + (': ' + ', '.join(f'{r[1]} {r[0]}' for r in failed) if failed else ''))
+
+
+# ---------------------------------------------------------------- class
+
+# A student's screens are the ones their dossier's rail and home link to: the modules the mission
+# opens, no more (a closed module answers 404). Exports and PDFs are left to `crawl`.
+SCREEN = re.compile(r'^/d/\d+(/[a-z-]+)*$')
+
+
+def student_screens(session, dossier):
+    status, _, _, text, _ = session.request('GET', f'/d/{dossier}')
+    screens = sorted(set(h[len(f'/d/{dossier}'):] for h in hrefs(text) if h.startswith(f'/d/{dossier}') and SCREEN.match(h) and not SKIP.search(h)))
+    return screens or ['']
+
+
+class Record:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.rows = []
+
+    def add(self, who, method, path, status, elapsed, queries):
+        with self.lock:
+            self.rows.append((who, method, shape(path), status, elapsed, queries))
+
+
+def timed(session, record, method, path, body=None, headers=None):
+    status, elapsed, queries, text, final = session.request(method, path, body, headers)
+    record.add(session.login, method, path, status, elapsed, queries)
+    return status, text
+
+
+def enter_entries(session, record, dossier, day):
+    status, text = timed(session, record, 'GET', f'/d/{dossier}/accounting/entry?journal=OD&period=2026-03-01')
+    match = re.search(r'data-entry-grid-token-value="([^"]+)"', text)
+    if status != 200 or not match:
+        return
+    token = match.group(1)
+    revision = re.search(r'data-entry-grid-revision-value="(\d+)"', text)
+    revision = int(revision.group(1)) if revision else 0
+    headers = {'X-Peyra-Token': token}
+    amount = random.randint(1_000, 99_999)
+    group = {'key': 'k1', 'entry': None, 'date': f'2026-03-{day:02d}', 'document': f'CH-{random.randint(1000, 9999)}', 'lines': [
+        {'account': '627000', 'thirdParty': '', 'label': 'Frais bancaires', 'debit': amount, 'credit': 0, 'due': None},
+        {'account': '512000', 'thirdParty': '', 'label': 'Frais bancaires', 'debit': 0, 'credit': amount, 'due': None},
+    ]}
+    base = {'journal': 'OD', 'period': '2026-03-01'}
+    status, text = timed(session, record, 'POST', f'/d/{dossier}/accounting/entry/keep', {**base, 'revision': revision, 'groups': [group]}, headers)
+    if status != 200:
+        return
+    revision = json.loads(text).get('revision', revision)
+    status, text = timed(session, record, 'POST', f'/d/{dossier}/accounting/entry/save', {**base, 'revision': revision, 'groups': [group]}, headers)
+    if status != 200:
+        return
+    revision = json.loads(text).get('revision', revision)
+    timed(session, record, 'POST', f'/d/{dossier}/accounting/entry/validate', {**base, 'revision': revision, 'groups': []}, headers)
+
+
+def student_at_work(login, deadline, record, think):
+    session = Session(login)
+    session.sign_in()
+    dossier = student_dossier(session)
+    screens = student_screens(session, dossier)
+    turn = 0
+    while time.monotonic() < deadline:
+        turn += 1
+        if turn % 4 == 0:
+            enter_entries(session, record, dossier, random.randint(1, 28))
+        else:
+            timed(session, record, 'GET', f'/d/{dossier}' + random.choice(screens))
+        time.sleep(random.uniform(think / 2, think * 1.5))
+
+
+def teacher_following(login, deadline, record, think):
+    session = Session(login)
+    session.sign_in()
+    status, text = timed(session, record, 'GET', '/teacher')
+    follows = sorted(set(h for h in hrefs(text) if re.match(r'^/teacher/missions/\d+/follow$', h)))
+    classes = sorted(set(h for h in hrefs(text) if re.match(r'^/teacher/classes/\d+$', h)))
+    pages = follows + [c + '/dossiers' for c in classes] + ['/teacher']
+    while time.monotonic() < deadline:
+        timed(session, record, 'GET', random.choice(pages))
+        time.sleep(think * 2)
+
+
+def percentile(values, share):
+    values = sorted(values)
+    return values[min(len(values) - 1, int(round(share * (len(values) - 1))))]
+
+
+def class_at_work(args):
+    if args.logins:
+        logins = args.logins.split(',')
+    else:
+        logins = [f'{args.prefix}{i:02d}' for i in range(1, args.count + 1)]
+    record = Record()
+    deadline = time.monotonic() + args.minutes * 60
+    started = time.monotonic()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(logins) + 1) as pool:
+        futures = [pool.submit(student_at_work, login, deadline, record, args.think) for login in logins]
+        if args.teacher:
+            futures.append(pool.submit(teacher_following, args.teacher, deadline, record, args.think))
+        for future in futures:
+            try:
+                future.result()
+            except BaseException as error:  # one student who could not start is a failure, not the end of the run
+                print(f'Échec d’un participant : {error}')
+    total = time.monotonic() - started
+    rows = record.rows
+    by = {}
+    for who, method, key, status, elapsed, queries in rows:
+        by.setdefault((method, key), []).append((status, elapsed, queries))
+    print(f'{len(logins)} étudiants, {total / 60:.1f} min, {len(rows)} requêtes ({len(rows) / total:.1f}/s)')
+    print(f'{"requêtes":>8} {"médiane":>8} {"p95":>7} {"max":>7} {"SQL":>9}  route')
+    for (method, key), values in sorted(by.items(), key=lambda kv: -percentile([v[1] for v in kv[1]], 0.95)):
+        times = [v[1] for v in values]
+        queries = [v[2] for v in values if v[2] is not None]
+        sql = f'{min(queries)}-{max(queries)}' if queries else '-'
+        print(f'{len(values):>8} {statistics.median(times):>7.2f}s {percentile(times, 0.95):>6.2f}s {max(times):>6.2f}s {sql:>9}  {method} {key}')
+    failures = [(who, method, key, status) for who, method, key, status, _, _ in rows if status not in (200, 302)]
+    print(f'Échecs : {len(failures)}')
+    for failure in failures[:20]:
+        print('  ', *failure)
+
+
+# ---------------------------------------------------------------- submit
+
+def submit(args):
+    for login in args.logins.split(','):
+        session = Session(login)
+        session.sign_in()
+        dossier = student_dossier(session)
+        _, _, _, text, _ = session.request('GET', f'/d/{dossier}')
+        form = re.search(r'action="(/d/%d/mission/submit)".*?name="_token" value="([^"]+)"' % dossier, text, re.S)
+        if not form:
+            print(f'{login}: rien à rendre')
+            continue
+        data = urllib.parse.urlencode({'_token': form.group(2)}).encode()
+        req = urllib.request.Request(BASE + form.group(1), data=data, method='POST')
+        start = time.monotonic()
+        with session.opener.open(req, timeout=120) as res:
+            print(f'{login}: {res.status} {time.monotonic() - start:.2f} s')
+
+
+# ---------------------------------------------------------------- fec
+
+def fec(args):
+    columns = ['JournalCode', 'JournalLib', 'EcritureNum', 'EcritureDate', 'CompteNum', 'CompteLib',
+               'CompAuxNum', 'CompAuxLib', 'PieceRef', 'PieceDate', 'EcritureLib', 'Debit', 'Credit',
+               'EcritureLet', 'DateLet', 'ValidDate', 'Montantdevise', 'Idevise']
+    charges = [('601000', 'Achats stockés - Matières premières'), ('606100', 'Fournitures non stockables'), ('624100', 'Transports sur achats')]
+    euros = lambda cents: f'{cents // 100},{cents % 100:02d}'
+    out = sys.stdout
+    out.write('\t'.join(columns) + '\r\n')
+    generator = random.Random(75)
+    for number in range(1, args.entries + 1):
+        day = f'{args.year}{1 + (number - 1) * 12 // args.entries:02d}{1 + number % 28:02d}'
+        supplier = f'F{1 + number % 50:04d}'
+        piece = f'FA{number:06d}'
+        amounts = [generator.randint(100, 500_000) for _ in charges]
+        vat = sum(amounts) // 5
+        lines = [(account, label, '', '', a, 0) for (account, label), a in zip(charges, amounts)]
+        lines.append(('445660', 'TVA déductible sur ABS', '', '', vat, 0))
+        lines.append(('401000', 'Fournisseurs', supplier, f'Fournisseur {supplier}', 0, sum(amounts) + vat))
+        for account, label, aux, auxlabel, debit, credit in lines:
+            out.write('\t'.join(['ACH', 'Achats', f'ACH{number:06d}', day, account, label, aux, auxlabel, piece, day,
+                                 f'Facture {piece}', euros(debit), euros(credit), '', '', day, '', '']) + '\r\n')
+
+
+def main():
+    parser = argparse.ArgumentParser(description='Charge et N+1 sur la pile de développement (étape 7.5).')
+    sub = parser.add_subparsers(dest='mode', required=True)
+    p = sub.add_parser('prepare')
+    p.add_argument('--count', type=int, default=29)
+    p.add_argument('--group', default='cg-2')
+    c = sub.add_parser('crawl')
+    c.add_argument('login')
+    c.add_argument('--dossier', type=int)
+    c.add_argument('--limit', type=int, default=400)
+    c.add_argument('--out')
+    r = sub.add_parser('submit')
+    r.add_argument('--logins', required=True)
+    f = sub.add_parser('fec')
+    f.add_argument('--entries', type=int, default=10000)
+    f.add_argument('--year', type=int, default=2026)
+    k = sub.add_parser('class')
+    k.add_argument('--minutes', type=float, default=10)
+    k.add_argument('--prefix', default='charge.')
+    k.add_argument('--count', type=int, default=35)
+    k.add_argument('--logins')
+    k.add_argument('--teacher', default='prof.martin')
+    k.add_argument('--think', type=float, default=3)
+    args = parser.parse_args()
+    {'prepare': prepare, 'crawl': crawl, 'fec': fec, 'submit': submit, 'class': class_at_work}[args.mode](args)
+
+
+if __name__ == '__main__':
+    main()

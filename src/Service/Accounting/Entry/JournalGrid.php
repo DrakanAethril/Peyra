@@ -19,6 +19,7 @@ use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\Ledger;
 use App\Service\Accounting\Ledger\LedgerReader;
 use App\Service\Analytics\AnalyticAllocations;
+use App\Service\Analytics\AnalyticCatalogue;
 use App\Service\Shared\Assistance\Assistance;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -150,7 +151,7 @@ final readonly class JournalGrid
             $context->account(...),
             $context->thirdParty(...),
         );
-        $analytic = $this->analytics->review($context->dossier, $draft, $context->account(...));
+        $analytic = $this->analytics->review($context->dossier, $draft, $context->account(...), fn (): AnalyticCatalogue => $context->analyticCatalogue($this->analytics));
         $errors = [...$draft->errors, ...$made['notes'], ...$analytic['errors']];
         if (null !== $made['counterpartIndex']) {
             // The automatic line is nobody's to correct: its faults are the entry's.
@@ -221,7 +222,9 @@ final readonly class JournalGrid
 
         $rows = [];
         $listed = [];
-        foreach ($this->entries->findInJournalPeriod($context->journal, $context->period) as $entry) {
+        $entries = $this->entries->findInJournalPeriod($context->journal, $context->period);
+        $reversals = $this->entries->findReversalsOf(array_values(array_filter($entries, static fn (Entry $entry): bool => $entry->isValidated())));
+        foreach ($entries as $entry) {
             $id = (int) $entry->getId();
             $listed[$id] = true;
             $stored = GridDrafts::linesOf($entry, $counterpart);
@@ -241,7 +244,7 @@ final readonly class JournalGrid
                 'dues' => [],
             ];
             if ($entry->isValidated()) {
-                $reversal = $this->entries->findReversalOf($entry);
+                $reversal = $reversals[$id] ?? null;
                 $row['reversed'] = null !== $reversal ? 'Contrepassée par '.$reversal->getNumberLabel() : (null !== $entry->getReversalOf() ? 'Contrepassation de '.$entry->getReversalOf()->getNumberLabel() : null);
             } elseif (isset($changing[$id])) {
                 $group = $changing[$id];

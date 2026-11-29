@@ -59,11 +59,12 @@ final readonly class AnalyticAllocations
      * The grid's reading of a draft: the faults of its Analytique cells, and the axes each line
      * leaves partly unventilated (the control of the assistance level).
      *
-     * @param callable(string): ?Account $accountOf
+     * @param callable(string): ?Account        $accountOf
+     * @param (callable(): AnalyticCatalogue)|null $catalogueOf the catalogue already read (a grid's), else read here
      *
      * @return array{errors: array<string, string>, partial: array<int, array<string, BigDecimal>>}
      */
-    public function review(Dossier $dossier, EntryDraft $draft, callable $accountOf): array
+    public function review(Dossier $dossier, EntryDraft $draft, callable $accountOf, ?callable $catalogueOf = null): array
     {
         $catalogue = null;
         $errors = [];
@@ -73,7 +74,7 @@ final readonly class AnalyticAllocations
             if (null === $account || ('' === trim($line->analytic) && !\in_array($account->getClassDigit(), [6, 7], true))) {
                 continue;
             }
-            $catalogue ??= $this->catalogue($dossier);
+            $catalogue ??= null === $catalogueOf ? $this->catalogue($dossier) : $catalogueOf();
             $read = $catalogue->lineShares($account->getNumber(), $account->getClassDigit(), $line->analytic);
             if (null !== $read->error) {
                 $errors['line.'.$index.'.analytic'] = $read->error;
