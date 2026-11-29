@@ -1,5 +1,5 @@
 {# The generator's two columns (document/generator.html.twig): the pièce described - a purchase invoice, a supplier's credit note or a till receipt (review 2.12a) -, its PDF. #}
-<div class="px-split px-split--even">
+<div class="px-split px-split--form">
     <form method="get" action="{{ path('app_generator_dossier', {dossier: dossier.id}) }}" id="generator" class="px-stack" novalidate data-controller="focus-error">
         <twig:Px:Card title="Pièce" meta="Ce que la pièce imprime devient ses données lues.">
             <div class="px-fieldgrid">

@@ -1,7 +1,11 @@
-/* What the teacher space changes (design-ui.md § 3.4), and nothing else. */
+/* What the teacher space changes (design-ui.md § 3.4, direction A), and nothing else. */
 @layer px.layout {
     body[data-shell="teacher"] {
         --px-row-default: var(--px-row-comfortable);
+
+        /* Roomier than the student space: a 32 px margin and 16 px between cards (direction A). */
+        --px-page-gutter: 32px;
+        --px-gap: 16px;
 
         & .px-pagehead__title {
             font-size: var(--px-fs-24);
@@ -11,5 +15,68 @@
         & .px-page {
             max-width: 1440px;
         }
+
+        /* Everything that frames the page starts on the same vertical line as its content. */
+        & .px-topbar {
+            padding-inline: var(--px-page-gutter) var(--px-space-24);
+        }
+
+        & .px-moduletabs {
+            padding-inline: calc(var(--px-page-gutter) - var(--px-space-10));
+        }
+
+        & .px-pagehead {
+            padding: var(--px-space-16) var(--px-page-gutter) var(--px-space-16);
+            gap: var(--px-space-8) var(--px-space-24);
+        }
+
+        & .px-pagehead__lead {
+            gap: var(--px-space-4);
+        }
+
+        & .px-statusbar,
+        & .px-actionfoot,
+        & .px-contextbar {
+            padding-inline: var(--px-page-gutter);
+        }
+    }
+}
+
+/* Tabs and steps inside the page sit on the cards' edge, not indented a second time (component classes: their layer). */
+@layer px.components {
+    body[data-shell="teacher"] .px-page .px-tabs,
+    body[data-shell="teacher"] .px-page .px-stepper:not(.px-stepper--vertical) {
+        padding-inline: 0;
+    }
+
+    body[data-shell="teacher"] .px-page .px-tabs__tab:first-child {
+        padding-inline-start: 0;
+    }
+}
+
+/* Key figures breathe in the teacher space: a larger figure, a roomier card (maquette A · Accueil). */
+@layer px.components {
+    /* A select in a table cell is as wide as its options need, not the column. */
+    body[data-shell="teacher"] .px-table .px-select {
+        max-width: 360px;
+    }
+
+    body[data-shell="teacher"] .px-kpi {
+        gap: var(--px-space-4);
+        padding: var(--px-space-16) var(--px-space-20);
+    }
+
+    body[data-shell="teacher"] .px-kpi__value {
+        font-size: 28px;
+        line-height: 36px;
+    }
+}
+
+/* Figures keep the interface's face, tabular (the body sets it) and right-aligned; mono stays for codes. */
+@layer px.utilities {
+    body[data-shell="teacher"] .px-u-num {
+        font-family: var(--px-font-ui);
+        font-size: var(--px-fs-13);
+        font-weight: var(--px-fw-medium);
     }
 }

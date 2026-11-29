@@ -253,7 +253,16 @@ Gotchas met while building it:
   drawn above its edge - never put `overflow: hidden` on an ancestor of a popover. A button beside
   a field (`.px-formline__control`, `.px-formrow`, a `.px-cluster` holding a `.px-field`) stands on
   the field's bottom edge and is as tall; those height rules sit in `px.utilities` to beat
-  `.px-btn`. `.px-fieldgrid` takes as many 190 px columns as fit.
+  `.px-btn`. `.px-fieldgrid` takes as many 240 px columns as fit and caps a field at 360 px
+  (`--wide` 740 px, `__full` uncapped): a field is as wide as its content needs, a hint wraps inside
+  it. **Teacher space** (lot 2, `layout/shell-teacher.css`): 32 px page margin and 16 px between
+  cards (`--px-page-gutter`, `--px-gap`), the top bar, module tabs, page head and status bar start on
+  the content's line, tabs and steps inside the page sit on the cards' edge, KPI figures 28 px, figures
+  (`.px-u-num`) in Inter tabular rather than mono, a select in a table cell capped at 360 px. A rule
+  on a *component* class (`.px-tabs`, `.px-kpi`) must sit in `px.components`, not `px.layout`: the
+  later layer wins whatever the specificity. New layout classes: `.px-split--form` (a form and its
+  result, the result 320-440 px), `.px-formline__control--auto` (the control keeps its width, a date,
+  and the button follows it). A date in a table is `px-u-nowrap`, never `px-u-code` (mono is for codes).
 - **Components** `Px:*`: class in `src/Twig/Components/Px/` when there is a rule to hold (refused
   variant or tone, a count without its words, a trail starting with « Accueil »…), template in
   `templates/components/Px/`. Screens use the component, never the raw classes; the layout classes

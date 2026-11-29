@@ -124,6 +124,11 @@
         grid-template-columns: 250px minmax(0, 1fr);
     }
 
+    /* A form with its result beside it (the generator's pièce and its PDF): the form takes what the preview leaves. */
+    .px-split--form {
+        grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+    }
+
     /* The payslip (maquette 4): the employees and the elements of the month beside the payslip. */
     .px-split--payslip {
         grid-template-columns: 340px minmax(0, 1fr);
@@ -140,6 +145,7 @@
         .px-split--doc,
         .px-split--even,
         .px-split--side,
+        .px-split--form,
         .px-split--payslip {
             grid-template-columns: minmax(0, 1fr);
         }
@@ -179,6 +185,11 @@
 
     }
 
+    /* The control keeps its own width (a date), the button follows it. */
+    .px-formline__control--auto > :first-child {
+        flex: 0 0 auto;
+    }
+
     /* A form of a few short fields side by side, its button at the end of the line. */
     .px-formrow {
         display: flex;
@@ -212,9 +223,18 @@
     /* A fiche's fields on as many columns as the width holds, 190 px at least (design-ux.md § 3.1, gabarit F). */
     .px-fieldgrid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
         gap: var(--px-space-16) var(--px-space-16);
         align-items: start;
+
+        /* A field is as wide as its content needs, not as the grid could stretch it (a hint wraps at 360 px). */
+        & > .px-field:not(.px-field--wide, .px-fieldgrid__full) {
+            max-width: 360px;
+        }
+
+        & > .px-field--wide {
+            max-width: 740px;
+        }
 
         & > .px-fieldgrid__full {
             grid-column: 1 / -1;
