@@ -6,6 +6,7 @@ namespace App\Tests\Service\Accounting\Closing;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\Exercise;
+use App\Entity\Dossier\RestorePoint;
 use App\Entity\Identity\User;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Accounting\EntryState;
@@ -31,6 +32,7 @@ use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\DossierDates;
+use App\Service\Dossier\Restore\Restorations;
 use App\Service\Dossier\Restore\RestorePoints;
 use App\Service\Dossier\Restore\RestoreRunner;
 use App\Service\Regulatory\RegulatorySync;
@@ -194,10 +196,29 @@ final class ClosingsDemoTest extends KernelTestCase
         $entityManager->flush();
         self::assertSame(['2026', '2025'], $codes());
 
+        // A point posed before 2027 existed: going back to it keeps the date, so 2027 opens again, empty.
+        $point = self::getContainer()->get(RestorePoints::class)->create($this->dossier, 'Avant janvier', RestorePointOrigin::Manual, $this->teacher, new \DateTimeImmutable('2026-11-29 08:05'));
+        $entityManager->flush();
+        self::assertTrue(self::getContainer()->get(RestoreRunner::class)->preparePoint((int) $point->getId(), new \DateTimeImmutable('2026-11-29 08:05')));
+
         $dates->move($this->dossier, new \DateTimeImmutable('2027-12-31'), $this->teacher, new \DateTimeImmutable('2026-11-29 08:06'));
         $dates->move($this->dossier, new \DateTimeImmutable('2027-03-01'), $this->teacher, new \DateTimeImmutable('2026-11-29 08:07'));
         $entityManager->flush();
         self::assertSame(['2027', '2026', '2025'], $codes());
+        $opened = $this->exerciseId('2027-03-01');
+
+        $point = $entityManager->find(RestorePoint::class, $point->getId()) ?? throw new \LogicException('The point.');
+        $return = self::getContainer()->get(Restorations::class)->returnTo($point, false, $this->teacher, new \DateTimeImmutable('2026-11-29 08:08'));
+        self::assertTrue(self::getContainer()->get(RestoreRunner::class)->restore((int) $return->getId(), new \DateTimeImmutable('2026-11-29 08:09')));
+        $entityManager->clear();
+        $this->dossier = $entityManager->find(Dossier::class, $this->dossier->getId()) ?? throw new \LogicException('The dossier.');
+        self::assertSame(['2027', '2026', '2025'], $codes());
+        self::assertNotSame($opened, $this->exerciseId('2027-03-01'), '2027 est rouvert après le retour au point.');
+    }
+
+    private function exerciseId(string $day): ?int
+    {
+        return self::getContainer()->get(DossierContext::class)->within($this->dossier, fn (): ?int => self::getContainer()->get(ExerciseRepository::class)->findAt($this->dossier, new \DateTimeImmutable($day))?->getId());
     }
 
     public function testTheOpeningOf2027IsTheClosingOf2026(): void
