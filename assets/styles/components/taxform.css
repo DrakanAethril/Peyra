@@ -1,0 +1,24 @@
+/*
+ * The lines of a 2058 form (step 3.7a): the amount a number's width, the justification the room of a
+ * label, where the amount comes from on one line per account.
+ */
+@layer px.components {
+    .px-taxform {
+        & td:has(> .px-input) {
+            padding-block: var(--px-space-4);
+        }
+
+        & .px-taxform__amount {
+            width: 8rem;
+        }
+
+        & .px-taxform__note {
+            min-width: 14rem;
+            width: 100%;
+        }
+
+        & .px-taxform__source {
+            font-size: var(--px-fs-12);
+        }
+    }
+}

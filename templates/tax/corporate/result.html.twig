@@ -1,0 +1,38 @@
+{#
+ # Fiscalité › Impôt sur les sociétés › 2058-A (step 3.7a): from the accounting result to the fiscal
+ # result - the reintegrations (Total I, the accounting profit among them), the deductions (Total II, the
+ # loss among them), the result before the deficits, the deficits imputed (2058-B) and the fiscal result.
+ #}
+{% extends 'tax/corporate/_layout.html.twig' %}
+
+{% set has_form = true %}
+
+{% block corporate_body %}
+    <p class="px-u-muted">
+        {% if bench.prefilled %}Les lignes que Peyra lit dans la comptabilité sont reprises des comptes ; les autres se saisissent, en euros entiers, avec leur justification.{% else %}Chaque ligne se saisit en euros entiers, avec sa justification ; les totaux et le résultat se calculent.{% endif %}
+        Comptes lus du {{ exercise.startsOn|date_fr }} au {{ min(dossier.dossierDate, exercise.endsOn)|date_fr }}, brouillard compris.
+    </p>
+    <form method="post" action="{{ path('app_tax_corporate_save', {dossier: dossier.id}) }}" id="corporate-tax-form" novalidate data-controller="focus-error">
+        {{ include('tax/corporate/_form_open.html.twig') }}
+        <twig:Px:Card title="I. Réintégrations" :flush="true">
+            {{ include('tax/corporate/_lines.html.twig', {form_lines: bench.forms.reintegrations, caption: 'Réintégrations', total: bench.forms.reintegrationsTotal}) }}
+        </twig:Px:Card>
+        <twig:Px:Card title="II. Déductions" :flush="true">
+            {{ include('tax/corporate/_lines.html.twig', {form_lines: bench.forms.deductions, caption: 'Déductions', total: bench.forms.deductionsTotal}) }}
+        </twig:Px:Card>
+    </form>
+    <twig:Px:Card title="III. Résultat fiscal" :flush="true">
+        <twig:Px:Table caption="Résultat fiscal" :rows="false">
+            <thead><tr><th scope="col">Case</th><th scope="col">Rubrique</th><th scope="col" class="px-u-right">Montant</th></tr></thead>
+            <tbody>
+                {% for role, box in bench.forms.result %}
+                    <tr{% if role in ['taxable', 'to_carry'] %} class="px-table__subtotal"{% endif %}>
+                        <td class="px-u-code">{{ box.code }}</td>
+                        <td>{{ box.label }}{% if role == 'imputed' %} · <a class="px-link" href="{{ path('app_tax_corporate_losses', {dossier: dossier.id}) }}">2058-B</a>{% endif %}</td>
+                        <td class="px-u-num">{% if role in ['taxable', 'to_carry'] %}<b>{{ bench.result.value(box.code)|whole_euros }}</b>{% else %}{{ bench.result.value(box.code)|whole_euros }}{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    </twig:Px:Card>
+{% endblock %}

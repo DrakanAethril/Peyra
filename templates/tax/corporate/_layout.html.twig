@@ -1,0 +1,53 @@
+{#
+ # Fiscalité › Impôt sur les sociétés (step 3.7a, gabarit E; design-ux.md § 3.2): the views' tabs - the
+ # 2058-A, the 2058-B, the 2058-C, the tax, the instalments and the balance -, the exercise, or why there
+ # is none (no exercise at the dossier's date, a chart without statements), and « Enregistrer » (F10)
+ # where the view has fields. A child sets `has_form` and fills `corporate_body`; the rest comes from the
+ # controller (CorporateTaxController).
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'corporate' %}
+{% set dossier_title = views[corporate_view] %}
+{% set can_edit = bench and is_granted('TAX_ENTER', dossier) and (has_form ?? false) %}
+{% set status_keys = can_edit ? [{combo: 'F10', verb: 'Enregistrer'}] : [] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ views[corporate_view] }}{{ exercise ? ' · exercice ' ~ exercise.code : '' }}" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'Impôt sur les sociétés', href: path('app_tax_corporate', {dossier: dossier.id})},
+        {label: views[corporate_view], href: path('app_tax_corporate' ~ (corporate_view == 'result' ? '' : '_' ~ corporate_view), {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions">
+            {% if can_edit %}<twig:Px:Button type="submit" variant="primary" form="corporate-tax-form" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>{% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <twig:Px:Tabs label="Impôt sur les sociétés" :tabs="[
+        {label: '2058-A Résultat fiscal', href: path('app_tax_corporate', {dossier: dossier.id}), current: corporate_view == 'result'},
+        {label: '2058-B Déficits', href: path('app_tax_corporate_losses', {dossier: dossier.id}), current: corporate_view == 'losses'},
+        {label: '2058-C Affectation', href: path('app_tax_corporate_allocation', {dossier: dossier.id}), current: corporate_view == 'allocation'},
+        {label: 'Calcul de l’IS', href: path('app_tax_corporate_tax', {dossier: dossier.id}), current: corporate_view == 'tax'},
+        {label: 'Acomptes et solde', href: path('app_tax_corporate_payments', {dossier: dossier.id}), current: corporate_view == 'payments'},
+    ]"/>
+
+    {% if not exercise %}
+        <twig:Px:Empty icon="landmark" title="Aucun exercice" text="Aucun exercice du dossier ne contient sa date : l’impôt se calcule sur l’exercice de la date du dossier."/>
+    {% elseif not bench %}
+        <twig:Px:Empty icon="landmark" title="Non disponible pour ce plan comptable" text="Le résultat fiscal se lit sur les états financiers, que Peyra établit pour les PCG 2025 et 2026."/>
+    {% else %}
+        {% if errors is not empty %}
+            <twig:Px:Alert tone="danger">Rien n’est enregistré : {{ errors|length > 1 ? errors|length ~ ' champs sont à corriger' : 'un champ est à corriger' }}.</twig:Px:Alert>
+        {% endif %}
+        {% if gaps is not empty and checks %}
+            <twig:Px:Alert tone="{{ blocking ? 'danger' : 'warning' }}">{{ gaps|length }} ligne{{ gaps|length > 1 ? 's' : '' }} ne {{ gaps|length > 1 ? 'reprennent' : 'reprend' }} pas la comptabilité ({{ gaps|keys|join(', ') }}){{ blocking ? ' : l’écriture de l’impôt et le solde attendent qu’elles la reprennent.' : '.' }}</twig:Px:Alert>
+        {% endif %}
+        {# Captured here, once the workbench exists: a block called inside a component's content would be looked up in the component. #}
+        {% set corporate_body %}{{ block('corporate_body') }}{% endset %}
+        {{ corporate_body }}
+    {% endif %}
+{% endblock %}
+
+{% block facts %}{% if exercise %}<span>Exercice · <b>{{ exercise.startsOn|date_fr }} – {{ exercise.endsOn|date_fr }}</b></span>{% if bench %}<span>Comptes lus au · <b>{{ min(dossier.dossierDate, exercise.endsOn)|date_fr }}</b></span>{% endif %}{% endif %}{% endblock %}

@@ -230,6 +230,20 @@ final class CorporateTaxReturns implements ResetInterface
         return $slips;
     }
 
+    /**
+     * The payments of the exercise at the dossier's date, for the fiscal calendar and the portal: none
+     * without an exercise or statements for the chart.
+     *
+     * @return list<CorporateTaxSlip>
+     */
+    public function slipsAt(Dossier $dossier, bool $prefill, bool $calculates): array
+    {
+        $exercise = $this->exercise($dossier);
+        $bench = null === $exercise ? null : $this->workbench($dossier, $exercise, $prefill);
+
+        return null === $bench ? [] : $this->slips($dossier, $bench, $calculates);
+    }
+
     public function slip(Dossier $dossier, CorporateTaxWorkbench $bench, bool $calculates, string $exerciseCode, string $key): ?CorporateTaxSlip
     {
         foreach ($this->slips($dossier, $bench, $calculates) as $slip) {

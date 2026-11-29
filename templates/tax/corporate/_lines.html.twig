@@ -1,0 +1,67 @@
+{#
+ # The lines of a 2058 form part (step 3.7a): case, label, the amount - read from the books at G for the
+ # lines Peyra reads, typed otherwise, a sub-total computed -, the justification of a line typed, and
+ # where the books put it (the accounts with their amounts, or the income statement) with the gap,
+ # shown at G, B, A and to a teacher. Takes `form_lines`, `caption`, `total` (a TaxFormBox) and the
+ # controller's variables.
+ #}
+{% set consult = {dossier: dossier.id, from: exercise.startsOn|date('Y-m-d'), to: min(dossier.dossierDate, exercise.endsOn)|date('Y-m-d')} %}
+{% set editable = is_granted('TAX_ENTER', dossier) %}
+<twig:Px:Table caption="{{ caption }}" :rows="false" class="px-taxform">
+    <thead>
+        <tr>
+            <th scope="col">Case</th>
+            <th scope="col">Rubrique</th>
+            <th scope="col" class="px-u-right">Montant</th>
+            <th scope="col">Justification</th>
+            {% if checks or bench.prefilled %}<th scope="col">D’où vient le montant</th><th scope="col" class="px-u-right">Écart</th>{% endif %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for line in form_lines %}
+            {% set book = bench.books[line.code] ?? null %}
+            {% set typed = bench.isTyped(line) %}
+            {% set amount_error = errors['amount_' ~ line.code] ?? null %}
+            {% set note_error = errors['note_' ~ line.code] ?? null %}
+            <tr{% if line.subtotal %} class="px-table__subtotal"{% endif %}>
+                <td class="px-u-code">{{ line.code }}</td>
+                <td>{{ line.label }}</td>
+                <td class="px-u-num">
+                    {% if typed and editable %}
+                        {% set shown_amount = posted.amount[line.code] ?? (bench.declared[line.code] ?? 0 ? bench.declared[line.code] : '') %}
+                        <input class="px-input px-input--sm px-u-num px-taxform__amount" name="amount[{{ line.code }}]" id="amount-{{ line.code }}" value="{{ shown_amount }}" inputmode="numeric" autocomplete="off" aria-label="Case {{ line.code }}, montant en euros"{% if amount_error %} aria-invalid="true" title="{{ amount_error }}"{% endif %}>
+                    {% else %}
+                        {{ bench.result.value(line.code)|whole_euros }}
+                    {% endif %}
+                </td>
+                <td>
+                    {% if typed and editable and not line.subtotal %}
+                        <input class="px-input px-input--sm px-taxform__note" name="note[{{ line.code }}]" id="note-{{ line.code }}" value="{{ posted.note[line.code] ?? bench.notes[line.code] ?? '' }}" maxlength="255" autocomplete="off" aria-label="Case {{ line.code }}, justification"{% if note_error %} aria-invalid="true" title="{{ note_error }}"{% endif %}>
+                    {% elseif bench.notes[line.code] ?? '' %}{{ bench.notes[line.code] }}{% endif %}
+                </td>
+                {% if checks or bench.prefilled %}
+                    <td class="px-taxform__source">
+                        {% if book %}
+                            {% if book.fromResult %}
+                                <a class="px-link" href="{{ path('app_closing_statements_income', {dossier: dossier.id}) }}">Résultat du compte de résultat</a> · {{ book.cents|amount }}
+                            {% elseif book.accounts is empty %}
+                                <span class="px-u-muted">Comptes {{ line.accounts|join(', ') }} : aucun montant</span>
+                            {% else %}
+                                {% for account in book.accounts %}<a class="px-link px-u-code" href="{{ path('app_accounting_consultation', consult|merge({account: account.account})) }}" title="{{ account.label }}">{{ account.account }}</a> {{ account.cents|amount }}{% if not loop.last %} · {% endif %}{% endfor %}
+                            {% endif %}
+                        {% elseif line.subtotal %}<span class="px-u-muted">{{ line.sum|join(' + ') }}</span>
+                        {% else %}<span class="px-u-muted">Saisie justifiée</span>{% endif %}
+                    </td>
+                    <td class="px-u-num{{ gaps[line.code] is defined ? ' px-table__gap' : '' }}">{% if gaps[line.code] is defined %}{{ gaps[line.code]|whole_euros }}{% endif %}</td>
+                {% endif %}
+            </tr>
+        {% endfor %}
+        <tr class="px-table__subtotal">
+            <td class="px-u-code">{{ total.code }}</td>
+            <th scope="row">{{ total.label }}</th>
+            <td class="px-u-num"><b>{{ bench.result.value(total.code)|whole_euros }}</b></td>
+            <td></td>
+            {% if checks or bench.prefilled %}<td></td><td></td>{% endif %}
+        </tr>
+    </tbody>
+</twig:Px:Table>

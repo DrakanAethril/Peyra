@@ -1,7 +1,7 @@
 {#
  # Fiscalité › Échéancier fiscal (step 3.2, gabarit L; design-ux.md § 3.2): the deadlines of the exercise
  # of the dossier's date - each VAT return, its deadline, its state at the dossier's date (late in red,
- # near in amber) -, each line opening its obligation. The corporate tax (3.7) joins it.
+ # near in amber) -, each line opening its obligation; then the corporate tax's relevés (3.7a).
  #}
 {% extends 'tax/_layout.html.twig' %}
 
@@ -48,6 +48,26 @@
                                     <twig:Px:Button size="sm" href="{{ path('app_tax_vat_preparation', {dossier: dossier.id, start: row.period.key}) }}">Préparer</twig:Px:Button>
                                 {% endif %}
                             </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        </twig:Px:Card>
+    {% endif %}
+    {% if corporate_slips is not empty %}
+        <twig:Px:Card title="Impôt sur les sociétés" meta="Acomptes (2571) et solde (2572)" :flush="true">
+            <twig:Px:Table caption="Échéances de l’impôt sur les sociétés" :rows="false">
+                <thead>
+                    <tr><th scope="col">Échéance</th><th scope="col">Obligation</th><th scope="col">État</th><th scope="col" class="px-u-right">Montant</th><th scope="col"><span class="px-u-sr-only">Action</span></th></tr>
+                </thead>
+                <tbody>
+                    {% for slip in corporate_slips %}
+                        <tr>
+                            <td class="px-u-num{{ slip.state.value == 'late' ? ' px-table__gap' : '' }}">{{ slip.dueOn|date_fr }}</td>
+                            <td>{{ slip.label }} ({{ slip.form }})</td>
+                            <td><twig:Px:Badge :of="slip.state"/></td>
+                            <td class="px-u-num">{% if slip.amount is not null and slip.amount > 0 %}{{ slip.amount|whole_euros }}{% endif %}</td>
+                            <td class="px-u-right"><twig:Px:Button size="sm" href="{{ path('app_tax_portal_corporate', {dossier: dossier.id, exercise: slip.exercise.code, slip: slip.key}) }}">{{ slip.paid ? 'Accusé' : 'Télédéclarer' }}</twig:Px:Button></td>
                         </tr>
                     {% endfor %}
                 </tbody>
