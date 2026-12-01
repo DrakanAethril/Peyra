@@ -1,11 +1,13 @@
 {#
  # The schema beside the editor (maquette 5): each table of the teaching schema, opened on its
  # columns - key, type, the table a column refers to, its comment as the title. The row counts are
- # read in the base by the page once it is loaded (`data-sql-lab-target="count"`).
+ # read in the base by the page once it is loaded (`data-sql-lab-target="count"`). A table the viewer
+ # hid (« Tables affichées », HiddenTables) is drawn hidden, so that showing it again needs no request.
  #}
 <div class="px-tree">
+    <p class="px-sql-note px-u-muted" data-sql-lab-target="treeEmpty"{% if hidden|length < tables|length %} hidden{% endif %}>Toutes les tables sont masquées.</p>
     {% for table in tables %}
-        <details{% if loop.index <= 2 %} open{% endif %}>
+        <details{% if loop.index <= 2 %} open{% endif %} data-sql-lab-target="tableItem" data-table="{{ table.name }}"{% if table.name in hidden %} hidden{% endif %}>
             <summary title="{{ table.comment }}">{{ table.name }}<small data-sql-lab-target="count" data-table="{{ table.name }}"></small></summary>
             <ul>
                 {% for column in table.columns %}

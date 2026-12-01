@@ -151,12 +151,38 @@ final class PayslipGrossTest extends TestCase
             quantities: ['1110' => BigDecimal::of('4'), '1410' => BigDecimal::of('6')],
         ));
 
-        // 1 801,80 ÷ 151,67 = 11,879739… → 11,8797 ; × 1,50 = 17,81955 → 17,8196 ; × 4 h = 71,2784 → 71,28.
-        $this->assertRow($payslip, '1110', '4', PayslipUnit::Hours, '17.8196', PayslipUnit::EurosPerHour, '71.28');
         // Benefit in kind, food, 2025: 5,45 € a meal × 6 = 32,70.
         $this->assertRow($payslip, '1410', '6', PayslipUnit::Count, '5.45', PayslipUnit::EurosPerUnit, '32.70');
-        // 1 801,80 + 71,28 + 32,70 = 1 905,78.
-        self::assertSame('1905.78', (string) $payslip->gross->toDecimal());
+        // The premium's base counts the meals in kind: (1 801,80 + 32,70) ÷ 151,67 = 12,095338… → 12,0953 ;
+        // × 1,50 = 18,14295 → 18,1430 ; × 4 h = 72,572 → 72,57.
+        $this->assertRow($payslip, '1110', '4', PayslipUnit::Hours, '18.1430', PayslipUnit::EurosPerHour, '72.57');
+        // 1 801,80 + 72,57 + 32,70 = 1 907,07.
+        self::assertSame('1907.07', (string) $payslip->gross->toDecimal());
+    }
+
+    /** Mehdi Benali, June 2026: 2 150,00, a company car of 322,50 and 12 overtime hours at 25 %. */
+    public function testOvertimeCountsTheBenefitsInKind(): void
+    {
+        $payslip = $this->payslip('2026-06-30', $this->employee('Mehdi Benali', '2150.00'), new PayslipVariables(
+            quantities: ['1100' => BigDecimal::of('12')],
+            amounts: ['1400' => Money::euros('322.50')],
+        ));
+
+        // (2 150,00 + 322,50) ÷ 151,67 = 16,301839… → 16,3018 ; × 1,25 = 20,37725 → 20,3773 ; × 12 h = 244,5276 → 244,53.
+        $this->assertRow($payslip, '1100', '12', PayslipUnit::Hours, '20.3773', PayslipUnit::EurosPerHour, '244.53');
+        $this->assertRow($payslip, '1400', null, null, null, null, '322.50');
+        // 2 150,00 + 244,53 + 322,50 = 2 717,03.
+        self::assertSame('2717.03', (string) $payslip->gross->toDecimal());
+        $rate = $payslip->row('1100')?->explanation->rate;
+        self::assertStringContainsString('avantages en nature compris', (string) $rate);
+        self::assertStringContainsString('322,50', (string) $rate);
+        // An absence stays at the contract's hourly rate: only the premium's base counts them.
+        $absent = $this->payslip('2026-06-30', $this->employee('Mehdi Benali', '2150.00'), new PayslipVariables(
+            quantities: ['1200' => BigDecimal::of('7')],
+            amounts: ['1400' => Money::euros('322.50')],
+        ));
+        // 2 150,00 ÷ 151,67 = 14,175513… → 14,1755.
+        self::assertSame('14.1755', (string) $absent->row('1200')?->employeeRate);
     }
 
     /** Every line explains itself: the operation with its figures, the origin of the base and of the rate. */

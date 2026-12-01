@@ -27,19 +27,7 @@
 {% block page %}
     <div class="px-stack">
         <twig:Px:Card title="Schéma relationnel" meta="{{ tables|length }} tables · une flèche va d’une colonne à la clé de la table qu’elle désigne">
-            <svg class="px-schema-diagram" viewBox="0 0 {{ diagram.width }} {{ diagram.height }}" role="group" aria-label="Schéma relationnel des {{ tables|length }} tables du dossier">
-                {% for link in diagram.links %}<path class="px-schema-diagram__link" d="{{ link.path }}"><title>{{ link.from }} → {{ link.to }}</title></path>{% endfor %}
-                {% for box in diagram.boxes %}
-                    <a href="#table-{{ box.table.name }}">
-                        <rect class="px-schema-diagram__box" x="{{ box.x }}" y="{{ box.y }}" width="{{ box.width }}" height="{{ box.height }}" rx="4"/>
-                        <rect class="px-schema-diagram__head" x="{{ box.x }}" y="{{ box.y }}" width="{{ box.width }}" height="24" rx="4"/>
-                        <text class="px-schema-diagram__title" x="{{ box.x + 10 }}" y="{{ box.y + 16 }}">{{ box.table.name }}</text>
-                        {% for column in box.table.columns %}
-                            <text class="{{ column.primary ? 'px-schema-diagram__key' : 'px-schema-diagram__column' }}" x="{{ box.x + 10 }}" y="{{ box.y + 24 + loop.index0 * 17 + 13 }}">{{ column.name }}{{ column.primary ? ' (clé)' : '' }}</text>
-                        {% endfor %}
-                    </a>
-                {% endfor %}
-            </svg>
+            {{ include('sql_lab/_diagram.html.twig') }}
         </twig:Px:Card>
 
         {% for table in tables %}

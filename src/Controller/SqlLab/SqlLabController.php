@@ -11,6 +11,7 @@ use App\Repository\SqlLab\SqlQueryRepository;
 use App\Security\Voter\DossierRightVoter;
 use App\Security\Voter\DossierVoter;
 use App\Service\Shared\JsonRequestPayload;
+use App\Service\SqlLab\HiddenTables;
 use App\Service\SqlLab\SchemaDiagram;
 use App\Service\SqlLab\SqlDatabaseFile;
 use App\Service\SqlLab\SqlQueries;
@@ -31,22 +32,36 @@ use Symfony\Component\String\Slugger\AsciiSlugger;
  * the SQLite file (`database.sqlite`, the same one a student downloads) and runs every query there,
  * read-only; the server receives no query to run. « Mes requêtes » are saved with the result the
  * browser printed (SqlQueries), and one may be joined to a query task of the mission. « Schéma des
- * données » documents the tables. Read by whoever opens the dossier (DossierRouteListener asked
+ * données » documents the tables. The tables a viewer hides on the editor's schema and diagram are a
+ * cookie of this computer (HiddenTables); the full page « Schéma des données » shows them all. Read by whoever opens the dossier (DossierRouteListener asked
  * DossierVoter::VIEW); saved with DossierVoter::EDIT.
  */
 #[Route('/d/{dossier}/sql', requirements: ['dossier' => '\d+'])]
 final class SqlLabController extends AbstractController
 {
     #[Route('', name: 'app_sql_lab', methods: ['GET'])]
-    public function index(Dossier $dossier, SqlQueryRepository $queries, SqlQueries $door): Response
+    public function index(Dossier $dossier, Request $request, SqlQueryRepository $queries, SqlQueries $door): Response
     {
-        return $this->editor($dossier, null, $queries, $door);
+        return $this->editor($dossier, $request, null, $queries, $door);
     }
 
     #[Route('/{query}', name: 'app_sql_lab_query', requirements: ['query' => '\d+'], methods: ['GET'])]
-    public function query(Dossier $dossier, int $query, SqlQueryRepository $queries, SqlQueries $door): Response
+    public function query(Dossier $dossier, int $query, Request $request, SqlQueryRepository $queries, SqlQueries $door): Response
     {
-        return $this->editor($dossier, $queries->find($query) ?? throw new NotFoundHttpException('No such query in this dossier.'), $queries, $door);
+        return $this->editor($dossier, $request, $queries->find($query) ?? throw new NotFoundHttpException('No such query in this dossier.'), $queries, $door);
+    }
+
+    /** The diagram under the editor, drawn again once the viewer changed the tables shown (the cookie). */
+    #[Route('/diagram', name: 'app_sql_lab_diagram', methods: ['GET'])]
+    public function diagram(Dossier $dossier, Request $request): Response
+    {
+        $hidden = HiddenTables::fromCookie($request->cookies->getString(HiddenTables::COOKIE));
+
+        return $this->render('sql_lab/_diagram.html.twig', [
+            'dossier' => $dossier,
+            'diagram' => SchemaDiagram::layout(HiddenTables::shown($hidden)),
+            'in_editor' => true,
+        ]);
     }
 
     /** Ctrl S / F10: the query, its title, the result the browser printed, the task it is joined to. */
@@ -105,16 +120,23 @@ final class SqlLabController extends AbstractController
             'dossier' => $dossier,
             'tables' => TeachingSchema::tables(),
             'diagram' => SchemaDiagram::layout(TeachingSchema::tables()),
+            'in_editor' => false,
         ]);
     }
 
-    private function editor(Dossier $dossier, ?SqlQuery $query, SqlQueryRepository $queries, SqlQueries $door): Response
+    private function editor(Dossier $dossier, Request $request, ?SqlQuery $query, SqlQueryRepository $queries, SqlQueries $door): Response
     {
+        $hidden = HiddenTables::fromCookie($request->cookies->getString(HiddenTables::COOKIE));
+
         return $this->render('sql_lab/index.html.twig', [
             'dossier' => $dossier,
             'query' => $query,
             'saved' => $queries->findAllByTitle(),
             'tables' => TeachingSchema::tables(),
+            'hidden' => $hidden,
+            'diagram' => SchemaDiagram::layout(HiddenTables::shown($hidden)),
+            'in_editor' => true,
+            'cookie' => ['name' => HiddenTables::COOKIE, 'separator' => HiddenTables::SEPARATOR, 'path' => $this->generateUrl('app_sql_lab', ['dossier' => $dossier->getId()])],
             'tasks' => $door->queryTasks($dossier),
             'can_save' => $this->isGranted(DossierVoter::EDIT, $dossier),
         ]);
