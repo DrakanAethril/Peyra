@@ -13,6 +13,21 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.01'
+      date: '2026-12-01'
+      summary: 'Sur le bulletin de paie, les heures supplémentaires et complémentaires tiennent désormais compte des avantages en nature. Le requêteur SQL montre le schéma des tables sous la requête, et l’on peut masquer les tables qui ne servent pas.'
+      entries:
+        - type: fix
+          title: 'Heures supplémentaires majorées avantages en nature compris'
+          detail: 'le taux horaire des heures supplémentaires et complémentaires se calcule sur le salaire de base augmenté des avantages en nature du mois (véhicule, nourriture), puis la majoration s’applique ; la ligne du bulletin détaille le calcul.'
+        - type: nouveaute
+          title: 'Schéma relationnel sous la requête'
+          detail: 'déplié sur une nouvelle requête, il se replie dès qu’une requête a été exécutée pour laisser le résultat en vue, et se rouvre d’un clic.'
+        - type: nouveaute
+          title: 'Masquer des tables dans le requêteur SQL'
+          detail: '« Tables affichées » retire des tables du schéma de gauche et du schéma relationnel, sur cet ordinateur ; les requêtes les lisent toujours toutes.'
+        - type: interne
+          title: 'Vérifications automatiques de la demande de mise en ligne ajustées'
     - version: '2026.11.29.4'
       date: '2026-11-29'
       summary: 'Un correctif pour les déconnexions inattendues : survoler « Se déconnecter » dans le menu ne ferme plus la session, et les fins de session imprévues sont désormais consignées pour en trouver la cause.'
