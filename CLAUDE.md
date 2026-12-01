@@ -1423,7 +1423,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   base and of the rate, regulatory `PayslipSource`).
 - **A line's amount is its printed base × its printed rate, half up to the cent**; the hourly rate
   is the contract's at four decimals, a premium applied to it then rounded to four. The mensualised
-  salary is the exception: its amount is the contract's salary. Tests: `tests/Service/Payroll/Engine/`,
+  salary is the exception: its amount is the contract's salary. **Overtime and complementary hours
+  (rate `hourly_rate_premium`) are paid on the hourly rate that counts the month's benefits in kind**
+  (rubriques marked `benefit_in_kind`, as the payslip pays them, a forced value included):
+  (salary + benefits) ÷ monthly hours, at four decimals, then the premium; an absence, the paid
+  leave and the sick pay stay at the contract's rate. Tests: `tests/Service/Payroll/Engine/`,
   reference payslips worked out by hand (`StandardPlanFixture` reads the plan and the millésimes).
 - **Contributions** (step 4.3b, `PayslipContributions`): `PayslipInput` also takes the
   `PayslipEstablishment` (headcount, AT and mobility rates, collective hours). **Each share is rounded

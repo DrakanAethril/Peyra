@@ -27,7 +27,10 @@ use Brick\Math\RoundingMode;
  *   the salary itself (an hourly rate rounded to four decimals would miss it by a few cents);
  * - hours entered (overtime, complementary hours, an absence) at the hourly rate, raised by the
  *   premium the rubrique names; an absence is taken off at the hourly rate of the contract (the
- *   method retained, DECISIONS 4.3a);
+ *   method retained, DECISIONS 4.3a). The hourly rate of overtime and complementary hours counts the
+ *   month's benefits in kind (the rubriques marked so): (salary + benefits) ÷ monthly hours, then
+ *   the premium - the base of the premium includes them (Code du travail L3121-36, circulaire DRT
+ *   94-4 du 21 avril 1994);
  * - a percent of the base salary (the seniority bonus, its rate entered in the month);
  * - a number at a price (meals provided, valued at the regulatory amount);
  * - an amount entered (a bonus, a company car);
@@ -54,6 +57,7 @@ final class PayslipCalculator
         $rows = [];
         $closing = [];
         $adjustments = $input->adjustments;
+        $inKind = self::benefitsInKind($ordered, $input);
         $taken = [];
         foreach ($ordered as $spec) {
             if (PayrollItemKind::Gross !== $spec->kind || !$adjustments->takes($spec, $input->employee->executive)) {
@@ -64,7 +68,7 @@ final class PayslipCalculator
                 continue;
             }
             $taken[] = $spec;
-            $row = self::grossRow($spec, $input);
+            $row = self::grossRow($spec, $input, $inKind);
             if (null !== $row) {
                 $rows[] = $row;
             }
@@ -90,7 +94,7 @@ final class PayslipCalculator
         $notSubject = [];
         foreach ($ordered as $spec) {
             if (PayrollItemKind::NotSubject === $spec->kind && $adjustments->takes($spec, $input->employee->executive)) {
-                $row = $adjustments->apply($spec, self::grossRow($spec, $input));
+                $row = $adjustments->apply($spec, self::grossRow($spec, $input, $inKind));
                 if (null !== $row) {
                     $notSubject[] = $row;
                 }
@@ -100,6 +104,29 @@ final class PayslipCalculator
         $net = PayslipNet::calculate($input, $ordered, $lines, $gross, $contributions['overtimePay'], $contributions['reduction'], $contributions['smic'], $contributions['ceiling']);
 
         return new Payslip([...$lines, ...$net['rows']], $gross, $contributions['reduction'], $net['totals'], $net['yearToDate']);
+    }
+
+    /**
+     * The benefits in kind of the month, as the payslip pays them (a value forced by hand included):
+     * what the hourly rate of overtime counts besides the salary. Read before the other gross rows,
+     * whatever their order in the plan; a benefit in kind is never itself counted in hours.
+     *
+     * @param list<PayrollItemSpec> $ordered
+     */
+    private static function benefitsInKind(array $ordered, PayslipInput $input): Money
+    {
+        $amount = Money::zero();
+        foreach ($ordered as $spec) {
+            if (PayrollItemKind::Gross !== $spec->kind || !$spec->benefitInKind || !$input->adjustments->takes($spec, $input->employee->executive)) {
+                continue;
+            }
+            $row = $input->adjustments->apply($spec, self::grossRow($spec, $input, Money::zero()));
+            if (null !== $row) {
+                $amount = $amount->plus($row->employeeAmount);
+            }
+        }
+
+        return $amount;
     }
 
     /**
@@ -158,14 +185,15 @@ final class PayslipCalculator
         return $rows;
     }
 
-    private static function grossRow(PayrollItemSpec $spec, PayslipInput $input): ?PayslipRow
+    /** @param Money $inKind the month's benefits in kind, counted in the hourly rate of overtime */
+    private static function grossRow(PayrollItemSpec $spec, PayslipInput $input, Money $inKind): ?PayslipRow
     {
         $employee = $input->employee;
         $variables = $input->variables;
 
         switch ($spec->base) {
             case PayrollBase::ContractHours:
-                $rate = self::hourlyRate($spec, $input);
+                $rate = self::hourlyRate($spec, $input, $inKind);
                 if (PayrollRateSource::HourlyRate === $spec->employeeRate->getSource()) {
                     // Mensualisation: the salary of the contract, whatever the hourly rate rounds to.
                     return self::row($spec, $employee->monthlyHours, PayslipUnit::Hours, $rate['rate'], PayslipUnit::EurosPerHour, $employee->baseSalary, new PayslipExplanation(
@@ -183,7 +211,7 @@ final class PayslipCalculator
                 if (null === $hours) {
                     return null;
                 }
-                $rate = self::hourlyRate($spec, $input);
+                $rate = self::hourlyRate($spec, $input, $inKind);
 
                 return self::times($spec, $hours, PayslipUnit::Hours, 'Heures saisies dans les éléments du mois.', $rate['rate'], PayslipUnit::EurosPerHour, $rate['origin'], $rate['source']);
 
@@ -222,7 +250,7 @@ final class PayslipCalculator
                 if (null === $leave || $leave->hours->isZero()) {
                     return null;
                 }
-                $rate = self::hourlyRate($spec, $input);
+                $rate = self::hourlyRate($spec, $input, $inKind);
 
                 return self::times($spec, $leave->hours, PayslipUnit::Hours, 'Heures de congés payés prises dans le mois.', $rate['rate'], PayslipUnit::EurosPerHour, $rate['origin'], $rate['source']);
 
@@ -398,23 +426,25 @@ final class PayslipCalculator
 
     /**
      * The rate of an item counted in hours: the hourly rate of the contract, raised by the premium
-     * the item names (regulatory) or by its own percent of it.
+     * the item names (regulatory) or by its own percent of it. Overtime and complementary hours (the
+     * regulatory premium) are paid on the hourly rate that counts the month's benefits in kind.
      *
      * @return array{rate: BigDecimal, origin: string, source: ?PayslipSource}
      */
-    private static function hourlyRate(PayrollItemSpec $spec, PayslipInput $input): array
+    private static function hourlyRate(PayrollItemSpec $spec, PayslipInput $input, Money $inKind): array
     {
         $hourly = $input->employee->hourlyRate();
         $side = $spec->employeeRate;
 
         return match ($side->getSource()) {
             PayrollRateSource::HourlyRate => ['rate' => $hourly, 'origin' => self::contractRateOrigin($input->employee), 'source' => null],
-            PayrollRateSource::HourlyRateWithPremium => (static function () use ($input, $hourly, $side): array {
+            PayrollRateSource::HourlyRateWithPremium => (static function () use ($input, $side, $inKind): array {
                 $key = (string) $side->getReferenceKey();
                 $premium = $input->regulatory->decimal($key, ...$side->pathSegments());
+                [$hourly, $origin] = self::premiumBase($input->employee, $inKind);
                 $rate = $hourly->multipliedBy($premium->plus(100))->dividedBy(100, 4, RoundingMode::HalfUp);
 
-                return ['rate' => $rate, 'origin' => \sprintf('%s majoré de %s : %s × (1 + %s) = %s. %s', self::contractRateOrigin($input->employee), PayslipUnit::Percent->format($premium), PayslipUnit::EurosPerHour->format($hourly), PayslipUnit::Percent->format($premium), PayslipUnit::EurosPerHour->format($rate), 'Majoration réglementaire du millésime.'), 'source' => PayslipSource::of($input->regulatory, $key, $side->getReferencePath())];
+                return ['rate' => $rate, 'origin' => \sprintf('%s majoré de %s : %s × (1 + %s) = %s. %s', $origin, PayslipUnit::Percent->format($premium), PayslipUnit::EurosPerHour->format($hourly), PayslipUnit::Percent->format($premium), PayslipUnit::EurosPerHour->format($rate), 'Majoration réglementaire du millésime.'), 'source' => PayslipSource::of($input->regulatory, $key, $side->getReferencePath())];
             })(),
             PayrollRateSource::Fixed => (static function () use ($input, $hourly, $side): array {
                 $percent = BigDecimal::of((string) $side->getPercent());
@@ -424,6 +454,22 @@ final class PayslipCalculator
             })(),
             default => throw new \LogicException(\sprintf('Rubrique %s : « %s » ne donne pas un taux horaire.', $spec->code, $side->getSource()->label())),
         };
+    }
+
+    /**
+     * The hourly rate the premium of overtime applies to, and where it comes from: the contract's,
+     * or, in a month with benefits in kind, (salary + benefits) ÷ monthly hours at four decimals.
+     *
+     * @return array{0: BigDecimal, 1: string}
+     */
+    private static function premiumBase(PayslipEmployee $employee, Money $inKind): array
+    {
+        if ($inKind->isZero()) {
+            return [$employee->hourlyRate(), self::contractRateOrigin($employee)];
+        }
+        $hourly = $employee->baseSalary->plus($inKind)->toDecimal()->dividedBy($employee->monthlyHours, 4, RoundingMode::HalfUp);
+
+        return [$hourly, \sprintf('Taux horaire avantages en nature compris : (%s + %s) ÷ %s = %s', FrenchFormat::amountInEuros($employee->baseSalary), FrenchFormat::amountInEuros($inKind), PayslipUnit::Hours->format($employee->monthlyHours), PayslipUnit::EurosPerHour->format($hourly))];
     }
 
     /**
