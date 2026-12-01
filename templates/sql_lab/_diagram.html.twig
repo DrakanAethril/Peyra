@@ -1,0 +1,23 @@
+{#
+ # The relational diagram (SchemaDiagram, drawn by the server): on « Schéma des données » every table,
+ # scaled to the card; under the editor (`in_editor`) the tables shown only, at their own size in a
+ # scrolling frame, each box leading to its table on « Schéma des données ».
+ #}
+{% if diagram.boxes is empty %}
+    <p class="px-sql-note px-u-muted">Toutes les tables sont masquées : cochez-en dans « Tables affichées ».</p>
+{% else %}
+    <svg class="px-schema-diagram{{ in_editor ? ' px-schema-diagram--natural' : '' }}" viewBox="0 0 {{ diagram.width }} {{ diagram.height }}"{% if in_editor %} width="{{ diagram.width }}" height="{{ diagram.height }}"{% endif %} role="group" aria-label="Schéma relationnel des {{ diagram.boxes|length }} tables{{ in_editor ? ' affichées' : ' du dossier' }}">
+        {% for link in diagram.links %}<path class="px-schema-diagram__link" d="{{ link.path }}"><title>{{ link.from }} → {{ link.to }}</title></path>{% endfor %}
+        {% for box in diagram.boxes %}
+            <a href="{{ in_editor ? path('app_sql_lab_schema', {dossier: dossier.id}) : '' }}#table-{{ box.table.name }}">
+                <title>{{ box.table.comment }}</title>
+                <rect class="px-schema-diagram__box" x="{{ box.x }}" y="{{ box.y }}" width="{{ box.width }}" height="{{ box.height }}" rx="4"/>
+                <rect class="px-schema-diagram__head" x="{{ box.x }}" y="{{ box.y }}" width="{{ box.width }}" height="24" rx="4"/>
+                <text class="px-schema-diagram__title" x="{{ box.x + 10 }}" y="{{ box.y + 16 }}">{{ box.table.name }}</text>
+                {% for column in box.table.columns %}
+                    <text class="{{ column.primary ? 'px-schema-diagram__key' : 'px-schema-diagram__column' }}" x="{{ box.x + 10 }}" y="{{ box.y + 24 + loop.index0 * 17 + 13 }}">{{ column.name }}{{ column.primary ? ' (clé)' : '' }}</text>
+                {% endfor %}
+            </a>
+        {% endfor %}
+    </svg>
+{% endif %}

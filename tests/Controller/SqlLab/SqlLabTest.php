@@ -25,6 +25,7 @@ use App\Tests\Support\SignsIn;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 
 /**
  * The Requêteur SQL in a mission (step 5.6, conception § 7): prof.durand gives a mission whose task
@@ -154,6 +155,50 @@ final class SqlLabTest extends WebTestCase
         self::assertStringStartsWith("\0asm", (string) $client->getInternalResponse()->getContent());
         $client->request('GET', $packages->getUrl('sqljs/sql-wasm.js'));
         self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * « Tables affichées »: the tables hidden in the dossier's cookie arrive hidden in the schema beside
+     * the editor and are left out of the diagram under it, which opens on a new query and arrives
+     * folded on a saved one; « Schéma des données » keeps them all.
+     */
+    public function testHiddenTablesLeaveTheEditorsSchemaAndDiagram(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $this->submitLogin($client, 'prof.martin');
+        $dossier = $this->ledgerDossier();
+        static::getContainer()->get(DossierContext::class)->leave();
+        $base = '/d/'.$dossier->getId().'/sql';
+
+        $crawler = $client->request('GET', $base);
+        self::assertResponseIsSuccessful();
+        self::assertCount(13, $crawler->filter('.px-schema-frame svg a'));
+        self::assertCount(0, $crawler->filter('.px-tree details[hidden]'));
+        self::assertNull($crawler->filter('#sql-diagram-body')->attr('hidden'), 'Open on a new query.');
+
+        $client->getCookieJar()->set(new Cookie('px_sql_hidden', 'salarie.bulletin.inconnue', path: $base));
+        $crawler = $client->request('GET', $base);
+        self::assertSame(['salarie', 'bulletin'], $crawler->filter('.px-tree details[hidden]')->each(static fn ($node): string => (string) $node->attr('data-table')));
+        self::assertCount(11, $crawler->filter('.px-schema-frame svg a'));
+        self::assertStringNotContainsString('>salarie<', (string) $crawler->filter('.px-schema-frame')->html());
+        self::assertSame(['salarie', 'bulletin'], $crawler->filter('#sql-tables-diagram input:not([checked])')->each(static fn ($node): string => (string) $node->attr('value')));
+        self::assertSelectorTextContains('[data-sql-lab-target="tablesMeta"]', '11 tables sur 13');
+
+        $fragment = $client->request('GET', $base.'/diagram');
+        self::assertResponseIsSuccessful();
+        self::assertCount(11, $fragment->filter('svg a'));
+
+        $crawler = $client->request('GET', $base.'/schema');
+        self::assertCount(13, $crawler->filter('svg.px-schema-diagram a'));
+
+        $this->save($client, $dossier, $this->pageToken($client, $dossier), ['title' => 'Tiers', 'sql' => 'select code from tiers', 'task' => '', 'result' => ['columns' => ['code'], 'rows' => [['A0001']]]]);
+        self::assertResponseIsSuccessful();
+        $saved = json_decode((string) $client->getInternalResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+        \assert(\is_array($saved) && \is_string($saved['url']));
+        $crawler = $client->request('GET', $saved['url']);
+        self::assertNotNull($crawler->filter('#sql-diagram-body')->attr('hidden'), 'A saved query runs at once: its result is in view.');
+        self::assertSame('Déplier', trim($crawler->filter('.px-sql-fold')->text()));
     }
 
     private function pageToken(KernelBrowser $client, Dossier $dossier): string

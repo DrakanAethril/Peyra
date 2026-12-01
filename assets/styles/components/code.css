@@ -3,7 +3,8 @@
  * dark code ground: read-only (`--block`) or the editor (`--editor`), where a transparent textarea
  * lies over the coloured view - same font, same padding, same wrapping, so each line of the view
  * stands under the line typed; the line numbers sit in the gutter of the view's lines. `px-tree`
- * is the schema beside the editor: a table per <details>, its columns below.
+ * is the schema beside the editor: a table per <details>, its columns below; `px-schema-frame`
+ * holds the diagram under the editor, `px-sql-tables` the « Tables affichées » panel.
  */
 @layer px.components {
     .px-code {
@@ -192,6 +193,47 @@
         stroke: var(--px-action);
         stroke-width: 1.25;
         opacity: .55;
+    }
+
+    /* Under the editor the diagram keeps its own size and scrolls sideways; a box is a link. */
+    .px-schema-frame {
+        contain: inline-size; /* the diagram's width never widens the card: the frame scrolls */
+        overflow-x: auto;
+        padding-block-end: var(--px-space-6);
+    }
+
+    .px-schema-diagram--natural {
+        width: auto;
+        max-width: none;
+    }
+
+    .px-schema-diagram a:focus-visible .px-schema-diagram__box {
+        stroke: var(--px-action);
+        stroke-width: 2;
+    }
+
+    /* « Tables affichées »: the boxes in as many columns as fit, above the tree or the diagram. */
+    .px-sql-tables {
+        display: grid;
+        justify-items: start;
+        gap: var(--px-space-8);
+        padding: var(--px-space-10) var(--px-space-12);
+        border-block-end: 1px solid var(--px-border-row);
+    }
+
+    .px-sql-tables .px-checkgroup {
+        justify-self: stretch;
+    }
+
+    .px-sql-tables .px-checkgroup__options {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        font-family: var(--px-font-mono);
+        font-size: var(--px-fs-12);
+    }
+
+    /* « Replier » points up, « Déplier » down. */
+    .px-sql-fold[aria-expanded="false"] svg {
+        transform: rotate(180deg);
     }
 
     /* Mes requêtes and the history: a list of links in a flush card, and its note when empty. */

@@ -1585,6 +1585,14 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
 - **Système d'information › Requêteur SQL** (`/d/{dossier}/sql[/{query}|/schema|/database.sqlite]`, `src/Service/SqlLab/`): `TeachingSchema` is the one description of the thirteen French tables (DDL with its comments kept in `sqlite_master`, the tree, the diagram `SchemaDiagram`); `SqlProjection` fills them through the ORM in the dossier's context (amounts as exact euro texts, never a float), `SqlDatabaseFile` writes the SQLite file with pdo_sqlite. **The browser runs every query** (`sql_lab_controller.js`, sql.js 1.13.0 vendored in `assets/sqljs/`, `NOTICE`): the server never runs a student's query - only a teacher's (the answer key's, the demonstration's) through `SqlDatabaseFile::run()`, read-only. A table added to the projection is a column list in `TeachingSchema` and a row map in `SqlProjection`, both or the fill throws.
 - `SqlQuery` (DossierOwned, `SqlQueries` the one door) keeps a saved query's text and the result the browser printed (`SqlResult`, texts or null). **A mission task of check `query`** ticks itself once a query is joined to it (`MissionDetections`, `query:<key>`); the answer key's query is the one the teacher joined in the answer key's copy, read by `AnswerKeys::record()` into `MissionAnswerKey::$queries`; `SqlCorrections` (Mission/Correction) runs it on the student's base at « Rendu » and compares the **results** with the pure `SqlResultComparator` (numbers to the cent, rows as a bag unless the reference has a top-level ORDER BY, `SqlText`); a wrong or missing query counts among the copy's gaps (`SqlCorrections::misses()`, review 5.8).
 - The base a viewer downloads holds back what their profile does not read on its screens (`SqlDatabaseFile::write($dossier, $withheld)`: payroll, invoices, fixed assets - review 5.8); the answer key's runs read everything.
+- **Under the editor, the relational diagram** (`sql_lab/_diagram.html.twig`, shared with « Schéma des
+  données », at its own size in a frame that scrolls): open on a new query, **folded once a query has
+  run** (and served folded for a saved query, which runs at load) so the result is in view.
+  **« Tables affichées »** - one choice behind the schema card's button and the diagram's - hides
+  tables from the tree and the diagram, never from a query: a cookie of this computer per dossier
+  (`HiddenTables`, path `/d/{dossier}/sql`), read by the server so the page arrives without them;
+  `/sql/diagram` lays out the tables left again (`SchemaDiagram` drops an emptied column and moves a
+  column's tables up). The full « Schéma des données » page shows every table.
 - The dev asset server needs `asset_mapper.extensions.wasm` to send `application/wasm` (Caddy knows it in production).
 
 ## Exports, dashboard and P7 (built at step 5.7)

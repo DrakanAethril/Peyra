@@ -1,7 +1,9 @@
 {#
  # Système d'information › Requêteur SQL (step 5.6; maquette 5, gabarit A; design-ux.md § 3.2):
- # the schema on the left with « Mes requêtes » and the local history, the query above and its
- # result below. The page fetches the dossier's SQLite base and sql.js runs every query in the
+ # the schema on the left with « Mes requêtes » and the local history, the query above, the
+ # relational diagram under it and the result below. The diagram is open on a new query and folds
+ # itself once a query has run, to leave the result in view; « Tables affichées », on the schema's
+ # card and on the diagram's, hides tables from both (a cookie of this computer, HiddenTables). The page fetches the dossier's SQLite base and sql.js runs every query in the
  # browser, read-only (sql_lab_controller.js): nothing typed here reaches the server but a query one
  # saves, with the result it gave. Ctrl Entrée runs, F10 / Ctrl S saves; the head's buttons are
  # wired by the controller (`data-sql-lab-action`), the page head being outside its element.
@@ -10,6 +12,7 @@
 
 {% set rail_current = 'si' %}
 {% set dossier_title = query ? query.title : 'Requêteur SQL' %}
+{% set tables_meta = hidden is empty ? tables|length ~ ' tables' : (tables|length - hidden|length) ~ ' tables sur ' ~ tables|length %}
 {% set status_keys = can_save ? [{combo: 'Ctrl+Enter', verb: 'Exécuter'}, {combo: 'F10', verb: 'Enregistrer'}] : [{combo: 'Ctrl+Enter', verb: 'Exécuter'}] %}
 
 {% block module_tabs %}{% set si_current = 'sql' %}{{ include('dossier/_si_tabs.html.twig') }}{% endblock %}
@@ -40,9 +43,17 @@
          data-sql-lab-token-value="{{ can_save ? csrf_token('sql-lab-' ~ dossier.id) : '' }}"
          data-sql-lab-id-value="{{ query ? query.id : '' }}"
          data-sql-lab-history-key-value="peyra.sql-history.{{ dossier.id }}"
-         data-sql-lab-name-value="{{ query ? query.title : 'requete' }}">
+         data-sql-lab-name-value="{{ query ? query.title : 'requete' }}"
+         data-sql-lab-diagram-url-value="{{ path('app_sql_lab_diagram', {dossier: dossier.id}) }}"
+         data-sql-lab-cookie-value="{{ cookie|json_encode }}"
+         data-sql-lab-table-count-value="{{ tables|length }}">
         <div class="px-stack">
-            <twig:Px:Card title="Schéma des données" meta="{{ tables|length }} tables" :flush="true">
+            <twig:Px:Card title="Schéma des données" :flush="true">
+                <twig:block name="actions">
+                    <span class="px-u-muted" data-sql-lab-target="tablesMeta">{{ tables_meta }}</span>
+                    <twig:Px:IconButton icon="list-filter" label="Choisir les tables affichées" size="sm" aria-expanded="false" aria-controls="sql-tables-tree" data-action="sql-lab#togglePicker"/>
+                </twig:block>
+                {{ include('sql_lab/_table_picker.html.twig', {picker_id: 'sql-tables-tree'}) }}
                 {{ include('sql_lab/_tree.html.twig') }}
                 <twig:block name="foot"><a class="px-link" href="{{ path('app_sql_lab_schema', {dossier: dossier.id}) }}">Schéma relationnel complet</a></twig:block>
             </twig:Px:Card>
@@ -87,6 +98,17 @@
                         <textarea class="px-code__input" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Requête SQL" placeholder="SELECT * FROM compte;" data-sql-lab-target="input" data-action="input->sql-lab#edit"{% if not query %} autofocus{% endif %}>{{ query ? query.text : '' }}</textarea>
                     </div>
                     <div data-sql-lab-target="error" hidden></div>
+                </div>
+            </twig:Px:Card>
+            <twig:Px:Card title="Schéma relationnel" :flush="true" class="px-sql-diagram">
+                <twig:block name="actions">
+                    <span class="px-u-muted" data-sql-lab-target="tablesMeta">{{ tables_meta }}</span>
+                    <twig:Px:IconButton icon="list-filter" label="Choisir les tables affichées" size="sm" aria-expanded="false" aria-controls="sql-tables-diagram" data-action="sql-lab#togglePicker"/>
+                    <twig:Px:Button size="sm" variant="quiet" icon="chevron-up" class="px-sql-fold" aria-expanded="{{ query ? 'false' : 'true' }}" aria-controls="sql-diagram-body" data-sql-lab-target="foldButton" data-action="sql-lab#toggleDiagram">{{ query ? 'Déplier' : 'Replier' }}</twig:Px:Button>
+                </twig:block>
+                <div id="sql-diagram-body" data-sql-lab-target="diagramBody"{% if query %} hidden{% endif %}>
+                    {{ include('sql_lab/_table_picker.html.twig', {picker_id: 'sql-tables-diagram'}) }}
+                    <div class="px-schema-frame" data-sql-lab-target="diagram">{{ include('sql_lab/_diagram.html.twig') }}</div>
                 </div>
             </twig:Px:Card>
             <twig:Px:Card title="Résultat" :flush="true">

@@ -1,0 +1,10 @@
+{#
+ # « Tables affichées » (a panel of the schema's card and of the diagram's): a box per table of the
+ # teaching schema, ticked when shown. The two panels are one choice - sql_lab_controller.js ticks
+ # the other alike, keeps it in the dossier's cookie (HiddenTables) and draws the diagram again.
+ # `picker_id` names the panel its card's button opens.
+ #}
+<div class="px-sql-tables" id="{{ picker_id }}" data-sql-lab-target="picker" hidden>
+    <twig:Px:CheckGroup legend="Tables affichées" name="{{ picker_id }}" :options="tables|map(t => {value: t.name, label: t.name, checked: t.name not in hidden})" data-action="change->sql-lab#pickTables"/>
+    <twig:Px:Button size="sm" variant="quiet" icon="eye" data-action="sql-lab#showAllTables">Tout afficher</twig:Px:Button>
+</div>
