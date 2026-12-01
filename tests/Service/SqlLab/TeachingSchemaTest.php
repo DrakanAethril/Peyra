@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\SqlLab;
 
+use App\Service\SqlLab\HiddenTables;
 use App\Service\SqlLab\SchemaDiagram;
 use App\Service\SqlLab\SqlDatabaseFile;
 use App\Service\SqlLab\SqlQueryFailed;
@@ -52,6 +53,38 @@ final class TeachingSchemaTest extends TestCase
         $diagram = SchemaDiagram::layout($tables);
         self::assertCount(\count($tables), $diagram['boxes']);
         self::assertCount(\count(array_filter(array_keys($columns), static fn (string $name): bool => null !== TeachingSchema::table(explode('.', $name)[0])->columns[array_search(explode('.', $name)[1], TeachingSchema::table(explode('.', $name)[0])->columnNames(), true)]->references)), $diagram['links']);
+    }
+
+    /** The Requêteur's « Tables affichées »: the diagram of the tables left closes its gaps. */
+    public function testTheDiagramOfSomeTablesClosesItsGaps(): void
+    {
+        $places = static function (array $diagram): array {
+            $at = [];
+            foreach ($diagram['boxes'] as $box) {
+                $at[$box['table']->name] = [$box['x'], $box['y']];
+            }
+
+            return $at;
+        };
+        $full = SchemaDiagram::layout(TeachingSchema::tables());
+        // Unknown names and empty pieces are ignored; the order is the schema's.
+        $hidden = HiddenTables::fromCookie('bulletin.inconnue..salarie.ligne_ecriture');
+        self::assertSame(['ligne_ecriture', 'salarie', 'bulletin'], $hidden);
+        $some = SchemaDiagram::layout(HiddenTables::shown($hidden));
+
+        self::assertCount(10, $some['boxes']);
+        // salarie and bulletin held the last column alone: it is dropped.
+        self::assertSame($full['width'] - SchemaDiagram::WIDTH - SchemaDiagram::GAP_X, $some['width']);
+        // In the first column, immobilisation moves up to where ligne_ecriture stood; compte stays.
+        self::assertSame($places($full)['ligne_ecriture'], $places($some)['immobilisation']);
+        self::assertSame($places($full)['compte'], $places($some)['compte']);
+        foreach ($some['links'] as $link) {
+            self::assertNotContains($link['to'], $hidden);
+            self::assertNotContains(explode('.', $link['from'])[0], $hidden);
+        }
+
+        self::assertSame(['width' => 0, 'height' => 0, 'boxes' => [], 'links' => []], SchemaDiagram::layout([]));
+        self::assertSame([], HiddenTables::fromCookie(null));
     }
 
     public function testTheBaseKeepsItsCommentsAndItsAmountsAsWritten(): void

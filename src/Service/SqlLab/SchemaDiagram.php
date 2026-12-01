@@ -8,7 +8,9 @@ namespace App\Service\SqlLab;
  * The relational diagram of the teaching schema (Schéma des données, step 5.6), laid out by the
  * server, pure: a box per table at its place in TeachingSchema's grid (column, rank), a row per
  * column, and a curve from each column that refers to a table to that table's key. The template
- * draws it as SVG.
+ * draws it as SVG. Given some tables only (the Requêteur's « Tables affichées »), it closes the
+ * gaps: a column left empty is dropped, the tables of a column move up; a key towards a table left
+ * out draws no curve.
  *
  * @phpstan-type Box array{table: SchemaTable, x: int, y: int, width: int, height: int}
  * @phpstan-type Link array{from: string, to: string, path: string}
@@ -33,7 +35,11 @@ final class SchemaDiagram
         foreach ($tables as $table) {
             $byColumn[$table->gridColumn][$table->gridRank] = $table;
         }
+        if ([] === $byColumn) {
+            return ['width' => 0, 'height' => 0, 'boxes' => [], 'links' => []];
+        }
         ksort($byColumn);
+        $byColumn = array_values($byColumn);
         $boxes = [];
         $height = 0;
         foreach ($byColumn as $column => $ranked) {
@@ -46,7 +52,8 @@ final class SchemaDiagram
             }
             $height = max($height, $y - self::GAP_Y + self::MARGIN);
         }
-        $width = self::MARGIN * 2 + (array_key_last($byColumn) + 1) * self::WIDTH + array_key_last($byColumn) * self::GAP_X;
+        $columns = \count($byColumn);
+        $width = self::MARGIN * 2 + $columns * self::WIDTH + ($columns - 1) * self::GAP_X;
 
         $links = [];
         foreach ($boxes as $box) {

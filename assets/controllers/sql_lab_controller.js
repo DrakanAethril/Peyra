@@ -9,6 +9,13 @@ import * as Turbo from '@hotwired/turbo';
  * the coloured view), Ctrl Entrée runs, SQLite's refusals are explained in French, the result is a
  * raw table exported to CSV, each query run goes to this computer's history (localStorage). F10
  * saves the query with the result it gave - what a mission's correction compares.
+ *
+ * The relational diagram under the editor is open until a query has run, then folds itself so that
+ * the result is in view (« Déplier » brings it back, the next run folds it again). « Tables
+ * affichées », on the schema's card and on the diagram's, is one choice: the boxes of both panels
+ * are ticked alike, the tables hidden are kept in the dossier's cookie (HiddenTables, read by the
+ * server so that the page arrives without them), the tree hides them at once and the diagram is
+ * asked again of the server, which lays out the tables left.
  */
 const KEYWORDS = new Set(('select from where and or not in is null like glob between join left right inner outer full cross natural on using '
     + 'group by having order asc desc limit offset as distinct all union except intersect case when then else end with recursive exists '
@@ -36,7 +43,8 @@ const EXPLANATIONS = [
 ];
 
 export default class extends Controller {
-    static targets = ['input', 'view', 'error', 'head', 'body', 'meta', 'hint', 'count', 'title', 'task', 'history', 'historyEmpty'];
+    static targets = ['input', 'view', 'error', 'head', 'body', 'meta', 'hint', 'count', 'title', 'task', 'history', 'historyEmpty',
+        'picker', 'tableItem', 'treeEmpty', 'tablesMeta', 'diagram', 'diagramBody', 'foldButton'];
 
     static values = {
         engine: String,
@@ -47,6 +55,9 @@ export default class extends Controller {
         id: String,
         historyKey: String,
         name: String,
+        diagramUrl: String,
+        cookie: Object,
+        tableCount: Number,
     };
 
     connect() {
@@ -193,6 +204,7 @@ export default class extends Controller {
         }
         this.remember(sql);
         this.drawResult();
+        this.fold(true);
         this.enable('csv', this.last.columns.length > 0);
         this.enable('save', true);
     }
@@ -295,6 +307,94 @@ export default class extends Controller {
         link.click();
         link.remove();
         URL.revokeObjectURL(link.href);
+    }
+
+    /** « Replier » / « Déplier » the relational diagram. */
+    toggleDiagram() {
+        this.fold(!this.diagramBodyTarget.hidden);
+    }
+
+    fold(folded) {
+        if (!this.hasDiagramBodyTarget) {
+            return;
+        }
+        this.diagramBodyTarget.hidden = folded;
+        this.foldButtonTarget.setAttribute('aria-expanded', folded ? 'false' : 'true');
+        this.foldButtonTarget.querySelector('span').textContent = folded ? 'Déplier' : 'Replier';
+    }
+
+    /** Opens or closes the « Tables affichées » panel its button names (aria-controls). */
+    togglePicker(event) {
+        const button = event.currentTarget;
+        const panel = this.pickerTargets.find((picker) => picker.id === button.getAttribute('aria-controls'));
+        if (!panel) {
+            return;
+        }
+        const open = panel.hidden;
+        if (open && this.diagramBodyTarget.contains(panel)) {
+            this.fold(false);
+        }
+        panel.hidden = !open;
+        button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+            panel.querySelector('input')?.focus();
+        }
+    }
+
+    /** A box of one panel ticked or not: the same table in the other panel follows. */
+    pickTables(event) {
+        const box = event.target;
+        if (!(box instanceof HTMLInputElement) || box.type !== 'checkbox') {
+            return;
+        }
+        this.tableBoxes().filter((other) => other.value === box.value).forEach((other) => {
+            other.checked = box.checked;
+        });
+        this.applyTables();
+    }
+
+    showAllTables() {
+        this.tableBoxes().forEach((box) => {
+            box.checked = true;
+        });
+        this.applyTables();
+    }
+
+    tableBoxes() {
+        return this.pickerTargets.flatMap((picker) => [...picker.querySelectorAll('input[type="checkbox"]')]);
+    }
+
+    /** The tables hidden now: kept in the cookie, taken off the tree, the diagram asked again. */
+    async applyTables() {
+        const hidden = [...new Set(this.tableBoxes().filter((box) => !box.checked).map((box) => box.value))];
+        const { name, path, separator } = this.cookieValue;
+        const year = 365 * 24 * 3600;
+        document.cookie = hidden.length === 0
+            ? `${name}=; path=${path}; max-age=0; SameSite=Lax`
+            : `${name}=${hidden.join(separator)}; path=${path}; max-age=${year}; SameSite=Lax`;
+        this.tableItemTargets.forEach((item) => {
+            item.hidden = hidden.includes(item.dataset.table);
+        });
+        this.treeEmptyTarget.hidden = hidden.length < this.tableCountValue;
+        const shown = this.tableCountValue - hidden.length;
+        this.tablesMetaTargets.forEach((meta) => {
+            meta.textContent = hidden.length === 0 ? `${this.tableCountValue} tables` : `${shown} tables sur ${this.tableCountValue}`;
+        });
+        // A later choice wins over an answer still on its way.
+        const ticket = (this.diagramTicket ?? 0) + 1;
+        this.diagramTicket = ticket;
+        try {
+            const response = await fetch(this.diagramUrlValue, { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            const html = await response.text();
+            if (ticket === this.diagramTicket) {
+                this.diagramTarget.innerHTML = html;
+            }
+        } catch (error) {
+            console.error(error);
+        }
     }
 
     remember(sql) {
