@@ -188,7 +188,7 @@ final class PayslipEndOfContractTest extends TestCase
         }
 
         self::assertSame([['1320'], ['1500'], ['3100'], ['3110'], ['2830', '2840', '2850'], ['2710']], [$bases['leave_compensation'], $bases['fixed_term_end'], $bases['dismissal'], $bases['conventional_break'], $bases['severance_csg'], $bases['conventional_exempt']]);
-        self::assertCount(64, self::standardPlan(), implode(' ', array_map(static fn (PayrollItemSpec $spec): string => $spec->code, self::standardPlan())));
+        self::assertCount(65, self::standardPlan(), implode(' ', array_map(static fn (PayrollItemSpec $spec): string => $spec->code, self::standardPlan())));
     }
 
     private function conventional(string $year, string $agreed = '7000.00', string $previous = '36000.00'): Payslip

@@ -59,6 +59,12 @@ Règles de 4.8a (ruptures, préavis, retraite), reprises des sources et non du m
   patronale L137-12 sur sa part exonérée ;
 - CDD rompu par l'employeur hors faute grave (L1243-4) : indemnité de fin de contrat et dommages-intérêts égaux aux
   salaires jusqu'au terme (mois entiers, ou jours calendaires × salaire ÷ jours du mois), soumis et imposables.
+
+Règle de 4.8b (maintien de salaire aux deux tiers), reprise de la source et non du moteur (cas 30 à 32) :
+- après les jours à 90 %, les trente suivants à « deux tiers de cette même rémunération » (code du travail D1226-1 2°,
+  lu sur Légifrance) : heures maintenues × (taux horaire × 2 ÷ 3 exactement, 4 décimales), arrondi au centime, moins les
+  indemnités journalières de ces jours (et la part patronale d'une prévoyance, D1226-5), jamais négatif ; comme la part
+  à 90 %, elle entre dans le salaire dû qui corrige le SMIC de référence.
 """
 from datetime import date, timedelta
 from fractions import Fraction
@@ -160,6 +166,10 @@ def payslip(case):
         maintained = r2(D(case['maintained_hours']) * r4(hourly * D('0.90'))) - D(case.get('ijss', '0'))
         gross_rows['1220'] = max(D(0), maintained)
         affected += gross_rows['1220']
+    if 'two_thirds_hours' in case:
+        two_thirds = r2(D(case['two_thirds_hours']) * r4(hourly * 2 / 3)) - D(case.get('two_thirds_ijss', '0'))
+        gross_rows['1225'] = max(D(0), two_thirds)
+        affected += gross_rows['1225']
     # 4.8a : préavis non effectué payé, jours calendaires dispensés du mois retirés puis payés.
     if 'notice_days' in case:
         notice = r2(D(case['notice_days']) * r4(salary / days))
@@ -556,3 +566,19 @@ if __name__ == '__main__':
     show('CDD rompu par l’employeur, juin 2026', dict(year=2026, salary='2100.00', pas='2.1', days_in_month='30', outside_days='18',
                                                        present_days='12', precarite_before='6300.00', severance=dict(
         kind='damages', last_day=date(2026, 6, 12), term=date(2026, 8, 31))), ['1230', '1500', '1530', '2830', '2900'])
+
+    # --- 4.8b : maintien de salaire aux deux tiers ------------------------------------------------------
+    # 30. Novembre 2026 (30 jours), 2 300,00, arrêt maladie tout le mois (151,67 h d'absence) : 6 jours encore à 90 %
+    #     (42 h, IJSS 6 × 37,81 = 226,86), puis les 24 suivants aux deux tiers (120 h, IJSS 24 × 37,81 = 907,44) ; PAS 2,9 %.
+    show('Novembre 2026, 90 % puis deux tiers', dict(year=2026, salary='2300.00', pas='2.9', days_in_month='30', sick_hours='151.67',
+                                                      maintained_hours='42', ijss='226.86', two_thirds_hours='120', two_thirds_ijss='907.44'),
+         ['1210', '1220', '1225', '2200', '2900'])
+    # 31. Septembre 2025 (30 jours), 1 950,00 + 3 %, arrêt de 15 jours (105 h) : 5 jours à 90 % (35 h, IJSS 5 × 32,05 = 160,25)
+    #     puis 10 aux deux tiers (70 h, IJSS 10 × 32,05 = 320,50) ; PAS 1,3 %.
+    show('Septembre 2025, 90 % puis deux tiers', dict(year=2025, month=9, salary='1950.00', seniority='3', pas='1.3', days_in_month='30',
+                                                       sick_hours='105', maintained_hours='35', ijss='160.25', two_thirds_hours='70',
+                                                       two_thirds_ijss='320.50'), ['1210', '1220', '1225', '2000', '2400', '2900'])
+    # 32. Mars 2026 (31 jours), 2 000,00, 10 jours aux deux tiers (49 h) ; IJSS 10 × 32,88 = 328,80 et prévoyance patronale
+    #     110,00, soit 438,80 déduits : plus que le maintien, l'employeur n'ajoute rien ; PAS 0.
+    show('Mars 2026, deux tiers sous les indemnités', dict(year=2026, salary='2000.00', pas='0', days_in_month='31', sick_hours='70',
+                                                            two_thirds_hours='49', two_thirds_ijss='438.80'), ['1210', '1225', '2900'])

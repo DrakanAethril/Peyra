@@ -140,10 +140,13 @@ final class LastPayslipTest extends TestCase
             '2026-01-01' => new PayslipElements(),
             '2026-02-01' => new PayslipElements(quantities: ['1210' => BigDecimal::of('56'), '1220' => BigDecimal::of('21')], unpaidDays: 7),
             '2026-03-01' => new PayslipElements(paidLeave: new PaidLeave('35', '5', '25', Money::euros('24000.00'))),
+            // Step 4.8b: 42 h still at 90 % and 120 h at two thirds, 162 h kept in all.
+            '2026-04-01' => new PayslipElements(quantities: ['1210' => BigDecimal::of('151.67'), '1220' => BigDecimal::of('42'), '1225' => BigDecimal::of('120')]),
         ];
         $rows = EmployeeAbsences::of($months, self::standardPlan());
 
-        self::assertSame(['2026-02', '2026-03'], array_map(static fn (array $r): string => $r['month']->format('Y-m'), $rows));
+        self::assertSame(['2026-02', '2026-03', '2026-04'], array_map(static fn (array $r): string => $r['month']->format('Y-m'), $rows));
+        self::assertSame('162', (string) $rows[2]['sickHours']);
         self::assertSame([['Absence maladie : 56 h'], '21', 7, null], [$rows[0]['absences'], (string) $rows[0]['sickHours'], $rows[0]['unpaidDays'], $rows[0]['paidLeave']]);
         self::assertSame('5 j (35 h)', $rows[1]['paidLeave']);
     }

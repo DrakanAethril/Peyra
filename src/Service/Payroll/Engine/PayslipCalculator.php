@@ -484,9 +484,10 @@ final class PayslipCalculator
 
     /**
      * The sick pay the employer adds (L1226-1, D1226-1 of the code du travail): the hours whose salary
-     * is kept, at the contract's hourly rate times the item's rate (90 %, four decimals), less the daily
-     * allowances of the social security for those days, entered beside the hours - never below zero. The
-     * hours are the user's: who has a right to it and from which day is read on the stop, not here.
+     * is kept, at the contract's hourly rate times the item's rate (90 % for the first period, two thirds
+     * for the next, four decimals), less the daily allowances of the social security for those days, entered
+     * beside the hours - never below zero. Each period is its own rubrique on this base (1220, 1225). The
+     * hours are the user's: who has a right to it, from which day and for how long is read on the stop, not here.
      */
     private static function sickPayRow(PayrollItemSpec $spec, PayslipInput $input, BigDecimal $hours): PayslipRow
     {

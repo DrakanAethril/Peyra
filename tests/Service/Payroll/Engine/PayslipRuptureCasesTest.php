@@ -204,7 +204,7 @@ final class PayslipRuptureCasesTest extends TestCase
         }
 
         self::assertSame([['1240', '1340'], ['1510'], ['1520'], ['1530'], ['3120']], [$bases['notice_pay'], $bases['severance_subject'], $bases['retirement_departure'], $bases['fixed_term_damages'], $bases['mandatory_retirement']]);
-        self::assertCount(64, self::standardPlan(), implode(' ', array_map(static fn (PayrollItemSpec $spec): string => $spec->code, self::standardPlan())));
+        self::assertCount(65, self::standardPlan(), implode(' ', array_map(static fn (PayrollItemSpec $spec): string => $spec->code, self::standardPlan())));
     }
 
     private function dismissed(): PayslipEmployee

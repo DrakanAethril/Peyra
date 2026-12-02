@@ -39,21 +39,21 @@ final class PayrollSettingsTest extends KernelTestCase
         [$dossier] = $this->setUpDossier();
         $installer = self::getContainer()->get(PayrollPlanInstaller::class);
 
-        self::assertSame(64, $installer->installStandard($dossier, 'test'));
+        self::assertSame(65, $installer->installStandard($dossier, 'test'));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
         $bodies = self::getContainer()->get(PayrollBodyRepository::class)->findByDossier($dossier);
         self::assertSame([PayrollBodyKind::Urssaf, PayrollBodyKind::Retirement, PayrollBodyKind::Provident], array_map(static fn ($body) => $body->getKind(), $bodies), 'The bodies its contributions go to, made with their default names.');
         $plan = self::getContainer()->get(PayrollItemRepository::class)->findPlan($dossier);
         self::assertSame(['1000', '1010'], [$plan[0]->getCode(), $plan[1]->getCode()], 'The gross pay first.');
-        self::assertSame('4200', $plan[63]->getCode(), 'The withholding tax last.');
+        self::assertSame('4200', $plan[64]->getCode(), 'The withholding tax last.');
         self::assertSame(1, self::getContainer()->get(EntityManagerInterface::class)->getRepository(AuditEvent::class)->count(['action' => AuditAction::PayrollPlanInstalled, 'dossierId' => $dossier->getId()]));
 
         $this->expectException(\LogicException::class);
         $installer->installStandard($dossier, 'test');
     }
 
-    /** Step 4.8a: a plan installed before the new rubriques receives them, the rubriques already there untouched. */
+    /** Steps 4.8a and 4.8b: a plan installed before the new rubriques receives them, the rubriques already there untouched. */
     public function testAnExistingPlanReceivesTheStandardRubriquesItLacks(): void
     {
         [$dossier] = $this->setUpDossier();
@@ -64,19 +64,19 @@ final class PayrollSettingsTest extends KernelTestCase
         self::assertSame([], $installer->missingStandard($dossier));
         $items = self::getContainer()->get(PayrollItemRepository::class);
         foreach ($items->findPlan($dossier) as $item) {
-            if (\in_array($item->getCode(), ['1340', '3120'], true)) {
+            if (\in_array($item->getCode(), ['1225', '1340', '3120'], true)) {
                 $entityManager->remove($item);
             }
         }
         $entityManager->flush();
         $before = array_map(static fn ($item): string => $item->getCode().' '.$item->getLabel(), $items->findPlan($dossier));
 
-        self::assertSame(['1340', '3120'], $installer->missingStandard($dossier));
-        self::assertSame(2, $installer->installMissing($dossier, 'test'));
+        self::assertSame(['1225', '1340', '3120'], $installer->missingStandard($dossier));
+        self::assertSame(3, $installer->installMissing($dossier, 'test'));
         $entityManager->flush();
         $after = array_map(static fn ($item): string => $item->getCode().' '.$item->getLabel(), $items->findPlan($dossier));
         self::assertSame([], array_values(array_diff($before, $after)), 'Nothing already there is touched.');
-        self::assertCount(64, $after);
+        self::assertCount(65, $after);
         self::assertSame(0, $installer->installMissing($dossier, 'test'));
     }
 

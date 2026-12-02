@@ -29,7 +29,7 @@ final class PayslipElementsRulesTest extends TestCase
         $fields = PayslipElementFields::of(self::standardPlan());
         self::assertSame([
             'rate.1010', 'amount.1020', 'quantity.1100', 'quantity.1110', 'quantity.1120', 'quantity.1130', 'quantity.1200', 'quantity.1210',
-            'quantity.1220', 'amount.1220', 'amount.1400', 'quantity.1410', 'quantity.3000', 'amount.3010', 'amount.4100',
+            'quantity.1220', 'amount.1220', 'quantity.1225', 'amount.1225', 'amount.1400', 'quantity.1410', 'quantity.3000', 'amount.3010', 'amount.4100',
         ], array_map(static fn (PayslipElementField $f): string => $f->key(), $fields));
         self::assertSame('Maintien de salaire maladie : indemnités journalières reçues', $fields[9]->label);
         self::assertTrue(PayslipElementFields::takesPaidLeave(self::standardPlan()));

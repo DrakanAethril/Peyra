@@ -172,7 +172,7 @@ final class PayslipMonthTest extends TestCase
         $codes = static fn (callable $test): array => array_values(array_map(static fn (PayrollItemSpec $spec): string => $spec->code, array_filter(self::standardPlan(), $test)));
 
         self::assertSame(['1200', '1210', '1230'], $codes(PayslipPresence::isAbsence(...)));
-        self::assertSame(['1220'], $codes(PayslipPresence::isSickPay(...)));
+        self::assertSame(['1220', '1225'], $codes(PayslipPresence::isSickPay(...)));
         self::assertSame(['1000'], $codes(PayslipPresence::isSalary(...)));
     }
 
