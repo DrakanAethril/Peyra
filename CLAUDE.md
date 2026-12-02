@@ -1362,7 +1362,7 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   mobility rates, working time). `PayrollItemRules` is pure; `PayrollItemSheet` adds the code, the
   body and **a regulatory value that reads at the dossier's date** - a rate the law fixes is never
   written in a rubrique, it names its key and path (`social.agirc_arrco.ceg`, `0.employee_rate`).
-- **The standard plan is data**, `fixtures/payroll/standard-plan.yaml` (64 rubriques), installed by
+- **The standard plan is data**, `fixtures/payroll/standard-plan.yaml` (65 rubriques), installed by
   `PayrollPlanInstaller` into an empty plan; `StandardPayrollPlanTest` reads every value it names
   from `config/regulatory/2025.yaml` and `2026.yaml`. 2025's maladie and famille carry their full
   rate under `employer_rate`, like 2026, the reduced one beside it for the engine.
@@ -1468,6 +1468,10 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   income tax less its deductible CSG. A notice the employer waived keeps `exitOn` at the notice's end and pays its
   days as 1240/1340. A plan installed earlier gets the standard rubriques it lacks by code
   (`PayrollPlanInstaller::installMissing()`), never touching one already there; `payroll_item.base` is 20 characters.
+- **Sick pay, two periods** (step 4.8b): each period is its own rubrique on the base `sick_pay` (1220 at 90 %, 1225 at two
+  thirds, `social.sick_pay.employer_complement` › `second_period_rate`, written 66,666667 % so that the hourly rate at four
+  decimals is exactly two thirds); hours and daily allowances are entered per period, the engine reads neither seniority nor
+  waiting days. Code that reads « the » sick pay reads every rubrique of that base (`PayslipPresence::isSickPay()`).
 - **The payslip of the month** (step 4.4a, `src/Service/Payroll/Payslip/`): `MonthlyPayslip` keeps the elements
   entered (JSON, `PayslipElements`) and the state, **never the lines**: the screen asks the engine at every
   reading. `PayslipBook` is the one door (month paid, employees of the month, engine input on the month's last
