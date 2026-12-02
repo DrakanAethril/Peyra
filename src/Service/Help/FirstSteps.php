@@ -8,9 +8,9 @@ use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
-use App\Entity\Mission\MissionAnswerKey;
 use App\Entity\Mission\MissionAssignment;
 use App\Enum\Dossier\DossierKind;
+use App\Service\Mission\AnswerKey\RecordedAnswerKeys;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -21,7 +21,7 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class FirstSteps
 {
-    public function __construct(private EntityManagerInterface $entities)
+    public function __construct(private EntityManagerInterface $entities, private RecordedAnswerKeys $answerKeys)
     {
     }
 
@@ -37,7 +37,7 @@ final readonly class FirstSteps
             ['label' => 'Un dossier modèle', 'slug' => 'premier-dossier-modele', 'done' => $this->exists(Dossier::class, 'e.kind = :kind AND e.owner = :me AND e.importing = false', ['kind' => DossierKind::Template, 'me' => $teacher])],
             ['label' => 'Une distribution à la classe', 'slug' => 'distribuer', 'done' => $this->exists(Distribution::class, 'e.author = :me', ['me' => $teacher])],
             ['label' => 'Une mission', 'slug' => 'premiere-mission', 'done' => $this->exists(Mission::class, 'e.author = :me', ['me' => $teacher])],
-            ['label' => 'Le corrigé de la mission', 'slug' => 'corrige-et-tolerances', 'done' => $this->exists(MissionAnswerKey::class, 'e.recordedAt IS NOT NULL AND e.recordedBy = :me', ['me' => $teacher])],
+            ['label' => 'Le corrigé de la mission', 'slug' => 'corrige-et-tolerances', 'done' => $this->answerKeys->hasRecordedAny($teacher)],
             ['label' => 'Une correction publiée', 'slug' => 'correction-par-comparaison', 'done' => $this->exists(MissionAssignment::class, 'e.correctionPublishedAt IS NOT NULL AND e.givenBy = :me', ['me' => $teacher])],
         ];
     }
