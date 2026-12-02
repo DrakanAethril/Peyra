@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Payroll\Declaration;
 
 use App\Enum\Payroll\ContractType;
+use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Enum\Payroll\Sex;
 use App\Enum\Payroll\WorkingTime;
@@ -35,6 +36,7 @@ final readonly class DsnIndividual
         public ?\DateTimeImmutable $exitOn,
         public ?ExitReason $exitReason,
         public Payslip $payslip,
+        public ?ExitGround $exitGround = null,
     ) {
     }
 }

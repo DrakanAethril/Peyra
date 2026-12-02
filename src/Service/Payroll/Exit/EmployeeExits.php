@@ -53,13 +53,13 @@ final readonly class EmployeeExits
         if (null !== $this->refusal($employee, $fields)) {
             throw new \LogicException('A validated payslip read this exit.');
         }
-        $employee->leave($fields->reason, $fields->notifiedOn, $fields->exitOn);
+        $employee->leave($fields->reason, $fields->notifiedOn, $fields->exitOn, $fields->ground, $fields->noticeWaivedFrom, $fields->pensionEntitled);
         $this->auditTrail->inDossier(
             $employee->getDossier(),
             AuditAction::EmployeeExitRecorded,
             $by,
-            \sprintf('Sortie de %s %s enregistrée : %s, dernier jour le %s', $employee->getRegistrationNumber(), $employee->getFullName(), mb_strtolower($fields->reason->label()), FrenchFormat::date($fields->exitOn)),
-            ['dossier' => $employee->getDossier()->getId(), 'number' => $employee->getRegistrationNumber(), 'reason' => $fields->reason->value, 'notifiedOn' => $fields->notifiedOn?->format('Y-m-d'), 'exitOn' => $fields->exitOn->format('Y-m-d')],
+            \sprintf('Sortie de %s %s enregistrée : %s%s, dernier jour le %s', $employee->getRegistrationNumber(), $employee->getFullName(), mb_strtolower($fields->reason->label()), null === $fields->ground ? '' : ' ('.mb_strtolower($fields->ground->label()).')', FrenchFormat::date($fields->exitOn)),
+            ['dossier' => $employee->getDossier()->getId(), 'number' => $employee->getRegistrationNumber(), 'reason' => $fields->reason->value, 'notifiedOn' => $fields->notifiedOn?->format('Y-m-d'), 'exitOn' => $fields->exitOn->format('Y-m-d'), 'ground' => $fields->ground?->value, 'noticeWaivedFrom' => $fields->noticeWaivedFrom?->format('Y-m-d'), 'pensionEntitled' => $fields->pensionEntitled],
         );
 
         return true;
@@ -85,6 +85,7 @@ final readonly class EmployeeExits
     {
         return null === $fields
             ? null === $employee->getExitOn()
-            : $employee->getExitReason() === $fields->reason && $employee->getExitNotifiedOn() == $fields->notifiedOn && $employee->getExitOn() == $fields->exitOn;
+            : $employee->getExitReason() === $fields->reason && $employee->getExitNotifiedOn() == $fields->notifiedOn && $employee->getExitOn() == $fields->exitOn
+                && $employee->getExitGround() === $fields->ground && $employee->getExitNoticeWaivedFrom() == $fields->noticeWaivedFrom && $employee->isExitPensionEntitled() === $fields->pensionEntitled;
     }
 }

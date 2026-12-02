@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Service\Payroll\Exit;
 
 use App\Enum\Payroll\ContractType;
+use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Payroll\Exit\ExitRules;
@@ -91,13 +92,45 @@ final class ExitRulesTest extends TestCase
             self::assertTrue(ExitReason::TrialPeriod->allows($contract));
         }
         self::assertSame(
-            [ExitReason::Resignation, ExitReason::PersonalDismissal, ExitReason::EconomicDismissal, ExitReason::ConventionalTermination, ExitReason::Retirement, ExitReason::TrialPeriod],
+            [ExitReason::Resignation, ExitReason::PersonalDismissal, ExitReason::EconomicDismissal, ExitReason::ConventionalTermination, ExitReason::Retirement, ExitReason::MandatoryRetirement, ExitReason::TrialPeriod],
             array_values(array_filter(ExitReason::cases(), static fn (ExitReason $r): bool => $r->allows(ContractType::Permanent))),
         );
         self::assertSame(
             [ExitReason::ApprenticeshipEnd, ExitReason::EarlyTermination, ExitReason::TrialPeriod],
             array_values(array_filter(ExitReason::cases(), static fn (ExitReason $r): bool => $r->allows(ContractType::Apprenticeship))),
         );
+    }
+
+    /** Step 4.8a: a dismissal for a serious misconduct, a notice waived, a conventional termination of a pensioner. */
+    public function testWhatQualifiesAnExit(): void
+    {
+        $draft = $this->draft('personal_dismissal', '2026-04-15', '2026-06-14');
+        $draft->noticeWaivedFrom = '2026-05-16';
+        $fields = ExitRules::check($draft, ContractType::Permanent, self::day('2019-03-01'), null, self::day('2019-03-01'));
+        self::assertSame([null, '2026-05-16', false], [$fields?->ground, $fields?->noticeWaivedFrom?->format('Y-m-d'), $fields?->pensionEntitled]);
+
+        $draft->ground = 'serious_misconduct';
+        self::assertNull(ExitRules::check($draft, ContractType::Permanent, self::day('2019-03-01'), null, self::day('2019-03-01')));
+        self::assertSame(['noticeWaivedFrom'], array_keys($draft->errors));
+
+        $draft = $this->draft('early_termination', '2026-06-05', '2026-06-12');
+        $draft->ground = 'employer_initiative';
+        $draft->pensionEntitled = true;
+        $fields = ExitRules::check($draft, ContractType::FixedTerm, self::day('2026-03-01'), self::day('2026-08-31'), self::day('2026-03-01'));
+        self::assertSame([ExitGround::EmployerInitiative, false], [$fields?->ground, $fields?->pensionEntitled]);
+
+        $draft = $this->draft('resignation', '2026-04-15', '2026-05-31');
+        $draft->ground = 'gross_misconduct';
+        $draft->noticeWaivedFrom = '2026-04-01';
+        self::assertNull(ExitRules::check($draft, ContractType::Permanent, self::day('2021-09-01'), null, self::day('2021-09-01')));
+        self::assertSame([
+            'ground' => '« Faute lourde » ne qualifie pas « démission ».',
+            'noticeWaivedFrom' => 'Le préavis est dispensé à partir d’un jour entre la notification et le dernier jour du contrat, qui est la fin du préavis.',
+        ], $draft->errors);
+
+        $draft = $this->draft('conventional_termination', '2026-02-15', '2026-03-31');
+        $draft->pensionEntitled = true;
+        self::assertTrue(ExitRules::check($draft, ContractType::Permanent, self::day('2010-01-01'), null, self::day('2010-01-01'))?->pensionEntitled);
     }
 
     private function draft(string $reason, string $notifiedOn, string $exitOn): ExitDraft

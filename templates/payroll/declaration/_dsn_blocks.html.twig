@@ -49,7 +49,7 @@
                 <td class="px-u-nowrap">{{ individual.executive ? 'Cadre' : 'Non-cadre' }}</td>
                 <td>{{ individual.workingTime.label }}, {{ individual.monthlyHours|replace({'.': ','}) }} h</td>
                 <td>{{ individual.jobTitle }}</td>
-                <td>{{ individual.exitOn ? individual.exitOn|date_fr ~ ' · ' ~ individual.exitReason.label : '—' }}</td>
+                <td>{{ individual.exitOn ? individual.exitOn|date_fr ~ ' · ' ~ individual.exitReason.label ~ (individual.exitGround ? ' (' ~ individual.exitGround.label|lower ~ ')' : '') : '—' }}</td>
             </tr>
         {% endfor %}
     </tbody>

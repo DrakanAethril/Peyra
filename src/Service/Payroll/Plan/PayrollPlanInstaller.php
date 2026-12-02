@@ -18,7 +18,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Installs the standard plan de paie (`fixtures/payroll/standard-plan.yaml`) into a dossier whose
- * plan is empty - « Installer le plan de paie standard », and the demonstration. Every item is
+ * plan is empty - « Installer le plan de paie standard », and the demonstration - and, step 4.8a, adds to
+ * a plan that is not empty the standard rubriques it lacks, by code: a rubrique already there, changed
+ * or not, is never touched (« Ajouter les rubriques standard manquantes »). Every item is
  * checked by PayrollItemRules like the fiche; the bodies its contributions go to are the dossier's
  * first of each kind, made with the file's default name when it has none. The regulatory values
  * the items name are not read here (the dossier's date may precede what is installed):
@@ -46,6 +48,43 @@ final readonly class PayrollPlanInstaller
         $plan = PayrollPlanFile::readStandard($this->path);
         $count = $this->install($dossier, $plan['items'], $plan['bodies'], 'standard-plan.yaml');
         $this->auditTrail->inDossier($dossier, AuditAction::PayrollPlanInstalled, $by, \sprintf('Plan de paie standard installé (%d rubriques)', $count), ['dossier' => $dossier->getId(), 'items' => $count]);
+
+        return $count;
+    }
+
+    /**
+     * The standard rubriques whose code the dossier's plan lacks (none when the plan is empty: that is the
+     * whole installation).
+     *
+     * @return list<string> their codes, in the file's order
+     */
+    public function missingStandard(Dossier $dossier): array
+    {
+        $codes = [];
+        foreach ($this->items->findPlan($dossier) as $existing) {
+            $codes[$existing->getCode()] = true;
+        }
+        if ([] === $codes) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            array_map(static fn (array $item): string => $item['draft']->code, PayrollPlanFile::readStandard($this->path)['items']),
+            static fn (string $code): bool => !isset($codes[$code]),
+        ));
+    }
+
+    /** @return int the number of items added */
+    public function installMissing(Dossier $dossier, User|string $by): int
+    {
+        $missing = array_flip($this->missingStandard($dossier));
+        if ([] === $missing) {
+            return 0;
+        }
+        $plan = PayrollPlanFile::readStandard($this->path);
+        $items = array_values(array_filter($plan['items'], static fn (array $item): bool => isset($missing[$item['draft']->code])));
+        $count = $this->install($dossier, $items, $plan['bodies'], 'standard-plan.yaml');
+        $this->auditTrail->inDossier($dossier, AuditAction::PayrollPlanInstalled, $by, \sprintf('Rubriques standard ajoutées au plan de paie : %s', implode(', ', array_keys($missing))), ['dossier' => $dossier->getId(), 'items' => $count, 'codes' => array_keys($missing)]);
 
         return $count;
     }

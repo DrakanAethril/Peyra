@@ -31,6 +31,8 @@ use Brick\Math\RoundingMode;
  * - **An apprentice's salary** (step 4.3e, CGI art. 81 bis, `social.apprentice.income_tax_exemption`) is exempt
  *   from income tax within the annual SMIC, the limit used up over the year (PayslipYearToDate): the net
  *   taxable loses what is exempt this month.
+ * - **An indemnity of rupture** (step 4.8a, PayslipSeverance): the net taxable counts its part subject to income
+ *   tax, less the CSG deductible on that part, instead of what of it the gross pay holds.
  * - **Prélèvement à la source**: the net taxable times the rate the tax office sent, or the neutral
  *   rate of the grid (WithholdingTax), rounded half up to the cent.
  * - **Net à payer avant impôt**: the gross pay less the employee contributions, plus the items not
@@ -67,6 +69,8 @@ final class PayslipNet
         $exempt = self::exemptOvertime($input, $rows, $gross, $overtimePay);
         $netSocial = $gross->minus($employee);
         $netTaxable = $gross->minus($employee)->plus($nonDeductible)->plus($health)->minus($exempt['amount']);
+        $severance = self::severanceTaxable($input, $ordered, $rows);
+        $netTaxable = $netTaxable->plus($severance['amount']);
         $apprentice = self::apprenticeExempt($input, $netTaxable);
         $netTaxable = $netTaxable->minus($apprentice['amount'] ?? Money::zero());
         $explanations = [
@@ -77,8 +81,8 @@ final class PayslipNet
                 PayslipSource::of($input->regulatory, 'social.net_social_amount', null),
             ),
             'netTaxable' => new PayslipExplanation(
-                \sprintf('%s − %s + %s + %s − %s = %s', FrenchFormat::amountInEuros($gross), FrenchFormat::amountInEuros($employee), FrenchFormat::amountInEuros($nonDeductible), FrenchFormat::amountInEuros($health), FrenchFormat::amountInEuros($exempt['amount']), FrenchFormat::amountInEuros($netTaxable)),
-                'Salaire brut moins les cotisations salariales, plus la CSG et la CRDS non déductibles et la part patronale de la complémentaire santé, moins les heures supplémentaires exonérées'.(null === $apprentice ? '.' : \sprintf(' et le salaire d’apprenti exonéré (%s).', FrenchFormat::amountInEuros($apprentice['amount']))),
+                \sprintf('%s − %s + %s + %s − %s%s = %s', FrenchFormat::amountInEuros($gross), FrenchFormat::amountInEuros($employee), FrenchFormat::amountInEuros($nonDeductible), FrenchFormat::amountInEuros($health), FrenchFormat::amountInEuros($exempt['amount']), null === $severance['text'] ? '' : ($severance['amount']->isNegative() ? ' − ' : ' + ').FrenchFormat::amountInEuros($severance['amount']->abs()), FrenchFormat::amountInEuros($netTaxable)),
+                'Salaire brut moins les cotisations salariales, plus la CSG et la CRDS non déductibles et la part patronale de la complémentaire santé, moins les heures supplémentaires exonérées'.(null === $apprentice ? '' : \sprintf(' et le salaire d’apprenti exonéré (%s)', FrenchFormat::amountInEuros($apprentice['amount']))).(null === $severance['text'] ? '.' : '. '.$severance['text']),
                 'Sans taux : la part patronale de prévoyance n’est pas imposable (article 83 du code général des impôts).',
             ),
             'exemptOvertime' => $exempt['explanation'],
@@ -160,6 +164,46 @@ final class PayslipNet
             $explanations,
             $apprentice['amount'] ?? null,
         ), 'yearToDate' => $yearToDate];
+    }
+
+    /**
+     * What an indemnity of rupture changes in the net taxable (step 4.8a): its part subject to income tax, less the
+     * CSG deductible on it (the deductible rate on the part of the CSG base that is taxable), instead of what of it
+     * the gross pay already holds. Zero, without a text, when there is nothing to correct - an indemnity wholly exempt.
+     *
+     * @param list<PayrollItemSpec> $ordered
+     * @param list<PayslipRow>      $rows
+     *
+     * @return array{amount: Money, text: ?string}
+     */
+    private static function severanceTaxable(PayslipInput $input, array $ordered, array $rows): array
+    {
+        $severance = PayslipSeverance::of($input);
+        if (null === $severance) {
+            return ['amount' => Money::zero(), 'text' => null];
+        }
+        $codes = [];
+        foreach ($ordered as $spec) {
+            if (PayrollItemKind::Gross === $spec->kind && $spec->base->isSeveranceGross()) {
+                $codes[$spec->code] = true;
+            }
+        }
+        $inGross = Money::zero();
+        foreach ($rows as $row) {
+            if (PayrollItemKind::Gross === $row->kind && isset($codes[$row->code])) {
+                $inGross = $inGross->plus($row->employeeAmount);
+            }
+        }
+        $taxable = $severance->taxablePart();
+        $csgTaxable = $severance->csgBase->compareTo($taxable) < 0 ? $severance->csgBase : $taxable;
+        $rate = $input->regulatory->decimal('social.contrib.csg_deductible', 'employee_rate');
+        $deductible = Money::euros(PayslipUnit::Percent->times($csgTaxable->toDecimal(), $rate));
+        $amount = $taxable->minus($inGross)->minus($deductible);
+        if ($amount->isZero() && $inGross->isZero()) {
+            return ['amount' => $amount, 'text' => null];
+        }
+
+        return ['amount' => $amount, 'text' => \sprintf('Indemnité de rupture : part imposable %s, moins la CSG déductible sur elle (%s × %s = %s), moins ce que le brut en compte déjà (%s) : %s.', FrenchFormat::amountInEuros($taxable), FrenchFormat::amountInEuros($csgTaxable), PayslipUnit::Percent->format($rate), FrenchFormat::amountInEuros($deductible), FrenchFormat::amountInEuros($inGross), FrenchFormat::amountInEuros($amount))];
     }
 
     /**

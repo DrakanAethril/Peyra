@@ -1,6 +1,7 @@
 {#
  # An employee's end of contract (lot 4, step 4.2c; design-ux.md § 3.2 « Fin de contrat »): the
- # exit - reason, notification, last day -, saved with F10 or cancelled in two steps, then the
+ # exit - reason, notification, last day; step 4.8a: what qualifies it, the notice waived and paid, the
+ # pension right of a conventional termination, the legal notice proposed -, saved with F10 or cancelled in two steps, then the
  # documents it gives: the work certificate, and the reçu pour solde de tout compte once the last
  # payslip is validated (step 4.4c). Whoever only reads the payroll sees the facts.
  #}
@@ -56,17 +57,32 @@
                             <twig:Px:Field id="exitOn" label="Dernier jour du contrat" :required="true" hint="Fin du préavis, effectué ou non." :error="draft.error('exitOn')">
                                 <twig:Px:DateInput id="exitOn" :reference="dossier.dossierDate" :value="draft.date('exitOn')" :required="true" hint="1" :error="draft.error('exitOn')"/>
                             </twig:Px:Field>
+                            {% if ground_options is not empty %}
+                                <twig:Px:Field id="ground" label="Qualification" :wide="true" hint="Faute grave ou lourde d’un licenciement ; rupture anticipée d’un CDD à l’initiative de l’employeur." :error="draft.error('ground')">
+                                    <twig:Px:Select id="ground" placeholder="Aucune" :options="ground_options" value="{{ draft.ground }}" hint="1" :error="draft.error('ground')"/>
+                                </twig:Px:Field>
+                            {% endif %}
+                            <twig:Px:Field id="noticeWaivedFrom" label="Préavis non effectué, payé à compter du" hint="Dispense de l’employeur ; vide si le préavis est effectué." :error="draft.error('noticeWaivedFrom')">
+                                <twig:Px:DateInput id="noticeWaivedFrom" :reference="dossier.dossierDate" :value="draft.date('noticeWaivedFrom')" hint="1" :error="draft.error('noticeWaivedFrom')"/>
+                            </twig:Px:Field>
                         </div>
+                        {% if employee.contractType.value == 'permanent' %}
+                            <p><label class="px-check"><input type="checkbox" name="pensionEntitled" value="1"{% if draft.pensionEntitled %} checked{% endif %}> <span>Rupture conventionnelle : le salarié est en droit de bénéficier d’une pension de retraite (l’indemnité est alors imposable)</span></label></p>
+                        {% endif %}
                     </form>
                 {% elseif employee.exitOn %}
                     <dl class="px-facts">
                         <dt>Motif</dt><dd>{{ employee.exitReason.label }}</dd>
                         {% if employee.exitNotifiedOn %}<dt>Notifiée le</dt><dd>{{ employee.exitNotifiedOn|date_fr }}</dd>{% endif %}
                         <dt>Dernier jour du contrat</dt><dd>{{ employee.exitOn|date_fr }}</dd>
+                        {% if employee.exitGround %}<dt>Qualification</dt><dd>{{ employee.exitGround.label }}</dd>{% endif %}
+                        {% if employee.exitNoticeWaivedFrom %}<dt>Préavis non effectué, payé</dt><dd>à compter du {{ employee.exitNoticeWaivedFrom|date_fr }}</dd>{% endif %}
+                        {% if employee.exitPensionEntitled %}<dt>Retraite</dt><dd>En droit à une pension</dd>{% endif %}
                     </dl>
                 {% else %}
                     <p class="px-u-muted">Aucune sortie enregistrée.</p>
                 {% endif %}
+                {% if legal_notice %}<p class="px-u-muted">{{ legal_notice }}</p>{% endif %}
             </twig:block>
         </twig:Px:Card>
 
