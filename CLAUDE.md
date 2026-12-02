@@ -1460,7 +1460,14 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   rate - `PayslipRow::$employeeBase`, the employer's base unchanged - and the CSG base; `PayslipNet` exempts the
   net taxable within the annual SMIC (`PayslipYearToDate::$apprenticeExempt`). The fixed-term indemnity (1500)
   and the compensatory leave (1320) are computed after the month's gross; `PayslipSeverance` is the one reading
-  of a dismissal or conventional termination indemnity and **refuses** one partly subject to contributions.
+  of a dismissal or conventional termination indemnity.
+- **Ruptures, notice, retirement** (step 4.8a): `PayslipSeverance` reads every indemnity of rupture by the exit's
+  reason and `ExitGround` (faute grave or lourde: none; a fixed-term contract broken by the employer: damages to the
+  term and 1500); **the part subject to contributions is gross pay** (`PayrollBase::isSeveranceGross()`: 1510, 1520,
+  1530), out of the CSG's abated base, the exempt part an item not subject; the net taxable counts the part subject to
+  income tax less its deductible CSG. A notice the employer waived keeps `exitOn` at the notice's end and pays its
+  days as 1240/1340. A plan installed earlier gets the standard rubriques it lacks by code
+  (`PayrollPlanInstaller::installMissing()`), never touching one already there; `payroll_item.base` is 20 characters.
 - **The payslip of the month** (step 4.4a, `src/Service/Payroll/Payslip/`): `MonthlyPayslip` keeps the elements
   entered (JSON, `PayslipElements`) and the state, **never the lines**: the screen asks the engine at every
   reading. `PayslipBook` is the one door (month paid, employees of the month, engine input on the month's last
