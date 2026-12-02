@@ -5,7 +5,8 @@
  # sections, module_tabs. Only the modules that exist are in the rail: Référentiel arrives with
  # its lot. « Paramètres » opens on the regulatory values, which every teacher reads;
  # its administration sections are drawn for administrators only (teacher/_settings_tabs.html.twig).
- # The « ? » of the top bar opens Aide (step 7.1); the help screens light no rail entry.
+ # The « ? » of the top bar opens the article of the screen, else Aide (steps 7.1 and 7.8); the
+ # rail's foot carries « Aide », lit on the help screens; Ctrl K searches the help.
  #}
 {% extends 'layout/teacher.html.twig' %}
 
@@ -19,10 +20,16 @@
     <twig:Px:RailItem href="{{ path('app_regulatory') }}" icon="settings" label="Paramètres" :current="(rail_current ?? '') == 'parametres'"/>
 {% endblock %}
 
+{% block rail_foot %}
+    <twig:Px:RailItem href="{{ path('app_help') }}" icon="circle-help" label="Aide" :current="(rail_current ?? '') == 'aide'"/>
+{% endblock %}
+
+{% block topbar_search %}<twig:Px:CommandPalette src="{{ path('app_help_search') }}" placeholder="Rechercher dans l’aide…" label="Rechercher dans l’aide"/>{% endblock %}
+
 {% block topbar_start %}{{ include('classes/_switcher.html.twig') }}{% endblock %}
 
 {% block topbar_end %}
     <twig:Px:Chip tone="role">Espace enseignant</twig:Px:Chip>
-    <twig:Px:IconButton icon="circle-help" label="Aide" href="{{ path('app_help') }}"/>
+    <twig:Px:IconButton icon="circle-help" label="Aide de cet écran" href="{{ help_path() }}"/>
     {{ include('layout/_user_menu.html.twig') }}
 {% endblock %}

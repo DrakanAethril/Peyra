@@ -107,6 +107,10 @@ class User implements UserInterface
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $lastLoginAt = null;
 
+    /** The teacher hid the « Premiers pas » path of their home (step 7.8); null: it is shown. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $firstStepsHiddenAt = null;
+
     /** @param list<string> $directoryGroups */
     public function __construct(string $directoryId, string $login, string $displayName, AccountKind $kind, EntryBasis $entryBasis, array $directoryGroups, \DateTimeImmutable $createdAt, ?string $sortName = null)
     {
@@ -318,6 +322,16 @@ class User implements UserInterface
     public function getLastLoginAt(): ?\DateTimeImmutable
     {
         return $this->lastLoginAt;
+    }
+
+    public function isFirstStepsHidden(): bool
+    {
+        return null !== $this->firstStepsHiddenAt;
+    }
+
+    public function hideFirstSteps(?\DateTimeImmutable $at): void
+    {
+        $this->firstStepsHiddenAt = $at;
     }
 
     public function recordLogin(\DateTimeImmutable $at): void

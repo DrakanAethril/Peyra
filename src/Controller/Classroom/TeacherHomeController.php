@@ -6,6 +6,7 @@ namespace App\Controller\Classroom;
 
 use App\Entity\Identity\User;
 use App\Repository\Identity\UserRepository;
+use App\Service\Help\FirstSteps;
 use App\Service\Identity\ClassBoard;
 use App\Service\Identity\YearPreparation;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -21,7 +22,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class TeacherHomeController extends AbstractController
 {
     #[Route('/teacher', name: 'app_teacher_home', methods: ['GET'])]
-    public function home(ClassBoard $board, UserRepository $users, YearPreparation $preparation, #[CurrentUser] User $me): Response
+    public function home(ClassBoard $board, FirstSteps $firstSteps, UserRepository $users, YearPreparation $preparation, #[CurrentUser] User $me): Response
     {
         $year = $board->currentYear();
         $rows = null === $year ? [] : $board->rows($year, $me);
@@ -31,6 +32,7 @@ final class TeacherHomeController extends AbstractController
             'rows' => $rows,
             'mine' => array_values(array_filter($rows, static fn ($r): bool => $r->mine)),
             'unplaced' => null === $year ? 0 : $users->countStudentsWithoutEnrolment($year),
+            'firstSteps' => $me->isFirstStepsHidden() ? [] : $firstSteps->of($me, [] !== array_filter($rows, static fn ($r): bool => $r->students > 0)),
             'administrators' => $users->findAdministrators(),
             'checks' => $this->isGranted('ROLE_ADMIN') ? $preparation->checks() : [],
         ]);

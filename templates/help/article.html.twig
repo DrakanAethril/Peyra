@@ -5,6 +5,8 @@
  #}
 {% extends 'teacher/_layout.html.twig' %}
 
+{% set rail_current = 'aide' %}
+
 {% block title %}{{ article.title }} · Aide · Peyra{% endblock %}
 
 {% block page_head %}
@@ -16,7 +18,7 @@
 {% endblock %}
 
 {% block page %}
-    <div class="px-helparticle">
+    <div class="px-helparticle" data-controller="help-zoom">
         <article class="px-prose">
             <p class="px-prose__lead">{{ article.summary }}</p>
             {{ article.html|raw }}
@@ -38,5 +40,9 @@
                 </ol>
             </nav>
         {% endif %}
+        <dialog class="px-helpzoom" aria-label="Capture agrandie" data-help-zoom-target="dialog" data-action="click->help-zoom#close">
+            <img src="" alt="" data-help-zoom-target="image">
+            <button type="button" class="px-helpzoom__close" data-action="help-zoom#close">Fermer</button>
+        </dialog>
     </div>
 {% endblock %}

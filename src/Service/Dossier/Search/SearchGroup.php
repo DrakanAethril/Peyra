@@ -16,6 +16,7 @@ enum SearchGroup: string
     case Documents = 'documents';
     case Entries = 'entries';
     case Actions = 'actions';
+    case Help = 'help';
 
     public function label(): string
     {
@@ -27,6 +28,7 @@ enum SearchGroup: string
             self::Documents => 'Pièces',
             self::Entries => 'Écritures',
             self::Actions => 'Actions',
+            self::Help => 'Aide',
         };
     }
 }

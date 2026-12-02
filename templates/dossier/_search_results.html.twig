@@ -6,7 +6,7 @@
  #}
 <turbo-frame id="px-cmdk-results">
     {% if sections is empty %}
-        <p class="px-picker__empty" role="status">{% if query is empty %}Aucun écran à proposer.{% else %}Rien ne répond à « {{ query }} » dans ce dossier.{% endif %}</p>
+        <p class="px-picker__empty" role="status">{% if query is empty %}{{ scope is defined ? 'Aucun article à proposer.' : 'Aucun écran à proposer.' }}{% else %}Rien ne répond à « {{ query }} » {{ scope|default('dans ce dossier') }}.{% endif %}</p>
     {% else %}
         <div class="px-cmdk__list" id="px-cmdk-list" role="listbox" aria-label="Résultats de la recherche">
             {% for section in sections %}

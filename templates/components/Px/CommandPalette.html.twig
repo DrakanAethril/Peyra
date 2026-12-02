@@ -6,7 +6,7 @@
  # ↑ ↓ choose, Entrée opens, Ctrl Entrée opens in a new tab, Échap closes
  # (command_palette_controller.js).
  #}
-{% props src, placeholder = 'Compte, pièce, tiers, écran…' %}
+{% props src, placeholder = 'Compte, pièce, tiers, écran…', label = 'Rechercher dans le dossier' %}
 <button type="button" class="px-cmdk-trigger" aria-haspopup="dialog" data-px-open="px-cmdk" data-px-shortcut="Ctrl+K" data-px-shortcut-label="Recherche globale">
     <twig:ux:icon name="search" aria-hidden="true"/>
     <span>{{ placeholder }}</span>
@@ -15,7 +15,7 @@
 <dialog id="px-cmdk"{{ attributes.defaults({class: 'px-cmdk'}) }} aria-label="Recherche globale" data-controller="command-palette" data-command-palette-src-value="{{ src }}" data-action="px:open->command-palette#open click->command-palette#backdrop">
     <div class="px-cmdk__field">
         <twig:ux:icon name="search" aria-hidden="true"/>
-        <input type="text" class="px-cmdk__input" role="combobox" aria-expanded="true" aria-controls="px-cmdk-list" aria-autocomplete="list" aria-label="Rechercher dans le dossier" placeholder="{{ placeholder }}" autocomplete="off" spellcheck="false" data-command-palette-target="input" data-action="input->command-palette#type keydown->command-palette#key">
+        <input type="text" class="px-cmdk__input" role="combobox" aria-expanded="true" aria-controls="px-cmdk-list" aria-autocomplete="list" aria-label="{{ label }}" placeholder="{{ placeholder }}" autocomplete="off" spellcheck="false" data-command-palette-target="input" data-action="input->command-palette#type keydown->command-palette#key">
     </div>
     <turbo-frame id="px-cmdk-results" class="px-cmdk__results" target="_top" data-command-palette-target="frame" data-action="turbo:frame-load->command-palette#loaded click->command-palette#follow"></turbo-frame>
     <footer class="px-picker__foot">

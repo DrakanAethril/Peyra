@@ -4,6 +4,8 @@
  #}
 {% extends 'teacher/_layout.html.twig' %}
 
+{% set rail_current = 'aide' %}
+
 {% block title %}Aide · Espace enseignant · Peyra{% endblock %}
 
 {% block page_head %}
@@ -11,6 +13,12 @@
 {% endblock %}
 
 {% block page %}
+    {% if stepsHidden %}
+        <form method="post" action="{{ path('app_help_first_steps', {action: 'show'}) }}" class="px-helpindex__steps">
+            <input type="hidden" name="_token" value="{{ csrf_token('help-first-steps') }}">
+            <twig:Px:Button type="submit" size="sm">Afficher le parcours « Premiers pas » sur l’accueil</twig:Px:Button>
+        </form>
+    {% endif %}
     <div class="px-helpindex">
         {% for entry in sections %}
             <twig:Px:Card title="{{ entry.section.label }}" id="{{ entry.section.value }}">
