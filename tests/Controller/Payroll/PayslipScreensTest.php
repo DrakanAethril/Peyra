@@ -56,6 +56,8 @@ final class PayslipScreensTest extends WebTestCase
         $crawler = $client->request('GET', $this->url($dossier, '/payroll/payslips/S010'));
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'Bulletin à calculer');
+        // The period's head sets « 1er » in superscript, never as escaped text (step 4.9).
+        self::assertStringContainsString('du 1<sup>er</sup> au 31 mars 2026 · paiement le', $crawler->filter('.px-card__head small')->eq(1)->html());
         $form = $crawler->filter('#payslip-elements')->form();
         $form['rate[1010]'] = '3';
         $form['amount[1020]'] = 'cent';
