@@ -692,9 +692,11 @@ entries:
       part patronale de la prévoyance déduites), lus sur Légifrance le 2 décembre 2026 dans leurs versions en vigueur
       depuis 2008, inchangées en 2025 et en 2026. Les deux tiers sont écrits 66,666667 % : le taux horaire maintenu,
       arrondi à quatre décimales, est exactement les deux tiers du taux horaire pour tout taux inférieur à 5 000 € de
-      l'heure. Le délai : D1226-3 dit encore « au-delà de sept jours d'absence » (hors accident du travail et maladie
-      professionnelle), service-public F175 (vérifiée le 1er novembre 2026) « dès votre 1er jour d'absence » ; le moteur
-      ne lit ni le délai ni l'ancienneté, les heures maintenues de chaque période sont saisies (A-VERIFIER).
+      l'heure. Le délai (relu au contrôle 4.9) : D1226-3, « au-delà de sept jours d'absence », dès le premier jour pour un
+      accident du travail ou une maladie professionnelle (trajet exclu) ; service-public F3053 (maladie, vérifiée le
+      1er décembre 2026) « au 8e jour », F175 (accident du travail) « dès votre 1er jour ». Les indemnités journalières
+      sont déduites brutes (D1226-5 ; Cass. soc. 30 mars 2005, n° 04-45.556). Le moteur ne lit ni le délai ni
+      l'ancienneté : les heures maintenues de chaque période sont saisies.
 
   # --- Prélèvement à la source ------------------------------------------------------------------
   - key: social.withholding_tax.default_rate_grid
