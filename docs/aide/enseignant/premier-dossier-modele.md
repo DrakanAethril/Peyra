@@ -55,3 +55,5 @@ Dans **Comptabilité**, l’onglet **À-nouveaux** montre l’écart de l’ouve
 L’import se fait en arrière-plan ; vous pouvez quitter la page. Quand elle annonce **Le modèle est prêt**, cliquez sur **Ouvrir le modèle**. Un fichier qui porte une anomalie n’est pas importé : la liste dit laquelle, ligne par ligne.
 
 Il reste à y glisser des pièces : voir [Fabriquer des pièces et y glisser des erreurs](pieces-et-erreurs.md).
+
+Un modèle se partage avec un collègue en lecture ou en modification : voir [La bibliothèque commune et le partage des modèles](bibliotheque-commune.md).

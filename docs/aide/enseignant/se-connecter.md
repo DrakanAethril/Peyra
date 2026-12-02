@@ -16,7 +16,7 @@ order: 1
 
 Peyra ne garde aucun mot de passe : il demande le vôtre à l’annuaire de l’établissement, à chaque connexion. Si vous l’avez oublié, la ligne **Mot de passe oublié**, sous le bouton, vous dit comment faire.
 
-Si Peyra répond « Votre compte n’est pas encore autorisé dans Peyra », demandez à un administrateur de Peyra de vous ajouter aux enseignants de la filière.
+Si Peyra répond « Votre compte n’est pas encore autorisé dans Peyra », demandez à un administrateur de Peyra de vous ajouter aux enseignants de la filière (voir [Dépannage](depannage.md)). Les réponses aux questions courantes sont dans les [Questions fréquentes](questions-frequentes.md).
 
 ## Ce que vous voyez en arrivant
 
