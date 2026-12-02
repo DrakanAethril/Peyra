@@ -47,7 +47,7 @@ final class ExitScreensTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'Contrat à durée indéterminée (CDI) depuis le 01/09/2021.');
         self::assertSelectorTextContains('main', 'Aucun document pour l’instant.');
-        self::assertSame(['', 'resignation', 'personal_dismissal', 'economic_dismissal', 'conventional_termination', 'retirement', 'trial_period'], $crawler->filter('#reason option')->each(static fn ($o): string => (string) $o->attr('value')), 'The reasons a CDI allows.');
+        self::assertSame(['', 'resignation', 'personal_dismissal', 'economic_dismissal', 'conventional_termination', 'retirement', 'mandatory_retirement', 'trial_period'], $crawler->filter('#reason option')->each(static fn ($o): string => (string) $o->attr('value')), 'The reasons a CDI allows.');
         $client->request('GET', $this->url($dossier, '/payroll/employees/S010/work-certificate.pdf'));
         self::assertResponseStatusCodeSame(404, 'No certificate before the exit.');
 
@@ -105,6 +105,28 @@ final class ExitScreensTest extends WebTestCase
         $events = $container->get(EntityManagerInterface::class)->getRepository(AuditEvent::class);
         self::assertSame(1, $events->count(['action' => AuditAction::EmployeeExitRecorded]));
         self::assertSame(1, $events->count(['action' => AuditAction::EmployeeExitCancelled]));
+    }
+
+    /** Step 4.8a: a dismissal for a serious misconduct takes no notice; a notice waived, the legal notice proposed. */
+    public function testADismissalItsQualificationAndItsNotice(): void
+    {
+        [$client, $dossier] = $this->school();
+
+        $crawler = $client->request('GET', $this->url($dossier, '/payroll/employees/S010/exit'));
+        self::assertSame(['', 'serious_misconduct', 'gross_misconduct'], $crawler->filter('#ground option')->each(static fn ($o): string => (string) $o->attr('value')), 'The qualifications a CDI takes.');
+        $form = $crawler->filter('#exit-form')->form();
+        [$form['reason'], $form['notifiedOn'], $form['exitOn'], $form['ground'], $form['noticeWaivedFrom']] = ['personal_dismissal', '2026-01-15', '2026-03-14', 'serious_misconduct', '2026-02-01'];
+        $client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', 'Un préavis non effectué ne se paie qu’à une démission');
+
+        $form = $client->getCrawler()->filter('#exit-form')->form();
+        $form['ground'] = '';
+        $client->submit($form);
+        self::assertResponseRedirects($this->url($dossier, '/payroll/employees/S010/exit'));
+        $crawler = $client->followRedirect();
+        self::assertSelectorTextContains('main', 'Préavis légal proposé : 2 mois (ancienneté de 4 ans 4 mois à la notification');
+        self::assertSame('2026-02-01', $crawler->filter('input[name="noticeWaivedFrom"]')->attr('value'));
     }
 
     /** @return array{KernelBrowser, Dossier} the client signed in as ines.morel, her dossier */

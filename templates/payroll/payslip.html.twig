@@ -152,7 +152,7 @@
                                     {% endfor %}
                                 {% endif %}
                                 {% if last_entries.severance %}
-                                    {% for part, part_label in {referenceSalary: 'Indemnité de rupture : salaire de référence', agreed: 'Indemnité convenue (rupture conventionnelle)', previousYearGross: 'Brut de l’année précédant la rupture'} %}
+                                    {% for part, part_label in {referenceSalary: 'Indemnité de rupture : salaire de référence', agreed: 'Indemnité convenue (rupture conventionnelle, mise à la retraite)', previousYearGross: 'Brut de l’année précédant la rupture'} %}
                                         {% if part != 'agreed' or last_entries.agreed %}
                                             {% set field_error = errors['severance.' ~ part] ?? null %}
                                             <tr>

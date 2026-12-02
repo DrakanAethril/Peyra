@@ -48,6 +48,7 @@ final readonly class DsnStatements
                 $terms->getJobTitle(), $terms->isExecutive(), $terms->getWorkingTime(), $terms->getMonthlyHours(),
                 $leaves ? $exitOn : null, $leaves ? $employee->getExitReason() : null,
                 PayslipSnapshot::fromArray($payslip->getFrozen() ?? []),
+                $leaves ? $employee->getExitGround() : null,
             );
         }
         $expected = [];

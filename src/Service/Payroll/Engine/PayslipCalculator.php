@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Engine;
 
+use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollItemKind;
@@ -45,6 +46,12 @@ use Brick\Math\RoundingMode;
  *   compensatory paid leave indemnity (the paid leave's rule on the days left, its tenth on a reference
  *   that includes the month and that indemnity); among the items not subject, the dismissal or conventional
  *   termination indemnity (PayslipSeverance).
+ * - step 4.8a: the notice the employer waived and pays - its calendar days in the month taken off the salary
+ *   and paid back as the compensatory indemnity, so that it is gross pay like the salary it replaces (L1234-5)
+ *   and enters the tenth of the paid leave; the end-of-contract indemnity also due to a fixed-term contract the
+ *   employer broke early (L1243-4); after the compensatory paid leave, which they do not enter, the items of
+ *   gross pay an indemnity of rupture pays (its part subject to contributions, a voluntary retirement's, the
+ *   damages of a fixed-term contract) - the part exempt from contributions stays among the items not subject.
  * - step 4.4b: what was changed by hand (PayslipAdjustments) - a rubrique removed is not read, one
  *   added is read whatever its condition of status, a value forced replaces the calculated one and what
  *   follows it is calculated from it.
@@ -63,7 +70,7 @@ final class PayslipCalculator
             if (PayrollItemKind::Gross !== $spec->kind || !$adjustments->takes($spec, $input->employee->executive)) {
                 continue;
             }
-            if (PayrollBase::FixedTermEnd === $spec->base || PayrollBase::LeaveCompensation === $spec->base) {
+            if (PayrollBase::FixedTermEnd === $spec->base || PayrollBase::LeaveCompensation === $spec->base || $spec->base->isSeveranceGross()) {
                 $closing[] = $spec;
                 continue;
             }
@@ -75,14 +82,18 @@ final class PayslipCalculator
         }
         $rows = self::adjusted($taken, PayslipPresence::capped($input->plan, $rows), $adjustments);
         // The end of the contract reads the month's gross pay: the fixed-term indemnity first, the
-        // compensatory leave last (its tenth counts that indemnity).
-        foreach ([PayrollBase::FixedTermEnd, PayrollBase::LeaveCompensation] as $base) {
+        // compensatory leave next (its tenth counts that indemnity), the indemnities of rupture last.
+        foreach ([PayrollBase::FixedTermEnd, PayrollBase::LeaveCompensation, PayrollBase::SeveranceSubject, PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages] as $base) {
             foreach ($closing as $spec) {
                 if ($base !== $spec->base) {
                     continue;
                 }
                 $soFar = Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, $rows));
-                $row = $adjustments->apply($spec, PayrollBase::FixedTermEnd === $base ? self::fixedTermRow($spec, $input, $soFar) : self::compensatoryLeaveRow($spec, $input, $soFar));
+                $row = $adjustments->apply($spec, match ($base) {
+                    PayrollBase::FixedTermEnd => self::fixedTermRow($spec, $input, $soFar),
+                    PayrollBase::LeaveCompensation => self::compensatoryLeaveRow($spec, $input, $soFar),
+                    default => self::severanceGrossRow($spec, $input),
+                });
                 if (null !== $row) {
                     $rows[] = $row;
                 }
@@ -265,8 +276,12 @@ final class PayslipCalculator
 
                 return null === $hours ? null : self::sickPayRow($spec, $input, $hours);
 
+            case PayrollBase::NoticePay:
+                return self::noticeRow($spec, $input);
+
             case PayrollBase::Dismissal:
             case PayrollBase::ConventionalBreak:
+            case PayrollBase::MandatoryRetirement:
                 return self::severanceRow($spec, $input);
 
             default:
@@ -351,19 +366,23 @@ final class PayslipCalculator
     /**
      * The end-of-contract indemnity of a fixed-term contract reaching its term (L1243-8 of the code du
      * travail, service-public F803): its rate on the contract's gross pay - the months before, entered on
-     * the rubrique, and this month's, before the indemnities. None for any other end (an early termination,
-     * the trial period), nor before the last month.
+     * the rubrique, and this month's, before the indemnities. Also due to a contract the employer broke early
+     * outside the cases the law allows (L1243-4, step 4.8a); none for any other end (an early termination by the
+     * employee or for a serious misconduct, the trial period), nor before the last month.
      */
     private static function fixedTermRow(PayrollItemSpec $spec, PayslipInput $input, Money $month): ?PayslipRow
     {
-        if (ExitReason::FixedTermEnd !== $input->employee->exitReason || !PayslipSeverance::endsThisMonth($input)) {
+        $employee = $input->employee;
+        $due = ExitReason::FixedTermEnd === $employee->exitReason
+            || (ExitReason::EarlyTermination === $employee->exitReason && ExitGround::EmployerInitiative === $employee->exitGround);
+        if (!$due || !PayslipSeverance::endsThisMonth($input)) {
             return null;
         }
         $rate = self::percent($spec, $input) ?? throw new \LogicException(\sprintf('Rubrique %s : l’indemnité de fin de contrat n’a pas de taux.', $spec->code));
         $before = $input->variables->amount($spec->code) ?? Money::zero();
         $base = $before->plus($month)->toDecimal();
 
-        return self::times($spec, $base, PayslipUnit::Euros, \sprintf('Rémunération brute du contrat : %s des mois précédents (saisis) + %s du dernier mois, avant les indemnités = %s.', FrenchFormat::amountInEuros($before), FrenchFormat::amountInEuros($month), PayslipUnit::Euros->format($base)), $rate['rate'], PayslipUnit::Percent, $rate['origin'].' Due au terme du contrat ; ni en cas de rupture anticipée, ni pendant la période d’essai, ni si le salarié refuse un CDI proposé (retirez alors la ligne).', $rate['source']);
+        return self::times($spec, $base, PayslipUnit::Euros, \sprintf('Rémunération brute du contrat : %s des mois précédents (saisis) + %s du dernier mois, avant les indemnités = %s.', FrenchFormat::amountInEuros($before), FrenchFormat::amountInEuros($month), PayslipUnit::Euros->format($base)), $rate['rate'], PayslipUnit::Percent, $rate['origin'].' Due au terme du contrat, et à une rupture anticipée à l’initiative de l’employeur hors faute grave, force majeure ou inaptitude ; ni à une autre rupture anticipée, ni pendant la période d’essai, ni si le salarié refuse un CDI proposé (retirez alors la ligne).', $rate['source']);
     }
 
     /**
@@ -377,21 +396,89 @@ final class PayslipCalculator
         return null === $leave ? null : self::paidLeavePay($spec, $input, $leave, $month);
     }
 
-    /** The dismissal or conventional termination indemnity, exempt: its explanation carries its regime. */
+    /**
+     * An indemnity of rupture among the items not subject: its part exempt from contributions (the whole of it
+     * within the limits); its explanation carries its regime.
+     */
     private static function severanceRow(PayrollItemSpec $spec, PayslipInput $input): ?PayslipRow
     {
         $severance = PayslipSeverance::of($input);
-        if (null === $severance || $severance->base !== $spec->base) {
+        if (null === $severance || $severance->base !== $spec->base || $severance->socialExempt->isZero()) {
             return null;
         }
-        $agreed = PayrollBase::ConventionalBreak === $spec->base && !$severance->amount->equals($severance->legal);
+        $agreed = PayrollBase::Dismissal !== $spec->base && !$severance->amount->equals($severance->legal);
+        $whole = ($agreed ? 'Indemnité convenue : '.FrenchFormat::amountInEuros($severance->amount).', au moins l’indemnité légale ('.FrenchFormat::amountInEuros($severance->legal).')' : 'Indemnité légale : '.FrenchFormat::amountInEuros($severance->amount));
+        $split = $severance->subjectPart()->isZero() ? '' : \sprintf(' ; part exonérée de cotisations %s, le reste (%s) au brut', FrenchFormat::amountInEuros($severance->socialExempt), FrenchFormat::amountInEuros($severance->subjectPart()));
 
-        return self::row($spec, null, null, null, null, $severance->amount, new PayslipExplanation(
-            $agreed ? 'Indemnité convenue : '.FrenchFormat::amountInEuros($severance->amount).', au moins l’indemnité légale ('.FrenchFormat::amountInEuros($severance->legal).')' : 'Indemnité légale : '.FrenchFormat::amountInEuros($severance->amount),
+        return self::row($spec, null, null, null, null, $severance->socialExempt, new PayslipExplanation(
+            $whole.$split,
             $severance->legalText,
-            'Sans taux : versée hors du brut, exonérée de cotisations ; son régime est dans les notes.',
-            PayslipSeverance::source($input),
+            'Sans taux : versée hors du brut pour sa part exonérée de cotisations ; son régime est dans les notes.',
+            PayslipSeverance::source($input, $spec->base),
             $severance->notes,
+        ));
+    }
+
+    /**
+     * An item of gross pay an indemnity of rupture pays (step 4.8a): the part subject to contributions of a
+     * dismissal's, a conventional termination's or a mise à la retraite's, or the whole of a voluntary
+     * retirement's or of the damages of a fixed-term contract broken early.
+     */
+    private static function severanceGrossRow(PayrollItemSpec $spec, PayslipInput $input): ?PayslipRow
+    {
+        $severance = PayslipSeverance::of($input);
+        if (null === $severance) {
+            return null;
+        }
+        $amount = match ($spec->base) {
+            PayrollBase::SeveranceSubject => $severance->base->isSeveranceExempt() ? $severance->subjectPart() : Money::zero(),
+            default => $severance->base === $spec->base ? $severance->amount : Money::zero(),
+        };
+        if ($amount->isZero()) {
+            return null;
+        }
+        $formula = PayrollBase::SeveranceSubject === $spec->base
+            ? \sprintf('%s − %s exonérés = %s soumis à cotisations', FrenchFormat::amountInEuros($severance->amount), FrenchFormat::amountInEuros($severance->socialExempt), FrenchFormat::amountInEuros($amount))
+            : $severance->base->label().' : '.FrenchFormat::amountInEuros($amount);
+
+        return self::row($spec, null, null, null, null, $amount, new PayslipExplanation(
+            $formula,
+            $severance->legalText,
+            'Sans taux : soumise aux cotisations comme un salaire ; la CSG et la CRDS sans abattement, sur leur rubrique.',
+            PayslipSeverance::source($input, $severance->base),
+            $severance->notes,
+        ));
+    }
+
+    /**
+     * The notice the employer waived and pays (L1234-5, step 4.8a): the calendar days of the month from the day
+     * it was waived to the contract's last day (the notice's end), at the calendar day's rate - salary over the
+     * days of the month, four decimals as 1230 -, taken off the salary on the rubrique that subtracts and paid
+     * back as the compensatory indemnity on the other. None without a waiver, nor for a misconduct.
+     */
+    private static function noticeRow(PayrollItemSpec $spec, PayslipInput $input): ?PayslipRow
+    {
+        $employee = $input->employee;
+        $from = $employee->noticeWaivedFrom?->setTime(0, 0);
+        $last = $employee->leavesOn?->setTime(0, 0);
+        if (null === $from || null === $last || !(bool) $employee->exitReason?->mayWaiveNotice() || true === $employee->exitGround?->isMisconduct()) {
+            return null;
+        }
+        $month = PayslipMonth::of($input);
+        $start = $from > $month->first ? $from : $month->first;
+        $end = $last < $month->last ? $last : $month->last;
+        if ($start > $end) {
+            return null;
+        }
+        $days = BigDecimal::of((int) $start->diff($end)->days + 1);
+        $daily = $employee->baseSalary->toDecimal()->dividedBy($month->days, 4, RoundingMode::HalfUp);
+        $amount = PayslipUnit::EurosPerUnit->times($days, $daily);
+        $money = Money::euros($amount);
+
+        return self::row($spec, $days, PayslipUnit::Days, $daily, PayslipUnit::EurosPerUnit, $spec->subtracts ? $money->negated() : $money, new PayslipExplanation(
+            self::formula($days, PayslipUnit::Days, $daily, PayslipUnit::EurosPerUnit, $amount).($spec->subtracts ? ', en déduction' : ''),
+            \sprintf('Préavis non effectué à la demande de l’employeur, du %s à sa fin le %s : %s jours calendaires dans le mois.', FrenchFormat::date($from), FrenchFormat::date($last), FrenchFormat::number($days)),
+            \sprintf('Taux journalier : salaire du contrat ÷ jours du mois = %s ÷ %d = %s. %s', FrenchFormat::amountInEuros($employee->baseSalary), $month->days, PayslipUnit::EurosPerUnit->format($daily), $spec->subtracts ? 'Ces jours ne sont pas travaillés : l’indemnité compensatrice de préavis les paie.' : 'L’indemnité compensatrice de préavis paie le salaire que le salarié aurait perçu (article L1234-5 du code du travail) : soumise comme un salaire, elle compte dans le dixième des congés.'),
         ));
     }
 
