@@ -119,7 +119,6 @@ final class IndependentCasesRecalculationTest extends TestCase
             new PayslipVariables(amounts: ['1500' => Money::euros('7735.00')], compensatoryLeave: new PaidLeave('42', '6', '10', Money::euros('7735.00'))),
             ['1000' => '1950.00', '1500' => '968.50', '1320' => '639.21', '1530' => '5095.16'], '8652.87', null, null, '5095.16', null,
             ['1798.50', '3747.59', '6854.37', '7132.31', '0.00', '6854.37', '12400.46']];
-
     }
 
     /**
@@ -145,7 +144,7 @@ final class IndependentCasesRecalculationTest extends TestCase
         $made = $payslip->generalReduction?->amount;
         self::assertSame($reduction ?? '0.00', self::amount(null === $made || $made->isZero() ? null : $made), 'Réduction générale');
         foreach (['3100', '3110', '3120'] as $code) {
-            self::assertSame($outside !== null && $outside[0] === $code ? $outside[1] : null, null === $payslip->row($code) ? null : self::amount($payslip->row($code)->employeeAmount), 'Hors du brut, '.$code);
+            self::assertSame(null !== $outside && $outside[0] === $code ? $outside[1] : null, null === $payslip->row($code) ? null : self::amount($payslip->row($code)->employeeAmount), 'Hors du brut, '.$code);
         }
         self::assertSame($severanceCsg, null === ($base = $payslip->row('2830')?->base) ? null : (string) $base->toScale(2), 'Assiette CSG de l’indemnité');
         self::assertSame($employerContribution, null === ($row = $payslip->row('2710')) ? null : self::amount($row->employerAmount), 'Contribution patronale L137-12');
