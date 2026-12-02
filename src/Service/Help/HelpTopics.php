@@ -39,6 +39,11 @@ final class HelpTopics
         'app_generator' => 'pieces-et-erreurs',
         'app_generator_dossier' => 'pieces-et-erreurs',
 
+        'app_statement_generator' => 'processus-p1',
+        'app_statement_generator_dossier' => 'processus-p1',
+
+        'app_teacher_class_tax_filings' => 'processus-p3',
+
         'app_library_distribute' => 'distribuer',
         'app_library_distribute_how' => 'distribuer',
         'app_library_distribute_summary' => 'distribuer',
