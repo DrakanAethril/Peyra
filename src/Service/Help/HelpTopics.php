@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Help;
+
+/**
+ * The article that explains each screen of the teacher space (step 7.8): a table written here,
+ * never guessed from a route's name. A route absent from it opens the contents page (« ? »). The
+ * table names only articles that exist; HelpTopicsTest keeps it so, and lists the routes with no article.
+ */
+final class HelpTopics
+{
+    /** @var array<string, string> route name => article slug */
+    private const array ARTICLES = [
+        'app_teacher_home' => 'se-connecter',
+
+        'app_teacher_classes' => 'classes',
+        'app_teacher_classes_past' => 'classes',
+        'app_teacher_class' => 'classes',
+        'app_teacher_student' => 'classes',
+        'app_teacher_unplaced' => 'classes',
+        'app_teacher_promotion' => 'classes',
+        'app_teacher_promotion_students' => 'classes',
+        'app_teacher_promotion_summary' => 'classes',
+
+        'app_teacher_class_dossiers' => 'points-de-restauration',
+        'app_teacher_class_dossiers_points' => 'points-de-restauration',
+        'app_teacher_class_dossiers_reset' => 'points-de-restauration',
+        'app_library_distribution_reset' => 'points-de-restauration',
+
+        'app_library' => 'premier-dossier-modele',
+        'app_library_new' => 'premier-dossier-modele',
+        'app_library_new_empty' => 'premier-dossier-modele',
+        'app_library_new_fec' => 'premier-dossier-modele',
+        'app_library_fec_import' => 'premier-dossier-modele',
+        'app_library_template' => 'premier-dossier-modele',
+
+        'app_generator' => 'pieces-et-erreurs',
+        'app_generator_dossier' => 'pieces-et-erreurs',
+
+        'app_library_distribute' => 'distribuer',
+        'app_library_distribute_how' => 'distribuer',
+        'app_library_distribute_summary' => 'distribuer',
+        'app_library_distributions' => 'distribuer',
+        'app_library_distribution' => 'distribuer',
+
+        'app_library_missions' => 'premiere-mission',
+        'app_mission_new' => 'premiere-mission',
+        'app_mission' => 'premiere-mission',
+        'app_mission_tasks' => 'premiere-mission',
+        'app_mission_documents' => 'premiere-mission',
+        'app_mission_referential' => 'premiere-mission',
+        'app_mission_settings' => 'premiere-mission',
+        'app_mission_assignments' => 'premiere-mission',
+
+        'app_mission_answer_key' => 'corrige-et-tolerances',
+
+        'app_mission_follow' => 'suivre-une-mission',
+
+        'app_mission_correction' => 'correction-par-comparaison',
+        'app_mission_correction_copy' => 'correction-par-comparaison',
+    ];
+
+    /** The article of a screen, or null when the contents page is the answer. */
+    public static function slugFor(?string $route): ?string
+    {
+        return null === $route ? null : (self::ARTICLES[$route] ?? null);
+    }
+
+    /** @return array<string, string> */
+    public static function table(): array
+    {
+        return self::ARTICLES;
+    }
+}

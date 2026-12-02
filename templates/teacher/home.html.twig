@@ -1,7 +1,7 @@
 {#
  # The teacher's home (design-ux.md § 3.3, gabarit T): indicators that are links (classes, students
  # of my classes, « À placer »), my classes, and for an administrator « Préparer l'année » while
- # something is missing. A year without classes: § 4.1, step 7.
+ # something is missing. « Premiers pas » (step 7.8) lists six gestures ticked from the facts, until hidden. A year without classes: § 4.1, step 7.
  #}
 {% extends 'teacher/_layout.html.twig' %}
 
@@ -28,6 +28,28 @@
             <twig:Px:Alert tone="warning" actionLabel="Placer les étudiants" actionHref="{{ path('app_teacher_unplaced') }}">
                 {{ unplaced }} {{ unplaced > 1 ? 'étudiants attendent' : 'étudiant attend' }} une classe en {{ year.label }}.
             </twig:Px:Alert>
+        {% endif %}
+
+        {% if firstSteps is not empty %}
+            {% set done = firstSteps|filter(s => s.done)|length %}
+            <twig:Px:Card title="Premiers pas" meta="{{ done }} sur {{ firstSteps|length }}">
+                <ul class="px-checks px-firststeps">
+                    {% for step in firstSteps %}
+                        <li class="px-checks__item{{ step.done ? ' is-passed' : '' }}">
+                            <span class="px-checks__mark" aria-hidden="true">{{ step.done ? '✓' : '○' }}</span>
+                            <span><span class="px-u-sr-only">{{ step.done ? 'Fait : ' : 'À faire : ' }}</span>{{ step.label }}
+                                <a class="px-link px-link--text" href="{{ path('app_help_article', {slug: step.slug}) }}">Lire l’article</a>
+                            </span>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <twig:block name="actions">
+                    <form method="post" action="{{ path('app_help_first_steps', {action: 'hide'}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('help-first-steps') }}">
+                        <twig:Px:Button type="submit" size="sm">Masquer le parcours</twig:Px:Button>
+                    </form>
+                </twig:block>
+            </twig:Px:Card>
         {% endif %}
 
         {% set missing = checks|filter(c => not c.passed) %}

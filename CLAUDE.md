@@ -1624,6 +1624,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   on the demonstration data: an entry reaches a class or a dossier by `follow`ing link texts, never by id.
 - **`.dockerignore` drops `docs/` and `**/*.md`**: `!docs/aide/**` after them brings the help back into
   the image (`ProductionConfigurationTest`).
+- **The help of each screen is a table** (step 7.8): `App\Service\Help\HelpTopics` maps a teacher-space route to an article
+  slug, read by the « ? » (`help_path()`); a route absent from it opens the contents. A new article that explains a
+  screen is added to that table (`HelpTopicsTest` refuses a route or an article that does not exist). Ctrl K in the
+  teacher space searches the help (`HelpSearch`, `/teacher/help-search`); « Premiers pas » on the home is read from
+  facts (`FirstSteps`), the only thing stored being `User::$firstStepsHiddenAt`.
 
 ## Cross-cutting building blocks (built at step 0.6a)
 
