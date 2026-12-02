@@ -37,3 +37,5 @@ Un CDD rompu avant son terme et le maintien de salaire en maladie aux deux tiers
 ## Ce que la correction compare
 
 Les **écritures**, ici celles de la paie : salaires, charges, net à payer, prélèvement à la source, règlements. Le bulletin lui-même n’est pas comparé : ouvrez le dossier de l’étudiant depuis la copie (**Ouvrir son dossier**) et lisez-le, avec le détail du calcul. Pour le reste : [Corriger par comparaison](correction-par-comparaison.md).
+
+Pour articuler la paie de Peyra avec une séance sur un logiciel de paie : voir [Une séance sur Silae](seance-silae.md).

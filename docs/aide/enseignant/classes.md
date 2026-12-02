@@ -11,7 +11,7 @@ Cliquez sur **Classes** dans le menu, puis sur le nom d’une classe. Quatre ong
 
 ![La classe BTS CG 1 et ses étudiants](classes-etudiants.png)
 
-Vous n’avez pas à créer vos étudiants : ils arrivent seuls. À sa première connexion, un étudiant est placé dans la classe que l’annuaire de l’établissement lui donne. Les enseignants d’une classe sont rattachés par un administrateur.
+Vous n’avez pas à créer vos étudiants : ils arrivent seuls. À sa première connexion, un étudiant est placé dans la classe que l’annuaire de l’établissement lui donne. Les enseignants d’une classe sont rattachés par un administrateur : voir [Les classes, qui entre dans Peyra et les administrateurs](classes-et-acces.md).
 
 ## Placer ceux qui n’ont pas de classe
 
@@ -36,7 +36,7 @@ Sur la fiche d’un étudiant, le bouton **Changer de classe** fait la même cho
 
 ## À la rentrée : le passage de classe
 
-Une classe de première année devient la classe de deuxième année de l’année suivante. Un administrateur indique la **Classe suivante** de chaque classe ; vous faites ensuite passer les étudiants.
+Une classe de première année devient la classe de deuxième année de l’année suivante. Un administrateur crée la nouvelle année et indique la **Classe suivante** de chaque classe ([Les années scolaires](annees-scolaires.md)) ; vous faites ensuite passer les étudiants.
 
 1. Ouvrez **Classes**, puis l’onglet **Passage de classe**.
 2. Sur la ligne de la classe de l’an passé, cliquez sur **Choisir les étudiants**.

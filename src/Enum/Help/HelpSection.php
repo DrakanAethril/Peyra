@@ -14,6 +14,9 @@ enum HelpSection: string
     case FirstResources = 'premieres-ressources';
     case Classroom = 'conduire-la-classe';
     case Processes = 'les-sept-processus';
+    case Administration = 'administrer';
+    case Sharing = 'partager-et-ailleurs';
+    case Troubleshooting = 'questions-et-depannage';
 
     public function label(): string
     {
@@ -22,6 +25,9 @@ enum HelpSection: string
             self::FirstResources => 'Créer ses premières ressources',
             self::Classroom => 'Conduire la classe',
             self::Processes => 'Les sept processus et leurs missions',
+            self::Administration => 'Administrer Peyra',
+            self::Sharing => 'Partager, et travailler avec d’autres outils',
+            self::Troubleshooting => 'Questions et dépannage',
         };
     }
 }

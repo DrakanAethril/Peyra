@@ -62,3 +62,5 @@ La date de départ des dossiers se choisit à la distribution. Elle s’avance e
 ## Une mission type par processus
 
 Chaque processus du référentiel a sa mission type, avec ses tâches, ses modules et ce que la correction compare : [P1](processus-p1.md) (opérations commerciales), [P2](processus-p2.md) (inventaire et clôture), [P3](processus-p3.md) (TVA et impôts), [P4](processus-p4.md) (paie), [P5](processus-p5.md) (coûts et budgets), [P6](processus-p6.md) (analyse financière et investissement), [P7](processus-p7.md) (requêteur SQL et contrôles).
+
+Les valeurs que les calculs lisent (taux, plafonds) sont décrites dans [Les paramètres réglementaires](parametres-reglementaires.md).

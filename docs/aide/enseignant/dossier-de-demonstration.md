@@ -16,7 +16,7 @@ Peyra est livré avec un dossier complet : **Menuiserie Vasseur SARL**, une menu
 
 ![La bibliothèque et le dossier fourni](demo-bibliotheque.png)
 
-Le bandeau jaune du haut rappelle que vous êtes dans un **Dossier modèle**. Vous pouvez tout lire. Le dossier fourni est tenu par les administrateurs : vous n’y saisissez rien.
+Le bandeau jaune du haut rappelle que vous êtes dans un **Dossier modèle**. Vous pouvez tout lire. Le dossier fourni est tenu par les administrateurs : vous n’y saisissez rien. Pour en faire le vôtre, dupliquez-le, ou partagez vos modèles avec un collègue : voir [La bibliothèque commune](bibliotheque-commune.md).
 
 ## Ce qu’on y voit
 

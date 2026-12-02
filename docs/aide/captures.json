@@ -411,5 +411,63 @@
             "LB Léa Boyer › Corriger"
         ],
         "height": 1500
+    },
+    {
+        "file": "annees-liste.png",
+        "login": "prof.martin",
+        "path": "/teacher/admin/years"
+    },
+    {
+        "file": "annees-journal.png",
+        "login": "prof.martin",
+        "path": "/teacher/admin/journal"
+    },
+    {
+        "file": "administrer-classes.png",
+        "login": "prof.martin",
+        "path": "/teacher/admin/classes"
+    },
+    {
+        "file": "administrer-classe-fiche.png",
+        "login": "prof.martin",
+        "path": "/teacher/admin/classes",
+        "follow": [
+            "BTS CG 1"
+        ]
+    },
+    {
+        "file": "administrer-enseignants.png",
+        "login": "prof.martin",
+        "path": "/teacher/admin/teachers"
+    },
+    {
+        "file": "administrer-administrateurs.png",
+        "login": "prof.martin",
+        "path": "/teacher/admin/administrators"
+    },
+    {
+        "file": "reglementaire-liste.png",
+        "login": "prof.martin",
+        "path": "/teacher/regulatory"
+    },
+    {
+        "file": "reglementaire-valeur.png",
+        "login": "prof.martin",
+        "path": "/teacher/regulatory/social.smic_hourly"
+    },
+    {
+        "file": "reglementaire-nouvelle.png",
+        "login": "prof.martin",
+        "path": "/teacher/regulatory/social.smic_hourly/new"
+    },
+    {
+        "file": "partage-bibliotheque.png",
+        "login": "prof.durand",
+        "path": "/teacher/library"
+    },
+    {
+        "file": "partage-partages.png",
+        "login": "prof.durand",
+        "path": "/teacher/library/shares"
     }
 ]

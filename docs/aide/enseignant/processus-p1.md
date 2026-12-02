@@ -36,3 +36,5 @@ Peyra compare deux choses. D’abord les **écritures** : les soldes par compte 
 
 - **Ventes et clients** (A1.3, A1.4) : ouvrez **Ventes** ; l’encours et les relances se lisent aussi par le requêteur, voir [P7](processus-p7.md).
 - **Banque** (A1.6) : ouvrez **Banque** et rapprochez le relevé. Pour fabriquer le relevé d’un dossier modèle, cliquez sur **Pièces**, puis sur l’onglet **Relevés** (**Générateur de relevés**), choisissez le **Dossier modèle** et le journal de banque : vous y décochez une opération que la banque n’a pas encore passée, l’étudiant la retrouve dans son état de rapprochement.
+
+Pour faire suivre cette mission d’une séance sur un outil du marché : voir [Une séance sur Pennylane](seance-pennylane.md) et [Une séance sur Odoo](seance-odoo.md).

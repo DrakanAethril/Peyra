@@ -46,8 +46,10 @@ final class HelpTopicsTest extends KernelTestCase
         }
 
         self::assertNotEmpty($withArticle);
-        self::assertContains('app_regulatory', $withoutArticle, 'The regulatory values have no article yet: they open the contents.');
-        self::assertNull(HelpTopics::slugFor('app_regulatory'));
+        self::assertContains('app_library_colleagues', $withoutArticle, 'The colleague picker\'s data route is no screen: it opens the contents.');
+        self::assertSame('parametres-reglementaires', HelpTopics::slugFor('app_regulatory'));
+        self::assertSame('annees-scolaires', HelpTopics::slugFor('app_admin_years'));
+        self::assertSame('bibliotheque-commune', HelpTopics::slugFor('app_library_shares'));
         self::assertNull(HelpTopics::slugFor(null));
         self::assertSame('distribuer', HelpTopics::slugFor('app_library_distribute'));
     }

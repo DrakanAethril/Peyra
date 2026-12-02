@@ -65,6 +65,22 @@ final class HelpTopics
 
         'app_mission_correction' => 'correction-par-comparaison',
         'app_mission_correction_copy' => 'correction-par-comparaison',
+
+        'app_admin_years' => 'annees-scolaires',
+
+        'app_admin_classes' => 'classes-et-acces',
+        'app_admin_class' => 'classes-et-acces',
+        'app_admin_directory' => 'classes-et-acces',
+        'app_admin_teachers' => 'classes-et-acces',
+        'app_admin_administrators' => 'classes-et-acces',
+        'app_admin_journal' => 'classes-et-acces',
+        'app_admin_logins' => 'classes-et-acces',
+
+        'app_regulatory' => 'parametres-reglementaires',
+        'app_regulatory_show' => 'parametres-reglementaires',
+        'app_regulatory_new' => 'parametres-reglementaires',
+
+        'app_library_shares' => 'bibliotheque-commune',
     ];
 
     /** The article of a screen, or null when the contents page is the answer. */
