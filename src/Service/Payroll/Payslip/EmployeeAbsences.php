@@ -36,7 +36,7 @@ final class EmployeeAbsences
                     continue;
                 }
                 if (PayrollBase::SickPay === $spec->base) {
-                    $sick = $hours;
+                    $sick = null === $sick ? $hours : $sick->plus($hours);
                 } elseif (PayslipPresence::isAbsence($spec)) {
                     $absences[] = \sprintf('%s : %s h', $spec->label, FrenchFormat::number($hours));
                 }

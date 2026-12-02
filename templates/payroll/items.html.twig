@@ -41,7 +41,7 @@
     {% else %}
         {% if can_edit and missing is not empty %}
             <twig:Px:Alert tone="info">
-                Le plan de paie standard compte {{ missing|length }} rubrique{{ missing|length > 1 ? 's' }} que ce plan n’a pas ({{ missing|join(', ') }}) : ruptures, préavis, retraite.
+                Le plan de paie standard compte {{ missing|length }} rubrique{{ missing|length > 1 ? 's' }} que ce plan n’a pas ({{ missing|join(', ') }}) : ruptures, préavis, retraite, maintien maladie aux deux tiers.
                 <form method="post" action="{{ path('app_payroll_plan_install', {dossier: dossier.id}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('payroll-plan-install-' ~ dossier.id) }}">
                     <twig:Px:Button type="submit" size="sm">Ajouter les rubriques standard manquantes</twig:Px:Button>
