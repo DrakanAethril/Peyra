@@ -43,3 +43,5 @@ L’en-tête compte les **Erreurs à repérer**, et la carte du même nom les li
 La pièce figure dans **Pièces**, état **À traiter**. Dans l’onglet **Pièces** de la mission, la colonne **Erreurs à repérer** donne le nombre d’erreurs de chacune : voir [Créer votre première mission](premiere-mission.md).
 
 Les relevés de banque se fabriquent de la même façon dans l’onglet **Relevés** de **Pièces** : **Générer le relevé**.
+
+Un exemple complet, de la pièce à la correction : [P1 · Contrôle et traitement comptable des opérations commerciales](processus-p1.md).

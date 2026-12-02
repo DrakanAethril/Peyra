@@ -140,7 +140,7 @@ final class HelpLibraryTest extends KernelTestCase
         self::assertSame($essai, HelpLibrary::after($articles, $articles[0]));
         self::assertNull(HelpLibrary::after($articles, $essai));
         $sections = HelpLibrary::bySection($articles);
-        self::assertSame([HelpSection::GettingStarted, HelpSection::FirstResources, HelpSection::Classroom], array_column($sections, 'section'));
+        self::assertSame([HelpSection::GettingStarted, HelpSection::FirstResources, HelpSection::Classroom, HelpSection::Processes], array_column($sections, 'section'));
         self::assertSame([], $sections[1]['articles']);
     }
 

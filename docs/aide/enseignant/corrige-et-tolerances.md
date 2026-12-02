@@ -43,3 +43,7 @@ Cliquez sur **Enregistrer** en haut de la page : les tolérances ne sont prises 
 ## Avant de donner la mission
 
 Rejouez la mission une fois dans le dossier du corrigé, en vous mettant à la place d’un étudiant : si une consigne vous semble ambiguë, elle le sera pour la classe. Quand le corrigé est enregistré, vous pouvez [donner la mission](premiere-mission.md) et, plus tard, [corriger par comparaison](correction-par-comparaison.md).
+
+## Ce que le corrigé contient selon le processus
+
+Le corrigé n’est pas toujours fait d’écritures : une mission de coûts, de budgets ou d’analyse financière n’en attend aucune ([P5](processus-p5.md), [P6](processus-p6.md)), une mission de requêtes compare des résultats ([P7](processus-p7.md)), une mission de TVA compare aussi la déclaration déposée ([P3](processus-p3.md)).

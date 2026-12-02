@@ -45,3 +45,7 @@ Le compteur, en bas, annonce par exemple **0 copie positionnée sur 6**. Une cop
 Quand toutes les copies sont positionnées, revenez à la liste et cliquez sur **Publier la correction**, puis sur **Confirmer la publication**. L’étudiant trouve alors, dans son dossier, une page **Correction** : votre positionnement, votre commentaire et chaque écart en une phrase. Il ne voit jamais les lignes de l’écriture attendue : on lui dit ce qui diffère, pas la réponse.
 
 Pour reprendre un dossier avant de corriger : [Points de restauration](points-de-restauration.md).
+
+## Ce que la correction lit selon la mission
+
+Écritures et pièces pour la comptabilité ([P1](processus-p1.md), [P2](processus-p2.md)), déclaration et liasse pour la fiscalité ([P3](processus-p3.md)), requêtes par leur résultat ([P7](processus-p7.md)). Pour la paie, les coûts et l’analyse financière, la correction compare peu de choses : vous lisez le dossier de l’étudiant ([P4](processus-p4.md), [P5](processus-p5.md), [P6](processus-p6.md)).

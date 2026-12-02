@@ -45,3 +45,5 @@ Le champ **Compte, pièce, tiers, écran…** en haut cherche partout dans le do
 5. **Paie et social** : les onze salariés du registre du personnel.
 
 Pour voir ce que fait un étudiant, ouvrez son dossier depuis **Classes**, onglet **Dossiers**. Un bandeau violet vous rappelle que vos actions y sont signées de votre nom.
+
+Les missions de démonstration, processus par processus, sont décrites dans la rubrique **Les sept processus et leurs missions** du sommaire, à commencer par [P1](processus-p1.md).
