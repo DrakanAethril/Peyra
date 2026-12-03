@@ -44,7 +44,7 @@ final class AdministrationTest extends WebTestCase
 
         $this->add($client, 'enzo.petit');
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.px-field__error', 'Enzo Petit n’est pas enseignant dans l’annuaire.');
+        self::assertSelectorTextContains('.px-field__error', 'Enzo Petit n’est ni enseignant ni personnel dans l’annuaire.');
 
         $this->add($client, 'prof.leroy');
         self::assertResponseRedirects('/teacher/admin/teachers');

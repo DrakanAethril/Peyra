@@ -26,7 +26,7 @@ Cliquez sur une classe pour la régler :
 Peyra ne crée pas de comptes : il lit l’annuaire de l’établissement à chaque connexion.
 
 - Un **étudiant** entre s’il appartient à un groupe de la filière. Dans **Correspondance avec l’annuaire**, vous dites quelle classe reçoit les nouveaux comptes de chaque groupe. Cette correspondance n’est lue qu’à la création du compte : un étudiant de deux groupes qui désignent deux classes, ou d’aucun, attend dans **À placer**.
-- Un **enseignant** entre s’il appartient aux groupes de la filière, s’il figure sur la liste d’amorçage de l’installation, ou si vous l’ajoutez dans **Enseignants de la filière** : tapez son **Identifiant de l’annuaire** (vérifié à l’ajout), puis **Ajouter**.
+- Un **enseignant** entre s’il appartient aux groupes de la filière, s’il figure sur la liste d’amorçage de l’installation, ou si vous l’ajoutez dans **Enseignants de la filière** : tapez son **Identifiant de l’annuaire** (vérifié à l’ajout), puis **Ajouter**. Peyra compte comme enseignants les enseignants de l’annuaire et aussi les personnels administratifs (rôles « personnel » et « responsable du personnel »).
 - Tout autre compte est refusé.
 
 ![Les enseignants admis à entrer dans Peyra](administrer-enseignants.png)
