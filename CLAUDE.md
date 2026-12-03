@@ -364,7 +364,8 @@ the directory. Built at step 0.4; the pieces:
   accounts: rename in place with `ldapmodrdn` instead when you test a rename.
 - **The entry rule** is `App\Service\Identity\EntryRule::decide()`, a pure function (README of
   the plan, § 9): a student (group `student`) in a group of `PEYRA_STUDENT_GROUPS`; a teacher
-  (group `teacher`) in a group of `PEYRA_TEACHER_GROUPS`, or a login of `PEYRA_ADMIN_LOGINS`, or
+  (group `teacher`, `staff` or `staff-lead` - `EntryRule::TEACHING_GROUPS`: the school's staff
+  enter as teachers, the user's decision of 2026-12-03) in a group of `PEYRA_TEACHER_GROUPS`, or a login of `PEYRA_ADMIN_LOGINS`, or
   authorised by name (`AuthorizedTeacher`, Administration › Enseignants de la filière); anybody
   else refused, Formatool's administrators included. `EntryPolicy` feeds it, and
   `App\Security\UserProvider` asks it again **at each request** on what the last sign-in read: a

@@ -13,6 +13,13 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.03.2'
+      date: '2026-12-03'
+      summary: 'Les personnels administratifs entrent dans Peyra comme les enseignants et peuvent être rattachés aux classes.'
+      entries:
+        - type: modification
+          title: 'Les personnels comptent comme enseignants'
+          detail: 'un personnel de la filière entre dans l’espace enseignant, apparaît dans « Ajouter un enseignant » d’une classe et peut être ajouté aux enseignants de la filière.'
     - version: '2026.12.03'
       date: '2026-12-03'
       summary: 'La paie couvre de nouvelles situations de fin de contrat et le maintien de salaire maladie aux deux tiers. L’aide est désormais complète : un article par écran, une recherche, des premiers pas qui se cochent seuls et un article par processus.'

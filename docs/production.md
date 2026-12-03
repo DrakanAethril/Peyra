@@ -57,7 +57,7 @@ Ailleurs :
 - sur le serveur MariaDB : la base `pgi_mngmt` et l'utilisateur `user_pgi` (déjà créés), joignables
   depuis la machine de Peyra ;
 - dans l'annuaire : un compte de service en lecture pour Peyra, et les groupes `teacher`,
-  `student`, `cg-1`, `cg-2` (ceux dont Formatool tire déjà ses rôles) ;
+  `staff`, `staff-lead`, `student`, `cg-1`, `cg-2` (ceux dont Formatool tire déjà ses rôles) ;
 - sur la machine nginx : le bloc `server` ci-dessous, et un certificat pour le nom public ;
 - le DNS : le nom public pointe vers nginx.
 

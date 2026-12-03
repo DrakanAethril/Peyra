@@ -11,8 +11,9 @@ use App\Enum\Identity\EntryRefusal;
 /**
  * The entry rule (README of the plan, § 9; conception § 3), a pure function on primitives:
  *
- * - a teacher (directory group `teacher`) enters as a member of a group of the teacher list, or as
- *   a login of the bootstrap list, or as a teacher an administrator authorised by name;
+ * - a teacher (directory group `teacher`, `staff` or `staff-lead`: Peyra treats the school's staff
+ *   as teachers) enters as a member of a group of the teacher list, or as a login of the bootstrap
+ *   list, or as a teacher an administrator authorised by name;
  * - a student (directory group `student`) enters as a member of a group of the student list;
  * - anybody else is refused, Formatool's administrators included.
  *
@@ -21,7 +22,8 @@ use App\Enum\Identity\EntryRefusal;
  */
 final class EntryRule
 {
-    public const string TEACHER_GROUP = 'teacher';
+    /** The directory groups Peyra reads as « enseignant »: teachers, and the staff alike. */
+    public const array TEACHING_GROUPS = ['teacher', 'staff', 'staff-lead'];
     public const string STUDENT_GROUP = 'student';
 
     /**
@@ -33,7 +35,7 @@ final class EntryRule
     public static function decide(string $login, array $groups, array $studentGroups, array $teacherGroups, array $adminLogins, bool $authorizedByName): EntryDecision
     {
         $groups = array_map(mb_strtolower(...), $groups);
-        $isTeacher = \in_array(self::TEACHER_GROUP, $groups, true);
+        $isTeacher = self::isTeaching($groups);
         $isStudent = \in_array(self::STUDENT_GROUP, $groups, true);
 
         if ($isTeacher) {
@@ -52,6 +54,16 @@ final class EntryRule
         }
 
         return EntryDecision::refuse($isTeacher ? EntryRefusal::TeacherNotAuthorized : EntryRefusal::NotInProgramme);
+    }
+
+    /**
+     * Whether the person belongs to one of the groups read as « enseignant », compared without case.
+     *
+     * @param list<string> $groups the person's directory groups (cn)
+     */
+    public static function isTeaching(array $groups): bool
+    {
+        return [] !== array_intersect(array_map(mb_strtolower(...), $groups), self::TEACHING_GROUPS);
     }
 
     /**

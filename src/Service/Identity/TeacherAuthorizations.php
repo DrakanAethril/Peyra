@@ -41,8 +41,8 @@ final readonly class TeacherAuthorizations
         if (null === $person) {
             return 'Identifiant inconnu de l’annuaire.';
         }
-        if (!\in_array(EntryRule::TEACHER_GROUP, $person->groups, true)) {
-            return \sprintf('%s n’est pas enseignant dans l’annuaire.', $person->displayName);
+        if (!EntryRule::isTeaching($person->groups)) {
+            return \sprintf('%s n’est ni enseignant ni personnel dans l’annuaire.', $person->displayName);
         }
         if ($this->authorizations->isAuthorized($person->stableId)) {
             return \sprintf('%s figure déjà dans la liste.', $person->displayName);
