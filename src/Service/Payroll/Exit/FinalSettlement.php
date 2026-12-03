@@ -14,7 +14,9 @@ use App\Service\Shared\Money;
  * read on the last payslip of the contract as validated: the gross salary of the last month without the
  * end-of-contract indemnities, then each of them by its rubrique - recognised by its base, never its
  * code: the compensatory paid leave, the end of a fixed-term contract (gross pay), the dismissal or
- * conventional termination indemnity (paid outside the gross) - and the net paid on that payslip,
+ * conventional termination indemnity (paid outside the gross) and, step 4.8a, the compensatory notice, the mise à
+ * la retraite indemnity, the part of an indemnity subject to contributions, the voluntary retirement indemnity
+ * and the damages of a fixed-term contract (gross pay) - and the net paid on that payslip,
  * which is the sum the employee receives in settlement.
  */
 final readonly class FinalSettlement
@@ -38,10 +40,10 @@ final readonly class FinalSettlement
         $salary = $payslip->gross;
         foreach ($payslip->rows as $row) {
             $base = $bases[$row->code] ?? null;
-            if (!\in_array($base, [PayrollBase::LeaveCompensation, PayrollBase::FixedTermEnd, PayrollBase::Dismissal, PayrollBase::ConventionalBreak], true) || $row->employeeAmount->isZero()) {
+            if (null === $base || !$row->employeeAmount->isPositive() || !(\in_array($base, [PayrollBase::LeaveCompensation, PayrollBase::FixedTermEnd, PayrollBase::NoticePay], true) || $base->isSeveranceGross() || $base->isSeveranceExempt())) {
                 continue;
             }
-            $gross = PayrollBase::LeaveCompensation === $base || PayrollBase::FixedTermEnd === $base;
+            $gross = !$base->isSeveranceExempt();
             if ($gross) {
                 $salary = $salary->minus($row->employeeAmount);
             }

@@ -729,20 +729,29 @@ entries:
     label: Maladie - indemnité complémentaire légale de l'employeur (maintien de salaire)
     value:
       first_period_rate: 90
+      second_period_rate: 66.666667
       first_period: "90 % de la rémunération brute que le salarié aurait perçue, pendant les 30 premiers jours"
       second_period: "deux tiers de cette rémunération pendant les 30 jours suivants (durées allongées de 10 jours par période de 5 ans d'ancienneté au-delà d'un an, 90 jours au plus chacune)"
       deduction: "sous déduction des indemnités journalières de la sécurité sociale (et d'un régime de prévoyance)"
       seniority: "1 an d'ancienneté au premier jour de l'absence"
     unit: percent
     effective_from: 2026-01-01
-    source_url: https://www.service-public.gouv.fr/particuliers/vosdroits/F175
-    consulted_on: 2026-11-28
+    source_url: https://www.legifrance.gouv.fr/codes/id/LEGIARTI000018482984
+    consulted_on: 2026-12-02
     verified: true
     note: >-
-      Page vérifiée le 1er novembre 2026 (articles L1226-1 et D1226-1 et suivants du code du travail). La page dit
-      le versement dû « dès votre 1er jour d'absence » ; d'autres sources donnent encore un délai de 7 jours
-      (D1226-3) : le moteur ne décide pas du délai, les heures maintenues sont saisies (A-VERIFIER). Seule la
-      première période (90 %) a un taux lu par le moteur.
+      Code du travail D1226-1 (1° : « 90 % de la rémunération brute que le salarié aurait perçue s'il avait continué
+      à travailler » pendant les trente premiers jours ; 2° : « deux tiers de cette même rémunération » pendant les
+      trente suivants), D1226-2 (dix jours de plus par période entière de cinq ans d'ancienneté au-delà de l'année
+      requise par L1226-1, quatre-vingt-dix jours au plus chacune) et D1226-5 (allocations de la sécurité sociale et
+      part patronale de la prévoyance déduites), lus sur Légifrance le 2 décembre 2026 dans leurs versions en vigueur
+      depuis 2008, inchangées en 2025 et en 2026. Les deux tiers sont écrits 66,666667 % : le taux horaire maintenu,
+      arrondi à quatre décimales, est exactement les deux tiers du taux horaire pour tout taux inférieur à 5 000 € de
+      l'heure. Le délai (relu au contrôle 4.9) : D1226-3, « au-delà de sept jours d'absence », dès le premier jour pour un
+      accident du travail ou une maladie professionnelle (trajet exclu) ; service-public F3053 (maladie, vérifiée le
+      1er décembre 2026) « au 8e jour », F175 (accident du travail) « dès votre 1er jour ». Les indemnités journalières
+      sont déduites brutes (D1226-5 ; Cass. soc. 30 mars 2005, n° 04-45.556). Le moteur ne lit ni le délai ni
+      l'ancienneté : les heures maintenues de chaque période sont saisies.
 
   # --- Prélèvement à la source ------------------------------------------------------------------
   - key: social.withholding_tax.default_rate_grid
@@ -918,21 +927,71 @@ entries:
       calculée proportionnellement au nombre de mois complets » ; salaire de référence : le plus favorable de la moyenne
       des 12 ou des 3 derniers mois (page vérifiée le 20/11/2026 ; R1234-2 et R1234-4 du code du travail). Règle stable
       depuis 2017, reprise pour 2025 et 2026.
+  - key: social.notice.legal_duration
+    label: Préavis légal de licenciement selon l'ancienneté (aussi pour le départ et la mise à la retraite)
+    value: {short_seniority_months: 6, short_notice_months: 1, long_seniority_months: 24, long_notice_months: 2}
+    unit: months
+    effective_from: 2025-01-01
+    source_url: https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901112
+    consulted_on: 2026-12-02
+    verified: true
+    note: >-
+      Code du travail L1234-1 (en vigueur depuis le 01/05/2008) : « Lorsque le licenciement n'est pas motivé par une faute
+      grave », un mois pour une ancienneté de six mois à moins de deux ans, deux mois à partir de deux ans ; sous six mois,
+      la loi, la convention ou l'usage. Le départ et la mise à la retraite suivent la même durée (L1237-6, L1237-10 ;
+      service-public F13966). Sans convention collective, Peyra ne propose rien sous six mois.
+  - key: social.severance.retirement_departure
+    label: Indemnité légale de départ volontaire à la retraite - mois de salaire selon l'ancienneté
+    value:
+      - {from_years: 10, months: 0.5}
+      - {from_years: 15, months: 1}
+      - {from_years: 20, months: 1.5}
+      - {from_years: 30, months: 2}
+    unit: months of salary
+    effective_from: 2025-01-01
+    source_url: https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006072050/LEGISCTA000018483273/
+    consulted_on: 2026-12-02
+    verified: true
+    note: >-
+      Code du travail D1237-1 (en vigueur depuis le 01/05/2008) : un demi-mois après 10 ans, un mois après 15 ans, un mois
+      et demi après 20 ans, deux mois après 30 ans ; D1237-2 : salaire de référence, le plus favorable du douzième des
+      douze derniers mois et du tiers des trois derniers. Imposable et soumise aux cotisations, à la CSG et à la CRDS hors
+      PSE (service-public F13965, vérifiée le 01/01/2026).
+  - key: social.end_of_contract.early_termination
+    label: Rupture anticipée d'un CDD à l'initiative de l'employeur - dommages-intérêts minimaux
+    value: {rule: "au moins les rémunérations que le salarié aurait perçues jusqu'au terme du contrat, en plus de l'indemnité de fin de contrat"}
+    unit: text
+    effective_from: 2025-01-01
+    source_url: https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000024026880
+    consulted_on: 2026-12-02
+    verified: true
+    note: >-
+      Code du travail L1243-4 (en vigueur depuis le 19/05/2011) : hors faute grave, force majeure ou inaptitude constatée
+      par le médecin du travail, « sans préjudice de l'indemnité de fin de contrat prévue à l'article L. 1243-8 ».
+      Imposables (absentes de CGI art. 80 duodecies), donc soumises aux cotisations (CSS L242-1 II 7° n'exclut que les
+      indemnités non imposables) et à la CSG et la CRDS sans abattement (L136-1-1 III 5°).
   - key: social.severance.exemption
     label: Indemnités de rupture - limites d'exonération (impôt, cotisations) en multiples du PASS
-    value: {tax_pss: 6, tax_remuneration_times: 2, tax_indemnity_percent: 50, social_pss: 2, fully_subject_pss: 10}
+    value: {tax_pss: 6, mandatory_retirement_tax_pss: 5, tax_remuneration_times: 2, tax_indemnity_percent: 50, social_pss: 2, fully_subject_pss: 10}
     unit: multiple of PASS
     effective_from: 2025-01-01
-    source_url: https://www.service-public.gouv.fr/particuliers/vosdroits/F408
-    consulted_on: 2026-11-28
-    verified: false
+    source_url: https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373
+    consulted_on: 2026-12-02
+    verified: true
     note: >-
-      Impôt (F408, vérifiée le 15/04/2026 ; CGI art. 80 duodecies) : montant légal ou conventionnel exonéré en totalité ;
-      au-delà, exonération dans la limite du plus favorable de « 2 fois le montant de la rémunération brute » de l'année
-      précédente et de la « moitié de l'indemnité », au plus 282 600 € en 2025 et 288 360 € en 2026 (6 PASS). Cotisations
-      (exonérées dans la même limite et dans celle de 2 PASS, rien d'exonéré au-delà de 10 PASS) et CSG/CRDS (dues sans
-      abattement sur ce qui dépasse le plus petit du montant légal et de la part exonérée de cotisations) : sources
-      secondaires seulement (culture-rh.com, legisocial.fr), urssaf.fr et boss.gouv.fr injoignables.
+      Impôt (CGI art. 80 duodecies, version du 16/02/2025, Légifrance) : 3° licenciement et 6° rupture conventionnelle,
+      exonérés au moins du montant légal, sinon dans la limite du plus élevé de 2 fois la rémunération brute de l'année
+      précédente et de 50 % de l'indemnité, « dans la limite de six fois le plafond » ; 4° mise à la retraite, même règle
+      « dans la limite de cinq fois le plafond » ; le 6° ne vaut que pour un salarié qui n'est pas « en droit de bénéficier
+      d'une pension de retraite d'un régime légalement obligatoire » ; le départ volontaire à la retraite et les
+      dommages-intérêts de L1243-4 n'y figurent pas (imposables). Cotisations (CSS L242-1 II 7°, versions du 28/12/2023,
+      du 16/02/2025 et du 31/12/2025, Légifrance LEGIARTI000053282401) : exclues « dans la limite de deux fois le montant
+      annuel du plafond » les indemnités non imposables, « intégralement assujetties » au-delà de « dix fois » ; la même
+      exclusion vaut pour la rupture conventionnelle d'un salarié en droit à pension, « y compris lorsqu'elles sont
+      imposables et dans la limite des montants prévus aux a et b du 6° ». CSG et CRDS (CSS L136-1-1 III 5°, Légifrance
+      LEGIARTI000051284754) : exclues dans la limite du plus petit du montant légal et du montant exclu des cotisations,
+      intégralement au-delà de dix plafonds ; sans abattement pour frais professionnels (service-public F13965, non relu
+      sur le BOSS, injoignable).
   - key: social.apprentice.income_tax_exemption
     label: Apprentis - salaire exonéré d'impôt sur le revenu dans la limite du SMIC annuel
     value: {annual_limit: 21876}
@@ -946,18 +1005,17 @@ entries:
       2025 (F11249). Aucune page officielle datée 2026 lue ; des sources secondaires citent 21 876 € (SMIC du 1er
       janvier) ou 22 404 € (SMIC de juin). Limite consommée au fil de l'année par le moteur, non relue sur le BOFiP.
   - key: social.contrib.conventional_termination
-    label: Contribution patronale spécifique sur l'indemnité de rupture conventionnelle
+    label: Contribution patronale spécifique sur les indemnités de rupture conventionnelle et de mise à la retraite
     value: {employer_rate: 40}
     unit: percent
     effective_from: 2026-01-01
-    source_url: https://www.francetravail.org/accueil/actualites/2026/rupture-conventionnelle-en-2026-quelles-nouvelles-regles-et-impacts-pour-employeurs-et-salaries.html
-    consulted_on: 2026-11-28
-    verified: false
+    source_url: https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047452702
+    consulted_on: 2026-12-02
+    verified: true
     note: >-
-      LFSS 2026 (article 15, CSS L137-12) : 40 % au lieu de 30 %, sur la part de l'indemnité exonérée de cotisations
-      sociales, pour les ruptures dont le terme est postérieur au 1er janvier 2026. Lu sur des sources secondaires (France
-      Travail, open.lefebvre-dalloz.fr), urssaf.fr injoignable. Le salarié en droit à une retraite à taux plein n'est pas
-      couvert.
+      CSS L137-12 (Légifrance) : due par l'employeur sur les indemnités de mise à la retraite (L1237-5) et de rupture
+      conventionnelle (L1237-11 à L1237-15), « pour leur part exclue de l'assiette des cotisations de sécurité sociale ».
+      40 % (version en vigueur depuis le 31/12/2025, loi 2025-1403 art. 15, « entrent en vigueur immédiatement ») ; 30 % auparavant (millésime 2025). Valeur datée du 1er janvier 2026 : une paie de décembre 2025 garde 30 %.
 
   # --- Amortissements (lot 3, étape 3.4 : le dégressif des immobilisations) -----------------------
   - key: fiscal.depreciation.declining_balance_coefficients

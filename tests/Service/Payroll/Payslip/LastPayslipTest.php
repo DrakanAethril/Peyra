@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\EmploymentTerms;
 use App\Enum\Payroll\ContractType;
+use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Enum\Payroll\Sex;
 use App\Enum\Payroll\WorkingTime;
@@ -17,6 +18,7 @@ use App\Service\Payroll\Engine\PayslipEmployee;
 use App\Service\Payroll\Engine\PayslipInput;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Engine\PayslipYearToDate;
+use App\Service\Payroll\Engine\Severance;
 use App\Service\Payroll\Exit\FinalSettlement;
 use App\Service\Payroll\Payslip\EmployeeAbsences;
 use App\Service\Payroll\Payslip\LastPayslipEntries;
@@ -49,6 +51,12 @@ final class LastPayslipTest extends TestCase
         self::assertEquals(new LastPayslipEntries(compensatoryLeave: true, severance: true), LastPayslipEntries::of(ExitReason::PersonalDismissal, $exit, $september, $plan));
         self::assertEquals(new LastPayslipEntries(compensatoryLeave: true, severance: true, agreed: true), LastPayslipEntries::of(ExitReason::ConventionalTermination, $exit, $september, $plan));
         self::assertEquals(new LastPayslipEntries(compensatoryLeave: true), LastPayslipEntries::of(ExitReason::Resignation, $exit, $september, $plan));
+        // Step 4.8a: the retirements; a misconduct pays no indemnity; a fixed-term contract the employer broke early.
+        self::assertEquals(new LastPayslipEntries(compensatoryLeave: true, severance: true, agreed: true), LastPayslipEntries::of(ExitReason::MandatoryRetirement, $exit, $september, $plan));
+        self::assertEquals(new LastPayslipEntries(compensatoryLeave: true, severance: true), LastPayslipEntries::of(ExitReason::Retirement, $exit, $september, $plan));
+        self::assertEquals(new LastPayslipEntries(compensatoryLeave: true), LastPayslipEntries::of(ExitReason::PersonalDismissal, $exit, $september, $plan, ExitGround::SeriousMisconduct));
+        self::assertEquals(new LastPayslipEntries(compensatoryLeave: true, fixedTermGross: true), LastPayslipEntries::of(ExitReason::EarlyTermination, $exit, $september, $plan, ExitGround::EmployerInitiative));
+        self::assertEquals(new LastPayslipEntries(compensatoryLeave: true), LastPayslipEntries::of(ExitReason::EarlyTermination, $exit, $september, $plan));
         // The month before the last, or no exit: nothing more.
         self::assertFalse(LastPayslipEntries::of(ExitReason::FixedTermEnd, $exit, new \DateTimeImmutable('2026-08-01'), $plan)->any());
         self::assertFalse(LastPayslipEntries::of(null, null, $september, $plan)->any());
@@ -93,6 +101,18 @@ final class LastPayslipTest extends TestCase
         self::assertTrue($settlement->netPaid->equals($payslip->totals->netPay));
     }
 
+    /** Step 4.8a: the reçu lists the compensatory notice and both parts of an indemnity partly subject (case 24 of the script). */
+    public function testTheReceiptReadsTheNewIndemnities(): void
+    {
+        $employee = new PayslipEmployee('Salarié', false, ContractType::Permanent, '151.67', Money::euros('4000.00'), BigDecimal::of('0'), new \DateTimeImmutable('2015-01-01'), new \DateTimeImmutable('2025-06-30'), ExitReason::ConventionalTermination, new \DateTimeImmutable('2025-02-15'));
+        $variables = new PayslipVariables(severance: new Severance(Money::euros('4000.00'), Money::euros('120000.00'), Money::euros('48000.00')));
+        $payslip = PayslipCalculator::calculate(new PayslipInput($employee, $variables, self::regulatoryOn('2025-06-30'), self::demoPlan(), self::establishment(), PayslipYearToDate::none()));
+        $settlement = FinalSettlement::of($payslip, self::demoPlan());
+
+        self::assertSame('4000.00', (string) $settlement->lastMonthSalary->toDecimal());
+        self::assertSame([['Indemnité de rupture, part soumise à cotisations', '25800.00', true], ['Indemnité spécifique de rupture conventionnelle', '94200.00', false]], array_map(static fn (array $i): array => [$i['label'], (string) $i['amount']->toDecimal(), $i['gross']], $settlement->indemnities));
+    }
+
     public function testAValidatedPayslipKeepsWhatItRead(): void
     {
         $dossier = (new \ReflectionClass(Dossier::class))->newInstanceWithoutConstructor();
@@ -120,10 +140,13 @@ final class LastPayslipTest extends TestCase
             '2026-01-01' => new PayslipElements(),
             '2026-02-01' => new PayslipElements(quantities: ['1210' => BigDecimal::of('56'), '1220' => BigDecimal::of('21')], unpaidDays: 7),
             '2026-03-01' => new PayslipElements(paidLeave: new PaidLeave('35', '5', '25', Money::euros('24000.00'))),
+            // Step 4.8b: 42 h still at 90 % and 120 h at two thirds, 162 h kept in all.
+            '2026-04-01' => new PayslipElements(quantities: ['1210' => BigDecimal::of('151.67'), '1220' => BigDecimal::of('42'), '1225' => BigDecimal::of('120')]),
         ];
         $rows = EmployeeAbsences::of($months, self::standardPlan());
 
-        self::assertSame(['2026-02', '2026-03'], array_map(static fn (array $r): string => $r['month']->format('Y-m'), $rows));
+        self::assertSame(['2026-02', '2026-03', '2026-04'], array_map(static fn (array $r): string => $r['month']->format('Y-m'), $rows));
+        self::assertSame('162', (string) $rows[2]['sickHours']);
         self::assertSame([['Absence maladie : 56 h'], '21', 7, null], [$rows[0]['absences'], (string) $rows[0]['sickHours'], $rows[0]['unpaidDays'], $rows[0]['paidLeave']]);
         self::assertSame('5 j (35 h)', $rows[1]['paidLeave']);
     }

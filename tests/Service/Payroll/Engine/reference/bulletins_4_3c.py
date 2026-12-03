@@ -39,6 +39,32 @@ Règles de 4.3e (apprenti, solde de tout compte), reprises des sources et non du
   dépasser 6 PASS (F408) ; exonérée de cotisations dans la même limite et dans celle de 2 PASS, rien au-delà de 10
   PASS ; CSG et CRDS, sans abattement, sur ce qui dépasse le plus petit du montant légal et de la part exonérée de
   cotisations ; contribution patronale sur la part exonérée d'une rupture conventionnelle, 30 % en 2025, 40 % en 2026.
+
+Règles de 4.8a (ruptures, préavis, retraite), reprises des sources et non du moteur (cas 20 à 29) :
+- préavis non effectué à la demande de l'employeur (L1234-5) : le contrat va jusqu'à la fin du préavis ; les jours
+  calendaires dispensés du mois sont retirés du salaire et payés en indemnité compensatrice, au même taux journalier
+  (salaire ÷ jours du mois, 4 décimales) : le brut ne change pas, l'indemnité entre dans le dixième des congés ;
+- faute grave ou lourde : ni préavis ni indemnité légale (L1234-1, L1234-9), l'indemnité compensatrice de congés due
+  (L3141-28) ;
+- indemnité légale de licenciement : droit ouvert par 8 mois d'ancienneté à la date d'envoi de la lettre, montant sur
+  l'ancienneté à la fin du préavis (F987) ;
+- part d'une indemnité de rupture au-delà de la limite d'exonération (CSS L242-1 II 7°) : soumise à cotisations comme
+  un salaire (dans le brut), sa CSG et sa CRDS sans abattement sur leurs rubriques ; l'impôt sur ce qui dépasse la
+  limite fiscale (CGI 80 duodecies : 6 PASS, 5 PASS pour une mise à la retraite), moins la CSG déductible (6,80 %) sur
+  la part imposable de l'assiette CSG ;
+- rupture conventionnelle d'un salarié en droit à pension : imposable en totalité (80 duodecies 6°), mais exonérée de
+  cotisations dans les limites des a et b du 6° et de 2 PASS (L242-1 II 7°, version du 28/12/2023) ;
+- départ volontaire à la retraite (D1237-1 : 1/2, 1, 1,5, 2 mois après 10, 15, 20, 30 ans) : soumis et imposable en
+  totalité (F13965) ; mise à la retraite (L1237-7) : au moins l'indemnité légale de licenciement, contribution
+  patronale L137-12 sur sa part exonérée ;
+- CDD rompu par l'employeur hors faute grave (L1243-4) : indemnité de fin de contrat et dommages-intérêts égaux aux
+  salaires jusqu'au terme (mois entiers, ou jours calendaires × salaire ÷ jours du mois), soumis et imposables.
+
+Règle de 4.8b (maintien de salaire aux deux tiers), reprise de la source et non du moteur (cas 30 à 32) :
+- après les jours à 90 %, les trente suivants à « deux tiers de cette même rémunération » (code du travail D1226-1 2°,
+  lu sur Légifrance) : heures maintenues × (taux horaire × 2 ÷ 3 exactement, 4 décimales), arrondi au centime, moins les
+  indemnités journalières de ces jours (et la part patronale d'une prévoyance, D1226-5), jamais négatif ; comme la part
+  à 90 %, elle entre dans le salaire dû qui corrige le SMIC de référence.
 """
 from datetime import date, timedelta
 from fractions import Fraction
@@ -140,6 +166,15 @@ def payslip(case):
         maintained = r2(D(case['maintained_hours']) * r4(hourly * D('0.90'))) - D(case.get('ijss', '0'))
         gross_rows['1220'] = max(D(0), maintained)
         affected += gross_rows['1220']
+    if 'two_thirds_hours' in case:
+        two_thirds = r2(D(case['two_thirds_hours']) * r4(hourly * 2 / 3)) - D(case.get('two_thirds_ijss', '0'))
+        gross_rows['1225'] = max(D(0), two_thirds)
+        affected += gross_rows['1225']
+    # 4.8a : préavis non effectué payé, jours calendaires dispensés du mois retirés puis payés.
+    if 'notice_days' in case:
+        notice = r2(D(case['notice_days']) * r4(salary / days))
+        gross_rows['1240'] = -notice
+        gross_rows['1340'] = notice
     # 4.3e : indemnité de fin de CDD, puis indemnité compensatrice de congés payés.
     if 'precarite_before' in case:
         gross_rows['1500'] = pct(D(case['precarite_before']) + sum(gross_rows.values(), D(0)), '10')
@@ -148,6 +183,13 @@ def payslip(case):
         reference = D(c['reference_before']) + sum(gross_rows.values(), D(0))
         tenth = pct(r2(reference * D(c['days']) / D(c['acquired'])), '10')
         gross_rows['1320'] = max(tenth, r2(D(c['hours']) * hourly))
+    # 4.8a : la part d'une indemnité de rupture soumise à cotisations entre au brut, après les congés.
+    sev = case.get('severance')
+    info = indemnity(case['year'], sev, salary) if sev else None
+    severance_gross = D(0)
+    if info and info['subject']:
+        gross_rows[info['gross_code']] = info['subject']
+        severance_gross = info['subject']
     gross = sum(gross_rows.values(), D(0))
     pss = pss if 'present_days' not in case and 'unpaid_days' not in case else \
         r2(pss * (D(case.get('present_days', days)) - D(case.get('unpaid_days', '0'))) / days)
@@ -208,7 +250,7 @@ def payslip(case):
     # CSG : 98,25 % du brut dans la limite de 4 plafonds du mois + parts patronales santé et prévoyance.
     employer_provident = health_flat + (rows['2050'][4] if '2050' in rows else D(0))
     if app != 'old':   # un apprenti de l'ancien régime ne paie ni CSG ni CRDS
-        subject = max(D(0), gross - exempt_part)
+        subject = max(D(0), gross - severance_gross - exempt_part)
         abated = min(subject, 4 * pss)
         csg_base = r2(abated * D('0.9825')) + (subject - abated) + employer_provident
         for code, rate in (('2800', '6.80'), ('2810', '2.40'), ('2820', '0.50')):
@@ -244,10 +286,9 @@ def payslip(case):
         rows['2900'] = (gross, None, D(0), C, -month_red)
     urssaf = r2(month_red * (T - D('0.0601')) / T)
     severance = D(0)
-    sev = case.get('severance')
-    if sev:
-        severance, sev_rows = indemnity(case['year'], sev)
-        rows.update(sev_rows)
+    if info:
+        severance = info['exempt']
+        rows.update(info['rows'])
     employee = sum((r[2] for r in rows.values()), D(0))
     employer = sum((r[4] or D(0) for r in rows.values()), D(0))
     # Net imposable : + CSG/CRDS non déductibles + part patronale santé (pas la prévoyance) − HS exonérées.
@@ -262,6 +303,8 @@ def payslip(case):
         left = D('7500') - D(before.get('exempt', '0'))
         exempt = min(exempt, max(D(0), left))
     net_taxable = gross - employee + nd + health_flat - exempt
+    if info:   # 4.8a : la part imposable de l'indemnité, moins sa CSG déductible, au lieu de ce que le brut en compte
+        net_taxable += info['taxable'] - severance_gross - pct(min(info['csg_base'], info['taxable']), '6.80')
     app_exempt = D(0)
     if app:   # salaire d'apprenti exonéré d'impôt dans la limite annuelle du SMIC
         left_app = max(D(0), D(case['app_limit']) - D(before.get('app_exempt', '0')))
@@ -290,33 +333,63 @@ PASS = {2025: D('47100'), 2026: D('48060')}
 RC_RATE = {2025: '30', 2026: '40'}
 
 
-def legal_indemnity(reference, hired, last_day):
-    """Indemnité légale de licenciement (F987) et l'ancienneté en mois complets."""
-    end = last_day + timedelta(days=1)
-    months = (end.year - hired.year) * 12 + end.month - hired.month - (1 if end.day < hired.day else 0)
-    if months < 8:
-        return D(0), months
+def months_between(start, end):
+    return (end.year - start.year) * 12 + end.month - start.month - (1 if end.day < start.day else 0)
+
+
+def legal_indemnity(reference, hired, last_day, notified=None):
+    """Indemnité légale de licenciement (F987) et l'ancienneté en mois complets : droit sur l'ancienneté à la
+    notification (8 mois), montant sur l'ancienneté à la fin du préavis (lendemain du dernier jour)."""
+    if months_between(hired, notified or last_day) < 8:
+        return D(0), 0
+    months = months_between(hired, last_day + timedelta(days=1))
     years = Fraction(months, 12)
     amount = Fraction(str(reference)) * (min(years, 10) * Fraction(1, 4) + max(years - 10, 0) * Fraction(1, 3))
     return r2(D(amount.numerator) / D(amount.denominator)), months
 
 
-def indemnity(year, sev):
-    """Une indemnité de rupture : son montant, ses lignes de CSG/CRDS et de contribution patronale."""
-    legal, _ = legal_indemnity(D(sev['reference']), sev['hired'], sev['last_day'])
-    amount = D(sev['agreed']) if sev.get('agreed') else legal
+def damages(salary, last_day, term):
+    """Dommages-intérêts L1243-4 : salaires du lendemain du dernier jour au terme, mois entiers ou jours calendaires."""
+    total, day = D(0), last_day + timedelta(days=1)
+    while day <= term:
+        nxt = date(day.year + (day.month == 12), day.month % 12 + 1, 1)
+        end = min(term, nxt - timedelta(days=1))
+        n, in_month = (end - day).days + 1, (nxt - timedelta(days=1)).day
+        total += salary if n == in_month else r2(n * r4(salary / in_month))
+        day = nxt
+    return total
+
+
+def indemnity(year, sev, salary):
+    """Une indemnité de rupture : montant, part exonérée de cotisations (hors brut), part soumise (au brut), part
+    imposable, assiette CSG, lignes de CSG/CRDS et de contribution patronale."""
     P = PASS[year]
-    tax_exempt = amount if amount <= legal else min(amount, max(legal, min(max(2 * D(sev['previous_year_gross']), amount / 2), 6 * P)))
-    social_exempt = D(0) if amount > 10 * P else min(tax_exempt, 2 * P)
-    assert social_exempt == amount, 'part soumise à cotisations : hors du périmètre'
+    kind = sev['kind']
+    if kind == 'departure':
+        years = months_between(sev['hired'], sev['last_day'] + timedelta(days=1)) // 12
+        months = D('2') if years >= 30 else D('1.5') if years >= 20 else D('1') if years >= 15 else D('0.5') if years >= 10 else D(0)
+        amount = legal = r2(D(sev['reference']) * months)
+        tax_exempt = social_exempt = D(0)
+    elif kind == 'damages':
+        amount = legal = damages(salary, sev['last_day'], sev['term'])
+        tax_exempt = social_exempt = D(0)
+    else:
+        legal, _ = legal_indemnity(D(sev['reference']), sev['hired'], sev['last_day'], sev.get('notified'))
+        amount = D(sev['agreed']) if sev.get('agreed') else legal
+        cap = 5 if kind == 'mr' else 6
+        limit = amount if amount <= legal else min(amount, max(legal, min(max(2 * D(sev['previous_year_gross']), r2(amount / 2)), cap * P)))
+        tax_exempt = D(0) if sev.get('pension') else limit
+        social_exempt = D(0) if amount > 10 * P else min(limit, 2 * P)
     csg_base = amount - min(legal, social_exempt)
     rows = {}
     for code, rate in (('2830', '6.80'), ('2840', '2.40'), ('2850', '0.50')):
         if csg_base:
             rows[code] = (csg_base, rate, pct(csg_base, rate), None, None, csg_base)
-    if sev['kind'] == 'rc':
+    if kind in ('rc', 'mr') and social_exempt:
         rows['2710'] = (social_exempt, None, D(0), RC_RATE[year], pct(social_exempt, RC_RATE[year]), social_exempt)
-    return amount, rows
+    code = {'departure': '1520', 'damages': '1530'}.get(kind, '1510')
+    return dict(amount=amount, exempt=social_exempt, subject=amount - social_exempt, taxable=amount - tax_exempt,
+                csg_base=csg_base, rows=rows, gross_code=code)
 
 
 def show(name, case, codes=()):
@@ -441,3 +514,71 @@ if __name__ == '__main__':
         last_day=date(2026, 10, 31))), ['2830', '2840', '2850', '2710'])
     print('== Indemnité légale (exemples de F987) :', legal_indemnity(D('1500'), date(2020, 1, 1), date(2023, 6, 30)),
           legal_indemnity(D('1500'), date(2010, 1, 1), date(2022, 9, 30)))
+
+    # --- 4.8a : ruptures, préavis, retraite ------------------------------------------------------------
+    # 20. Licenciement notifié le 15/04/2026, embauche le 01/03/2019, 2 500,00 ; préavis de 2 mois jusqu'au 14/06/2026,
+    #     dispensé par l'employeur à compter du 16/05 : en mai, 16 jours sur 31 payés en indemnité compensatrice ; PAS 4,1 %.
+    show('Mai 2026, préavis dispensé à compter du 16', dict(year=2026, salary='2500.00', pas='4.1', days_in_month='31',
+                                                             notice_days='16'), ['1240', '1340', '2900'])
+    # 21. Juin 2026, dernier jour le 14/06 (16 jours hors contrat), 14 jours dispensés ; 12 jours de congés restants sur
+    #     25 acquis (60 h), 25 000,00 de brut de référence avant juin ; indemnité légale : 7 ans 3 mois à la fin du préavis.
+    show('Juin 2026, fin du préavis dispensé', dict(year=2026, salary='2500.00', pas='4.1', days_in_month='30', outside_days='16',
+                                                     present_days='14', notice_days='14',
+                                                     iccp=dict(hours='60', days='12', acquired='25', reference_before='25000.00'),
+                                                     severance=dict(kind='dismissal', reference='2500.00', hired=date(2019, 3, 1),
+                                                                    last_day=date(2026, 6, 14), notified=date(2026, 4, 15))),
+         ['1230', '1240', '1340', '1320', '2900'])
+    # 22. Faute grave, septembre 2025 : embauche le 01/01/2020, dernier jour le 12/09/2025 (18 jours hors contrat sur 30),
+    #     2 200,00, 10 jours de congés restants sur 20 (70 h), 21 000,00 de référence ; ni préavis ni indemnité ; PAS 2,9 %.
+    show('Faute grave septembre 2025', dict(year=2025, month=9, salary='2200.00', pas='2.9', days_in_month='30', outside_days='18',
+                                            present_days='12', iccp=dict(hours='70', days='10', acquired='20', reference_before='21000.00')),
+         ['1230', '1320', '2900'])
+    # 23. Ancienneté de 8 mois : embauche le 01/09/2025, 2 000,00 ; notifié le 20/04/2026 (7 mois) puis le 02/05/2026.
+    print('== 8 mois :', legal_indemnity(D('2000'), date(2025, 9, 1), date(2026, 5, 19), date(2026, 4, 20)),
+          legal_indemnity(D('2000'), date(2025, 9, 1), date(2026, 6, 1), date(2026, 5, 2)))
+    # 24. Rupture conventionnelle en partie soumise, juin 2025 : 4 000,00, embauche le 01/01/2015 (10 ans 6 mois),
+    #     convenue 120 000,00, brut 2024 48 000,00 ; PAS 0.
+    show('Rupture conventionnelle en partie soumise, juin 2025', dict(year=2025, month=6, salary='4000.00', pas='0', severance=dict(
+        kind='rc', reference='4000.00', agreed='120000.00', previous_year_gross='48000.00', hired=date(2015, 1, 1),
+        last_day=date(2025, 6, 30))), ['1510', '2200', '2320', '2830', '2710', '2900'])
+    # 25. La même en juin 2026 (embauche le 01/01/2016).
+    show('Rupture conventionnelle en partie soumise, juin 2026', dict(year=2026, salary='4000.00', pas='0', severance=dict(
+        kind='rc', reference='4000.00', agreed='120000.00', previous_year_gross='48000.00', hired=date(2016, 1, 1),
+        last_day=date(2026, 6, 30))), ['1510', '2830', '2710', '2900'])
+    # 26. Rupture conventionnelle d'un salarié en droit à pension, mars 2026 : 3 000,00, embauche le 01/01/2010, convenue
+    #     20 000,00, brut 2025 36 000,00 ; PAS 7,5 %.
+    show('Rupture conventionnelle, salarié en droit à pension, mars 2026', dict(year=2026, month=3, salary='3000.00', pas='7.5', severance=dict(
+        kind='rc', pension=True, reference='3000.00', agreed='20000.00', previous_year_gross='36000.00', hired=date(2010, 1, 1),
+        last_day=date(2026, 3, 31))), ['2830', '2710'])
+    # 27. Départ volontaire à la retraite, juin 2025 : embauche le 01/09/2003 (21 ans 10 mois), 2 800,00 ; PAS 3,5 %.
+    show('Départ volontaire à la retraite, juin 2025', dict(year=2025, month=6, salary='2800.00', pas='3.5', severance=dict(
+        kind='departure', reference='2800.00', hired=date(2003, 9, 1), last_day=date(2025, 6, 30))), ['1520', '2800', '2830', '2900'])
+    # 28. Mise à la retraite, septembre 2026 : embauche le 01/01/1996 (30 ans 9 mois), 3 200,00, indemnité légale ; PAS 5,3 %.
+    show('Mise à la retraite, septembre 2026', dict(year=2026, salary='3200.00', pas='5.3', severance=dict(
+        kind='mr', reference='3200.00', hired=date(1996, 1, 1), last_day=date(2026, 9, 30))), ['2830', '2710', '2900'])
+    # 28 bis. Mise à la retraite, septembre 2025 (embauche le 01/01/1995), convenue 300 000,00, brut 2024 200 000,00 :
+    #     plafond fiscal de 5 PASS ; PAS 0.
+    show('Mise à la retraite au-delà des plafonds, septembre 2025', dict(year=2025, month=9, salary='3200.00', pas='0', severance=dict(
+        kind='mr', reference='3200.00', agreed='300000.00', previous_year_gross='200000.00', hired=date(1995, 1, 1),
+        last_day=date(2025, 9, 30))), ['1510', '2320', '2830', '2710', '2900'])
+    # 29. CDD du 01/03 au 31/08/2026 rompu par l'employeur, dernier jour le 12/06 (18 jours hors contrat sur 30), 2 100,00 ;
+    #     brut des mois précédents 6 300,00 ; dommages-intérêts jusqu'au terme ; PAS 2,1 %.
+    show('CDD rompu par l’employeur, juin 2026', dict(year=2026, salary='2100.00', pas='2.1', days_in_month='30', outside_days='18',
+                                                       present_days='12', precarite_before='6300.00', severance=dict(
+        kind='damages', last_day=date(2026, 6, 12), term=date(2026, 8, 31))), ['1230', '1500', '1530', '2830', '2900'])
+
+    # --- 4.8b : maintien de salaire aux deux tiers ------------------------------------------------------
+    # 30. Novembre 2026 (30 jours), 2 300,00, arrêt maladie tout le mois (151,67 h d'absence) : 6 jours encore à 90 %
+    #     (42 h, IJSS 6 × 37,81 = 226,86), puis les 24 suivants aux deux tiers (120 h, IJSS 24 × 37,81 = 907,44) ; PAS 2,9 %.
+    show('Novembre 2026, 90 % puis deux tiers', dict(year=2026, salary='2300.00', pas='2.9', days_in_month='30', sick_hours='151.67',
+                                                      maintained_hours='42', ijss='226.86', two_thirds_hours='120', two_thirds_ijss='907.44'),
+         ['1210', '1220', '1225', '2200', '2900'])
+    # 31. Septembre 2025 (30 jours), 1 950,00 + 3 %, arrêt de 15 jours (105 h) : 5 jours à 90 % (35 h, IJSS 5 × 32,05 = 160,25)
+    #     puis 10 aux deux tiers (70 h, IJSS 10 × 32,05 = 320,50) ; PAS 1,3 %.
+    show('Septembre 2025, 90 % puis deux tiers', dict(year=2025, month=9, salary='1950.00', seniority='3', pas='1.3', days_in_month='30',
+                                                       sick_hours='105', maintained_hours='35', ijss='160.25', two_thirds_hours='70',
+                                                       two_thirds_ijss='320.50'), ['1210', '1220', '1225', '2000', '2400', '2900'])
+    # 32. Mars 2026 (31 jours), 2 000,00, 10 jours aux deux tiers (49 h) ; IJSS 10 × 32,88 = 328,80 et prévoyance patronale
+    #     110,00, soit 438,80 déduits : plus que le maintien, l'employeur n'ajoute rien ; PAS 0.
+    show('Mars 2026, deux tiers sous les indemnités', dict(year=2026, salary='2000.00', pas='0', days_in_month='31', sick_hours='70',
+                                                            two_thirds_hours='49', two_thirds_ijss='438.80'), ['1210', '1225', '2900'])

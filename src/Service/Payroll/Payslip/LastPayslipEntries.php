@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Payslip;
 
+use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Enum\Payroll\PayrollBase;
 use App\Service\Payroll\Plan\PayrollItemSpec;
@@ -14,7 +15,9 @@ use App\Service\Payroll\Plan\PayrollItemSpec;
  * paid leave acquired and not taken (base « indemnité compensatrice »), the contract's gross pay of the
  * months before for the end of a fixed-term contract at its term (base « brut du CDD »), the reference
  * salary of a dismissal's or a conventional termination's indemnity, and for the latter the amount
- * agreed. Anything else stays out of the card and out of the engine's input.
+ * agreed. Step 4.8a: the reference salary of a retirement's indemnity (voluntary or a mise à la retraite, the
+ * latter's agreed amount too), none for a dismissal for a misconduct, and the fixed-term contract's gross pay of
+ * one broken early by the employer. Anything else stays out of the card and out of the engine's input.
  */
 final readonly class LastPayslipEntries
 {
@@ -32,23 +35,27 @@ final readonly class LastPayslipEntries
     }
 
     /** @param list<PayrollItemSpec> $plan */
-    public static function of(?ExitReason $reason, ?\DateTimeImmutable $exitOn, \DateTimeImmutable $month, array $plan): self
+    public static function of(?ExitReason $reason, ?\DateTimeImmutable $exitOn, \DateTimeImmutable $month, array $plan, ?ExitGround $ground = null): self
     {
         if (null === $reason || null === $exitOn || $exitOn < $month || $exitOn > PayslipBook::payDay($month)) {
             return self::none();
         }
         $bases = array_map(static fn (PayrollItemSpec $spec): PayrollBase => $spec->base, $plan);
         $severance = match ($reason) {
-            ExitReason::PersonalDismissal, ExitReason::EconomicDismissal => \in_array(PayrollBase::Dismissal, $bases, true),
+            ExitReason::PersonalDismissal => true !== $ground?->isMisconduct() && \in_array(PayrollBase::Dismissal, $bases, true),
+            ExitReason::EconomicDismissal => \in_array(PayrollBase::Dismissal, $bases, true),
             ExitReason::ConventionalTermination => \in_array(PayrollBase::ConventionalBreak, $bases, true),
+            ExitReason::MandatoryRetirement => \in_array(PayrollBase::MandatoryRetirement, $bases, true),
+            ExitReason::Retirement => \in_array(PayrollBase::RetirementDeparture, $bases, true),
             default => false,
         };
+        $fixedTerm = ExitReason::FixedTermEnd === $reason || (ExitReason::EarlyTermination === $reason && ExitGround::EmployerInitiative === $ground);
 
         return new self(
             \in_array(PayrollBase::LeaveCompensation, $bases, true),
-            ExitReason::FixedTermEnd === $reason && \in_array(PayrollBase::FixedTermEnd, $bases, true),
+            $fixedTerm && \in_array(PayrollBase::FixedTermEnd, $bases, true),
             $severance,
-            $severance && ExitReason::ConventionalTermination === $reason,
+            $severance && \in_array($reason, [ExitReason::ConventionalTermination, ExitReason::MandatoryRetirement], true),
         );
     }
 

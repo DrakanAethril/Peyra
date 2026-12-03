@@ -13,6 +13,33 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.03'
+      date: '2026-12-03'
+      summary: 'La paie couvre de nouvelles situations de fin de contrat et le maintien de salaire maladie aux deux tiers. L’aide est désormais complète : un article par écran, une recherche, des premiers pas qui se cochent seuls et un article par processus.'
+      entries:
+        - type: nouveaute
+          title: 'Fins de contrat : préavis, faute grave ou lourde, retraite'
+          detail: 'indemnité compensatrice de préavis non effectué, licenciement pour faute grave ou lourde, condition des huit mois d’ancienneté, départ volontaire et mise à la retraite, rupture conventionnelle d’un salarié en droit à une pension, CDD rompu par l’employeur, indemnité dont une partie est soumise à cotisations.'
+        - type: nouveaute
+          title: 'Maintien de salaire maladie aux deux tiers'
+          detail: 'après la première période à 90 %, le maintien employeur passe aux deux tiers ; l’onglet Absences additionne les deux périodes.'
+        - type: nouveaute
+          title: 'Ajouter les rubriques standard manquantes'
+          detail: 'dans les paramètres de paie d’un dossier, un bouton ajoute les nouvelles rubriques sans toucher à celles qui existent.'
+        - type: nouveaute
+          title: 'Aide contextuelle et recherche dans l’aide'
+          detail: 'le « ? » ouvre l’article de l’écran en cours, la palette de commandes cherche aussi dans l’aide, et les captures s’agrandissent d’un clic.'
+        - type: nouveaute
+          title: 'Premiers pas sur l’accueil'
+          detail: 'pour les enseignants, une liste d’étapes qui se cochent d’elles-mêmes au fur et à mesure de la prise en main.'
+        - type: nouveaute
+          title: 'Un article par processus, P1 à P7'
+          detail: 'chacun avec une mission type à confier aux étudiants.'
+        - type: nouveaute
+          title: 'Administrer, partager, comparer avec d’autres logiciels'
+          detail: 'des articles sur les années, les classes et les accès, les paramètres réglementaires, le partage des modèles, des séances menées sur Pennylane, Silae et Odoo, une foire aux questions et un guide de dépannage.'
+        - type: interne
+          title: 'Contrôle indépendant des nouveaux calculs de paie'
     - version: '2026.12.01'
       date: '2026-12-01'
       summary: 'Sur le bulletin de paie, les heures supplémentaires et complémentaires tiennent désormais compte des avantages en nature. Le requêteur SQL montre le schéma des tables sous la requête, et l’on peut masquer les tables qui ne servent pas.'

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Payroll\Exit;
 
 use App\Enum\Payroll\ContractType;
+use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Service\Shared\DateValue;
 use App\Service\Shared\FrenchFormat;
@@ -19,7 +20,10 @@ use App\Service\Shared\FrenchFormat;
  * - a last day, on or after the day of hire and not before the latest terms of the contract;
  * - a contract reaching its term ends on the day it names, without a notification; any other
  *   reason has its notification day (the letter, the convention), between the hire and the last
- *   day, and an early end of a contract with a term comes before that term.
+ *   day, and an early end of a contract with a term comes before that term;
+ * - step 4.8a: a qualification its reason takes (ExitGround::allows()); a notice the employer waived only
+ *   for a reason that has one and no misconduct, from a day between the notification and the last day
+ *   (the notice's end); « en droit à une pension » for a conventional termination only (dropped otherwise).
  */
 final class ExitRules
 {
@@ -58,11 +62,36 @@ final class ExitRules
             }
         }
 
+        $ground = null;
+        if ('' !== trim($draft->ground)) {
+            $ground = ExitGround::tryFrom(trim($draft->ground));
+            if (null === $ground) {
+                $draft->errors['ground'] = 'Choisissez une qualification proposée.';
+            } elseif (null !== $reason && !$ground->allows($reason)) {
+                $draft->errors['ground'] = \sprintf('« %s » ne qualifie pas « %s ».', $ground->label(), mb_strtolower($reason->label()));
+                $ground = null;
+            }
+        }
+        $waivedFrom = null;
+        if ('' !== trim($draft->noticeWaivedFrom)) {
+            $waivedFrom = DateValue::parse(trim($draft->noticeWaivedFrom));
+            if (null === $waivedFrom) {
+                $draft->errors['noticeWaivedFrom'] = 'Cette date n’existe pas.';
+            } elseif (null !== $reason && (!$reason->mayWaiveNotice() || true === $ground?->isMisconduct())) {
+                $draft->errors['noticeWaivedFrom'] = 'Un préavis non effectué ne se paie qu’à une démission, à un licenciement hors faute grave ou lourde, à un départ ou à une mise à la retraite.';
+            } elseif ((null !== $notifiedOn && $waivedFrom < $notifiedOn) || (null !== $exitOn && $waivedFrom > $exitOn)) {
+                $draft->errors['noticeWaivedFrom'] = 'Le préavis est dispensé à partir d’un jour entre la notification et le dernier jour du contrat, qui est la fin du préavis.';
+            }
+        }
+        if (ExitReason::ConventionalTermination !== $reason) {
+            $draft->pensionEntitled = false;
+        }
+
         if ([] !== $draft->errors || null === $reason || null === $exitOn) {
             return null;
         }
 
-        return new ExitFields($reason, $notifiedOn, $exitOn);
+        return new ExitFields($reason, $notifiedOn, $exitOn, $ground, $waivedFrom, $draft->pensionEntitled);
     }
 
     private static function date(ExitDraft $draft, string $field, string $missing): ?\DateTimeImmutable

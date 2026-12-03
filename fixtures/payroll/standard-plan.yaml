@@ -35,13 +35,22 @@ items:
   - {code: '1200', label: Absence non rémunérée, kind: gross, subtracts: true, base: entered_hours, employee: {source: hourly_rate}}
   - {code: '1210', label: Absence maladie, kind: gross, subtracts: true, base: entered_hours, employee: {source: hourly_rate}}
   - {code: '1220', label: Maintien de salaire maladie, kind: gross, base: sick_pay, employee: {source: regulatory, key: social.sick_pay.employer_complement, path: first_period_rate}}
+  - {code: '1225', label: Maintien de salaire maladie aux deux tiers, kind: gross, base: sick_pay, employee: {source: regulatory, key: social.sick_pay.employer_complement, path: second_period_rate}}
   - {code: '1230', label: Absence entrée ou sortie en cours de mois, kind: gross, subtracts: true, base: entry_exit_days}
+  - {code: '1240', label: Absence préavis non effectué, kind: gross, subtracts: true, base: notice_pay}
   - {code: '1300', label: Absence congés payés, kind: gross, subtracts: true, base: paid_leave_hours, employee: {source: hourly_rate}, account: '641200'}
   - {code: '1310', label: Indemnité de congés payés, kind: gross, base: paid_leave_pay, employee: {source: regulatory, key: social.paid_leave.pay, path: tenth_of_reference_pay}, account: '641200'}
+  - {code: '1340', label: Indemnité compensatrice de préavis, kind: gross, base: notice_pay}
   - {code: '1320', label: Indemnité compensatrice de congés payés, kind: gross, base: leave_compensation, employee: {source: regulatory, key: social.paid_leave.pay, path: tenth_of_reference_pay}, account: '641200'}
   - {code: '1400', label: Avantage en nature véhicule, kind: gross, benefit_in_kind: true, base: entered_amount}
   - {code: '1410', label: Avantage en nature nourriture, kind: gross, benefit_in_kind: true, base: entered_count, employee: {source: regulatory, key: social.benefit_in_kind.meal, path: per_meal}}
   - {code: '1500', label: Indemnité de fin de contrat (CDD), kind: gross, base: fixed_term_end, employee: {source: regulatory, key: social.end_of_contract.fixed_term_indemnity, path: rate}, account: '641400'}
+  # Les indemnités de rupture soumises à cotisations (étape 4.8a) : la part d'une indemnité de licenciement, de rupture
+  # conventionnelle ou de mise à la retraite au-delà de la limite d'exonération, l'indemnité de départ volontaire à la
+  # retraite et les dommages-intérêts d'un CDD rompu par l'employeur. Leur CSG et leur CRDS sont sur 2830 à 2850.
+  - {code: '1510', label: 'Indemnité de rupture, part soumise à cotisations', kind: gross, base: severance_subject, account: '641400'}
+  - {code: '1520', label: Indemnité de départ à la retraite, kind: gross, base: retirement_departure, account: '641400'}
+  - {code: '1530', label: 'Dommages-intérêts, rupture anticipée du CDD', kind: gross, base: fixed_term_damages, account: '641400'}
 
   # --- Cotisations : santé ------------------------------------------------------------------------
   - {code: '2000', label: 'Maladie, maternité, invalidité, décès', kind: contribution, base: gross, employer: {source: regulatory, key: social.contrib.health, path: employer_rate}, body: urssaf, line: social_security_health}
@@ -81,13 +90,14 @@ items:
   - {code: '2660', label: Taxe d’apprentissage, kind: contribution, base: gross, employer: {source: regulatory, key: social.contrib.apprenticeship_tax, path: total}, body: urssaf, line: other_employer_contributions, account: '633300'}
   - {code: '2670', label: Versement mobilité, kind: contribution, base: gross, employer: {source: mobility}, headcount: from_11, body: urssaf, line: other_employer_contributions, account: '633100'}
   - {code: '2700', label: Forfait social sur la prévoyance, kind: contribution, base: provident_employer, employer: {source: regulatory, key: social.contrib.forfait_social_prevoyance, path: 1.rate}, headcount: from_11, body: urssaf, line: other_employer_contributions}
-  - {code: '2710', label: Contribution patronale sur l’indemnité de rupture conventionnelle, kind: contribution, base: conventional_exempt, employer: {source: regulatory, key: social.contrib.conventional_termination, path: employer_rate}, body: urssaf, line: other_employer_contributions}
+  - {code: '2710', label: 'Contribution patronale, rupture conventionnelle ou mise à la retraite', kind: contribution, base: conventional_exempt, employer: {source: regulatory, key: social.contrib.conventional_termination, path: employer_rate}, body: urssaf, line: other_employer_contributions}
 
   # --- CSG et CRDS ---------------------------------------------------------------------------------
   - {code: '2800', label: CSG déductible, kind: contribution, base: csg_base, employee: {source: regulatory, key: social.contrib.csg_deductible, path: employee_rate}, body: urssaf, line: csg_deductible}
   - {code: '2810', label: CSG non déductible, kind: contribution, base: csg_base, employee: {source: regulatory, key: social.contrib.csg_non_deductible, path: employee_rate}, body: urssaf, line: csg_crds_non_deductible}
   - {code: '2820', label: CRDS, kind: contribution, base: csg_base, employee: {source: regulatory, key: social.contrib.crds, path: employee_rate}, body: urssaf, line: csg_crds_non_deductible}
-  # Sur une indemnité de rupture exonérée d'impôt, la CSG n'est jamais déductible : les trois parts vont à la ligne non déductible.
+  # Sur une indemnité de rupture, les trois parts vont à la ligne non déductible ; le moteur ne déduit du net imposable que la
+  # CSG déductible de la part imposable (étape 4.8a).
   - {code: '2830', label: 'CSG sur indemnité de rupture, part dite déductible', kind: contribution, base: severance_csg, employee: {source: regulatory, key: social.contrib.csg_deductible, path: employee_rate}, body: urssaf, line: csg_crds_non_deductible}
   - {code: '2840', label: 'CSG sur indemnité de rupture, part non déductible', kind: contribution, base: severance_csg, employee: {source: regulatory, key: social.contrib.csg_non_deductible, path: employee_rate}, body: urssaf, line: csg_crds_non_deductible}
   - {code: '2850', label: CRDS sur indemnité de rupture, kind: contribution, base: severance_csg, employee: {source: regulatory, key: social.contrib.crds, path: employee_rate}, body: urssaf, line: csg_crds_non_deductible}
@@ -103,6 +113,7 @@ items:
   - {code: '3010', label: Remboursement de frais professionnels, kind: not_subject, base: entered_amount, account: '625100'}
   - {code: '3100', label: Indemnité légale de licenciement, kind: not_subject, base: dismissal, account: '641400'}
   - {code: '3110', label: Indemnité spécifique de rupture conventionnelle, kind: not_subject, base: conventional_break, account: '641400'}
+  - {code: '3120', label: Indemnité de mise à la retraite, kind: not_subject, base: mandatory_retirement, account: '641400'}
 
   # --- Retenues sur le net --------------------------------------------------------------------------
   - {code: '4000', label: Avantages en nature (déduction), kind: deduction, base: benefits_in_kind}

@@ -44,12 +44,13 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class PayrollItemsController extends AbstractController
 {
     #[Route('', name: 'app_payroll_items', methods: ['GET'])]
-    public function index(Dossier $dossier, PayrollPlanView $plan): Response
+    public function index(Dossier $dossier, PayrollPlanView $plan, PayrollPlanInstaller $installer): Response
     {
         $this->denyUnlessReads($dossier);
 
         return $this->render('payroll/items.html.twig', [
             'dossier' => $dossier,
+            'missing' => $installer->missingStandard($dossier),
             'families' => $plan->families($dossier),
             'kinds' => PayrollItemKind::cases(),
         ]);
@@ -62,7 +63,9 @@ final class PayrollItemsController extends AbstractController
             throw new NotFoundHttpException('Not yours to change.');
         }
         if ($items->countInDossier($dossier) > 0) {
-            $this->addFlash('status', 'Le plan de paie n’est pas vide : il reste tel quel.');
+            $count = $installer->installMissing($dossier, $me);
+            $entityManager->flush();
+            $this->addFlash('status', 0 === $count ? 'Le plan de paie a toutes les rubriques standard : il reste tel quel.' : \sprintf('%d rubrique%s standard ajoutée%s ; les rubriques déjà là restent telles quelles.', $count, $count > 1 ? 's' : '', $count > 1 ? 's' : ''));
         } else {
             $count = $installer->installStandard($dossier, $me);
             $entityManager->flush();

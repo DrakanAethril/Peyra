@@ -21,6 +21,11 @@ namespace App\Enum\Payroll;
  * subject, their exempt regime read by PayslipSeverance), the part of either subject to the CSG and the
  * CRDS, and the part of a conventional termination's exempt from contributions, which the employer's
  * specific contribution stands on.
+ * Step 4.8a adds the notice the employer waived and pays (« préavis non effectué payé »: its calendar days in
+ * the month, taken off and paid back as the compensatory indemnity), the mise à la retraite indemnity (not
+ * subject, for its exempt part), and three items of gross pay: the part of an indemnity of rupture subject to
+ * contributions, the voluntary retirement indemnity and the damages of a fixed-term contract broken early by
+ * the employer (wholly subject) - PayslipSeverance reads all of them.
  */
 enum PayrollBase: string
 {
@@ -48,6 +53,11 @@ enum PayrollBase: string
     case ConventionalBreak = 'conventional_break';
     case SeveranceCsg = 'severance_csg';
     case ConventionalExempt = 'conventional_exempt';
+    case NoticePay = 'notice_pay';
+    case MandatoryRetirement = 'mandatory_retirement';
+    case SeveranceSubject = 'severance_subject';
+    case RetirementDeparture = 'retirement_departure';
+    case EarlyTerminationDamages = 'fixed_term_damages';
 
     public function label(): string
     {
@@ -75,8 +85,28 @@ enum PayrollBase: string
             self::Dismissal => 'Indemnité légale de licenciement',
             self::ConventionalBreak => 'Indemnité de rupture conventionnelle',
             self::SeveranceCsg => 'Indemnité de rupture soumise à CSG',
-            self::ConventionalExempt => 'Rupture conventionnelle exonérée',
+            self::ConventionalExempt => 'Rupture conventionnelle ou mise à la retraite exonérée',
+            self::NoticePay => 'Préavis non effectué payé',
+            self::MandatoryRetirement => 'Indemnité de mise à la retraite',
+            self::SeveranceSubject => 'Indemnité de rupture soumise à cotisations',
+            self::RetirementDeparture => 'Indemnité de départ à la retraite',
+            self::EarlyTerminationDamages => 'Dommages-intérêts du CDD rompu',
         };
+    }
+
+    /**
+     * The items of gross pay an indemnity of rupture pays (step 4.8a): read after the compensatory paid leave,
+     * which they do not enter, and subject to the CSG without abatement.
+     */
+    public function isSeveranceGross(): bool
+    {
+        return \in_array($this, [self::SeveranceSubject, self::RetirementDeparture, self::EarlyTerminationDamages], true);
+    }
+
+    /** The items not subject an indemnity of rupture pays, for its part exempt from contributions. */
+    public function isSeveranceExempt(): bool
+    {
+        return \in_array($this, [self::Dismissal, self::ConventionalBreak, self::MandatoryRetirement], true);
     }
 
     /** Only the gross salary is cut into brackets of the ceiling (tranche 1, tranche 2…). */

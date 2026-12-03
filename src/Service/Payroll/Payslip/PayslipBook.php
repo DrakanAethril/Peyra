@@ -120,7 +120,7 @@ final readonly class PayslipBook
     /** @param list<PayrollItemSpec> $plan */
     public static function lastEntries(Employee $employee, \DateTimeImmutable $month, array $plan): LastPayslipEntries
     {
-        return LastPayslipEntries::of($employee->getExitReason(), $employee->getExitOn(), $month, $plan);
+        return LastPayslipEntries::of($employee->getExitReason(), $employee->getExitOn(), $month, $plan, $employee->getExitGround());
     }
 
     /** The employee's year to date before that month: their validated payslips of the calendar year, summed. */

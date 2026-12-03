@@ -9,6 +9,7 @@ use App\Entity\Dossier\DossierOwned;
 use App\Entity\Dossier\DossierOwnedTrait;
 use App\Enum\Payroll\ContractType;
 use App\Enum\Payroll\EmployeeState;
+use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Enum\Payroll\Sex;
 use App\Repository\Payroll\EmployeeRepository;
@@ -121,6 +122,18 @@ class Employee implements DossierOwned
     /** The last day of the contract: the employee is present that day, departed the next. */
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $exitOn = null;
+
+    /** What qualifies the exit (step 4.8a): a misconduct, an early termination at the employer's initiative; null: nothing more than the reason. */
+    #[ORM\Column(length: 30, nullable: true, enumType: ExitGround::class)]
+    private ?ExitGround $exitGround = null;
+
+    /** The day from which the employer waived the notice and pays it (step 4.8a); the last day stays the notice's end. */
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $exitNoticeWaivedFrom = null;
+
+    /** A conventional termination of an employee entitled to a retirement pension (step 4.8a): its indemnity is taxable. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $exitPensionEntitled = false;
 
     /** @var Collection<int, EmploymentTerms> */
     #[ORM\OneToMany(targetEntity: EmploymentTerms::class, mappedBy: 'employee', cascade: ['persist', 'remove'], orphanRemoval: true)]
@@ -284,12 +297,30 @@ class Employee implements DossierOwned
         return $this->exitOn;
     }
 
-    /** EmployeeExits is the caller; three nulls cancel the exit. */
-    public function leave(?ExitReason $reason, ?\DateTimeImmutable $notifiedOn, ?\DateTimeImmutable $exitOn): void
+    public function getExitGround(): ?ExitGround
+    {
+        return $this->exitGround;
+    }
+
+    public function getExitNoticeWaivedFrom(): ?\DateTimeImmutable
+    {
+        return $this->exitNoticeWaivedFrom;
+    }
+
+    public function isExitPensionEntitled(): bool
+    {
+        return $this->exitPensionEntitled;
+    }
+
+    /** EmployeeExits is the caller; three nulls cancel the exit (and what qualified it). */
+    public function leave(?ExitReason $reason, ?\DateTimeImmutable $notifiedOn, ?\DateTimeImmutable $exitOn, ?ExitGround $ground = null, ?\DateTimeImmutable $noticeWaivedFrom = null, bool $pensionEntitled = false): void
     {
         $this->exitReason = $reason;
         $this->exitNotifiedOn = $notifiedOn;
         $this->exitOn = $exitOn;
+        $this->exitGround = $ground;
+        $this->exitNoticeWaivedFrom = $noticeWaivedFrom;
+        $this->exitPensionEntitled = $pensionEntitled;
     }
 
     /** The age in whole years on a day. */

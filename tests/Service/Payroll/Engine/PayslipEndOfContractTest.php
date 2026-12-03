@@ -171,20 +171,12 @@ final class PayslipEndOfContractTest extends TestCase
         self::assertSame(['862.05', '3815.78', '2137.95', '2458.37', '184.38', '8953.57', '6815.78'], $this->figures($payslip));
     }
 
-    /** Below the legal amount, or with a part subject to contributions: the engine refuses rather than guess. */
+    /** Below the legal amount the engine refuses (a part subject to contributions is paid since step 4.8a, PayslipRuptureCasesTest). */
     public function testWhatTheEngineRefuses(): void
     {
-        try {
-            $this->conventional('2026', '4000.00');
-            self::fail('An agreed indemnity below the legal amount.');
-        } catch (\InvalidArgumentException $refused) {
-            self::assertStringContainsString('875,00', $refused->getMessage());
-        }
-
-        $this->expectException(\LogicException::class);
-        // 2 × 30 000,00 = 60 000,00 exempt of 70 000,00: 10 000,00 would be subject to contributions, said as outside the scope.
-        $this->expectExceptionMessage('ce cas est hors du périmètre de Peyra');
-        $this->conventional('2026', '70000.00', '30000.00');
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('875,00');
+        $this->conventional('2026', '4000.00');
     }
 
     /** No rubrique stands on a code: each new base is in the standard plan once. */
@@ -196,7 +188,7 @@ final class PayslipEndOfContractTest extends TestCase
         }
 
         self::assertSame([['1320'], ['1500'], ['3100'], ['3110'], ['2830', '2840', '2850'], ['2710']], [$bases['leave_compensation'], $bases['fixed_term_end'], $bases['dismissal'], $bases['conventional_break'], $bases['severance_csg'], $bases['conventional_exempt']]);
-        self::assertCount(58, self::standardPlan(), implode(' ', array_map(static fn (PayrollItemSpec $spec): string => $spec->code, self::standardPlan())));
+        self::assertCount(65, self::standardPlan(), implode(' ', array_map(static fn (PayrollItemSpec $spec): string => $spec->code, self::standardPlan())));
     }
 
     private function conventional(string $year, string $agreed = '7000.00', string $previous = '36000.00'): Payslip

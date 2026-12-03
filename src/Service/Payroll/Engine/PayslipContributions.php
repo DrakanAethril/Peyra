@@ -49,7 +49,10 @@ use Brick\Math\RoundingMode;
  *   started before 1 March 2025 pays none);
  * - **a severance indemnity** (step 4.3e, PayslipSeverance): its part subject to the CSG and the CRDS, and the
  *   part of a conventional termination's exempt from contributions, which the employer's specific
- *   contribution stands on.
+ *   contribution stands on - a mise à la retraite's too (step 4.8a). The items of gross pay an indemnity of
+ *   rupture pays (its part subject to contributions, a voluntary retirement's, the damages of a fixed-term
+ *   contract) are contributions' gross pay but not the CSG's abated base: their CSG has its own rubriques,
+ *   without abatement.
  *
  * Every share is its base times its rate, rounded half up to the cent on its own (DECISIONS 4.3b).
  * What was changed by hand (step 4.4b) applies as each line is made, so that a base read from another
@@ -78,6 +81,8 @@ final class PayslipContributions
     private array $done = [];
     private ?GeneralReduction $reduction = null;
     private readonly ?PayslipApprentice $apprentice;
+    /** The gross pay an indemnity of rupture pays: out of the CSG's abated base. */
+    private readonly BigDecimal $severanceGross;
 
     /** @param list<PayslipRow> $grossRows */
     private function __construct(private readonly PayslipInput $input, array $grossRows, Money $gross)
@@ -89,6 +94,19 @@ final class PayslipContributions
         $this->ceilingText = $month->ceilingExplanation($monthly);
         $this->presence = PayslipPresence::ratio($input->plan, $grossRows);
         $this->apprentice = PayslipApprentice::of($input);
+        $severanceCodes = [];
+        foreach ($input->plan as $spec) {
+            if (PayrollItemKind::Gross === $spec->kind && $spec->base->isSeveranceGross()) {
+                $severanceCodes[$spec->code] = true;
+            }
+        }
+        $severanceGross = BigDecimal::zero();
+        foreach ($grossRows as $row) {
+            if (isset($severanceCodes[$row->code])) {
+                $severanceGross = $severanceGross->plus($row->employeeAmount->toDecimal());
+            }
+        }
+        $this->severanceGross = $severanceGross;
         $overtime = BigDecimal::zero();
         $premium = BigDecimal::zero();
         $pay = BigDecimal::zero();
@@ -287,9 +305,9 @@ final class PayslipContributions
             })(),
             PayrollBase::ConventionalExempt => (function () use ($euros): array {
                 $severance = PayslipSeverance::of($this->input);
-                $value = null === $severance || PayrollBase::ConventionalBreak !== $severance->base ? BigDecimal::zero() : $severance->socialExempt->toDecimal();
+                $value = null === $severance || !\in_array($severance->base, [PayrollBase::ConventionalBreak, PayrollBase::MandatoryRetirement], true) ? BigDecimal::zero() : $severance->socialExempt->toDecimal();
 
-                return ['value' => $value, 'unit' => $euros, 'origin' => 'Part de l’indemnité de rupture conventionnelle exonérée de cotisations sociales : '.$euros->format($value).'.'];
+                return ['value' => $value, 'unit' => $euros, 'origin' => 'Part de l’indemnité de rupture conventionnelle ou de mise à la retraite exclue de l’assiette des cotisations sociales : '.$euros->format($value).'.'];
             })(),
             PayrollBase::OvertimeHours => ['value' => $this->overtimeHours, 'unit' => PayslipUnit::Hours, 'origin' => 'Heures supplémentaires du mois (les heures complémentaires n’y ouvrent pas droit) : '.PayslipUnit::Hours->format($this->overtimeHours).'.'],
             default => throw new \LogicException(\sprintf('Rubrique %s : une cotisation ne repose pas sur « %s ».', $spec->code, $spec->base->label())),
@@ -373,7 +391,8 @@ final class PayslipContributions
         if (null !== $apprentice && !$apprentice->newRegime) {
             return ['value' => BigDecimal::zero(), 'unit' => $euros, 'origin' => $apprentice->explanation.' Contrat commencé avant le nouveau régime : ni CSG ni CRDS.'];
         }
-        $subject = null === $apprentice ? $this->gross : BigDecimal::max(BigDecimal::zero(), $this->gross->minus($apprentice->exempt->toDecimal()));
+        $salary = $this->gross->minus($this->severanceGross);
+        $subject = null === $apprentice ? $salary : BigDecimal::max(BigDecimal::zero(), $salary->minus($apprentice->exempt->toDecimal()));
         $abatement = $this->input->regulatory->decimal('social.csg_abatement', 'rate');
         $limit = $this->input->regulatory->decimal('social.csg_abatement', 'limit_pss')->multipliedBy($this->ceiling);
         $kept = BigDecimal::of(100)->minus($abatement);
@@ -381,7 +400,8 @@ final class PayslipContributions
         $whole = $subject->minus($abated);
         $value = $percent->times($abated, $kept)->plus($whole);
         $shares = $this->providentShares();
-        $text = null === $apprentice ? '' : \sprintf('%s Brut au-delà de la part exonérée : %s − %s = %s ; ', $apprentice->explanation, $euros->format($this->gross), $euros->format($apprentice->exempt->toDecimal()), $euros->format($subject));
+        $text = $this->severanceGross->isZero() ? '' : \sprintf('Brut hors indemnité de rupture (sa CSG est à part, sans abattement) : %s − %s = %s ; ', $euros->format($this->gross), $euros->format($this->severanceGross), $euros->format($salary));
+        $text .= null === $apprentice ? '' : \sprintf('%s Brut au-delà de la part exonérée : %s − %s = %s ; ', $apprentice->explanation, $euros->format($salary), $euros->format($apprentice->exempt->toDecimal()), $euros->format($subject));
         $text .= \sprintf('%s du brut (%s × %s, abattement de %s pour frais professionnels', $percent->format($kept), $euros->format($abated), $percent->format($kept), $percent->format($abatement));
         $text .= $whole->isPositive() ? \sprintf(' dans la limite de %s ; au-delà, %s entiers)', $euros->format($limit), $euros->format($whole)) : ')';
 

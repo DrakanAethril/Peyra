@@ -16,7 +16,7 @@ Peyra est livré avec un dossier complet : **Menuiserie Vasseur SARL**, une menu
 
 ![La bibliothèque et le dossier fourni](demo-bibliotheque.png)
 
-Le bandeau jaune du haut rappelle que vous êtes dans un **Dossier modèle**. Vous pouvez tout lire. Le dossier fourni est tenu par les administrateurs : vous n’y saisissez rien.
+Le bandeau jaune du haut rappelle que vous êtes dans un **Dossier modèle**. Vous pouvez tout lire. Le dossier fourni est tenu par les administrateurs : vous n’y saisissez rien. Pour en faire le vôtre, dupliquez-le, ou partagez vos modèles avec un collègue : voir [La bibliothèque commune](bibliotheque-commune.md).
 
 ## Ce qu’on y voit
 
@@ -45,3 +45,5 @@ Le champ **Compte, pièce, tiers, écran…** en haut cherche partout dans le do
 5. **Paie et social** : les onze salariés du registre du personnel.
 
 Pour voir ce que fait un étudiant, ouvrez son dossier depuis **Classes**, onglet **Dossiers**. Un bandeau violet vous rappelle que vos actions y sont signées de votre nom.
+
+Les missions de démonstration, processus par processus, sont décrites dans la rubrique **Les sept processus et leurs missions** du sommaire, à commencer par [P1](processus-p1.md).

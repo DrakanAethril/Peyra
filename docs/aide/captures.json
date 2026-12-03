@@ -218,5 +218,256 @@
             "Corriger",
             "MC Manon Chevalier › Corriger"
         ]
+    },
+    {
+        "file": "p1-mission-pieces.png",
+        "login": "prof.durand",
+        "path": "/teacher/library/missions",
+        "follow": [
+            "Avril, de la pièce à l’écriture"
+        ],
+        "eval": "(async () => { document.querySelector('a[href$=\"/documents\"]').click(); await new Promise((r) => setTimeout(r, 3000)); document.evaluate(\"//td[contains(., 'F26-0118')]\", document, null, 9, null).singleNodeValue.scrollIntoView({block: 'center'}); })()"
+    },
+    {
+        "file": "p1-boite-pieces.png",
+        "login": "prof.durand",
+        "path": "/teacher/library",
+        "follow": [
+            "Ouvrir"
+        ],
+        "eval": "(async () => { document.querySelector('a[href$=\"/documents\"]').click(); await new Promise((r) => setTimeout(r, 3000)); })()"
+    },
+    {
+        "file": "p2-mission-corrige.png",
+        "login": "prof.martin",
+        "path": "/teacher/library/missions",
+        "follow": [
+            "Travaux d’inventaire et clôture",
+            "Corrigé"
+        ],
+        "height": 1100
+    },
+    {
+        "file": "p2-travaux-inventaire.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Missions",
+            "Travaux d’inventaire et clôture",
+            "Corriger",
+            "LB Léa Boyer › Corriger",
+            "Ouvrir son dossier",
+            "Immobilisations et clôture",
+            "Travaux d’inventaire"
+        ]
+    },
+    {
+        "file": "p2-correction.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Missions",
+            "Travaux d’inventaire et clôture",
+            "Corriger",
+            "LB Léa Boyer › Corriger"
+        ]
+    },
+    {
+        "file": "p3-tva.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Missions",
+            "TVA du mois",
+            "Corriger",
+            "LB Léa Boyer › Corriger",
+            "Ouvrir son dossier",
+            "Fiscalité",
+            "Décembre 2026"
+        ]
+    },
+    {
+        "file": "p3-impot-societes.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Missions",
+            "Travaux d’inventaire et clôture",
+            "Corriger",
+            "LB Léa Boyer › Corriger",
+            "Ouvrir son dossier",
+            "Fiscalité",
+            "Impôt sur les sociétés"
+        ]
+    },
+    {
+        "file": "p3-declarations-classe.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Déclarations"
+        ]
+    },
+    {
+        "file": "p4-bulletin.png",
+        "login": "prof.martin",
+        "path": "/teacher/library",
+        "follow": [
+            "Ouvrir",
+            "Paie et social",
+            "Bulletins",
+            "Ouvrir le bulletin"
+        ],
+        "eval": "document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) { e.scrollTop = 0; } })"
+    },
+    {
+        "file": "p4-fin-de-contrat.png",
+        "login": "prof.martin",
+        "path": "/teacher/library",
+        "follow": [
+            "Ouvrir",
+            "Paie et social",
+            "S008",
+            "Fin de contrat"
+        ]
+    },
+    {
+        "file": "p5-etude-couts.png",
+        "login": "prof.martin",
+        "path": "/teacher/library",
+        "follow": [
+            "Ouvrir",
+            "Pilotage",
+            "Coûts",
+            "Coûts du premier trimestre 2026"
+        ]
+    },
+    {
+        "file": "p5-budget.png",
+        "login": "prof.martin",
+        "path": "/teacher/library",
+        "follow": [
+            "Ouvrir",
+            "Pilotage",
+            "Budgets",
+            "Budget 2026"
+        ]
+    },
+    {
+        "file": "p6-analyse-financiere.png",
+        "login": "prof.martin",
+        "path": "/teacher/library",
+        "follow": [
+            "Ouvrir",
+            "Pilotage",
+            "Analyse financière"
+        ]
+    },
+    {
+        "file": "p6-investissement.png",
+        "login": "prof.martin",
+        "path": "/teacher/library",
+        "follow": [
+            "Ouvrir",
+            "Pilotage",
+            "Investissement",
+            "Centre d’usinage à commande numérique"
+        ]
+    },
+    {
+        "file": "p7-requeteur.png",
+        "login": "prof.martin",
+        "path": "/teacher/library",
+        "follow": [
+            "Ouvrir",
+            "Système d’information",
+            "Requêteur SQL"
+        ]
+    },
+    {
+        "file": "p7-controles.png",
+        "login": "prof.martin",
+        "path": "/teacher/library",
+        "follow": [
+            "Ouvrir",
+            "Système d’information",
+            "Contrôles"
+        ]
+    },
+    {
+        "file": "p7-correction-requetes.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Missions",
+            "Requêtes SQL sur le dossier",
+            "Corriger",
+            "LB Léa Boyer › Corriger"
+        ],
+        "height": 1500
+    },
+    {
+        "file": "annees-liste.png",
+        "login": "prof.martin",
+        "path": "/teacher/admin/years"
+    },
+    {
+        "file": "annees-journal.png",
+        "login": "prof.martin",
+        "path": "/teacher/admin/journal"
+    },
+    {
+        "file": "administrer-classes.png",
+        "login": "prof.martin",
+        "path": "/teacher/admin/classes"
+    },
+    {
+        "file": "administrer-classe-fiche.png",
+        "login": "prof.martin",
+        "path": "/teacher/admin/classes",
+        "follow": [
+            "BTS CG 1"
+        ]
+    },
+    {
+        "file": "administrer-enseignants.png",
+        "login": "prof.martin",
+        "path": "/teacher/admin/teachers"
+    },
+    {
+        "file": "administrer-administrateurs.png",
+        "login": "prof.martin",
+        "path": "/teacher/admin/administrators"
+    },
+    {
+        "file": "reglementaire-liste.png",
+        "login": "prof.martin",
+        "path": "/teacher/regulatory"
+    },
+    {
+        "file": "reglementaire-valeur.png",
+        "login": "prof.martin",
+        "path": "/teacher/regulatory/social.smic_hourly"
+    },
+    {
+        "file": "reglementaire-nouvelle.png",
+        "login": "prof.martin",
+        "path": "/teacher/regulatory/social.smic_hourly/new"
+    },
+    {
+        "file": "partage-bibliotheque.png",
+        "login": "prof.durand",
+        "path": "/teacher/library"
+    },
+    {
+        "file": "partage-partages.png",
+        "login": "prof.durand",
+        "path": "/teacher/library/shares"
     }
 ]
