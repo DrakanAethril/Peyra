@@ -45,6 +45,12 @@ final class EntryRuleTest extends TestCase
         yield 'membre CG sans rôle' => ['agent.x', ['cg-1'], false, null, null, EntryRefusal::NotInProgramme];
         yield 'administrateur de Formatool sans groupe' => ['admin', ['admin'], false, null, null, EntryRefusal::NotInProgramme];
         yield 'enseignant hors filière mais étudiant CG' => ['jo.double', ['teacher', 'student', 'cg-1'], false, AccountKind::Teacher, EntryBasis::TeacherGroup, null];
+        yield 'personnel CG' => ['agent.roux', ['staff', 'cg-1'], false, AccountKind::Teacher, EntryBasis::TeacherGroup, null];
+        yield 'responsable de personnel CG' => ['agent.blanc', ['staff-lead', 'cg-2'], false, AccountKind::Teacher, EntryBasis::TeacherGroup, null];
+        yield 'personnel hors filière' => ['agent.noir', ['staff', 'sio-1'], false, null, null, EntryRefusal::TeacherNotAuthorized];
+        yield 'personnel autorisé nommément' => ['agent.noir', ['staff-lead', 'sio-1'], true, AccountKind::Teacher, EntryBasis::NamedAuthorization, null];
+        yield 'personnel de la liste d’amorçage' => ['prof.martin', ['staff'], false, AccountKind::Teacher, EntryBasis::BootstrapList, null];
+        yield 'personnel et étudiant CG : enseignant' => ['jo.triple', ['staff', 'student', 'cg-1'], false, AccountKind::Teacher, EntryBasis::TeacherGroup, null];
         yield 'casse des groupes et de l’identifiant' => ['Prof.Martin', ['Teacher'], false, AccountKind::Teacher, EntryBasis::BootstrapList, null];
     }
 
@@ -67,6 +73,15 @@ final class EntryRuleTest extends TestCase
     {
         self::assertSame('Peyra est réservé aux étudiants et aux enseignants du BTS CG. Votre compte n’en fait pas partie.', EntryRefusal::NotInProgramme->message());
         self::assertSame('Votre compte n’est pas encore autorisé dans Peyra. Demandez à un administrateur de vous ajouter aux enseignants de la filière.', EntryRefusal::TeacherNotAuthorized->message());
+    }
+
+    public function testTeachingGroupsAreTeacherStaffAndStaffLead(): void
+    {
+        self::assertTrue(EntryRule::isTeaching(['staff']));
+        self::assertTrue(EntryRule::isTeaching(['Staff-Lead']));
+        self::assertTrue(EntryRule::isTeaching(['teacher', 'cg-1']));
+        self::assertFalse(EntryRule::isTeaching(['student', 'cg-1']));
+        self::assertFalse(EntryRule::isTeaching(['admin', 'support-tech']));
     }
 
     public function testListsOfTheEnvironment(): void
