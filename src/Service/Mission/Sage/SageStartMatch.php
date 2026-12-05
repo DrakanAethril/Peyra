@@ -12,7 +12,9 @@ use App\Service\Mission\AnswerKey\AnswerKeyReading;
  * exercise - the à-nouveaux and the entries the dossier of departure already held, then the
  * student's -, and each of its entries, once its codes are the dossier's, is paired one for one
  * with an entry of the copy: the same journal, the same day, the same nets per account and third
- * party; between two candidates the same pièce comes first, then the copy's order. A file entry
+ * party - a third party counted on a collective account only: on another, the account says who it
+ * is, and the FEC (Peyra's own, FecExport) names none -; between two candidates the same pièce comes
+ * first, then the copy's order. A file entry
  * paired is « déjà dans le dossier de départ », one left over is added; a copy entry left over is
  * « absente de l'export ».
  *
@@ -34,13 +36,15 @@ final class SageStartMatch
         $openingJournals = $plan->openingJournals();
         $starts = $plan->exerciseStarts();
         $isOpening = static fn (string $journal, string $day): bool => \in_array($journal, $openingJournals, true) && \in_array($day, $starts, true);
+        $netKey = static fn (string $account, ?string $thirdParty): string => $account."\0".(true === $plan->account($account)?->collective ? ($thirdParty ?? '') : '');
 
         $fileNets = [];
         $fileBlocks = [];
         foreach ($entries as $index => $entry) {
             $nets = [];
             foreach ($entry->lines as $line) {
-                $nets[$line->account."\0".$line->thirdParty] = ($nets[$line->account."\0".$line->thirdParty] ?? 0) + $line->debit->cents - $line->credit->cents;
+                $key = $netKey($line->account, $line->thirdParty);
+                $nets[$key] = ($nets[$key] ?? 0) + $line->debit->cents - $line->credit->cents;
             }
             $fileNets[$index] = $nets;
             $day = $entry->date->format('Y-m-d');
@@ -53,7 +57,7 @@ final class SageStartMatch
         foreach ($copy as $id => $entry) {
             $nets = [];
             foreach ($entry['lines'] as $line) {
-                $key = $line['account']."\0".($line['thirdParty'] ?? '');
+                $key = $netKey($line['account'], $line['thirdParty']);
                 $nets[$key] = ($nets[$key] ?? 0) + $line['debit'] - $line['credit'];
             }
             $copyNets[$id] = $nets;
