@@ -323,6 +323,13 @@ enum AuditAction: string
 
     case MissionCorrectionPublished = 'mission.correction_published';
 
+    /** A Sage export deposited for a copy, its deposit made, a mission's deposits sent back to be read again (lot 8, step 8.3). */
+    case SageDepositReceived = 'mission.sage_deposit_received';
+
+    case SageDepositMade = 'mission.sage_deposit_made';
+
+    case SageDepositsReimported = 'mission.sage_deposits_reimported';
+
     case DocumentSent = 'document.sent';
 
     /** A fixed asset's fiche created (step 3.4). */
@@ -517,6 +524,9 @@ enum AuditAction: string
             self::MissionCommentPosted => 'Commentaire de l’enseignant',
             self::MissionAssessed => 'Positionnement décidé',
             self::MissionCorrectionPublished => 'Correction publiée',
+            self::SageDepositReceived => 'Export Sage déposé',
+            self::SageDepositMade => 'Dépôt Sage fabriqué',
+            self::SageDepositsReimported => 'Dépôts Sage réimportés',
             self::PieceDispatched => 'Pièce envoyée à la classe',
             self::DocumentSent => 'Pièce reçue de l’enseignant',
             self::FixedAssetCreated => 'Immobilisation créée',

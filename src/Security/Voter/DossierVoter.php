@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Enum\Dossier\DossierKind;
 use App\Repository\Dossier\DossierShareRepository;
+use App\Repository\Mission\SageDepositRepository;
 use App\Service\Dossier\DossierHolders;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
@@ -24,7 +25,9 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  *   SET_DATE when shared for change); a template of the common library (no author) is read by
  *   every teacher and changed by the administrators;
  * - a restore point is never opened as a dossier: one goes back to it from its dossier;
- * - a mission's answer key copy (step 2.9b): its teacher alone, the mission's author.
+ * - a mission's answer key copy (step 2.9b): its teacher alone, the mission's author;
+ * - a Sage deposit (lot 8, step 8.3): read (VIEW) by whoever reads the copy it was deposited for,
+ *   changed by nobody - neither EDIT nor SET_DATE, whoever asks.
  *
  * VIEW opens it, EDIT works in it, SET_DATE moves its date - a teacher's gesture, never a
  * student's. A refusal reads as a 404 (App\Security\DossierRouteListener).
@@ -37,7 +40,7 @@ final class DossierVoter extends Voter
     public const string EDIT = 'DOSSIER_EDIT';
     public const string SET_DATE = 'DOSSIER_SET_DATE';
 
-    public function __construct(private readonly DossierHolders $holders, private readonly DossierShareRepository $shares)
+    public function __construct(private readonly DossierHolders $holders, private readonly DossierShareRepository $shares, private readonly SageDepositRepository $deposits)
     {
     }
 
@@ -58,6 +61,7 @@ final class DossierVoter extends Voter
             DossierKind::Student, DossierKind::Group => $this->held($attribute, $subject, $user),
             DossierKind::Snapshot => false,
             DossierKind::AnswerKey => $user->isTeacher() && $subject->getOwner() === $user,
+            DossierKind::SageDeposit => self::VIEW === $attribute && $this->deposited($subject, $user),
         };
     }
 
@@ -77,6 +81,14 @@ final class DossierVoter extends Voter
         $share = $this->shares->findOneFor($template, $user);
 
         return null !== $share && (self::VIEW === $attribute || $share->canEdit());
+    }
+
+    /** Whether the person reads the copy the deposit was made for (a group's copy has no owner: the deposit names it). */
+    private function deposited(Dossier $dossier, User $user): bool
+    {
+        $copy = $this->deposits->findOneByDepositDossier($dossier)?->getCopy();
+
+        return null !== $copy && \in_array($copy->getKind(), [DossierKind::Student, DossierKind::Group], true) && $this->held(self::VIEW, $copy, $user);
     }
 
     private function held(string $attribute, Dossier $dossier, User $user): bool

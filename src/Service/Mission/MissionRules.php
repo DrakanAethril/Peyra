@@ -19,6 +19,9 @@ final class MissionRules
     public const int TASK_TITLE_MAX = 160;
     public const int TASK_INSTRUCTION_MAX = 2000;
 
+    /** A mission played on Sage is followed by tasks the student declares (conception § 15): Peyra sees nothing of Sage. */
+    public const string SAGE_TASKS = 'Une mission réalisée sur Sage ne se suit que par des tâches cochées par l’étudiant : Peyra ne voit pas ce qui est fait dans Sage.';
+
     /**
      * @param list<string> $modules MissionModule values as posted
      *
@@ -46,14 +49,15 @@ final class MissionRules
     }
 
     /**
-     * Each task has its title; the instruction is optional; what ticks it is one of MissionTaskCheck.
+     * Each task has its title; the instruction is optional; what ticks it is one of MissionTaskCheck -
+     * the student alone (« Tâche terminée ») on a mission played on Sage.
      * Faults under `task.<i>.title` / `task.<i>.instruction` / `task.<i>.check`, or `tasks`.
      *
      * @param list<array{key?: string, title: string, instruction: string, check?: string}> $tasks
      *
      * @return array<string, string>
      */
-    public static function tasks(array $tasks): array
+    public static function tasks(array $tasks, bool $onSage = false): array
     {
         $errors = [];
         if (\count($tasks) > self::TASKS_MAX) {
@@ -70,6 +74,8 @@ final class MissionRules
             }
             if (isset($task['check']) && null === MissionTaskCheck::tryFrom($task['check'])) {
                 $errors['task.'.$i.'.check'] = 'Choisissez ce qui coche la tâche.';
+            } elseif ($onSage && MissionTaskCheck::Declared->value !== ($task['check'] ?? MissionTaskCheck::Declared->value)) {
+                $errors['task.'.$i.'.check'] = self::SAGE_TASKS;
             }
         }
 

@@ -12,6 +12,7 @@ use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Mission\MissionModule;
 use App\Enum\Mission\MissionTaskCheck;
+use App\Enum\Mission\MissionTool;
 use App\Repository\Document\DocumentRepository;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Dossier\DistributionRepository;
@@ -52,15 +53,18 @@ final class MissionController extends AbstractController
     use MissionControllerTrait;
 
     #[Route('', name: 'app_mission', methods: ['GET', 'POST'])]
-    public function general(int $id, Request $request, MissionRepository $missions, MissionSheet $sheet, #[CurrentUser] User $me): Response
+    public function general(int $id, Request $request, MissionRepository $missions, MissionAssignmentRepository $assignments, MissionSheet $sheet, #[CurrentUser] User $me): Response
     {
         $mission = $this->mission($id, $missions);
-        $form = ['title' => $mission->getTitle(), 'statement' => $mission->getStatement(), 'modules' => array_map(static fn (MissionModule $module): string => $module->value, $mission->getModules())];
+        $form = ['title' => $mission->getTitle(), 'statement' => $mission->getStatement(), 'modules' => array_map(static fn (MissionModule $module): string => $module->value, $mission->getModules()), 'sage' => $mission->isOnSage()];
+        $given = [] !== $assignments->findByMission($mission);
 
-        return $this->tab($mission, $request, 'general', $form, function () use ($request, $mission, $sheet, $me, &$form): void {
-            $form = ['title' => PostValue::trimmed($request, 'title'), 'statement' => str_replace("\r\n", "\n", PostValue::trimmed($request, 'statement')), 'modules' => array_values(PostValue::stringsByKey($request, 'modules'))];
-            $sheet->describe($mission, $form['title'], $form['statement'], $form['modules'], $me);
-        }, ['module_options' => MissionModule::cases()]);
+        return $this->tab($mission, $request, 'general', $form, function () use ($request, $mission, $sheet, $me, $given, &$form): void {
+            // A mission given keeps its tool: the box is drawn disabled and sends nothing.
+            $sage = $given ? $mission->isOnSage() : $request->request->getBoolean('sage');
+            $form = ['title' => PostValue::trimmed($request, 'title'), 'statement' => str_replace("\r\n", "\n", PostValue::trimmed($request, 'statement')), 'modules' => array_values(PostValue::stringsByKey($request, 'modules')), 'sage' => $sage];
+            $sheet->describe($mission, $form['title'], $form['statement'], $form['modules'], $me, $sage ? MissionTool::Sage : MissionTool::Peyra);
+        }, ['module_options' => MissionModule::cases(), 'given' => $given]);
     }
 
     #[Route('/tasks', name: 'app_mission_tasks', methods: ['GET', 'POST'])]

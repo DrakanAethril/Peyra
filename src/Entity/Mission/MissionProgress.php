@@ -15,7 +15,8 @@ use Doctrine\ORM\Mapping as ORM;
  * Where a dossier stands on the mission it plays (step 2.9b; design-ux.md § 2.3): the tasks its
  * student declared done (« Tâche terminée », by task key) and, once handed in, when, by whom and the
  * « Rendu » restore point that froze it - what the correction reads. Global: a return to a restore
- * point never takes back what was declared or handed in. Written by StudentMissions alone.
+ * point never takes back what was declared or handed in. Written by StudentMissions, and by
+ * SageDeposits for a mission played on Sage (lot 8: the deposit is the hand-in, no « Rendu » point).
  */
 #[ORM\Entity(repositoryClass: MissionProgressRepository::class)]
 #[ORM\Table(name: 'mission_progress')]
@@ -124,10 +125,14 @@ class MissionProgress
         return $this->restorePoint;
     }
 
-    public function markSubmitted(User $by, RestorePoint $point, \DateTimeImmutable $at): void
+    /**
+     * Handed in: in Peyra by « Rendre la mission », with its « Rendu » point, once; on Sage by a
+     * deposit made (lot 8), without a point - each later deposit hands it in again, the last one counting.
+     */
+    public function markSubmitted(User $by, ?RestorePoint $point, \DateTimeImmutable $at): void
     {
-        if ($this->isSubmitted()) {
-            throw new \LogicException('A mission is handed in once.');
+        if ($this->isSubmitted() && (null !== $point || null !== $this->restorePoint)) {
+            throw new \LogicException('A mission played in Peyra is handed in once.');
         }
         $this->submittedAt = $at;
         $this->submittedBy = $by;
