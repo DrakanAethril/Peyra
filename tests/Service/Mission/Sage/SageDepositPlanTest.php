@@ -11,7 +11,6 @@ use App\Enum\ThirdParty\ThirdPartyKind;
 use App\Service\Accounting\Fec\Import\FecImportAccount;
 use App\Service\Accounting\Fec\Import\FecImportEntry;
 use App\Service\Accounting\Fec\Import\FecImportThirdParty;
-use App\Service\Mission\Sage\SageCorrespondence;
 use App\Service\Mission\Sage\SageDecision;
 use App\Service\Mission\Sage\SageDepositPlan;
 use App\Service\Mission\Sage\SageFecReading;
@@ -175,7 +174,6 @@ final class SageDepositPlanTest extends TestCase
     {
         $codes = [];
         foreach ($plan->correspondences as $correspondence) {
-            \assert($correspondence instanceof SageCorrespondence);
             $codes[$correspondence->kind->value.':'.$correspondence->code] = [$correspondence->target, $correspondence->match];
         }
 

@@ -151,7 +151,7 @@ final class SageCorrespondenceRulesTest extends TestCase
     /**
      * @param list<SageDecision> $decisions
      *
-     * @return array<string, SageCorrespondence> by code of Sage
+     * @return array<array-key, SageCorrespondence> by code of Sage (a numeric one is an integer key)
      */
     private function of(SageFecFile $file, array $decisions, SageCodeKind $kind): array
     {
@@ -161,7 +161,7 @@ final class SageCorrespondenceRulesTest extends TestCase
     /**
      * @param list<SageCorrespondence> $correspondences
      *
-     * @return array<string, SageCorrespondence>
+     * @return array<array-key, SageCorrespondence>
      */
     private function index(array $correspondences, SageCodeKind $kind): array
     {

@@ -65,7 +65,7 @@ final class SageCorrespondenceRules
     {
         $decided = [];
         foreach ($decisions as $decision) {
-            $decided[$decision->kind->value][$decision->code] = $decision->target;
+            $decided[$decision->kind->value]['#'.$decision->code] = $decision->target;
         }
 
         /** @var array<string, array{label: string, auxiliary: bool}> $accounts by « #key » */
@@ -95,7 +95,7 @@ final class SageCorrespondenceRules
         $created = [];
         foreach ($accounts as $key => $read) {
             $code = substr($key, 1);
-            $correspondence = self::account($code, $read['label'], $read['auxiliary'], $plan, $decided[SageCodeKind::Account->value][$code] ?? null, $created);
+            $correspondence = self::account($code, $read['label'], $read['auxiliary'], $plan, $decided[SageCodeKind::Account->value]['#'.$code] ?? null, $created);
             if ($correspondence->creation instanceof FecImportAccount) {
                 $created['#'.$correspondence->creation->number] = $correspondence->creation;
             }
@@ -120,7 +120,7 @@ final class SageCorrespondenceRules
             foreach ($read['accounts'] as $account) {
                 $collective ??= $mapped['#'.$account] ?? null;
             }
-            $correspondence = self::thirdParty($code, $read['label'], $read['line'], $collective, $plan, $decided[SageCodeKind::ThirdParty->value][$code] ?? null, $codes, $auxiliaries, $rehearsal);
+            $correspondence = self::thirdParty($code, $read['label'], $read['line'], $collective, $plan, $decided[SageCodeKind::ThirdParty->value]['#'.$code] ?? null, $codes, $auxiliaries, $rehearsal);
             if ($correspondence->creation instanceof FecImportThirdParty) {
                 $codes[] = $correspondence->creation->code;
                 $auxiliaries[$correspondence->creation->auxiliaryCode] = true;
@@ -147,7 +147,7 @@ final class SageCorrespondenceRules
             }
             [$type, $counterpart] = FecImportReading::journalType($code, $read['label'], $entryAccounts, $atStart, $openingTaken);
             $openingTaken = $openingTaken || JournalType::Opening === $type;
-            $correspondences[] = self::journal($code, $read['label'], $read['line'], $type, $counterpart, $plan, $decided[SageCodeKind::Journal->value][$code] ?? null);
+            $correspondences[] = self::journal($code, $read['label'], $read['line'], $type, $counterpart, $plan, $decided[SageCodeKind::Journal->value]['#'.$code] ?? null);
         }
 
         return $correspondences;

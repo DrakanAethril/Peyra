@@ -87,9 +87,9 @@ final readonly class SageDepositPlan
         $correspondences = SageCorrespondenceRules::propose($file, $plan, $decisions);
         $byKey = [];
         foreach ($correspondences as $correspondence) {
-            $byKey[$correspondence->kind->value][$correspondence->code] = $correspondence;
+            $byKey[$correspondence->kind->value]['#'.$correspondence->code] = $correspondence;
         }
-        $find = static fn (SageCodeKind $kind, string $raw): SageCorrespondence => $byKey[$kind->value][SageCorrespondenceRules::key($kind, $raw)] ?? throw new \LogicException('Every code of the file has its correspondence.');
+        $find = static fn (SageCodeKind $kind, string $raw): SageCorrespondence => $byKey[$kind->value]['#'.SageCorrespondenceRules::key($kind, $raw)] ?? throw new \LogicException('Every code of the file has its correspondence.');
 
         /** @var array<int, SageSetAside> $setAside by index in the file */
         $setAside = [];
