@@ -1,0 +1,89 @@
+JournalCode	JournalLib	EcritureNum	EcritureDate	CompteNum	CompteLib	CompAuxNum	CompAuxLib	PieceRef	PieceDate	EcritureLib	Debit	Credit	EcritureLet	DateLet	ValidDate	Montantdevise	Idevise
+RAN	Reports à nouveau	1	20260101	20500000	Logiciels			AN-2026-001	20260101	À-nouveaux au 01/01/2026	6800,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	20700000	Fonds commercial			AN-2026-001	20260101	À-nouveaux au 01/01/2026	38000,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	21540000	Matériel industriel			AN-2026-001	20260101	À-nouveaux au 01/01/2026	66700,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	21810000	Installations générales, agencements, aménagements divers			AN-2026-001	20260101	À-nouveaux au 01/01/2026	42000,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	21820000	Matériel de transport			AN-2026-001	20260101	À-nouveaux au 01/01/2026	55500,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	21830000	Matériel de bureau et matériel informatique			AN-2026-001	20260101	À-nouveaux au 01/01/2026	4200,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	21840000	Mobilier			AN-2026-001	20260101	À-nouveaux au 01/01/2026	5600,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	27510000	Dépôts versés			AN-2026-001	20260101	À-nouveaux au 01/01/2026	6400,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	28050000	Amortissements des logiciels			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	6422,23			20260105		
+RAN	Reports à nouveau	1	20260101	28154000	Amortissements du matériel industriel			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	43014,96			20260105		
+RAN	Reports à nouveau	1	20260101	28181000	Amortissements des agencements			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	27650,00			20260105		
+RAN	Reports à nouveau	1	20260101	28182000	Amortissements du matériel de transport			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	33841,67			20260105		
+RAN	Reports à nouveau	1	20260101	28183000	Amortissements du matériel informatique			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	2745,56			20260105		
+RAN	Reports à nouveau	1	20260101	28184000	Amortissements du mobilier			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	3360,00			20260105		
+RAN	Reports à nouveau	1	20260101	10130000	Capital souscrit - appelé, versé			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	80000,00			20260105		
+RAN	Reports à nouveau	1	20260101	10610000	Réserve légale			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	8000,00			20260105		
+RAN	Reports à nouveau	1	20260101	10680000	Autres réserves			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	91500,00			20260105		
+RAN	Reports à nouveau	1	20260101	11000000	Report à nouveau - solde créditeur			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	3870,35			20260105		
+RAN	Reports à nouveau	1	20260101	12000000	Résultat de l'exercice - bénéfice			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	36425,00			20260105		
+RAN	Reports à nouveau	1	20260101	14500000	Amortissements dérogatoires			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	592,84			20260105		
+RAN	Reports à nouveau	1	20260101	16410000	Emprunt Banque Populaire 2023 (fourgon, plaqueuse)			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	21022,29			20260105		
+RAN	Reports à nouveau	1	20260101	31000000	Matières premières et fournitures			AN-2026-001	20260101	À-nouveaux au 01/01/2026	41352,18	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	32100000	Matières consommables			AN-2026-001	20260101	À-nouveaux au 01/01/2026	4953,10	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	33100000	Produits en cours			AN-2026-001	20260101	À-nouveaux au 01/01/2026	11940,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	35500000	Produits finis			AN-2026-001	20260101	À-nouveaux au 01/01/2026	7847,80	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	39100000	Dépréciations des matières premières et fournitures			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	1150,00			20260105		
+RAN	Reports à nouveau	1	20260101	41100000	FV-2025-0268 du 2025-11-28	411BATI	Bâtir Loire Habitat	AN-2026-001	20260101	À-nouveaux au 01/01/2026	17520,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	41100000	FV-2025-0281 du 2025-12-12	411DUMA	Atelier Dumas EURL	AN-2026-001	20260101	À-nouveaux au 01/01/2026	4620,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	41100000	FV-2025-0274 du 2025-12-05	411PEYR	Constructions Peyrard	AN-2026-001	20260101	À-nouveaux au 01/01/2026	11040,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	41100000	FV-2025-0290 du 2025-12-19	411PEYR	Constructions Peyrard	AN-2026-001	20260101	À-nouveaux au 01/01/2026	7380,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	41100000	FV-2025-0284 du 2025-12-15	411VIEU	Hôtel-restaurant Le Vieux Forez	AN-2026-001	20260101	À-nouveaux au 01/01/2026	6576,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	41100000	FV-2025-0262 du 2025-11-20	411GIER	Promotion Gier-Pilat	AN-2026-001	20260101	À-nouveaux au 01/01/2026	10680,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	41100000	FV-2025-0255 du 2025-11-14	411RIVO	Agencements Rivoire SAS	AN-2026-001	20260101	À-nouveaux au 01/01/2026	4920,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	41100000	FV-2025-0279 du 2025-12-10	411RIVO	Agencements Rivoire SAS	AN-2026-001	20260101	À-nouveaux au 01/01/2026	8808,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	41100000	FV-2025-0286 du 2025-12-17	411PREV	SCI du Pré Vert	AN-2026-001	20260101	À-nouveaux au 01/01/2026	4356,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	41100000	FV-2025-0277 du 2025-12-08	411SJUS	Mairie de Saint-Just	AN-2026-001	20260101	À-nouveaux au 01/01/2026	7224,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	41100000	FV-2025-0292 du 2025-12-22	411MFTR	Maisons Forez Tradition	AN-2026-001	20260101	À-nouveaux au 01/01/2026	13656,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	41100000	FV-2025-0270 du 2025-12-01	411LEGN	Legno Design	AN-2026-001	20260101	À-nouveaux au 01/01/2026	5850,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	41100000	FV-2025-0289 du 2025-12-18	411THEV	Boulangerie Thevenon	AN-2026-001	20260101	À-nouveaux au 01/01/2026	2688,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	41600000	Bâti-Confort Forézien - FV-2025-0198 du 2025-08-26, client douteux	411BACO	Bâti-Confort Forézien	AN-2026-001	20260101	À-nouveaux au 01/01/2026	6840,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	49100000	Dépréciation Bâti-Confort Forézien (50 % de 5 700,00 HT)			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	2850,00			20260105		
+RAN	Reports à nouveau	1	20260101	41910000	Acompte Girard du 15/12/2025 (30 % de 9 540,00 TTC), chèque remis le 16/12/2025	411GIRA	Girard, Jean et Anne	AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	2862,00			20260105		
+RAN	Reports à nouveau	1	20260101	40100000	FA-2512-0431 du 2025-12-04	401SCIE	Scierie du Haut-Forez	AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	7878,00			20260105		
+RAN	Reports à nouveau	1	20260101	40100000	FA-2512-0448 du 2025-12-17	401SCIE	Scierie du Haut-Forez	AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	4704,00			20260105		
+RAN	Reports à nouveau	1	20260101	40100000	F25-1187 du 2025-12-11	401FAUR	Quincaillerie Faure	AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	2215,80			20260105		
+RAN	Reports à nouveau	1	20260101	40100000	PRL-25-08812 du 2025-12-02	401PANR	Panneaux Rhône-Loire	AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	5174,88			20260105		
+RAN	Reports à nouveau	1	20260101	40100000	FM-2025-1420 du 2025-12-09	401MIRO	Miroiterie Stéphanoise	AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	3583,20			20260105		
+RAN	Reports à nouveau	1	20260101	40100000	VLP-25-0977 du 2025-12-15	401VERN	Vernis et Lasures du Pilat	AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	975,12			20260105		
+RAN	Reports à nouveau	1	20260101	40100000	OPL-125566 du 2025-12-19	401OUTI	Outils Pro Loire	AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	761,76			20260105		
+RAN	Reports à nouveau	1	20260101	40100000	TC-25-1312 du 2025-12-22	401CHAB	Transports Chabanne	AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	504,00			20260105		
+RAN	Reports à nouveau	1	20260101	40100000	TF-2025-212 du 2025-12-12	401THER	Thermolaquage Forézien	AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	1176,00			20260105		
+RAN	Reports à nouveau	1	20260101	40100000	BFM-25-3321 du 2025-12-16	401BURO	Bureau Fournitures Montbrison	AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	223,68			20260105		
+RAN	Reports à nouveau	1	20260101	40810000	Électricité de décembre 2025, facture non parvenue (1 550,00 HT)			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	1860,00			20260105		
+RAN	Reports à nouveau	1	20260101	44586000	TVA sur factures non parvenues			AN-2026-001	20260101	À-nouveaux au 01/01/2026	310,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	43100000	Urssaf, DSN de décembre 2025 (exigible le 15/01/2026)			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	8756,92			20260105		
+RAN	Reports à nouveau	1	20260101	43710000	Retraite complémentaire, décembre 2025			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	2014,58			20260105		
+RAN	Reports à nouveau	1	20260101	43720000	Complémentaire santé, décembre 2025			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	504,00			20260105		
+RAN	Reports à nouveau	1	20260101	43730000	Prévoyance cadres, décembre 2025			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	58,88			20260105		
+RAN	Reports à nouveau	1	20260101	44210000	Prélèvement à la source, décembre 2025			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	883,59			20260105		
+RAN	Reports à nouveau	1	20260101	42820000	Congés payés acquis et non pris au 31/12/2025			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	18420,00			20260105		
+RAN	Reports à nouveau	1	20260101	43820000	Charges sociales sur congés payés (43 %)			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	7920,00			20260105		
+RAN	Reports à nouveau	1	20260101	44551000	TVA de décembre 2025 à décaisser (CA3 déposée avant le 19/01/2026)			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	10614,00			20260105		
+RAN	Reports à nouveau	1	20260101	44400000	Solde d'IS 2025 (6 525,00 - 4 acomptes de 1 450,00), payable le 15/05/2026			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	725,00			20260105		
+RAN	Reports à nouveau	1	20260101	48600000	Assurances : 9/12 de la prime 13 800,00 du 01/10/2025 au 30/09/2026			AN-2026-001	20260101	À-nouveaux au 01/01/2026	10350,00	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	45510000	Compte courant de Bernard Vasseur			AN-2026-001	20260101	À-nouveaux au 01/01/2026	0,00	15000,00			20260105		
+RAN	Reports à nouveau	1	20260101	51210000	Crédit Coopératif, solde rapproché au 31/12/2025 (relevé n° 12)			AN-2026-001	20260101	À-nouveaux au 01/01/2026	8216,45	0,00			20260105		
+RAN	Reports à nouveau	1	20260101	51220000	Banque Populaire, solde rapproché au 31/12/2025			AN-2026-001	20260101	À-nouveaux au 01/01/2026	36932,78	0,00			20260105		
+AC	Achats	2	20260103	62600000	Frais postaux et de télécommunications			FT-2601-30418	20260103	Forez Télécom FT-2601-30418	98,00	0,00			20260131		
+AC	Achats	2	20260103	44566000	TVA déductible sur autres biens et services			FT-2601-30418	20260103	Forez Télécom FT-2601-30418	19,60	0,00			20260131		
+AC	Achats	2	20260103	40100000	Fournisseurs	401TELE	Forez Télécom	FT-2601-30418	20260103	Forez Télécom FT-2601-30418	0,00	117,60			20260131		
+AC	Achats	3	20260105	62260000	Honoraires			DEL-2026-0004	20260105	Cabinet Delorme et Associés DEL-2026-0004	800,00	0,00			20260131		
+AC	Achats	3	20260105	44566000	TVA déductible sur autres biens et services			DEL-2026-0004	20260105	Cabinet Delorme et Associés DEL-2026-0004	160,00	0,00			20260131		
+AC	Achats	3	20260105	40100000	Fournisseurs	401DELO	Cabinet Delorme et Associés	DEL-2026-0004	20260105	Cabinet Delorme et Associés DEL-2026-0004	0,00	960,00			20260131		
+AC	Achats	4	20260401	60140000	Achats de quincaillerie			F26-0118	20260401	Quincaillerie Faure F26-0118	628,00	0,00			20260410		
+AC	Achats	4	20260401	44566000	TVA déductible sur autres biens et services			F26-0118	20260401	Quincaillerie Faure F26-0118	125,60	0,00			20260410		
+AC	Achats	4	20260401	40100000	Fournisseurs	401FAUR	Quincaillerie Faure	F26-0118	20260401	Quincaillerie Faure F26-0118	0,00	753,60			20260410		
+AC	Achats	5	20260402	62600000	Frais postaux et de télécommunications			FT-2604-31022	20260402	Forez Télécom FT-2604-31022	98,00	0,00			20260410		
+AC	Achats	5	20260402	44566000	TVA déductible sur autres biens et services			FT-2604-31022	20260402	Forez Télécom FT-2604-31022	19,60	0,00			20260410		
+AC	Achats	5	20260402	40100000	Fournisseurs	401TELE	Forez Télécom	FT-2604-31022	20260402	Forez Télécom FT-2604-31022	0,00	117,60			20260410		
+AC	Achats	6	20260403	60130000	Achats de vitrages			FM-2026-0158	20260403	Miroiterie Stéphanoise FM-2026-0158	800,10	0,00			20260410		
+AC	Achats	6	20260403	44566000	TVA déductible sur autres biens et services			FM-2026-0158	20260403	Miroiterie Stéphanoise FM-2026-0158	160,02	0,00			20260410		
+AC	Achats	6	20260403	40100000	Fournisseurs	401MIRO	Miroiterie Stéphanoise	FM-2026-0158	20260403	Miroiterie Stéphanoise FM-2026-0158	0,00	960,12			20260410		
+AC	Achats	7	20260406	60100000	Achats de matières premières			FA-2604-0131	20260406	Scierie du Haut-Forez FA-2604-0131	2565,00	0,00			20260410		
+AC	Achats	7	20260406	44566000	TVA déductible sur autres biens et services			FA-2604-0131	20260406	Scierie du Haut-Forez FA-2604-0131	513,00	0,00			20260410		
+AC	Achats	7	20260406	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	FA-2604-0131	20260406	Scierie du Haut-Forez FA-2604-0131	0,00	3078,00			20260410		
+AC	Achats	8	20260408	62260000	Honoraires			DEL-2026-0016	20260408	Cabinet Delorme et Associés DEL-2026-0016	2400,00	0,00			20260410		
+AC	Achats	8	20260408	44566000	TVA déductible sur autres biens et services			DEL-2026-0016	20260408	Cabinet Delorme et Associés DEL-2026-0016	480,00	0,00			20260410		
+AC	Achats	8	20260408	40100000	Fournisseurs	401DELO	Cabinet Delorme et Associés	DEL-2026-0016	20260408	Cabinet Delorme et Associés DEL-2026-0016	0,00	2880,00			20260410		

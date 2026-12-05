@@ -1183,6 +1183,15 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   (the hidden template deleted, the teacher's gesture). 10 000 entries at most (`MAX_ENTRIES`). The
   demonstration's FEC imported then exported again gives back the same bytes (`FecImportTest`).
 
+## Sage exports (lot 8, from step 8.1)
+
+- **`SageFecReading::read(bytes, fileName)`** (`src/Service/Mission/Sage/`, pure) is the only reader of
+  a Sage export: `SageFecFile` (entries = journal + EcritureNum, or the regrouping by journal, day and
+  PieceRef, `$regrouped`) or `SageFecRefusal` (a sentence saying what to export from Sage, its line).
+  Its leniency (`;`, Windows-1252, Montant/Sens, decimal point, other date forms) stays there:
+  `FecReader`/`FecConformity` are not loosened. An unbalanced entry is **read**, never refused nor
+  mended - the deposit sets it aside (8.2). Sample exports in `tests/Fixtures/Sage/` (`-text`: bytes kept).
+
 ## Pièces (built at step 2.1a)
 
 - **`Document`** (DossierOwned, `src/Entity/Document/`): nature (`DocumentType`), state (`DocumentState`:
