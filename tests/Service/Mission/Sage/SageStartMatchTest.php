@@ -6,7 +6,6 @@ namespace App\Tests\Service\Mission\Sage;
 
 use App\Service\Accounting\Fec\Import\FecImportEntry;
 use App\Service\Accounting\Fec\Import\FecImportLine;
-use App\Service\Mission\AnswerKey\AnswerKeyReading;
 use App\Service\Mission\Sage\SageStartMatch;
 use App\Service\Shared\Money;
 use PHPUnit\Framework\TestCase;
@@ -16,7 +15,7 @@ use PHPUnit\Framework\TestCase;
  * bank against 600,00 of capital and 400,00 owed to the Scierie (F0001), a purchase of 100,00 from
  * it entered twice in the copy under two pièces, and February's 250,00 the export does not carry.
  *
- * @phpstan-import-type EntryRow from AnswerKeyReading
+ * @phpstan-import-type CopyEntry from SageStartMatch
  */
 final class SageStartMatchTest extends TestCase
 {
@@ -83,7 +82,7 @@ final class SageStartMatchTest extends TestCase
         self::assertSame([[0], [], []], [$split->present, $split->added, $split->absent]);
     }
 
-    /** @return array<int, EntryRow> */
+    /** @return array<int, CopyEntry> */
     private function copy(): array
     {
         return [
@@ -97,7 +96,7 @@ final class SageStartMatchTest extends TestCase
     /**
      * @param list<array{string, ?string, int, int}> $lines
      *
-     * @return EntryRow
+     * @return CopyEntry
      */
     private function row(string $journal, string $day, string $document, array $lines): array
     {

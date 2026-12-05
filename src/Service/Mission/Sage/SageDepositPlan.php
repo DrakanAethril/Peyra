@@ -13,7 +13,6 @@ use App\Service\Accounting\Fec\Import\FecImportJournal;
 use App\Service\Accounting\Fec\Import\FecImportLine;
 use App\Service\Accounting\Fec\Import\FecImportThirdParty;
 use App\Service\Accounting\Ledger\EntryRules;
-use App\Service\Mission\AnswerKey\AnswerKeyReading;
 use App\Service\Shared\FrenchFormat;
 
 /**
@@ -32,7 +31,7 @@ use App\Service\Shared\FrenchFormat;
  *   and journals those entries use, with what they lean on (a third party's collective, a
  *   journal's counterpart).
  *
- * @phpstan-import-type EntryRow from AnswerKeyReading
+ * @phpstan-import-type CopyEntry from SageStartMatch
  */
 final readonly class SageDepositPlan
 {
@@ -62,7 +61,7 @@ final readonly class SageDepositPlan
 
     /**
      * @param list<SageDecision>   $decisions
-     * @param array<int, EntryRow> $copy      the copy's entries, by id
+     * @param array<int, CopyEntry> $copy      the copy's entries, by id
      */
     public static function of(SageFecFile $file, DossierPlan $plan, array $decisions, array $copy): self|SageFecRefusal
     {

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Service\Mission\Sage;
 
 use App\Service\Accounting\Fec\Import\FecImportEntry;
-use App\Service\Mission\AnswerKey\AnswerKeyReading;
 
 /**
  * « Le départ » of a Sage deposit (conception § 15), a pure function: the export carries the whole
@@ -23,13 +22,13 @@ use App\Service\Mission\AnswerKey\AnswerKeyReading;
  * day - Sage may split the opening balance otherwise. Equal, they are all present; else they are
  * paired one by one like any other.
  *
- * @phpstan-import-type EntryRow from AnswerKeyReading
+ * @phpstan-type CopyEntry array{journal: string, date: string, document: string, lines: list<array{account: string, thirdParty: ?string, debit: int, credit: int}>}
  */
 final class SageStartMatch
 {
     /**
      * @param array<int, FecImportEntry> $entries the file's entries after correspondence, by their index in the file
-     * @param array<int, EntryRow>       $copy    the copy's entries, by id, in their order
+     * @param array<int, CopyEntry>      $copy    the copy's entries, by id, in their order
      */
     public static function split(array $entries, array $copy, DossierPlan $plan): SageStartSplit
     {

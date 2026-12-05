@@ -10,12 +10,12 @@ use App\Service\Accounting\Chart\AccountNumber;
 use App\Service\Accounting\Chart\ReferenceCharts;
 use App\Service\Dossier\Demo\DemoEntryFile;
 use App\Service\Dossier\PeriodPlan;
-use App\Service\Mission\AnswerKey\AnswerKeyReading;
 use App\Service\Mission\Sage\DossierPlan;
 use App\Service\Mission\Sage\DossierPlanAccount;
 use App\Service\Mission\Sage\DossierPlanExercise;
 use App\Service\Mission\Sage\DossierPlanJournal;
 use App\Service\Mission\Sage\DossierPlanThirdParty;
+use App\Service\Mission\Sage\SageStartMatch;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -25,7 +25,7 @@ use Symfony\Component\Yaml\Yaml;
  * and, as the copy's entries, those of fixtures/demo/entries.yaml (the opening balance and the
  * first quarter), ids from 1 in the file's order.
  *
- * @phpstan-import-type EntryRow from AnswerKeyReading
+ * @phpstan-import-type CopyEntry from SageStartMatch
  */
 final class DemoDossierPlan
 {
@@ -72,7 +72,7 @@ final class DemoDossierPlan
         return new DossierPlan(array_values($accounts), $thirdParties, $journals, [self::exercise(2025, true), self::exercise(2026, false)]);
     }
 
-    /** @return array<int, EntryRow> */
+    /** @return array<int, CopyEntry> */
     public static function copy(): array
     {
         $entries = [];
