@@ -73,8 +73,8 @@ final readonly class RestorePoints
      */
     public function create(Dossier $dossier, string $name, RestorePointOrigin $origin, User|string $by, \DateTimeImmutable $now): RestorePoint
     {
-        if (DossierKind::Snapshot === $dossier->getKind()) {
-            throw new \LogicException('A restore point is never posed on a restore point.');
+        if (\in_array($dossier->getKind(), [DossierKind::Snapshot, DossierKind::SageDeposit], true)) {
+            throw new \LogicException('A restore point is never posed on a restore point nor on a Sage deposit.');
         }
         $person = $by instanceof User ? $by : null;
         $snapshot = new Dossier(DossierKind::Snapshot, $dossier->getCompany(), $dossier->getDossierDate(), null, null, $now, $person);

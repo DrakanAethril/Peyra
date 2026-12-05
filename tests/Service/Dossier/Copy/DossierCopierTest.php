@@ -255,6 +255,25 @@ final class DossierCopierTest extends KernelTestCase
         self::assertSame($export->of($this->source), $export->of($copy));
     }
 
+    /** A Sage deposit (lot 8) is read, never copied: neither distributed, nor a restore point, nor duplicated. */
+    public function testASageDepositIsNeverTheSourceOfACopy(): void
+    {
+        $copier = self::getContainer()->get(DossierCopier::class);
+        $deposit = $this->emptyDossier(DossierKind::SageDeposit, null);
+        $copier->copy($this->source, $deposit, CopyKind::Template);
+        $target = $this->emptyDossier(DossierKind::Template, $this->teacher);
+
+        foreach (CopyKind::cases() as $kind) {
+            try {
+                $copier->copy($deposit, $target, $kind);
+                self::fail('Un dépôt Sage ne se copie pas.');
+            } catch (\LogicException $refused) {
+                self::assertStringContainsString('Sage deposit', $refused->getMessage());
+            }
+        }
+        self::assertSame(array_map(static fn (): array => [], $this->export()->of($target)), $this->export()->of($target));
+    }
+
     public function testDeletingADossierDeletesItsRowsAndLeavesTheSourceAsItWas(): void
     {
         $export = $this->export();

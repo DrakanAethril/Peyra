@@ -96,8 +96,8 @@ the files after it under `bin/phpunit`.
 the other track share: a full disk stops MariaDB mid-test (« server has gone away »). `var/log/*.log`
 are the usual culprits; empty them (`: > var/log/test.log` inside the container) rather than prune.
 
-Application commands (`src/Command/`). **Three are scheduled** (`app:restore-points:advance`,
-`app:distribution:advance` and `app:fec-import:advance`, every minute): `App\Scheduler\PeyraSchedule` holds the list, and
+Application commands (`src/Command/`). **Four are scheduled** (`app:restore-points:advance`,
+`app:distribution:advance`, `app:fec-import:advance` and `app:sage-deposits:advance`, every minute): `App\Scheduler\PeyraSchedule` holds the list, and
 `PeyraScheduleTest` pins it, so adding a task is a decision the test makes visible.
 
 | Command | Role |
@@ -110,6 +110,7 @@ Application commands (`src/Command/`). **Three are scheduled** (`app:restore-poi
 | `app:dev:dossiers` | **Development and test only.** Distributes Menuiserie Vasseur (the common library's template, installed first if missing) to each class of the current year - every student who holds no copy of it yet; the distribution's author is the class's first teacher by name, a class without one is left out (a distribution always has its author: its follow-up is theirs) -, then as one shared dossier to `ines.morel` (Comptable fournisseurs), `theo.garnier` (Comptable clients) and `chloe.fabre` (Chef comptable) when enrolled in one class; the copies are made at once. Each distribution is then given the mission of `fixtures/demo/mission.yaml` (`DemoMission`, in `Service/Mission/AnswerKey/` because it reads the right entries): its teacher's mission, the answer key played and recorded, the dossiers moved to 10/04/2026; in a class, the first three students by name play it (the first well and hands in, the second takes every proposal and hands in, the third halfway) - the follow-up and the correction show on data. A second-year class also receives the year's template with the two missions of lot 3 (`year_missions.yaml`, `DemoYearMissions`: « TVA du mois », « Travaux d'inventaire et clôture », answers as gestures through the screens' doors). A second-year class gets instead the two missions of lot 5 (`fixtures/demo/second_year_missions.yaml`, `DemoSecondYearMissions`, review 5.8): the SQL one, then the costs (the latest given decides the modules open); MissionSheet gives tasks keys of its own, so the file's are read by the tasks' order. Sign the students in first: their first sign-in places them |
 | `app:distribution:advance` | **Scheduled every minute.** Makes the dossiers of the distributions a request left waiting (a worker restarted), one copy per pass under its own lock, then serves the pièces sent to a class (step 2.10, `PieceDispatchRunner`) still pending; usually finds nothing |
 | `app:fec-import:advance` | **Scheduled every minute.** Runs the passes of the FEC imports a request left (the page's 12 s budget, a worker restarted); a pass that fails stops its import, never retried on its own |
+| `app:sage-deposits:advance` | **Scheduled every minute.** Makes the Sage deposits a request left waiting (lot 8: the copy copied into a read-only `DossierKind::SageDeposit`, the export's entries written validated by `FecDepositWriter`), each under its own lock and its copy's; deletes nothing but the dossier a later deposit replaces |
 | `app:restore-points:advance` | **Scheduled every minute.** Finishes the restore points still in preparation and the returns still running that a request left (a worker restarted); usually finds nothing. Takes each dossier's lock |
 | `app:test:parallel-databases` | **Test only.** Copies the migrated `peyra_test` into `peyra_test1`… for ParaTest (tests/README.md) |
 

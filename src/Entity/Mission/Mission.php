@@ -10,6 +10,7 @@ use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Mission\MissionModule;
 use App\Enum\Mission\MissionTaskCheck;
+use App\Enum\Mission\MissionTool;
 use App\Repository\Mission\MissionRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -75,6 +76,10 @@ class Mission
     /** « Saisie guidée ouverte » (design-ux.md § 3.2): the guided entry offered at A and 0 too. */
     #[ORM\Column]
     private bool $guidedEntryOpen = false;
+
+    /** Where it is played (lot 8): in Peyra, or on Sage - then the copies are handed in by a Sage deposit. */
+    #[ORM\Column(length: 8, enumType: MissionTool::class, options: ['default' => 'peyra'])]
+    private MissionTool $tool = MissionTool::Peyra;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
@@ -164,6 +169,22 @@ class Mission
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function getTool(): MissionTool
+    {
+        return $this->tool;
+    }
+
+    public function isOnSage(): bool
+    {
+        return MissionTool::Sage === $this->tool;
+    }
+
+    /** MissionSheet::useTool() is the one caller: it refuses a change once the mission is given. */
+    public function playOn(MissionTool $tool): void
+    {
+        $this->tool = $tool;
     }
 
     /** @param list<MissionModule> $modules */

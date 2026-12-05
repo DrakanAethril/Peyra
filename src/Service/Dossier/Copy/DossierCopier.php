@@ -6,6 +6,7 @@ namespace App\Service\Dossier\Copy;
 
 use App\Entity\Dossier\Dossier;
 use App\Enum\Dossier\CopyKind;
+use App\Enum\Dossier\DossierKind;
 use App\Service\Shared\Storage\DossierFiles;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -70,6 +71,9 @@ final class DossierCopier
         $target = $to->getId();
         if (null === $source || null === $target || $source === $target) {
             throw new \LogicException('A dossier is copied from a saved dossier into another saved one.');
+        }
+        if (DossierKind::SageDeposit === $from->getKind()) {
+            throw new \LogicException('A Sage deposit is read, never copied (lot 8): neither distributed, nor a restore point, nor a template.');
         }
         $tables = $this->plan->tables($kind);
 
