@@ -265,23 +265,16 @@ final class FecImportReading
         $opening = false;
         foreach ($journals as $code => $journal) {
             $code = (string) $code;
-            $folded = AccountSearch::fold($journal['label']);
             $own = array_map(static fn (int $index): FecImportEntry => $entries[$index], $journal['entries']);
-            $type = JournalType::General;
-            $counterpart = null;
             $atStart = array_filter($own, static fn (FecImportEntry $entry): bool => $entry->date->format('Y-m-d') === $exerciseStart->format('Y-m-d'));
-            if (!$opening && \count($atStart) === \count($own) && (\in_array($code, self::OPENING_CODES, true) || str_contains($folded, 'nouveau'))) {
-                $type = JournalType::Opening;
-                $opening = true;
-            } elseif (null !== ($counterpart = self::commonAccount($own, AccountNature::Bank))) {
-                $type = JournalType::Bank;
-            } elseif (null !== ($counterpart = self::commonAccount($own, AccountNature::Cash))) {
-                $type = JournalType::Cash;
-            } elseif (str_starts_with($code, 'AC') || str_starts_with($code, 'HA') || str_contains($folded, 'achat')) {
-                $type = JournalType::Purchases;
-            } elseif (str_starts_with($code, 'VE') || str_starts_with($code, 'VT') || str_starts_with($code, 'VN') || str_contains($folded, 'vente')) {
-                $type = JournalType::Sales;
-            }
+            [$type, $counterpart] = self::journalType(
+                $code,
+                $journal['label'],
+                array_map(static fn (FecImportEntry $entry): array => array_map(static fn (FecImportLine $line): string => $line->account, $entry->lines), $own),
+                \count($atStart) === \count($own),
+                $opening,
+            );
+            $opening = $opening || JournalType::Opening === $type;
             $read[] = new FecImportJournal($code, $journal['label'], $type, $counterpart, $journal['line']);
         }
 
@@ -289,18 +282,51 @@ final class FecImportReading
     }
 
     /**
+     * A journal's type read from its code, its label and its entries' accounts - the reading of the
+     * FEC import, shared with the Sage deposits (lot 8): à-nouveaux when every entry is dated an
+     * exercise's first day and its code or label says so (unless a journal of the file already is),
+     * bank (cash) when one bank (cash) account is on every entry - its counterpart -, purchases or
+     * sales by its code or label, else opérations diverses.
+     *
+     * @param list<list<string>> $entryAccounts the account numbers of each entry's lines
+     *
+     * @return array{JournalType, ?string} the type and a bank or cash journal's counterpart
+     */
+    public static function journalType(string $code, string $label, array $entryAccounts, bool $allAtExerciseStart, bool $openingTaken): array
+    {
+        $folded = AccountSearch::fold($label);
+        if (!$openingTaken && $allAtExerciseStart && (\in_array($code, self::OPENING_CODES, true) || str_contains($folded, 'nouveau'))) {
+            return [JournalType::Opening, null];
+        }
+        if (null !== ($counterpart = self::commonAccount($entryAccounts, AccountNature::Bank))) {
+            return [JournalType::Bank, $counterpart];
+        }
+        if (null !== ($counterpart = self::commonAccount($entryAccounts, AccountNature::Cash))) {
+            return [JournalType::Cash, $counterpart];
+        }
+        if (str_starts_with($code, 'AC') || str_starts_with($code, 'HA') || str_contains($folded, 'achat')) {
+            return [JournalType::Purchases, null];
+        }
+        if (str_starts_with($code, 'VE') || str_starts_with($code, 'VT') || str_starts_with($code, 'VN') || str_contains($folded, 'vente')) {
+            return [JournalType::Sales, null];
+        }
+
+        return [JournalType::General, null];
+    }
+
+    /**
      * The first account of that nature found on every entry of a journal, or null.
      *
-     * @param list<FecImportEntry> $entries
+     * @param list<list<string>> $entryAccounts
      */
-    private static function commonAccount(array $entries, AccountNature $nature): ?string
+    private static function commonAccount(array $entryAccounts, AccountNature $nature): ?string
     {
         $common = null;
-        foreach ($entries as $entry) {
+        foreach ($entryAccounts as $accounts) {
             $found = [];
-            foreach ($entry->lines as $line) {
-                if (AccountNature::of($line->account) === $nature && !\in_array($line->account, $found, true)) {
-                    $found[] = $line->account;
+            foreach ($accounts as $account) {
+                if (AccountNature::of($account) === $nature && !\in_array($account, $found, true)) {
+                    $found[] = $account;
                 }
             }
             $common = null === $common ? $found : array_values(array_intersect($common, $found));
