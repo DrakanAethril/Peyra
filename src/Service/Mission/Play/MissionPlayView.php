@@ -8,6 +8,7 @@ use App\Entity\Mission\Mission;
 use App\Entity\Mission\MissionAssignment;
 use App\Entity\Mission\MissionComment;
 use App\Entity\Mission\MissionProgress;
+use App\Entity\Mission\SageDeposit;
 use App\Enum\Accounting\AssistanceLevel;
 
 /**
@@ -31,6 +32,12 @@ final readonly class MissionPlayView
         public bool $canPlay,
         /** @var list<MissionComment> the teacher's comments from the follow-up, the newest first */
         public array $comments = [],
+        /** The mission is played on Sage: handed in by depositing its export (step 8.4), not by « Rendre la mission ». */
+        public bool $onSage = false,
+        /** The student may deposit an export now (SageDepositVoter::DEPOSIT). */
+        public bool $canDeposit = false,
+        /** The copy's latest deposit on the mission, if any. */
+        public ?SageDeposit $deposit = null,
     ) {
     }
 

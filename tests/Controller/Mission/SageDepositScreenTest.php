@@ -1,0 +1,249 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Controller\Mission;
+
+use App\Entity\Accounting\Entry;
+use App\Entity\Dossier\Distribution;
+use App\Entity\Dossier\DistributionCopy;
+use App\Entity\Dossier\Dossier;
+use App\Entity\Identity\SchoolClass;
+use App\Entity\Identity\SchoolYear;
+use App\Entity\Identity\User;
+use App\Entity\Mission\MissionAssignment;
+use App\Entity\Mission\SageDeposit;
+use App\Enum\Dossier\CopyKind;
+use App\Enum\Dossier\DistributionMode;
+use App\Enum\Dossier\DossierKind;
+use App\Enum\Identity\ClassLevel;
+use App\Enum\Mission\MissionModule;
+use App\Enum\Mission\MissionTool;
+use App\Enum\Mission\SageDepositState;
+use App\Service\Dossier\Copy\DossierCopier;
+use App\Service\Dossier\Demo\DemoInstaller;
+use App\Service\Dossier\DossierContext;
+use App\Service\Mission\MissionAssignments;
+use App\Service\Mission\MissionSheet;
+use App\Service\Regulatory\RegulatorySync;
+use App\Tests\Support\SignsIn;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+
+/**
+ * « Déposer mon export Sage » on the demonstration (lot 8, step 8.4): Inès's copy plays « Avril sur
+ * Sage », prof.durand's mission given to her class. The form and its refusals (422, nothing
+ * recorded), the accepted export made after the answer and reported, the deposit dossier read in
+ * its ribbon and never edited, the deadline, and who reads: another student, a mission played in
+ * Peyra and a refused account get 404 or the sign-in page.
+ */
+final class SageDepositScreenTest extends WebTestCase
+{
+    use SignsIn;
+
+    public function testAStudentDepositsHerExportAndReadsItsReport(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        [$copy] = $this->world($client, true);
+        $id = (int) $copy->getId();
+
+        $crawler = $client->request('GET', '/d/'.$id.'/mission/sage');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Déposer mon export Sage');
+        self::assertSelectorExists('input[type=file][name=file]');
+        self::assertStringContainsString('Aucun export déposé', $crawler->filter('main')->text());
+
+        $client->request('GET', '/d/'.$id.'/company');
+        self::assertStringContainsString('Déposer mon export Sage', $client->getCrawler()->filter('#mission-panel')->text());
+
+        $this->post($client, $id, 'avril.txt', 'sage100-vasseur-avril-erreurs.txt');
+        self::assertResponseStatusCodeSame(303);
+        $deposit = $this->deposits($client)[0];
+        // The deposit was made once the answer left (kernel.terminate).
+        self::assertSame(SageDepositState::Ready, $deposit->getState());
+        self::assertResponseRedirects('/d/'.$id.'/mission/sage/'.$deposit->getId());
+
+        $crawler = $client->request('GET', '/d/'.$id.'/mission/sage/'.$deposit->getId());
+        self::assertResponseIsSuccessful();
+        $text = $crawler->filter('main')->text();
+        self::assertStringContainsString('Le dépôt est prêt', $text);
+        self::assertStringContainsString('DEL-2026-0016', $text, 'The set aside entry and its piece.');
+        self::assertStringContainsString('Scierie Haut Forez', $text, 'The code created in the deposit.');
+        self::assertStringContainsString('Déjà dans le dossier de départ', $text);
+
+        $made = (int) $deposit->getDossier()?->getId();
+        $crawler = $client->request('GET', '/d/'.$made);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('lecture seule', $crawler->filter('.px-contextbar')->text());
+
+        $entry = $client->getContainer()->get(DossierContext::class)->within($deposit->getDossier() ?? throw new \LogicException(), fn (): ?int => $client->getContainer()->get(EntityManagerInterface::class)->getRepository(Entry::class)->findOneBy([])?->getId());
+        self::assertNotNull($entry);
+        $client->request('POST', '/d/'.$made.'/accounting/entries/'.$entry.'/delete', ['_token' => 'x']);
+        self::assertResponseStatusCodeSame(404);
+
+        $client->request('GET', '/d/'.$id.'/company');
+        self::assertStringContainsString('export Sage déposé le', $client->getCrawler()->filter('.px-mission')->text());
+        $client->request('POST', '/d/'.$id.'/mission/submit', ['_token' => 'x']);
+        self::assertResponseStatusCodeSame(404, 'A Sage mission has no « Rendre la mission ».');
+    }
+
+    public function testEveryRefusalComesBackUnderTheFieldAndRecordsNothing(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        [$copy] = $this->world($client, true);
+        $id = (int) $copy->getId();
+
+        foreach ([
+            ['balance.csv', 'sage100-vasseur-balance-avril.csv', 'ressemble à une balance'],
+            ['2025.txt', 'sage100-vasseur-exercice-2025.txt', 'Les écritures de ce fichier vont du 01/01/2025'],
+            ['export.pdf', 'sage100-vasseur-avril-juste.txt', 'pdf'],
+        ] as [$name, $fixture, $sentence]) {
+            $crawler = $this->post($client, $id, $name, $fixture);
+            self::assertResponseStatusCodeSame(422, $name);
+            self::assertStringContainsString($sentence, $crawler->filter('.px-field__error')->text(), $name);
+        }
+        $crawler = $client->request('POST', '/d/'.$id.'/mission/sage', ['_token' => $client->getCrawler()->filter('input[name=_token]')->attr('value')]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Choisissez le fichier', $crawler->filter('.px-field__error')->text());
+        self::assertSame([], $this->deposits($client));
+    }
+
+    public function testTheDeadlineClosesTheDepositOnceSomethingIsDeposited(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        [$copy, $assignment] = $this->world($client, true);
+        $id = (int) $copy->getId();
+        $token = (string) $client->request('GET', '/d/'.$id.'/mission/sage')->filter('input[name=_token]')->attr('value');
+        $client->getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement('UPDATE mission_assignment SET due_at = ? WHERE id = ?', ['2026-12-01 18:00:00', $assignment->getId()]);
+
+        // Nothing deposited yet: one more is allowed, late.
+        $this->post($client, $id, 'tard.txt', 'sage100-vasseur-avril-juste.txt');
+        self::assertResponseStatusCodeSame(303);
+        $deposit = $this->deposits($client)[0];
+        self::assertTrue($deposit->isLate());
+        $crawler = $client->request('GET', '/d/'.$id.'/mission/sage/'.$deposit->getId());
+        self::assertStringContainsString('en retard', $crawler->filter('main')->text());
+
+        // Then the door is closed: no field, and a post is a 404.
+        $crawler = $client->request('GET', '/d/'.$id.'/mission/sage');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('input[type=file]');
+        self::assertStringContainsString('tard.txt', $crawler->filter('main')->text());
+        $this->post($client, $id, 'encore.txt', 'sage100-vasseur-avril-juste.txt', $token);
+        self::assertResponseStatusCodeSame(404);
+        self::assertCount(1, $this->deposits($client));
+    }
+
+    public function testAMissionPlayedInPeyraHasNoDeposit(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        [$copy] = $this->world($client, false);
+
+        $client->request('GET', '/d/'.$copy->getId().'/mission/sage');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testWhoReadsTheDepositScreens(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        [$copy] = $this->world($client, true);
+        $id = (int) $copy->getId();
+        $this->post($client, $id, 'avril.txt', 'sage100-vasseur-avril-juste.txt');
+        $deposit = $this->deposits($client)[0];
+        $made = (int) $deposit->getDossier()?->getId();
+
+        $expected = [
+            'lucas.bernard' => [404, 404, 404],
+            'prof.durand' => [200, 200, 200],
+            'prof.martin' => [404, 404, 404],
+            'enzo.petit' => [302, 302, 302],
+        ];
+        foreach ($expected as $login => $statuses) {
+            self::ensureKernelShutdown();
+            $other = static::createClient();
+            $this->submitLogin($other, $login);
+            $actual = [];
+            foreach (['/d/'.$id.'/mission/sage', '/d/'.$id.'/mission/sage/'.$deposit->getId(), '/d/'.$made] as $url) {
+                $other->request('GET', $url);
+                $actual[] = $other->getResponse()->getStatusCode();
+            }
+            self::assertSame($statuses, $actual, $login);
+        }
+    }
+
+    /**
+     * Inès's copy (and Lucas's, who is not hers), the template of the demonstration, « Avril sur Sage »
+     * - or « Avril » played in Peyra - given to her class; the client is signed in as Inès.
+     *
+     * @return array{Dossier, MissionAssignment}
+     */
+    private function world(KernelBrowser $client, bool $onSage): array
+    {
+        $container = $client->getContainer();
+        foreach (['prof.durand', 'lucas.bernard', 'ines.morel'] as $login) {
+            $this->submitLogin($client, $login);
+            $this->signOut($client);
+        }
+        $this->submitLogin($client, 'ines.morel');
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $durand = $this->account($client, 'prof.durand');
+        $ines = $this->account($client, 'ines.morel');
+        \assert($durand instanceof User && $ines instanceof User);
+
+        $at = new \DateTimeImmutable('2026-12-01 09:00');
+        $container->get(RegulatorySync::class)->run($at);
+        $installer = $container->get(DemoInstaller::class);
+        $installer->installTemplate('test', $at);
+        $template = $installer->findTemplate() ?? throw new \LogicException('The demonstration is installed.');
+        $year = new SchoolYear(new \DateTimeImmutable('2041-09-01'), new \DateTimeImmutable('2042-08-31'), $at);
+        $class = new SchoolClass($year, 'BTS CG 1 Sage écrans', ClassLevel::First, $at);
+        $entityManager->persist($year);
+        $entityManager->persist($class);
+        $distribution = new Distribution($template, $durand, $class, DistributionMode::Individual, $template->getDossierDate(), $at);
+        $entityManager->persist($distribution);
+        $copy = new Dossier(DossierKind::Student, $template->getCompany(), $template->getDossierDate(), $ines, $year, $at, $durand);
+        $copy->comesFrom($template, $durand);
+        $entityManager->persist($copy);
+        $entityManager->flush();
+        $container->get(DossierCopier::class)->copy($template, $copy, CopyKind::Template);
+        $line = DistributionCopy::forStudent($distribution, $ines);
+        $line->markReady($copy, $at);
+        $entityManager->persist($line);
+        $entityManager->flush();
+
+        $sheet = $container->get(MissionSheet::class);
+        $mission = $sheet->create($template, 'Avril sur Sage', $durand, $at);
+        $sheet->describe($mission, 'Avril sur Sage', 'Les factures d’avril, saisies dans Sage.', [MissionModule::Documents->value, MissionModule::Accounting->value], $durand, $onSage ? MissionTool::Sage : MissionTool::Peyra);
+        $now = new \DateTimeImmutable();
+        $assignment = $container->get(MissionAssignments::class)->give($mission, $distribution, $now->modify('+1 week'), $durand, $now);
+
+        return [$copy, $assignment];
+    }
+
+    private function post(KernelBrowser $client, int $id, string $name, string $fixture, ?string $token = null): \Symfony\Component\DomCrawler\Crawler
+    {
+        $crawler = $client->request('GET', '/d/'.$id.'/mission/sage');
+        $token ??= (string) $crawler->filter('input[name=_token]')->attr('value');
+        $path = tempnam(sys_get_temp_dir(), 'sage');
+        \assert(\is_string($path));
+        copy(\dirname(__DIR__, 2).'/Fixtures/Sage/'.$fixture, $path);
+
+        return $client->request('POST', '/d/'.$id.'/mission/sage', ['_token' => $token], ['file' => new UploadedFile($path, $name, null, null, true)]);
+    }
+
+    /** @return list<SageDeposit> */
+    private function deposits(KernelBrowser $client): array
+    {
+        $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+
+        return $entityManager->getRepository(SageDeposit::class)->findBy([], ['id' => 'ASC']);
+    }
+}

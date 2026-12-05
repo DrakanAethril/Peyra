@@ -47,7 +47,12 @@
 {% block page_banner %}{{ include('dossier/_mission.html.twig') }}{% endblock %}
 
 {% block context_bar %}
-    {% if view.teacher %}
+    {% if dossier.kind.value == 'sage_deposit' %}
+        {% set sage_deposit = sage_deposit_of(dossier) %}
+        {% if sage_deposit %}
+            <twig:Px:ContextBar tone="template" backLabel="Revenir au dépôt" backHref="{{ path('app_mission_sage_show', {dossier: sage_deposit.copy.id, deposit: sage_deposit.id}) }}">Dépôt Sage du {{ sage_deposit.depositedAt|date('d/m/Y') }} — lecture seule</twig:Px:ContextBar>
+        {% endif %}
+    {% elseif view.teacher %}
         {% if dossier.template %}
             <twig:Px:ContextBar tone="template" backLabel="Revenir à la bibliothèque" backHref="{{ path('app_library_template', {dossier: dossier.id}) }}">Dossier modèle · {{ dossier.libraryTitle }}{% if dossier.owner is null %} · bibliothèque commune{% endif %}{% if view.canEdit %} · vos modifications valent pour les prochaines distributions{% endif %}</twig:Px:ContextBar>
         {% elseif dossier.kind.value == 'answer_key' %}

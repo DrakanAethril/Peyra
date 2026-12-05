@@ -79,6 +79,9 @@ final readonly class StudentMissions
     public function submit(Dossier $dossier, User $student, \DateTimeImmutable $now): RestorePoint
     {
         $assignment = $this->assignment($dossier);
+        if ($assignment->getMission()->isOnSage()) {
+            throw MissionRefused::of(['submit' => 'Cette mission se rend en déposant l’export de Sage.']);
+        }
         $point = $this->transactional(function () use ($assignment, $dossier, $student, $now): RestorePoint {
             $progress = $this->lockedProgress($assignment, $dossier);
             if ($progress->isSubmitted()) {

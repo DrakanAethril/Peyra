@@ -45,9 +45,13 @@ use Doctrine\ORM\EntityManagerInterface;
  * reads the clock (the real times come from the caller).
  *
  * @phpstan-import-type DepositReport from SageDeposit
+ * @phpstan-import-type CopyEntry from SageStartMatch
  */
 final readonly class SageDeposits
 {
+    /** How many of the copy's entries « absentes de l'export » the report lists (the count is always whole). */
+    public const int MAX_ABSENT = 100;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private SageDepositRepository $deposits,
@@ -77,10 +81,10 @@ final readonly class SageDeposits
         if ($plan instanceof SageFecRefusal) {
             return $plan;
         }
-        [$file, $deposit] = $plan;
+        [$file, $deposit, $copyEntries] = $plan;
 
         $late = $now > $assignment->getDueAt();
-        $record = new SageDeposit($assignment, $copy, $fileName, $bytes, $by, $now, $late, self::report($file, $deposit));
+        $record = new SageDeposit($assignment, $copy, $fileName, $bytes, $by, $now, $late, self::report($file, $deposit, $copyEntries));
         $this->entityManager->persist($record);
         $this->entityManager->flush();
         $this->auditTrail->record(AuditAction::SageDepositReceived, $by, 'mission', (string) $mission->getId(), \sprintf(
@@ -139,7 +143,7 @@ final readonly class SageDeposits
         if ($plan instanceof SageFecRefusal) {
             throw new FecDepositRefused($plan->message);
         }
-        [$file, $written] = $plan;
+        [$file, $written, $copyEntries] = $plan;
 
         /** @var list<Dossier> $leaving the dossiers this deposit replaces */
         $leaving = array_values(array_filter([$deposit->getDossier(), ...array_map(static fn (SageDeposit $other): ?Dossier => $other->getDossier(), $older)]));
@@ -158,7 +162,7 @@ final readonly class SageDeposits
             foreach ($older as $other) {
                 $this->deposits->find((int) $other->getId())?->replace();
             }
-            $deposit->ready($made, self::report($file, $written), $now);
+            $deposit->ready($made, self::report($file, $written, $copyEntries), $now);
             $this->handIn($deposit);
             $this->auditTrail->inDossier($made, AuditAction::SageDepositMade, $deposit->getDepositedBy(), \sprintf(
                 'Dépôt Sage de « %s » pour %s : %d écriture%s reprise%s, %d déjà dans le dossier de départ, %d écartée%s',
@@ -231,7 +235,7 @@ final readonly class SageDeposits
     /**
      * The file read and the deposit planned on the copy as it stands, with the mission's decisions.
      *
-     * @return array{SageFecFile, SageDepositPlan}|SageFecRefusal
+     * @return array{SageFecFile, SageDepositPlan, array<int, CopyEntry>}|SageFecRefusal
      */
     private function plan(Mission $mission, Dossier $copy, string $bytes, string $fileName): array|SageFecRefusal
     {
@@ -242,7 +246,7 @@ final readonly class SageDeposits
         [$plan, $entries] = $this->reader->read($copy);
         $deposit = SageDepositPlan::of($file, $plan, $this->correspondences->decisionsFor($mission), $entries);
 
-        return $deposit instanceof SageFecRefusal ? $deposit : [$file, $deposit];
+        return $deposit instanceof SageFecRefusal ? $deposit : [$file, $deposit, $entries];
     }
 
     /** The mission handed in by the deposit (the last one counts): a Sage mission has no « Rendre la mission ». */
@@ -264,8 +268,12 @@ final readonly class SageDeposits
         return [] === $names ? $copy->getName() : implode(', ', $names);
     }
 
-    /** @return DepositReport */
-    private static function report(SageFecFile $file, SageDepositPlan $plan): array
+    /**
+     * @param array<int, CopyEntry> $copyEntries
+     *
+     * @return DepositReport
+     */
+    private static function report(SageFecFile $file, SageDepositPlan $plan, array $copyEntries): array
     {
         $created = ['accounts' => [], 'thirdParties' => [], 'journals' => []];
         foreach ($plan->accounts as $account) {
@@ -282,6 +290,7 @@ final readonly class SageDeposits
             'written' => \count($plan->entries),
             'present' => \count($plan->present),
             'absent' => \count($plan->absent),
+            'absentEntries' => array_map(static fn (int $id): array => ['journal' => $copyEntries[$id]['journal'], 'date' => $copyEntries[$id]['date'], 'piece' => $copyEntries[$id]['document']], \array_slice(array_values(array_filter($plan->absent, static fn (int $id): bool => isset($copyEntries[$id]))), 0, self::MAX_ABSENT)),
             'setAside' => array_map(static fn (SageSetAside $aside): array => [
                 'line' => $aside->entry->line,
                 'journal' => $aside->entry->journal,

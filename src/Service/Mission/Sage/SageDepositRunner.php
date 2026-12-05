@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Service\Mission\Sage;
 
+use App\Entity\Dossier\Dossier;
 use App\Entity\Mission\SageDeposit;
 use App\Service\Accounting\Fec\Deposit\FecDepositRefused;
+use App\Service\Dossier\DossierLive;
 use App\Service\Dossier\Restore\RestoreRunner;
 use App\Service\Shared\Background\TransactionRetry;
 use Doctrine\Persistence\ManagerRegistry;
@@ -32,6 +34,7 @@ final readonly class SageDepositRunner
         private TransactionRetry $retry,
         private SageDeposits $deposits,
         private LoggerInterface $logger,
+        private DossierLive $live,
     ) {
     }
 
@@ -58,12 +61,16 @@ final readonly class SageDepositRunner
                 return false;
             }
             try {
-                return $this->retry->run(fn (): bool => $this->deposits->make($depositId, $now));
+                $made = $this->retry->run(fn (): bool => $this->deposits->make($depositId, $now));
+                $this->announce($copyId);
+
+                return $made;
             } catch (\Throwable $exception) {
                 if (!$exception instanceof FecDepositRefused) {
                     $this->logger->error('Sage deposit {deposit} failed: {message}', ['deposit' => $depositId, 'message' => $exception->getMessage(), 'exception' => $exception]);
                 }
                 $this->fail($depositId, $exception instanceof FecDepositRefused ? $exception->getMessage() : self::FAILURE, $now);
+                $this->announce($copyId);
 
                 return false;
             } finally {
@@ -71,6 +78,15 @@ final readonly class SageDepositRunner
             }
         } finally {
             $lock->release();
+        }
+    }
+
+    /** The copy's open tabs hear that a deposit moved (the deposit page redraws): a comfort, the page also asks. */
+    private function announce(int $copyId): void
+    {
+        $copy = $this->registry->getManager()->find(Dossier::class, $copyId);
+        if ($copy instanceof Dossier) {
+            $this->live->announce($copy, DossierLive::SAGE_DEPOSIT);
         }
     }
 
