@@ -68,6 +68,8 @@ final class SageDepositsTest extends KernelTestCase
         self::assertSame($leaCopy->getDossierDate()->format('Y-m-d'), $made->getDossierDate()->format('Y-m-d'));
         $report = $right->getReport();
         self::assertSame([5, 239, []], [$report['written'], $report['present'], $report['setAside']]);
+        // The copy's reprise of 2025 (a closed exercise) is not missing from an export of 2026.
+        self::assertSame(0, $report['absent']);
         self::assertSame(['accounts' => [], 'thirdParties' => [], 'journals' => []], $report['created']);
         self::assertSame(['tabulation', 'Windows-1252', false], [$report['separator'], $report['encoding'], $report['regrouped']]);
 
