@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Service\Dossier\Demo;
 
 use App\Entity\Document\Document;
-use App\Service\EInvoicing\Cii\CiiInvoiceReader;
 use App\Entity\Dossier\Dossier;
 use App\Entity\EInvoicing\EInvoice;
 use App\Entity\EInvoicing\EInvoiceStatus;
@@ -18,6 +17,7 @@ use App\Enum\EInvoicing\StatusEmitter;
 use App\Enum\Sales\SalesDocumentType;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
+use App\Service\EInvoicing\Cii\CiiInvoiceReader;
 use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Regulatory\RegulatorySync;
 use Doctrine\ORM\EntityManagerInterface;
