@@ -7,6 +7,7 @@ namespace App\Controller\Identity;
 use App\Entity\Identity\SchoolClass;
 use App\Entity\Mission\MissionAssignment;
 use App\Repository\Dossier\DistributionCopyRepository;
+use App\Repository\Exam\ExamSessionRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Repository\Mission\MissionProgressRepository;
 use App\Security\Voter\DistributionVoter;
@@ -25,10 +26,12 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ClassMissionsController extends AbstractController
 {
     #[Route('/teacher/classes/{id}/missions', name: 'app_teacher_class_missions', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function index(#[MapEntity] SchoolClass $class, MissionAssignmentRepository $assignments, DistributionCopyRepository $copies, MissionProgressRepository $progresses, ClockInterface $clock): Response
+    public function index(#[MapEntity] SchoolClass $class, MissionAssignmentRepository $assignments, DistributionCopyRepository $copies, MissionProgressRepository $progresses, ExamSessionRepository $exams, ClockInterface $clock): Response
     {
         $this->denyAccessUnlessGranted(SchoolClassVoter::VIEW, $class);
-        $given = $assignments->findByClass($class);
+        // A mission given to an exam is read in Classe › Épreuves (lot 6, step 6.1a).
+        $examAssignments = $exams->assignmentIdsOf($class);
+        $given = array_values(array_filter($assignments->findByClass($class), static fn (MissionAssignment $one): bool => !\in_array((int) $one->getId(), $examAssignments, true)));
         $submitted = [];
         foreach ($progresses->findByAssignments($given) as $progress) {
             if ($progress->isSubmitted()) {

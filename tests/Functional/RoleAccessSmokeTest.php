@@ -55,6 +55,9 @@ use App\Service\Document\Documents;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Restore\RestorePoints;
 use App\Service\Dossier\Restore\RestoreRunner;
+use App\Service\Exam\ExamChoices;
+use App\Service\Exam\ExamPlan;
+use App\Service\Exam\ExamSessions;
 use App\Service\Finance\Investment\InvestmentStudies;
 use App\Service\Identity\SchoolClasses;
 use App\Service\Inventory\ArticleDraft;
@@ -199,6 +202,11 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/teacher/classes/'.$lastCg1->getId().'/dossiers' => $teachers,
             '/teacher/classes/'.$cg1->getId().'/missions' => $teachers,
             '/teacher/classes/'.$cg1->getId().'/tax-filings' => $teachers,
+            '/teacher/classes/'.$cg1->getId().'/exams' => $teachers,
+            '/teacher/classes/'.$lastCg1->getId().'/exams' => $teachers,
+            // « Nouvelle épreuve » for a class of the current year only (step 6.1a).
+            '/teacher/exams/new?class='.$cg1->getId() => $teachers,
+            '/teacher/exams/new?class='.$lastCg1->getId() => ['student' => 404, 'teacher' => 404, 'admin' => 404, 'refused' => 302],
             '/teacher/students/'.$ines => $teachers,
             '/teacher/classes/promotion/'.$lastCg1->getId() => $teachers,
             '/teacher/classes/promotion/'.$lastCg1->getId().'/summary?step=2' => $teachers,
@@ -741,6 +749,57 @@ final class RoleAccessSmokeTest extends WebTestCase
             // Its compared correction (step 2.11b), by student and by error: the same author's alone.
             '/teacher/missions/'.$given.'/correction' => $author,
             '/teacher/missions/'.$given.'/correction?view=errors' => $author,
+        ];
+        foreach ($table as $url => $expected) {
+            $actual = [];
+            foreach (self::ACCOUNTS as $role => $login) {
+                self::ensureKernelShutdown();
+                $client = static::createClient();
+                $this->submitLogin($client, $login);
+                $client->request('GET', $url);
+                $actual[$role] = $client->getResponse()->getStatusCode();
+            }
+            self::assertSame($expected, $actual, $url);
+        }
+    }
+
+    /**
+     * An exam session (lot 6, step 6.1a): prof.durand's, in BTS CG 1 - its sheet and its deletion are his
+     * alone; prof.martin, an administrator, and the candidate get a 404.
+     */
+    public function testTheScreensOfAnExam(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $this->submitLogin($client, self::ACCOUNTS['admin']);
+        $martin = $this->account($client, self::ACCOUNTS['admin']);
+        \assert($martin instanceof User);
+        [, $cg1] = $this->buildYear($client, $martin, 2026, true);
+        $this->signOut($client);
+        $this->submitLogin($client, self::ACCOUNTS['student']);
+        $ines = $this->account($client, self::ACCOUNTS['student']);
+        $this->signOut($client);
+        $this->submitLogin($client, self::ACCOUNTS['teacher']);
+        $durand = $this->account($client, self::ACCOUNTS['teacher']);
+        \assert($durand instanceof User && $ines instanceof User);
+        $template = $this->savedDossier(DossierKind::Template, null);
+        $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
+        $cg1 = $entityManager->find(SchoolClass::class, $cg1->getId()) ?? throw new \LogicException('Built.');
+        $ines = $entityManager->find(User::class, $ines->getId()) ?? throw new \LogicException('Signed in.');
+        $mission = $client->getContainer()->get(MissionSheet::class)->create($template, 'Requêtes SQL sur le dossier', $durand, new \DateTimeImmutable('2026-11-28'));
+        $now = new \DateTimeImmutable();
+        $choices = new ExamChoices((int) $mission->getId(), 'mock', '', '120', $now->modify('+3 days')->format('Y-m-d'), '14:00', null, [], 'none', 'let_enter', '', []);
+        $session = $client->getContainer()->get(ExamSessions::class)->prepare(ExamPlan::of($cg1, [$ines], $mission, $durand, $choices, $now), $durand, $now, str_repeat('9f', 16));
+        $id = (int) $session->getId();
+
+        $author = ['student' => 404, 'teacher' => 200, 'admin' => 404, 'refused' => 302];
+        $table = [
+            '/teacher/exams/'.$id => $author,
+            '/teacher/exams/'.$id.'/delete' => $author,
+            '/teacher/classes/'.$cg1->getId().'/exams' => ['student' => 404, 'teacher' => 200, 'admin' => 200, 'refused' => 302],
+            '/teacher/library/distributions/'.$session->getDistribution()->getId() => $author,
+            // An exam's distribution is withdrawn with its exam only: the screen sends back.
+            '/teacher/library/distributions/'.$session->getDistribution()->getId().'/withdraw' => ['student' => 404, 'teacher' => 303, 'admin' => 404, 'refused' => 302],
         ];
         foreach ($table as $url => $expected) {
             $actual = [];

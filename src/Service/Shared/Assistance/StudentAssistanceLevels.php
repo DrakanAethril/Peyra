@@ -24,6 +24,9 @@ final readonly class StudentAssistanceLevels implements AssistanceLevels
 {
     public const AssistanceLevel DEFAULT = AssistanceLevel::Warnings;
 
+    /** The level an exam is proposed at (lot 6, step 6.1a): « Aucun filet ». */
+    public const AssistanceLevel EXAM_DEFAULT = AssistanceLevel::None;
+
     public function __construct(
         private Security $security,
         private DossierMemberRepository $members,

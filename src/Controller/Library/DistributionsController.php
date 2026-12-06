@@ -11,6 +11,7 @@ use App\Entity\Identity\User;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Dossier\DistributionRepository;
 use App\Repository\Dossier\RestorePointRepository;
+use App\Repository\Exam\ExamSessionRepository;
 use App\Repository\Identity\UserRepository;
 use App\Security\Voter\DistributionVoter;
 use App\Security\Voter\DossierVoter;
@@ -48,21 +49,23 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class DistributionsController extends AbstractController
 {
     #[Route('', name: 'app_library_distributions', methods: ['GET'])]
-    public function index(DistributionRepository $distributions, DistributionCopyRepository $copies, #[CurrentUser] User $me): Response
+    public function index(DistributionRepository $distributions, DistributionCopyRepository $copies, ExamSessionRepository $exams, #[CurrentUser] User $me): Response
     {
         $mine = $distributions->findByAuthor($me);
         $counts = $copies->countByState($mine);
+        $examsOf = $exams->byDistribution($mine);
 
         return $this->render('library/distributions.html.twig', [
             'distribution_rows' => array_map(static fn (Distribution $distribution): array => [
                 'distribution' => $distribution,
                 'progress' => DistributionProgress::of($counts[(int) $distribution->getId()] ?? []),
+                'exam' => $examsOf[(int) $distribution->getId()] ?? null,
             ], $mine),
         ]);
     }
 
     #[Route('/{id}', name: 'app_library_distribution', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function show(#[MapEntity] Distribution $distribution, DistributionCopyRepository $copies, UserRepository $users, DistributionQueue $queue): Response
+    public function show(#[MapEntity] Distribution $distribution, DistributionCopyRepository $copies, UserRepository $users, DistributionQueue $queue, ExamSessionRepository $exams): Response
     {
         $this->guard($distribution);
         $lines = $copies->findByDistribution($distribution);
@@ -79,6 +82,7 @@ final class DistributionsController extends AbstractController
             'members' => self::members($lines, $users),
             'progress' => $progress,
             'dossier_date' => self::dossierDate($lines) ?? $distribution->getStartDate(),
+            'exam' => $exams->findOneByDistribution($distribution),
         ]);
     }
 
@@ -118,9 +122,16 @@ final class DistributionsController extends AbstractController
     }
 
     #[Route('/{id}/withdraw', name: 'app_library_distribution_withdraw', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function withdraw(#[MapEntity] Distribution $distribution, Request $request, Distributions $distributions, DistributionCopyRepository $copies, RestorePointRepository $points, #[CurrentUser] User $me): Response
+    public function withdraw(#[MapEntity] Distribution $distribution, Request $request, Distributions $distributions, DistributionCopyRepository $copies, RestorePointRepository $points, ExamSessionRepository $exams, #[CurrentUser] User $me): Response
     {
         $this->guard($distribution);
+        // An exam's distribution goes with its exam, before any start (lot 6, step 6.1a).
+        $exam = $exams->findOneByDistribution($distribution);
+        if (null !== $exam) {
+            $this->addFlash('status', \sprintf('Cette distribution est celle de l’épreuve « %s » : elle se supprime avec l’épreuve, avant tout départ.', $exam->getTitle()));
+
+            return $this->redirectToRoute('app_library_distribution', ['id' => $distribution->getId()], Response::HTTP_SEE_OTHER);
+        }
         $error = null;
         $typed = '';
         if ($request->isMethod('POST')) {

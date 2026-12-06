@@ -21,7 +21,11 @@
             {# Always drawn: the head is outside the live frame, so a button that waited for the first
              # ready copy never appeared without a reload; the récapitulatif says when none is ready. #}
             <twig:Px:Button href="{{ path('app_library_distribution_reset', {id: distribution.id}) }}" icon="undo-2">Remettre à l’état de départ</twig:Px:Button>
-            <twig:Px:Button variant="quiet" href="{{ path('app_library_distribution_withdraw', {id: distribution.id}) }}" icon="trash-2">Retirer la distribution</twig:Px:Button>
+            {% if exam %}
+                <twig:Px:Button href="{{ path('app_exam', {id: exam.id}) }}" icon="graduation-cap">Épreuve « {{ exam.title }} »</twig:Px:Button>
+            {% else %}
+                <twig:Px:Button variant="quiet" href="{{ path('app_library_distribution_withdraw', {id: distribution.id}) }}" icon="trash-2">Retirer la distribution</twig:Px:Button>
+            {% endif %}
         </twig:block>
     </twig:Px:PageHead>
 {% endblock %}

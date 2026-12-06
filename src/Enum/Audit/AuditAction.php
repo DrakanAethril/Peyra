@@ -155,6 +155,12 @@ enum AuditAction: string
     /** A distribution withdrawn by a teacher: its dossiers deleted (their trails stay). */
     case DistributionWithdrawn = 'distribution.withdrawn';
 
+    /** An exam session prepared (lot 6, step 6.1a): its journal is the exam's own; this line outlives a deletion. */
+    case ExamPrepared = 'exam.prepared';
+
+    /** An exam session deleted before any start, with its distribution and its dossiers. */
+    case ExamDeleted = 'exam.deleted';
+
     /** The establishment of the payroll set (headcount, work accident and mobility rates, working time; step 4.1). */
     case PayrollEstablishmentChanged = 'payroll.establishment_changed';
 
@@ -457,6 +463,8 @@ enum AuditAction: string
             self::DistributionCopyFailed => 'Copie d’une distribution en échec',
             self::DistributionCopyRetried => 'Copie d’une distribution relancée',
             self::DistributionWithdrawn => 'Distribution retirée',
+            self::ExamPrepared => 'Épreuve préparée',
+            self::ExamDeleted => 'Épreuve supprimée',
             self::PayrollEstablishmentChanged => 'Établissement de la paie modifié',
             self::PayrollBodyCreated => 'Organisme social créé',
             self::PayrollBodyChanged => 'Organisme social modifié',

@@ -107,7 +107,38 @@ final class StudentAssistanceTest extends WebTestCase
 
         $client->request('POST', '/teacher/students/'.$ines->getId().'/assistance', ['level' => 'mission', '_token' => $token]);
         $client->followRedirect();
-        self::assertSelectorTextContains('.px-statusbar', 'Rien à enregistrer : le niveau est inchangé.');
+        self::assertSelectorTextContains('.px-statusbar', 'Rien à enregistrer : les aménagements sont inchangés.');
+    }
+
+    /** The extra time for an exam (step 6.1a): on the same card, by the same door, in the journal and the class's list. */
+    public function testATeacherSetsAStudentsExtraTime(): void
+    {
+        [$client, , $ines, $classId] = $this->school();
+        $this->as($client, 'prof.durand');
+        $crawler = $client->request('GET', '/teacher/students/'.$ines->getId());
+        $form = $crawler->filter('form[action$="/assistance"]')->form();
+        $form['extra'] = '33';
+        $client->submit($form);
+        $client->followRedirect();
+        self::assertSelectorTextContains('.px-statusbar', 'Temps majoré de Inès Morel : + 33 %.');
+        self::assertSelectorExists('input[name="extra"][value="33"]');
+        $client->request('GET', '/teacher/classes/'.$classId);
+        self::assertSelectorTextContains('main table', 'Temps majoré : + 33 %');
+        $event = $this->entityManager($client)->getRepository(AdministrationEvent::class)->findOneBy(['action' => AdministrationAction::StudentExtraTimeChanged]);
+        self::assertInstanceOf(AdministrationEvent::class, $event);
+        self::assertSame('Aucun → + 33 %', $event->getDetail());
+
+        $crawler = $client->request('GET', '/teacher/students/'.$ines->getId());
+        $form = $crawler->filter('form[action$="/assistance"]')->form();
+        $form['extra'] = '150';
+        $client->submit($form);
+        $client->followRedirect();
+        self::assertSelectorTextContains('.px-statusbar', 'Le temps majoré est un pourcentage entier de 0 à 100');
+        $form = $client->getCrawler()->filter('form[action$="/assistance"]')->form();
+        $form['extra'] = '';
+        $client->submit($form);
+        $fresh = $this->entityManager($client)->find(User::class, $ines->getId());
+        self::assertNull($fresh?->getExtraTimePercent());
     }
 
     private function setLevel(KernelBrowser $client, User $student, string $level): void

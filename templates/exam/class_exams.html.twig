@@ -1,0 +1,62 @@
+{#
+ # Classe › Épreuves (lot 6, step 6.1a; design-ux.md § 3.3, gabarit L): the class's exam sessions, the
+ # latest scheduled first - title, kind, subject, scheduled moment, candidates, state read from their
+ # facts -, each leading to its sheet for its author; « Nouvelle épreuve » for a class of the current year.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set classes_tab = history ? 'past' : 'year' %}
+{% set classes_title = 'Épreuves · ' ~ class.label %}
+{% set switcher_class = history ? null : class %}
+{% set class_current = 'exams' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ class.name }}" :trail="history
+        ? [{label: 'Classes', href: path('app_teacher_classes')}, {label: 'Années précédentes', href: path('app_teacher_classes_past')}, {label: 'Épreuves', href: path('app_teacher_class_exams', {id: class.id})}]
+        : [{label: 'Classes', href: path('app_teacher_classes')}, {label: 'Classes de l’année', href: path('app_teacher_classes')}, {label: 'Épreuves', href: path('app_teacher_class_exams', {id: class.id})}]">
+        <twig:block name="badge">
+            <twig:Px:Chip>{{ class.schoolYear.label }} · {{ class.level.label }}</twig:Px:Chip>
+        </twig:block>
+        <twig:block name="actions">
+            {% if not history %}<twig:Px:Button variant="primary" icon="plus" href="{{ path('app_exam_new', {class: class.id}) }}">Nouvelle épreuve</twig:Px:Button>{% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {{ include('classes/_class_tabs.html.twig') }}
+
+    <twig:Px:Card :flush="true" title="Épreuves de la classe" meta="{{ exam_rows|length }} {{ exam_rows|length > 1 ? 'épreuves' : 'épreuve' }}">
+        {% if exam_rows is empty %}
+            <twig:Px:Empty icon="graduation-cap" title="Aucune épreuve" text="Une épreuve fait passer une de vos missions à la classe, chaque candidat dans une copie neuve de son dossier modèle, en temps limité et sans aide.">
+                <twig:block name="action">{% if not history %}<twig:Px:Button href="{{ path('app_exam_new', {class: class.id}) }}" icon="plus">Nouvelle épreuve</twig:Px:Button>{% endif %}</twig:block>
+            </twig:Px:Empty>
+        {% else %}
+            <twig:Px:Table caption="Épreuves de la classe {{ class.label }}" :rows="true">
+                <thead><tr>
+                    <th scope="col">Intitulé</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Sujet</th>
+                    <th scope="col">Prévue le</th>
+                    <th scope="col" class="px-u-right">Candidats</th>
+                    <th scope="col">État</th>
+                </tr></thead>
+                <tbody>
+                    {% for row in exam_rows %}
+                        {% set exam = row.session %}
+                        <tr data-rows-target="row">
+                            <td class="px-u-fill">{% if row.manage %}<a class="px-link" href="{{ path('app_exam', {id: exam.id}) }}">{{ exam.title }}</a>{% else %}{{ exam.title }} <span class="px-u-muted">· {{ exam.author.displayName }}</span>{% endif %}</td>
+                            <td><twig:Px:Badge :of="exam.kind"/></td>
+                            <td class="px-u-nowrap">{{ exam.mission.title }}</td>
+                            <td class="px-u-nowrap">{{ exam.scheduledAt|date('d/m/Y à H \\h i') }}</td>
+                            <td class="px-u-num">{{ row.candidates }}</td>
+                            <td><twig:Px:Badge :of="row.state"/></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+    </twig:Px:Card>
+{% endblock %}
+
+{% block facts %}<span>{{ class.label }}</span><span>Épreuves · <b>{{ exam_rows|length }}</b></span>{% endblock %}

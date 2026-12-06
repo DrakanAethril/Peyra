@@ -90,6 +90,13 @@ class User implements UserInterface
     #[ORM\Column(length: 16, nullable: true, enumType: AssistanceLevel::class)]
     private ?AssistanceLevel $assistanceLevel = null;
 
+    /**
+     * A student's extra time for an exam, in percent (lot 6, step 6.1a; Fiche étudiant ›
+     * Aménagements): proposed at an exam's preparation, each candidate's kept on the exam. Null: none.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?int $extraTimePercent = null;
+
     #[ORM\Column]
     private bool $administrator = false;
 
@@ -248,6 +255,23 @@ class User implements UserInterface
             throw new \LogicException('Only a student has an assistance level of their own.');
         }
         $this->assistanceLevel = $level;
+    }
+
+    public function getExtraTimePercent(): ?int
+    {
+        return $this->extraTimePercent;
+    }
+
+    /** 1 to 100, or null for none (0 is none). */
+    public function setExtraTimePercent(?int $percent): void
+    {
+        if (!$this->isStudent()) {
+            throw new \LogicException('Only a student has extra time.');
+        }
+        if (null !== $percent && ($percent < 0 || $percent > 100)) {
+            throw new \LogicException('Extra time is 0 to 100 %.');
+        }
+        $this->extraTimePercent = 0 === $percent ? null : $percent;
     }
 
     /**

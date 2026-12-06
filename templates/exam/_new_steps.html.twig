@@ -1,0 +1,8 @@
+{# The four steps of « Nouvelle épreuve » (lot 6, step 6.1a; design-ui.md § 4.11 vertical). Takes `step` (1 to 4) and `plan`. #}
+{% set carried = '?' ~ ({class: plan.schoolClass.id}|merge(plan.choices.query))|url_encode %}
+<twig:Px:Stepper label="Nouvelle épreuve" :vertical="true" :steps="[
+    {label: 'Sujet', href: path('app_exam_new') ~ carried, state: step > 1 ? 'done' : 'current'},
+    {label: 'Candidats', href: path('app_exam_new_candidates') ~ carried, state: step > 2 ? 'done' : (step == 2 ? 'current' : 'todo')},
+    {label: 'Réglages', href: path('app_exam_new_settings') ~ carried, state: step > 3 ? 'done' : (step == 3 ? 'current' : 'todo')},
+    {label: 'Récapitulatif', state: step == 4 ? 'current' : 'todo'},
+]"/>

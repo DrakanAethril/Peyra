@@ -1,0 +1,33 @@
+{#
+ # Nouvelle épreuve, step 3 « Réglages » (lot 6, step 6.1a; design-ux.md § 4.11): the level (« Aucun
+ # filet » by default) and the behaviour (« Laisser saisir ») the exam is played at, the documents allowed
+ # and the productions expected; the guided entry is always closed during an exam.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set class = plan.schoolClass %}
+{% set classes_tab = 'year' %}
+{% set classes_title = 'Nouvelle épreuve · ' ~ class.label %}
+{% set switcher_class = class %}
+{% set status_keys = [{combo: 'Ctrl+Enter', verb: 'Continuer'}] %}
+
+{% block page_head %}{{ include('exam/_new_head.html.twig') }}{% endblock %}
+
+{% block page %}
+    <div class="px-split--side px-split">
+        {{ include('exam/_new_steps.html.twig') }}
+        <div class="px-stack">
+            <form method="get" action="{{ path('app_exam_new_summary') }}" id="exam-settings" novalidate data-controller="focus-error">
+                {{ include('exam/_new_carry.html.twig', {settings: false}) }}
+                <twig:Px:Card title="Réglages de l’épreuve">
+                    {{ include('exam/_settings_fields.html.twig', {form: {level: plan.choices.level, behaviour: plan.choices.behaviour, documents: plan.choices.documents, productions: plan.choices.productions}, errors: errors}) }}
+                    <twig:block name="foot">
+                        <twig:Px:Button type="submit" form="exam-settings" variant="primary" icon="arrow-right" shortcut="Ctrl+Enter" class="px-u-push">Continuer</twig:Px:Button>
+                    </twig:block>
+                </twig:Px:Card>
+            </form>
+        </div>
+    </div>
+{% endblock %}
+
+{% block facts %}<span>{{ class.label }}</span>{% endblock %}
