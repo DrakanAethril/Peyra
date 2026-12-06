@@ -63,6 +63,13 @@
         }
     }
 
+    /* A lifecycle status's definition under its badge (e-invoicing platform, level G). */
+    .px-portal__note {
+        display: block;
+        margin-top: var(--px-space-4);
+        color: var(--px-text-muted);
+    }
+
     .px-portal__faults {
         margin: 0;
         padding-left: var(--px-space-20);

@@ -1,0 +1,211 @@
+# Peyra - le cycle de vie d'une facture électronique (lot 6, étape 6.3d) : les 14 statuts, qui les émet, ce
+# qui est transmis à l'administration, les enchaînements que la plateforme simulée admet, les motifs de
+# rejet et de refus. Lu et vérifié entier par App\Service\EInvoicing\Platform\LifecycleCodes ; l'énumération
+# App\Enum\EInvoicing\LifecycleStatus doit lui rester égale (LifecycleCodesTest). Repris tel quel de
+# design/validated/plan/donnees/facture-electronique/cycle-de-vie.yaml (préparé le 2026-12-05), sources et
+# marques `verified` gardées.
+#
+# Sources (lues le 2026-12-05) :
+#   [S1] Dossier de spécifications externes de la facturation électronique, Dossier général, v3.2 du
+#        30/04/2026, § 3.6.4 (tableau 8), § 3.6.5, § 3.6.6, § 3.6.9, § 3.6.10, § 3.7.9, § 3.7.10.
+#        Archive : https://www.impots.gouv.fr/sites/default/files/media/1_metier/2_professionnel/EV/2_gestion/290_facturation_electronique/specification_externes_b2b/specifications-externes-v3.2.zip
+#        Page : https://www.impots.gouv.fr/specifications-externes-b2b
+#   [S2] Même archive, « Annexe 2 - Format sémantique FE CDV - Flux 6 - V2.3 », onglet « Statuts ».
+#   [S3] Même archive, « Annexe 7 - Règles de gestion - V1.9 », onglet « Tableau des motifs de refus ».
+#   [S4] FAQ « Je découvre la facturation électronique », DGFiP, version du 01/09/2026, questions 3.2 et 10.3 :
+#        https://www.impots.gouv.fr/foire-aux-questions-je-decouvre-la-facturation-electronique
+#
+# `verified: true` = lu tel quel dans la source citée. `verified: false` = choix de Peyra (la norme
+# AFNOR XP Z12-012, qui fixe la liste complète et les enchaînements, est payante et n'a pas été lue).
+#
+# Vocabulaire de [S1] : PAE = plateforme agréée d'émission (celle du fournisseur), PAR = plateforme
+# agréée de réception (celle du client), PPF = portail public de facturation (concentrateur de
+# l'administration). Dans Peyra, une seule plateforme simulée joue PAE, PAR et PPF.
+
+statuses:
+  - code: 200
+    label: Déposée
+    mandatory: true            # transmis à l'administration
+    emitted_by: platform_issuer  # PAE
+    definition: >-
+      La facture du fournisseur est transmise à sa plateforme agréée d'émission (PAE), qui atteste que
+      la facture est contrôlée et conforme.
+    verified: true             # [S1] tableau 8
+  - code: 201
+    label: Émise par la plateforme
+    mandatory: false
+    emitted_by: platform_issuer
+    definition: La PAE informe avoir transmis la facture à la plateforme agréée de réception (PAR) du destinataire.
+    verified: true
+  - code: 202
+    label: Reçue par la plateforme
+    mandatory: false
+    emitted_by: platform_receiver
+    definition: La PAR informe avoir reçu la facture de la part de la PAE.
+    verified: true
+  - code: 203
+    label: Mise à disposition
+    mandatory: false
+    emitted_by: platform_receiver
+    definition: La PAR informe avoir mis à disposition la facture à son destinataire.
+    verified: true
+  - code: 204
+    label: Prise en charge
+    mandatory: false
+    emitted_by: buyer
+    definition: Le destinataire accuse réception de la facture.
+    verified: true
+  - code: 205
+    label: Approuvée
+    mandatory: false
+    emitted_by: buyer
+    definition: Le destinataire accepte la facture dans son intégralité.
+    verified: true
+  - code: 206
+    label: Approuvée partiellement
+    mandatory: false
+    emitted_by: buyer
+    definition: Le destinataire n'accepte que partiellement la facture.
+    verified: true
+  - code: 207
+    label: En litige
+    mandatory: false
+    emitted_by: buyer
+    definition: Le destinataire est en désaccord avec tout ou partie de la facture.
+    verified: true
+  - code: 208
+    label: Suspendue
+    mandatory: false
+    emitted_by: buyer
+    definition: >-
+      Le destinataire souhaite obtenir des pièces justificatives complémentaires et suspend le
+      traitement de la facture jusqu'à leur réception.
+    verified: true
+  - code: 209
+    label: Complétée
+    mandatory: false
+    emitted_by: supplier
+    definition: Le fournisseur fournit des pièces justificatives complémentaires attendues par le destinataire.
+    verified: true
+  - code: 210
+    label: Refusée
+    mandatory: true
+    emitted_by: buyer            # apposé par le client, produit légalement par sa plateforme ([S1] v2.3 § 2.8.3, résumé, non relu)
+    needs_reason: true           # [S4] 3.2 : refus motivé, définitif
+    definition: Le destinataire refuse la facture dans son intégralité.
+    verified: true
+  - code: 211
+    label: Paiement transmis
+    mandatory: false
+    emitted_by: buyer
+    definition: >-
+      Le destinataire informe avoir réalisé le paiement de la facture, ou le fournisseur informe avoir
+      réalisé le remboursement de la facture.
+    verified: true
+  - code: 212
+    label: Encaissée
+    mandatory: true
+    emitted_by: supplier
+    carries_payment_data: true   # [S4] 10.3 : numéro de facture, date de paiement, montant encaissé par taux de TVA
+    only_when: vat_due_on_receipt  # [S4] 10.1 : seulement les opérations dont la TVA est exigible à l'encaissement
+    definition: >-
+      Selon les conditions définies par l'article 290 A du CGI, le fournisseur informe avoir perçu un
+      paiement partiel ou total de la facture.
+    verified: true
+  - code: 213
+    label: Rejetée
+    mandatory: true
+    emitted_by: platform         # PAE ou PAR
+    needs_reason: true
+    definition: >-
+      L'un des contrôles fonctionnels réalisés par la plateforme agréée d'émission (PAE) ou de réception
+      (PAR) a détecté une anomalie sur la facture.
+    verified: true
+
+rules:
+  - text: >-
+      Dans les cas des statuts « Refusée » ou « Rejetée », le fournisseur doit procéder à une annulation
+      comptable (avoir interne). Cette opération ne doit pas générer de flux de données réglementaires
+      (F1) au PPF.
+    source: '[S1] § 3.6.4'
+    verified: true
+  - text: >-
+      Les données réglementaires d'une facture partent au PPF dans les 24 h du statut « Déposée » ; les
+      statuts obligatoires dans les 24 h de leur horodatage.
+    source: '[S1] § 3.6.5 et § 3.6.6'
+    verified: true
+  - text: >-
+      Refus : définitif, motivé, fait sur la plateforme ; un désaccord partiel (non conforme à la
+      commande, à la livraison…) passe par des statuts provisoires (litige) qui informent le fournisseur.
+    source: '[S4] 3.2'
+    verified: true
+  - text: >-
+      Statut « Encaissée » : seulement pour une facture dont la TVA est exigible à l'encaissement
+      (prestations de services sans option pour les débits, acomptes) ; jamais pour une opération
+      autoliquidée ni quand le fournisseur a opté pour les débits. Il porte la date d'encaissement et le
+      montant encaissé réparti par taux de TVA ; un encaissement partiel donne un statut par paiement.
+    source: '[S4] 10.1 à 10.3 ; « Données de paiement à transmettre », impots.gouv, MAJ août 2026'
+    verified: true
+
+# Enchaînements que la plateforme simulée admet (choix de Peyra, non vérifié sur XP Z12-012).
+# `from` : statuts qui doivent être déjà posés (le dernier statut « de traitement » de la facture).
+# Une facture refusée ou rejetée n'accepte plus rien. 212 peut se répéter (paiements partiels) tant que
+# la somme encaissée ne dépasse pas le TTC par taux.
+transitions:
+  verified: false
+  initial: [200, 213]                      # le dépôt donne l'un ou l'autre, jamais les deux
+  automatic_after_200: [201, 202, 203]     # posés par la plateforme le même jour du dossier
+  allowed:
+    204: { from: [203] }
+    205: { from: [203, 204, 207, 209] }
+    206: { from: [203, 204, 207, 209] }
+    207: { from: [203, 204, 209] }
+    208: { from: [203, 204, 207] }
+    209: { from: [208] }
+    210: { from: [203, 204, 207, 208, 209] }
+    211: { from: [205, 206] }
+    212: { from: [203, 204, 205, 206, 207, 211, 212] }
+  terminal: [210, 213]
+
+# Motifs de rejet d'une facture par la plateforme (statut 213). La liste de [S3] s'intitule « motifs de
+# refus » ; Peyra emploie pour le rejet ceux qui décrivent un contrôle de plateforme (choix, non vérifié).
+rejection_reasons_verified: false
+rejection_reasons:
+  - { code: DOUBLON, label: Facture en doublon (déjà émise / reçue), check: 'même numéro, même vendeur, même année' }
+  - { code: DEST_INC, label: Destinataire inconnu, check: SIREN de l'acheteur absent de l'annuaire }
+  - { code: SIRET_ERR, label: SIRET erroné ou absent, check: SIREN de l'acheteur absent ou de forme fausse (B2B domestique) }
+  - { code: CALCUL_ERR, label: Erreur de calcul de la facture, check: une règle BR-CO de la norme EN 16931 en échec }
+  - { code: TX_TVA_ERR, label: Taux de TVA erroné, check: taux hors de la liste G1.24 }
+  - { code: NON_CONFORME, label: Mention légale manquante, check: une donnée obligatoire du socle absente }
+
+# Motifs de refus que l'acheteur choisit (statut 210), repris de [S3] (verified: true pour le code et le
+# libellé) ; la sélection de ceux qu'offre Peyra est un choix (les motifs propres au B2G et à la
+# sous-traitance sont écartés).
+refusal_reasons:
+  - { code: TX_TVA_ERR, label: Taux de TVA erroné }
+  - { code: MONTANT_ERR, label: Montant de la facture erroné }
+  - { code: CALCUL_ERR, label: Erreur de calcul de la facture }
+  - { code: NON_CONFORME, label: Mention légale manquante }
+  - { code: DOUBLON, label: Facture en doublon (déjà émise / reçue) }
+  - { code: DEST_ERR, label: Erreur de destinataire }
+  - { code: TRANSAC_INC, label: Transaction inconnue }
+  - { code: EMMET_INC, label: Émetteur inconnu }
+  - { code: CMD_EJ_ERR, label: N° de commande incorrect ou manquant }
+  - { code: FACT_NON_CONFORME, label: Facture non conforme à la commande }
+  - { code: LIVR_INCOMP, label: Livraison incomplète / non effectuée }
+  - { code: PU_ERR, label: Prix unitaires incorrects }
+  - { code: REM_ERR, label: Remise erronée }
+  - { code: QTE_ERR, label: Quantité facturée incorrecte }
+  - { code: ART_ERR, label: Article facturé incorrect }
+  - { code: MODPAI_ERR, label: Modalités de paiement incorrectes }
+  - { code: COORD_BANC_ERR, label: Erreur de coordonnées bancaires }
+  - { code: AUTRE, label: Autre }
+
+# Motifs de rejet des statuts obligatoires par le PPF ([S1] tableau 12, verified: true) : la plateforme
+# simulée en applique deux - un statut qui ne suit pas l'enchaînement, et un encaissement mal réparti.
+status_rejection_reasons:
+  - { code: REJ_INC, label: Contrôle de cohérence des statuts }
+  - { code: REJ_INEX, label: Contrôle de conformité des statuts }
+  - { code: REJ_RG, label: Contrôle des règles de gestion }
+  - { code: REJ_HAB, label: Contrôle des droits et habilitations }
+  - { code: REJ_ENCAISSEMENT, label: Contrôle des encaissements, description: L'un ou plusieurs montants encaissés ne sont pas conformes à la répartition par taux de TVA déclarée. }

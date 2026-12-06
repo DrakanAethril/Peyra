@@ -429,6 +429,12 @@ enum AuditAction: string
     /** The dossier's e-invoicing settings changed: size, dates of entry, the simulated platform (lot 6, step 6.3a). */
     case EInvoicingSettingsChanged = 'einvoicing.settings_changed';
 
+    /** An invoice deposited on the simulated approved platform: 200 Déposée (lot 6, step 6.3d). */
+    case EInvoiceDeposited = 'einvoicing.deposited';
+
+    /** An invoice the simulated platform rejected and kept with 213 Rejetée, at levels A and 0 (lot 6, step 6.3d). */
+    case EInvoiceRejected = 'einvoicing.rejected';
+
     public function label(): string
     {
         return match ($this) {
@@ -589,6 +595,8 @@ enum AuditAction: string
             self::LiasseFiled => 'Liasse fiscale déposée',
             self::SqlQuerySaved => 'Requête SQL enregistrée',
             self::EInvoicingSettingsChanged => 'Réglages de la facture électronique modifiés',
+            self::EInvoiceDeposited => 'Facture déposée sur la plateforme agréée',
+            self::EInvoiceRejected => 'Facture rejetée par la plateforme agréée',
         };
     }
 }

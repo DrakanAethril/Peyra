@@ -18,6 +18,7 @@ use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\EInvoicing\Cii\CiiInvoiceFromSales;
 use App\Service\EInvoicing\Cii\CiiInvoiceWriter;
+use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Purchasing\ReceiptProgress;
 use App\Service\Purchasing\Receipts;
 use App\Service\Sales\SalesDocumentDraft;
@@ -89,7 +90,7 @@ final class SalesDocumentController extends AbstractController
     }
 
     #[Route('/documents/{id}', name: 'app_sales_document', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function show(Dossier $dossier, string $side, int $id, Request $request, SalesDocuments $documents, SalesPosting $posting, Receipts $receipts, AssistanceLevels $levels, SalesDocumentRepository $repository, ThirdPartyRepository $thirdParties, ArticleRepository $articles, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
+    public function show(Dossier $dossier, string $side, int $id, Request $request, SalesDocuments $documents, SalesPosting $posting, Receipts $receipts, AssistanceLevels $levels, SalesDocumentRepository $repository, ThirdPartyRepository $thirdParties, ArticleRepository $articles, EInvoicePlatform $platform, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
     {
         $document = $this->document($dossier, $side, $id, $repository);
         $draft = SalesDocumentDraft::of($document);
@@ -111,7 +112,7 @@ final class SalesDocumentController extends AbstractController
             $status = Response::HTTP_UNPROCESSABLE_ENTITY;
         }
 
-        return $this->render('sales/document.html.twig', $this->view($dossier, $document->getType(), $document, $draft, $documents, $posting, $receipts, $levels, $thirdParties, $articles), new Response(status: $status));
+        return $this->render('sales/document.html.twig', [...$this->view($dossier, $document->getType(), $document, $draft, $documents, $posting, $receipts, $levels, $thirdParties, $articles), ...$this->platform($document, $platform, $levels)], new Response(status: $status));
     }
 
     #[Route('/documents/{id}/validate', name: 'app_sales_document_validate', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -205,13 +206,43 @@ final class SalesDocumentController extends AbstractController
         return $this->toDocument($document);
     }
 
+    /**
+     * « Déposer sur la plateforme » (lot 6, step 6.3d): a validated invoice, credit note or deposit
+     * invoice of a sale goes to the simulated approved platform through EInvoicePlatform. Kept - 200
+     * Déposée, or 213 Rejetée at levels A and 0 -, the fiche says so; refused or stopped (G and B),
+     * nothing is kept and the motives come back on the fiche, explained at level G.
+     */
+    #[Route('/documents/{id}/deposit', name: 'app_sales_document_deposit', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function deposit(Dossier $dossier, string $side, int $id, Request $request, SalesDocumentRepository $repository, EInvoicePlatform $platform, #[CurrentUser] User $me): Response
+    {
+        $document = $this->gesture($dossier, $side, $id, $request, $repository, 'VALIDATE', 'sales-deposit-');
+        if (!self::depositable($document)) {
+            throw new NotFoundHttpException('Only a validated invoicing document of a sale is deposited.');
+        }
+        $outcome = $platform->deposit($document, $me);
+        $number = $document->getNumber() ?? '';
+        if ($outcome->isDeposited() && null !== $outcome->einvoice) {
+            $this->addFlash('status', \sprintf('Facture %s déposée sur la plateforme : flux %s.', $number, $outcome->einvoice->getFlowNumber()));
+        } elseif ($outcome->isRejected()) {
+            $this->addFlash('status', \sprintf('Facture %s rejetée par la plateforme : elle est à annuler par un avoir.', $number));
+        } elseif (null !== $outcome->refusal) {
+            $this->addFlash('einvoice_refusal', $outcome->refusal);
+        } else {
+            foreach ($outcome->faults as $fault) {
+                $this->addFlash('einvoice_fault', ['code' => $fault->code, 'motive' => $fault->motive, 'explanation' => $fault->explanation]);
+            }
+        }
+
+        return $this->toDocument($document);
+    }
+
     #[Route('/documents/{id}.pdf', name: 'app_sales_document_pdf', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function pdf(Dossier $dossier, string $side, int $id, SalesDocumentRepository $repository, SalesDocuments $documents, PdfRenderer $renderer): Response
     {
         $document = $this->document($dossier, $side, $id, $repository);
         $name = (null === $document->getNumber() ? $document->getType()->label().'-brouillon' : $document->getNumber()).'.pdf';
 
-        return new Response($renderer->renderTemplate('sales/pdf/document.pdf.html.twig', self::paper($dossier, $document, $documents)), Response::HTTP_OK, [
+        return new Response($renderer->renderTemplate('sales/pdf/document.pdf.html.twig', $documents->paper($document)), Response::HTTP_OK, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_INLINE, $name, 'document.pdf'),
         ]);
@@ -227,30 +258,10 @@ final class SalesDocumentController extends AbstractController
         }
         $xml = CiiInvoiceWriter::write($cii->of($document));
 
-        return new Response($renderer->renderFacturX('sales/pdf/document.pdf.html.twig', self::paper($dossier, $document, $documents), $xml), Response::HTTP_OK, [
+        return new Response($renderer->renderFacturX('sales/pdf/document.pdf.html.twig', $documents->paper($document), $xml), Response::HTTP_OK, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $document->getNumber().'.pdf', 'facturx.pdf'),
         ]);
-    }
-
-    /**
-     * What the paper prints: the company, the customer as frozen at the validation (as they are now
-     * for a draft), the document and its totals; the new mentions (step 6.3a) - the category of the
-     * operation, the option for VAT on debits, the delivery address when it differs.
-     *
-     * @return array<string, mixed>
-     */
-    public static function paper(Dossier $dossier, SalesDocument $document, SalesDocuments $documents): array
-    {
-        return [
-            'company' => $dossier->getCompany(),
-            'document' => $document,
-            'customer' => $document->getCustomerPrint() ?? SalesDocuments::print($document->getCustomer()),
-            'totals' => $documents->totals($document),
-            'category' => $documents->category($document),
-            'debits_option' => $documents->debitsOption($document),
-            'delivery' => $documents->deliveryToPrint($document),
-        ];
     }
 
     /** @return array<string, mixed> */
@@ -289,6 +300,29 @@ final class SalesDocumentController extends AbstractController
             'posting' => null === $document ? null : $this->posting($document, $posting),
             'receiving' => null === $document ? null : self::receiving($document, $receipts, Assistance::at($levels->for($dossier))),
         ];
+    }
+
+    /**
+     * The fiche's part of the simulated platform (step 6.3d): the electronic invoice and its latest
+     * status once deposited, whether it may be deposited, and whether the motives are explained.
+     *
+     * @return array{einvoice: ?\App\Entity\EInvoicing\EInvoice, einvoice_latest: ?\App\Entity\EInvoicing\EInvoiceStatus, can_deposit: bool, platform_explained: bool}
+     */
+    private function platform(SalesDocument $document, EInvoicePlatform $platform, AssistanceLevels $levels): array
+    {
+        $einvoice = self::depositable($document) ? $platform->ofSalesDocument($document) : null;
+
+        return [
+            'einvoice' => $einvoice,
+            'einvoice_latest' => null === $einvoice ? null : $platform->latestOf($einvoice),
+            'can_deposit' => null === $einvoice && self::depositable($document) && $this->isGranted('SALES_VALIDATE', $document->getDossier()),
+            'platform_explained' => Assistance::at($levels->for($document->getDossier()))->explainsPortalRejections(),
+        ];
+    }
+
+    private static function depositable(SalesDocument $document): bool
+    {
+        return !$document->isDraft() && null !== $document->getNumber() && $document->getType()->isInvoicing() && !$document->getType()->isPurchase();
     }
 
     /**

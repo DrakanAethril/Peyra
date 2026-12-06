@@ -8,12 +8,15 @@ use App\Entity\Accounting\Entry;
 use App\Entity\Accounting\FecImportJob;
 use App\Entity\Accounting\Journal;
 use App\Entity\Dossier\Distribution;
+use App\Entity\EInvoicing\EInvoice;
+use App\Entity\EInvoicing\EInvoiceStatus;
 use App\Entity\Exam\ExamSession;
 use App\Entity\Identity\SchoolClass;
 use App\Entity\Identity\User;
 use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\EmploymentTerms;
 use App\Entity\Payroll\PayrollEstablishment;
+use App\Entity\Sales\SalesDocument;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Accounting\JournalType;
@@ -22,6 +25,8 @@ use App\Enum\Closing\InventoryWorkKind;
 use App\Enum\Document\DocumentType;
 use App\Enum\Dossier\DistributionMode;
 use App\Enum\Dossier\DossierKind;
+use App\Enum\EInvoicing\LifecycleStatus;
+use App\Enum\EInvoicing\StatusEmitter;
 use App\Enum\Payroll\ContractType;
 use App\Enum\Payroll\Sex;
 use App\Enum\Payroll\WorkingTime;
@@ -77,6 +82,7 @@ use App\Service\Regulatory\RegulatorySync;
 use App\Service\Sales\SalesDocumentDraft;
 use App\Service\Sales\SalesDocuments;
 use App\Service\Shared\Money;
+use App\Service\Shared\Storage\DossierFiles;
 use App\Tests\Support\BuildsSchool;
 use App\Tests\Support\RegulatoryFixtures;
 use App\Tests\Support\SavesDossiers;
@@ -399,6 +405,17 @@ final class RoleAccessSmokeTest extends WebTestCase
             return [$statement->getId(), $statement->getLines()[1]->getId(), $rule->getId()];
         });
         $paymentId = $client->getContainer()->get(DossierContext::class)->within($saved, static fn (): ?int => $client->getContainer()->get(Payments::class)->record($saved, new PaymentRequest(PaymentDirection::Receipt, PaymentMethod::Cheque, 'C0019', 'BQ1', $saved->getDossierDate(), '1234567', Money::cents(12_000)), 'test')->getId());
+        // An invoice on the simulated platform (step 6.3d): written as the platform keeps it, the quote standing for the invoice.
+        $client->getContainer()->get(DossierContext::class)->within($saved, static function () use ($client, $saved, $salesId): void {
+            $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
+            $sale = $entityManager->find(SalesDocument::class, $salesId) ?? throw new \LogicException('The quote.');
+            $key = $client->getContainer()->get(DossierFiles::class)->storeContents((int) $saved->getId(), 'einvoices', 'pdf', "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
+            $xml = (string) file_get_contents(\dirname(__DIR__).'/Fixtures/EInvoicing/FA-2611-0457.xml');
+            $einvoice = EInvoice::issued($sale, 'FV-2026-0001', new \DateTimeImmutable('2026-01-20'), '999412736', '512904331', $xml, $key, 'FX-2026-000001', $saved->getDossierDate(), null);
+            $entityManager->persist($einvoice);
+            $entityManager->persist(new EInvoiceStatus($einvoice, LifecycleStatus::Deposited, $saved->getDossierDate(), StatusEmitter::Platform));
+            $entityManager->flush();
+        });
         $dossier = (int) $saved->getId();
         $point = $client->getContainer()->get(RestorePoints::class)->pose($saved, 'Avant validation', $ines, new \DateTimeImmutable('2026-11-28 10:00'));
         $pointId = (int) $point->getId();
@@ -457,7 +474,7 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/payroll/editions', '/payroll/editions/book', '/payroll/editions/bodies', '/payroll/editions/charges', '/payroll/editions/provision',
             '/payroll/editions/journal.pdf', '/payroll/editions/detail?item=1000', '/payroll/entries',
             '/payroll/declarations', '/payroll/declarations/dsn.pdf', '/payroll/declarations/schedule', '/payroll/payslips/export.xlsx',
-            '/documents', '/documents?state=to_process&q=fa', '/documents/einvoices/settings', '/documents/new', '/documents/'.$documentId, '/documents/'.$documentId.'/file',
+            '/documents', '/documents?state=to_process&q=fa', '/documents/einvoices/settings', '/documents/platform/issued/FV-2026-0001', '/documents/platform/issued/FV-2026-0001/facturx', '/documents/new', '/documents/'.$documentId, '/documents/'.$documentId.'/file',
             '/inventory/articles', '/inventory/articles?q=fen', '/inventory/articles/export.csv', '/inventory/articles/new', '/inventory/articles/PF001',
             '/inventory/stock', '/inventory/stock?view=below&at=2026-01-31', '/inventory/stock/export.csv', '/inventory/stock/movements',
             '/inventory/stock/movements?kind=entry&q=pf', '/inventory/stock/movements/new', '/inventory/stock/movements/new?article=PF001&kind=entry',
