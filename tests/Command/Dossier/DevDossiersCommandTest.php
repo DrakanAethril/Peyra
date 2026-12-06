@@ -154,7 +154,7 @@ final class DevDossiersCommandTest extends KernelTestCase
         $assignments = self::getContainer()->get(MissionAssignmentRepository::class)->findBy([], ['id' => 'ASC']);
         // Then the year's template with the two missions of lot 3 (review 3.9), a distribution of its own.
         // Then the two mock exams of lot 6 (step 6.5a), each its own distribution and assignment.
-        self::assertSame(['Requêtes SQL sur le dossier', 'Coût de revient et seuil de rentabilité', 'TVA du mois', 'Travaux d’inventaire et clôture', 'Épreuve blanche E42 : clôture de mars', 'Épreuve blanche E5 : analyse et prévisions 2026'], array_map(static fn ($assignment): string => $assignment->getMission()->getTitle(), $assignments));
+        self::assertSame(['Requêtes SQL sur le dossier', 'Coût de revient et seuil de rentabilité', 'TVA du mois', 'Travaux d’inventaire et clôture', 'Émettre et suivre ses factures électroniques', 'Recevoir des factures électroniques et transmettre l’e-reporting', 'Épreuve blanche E42 : clôture de mars', 'Épreuve blanche E5 : analyse et prévisions 2026'], array_map(static fn ($assignment): string => $assignment->getMission()->getTitle(), $assignments));
         $answerKeys = self::getContainer()->get(MissionAnswerKeyRepository::class);
         self::assertCount(3, $answerKeys->findOneByMission($assignments[0]->getMission())?->getQueries() ?? []);
         $copy = $answerKeys->findOneByMission($assignments[1]->getMission())?->getDossier() ?? throw new \LogicException('The answer key is played.');

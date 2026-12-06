@@ -59,3 +59,16 @@ pieces:
       - { designation: "Port", quantity: '1', price: '85.00', rate: '20' }
   - { supplier: F0003, number: PRL-26-02874, date: '2026-11-16', due: '2027-01-15', format: facturx, lines: [{ designation: "Panneaux 3 plis chêne 19 mm", quantity: '1', price: '6120.00', rate: '20' }] }
   - { supplier: F0004, number: FM-2026-0911, date: '2026-11-19', due: '2026-12-31', format: facturx, lines: [{ designation: "Double vitrage 4/16/4 argon, m²", quantity: '1', price: '4836.40', rate: '20' }] }
+
+# The pièces left « à traiter », arriving on their own date and posted to no entry (step 6.3k2): what a copy of the
+# year receives on the platform in December and what the mission « Recevoir des factures électroniques et transmettre
+# l'e-reporting » answers. This one is addressed to another company (BT-49): to refuse, motive DEST_ERR.
+open_pieces:
+  - supplier: F0003
+    number: PRL-26-03311
+    date: '2026-12-17'
+    due: '2027-01-31'
+    format: facturx
+    faults: [other_company]
+    lines:
+      - { designation: "Panneaux mélaminés blanc 18 mm", quantity: '1', price: '1480.00', rate: '20' }

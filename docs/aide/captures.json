@@ -541,5 +541,28 @@
             "Épreuve blanche E42",
             "Journal"
         ]
+    },
+    {
+        "file": "la-facture-electronique-mission.png",
+        "login": "prof.martin",
+        "path": "/teacher/library/missions",
+        "follow": [
+            "Émettre et suivre ses factures électroniques",
+            "Facture électronique"
+        ]
+    },
+    {
+        "file": "la-facture-electronique-correction.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Missions",
+            "Émettre et suivre ses factures électroniques",
+            "Corriger",
+            "CD Camille Dufour › Corriger"
+        ],
+        "eval": "document.querySelector('section[aria-label=\"Facture électronique\"]').scrollIntoView()",
+        "height": 1000
     }
 ]
