@@ -13,6 +13,40 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.06.2'
+      date: '2026-12-06'
+      summary: 'La facture électronique entre dans Peyra : Factur-X, plateforme agréée simulée, cycle de vie des factures émises et reçues, e-reporting des transactions et des paiements, avec ses missions corrigées.'
+      entries:
+        - type: nouveaute
+          title: 'Réglages de la facture électronique et nouvelles mentions'
+          detail: 'chaque dossier a ses réglages (taille de l’entreprise, dates d’entrée dans l’obligation, plateforme) ; les factures portent la catégorie de l’opération, l’adresse de livraison et l’option pour les débits.'
+        - type: nouveaute
+          title: 'Factur-X'
+          detail: 'toute facture, tout avoir ou tout acompte validé se télécharge en Factur-X, un PDF qui porte sa facture structurée.'
+        - type: nouveaute
+          title: 'Plateforme agréée simulée'
+          detail: 'l’étudiant dépose ses factures émises ; la plateforme les contrôle, les rejette avec leurs motifs ou les transmet, et suit leur cycle de vie jusqu’à l’encaissement.'
+        - type: nouveaute
+          title: 'Factures reçues par la plateforme'
+          detail: 'les factures des fournisseurs arrivent par la plateforme ; l’étudiant les approuve, les refuse, les met en litige ou les déclare payées.'
+        - type: nouveaute
+          title: 'E-reporting'
+          detail: 'les ventes aux particuliers, les opérations avec l’étranger et les encaissements se transmettent par période, selon le régime de TVA du dossier, avec leur calendrier et leurs accusés.'
+        - type: nouveaute
+          title: 'Pour l’enseignant'
+          detail: 'réponses des clients programmées dans la mission, journal de la plateforme, corrigé et correction comparée de la facture électronique, carte e-reporting de la classe.'
+        - type: nouveaute
+          title: 'Missions et aide'
+          detail: 'le modèle de l’exercice 2026 vit sur la plateforme, deux missions corrigées (« Émettre et suivre », « Recevoir et e-reporting ») et l’article « La facture électronique dans Peyra ».'
+        - type: modification
+          title: 'Recherche'
+          detail: 'Ctrl K trouve aussi les écrans de la facture électronique et une facture par son numéro.'
+        - type: modification
+          title: 'Fiche Société'
+          detail: 'deux champs facultatifs : l’IBAN et la ville du greffe, imprimée avec le RCS sur les factures.'
+        - type: interne
+          title: 'Revues de fiabilité et d’accessibilité'
+          detail: 'contrôle des fichiers produits contre la norme, recalcul indépendant de l’e-reporting, gestes simultanés, écrans et clavier.'
     - version: '2026.12.06'
       date: '2026-12-06'
       summary: 'Une mission peut désormais se faire sur Sage : l’étudiant dépose son export et Peyra le corrige comme une copie. Le mode épreuve permet de faire passer une épreuve blanche ou un CCF dans Peyra, du départ chronométré au dossier de rendu.'
