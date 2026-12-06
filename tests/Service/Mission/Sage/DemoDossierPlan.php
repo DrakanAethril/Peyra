@@ -8,13 +8,14 @@ use App\Enum\Accounting\JournalType;
 use App\Enum\ThirdParty\ThirdPartyKind;
 use App\Service\Accounting\Chart\AccountNumber;
 use App\Service\Accounting\Chart\ReferenceCharts;
-use App\Service\Dossier\Demo\DemoEntryFile;
 use App\Service\Dossier\PeriodPlan;
 use App\Service\Mission\Sage\DossierPlan;
 use App\Service\Mission\Sage\DossierPlanAccount;
 use App\Service\Mission\Sage\DossierPlanExercise;
 use App\Service\Mission\Sage\DossierPlanJournal;
 use App\Service\Mission\Sage\DossierPlanThirdParty;
+use App\Service\Mission\Sage\SageFecReading;
+use App\Service\Mission\Sage\SageFecRefusal;
 use App\Service\Mission\Sage\SageStartMatch;
 use Symfony\Component\Yaml\Yaml;
 
@@ -22,8 +23,8 @@ use Symfony\Component\Yaml\Yaml;
  * A student's copy of Menuiserie Vasseur as a Sage deposit reads it, built without a database from
  * the demonstration's own files: the PCG 2026 copied at six digits plus fixtures/demo/accounts.yaml,
  * its 59 third parties and seven journals, the exercise 2025 closed and 2026 open, month by month -
- * and, as the copy's entries, those of fixtures/demo/entries.yaml (the opening balance and the
- * first quarter), ids from 1 in the file's order.
+ * and, as the copy's entries, the validated ones of the template's FEC (the opening balance, the
+ * first quarter, its payroll), ids from 1 in the file's order.
  *
  * @phpstan-import-type CopyEntry from SageStartMatch
  */
@@ -72,25 +73,37 @@ final class DemoDossierPlan
         return new DossierPlan(array_values($accounts), $thirdParties, $journals, [self::exercise(2025, true), self::exercise(2026, false)]);
     }
 
-    /** @return array<int, CopyEntry> */
+    /**
+     * The copy's validated entries - those a deposit pairs - read from the FEC Peyra exports of the
+     * template (tests/Fixtures/Sage/source, SageDemoFilesTest keeps it so), auxiliary codes read back
+     * into third parties' codes.
+     *
+     * @return array<int, CopyEntry>
+     */
     public static function copy(): array
     {
+        $codes = [];
+        foreach (self::plan()->thirdParties as $thirdParty) {
+            if (null !== $thirdParty->auxiliaryCode) {
+                $codes[$thirdParty->auxiliaryCode] = $thirdParty->code;
+            }
+        }
+        $source = SageFecReading::read((string) file_get_contents(self::root().'/tests/Fixtures/Sage/source/peyra-vasseur-modele-2026.txt'), 'modele.txt');
+        if ($source instanceof SageFecRefusal) {
+            throw new \LogicException($source->message);
+        }
         $entries = [];
-        foreach (DemoEntryFile::read(self::root().'/fixtures/demo/entries.yaml')->entries as $index => $entry) {
-            $draft = $entry['draft'];
+        foreach ($source->entries as $index => $entry) {
             $entries[$index + 1] = [
-                'journal' => $draft->journal,
-                'date' => ($draft->date ?? throw new \LogicException('An entry has its date.'))->format('Y-m-d'),
-                'document' => $draft->document,
-                'label' => $draft->label,
-                'state' => $entry['validated'] ? 'validated' : 'draft',
+                'journal' => $entry->journal,
+                'date' => $entry->date->format('Y-m-d'),
+                'document' => $entry->piece,
                 'lines' => array_map(static fn ($line): array => [
                     'account' => $line->account,
-                    'thirdParty' => '' === $line->thirdParty ? null : $line->thirdParty,
-                    'label' => $line->label,
+                    'thirdParty' => '' === $line->auxiliary ? null : ($codes[$line->auxiliary] ?? throw new \LogicException('Unknown auxiliary '.$line->auxiliary)),
                     'debit' => $line->debit->cents,
                     'credit' => $line->credit->cents,
-                ], $draft->lines),
+                ], $entry->lines),
             ];
         }
 

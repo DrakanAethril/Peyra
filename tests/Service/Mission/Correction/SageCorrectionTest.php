@@ -146,9 +146,9 @@ final class SageCorrectionTest extends KernelTestCase
         $second = $container->get(MissionAssignments::class)->give($may, $this->fresh($assignment)->getDistribution(), new \DateTimeImmutable('2026-12-27 18:00'), $teacher, $this->now);
 
         $file = self::fixture('sage100-vasseur-avril-juste.txt')
-            ."AC\tAchats\t9\t20260504\t60140000\tAchats de quincaillerie\t\t\tF26-0201\t20260504\tQuincaillerie Faure F26-0201\t100,00\t0,00\t\t\t20260505\t\t\r\n"
-            ."AC\tAchats\t9\t20260504\t44566000\tTVA deductible\t\t\tF26-0201\t20260504\tQuincaillerie Faure F26-0201\t20,00\t0,00\t\t\t20260505\t\t\r\n"
-            ."AC\tAchats\t9\t20260504\t40100000\tFournisseurs\t401FAUR\tQuincaillerie Faure\tF26-0201\t20260504\tQuincaillerie Faure F26-0201\t0,00\t120,00\t\t\t20260505\t\t\r\n";
+            ."AC\tAchats\t245\t20260504\t60140000\tAchats de quincaillerie\t\t\tF26-0201\t20260504\tQuincaillerie Faure F26-0201\t100,00\t0,00\t\t\t20260505\t\t\r\n"
+            ."AC\tAchats\t245\t20260504\t44566000\tTVA deductible\t\t\tF26-0201\t20260504\tQuincaillerie Faure F26-0201\t20,00\t0,00\t\t\t20260505\t\t\r\n"
+            ."AC\tAchats\t245\t20260504\t40100000\tFournisseurs\t401FAUR\tQuincaillerie Faure\tF26-0201\t20260504\tQuincaillerie Faure F26-0201\t0,00\t120,00\t\t\t20260505\t\t\r\n";
         $deposit = $container->get(SageDeposits::class)->receive($second, $this->fresh($leaCopy), $file, 'mai.txt', $this->fresh($lea), $this->now);
         self::assertInstanceOf(SageDeposit::class, $deposit);
         self::assertTrue($container->get(SageDepositRunner::class)->make((int) $deposit->getId(), $this->now));

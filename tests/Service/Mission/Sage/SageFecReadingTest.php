@@ -297,43 +297,57 @@ final class SageFecReadingTest extends TestCase
         self::assertCount(2, $file->entries);
     }
 
+    /**
+     * The generated exports (tests/Fixtures/Sage/generer.py): the template's FEC - 239 entries, 729
+     * lines, the opening balance first - then the student's entries of April.
+     */
     public function testTheSage100ExportOfTheRightAnswerIsRead(): void
     {
         $file = $this->fixture('sage100-vasseur-avril-juste.txt');
 
-        self::assertSame(['Windows-1252', 'tabulation', false, [], 8, 88], [$file->encoding, $file->separatorLabel(), $file->regrouped, $file->ignoredZones, \count($file->entries), $file->lineCount()]);
+        self::assertSame(['Windows-1252', 'tabulation', false, [], 244, 744], [$file->encoding, $file->separatorLabel(), $file->regrouped, $file->ignoredZones, \count($file->entries), $file->lineCount()]);
         self::assertSame(['2026-01-01', '2026-04-08'], [$file->firstDay->format('Y-m-d'), $file->lastDay->format('Y-m-d')]);
         self::assertSame([], array_filter($file->entries, static fn (SageFecEntry $entry): bool => !$entry->isBalanced()));
         $opening = $file->entries[0];
-        self::assertSame(['RAN', 'Reports à nouveau', 'AN-2026-001', 'À-nouveaux au 01/01/2026', 67], [$opening->journal, $opening->journalLabel, $opening->piece, $opening->label, \count($opening->lines)]);
+        self::assertSame(['RAN', 'Reports à nouveau', '1', 'AN-2026-001', 67], [$opening->journal, $opening->journalLabel, $opening->number, $opening->piece, \count($opening->lines)]);
         self::assertSame(45_926_031, $opening->debit()->cents);
-        self::assertSame(['F26-0118', 'FT-2604-31022', 'FM-2026-0158', 'FA-2604-0131', 'DEL-2026-0016'], array_map(static fn (SageFecEntry $entry): string => $entry->piece, \array_slice($file->entries, 3)));
+        self::assertSame(['20500000', 'Logiciels'], [$opening->lines[0]->account, $opening->lines[0]->label]);
+        self::assertSame(['F26-0118', 'FT-2604-31022', 'FM-2026-0158', 'FA-2604-0131', 'DEL-2026-0016'], array_map(static fn (SageFecEntry $entry): string => $entry->piece, \array_slice($file->entries, 239)));
+        self::assertSame(['AC', '240', '60140000', '401FAUR', 75_360], [$file->entries[239]->journal, $file->entries[239]->number, $file->entries[239]->lines[0]->account, $file->entries[239]->lines[2]->auxiliary, $file->entries[239]->lines[2]->credit->cents]);
     }
 
     public function testTheSage100ExportWithMistakesHasOneUnbalancedEntry(): void
     {
         $file = $this->fixture('sage100-vasseur-avril-erreurs.txt');
 
-        self::assertCount(9, $file->entries);
+        self::assertCount(245, $file->entries);
         self::assertFalse($file->regrouped);
         $unbalanced = array_values(array_filter($file->entries, static fn (SageFecEntry $entry): bool => !$entry->isBalanced()));
         self::assertCount(1, $unbalanced);
         self::assertSame(['DEL-2026-0016', 288_000, 280_000], [$unbalanced[0]->piece, $unbalanced[0]->debit()->cents, $unbalanced[0]->credit()->cents]);
     }
 
+    public function testTheHalfDoneExportCarriesTwoInvoicesOfFive(): void
+    {
+        $file = $this->fixture('sage100-vasseur-avril-moitie.txt');
+
+        self::assertSame(['F26-0118', 'FT-2604-31022'], array_map(static fn (SageFecEntry $entry): string => $entry->piece, \array_slice($file->entries, 239)));
+    }
+
     public function testTheSage50ExportIsRead(): void
     {
         $file = $this->fixture('sage50-vasseur-avril-juste.txt');
 
-        self::assertSame(['UTF-8', '|', 6, 82], [$file->encoding, $file->separator, \count($file->entries), $file->lineCount()]);
-        self::assertSame('AN', $file->entries[0]->journal);
+        self::assertSame(['UTF-8', '|', 244, 744], [$file->encoding, $file->separator, \count($file->entries), $file->lineCount()]);
+        self::assertSame(['AN', '205000'], [$file->entries[0]->journal, $file->entries[0]->lines[0]->account]);
+        self::assertSame('AC', $file->entries[239]->journal);
     }
 
     public function testTheExportOfAnotherYearIsReadWithItsDays(): void
     {
         $file = $this->fixture('sage100-vasseur-exercice-2025.txt');
 
-        self::assertCount(6, $file->entries);
+        self::assertCount(244, $file->entries);
         self::assertSame(['2025-01-01', '2025-04-08'], [$file->firstDay->format('Y-m-d'), $file->lastDay->format('Y-m-d')]);
     }
 

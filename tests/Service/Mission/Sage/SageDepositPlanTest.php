@@ -98,11 +98,12 @@ final class SageDepositPlanTest extends TestCase
         $plan = SageDepositPlan::of(SageFiles::fixture('sage100-vasseur-avril-juste.txt'), DemoDossierPlan::plan(), [], $copy);
 
         self::assertInstanceOf(SageDepositPlan::class, $plan);
-        // The opening balance as a block, and the two invoices of January.
-        self::assertSame([0, 1, 2], $plan->present);
+        // The template's FEC, the opening balance as a block, every entry paired: only April is new.
+        self::assertCount(239, $copy);
+        self::assertSame(range(0, 238), $plan->present);
         self::assertSame(['F26-0118', 'FT-2604-31022', 'FM-2026-0158', 'FA-2604-0131', 'DEL-2026-0016'], $this->documents($plan));
         self::assertSame([], $plan->setAside);
-        self::assertCount(\count($copy) - 3, $plan->absent);
+        self::assertSame([], $plan->absent);
         self::assertSame([[], [], []], [$plan->accounts, $plan->thirdParties, $plan->journals]);
 
         $codes = $this->codes($plan);
@@ -123,7 +124,7 @@ final class SageDepositPlanTest extends TestCase
         $plan = SageDepositPlan::of(SageFiles::fixture('sage100-vasseur-avril-erreurs.txt'), DemoDossierPlan::plan(), [], DemoDossierPlan::copy());
 
         self::assertInstanceOf(SageDepositPlan::class, $plan);
-        self::assertSame([0, 1, 2], $plan->present);
+        self::assertSame(range(0, 238), $plan->present);
         // Forez Télécom entered twice: both written, the correction finds one in excess.
         self::assertSame(['F26-0118', 'FT-2604-31022', 'FT-2604-31022', 'FM-2026-0158', 'FA-2604-0131'], $this->documents($plan));
         self::assertSame([['DEL-2026-0016', SageSetAsideReason::Unbalanced, 'L’écriture n’est pas équilibrée : écart de 80,00 au crédit.']], array_map(static fn (SageSetAside $aside): array => [$aside->entry->piece, $aside->reason, $aside->message], $plan->setAside));
@@ -132,7 +133,7 @@ final class SageDepositPlanTest extends TestCase
         self::assertSame(['607000', SageMatch::SameRoot], $this->codes($plan)['account:60700000']);
         self::assertSame('607000', $plan->entries[0]->lines[0]->account);
         self::assertSame([], $plan->accounts);
-        self::assertEquals([new FecImportThirdParty('F0022', 'SCIEHF', 'Scierie Haut Forez', ThirdPartyKind::Supplier, '401000', 89)], $plan->thirdParties);
+        self::assertEquals([new FecImportThirdParty('F0022', 'SCIEHF', 'Scierie Haut Forez', ThirdPartyKind::Supplier, '401000', 745)], $plan->thirdParties);
         self::assertSame('F0022', $plan->entries[4]->lines[2]->thirdParty);
 
         $decided = SageDepositPlan::of(SageFiles::fixture('sage100-vasseur-avril-erreurs.txt'), DemoDossierPlan::plan(), [new SageDecision(SageCodeKind::ThirdParty, 'SCIEHF', 'F0001')], DemoDossierPlan::copy());
@@ -141,16 +142,29 @@ final class SageDepositPlanTest extends TestCase
         self::assertSame('F0001', $decided->entries[4]->lines[2]->thirdParty);
     }
 
-    public function testTheExportOfSage50WithoutJanuaryLeavesTheQuarterAbsent(): void
+    public function testTheExportOfSage50ReadsAsTheExportOfSage100(): void
     {
         $copy = DemoDossierPlan::copy();
         $plan = SageDepositPlan::of(SageFiles::fixture('sage50-vasseur-avril-juste.txt'), DemoDossierPlan::plan(), [], $copy);
 
         self::assertInstanceOf(SageDepositPlan::class, $plan);
+        self::assertSame(range(0, 238), $plan->present);
+        self::assertSame(['F26-0118', 'FT-2604-31022', 'FM-2026-0158', 'FA-2604-0131', 'DEL-2026-0016'], $this->documents($plan));
+        self::assertSame(['AN', SageMatch::SameCode], $this->codes($plan)['journal:AN']);
+        self::assertSame(['601400', SageMatch::SameCode], $this->codes($plan)['account:601400']);
+    }
+
+    public function testAnExportWithoutTheQuarterLeavesItAbsent(): void
+    {
+        // The opening balance and April only: the quarter the copy holds is « absente de l’export ».
+        $entries = SageFiles::fixture('sage100-vasseur-avril-juste.txt')->entries;
+        $copy = DemoDossierPlan::copy();
+        $plan = SageDepositPlan::of(SageFiles::file($entries[0], ...\array_slice($entries, 239)), DemoDossierPlan::plan(), [], $copy);
+
+        self::assertInstanceOf(SageDepositPlan::class, $plan);
         self::assertSame([0], $plan->present);
         self::assertCount(5, $plan->entries);
         self::assertCount(\count($copy) - 1, $plan->absent);
-        self::assertSame(['AN', SageMatch::SameCode], $this->codes($plan)['journal:AN']);
     }
 
     public function testTheExportOfAnotherExerciseIsRefused(): void
