@@ -1710,6 +1710,13 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `config/einvoicing/cii.yaml`, read and checked whole by `CiiCodes` - never in PHP. Texts are written plain
   (no narrow space, straight apostrophe). The fiche Société carries `rcsCity` and `iban` (optional) for the note REG
   and BT-84; a transfer without an IBAN writes no BG-16. The test reference is `tests/Fixtures/EInvoicing/`.
+- **Factur-X** (6.3c): `PdfRenderer::renderFacturX()` / `facturXFromHtml()` post the usual conversion plus `facturxXml`
+  to Gotenberg, **pinned at 8.40.0** (`compose.yaml`; 8.34 is the minimum, 9 renames the routes), which makes the PDF/A-3b
+  and embeds `factur-x.xml` (profile EN 16931) - it checks nothing, the XML is checked by `CiiSchema` / `CiiRules` before;
+  the memo key covers the XML. A 400 is a `PdfRenderingFailed` carrying Gotenberg's sentence. `FacturXReader` (the
+  library's `Reader` only, `atgp/factur-x` 3.5.1) gives the XML or throws `CiiReadRefused`. « Télécharger la Factur-X »
+  (`app_sales_document_facturx`) is offered on any validated invoice, credit note or deposit invoice, whatever the date.
+  `app:pdf:check` also makes a Factur-X and reads it back.
 
 ## Teachers' help (built at step 7.1)
 

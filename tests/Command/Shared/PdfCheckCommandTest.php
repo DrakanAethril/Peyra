@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Command\Shared;
 
 use App\Command\Shared\PdfCheckCommand;
+use App\Service\EInvoicing\FacturXReader;
 use App\Service\Shared\Pdf\NoPdfMemo;
 use App\Service\Shared\Pdf\PdfRenderer;
 use Psr\Log\NullLogger;
@@ -23,7 +24,7 @@ final class PdfCheckCommandTest extends KernelTestCase
         $tester = new CommandTester(new Application(self::bootKernel())->find('app:pdf:check'));
 
         self::assertSame(0, $tester->execute([]));
-        self::assertStringContainsString('Gotenberg répond et produit un PDF', $tester->getDisplay());
+        self::assertStringContainsString('et une Factur-X', $tester->getDisplay());
     }
 
     public function testAGotenbergThatIsDownFails(): void
@@ -31,7 +32,7 @@ final class PdfCheckCommandTest extends KernelTestCase
         self::bootKernel();
         $twig = self::getContainer()->get(Environment::class);
         $renderer = new PdfRenderer(new MockHttpClient(new MockResponse('', ['http_code' => 503])), $twig, new NullLogger(), 'http://gotenberg:3000', \dirname(__DIR__, 3), new NoPdfMemo());
-        $tester = new CommandTester(new PdfCheckCommand($renderer));
+        $tester = new CommandTester(new PdfCheckCommand($renderer, new FacturXReader()));
 
         self::assertSame(1, $tester->execute([]));
         self::assertStringContainsString('Gotenberg failed on', $tester->getDisplay());
