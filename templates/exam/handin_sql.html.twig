@@ -1,0 +1,30 @@
+{# The saved SQL queries of a candidate's dossier with the result they kept (lot 6, step 6.1e). #}
+{% extends 'doc/_document.html.twig' %}
+
+{% block title %}Requêtes SQL enregistrées · {{ student }}{% endblock %}
+{% block page_style %}<style>@page { size: A4 portrait; margin: 14mm 14mm 16mm; }</style>{% endblock %}
+
+{% block body %}
+    <article class="px-doc">
+        <p class="px-doc__subtitle">Dossier de rendu · {{ student }}</p>
+        <h1 class="px-doc__title">Requêtes SQL enregistrées</h1>
+        {% if queries is empty %}
+            <p class="px-doc__clause">Aucune requête n’était enregistrée dans le dossier.</p>
+        {% endif %}
+        {% for query in queries %}
+            <h2 class="px-doc__section">{{ query.title }}</h2>
+            <pre class="px-doc__code">{{ query.text }}</pre>
+            {% set result = query.result %}
+            <table class="px-doc__table">
+                <thead><tr>{% for column in result.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+                <tbody>
+                    {% for row in result.rows %}
+                        <tr>{% for value in row %}<td>{{ value is null ? 'NULL' : value }}</td>{% endfor %}</tr>
+                    {% else %}
+                        <tr><td colspan="{{ result.columns|length }}">Aucune ligne.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endfor %}
+    </article>
+{% endblock %}

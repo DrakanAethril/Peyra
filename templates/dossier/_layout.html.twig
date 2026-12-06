@@ -55,11 +55,11 @@
 {% block context_bar %}
     {% if dossier_exam and dossier_exam.time.finished %}
         {% if dossier_exam.session.author == app.user %}
-            <twig:Px:ContextBar tone="exam" backLabel="Revenir à l’épreuve" backHref="{{ path('app_exam', {id: dossier_exam.session.id}) }}">{{ include('exam/_frozen.html.twig') }}</twig:Px:ContextBar>
+            <twig:Px:ContextBar tone="exam" backLabel="Revenir à l’épreuve" backHref="{{ path('app_exam', {id: dossier_exam.session.id}) }}">{{ include('exam/_frozen.html.twig') }} · <a class="px-link" href="{{ path('app_exam_productions', {dossier: dossier.id}) }}">Productions à imprimer</a></twig:Px:ContextBar>
         {% elseif view.teacher %}
             <twig:Px:ContextBar tone="exam" backLabel="Revenir à l’accueil" backHref="{{ path('app_teacher_home') }}">{{ include('exam/_frozen.html.twig') }} · {{ view.holderNames }}</twig:Px:ContextBar>
         {% else %}
-            <twig:Px:ContextBar tone="exam" backLabel="Revenir à mes dossiers" backHref="{{ path('app_student_dossiers') }}">{{ include('exam/_frozen.html.twig') }}</twig:Px:ContextBar>
+            <twig:Px:ContextBar tone="exam" backLabel="Revenir à mes dossiers" backHref="{{ path('app_student_dossiers') }}">{{ include('exam/_frozen.html.twig') }} · <a class="px-link" href="{{ path('app_exam_productions', {dossier: dossier.id}) }}">Productions à imprimer</a></twig:Px:ContextBar>
         {% endif %}
     {% elseif dossier.kind.value == 'sage_deposit' %}
         {% set sage_deposit = sage_deposit_of(dossier) %}

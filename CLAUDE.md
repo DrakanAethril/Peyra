@@ -1391,6 +1391,13 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   resumptions - a silence of more than 90 s of the candidate's own time, journalled, offered back until an extension.
   `ExamSessions::extend()` / `suspend()` / `resume()` / `close()` are the doors (reason required; closing writes the never
   started absent and deletes nothing).
+- **Productions and hand-in** (step 6.1e): `/d/{dossier}/exam/productions` lists, once the candidate's time is over, the PDFs the
+  session expects (`ExamProductions`: the dossier's own routes at their default window, never a new computation); `ExamHandIn`
+  makes the hand-in PDF on request (`/teacher/exams/{id}/candidates/{candidate}/rendu.pdf`, author only): a cover, then each
+  production **asked of its own screen as a sub-request** inside `DossierContext::within()` (listeners skip sub-requests, so
+  the dossier and its filter are entered by hand), then the saved SQL queries; a production too long, empty or failed becomes
+  a page that says so. `exam_banner()` (Twig) puts « candidate · exam » in the header of every PDF of an exam dossier
+  (`doc/_document`, `doc/_report`). A component's prop (`:rows`) shadows a template variable of the same name inside its slot.
 
 ## Référentiel and assistance levels (built at step 2.8)
 

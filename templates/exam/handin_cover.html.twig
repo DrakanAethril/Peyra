@@ -1,0 +1,56 @@
+{#
+ # The cover of a candidate's hand-in (lot 6, step 6.1e): the exam, the candidate, the time granted with
+ # every extension and every suspension and its reason, the start and the end, the dossier's date and the
+ # instant this PDF was produced. Real times, the server's; the dossier's date is the dossier's.
+ # Context: session, candidate, time (ExamTime), granted (text), productions (labels), produced_at.
+ #}
+{% extends 'doc/_document.html.twig' %}
+
+{% block title %}Dossier de rendu · {{ candidate.student.displayName }} · {{ session.title }}{% endblock %}
+{% block page_style %}<style>@page { size: A4 portrait; margin: 14mm 14mm 16mm; }</style>{% endblock %}
+
+{% block body %}
+    {% set ended = time.endedAt ? date(time.endedAt) : null %}
+    <article class="px-doc">
+        <p class="px-doc__subtitle">Dossier de rendu · {{ session.kind.label }}</p>
+        <h1 class="px-doc__title">{{ session.title }}</h1>
+        <p class="px-doc__subtitle">{{ candidate.student.displayName }} · {{ session.schoolClass.name }}</p>
+
+        <h2 class="px-doc__section">L’épreuve</h2>
+        <table class="px-doc__table">
+            <colgroup><col style="width: 34%"><col></colgroup>
+            <tbody>
+                <tr><th scope="row">Épreuve</th><td>{{ session.title }} ({{ session.kind.label|lower }})</td></tr>
+                <tr><th scope="row">Candidat</th><td>{{ candidate.student.displayName }}</td></tr>
+                <tr><th scope="row">Classe</th><td>{{ session.schoolClass.name }}</td></tr>
+                <tr><th scope="row">Sujet</th><td>{{ session.mission.title }}</td></tr>
+                <tr><th scope="row">Date du dossier</th><td>{{ dossier_date|date_fr }}</td></tr>
+            </tbody>
+        </table>
+
+        <h2 class="px-doc__section">Le temps</h2>
+        <table class="px-doc__table">
+            <colgroup><col style="width: 34%"><col></colgroup>
+            <tbody>
+                <tr><th scope="row">Départ</th><td>{{ candidate.startedAt|date_fr }} à {{ candidate.startedAt|clock }}</td></tr>
+                <tr><th scope="row">Temps accordé</th><td>{{ granted }}</td></tr>
+                {% for extension in candidate.extensions %}
+                    <tr><th scope="row">Prolongation</th><td>{{ extension.minutes }} min, le {{ extension.grantedAt|date_fr }} à {{ extension.grantedAt|clock }} · {{ extension.reason }}</td></tr>
+                {% endfor %}
+                {% for suspension in session.suspensions %}
+                    <tr><th scope="row">Suspension</th><td>de {{ suspension.startedAt|clock }}{% if suspension.endedAt %} à {{ suspension.endedAt|clock }}{% else %}, sans reprise{% endif %} le {{ suspension.startedAt|date_fr }} · {{ suspension.reason }}</td></tr>
+                {% endfor %}
+                <tr><th scope="row">{{ time.submitted ? 'Rendu' : 'Échéance' }}</th><td>{% if ended %}{{ ended|date_fr }} à {{ ended|clock }}{{ time.submitted ? ' (travail rendu)' : ' (temps écoulé)' }}{% else %}en cours{% endif %}</td></tr>
+            </tbody>
+        </table>
+
+        <h2 class="px-doc__section">Productions rassemblées</h2>
+        {% if productions is empty %}
+            <p>Aucune production n’était attendue de cette épreuve.</p>
+        {% else %}
+            <ul>{% for label in productions %}<li>{{ label }}</li>{% endfor %}</ul>
+        {% endif %}
+
+        <p class="px-doc__legal">Document établi le {{ produced_at|date_fr }} à {{ produced_at|clock }} par Peyra, PGI pédagogique, pour un dossier d’entraînement : ce que le dossier contenait quand il a été figé. Les heures sont celles du serveur.</p>
+    </article>
+{% endblock %}

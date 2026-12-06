@@ -125,6 +125,19 @@ class ExamCandidate
         $this->extensions->add($extension);
     }
 
+    /**
+     * The extensions granted to them, oldest first (the hand-in's cover says each with its reason).
+     *
+     * @return list<ExamExtension>
+     */
+    public function getExtensions(): array
+    {
+        $all = $this->extensions->toArray();
+        usort($all, static fn (ExamExtension $a, ExamExtension $b): int => [$a->getGrantedAt(), $a->getId()] <=> [$b->getGrantedAt(), $b->getId()]);
+
+        return $all;
+    }
+
     /** The minutes of the extensions granted to them. */
     public function getExtensionMinutes(): int
     {

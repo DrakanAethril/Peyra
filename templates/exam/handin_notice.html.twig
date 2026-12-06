@@ -1,0 +1,13 @@
+{# A production the hand-in could not gather (lot 6, step 6.1e): a page that says so, so the hand-in comes out all the same. #}
+{% extends 'doc/_document.html.twig' %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_style %}<style>@page { size: A4 portrait; margin: 14mm 14mm 16mm; }</style>{% endblock %}
+
+{% block body %}
+    <article class="px-doc">
+        <p class="px-doc__subtitle">Dossier de rendu · {{ student }}</p>
+        <h1 class="px-doc__title">{{ title }}</h1>
+        <p class="px-doc__clause">{{ sentence }}</p>
+    </article>
+{% endblock %}

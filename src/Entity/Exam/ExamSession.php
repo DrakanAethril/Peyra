@@ -254,6 +254,19 @@ class ExamSession
     }
 
     /**
+     * The suspensions, oldest first (the hand-in's cover says each with its reason).
+     *
+     * @return list<ExamSuspension>
+     */
+    public function getSuspensions(): array
+    {
+        $all = $this->suspensions->toArray();
+        usort($all, static fn (ExamSuspension $a, ExamSuspension $b): int => [$a->getStartedAt(), $a->getId()] <=> [$b->getStartedAt(), $b->getId()]);
+
+        return $all;
+    }
+
+    /**
      * The suspensions as the clock reads them.
      *
      * @return list<array{int, int|null}> each [start, end or null while open], epoch seconds
