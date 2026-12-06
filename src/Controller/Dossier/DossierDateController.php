@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Security\Voter\DossierVoter;
 use App\Service\Dossier\DossierDates;
+use App\Service\Exam\ExamRefused;
 use App\Service\Shared\DateValue;
 use App\Service\Shared\PostValue;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,11 +36,17 @@ final class DossierDateController extends AbstractController
         $to = DateValue::parse(PostValue::trimmed($request, 'date'));
         if (null === $to) {
             $this->addFlash('status', 'Date du dossier inchangée : saisissez un jour du calendrier (JJ/MM/AAAA).');
-        } elseif (null === $dates->move($dossier, $to, $me, $clock->now())) {
-            $this->addFlash('status', 'Date du dossier inchangée : c’est déjà le '.$to->format('d/m/Y').'.');
         } else {
-            $entityManager->flush();
-            $this->addFlash('status', 'Date du dossier : '.$to->format('d/m/Y').'.');
+            try {
+                if (null === $dates->move($dossier, $to, $me, $clock->now())) {
+                    $this->addFlash('status', 'Date du dossier inchangée : c’est déjà le '.$to->format('d/m/Y').'.');
+                } else {
+                    $entityManager->flush();
+                    $this->addFlash('status', 'Date du dossier : '.$to->format('d/m/Y').'.');
+                }
+            } catch (ExamRefused $refused) {
+                $this->addFlash('status', $refused->getMessage());
+            }
         }
 
         return $this->redirect(self::backTo($dossier, PostValue::trimmed($request, 'return')), Response::HTTP_SEE_OTHER);

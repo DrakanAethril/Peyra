@@ -7,6 +7,7 @@ namespace App\Repository\Exam;
 use App\Entity\Dossier\Distribution;
 use App\Entity\Exam\ExamSession;
 use App\Entity\Identity\SchoolClass;
+use App\Entity\Mission\MissionAssignment;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -34,6 +35,11 @@ final class ExamSessionRepository extends ServiceEntityRepository
     public function findOneByDistribution(Distribution $distribution): ?ExamSession
     {
         return $this->findOneBy(['distribution' => $distribution]);
+    }
+
+    public function findOneByAssignment(MissionAssignment $assignment): ?ExamSession
+    {
+        return $this->findOneBy(['assignment' => $assignment]);
     }
 
     public function findOneByPrepareKey(string $key): ?ExamSession

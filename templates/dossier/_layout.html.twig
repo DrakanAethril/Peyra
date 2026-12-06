@@ -12,6 +12,8 @@
    the chip of the time left beside the date, the subject in place of the mission, the frozen ribbon after. #}
 {% set dossier_exam = exam_of(dossier) %}
 {% set shell_class = dossier_exam and dossier_exam.time.underWay ? 'px-shell--exam' : '' %}
+{# Its candidate while their time runs is confined to it (step 6.1c): the switcher shows it alone, the avatar's menu only signs out. #}
+{% set exam_confined = dossier_exam and dossier_exam.time.underWay and dossier_exam.isCandidate(app.user) %}
 {% set rail_home = path('app_dossier_dashboard', {dossier: dossier.id}) %}
 
 {% block title %}{{ dossier_title }} · {{ dossier.name }} · Peyra{% endblock %}

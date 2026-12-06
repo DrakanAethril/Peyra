@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository\Exam;
 
+use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\DistributionCopy;
 use App\Entity\Exam\ExamCandidate;
 use App\Entity\Exam\ExamSession;
@@ -59,6 +60,64 @@ final class ExamCandidateRepository extends ServiceEntityRepository
             ->leftJoin('c.extensions', 'x')
             ->andWhere('IDENTITY(copy.dossier) IN (:dossiers)')->setParameter('dossiers', $dossierIds)
             ->getQuery()->getResult();
+    }
+
+    /**
+     * A student's candidacies whose time may still run: started, neither handed in nor written as
+     * ended, with all their clock reads (the exam's confinement, « Se connecter en tant que »).
+     *
+     * @return list<ExamCandidate>
+     */
+    public function findStartedOpenForStudent(User $student): array
+    {
+        /* @var list<ExamCandidate> */
+        return $this->createQueryBuilder('c')
+            ->addSelect('s', 'copy', 'sus', 'x')
+            ->join('c.session', 's')
+            ->join('c.copy', 'copy')
+            ->leftJoin('s.suspensions', 'sus')
+            ->leftJoin('c.extensions', 'x')
+            ->andWhere('c.student = :student')->setParameter('student', $student)
+            ->andWhere('c.startedAt IS NOT NULL')
+            ->andWhere('c.submittedAt IS NULL')
+            ->andWhere('c.settledAt IS NULL')
+            ->andWhere('copy.dossier IS NOT NULL')
+            ->getQuery()->getResult();
+    }
+
+    /** Whether the dossier's candidate has started - a scalar read: no entity enters the unit of work. */
+    public function hasStartedInDossier(int $dossierId): bool
+    {
+        return null !== $this->createQueryBuilder('c')
+            ->select('c.id')
+            ->join('c.copy', 'copy')
+            ->andWhere('IDENTITY(copy.dossier) = :dossier')->setParameter('dossier', $dossierId)
+            ->andWhere('c.startedAt IS NOT NULL')
+            ->setMaxResults(1)
+            ->getQuery()->getOneOrNullResult();
+    }
+
+    /** Whether a candidate of the distribution's exam has started - a scalar read, like the one above. */
+    public function hasStartedInDistribution(Distribution $distribution): bool
+    {
+        return null !== $this->createQueryBuilder('c')
+            ->select('c.id')
+            ->join('c.session', 's')
+            ->andWhere('s.distribution = :distribution')->setParameter('distribution', $distribution)
+            ->andWhere('c.startedAt IS NOT NULL')
+            ->setMaxResults(1)
+            ->getQuery()->getOneOrNullResult();
+    }
+
+    /** Whether one of the session's candidates has started (its first start was given). */
+    public function hasStartedCandidate(ExamSession $session): bool
+    {
+        return null !== $this->createQueryBuilder('c')
+            ->select('c.id')
+            ->andWhere('c.session = :session')->setParameter('session', $session)
+            ->andWhere('c.startedAt IS NOT NULL')
+            ->setMaxResults(1)
+            ->getQuery()->getOneOrNullResult();
     }
 
     /**

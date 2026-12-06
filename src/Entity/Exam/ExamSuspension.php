@@ -21,7 +21,7 @@ class ExamSuspension
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'suspensions')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ExamSession $session;
 

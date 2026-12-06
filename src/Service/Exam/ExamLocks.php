@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace App\Service\Exam;
 
+use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Exam\ExamCandidate;
+use App\Entity\Exam\ExamSession;
+use App\Entity\Identity\User;
+use App\Entity\Mission\MissionAssignment;
 use App\Repository\Exam\ExamCandidateRepository;
+use App\Repository\Exam\ExamSessionRepository;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
@@ -15,13 +20,31 @@ use Symfony\Contracts\Service\ResetInterface;
  * and request - one query, the session, its suspensions and the candidate's extensions joined -, the
  * time is computed at the `now` the caller passes (ExamClock), since a gesture of the request may have
  * moved the candidate's facts. Reset between requests (worker mode).
+ *
+ * It is also what the doors an exam closes ask (step 6.1c): `refusal()` once the candidate started
+ * (restore points, the dossier's date, its deletion), `sessionRefusal()` / `distributionRefusal()` once
+ * the session's first start was given (the reset to the starting state, the distribution's date and
+ * withdrawal), `examOf()` for a mission given to an exam (comments, pièces sent), `underWayFor()` for a
+ * student whose time runs (the confinement, « Se connecter en tant que »).
  */
 final class ExamLocks implements ResetInterface
 {
+    /** Once a candidate started: their dossier changes by their own work alone, while their time runs. */
+    public const string STARTED = 'Ce dossier est celui d’une épreuve commencée : il ne change plus que par le travail de son candidat.';
+
+    /** Once the session's first start was given: its distribution stays as it is. */
+    public const string SESSION_STARTED = 'Cette distribution est celle d’une épreuve commencée : ni sa date, ni ses dossiers ne se changent plus.';
+
     /** @var array<int, ExamCandidate|null> by dossier id */
     private array $candidates = [];
 
-    public function __construct(private readonly ExamCandidateRepository $repository)
+    /** @var array<int, true> by session id, the sessions whose first start was given */
+    private array $started = [];
+
+    /** @var array<int, list<ExamCandidate>> by student id */
+    private array $open = [];
+
+    public function __construct(private readonly ExamCandidateRepository $repository, private readonly ExamSessionRepository $sessions)
     {
     }
 
@@ -91,9 +114,81 @@ final class ExamLocks implements ResetInterface
         );
     }
 
+    /** The sentence that refuses a gesture on the dossier once its candidate started, else null. */
+    public function refusal(Dossier $dossier): ?string
+    {
+        $id = $dossier->getId();
+        if (null === $id) {
+            return null;
+        }
+        // A dossier not looked up yet is asked by a scalar read: the doors that delete (DossierEraser) must
+        // not bring back into the unit of work an exam it has just let go.
+        $started = \array_key_exists($id, $this->candidates)
+            ? true === $this->candidates[$id]?->hasStarted()
+            : $this->repository->hasStartedInDossier($id);
+
+        return $started ? self::STARTED : null;
+    }
+
+    /** The sentence that refuses a gesture on the dossier once its exam's first start was given, else null. */
+    public function sessionRefusal(Dossier $dossier): ?string
+    {
+        $candidate = $this->candidateOf($dossier);
+
+        return null !== $candidate && $this->hasStarted($candidate->getSession()) ? self::SESSION_STARTED : null;
+    }
+
+    /** The sentence that refuses a gesture on an exam's distribution once its first start was given, else null. */
+    public function distributionRefusal(Distribution $distribution): ?string
+    {
+        return $this->repository->hasStartedInDistribution($distribution) ? self::SESSION_STARTED : null;
+    }
+
+    /** The exam a mission was given to, null for a mission given to an ordinary distribution. */
+    public function examOf(MissionAssignment $assignment): ?ExamSession
+    {
+        return $this->sessions->findOneByAssignment($assignment);
+    }
+
+    /** The exam the student sits now, their time running or held by a suspension; null otherwise. */
+    public function underWayFor(User $student, \DateTimeImmutable $now): ?ExamLock
+    {
+        $id = (int) $student->getId();
+        if (!\array_key_exists($id, $this->open)) {
+            $this->open[$id] = $this->repository->findStartedOpenForStudent($student);
+            foreach ($this->open[$id] as $candidate) {
+                $dossierId = $candidate->getDossier()?->getId();
+                if (null !== $dossierId && !\array_key_exists($dossierId, $this->candidates)) {
+                    $this->candidates[$dossierId] = $candidate;
+                }
+            }
+        }
+        foreach ($this->open[$id] as $candidate) {
+            $time = self::timeOf($candidate, $now);
+            if ($time->isUnderWay()) {
+                return new ExamLock($candidate, $time);
+            }
+        }
+
+        return null;
+    }
+
     public function reset(): void
     {
         $this->candidates = [];
+        $this->started = [];
+        $this->open = [];
+    }
+
+    /** Memoised once true only: a first start is never undone, a gesture of the request may give it. */
+    private function hasStarted(ExamSession $session): bool
+    {
+        $id = (int) $session->getId();
+        if (!isset($this->started[$id]) && $this->repository->hasStartedCandidate($session)) {
+            $this->started[$id] = true;
+        }
+
+        return $this->started[$id] ?? false;
     }
 
     /** @param list<int> $dossierIds */

@@ -1373,6 +1373,18 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   time runs, 409 for every write once over; `DossierVoter` refuses EDIT and SET_DATE after the start but the candidate's EDIT
   while it runs. `ExamSessions::start()`, `ExamCandidates::submit()` and `ExamSettlements::settle()` take the session's lock
   (`ExamSessions::lockKey()`); the settlement only writes what the deadline decided (scheduled `app:exam:settle`).
+- **What an exam cuts** (step 6.1c): the session's level and behaviour come before the student's and the mission's
+  (`StudentAssistanceLevels`, `MissionBehaviours`); guided entry is closed in an exam dossier
+  (`CurrentMission::guidedEntryOpen()`, the one question the entry screens ask). `ExamConfinement` (kernel.request,
+  priority 5) keeps a student whose time runs or is suspended inside `/d/{examDossier}`: a page elsewhere redirects to its
+  dashboard, any other request 404; the envelope follows (static switcher, user menu reduced to « Se déconnecter », no
+  restore points tab nor Ctrl K entry). Every door that acts on a candidate's dossier once started asks `ExamLocks`
+  (`refusal()`, `sessionRefusal()`, `distributionRefusal()`, the sentences `STARTED` / `SESSION_STARTED`): restore points,
+  restorations, batch reset, date moves, distribution date and withdrawal, erasing, impersonation (`ImpersonationRule`);
+  comments and pièces never reach an exam; Classe › Suivi of an exam leads to the exam's sheet. `ExamFrozenRoutesTest`
+  walks every writing route carrying `{dossier}` on a frozen exam dossier: a new route is covered without being named.
+  Tests prepare an exam with `Tests\Support\PreparesExam`. A door reached after the entity manager was cleared reads the
+  lock by scalar query (`hasStartedInDossier()`), never by loading the session, which would re-manage a detached one.
 
 ## Référentiel and assistance levels (built at step 2.8)
 

@@ -114,8 +114,12 @@ final class DistributionsController extends AbstractController
         if (null === $to) {
             $this->addFlash('status', 'Dates inchangées : saisissez un jour du calendrier (JJ/MM/AAAA).');
         } else {
-            $counts = $distributions->moveDate($distribution, $to, $me, $clock->now(), fn (Dossier $dossier): bool => $this->isGranted(DossierVoter::SET_DATE, $dossier));
-            $this->addFlash('status', Distributions::dateSentence($to, $counts));
+            try {
+                $counts = $distributions->moveDate($distribution, $to, $me, $clock->now(), fn (Dossier $dossier): bool => $this->isGranted(DossierVoter::SET_DATE, $dossier));
+                $this->addFlash('status', Distributions::dateSentence($to, $counts));
+            } catch (DistributionRefused $refused) {
+                $this->addFlash('status', $refused->getMessage());
+            }
         }
 
         return $this->redirectToRoute('app_library_distribution', ['id' => $distribution->getId()], Response::HTTP_SEE_OTHER);

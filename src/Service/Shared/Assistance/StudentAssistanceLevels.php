@@ -10,6 +10,7 @@ use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Dossier\DossierKind;
 use App\Repository\Dossier\DossierMemberRepository;
 use App\Service\Accounting\Entry\AssistanceLevels;
+use App\Service\Exam\ExamLocks;
 use App\Service\Mission\CurrentMission;
 use Symfony\Bundle\SecurityBundle\Security;
 
@@ -18,7 +19,8 @@ use Symfony\Bundle\SecurityBundle\Security;
  * surchargeable par étudiant »): the student's own level when they have one, else the level of the
  * mission the dossier plays (CurrentMission, step 2.9a), else « Avertissements ». Whose own level: a student's dossier, its
  * student's, whoever opens it (a teacher sees what the student works with); a group's dossier, the
- * member working in it; a template, nobody's.
+ * member working in it; a template, nobody's. An exam candidate's dossier is worked at the exam's level
+ * before anything else (lot 6, step 6.1c), from the preparation to the frozen dossier read afterwards.
  */
 final readonly class StudentAssistanceLevels implements AssistanceLevels
 {
@@ -31,13 +33,17 @@ final readonly class StudentAssistanceLevels implements AssistanceLevels
         private Security $security,
         private DossierMemberRepository $members,
         private CurrentMission $missions,
+        private ExamLocks $exams,
     ) {
     }
 
     /** @phpstan-impure it reads who is working, whose level may change between two calls */
     public function for(Dossier $dossier): AssistanceLevel
     {
-        return $this->studentOf($dossier)?->getAssistanceLevel() ?? $this->missions->of($dossier)?->getAssistanceLevel() ?? self::DEFAULT;
+        return $this->exams->candidateOf($dossier)?->getSession()->getAssistanceLevel()
+            ?? $this->studentOf($dossier)?->getAssistanceLevel()
+            ?? $this->missions->of($dossier)?->getAssistanceLevel()
+            ?? self::DEFAULT;
     }
 
     private function studentOf(Dossier $dossier): ?User
