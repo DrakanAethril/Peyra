@@ -14,8 +14,10 @@ use App\Repository\Document\PieceDispatchRepository;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Repository\Mission\MissionCommentRepository;
+use App\Repository\Mission\SageDepositRepository;
 use App\Security\Voter\DistributionVoter;
 use App\Security\Voter\DossierVoter;
+use App\Security\Voter\SageDepositVoter;
 use App\Service\Dossier\Distribution\Distributions;
 use App\Service\Mission\Correction\MissionCorrections;
 use App\Service\Mission\Correction\PieceGap;
@@ -24,6 +26,7 @@ use App\Service\Mission\Follow\MissionFollowBoard;
 use App\Service\Mission\Follow\PieceDispatches;
 use App\Service\Mission\Follow\PieceDispatchQueue;
 use App\Service\Mission\MissionRefused;
+use App\Service\Mission\Sage\SageDepositTarget;
 use App\Service\Shared\DateValue;
 use App\Service\Shared\PostValue;
 use App\Service\Shared\QueryValue;
@@ -48,7 +51,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class MissionFollowController extends AbstractController
 {
     #[Route('', name: 'app_mission_follow', methods: ['GET'])]
-    public function show(int $id, Request $request, MissionAssignmentRepository $assignments, MissionFollowBoard $board, PieceDispatches $pieces, PieceDispatchRepository $dispatches, PieceDispatchQueue $queue, MissionCorrections $corrections, ClockInterface $clock): Response
+    public function show(int $id, Request $request, MissionAssignmentRepository $assignments, MissionFollowBoard $board, PieceDispatches $pieces, PieceDispatchRepository $dispatches, PieceDispatchQueue $queue, MissionCorrections $corrections, SageDepositRepository $sageDeposits, ClockInterface $clock): Response
     {
         $assignment = $this->assignment($id, $assignments);
         $now = $clock->now();
@@ -95,6 +98,7 @@ final class MissionFollowController extends AbstractController
             'compared' => $compared->hasAnswerKey,
             'conforming' => $conforming,
             'discarded_wrongly' => $wrongly,
+            'sage' => $this->sage($assignment, $view->rows[0]->dossier ?? null, $sageDeposits),
         ]);
     }
 
@@ -186,5 +190,23 @@ final class MissionFollowController extends AbstractController
         if (!$this->isCsrfTokenValid('mission-follow-'.$assignment->getId(), $request->request->getString('_token'))) {
             throw new NotFoundHttpException('A stale form.');
         }
+    }
+
+    /**
+     * A mission played on Sage: each copy's latest deposit and whether the teacher may deposit for them
+     * (the voter answers the same for every copy of the distribution); null for a mission played in Peyra.
+     *
+     * @return array{deposits: array<int, \App\Entity\Mission\SageDeposit>, may: bool}|null
+     */
+    private function sage(MissionAssignment $assignment, ?Dossier $first, SageDepositRepository $deposits): ?array
+    {
+        if (!$assignment->getMission()->isOnSage()) {
+            return null;
+        }
+
+        return [
+            'deposits' => $deposits->findLatestByCopy($assignment),
+            'may' => null !== $first && $this->isGranted(SageDepositVoter::DEPOSIT, new SageDepositTarget($assignment, $first)),
+        ];
     }
 }
