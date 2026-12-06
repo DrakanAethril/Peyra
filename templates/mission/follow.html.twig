@@ -115,12 +115,12 @@
                                 </td>
                                 <td>
                                     {% if row.tasks is empty %}<span class="px-u-muted">—</span>{% else %}
-                                        <ol class="px-segments" role="img" aria-label="{{ row.tasksSentence }}">
+                                        <span role="img" aria-label="{{ row.tasksSentence }}"><ol class="px-segments" aria-hidden="true">
                                             {% for task in row.tasks %}
                                                 {% set blocked_here = task.current and row.blockedMinutes is not null %}
                                                 <li class="{{ task.done ? 'is-done' : (blocked_here ? 'is-blocked' : '') }}" title="Tâche {{ loop.index }} : {{ task.done ? 'faite' : (blocked_here ? 'bloquée depuis ' ~ row.blockedMinutes|duration : (task.current ? 'en cours' : 'pas commencée')) }}"></li>
                                             {% endfor %}
-                                        </ol>
+                                        </ol></span>
                                     {% endif %}
                                 </td>
                                 {% if compared %}<td class="px-u-num">{{ conforming[row.dossier.id] ?? '—' }}</td>{% endif %}
@@ -144,9 +144,13 @@
                                     {% elseif row.state.value == 'submitted' %}<twig:Px:Badge :tone="row.state.badgeTone" label="Rendue à {{ row.submittedAt|clock }}"/>{% if row.late %} <twig:Px:Badge tone="warning">en retard</twig:Px:Badge>{% endif %}
                                     {% else %}<twig:Px:Badge :of="row.state"/>{% endif %}
                                 </td>
-                                {% if sage %}<td class="px-u-nowrap">{% include 'mission/sage/_deposit_state.html.twig' with {deposit: sage.deposits[row.dossier.id] ?? null, copy: row.dossier} only %}</td>{% endif %}
+                                {% if sage %}<td>
+                                    <span class="px-stack px-stack--tight">
+                                        <span class="px-u-nowrap">{% include 'mission/sage/_deposit_state.html.twig' with {deposit: sage.deposits[row.dossier.id] ?? null, copy: row.dossier} only %}</span>
+                                        {% if sage.may %}<twig:Px:Button size="sm" variant="quiet" icon="upload" href="{{ path('app_mission_sage', {dossier: row.dossier.id}) }}" aria-label="Déposer pour l’étudiant : {{ row.displayName }}">Déposer pour l’étudiant</twig:Px:Button>{% endif %}
+                                    </span>
+                                </td>{% endif %}
                                 <td class="px-u-right px-u-nowrap">
-                                    {% if sage and sage.may %}<twig:Px:Button size="sm" variant="quiet" icon="upload" href="{{ path('app_mission_sage', {dossier: row.dossier.id}) }}">Déposer pour l’étudiant</twig:Px:Button>{% endif %}
                                     <twig:Px:Button size="sm" variant="quiet" icon="pencil" href="{{ path('app_mission_follow_comment', {id: assignment.id, target: row.dossier.id}) }}">Commenter</twig:Px:Button>
                                     <twig:Px:Button size="sm" icon="external-link" href="{{ path('app_dossier_dashboard', {dossier: row.dossier.id}) }}" target="_blank" rel="noopener">Ouvrir le dossier</twig:Px:Button>
                                 </td>

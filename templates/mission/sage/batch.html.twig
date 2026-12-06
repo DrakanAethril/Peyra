@@ -35,7 +35,8 @@
         {% endif %}
         <p class="px-u-muted">Chaque fichier a été lu : seuls ceux qui ont un étudiant sont déposés, au nom de l’enseignant. Un export déjà déposé pour l’étudiant est remplacé par le nouveau.</p>
 
-        <form method="post" action="{{ page_url }}" id="sage-batch-confirm" data-turbo="false" novalidate>
+        <form method="post" action="{{ page_url }}" id="sage-batch-confirm" data-turbo="false" novalidate data-controller="pending-submit" data-action="submit->pending-submit#submit" data-pending-submit-text-value="Dépôt des exports en cours : comptez quelques secondes pour une classe entière. Ne quittez pas la page.">
+            <p class="px-u-muted" role="status" aria-live="polite" data-pending-submit-target="message" hidden></p>
             <input type="hidden" name="_token" value="{{ csrf_token('mission-follow-' ~ assignment.id) }}">
             <twig:Px:Card :flush="true" title="Fichiers reçus" meta="{{ batch.files|length }}">
                 <twig:Px:Table caption="Les exports Sage reçus et l’étudiant de chacun">

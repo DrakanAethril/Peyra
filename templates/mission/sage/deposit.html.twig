@@ -33,7 +33,8 @@
 
         <twig:Px:Card title="Mon fichier">
             {% if may %}
-                <form method="post" action="{{ path('app_mission_sage', {dossier: dossier.id}) }}" enctype="multipart/form-data" id="sage-deposit-form" class="px-stack" data-turbo="false" novalidate data-controller="focus-error">
+                <form method="post" action="{{ path('app_mission_sage', {dossier: dossier.id}) }}" enctype="multipart/form-data" id="sage-deposit-form" class="px-stack" data-turbo="false" novalidate data-controller="focus-error pending-submit" data-action="submit->pending-submit#submit" data-pending-submit-text-value="Lecture de votre export en cours : quelques secondes. Ne quittez pas la page.">
+                    <p class="px-u-muted" role="status" aria-live="polite" data-pending-submit-target="message" hidden></p>
                     <input type="hidden" name="_token" value="{{ csrf_token('sage-deposit-' ~ dossier.id) }}">
                     {% if error %}<twig:Px:Alert tone="danger" title="Rien n’est déposé">Corrigez le point ci-dessous, puis déposez de nouveau le fichier.</twig:Px:Alert>{% endif %}
                     <twig:Px:Field id="file" label="Export de Sage (FEC)" :required="true" :error="error" hint="Un fichier .txt ou .csv de dix mégaoctets au plus, de dix mille écritures au plus.">

@@ -181,6 +181,8 @@ final class SageDepositScreenTest extends WebTestCase
         self::assertStringContainsString('n’a pas pu être fabriqué', $crawler->filter('main')->text());
         $form = $crawler->filter('form[action$="/retry"]');
         self::assertCount(1, $form);
+        // A failed deposit took no entry: it shows no figure claiming a result.
+        self::assertCount(0, $crawler->filter('.px-kpis'));
         $client->request('POST', (string) $form->attr('action'), ['_token' => (string) $form->filter('input[name=_token]')->attr('value')]);
         self::assertResponseRedirects('/d/'.$id.'/mission/sage/'.$deposit->getId());
         // Made once the answer left (kernel.terminate).

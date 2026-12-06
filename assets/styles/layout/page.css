@@ -97,6 +97,11 @@
         min-width: 0;
     }
 
+    .px-stack--tight {
+        gap: var(--px-space-4);
+        justify-items: start;
+    }
+
     /* A row of inline things that wraps: buttons, pills, keys. */
     .px-cluster {
         display: flex;
