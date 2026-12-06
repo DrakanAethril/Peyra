@@ -28,6 +28,8 @@ final class CompanyDraft
     public string $city = '';
     public string $vatRegime = '';
     public string $profitTaxRegime = '';
+    public string $rcsCity = '';
+    public string $iban = '';
 
     /** @var array<string, string> by field */
     public array $errors = [];
@@ -48,6 +50,8 @@ final class CompanyDraft
         $draft->city = $company->getCity();
         $draft->vatRegime = $company->getVatRegime()->value;
         $draft->profitTaxRegime = $company->getProfitTaxRegime()->value;
+        $draft->rcsCity = $company->getRcsCity() ?? '';
+        $draft->iban = $company->getIban() ?? '';
 
         return $draft;
     }
@@ -68,6 +72,8 @@ final class CompanyDraft
         $draft->city = PostValue::trimmed($request, 'city');
         $draft->vatRegime = PostValue::trimmed($request, 'vatRegime');
         $draft->profitTaxRegime = PostValue::trimmed($request, 'profitTaxRegime');
+        $draft->rcsCity = PostValue::trimmed($request, 'rcsCity');
+        $draft->iban = PostValue::trimmed($request, 'iban');
         $draft->capitalCents = PostValue::cents($request, 'capital');
 
         return $draft;

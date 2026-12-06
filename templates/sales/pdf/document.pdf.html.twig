@@ -58,7 +58,7 @@
                     <p>{{ company.street }}</p>
                     {% if company.street2 %}<p>{{ company.street2 }}</p>{% endif %}
                     <p>{{ company.postalCode }} {{ company.city }}</p>
-                    <p>{{ company.legalForm.shortName }} au capital de {{ company.capital|amount_eur }} · SIRET {{ company.siret }}</p>
+                    <p>{{ company.legalForm.shortName }} au capital de {{ company.capital|amount_eur }} · SIRET {{ company.siret }}{% if company.rcsCity %} · RCS {{ company.rcsCity }}{% endif %}</p>
                     {% if company.vatNumber %}<p>TVA intracommunautaire {{ company.vatNumber }}</p>{% endif %}
                 </div>
             </div>
