@@ -41,6 +41,7 @@ use App\Repository\Analytics\AnalyticAxisRepository;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Exam\ExamCandidateRepository;
 use App\Repository\Identity\SchoolYearRepository;
+use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Repository\Payroll\PayrollBodyRepository;
 use App\Service\Accounting\Ledger\EntryDraft;
 use App\Service\Accounting\Ledger\EntryLineDraft;
@@ -302,10 +303,14 @@ final class RoleAccessSmokeTest extends WebTestCase
         $client->getContainer()->get(DossierContext::class)->within($saved, static function () use ($client, $saved, $ines): void {
             $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
             $client->getContainer()->get(RegulatorySync::class)->run(new \DateTimeImmutable('2026-11-28 10:00'));
-            $entityManager->persist(new PayrollEstablishment($saved, '8.69', '2.1', null, '151.67'));
+            $entityManager->flush();
+            // The dossier applies IDCC 3222: the establishment's and the fiche's agreement fields are drawn (step 9A.3).
+            $establishment = new PayrollEstablishment($saved, '8.69', '2.1', null, '151.67');
+            $establishment->applyAgreement($client->getContainer()->get(CollectiveAgreementRepository::class)->findOneByIdcc('3222'));
+            $entityManager->persist($establishment);
             $paul = new Employee($saved, 'S001', 'Vasseur', 'Paul', Sex::Male, new \DateTimeImmutable('1988-02-11'), ContractType::Permanent, new \DateTimeImmutable('2012-09-03'));
             $entityManager->persist($paul);
-            $entityManager->persist(new EmploymentTerms($paul, new \DateTimeImmutable('2012-09-03'), 'Chef d’atelier', '', true, WorkingTime::FullTime, '151.67', Money::cents(465_000)));
+            $entityManager->persist(new EmploymentTerms($paul, new \DateTimeImmutable('2012-09-03'), 'Chef d’atelier', '', true, WorkingTime::FullTime, '151.67', Money::cents(465_000), 'C-N8E1'));
             $entityManager->flush();
             // A validated payslip, for its PDF (step 4.4b).
             $book = $client->getContainer()->get(PayslipBook::class);

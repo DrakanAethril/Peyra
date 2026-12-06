@@ -7,7 +7,15 @@
 {% set described = [hint ? id ~ '_hint' : null, error ? id ~ '_error' : null]|filter(v => v is not null)|join(' ') %}
 <select id="{{ id }}" name="{{ name ?? id }}"{{ attributes.defaults({class: 'px-select' ~ (size ? ' px-select--' ~ size : '')}) }}{% if described %} aria-describedby="{{ described }}"{% endif %}{% if error %} aria-invalid="true"{% endif %}{% if required %} required{% endif %}>
     {% if placeholder %}<option value=""{% if value is null or value == '' %} selected{% endif %}>{{ placeholder }}</option>{% endif %}
+    {% set open_group = null %}
     {% for option in options %}
+        {% set group = option.group ?? null %}
+        {% if group != open_group %}
+            {% if open_group is not null %}</optgroup>{% endif %}
+            {% if group is not null %}<optgroup label="{{ group }}">{% endif %}
+            {% set open_group = group %}
+        {% endif %}
         <option value="{{ option.value }}"{% if value is not null and value ~ '' == option.value ~ '' %} selected{% endif %}>{{ option.label }}</option>
     {% endfor %}
+    {% if open_group is not null %}</optgroup>{% endif %}
 </select>

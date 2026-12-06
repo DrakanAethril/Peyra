@@ -1902,6 +1902,10 @@ Reach for these rather than re-implement them; each has its test.
   file. A calculation reads `AgreementTerms::at($agreement, $snapshotOfThePayDay)`: one class per type
   (`Agreement\Clause\*`, rates as fractions, months of an indemnity as exact `BigRational` - « 0.333333 »
   is 1/3); a clause is the key named after its type. An administrator's correction must keep its form.
+  A dossier applies one through `PayrollEstablishment::$agreement` (null = the payroll as before, the value of every
+  existing dossier; a validated payslip is frozen), an employee's terms row carries `agreementLevel` (null without an
+  agreement; a level change is a new row; an empty classification takes the level's; a status against the level's
+  category is signalled, `AgreementLevelChoices`). A dossier copy names the global agreement as the original does.
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'
   (`teacher/_settings_tabs.html.twig`). The list is a millésime (every version applying on a day of
