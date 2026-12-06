@@ -9,16 +9,20 @@ use App\Entity\Identity\SchoolClass;
 use App\Entity\Identity\SchoolYear;
 use App\Entity\Identity\TeacherClass;
 use App\Entity\Identity\User;
+use App\Entity\Mission\SageDeposit;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\ClassLevel;
 use App\Enum\Identity\EnrolmentOrigin;
 use App\Enum\Identity\EntryBasis;
+use App\Enum\Mission\SageDepositState;
 use App\Repository\Analytics\CostStudyRepository;
 use App\Repository\Dossier\DistributionRepository;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Mission\MissionAnswerKeyRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Repository\Mission\MissionProgressRepository;
+use App\Repository\Mission\SageDepositRepository;
+use App\Repository\Mission\SageMissionCorrespondenceRepository;
 use App\Service\Dossier\DossierContext;
 use App\Service\Mission\Correction\SqlCorrections;
 use App\Service\Mission\CurrentMission;
@@ -32,7 +36,8 @@ use Symfony\Component\Console\Tester\CommandTester;
 /**
  * app:dev:dossiers gives each student placed this year their own Menuiserie Vasseur, once, through a
  * distribution whose author is the class's teacher (review 2.12a): never a distribution nobody follows;
- * the distribution plays the mission of lot 2 with its answer key (review 2.12b).
+ * the distribution plays the mission of lot 2 with its answer key (review 2.12b); a first-year class
+ * also plays « Avril sur Sage » on a second distribution (step 8.9).
  */
 final class DevDossiersCommandTest extends KernelTestCase
 {
@@ -47,7 +52,8 @@ final class DevDossiersCommandTest extends KernelTestCase
         $year->markCurrent();
         $class = new SchoolClass($year, 'BTS CG 1', ClassLevel::First, $at);
         $manon = new User('uid:manon', 'manon.chevalier', 'Manon Chevalier', AccountKind::Student, EntryBasis::StudentGroup, ['student', 'cg-1'], $at);
-        foreach ([$year, $class, $manon, new Enrolment($manon, $class, EnrolmentOrigin::Directory, $at, null)] as $entity) {
+        $nathan = new User('uid:nathan', 'nathan.roux', 'Nathan Roux', AccountKind::Student, EntryBasis::StudentGroup, ['student', 'cg-1'], $at);
+        foreach ([$year, $class, $manon, $nathan, new Enrolment($manon, $class, EnrolmentOrigin::Directory, $at, null), new Enrolment($nathan, $class, EnrolmentOrigin::Directory, $at, null)] as $entity) {
             $entityManager->persist($entity);
         }
         $entityManager->flush();
@@ -64,30 +70,47 @@ final class DevDossiersCommandTest extends KernelTestCase
         $entityManager->persist(new TeacherClass($durand, $class, $at, null));
         $entityManager->flush();
         self::assertSame(0, $tester->execute([]));
-        self::assertStringContainsString('1 dossier créé', $tester->getDisplay());
+        // Each student's Menuiserie Vasseur, then a second one for « Avril sur Sage » (step 8.9).
+        self::assertStringContainsString('4 dossiers créés', $tester->getDisplay());
+        self::assertStringContainsString('Mission « Avril sur Sage » donnée à BTS CG 1 (Vasseur sur Sage)', $tester->getDisplay());
         self::assertSame(0, $tester->execute([]));
         self::assertStringContainsString('Chaque étudiant placé a déjà son dossier', $tester->getDisplay());
+        self::assertStringNotContainsString('donnée', $tester->getDisplay(), 'Run twice, it gives nothing again.');
 
         $manon = $entityManager->find(User::class, $manon->getId()) ?? throw new \LogicException('Manon exists.');
         $dossiers = self::getContainer()->get(DossierRepository::class)->findForStudent($manon);
-        self::assertCount(1, $dossiers);
+        self::assertCount(2, $dossiers);
         self::assertSame($year->getId(), $dossiers[0]->getSchoolYear()?->getId(), 'The install clears the entity manager: compared by id.');
         self::assertTrue($dossiers[0]->getSourceTemplate()?->isTemplate());
-        $distributions = self::getContainer()->get(DistributionRepository::class)->findAll();
-        self::assertCount(1, $distributions);
+        $distributions = self::getContainer()->get(DistributionRepository::class)->findBy([], ['id' => 'ASC']);
+        self::assertCount(2, $distributions);
         self::assertSame('prof.durand', $distributions[0]->getAuthor()?->getLogin(), 'The class’s teacher follows it.');
 
         // Review 2.12b: the mission of lot 2 (mission.yaml) given once, its answer key played - the
         // five invoices of April posted, the doublon set aside -, the dossier moved to 10/04/2026,
         // and the first student of the class handing it in after playing it well.
-        $assignments = self::getContainer()->get(MissionAssignmentRepository::class)->findAll();
-        self::assertCount(1, $assignments);
+        $assignments = self::getContainer()->get(MissionAssignmentRepository::class)->findBy([], ['id' => 'ASC']);
+        self::assertCount(2, $assignments);
         self::assertSame('Avril, de la pièce à l’écriture', $assignments[0]->getMission()->getTitle());
         $answerKey = self::getContainer()->get(MissionAnswerKeyRepository::class)->findOneByMission($assignments[0]->getMission());
         self::assertTrue($answerKey?->isRecorded());
         self::assertCount(5, $answerKey->getEntries());
         self::assertSame('2026-04-10', $dossiers[0]->getDossierDate()->format('Y-m-d'));
         self::assertTrue(self::getContainer()->get(MissionProgressRepository::class)->findOneFor($assignments[0], $dossiers[0])?->isSubmitted());
+
+        // Step 8.9: « Avril sur Sage » on the second distribution, its answer key imported from the right
+        // export; Manon deposited the right export, the teacher the one with errors for Nathan through the
+        // batch; the sawmill SCIEHF decided as F0001, then both deposits read again with it.
+        $sage = $assignments[1];
+        self::assertSame(['Avril sur Sage', true, $distributions[1]->getId()], [$sage->getMission()->getTitle(), $sage->getMission()->isOnSage(), $sage->getDistribution()->getId()]);
+        self::assertCount(5, self::getContainer()->get(MissionAnswerKeyRepository::class)->findOneByMission($sage->getMission())?->getEntries() ?? []);
+        $deposits = self::getContainer()->get(SageDepositRepository::class)->findLatestOfMission((int) $sage->getMission()->getId());
+        usort($deposits, static fn (SageDeposit $a, SageDeposit $b): int => strcmp($a->getCopy()->getOwner()?->getLogin() ?? '', $b->getCopy()->getOwner()?->getLogin() ?? ''));
+        self::assertSame([['manon.chevalier', 'manon.chevalier', SageDepositState::Ready], ['nathan.roux', 'prof.durand', SageDepositState::Ready]], array_map(static fn (SageDeposit $deposit): array => [$deposit->getCopy()->getOwner()?->getLogin(), $deposit->getDepositedBy()->getLogin(), $deposit->getState()], $deposits));
+        $report = $deposits[1]->getReport();
+        self::assertSame([5, []], [$report['written'], $report['created']['thirdParties']], 'SCIEHF is F0001 after the reimport: nothing created.');
+        self::assertCount(1, self::getContainer()->get(SageMissionCorrespondenceRepository::class)->findOfMission($sage->getMission()));
+        self::assertSame('2026-04-10', $deposits[0]->getCopy()->getDossierDate()->format('Y-m-d'));
     }
 
     /**

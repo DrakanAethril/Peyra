@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Mission\Sage;
 
-use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
 use App\Repository\Document\DocumentRepository;
 use App\Repository\Dossier\ExerciseRepository;
 use App\Service\Accounting\Fec\FecExport;
-use App\Service\Accounting\Fec\Import\FecImportEntry;
 use App\Service\Document\Preparation\PiecePreparation;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\Demo\DemoMissionFile;
@@ -24,7 +22,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * template - a change to the demonstration's first quarter fails here, and the files are generated
  * again -, and the right entries of April it writes are the answer key DemoMission records: the right
  * entry of each pièce of mission.yaml, the doublon apart. (That the generated files are the script's
- * output is checked by CI, `generer.py --check`: the php image has no Python.)
+ * output is checked by CI, `generer.py --check`: the php image has no Python.).
  */
 final class SageDemoFilesTest extends KernelTestCase
 {
@@ -61,7 +59,7 @@ final class SageDemoFilesTest extends KernelTestCase
         $expected = $container->get(DossierContext::class)->within($template, static function () use ($container, $template, $numbers, $codes): array {
             $out = [];
             foreach ($container->get(DocumentRepository::class)->findByDossier($template) as $document) {
-                if (!$document instanceof Document || !\in_array($document->getNumber(), $numbers, true) || null !== $document->getDuplicateOf()) {
+                if (!\in_array($document->getNumber(), $numbers, true) || null !== $document->getDuplicateOf()) {
                     continue;
                 }
                 $proposal = $container->get(PiecePreparation::class)->answerKey($document)->proposal ?? throw new \LogicException('Each pièce has its right entry.');
@@ -82,7 +80,6 @@ final class SageDemoFilesTest extends KernelTestCase
         self::assertInstanceOf(SageDepositPlan::class, $deposit);
         $found = [];
         foreach ($deposit->entries as $entry) {
-            self::assertInstanceOf(FecImportEntry::class, $entry);
             $found[$entry->document] = [$entry->journal, $entry->date->format('Y-m-d'), self::net(array_map(static fn ($line): string => self::line($line->account, $line->thirdParty, $line->debit->cents, $line->credit->cents), $entry->lines))];
         }
         ksort($found);

@@ -103,7 +103,8 @@ final class PlayedYearTest extends WebTestCase
         // The follow-up of April's mission: who handed in, where the class stumbles.
         $assignment = null;
         foreach ($container->get(MissionAssignmentRepository::class)->findAll() as $candidate) {
-            if ($candidate->getDistribution()->getSchoolClass()->getId() === $cg1->getId() && 'individual' === $candidate->getDistribution()->getMode()->value) {
+            // « Avril sur Sage » (step 8.9), given to a second distribution of the class, is not in the year played.
+            if ($candidate->getDistribution()->getSchoolClass()->getId() === $cg1->getId() && 'individual' === $candidate->getDistribution()->getMode()->value && 'Avril, de la pièce à l’écriture' === $candidate->getMission()->getTitle()) {
                 $assignment = $candidate;
             }
         }
