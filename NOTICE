@@ -95,6 +95,17 @@ image; none is copied into the repository)
     or GPL, used under the BSD), each with its LICENSE file in its own folder under
     vendor/. Nothing here is under a licence the AGPL cannot include.
 
+Factur-X 1.09.2 EN16931 schemas (config/einvoicing/xsd/*.xsd)
+    The XML schemas of the Factur-X / ZUGFeRD standard, published by the FNFE-MPE
+    (Forum National de la Facture Électronique et des Marchés Publics
+    Électroniques) and FeRD; the UN/CEFACT Cross Industry Invoice D22B modules
+    they import are the UNECE's. Copied unmodified from the copy the atgp/factur-x
+    repository publishes under xsd/factur-x/en16931/ (MIT License, commit
+    78e22b79ca9caa88cc1128b3d10de086c1f11172 of 2026-08-17). The FNFE-MPE
+    download page states no licence for them; that is being checked, and should it
+    prove incompatible they are replaced by the UNECE's own CII D22B schemas. Used
+    only to check the e-invoices the program writes and reads.
+
 Reference data (fixtures/pcg/, fixtures/accounting/, config/referential/,
 config/regulatory/)
     Written from official texts, with their source named at the head of each YAML

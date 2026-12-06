@@ -1701,6 +1701,15 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   chosen on a draft, **frozen at validation** and carried by `transform()` with the delivery address
   (`DeliveryAddress`, printed only when it differs from the customer's); `InvoiceMentions` (SIREN, category) blocks at
   G and B, warns at A (`SalesDocuments::validationWarnings()`), says nothing at 0. The « option pour les débits » is frozen too.
+- **The CII XML** (6.3b, no screen, `src/Service/EInvoicing/Cii/`): `CiiInvoice` is a value object on primitives;
+  `CiiInvoiceFromSales` maps a **validated** invoice, credit note or deposit invoice (the customer read from
+  `customerPrint`, never the fiche); `CiiInvoiceWriter` / `CiiInvoiceReader` are pure (writer in the XSD's order,
+  reader refusing with a sentence, `CiiReadRefused`); `CiiSchema` checks against the Factur-X 1.09.2 EN16931 XSD of
+  `config/einvoicing/xsd/` (provenance in `NOTICE`); `CiiRules` is the simulated platform's rules, each a code and a
+  sentence. Every code (types, frames, categories and exemptions, payment means, note subjects, units) is in
+  `config/einvoicing/cii.yaml`, read and checked whole by `CiiCodes` - never in PHP. Texts are written plain
+  (no narrow space, straight apostrophe). The fiche Société carries `rcsCity` and `iban` (optional) for the note REG
+  and BT-84; a transfer without an IBAN writes no BG-16. The test reference is `tests/Fixtures/EInvoicing/`.
 
 ## Teachers' help (built at step 7.1)
 

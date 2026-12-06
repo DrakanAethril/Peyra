@@ -16,6 +16,10 @@ use Doctrine\ORM\Mapping as ORM;
  * VAT regime and profit tax regime. Immutable: the fiche replaces it whole
  * (App\Service\Dossier\CompanySheet checks it first). The SIRET is fictitious - fourteen digits,
  * nothing asked of the État.
+ *
+ * Step 6.3b: the city of the registry the company is registered at (« RCS Saint-Étienne »), and the
+ * IBAN its customers pay transfers to - what an electronic invoice carries (its legal note, BT-84).
+ * Both optional.
  */
 #[ORM\Embeddable]
 final class Company
@@ -47,6 +51,10 @@ final class Company
         private readonly VatRegime $vatRegime,
         #[ORM\Column(length: 32, enumType: ProfitTaxRegime::class)]
         private readonly ProfitTaxRegime $profitTaxRegime,
+        #[ORM\Column(length: 80, nullable: true)]
+        private readonly ?string $rcsCity = null,
+        #[ORM\Column(length: 34, nullable: true)]
+        private readonly ?string $iban = null,
     ) {
     }
 
@@ -125,5 +133,17 @@ final class Company
     public function getProfitTaxRegime(): ProfitTaxRegime
     {
         return $this->profitTaxRegime;
+    }
+
+    /** The city of its registry (« Saint-Étienne »: « RCS Saint-Étienne 999 412 736 »), when given. */
+    public function getRcsCity(): ?string
+    {
+        return $this->rcsCity;
+    }
+
+    /** The IBAN its customers pay transfers to, without spaces; null when not given. */
+    public function getIban(): ?string
+    {
+        return $this->iban;
     }
 }

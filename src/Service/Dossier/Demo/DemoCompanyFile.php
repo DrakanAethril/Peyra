@@ -39,6 +39,8 @@ final readonly class DemoCompanyFile
         $vatNumber = self::string($company, 'vat_number', true);
         $nafCode = self::string($company, 'naf_code', true);
         $street2 = self::string($company, 'street2', true);
+        $rcsCity = self::string($company, 'rcs_city', true);
+        $iban = self::string($company, 'iban', true);
 
         $exercises = [];
         $list = $data['exercises'] ?? null;
@@ -72,6 +74,8 @@ final readonly class DemoCompanyFile
                 self::string($company, 'city'),
                 VatRegime::from(self::string($company, 'vat_regime')),
                 ProfitTaxRegime::from(self::string($company, 'profit_tax_regime')),
+                '' === $rcsCity ? null : $rcsCity,
+                '' === $iban ? null : $iban,
             ),
             $exercises,
             self::date($data, 'dossier_date'),
