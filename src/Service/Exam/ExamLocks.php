@@ -52,9 +52,13 @@ final class ExamLocks implements ResetInterface
     public function candidateOf(Dossier $dossier): ?ExamCandidate
     {
         $id = $dossier->getId();
-        if (null === $id) {
-            return null;
-        }
+
+        return null === $id ? null : $this->candidateOfId($id);
+    }
+
+    /** The candidate sitting in the dossier of this id, or null for any other dossier. */
+    public function candidateOfId(int $id): ?ExamCandidate
+    {
         if (!\array_key_exists($id, $this->candidates)) {
             $this->load([$id]);
         }

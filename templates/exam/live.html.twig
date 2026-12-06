@@ -28,6 +28,7 @@
         </twig:block>
         <twig:block name="actions">
             <twig:Px:Button variant="quiet" icon="file-text" href="{{ path('app_exam', {id: session.id}) }}">Fiche de l’épreuve</twig:Px:Button>
+            <twig:Px:Button variant="quiet" icon="printer" href="{{ path('app_exam_after', {id: session.id}) }}">Après l’épreuve</twig:Px:Button>
             {% if counts.startable > 0 %}
                 <div class="px-cluster" data-controller="confirm-bar">
                     <div class="px-cluster" data-confirm-bar-target="actions">

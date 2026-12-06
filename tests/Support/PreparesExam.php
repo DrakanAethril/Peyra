@@ -34,8 +34,12 @@ trait PreparesExam
 
     private const string EXAM_STATEMENT = 'Contrôlez les cinq factures d’achat d’avril, puis enregistrez-les.';
 
-    /** @return array{KernelBrowser, ExamSession, ExamCandidate} the candidate is Inès's */
-    private function prepareExam(string $level = 'none', string $behaviour = 'let_enter'): array
+    /**
+     * @param list<string> $productions the values of the productions the exam expects
+     *
+     * @return array{KernelBrowser, ExamSession, ExamCandidate} the candidate is Inès's
+     */
+    private function prepareExam(string $level = 'none', string $behaviour = 'let_enter', array $productions = []): array
     {
         $client = static::createClient();
         $client->disableReboot();
@@ -61,7 +65,7 @@ trait PreparesExam
         $sheet->describe($mission, 'Contrôle des achats', self::EXAM_STATEMENT, ['accounting'], $durand);
         $class = $entityManager->find(SchoolClass::class, $cg1->getId()) ?? throw new \LogicException('Built.');
         $now = new \DateTimeImmutable();
-        $choices = new ExamChoices((int) $mission->getId(), 'mock', '', '120', $now->modify('+3 days')->format('Y-m-d'), '14:00', null, [], $level, $behaviour, 'calculatrice', []);
+        $choices = new ExamChoices((int) $mission->getId(), 'mock', '', '120', $now->modify('+3 days')->format('Y-m-d'), '14:00', null, [], $level, $behaviour, 'calculatrice', $productions);
         $session = $container->get(ExamSessions::class)->prepare(ExamPlan::of($class, $students, $mission, $durand, $choices, $now), $durand, $now, bin2hex(random_bytes(16)));
         foreach ($container->get(DistributionCopyRepository::class)->findPendingIds($session->getDistribution()) as $id) {
             $container->get(DistributionRunner::class)->make($id, $now);
