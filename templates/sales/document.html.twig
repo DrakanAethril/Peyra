@@ -36,6 +36,9 @@
                 <div class="px-entry-confirmable" data-controller="confirm-bar">
                 <div class="px-entry-actions" data-confirm-bar-target="actions">
                     <twig:Px:Button href="{{ path('app_sales_document_pdf', {dossier: dossier.id, side: side, id: document.id}) }}" icon="printer" target="_blank" data-turbo="false">Aperçu PDF</twig:Px:Button>
+                    {% if not document.isDraft and doc_type.isInvoicing %}
+                        <twig:Px:Button href="{{ path('app_sales_document_facturx', {dossier: dossier.id, side: side, id: document.id}) }}" icon="download" data-turbo="false">Télécharger la Factur-X</twig:Px:Button>
+                    {% endif %}
                     {% if can_send %}
                         <form method="post" action="{{ path('app_sales_document_send', {dossier: dossier.id, side: side, id: document.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('sales-send-' ~ document.id) }}">

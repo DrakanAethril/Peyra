@@ -39,7 +39,9 @@ services:
   # template rendered to PDF here, through one service, App\Service\Shared\PdfRenderer. Internal
   # network only: no port published.
   gotenberg:
-    image: gotenberg/gotenberg:8
+    # Pinned: Factur-X (PDF/A-3 + factur-x.xml) needs 8.34 at least, and a floating tag lets an older
+    # image cached on a server answer instead. Not 9: it renames the routes (plan, step 6.3c).
+    image: gotenberg/gotenberg:8.40.0
     restart: unless-stopped
 
 volumes:

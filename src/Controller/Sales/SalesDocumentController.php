@@ -16,6 +16,8 @@ use App\Repository\Inventory\ArticleRepository;
 use App\Repository\Sales\SalesDocumentRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Entry\AssistanceLevels;
+use App\Service\EInvoicing\Cii\CiiInvoiceFromSales;
+use App\Service\EInvoicing\Cii\CiiInvoiceWriter;
 use App\Service\Purchasing\ReceiptProgress;
 use App\Service\Purchasing\Receipts;
 use App\Service\Sales\SalesDocumentDraft;
@@ -212,6 +214,22 @@ final class SalesDocumentController extends AbstractController
         return new Response($renderer->renderTemplate('sales/pdf/document.pdf.html.twig', self::paper($dossier, $document, $documents)), Response::HTTP_OK, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_INLINE, $name, 'document.pdf'),
+        ]);
+    }
+
+    /** The same page as the PDF, as a Factur-X: PDF/A-3 carrying the CII XML (step 6.3c). */
+    #[Route('/documents/{id}/facturx', name: 'app_sales_document_facturx', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function facturX(Dossier $dossier, string $side, int $id, SalesDocumentRepository $repository, SalesDocuments $documents, PdfRenderer $renderer, CiiInvoiceFromSales $cii): Response
+    {
+        $document = $this->document($dossier, $side, $id, $repository);
+        if ($document->isDraft() || !$document->getType()->isInvoicing()) {
+            throw new NotFoundHttpException('Only a validated invoicing document is a Factur-X.');
+        }
+        $xml = CiiInvoiceWriter::write($cii->of($document));
+
+        return new Response($renderer->renderFacturX('sales/pdf/document.pdf.html.twig', self::paper($dossier, $document, $documents), $xml), Response::HTTP_OK, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $document->getNumber().'.pdf', 'facturx.pdf'),
         ]);
     }
 
