@@ -1,0 +1,10 @@
+{% import 'payroll/agreement/_words.html.twig' as m %}
+<p>À partir de {{ clause.seniorityMonths }} mois d’ancienneté, sur {{ m.word(clause.reference) }}. Plafond : {{ clause.capMonths }} mois de salaire. Règle : {{ m.word(clause.rule) }}.</p>
+<twig:Px:Table caption="Indemnité conventionnelle de licenciement" density="compact">
+    <thead><tr><th scope="col">Ancienneté</th><th scope="col" class="px-u-right">Mois de salaire par année</th></tr></thead>
+    <tbody>
+        {% for band in clause.bands %}
+            <tr><td>{{ band.toYears ? 'de ' ~ band.fromYears ~ ' à ' ~ band.toYears ~ ' ans' : 'au-delà de ' ~ band.fromYears ~ ' ans' }}</td><td class="px-u-num">{{ band.monthsPerYear }}</td></tr>
+        {% endfor %}
+    </tbody>
+</twig:Px:Table>

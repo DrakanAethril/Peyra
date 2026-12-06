@@ -1,0 +1,59 @@
+{#
+ # Paie et social › Paramètres de paie › Convention collective (step 9A.5, conception § 16.1): the fiche of the
+ # agreement the dossier applies, read only - title, IDCC, Légifrance, then each clause in clear on the dossier's
+ # date, with its source and the date it was read; a clause not verified says « à vérifier ». One fragment per
+ # clause type (`agreement/clause/_<type>.html.twig`): a convention that brings a new form adds its own.
+ #}
+{% extends 'payroll/_layout.html.twig' %}
+
+{% set settings_current = 'agreement' %}
+{% set dossier_title = 'Convention collective' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Convention collective" :trail="[
+        {label: 'Paie et social', href: path('app_payroll_employees', {dossier: dossier.id})},
+        {label: 'Paramètres de paie', href: path('app_payroll_items', {dossier: dossier.id})},
+        {label: 'Convention collective', href: path('app_payroll_agreement', {dossier: dossier.id})},
+    ]"/>
+{% endblock %}
+
+{% block page %}
+    {{ include('payroll/_settings_tabs.html.twig') }}
+
+    {% if agreement is null %}
+        <twig:Px:Empty icon="book-text" title="Aucune convention" text="Ce dossier n’applique aucune convention collective : la paie se calcule sur le Code du travail seul. On en choisit une sous Établissement."/>
+    {% elseif missing %}
+        <twig:Px:Alert tone="warning">La fiche ne s’établit pas : une clause en vigueur ne tient pas sa forme ({{ missing }}).</twig:Px:Alert>
+    {% else %}
+        <twig:Px:Card title="{{ agreement.title }}" meta="IDCC {{ agreement.idcc }}">
+            <dl class="px-facts">
+                <dt>IDCC</dt><dd class="px-u-code">{{ agreement.idcc }}</dd>
+                {% if agreement.signedOn %}<dt>Signée le</dt><dd>{{ agreement.signedOn|date_fr }}</dd>{% endif %}
+                <dt>Champ d’application</dt><dd>{{ agreement.scope }}{% if not agreement.scopeVerified %} <twig:Px:Badge tone="warning" label="à vérifier"/>{% endif %}</dd>
+                <dt>Texte</dt><dd><a class="px-link" href="{{ agreement.legifrance }}" target="_blank" rel="noopener">Légifrance</a> · lu le {{ agreement.consultedOn|date_fr }}</dd>
+                <dt>En vigueur au</dt><dd>{{ dossier.dossierDate|date_fr }} (date du dossier)</dd>
+            </dl>
+        </twig:Px:Card>
+
+        {% for entry in sheet.clauses %}
+            <twig:Px:Card title="{{ entry.type.label }}" meta="{{ entry.label }}" id="clause-{{ entry.type.value }}">
+                <twig:block name="content">
+                    {{ include('payroll/agreement/clause/_' ~ entry.type.value ~ '.html.twig', {clause: entry.clause, sheet: sheet}) }}
+                    <p class="px-u-muted">
+                        En vigueur depuis le {{ entry.effectiveFrom|date_fr }}
+                        {% if entry.sourceUrl %} · <a class="px-link" href="{{ entry.sourceUrl }}" target="_blank" rel="noopener">source</a>{% endif %}
+                        {% if entry.consultedOn %} · lue le {{ entry.consultedOn|date_fr }}{% endif %}
+                        {% if not entry.verified %} · <twig:Px:Badge tone="warning" label="à vérifier"/>{% endif %}
+                    </p>
+                    {% if entry.note %}<p class="px-u-muted">{{ entry.note }}</p>{% endif %}
+                </twig:block>
+            </twig:Px:Card>
+        {% endfor %}
+
+        {% if sheet.notInForce is not empty %}
+            <twig:Px:Alert tone="info">Pas encore en vigueur à cette date : {{ sheet.notInForce|map(t => t.label|lower)|join(', ') }}.</twig:Px:Alert>
+        {% endif %}
+    {% endif %}
+{% endblock %}
+
+{% block facts %}{% if agreement %}<span>Convention · <b>IDCC {{ agreement.idcc }}</b></span><span>Au · <b>{{ dossier.dossierDate|date_fr }}</b></span>{% endif %}{% endblock %}

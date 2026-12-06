@@ -1910,6 +1910,11 @@ Reach for these rather than re-implement them; each has its test.
   hours, compared with the base salary; « le SMIC s'applique » when its hourly rate to the cent is under the SMIC) - a
   fault like the SMIC; an apprentice has no such line, their share is of the higher of the SMIC and the minimum of the
   job aimed at from 21 (`PayslipControls::apprenticeMinimum()`'s last argument).
+  The fiche (Paramètres de paie › Convention collective, `AgreementSheet`, read only, on the dossier's date) shows
+  each clause in force through **one fragment per clause type** (`templates/payroll/agreement/clause/_<type>.html.twig`):
+  a type or form that enters with a later convention adds its own fragment, or the fiche fails on it. The DSN's
+  preparatory state carries the IDCC (`DsnPreparation::NO_AGREEMENT` « 9999 » without one) and, per contract, the
+  category and the level; the cahier technique's rubric numbers are still not written (A-VERIFIER).
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'
   (`teacher/_settings_tabs.html.twig`). The list is a millésime (every version applying on a day of

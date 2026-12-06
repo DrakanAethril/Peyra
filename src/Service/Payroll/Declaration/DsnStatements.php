@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Payroll\PayrollEstablishment;
 use App\Repository\Payroll\MonthlyPayslipRepository;
 use App\Repository\Payroll\PayrollEstablishmentRepository;
+use App\Service\Payroll\Agreement\AgreementLevelChoices;
 use App\Service\Payroll\Employee\Nir;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
@@ -34,6 +35,7 @@ final readonly class DsnStatements
     public function of(Dossier $dossier, \DateTimeImmutable $month): DsnPreparation
     {
         $day = PayslipBook::payDay($month);
+        $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
         $individuals = [];
         foreach ($this->payslips->findValidatedOfMonth($dossier, $month) as $payslip) {
             $employee = $payslip->getEmployee();
@@ -41,6 +43,8 @@ final readonly class DsnStatements
             $exitOn = $employee->getExitOn();
             $leaves = null !== $exitOn && $exitOn >= $month && $exitOn <= $day;
             $nir = $employee->getNir();
+            $level = null === $agreement ? null : $agreement->getLevel((string) $terms->getAgreementLevel());
+            $category = null === $agreement ? null : AgreementLevelChoices::categoryOf($agreement, $terms->getAgreementLevel());
             $individuals[] = new DsnIndividual(
                 $employee->getRegistrationNumber(), $employee->getLastName(), $employee->getFirstName(), $employee->getSex(),
                 $employee->getBirthDate(), $employee->getBirthPlace(), null === $nir ? null : Nir::format($nir),
@@ -49,6 +53,9 @@ final readonly class DsnStatements
                 $leaves ? $exitOn : null, $leaves ? $employee->getExitReason() : null,
                 PayslipSnapshot::fromArray($payslip->getFrozen() ?? []),
                 $leaves ? $employee->getExitGround() : null,
+                $agreement?->getIdcc() ?? DsnPreparation::NO_AGREEMENT,
+                $category?->label,
+                null === $level ? null : AgreementLevelChoices::classification($agreement, $level->code),
             );
         }
         $expected = [];
@@ -57,7 +64,7 @@ final readonly class DsnStatements
         }
         $statements = $this->reader->of($dossier, $month);
 
-        return DsnPreparation::of($statements, $individuals, $expected, $this->schedule->ofMonth($dossier, $statements));
+        return DsnPreparation::of($statements, $individuals, $expected, $this->schedule->ofMonth($dossier, $statements), $agreement?->getIdcc() ?? DsnPreparation::NO_AGREEMENT);
     }
 
     public function establishment(Dossier $dossier): ?PayrollEstablishment

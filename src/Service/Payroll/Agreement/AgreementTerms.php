@@ -72,6 +72,12 @@ final readonly class AgreementTerms
         return isset($this->clauses[$type->value]);
     }
 
+    /** The clause of a type in force that day, typed as its class, or null. */
+    public function clauseOf(AgreementClauseType $type): ?object
+    {
+        return $this->clauses[$type->value] ?? null;
+    }
+
     public function minimumWage(): ?MinimumWageClause
     {
         return $this->clause(AgreementClauseType::MinimumWage, MinimumWageClause::class);

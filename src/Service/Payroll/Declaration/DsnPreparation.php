@@ -22,6 +22,9 @@ use App\Service\Shared\Money;
  */
 final readonly class DsnPreparation
 {
+    /** The DSN's code for « no collective agreement » (conception § 16.6). */
+    public const string NO_AGREEMENT = '9999';
+
     /**
      * @param list<DsnIndividual> $individuals
      * @param list<SocialDue>     $payments
@@ -32,6 +35,7 @@ final readonly class DsnPreparation
         public array $individuals,
         public array $payments,
         public array $controls,
+        public string $agreementCode,
     ) {
     }
 
@@ -39,10 +43,11 @@ final readonly class DsnPreparation
      * @param list<DsnIndividual>   $individuals the month's validated payslips, one each
      * @param array<string, string> $expected    the employees the month pays, name by matricule
      * @param list<SocialDue>       $payments    what the month leaves to pay to the bodies and the tax office
+     * @param string                $agreementCode the establishment's principal agreement (IDCC), « 9999 » without one
      */
-    public static function of(PayrollMonthStatements $statements, array $individuals, array $expected, array $payments): self
+    public static function of(PayrollMonthStatements $statements, array $individuals, array $expected, array $payments, string $agreementCode = self::NO_AGREEMENT): self
     {
-        return new self($statements, $individuals, $payments, self::controls($statements, $individuals, $expected));
+        return new self($statements, $individuals, $payments, self::controls($statements, $individuals, $expected), $agreementCode);
     }
 
     /** @return list<array{key: string, body: ?PayrollBody, rows: list<PayrollStatementRow>, employee: Money, employer: Money, total: Money}> */
