@@ -426,6 +426,9 @@ enum AuditAction: string
     /** A query of the Requêteur SQL saved with its result, or joined to a mission's task (lot 5, step 5.6). */
     case SqlQuerySaved = 'sql.query_saved';
 
+    /** The dossier's e-invoicing settings changed: size, dates of entry, the simulated platform (lot 6, step 6.3a). */
+    case EInvoicingSettingsChanged = 'einvoicing.settings_changed';
+
     public function label(): string
     {
         return match ($this) {
@@ -585,6 +588,7 @@ enum AuditAction: string
             self::LiasseChanged => 'Liasse fiscale enregistrée',
             self::LiasseFiled => 'Liasse fiscale déposée',
             self::SqlQuerySaved => 'Requête SQL enregistrée',
+            self::EInvoicingSettingsChanged => 'Réglages de la facture électronique modifiés',
         };
     }
 }

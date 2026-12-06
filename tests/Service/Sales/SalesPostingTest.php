@@ -20,7 +20,9 @@ use App\Repository\Accounting\JournalRepository;
 use App\Repository\Inventory\ArticleRepository;
 use App\Repository\Sales\SalesDocumentRepository;
 use App\Repository\Sales\SalesSequenceRepository;
+use App\Repository\Tax\VatSettingsRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
+use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Accounting\Gateway\AccountingBehaviours;
 use App\Service\Accounting\Gateway\AccountingGateway;
 use App\Service\Accounting\Ledger\Ledger;
@@ -198,6 +200,8 @@ final class SalesPostingTest extends KernelTestCase
             $posting,
             $container->get(Receipts::class),
             $container->get(StockMovements::class),
+            $container->get(AssistanceLevels::class),
+            $container->get(VatSettingsRepository::class),
         );
 
         return [$documents, $posting];

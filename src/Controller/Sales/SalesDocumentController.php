@@ -10,6 +10,7 @@ use App\Entity\Inventory\Article;
 use App\Entity\Sales\SalesDocument;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\AccountingBehaviour;
+use App\Enum\EInvoicing\OperationCategory;
 use App\Enum\Sales\SalesDocumentType;
 use App\Repository\Inventory\ArticleRepository;
 use App\Repository\Sales\SalesDocumentRepository;
@@ -216,7 +217,8 @@ final class SalesDocumentController extends AbstractController
 
     /**
      * What the paper prints: the company, the customer as frozen at the validation (as they are now
-     * for a draft), the document and its totals.
+     * for a draft), the document and its totals; the new mentions (step 6.3a) - the category of the
+     * operation, the option for VAT on debits, the delivery address when it differs.
      *
      * @return array<string, mixed>
      */
@@ -227,6 +229,9 @@ final class SalesDocumentController extends AbstractController
             'document' => $document,
             'customer' => $document->getCustomerPrint() ?? SalesDocuments::print($document->getCustomer()),
             'totals' => $documents->totals($document),
+            'category' => $documents->category($document),
+            'debits_option' => $documents->debitsOption($document),
+            'delivery' => $documents->deliveryToPrint($document),
         ];
     }
 
@@ -256,6 +261,10 @@ final class SalesDocumentController extends AbstractController
             'rates' => $documents->ratesInForce($dossier),
             'chain_steps' => null === $document ? [] : $this->chainSteps($dossier, $document, $documents->chain($document)),
             'refusals' => null !== $document && $document->isDraft() ? $documents->validationRefusals($document) : [],
+            'warnings' => null !== $document && $document->isDraft() ? $documents->validationWarnings($document) : [],
+            'category_options' => array_map(static fn (OperationCategory $c): array => ['value' => $c->value, 'label' => $c->label()], OperationCategory::cases()),
+            'proposed_category' => null !== $document && $document->isDraft() ? $documents->proposedCategory($document) : null,
+            'category' => null === $document ? null : $documents->category($document),
             'transforms' => null === $document || $document->isDraft() ? [] : array_values(array_filter($type->transformsInto(), static fn (SalesDocumentType $into): bool => null === $documents->transformRefusal($document, $into))),
             'blank_line' => SalesDocumentDraft::blankLine(),
             'totals' => null === $document ? null : $documents->totals($document),
@@ -413,6 +422,12 @@ final class SalesDocumentController extends AbstractController
         $draft->reference = PostValue::trimmed($request, 'reference');
         $draft->cashDiscount = PostValue::trimmed($request, 'cashDiscount');
         $draft->vatOnReceipts = '1' === PostValue::trimmed($request, 'vatOnReceipts');
+        $draft->operationCategory = PostValue::trimmed($request, 'operationCategory');
+        $draft->deliveryStreet = PostValue::trimmed($request, 'deliveryStreet');
+        $draft->deliveryStreet2 = PostValue::trimmed($request, 'deliveryStreet2');
+        $draft->deliveryPostalCode = PostValue::trimmed($request, 'deliveryPostalCode');
+        $draft->deliveryCity = PostValue::trimmed($request, 'deliveryCity');
+        $draft->deliveryCountry = PostValue::trimmed($request, 'deliveryCountry');
         $draft->readLines(PostValue::rows($request, 'lines'));
     }
 

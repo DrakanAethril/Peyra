@@ -142,6 +142,21 @@ enum SalesDocumentType: string
         return self::Invoice === $this || self::CreditNote === $this;
     }
 
+    /**
+     * It carries the category of the operation (lot 6, step 6.3a): every document of the sales side,
+     * so that the quote's or the order's follows the chain to the invoice and its credit note.
+     */
+    public function carriesOperationCategory(): bool
+    {
+        return !$this->isPurchase();
+    }
+
+    /** A delivery address may be typed on it (lot 6, step 6.3a): an order, a delivery note, an invoice. */
+    public function takesDeliveryAddress(): bool
+    {
+        return self::Order === $this || self::Delivery === $this || self::Invoice === $this;
+    }
+
     /** A delivery note, a receipt and a price request print quantities, never prices. */
     public function printsPrices(): bool
     {

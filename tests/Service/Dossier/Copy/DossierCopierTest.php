@@ -7,6 +7,7 @@ namespace App\Tests\Service\Dossier\Copy;
 use App\Entity\Accounting\Entry;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierOwned;
+use App\Entity\EInvoicing\EInvoicingSettings;
 use App\Entity\Identity\User;
 use App\Entity\Tax\CorporateTaxReturn;
 use App\Entity\Tax\LiasseFiling;
@@ -18,6 +19,7 @@ use App\Enum\Banking\PaymentDirection;
 use App\Enum\Document\DocumentType;
 use App\Enum\Dossier\CopyKind;
 use App\Enum\Dossier\DossierKind;
+use App\Enum\EInvoicing\CompanySize;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\EntryBasis;
 use App\Enum\Tax\VatRegime;
@@ -147,6 +149,10 @@ final class DossierCopierTest extends KernelTestCase
             }
             $return->recordLiasseLines(['BX' => ['amount' => 1, 'note' => 'Essai']]);
             $entityManager->persist(new LiasseFiling($return, '2065-2027-000001', new \DateTimeImmutable('2027-03-15'), ['FD' => 100, 'BX' => 1], ['BX' => 'Essai']));
+            // The e-invoicing settings (step 6.3a): the demonstration has none until 6.3k.
+            $einvoicing = new EInvoicingSettings($this->source);
+            $einvoicing->describe(CompanySize::Small, new \DateTimeImmutable('2027-01-04'), null, 'Plateforme agréée simulée', '0238');
+            $entityManager->persist($einvoicing);
         });
         self::getContainer()->get(DossierDates::class)->move($this->source, new \DateTimeImmutable('2026-02-28'), $this->teacher, $at);
         $entityManager->flush();
