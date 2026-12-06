@@ -1,0 +1,45 @@
+{#
+ # « Déposer les exports Sage » (lot 8, step 8.6; conception § 15), first screen: the files of the
+ # class sent at once. Posted outside Turbo (files); the answer is the batch's own screen.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set classes_tab = 'year' %}
+{% set classes_title = 'Déposer les exports Sage' %}
+{% set page_url = path('app_mission_sage_batch', {id: assignment.id}) %}
+{% set status_keys = [{combo: 'Ctrl+Enter', verb: 'Lire les fichiers'}] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Déposer les exports Sage" :trail="[
+        {label: 'Classes', href: path('app_teacher_classes')},
+        {label: class.name, href: path('app_teacher_class', {id: class.id})},
+        {label: 'Missions', href: path('app_teacher_class_missions', {id: class.id})},
+        {label: assignment.mission.title, href: path('app_mission_follow', {id: assignment.id})},
+        {label: 'Déposer les exports Sage', href: page_url},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path('app_mission_follow', {id: assignment.id}) }}">Revenir au suivi</twig:Px:Button>
+            <twig:Px:Button type="submit" variant="primary" form="sage-batch-form" icon="upload" shortcut="Ctrl+Enter">Lire les fichiers</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        {% if waiting %}
+            <twig:Px:Alert tone="info">
+                Un lot de {{ waiting.files|length }} fichier{{ waiting.files|length > 1 ? 's' : '' }} attend votre confirmation.
+                <a class="px-link" href="{{ path('app_mission_sage_batch_show', {id: assignment.id, batch: waiting.id}) }}">Le reprendre</a> ; en envoyer d’autres le remplace.
+            </twig:Px:Alert>
+        {% endif %}
+        <twig:Px:Card title="Les exports de la classe" meta="{{ assignment.mission.title }}">
+            <form method="post" action="{{ page_url }}" enctype="multipart/form-data" id="sage-batch-form" class="px-stack" data-turbo="false" novalidate data-controller="focus-error">
+                <input type="hidden" name="_token" value="{{ csrf_token('mission-follow-' ~ assignment.id) }}">
+                {% if error %}<twig:Px:Alert tone="danger" title="Rien n’est envoyé">Corrigez le point ci-dessous, puis envoyez de nouveau les fichiers.</twig:Px:Alert>{% endif %}
+                <twig:Px:Field id="files" label="Exports de Sage (FEC)" :required="true" :error="error" hint="Un fichier par étudiant, .txt ou .csv. Peyra devine l’étudiant d’après le nom du fichier ; vous confirmez à l’écran suivant, avant tout dépôt.">
+                    <input type="file" id="files" name="files[]" multiple class="px-input" accept="{{ accept }}" aria-describedby="files_hint{{ error ? ' files_error' : '' }}"{% if error %} aria-invalid="true"{% endif %} required>
+                </twig:Px:Field>
+            </form>
+        </twig:Px:Card>
+    </div>
+{% endblock %}

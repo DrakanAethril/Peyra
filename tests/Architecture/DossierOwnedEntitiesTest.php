@@ -32,6 +32,7 @@ use App\Entity\Mission\MissionComment;
 use App\Entity\Mission\MissionProgress;
 use App\Entity\Mission\MissionStart;
 use App\Entity\Mission\SageDeposit;
+use App\Entity\Mission\SageDepositBatch;
 use App\Entity\Mission\SageMissionCorrespondence;
 use App\Entity\Regulatory\RegulatoryValue;
 use Doctrine\ORM\EntityManagerInterface;
@@ -78,6 +79,8 @@ final class DossierOwnedEntitiesTest extends KernelTestCase
         // A Sage export deposited for a copy, and a correspondence imposed for a mission (lot 8, step
         // 8.3): above the dossiers like the mission's progress; the deposit's own dossier holds its rows.
         SageDeposit::class, SageMissionCorrespondence::class,
+        // The files a teacher sent at once to deposit for a class, waiting for their confirmation (step 8.6).
+        SageDepositBatch::class,
     ];
 
     public function testEveryEntityIsDossierOwnedOrNamedGlobal(): void
