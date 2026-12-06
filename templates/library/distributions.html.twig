@@ -36,7 +36,7 @@
                     {% for row in distribution_rows %}
                         {% set distribution = row.distribution %}
                         <tr data-rows-target="row">
-                            <td class="px-u-fill"><a class="px-link" href="{{ path('app_library_distribution', {id: distribution.id}) }}">{{ distribution.title }}</a></td>
+                            <td class="px-u-fill"><a class="px-link" href="{{ path('app_library_distribution', {id: distribution.id}) }}">{{ distribution.title }}</a>{% if row.exam %} <twig:Px:Badge tone="info" label="Épreuve"/> <a class="px-link px-link--text" href="{{ path('app_exam', {id: row.exam.id}) }}">{{ row.exam.title }}</a>{% endif %}</td>
                             <td class="px-u-nowrap">{{ distribution.schoolClass.label }}</td>
                             <td class="px-u-nowrap">{{ distribution.mode.label }}</td>
                             <td class="px-u-nowrap">{{ distribution.createdAt|date('d/m/Y') }}</td>

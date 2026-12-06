@@ -9,6 +9,7 @@ use App\Service\Shared\Background\TransactionRetry;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Lock\LockFactory;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Makes a distribution's dossiers in the background - after the answer of the request that asked
@@ -30,6 +31,7 @@ final readonly class DistributionRunner
         private Distributions $distributions,
         private DistributionLive $live,
         private LoggerInterface $logger,
+        private EventDispatcherInterface $dispatcher,
     ) {
     }
 
@@ -66,6 +68,8 @@ final readonly class DistributionRunner
                 }
                 $this->distributions->fail($copy, $exception instanceof DistributionRefused ? $exception->getMessage() : Distributions::COPY_FAILURE, $now);
             }
+            $copy = $this->copies->find($copyId) ?? $copy;
+            $this->dispatcher->dispatch(new DistributionCopyFinished($copy, $now));
             $this->live->announce($copy->getDistribution());
 
             return true;

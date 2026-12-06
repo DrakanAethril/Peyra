@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Exam;
+
+use App\Enum\Exam\ExamSessionState;
+
+/**
+ * Where a session stands, a pure reading of its facts (lot 6, step 6.1a): closed; else suspended while a
+ * suspension holds it; else under way once a candidate has started; else in preparation while copies are
+ * still being made; else ready. A failed copy does not hold the others back: the session is ready for
+ * them, the failed line says « Relancer ».
+ */
+final class ExamSessionStatus
+{
+    public static function of(bool $closed, bool $suspended, int $started, int $pendingCopies): ExamSessionState
+    {
+        return match (true) {
+            $closed => ExamSessionState::Closed,
+            $suspended => ExamSessionState::Suspended,
+            $started > 0 => ExamSessionState::Running,
+            $pendingCopies > 0 => ExamSessionState::Preparing,
+            default => ExamSessionState::Ready,
+        };
+    }
+}

@@ -9,6 +9,7 @@ use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
 use App\Entity\Mission\MissionAssignment;
 use App\Enum\Audit\AuditAction;
+use App\Repository\Exam\ExamSessionRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Mission\Correction\MissionStarts;
@@ -28,6 +29,7 @@ final readonly class MissionAssignments
         private AuditTrail $auditTrail,
         private CurrentMission $current,
         private MissionStarts $starts,
+        private ExamSessionRepository $exams,
     ) {
     }
 
@@ -38,6 +40,9 @@ final readonly class MissionAssignments
             $errors['distribution'] = 'Choisissez la distribution à qui donner la mission.';
         } elseif (null === $mission->getTemplate() || $distribution->getTemplate() !== $mission->getTemplate()) {
             $errors['distribution'] = 'Cette distribution n’a pas été faite depuis le dossier modèle de la mission.';
+        } elseif (null !== $this->exams->findOneByDistribution($distribution)) {
+            // An exam's distribution plays its subject and nothing else (lot 6, step 6.1a).
+            $errors['distribution'] = 'Cette distribution est celle d’une épreuve.';
         } elseif (null !== $this->assignments->findOneFor($mission, $distribution)) {
             $errors['distribution'] = 'La mission est déjà donnée à cette distribution.';
         }

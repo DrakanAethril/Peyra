@@ -78,7 +78,10 @@ final class StudentRecordController extends AbstractController
         ]);
     }
 
-    /** Aménagements › « Niveau d'assistance propre »: one of the four levels, or the mission's (`level` = mission). */
+    /**
+     * Aménagements: « Niveau d'assistance propre » - one of the four levels, or the mission's (`level` =
+     * mission) - and « Temps majoré » for an exam (`extra`, a percent from 0 to 100, empty for none).
+     */
     #[Route('/{id}/assistance', name: 'app_teacher_student_assistance', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function assistance(#[MapEntity] User $student, Request $request, StudentAssistance $assistance, ClockInterface $clock, #[CurrentUser] User $me): Response
     {
@@ -88,12 +91,23 @@ final class StudentRecordController extends AbstractController
         }
         $choice = PostValue::trimmed($request, 'level');
         $level = AssistanceLevel::tryFrom($choice);
+        $typed = PostValue::trimmed($request, 'extra');
+        $extra = '' === $typed ? 0 : (1 === preg_match('/^\d{1,3}$/', $typed) ? (int) $typed : -1);
         if (null === $level && 'mission' !== $choice) {
             $this->addFlash('status', 'Choisissez un niveau d’assistance.');
-        } elseif ($assistance->set($student, $level, $me, $clock->now())) {
-            $this->addFlash('status', \sprintf('Niveau d’assistance de %s : %s. Il s’applique dès son prochain écran.', $student->getDisplayName(), mb_strtolower(StudentAssistance::label($level))));
+        } elseif ($extra < 0 || $extra > 100) {
+            $this->addFlash('status', 'Le temps majoré est un pourcentage entier de 0 à 100 (33 pour un tiers-temps).');
         } else {
-            $this->addFlash('status', 'Rien à enregistrer : le niveau est inchangé.');
+            $now = $clock->now();
+            $said = [];
+            if ($assistance->set($student, $level, $me, $now)) {
+                $said[] = \sprintf('Niveau d’assistance de %s : %s. Il s’applique dès son prochain écran.', $student->getDisplayName(), mb_strtolower(StudentAssistance::label($level)));
+            }
+            // A form without the field (an older page) leaves the extra time alone.
+            if ($request->request->has('extra') && $assistance->setExtraTime($student, $extra, $me, $now)) {
+                $said[] = \sprintf('Temps majoré de %s : %s.', $student->getDisplayName(), mb_strtolower(StudentAssistance::extraTimeLabel($extra)));
+            }
+            $this->addFlash('status', [] === $said ? 'Rien à enregistrer : les aménagements sont inchangés.' : implode(' ', $said));
         }
 
         return $this->redirectToRoute('app_teacher_student', ['id' => $student->getId()], Response::HTTP_SEE_OTHER);

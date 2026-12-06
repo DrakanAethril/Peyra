@@ -105,7 +105,7 @@
                                 <td class="px-u-code">{{ student.login }}</td>
                                 <td><twig:Px:Badge :of="enrolment.origin"/> <span class="px-u-muted">le {{ enrolment.enrolledAt|date('d/m/Y') }}{% if enrolment.enrolledBy %}, par {{ enrolment.enrolledBy.displayName }}{% endif %}</span></td>
                                 <td>{{ student.lastLoginAt ? student.lastLoginAt|date('d/m/Y à H \\h i') : 'Jamais connecté' }}</td>
-                                <td>{% if student.assistanceLevel %}Assistance : {{ student.assistanceLevel.label|lower }}{% else %}<span class="px-u-muted">—</span>{% endif %}</td>
+                                <td>{% if student.assistanceLevel or student.extraTimePercent %}{% if student.assistanceLevel %}Assistance : {{ student.assistanceLevel.label|lower }}{% endif %}{% if student.assistanceLevel and student.extraTimePercent %} · {% endif %}{% if student.extraTimePercent %}Temps majoré : + {{ student.extraTimePercent }} %{% endif %}{% else %}<span class="px-u-muted">—</span>{% endif %}</td>
                             </tr>
                         {% endfor %}
                     </tbody>
