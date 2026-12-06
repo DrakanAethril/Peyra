@@ -6,6 +6,7 @@ namespace App\Entity\EInvoicing;
 
 use App\Entity\Dossier\DossierOwned;
 use App\Entity\Dossier\DossierOwnedTrait;
+use App\Entity\Identity\User;
 use App\Entity\Shared\AppendOnly;
 use App\Enum\EInvoicing\LifecycleStatus;
 use App\Enum\EInvoicing\StatusEmitter;
@@ -60,8 +61,17 @@ class EInvoiceStatus implements DossierOwned, AppendOnly
     #[ORM\Column]
     private bool $transmitted;
 
+    /** Who posted it (step 6.3e): the student for a supplier's status, the teacher for a buyer's set by hand; null for the platform and a programmed answer. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?User $postedBy;
+
+    /** A 212 Encaissée's day of payment (step 6.3e). */
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $paidOn;
+
     /** @param array<string, int>|null $collected */
-    public function __construct(EInvoice $einvoice, LifecycleStatus $code, \DateTimeImmutable $postedOn, StatusEmitter $emitter, ?string $reasonCode = null, ?string $reasonText = null, ?array $collected = null)
+    public function __construct(EInvoice $einvoice, LifecycleStatus $code, \DateTimeImmutable $postedOn, StatusEmitter $emitter, ?string $reasonCode = null, ?string $reasonText = null, ?array $collected = null, ?User $postedBy = null, ?\DateTimeImmutable $paidOn = null)
     {
         $this->dossier = $einvoice->getDossier();
         $this->einvoice = $einvoice;
@@ -72,6 +82,8 @@ class EInvoiceStatus implements DossierOwned, AppendOnly
         $this->reasonText = $reasonText;
         $this->collected = $collected;
         $this->transmitted = $code->isMandatory();
+        $this->postedBy = $postedBy;
+        $this->paidOn = $paidOn;
     }
 
     public function getId(): ?int
@@ -118,5 +130,15 @@ class EInvoiceStatus implements DossierOwned, AppendOnly
     public function isTransmitted(): bool
     {
         return $this->transmitted;
+    }
+
+    public function getPostedBy(): ?User
+    {
+        return $this->postedBy;
+    }
+
+    public function getPaidOn(): ?\DateTimeImmutable
+    {
+        return $this->paidOn;
     }
 }

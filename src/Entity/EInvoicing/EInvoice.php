@@ -95,7 +95,14 @@ class EInvoice implements DossierOwned, AppendOnly
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?User $depositedBy;
 
-    private function __construct(Dossier $dossier, EInvoiceDirection $direction, string $number, \DateTimeImmutable $issueDate, string $sellerSiren, ?string $buyerSiren, string $xml, string $pdfKey, string $flowNumber, \DateTimeImmutable $depositedOn, ?User $depositedBy)
+    /**
+     * The real time of the deposit (step 6.3e): a mission's programmed customers' answers reach the invoices
+     * deposited after it was given, never those its template already held.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $depositedAt;
+
+    private function __construct(Dossier $dossier, EInvoiceDirection $direction, string $number, \DateTimeImmutable $issueDate, string $sellerSiren, ?string $buyerSiren, string $xml, string $pdfKey, string $flowNumber, \DateTimeImmutable $depositedOn, ?User $depositedBy, \DateTimeImmutable $depositedAt)
     {
         $this->dossier = $dossier;
         $this->direction = $direction;
@@ -109,11 +116,12 @@ class EInvoice implements DossierOwned, AppendOnly
         $this->flowNumber = $flowNumber;
         $this->depositedOn = $depositedOn;
         $this->depositedBy = $depositedBy;
+        $this->depositedAt = $depositedAt;
     }
 
-    public static function issued(SalesDocument $document, string $number, \DateTimeImmutable $issueDate, string $sellerSiren, ?string $buyerSiren, string $xml, string $pdfKey, string $flowNumber, \DateTimeImmutable $depositedOn, ?User $depositedBy): self
+    public static function issued(SalesDocument $document, string $number, \DateTimeImmutable $issueDate, string $sellerSiren, ?string $buyerSiren, string $xml, string $pdfKey, string $flowNumber, \DateTimeImmutable $depositedOn, ?User $depositedBy, \DateTimeImmutable $depositedAt): self
     {
-        $invoice = new self($document->getDossier(), EInvoiceDirection::Issued, $number, $issueDate, $sellerSiren, $buyerSiren, $xml, $pdfKey, $flowNumber, $depositedOn, $depositedBy);
+        $invoice = new self($document->getDossier(), EInvoiceDirection::Issued, $number, $issueDate, $sellerSiren, $buyerSiren, $xml, $pdfKey, $flowNumber, $depositedOn, $depositedBy, $depositedAt);
         $invoice->salesDocument = $document;
 
         return $invoice;
@@ -182,5 +190,10 @@ class EInvoice implements DossierOwned, AppendOnly
     public function getDepositedBy(): ?User
     {
         return $this->depositedBy;
+    }
+
+    public function getDepositedAt(): \DateTimeImmutable
+    {
+        return $this->depositedAt;
     }
 }

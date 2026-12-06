@@ -11,6 +11,7 @@ use App\Service\Shared\Portal\PortalFault;
 /**
  * What the simulated platform checks of an invoice deposited (lot 6, step 6.3d, pure), in this order:
  *
+ * - an internal cancellation credit note (step 6.3e) never leaves: refused at every level;
  * - its scope: an invoice to a private customer or to a customer established abroad is not an
  *   electronic invoice, it is e-reported - refused, nothing deposited, at every level;
  * - the dossier's day of entry into the issuing (EInvoicingSettings): before it, refused likewise;
@@ -45,6 +46,7 @@ final class PlatformControls
      * @param bool               $buyerConnected the buyer's SIREN is in the directory (PlatformDirectory)
      * @param ?string            $buyerSiren     the buyer's SIREN as the XML carries it
      * @param array<string, string> $reasons     the motives of a rejection, code => label
+     * @param bool               $internalCancellation an internal credit note cancelling a refused or rejected invoice (step 6.3e): never deposited
      */
     public static function check(
         bool $individual,
@@ -57,7 +59,11 @@ final class PlatformControls
         bool $buyerConnected,
         ?string $buyerSiren,
         array $reasons,
+        bool $internalCancellation = false,
     ): PlatformCheck {
+        if ($internalCancellation) {
+            return new PlatformCheck('Un avoir d’annulation ne part pas sur la plateforme : il annule dans les comptes une facture refusée ou rejetée, sans flux vers l’administration.', []);
+        }
         if ($individual || !\in_array($country, [null, '', 'FR'], true)) {
             return new PlatformCheck(\sprintf('Ce n’est pas une facture électronique : elle relève de l’e-reporting (%s).', $individual ? 'client particulier' : 'client établi hors de France'), []);
         }

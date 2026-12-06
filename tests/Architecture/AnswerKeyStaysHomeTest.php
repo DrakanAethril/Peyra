@@ -23,6 +23,11 @@ use PHPUnit\Framework\TestCase;
  * The compared correction's readings (step 2.11b) - DossierCorrections, MissionCorrections and what
  * they build - are called only by the teacher's correction screen; what a student receives goes
  * through StudentCorrection alone, which hands out their gaps in words, never the answer key.
+ *
+ * The customers' answers a mission programs (lot 6, step 6.3e) - CustomerResponse, the schedule that makes them
+ * due, the platform's journal of what it did with them - are read by the mission, the platform's door that
+ * writes them and that journal alone: a student sees the statuses written, never what is still to come, nor an
+ * answer set aside.
  */
 final class AnswerKeyStaysHomeTest extends TestCase
 {
@@ -109,6 +114,44 @@ final class AnswerKeyStaysHomeTest extends TestCase
         $received = file_get_contents($root.'/src/Controller/Mission/MissionCorrectionReceivedController.php');
         self::assertIsString($received);
         self::assertStringContainsString('StudentCorrection', $received);
+    }
+
+    /** Where the programmed answers may be named: the mission (and its copy), the platform's door, its journal. */
+    private const array RESPONSES_ALLOWED = [
+        'src/Entity/Mission/Mission.php',
+        'src/Service/Mission/MissionSheet.php',
+        'src/Service/EInvoicing/Platform/CustomerResponse.php',
+        'src/Service/EInvoicing/Platform/CustomerResponseSchedule.php',
+        'src/Service/EInvoicing/Platform/DueResponse.php',
+        'src/Service/EInvoicing/Platform/EInvoicePlatform.php',
+        'src/Entity/EInvoicing/EInvoiceResponseDelivery.php',
+        'src/Repository/EInvoicing/EInvoiceResponseDeliveryRepository.php',
+    ];
+
+    private const string RESPONSES_NAMES = '/\b(getCustomerResponses|respondAsCustomers|CustomerResponse|CustomerResponseSchedule|DueResponse|EInvoiceResponseDelivery|EInvoiceResponseDeliveryRepository)\b|\.customerResponses\b/';
+
+    public function testOnlyTheMissionAndThePlatformReadTheProgrammedAnswers(): void
+    {
+        $root = \dirname(__DIR__, 2);
+        $offenders = [];
+        foreach (['src', 'templates'] as $directory) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/'.$directory, \FilesystemIterator::SKIP_DOTS)) as $file) {
+                if (!$file instanceof \SplFileInfo || !\in_array($file->getExtension(), ['php', 'twig'], true)) {
+                    continue;
+                }
+                $relative = substr($file->getPathname(), \strlen($root) + 1);
+                $source = file_get_contents($file->getPathname());
+                self::assertIsString($source);
+                if (!\in_array($relative, self::RESPONSES_ALLOWED, true) && 1 === preg_match(self::RESPONSES_NAMES, $source)) {
+                    $offenders[] = $relative;
+                }
+            }
+        }
+        sort($offenders);
+
+        self::assertSame([], $offenders, 'Les réponses programmées des clients restent dans la mission et la plateforme.');
+        self::assertSame(1, preg_match(self::RESPONSES_NAMES, '{{ mission.customerResponses }}'));
+        self::assertSame(1, preg_match(self::RESPONSES_NAMES, 'EInvoiceResponseDeliveryRepository $journal'));
     }
 
     public function testTheScannerFindsEachName(): void

@@ -12,6 +12,7 @@ use App\Enum\Mission\MissionModule;
 use App\Enum\Mission\MissionTaskCheck;
 use App\Enum\Mission\MissionTool;
 use App\Repository\Mission\MissionRepository;
+use App\Service\EInvoicing\Platform\CustomerResponse;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -80,6 +81,15 @@ class Mission
     /** Where it is played (lot 8): in Peyra, or on Sage - then the copies are handed in by a Sage deposit. */
     #[ORM\Column(length: 8, enumType: MissionTool::class, options: ['default' => 'peyra'])]
     private MissionTool $tool = MissionTool::Peyra;
+
+    /**
+     * The customers' answers the simulated platform writes on the invoices the students deposit (lot 6, step 6.3e:
+     * CustomerResponse::toArray(), in their order; null: none). Part of the answer key.
+     *
+     * @var list<array<array-key, mixed>>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $customerResponses = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
@@ -215,6 +225,33 @@ class Mission
             $rows[] = ['key' => $key, 'title' => $task['title'], 'instruction' => $task['instruction'], 'check' => $check->value];
         }
         $this->tasks = $rows;
+    }
+
+    /** @return list<CustomerResponse> in their order */
+    public function getCustomerResponses(): array
+    {
+        return array_map(static fn (array $row): CustomerResponse => CustomerResponse::fromArray($row), $this->customerResponses ?? []);
+    }
+
+    /**
+     * A response without a key, or with one another response already holds, gets a new one, drawn at random
+     * (« r3f9a01c2 »), as a task does: what the platform wrote follows its key.
+     *
+     * @param list<CustomerResponse> $responses
+     */
+    public function respondAsCustomers(array $responses): void
+    {
+        $rows = [];
+        $taken = [];
+        foreach ($responses as $response) {
+            $key = $response->key;
+            while (1 !== preg_match(CustomerResponse::KEY, $key) || isset($taken[$key])) {
+                $key = 'r'.bin2hex(random_bytes(4));
+            }
+            $taken[$key] = true;
+            $rows[] = $response->withKey($key)->toArray();
+        }
+        $this->customerResponses = [] === $rows ? null : $rows;
     }
 
     /** @param array<array-key, string> $activities */

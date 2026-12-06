@@ -8,6 +8,7 @@ use App\Entity\Accounting\Entry;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierOwned;
 use App\Entity\EInvoicing\EInvoice;
+use App\Entity\EInvoicing\EInvoiceResponseDelivery;
 use App\Entity\EInvoicing\EInvoiceStatus;
 use App\Entity\EInvoicing\EInvoicingSettings;
 use App\Entity\Identity\User;
@@ -169,9 +170,12 @@ final class DossierCopierTest extends KernelTestCase
             }
             \assert(null !== $sale, 'The demonstration has a validated sales document.');
             $key = self::getContainer()->get(DossierFiles::class)->storeContents((int) $this->source->getId(), 'einvoices', 'pdf', "%PDF-1.4\n%%EOF\n");
-            $einvoice = EInvoice::issued($sale, (string) $sale->getNumber(), $sale->getDate(), '999412736', '512904331', '<rsm:CrossIndustryInvoice/>', $key, 'FX-2026-000001', new \DateTimeImmutable('2026-02-27'), $this->teacher);
+            $einvoice = EInvoice::issued($sale, (string) $sale->getNumber(), $sale->getDate(), '999412736', '512904331', '<rsm:CrossIndustryInvoice/>', $key, 'FX-2026-000001', new \DateTimeImmutable('2026-02-27'), $this->teacher, new \DateTimeImmutable('2026-11-28 10:00'));
             $entityManager->persist($einvoice);
             $entityManager->persist(new EInvoiceStatus($einvoice, LifecycleStatus::Deposited, new \DateTimeImmutable('2026-02-27'), StatusEmitter::Platform));
+            $approved = new EInvoiceStatus($einvoice, LifecycleStatus::Approved, new \DateTimeImmutable('2026-03-02'), StatusEmitter::Buyer, null, null, null, $this->teacher);
+            $entityManager->persist($approved);
+            $entityManager->persist(EInvoiceResponseDelivery::written($approved, 'r1', new \DateTimeImmutable('2026-03-02'), new \DateTimeImmutable('2026-03-02')));
         });
         self::getContainer()->get(DossierDates::class)->move($this->source, new \DateTimeImmutable('2026-02-28'), $this->teacher, $at);
         $entityManager->flush();
