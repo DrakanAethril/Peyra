@@ -1,0 +1,2 @@
+{% import 'payroll/agreement/_words.html.twig' as m %}
+<p>Heures travaillées un jour férié majorées de {{ clause.workedPremiumRate|fraction_percent }} du taux horaire habituel : {{ clause.appliesTo|map(c => m.word(c))|join(' ; ') }}. {{ clause.cumulativeWithOvertime ? 'Cumulable avec les heures supplémentaires.' : 'Pas de cumul avec la majoration des heures supplémentaires (sauf le 1er mai, régime légal).' }}</p>

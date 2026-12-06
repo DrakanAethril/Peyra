@@ -474,7 +474,7 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/tax/liasse', '/tax/liasse/2050', '/tax/liasse/2051', '/tax/liasse/2052', '/tax/liasse/2053', '/tax/liasse/2054', '/tax/liasse/2055', '/tax/liasse/2056', '/tax/liasse/2057', '/tax/liasse/2059', '/tax/liasse/2058',
             '/tax/liasse/controls', '/tax/portal/liasse',
             '/payroll/items', '/payroll/items/new', '/payroll/items/2200', '/payroll/bodies', '/payroll/bodies/new',
-            '/payroll/bodies/'.$bodyId, '/payroll/establishment',
+            '/payroll/bodies/'.$bodyId, '/payroll/establishment', '/payroll/agreement',
             '/payroll/employees', '/payroll/employees?state=present&q=vas', '/payroll/employees/new', '/payroll/employees/S001',
             '/payroll/employees/S001?from=2012-09-03',
             '/payroll/employees/register', '/payroll/employees/register.pdf', '/payroll/employees/S001/formalities',

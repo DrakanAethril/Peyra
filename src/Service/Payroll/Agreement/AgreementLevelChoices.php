@@ -39,6 +39,19 @@ final class AgreementLevelChoices
         return null === $level->coefficient ? $level->label : \sprintf('%s (coefficient %d)', $level->label, $level->coefficient);
     }
 
+    /** The category of a level of the grid, null when the code is none of them. */
+    public static function categoryOf(CollectiveAgreement $agreement, ?string $levelCode): ?AgreementCategory
+    {
+        $level = null === $levelCode || '' === $levelCode ? null : $agreement->getLevel($levelCode);
+        foreach (null === $level ? [] : $agreement->getCategories() as $category) {
+            if ($category->code === $level->category) {
+                return $category;
+            }
+        }
+
+        return null;
+    }
+
     /** The sentence to show when the status contradicts the category of the level, or null. */
     public static function statusWarning(CollectiveAgreement $agreement, ?string $levelCode, bool $executive): ?string
     {

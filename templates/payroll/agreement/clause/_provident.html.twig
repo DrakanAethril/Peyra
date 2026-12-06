@@ -1,0 +1,6 @@
+{% import 'payroll/agreement/_words.html.twig' as m %}
+{% if clause.branchRegime %}
+    <p>Régime de branche applicable à toutes les entreprises.</p>
+{% else %}
+    <p>Pas de régime de branche : les contrats du dossier. Contrat d’entreprise {{ m.word(clause.companyContract) }}, organisme au choix de l’entreprise.</p>
+{% endif %}

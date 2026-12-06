@@ -6,6 +6,7 @@ namespace App\Twig;
 
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
+use Brick\Math\BigDecimal;
 use Brick\Math\BigNumber;
 use Twig\Attribute\AsTwigFilter;
 
@@ -52,6 +53,13 @@ final class FormatExtension
     public static function percent(BigNumber|int|string|null $rate): string
     {
         return null === $rate ? '' : FrenchFormat::percent($rate);
+    }
+
+    /** « 20 % » for the fraction 0.20: a rate stored as a fraction (a convention's clause), shown in percent. */
+    #[AsTwigFilter('fraction_percent')]
+    public static function fractionPercent(BigNumber|int|string|null $fraction): string
+    {
+        return null === $fraction ? '' : FrenchFormat::percent(BigDecimal::of($fraction)->multipliedBy(100));
     }
 
     /** « 48 060 », « 12,4 »: a number with the decimals it has (a quantity of units of work, a rate). */
