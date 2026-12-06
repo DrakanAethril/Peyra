@@ -61,6 +61,10 @@ final class HelpTopics
 
         'app_mission_answer_key' => 'corrige-et-tolerances',
 
+        'app_mission_sage_matches' => 'mission-sur-sage',
+        'app_mission_sage_batch' => 'mission-sur-sage',
+        'app_mission_sage_batch_show' => 'mission-sur-sage',
+
         'app_mission_follow' => 'suivre-une-mission',
 
         'app_mission_correction' => 'correction-par-comparaison',
