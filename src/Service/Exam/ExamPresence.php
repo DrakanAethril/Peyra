@@ -12,7 +12,8 @@ use App\Enum\Exam\ExamPresenceState;
  * each asking notes when it was seen; a page silent for more than SILENCE_SECONDS is absent.
  *
  * - presence: never seen; seen less than SILENCE_SECONDS ago - « prêt » on the waiting page (their time
- *   not started), « connecté » otherwise -; else absent since so many whole minutes;
+ *   not started), « connecté » otherwise -; else absent since so many whole minutes, unless their time is
+ *   over: a candidate who handed in or reached the deadline is not missing, their page is closed;
  * - a **resumption** is an asking that follows a silence during which the candidate's time ran for more
  *   than SILENCE_SECONDS: the silence counted from their last asking or their start, whichever is later,
  *   to now, less what suspensions of the session took of it - nothing outside the candidate's time counts.
@@ -22,7 +23,7 @@ final class ExamPresence
 {
     public const int SILENCE_SECONDS = 90;
 
-    public static function of(?int $lastSeen, bool $waiting, int $now): ExamPresenceReading
+    public static function of(?int $lastSeen, bool $waiting, int $now, bool $finished = false): ExamPresenceReading
     {
         if (null === $lastSeen) {
             return new ExamPresenceReading(ExamPresenceState::NeverSeen, null);
@@ -30,6 +31,9 @@ final class ExamPresence
         $silence = $now - $lastSeen;
         if ($silence < self::SILENCE_SECONDS) {
             return new ExamPresenceReading($waiting ? ExamPresenceState::Ready : ExamPresenceState::Connected, null);
+        }
+        if ($finished) {
+            return new ExamPresenceReading(ExamPresenceState::Left, null);
         }
 
         return new ExamPresenceReading(ExamPresenceState::Absent, intdiv($silence, 60));

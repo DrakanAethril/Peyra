@@ -258,6 +258,85 @@ final class ExamTimeTest extends KernelTestCase
         self::assertNotNull($ines->getSettledAt());
     }
 
+    /**
+     * Two requests at once, each with its own entity manager - the second kernel is the other request,
+     * on the same connection: the request that waited for the session's lock decides on the facts the
+     * first one wrote, never on what it had loaded before (lot 6, review 6.5b).
+     */
+    public function testSimultaneousGesturesAreDecidedOnTheFactsTheOtherRequestWrote(): void
+    {
+        $session = $this->prepared(3);
+        [$lucas, $chloe, $ines] = $this->candidates($session);
+        $start = new \DateTimeImmutable(self::NOW);
+        $other = new \App\Kernel('test', false);
+        $other->boot();
+        $container = $other->getContainer()->get('test.service_container');
+        \assert($container instanceof \Symfony\Component\DependencyInjection\ContainerInterface);
+        $theirs = static function (ExamCandidate $candidate) use ($container): ExamCandidate {
+            $found = $container->get(EntityManagerInterface::class)->find(ExamCandidate::class, $candidate->getId());
+            \assert($found instanceof ExamCandidate);
+
+            return $found;
+        };
+        $teacher = $container->get(EntityManagerInterface::class)->find(User::class, $this->teacher->getId()) ?? throw new \LogicException('Saved.');
+        // This request has read the session, its suspensions and each candidate's extensions.
+        foreach ([$lucas, $chloe, $ines] as $candidate) {
+            $candidate->getExtensionMinutes();
+        }
+        $session->suspensionSpans();
+
+        // Double start: the other request started everybody at 14 h 00; this one, a second later, starts nobody.
+        $container->get(ExamSessions::class)->start($theirs($lucas)->getSession(), null, $teacher, $start);
+        try {
+            self::getContainer()->get(ExamSessions::class)->start($session, null, $this->teacher, $start->modify('+1 second'));
+            self::fail('Un seul départ.');
+        } catch (ExamRefused $refused) {
+            self::assertSame('Tous les candidats ont déjà commencé.', $refused->getMessage());
+        }
+        self::assertEquals($start, $lucas->getStartedAt());
+        $kinds = static fn (ExamEventKind $kind): int => \count(array_filter(self::getContainer()->get(ExamEventRepository::class)->findBySession($session), static fn ($event): bool => $kind === $event->getKind()));
+        self::assertSame(1, $kinds(ExamEventKind::Started));
+
+        // Two hand-ins: Chloé's other tab handed in at 15 h 00; this one is told so.
+        $theirChloe = $theirs($chloe);
+        $container->get(ExamCandidates::class)->submit($theirChloe, $theirChloe->getStudent(), $start->modify('+60 minutes'));
+        try {
+            self::getContainer()->get(ExamCandidates::class)->submit($chloe, $chloe->getStudent(), $start->modify('+60 minutes +1 second'));
+            self::fail('Un seul rendu.');
+        } catch (ExamRefused $refused) {
+            self::assertSame('Votre travail est déjà rendu : le dossier est figé.', $refused->getMessage());
+        }
+        self::assertSame(1, $kinds(ExamEventKind::Submitted));
+
+        // Hand-in against an extension: 10 minutes given to Lucas at 15 h 59; he hands in at 16 h 05, inside them.
+        $container->get(ExamSessions::class)->extend($theirs($lucas), 10, 'Panne de son poste', $teacher, $start->modify('+119 minutes'));
+        self::getContainer()->get(ExamCandidates::class)->submit($lucas, $lucas->getStudent(), $start->modify('+125 minutes'));
+        self::assertEquals($start->modify('+125 minutes'), $lucas->getSubmittedAt());
+
+        // Hand-in against a suspension: the session suspended at 15 h 10; Inès' hand-in waits for the resumption.
+        $container->get(ExamSessions::class)->suspend($theirs($ines)->getSession(), 'Alarme incendie', $teacher, $start->modify('+70 minutes'));
+        try {
+            self::getContainer()->get(ExamCandidates::class)->submit($ines, $ines->getStudent(), $start->modify('+71 minutes'));
+            self::fail('Pas de rendu pendant une suspension.');
+        } catch (ExamRefused $refused) {
+            self::assertSame('L’épreuve est suspendue : vous rendrez votre travail à la reprise.', $refused->getMessage());
+        }
+
+        // Settlement against a suspension: resumed at 15 h 20 (Inès' end at 16 h 50), this request reads that;
+        // the other suspends again at 16 h 45; the settlement at 16 h 55 writes no end for Inès.
+        $container->get(ExamSessions::class)->resume($theirs($ines)->getSession(), $teacher, $start->modify('+80 minutes'));
+        $this->entityManager()->clear();
+        $session = $this->entityManager()->find(ExamSession::class, $session->getId()) ?? throw new \LogicException('Saved.');
+        $session->suspensionSpans();
+        foreach ($this->candidates($session) as $candidate) {
+            $candidate->getExtensionMinutes();
+        }
+        $container->get(ExamSessions::class)->suspend($theirs($ines)->getSession(), 'Coupure de courant', $teacher, $start->modify('+165 minutes'));
+        self::assertSame(0, self::getContainer()->get(ExamSettlements::class)->settle($session, $start->modify('+175 minutes')));
+        self::assertSame(0, $kinds(ExamEventKind::TimeUp));
+        $other->shutdown();
+    }
+
     private function prepared(int $readyCopies): ExamSession
     {
         $plan = ExamPlan::of($this->schoolClass, $this->students, $this->mission, $this->teacher, new ExamChoices((int) $this->mission->getId(), 'mock', '', '120', '2026-12-10', '14:00', null, [], 'none', 'let_enter', '', []), new \DateTimeImmutable('2026-12-06 10:00'));

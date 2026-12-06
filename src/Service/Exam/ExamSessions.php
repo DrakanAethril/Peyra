@@ -168,6 +168,7 @@ final readonly class ExamSessions
         $lock = $this->locks->createLock(self::lockKey($session));
         $lock->acquire(true);
         try {
+            $this->entityManager->refresh($session);
             $this->entityManager->refresh($candidate);
             $time = ExamLocks::timeOf($candidate, $now);
             if (!$time->isUnderWay()) {
