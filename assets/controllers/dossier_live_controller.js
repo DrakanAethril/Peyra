@@ -7,7 +7,8 @@ import * as Turbo from '@hotwired/turbo';
  * point starting sends every tab to the waiting page (§ 4.9, step 3); any other message is handed
  * to the screen as a `peyra:live` event on the document (live_frame_controller.js redraws a frame
  * with it). Without a hub - or with one that stops answering - nothing breaks: the screens read
- * right when reloaded, and the waiting page asks for its state itself.
+ * right when reloaded, and the waiting page asks for its state itself. Whether the stream is open is
+ * told as `peyra:live-state` (`{connected}`), which the status bar's live_status_controller.js says.
  */
 export default class extends Controller {
     static values = { url: String, waiting: String };
@@ -18,6 +19,12 @@ export default class extends Controller {
         }
         this.source = new EventSource(this.urlValue, { withCredentials: true });
         this.source.onmessage = (event) => this.received(event.data);
+        this.source.onopen = () => this.state(true);
+        this.source.onerror = () => this.state(false);
+    }
+
+    state(connected) {
+        document.dispatchEvent(new CustomEvent('peyra:live-state', { detail: { connected } }));
     }
 
     disconnect() {

@@ -6,7 +6,9 @@ namespace App\Service\Exam;
 
 use App\Entity\Dossier\DistributionCopy;
 use App\Entity\Exam\ExamCandidate;
+use App\Entity\Exam\ExamExtension;
 use App\Entity\Exam\ExamSession;
+use App\Entity\Exam\ExamSuspension;
 use App\Entity\Identity\User;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Dossier\DistributionCopyState;
@@ -31,7 +33,8 @@ use Symfony\Component\Lock\LockFactory;
 /**
  * The one door of an exam session's gestures (lot 6, step 6.1): prepare it, change its settings and a
  * candidate's extra time until the start, delete it before any start, note what became of its copies,
- * give the start (step 6.1b) - to every ready candidate at once, or to one.
+ * give the start (step 6.1b) - to every ready candidate at once, or to one -, add time to a candidate,
+ * suspend and resume the whole session, close it (step 6.1d).
  * Each gesture writes the exam's journal; nothing else persists the Exam entities. Who may:
  * ExamSessionVoter (its author). `$now` is the server's real time, given by the caller.
  *
@@ -57,8 +60,13 @@ final readonly class ExamSessions
         private LockFactory $locks,
         private DossierLive $live,
         private ExamSuspensionRepository $suspensions,
+        private ExamLive $examLive,
+        private ExamSettlements $settlements,
     ) {
     }
+
+    /** The most minutes one extension adds. */
+    public const int MAX_EXTENSION = 120;
 
     /** The lock every gesture on a session's time takes (start, hand-in, settlement). */
     public static function lockKey(ExamSession $session): string
@@ -127,14 +135,207 @@ final readonly class ExamSessions
         } finally {
             $lock->release();
         }
-        foreach ($started as $candidate) {
+        $this->announce($session, $started);
+
+        return ['started' => $started, 'notReady' => $notReady];
+    }
+
+    /**
+     * Adds time to one candidate, with its reason (« Ajouter du temps », « Rendre le temps perdu »): while
+     * their time is under way only - a deadline passed is final, a hand-in too. 1 to 120 minutes. Under the
+     * session's lock, the candidate read again; the candidate hears it on their dossier's topic.
+     *
+     * @throws ExamRefused
+     */
+    public function extend(ExamCandidate $candidate, int $minutes, string $reason, User $by, \DateTimeImmutable $now): void
+    {
+        $reason = trim($reason);
+        if ($minutes < 1 || $minutes > self::MAX_EXTENSION) {
+            throw new ExamRefused(\sprintf('Ajoutez de 1 à %d minutes.', self::MAX_EXTENSION));
+        }
+        if ('' === $reason) {
+            throw new ExamRefused('Indiquez le motif de la prolongation : il figure au journal de l’épreuve.');
+        }
+        $session = $candidate->getSession();
+        $name = $candidate->getStudent()->getDisplayName();
+        $lock = $this->locks->createLock(self::lockKey($session));
+        $lock->acquire(true);
+        try {
+            $this->entityManager->refresh($candidate);
+            $time = ExamLocks::timeOf($candidate, $now);
+            if (!$time->isUnderWay()) {
+                throw new ExamRefused(match (true) {
+                    $time->isWaiting() => \sprintf('%s n’a pas commencé : son temps se règle par le temps majoré.', $name),
+                    $time->submitted => \sprintf('%s a rendu son travail : son dossier est figé.', $name),
+                    default => \sprintf('Le temps de %s est écoulé : une échéance passée est définitive.', $name),
+                });
+            }
+            $extension = new ExamExtension($candidate, $minutes, $reason, $by, $now);
+            $this->entityManager->persist($extension);
+            $after = ExamLocks::timeOf($candidate, $now);
+            $this->journal->record($session, $candidate, ExamEventKind::Extended, $now, $by, \sprintf('%s accordées à %s (fin à %s) : %s', FrenchFormat::duration($minutes), $name, FrenchFormat::clock(self::at((int) $after->deadline, $now)), $reason), [
+                'minutes' => $minutes,
+                'reason' => $reason,
+                'deadline' => $after->deadline,
+            ]);
+            $this->entityManager->flush();
+        } finally {
+            $lock->release();
+        }
+        $this->announce($session, [$candidate]);
+    }
+
+    /**
+     * Suspends the whole session for a collective incident, with its reason: every candidate's time stops
+     * - their deadline moves back by as long as it lasts (ExamClock) - and nothing is written in their
+     * dossiers meanwhile (ExamGate). Only while a candidate's time is under way.
+     *
+     * @throws ExamRefused
+     */
+    public function suspend(ExamSession $session, string $reason, User $by, \DateTimeImmutable $now): void
+    {
+        $reason = trim($reason);
+        if ('' === $reason) {
+            throw new ExamRefused('Indiquez le motif de la suspension : il figure au journal de l’épreuve.');
+        }
+        $lock = $this->locks->createLock(self::lockKey($session));
+        $lock->acquire(true);
+        try {
+            $this->entityManager->refresh($session);
+            if ($session->isClosed() || null !== $session->openSuspension()) {
+                throw new ExamRefused($session->isClosed() ? 'L’épreuve est close.' : 'L’épreuve est déjà suspendue.');
+            }
+            $underWay = array_values(array_filter($this->candidates->findBySession($session), static fn (ExamCandidate $candidate): bool => ExamLocks::timeOf($candidate, $now)->isUnderWay()));
+            if ([] === $underWay) {
+                throw new ExamRefused('Aucun candidat n’est en cours : il n’y a rien à suspendre.');
+            }
+            $this->entityManager->persist(new ExamSuspension($session, $now, $reason, $by));
+            $this->journal->record($session, null, ExamEventKind::Suspended, $now, $by, \sprintf('Épreuve suspendue à %s pour %d candidat%s : %s', FrenchFormat::clock($now), \count($underWay), \count($underWay) > 1 ? 's' : '', $reason), [
+                'reason' => $reason,
+                'candidates' => array_map(static fn (ExamCandidate $candidate): ?int => $candidate->getId(), $underWay),
+            ]);
+            $this->entityManager->flush();
+        } finally {
+            $lock->release();
+        }
+        $this->announce($session, $underWay);
+    }
+
+    /**
+     * Resumes a suspended session: each deadline has moved back by the suspension's length.
+     *
+     * @throws ExamRefused
+     */
+    public function resume(ExamSession $session, User $by, \DateTimeImmutable $now): void
+    {
+        $lock = $this->locks->createLock(self::lockKey($session));
+        $lock->acquire(true);
+        try {
+            $this->entityManager->refresh($session);
+            $suspension = $session->openSuspension() ?? throw new ExamRefused('L’épreuve n’est pas suspendue.');
+            $suspension->end($now);
+            $seconds = $now->getTimestamp() - $suspension->getStartedAt()->getTimestamp();
+            $this->journal->record($session, null, ExamEventKind::Resumed, $now, $by, \sprintf('Épreuve reprise à %s après %s de suspension : les échéances reculent d’autant', FrenchFormat::clock($now), ExamTimeText::remaining($seconds)), [
+                'suspendedAt' => $suspension->getStartedAt()->getTimestamp(),
+                'seconds' => $seconds,
+            ]);
+            $this->entityManager->flush();
+            $candidates = $this->candidates->findBySession($session);
+        } finally {
+            $lock->release();
+        }
+        $this->announce($session, array_values(array_filter($candidates, static fn (ExamCandidate $candidate): bool => ExamLocks::timeOf($candidate, $now)->isUnderWay())));
+    }
+
+    /**
+     * Closes the session once no candidate's time is under way and its first start was given: the ends
+     * the deadlines decided are written first, the candidates who never started are written absent, the
+     * session closed. Nothing is deleted.
+     *
+     * @throws ExamRefused
+     */
+    public function close(ExamSession $session, User $by, \DateTimeImmutable $now): void
+    {
+        $this->settlements->settle($session, $now);
+        $lock = $this->locks->createLock(self::lockKey($session));
+        $lock->acquire(true);
+        try {
+            $this->entityManager->refresh($session);
+            if ($session->isClosed()) {
+                throw new ExamRefused('L’épreuve est déjà close.');
+            }
+            $candidates = $this->candidates->findBySession($session);
+            $refusal = self::closeRefusal($session, $candidates, $now);
+            if (null !== $refusal) {
+                throw new ExamRefused($refusal);
+            }
+            $absent = [];
+            foreach ($candidates as $candidate) {
+                $this->entityManager->refresh($candidate);
+                if ($candidate->hasStarted() || null !== $candidate->getAbsentAt()) {
+                    continue;
+                }
+                $candidate->markAbsent($now);
+                $absent[] = $candidate->getStudent()->getDisplayName();
+                $this->journal->record($session, $candidate, ExamEventKind::Absent, $now, $by, \sprintf('%s absent : jamais démarré à la clôture', $candidate->getStudent()->getDisplayName()));
+            }
+            $session->close($now);
+            $this->journal->record($session, null, ExamEventKind::Closed, $now, $by, \sprintf('Épreuve close à %s%s', FrenchFormat::clock($now), [] === $absent ? '' : ' ; absent'.(\count($absent) > 1 ? 's' : '').' : '.implode(', ', $absent)), [
+                'absent' => \count($absent),
+            ]);
+            $this->auditTrail->record(AuditAction::ExamClosed, $by, 'exam', (string) $session->getId(), \sprintf('%s « %s » en %s close', $session->getKind()->label(), $session->getTitle(), $session->getSchoolClass()->getLabel()), ['absent' => \count($absent)]);
+            $this->entityManager->flush();
+        } finally {
+            $lock->release();
+        }
+        $this->examLive->announce($session);
+    }
+
+    /**
+     * Why the session cannot be closed now, or null: before its first start (it is deleted instead), while
+     * it is suspended, while a candidate's time is under way.
+     *
+     * @param list<ExamCandidate> $candidates
+     */
+    public static function closeRefusal(ExamSession $session, array $candidates, \DateTimeImmutable $now): ?string
+    {
+        if ($session->isClosed()) {
+            return 'L’épreuve est déjà close.';
+        }
+        if (null !== $session->openSuspension()) {
+            return 'L’épreuve est suspendue : reprenez-la avant de la clore.';
+        }
+        $started = false;
+        foreach ($candidates as $candidate) {
+            $started = $started || $candidate->hasStarted();
+            if (ExamLocks::timeOf($candidate, $now)->isUnderWay()) {
+                return 'Un candidat est encore en cours : l’épreuve se clôt quand plus personne ne compose.';
+            }
+        }
+
+        return $started ? null : 'L’épreuve n’a pas commencé : supprimez-la plutôt.';
+    }
+
+    /**
+     * Tells the candidates' pages their time moved (their dossier's topic) and the supervision to read
+     * itself again (the session's topic).
+     *
+     * @param list<ExamCandidate> $candidates
+     */
+    public function announce(ExamSession $session, array $candidates): void
+    {
+        foreach ($candidates as $candidate) {
             $dossier = $candidate->getDossier();
             if (null !== $dossier) {
                 $this->live->announce($dossier, DossierLive::EXAM);
             }
         }
+        $this->examLive->announce($session);
+    }
 
-        return ['started' => $started, 'notReady' => $notReady];
+    private static function at(int $epoch, \DateTimeImmutable $now): \DateTimeImmutable
+    {
+        return (new \DateTimeImmutable('@'.$epoch))->setTimezone($now->getTimezone());
     }
 
     /**
@@ -310,6 +511,7 @@ final readonly class ExamSessions
             default => null,
         };
         $this->entityManager->flush();
+        $this->examLive->announce($candidate->getSession());
     }
 
     /** Whether a candidate of the session has started: from then on its settings and its existence are fixed. */

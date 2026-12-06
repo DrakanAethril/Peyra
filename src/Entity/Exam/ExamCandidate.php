@@ -107,6 +107,24 @@ class ExamCandidate
         $this->settledAt ??= $at;
     }
 
+    /** Never started when the session was closed (ExamSessions::close()). */
+    public function markAbsent(\DateTimeImmutable $at): void
+    {
+        if ($this->hasStarted()) {
+            throw new \LogicException('A candidate who started is not absent.');
+        }
+        $this->absentAt ??= $at;
+    }
+
+    /** An extension granted to them, kept in the collection their clock reads (ExamExtension's constructor). */
+    public function recordExtension(ExamExtension $extension): void
+    {
+        if ($extension->getCandidate() !== $this) {
+            throw new \LogicException('An extension is its candidate’s.');
+        }
+        $this->extensions->add($extension);
+    }
+
     /** The minutes of the extensions granted to them. */
     public function getExtensionMinutes(): int
     {

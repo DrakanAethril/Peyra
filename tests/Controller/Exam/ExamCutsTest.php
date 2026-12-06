@@ -150,7 +150,7 @@ final class ExamCutsTest extends WebTestCase
         self::assertCount(2, $outcome->skipped);
         self::assertStringStartsWith('cette distribution est celle d’une épreuve commencée', $outcome->skipped[0]['reason']);
 
-        // Through the screens: the candidate poses no point (404), the follow-up leads to the exam, nobody enters her account.
+        // Through the screens: the candidate poses no point (404), the follow-up leads to the supervision, nobody enters her account.
         $this->examAs($client, 'ines.morel');
         $crawler = $client->request('GET', '/d/'.$ines->getId().'/restore-points/new');
         self::assertResponseIsSuccessful();
@@ -159,9 +159,9 @@ final class ExamCutsTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
         $this->examAs($client, 'prof.durand');
         $client->request('GET', '/teacher/missions/'.$session->getAssignment()->getId().'/follow');
-        self::assertResponseRedirects('/teacher/exams/'.$session->getId());
+        self::assertResponseRedirects('/teacher/exams/'.$session->getId().'/live');
         $client->request('GET', '/teacher/missions/'.$session->getAssignment()->getId().'/follow/'.$ines->getId().'/comment');
-        self::assertResponseRedirects('/teacher/exams/'.$session->getId());
+        self::assertResponseRedirects('/teacher/exams/'.$session->getId().'/live');
         $client->request('GET', '/?_switch_user='.urlencode($candidate->getStudent()->getUserIdentifier()));
         self::assertResponseStatusCodeSame(404);
         unset($crawler);

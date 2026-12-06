@@ -33,6 +33,7 @@ final readonly class ExamSettlements
         private AuditTrail $auditTrail,
         private LockFactory $locks,
         private DossierLive $live,
+        private ExamLive $examLive,
     ) {
     }
 
@@ -72,6 +73,9 @@ final readonly class ExamSettlements
         }
         foreach ($settled as $dossier) {
             $this->live->announce($dossier, DossierLive::EXAM);
+        }
+        if ([] !== $settled) {
+            $this->examLive->announce($session);
         }
 
         return \count($settled);

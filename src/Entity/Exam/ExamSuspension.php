@@ -44,6 +44,16 @@ class ExamSuspension
         $this->startedAt = $startedAt;
         $this->reason = mb_substr($reason, 0, 255);
         $this->author = $author;
+        $session->recordSuspension($this);
+    }
+
+    /** Its end, once (ExamSessions::resume()). */
+    public function end(\DateTimeImmutable $at): void
+    {
+        if (null !== $this->endedAt || $at < $this->startedAt) {
+            throw new \LogicException('A suspension ends once, after its start.');
+        }
+        $this->endedAt = $at;
     }
 
     public function getId(): ?int
