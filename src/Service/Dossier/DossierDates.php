@@ -59,6 +59,7 @@ final readonly class DossierDates
             \sprintf('Date du dossier %s : du %s au %s', $dossier->getName(), $from->format('d/m/Y'), $to->format('d/m/Y')),
             ['dossier' => $dossier->getId(), 'from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')],
         );
+        $this->platform->receiveDue($dossier, $at);
         $this->platform->deliverDueResponses($dossier);
 
         return $change;

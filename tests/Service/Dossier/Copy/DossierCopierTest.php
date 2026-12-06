@@ -189,6 +189,18 @@ final class DossierCopierTest extends KernelTestCase
             $entityManager->flush();
             $documents->secondArrival($first, $this->teacher);
             $entityManager->flush();
+            // A supplier's Factur-X the platform made available (step 6.3f): the pièce carries its XML, the received invoice shares its file.
+            $facturX = tempnam(sys_get_temp_dir(), 'facturx');
+            \assert(\is_string($facturX));
+            file_put_contents($facturX, "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
+            $xml = (string) file_get_contents(\dirname(__DIR__, 3).'/Fixtures/EInvoicing/FA-2611-0457.xml');
+            $piece = $documents->deposit($this->source, new UploadedFile($facturX, 'FA-2611-0457.pdf', null, null, true), DocumentType::PurchaseInvoice, $this->teacher);
+            $piece->carryEInvoice($xml);
+            $entityManager->flush();
+            $received = EInvoice::received($piece, 'FA-2611-0457', new \DateTimeImmutable('2026-11-12'), '512904337', '999412736', $xml, 'FX-2026-000002', new \DateTimeImmutable('2026-02-28'), new \DateTimeImmutable('2026-11-28 10:00'));
+            $entityManager->persist($received);
+            $entityManager->persist(new EInvoiceStatus($received, LifecycleStatus::Deposited, new \DateTimeImmutable('2026-02-28'), StatusEmitter::Platform));
+            $entityManager->flush();
         });
     }
 
@@ -201,12 +213,15 @@ final class DossierCopierTest extends KernelTestCase
         $export = $this->export();
         self::assertSame($export->of($this->source), $export->of($copy));
         self::assertSame(1, $report->rowsOf('pending_entry'));
-        self::assertSame(23, $report->files, 'The demonstration’s fourteen pièces of January (review 2.12a), its six of April (review 2.12b: five and a doublon), the pièce’s file and its doublon’s, the Factur-X deposited.');
+        self::assertSame(24, $report->files, 'The demonstration’s fourteen pièces of January (review 2.12a), its six of April (review 2.12b: five and a doublon), the pièce’s file and its doublon’s, the Factur-X deposited, the Factur-X received (one file for its pièce and its invoice).');
         self::assertSame($this->source->getCompany()->getSiret(), $copy->getCompany()->getSiret());
         self::assertSame('pcg-2026', $copy->getChartCode());
         // Their files, under its own prefix.
         $files = self::getContainer()->get(DossierFiles::class);
-        self::assertSame(23, $files->deleteAll((int) $copy->getId()));
+        // The received invoice keeps the file of its pièce (step 6.3f).
+        $connection = self::getContainer()->get(Connection::class);
+        self::assertSame(1, self::rowCount($connection->fetchOne('SELECT COUNT(*) FROM einvoice e JOIN document d ON d.id = e.document_id WHERE e.dossier_id = ? AND d.dossier_id = ? AND e.pdf_key = d.file_key', [$copy->getId(), $copy->getId()])));
+        self::assertSame(24, $files->deleteAll((int) $copy->getId()));
     }
 
     public function testATemplateCopyLeavesThePendingWorkBehind(): void

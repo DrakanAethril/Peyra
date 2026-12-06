@@ -59,6 +59,9 @@ note_subjects:
 
 # BG-27 : la remise d'une ligne de Peyra, UNTDID 5189 (verified: false).
 line_discount: { code: '95', reason: Remise }
+# BG-21 : le port facturé au niveau du document par une facture de fournisseur du générateur (étape 6.3f),
+# UNTDID 7161 (verified: false), repris de l'exemple FA-2611-0457 des données préparées.
+shipping_charge: { code: FC, reason: Port }
 # BG-20 : l'escompte, une remise du document par taux (sans code : son motif suffit).
 cash_discount_reason: Escompte
 

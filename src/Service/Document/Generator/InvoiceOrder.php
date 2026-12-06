@@ -26,7 +26,19 @@ final class InvoiceOrder
     public string $dueDate = '';
     public string $orderReference = '';
 
-    /** @var list<array{designation: string, quantity: string, price: ?int, rate: string}> */
+    /** « facturx » for a Factur-X received through the platform (step 6.3f), empty for a PDF. */
+    public string $format = '';
+
+    /** An OperationCategory value (BT-23), empty for goods. */
+    public string $category = '';
+
+    /** The day goods were delivered (BT-72), when not the invoice's. */
+    public string $deliveryDate = '';
+
+    /** The carriage charged on the document (BG-21), in cents. */
+    public ?int $shipping = null;
+
+    /** @var list<array{designation: string, unit: string, quantity: string, price: ?int, discount: string, rate: string}> */
     public array $lines = [];
 
     /** An InvoiceMention's value, or empty: every mention printed. */
@@ -40,7 +52,7 @@ final class InvoiceOrder
 
     public function __construct()
     {
-        $this->lines = array_fill(0, self::LINE_ROWS, ['designation' => '', 'quantity' => '', 'price' => null, 'rate' => '']);
+        $this->lines = array_fill(0, self::LINE_ROWS, ['designation' => '', 'unit' => '', 'quantity' => '', 'price' => null, 'discount' => '', 'rate' => '']);
     }
 
     /** A blank order dated on the dossier's date. */
@@ -56,15 +68,17 @@ final class InvoiceOrder
     public static function fromParameters(array $parameters): self
     {
         $order = new self();
-        foreach (['kind', 'supplier', 'number', 'date', 'dueDate', 'orderReference', 'missingMention'] as $field) {
+        foreach (['kind', 'supplier', 'number', 'date', 'dueDate', 'orderReference', 'missingMention', 'format', 'category', 'deliveryDate'] as $field) {
             $order->{$field} = self::text($parameters[$field] ?? null);
         }
+        $order->shipping = self::cents($parameters['shipping'] ?? null);
         for ($i = 0; $i < self::LINE_ROWS; ++$i) {
-            $price = self::text($parameters['line_price_'.$i] ?? null);
             $order->lines[$i] = [
                 'designation' => self::text($parameters['line_designation_'.$i] ?? null),
+                'unit' => self::text($parameters['line_unit_'.$i] ?? null),
                 'quantity' => self::text($parameters['line_quantity_'.$i] ?? null),
-                'price' => 1 === preg_match('/^-?\d{1,15}$/', $price) ? (int) $price : null,
+                'price' => self::cents($parameters['line_price_'.$i] ?? null),
+                'discount' => self::text($parameters['line_discount_'.$i] ?? null),
                 'rate' => self::text($parameters['line_rate_'.$i] ?? null),
             ];
         }
@@ -93,14 +107,20 @@ final class InvoiceOrder
             'dueDate' => $this->dueDate,
             'orderReference' => $this->orderReference,
             'missingMention' => $this->missingMention,
+            'format' => $this->format,
+            'category' => $this->category,
+            'deliveryDate' => $this->deliveryDate,
+            'shipping' => null === $this->shipping ? '' : (string) $this->shipping,
         ];
         foreach ($this->lines as $i => $line) {
-            if ('' === $line['designation'] && '' === $line['quantity'] && null === $line['price'] && '' === $line['rate']) {
+            if (self::isBlank($line)) {
                 continue;
             }
             $parameters['line_designation_'.$i] = $line['designation'];
+            $parameters['line_unit_'.$i] = $line['unit'];
             $parameters['line_quantity_'.$i] = $line['quantity'];
             $parameters['line_price_'.$i] = null === $line['price'] ? '' : (string) $line['price'];
+            $parameters['line_discount_'.$i] = $line['discount'];
             $parameters['line_rate_'.$i] = $line['rate'];
         }
         if ([] !== $this->faults) {
@@ -108,6 +128,17 @@ final class InvoiceOrder
         }
 
         return array_filter($parameters, static fn (string|array $value): bool => '' !== $value);
+    }
+
+    /** @param array{designation: string, unit: string, quantity: string, price: ?int, discount: string, rate: string} $line */
+    public static function isBlank(array $line): bool
+    {
+        return '' === $line['designation'] && '' === $line['unit'] && '' === $line['quantity'] && null === $line['price'] && '' === $line['discount'] && '' === $line['rate'];
+    }
+
+    public function isFacturX(): bool
+    {
+        return 'facturx' === $this->format;
     }
 
     public function hasFault(string $fault): bool
@@ -118,6 +149,13 @@ final class InvoiceOrder
     public function error(string $field): ?string
     {
         return $this->errors[$field] ?? null;
+    }
+
+    private static function cents(mixed $value): ?int
+    {
+        $text = self::text($value);
+
+        return 1 === preg_match('/^-?\d{1,15}$/', $text) ? (int) $text : null;
     }
 
     private static function text(mixed $value): string

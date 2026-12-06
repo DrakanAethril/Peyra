@@ -10,12 +10,14 @@ use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Document\DocumentType;
 use App\Enum\Document\InvoiceFault;
 use App\Enum\Document\InvoiceMention;
+use App\Enum\EInvoicing\OperationCategory;
 use App\Security\Voter\DossierVoter;
 use App\Service\Document\Generator\InvoiceGenerator;
 use App\Service\Document\Generator\InvoiceOrder;
 use App\Service\Document\Generator\InvoiceRules;
 use App\Service\Dossier\Library\TemplateCard;
 use App\Service\Dossier\Library\TemplateLibrary;
+use App\Service\EInvoicing\Cii\CiiCodes;
 use App\Service\Shared\QueryValue;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -55,11 +57,12 @@ final class InvoiceGeneratorController extends AbstractController
     }
 
     #[Route('/{dossier}', name: 'app_generator_dossier', requirements: ['dossier' => '\d+'], methods: ['GET', 'POST'])]
-    public function generate(Dossier $dossier, Request $request, InvoiceGenerator $generator, TemplateLibrary $library, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
+    public function generate(Dossier $dossier, Request $request, InvoiceGenerator $generator, TemplateLibrary $library, EntityManagerInterface $entityManager, CiiCodes $codes, #[CurrentUser] User $me): Response
     {
         $this->assertEditableTemplate($dossier);
         $status = Response::HTTP_OK;
         $preview = null;
+        $previewXml = null;
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('generator-'.$dossier->getId(), $request->request->getString('_token'))) {
                 throw new NotFoundHttpException('Not yours to change.');
@@ -76,10 +79,12 @@ final class InvoiceGeneratorController extends AbstractController
             $status = Response::HTTP_UNPROCESSABLE_ENTITY;
         } elseif ($request->query->has('supplier')) {
             $order = InvoiceOrder::fromParameters($request->query->all());
-            if (null === $generator->prepare($dossier, $order)) {
+            $invoice = $generator->prepare($dossier, $order);
+            if (null === $invoice) {
                 $status = Response::HTTP_UNPROCESSABLE_ENTITY;
             } else {
                 $preview = $this->generateUrl('app_generator_preview', ['dossier' => $dossier->getId()] + $order->toParameters());
+                $previewXml = $invoice->operation->facturX ? $generator->xml($dossier, $invoice) : null;
             }
         } else {
             $order = InvoiceOrder::on($dossier->getDossierDate());
@@ -89,6 +94,10 @@ final class InvoiceGeneratorController extends AbstractController
             'dossier' => $dossier,
             'order' => $order,
             'preview' => $preview,
+            'preview_xml' => $previewXml,
+            'format_options' => [['value' => '', 'label' => 'PDF'], ['value' => 'facturx', 'label' => 'Factur-X (plateforme agréée)']],
+            'category_options' => array_map(static fn (OperationCategory $category): array => ['value' => $category->value, 'label' => $category->label()], OperationCategory::cases()),
+            'unit_options' => array_map(static fn (string $unit): array => ['value' => $unit, 'label' => $unit], $codes->units()),
             'template_options' => self::templateOptions($this->editableTemplates($library, $me)),
             'kind_options' => array_map(static fn (DocumentType $type): array => ['value' => $type->value, 'label' => match ($type) {
                 DocumentType::CreditNote => 'Avoir fournisseur',

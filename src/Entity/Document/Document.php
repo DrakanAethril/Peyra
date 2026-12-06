@@ -156,6 +156,13 @@ class Document implements DossierOwned
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?Document $duplicateOf = null;
 
+    /**
+     * The CII XML of a pièce that is a Factur-X (step 6.3f): what the supplier's platform transmits with
+     * the PDF. Its read data come from it and do not change; null for a paper pièce.
+     */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $einvoiceXml = null;
+
     public function __construct(Dossier $dossier, DocumentType $type, string $fileKey, string $fileName, string $mediaType, \DateTimeImmutable $receivedOn, ?User $depositedBy)
     {
         $this->dossier = $dossier;
@@ -262,6 +269,23 @@ class Document implements DossierOwned
     public function getTotalIncludingTax(): ?Money
     {
         return $this->totalIncludingTax;
+    }
+
+    public function getEinvoiceXml(): ?string
+    {
+        return $this->einvoiceXml;
+    }
+
+    /** A Factur-X: its read data are its XML's (step 6.3f). */
+    public function isEInvoice(): bool
+    {
+        return null !== $this->einvoiceXml;
+    }
+
+    /** Set once, by Documents when the pièce is made. */
+    public function carryEInvoice(string $xml): void
+    {
+        $this->einvoiceXml = $xml;
     }
 
     public function isGenerated(): bool

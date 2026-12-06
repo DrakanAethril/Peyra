@@ -18,6 +18,7 @@ use App\Repository\Exam\ExamSessionRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Document\Documents;
 use App\Service\Dossier\DossierContext;
+use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Mission\MissionRefused;
 use App\Service\Shared\Storage\DossierFiles;
 use Doctrine\DBAL\Connection;
@@ -48,6 +49,7 @@ final readonly class PieceDispatches
         private Documents $doors,
         private AuditTrail $trail,
         private ExamSessionRepository $exams,
+        private EInvoicePlatform $platform,
     ) {
     }
 
@@ -131,6 +133,7 @@ final readonly class PieceDispatches
                         $dispatch->settle($dossierId, PieceDispatchOutcome::Delivered);
                     }
                     $this->entityManager->flush();
+                    $this->platform->receiveDue($target, $dispatch->getSentAt()); // a Factur-X arrives through the platform (step 6.3f)
                 });
             });
         } catch (\Throwable $exception) {

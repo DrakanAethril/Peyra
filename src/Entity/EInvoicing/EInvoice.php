@@ -33,6 +33,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uniq_einvoice_invoice', columns: ['dossier_id', 'seller_siren', 'number', 'issue_year'])]
 #[ORM\UniqueConstraint(name: 'uniq_einvoice_flow', columns: ['dossier_id', 'flow_number'])]
 #[ORM\UniqueConstraint(name: 'uniq_einvoice_sales_document', columns: ['sales_document_id'])]
+#[ORM\UniqueConstraint(name: 'uniq_einvoice_document', columns: ['document_id'])]
 class EInvoice implements DossierOwned, AppendOnly
 {
     use DossierOwnedTrait;
@@ -123,6 +124,18 @@ class EInvoice implements DossierOwned, AppendOnly
     {
         $invoice = new self($document->getDossier(), EInvoiceDirection::Issued, $number, $issueDate, $sellerSiren, $buyerSiren, $xml, $pdfKey, $flowNumber, $depositedOn, $depositedBy, $depositedAt);
         $invoice->salesDocument = $document;
+
+        return $invoice;
+    }
+
+    /**
+     * A supplier's invoice the platform made available to the dossier (step 6.3f): the pièce it arrived as,
+     * its XML and its Factur-X - the pièce's own file -, received on the pièce's day of arrival.
+     */
+    public static function received(Document $document, string $number, \DateTimeImmutable $issueDate, string $sellerSiren, ?string $buyerSiren, string $xml, string $flowNumber, \DateTimeImmutable $receivedOn, \DateTimeImmutable $at): self
+    {
+        $invoice = new self($document->getDossier(), EInvoiceDirection::Received, $number, $issueDate, $sellerSiren, $buyerSiren, $xml, $document->getFileKey(), $flowNumber, $receivedOn, null, $at);
+        $invoice->document = $document;
 
         return $invoice;
     }

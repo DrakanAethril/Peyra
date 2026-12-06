@@ -23,6 +23,7 @@ use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\DossierDates;
 use App\Service\Dossier\Restore\RestorePoints;
+use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Exam\ExamLocks;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -54,6 +55,7 @@ final readonly class Distributions
         private DistributionRepository $distributions,
         private UserRepository $users,
         private DossierCopier $copier,
+        private EInvoicePlatform $platform,
         private DossierEraser $eraser,
         private RestorePoints $points,
         private DossierDates $dates,
@@ -160,6 +162,7 @@ final readonly class Distributions
                 $this->entityManager->flush();
                 $written[] = $dossier->getId() ?? 0;
                 $report = $this->copier->copy($template, $dossier, CopyKind::Template);
+                $this->platform->receiveDue($dossier, $now); // its suppliers' Factur-X already arrived (step 6.3f)
                 $names = [];
                 foreach ($copy->getMembers() as $member) {
                     $user = $this->users->find($member['student']) ?? throw new DistributionRefused('Un membre du groupe n’existe plus : ce dossier ne peut plus être créé.');

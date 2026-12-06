@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\EInvoicing\Platform;
 
+use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
 use App\Entity\EInvoicing\EInvoice;
 use App\Entity\EInvoicing\EInvoiceResponseDelivery;
@@ -12,9 +13,11 @@ use App\Entity\Identity\User;
 use App\Entity\Sales\SalesDocument;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Dossier\DossierKind;
 use App\Enum\EInvoicing\LifecycleStatus;
 use App\Enum\EInvoicing\StatusEmitter;
 use App\Enum\Sales\SalesDocumentType;
+use App\Repository\Document\DocumentRepository;
 use App\Repository\EInvoicing\EInvoiceRepository;
 use App\Repository\EInvoicing\EInvoiceResponseDeliveryRepository;
 use App\Repository\EInvoicing\EInvoiceStatusRepository;
@@ -61,6 +64,11 @@ use Doctrine\ORM\EntityManagerInterface;
  * (its amounts by rate, never on an invoice whose VAT is due on the debit); a buyer's status a teacher
  * sets by hand, signed with their name; the internal credit note that cancels an invoice refused or
  * rejected. Every status goes through LifecycleRules, under a lock on its invoice.
+ *
+ * The reception (step 6.3f): a supplier's Factur-X pièce is made available on its day of arrival, with
+ * 200 to 203 that day - never in a template, which only prepares it: in a student's, a group's or an
+ * answer key's dossier, when the dossier is made, when a pièce is sent to it and when its date moves
+ * (receiveDue(), idempotent).
  */
 final readonly class EInvoicePlatform
 {
@@ -84,6 +92,7 @@ final readonly class EInvoicePlatform
         private SalesDocumentRepository $salesDocuments,
         private CurrentMission $missions,
         private DossierContext $context,
+        private DocumentRepository $pieces,
     ) {
     }
 
@@ -215,6 +224,62 @@ final readonly class EInvoicePlatform
             $this->lifecycle->rejectionReasons(),
             $document->isInternalCancellation(),
         )];
+    }
+
+    /** The received invoice a pièce arrived as, if the platform made it available. */
+    public function ofDocument(Document $document): ?EInvoice
+    {
+        return $this->einvoices->findOneBy(['document' => $document]);
+    }
+
+    /**
+     * Makes available the Factur-X pièces of the dossier that arrived by its date (step 6.3f): each one a
+     * received EInvoice - its XML, its Factur-X (the pièce's file), the next flow's number - with 200 Déposée
+     * and the platform's 201 to 203, all dated its day of arrival. Never in a template nor a snapshot; an
+     * invoice the dossier already holds (same seller, number and year) never arrives - the platform would
+     * reject it as a doublon. Persists and flushes (the flow's number counts the dossier's flows); answers the
+     * number of invoices received.
+     */
+    public function receiveDue(Dossier $dossier, \DateTimeImmutable $at): int
+    {
+        if (!\in_array($dossier->getKind(), [DossierKind::Student, DossierKind::Group, DossierKind::AnswerKey], true)) {
+            return 0;
+        }
+
+        return $this->context->within($dossier, function () use ($dossier, $at): int {
+            $documents = $this->pieces->findEInvoicesToReceive($dossier);
+            if ([] === $documents) {
+                return 0;
+            }
+            if ($this->entityManager->getConnection()->isTransactionActive()) {
+                $this->entityManager->lock($dossier, LockMode::PESSIMISTIC_WRITE);
+            }
+            $received = 0;
+            $flows = [];
+            foreach ($documents as $document) {
+                $xml = (string) $document->getEinvoiceXml();
+                $invoice = CiiInvoiceReader::read($xml);
+                $issued = $invoice->issueDate ?? $document->getReceivedOn();
+                $seller = $invoice->seller->siren ?? '';
+                if ($this->einvoices->holds($dossier, $seller, $invoice->number, (int) $issued->format('Y'))) {
+                    continue;
+                }
+                $on = $document->getReceivedOn();
+                $year = (int) $on->format('Y');
+                $flows[$year] ??= $this->einvoices->countFlows($dossier, $year);
+                $flow = \sprintf('FX-%d-%06d', $year, ++$flows[$year]);
+                $einvoice = EInvoice::received($document, $invoice->number, $issued, $seller, $invoice->buyer->siren, $xml, $flow, $on, $at);
+                $this->entityManager->persist($einvoice);
+                foreach ([LifecycleStatus::Deposited, ...$this->lifecycle->table()->automatic] as $status) {
+                    $this->entityManager->persist(new EInvoiceStatus($einvoice, $status, $on, StatusEmitter::Platform));
+                }
+                $this->audit->inDossier($dossier, AuditAction::EInvoiceReceived, 'Plateforme agréée', \sprintf('Facture %s de %s reçue par la plateforme agréée (flux %s)', $invoice->number, $invoice->seller->name, $flow), ['document' => $document->getId(), 'flow' => $flow]);
+                $this->entityManager->flush();
+                ++$received;
+            }
+
+            return $received;
+        });
     }
 
     /**

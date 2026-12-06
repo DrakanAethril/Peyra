@@ -6,6 +6,8 @@ namespace App\Repository\Document;
 
 use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
+use App\Entity\EInvoicing\EInvoice;
+use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Document\DocumentState;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -152,6 +154,41 @@ final class DocumentRepository extends ServiceEntityRepository
     public function findAllInDossier(Dossier $dossier): array
     {
         return $this->findBy(['dossier' => $dossier]);
+    }
+
+    /** A Factur-X of this supplier, number and year is already among the dossier's pièces (step 6.3f): the platform's rule DOUBLON. */
+    public function holdsEInvoice(Dossier $dossier, ThirdParty $supplier, string $number, int $year): bool
+    {
+        return null !== $this->createQueryBuilder('d')
+            ->select('d.id')
+            ->andWhere('d.dossier = :dossier')->setParameter('dossier', $dossier)
+            ->andWhere('d.einvoiceXml IS NOT NULL')
+            ->andWhere('d.thirdParty = :supplier')->setParameter('supplier', $supplier)
+            ->andWhere('d.number = :number')->setParameter('number', $number)
+            ->andWhere('d.documentDate BETWEEN :from AND :to')
+            ->setParameter('from', new \DateTimeImmutable(\sprintf('%d-01-01', $year)))
+            ->setParameter('to', new \DateTimeImmutable(\sprintf('%d-12-31', $year)))
+            ->setMaxResults(1)
+            ->getQuery()->getOneOrNullResult();
+    }
+
+    /**
+     * The Factur-X pièces of a student's dossier arrived by its date that the platform has not yet made
+     * available (step 6.3f, EInvoicePlatform::receiveDue()), in the order they arrived.
+     *
+     * @return list<Document>
+     */
+    public function findEInvoicesToReceive(Dossier $dossier): array
+    {
+        /* @var list<Document> */
+        return $this->createQueryBuilder('d')
+            ->leftJoin(EInvoice::class, 'e', 'WITH', 'e.document = d')
+            ->andWhere('d.dossier = :dossier')->setParameter('dossier', $dossier)
+            ->andWhere('d.einvoiceXml IS NOT NULL')
+            ->andWhere('e.id IS NULL')
+            ->andWhere('d.receivedOn <= :on')->setParameter('on', $dossier->getDossierDate()->format('Y-m-d'))
+            ->orderBy('d.receivedOn', 'ASC')->addOrderBy('d.id', 'ASC')
+            ->getQuery()->getResult();
     }
 
     private function arrived(Dossier $dossier, string $alias): string
