@@ -19,9 +19,12 @@ use App\Service\Accounting\Gateway\EntryProposal;
 use App\Service\Accounting\Ledger\EntryRefused;
 use App\Service\Audit\AuditTrail;
 use App\Service\Document\DocumentReading;
+use App\Service\Document\EInvoiceReading;
 use App\Service\Document\PieceAnomaly;
+use App\Service\EInvoicing\Cii\CiiAllowanceCharge;
 use App\Service\Purchasing\PurchaseMatching;
 use App\Service\Shared\Assistance\Assistance;
+use App\Service\Shared\Money;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -251,7 +254,16 @@ final readonly class PieceProcessing
             $journal?->getCode(),
             $this->lines->usualAccountOf($thirdParty, JournalType::Purchases === $side ? 6 : 7),
             self::basis($document),
+            self::charges($document),
         );
+    }
+
+    /** @return list<Money> the document's charges of a Factur-X (BG-21), proposed on their own lines (step 6.3f) */
+    public static function charges(Document $document): array
+    {
+        $xml = $document->getEinvoiceXml();
+
+        return null === $xml ? [] : array_map(static fn (CiiAllowanceCharge $charge): Money => $charge->amount, EInvoiceReading::of($xml)->charges);
     }
 
     /** What the proposal was made from: the read data, as the sheet shows them. */

@@ -23,10 +23,12 @@ use App\Service\Accounting\Entry\GridLine;
 use App\Service\Accounting\Entry\PendingEntries;
 use App\Service\Document\DocumentReading;
 use App\Service\Document\Documents;
+use App\Service\Document\EInvoiceReading;
 use App\Service\Document\PieceAnomaly;
 use App\Service\Document\Preparation\PiecePreparation;
 use App\Service\Document\Processing\PieceProcessing;
 use App\Service\Document\Processing\PieceProposal;
+use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Shared\PostValue;
 use App\Service\Shared\Storage\DossierFiles;
 use Doctrine\ORM\EntityManagerInterface;
@@ -58,9 +60,10 @@ final class DocumentController extends AbstractController
     private const int SPARE_LINES = 1;
 
     #[Route('/{id}', name: 'app_document', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function show(Dossier $dossier, int $id, Request $request, DocumentRepository $documents, ThirdPartyRepository $thirdParties, JournalRepository $journals, AccountRepository $accounts, EntryRepository $entries, Documents $door, PieceProcessing $processing, AssistanceLevels $levels, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
+    public function show(Dossier $dossier, int $id, Request $request, DocumentRepository $documents, ThirdPartyRepository $thirdParties, JournalRepository $journals, AccountRepository $accounts, EntryRepository $entries, Documents $door, PieceProcessing $processing, AssistanceLevels $levels, EInvoicePlatform $platform, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
     {
         $document = $documents->findOneInDossier($dossier, $id) ?? throw new NotFoundHttpException('No such pièce.');
+        $xml = $document->getEinvoiceXml();
         $canEdit = $this->isGranted(DossierVoter::EDIT, $dossier) && $document->getState()->isOpen();
         $reading = DocumentReading::of($document);
         $behaviour = $processing->behaviour($document);
@@ -72,9 +75,12 @@ final class DocumentController extends AbstractController
             if (!$canEdit || !$this->isCsrfTokenValid('document-'.$document->getId(), $request->request->getString('_token'))) {
                 throw new NotFoundHttpException('Not yours to change.');
             }
-            $this->read($request, $reading);
             $entry = $this->typedEntry($request);
-            if ($door->saveReading($document, $reading, $me)) {
+            // A Factur-X's read data are its XML's: nothing typed is read (step 6.3f).
+            if (null === $xml) {
+                $this->read($request, $reading);
+            }
+            if (null !== $xml || $door->saveReading($document, $reading, $me)) {
                 if ('rebuild' === $request->request->getString('_action')) {
                     $processing->rebuild($document, $me);
                     $entityManager->flush();
@@ -112,6 +118,8 @@ final class DocumentController extends AbstractController
             'dossier' => $dossier,
             'document' => $document,
             'reading' => $reading,
+            'einvoice_reading' => null === $xml ? null : EInvoiceReading::of($xml),
+            'einvoice' => null === $xml ? null : $platform->ofDocument($document),
             'can_edit' => $canEdit,
             'can_prepare' => $canEdit && PiecePreparation::isPreparable($document),
             'behaviour' => $behaviour,

@@ -96,10 +96,25 @@ final class CiiCodes
         return ['code' => $this->text(['line_discount', 'code']), 'reason' => $this->text(['line_discount', 'reason'])];
     }
 
+    /** @return array{code: string, reason: string} BT-105 and BT-104 of the carriage a supplier charges on the document (step 6.3f) */
+    public function shippingCharge(): array
+    {
+        return ['code' => $this->text(['shipping_charge', 'code']), 'reason' => $this->text(['shipping_charge', 'reason'])];
+    }
+
     /** BT-97 of the cash discount, a document allowance. */
     public function cashDiscountReason(): string
     {
         return $this->text(['cash_discount_reason']);
+    }
+
+    /** @return list<string> the units the table knows, in its order (the generator's list) */
+    public function units(): array
+    {
+        $this->load();
+        $codes = $this->node(['units', 'codes']);
+
+        return \is_array($codes) ? array_map(strval(...), array_keys($codes)) : [];
     }
 
     /** BT-130 of a unit of Peyra (« pièce » → H87), C62 when the table does not know it. */
@@ -133,7 +148,7 @@ final class CiiCodes
         /* @var array<string, mixed> $data */
         $this->data = $data;
         try {
-            foreach ([['profile'], ['currency'], ['invoice_types', 'invoice'], ['invoice_types', 'credit_note'], ['invoice_types', 'deposit'], ['line_discount', 'code'], ['line_discount', 'reason'], ['cash_discount_reason'], ['units', 'default']] as $path) {
+            foreach ([['profile'], ['currency'], ['invoice_types', 'invoice'], ['invoice_types', 'credit_note'], ['invoice_types', 'deposit'], ['line_discount', 'code'], ['line_discount', 'reason'], ['shipping_charge', 'code'], ['shipping_charge', 'reason'], ['cash_discount_reason'], ['units', 'default']] as $path) {
                 $this->text($path);
             }
             foreach (PaymentMethod::cases() as $method) {

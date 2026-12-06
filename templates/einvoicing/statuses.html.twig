@@ -43,7 +43,7 @@
                         {% set einvoice = status.einvoice %}
                         <tr data-rows-target="row">
                             <td class="px-u-num">{{ status.postedOn|date_fr }}</td>
-                            <td class="px-u-code">{% if einvoice.direction.value == 'issued' %}<a class="px-link" href="{{ path('app_einvoice_issued', {dossier: dossier.id, number: einvoice.number}) }}">{{ einvoice.number }}</a>{% else %}{{ einvoice.number }}{% endif %}</td>
+                            <td class="px-u-code">{% if einvoice.direction.value == 'issued' %}<a class="px-link" href="{{ path('app_einvoice_issued', {dossier: dossier.id, number: einvoice.number}) }}">{{ einvoice.number }}</a>{% elseif einvoice.document %}<a class="px-link" href="{{ path('app_document', {dossier: dossier.id, id: einvoice.document.id}) }}">{{ einvoice.number }}</a>{% else %}{{ einvoice.number }}{% endif %}</td>
                             <td>{{ einvoice.direction.label }}</td>
                             <td class="px-u-nowrap"><span class="px-u-code">{{ status.code.value }}</span> <twig:Px:Badge :of="status.code"/>{% if status.code.mandatory %} <small class="px-u-muted">obligatoire</small>{% endif %}</td>
                             <td>{{ status.emitter.label }}{% if status.postedBy %} <small class="px-u-muted">({{ status.postedBy.displayName }})</small>{% endif %}</td>

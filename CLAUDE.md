@@ -1741,6 +1741,14 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   Screens: Pièces › Factures électroniques › Émises (`app_einvoices_issued`, `IssuedEInvoices`, « à traiter ») and › Statuts du
   cycle de vie (`app_einvoices_statuses`); the platform's page carries the gestures (209, 212 proposed at G and B from the
   payment allocated - `Assistance::proposesPaymentStatus()` -, the cancellation, the teacher's status).
+- **Reception** (6.3f): the generator's « Format » Factur-X makes a supplier's invoice or credit note with its XML
+  (`CiiInvoiceFromGenerator`, pure; anomalies printed in the XML too, doublon refused, `OtherCompany` routed by BT-49), kept
+  on the pièce (`Document::$einvoiceXml`). **Its read data are the XML's** (`EInvoiceReading`, `Documents::readEInvoice()`,
+  never typed, `saveReading()` refuses), its charges (port) proposed on a line of their own with no account, and the
+  preparation slips errors into the proposal only. **Arrival is lazy**: `EInvoicePlatform::receiveDue()` makes an `EInvoice`
+  (direction Received, statuses 200 to 203 dated the day of arrival, audit `EInvoiceReceived`) for each pièce whose arrival
+  day has come - at `DossierDates::move()`, a distribution, an answer key played and a dispatch delivered; one per pièce
+  (UNIQUE `document_id`), **never in a template**.
 
 ## Teachers' help (built at step 7.1)
 

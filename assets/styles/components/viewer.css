@@ -38,6 +38,58 @@
         color: var(--px-text-strong);
     }
 
+    /* A Factur-X's two views (step 6.3f): its PDF, its XML. */
+    .px-viewer__tabs {
+        display: inline-flex;
+        gap: 2px;
+        padding: 2px;
+        border-radius: 6px;
+        background: var(--px-surface);
+        border: 1px solid var(--px-border);
+    }
+
+    .px-viewer__tab {
+        padding: 1px 8px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--px-text-muted);
+        font: inherit;
+        cursor: pointer;
+
+        &[aria-selected='true'] {
+            background: var(--px-surface-viewer);
+            color: var(--px-text-strong);
+            font-weight: 600;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--px-focus);
+            outline-offset: 1px;
+        }
+    }
+
+    .px-viewer__stage[hidden] {
+        display: none;
+    }
+
+    .px-viewer__xml {
+        margin: 0;
+        padding: 12px 14px;
+        min-height: 560px;
+        border-radius: 4px;
+        background: var(--px-surface);
+        box-shadow: var(--px-shadow-paper);
+        font-family: var(--px-font-mono);
+        font-size: 11px;
+        line-height: 1.45;
+        box-sizing: border-box;
+        width: max-content;
+        min-width: 100%;
+        text-align: left;
+        white-space: pre;
+    }
+
     .px-viewer__zoom {
         margin-left: auto;
         font-variant-numeric: tabular-nums;
@@ -118,10 +170,10 @@
         align-items: start;
     }
 
-    /* The generator's lines (step 2.1b): designation, quantity, unit price, rate. */
+    /* The generator's lines (step 2.1b): designation, unit, quantity, unit price, discount, rate (step 6.3f). */
     .px-invoicelines {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 6rem 9rem 5rem;
+        grid-template-columns: minmax(0, 1fr) 6rem 5.5rem 9rem 5rem 5rem;
         gap: var(--px-space-8) var(--px-space-12);
         align-items: start;
     }

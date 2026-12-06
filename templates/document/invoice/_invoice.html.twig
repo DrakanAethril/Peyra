@@ -4,7 +4,9 @@
  # Peyra's. The three layouts (InvoiceLayout) extend it and restyle it; what it prints is
  # PrintedInvoice - faults included - and the mentions a teacher may leave out are asked with
  # `invoice.shows(...)`. Variables: invoice, supplier (ThirdParty), charter (InvoiceCharter),
- # recipient ({name, lines, siren, vatNumber}).
+ # recipient ({name, lines, siren, vatNumber}). Step 6.3f: a line's unit and discount, the carriage,
+ # the day of delivery and, for a Factur-X, the category of the operation; the texts of the mentions are
+ # the XML's notes (CiiInvoiceFromGenerator).
  #}
 {% extends 'doc/_document.html.twig' %}
 
@@ -78,12 +80,27 @@
                 {% for row in invoice.lines %}
                     <tr>
                         <td>{{ row.line.designation }}</td>
-                        <td class="num">{{ row.line.quantity|quantity(row.line.quantity.strippedOfTrailingZeros.scale > 2 ? 3 : 2) }}</td>
+                        <td class="num">{{ row.line.quantity|quantity(row.line.quantity.strippedOfTrailingZeros.scale > 2 ? 3 : 2) }}{% if row.line.unit %} {{ row.line.unit }}{% endif %}</td>
                         <td class="num">{{ row.line.unitPrice|amount }}</td>
                         <td class="num">{{ row.line.rate|percent }}</td>
-                        <td class="num">{{ row.amount|amount }}</td>
+                        <td class="num">{{ row.line.gross|amount }}</td>
                     </tr>
+                    {% if row.line.discount %}
+                        <tr>
+                            <td>Remise {{ row.line.discount|percent }}</td>
+                            <td></td><td></td><td></td>
+                            <td class="num">−{{ row.line.discountAmount|amount }}</td>
+                        </tr>
+                    {% endif %}
                 {% endfor %}
+                {% if invoice.shipping %}
+                    <tr>
+                        <td>Port facturé</td>
+                        <td></td><td></td>
+                        <td class="num">{{ invoice.shippingRate|percent }}</td>
+                        <td class="num">{{ invoice.shipping|amount }}</td>
+                    </tr>
+                {% endif %}
             </tbody>
         </table>
 
@@ -110,9 +127,10 @@
         <footer class="inv__terms">
             {% if invoice.shows('due_date') and invoice.dueDate %}<p><b>Échéance : {{ invoice.dueDate|date_fr }}</b></p>{% endif %}
             <p>Conditions de règlement : {{ supplier.paymentTerms.label|lower }} · mode de règlement : {{ supplier.paymentMethod.label|lower }}.</p>
-            {% if invoice.shows('early_payment') %}<p>Escompte pour paiement anticipé : néant.</p>{% endif %}
-            {% if invoice.shows('late_penalties') %}<p>En cas de retard de paiement, pénalités au taux de trois fois le taux d’intérêt légal.</p>{% endif %}
-            {% if invoice.shows('recovery_fee') %}<p>Indemnité forfaitaire pour frais de recouvrement due en cas de retard : 40 €.</p>{% endif %}
+            {% if invoice.facturX %}<p>Opération : {{ invoice.category.label|lower }}.</p>{% endif %}
+            {% if invoice.shows('late_penalties') %}<p>{{ constant('App\\Service\\EInvoicing\\Cii\\CiiInvoiceFromGenerator::LATE_PENALTIES') }}</p>{% endif %}
+            {% if invoice.shows('recovery_fee') %}<p>{{ constant('App\\Service\\EInvoicing\\Cii\\CiiInvoiceFromGenerator::RECOVERY_FEE') }}</p>{% endif %}
+            {% if invoice.shows('early_payment') %}<p>{{ constant('App\\Service\\EInvoicing\\Cii\\CiiInvoiceFromGenerator::EARLY_PAYMENT') }}</p>{% endif %}
         </footer>
     </article>
 {% endblock %}
@@ -146,6 +164,7 @@
             {% if invoice.number %}<dt>Numéro</dt><dd>{{ invoice.number }}</dd>{% endif %}
             <dt>Date</dt><dd>{{ invoice.date|date_fr }}</dd>
             {% if invoice.orderReference %}<dt>Votre commande</dt><dd>{{ invoice.orderReference }}</dd>{% endif %}
+            {% if invoice.deliveryDate %}<dt>Livraison</dt><dd>{{ invoice.deliveryDate|date_fr }}</dd>{% endif %}
             {% if invoice.creditedInvoice %}<dt>Facture d’origine</dt><dd>{{ invoice.creditedInvoice }}</dd>{% endif %}
         </dl>
     </div>

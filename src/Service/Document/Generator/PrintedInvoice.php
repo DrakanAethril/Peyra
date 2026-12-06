@@ -6,15 +6,19 @@ namespace App\Service\Document\Generator;
 
 use App\Enum\Document\DocumentType;
 use App\Enum\Document\InvoiceMention;
+use App\Enum\EInvoicing\OperationCategory;
 use App\Service\Document\VatLine;
 use App\Service\Shared\Money;
+use Brick\Math\BigDecimal;
 
 /**
  * What a generated invoice prints (step 2.1b), faults included: its lines with their amounts, the
  * VAT by rate, the three totals, the number and the due date when their mention is printed, the
  * mentions printed, and whether it is addressed to another company. The pièce's read data are
  * these values: what the tool « read » is what the paper says. A credit note prints the invoice it
- * credits in place of an order; a till receipt has no due date (review 2.12a).
+ * credits in place of an order; a till receipt has no due date (review 2.12a). Step 6.3f: the sum
+ * of the lines, the carriage and its rate, the day of delivery, the category of the operation, and
+ * whether it is a Factur-X.
  */
 final readonly class PrintedInvoice
 {
@@ -37,6 +41,12 @@ final readonly class PrintedInvoice
         public bool $wrongRecipient,
         public DocumentType $type = DocumentType::PurchaseInvoice,
         public ?string $creditedInvoice = null,
+        public ?Money $lineTotal = null,
+        public ?Money $shipping = null,
+        public ?BigDecimal $shippingRate = null,
+        public ?\DateTimeImmutable $deliveryDate = null,
+        public OperationCategory $category = OperationCategory::Goods,
+        public bool $facturX = false,
     ) {
     }
 

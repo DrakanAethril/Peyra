@@ -19,6 +19,7 @@ use App\Repository\SqlLab\SqlQueryRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\DossierContext;
+use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Mission\MissionRefused;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -38,6 +39,7 @@ final readonly class AnswerKeys
         private EntityManagerInterface $entityManager,
         private MissionAnswerKeyRepository $answerKeys,
         private DossierCopier $copier,
+        private EInvoicePlatform $platform,
         private DossierContext $context,
         private DocumentRepository $documents,
         private AuditTrail $auditTrail,
@@ -63,6 +65,7 @@ final readonly class AnswerKeys
             $this->entityManager->persist($copy);
             $this->entityManager->flush();
             $report = $this->copier->copy($template, $copy, CopyKind::Template);
+            $this->platform->receiveDue($copy, $now); // its suppliers' Factur-X already arrived (step 6.3f)
             $baseline = array_map(AnswerKeyReading::fingerprint(...), $this->entryRows($copy));
             $answerKey = $this->answerKeys->findOneByMission($mission);
             if (null === $answerKey) {

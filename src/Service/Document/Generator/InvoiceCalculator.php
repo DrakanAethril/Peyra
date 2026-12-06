@@ -24,7 +24,12 @@ use Brick\Math\RoundingMode;
  * - when a swap would change nothing (541,44), the figure is raised by ten of its upper digit
  *   (541,54);
  * - a missing mention: the number or the due date are not printed (read as none), the others
- *   only leave the paper.
+ *   only leave the paper;
+ * - prix différent de la commande (step 6.3f): the first line's unit price printed with its euros'
+ *   units and tens swapped (1 150,00 → 1 105,00), its amount and the totals following.
+ *
+ * Step 6.3f: a line's amount is net of its discount; the carriage (BG-21) is added to the base of the
+ * first line's rate.
  */
 final class InvoiceCalculator
 {
@@ -34,11 +39,20 @@ final class InvoiceCalculator
         $lines = [];
         /** @var array<string, array{rate: BigDecimal, base: Money}> $bases */
         $bases = [];
-        foreach ($operation->lines as $line) {
+        foreach ($operation->lines as $index => $line) {
+            if (0 === $index && $operation->has(InvoiceFault::OrderMismatch)) {
+                $line = $line->pricedAt(Money::cents(self::misprint($line->unitPrice->cents, 2)));
+            }
             $amount = $line->amount();
             $lines[] = ['line' => $line, 'amount' => $amount];
             $key = (string) $line->rate->strippedOfTrailingZeros();
             $bases[$key] = ['rate' => $line->rate, 'base' => ($bases[$key]['base'] ?? Money::zero())->plus($amount)];
+        }
+        $shippingRate = null;
+        if (null !== $operation->shipping && [] !== $operation->lines) {
+            $shippingRate = $operation->lines[0]->rate;
+            $key = (string) $shippingRate->strippedOfTrailingZeros();
+            $bases[$key]['base'] = $bases[$key]['base']->plus($operation->shipping);
         }
         uasort($bases, static fn (array $a, array $b): int => $b['rate']->compareTo($a['rate']));
 
@@ -52,7 +66,8 @@ final class InvoiceCalculator
             $vatLines[0] = new VatLine($first->rate, $first->base, Money::cents(self::misprint($first->vat->cents, 0)));
         }
 
-        $totalExcludingTax = Money::sum(array_map(static fn (array $row): Money => $row['amount'], $lines));
+        $lineTotal = Money::sum(array_map(static fn (array $row): Money => $row['amount'], $lines));
+        $totalExcludingTax = $lineTotal->plus($operation->shipping ?? Money::zero());
         $totalVat = Money::sum(array_map(static fn (VatLine $line): Money => $line->vat, $vatLines));
         $totalIncludingTax = $totalExcludingTax->plus($totalVat);
         if ($operation->has(InvoiceFault::WrongTotal)) {
@@ -76,6 +91,12 @@ final class InvoiceCalculator
             $operation->has(InvoiceFault::WrongRecipient),
             $operation->type,
             $creditNote ? $operation->orderReference : null,
+            $lineTotal,
+            $operation->shipping,
+            $shippingRate,
+            $operation->deliveryDate,
+            $operation->category,
+            $operation->facturX,
         );
     }
 
