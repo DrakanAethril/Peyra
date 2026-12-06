@@ -387,6 +387,27 @@ final readonly class EInvoicePlatform
         return $this->post($einvoice, $status, StatusEmitter::Teacher, $teacher, $text, static fn (): ?PortalFault => null, reason: $reason);
     }
 
+    /**
+     * A customer's answer written as the platform's own, for a template's history (step 6.3k): the same statuses as
+     * respondAsBuyer() (204 to 208, 210 with its motive, 211) through the same rules, dated the dossier's date,
+     * emitted by the buyer and signed by nobody - no teacher took part. Flushes.
+     */
+    public function recordCustomerAnswer(EInvoice $einvoice, LifecycleStatus $status, ?string $reason, ?string $comment): ?PortalFault
+    {
+        if (StatusEmitter::Buyer !== $status->emitter() || EInvoiceDirection::Issued !== $einvoice->getDirection()) {
+            throw new \LogicException('A customer answers an invoice the dossier issued, with a buyer’s status.');
+        }
+        $reasons = $this->lifecycle->refusalReasons();
+        $comment = null === $comment || '' === trim($comment) ? null : trim($comment);
+        $reason = LifecycleStatus::Refused === $status ? $reason : null;
+        if (LifecycleStatus::Refused === $status && !isset($reasons[$reason ?? ''])) {
+            return self::nonConforming('Un refus porte son motif, choisi dans la liste de la plateforme.');
+        }
+        $text = null === $reason ? $comment : $reasons[$reason].(null === $comment ? '' : ' : '.$comment);
+
+        return $this->post($einvoice, $status, StatusEmitter::Buyer, 'Plateforme agréée', $text, static fn (): ?PortalFault => null, reason: $reason);
+    }
+
     /** The received invoice a pièce of the dossier arrived as (step 6.3g); null for none. */
     public function received(Dossier $dossier, int $documentId): ?EInvoice
     {
@@ -651,7 +672,7 @@ final readonly class EInvoicePlatform
      * @param array<string, int>|null                         $collected
      * @param (callable(): void)|null                         $then      what the accepted status changes beside it, in the same transaction
      */
-    private function post(EInvoice $einvoice, LifecycleStatus $code, StatusEmitter $emitter, User $by, ?string $text, callable $check, ?array $collected = null, ?\DateTimeImmutable $paidOn = null, ?string $reason = null, ?callable $then = null): ?PortalFault
+    private function post(EInvoice $einvoice, LifecycleStatus $code, StatusEmitter $emitter, User|string $by, ?string $text, callable $check, ?array $collected = null, ?\DateTimeImmutable $paidOn = null, ?string $reason = null, ?callable $then = null): ?PortalFault
     {
         $dossier = $einvoice->getDossier();
         $connection = $this->entityManager->getConnection();
@@ -665,7 +686,7 @@ final readonly class EInvoicePlatform
 
                 return $fault;
             }
-            $this->entityManager->persist(new EInvoiceStatus($einvoice, $code, $dossier->getDossierDate(), $emitter, $reason, $text, $collected, $by, $paidOn));
+            $this->entityManager->persist(new EInvoiceStatus($einvoice, $code, $dossier->getDossierDate(), $emitter, $reason, $text, $collected, $by instanceof User ? $by : null, $paidOn));
             if (null !== $then) {
                 $then();
             }
