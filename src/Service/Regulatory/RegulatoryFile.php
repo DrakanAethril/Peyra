@@ -76,7 +76,7 @@ final class RegulatoryFile
                 continue;
             }
             $entryProblems = [];
-            $entry = self::entry($raw, $entryProblems);
+            $entry = self::readEntry($raw, $entryProblems);
             $key = \is_string($raw['key'] ?? null) ? $raw['key'] : null;
             if (null !== $key) {
                 $where .= ' ('.$key.')';
@@ -104,20 +104,25 @@ final class RegulatoryFile
     }
 
     /**
-     * @param array<array-key, mixed> $raw
-     * @param list<string>            $problems
+     * One entry, its faults added to $problems. Shared with the files that carry entries of the same
+     * schema plus fields of their own (a convention's « clause », read by AgreementFile).
+     *
+     * @param array<array-key, mixed>          $raw
+     * @param list<string>                     $problems
+     * @param list<string>                     $extraFields fields the caller reads itself
+     * @param (\Closure(string): ?string)|null $keyProblem  what is wrong with a well-formed key; by default, an unknown domain
      */
-    private static function entry(array $raw, array &$problems): ?RegulatoryFileEntry
+    public static function readEntry(array $raw, array &$problems, array $extraFields = [], ?\Closure $keyProblem = null): ?RegulatoryFileEntry
     {
-        foreach (array_diff(array_map(strval(...), array_keys($raw)), self::ENTRY_FIELDS) as $unknown) {
+        foreach (array_diff(array_map(strval(...), array_keys($raw)), [...self::ENTRY_FIELDS, ...$extraFields]) as $unknown) {
             $problems[] = \sprintf('champ inconnu « %s ».', $unknown);
         }
 
         $key = $raw['key'] ?? null;
         if (!\is_string($key) || 1 !== preg_match(self::KEY, $key)) {
             $problems[] = '« key » doit être de la forme domaine.nom_en_snake_case.';
-        } elseif (null === RegulatoryDomain::ofKey($key)) {
-            $problems[] = \sprintf('domaine inconnu « %s » (domaines : %s).', explode('.', $key)[0], implode(', ', array_map(static fn (RegulatoryDomain $d): string => $d->value, RegulatoryDomain::cases())));
+        } elseif (null !== ($keyFault = ($keyProblem ?? self::domainProblem(...))($key))) {
+            $problems[] = $keyFault;
         }
         $label = self::text($raw['label'] ?? null);
         if (null === $label) {
@@ -177,13 +182,22 @@ final class RegulatoryFile
         return new RegulatoryFileEntry($key, $label, $tree, $unit, $effectiveFrom, \is_string($sourceUrl) ? $sourceUrl : null, $consultedOn, $verified, \is_string($note) && '' !== trim($note) ? trim($note) : null);
     }
 
+    private static function domainProblem(string $key): ?string
+    {
+        if (null !== RegulatoryDomain::ofKey($key)) {
+            return null;
+        }
+
+        return \sprintf('domaine inconnu « %s » (domaines : %s).', explode('.', $key)[0], implode(', ', array_map(static fn (RegulatoryDomain $d): string => $d->value, RegulatoryDomain::cases())));
+    }
+
     private static function text(mixed $value): ?string
     {
         return \is_string($value) && '' !== trim($value) ? trim($value) : null;
     }
 
     /** A YAML date (parsed as a DateTime), or the same day quoted as text. */
-    private static function date(mixed $value): ?\DateTimeImmutable
+    public static function date(mixed $value): ?\DateTimeImmutable
     {
         if ($value instanceof \DateTimeInterface) {
             return new \DateTimeImmutable($value->format('Y-m-d'));
