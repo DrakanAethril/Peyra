@@ -106,6 +106,25 @@ final readonly class StudentMissions
     }
 
     /**
+     * The mission of an exam dossier handed in by the exam's end (lot 6, step 6.1b: « Rendre mon
+     * travail », or the time run out): no « Rendu » point - the exam's freeze keeps the dossier as it is,
+     * and the correction reads it so. Nothing is done when it is handed in already. Flushed here.
+     */
+    public function handInFrozen(MissionAssignment $assignment, Dossier $dossier, User $by, \DateTimeImmutable $at): bool
+    {
+        return $this->transactional(function () use ($assignment, $dossier, $by, $at): bool {
+            $progress = $this->lockedProgress($assignment, $dossier);
+            if ($progress->isSubmitted()) {
+                return false;
+            }
+            $progress->markSubmitted($by, null, $at);
+            $this->entityManager->flush();
+
+            return true;
+        });
+    }
+
+    /**
      * A gesture of a student in a dossier that plays a mission (step 2.10, MissionActivityListener):
      * when, and how many tasks are done now - what the live follow-up reads. No trail line: the
      * gesture itself wrote its own. Flushed here.

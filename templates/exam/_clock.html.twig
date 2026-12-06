@@ -1,0 +1,22 @@
+{#
+ # The time left of an exam candidate, in the top bar (lot 6, step 6.1b; design-ux.md § 4.11, step 3):
+ # « Épreuve · 1 h 42 restantes » beside the dossier's date, counted by exam_clock_controller.js on the
+ # server's clock, announced at 30, 10 and 1 minute; the time-up box it opens at zero.
+ #}
+{% set exam_time = dossier_exam.time %}
+<span class="px-cluster" data-controller="exam-clock"
+      data-exam-clock-state-value="{{ path('app_exam_state', {dossier: dossier.id}) }}"
+      data-exam-clock-status-value="{{ exam_time.state.value }}"
+      data-exam-clock-deadline-value="{{ exam_time.deadline }}"
+      data-exam-clock-server-now-value="{{ exam_time.now }}">
+    {% if exam_time.suspended %}
+        <twig:Px:Chip tone="exam" icon="clock"><span>Épreuve suspendue · {{ exam_time.remainingSeconds|exam_remaining }} restantes</span></twig:Px:Chip>
+    {% else %}
+        <twig:Px:Chip tone="exam" icon="clock"><span>Épreuve · <span data-exam-remaining>{{ exam_time.remainingSeconds|exam_remaining }}</span> restantes</span></twig:Px:Chip>
+    {% endif %}
+    <span class="px-u-sr-only" role="status" data-exam-clock-target="announce"></span>
+    <twig:Px:Dialog id="exam-time-up" title="Temps écoulé" data-exam-clock-target="timeUp">
+        <p>Votre dossier est figé : il se lit, il ne se modifie plus. Ce qui était enregistré l’est ; rien n’a été validé à votre place.</p>
+        <twig:block name="foot"><twig:Px:Button variant="primary" data-action="dialog#close">Voir mon dossier</twig:Px:Button></twig:block>
+    </twig:Px:Dialog>
+</span>

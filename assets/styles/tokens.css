@@ -146,6 +146,7 @@
         --px-code-line: rgba(255, 255, 255, .06);
         --px-code-selection: rgba(159, 205, 240, .3);
         --px-pagehead-h: 76px;                      /* sticky offset of a split view under the page head */
+        --px-exam-rule: #8e1f17;                    /* the dark red rule under the top bar during an exam (lot 6) */
     }
 
     @media (prefers-reduced-motion: reduce) {

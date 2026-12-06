@@ -57,7 +57,7 @@ final readonly class ExamSessionRows
             $started = $counts[$id]['started'] ?? 0;
             $rows[] = [
                 'session' => $session,
-                'state' => ExamSessionStatus::of($session->isClosed(), \in_array($id, $suspended, true), $started, $pending),
+                'state' => ExamSessionStatus::of($session->isClosed(), \in_array($id, $suspended, true), $started, $pending, $counts[$id]['candidates'] ?? 0, $counts[$id]['settled'] ?? 0),
                 'candidates' => $counts[$id]['candidates'] ?? 0,
                 'started' => $started,
             ];

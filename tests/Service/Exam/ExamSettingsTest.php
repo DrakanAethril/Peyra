@@ -59,5 +59,7 @@ final class ExamSettingsTest extends TestCase
         self::assertSame(ExamSessionState::Running, ExamSessionStatus::of(false, false, 1, 2), 'Un candidat parti : en cours, même si une copie se fait encore.');
         self::assertSame(ExamSessionState::Suspended, ExamSessionStatus::of(false, true, 4, 0));
         self::assertSame(ExamSessionState::Closed, ExamSessionStatus::of(true, true, 4, 0));
+        self::assertSame(ExamSessionState::Running, ExamSessionStatus::of(false, false, 4, 0, 4, 3), 'Une fin pas encore écrite : en cours.');
+        self::assertSame(ExamSessionState::Finished, ExamSessionStatus::of(false, false, 4, 0, 4, 4));
     }
 }

@@ -1,7 +1,8 @@
 {#
  # The student PGI shell (design-ux.md § 2.1).
  # A screen extends it and fills the blocks below; it may set, outside any block,
- # `rail_home` (the brand's link) and `status_keys` (list of {combo, verb}, at most four).
+ # `rail_home` (the brand's link), `status_keys` (list of {combo, verb}, at most four) and `shell_class` (a
+ # modifier of the whole shell: `px-shell--exam` while an exam's time runs).
  #   rail, rail_foot            Px:RailGroup / Px:RailItem entries
  #   context_bar                a Px:ContextBar
  #   topbar_start, topbar_search, topbar_end
@@ -45,6 +46,7 @@
         rail_home: rail_home ?? '#main',
         rail_label: 'Modules',
         status_keys: status_keys ?? [],
+        shell_class: shell_class ?? '',
     }) }}
 {% endblock %}
 

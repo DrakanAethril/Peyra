@@ -161,6 +161,15 @@ enum AuditAction: string
     /** An exam session deleted before any start, with its distribution and its dossiers. */
     case ExamDeleted = 'exam.deleted';
 
+    /** A candidate's start in their exam dossier (step 6.1b): from here the dossier is theirs alone, for their time. */
+    case ExamStarted = 'exam.started';
+
+    /** A candidate handed in their work (« Rendre mon travail »): the dossier is frozen. */
+    case ExamSubmitted = 'exam.submitted';
+
+    /** A candidate's time ran out: the dossier is frozen. */
+    case ExamTimeUp = 'exam.time_up';
+
     /** The establishment of the payroll set (headcount, work accident and mobility rates, working time; step 4.1). */
     case PayrollEstablishmentChanged = 'payroll.establishment_changed';
 
@@ -465,6 +474,9 @@ enum AuditAction: string
             self::DistributionWithdrawn => 'Distribution retirée',
             self::ExamPrepared => 'Épreuve préparée',
             self::ExamDeleted => 'Épreuve supprimée',
+            self::ExamStarted => 'Départ de l’épreuve',
+            self::ExamSubmitted => 'Travail d’épreuve rendu',
+            self::ExamTimeUp => 'Temps d’épreuve écoulé',
             self::PayrollEstablishmentChanged => 'Établissement de la paie modifié',
             self::PayrollBodyCreated => 'Organisme social créé',
             self::PayrollBodyChanged => 'Organisme social modifié',

@@ -16,10 +16,12 @@ use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Exam\ExamCandidateRepository;
 use App\Repository\Exam\ExamEventRepository;
 use App\Repository\Exam\ExamSessionRepository;
+use App\Repository\Exam\ExamSuspensionRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Distribution\DistributionChoices;
 use App\Service\Dossier\Distribution\DistributionPlan;
 use App\Service\Dossier\Distribution\Distributions;
+use App\Service\Dossier\DossierLive;
 use App\Service\Mission\MissionAssignments;
 use App\Service\Shared\FrenchFormat;
 use Doctrine\DBAL\Connection;
@@ -28,7 +30,8 @@ use Symfony\Component\Lock\LockFactory;
 
 /**
  * The one door of an exam session's gestures (lot 6, step 6.1): prepare it, change its settings and a
- * candidate's extra time until the start, delete it before any start, note what became of its copies.
+ * candidate's extra time until the start, delete it before any start, note what became of its copies,
+ * give the start (step 6.1b) - to every ready candidate at once, or to one.
  * Each gesture writes the exam's journal; nothing else persists the Exam entities. Who may:
  * ExamSessionVoter (its author). `$now` is the server's real time, given by the caller.
  *
@@ -52,7 +55,86 @@ final readonly class ExamSessions
         private ExamJournal $journal,
         private AuditTrail $auditTrail,
         private LockFactory $locks,
+        private DossierLive $live,
+        private ExamSuspensionRepository $suspensions,
     ) {
+    }
+
+    /** The lock every gesture on a session's time takes (start, hand-in, settlement). */
+    public static function lockKey(ExamSession $session): string
+    {
+        return 'exam-session-'.$session->getId();
+    }
+
+    /**
+     * Gives the start, at `$now`: to one candidate (an oral, a latecomer whose copy was made again), or
+     * to every candidate whose copy is ready and who has not started (« Démarrer l'épreuve »). A copy not
+     * ready is not started and is named; nobody starts while the session is suspended or closed. Under the
+     * session's lock, the candidates read again.
+     *
+     * @return array{started: list<ExamCandidate>, notReady: list<string>}
+     *
+     * @throws ExamRefused
+     */
+    public function start(ExamSession $session, ?ExamCandidate $only, User $by, \DateTimeImmutable $now): array
+    {
+        $lock = $this->locks->createLock(self::lockKey($session));
+        $lock->acquire(true);
+        try {
+            $this->entityManager->refresh($session);
+            if ($session->isClosed()) {
+                throw new ExamRefused('L’épreuve est close : plus personne n’y commence.');
+            }
+            if ([] !== $this->suspensions->suspendedAmong([$session])) {
+                throw new ExamRefused('L’épreuve est suspendue : reprenez-la avant de donner un départ.');
+            }
+            $started = [];
+            $notReady = [];
+            foreach ($this->candidates->findBySession($session) as $candidate) {
+                if (null !== $only && $candidate !== $only) {
+                    continue;
+                }
+                $this->entityManager->refresh($candidate);
+                if ($candidate->hasStarted() || null !== $candidate->getAbsentAt()) {
+                    continue;
+                }
+                $dossier = $candidate->getDossier();
+                if (null === $dossier || DistributionCopyState::Ready !== $candidate->getCopy()->getState()) {
+                    $notReady[] = $candidate->getStudent()->getDisplayName();
+                    continue;
+                }
+                $candidate->start($now);
+                $this->auditTrail->inDossier($dossier, AuditAction::ExamStarted, $by, \sprintf('Départ de l’épreuve « %s » : %s', $session->getTitle(), FrenchFormat::duration(ExamLocks::timeOf($candidate, $now)->grantedMinutes)), ['exam' => $session->getId()]);
+                $started[] = $candidate;
+            }
+            if (null !== $only && [] === $started) {
+                throw new ExamRefused([] === $notReady ? \sprintf('%s a déjà commencé.', $only->getStudent()->getDisplayName()) : \sprintf('La copie de %s n’est pas prête : elle ne peut pas commencer.', $only->getStudent()->getDisplayName()));
+            }
+            if ([] === $started) {
+                throw new ExamRefused([] === $notReady ? 'Tous les candidats ont déjà commencé.' : 'Aucune copie n’est prête : personne ne peut commencer.');
+            }
+            $names = array_map(static fn (ExamCandidate $candidate): string => $candidate->getStudent()->getDisplayName(), $started);
+            if (null === $only) {
+                $sentence = \sprintf('Épreuve démarrée à %s pour %d candidat%s', FrenchFormat::clock($now), \count($started), \count($started) > 1 ? 's' : '');
+                $this->journal->record($session, null, ExamEventKind::Started, $now, $by, [] === $notReady ? $sentence : $sentence.' ; copie pas prête : '.implode(', ', $notReady), [
+                    'candidates' => array_map(static fn (ExamCandidate $candidate): ?int => $candidate->getId(), $started),
+                    'notReady' => $notReady,
+                ]);
+            } else {
+                $this->journal->record($session, $only, ExamEventKind::CandidateStarted, $now, $by, \sprintf('%s démarré à %s', $names[0], FrenchFormat::clock($now)));
+            }
+            $this->entityManager->flush();
+        } finally {
+            $lock->release();
+        }
+        foreach ($started as $candidate) {
+            $dossier = $candidate->getDossier();
+            if (null !== $dossier) {
+                $this->live->announce($dossier, DossierLive::EXAM);
+            }
+        }
+
+        return ['started' => $started, 'notReady' => $notReady];
     }
 
     /**

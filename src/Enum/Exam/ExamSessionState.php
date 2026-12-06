@@ -9,7 +9,7 @@ use App\Enum\Shared\HasBadge;
 
 /**
  * Where an exam session stands, read from its facts at each display (ExamSessionStatus), never stored:
- * its copies being made, ready to start, under way, suspended, closed.
+ * its copies being made, ready to start, under way, suspended, every candidate's end written, closed.
  */
 enum ExamSessionState: string implements HasBadge
 {
@@ -17,6 +17,7 @@ enum ExamSessionState: string implements HasBadge
     case Ready = 'ready';
     case Running = 'running';
     case Suspended = 'suspended';
+    case Finished = 'finished';
     case Closed = 'closed';
 
     public function label(): string
@@ -26,6 +27,7 @@ enum ExamSessionState: string implements HasBadge
             self::Ready => 'Prête',
             self::Running => 'En cours',
             self::Suspended => 'Suspendue',
+            self::Finished => 'Terminée',
             self::Closed => 'Close',
         };
     }
@@ -37,6 +39,7 @@ enum ExamSessionState: string implements HasBadge
             self::Ready => BadgeTone::Info,
             self::Running => BadgeTone::Info,
             self::Suspended => BadgeTone::Warning,
+            self::Finished => BadgeTone::Success,
             self::Closed => BadgeTone::Neutral,
         };
     }

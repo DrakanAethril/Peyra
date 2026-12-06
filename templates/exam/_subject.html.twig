@@ -1,0 +1,62 @@
+{#
+ # The exam's subject in place of the mission banner and panel (lot 6, step 6.1b; design-ux.md § 4.11,
+ # step 3; design-ui.md § 4.3 « --exam »): the exam and the time left, the panel (Alt+M) with the
+ # statement, the documents allowed, the productions expected and the tasks as a numbered list - no tick,
+ # no detection -, then « Rendre mon travail » (confirmation bar) while the candidate's time runs. The
+ # five-minute reminder waits hidden here (exam_clock_controller.js shows it). Expects `dossier_exam`.
+ #}
+{% set exam_session = dossier_exam.session %}
+{% set exam_time = dossier_exam.time %}
+{% set exam_mission = exam_session.mission %}
+{% set exam_candidate = dossier_exam.isCandidate(app.user) %}
+<div class="px-mission px-mission--exam" role="region" aria-label="Épreuve">
+    <twig:ux:icon name="clock" aria-hidden="true"/>
+    <p>
+        <b>{{ exam_session.kind.label }} · {% if exam_time.waiting %}en attente du signal{% elseif exam_time.suspended %}suspendue{% elseif exam_time.running %}en cours{% else %}terminée{% endif %}</b> — <button type="button" class="px-mission__open" data-px-open="mission-panel" data-px-shortcut="Alt+M">{{ exam_session.title }}</button>
+    </p>
+    {% if exam_time.running %}<span class="px-mission__time" data-exam-remaining>{{ exam_time.remainingSeconds|exam_remaining }}</span>{% endif %}
+</div>
+{% if exam_time.running and exam_candidate %}
+    <twig:Px:Alert tone="warning" class="px-exam-reminder" hidden data-exam-reminder>Il reste 5 minutes : enregistrez votre travail (F10). Ce qui n’est pas enregistré à la fin du temps est perdu.</twig:Px:Alert>
+{% endif %}
+<twig:Px:Drawer id="mission-panel" title="{{ exam_session.title }}" data-drawer-open-value="{{ app.request.query.get('subject') and exam_time.running ? 'true' : 'false' }}">
+    <div class="px-stack">
+        {% if exam_mission.statement %}<p>{{ exam_mission.statement|nl2br }}</p>{% endif %}
+        <dl class="px-facts">
+            <dt>Temps accordé</dt><dd>{{ exam_granted(exam_session.durationMinutes, dossier_exam.candidate.extraTimePercent, dossier_exam.candidate.extensionMinutes) }}</dd>
+            <dt>Documents autorisés</dt><dd>{{ exam_session.allowedDocuments ?: 'Aucun' }}</dd>
+            <dt>Productions attendues</dt><dd>{{ exam_session.productions ? exam_session.productions|map(p => p.label)|join(', ') : 'Aucune' }}</dd>
+        </dl>
+        {% if exam_mission.tasks is not empty %}
+            <ol class="px-mission-tasks px-exam-tasks">
+                {% for task in exam_mission.tasks %}
+                    <li>
+                        <span class="px-mission-tasks__head">{{ loop.index }}. {{ task.title }}</span>
+                        {% if task.instruction %}<span>{{ task.instruction|nl2br }}</span>{% endif %}
+                    </li>
+                {% endfor %}
+            </ol>
+        {% endif %}
+    </div>
+    <twig:block name="foot">
+        {% if exam_time.finished %}
+            <p>{{ exam_time.submitted ? 'Travail rendu' : 'Temps écoulé' }} le {{ date(exam_time.endedAt)|date_fr }} à {{ date(exam_time.endedAt)|clock }} : le dossier est figé, il se lit sans se modifier.</p>
+        {% elseif exam_time.running and exam_candidate %}
+            <div class="px-stack" data-controller="confirm-bar">
+                <div class="px-cluster" data-confirm-bar-target="actions">
+                    <twig:Px:Button variant="primary" icon="send" data-action="confirm-bar#open">Rendre mon travail</twig:Px:Button>
+                </div>
+                <form class="px-confirmbar" method="post" action="{{ path('app_exam_submit', {dossier: dossier.id}) }}" role="alertdialog" aria-labelledby="exam-submit-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                    <input type="hidden" name="_token" value="{{ csrf_token('exam-submit-' ~ dossier.id) }}">
+                    <p id="exam-submit-text">Rendre votre travail ? Vous ne pourrez plus rien modifier.</p>
+                    <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                    <twig:Px:Button type="submit" variant="primary" shortcut="Ctrl+Enter" data-confirm-bar-target="confirm">Rendre mon travail</twig:Px:Button>
+                </form>
+            </div>
+        {% elseif exam_time.suspended %}
+            <p>L’épreuve est suspendue par votre enseignant : le temps ne court plus, rien ne s’enregistre.</p>
+        {% elseif exam_time.waiting %}
+            <p class="px-u-muted">Le candidat n’a pas commencé : le dossier attend le signal de départ.</p>
+        {% endif %}
+    </twig:block>
+</twig:Px:Drawer>

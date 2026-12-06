@@ -54,6 +54,7 @@
 
     .px-chip--role { background: var(--px-role-tint); color: var(--px-role-text); }
     .px-chip--info { background: var(--px-info-tint); color: var(--px-info-text); }
+    .px-chip--exam { background: var(--px-danger-tint); color: var(--px-danger-text); font-weight: 600; }
 
     button.px-chip {
         min-height: var(--px-control-sm);
