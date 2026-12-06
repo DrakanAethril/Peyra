@@ -21,7 +21,7 @@ class ExamExtension
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'extensions')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ExamCandidate $candidate;
 
