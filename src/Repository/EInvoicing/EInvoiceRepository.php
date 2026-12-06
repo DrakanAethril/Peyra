@@ -29,6 +29,27 @@ final class EInvoiceRepository extends ServiceEntityRepository
         return $this->findOneBy(['salesDocument' => $document]);
     }
 
+    /**
+     * The invoices whose flow number or invoice number starts with what is typed (upper case, no space), newest first.
+     *
+     * @return list<EInvoice>
+     */
+    public function searchByNumber(Dossier $dossier, string $typed, int $limit): array
+    {
+        $like = addcslashes($typed, '%_\\').'%';
+
+        /* @var list<EInvoice> */
+        return $this->createQueryBuilder('e')
+            ->where('e.dossier = :dossier')
+            ->andWhere('e.flowNumber LIKE :like OR e.number LIKE :like')
+            ->setParameter('dossier', $dossier)
+            ->setParameter('like', $like)
+            ->orderBy('e.id', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
     public function findIssued(Dossier $dossier, string $number): ?EInvoice
     {
         return $this->findOneBy(['dossier' => $dossier, 'direction' => EInvoiceDirection::Issued, 'number' => $number]);
