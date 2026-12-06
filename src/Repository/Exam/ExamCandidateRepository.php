@@ -62,6 +62,40 @@ final class ExamCandidateRepository extends ServiceEntityRepository
     }
 
     /**
+     * A student's candidacies whose time may still run: started, neither handed in nor written as
+     * ended, with all their clock reads (the exam's confinement, « Se connecter en tant que »).
+     *
+     * @return list<ExamCandidate>
+     */
+    public function findStartedOpenForStudent(User $student): array
+    {
+        /* @var list<ExamCandidate> */
+        return $this->createQueryBuilder('c')
+            ->addSelect('s', 'copy', 'sus', 'x')
+            ->join('c.session', 's')
+            ->join('c.copy', 'copy')
+            ->leftJoin('s.suspensions', 'sus')
+            ->leftJoin('c.extensions', 'x')
+            ->andWhere('c.student = :student')->setParameter('student', $student)
+            ->andWhere('c.startedAt IS NOT NULL')
+            ->andWhere('c.submittedAt IS NULL')
+            ->andWhere('c.settledAt IS NULL')
+            ->andWhere('copy.dossier IS NOT NULL')
+            ->getQuery()->getResult();
+    }
+
+    /** Whether one of the session's candidates has started (its first start was given). */
+    public function hasStartedCandidate(ExamSession $session): bool
+    {
+        return null !== $this->createQueryBuilder('c')
+            ->select('c.id')
+            ->andWhere('c.session = :session')->setParameter('session', $session)
+            ->andWhere('c.startedAt IS NOT NULL')
+            ->setMaxResults(1)
+            ->getQuery()->getOneOrNullResult();
+    }
+
+    /**
      * A student's candidacies whose copy is not made yet (« Mes dossiers » says « en préparation »).
      *
      * @return list<ExamCandidate>

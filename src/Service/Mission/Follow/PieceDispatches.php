@@ -14,6 +14,7 @@ use App\Enum\Audit\AuditAction;
 use App\Repository\Document\DocumentRepository;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Dossier\DossierRepository;
+use App\Repository\Exam\ExamSessionRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Document\Documents;
 use App\Service\Dossier\DossierContext;
@@ -29,7 +30,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * transaction: the pièce copied into it by Documents::sentCopy(), arriving on that dossier's date,
  * or nothing when the dossier already holds it (same nature, number - else file name -, third party
  * and total), so that a pièce copied at the distribution is not received twice. Run in the background
- * by PieceDispatchRunner, one dossier per pass under the dispatch's lock.
+ * by PieceDispatchRunner, one dossier per pass under the dispatch's lock. An exam's distribution is sent
+ * nothing (lot 6, step 6.1c).
  */
 final readonly class PieceDispatches
 {
@@ -45,6 +47,7 @@ final readonly class PieceDispatches
         private DossierFiles $files,
         private Documents $doors,
         private AuditTrail $trail,
+        private ExamSessionRepository $exams,
     ) {
     }
 
@@ -68,6 +71,9 @@ final readonly class PieceDispatches
      */
     public function send(Distribution $distribution, ?int $documentId, callable $may, User $teacher, \DateTimeImmutable $now): PieceDispatch
     {
+        if (null !== $this->exams->findOneByDistribution($distribution)) {
+            throw MissionRefused::of(['piece' => 'Aucune pièce n’est envoyée à une épreuve.']);
+        }
         $source = null;
         foreach ($this->offers($distribution) as $offer) {
             if ($offer->getId() === $documentId) {

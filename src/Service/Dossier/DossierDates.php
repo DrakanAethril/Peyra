@@ -9,6 +9,8 @@ use App\Entity\Dossier\DossierDateChange;
 use App\Entity\Identity\User;
 use App\Enum\Audit\AuditAction;
 use App\Service\Audit\AuditTrail;
+use App\Service\Exam\ExamLocks;
+use App\Service\Exam\ExamRefused;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -22,13 +24,21 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class DossierDates
 {
-    public function __construct(private EntityManagerInterface $entityManager, private AuditTrail $auditTrail, private Exercises $exercises)
+    public function __construct(private EntityManagerInterface $entityManager, private AuditTrail $auditTrail, private Exercises $exercises, private ExamLocks $exams)
     {
     }
 
-    /** Null when the dossier is already at that date: nothing is written. */
+    /**
+     * Null when the dossier is already at that date: nothing is written.
+     *
+     * @throws ExamRefused once the dossier's exam candidate started (lot 6, step 6.1c)
+     */
     public function move(Dossier $dossier, \DateTimeImmutable $to, User $by, \DateTimeImmutable $at): ?DossierDateChange
     {
+        $refusal = $this->exams->refusal($dossier);
+        if (null !== $refusal) {
+            throw new ExamRefused($refusal);
+        }
         $from = $dossier->getDossierDate();
         $to = $to->setTime(0, 0);
         if ($from->format('Y-m-d') === $to->format('Y-m-d')) {

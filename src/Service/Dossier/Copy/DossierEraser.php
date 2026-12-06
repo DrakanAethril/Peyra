@@ -8,6 +8,8 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\RestorePoint;
 use App\Entity\Mission\SageDeposit;
 use App\Enum\Dossier\CopyKind;
+use App\Service\Exam\ExamLocks;
+use App\Service\Exam\ExamRefused;
 use App\Service\Shared\Storage\DossierFiles;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -32,6 +34,7 @@ final readonly class DossierEraser
         private Connection $connection,
         private EntityManagerInterface $entityManager,
         private DossierFiles $files,
+        private ExamLocks $exams,
     ) {
     }
 
@@ -73,11 +76,18 @@ final readonly class DossierEraser
      * Deletes the dossier: its restore points first (each a dossier of its own), the Sage deposits
      * made for it (lot 8: their lines and their dossiers), its content, the rows no copy carries,
      * its files, then its own row - its members, shares and returns with it (their keys cascade); a
-     * copy that named it as its template keeps its content and loses the link.
+     * copy that named it as its template keeps its content and loses the link. The dossier of an exam
+     * candidate who started is never deleted (lot 6, step 6.1c).
+     *
+     * @throws ExamRefused
      */
     public function deleteDossier(Dossier $dossier): void
     {
         $id = $dossier->getId() ?? throw new \LogicException('A saved dossier is deleted.');
+        $refusal = $this->exams->refusal($dossier);
+        if (null !== $refusal) {
+            throw new ExamRefused($refusal);
+        }
         $points = $this->entityManager->getRepository(RestorePoint::class)->findBy(['dossier' => $dossier]);
         $deposits = $this->entityManager->getRepository(SageDeposit::class)->findBy(['copy' => $dossier]);
         $depositDossiers = array_values(array_filter(array_map(static fn (SageDeposit $deposit): ?Dossier => $deposit->getDossier(), $deposits)));

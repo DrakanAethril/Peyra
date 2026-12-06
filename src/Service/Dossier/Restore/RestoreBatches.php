@@ -8,6 +8,7 @@ use App\Entity\Dossier\RestorePoint;
 use App\Entity\Identity\User;
 use App\Repository\Dossier\RestorePointRepository;
 use App\Service\Dossier\ClassDossierRow;
+use App\Service\Exam\ExamLocks;
 
 /**
  * The teacher's gestures on several dossiers at once (design-ux.md § 4.9, step 4; lot 1, step
@@ -28,6 +29,7 @@ final readonly class RestoreBatches
         private Restorations $restorations,
         private RestorePointRepository $pointRepository,
         private RestoreSummary $summary,
+        private ExamLocks $exams,
     ) {
     }
 
@@ -83,7 +85,8 @@ final readonly class RestoreBatches
     /**
      * Takes each dossier back to its « État de départ ». With $keepCurrent, the state each leaves is
      * posed as a point first wherever its ten points leave room (the récapitulatif says which do
-     * not). A dossier without a ready start, or already going back to a point, is left.
+     * not). A dossier without a ready start, or already going back to a point, is left; so is every
+     * dossier of an exam once its first start was given (lot 6, step 6.1c).
      *
      * @param list<ClassDossierRow> $rows
      */
@@ -92,6 +95,11 @@ final readonly class RestoreBatches
         $done = 0;
         $skipped = [];
         foreach ($rows as $row) {
+            $exam = $this->exams->sessionRefusal($row->dossier);
+            if (null !== $exam) {
+                $skipped[] = ['holder' => $row->holderLabel(), 'reason' => self::reason(new RestoreRefused($exam))];
+                continue;
+            }
             $start = $this->pointRepository->findStart($row->dossier);
             if (!$start instanceof RestorePoint) {
                 $skipped[] = ['holder' => $row->holderLabel(), 'reason' => self::NO_START];

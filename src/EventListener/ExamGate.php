@@ -63,7 +63,9 @@ final readonly class ExamGate
         if (null === $lock) {
             return;
         }
-        $refusal = self::refusal($lock, $this->security->getUser(), $request->isMethodSafe(), \in_array($route, self::MISSION_ROUTES, true));
+        // Somebody inside the candidate's account (« Se connecter en tant que ») is not the candidate (step 6.1c).
+        $user = $this->security->isGranted('IS_IMPERSONATOR') ? null : $this->security->getUser();
+        $refusal = self::refusal($lock, $user, $request->isMethodSafe(), \in_array($route, self::MISSION_ROUTES, true));
         if (null === $refusal) {
             return;
         }

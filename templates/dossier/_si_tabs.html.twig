@@ -1,4 +1,7 @@
-{# The module tabs of Système d'information (design-ux.md § 2.5): the screen sets `si_current`. #}
+{# The module tabs of Système d'information (design-ux.md § 2.5): the screen sets `si_current`. Restore points
+   are no tab once an exam's candidate started: nobody poses one nor goes back any more (lot 6, step 6.1c). #}
+{% set si_exam = exam_of(dossier) %}
+{% set si_points = not (si_exam and si_exam.candidate.hasStarted()) %}
 <twig:Px:ModuleTabs label="Système d’information" :tabs="[
     {label: 'Société', href: path('app_dossier_company', {dossier: dossier.id}), current: si_current == 'company'},
     {label: 'Utilisateurs et droits', href: path('app_dossier_users', {dossier: dossier.id}), current: si_current == 'users'},
@@ -8,4 +11,4 @@
     {label: 'Contrôles', href: path('app_dossier_controls', {dossier: dossier.id}), current: si_current == 'controls'},
     {label: 'Journal des accès', href: path('app_dossier_accesses', {dossier: dossier.id}), current: si_current == 'accesses'},
     {label: 'Flux d’information', href: path('app_dossier_flows', {dossier: dossier.id}), current: si_current == 'flows'},
-]"/>
+]|filter(tab => si_points or tab.label != 'Points de restauration')"/>

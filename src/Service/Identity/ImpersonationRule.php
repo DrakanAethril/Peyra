@@ -10,7 +10,8 @@ namespace App\Service\Identity;
  * account of a student of one of their classes this school year, the fictitious students of a test
  * class included. Nobody enters an administrator's account, nor their own, and a student enters
  * nobody's. Once inside, one acts as the other person in everything: the banner says so and the
- * administration journal keeps every entry and exit.
+ * administration journal keeps every entry and exit. Nobody enters the account of a student whose exam
+ * time runs (lot 6, step 6.1c): only the candidate works in their exam dossier.
  */
 final class ImpersonationRule
 {
@@ -21,8 +22,9 @@ final class ImpersonationRule
         bool $targetIsTeacher,
         bool $targetIsAdministrator,
         bool $actorTeachesTarget,
+        bool $targetSitsAnExam = false,
     ): bool {
-        if (!$actorIsTeacher || $sameAccount || $targetIsAdministrator) {
+        if (!$actorIsTeacher || $sameAccount || $targetIsAdministrator || $targetSitsAnExam) {
             return false;
         }
         if ($actorIsAdministrator) {

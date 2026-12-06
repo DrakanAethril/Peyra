@@ -18,7 +18,9 @@ use App\Repository\Mission\SageDepositRepository;
 use App\Security\Voter\DistributionVoter;
 use App\Security\Voter\DossierVoter;
 use App\Security\Voter\SageDepositVoter;
+use App\Service\Dossier\Distribution\DistributionRefused;
 use App\Service\Dossier\Distribution\Distributions;
+use App\Service\Exam\ExamLocks;
 use App\Service\Mission\Correction\MissionCorrections;
 use App\Service\Mission\Correction\PieceGap;
 use App\Service\Mission\Follow\MissionComments;
@@ -51,9 +53,14 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class MissionFollowController extends AbstractController
 {
     #[Route('', name: 'app_mission_follow', methods: ['GET'])]
-    public function show(int $id, Request $request, MissionAssignmentRepository $assignments, MissionFollowBoard $board, PieceDispatches $pieces, PieceDispatchRepository $dispatches, PieceDispatchQueue $queue, MissionCorrections $corrections, SageDepositRepository $sageDeposits, ClockInterface $clock): Response
+    public function show(int $id, Request $request, MissionAssignmentRepository $assignments, MissionFollowBoard $board, PieceDispatches $pieces, PieceDispatchRepository $dispatches, PieceDispatchQueue $queue, MissionCorrections $corrections, SageDepositRepository $sageDeposits, ClockInterface $clock, ExamLocks $exams): Response
     {
         $assignment = $this->assignment($id, $assignments);
+        $exam = $exams->examOf($assignment);
+        if (null !== $exam) {
+            // An exam is followed from its own sheet (lot 6, step 6.1c), without its tasks nor entries.
+            return $this->redirectToRoute('app_exam', ['id' => $exam->getId()]);
+        }
         $now = $clock->now();
         $view = $board->read($assignment, $now);
         $state = FollowState::tryFrom(QueryValue::string($request, 'state'));
@@ -111,8 +118,12 @@ final class MissionFollowController extends AbstractController
         if (null === $to) {
             $this->addFlash('status', 'Dates inchangées : saisissez un jour du calendrier (JJ/MM/AAAA).');
         } else {
-            $counts = $distributions->moveDate($assignment->getDistribution(), $to, $me, $clock->now(), fn (Dossier $dossier): bool => $this->isGranted(DossierVoter::SET_DATE, $dossier));
-            $this->addFlash('status', Distributions::dateSentence($to, $counts));
+            try {
+                $counts = $distributions->moveDate($assignment->getDistribution(), $to, $me, $clock->now(), fn (Dossier $dossier): bool => $this->isGranted(DossierVoter::SET_DATE, $dossier));
+                $this->addFlash('status', Distributions::dateSentence($to, $counts));
+            } catch (DistributionRefused $refused) {
+                $this->addFlash('status', $refused->getMessage());
+            }
         }
 
         return $this->redirectToRoute('app_mission_follow', ['id' => $id], Response::HTTP_SEE_OTHER);
@@ -136,9 +147,15 @@ final class MissionFollowController extends AbstractController
     }
 
     #[Route('/{target}/comment', name: 'app_mission_follow_comment', requirements: ['target' => '\d+'], methods: ['GET', 'POST'])]
-    public function comment(int $id, int $target, Request $request, MissionAssignmentRepository $assignments, DistributionCopyRepository $copies, MissionCommentRepository $comments, MissionComments $doors, ClockInterface $clock, #[CurrentUser] User $me): Response
+    public function comment(int $id, int $target, Request $request, MissionAssignmentRepository $assignments, DistributionCopyRepository $copies, MissionCommentRepository $comments, MissionComments $doors, ClockInterface $clock, ExamLocks $exams, #[CurrentUser] User $me): Response
     {
         $assignment = $this->assignment($id, $assignments);
+        $exam = $exams->examOf($assignment);
+        if (null !== $exam) {
+            $this->addFlash('status', MissionComments::EXAM);
+
+            return $this->redirectToRoute('app_exam', ['id' => $exam->getId()], Response::HTTP_SEE_OTHER);
+        }
         $copy = null;
         foreach ($copies->findByDistribution($assignment->getDistribution()) as $one) {
             if ($one->getDossier()?->getId() === $target) {

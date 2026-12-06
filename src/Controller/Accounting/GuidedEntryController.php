@@ -96,7 +96,7 @@ final class GuidedEntryController extends AbstractController
     /** For whoever works in the dossier, at a level that opens it (or a teacher). */
     private function open(Dossier $dossier, AssistanceLevels $levels): void
     {
-        if (!$this->isGranted(DossierVoter::EDIT, $dossier) || !Assistance::at($levels->for($dossier))->opensGuidedEntry($this->isGranted('ROLE_TEACHER'), $this->missions->opensGuidedEntry($dossier))) {
+        if (!$this->isGranted(DossierVoter::EDIT, $dossier) || !$this->missions->guidedEntryOpen($dossier, $levels->for($dossier), $this->isGranted('ROLE_TEACHER'))) {
             throw new NotFoundHttpException('No guided entry here.');
         }
     }

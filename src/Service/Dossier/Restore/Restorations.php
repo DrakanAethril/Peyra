@@ -61,6 +61,7 @@ final readonly class Restorations
         if (!$point->isReady()) {
             throw new RestoreRefused('On revient à un point prêt seulement.');
         }
+        $this->points->expectNoExam($dossier);
         $this->points->expectFree($dossier);
         $safety = null;
         if ($keepCurrent) {

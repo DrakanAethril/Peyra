@@ -23,6 +23,7 @@ use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\DossierDates;
 use App\Service\Dossier\Restore\RestorePoints;
+use App\Service\Exam\ExamLocks;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Lock\LockFactory;
@@ -59,6 +60,7 @@ final readonly class Distributions
         private AuditTrail $auditTrail,
         private DistributionQueue $queue,
         private LockFactory $locks,
+        private ExamLocks $exams,
     ) {
     }
 
@@ -232,9 +234,15 @@ final readonly class Distributions
      * @param callable(Dossier): bool $allowed
      *
      * @return array{moved: int, unchanged: int, refused: int}
+     *
+     * @throws DistributionRefused once the first start of the distribution's exam was given (lot 6, step 6.1c)
      */
     public function moveDate(Distribution $distribution, \DateTimeImmutable $to, User $by, \DateTimeImmutable $now, callable $allowed): array
     {
+        $refusal = $this->exams->distributionRefusal($distribution);
+        if (null !== $refusal) {
+            throw new DistributionRefused($refusal);
+        }
         $counts = ['moved' => 0, 'unchanged' => 0, 'refused' => 0];
         foreach ($this->copies->findByDistribution($distribution) as $copy) {
             $dossier = $copy->getDossier();
@@ -258,9 +266,14 @@ final readonly class Distributions
      * Withdraws the distribution (a teacher's gesture, never automatic): every dossier it made is
      * deleted with its restore points (their trails stay), then the distribution. The title is
      * typed to confirm (design-ux.md § 6.2). Answers the sentence that refuses, or null once done.
+     * An exam's distribution is never withdrawn once its first start was given (lot 6, step 6.1c).
      */
     public function withdraw(Distribution $distribution, string $typed, User $by): ?string
     {
+        $refusal = $this->exams->distributionRefusal($distribution);
+        if (null !== $refusal) {
+            return $refusal;
+        }
         if (trim($typed) !== $distribution->getTitle()) {
             return \sprintf('Tapez « %s » pour retirer cette distribution.', $distribution->getTitle());
         }

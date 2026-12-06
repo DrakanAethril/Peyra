@@ -16,6 +16,7 @@ use App\Repository\Dossier\RestorePointRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\Copy\DossierEraser;
+use App\Service\Exam\ExamLocks;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -41,6 +42,7 @@ final readonly class RestorePoints
         private DossierEraser $eraser,
         private AuditTrail $auditTrail,
         private RestoreQueue $queue,
+        private ExamLocks $exams,
     ) {
     }
 
@@ -55,6 +57,7 @@ final readonly class RestorePoints
         if (null !== $fault) {
             throw new RestoreRefused($fault, 'name');
         }
+        $this->expectNoExam($dossier);
         $this->expectFree($dossier);
         if (RestorePointRules::limitReached($this->points->countAgainstLimit($dossier))) {
             throw new RestoreRefused(RestorePointRules::LIMIT_REACHED, 'name');
@@ -122,6 +125,7 @@ final readonly class RestorePoints
      */
     public function delete(RestorePoint $point, User $by): void
     {
+        $this->expectNoExam($point->getDossier());
         if (!$point->getOrigin()->countsAgainstLimit() && !$by->isTeacher()) {
             throw new RestoreRefused(RestorePointOrigin::Submitted === $point->getOrigin() ? 'Le point « Rendu » est celui que votre enseignant corrige : il ne se supprime pas.' : 'Le point « État de départ » est celui de votre enseignant : il ne se supprime pas.');
         }
@@ -139,6 +143,20 @@ final readonly class RestorePoints
     }
 
     /** @throws RestoreRefused while the dossier is going back to a point */
+    /**
+     * An exam candidate's dossier takes no point, no return and loses none once its candidate started
+     * (lot 6, step 6.1c).
+     *
+     * @throws RestoreRefused
+     */
+    public function expectNoExam(Dossier $dossier): void
+    {
+        $refusal = $this->exams->refusal($dossier);
+        if (null !== $refusal) {
+            throw new RestoreRefused($refusal);
+        }
+    }
+
     public function expectFree(Dossier $dossier): void
     {
         if (null !== $this->restorations->findRunning($dossier)) {

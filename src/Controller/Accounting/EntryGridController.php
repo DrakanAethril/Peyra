@@ -34,7 +34,6 @@ use App\Service\Accounting\Template\TemplateCall;
 use App\Service\Dossier\Rights\DossierRights;
 use App\Service\Dossier\Rights\Gesture;
 use App\Service\Mission\CurrentMission;
-use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\DateValue;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\JsonRequestPayload;
@@ -112,7 +111,7 @@ final class EntryGridController extends AbstractController
             'others' => $others,
             'drafts_count' => $entries->countDrafts(),
             'level' => $context->level,
-            'guided_open' => $editable && Assistance::at($context->level)->opensGuidedEntry($this->isGranted('ROLE_TEACHER'), $this->missions->opensGuidedEntry($dossier)),
+            'guided_open' => $editable && $this->missions->guidedEntryOpen($dossier, $context->level, $this->isGranted('ROLE_TEACHER')),
             'grid' => [
                 'groups' => $grid->groups($context, $editable ? $me : null),
                 'revision' => $editable ? $pending->revision($journal, $period, $me) : 0,

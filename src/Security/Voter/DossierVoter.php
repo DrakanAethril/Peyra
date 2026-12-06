@@ -12,6 +12,7 @@ use App\Repository\Mission\SageDepositRepository;
 use App\Service\Dossier\DossierHolders;
 use App\Service\Exam\ExamLocks;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -68,15 +69,18 @@ final class DossierVoter extends Voter
 
         return match ($subject->getKind()) {
             DossierKind::Template => $this->template($attribute, $subject, $user),
-            DossierKind::Student, DossierKind::Group => $this->held($attribute, $subject, $user) && $this->examAllows($attribute, $subject, $user),
+            DossierKind::Student, DossierKind::Group => $this->held($attribute, $subject, $user) && $this->examAllows($attribute, $subject, $user, $token instanceof SwitchUserToken),
             DossierKind::Snapshot => false,
             DossierKind::AnswerKey => $user->isTeacher() && $subject->getOwner() === $user,
             DossierKind::SageDeposit => self::VIEW === $attribute && $this->deposited($subject, $user),
         };
     }
 
-    /** Once a candidate started, only they work in their dossier, while their time runs; nobody moves its date. */
-    private function examAllows(string $attribute, Dossier $dossier, User $user): bool
+    /**
+     * Once a candidate started, only they work in their dossier, while their time runs - never somebody
+     * inside their account (step 6.1c); nobody moves its date.
+     */
+    private function examAllows(string $attribute, Dossier $dossier, User $user, bool $impersonated): bool
     {
         if (self::VIEW === $attribute) {
             return true;
@@ -86,7 +90,7 @@ final class DossierVoter extends Voter
             return true;
         }
 
-        return self::EDIT === $attribute && $lock->isCandidate($user) && $lock->time->acceptsWrite();
+        return self::EDIT === $attribute && !$impersonated && $lock->isCandidate($user) && $lock->time->acceptsWrite();
     }
 
     private function template(string $attribute, Dossier $template, User $user): bool

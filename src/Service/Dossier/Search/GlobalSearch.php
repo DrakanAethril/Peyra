@@ -21,6 +21,7 @@ use App\Service\Accounting\Consultation\EntrySearchCriteria;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\LedgerReader;
 use App\Service\Accounting\Ledger\Totals;
+use App\Service\Exam\ExamLocks;
 use App\Service\Mission\MissionModuleAccess;
 use App\Service\Shared\AmountParseError;
 use App\Service\Shared\AmountParser;
@@ -62,6 +63,7 @@ final readonly class GlobalSearch
         private LedgerReader $ledger,
         private UrlGeneratorInterface $urls,
         private MissionModuleAccess $modules,
+        private ExamLocks $exams,
     ) {
     }
 
@@ -92,7 +94,8 @@ final readonly class GlobalSearch
 
     /**
      * What the dossier's mission closes is never offered to a student (design-ux.md § 2.1, step 2.9a):
-     * a line leading into a closed module goes, and a section left empty with it.
+     * a line leading into a closed module goes, and a section left empty with it; so do the restore
+     * points of an exam dossier once its candidate started.
      *
      * @param list<SearchSection> $sections
      *
@@ -100,9 +103,15 @@ final readonly class GlobalSearch
      */
     private function withinMission(Dossier $dossier, array $sections): array
     {
+        // Once an exam's candidate started, nobody poses a restore point nor goes back (lot 6, step 6.1c).
+        $points = null === $this->exams->refusal($dossier) ? null : '/d/'.$dossier->getId().'/restore-points';
         $kept = [];
         foreach ($sections as $section) {
-            $section = self::section($section->group, array_values(array_filter($section->items, fn (SearchItem $item): bool => $this->modules->allowsPath($dossier, (string) parse_url($item->href, \PHP_URL_PATH)))));
+            $section = self::section($section->group, array_values(array_filter($section->items, function (SearchItem $item) use ($dossier, $points): bool {
+                $path = (string) parse_url($item->href, \PHP_URL_PATH);
+
+                return $this->modules->allowsPath($dossier, $path) && (null === $points || !str_starts_with($path, $points));
+            })));
             if (null !== $section) {
                 $kept[] = $section;
             }
