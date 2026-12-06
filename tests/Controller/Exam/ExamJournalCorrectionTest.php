@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\Exam;
 
-use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Exam\ExamEventKind;
@@ -18,7 +17,6 @@ use App\Service\Exam\ExamJournal;
 use App\Service\Exam\ExamLocks;
 use App\Service\Exam\ExamSessions;
 use App\Service\Mission\AnswerKey\AnswerKeys;
-use App\Tests\Support\BuildsLedger;
 use App\Tests\Support\PreparesExam;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -34,7 +32,6 @@ use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
  */
 final class ExamJournalCorrectionTest extends WebTestCase
 {
-    use BuildsLedger;
     use PreparesExam;
 
     public function testTheJournalIsItsAuthorsFilteredAndExportedWithItsReasonsMadeInert(): void
@@ -105,15 +102,15 @@ final class ExamJournalCorrectionTest extends WebTestCase
         $answerKeys->record($mission, $durand, $now);
         [$session, $ines] = $this->startExam($client, $session, null);
         $lucas = $this->candidateNamed($client, $session, 'lucas.bernard');
-        $context->within($ines->getDossier() ?? throw new \LogicException('Copied.'), function () use ($ines): void {
-            $dossier = $ines->getDossier();
-            \assert($dossier instanceof Dossier);
+        $inesDossier = $ines->getDossier() ?? throw new \LogicException('Copied.');
+        $lucasDossier = $lucas->getDossier() ?? throw new \LogicException('Copied.');
+        $context->within($inesDossier, function () use ($inesDossier): void {
+            $dossier = $inesDossier;
             $this->entry($dossier, 'ACH', '2026-03-12', 'FA-1', ['601000 D 2707', '445660 D 541.40', '401000/F0001 C 3248.40']);
             $this->entry($dossier, 'BQ', '2026-03-14', 'RLV-1', ['627000 D 12.50', '512000 C 12.50']);
         });
-        $context->within($lucas->getDossier() ?? throw new \LogicException('Copied.'), function () use ($lucas): void {
-            $dossier = $lucas->getDossier();
-            \assert($dossier instanceof Dossier);
+        $context->within($lucasDossier, function () use ($lucasDossier): void {
+            $dossier = $lucasDossier;
             $this->entry($dossier, 'ACH', '2026-03-12', 'FA-1', ['607000 D 2707', '445660 D 541.40', '401000/F0001 C 3248.40']);
         });
         $context->reset();

@@ -28,6 +28,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
  */
 trait PreparesExam
 {
+    use BuildsLedger;
     use BuildsSchool;
     use SavesDossiers;
     use SignsIn;
