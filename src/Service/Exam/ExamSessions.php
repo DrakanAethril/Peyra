@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Service\Exam;
 
 use App\Entity\Dossier\DistributionCopy;
+use App\Entity\Dossier\Dossier;
 use App\Entity\Exam\ExamCandidate;
 use App\Entity\Exam\ExamExtension;
 use App\Entity\Exam\ExamSession;
 use App\Entity\Exam\ExamSuspension;
 use App\Entity\Identity\User;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Dossier\CopyKind;
 use App\Enum\Dossier\DistributionCopyState;
 use App\Enum\Dossier\DistributionMode;
+use App\Enum\Dossier\DossierKind;
 use App\Enum\Exam\ExamEventKind;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Exam\ExamCandidateRepository;
@@ -20,6 +23,8 @@ use App\Repository\Exam\ExamEventRepository;
 use App\Repository\Exam\ExamSessionRepository;
 use App\Repository\Exam\ExamSuspensionRepository;
 use App\Service\Audit\AuditTrail;
+use App\Service\Dossier\Copy\DossierCopier;
+use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\Distribution\DistributionChoices;
 use App\Service\Dossier\Distribution\DistributionPlan;
 use App\Service\Dossier\Distribution\Distributions;
@@ -62,6 +67,8 @@ final readonly class ExamSessions
         private ExamSuspensionRepository $suspensions,
         private ExamLive $examLive,
         private ExamSettlements $settlements,
+        private DossierCopier $copier,
+        private DossierEraser $eraser,
     ) {
     }
 
@@ -291,6 +298,79 @@ final readonly class ExamSessions
             $lock->release();
         }
         $this->examLive->announce($session);
+    }
+
+    /** The longest reason one « Lever le gel » takes (the journal keeps it whole). */
+    public const int UNFREEZE_REASON_MAX = 200;
+
+    /** The title a working copy goes by in « Mes dossiers ». */
+    public static function workingCopyTitle(ExamSession $session): string
+    {
+        return mb_substr($session->getTitle(), 0, 120 - mb_strlen(' (après l’épreuve)')).' (après l’épreuve)';
+    }
+
+    /**
+     * « Lever le gel » (step 6.1f): a **working copy** of a frozen exam dossier - the dossier as it stands,
+     * pending work included (CopyKind::Snapshot) - made the candidate's own student dossier, titled « … (après
+     * l'épreuve) », which plays no mission. The original stays frozen for good and is what the correction reads.
+     * Only once the candidate's time is over, with a reason; the journal of the exam and the trail of both
+     * dossiers say who, when and why.
+     *
+     * @throws ExamRefused
+     */
+    public function unfreeze(ExamCandidate $candidate, string $reason, User $by, \DateTimeImmutable $now): Dossier
+    {
+        $reason = trim($reason);
+        if ('' === $reason) {
+            throw new ExamRefused('Indiquez le motif : il figure au journal de l’épreuve et à la piste d’audit des deux dossiers.');
+        }
+        if (mb_strlen($reason) > self::UNFREEZE_REASON_MAX) {
+            throw new ExamRefused(\sprintf('Le motif tient en %d caractères au plus.', self::UNFREEZE_REASON_MAX));
+        }
+        $session = $candidate->getSession();
+        $this->settlements->settle($session, $now);
+        $name = $candidate->getStudent()->getDisplayName();
+        $lock = $this->locks->createLock(self::lockKey($session));
+        $lock->acquire(true);
+        $written = [];
+        try {
+            $this->entityManager->refresh($candidate);
+            $original = $candidate->getDossier();
+            if (null === $original || !$candidate->hasStarted() || !ExamLocks::timeOf($candidate, $now)->isFinished()) {
+                throw new ExamRefused(\sprintf('Le gel du dossier de %s ne se lève qu’une fois son temps terminé.', $name));
+            }
+            $copy = $this->connection->transactional(function () use ($candidate, $original, $session, $reason, $by, $now, $name, &$written): Dossier {
+                $copy = new Dossier(DossierKind::Student, $original->getCompany(), $original->getDossierDate(), $candidate->getStudent(), $original->getSchoolYear(), $now, $by);
+                $copy->comesFrom($original->getSourceTemplate(), $by);
+                $copy->describeInLibrary(self::workingCopyTitle($session), null, null, []);
+                $this->entityManager->persist($copy);
+                $this->entityManager->flush();
+                $written[] = (int) $copy->getId();
+                $report = $this->copier->copy($original, $copy, CopyKind::Snapshot);
+                $this->auditTrail->inDossier($copy, AuditAction::ExamUnfrozen, $by, \sprintf('Copie de travail du dossier d’épreuve de %s (« %s ») : %s', $name, $session->getTitle(), $reason), [
+                    'original' => $original->getId(),
+                    'rows' => $report->rowCount(),
+                    'files' => $report->files,
+                ]);
+                $this->auditTrail->inDossier($original, AuditAction::ExamUnfrozen, $by, \sprintf('Gel levé : copie de travail faite pour %s, le dossier reste figé. Motif : %s', $name, $reason), ['copy' => $copy->getId()]);
+                $this->journal->record($session, $candidate, ExamEventKind::Unfrozen, $now, $by, \sprintf('Gel levé pour %s : copie de travail faite à %s. Motif : %s', $name, FrenchFormat::clock($now), $reason), [
+                    'reason' => $reason,
+                    'dossier' => $copy->getId(),
+                ]);
+                $this->entityManager->flush();
+
+                return $copy;
+            });
+        } catch (\Throwable $exception) {
+            foreach ($written as $dossierId) {
+                $this->eraser->deleteFilesOf($dossierId);
+            }
+            throw $exception;
+        } finally {
+            $lock->release();
+        }
+
+        return $copy;
     }
 
     /**

@@ -1398,6 +1398,12 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   the dossier and its filter are entered by hand), then the saved SQL queries; a production too long, empty or failed becomes
   a page that says so. `exam_banner()` (Twig) puts « candidate · exam » in the header of every PDF of an exam dossier
   (`doc/_document`, `doc/_report`). A component's prop (`:rows`) shadows a template variable of the same name inside its slot.
+- **Journal, correction, lifted freeze** (step 6.1f): `/teacher/exams/{id}/journal` (+ `export.{csv,xlsx}`, `.pdf`) reads the
+  `ExamEvent`s through `ExamJournalReading` (filter by `?candidate=` / `?event=`, table for `TableExport`). « Corriger » is the
+  ordinary mission correction on the exam's assignment, headed by the exam and the time granted; `MissionCorrections::publishRefusal()`
+  refuses to publish the correction of an « Épreuve » (a mock exam's publishes like any mission's). `ExamSessions::unfreeze()` is the
+  one door of « Lever le gel »: a `CopyKind::Snapshot` copy into a new student dossier of the candidate (title kept in
+  `Dossier::$libraryTitle`, shown by « Mes dossiers »), only once their time is over, with a reason; the original stays frozen.
 
 ## Référentiel and assistance levels (built at step 2.8)
 

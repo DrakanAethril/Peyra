@@ -29,6 +29,7 @@
                 <div class="px-cluster" data-confirm-bar-target="actions">
                     {% if not started %}<twig:Px:Button variant="quiet" href="{{ path('app_exam_delete', {id: session.id}) }}" icon="trash-2">Supprimer l’épreuve</twig:Px:Button>{% endif %}
                     <twig:Px:Button href="{{ path('app_exam_live', {id: session.id}) }}" icon="activity">Superviser</twig:Px:Button>
+                    {% if started %}<twig:Px:Button variant="quiet" href="{{ path('app_exam_journal', {id: session.id}) }}" icon="history">Journal</twig:Px:Button>{% endif %}
                     {% if started %}<twig:Px:Button href="{{ path('app_exam_after', {id: session.id}) }}" icon="printer">Après l’épreuve</twig:Px:Button>{% endif %}
                     {% if startable > 0 %}<twig:Px:Button variant="primary" icon="play" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Démarrer l’épreuve</twig:Px:Button>{% endif %}
                 </div>

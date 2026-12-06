@@ -813,6 +813,10 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/teacher/exams/'.$id.'/delete' => $author,
             '/teacher/exams/'.$id.'/live' => $author,
             '/teacher/exams/'.$id.'/after' => $author,
+            '/teacher/exams/'.$id.'/journal' => $author,
+            '/teacher/exams/'.$id.'/journal/export.csv' => $author,
+            '/teacher/exams/'.$id.'/journal/export.xlsx' => $author,
+            '/teacher/exams/'.$id.'/journal.pdf' => $author,
             // Before the start nothing is produced: the candidate is held at the waiting page, the author reads the sentence.
             '/d/'.$dossierId.'/exam/productions' => ['student' => 302, 'teacher' => 200, 'admin' => 404, 'refused' => 302],
             '/teacher/exams/'.$id.'/candidates/'.$candidate->getId().'/extend' => $author,
