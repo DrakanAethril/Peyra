@@ -34,6 +34,23 @@ final class PositioningProposal
         };
     }
 
+    /**
+     * With the electronic invoicing (step 6.3j2), for the activities of P1 and P3: each invoice, answer and
+     * period expected is one thing to do more, each gap on what the answer key did not hold one thing done
+     * wrong more.
+     */
+    public static function withEInvoicing(DossierComparison $comparison, EInvoicingComparison $einvoicing): ?PositioningLevel
+    {
+        return self::propose(
+            $comparison->entries->expectedCount + $einvoicing->expectedCount(),
+            $comparison->entries->conformingCount() + $einvoicing->conformingCount(),
+            $comparison->pieces->toFind(),
+            $comparison->pieces->spotted(),
+            \count($comparison->entries->extraEntries()) + $einvoicing->extraCount(),
+            \count($comparison->pieces->gaps),
+        );
+    }
+
     public static function of(DossierComparison $comparison): ?PositioningLevel
     {
         return self::propose(

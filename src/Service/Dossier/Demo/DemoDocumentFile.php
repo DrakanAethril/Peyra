@@ -19,24 +19,25 @@ final readonly class DemoDocumentFile
     {
     }
 
-    public static function read(string $path): self
+    /** @param string $key the list the file keeps its pièces under: `pieces`, or `open_pieces` (einvoicing.yaml: left « à traiter ») */
+    public static function read(string $path, string $key = 'pieces'): self
     {
         $data = Yaml::parseFile($path);
-        $list = \is_array($data) ? ($data['pieces'] ?? null) : null;
+        $list = \is_array($data) ? ($data[$key] ?? ('pieces' === $key ? null : [])) : null;
         if (!\is_array($list) || !array_is_list($list)) {
-            throw new \InvalidArgumentException($path.' : une liste « pieces » est attendue.');
+            throw new \InvalidArgumentException($path.' : une liste « '.$key.' » est attendue.');
         }
         $orders = [];
         foreach ($list as $index => $piece) {
-            $orders[] = self::orderOf($piece, 'documents.yaml : pieces['.$index.']');
+            $orders[] = self::orderOf($piece, 'documents.yaml : '.$key.'['.$index.']');
         }
 
         return new self($orders);
     }
 
     /**
-     * One pièce as the generator's form takes it: supplier, number, date, `due`, `order`, its lines
-     * and the generator's `faults` (`duplicate`: the pièce arrives twice) - shared with the
+     * One pièce as the generator's form takes it: supplier, number, date, `due`, `order`, `delivery`,
+     * `shipping`, its lines (`unit` and `discount` optional) and the generator's `faults` (`duplicate`: the pièce arrives twice) and its `format` (`facturx`: the pièce carries its XML, step 6.3k) - shared with the
      * mission's pièces (DemoMissionFile).
      */
     public static function orderOf(mixed $piece, string $where): InvoiceOrder
@@ -46,11 +47,14 @@ final readonly class DemoDocumentFile
         }
         $parameters = [
             'kind' => self::text($piece['kind'] ?? ''),
+            'format' => self::text($piece['format'] ?? ''),
             'supplier' => self::text($piece['supplier'] ?? null),
             'number' => self::text($piece['number'] ?? null),
             'date' => self::text($piece['date'] ?? null),
             'dueDate' => self::text($piece['due'] ?? ''),
             'orderReference' => self::text($piece['order'] ?? ''),
+            'deliveryDate' => self::text($piece['delivery'] ?? ''),
+            'shipping' => self::cents($piece['shipping'] ?? null, $where.'.shipping'),
             'faults' => array_map(self::text(...), \is_array($piece['faults'] ?? null) ? array_values($piece['faults']) : []),
         ];
         foreach ($piece['lines'] as $i => $line) {
@@ -59,12 +63,28 @@ final readonly class DemoDocumentFile
                 throw new \InvalidArgumentException($where.'.lines['.$i.'] : un prix en euros, deux décimales, entre guillemets, est attendu.');
             }
             $parameters['line_designation_'.$i] = self::text($line['designation'] ?? null);
+            $parameters['line_unit_'.$i] = self::text($line['unit'] ?? '');
             $parameters['line_quantity_'.$i] = self::text($line['quantity'] ?? null);
             $parameters['line_price_'.$i] = (string) (int) str_replace('.', '', $price);
+            $parameters['line_discount_'.$i] = self::text($line['discount'] ?? '');
             $parameters['line_rate_'.$i] = self::text($line['rate'] ?? null);
         }
 
         return InvoiceOrder::fromParameters($parameters);
+    }
+
+    /** Euros with two decimals, between quotes, as the lines' prices; '' for none. */
+    private static function cents(mixed $value, string $where): string
+    {
+        if (null === $value) {
+            return '';
+        }
+        $euros = self::text($value);
+        if (1 !== preg_match('/^\d{1,13}\.\d{2}$/', $euros)) {
+            throw new \InvalidArgumentException($where.' : un montant en euros, deux décimales, entre guillemets, est attendu.');
+        }
+
+        return (string) (int) str_replace('.', '', $euros);
     }
 
     private static function text(mixed $value): string

@@ -41,6 +41,9 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class PiecePreparation
 {
+    /** Why an error does not fall on a Factur-X's read data (step 6.3f). */
+    public const string EINVOICE_REFUSAL = 'Une Factur-X arrive avec son XML : ses données lues sont exactes. Glissez l’erreur dans la proposition seulement.';
+
     /** The rates of fiscal.vat.rates, in the order suggested. */
     private const array RATES = ['normal', 'intermediate', 'reduced', 'super_reduced'];
 
@@ -81,6 +84,9 @@ final readonly class PiecePreparation
         $key = $this->answerKey($document);
         $lookups = $this->lookups($document->getDossier());
         $refusal = SlippedErrors::refusal($key, $target, $place, $wrong, $lookups['accountExists'], $lookups['partyOf']);
+        if (null === $refusal && $document->isEInvoice() && SlipPlace::Proposal !== $place) {
+            $refusal = self::EINVOICE_REFUSAL;
+        }
         $nature = SlippedErrors::nature($target, $key->proposal);
         if (null !== $refusal || null === $nature) {
             return $refusal ?? 'Cette valeur ne reçoit pas d’erreur.';
@@ -146,6 +152,9 @@ final readonly class PiecePreparation
     public function duplicate(Document $document, User $actor): ?string
     {
         $this->assertPreparable($document);
+        if ($document->isEInvoice()) {
+            return 'Une Factur-X en doublon serait rejetée par la plateforme : elle n’arrive qu’une fois.';
+        }
         if (null !== $document->getDuplicateOf()) {
             return 'Cette pièce est déjà la seconde arrivée d’une autre.';
         }
@@ -194,7 +203,7 @@ final readonly class PiecePreparation
         $key = $this->answerKey($document);
         $dossier = $document->getDossier();
         $labels = $this->labels($dossier);
-        $targets = SlippedErrors::targets($key->reading, $key->proposal);
+        $targets = $this->targets($document, $key);
         $mark = function (string $target) use ($key, $targets, $labels): array {
             $error = $key->errorOn($target);
 
@@ -271,7 +280,7 @@ final readonly class PiecePreparation
         $labels = $this->labels($dossier);
         $line = SlippedErrors::lineOf($target);
         $fixable = null !== $line && str_ends_with($target, '.account') && isset($key->proposal->lines[$line]) && !$key->touchesProposal();
-        $slippable = null !== $right && '' !== $right && \in_array($target, SlippedErrors::targets($key->reading, $key->proposal), true) && null === $key->errorOn($target) ? $nature : null;
+        $slippable = null !== $right && '' !== $right && \in_array($target, $this->targets($document, $key), true) && null === $key->errorOn($target) ? $nature : null;
         if (null === $slippable && !$fixable) {
             return null;
         }
@@ -288,12 +297,41 @@ final readonly class PiecePreparation
             $this->targetLabel($target, $key),
             $slippable,
             null === $right || '' === $right ? '—' : $this->shown($target, $right, $key, $labels),
-            null === $slippable ? [] : SlippedErrors::places($target, $key->reading, $key->proposal, $lookups['partyOf']),
+            null === $slippable ? [] : $this->places($document, $target, $key, $lookups['partyOf']),
             array_map(fn (string $value): array => ['value' => $value, 'label' => $this->shown($target, $value, $key, $labels)], $suggestions),
             $parties,
             $fixable ? $line : null,
             $fixable ? ($key->proposal->lines[(int) $line]->account ?? '') : '',
         );
+    }
+
+    /**
+     * The values an error may fall on: on a Factur-X (step 6.3f) the read data are exact, so a value of the
+     * read data takes an error only where the proposal follows it.
+     *
+     * @return list<string>
+     */
+    private function targets(Document $document, AnswerKey $key): array
+    {
+        $targets = SlippedErrors::targets($key->reading, $key->proposal);
+        if (!$document->isEInvoice()) {
+            return $targets;
+        }
+        $partyOf = $this->lookups($document->getDossier())['partyOf'];
+
+        return array_values(array_filter($targets, fn (string $target): bool => [] !== $this->places($document, $target, $key, $partyOf)));
+    }
+
+    /**
+     * @param callable(string): ?PieceParty $partyOf
+     *
+     * @return list<SlipPlace> the proposal alone on a Factur-X
+     */
+    private function places(Document $document, string $target, AnswerKey $key, callable $partyOf): array
+    {
+        $places = SlippedErrors::places($target, $key->reading, $key->proposal, $partyOf);
+
+        return $document->isEInvoice() ? array_values(array_filter($places, static fn (SlipPlace $place): bool => SlipPlace::Proposal === $place)) : $places;
     }
 
     /** @return list<Document> */

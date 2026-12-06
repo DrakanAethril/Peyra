@@ -107,8 +107,8 @@ final class MissionCorrectionController extends AbstractController
                 $errors = $refused->errors;
             }
         }
-        $proposal = $sheet->proposal;
         foreach ($corrections->activities($assignment) as $activity) {
+            $proposal = $sheet->proposalFor($activity['code']);
             if (!isset($levels[$activity['code']]) && null !== $proposal) {
                 $levels[$activity['code']] = (string) $proposal->value;
             }
@@ -134,6 +134,7 @@ final class MissionCorrectionController extends AbstractController
             'queries' => $sqlCorrections = $queries->compare($assignment, $sheet->dossier),
             'query_gaps' => SqlCorrections::misses($sqlCorrections),
             'liasse' => $liasses->compare($assignment, $sheet->dossier),
+            'einvoicing' => $sheet->einvoicing,
         ], new Response(status: [] === $errors ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 

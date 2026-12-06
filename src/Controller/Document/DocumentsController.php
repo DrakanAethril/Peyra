@@ -14,6 +14,7 @@ use App\Security\Voter\DossierVoter;
 use App\Service\Accounting\Chart\AccountSearch;
 use App\Service\Document\DocumentListExport;
 use App\Service\Document\Documents;
+use App\Service\Document\Processing\PieceProcessing;
 use App\Service\Shared\Export\ExportFormat;
 use App\Service\Shared\Export\TableExport;
 use App\Service\Shared\ListPage;
@@ -33,7 +34,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
  * Pièces › Boîte de réception (gabarit L, design-ux.md § 3.2): the dossier's pièces, the latest
  * arrived first, filtered by state and searched by number, third party or file name; Entrée opens
  * a pièce's sheet. « Déposer une pièce » (whoever may change the dossier) takes a PDF or a picture
- * and its nature, then opens the sheet where its read data are typed.
+ * and its nature, then opens the sheet where its read data are typed - or, for a PDF that is a Factur-X
+ * (step 6.3g), read from its XML.
  */
 #[Route('/d/{dossier}/documents', requirements: ['dossier' => '\d+'])]
 final class DocumentsController extends AbstractController
@@ -81,7 +83,7 @@ final class DocumentsController extends AbstractController
     }
 
     #[Route('/new', name: 'app_document_new', methods: ['GET', 'POST'])]
-    public function deposit(Dossier $dossier, Request $request, Documents $documents, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
+    public function deposit(Dossier $dossier, Request $request, Documents $documents, PieceProcessing $processing, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
     {
         if (!$this->isGranted(DossierVoter::EDIT, $dossier)) {
             throw new NotFoundHttpException('Not yours to change.');
@@ -105,8 +107,13 @@ final class DocumentsController extends AbstractController
             } elseif (null !== $nature) {
                 try {
                     $document = $documents->deposit($dossier, $file, $nature, $me);
+                    if ($document->isEInvoice()) {
+                        $processing->arrived($document, $me);
+                    }
                     $entityManager->flush();
-                    $this->addFlash('status', \sprintf('Pièce %s déposée : saisissez ses données lues.', $document->getFileName()));
+                    $this->addFlash('status', $document->isEInvoice()
+                        ? \sprintf('Factur-X %s déposée : ses données viennent de son XML. Elle n’est pas passée par la plateforme agréée.', $document->getFileName())
+                        : \sprintf('Pièce %s déposée : saisissez ses données lues.', $document->getFileName()));
 
                     return $this->redirectToRoute('app_document', ['dossier' => $dossier->getId(), 'id' => $document->getId()], Response::HTTP_SEE_OTHER);
                 } catch (UploadRefusal $refusal) {

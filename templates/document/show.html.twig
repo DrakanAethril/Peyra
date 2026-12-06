@@ -37,13 +37,13 @@
 {% block page %}
     {% if reading.errors is not empty %}
         <twig:Px:Alert tone="danger">Rien n’est enregistré : {{ reading.errors|length > 1 ? reading.errors|length ~ ' champs des données lues sont à corriger' : 'un champ des données lues est à corriger' }}.</twig:Px:Alert>
-    {% elseif check and check.errors is not empty %}
+    {% elseif check and check.errors is not empty and app.request.method == 'POST' %}
         <twig:Px:Alert tone="danger">Rien n’est enregistré : {{ check.errors|first }}</twig:Px:Alert>
     {% endif %}
     <div class="px-split px-split--doc">
         <div class="px-document__viewer">
             {% if document.pdf %}
-                <twig:Px:Viewer src="{{ file_href }}" kind="pdf" name="{{ document.fileName }}" download="{{ path('app_document_file', {dossier: dossier.id, id: document.id, download: 1}) }}"/>
+                <twig:Px:Viewer src="{{ file_href }}" kind="pdf" name="{{ document.fileName }}" download="{{ path('app_document_file', {dossier: dossier.id, id: document.id, download: 1}) }}" :badge="document.einvoice ? 'Factur-X' : null" :xml="document.einvoiceXml"/>
             {% else %}
                 <twig:Px:Viewer src="{{ file_href }}" kind="image" name="{{ document.fileName }}" alt="{{ label }}{{ document.thirdParty ? ' · ' ~ document.thirdParty.name : '' }}" download="{{ path('app_document_file', {dossier: dossier.id, id: document.id, download: 1}) }}"/>
             {% endif %}
@@ -54,6 +54,9 @@
                 <form method="post" action="{{ path('app_document', {dossier: dossier.id, id: document.id}) }}" id="document-reading" novalidate data-controller="focus-error piece-entry" data-action="keydown->piece-entry#keydown">
                     <input type="hidden" name="_token" value="{{ csrf_token('document-' ~ document.id) }}">
                     <div class="px-stack">
+                    {% if einvoice_reading %}
+                        {{ include('document/_einvoice_card.html.twig') }}
+                    {% else %}
                     <twig:Px:Card title="Données lues" meta="{{ document.generated ? 'Lecture automatique : à contrôler.' : '' }}">
                         <div class="px-fieldgrid" data-action="change->piece-entry#readingChanged">
                             <twig:Px:Field id="type" label="Nature" :required="true" :error="reading.error('type')">
@@ -103,6 +106,7 @@
                             </twig:Px:Field>
                         </div>
                     </twig:Px:Card>
+                    {% endif %}
 
                     <div class="px-piece__stale" data-piece-entry-target="stale"{% if not stale %} hidden{% endif %}>
                         <span>Les données lues ont changé : l’écriture n’est pas recalculée.</span>
@@ -155,6 +159,9 @@
                     </div>
                 </form>
             {% else %}
+                {% if einvoice_reading %}
+                    {{ include('document/_einvoice_card.html.twig') }}
+                {% else %}
                 <twig:Px:Card title="Données lues" meta="{{ document.generated ? 'Lecture automatique : à contrôler.' : '' }}">
                     <dl class="px-facts">
                         <dt>Nature</dt><dd>{{ document.type.label }}</dd>
@@ -171,6 +178,7 @@
                         <dt>Total TTC</dt><dd class="px-u-num">{{ document.totalIncludingTax ? document.totalIncludingTax|amount : '—' }}</dd>
                     </dl>
                 </twig:Px:Card>
+                {% endif %}
 
                 {% if written %}
                     {{ include('document/_written_entry.html.twig', {entry: written}) }}
@@ -229,7 +237,7 @@
             <twig:Px:Card title="Arrivée">
                 <dl class="px-facts">
                     <dt>Fichier</dt><dd>{{ document.fileName }}</dd>
-                    <dt>Arrivée le</dt><dd>{{ document.receivedOn|date_fr }} (date du dossier)</dd>
+                    <dt>Arrivée le</dt><dd>{{ document.receivedOn|date_fr }} (date du dossier){% if einvoice %}, par la plateforme agréée{% elseif document.einvoice %}, Factur-X déposée à la main{% endif %}</dd>
                     <dt>{{ document.generated ? 'Générée par' : 'Déposée par' }}</dt><dd>{{ document.depositedBy ? document.depositedBy.displayName : (document.generated ? 'le générateur de pièces' : '—') }}</dd>
                 </dl>
             </twig:Px:Card>

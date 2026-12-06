@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Mime\Part\Multipart\FormDataPart;
+use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Twig\Environment;
@@ -62,7 +63,30 @@ final readonly class PdfRenderer
     /** A whole HTML document whose stylesheets and fonts are named flat, as a PDF. */
     public function render(string $html): string
     {
-        $key = hash('sha256', $html);
+        return $this->convert($html, null);
+    }
+
+    /**
+     * A template as a Factur-X (step 6.3c): the usual conversion, made PDF/A-3b by Gotenberg, which
+     * embeds `$xml` as `factur-x.xml` with its XMP metadata (profile EN 16931). Gotenberg does not
+     * check the XML: the caller wrote it, `CiiSchema` and `CiiRules` check it.
+     *
+     * @param array<string, mixed> $context
+     */
+    public function renderFacturX(string $template, array $context, string $xml): string
+    {
+        return $this->facturXFromHtml($this->twig->render($template, ['pdf' => true] + $context), $xml);
+    }
+
+    /** A whole HTML document as a Factur-X carrying `$xml` (what `renderFacturX()` does after its template). */
+    public function facturXFromHtml(string $html, string $xml): string
+    {
+        return $this->convert($html, $xml);
+    }
+
+    private function convert(string $html, ?string $xml): string
+    {
+        $key = hash('sha256', null === $xml ? $html : $html."\0facturx\0".$xml);
         $kept = $this->memo->get($key);
         if (null !== $kept) {
             return $kept;
@@ -81,6 +105,14 @@ final readonly class PdfRenderer
             'marginRight' => '0',
             'waitForExpression' => "document.fonts.status === 'loaded'",
         ];
+        if (null !== $xml) {
+            $fields += [
+                'pdfa' => 'PDF/A-3b',
+                'facturxXml' => new DataPart($xml, 'factur-x.xml', 'application/xml'),
+                'facturxConformanceLevel' => 'EN 16931',
+                'facturxDocumentType' => 'INVOICE',
+            ];
+        }
 
         $pdf = $this->pdf($this->post('/forms/chromium/convert/html', $fields));
         $this->memo->keep($key, $pdf);
@@ -133,6 +165,12 @@ final readonly class PdfRenderer
                 'body' => $form->bodyToIterable(),
                 'timeout' => 60,
             ])->getContent();
+        } catch (ClientExceptionInterface $exception) {
+            // A 400 says why in its body (a field Gotenberg refuses): that sentence is the message.
+            $reason = trim($exception->getResponse()->getContent(false));
+            $this->logger->error('Gotenberg refused {path}: {message}', ['path' => $path, 'message' => $reason, 'exception' => $exception]);
+
+            throw new PdfRenderingFailed(\sprintf('Gotenberg a refusé %s : %s', $path, '' === $reason ? $exception->getMessage() : $reason), previous: $exception);
         } catch (ExceptionInterface $exception) {
             $this->logger->error('Gotenberg failed on {path}: {message}', ['path' => $path, 'message' => $exception->getMessage(), 'exception' => $exception]);
 

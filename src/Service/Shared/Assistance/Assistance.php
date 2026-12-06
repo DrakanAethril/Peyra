@@ -338,4 +338,41 @@ final readonly class Assistance
     {
         return AssistanceLevel::Guided === $this->level;
     }
+
+    /**
+     * Before a deposit, the simulated e-invoicing platform plays its controls and sends nothing while one
+     * fails (G and B, lot 6 step 6.3d); at A and 0 the invoice leaves and a failure is kept as a status
+     * 213 Rejetée the student has to deal with.
+     */
+    public function previewsPlatformRejections(): bool
+    {
+        return $this->blocks();
+    }
+
+    /** Each status of an electronic invoice's life cycle carries its definition (G). */
+    public function explainsLifecycleStatuses(): bool
+    {
+        return AssistanceLevel::Guided === $this->level;
+    }
+
+    /**
+     * A payment allocated to an invoice whose VAT is due on receipt proposes its status 212 Encaissée, its day and its
+     * amounts by rate (G and B, lot 6 step 6.3e); at A and 0 they are typed.
+     */
+    public function proposesPaymentStatus(): bool
+    {
+        return $this->blocks();
+    }
+
+    /** Such an invoice is listed « encaissement à déclarer » until its payments are declared (G, B and A); at 0, nothing says it. */
+    public function listsPaymentsToDeclare(): bool
+    {
+        return $this->runsControls();
+    }
+
+    /** Each line of an e-reporting's preparation says where it comes from and why it is there (G, lot 6 step 6.3h). */
+    public function explainsEReportingLines(): bool
+    {
+        return AssistanceLevel::Guided === $this->level;
+    }
 }

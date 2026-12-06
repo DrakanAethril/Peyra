@@ -5,14 +5,15 @@ import { Controller } from '@hotwired/stimulus';
  * zoomed from 50 to 200 % by steps of 25: « + », « − » and « 0 » when the stage has the focus,
  * Ctrl and the wheel, or the bar's buttons. A PDF is the browser's reader, which zooms and turns
  * its pages itself. « Voir la pièce en grand » (F7) lays the viewer over the whole window; Échap
- * or F7 again puts it back.
+ * or F7 again puts it back. A Factur-X has two views, its PDF and its XML (step 6.3f): the bar's
+ * tabs show one at a time.
  */
 const MIN = 50;
 const MAX = 200;
 const STEP = 25;
 
 export default class extends Controller {
-    static targets = ['stage', 'page', 'label', 'full'];
+    static targets = ['stage', 'page', 'label', 'full', 'tab'];
 
     connect() {
         this.zoom = 100;
@@ -59,6 +60,15 @@ export default class extends Controller {
         }
         event.preventDefault();
         this.apply(this.zoom + (event.deltaY < 0 ? STEP : -STEP));
+    }
+
+    show({ params: { view } }) {
+        this.stageTargets.forEach((stage) => {
+            stage.hidden = stage.dataset.viewerView !== view;
+        });
+        this.tabTargets.forEach((tab) => {
+            tab.setAttribute('aria-selected', tab.dataset.viewerViewParam === view ? 'true' : 'false');
+        });
     }
 
     toggleFull() {

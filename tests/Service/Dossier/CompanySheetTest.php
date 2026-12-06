@@ -92,4 +92,32 @@ final class CompanySheetTest extends TestCase
         self::assertNull($this->sheet->check($draft));
         self::assertSame('Indiquez le capital social.', $draft->error('capital'));
     }
+
+    public function testTheIbanIsCompactedAndTheRegistryKept(): void
+    {
+        $draft = CompanyDraft::of(DossierFixtures::company());
+        $draft->iban = 'fr00 1680 7000 1430 2190 0000 112';
+        $draft->rcsCity = '  Saint-Étienne ';
+
+        $company = $this->sheet->check($draft);
+
+        self::assertNotNull($company);
+        self::assertSame('FR0016807000143021900000112', $company->getIban());
+        self::assertSame('Saint-Étienne', $company->getRcsCity());
+    }
+
+    public function testBothAreOptionalButAnIbanHasItsForm(): void
+    {
+        $draft = CompanyDraft::of(DossierFixtures::company());
+        $draft->iban = '';
+        $draft->rcsCity = '';
+        $company = $this->sheet->check($draft);
+        self::assertNotNull($company);
+        self::assertNull($company->getIban());
+        self::assertNull($company->getRcsCity());
+
+        $draft->iban = 'FR76 1234';
+        self::assertNull($this->sheet->check($draft));
+        self::assertSame(['iban'], array_keys($draft->errors));
+    }
 }

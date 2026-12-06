@@ -30,13 +30,16 @@
 {% endblock %}
 
 {% block page %}
+    {% if document.einvoice %}
+        <twig:Px:Alert tone="info">Factur-X : la pièce arrive avec son XML, ses données lues sont exactes. Une erreur se glisse dans l’écriture proposée seulement, et pas de doublon : la plateforme le rejetterait.</twig:Px:Alert>
+    {% endif %}
     {% if prep.duplicateOf %}
         <twig:Px:Alert tone="info" actionLabel="Préparer la première arrivée" actionHref="{{ path('app_document_prepare', {dossier: dossier.id, id: prep.duplicateOf.id}) }}">Cette pièce est la seconde arrivée de {{ prep.duplicateOf.number ?? prep.duplicateOf.fileName }} : un doublon à repérer.</twig:Px:Alert>
     {% endif %}
     <div class="px-split px-split--doc">
         <div class="px-document__viewer">
             {% if document.pdf %}
-                <twig:Px:Viewer src="{{ file_href }}" kind="pdf" name="{{ document.fileName }}" download="{{ path('app_document_file', {dossier: dossier.id, id: document.id, download: 1}) }}"/>
+                <twig:Px:Viewer src="{{ file_href }}" kind="pdf" name="{{ document.fileName }}" download="{{ path('app_document_file', {dossier: dossier.id, id: document.id, download: 1}) }}" :badge="document.einvoice ? 'Factur-X' : null" :xml="document.einvoiceXml"/>
             {% else %}
                 <twig:Px:Viewer src="{{ file_href }}" kind="image" name="{{ document.fileName }}" alt="{{ label }}" download="{{ path('app_document_file', {dossier: dossier.id, id: document.id, download: 1}) }}"/>
             {% endif %}
@@ -47,7 +50,7 @@
                 {{ include('document/_slip_panel.html.twig') }}
             {% endif %}
 
-            <twig:Px:Card title="Données lues" meta="Valeurs justes · une valeur soulignée reçoit une erreur">
+            <twig:Px:Card title="{{ document.einvoice ? 'Données de la facture électronique' : 'Données lues' }}" meta="{{ document.einvoice ? 'Exactes (XML) · une valeur soulignée reçoit une erreur dans l’écriture' : 'Valeurs justes · une valeur soulignée reçoit une erreur' }}">
                 <dl class="px-facts px-slip">
                     {% for row in prep.reading %}
                         <dt>{{ row.label }}</dt>
@@ -121,7 +124,7 @@
                         </li>
                     {% endif %}
                 </ul>
-                {% if prep.duplicates is empty and not prep.duplicateOf %}
+                {% if prep.duplicates is empty and not prep.duplicateOf and not document.einvoice %}
                     <form method="post" action="{{ here }}" class="px-slip__duplicate">
                         <input type="hidden" name="_token" value="{{ token }}">
                         <twig:Px:Button type="submit" size="sm" icon="files" name="_action" value="duplicate">Faire arriver la pièce deux fois (doublon)</twig:Px:Button>

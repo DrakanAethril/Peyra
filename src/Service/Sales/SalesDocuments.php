@@ -10,20 +10,26 @@ use App\Entity\Sales\SalesDocument;
 use App\Entity\Sales\SalesSequence;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Audit\AuditAction;
+use App\Enum\EInvoicing\OperationCategory;
 use App\Enum\Sales\SalesDocumentState;
 use App\Enum\Sales\SalesDocumentType;
 use App\Enum\ThirdParty\ThirdPartyKind;
 use App\Repository\Inventory\ArticleRepository;
 use App\Repository\Sales\SalesDocumentRepository;
 use App\Repository\Sales\SalesSequenceRepository;
+use App\Repository\Tax\VatSettingsRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
+use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Accounting\Template\VatRate;
 use App\Service\Audit\AuditTrail;
+use App\Service\EInvoicing\InvoiceMentions;
+use App\Service\EInvoicing\OperationCategories;
 use App\Service\Inventory\Stock\StockMovements;
 use App\Service\Purchasing\ReceiptProgress;
 use App\Service\Purchasing\Receipts;
 use App\Service\Regulatory\MissingRegulatoryValue;
 use App\Service\Regulatory\RegulatoryReader;
+use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\FrenchFormat;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -68,6 +74,8 @@ final readonly class SalesDocuments
         private SalesPosting $posting,
         private Receipts $receipts,
         private StockMovements $stock,
+        private AssistanceLevels $levels,
+        private VatSettingsRepository $vatSettings,
     ) {
     }
 
@@ -176,6 +184,7 @@ final readonly class SalesDocuments
     {
         $document = new SalesDocument($dossier, $type, $this->customer($dossier, $fields->customer), $fields->date);
         $document->rewrite($document->getCustomer(), $fields->date, $fields->dueDate, $fields->reference, $fields->lines, ...self::flags($type, $fields));
+        $document->describeMentions(...self::mentions($type, $fields));
         $document->recordHistory('created', $dossier->getDossierDate(), self::name($by), 'Brouillon ouvert');
         $this->entityManager->persist($document);
         $this->auditTrail->inDossier($dossier, AuditAction::SalesDocumentCreated, $by, \sprintf('Brouillon de %s ouvert pour %s', mb_strtolower($type->label()), $document->getCustomer()->getName()), ['type' => $type->value]);
@@ -187,6 +196,7 @@ final readonly class SalesDocuments
     {
         $dossier = $document->getDossier();
         $document->rewrite($this->customer($dossier, $fields->customer), $fields->date, $fields->dueDate, $fields->reference, $fields->lines, ...self::flags($document->getType(), $fields));
+        $document->describeMentions(...self::mentions($document->getType(), $fields));
         $this->auditTrail->inDossier($dossier, AuditAction::SalesDocumentChanged, $by, \sprintf('Brouillon de %s modifié', mb_strtolower($document->getType()->label())), ['document' => $document->getId()]);
     }
 
@@ -232,7 +242,78 @@ final readonly class SalesDocuments
             }
         }
 
-        return [...$refusals, ...$this->stock->documentRefusals($document)];
+        $refusals = [...$refusals, ...$this->stock->documentRefusals($document)];
+
+        return Assistance::at($this->levels->for($dossier))->blocks() ? [...$refusals, ...$this->missingMentions($document)] : $refusals;
+    }
+
+    /** @return list<string> what a validation would be warned of without being stopped (level A): the missing mentions */
+    public function validationWarnings(SalesDocument $document): array
+    {
+        $assistance = Assistance::at($this->levels->for($document->getDossier()));
+
+        return $assistance->runsControls() && !$assistance->blocks() ? $this->missingMentions($document) : [];
+    }
+
+    /**
+     * The category of the operation: the one frozen on a validated document; for a draft, the one
+     * chosen, else the one its lines propose.
+     */
+    public function category(SalesDocument $document): ?OperationCategory
+    {
+        if (!$document->getType()->carriesOperationCategory()) {
+            return null;
+        }
+        if (!$document->isDraft() || null !== $document->getOperationCategory()) {
+            return $document->getOperationCategory();
+        }
+
+        return $this->proposedCategory($document);
+    }
+
+    /** What its lines propose (OperationCategories): their articles' revenue accounts. */
+    public function proposedCategory(SalesDocument $document): ?OperationCategory
+    {
+        $accounts = [];
+        foreach ($document->getLines() as $line) {
+            $accounts[] = null === $line->article ? null : $this->articles->findOneByCode($document->getDossier(), $line->article)?->getRevenueAccount();
+        }
+
+        return OperationCategories::propose($accounts);
+    }
+
+    /**
+     * Whether the « option pour les débits » is printed: frozen on a validated invoicing document, read
+     * from the dossier's VAT settings for a draft - never on a document whose VAT is due on receipt,
+     * which says the contrary.
+     */
+    public function debitsOption(SalesDocument $document): bool
+    {
+        if (!$document->getType()->isInvoicing() || $document->isVatOnReceipts()) {
+            return false;
+        }
+
+        return $document->getDebitsOption() ?? $this->vatSettings->findOneBy(['dossier' => $document->getDossier()])?->isServicesOnDebits() ?? false;
+    }
+
+    /** The delivery address to print: only when it differs from the customer's address (frozen on a validated document). */
+    public function deliveryToPrint(SalesDocument $document): ?DeliveryAddress
+    {
+        $delivery = $document->getDeliveryAddress();
+        $customer = $document->getCustomerPrint() ?? self::print($document->getCustomer());
+
+        return null !== $delivery && $delivery->differsFrom($customer['lines']) ? $delivery : null;
+    }
+
+    /** @return list<string> the new mentions a draft invoicing document lacks (InvoiceMentions) */
+    private function missingMentions(SalesDocument $document): array
+    {
+        if (!$document->isDraft()) {
+            return [];
+        }
+        $customer = $document->getCustomer();
+
+        return InvoiceMentions::missing($document->getType()->isInvoicing(), $customer->isIndividual(), $customer->getCountry(), $customer->getSiren(), $this->category($document), $customer->getName());
     }
 
     /**
@@ -279,7 +360,8 @@ final readonly class SalesDocuments
             if (null === $dueDate && SalesDocumentType::Invoice === $type) {
                 $dueDate = $customer->getPaymentTerms()->dueDate($document->getDate());
             }
-            $document->markValidated($number, self::print($customer), $dueDate, $this->deposits($document));
+            $debits = $type->isInvoicing() ? $this->debitsOption($document) : null;
+            $document->markValidated($number, self::print($customer), $dueDate, $this->deposits($document), $this->category($document), $debits);
             $document->recordHistory('validated', $dossier->getDossierDate(), self::name($by), \sprintf('Validation sous le numéro %s', $number));
             $this->auditTrail->inDossier($dossier, AuditAction::SalesDocumentValidated, $by, \sprintf('Validation de %s %s', mb_strtolower($type->label()), $number), ['document' => $document->getId(), 'number' => $number]);
             $this->stock->recordDocument($document, $by);
@@ -348,12 +430,50 @@ final readonly class SalesDocuments
             default => $document->getLines(),
         };
         $next->rewrite($document->getCustomer(), $dossier->getDossierDate(), null, $document->getReference(), $lines, $into->takesCashDiscount() ? $document->getCashDiscount() : null, $document->isVatOnReceipts());
+        $next->describeMentions($into->carriesOperationCategory() ? $document->getOperationCategory() : null, $into->takesDeliveryAddress() ? $document->getDeliveryAddress() : null);
         $next->recordHistory('created', $dossier->getDossierDate(), self::name($by), \sprintf('Brouillon ouvert depuis %s', $document->getNumber() ?? ''));
         $document->recordHistory('transformed', $dossier->getDossierDate(), self::name($by), \sprintf('Transformation en %s', mb_strtolower($into->label())));
         $this->entityManager->persist($next);
         $this->auditTrail->inDossier($dossier, AuditAction::SalesDocumentCreated, $by, \sprintf('Brouillon de %s ouvert depuis %s', mb_strtolower($into->label()), $document->getNumber() ?? ''), ['type' => $into->value, 'source' => $document->getId()]);
 
         return $next;
+    }
+
+    /**
+     * « Établir l'avoir d'annulation » (lot 6, step 6.3e): the total credit note of an invoice the platform
+     * rejected or its customer refused, made by transform() and marked internal - it goes to the books as any
+     * credit note once validated, and never to the platform. The caller (EInvoicePlatform) says when it is due.
+     */
+    public function cancel(SalesDocument $invoice, User|string $by): SalesDocument
+    {
+        if (SalesDocumentType::Invoice !== $invoice->getType()) {
+            throw new \LogicException('An invoice is cancelled by a credit note.');
+        }
+        $credit = $this->transform($invoice, SalesDocumentType::CreditNote, $by);
+        $credit->markInternalCancellation();
+        $credit->recordHistory('cancellation', $invoice->getDossier()->getDossierDate(), self::name($by), \sprintf('Avoir d’annulation de %s, non transmis à la plateforme', $invoice->getNumber() ?? ''));
+
+        return $credit;
+    }
+
+    /**
+     * What the paper prints: the company, the customer as frozen at the validation (as they are now
+     * for a draft), the document and its totals; the new mentions (step 6.3a) - the category of the
+     * operation, the option for VAT on debits, the delivery address when it differs.
+     *
+     * @return array<string, mixed>
+     */
+    public function paper(SalesDocument $document): array
+    {
+        return [
+            'company' => $document->getDossier()->getCompany(),
+            'document' => $document,
+            'customer' => $document->getCustomerPrint() ?? self::print($document->getCustomer()),
+            'totals' => $this->totals($document),
+            'category' => $this->category($document),
+            'debits_option' => $this->debitsOption($document),
+            'delivery' => $this->deliveryToPrint($document),
+        ];
     }
 
     /** Sent to the customer or the supplier - simulated: nothing leaves the application, the history says it went. */
@@ -432,6 +552,12 @@ final readonly class SalesDocuments
     private static function flags(SalesDocumentType $type, SalesDocumentFields $fields): array
     {
         return [$type->takesCashDiscount() ? $fields->cashDiscount : null, $type->isInvoicing() && $fields->vatOnReceipts];
+    }
+
+    /** @return array{0: ?OperationCategory, 1: ?DeliveryAddress} the new mentions a type keeps */
+    private static function mentions(SalesDocumentType $type, SalesDocumentFields $fields): array
+    {
+        return [$type->carriesOperationCategory() ? $fields->category : null, $type->takesDeliveryAddress() ? $fields->deliveryAddress : null];
     }
 
     private function customer(Dossier $dossier, string $code): ThirdParty

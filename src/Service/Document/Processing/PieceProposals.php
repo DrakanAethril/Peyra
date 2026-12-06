@@ -20,6 +20,8 @@ use App\Service\Shared\Money;
  *   each rate on 445660; the supplier credited with the total including tax and its due date.
  * - A sales invoice: the customer debited, the VAT of each rate on 445710, the revenue credited.
  * - A credit note: the same entry, sides reversed - a supplier's is a purchase, a customer's a sale.
+ * - A Factur-X's document charges (BG-21, step 6.3f): each on a line of its own beside the expense,
+ *   its account left for the student, the expense reduced by as much.
  *
  * Nothing is proposed for another nature, nor without a third party kept on an account, a date or
  * the total including tax.
@@ -49,6 +51,7 @@ final class PieceProposals
      * @param list<VatLine> $vatLines
      * @param string|null   $journal      the code of the dossier's journal for that side
      * @param string|null   $usualAccount the expense or revenue account the third party's previous entries used
+     * @param list<Money>   $charges      the document's charges a Factur-X carries (BG-21)
      */
     public static function propose(
         DocumentType $type,
@@ -62,6 +65,7 @@ final class PieceProposals
         ?string $journal,
         ?string $usualAccount,
         string $basis = '',
+        array $charges = [],
     ): ?PieceProposal {
         $side = self::side($type, $party?->kind);
         if (null === $side || null === $party || null === $date || null === $totalIncludingTax || null === $journal) {
@@ -74,9 +78,15 @@ final class PieceProposals
         $base = [] === $vatLines
             ? ($totalExcludingTax ?? Money::zero())
             : Money::sum(array_map(static fn (VatLine $line): Money => $line->base, $vatLines));
+        $base = $base->minus(Money::sum($charges));
         $lines = [];
         if (!$base->isZero()) {
             $lines[] = self::line($usualAccount ?? '', '', $base, $expenseOnDebit, null);
+        }
+        foreach ($charges as $charge) {
+            if (!$charge->isZero()) {
+                $lines[] = self::line('', '', $charge, $expenseOnDebit, null);
+            }
         }
         foreach ($vatLines as $line) {
             if (!$line->vat->isZero()) {

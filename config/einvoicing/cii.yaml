@@ -1,0 +1,93 @@
+# Peyra - les codes de la norme que le XML CII EN 16931 d'une facture emploie (lot 6, étape 6.3b),
+# lus et vérifiés entiers par App\Service\EInvoicing\Cii\CiiCodes. Repris de
+# design/validated/plan/donnees/facture-electronique/calendrier-et-mentions.yaml et
+# correspondance-bt.yaml (préparés le 2026-12-05), sources et marques gardées :
+#
+#   [C2] AIFE / DGFiP, spécifications externes de la facturation électronique v3.2 du 30/04/2026,
+#        Annexe 7 « Règles de gestion » V1.9 (G1.01, G1.02, G2.31, G1.73), lue le 2026-12-05 :
+#        https://www.impots.gouv.fr/specifications-externes-b2b
+#   [B2] XSD Factur-X 1.09.2 profil EN16931 (config/einvoicing/xsd/).
+#   UN/ECE Recommandation 20 (unités), UNTDID 4461 (moyens de paiement), 4451 (sujets des notes),
+#   liste VATEX (motifs d'exonération) : codes repris de l'usage, listes non relues (verified: false,
+#   A-VERIFIER.md, étape « 6.3 plan »).
+
+profile: 'urn:cen.eu:en16931:2017'   # BT-24, profil Factur-X EN 16931
+currency: EUR                         # BT-5 : Peyra ne facture qu'en euros
+
+# BT-3, UNTDID 1001 ([C2] G1.01, verified: true) : les types de documents de vente que Peyra émet.
+invoice_types:
+  verified: true
+  invoice: '380'        # Facture commerciale
+  credit_note: '381'    # Avoir
+  deposit: '386'        # Facture d'acompte
+
+# BT-23 ([C2] G1.02, verified: true) : les cadres que Peyra emploie. Le choix qui les attribue (B2 pour
+# un client « comptant », B4 pour une facture finale qui déduit des acomptes) est de Peyra : verified: false.
+billing_frames:
+  verified: true
+  choice_verified: false
+  codes: [B1, S1, M1, B2, S2, M2, B4, S4, M4]
+
+# BT-118 et BT-151 ([C2] G2.31, verified: true) : catégories de TVA admises. Les motifs d'exonération
+# (BT-120 texte, BT-121 code VATEX) que Peyra écrit pour les ventes sans TVA : verified: false.
+vat_categories:
+  verified: true
+  admitted: [S, E, AE, K, G, O, Z]
+  exemptions_verified: false
+  exemptions:
+    K: { code: VATEX-EU-IC, reason: 'Exonération de TVA, article 262 ter I du CGI' }
+    G: { code: VATEX-EU-G, reason: 'Exonération de TVA, article 262 I du CGI' }
+    AE: { code: VATEX-EU-AE, reason: 'Autoliquidation par le preneur, article 283-2 nonies du CGI' }
+
+# BT-81, UNTDID 4461, par mode de règlement du client (ThirdParty::$paymentMethod) : verified: false.
+payment_means:
+  verified: false
+  transfer: '58'        # Virement SEPA
+  cheque: '20'          # Chèque
+  card: '48'            # Carte bancaire
+  direct_debit: '59'    # Prélèvement SEPA
+  cash: '10'            # Espèces
+  bill: '1'             # Effet de commerce : « instrument non défini », choix de Peyra
+
+# BT-21, UNTDID 4451, sujets des notes (mentions de l'article L441-9 du Code de commerce) : verified: false.
+note_subjects:
+  verified: false
+  legal: REG            # Informations juridiques du vendeur (BT-33)
+  late_penalties: PMD   # Pénalités de retard
+  recovery_fee: PMT     # Indemnité forfaitaire de 40 € pour frais de recouvrement
+  cash_discount: AAB    # Escompte pour paiement anticipé
+
+# BG-27 : la remise d'une ligne de Peyra, UNTDID 5189 (verified: false).
+line_discount: { code: '95', reason: Remise }
+# BG-21 : le port facturé au niveau du document par une facture de fournisseur du générateur (étape 6.3f),
+# UNTDID 7161 (verified: false), repris de l'exemple FA-2611-0457 des données préparées.
+shipping_charge: { code: FC, reason: Port }
+# BG-20 : l'escompte, une remise du document par taux (sans code : son motif suffit).
+cash_discount_reason: Escompte
+
+# Schémas des identifiants, écrits par CiiInvoiceWriter : SIREN 0002 (BT-30, BT-47 ; [C2] G1.73, verified:
+# true), adresse électronique 0225 suivie du SIREN (BT-34, BT-49 ; norme XP Z12-012 non lue : verified: false).
+
+# BT-130 : unités de Peyra -> UN/ECE Recommandation 20 (verified: false). Lues en minuscules ; une unité
+# absente de la table s'écrit C62 (« un »).
+units:
+  verified: false
+  default: C62
+  codes:
+    pièce: H87
+    plaque: H87
+    boîte: BX
+    rouleau: RO
+    jeu: SET
+    paire: PR
+    lot: LO
+    forfait: C62
+    heure: HUR
+    heure de pose: HUR
+    heure de main-d’œuvre directe: HUR
+    m: MTR
+    m linéaire: MTR
+    m²: MTK
+    m³: MTQ
+    kg: KGM
+    l: LTR

@@ -1,0 +1,75 @@
+# Menuiserie Vasseur SARL - September to December 2026 on the simulated platform (step 6.3k), for the second
+# template of the demonstration, « Vasseur, exercice 2026 » (DemoEInvoicing, installed last of the year: the
+# entries of year_2026.yaml are all in).
+#
+# - `settings`: the company is a PME that enters the reform by anticipation on 01/09/2026, for the issuing and for
+#   the e-reporting alike (legal for a PME: the legal day is 01/09/2027). The template « à-nouveaux 2026 », dated
+#   31/03, is not touched.
+# - Every sales invoice of the entries from that day is adopted as a validated invoice of the sales module, linked
+#   to the entry it already has - no amount changes - then walked through the platform by the dossier's date, which
+#   the installer moves from one event to the next and puts back on 31/12/2026:
+#   * an invoice to a professional established in France is deposited the day it is dated, up to `deposit_until`
+#     (the next ones wait: the mission « Émettre et suivre ses factures électroniques » deposits them);
+#   * `answers`: what the customers do after the deposit - a step applies to the invoices dated up to its `until`,
+#     `after` days later; `exceptions` replace the steps of one invoice (Agencements Rivoire disputes its invoice,
+#     the Boulangerie Thevenon refuses one for a wrong rate: it awaits its internal credit note, which would move
+#     the books, so it is not made here);
+#   * the sales to private customers and to Chalets Muller (Switzerland), the foreign purchases of the pièces below,
+#     go to the e-reporting: every period of September to November that has something is transmitted on its
+#     deadline up to `ereporting_until` (December's decades wait for the mission « Recevoir des factures
+#     électroniques et transmettre l'e-reporting »), `late` names the first day of one transmitted that many days after it.
+# - `pieces`: the pièces of the year the platform reads, printed by the generator as documents.yaml's, posted to
+#   the entry of the same number: the foreign purchases of the e-reporting (CadWood, Hartmann) and the three
+#   November invoices a supplier sent as a Factur-X (`format: facturx`; the first is the reference XML's).
+settings:
+  issuing_from: '2026-09-01'
+  ereporting_from: '2026-09-01'
+  platform_name: "Plateforme agréée simulée"
+  platform_number: '0238'
+
+deposit_until: '2026-12-14'
+ereporting_until: '2026-11-30'
+
+answers:
+  - { status: 204, after: 1, until: '2026-12-10' }
+  - { status: 205, after: 4, until: '2026-11-20' }
+
+exceptions:
+  FV-2026-0141:
+    - { status: 204, after: 1 }
+    - { status: 207, after: 3, comment: "Quantité de la pièce 3 contestée : le bon de livraison porte deux blocs-portes de moins." }
+  FV-2026-0154:
+    - { status: 204, after: 1 }
+    - { status: 210, after: 2, reason: TX_TVA_ERR, comment: "La pose est facturée à 20 % : le chantier est dans un logement de plus de deux ans." }
+
+late:
+  '2026-10-11': 6
+
+pieces:
+  - { supplier: F0007, number: CW-INV-261001, date: '2026-10-01', lines: [{ designation: "Abonnement trimestriel au logiciel de conception, octobre à décembre (autoliquidation, reverse charge)", quantity: '3', price: '89.00', rate: '0' }] }
+  - { supplier: F0006, number: HAR-2026-0231, date: '2026-09-10', due: '2026-10-10', lines: [{ designation: "Ferrures oscillo-battantes complètes (livraison intracommunautaire)", quantity: '1', price: '2796.00', rate: '0' }] }
+  - supplier: F0001
+    number: FA-2611-0457
+    date: '2026-11-12'
+    due: '2026-12-12'
+    format: facturx
+    order: CF-0098
+    delivery: '2026-11-10'
+    shipping: '85.00'
+    lines:
+      - { designation: "Chêne avivé 27 mm, qualité menuiserie", unit: "m³", quantity: '2,40', price: '1150.00', discount: '5', rate: '20' }
+  - { supplier: F0003, number: PRL-26-02874, date: '2026-11-16', due: '2027-01-15', format: facturx, lines: [{ designation: "Panneaux 3 plis chêne 19 mm", quantity: '1', price: '6120.00', rate: '20' }] }
+  - { supplier: F0004, number: FM-2026-0911, date: '2026-11-19', due: '2026-12-31', format: facturx, lines: [{ designation: "Double vitrage 4/16/4 argon, m²", quantity: '1', price: '4836.40', rate: '20' }] }
+
+# The pièces left « à traiter », arriving on their own date and posted to no entry (step 6.3k2): what a copy of the
+# year receives on the platform in December and what the mission « Recevoir des factures électroniques et transmettre
+# l'e-reporting » answers. This one is addressed to another company (BT-49): to refuse, motive DEST_ERR.
+open_pieces:
+  - supplier: F0003
+    number: PRL-26-03311
+    date: '2026-12-17'
+    due: '2027-01-31'
+    format: facturx
+    faults: [other_company]
+    lines:
+      - { designation: "Panneaux mélaminés blanc 18 mm", quantity: '1', price: '1480.00', rate: '20' }

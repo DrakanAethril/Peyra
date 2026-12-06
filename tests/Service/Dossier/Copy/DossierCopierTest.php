@@ -7,6 +7,12 @@ namespace App\Tests\Service\Dossier\Copy;
 use App\Entity\Accounting\Entry;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierOwned;
+use App\Entity\EInvoicing\EInvoice;
+use App\Entity\EInvoicing\EInvoiceResponseDelivery;
+use App\Entity\EInvoicing\EInvoiceStatus;
+use App\Entity\EInvoicing\EInvoicingSettings;
+use App\Entity\EInvoicing\EReportingFiling;
+use App\Entity\EInvoicing\EReportingPreparation;
 use App\Entity\Identity\User;
 use App\Entity\Tax\CorporateTaxReturn;
 use App\Entity\Tax\LiasseFiling;
@@ -18,14 +24,20 @@ use App\Enum\Banking\PaymentDirection;
 use App\Enum\Document\DocumentType;
 use App\Enum\Dossier\CopyKind;
 use App\Enum\Dossier\DossierKind;
+use App\Enum\EInvoicing\CompanySize;
+use App\Enum\EInvoicing\EReportingKind;
+use App\Enum\EInvoicing\LifecycleStatus;
+use App\Enum\EInvoicing\StatusEmitter;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\EntryBasis;
+use App\Enum\Sales\SalesDocumentType;
 use App\Enum\Tax\VatRegime;
 use App\Enum\ThirdParty\PaymentMethod;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\JournalRepository;
 use App\Repository\Dossier\PeriodRepository;
 use App\Repository\Payroll\EmployeeRepository;
+use App\Repository\Sales\SalesDocumentRepository;
 use App\Repository\Tax\CorporateTaxReturnRepository;
 use App\Service\Accounting\Entry\GridGroup;
 use App\Service\Accounting\Entry\GridLine;
@@ -41,6 +53,7 @@ use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\DossierDates;
+use App\Service\EInvoicing\EReporting\EReportingContent;
 use App\Service\Inventory\Stock\StockCounts;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Engine\PayslipForcing;
@@ -49,6 +62,7 @@ use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\Money;
+use App\Service\Shared\Portal\PortalFault;
 use App\Service\Shared\Storage\DossierFiles;
 use App\Service\Tax\Liasse\Liasses;
 use App\Service\Tax\Portal\VatFilings;
@@ -147,6 +161,31 @@ final class DossierCopierTest extends KernelTestCase
             }
             $return->recordLiasseLines(['BX' => ['amount' => 1, 'note' => 'Essai']]);
             $entityManager->persist(new LiasseFiling($return, '2065-2027-000001', new \DateTimeImmutable('2027-03-15'), ['FD' => 100, 'BX' => 1], ['BX' => 'Essai']));
+            // The e-invoicing settings (step 6.3a): the demonstration has none until 6.3k.
+            $einvoicing = new EInvoicingSettings($this->source);
+            $einvoicing->describe(CompanySize::Small, new \DateTimeImmutable('2027-01-04'), null, 'Plateforme agréée simulée', '0238');
+            $entityManager->persist($einvoicing);
+            // An invoice deposited on the simulated platform (step 6.3d; the demonstration validates no invoice, so a validated document of its sales stands for one): its row, its status and its Factur-X’s file.
+            $sale = null;
+            foreach (self::getContainer()->get(SalesDocumentRepository::class)->findOfTypes($this->source, SalesDocumentType::cases()) as $candidate) {
+                if (!$candidate->isDraft() && null !== $candidate->getNumber()) {
+                    $sale = $candidate;
+                    break;
+                }
+            }
+            \assert(null !== $sale, 'The demonstration has a validated sales document.');
+            $key = self::getContainer()->get(DossierFiles::class)->storeContents((int) $this->source->getId(), 'einvoices', 'pdf', "%PDF-1.4\n%%EOF\n");
+            $einvoice = EInvoice::issued($sale, (string) $sale->getNumber(), $sale->getDate(), '999412736', '512904331', '<rsm:CrossIndustryInvoice/>', $key, 'FX-2026-000001', new \DateTimeImmutable('2026-02-27'), $this->teacher, new \DateTimeImmutable('2026-11-28 10:00'));
+            $entityManager->persist($einvoice);
+            $entityManager->persist(new EInvoiceStatus($einvoice, LifecycleStatus::Deposited, new \DateTimeImmutable('2026-02-27'), StatusEmitter::Platform));
+            $approved = new EInvoiceStatus($einvoice, LifecycleStatus::Approved, new \DateTimeImmutable('2026-03-02'), StatusEmitter::Buyer, null, null, null, $this->teacher);
+            $entityManager->persist($approved);
+            $entityManager->persist(EInvoiceResponseDelivery::written($approved, 'r1', new \DateTimeImmutable('2026-03-02'), new \DateTimeImmutable('2026-03-02')));
+            // The e-reporting of the transactions (step 6.3h): a period's draft and a transmission rejected.
+            $preparation = new EReportingPreparation($this->source, EReportingKind::Transactions, new \DateTimeImmutable('2026-02-01'), new \DateTimeImmutable('2026-02-27'));
+            $preparation->save(['F0006|HAR-2026-0041' => 'LB'], new \DateTimeImmutable('2026-02-27'), $this->teacher);
+            $entityManager->persist($preparation);
+            $entityManager->persist(new EReportingFiling($this->source, EReportingKind::Transactions, new \DateTimeImmutable('2026-02-01'), new \DateTimeImmutable('2026-02-10'), 'ER-2026-000001', new EReportingContent('999412736', true, [], []), new \DateTimeImmutable('2026-02-27'), new \DateTimeImmutable('2026-02-20'), [new PortalFault('REJ_PER', 'Période non terminée.', 'Essai.')], $this->teacher));
         });
         self::getContainer()->get(DossierDates::class)->move($this->source, new \DateTimeImmutable('2026-02-28'), $this->teacher, $at);
         $entityManager->flush();
@@ -160,6 +199,18 @@ final class DossierCopierTest extends KernelTestCase
             $entityManager->flush();
             $documents->secondArrival($first, $this->teacher);
             $entityManager->flush();
+            // A supplier's Factur-X the platform made available (step 6.3f): the pièce carries its XML, the received invoice shares its file.
+            $facturX = tempnam(sys_get_temp_dir(), 'facturx');
+            \assert(\is_string($facturX));
+            file_put_contents($facturX, "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
+            $xml = (string) file_get_contents(\dirname(__DIR__, 3).'/Fixtures/EInvoicing/FA-2611-0457.xml');
+            $piece = $documents->deposit($this->source, new UploadedFile($facturX, 'FA-2611-0457.pdf', null, null, true), DocumentType::PurchaseInvoice, $this->teacher);
+            $piece->carryEInvoice($xml);
+            $entityManager->flush();
+            $received = EInvoice::received($piece, 'FA-2611-0457', new \DateTimeImmutable('2026-11-12'), '512904337', '999412736', $xml, 'FX-2026-000002', new \DateTimeImmutable('2026-02-28'), new \DateTimeImmutable('2026-11-28 10:00'));
+            $entityManager->persist($received);
+            $entityManager->persist(new EInvoiceStatus($received, LifecycleStatus::Deposited, new \DateTimeImmutable('2026-02-28'), StatusEmitter::Platform));
+            $entityManager->flush();
         });
     }
 
@@ -172,12 +223,15 @@ final class DossierCopierTest extends KernelTestCase
         $export = $this->export();
         self::assertSame($export->of($this->source), $export->of($copy));
         self::assertSame(1, $report->rowsOf('pending_entry'));
-        self::assertSame(22, $report->files, 'The demonstration’s fourteen pièces of January (review 2.12a), its six of April (review 2.12b: five and a doublon), the pièce’s file and its doublon’s.');
+        self::assertSame(24, $report->files, 'The demonstration’s fourteen pièces of January (review 2.12a), its six of April (review 2.12b: five and a doublon), the pièce’s file and its doublon’s, the Factur-X deposited, the Factur-X received (one file for its pièce and its invoice).');
         self::assertSame($this->source->getCompany()->getSiret(), $copy->getCompany()->getSiret());
         self::assertSame('pcg-2026', $copy->getChartCode());
         // Their files, under its own prefix.
         $files = self::getContainer()->get(DossierFiles::class);
-        self::assertSame(22, $files->deleteAll((int) $copy->getId()));
+        // The received invoice keeps the file of its pièce (step 6.3f).
+        $connection = self::getContainer()->get(Connection::class);
+        self::assertSame(1, self::rowCount($connection->fetchOne('SELECT COUNT(*) FROM einvoice e JOIN document d ON d.id = e.document_id WHERE e.dossier_id = ? AND d.dossier_id = ? AND e.pdf_key = d.file_key', [$copy->getId(), $copy->getId()])));
+        self::assertSame(24, $files->deleteAll((int) $copy->getId()));
     }
 
     public function testATemplateCopyLeavesThePendingWorkBehind(): void

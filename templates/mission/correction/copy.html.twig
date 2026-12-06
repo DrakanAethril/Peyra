@@ -95,6 +95,7 @@
 
         {% if queries is not empty %}{{ include('mission/correction/_queries.html.twig') }}{% endif %}
         {% if liasse %}{{ include('mission/correction/_liasse.html.twig') }}{% endif %}
+        {% if einvoicing %}{{ include('mission/correction/_einvoicing.html.twig') }}{% endif %}
 
         <div class="px-split px-split--even">
             <twig:Px:Card title="Lecture de l’écart">
@@ -108,13 +109,13 @@
                     {% if comparison.pieces.toFind > 0 %}
                         {% set items = items|merge([{state: comparison.pieces.spotted == comparison.pieces.toFind ? 'passed' : 'warning', text: 'Erreurs repérées : ' ~ comparison.pieces.spotted ~ ' sur ' ~ comparison.pieces.toFind ~ '.'}]) %}
                     {% endif %}
-                    {% if copy.gaps is empty %}{% set items = items|merge([{state: 'passed', text: 'Toutes les écritures attendues sont conformes.'}]) %}{% endif %}
+                    {% if copy.gaps is empty %}{% set items = items|merge([{state: 'passed', text: copy.einvoicing ? 'Toutes les écritures et la facture électronique attendues sont conformes.' : 'Toutes les écritures attendues sont conformes.'}]) %}{% endif %}
                 {% else %}
                     {% set items = [{state: 'warning', text: not_deposited ? 'Copie non déposée : rien à comparer.' : 'Pas de corrigé : rien à comparer.'}] %}
                 {% endif %}
                 <twig:Px:Checks :items="items"/>
             </twig:Px:Card>
-            <twig:Px:Card title="Positionnement" meta="{{ copy.proposal ? 'proposé : ' ~ copy.proposal.label|lower ~ ' · vous décidez' : 'vous décidez' }}">
+            <twig:Px:Card title="Positionnement" meta="{{ copy.proposals is not empty ? 'proposé par activité · vous décidez' : (copy.proposal ? 'proposé : ' ~ copy.proposal.label|lower ~ ' · vous décidez' : 'vous décidez') }}">
                 <div class="px-stack">
                     {% if activities is empty %}
                         <p class="px-u-muted">La mission ne vise aucune activité du référentiel : seul le commentaire est enregistré.</p>

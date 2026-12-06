@@ -27,6 +27,7 @@ use App\Service\Dossier\Distribution\DistributionChoices;
 use App\Service\Dossier\Distribution\DistributionPlanner;
 use App\Service\Dossier\Distribution\DistributionRunner;
 use App\Service\Dossier\Distribution\Distributions;
+use App\Service\Mission\AnswerKey\DemoEInvoicingMissions;
 use App\Service\Mission\AnswerKey\DemoExams;
 use App\Service\Mission\AnswerKey\DemoMission;
 use App\Service\Mission\AnswerKey\DemoSageMission;
@@ -88,6 +89,7 @@ final class DevDossiersCommand extends Command
         private readonly DemoSageMission $sageMission,
         private readonly DemoExams $exams,
         private readonly ExamSessionRepository $examSessions,
+        private readonly DemoEInvoicingMissions $eInvoicingMissions,
     ) {
         parent::__construct();
     }
@@ -130,6 +132,7 @@ final class DevDossiersCommand extends Command
         }
         $made += $this->distributeSage($io);
         $made += $this->distributeYear($io);
+        $made += $this->distributeEInvoicing($io);
         $this->sitExams($io);
         $io->success(0 === $made ? 'Chaque étudiant placé a déjà son dossier.' : \sprintf('%d %s.', $made, $made > 1 ? 'dossiers créés' : 'dossier créé'));
 
@@ -216,7 +219,7 @@ final class DevDossiersCommand extends Command
                 $made += $this->distribute($this->distributions->launch($plan, $author, $this->clock->now()), $io);
             }
             foreach ($this->distributionRepository->findByAuthor($author) as $distribution) {
-                if ($distribution->getTemplate() === $template && $distribution->getSchoolClass() === $class && null === $this->examSessions->findOneByDistribution($distribution) && !$this->yearMissions->isGiven($distribution)) {
+                if ($distribution->getTemplate() === $template && $distribution->getSchoolClass() === $class && null === $this->examSessions->findOneByDistribution($distribution) && !str_starts_with((string) $distribution->getLaunchKey(), 'demo-einvoicing-') && !$this->yearMissions->isGiven($distribution)) {
                     foreach ($this->yearMissions->give($distribution, true, $this->clock->now()) as $mission) {
                         $io->writeln(\sprintf('  Mission « %s » donnée à %s', $mission->getTitle(), $class->getName()));
                     }
@@ -261,6 +264,48 @@ final class DevDossiersCommand extends Command
             if (!$this->sageMission->isGiven($distribution)) {
                 $this->sageMission->give($distribution, $this->clock->now());
                 $io->writeln(\sprintf('  Mission « %s » donnée à %s (Vasseur sur Sage)', DemoSageMission::TITLE, $class->getName()));
+            }
+        }
+
+        return $made;
+    }
+
+    /**
+     * The two missions of the electronic invoicing (step 6.3k2, `fixtures/demo/einvoicing_missions.yaml`): the year's
+     * template distributed to each second-year class once per mission - to every student enrolled, once (the launch key
+     * says it was made) -, the mission given to it and its first students' plays made.
+     */
+    private function distributeEInvoicing(SymfonyStyle $io): int
+    {
+        $year = $this->years->findCurrent() ?? throw new \LogicException('The current year exists.');
+        $classIds = array_map(static fn (SchoolClass $class): ?int => $class->getId(), array_filter($this->classes->findByYear($year), static fn (SchoolClass $class): bool => ClassLevel::Second === $class->getLevel()));
+        $made = 0;
+        foreach ($classIds as $classId) {
+            foreach (DemoEInvoicingMissions::KEYS as $key) {
+                // Each mission given clears the entity manager: the class and the template are read again.
+                $class = $this->classes->find($classId);
+                $template = $this->installer->findYearTemplate();
+                $author = null === $class ? null : $this->authorOf($class);
+                if (null === $class || null === $template || null === $author) {
+                    continue;
+                }
+                $launchKey = 'demo-einvoicing-'.$key.'-'.$classId;
+                $distribution = $this->distributionRepository->findOneBy(['launchKey' => $launchKey]);
+                if (null === $distribution) {
+                    $students = array_map(static fn ($enrolment): int => $enrolment->getStudent()->getId() ?? 0, $this->enrolments->findByClass($class));
+                    if ([] === $students) {
+                        continue;
+                    }
+                    $plan = $this->planner->plan($template, $class, new DistributionChoices($students, DistributionMode::Individual, [], [], ''));
+                    $distribution = $this->distributions->launch($plan, $author, $this->clock->now(), $launchKey);
+                    $made += $this->distribute($distribution, $io);
+                }
+                // Making the copies may have cleared the entity manager: the distribution is read again.
+                $distribution = $this->distributionRepository->find($distribution->getId()) ?? throw new \LogicException('The distribution was just made.');
+                $mission = $this->eInvoicingMissions->give($distribution, $key, true, $this->clock->now());
+                if (null !== $mission) {
+                    $io->writeln(\sprintf('  Mission « %s » donnée à %s', $mission->getTitle(), $class->getName()));
+                }
             }
         }
 

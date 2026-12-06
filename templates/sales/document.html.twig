@@ -7,7 +7,9 @@
  # takes a cash discount, an invoicing document's VAT may be due on receipt, a final invoice deducts
  # its order's deposits, and a validated invoicing document shows its entry (step 2.3b). The
  # purchasing side's documents use the same fiche under Achats et stocks (step 2.4): a supplier
- # order shows what its receipts received, a receipt its order beside it.
+ # order shows what its receipts received, a receipt its order beside it. Step 6.3a: the category of
+ # the operation (chosen, or proposed from the lines) on the sales side, a delivery address on an order,
+ # a delivery note or an invoice, the missing new mentions said before the validation.
  #}
 {% extends doc_type.purchase ? 'inventory/_layout.html.twig' : 'sales/_layout.html.twig' %}
 
@@ -20,7 +22,8 @@
 {% set can_send = document and not document.draft and doc_type.sent and is_granted(rights ~ '_VALIDATE', dossier) %}
 {% set can_transform = document and not document.draft and is_granted(rights ~ '_ENTER', dossier) %}
 {% set can_post = posting and is_granted('SALES_VALIDATE', dossier) %}
-{% set status_keys = (editable ? [{combo: 'F10', verb: 'Enregistrer'}] : [])|merge(can_validate ? [{combo: 'Ctrl+Enter', verb: 'Valider'}] : []) %}
+{% set can_deposit = can_deposit ?? false %}
+{% set status_keys = (editable ? [{combo: 'F10', verb: 'Enregistrer'}] : [])|merge(can_validate ? [{combo: 'Ctrl+Enter', verb: 'Valider'}] : [])|merge(can_deposit ? [{combo: 'Ctrl+Enter', verb: 'Déposer'}] : []) %}
 
 {% block page_head %}
     <twig:Px:PageHead title="{{ document ? doc_type.label ~ ' ' ~ (document.number ?? '(brouillon)') : 'Nouveau : ' ~ doc_type.label|lower }}" :trail="[
@@ -34,6 +37,9 @@
                 <div class="px-entry-confirmable" data-controller="confirm-bar">
                 <div class="px-entry-actions" data-confirm-bar-target="actions">
                     <twig:Px:Button href="{{ path('app_sales_document_pdf', {dossier: dossier.id, side: side, id: document.id}) }}" icon="printer" target="_blank" data-turbo="false">Aperçu PDF</twig:Px:Button>
+                    {% if not document.isDraft and doc_type.isInvoicing %}
+                        <twig:Px:Button href="{{ path('app_sales_document_facturx', {dossier: dossier.id, side: side, id: document.id}) }}" icon="download" data-turbo="false">Télécharger la Factur-X</twig:Px:Button>
+                    {% endif %}
                     {% if can_send %}
                         <form method="post" action="{{ path('app_sales_document_send', {dossier: dossier.id, side: side, id: document.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('sales-send-' ~ document.id) }}">
@@ -59,7 +65,16 @@
                         <twig:Px:Button type="submit" form="sales-form" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>
                     {% endif %}
                     {% if can_validate %}<twig:Px:Button variant="primary" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Valider</twig:Px:Button>{% endif %}
+                    {% if can_deposit %}<twig:Px:Button variant="primary" icon="send" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Déposer sur la plateforme</twig:Px:Button>{% endif %}
                 </div>
+                {% if can_deposit %}
+                    <form class="px-confirmbar" method="post" action="{{ path('app_sales_document_deposit', {dossier: dossier.id, side: side, id: document.id}) }}" role="alertdialog" aria-labelledby="sales-deposit-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                        <input type="hidden" name="_token" value="{{ csrf_token('sales-deposit-' ~ document.id) }}">
+                        <p id="sales-deposit-text">Déposer {{ doc_type.value == 'credit_note' ? 'l’avoir' : 'la ' ~ doc_type.label|lower }} {{ document.number }} sur la plateforme agréée ? Une facture déposée ne se reprend pas : elle s’annule par un avoir.</p>
+                        <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                        <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Déposer</twig:Px:Button>
+                    </form>
+                {% endif %}
                 {% if can_validate %}
                     <form class="px-confirmbar" method="post" action="{{ path('app_sales_document_validate', {dossier: dossier.id, side: side, id: document.id}) }}" role="alertdialog" aria-labelledby="sales-validate-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
                         <input type="hidden" name="_token" value="{{ csrf_token('sales-validate-' ~ document.id) }}">
@@ -82,6 +97,23 @@
         <twig:Px:Alert tone="danger">Le document n’est pas enregistré : {{ draft.errors|length > 1 ? draft.errors|length ~ ' champs sont à corriger' : 'un champ est à corriger' }}.</twig:Px:Alert>
     {% elseif document and document.draft and refusals is not empty %}
         <twig:Px:Alert tone="info">Avant de valider : {{ refusals|join(' ') }}</twig:Px:Alert>
+    {% endif %}
+    {% if document and document.draft and warnings is not empty and draft.errors is empty %}
+        <twig:Px:Alert tone="warning">Mention manquante : {{ warnings|join(' ') }}</twig:Px:Alert>
+    {% endif %}
+    {% for refusal in app.flashes('einvoice_refusal') %}
+        <twig:Px:Alert tone="warning" title="Rien n’a été déposé">{{ refusal }}</twig:Px:Alert>
+    {% endfor %}
+    {% set einvoice_faults = app.flashes('einvoice_fault') %}
+    {% if einvoice_faults is not empty %}
+        <twig:Px:Alert tone="danger" title="La plateforme refuserait la facture">
+            {{ einvoice_faults|length > 1 ? einvoice_faults|length ~ ' motifs' : 'Un motif' }} de rejet : rien n’a été déposé. Corrigez la fiche société, le client ou la facture (un avoir, puis une nouvelle facture), puis déposez de nouveau.
+            <ul class="px-portal__faults">
+                {% for fault in einvoice_faults %}
+                    <li><span class="px-u-code">{{ fault.code }}</span> {{ fault.motive }}{% if platform_explained ?? false %}<small>{{ fault.explanation }}</small>{% endif %}</li>
+                {% endfor %}
+            </ul>
+        </twig:Px:Alert>
     {% endif %}
 
     {% if editable %}
@@ -109,6 +141,11 @@
                                 <twig:Px:Input id="cashDiscount" value="{{ draft.cashDiscount }}" hint="1" :error="draft.error('cashDiscount')" class="px-u-num" inputmode="decimal" autocomplete="off" maxlength="6"/>
                             </twig:Px:Field>
                         {% endif %}
+                        {% if doc_type.carriesOperationCategory %}
+                            <twig:Px:Field id="operationCategory" label="Catégorie de l’opération" hint="Vide : proposée d’après les comptes de produit des articles (701 à 703 et 707 : biens ; 704 à 706 : services ; 708 suit)." :wide="true" :error="draft.error('operationCategory')">
+                                <twig:Px:Select id="operationCategory" placeholder="{{ proposed_category ? 'Proposée : ' ~ proposed_category.label : 'À choisir (aucune proposition)…' }}" :options="category_options" value="{{ draft.operationCategory }}" hint="1" :error="draft.error('operationCategory')"/>
+                            </twig:Px:Field>
+                        {% endif %}
                         {% if doc_type.invoicing %}
                             <div class="px-field px-fieldgrid__full">
                                 <label class="px-check"><input type="checkbox" name="vatOnReceipts" value="1"{% if draft.vatOnReceipts %} checked{% endif %}> <span>TVA sur les encaissements (prestations de services) : exigible au règlement, portée en attente au 445800</span></label>
@@ -116,6 +153,28 @@
                         {% endif %}
                     </div>
                 </twig:Px:Card>
+
+                {% if doc_type.takesDeliveryAddress %}
+                    <twig:Px:Card title="Adresse de livraison" meta="Facultative : seulement quand les biens sont livrés ailleurs qu’à l’adresse du client.">
+                        <div class="px-fieldgrid">
+                            <twig:Px:Field id="deliveryStreet" label="Adresse" :wide="true" :error="draft.error('delivery.street')">
+                                <twig:Px:Input id="deliveryStreet" value="{{ draft.deliveryStreet }}" :error="draft.error('delivery.street')" maxlength="80" autocomplete="off"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="deliveryStreet2" label="Complément" :wide="true" :error="draft.error('delivery.street2')">
+                                <twig:Px:Input id="deliveryStreet2" value="{{ draft.deliveryStreet2 }}" :error="draft.error('delivery.street2')" maxlength="80" autocomplete="off"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="deliveryPostalCode" label="Code postal" :error="draft.error('delivery.postalCode')">
+                                <twig:Px:Input id="deliveryPostalCode" value="{{ draft.deliveryPostalCode }}" :error="draft.error('delivery.postalCode')" maxlength="10" autocomplete="off"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="deliveryCity" label="Ville" :error="draft.error('delivery.city')">
+                                <twig:Px:Input id="deliveryCity" value="{{ draft.deliveryCity }}" :error="draft.error('delivery.city')" maxlength="60" autocomplete="off"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="deliveryCountry" label="Pays" hint="Code à deux lettres ; vide : FR." :error="draft.error('delivery.country')">
+                                <twig:Px:Input id="deliveryCountry" value="{{ draft.deliveryCountry }}" hint="1" :error="draft.error('delivery.country')" maxlength="2" autocomplete="off"/>
+                            </twig:Px:Field>
+                        </div>
+                    </twig:Px:Card>
+                {% endif %}
 
                 <twig:Px:Card title="Lignes" meta="{{ doc_type.value == 'receipt' ? 'Les quantités reçues ; une ligne non reçue se retire.' : (doc_type.purchase ? 'Une référence d’article remplit la ligne au prix d’achat ; le port est une ligne.' : 'Une référence d’article remplit la ligne ; le port est une ligne (DV001).') }}" :flush="true">
                     <datalist id="sales-rates">{% for rate in rates %}<option value="{{ rate|replace({'.': ','}) }}"></option>{% endfor %}</datalist>
@@ -161,6 +220,8 @@
                 {% if document.reference %}<dt>Référence</dt><dd>{{ document.reference }}</dd>{% endif %}
                 {% if document.cashDiscount %}<dt>Escompte</dt><dd>{{ document.cashDiscount|percent }} pour paiement comptant</dd>{% endif %}
                 {% if doc_type.invoicing %}<dt>TVA</dt><dd>{{ document.vatOnReceipts ? 'Sur les encaissements' : 'Sur les débits' }}</dd>{% endif %}
+                {% if doc_type.carriesOperationCategory %}<dt>Opération</dt><dd>{{ category ? category.label : 'Catégorie non choisie' }}</dd>{% endif %}
+                {% if document.deliveryAddress %}<dt>Livraison</dt><dd>{{ document.deliveryAddress.printLines|join(' · ') }}</dd>{% endif %}
             </dl>
         </twig:Px:Card>
         <twig:Px:Card title="Lignes" :flush="true">
@@ -223,6 +284,39 @@
                 </twig:Px:Table>
             </twig:Px:Card>
         </div>
+    {% endif %}
+
+    {% if document and not document.draft and doc_type.invoicing and not doc_type.purchase %}
+        {% set einvoice = einvoice ?? null %}
+        {% set einvoice_latest = einvoice_latest ?? null %}
+        <twig:Px:Card title="Plateforme agréée" meta="Facture électronique (simulation : rien n’est transmis)">
+            {% if document.internalCancellation %}
+                <p><twig:Px:Badge tone="neutral" label="Avoir d’annulation : non transmis"/> Il annule dans les comptes la facture {{ document.source ? document.source.number : '' }}, refusée ou rejetée ; il ne se dépose pas sur la plateforme.</p>
+            {% elseif einvoice is null %}
+                <p class="px-u-muted">Pas encore déposée sur la plateforme{{ can_deposit ? ' : « Déposer sur la plateforme » (Ctrl Entrée).' : '.' }}</p>
+            {% else %}
+                <dl class="px-facts">
+                    {% if einvoice_latest and einvoice_latest.code.value == 213 %}
+                        <dt>État</dt><dd><twig:Px:Badge :of="einvoice_latest.code"/> le {{ einvoice_latest.postedOn|date_fr }} : {{ einvoice_latest.reasonText }}</dd>
+                    {% else %}
+                        <dt>État</dt><dd>Déposée le {{ einvoice.depositedOn|date_fr }}{% if einvoice_latest %} · <twig:Px:Badge :of="einvoice_latest.code"/>{% endif %}</dd>
+                    {% endif %}
+                    <dt>Flux</dt><dd><a class="px-link px-u-code" href="{{ path('app_einvoice_issued', {dossier: dossier.id, number: einvoice.number}) }}">{{ einvoice.flowNumber }}</a></dd>
+                    {% if einvoice_cancellation ?? null %}
+                        <dt>Annulation</dt><dd><a class="px-link" href="{{ path('app_sales_document', {dossier: dossier.id, side: side, id: einvoice_cancellation.id}) }}">{{ einvoice_cancellation.number ? 'Avoir d’annulation ' ~ einvoice_cancellation.number : 'Avoir d’annulation en brouillon' }}</a></dd>
+                    {% endif %}
+                </dl>
+                {% if einvoice_awaits_cancellation ?? false %}
+                    <twig:Px:Alert tone="warning" title="À annuler par un avoir">Facture {{ einvoice_latest.code.value == 213 ? 'rejetée par la plateforme' : 'refusée par le client' }} : elle s’annule dans les comptes par un avoir d’annulation, qui ne part pas sur la plateforme ; la facture corrigée prend un nouveau numéro.</twig:Px:Alert>
+                    {% if can_cancel ?? false %}
+                        <form method="post" action="{{ path('app_einvoice_issued_cancel', {dossier: dossier.id, number: einvoice.number}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('einvoice-cancel-' ~ einvoice.id) }}">
+                            <twig:Px:Button type="submit" icon="rotate-ccw">Établir l’avoir d’annulation</twig:Px:Button>
+                        </form>
+                    {% endif %}
+                {% endif %}
+            {% endif %}
+        </twig:Px:Card>
     {% endif %}
 
     {% if receiving %}

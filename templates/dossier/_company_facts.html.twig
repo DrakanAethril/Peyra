@@ -9,6 +9,7 @@
             <dt>SIRET</dt><dd class="px-u-code">{{ company.siret|siret }}</dd>
             <dt>N° de TVA</dt><dd class="px-u-code">{{ company.vatNumber ?? '—' }}</dd>
             <dt>Code NAF</dt><dd class="px-u-code">{{ company.nafCode ?? '—' }}</dd>
+            <dt>Greffe du RCS</dt><dd>{{ company.rcsCity ?? '—' }}</dd>
             <dt>Activité</dt><dd>{{ company.activity }}</dd>
         </dl>
     </twig:Px:Card>
@@ -17,6 +18,7 @@
             <dt>Adresse</dt><dd>{{ company.street }}{% if company.street2 %}<br>{{ company.street2 }}{% endif %}<br>{{ company.postalCode }} {{ company.city }}</dd>
             <dt>Régime de TVA</dt><dd>{{ company.vatRegime.label }}</dd>
             <dt>Régime fiscal</dt><dd>{{ company.profitTaxRegime.label }}</dd>
+            <dt>IBAN des encaissements</dt><dd class="px-u-code">{{ company.iban ?? '—' }}</dd>
         </dl>
     </twig:Px:Card>
 </div>

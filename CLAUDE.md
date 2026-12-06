@@ -1692,6 +1692,110 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
 - **At « Aucun filet » a student exports no calculation table** (costs, budgets but « Réalisé », financial analysis, investments): the controller answers 404 and `<twig:Px:ExportMenu :withheld="fill">` draws nothing - an export writes figures the screen keeps back (review 5.8). A CSV field a spreadsheet would run as a formula goes out behind an apostrophe (`CsvText::guard()`, also in the SQL tool's JS export).
 - `ColumnKind::Number` exports an exact decimal string (days, hours, a rate) as a spreadsheet number; a Money in any column is an amount. States and lists gained `…/export.{csv|xlsx}` (statements, fixed assets, échéanciers, clients, fournisseurs, commercial documents, pièces, règlements, salariés).
 
+## E-invoicing (built from step 6.3a)
+
+- Pièces › Factures électroniques › Réglages: one `EInvoicingSettings` per dossier, **no row = the defaults** (a PME,
+  the legal days, « Plateforme agréée simulée » 0238), written by `EInvoicingSettingsSheet` under `DOSSIER_SETTINGS`;
+  the legal days are dated values `fiscal.einvoicing.*` read at the dossier's date; earlier is an anticipation, later refused.
+- The new mentions: `OperationCategory` proposed by the pure `OperationCategories` from the articles' revenue accounts,
+  chosen on a draft, **frozen at validation** and carried by `transform()` with the delivery address
+  (`DeliveryAddress`, printed only when it differs from the customer's); `InvoiceMentions` (SIREN, category) blocks at
+  G and B, warns at A (`SalesDocuments::validationWarnings()`), says nothing at 0. The « option pour les débits » is frozen too.
+- **The CII XML** (6.3b, no screen, `src/Service/EInvoicing/Cii/`): `CiiInvoice` is a value object on primitives;
+  `CiiInvoiceFromSales` maps a **validated** invoice, credit note or deposit invoice (the customer read from
+  `customerPrint`, never the fiche); `CiiInvoiceWriter` / `CiiInvoiceReader` are pure (writer in the XSD's order,
+  reader refusing with a sentence, `CiiReadRefused`); `CiiSchema` checks against the Factur-X 1.09.2 EN16931 XSD of
+  `config/einvoicing/xsd/` (provenance in `NOTICE`); `CiiRules` is the simulated platform's rules, each a code and a
+  sentence. Every code (types, frames, categories and exemptions, payment means, note subjects, units) is in
+  `config/einvoicing/cii.yaml`, read and checked whole by `CiiCodes` - never in PHP. Texts are written plain
+  (no narrow space, straight apostrophe). The fiche Société carries `rcsCity` and `iban` (optional) for the note REG
+  and BT-84; a transfer without an IBAN writes no BG-16. The test reference is `tests/Fixtures/EInvoicing/`.
+- **Factur-X** (6.3c): `PdfRenderer::renderFacturX()` / `facturXFromHtml()` post the usual conversion plus `facturxXml`
+  to Gotenberg, **pinned at 8.40.0** (`compose.yaml`; 8.34 is the minimum, 9 renames the routes), which makes the PDF/A-3b
+  and embeds `factur-x.xml` (profile EN 16931) - it checks nothing, the XML is checked by `CiiSchema` / `CiiRules` before;
+  the memo key covers the XML. A 400 is a `PdfRenderingFailed` carrying Gotenberg's sentence. `FacturXReader` (the
+  library's `Reader` only, `atgp/factur-x` 3.5.1) gives the XML or throws `CiiReadRefused`. « Télécharger la Factur-X »
+  (`app_sales_document_facturx`) is offered on any validated invoice, credit note or deposit invoice, whatever the date.
+  `app:pdf:check` also makes a Factur-X and reads it back.
+- **The simulated platform** (6.3d, `src/Service/EInvoicing/Platform/`): **`EInvoicePlatform` is the one door** - `deposit()`
+  builds the XML, plays `PlatformControls` (pure: e-reporting scope and the issuing date refuse at every level; DOUBLON,
+  XSD, `CiiRules` mapped to a motive by `reasonOf()`, the directory `PlatformDirectory`), keeps nothing at G and B on a
+  fault, keeps 213 Rejetée at A and 0, else 200 then 201-203 the same day of the dossier; one deposit per sales document
+  (UNIQUE + the dossier row locked), flow « FX-<year>-000001 ». `EInvoice` / `EInvoiceStatus` are `AppendOnly`. The
+  fourteen statuses, the sequences and the motives are `config/einvoicing/lifecycle.yaml`, read by `LifecycleCodes`;
+  `LifecycleStatus` repeats code, label, mandatory and emitter, and `LifecycleCodesTest` keeps the two equal;
+  `LifecycleRules` (pure) judges the next status. « Déposer sur la plateforme » is on the sales fiche
+  (`app_sales_document_deposit`, SALES_VALIDATE); the platform's page is `app_einvoice_issued`
+  (`/documents/platform/issued/{number}`, SALES_READ), its Factur-X the stored file, never rendered again.
+- **The life cycle of an invoice issued** (6.3e): every status goes through `EInvoicePlatform` too - `complete()` (209 after
+  208), `collect()` (212: `REJ_RG` unless `isVatOnReceipts()`, `REJ_ENCAISSEMENT` past a rate's total; `PaymentByRate`, pure,
+  splits a payment by rate), `respondAsBuyer()` (a teacher in a student's dossier, `DossierVoter::SET_DATE`, emitter
+  « Enseignant », `postedBy` signs it), each under a lock on the invoice's row. **The customers' answers a mission programs**
+  (`Mission::$customerResponses`, `CustomerResponse`; screen at 6.3j1) are written by `deliverDueResponses()` at the deposit
+  and at every `DossierDates::move()`: `CustomerResponseSchedule` (pure) says which are due, on invoices (type Invoice) deposited
+  since the mission was given (`EInvoice::$depositedAt`, real time) and accepted; each key once per invoice
+  (`EInvoiceResponseDelivery`, UNIQUE); an answer the cycle refuses is set aside **in that journal only, never in the audit
+  trail** a student reads (`AnswerKeyStaysHomeTest` keeps the answers in the mission and the platform). After 210 or 213 an
+  invoice awaits its **internal credit note** (`SalesDocuments::cancel()`, `SalesDocument::$internalCancellation`, printed
+  « Avoir d'annulation - non transmis »), posted like any credit note and refused by `PlatformControls` if deposited.
+  Screens: Pièces › Factures électroniques › Émises (`app_einvoices_issued`, `IssuedEInvoices`, « à traiter ») and › Statuts du
+  cycle de vie (`app_einvoices_statuses`); the platform's page carries the gestures (209, 212 proposed at G and B from the
+  payment allocated - `Assistance::proposesPaymentStatus()` -, the cancellation, the teacher's status).
+- **Reception** (6.3f): the generator's « Format » Factur-X makes a supplier's invoice or credit note with its XML
+  (`CiiInvoiceFromGenerator`, pure; anomalies printed in the XML too, doublon refused, `OtherCompany` routed by BT-49), kept
+  on the pièce (`Document::$einvoiceXml`). **Its read data are the XML's** (`EInvoiceReading`, `Documents::readEInvoice()`,
+  never typed, `saveReading()` refuses), its charges (port) proposed on a line of their own with no account, and the
+  preparation slips errors into the proposal only. **Arrival is lazy**: `EInvoicePlatform::receiveDue()` makes an `EInvoice`
+  (direction Received, statuses 200 to 203 dated the day of arrival, audit `EInvoiceReceived`) for each pièce whose arrival
+  day has come - at `DossierDates::move()`, a distribution, an answer key played and a dispatch delivered; one per pièce
+  (UNIQUE `document_id`), **never in a template**.
+- **The buyer's statuses** (6.3g): `EInvoicePlatform::answer()` (204-208, 211; 207 and 208 need a comment, 210 a motive of
+  `refusal_reasons` and an open pièce, which it sets aside with an anomaly; 211 once `isPaid()`), screens Factures
+  électroniques › Reçues (`app_einvoices_received`) and Plateforme › Facture reçue (`app_einvoice_received`, by pièce id).
+  The supplier completes a 208 the next day of the dossier (`deliverSupplierAnswers()`, at `DossierDates::move()`). A Factur-X
+  pièce adds `EInvoicePieceControls` (buyer SIREN, same invoice, `FacturXChecks` rules for one deposited by hand); at G and B
+  only a 207 unblocks one the platform received (`PieceProcessing::isReserved()`). **A Factur-X deposited by hand** is read
+  from its XML (refused whole if not conforming) and never received: `findEInvoicesToReceive()` wants `generation`.
+- **E-reporting of transactions** (6.3h): `EReportingFilings` is the only door (calendar, preparation, draft F10, deposit);
+  periods and deadlines from the dated value `fiscal.ereporting.transactions` by VAT regime (`EReportingPeriods`, pure,
+  `WorkingDays`), nothing before `eReportingFrom`. `EReportingTransactions` (pure) aggregates B2C by day, category, rate and
+  lists foreign B2B one by one; a frozen content (`EReportingFiling::$content`) holds **numbers, never ids** (copier).
+  Deposit like an invoice's: `EReportingControls`, G and B stop, A and 0 keep a 301; a period counts filed on its 300 only.
+- **E-reporting of payments** (6.3i): a second `EReportingKind` through the same door (`{kind}` in every period route,
+  `fiscal.ereporting.payments`, monthly, bimonthly in franchise). `EReportingPayments` (pure) reads the receipts lettered to
+  an invoice on receipts (`PaymentAllocation`, a dishonoured payment excluded), split by rate with `PaymentByRate`: B2C by
+  day and rate, foreign B2B invoice by invoice; nothing for an invoice deposited on the platform (its 212 carries it), nothing
+  at all when the dossier opted for debits (`VatSettings`, read at the dossier: `debitsOption()` is always no on receipts).
+  Never transactions and payments in one filing. A teacher compares a filing to the documents (`EReportingComparison`,
+  `…/filings/{number}/comparison`, a student 404s); Classe › Déclarations has an E-reporting card (`ClassEReporting`).
+  Inside `<twig:Px:Table>`, `rows` is the component's own property: pass a page's lines under another name.
+- **What the mission sets** (6.3j1): Mission › Facture électronique (`app_mission_einvoicing`, author only, hidden on a
+  Sage mission) edits `Mission::$customerResponses` through `MissionSheet::respondAsCustomers()` (rules in
+  `MissionRules::customerResponses()`; a key kept so what the platform wrote follows it), shows per answer the platform's
+  journal over the given copies (`CustomerResponseJournal`: written, set aside and why), the template's Factur-X arrivals and a
+  reminder of its settings. Five `MissionTaskCheck`s (`einvoice_deposited`, `_cancelled`, `_collected`, `_answered`,
+  `ereporting_filed`) tick through `EInvoicingDetections` (grouped queries) over `EInvoicingTaskRules` (pure): « fait » means
+  every thing awaiting the gesture had it, and at least one.
+- **Corrected by comparison** (6.3j2): `EInvoicingFacts` reads what a dossier did on the platform (issued, answered
+  received, accepted filings); the answer key records it (`MissionAnswerKey::$einvoicing`) minus what its copy held when
+  made (`$einvoicingBaseline`, keys left out on both sides). `EInvoicingCorrections` → `EInvoicingComparator` (pure) gives
+  typed `EInvoicingGap`s merged into the copy's gaps (view by error, « Même écart ») and a section of the copy; a P1/P3
+  activity's proposal counts them (`PositioningProposal::withEInvoicing()`). The student sees none of it.
+- **The demonstration on the platform** (6.3k1, `fixtures/demo/einvoicing.yaml`, `DemoEInvoicing`): the year template enters the
+  reform on 01/09/2026 (PME, by anticipation) and its sales invoices from then are **adopted** - validated invoices of the sales
+  module linked to the entry they already had (lines read from its credits: no amount moves) - then deposited, answered and
+  e-reported by moving the dossier's date from one event to the next (put back on 31/12). A customer's answer a template
+  holds is `EInvoicePlatform::recordCustomerAnswer()` (emitter buyer, no author), never a teacher's status. The file's
+  `deposit_until` / `ereporting_until` leave December to the missions; the refused invoice awaits its internal credit note
+  (it would move the books). Chalets Muller and CadWood carry an identifier now: without it the e-reporting says REJ_SEMAN.
+- **The two missions of the demonstration** (6.3k2, `fixtures/demo/einvoicing_missions.yaml`, `DemoEInvoicingMissions`,
+  `app:dev:dossiers`): M6-C « Émettre et suivre » and M6-D « Recevoir et transmettre l'e-reporting », each given to the second-year
+  classes by a distribution of its own (launch key `demo-einvoicing-<key>-<class>`), their corrigés and two students' copies made
+  through the screens' doors (`EInvoicePlatform`, `EReportingFilings`, `Payments`), the programmed answers set on the mission. The
+  year template gained one open Factur-X piece from another company (`open_pieces`), which M6-D must refuse with DEST_ERR. Help
+  article `la-facture-electronique` (captures through `bin/doc-shots`).
+- **Ctrl K** (6.3m): the five Factures électroniques screens are in `SearchScreens` (by right: sales, purchases, tax), and `GlobalSearch::einvoices()` finds a deposited invoice by flow number or invoice number among the Pièces.
+
 ## Teachers' help (built at step 7.1)
 
 - Aide (`/teacher/help`, the teacher space's « ? »; teachers and administrators, a student 404s) reads

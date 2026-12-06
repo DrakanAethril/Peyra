@@ -20,7 +20,9 @@ use App\Enum\Mission\SpotOutcome;
  *   an anomaly on the pièce, else missed.
  * - **A doublon** (the second arrival, `duplicate`) is spotted when it or its first arrival (the
  *   same number) was rejected with the anomaly « Doublon ».
- * - **A pièce reported for nothing**: an anomaly on a pièce with nothing to find.
+ * - **A pièce reported for nothing**: an anomaly on a pièce with nothing to find, which the answer key
+ *   did not set aside either (a refusal the answer key made too - a Factur-X refused on the platform,
+ *   step 6.3l - agrees with it).
  * - **What became of it** against the answer key's pièces (same number read as EntryComparator
  *   reads a pièce, same arrival): set aside when posted was expected, posted when set aside was
  *   expected, still open when it was to be processed.
@@ -86,7 +88,7 @@ final class PieceComparator
                 $gaps[] = new PieceGap($piece['id'], $piece['number'], $type);
             }
             $nothingToFind = [] === $piece['errors'] && [] === $piece['faults'] && !$piece['duplicate'] && !isset($duplicated[EntryComparator::piece($piece['number'])]);
-            if ($reported && $nothingToFind) {
+            if ($reported && $nothingToFind && 'discarded' !== $state) {
                 $gaps[] = new PieceGap($piece['id'], $piece['number'], PieceGapType::ReportedWrongly);
             }
         }

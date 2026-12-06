@@ -1,0 +1,63 @@
+{#
+ # Pièces › Factures électroniques › Réglages (lot 6, step 6.3a, gabarit F): the size of the company,
+ # the days the dossier enters the issuing of electronic invoices and the e-reporting (empty: the
+ # legal day of its size, read at the dossier's date; earlier: an anticipation, said), the simulated
+ # platform. F10 saves (DOSSIER_SETTINGS); anybody else reads.
+ #}
+{% extends 'document/_layout.html.twig' %}
+
+{% set documents_tab = 'einvoices' %}
+{% set einvoices_current = 'settings' %}
+{% set dossier_title = 'Factures électroniques' %}
+{% set status_keys = editable ? [{combo: 'F10', verb: 'Enregistrer'}] : [] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Factures électroniques" :trail="[
+        {label: 'Pièces', href: path('app_documents', {dossier: dossier.id})},
+        {label: 'Factures électroniques', href: path('app_einvoices_issued', {dossier: dossier.id})},
+        {label: 'Réglages', href: path('app_einvoicing_settings', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions">{% if editable %}<twig:Px:Button type="submit" variant="primary" form="einvoicing-settings" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>{% endif %}</twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {{ include('einvoicing/_tabs.html.twig') }}
+    {% if errors is not empty %}
+        <twig:Px:Alert tone="danger">Les réglages ne sont pas enregistrés : {{ errors|length > 1 ? errors|length ~ ' champs sont à corriger' : 'un champ est à corriger' }}.</twig:Px:Alert>
+    {% endif %}
+    {% if legal is null %}
+        <twig:Px:Alert tone="warning">Le calendrier de la réforme n’est pas installé à la date du dossier (Paramètres › Paramètres réglementaires, clés fiscal.einvoicing) : les dates légales ne sont pas connues.</twig:Px:Alert>
+    {% endif %}
+    <form method="post" id="einvoicing-settings" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('einvoicing-settings-' ~ dossier.id) }}">
+        <div class="px-stack">
+            <twig:Px:Card title="Entrée dans la réforme" meta="Toute entreprise reçoit des factures électroniques depuis le 01/09/2026 ; l’émission et l’e-reporting suivent sa taille.">
+                <div class="px-fieldgrid">
+                    <twig:Px:Field id="companySize" label="Taille de l’entreprise" :required="true" :wide="true" hint="Grande entreprise ou ETI : dès le 01/09/2026 ; PME ou micro-entreprise : au plus tard le 01/09/2027." :error="errors.companySize ?? null">
+                        <twig:Px:Select id="companySize" placeholder="Choisir la taille…" :options="sizes" value="{{ form.companySize }}" :required="true" hint="1" :error="errors.companySize ?? null" autofocus/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="issuingFrom" label="Émission des factures électroniques à partir du" hint="{{ legal ? 'Vide : la date légale, le ' ~ legal.issuingFrom|date_fr ~ '.' : 'Vide : la date légale.' }}{{ issuing_anticipated ? ' Date antérieure : anticipation, permise à une PME.' : '' }}" :error="errors.issuingFrom ?? null">
+                        <twig:Px:DateInput id="issuingFrom" :reference="dossier.dossierDate" :value="issuing" hint="1" :error="errors.issuingFrom ?? null"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="eReportingFrom" label="E-reporting à partir du" hint="{{ legal ? 'Vide : la date légale, le ' ~ legal.eReportingFrom|date_fr ~ '.' : 'Vide : la date légale.' }}{{ ereporting_anticipated ? ' Date antérieure : anticipation, permise à une PME.' : '' }}" :error="errors.eReportingFrom ?? null">
+                        <twig:Px:DateInput id="eReportingFrom" :reference="dossier.dossierDate" :value="ereporting" hint="1" :error="errors.eReportingFrom ?? null"/>
+                    </twig:Px:Field>
+                </div>
+                {% if issuing_anticipated or ereporting_anticipated %}
+                    <p class="px-u-muted"><twig:Px:Badge tone="info" label="Anticipation"/> Le dossier entre dans {{ issuing_anticipated and ereporting_anticipated ? 'l’émission et l’e-reporting' : (issuing_anticipated ? 'l’émission' : 'l’e-reporting') }} avant la date légale de sa taille.</p>
+                {% endif %}
+            </twig:Px:Card>
+            <twig:Px:Card title="Plateforme agréée" meta="Simulée : rien n’est transmis, aucune plateforme réelle n’est appelée.">
+                <div class="px-fieldgrid">
+                    <twig:Px:Field id="platformName" label="Nom affiché" :required="true" :wide="true" :error="errors.platformName ?? null">
+                        <twig:Px:Input id="platformName" value="{{ form.platformName }}" :required="true" :error="errors.platformName ?? null" maxlength="60" autocomplete="off"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="platformNumber" label="Numéro d’immatriculation" :required="true" hint="Fictif, quatre chiffres ou lettres." :error="errors.platformNumber ?? null">
+                        <twig:Px:Input id="platformNumber" value="{{ form.platformNumber }}" :required="true" hint="1" :error="errors.platformNumber ?? null" maxlength="4" autocomplete="off" class="px-u-code"/>
+                    </twig:Px:Field>
+                </div>
+            </twig:Px:Card>
+        </div>
+    </form>
+{% endblock %}

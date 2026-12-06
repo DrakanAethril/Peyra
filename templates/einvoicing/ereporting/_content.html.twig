@@ -1,0 +1,94 @@
+{#
+ # What a period transmits (lot 6, step 6.3h): the B2C lines by day, category and rate, then the international
+ # invoices one by one - each line leading to its documents when it is read live (a frozen transmission names
+ # them). `explained` (level G): where each line comes from and why it is there. `choose`: the category of a
+ # foreign purchase is a field of the preparation's form.
+ #}
+{% set choose = choose ?? false %}
+{% set explained = explained ?? false %}
+<twig:Px:Card title="Ventes à des particuliers (B2C)" meta="Agrégées par jour, par catégorie et par taux ; un avoir vient en négatif le jour de sa date." :flush="content.b2c is not empty">
+    {% if content.b2c is empty %}
+        <p class="px-u-muted">Aucune vente à un particulier sur la période.</p>
+    {% else %}
+        <twig:Px:Table caption="Données de transaction B2C de la période">
+            <thead>
+                <tr>
+                    <th scope="col" class="px-u-right">Jour</th>
+                    <th scope="col">Catégorie</th>
+                    <th scope="col" class="px-u-right">Taux</th>
+                    <th scope="col" class="px-u-right">Base HT</th>
+                    <th scope="col" class="px-u-right">TVA</th>
+                    <th scope="col">Documents</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in content.b2c %}
+                    <tr>
+                        <td class="px-u-num">{{ line.day|date_fr }}</td>
+                        <td><span class="px-u-code">{{ line.category }}</span> {{ b2c_categories[line.category] ?? '' }}</td>
+                        <td class="px-u-num">{{ line.rate|replace({'.': ','}) }} %</td>
+                        <td class="px-u-num">{{ line.base|amount }}</td>
+                        <td class="px-u-num">{{ line.vat|amount }}</td>
+                        <td class="px-u-code">
+                            {% for source in line.sources %}{% if source.id %}<a class="px-link" href="{{ path('app_sales_document', {dossier: dossier.id, side: 'sales', id: source.id}) }}">{{ source.number }}</a>{% else %}{{ source.number }}{% endif %}{{ loop.last ? '' : ', ' }}{% endfor %}
+                            {% if explained %}<small class="px-u-muted">{{ line.sources|length > 1 ? 'Ces documents sont' : 'Ce document est' }} émis pour un client particulier : ni la facture électronique ni la plateforme ne {{ line.sources|length > 1 ? 'les' : 'le' }} transmettent, l’e-reporting en donne le total du jour. {{ line.category == 'TLB1' ? 'Livraison de biens : articles vendus en 701 à 703 ou 707 (le port suit les biens).' : (line.category == 'TPS1' ? 'Prestation de services : articles en 704 à 706, ou facture de services.' : 'Pas de TVA française : client établi hors de France, taux nul.') }}</small>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    {% endif %}
+</twig:Px:Card>
+
+<twig:Px:Card title="Opérations avec l’étranger (B2B international)" meta="Facture par facture : clients et fournisseurs professionnels établis hors de France." :flush="content.international is not empty">
+    {% if content.international is empty %}
+        <p class="px-u-muted">Aucune opération avec un professionnel établi hors de France sur la période.</p>
+    {% else %}
+        <twig:Px:Table caption="Données de transaction B2B international de la période">
+            <thead>
+                <tr>
+                    <th scope="col">Sens</th>
+                    <th scope="col">Facture</th>
+                    <th scope="col" class="px-u-right">Date</th>
+                    <th scope="col">Partie</th>
+                    <th scope="col">Identifiant</th>
+                    <th scope="col">Catégorie</th>
+                    <th scope="col" class="px-u-right">Base HT</th>
+                    <th scope="col" class="px-u-right">TVA</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in content.international %}
+                    {% set purchase = line.direction == 'purchase' %}
+                    <tr>
+                        <td>{{ purchase ? 'Achat' : 'Vente' }}</td>
+                        <td class="px-u-code">
+                            {% if line.id %}<a class="px-link" href="{{ purchase ? path('app_document', {dossier: dossier.id, id: line.id}) : path('app_sales_document', {dossier: dossier.id, side: 'sales', id: line.id}) }}">{{ line.number }}</a>{% else %}{{ line.number }}{% endif %}
+                            {% if explained %}<small class="px-u-muted">{{ purchase ? 'Fournisseur établi hors de France : sa facture n’arrive pas par la plateforme, ses données se transmettent. Catégorie proposée depuis la lecture de TVA de l’écriture (acquisition intracommunautaire de biens : LB ; prestataire non établi : PS).' : 'Client professionnel établi hors de France : la facture ne passe pas par la plateforme, ses données se transmettent.' }}</small>{% endif %}
+                        </td>
+                        <td class="px-u-num">{{ line.date|date_fr }}</td>
+                        <td>{{ line.party }} <small class="px-u-muted">{{ line.country }}</small></td>
+                        <td class="px-u-code">{{ line.partyId ?? '—' }}</td>
+                        <td>
+                            {% if choose and purchase and line.key %}
+                                {% set field = 'category[' ~ line.key ~ ']' %}
+                                <select class="px-select px-select--sm" name="{{ field }}" aria-label="Catégorie de {{ line.number }}"{% if errors[line.key] is defined %} aria-invalid="true"{% endif %}>
+                                    {% for code, label in international_categories %}
+                                        <option value="{{ code }}"{% if code == line.category %} selected{% endif %}>{{ code }} · {{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                {% if line.proposedCategory and line.proposedCategory != line.category %}<small class="px-u-muted">proposée : {{ line.proposedCategory }}</small>{% endif %}
+                            {% elseif line.category %}
+                                <span class="px-u-code">{{ line.category }}</span> {{ international_categories[line.category] ?? '' }}
+                            {% else %}
+                                <span class="px-u-muted">à choisir</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-u-num">{% for rate in line.byRate %}{{ rate.base|amount }} <small class="px-u-muted">{{ rate.rate|replace({'.': ','}) }} %</small>{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+                        <td class="px-u-num">{% for rate in line.byRate %}{{ rate.vat|amount }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    {% endif %}
+</twig:Px:Card>

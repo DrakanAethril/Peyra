@@ -22,7 +22,13 @@ use PHPUnit\Framework\TestCase;
  *
  * The compared correction's readings (step 2.11b) - DossierCorrections, MissionCorrections and what
  * they build - are called only by the teacher's correction screen; what a student receives goes
- * through StudentCorrection alone, which hands out their gaps in words, never the answer key.
+ * through StudentCorrection alone, which hands out their gaps in words, never the answer key. The electronic
+ * invoicing's (step 6.3j2, EInvoicingCorrections and what it builds) is the teacher's alone too.
+ *
+ * The customers' answers a mission programs (lot 6, step 6.3e) - CustomerResponse, the schedule that makes them
+ * due, the platform's journal of what it did with them - are read by the mission, the platform's door that
+ * writes them and that journal alone - read by the mission's author on Mission › Facture électronique (step 6.3j1): a
+ * student sees the statuses written, never what is still to come, nor an answer set aside.
  */
 final class AnswerKeyStaysHomeTest extends TestCase
 {
@@ -45,7 +51,7 @@ final class AnswerKeyStaysHomeTest extends TestCase
         'src/Service/Mission/Sage/SageAnswerKeyImport.php',
     ];
 
-    private const string NAMES = '/\b(getAnswerKey|keepAnswerKey|answerKey|getDuplicateOf|markDuplicateOf|duplicateOf|getGeneration|generatedFrom|MissionAnswerKey|MissionAnswerKeyRepository|AnswerKeys|AnswerKeyReading)\b|\.generation\b|\banswer_key\./';
+    private const string NAMES = '/\b(getAnswerKey|keepAnswerKey|answerKey|getDuplicateOf|markDuplicateOf|duplicateOf|getGeneration|generatedFrom|MissionAnswerKey|MissionAnswerKeyRepository|AnswerKeys|AnswerKeyReading|getEInvoicing|getEInvoicingBaseline)\b|\.generation\b|\banswer_key\./';
 
     public function testOnlyThePreparationReadsTheAnswerKey(): void
     {
@@ -80,7 +86,7 @@ final class AnswerKeyStaysHomeTest extends TestCase
         'src/Controller/Mission/MissionFollowController.php',
     ];
 
-    private const string CORRECTION_NAMES = '/\b(DossierCorrections|MissionCorrections|CorrectionBoard|CorrectionCopy|EntryDiff|DossierComparison)\b/';
+    private const string CORRECTION_NAMES = '/\b(DossierCorrections|MissionCorrections|CorrectionBoard|CorrectionCopy|EntryDiff|DossierComparison|EInvoicingCorrections|EInvoicingComparator|EInvoicingComparison)\b/';
 
     public function testOnlyTheTeachersCorrectionScreenReadsTheComparison(): void
     {
@@ -111,9 +117,52 @@ final class AnswerKeyStaysHomeTest extends TestCase
         self::assertStringContainsString('StudentCorrection', $received);
     }
 
+    /** Where the programmed answers may be named: the mission (and its copy), the platform's door, its journal. */
+    private const array RESPONSES_ALLOWED = [
+        'src/Entity/Mission/Mission.php',
+        'src/Service/Mission/MissionSheet.php',
+        'src/Service/EInvoicing/Platform/CustomerResponse.php',
+        'src/Service/EInvoicing/Platform/CustomerResponseSchedule.php',
+        'src/Service/EInvoicing/Platform/DueResponse.php',
+        'src/Service/EInvoicing/Platform/EInvoicePlatform.php',
+        'src/Entity/EInvoicing/EInvoiceResponseDelivery.php',
+        'src/Repository/EInvoicing/EInvoiceResponseDeliveryRepository.php',
+        // Mission › Facture électronique (step 6.3j1): the mission's author sets them and reads the platform's journal.
+        'src/Controller/Mission/MissionEInvoicingController.php',
+        'src/Service/EInvoicing/Platform/CustomerResponseJournal.php',
+        // The demonstration's corrigé (step 6.3k2): the answer key's copy has no assignment, so it replays the programmed answers itself.
+        'src/Service/Mission/AnswerKey/DemoEInvoicingMissions.php',
+    ];
+
+    private const string RESPONSES_NAMES = '/\b(getCustomerResponses|respondAsCustomers|CustomerResponse|CustomerResponseSchedule|DueResponse|EInvoiceResponseDelivery|EInvoiceResponseDeliveryRepository)\b|\.customerResponses\b/';
+
+    public function testOnlyTheMissionAndThePlatformReadTheProgrammedAnswers(): void
+    {
+        $root = \dirname(__DIR__, 2);
+        $offenders = [];
+        foreach (['src', 'templates'] as $directory) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root.'/'.$directory, \FilesystemIterator::SKIP_DOTS)) as $file) {
+                if (!$file instanceof \SplFileInfo || !\in_array($file->getExtension(), ['php', 'twig'], true)) {
+                    continue;
+                }
+                $relative = substr($file->getPathname(), \strlen($root) + 1);
+                $source = file_get_contents($file->getPathname());
+                self::assertIsString($source);
+                if (!\in_array($relative, self::RESPONSES_ALLOWED, true) && 1 === preg_match(self::RESPONSES_NAMES, $source)) {
+                    $offenders[] = $relative;
+                }
+            }
+        }
+        sort($offenders);
+
+        self::assertSame([], $offenders, 'Les réponses programmées des clients restent dans la mission et la plateforme.');
+        self::assertSame(1, preg_match(self::RESPONSES_NAMES, '{{ mission.customerResponses }}'));
+        self::assertSame(1, preg_match(self::RESPONSES_NAMES, 'EInvoiceResponseDeliveryRepository $journal'));
+    }
+
     public function testTheScannerFindsEachName(): void
     {
-        foreach (['$document->getAnswerKey()', '{{ document.answerKey }}', '$d->getDuplicateOf()', '{{ document.generation.faults }}', '$d->getGeneration()', 'use App\\Entity\\Mission\\MissionAnswerKey;', 'MissionAnswerKeyRepository $keys', 'AnswerKeys $doors', '{{ answer_key.entries }}'] as $source) {
+        foreach (['$document->getAnswerKey()', '{{ document.answerKey }}', '$d->getDuplicateOf()', '{{ document.generation.faults }}', '$d->getGeneration()', 'use App\\Entity\\Mission\\MissionAnswerKey;', 'MissionAnswerKeyRepository $keys', 'AnswerKeys $doors', '{{ answer_key.entries }}', '$key->getEInvoicing()'] as $source) {
             self::assertSame(1, preg_match(self::NAMES, $source), $source);
         }
         self::assertSame(0, preg_match(self::NAMES, '{{ document.generated ? "Lecture automatique" : "" }}'));

@@ -1,0 +1,87 @@
+{#
+ # « Données de la facture électronique » (step 6.3f): the read data of a Factur-X, what its XML says -
+ # exact by construction, never typed: its supplier (found by SIREN, then VAT number; the pièce says
+ # when the dossier does not know it), its lines with their discounts, the document's charges, the VAT
+ # by rate and the totals, and when the platform made it available. Variables: document, einvoice_reading
+ # (EInvoiceReading), einvoice (EInvoice|null: none yet in a template), einvoice_latest (its latest status). Step
+ # 6.3g: a link to the buyer's answer on the platform; a Factur-X deposited by hand says it has no status.
+ #}
+{% set cii = einvoice_reading.invoice %}
+<twig:Px:Card title="Données de la facture électronique" meta="Lues dans le XML : exactes, non modifiables.">
+    {% if document.thirdParty is null %}
+        <twig:Px:Alert tone="warning">Fournisseur inconnu du dossier : {{ cii.seller.name }}{% if cii.seller.siren %}, SIREN {{ cii.seller.siren }}{% endif %}{% if cii.seller.vatNumber %}, TVA {{ cii.seller.vatNumber }}{% endif %}. Créez sa fiche pour comptabiliser la facture.</twig:Px:Alert>
+    {% endif %}
+    <dl class="px-facts">
+        <dt>Nature</dt><dd>{{ document.type.label }} ({{ cii.typeCode }})</dd>
+        <dt>Fournisseur</dt><dd>{{ document.thirdParty ? document.thirdParty.code ~ ' · ' ~ document.thirdParty.name : cii.seller.name }}{% if cii.seller.siren %} · SIREN {{ cii.seller.siren }}{% endif %}</dd>
+        <dt>Acheteur</dt><dd>{{ cii.buyer.name }}{% if cii.buyer.siren %} · SIREN {{ cii.buyer.siren }}{% endif %}</dd>
+        <dt>Numéro</dt><dd class="px-u-code">{{ cii.number ?: '—' }}</dd>
+        <dt>Commande</dt><dd class="px-u-code">{{ cii.buyerOrderReference ?? '—' }}</dd>
+        {% for preceding in cii.precedingInvoices %}<dt>Facture d’origine</dt><dd class="px-u-code">{{ preceding.number }}</dd>{% endfor %}
+        <dt>Date</dt><dd>{{ cii.issueDate ? cii.issueDate|date_fr : '—' }}</dd>
+        <dt>Échéance</dt><dd>{{ cii.dueDate ? cii.dueDate|date_fr : '—' }}</dd>
+        {% if cii.deliveryDate %}<dt>Livraison</dt><dd>{{ cii.deliveryDate|date_fr }}</dd>{% endif %}
+        {% if cii.paymentTerms %}<dt>Conditions</dt><dd>{{ cii.paymentTerms }}</dd>{% endif %}
+    </dl>
+
+    <h3 class="px-document__section">Lignes</h3>
+    <twig:Px:Table caption="Lignes de la facture électronique">
+        <thead>
+            <tr>
+                <th scope="col">Désignation</th>
+                <th scope="col" class="px-u-right">Quantité</th>
+                <th scope="col" class="px-u-right">PU HT</th>
+                <th scope="col" class="px-u-right">TVA</th>
+                <th scope="col" class="px-u-right">Montant HT</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for line in cii.lines %}
+                <tr>
+                    <td>{{ line.name }}</td>
+                    <td class="px-u-num">{{ line.quantity|quantity(line.quantity.strippedOfTrailingZeros.scale > 2 ? 3 : 2) }} <span class="px-u-muted">{{ line.unitCode }}</span></td>
+                    <td class="px-u-num">{{ line.netPrice|amount }}</td>
+                    <td class="px-u-num">{{ line.rate ? line.rate|percent : line.category }}</td>
+                    <td class="px-u-num">{{ line.total|amount }}</td>
+                </tr>
+                {% for allowance in line.allowances %}
+                    <tr>
+                        <td class="px-u-muted">{{ allowance.charge ? 'Frais' : 'Remise' }}{% if allowance.percent %} {{ allowance.percent|percent }}{% endif %}{% if allowance.reason %} · {{ allowance.reason }}{% endif %}</td>
+                        <td></td><td></td><td></td>
+                        <td class="px-u-num px-u-muted">{{ allowance.charge ? '' : '−' }}{{ allowance.amount|amount }}</td>
+                    </tr>
+                {% endfor %}
+            {% endfor %}
+            {% for item in cii.allowancesCharges %}
+                <tr>
+                    <td>{{ item.charge ? 'Frais du document' : 'Remise du document' }}{% if item.reason %} · {{ item.reason }}{% endif %}</td>
+                    <td></td><td></td>
+                    <td class="px-u-num">{{ item.rate ? item.rate|percent : (item.category ?? '') }}</td>
+                    <td class="px-u-num">{{ item.charge ? '' : '−' }}{{ item.amount|amount }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </twig:Px:Table>
+
+    <h3 class="px-document__section">TVA et totaux</h3>
+    <dl class="px-facts">
+        {% for line in document.vatLines %}
+            <dt>TVA {{ line.rate|replace({'.': ','}) }} %</dt><dd class="px-u-num">base {{ line.base|amount }} · TVA {{ line.vat|amount }}</dd>
+        {% endfor %}
+        <dt>Total HT</dt><dd class="px-u-num">{{ cii.totals.taxBasisTotal ? cii.totals.taxBasisTotal|amount : '—' }}</dd>
+        <dt>Total TVA</dt><dd class="px-u-num">{{ cii.totals.taxTotal ? cii.totals.taxTotal|amount : '—' }}</dd>
+        <dt>Total TTC</dt><dd class="px-u-num">{{ cii.totals.grandTotal ? cii.totals.grandTotal|amount : '—' }}</dd>
+        <dt>Net à payer</dt><dd class="px-u-num">{{ cii.totals.duePayable ? cii.totals.duePayable|amount : '—' }}</dd>
+    </dl>
+
+    {% if einvoice %}
+        <p class="px-u-muted">
+            Reçue par la plateforme agréée le {{ einvoice.depositedOn|date_fr }} · flux <span class="px-u-code">{{ einvoice.flowNumber }}</span>{% if einvoice_latest %} · dernier statut <span class="px-u-code">{{ einvoice_latest.code.value }}</span> <twig:Px:Badge :of="einvoice_latest.code"/>{% endif %}.
+            <a class="px-link" href="{{ path('app_einvoice_received', {dossier: dossier.id, id: document.id}) }}">Statuts et réponse au fournisseur</a>
+        </p>
+    {% elseif not document.generated %}
+        <twig:Px:Alert tone="warning" title="Déposée à la main">Cette Factur-X n’est pas passée par la plateforme agréée : elle n’a pas de statut, et son fournisseur ne saura rien de ce que vous en faites. La comptabiliser reste permis.</twig:Px:Alert>
+    {% else %}
+        <p class="px-u-muted">Arrivera par la plateforme agréée le jour de son arrivée dans le dossier de l’étudiant, avec ses statuts 200 à 203.</p>
+    {% endif %}
+</twig:Px:Card>

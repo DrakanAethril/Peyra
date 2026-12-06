@@ -426,6 +426,30 @@ enum AuditAction: string
     /** A query of the Requêteur SQL saved with its result, or joined to a mission's task (lot 5, step 5.6). */
     case SqlQuerySaved = 'sql.query_saved';
 
+    /** The dossier's e-invoicing settings changed: size, dates of entry, the simulated platform (lot 6, step 6.3a). */
+    case EInvoicingSettingsChanged = 'einvoicing.settings_changed';
+
+    /** An invoice deposited on the simulated approved platform: 200 Déposée (lot 6, step 6.3d). */
+    case EInvoiceDeposited = 'einvoicing.deposited';
+
+    /** An invoice the simulated platform rejected and kept with 213 Rejetée, at levels A and 0 (lot 6, step 6.3d). */
+    case EInvoiceRejected = 'einvoicing.rejected';
+
+    /** A status of an issued invoice's life cycle: the supplier's, a customer's answer, a teacher's by hand (lot 6, step 6.3e). */
+    case EInvoiceStatusPosted = 'einvoicing.status_posted';
+
+    /** A supplier's invoice the simulated platform made available to the dossier: 200 to 203 (lot 6, step 6.3f). */
+    case EInvoiceReceived = 'einvoicing.received';
+
+    /** The draft of an e-reporting's period saved: the categories chosen for its foreign purchases (lot 6, step 6.3h). */
+    case EReportingPrepared = 'einvoicing.ereporting_prepared';
+
+    /** A period's transactions transmitted to the simulated platform: 300 Déposée (lot 6, step 6.3h). */
+    case EReportingFiled = 'einvoicing.ereporting_filed';
+
+    /** A period's transmission the simulated platform rejected and kept with 301 Rejetée, at levels A and 0 (lot 6, step 6.3h). */
+    case EReportingRejected = 'einvoicing.ereporting_rejected';
+
     public function label(): string
     {
         return match ($this) {
@@ -585,6 +609,14 @@ enum AuditAction: string
             self::LiasseChanged => 'Liasse fiscale enregistrée',
             self::LiasseFiled => 'Liasse fiscale déposée',
             self::SqlQuerySaved => 'Requête SQL enregistrée',
+            self::EInvoicingSettingsChanged => 'Réglages de la facture électronique modifiés',
+            self::EInvoiceDeposited => 'Facture déposée sur la plateforme agréée',
+            self::EInvoiceRejected => 'Facture rejetée par la plateforme agréée',
+            self::EInvoiceStatusPosted => 'Statut d’une facture électronique',
+            self::EInvoiceReceived => 'Facture reçue par la plateforme agréée',
+            self::EReportingPrepared => 'Préparation de l’e-reporting enregistrée',
+            self::EReportingFiled => 'E-reporting déposé',
+            self::EReportingRejected => 'E-reporting rejeté par la plateforme agréée',
         };
     }
 }

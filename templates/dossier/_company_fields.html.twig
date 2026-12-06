@@ -23,6 +23,9 @@
         <twig:Px:Field id="nafCode" label="Code NAF" :error="draft.error('nafCode')">
             <twig:Px:Input id="nafCode" value="{{ draft.nafCode }}" :error="draft.error('nafCode')" placeholder="16.23Z" autocomplete="off" spellcheck="false"/>
         </twig:Px:Field>
+        <twig:Px:Field id="rcsCity" label="Greffe du RCS" hint="La ville d’immatriculation : « RCS Saint-Étienne »." :error="draft.error('rcsCity')">
+            <twig:Px:Input id="rcsCity" value="{{ draft.rcsCity }}" hint="1" :error="draft.error('rcsCity')" placeholder="Saint-Étienne" autocomplete="off"/>
+        </twig:Px:Field>
         <twig:Px:Field id="activity" label="Activité" :required="true" class="px-fieldgrid__full" :error="draft.error('activity')">
             <twig:Px:Input id="activity" :area="true" value="{{ draft.activity }}" :required="true" :error="draft.error('activity')" rows="3"/>
         </twig:Px:Field>
@@ -42,6 +45,9 @@
         </twig:Px:Field>
         <twig:Px:Field id="city" label="Commune" :required="true" :error="draft.error('city')">
             <twig:Px:Input id="city" value="{{ draft.city }}" :required="true" :error="draft.error('city')" autocomplete="off"/>
+        </twig:Px:Field>
+        <twig:Px:Field id="iban" label="IBAN des encaissements" :wide="true" hint="Le compte où les clients paient par virement, porté sur les factures électroniques." :error="draft.error('iban')">
+            <twig:Px:Input id="iban" value="{{ draft.iban }}" hint="1" :error="draft.error('iban')" autocomplete="off" spellcheck="false"/>
         </twig:Px:Field>
         <twig:Px:Field id="vatRegime" label="Régime de TVA" :required="true" :error="draft.error('vatRegime')">
             <twig:Px:Select id="vatRegime" placeholder="Choisir le régime…" :options="company_choices.vatRegimes" value="{{ draft.vatRegime }}" :required="true" :error="draft.error('vatRegime')"/>

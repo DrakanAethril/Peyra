@@ -10,17 +10,20 @@ use App\Entity\Mission\Mission;
 use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Audit\AuditAction;
+use App\Enum\EInvoicing\LifecycleStatus;
 use App\Enum\Mission\MissionModule;
 use App\Enum\Mission\MissionTool;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Service\Audit\AuditTrail;
+use App\Service\EInvoicing\Platform\CustomerResponse;
+use App\Service\EInvoicing\Platform\LifecycleCodes;
 use App\Service\Shared\Assistance\StudentAssistanceLevels;
 use App\Service\Shared\Referential\Referential;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * The one door of a mission of the library (step 2.9a): created on a template, its tabs written
- * (Général, Tâches, Référentiel, Réglages), duplicated. Each gesture is checked by MissionRules - a
+ * (Général, Tâches, Référentiel, Réglages, Facture électronique), duplicated. Each gesture is checked by MissionRules - a
  * refusal is MissionRefused and writes nothing -, recorded in the audit trail (subject `mission`)
  * and flushed. Who may is MissionVoter's.
  */
@@ -32,6 +35,7 @@ final readonly class MissionSheet
         private Referential $referential,
         private CurrentMission $current,
         private MissionAssignmentRepository $assignments,
+        private LifecycleCodes $lifecycle,
     ) {
     }
 
@@ -95,6 +99,36 @@ final readonly class MissionSheet
         $this->changed($mission, $actor, 'tâches');
     }
 
+    /**
+     * Mission › Facture électronique (lot 6, step 6.3j1): the customers' answers the platform writes on the
+     * invoices the students deposit (EInvoicePlatform::deliverDueResponses()), in their order. A row keeps its
+     * key: what the platform already wrote follows it.
+     *
+     * @param list<array{key: string, customer: string, status: string, reason: string, comment: string, delay: string, count: string}> $rows
+     * @param list<string>                                                                                                                $customers the template's customer codes
+     */
+    public function respondAsCustomers(Mission $mission, array $rows, array $customers, User $actor): void
+    {
+        $errors = MissionRules::customerResponses($rows, $customers, array_keys($this->lifecycle->refusalReasons()));
+        if ([] !== $errors) {
+            throw MissionRefused::of($errors);
+        }
+        $mission->respondAsCustomers(array_map(static function (array $row): CustomerResponse {
+            $status = LifecycleStatus::from((int) $row['status']);
+
+            return new CustomerResponse(
+                $row['key'],
+                '' === $row['customer'] ? null : $row['customer'],
+                $status,
+                (int) $row['delay'],
+                '' === $row['count'] ? null : (int) $row['count'],
+                LifecycleStatus::Refused === $status ? $row['reason'] : null,
+                '' === $row['comment'] ? null : $row['comment'],
+            );
+        }, $rows));
+        $this->changed($mission, $actor, 'facture électronique');
+    }
+
     /** @param list<string> $codes */
     public function aimAt(Mission $mission, array $codes, User $actor): void
     {
@@ -133,6 +167,7 @@ final readonly class MissionSheet
         $copy = new Mission($template, $author, $title, $source->getModules(), $source->getAssistanceLevel(), $source->getBehaviour(), $at);
         $copy->describe($title, $source->getStatement(), $source->getModules());
         $copy->setTasks($source->getTasks());
+        $copy->respondAsCustomers($source->getCustomerResponses());
         $copy->aimAt($source->getActivities());
         $copy->settle($source->getAssistanceLevel(), $source->getBehaviour(), $source->isGuidedEntryOpen());
         $copy->playOn($source->getTool());

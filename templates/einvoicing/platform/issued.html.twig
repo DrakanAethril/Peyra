@@ -1,0 +1,153 @@
+{#
+ # Step 6.3e adds, under the timeline, the supplier's gestures (209, 212 with its proposal at G and B), the
+ # cancellation by an internal credit note once refused or rejected, and the teacher's buyer's status.
+ #
+ # Plateforme agréée (simulée) › Facture émise (lot 6, step 6.3d; design-ux.md A13, the portal's
+ # frame): the timeline of the invoice's lifecycle statuses, newest first (at level G, each one's
+ # definition), what the administration received - the regulatory data of flow 1 read back from the
+ # XML deposited, and the mandatory statuses transmitted -, the XML (folded) and the Factur-X kept.
+ #}
+{% extends 'document/_layout.html.twig' %}
+
+{% set documents_tab = 'einvoices' %}
+{% set dossier_title = 'Facture émise ' ~ einvoice.number %}
+{% set document = einvoice.salesDocument %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Plateforme agréée · Facture {{ einvoice.number }}" :trail="[
+        {label: 'Pièces', href: path('app_documents', {dossier: dossier.id})},
+        {label: 'Factures électroniques', href: path('app_einvoices_issued', {dossier: dossier.id})},
+        {label: 'Facture émise ' ~ einvoice.number, href: path('app_einvoice_issued', {dossier: dossier.id, number: einvoice.number})},
+    ]">
+        <twig:block name="badge">{% if latest %} <twig:Px:Badge :of="latest.code"/>{% endif %}</twig:block>
+        <twig:block name="actions">
+            {% if document %}<twig:Px:Button href="{{ path('app_sales_document', {dossier: dossier.id, side: 'sales', id: document.id}) }}" icon="file-text">Fiche de la facture</twig:Px:Button>{% endif %}
+            <twig:Px:Button href="{{ path('app_einvoice_issued_facturx', {dossier: dossier.id, number: einvoice.number}) }}" icon="download" data-turbo="false">Télécharger la Factur-X</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        {% embed 'portal/_frame.html.twig' with {portal: 'Plateforme agréée', portal_title: 'Facture émise ' ~ einvoice.number, portal_meta: 'Flux ' ~ einvoice.flowNumber ~ ' · déposé le ' ~ einvoice.depositedOn|date_fr} %}
+            {% block portal_body %}
+                {% if rejected %}
+                    <twig:Px:Alert tone="danger"><strong>Facture rejetée</strong> le {{ latest.postedOn|date_fr }} : {{ latest.reasonText }} Elle n’a pas été transmise à l’acheteur ; une facture rejetée s’annule par un avoir, et la facture corrigée prend un nouveau numéro.</twig:Px:Alert>
+                {% else %}
+                    <twig:Px:Alert tone="success">Facture déposée le {{ einvoice.depositedOn|date_fr }} sous le flux <span class="px-u-code">{{ einvoice.flowNumber }}</span>, mise à disposition de l’acheteur.</twig:Px:Alert>
+                {% endif %}
+
+                {% for refusal in app.flashes('einvoice_refusal') %}
+                    <twig:Px:Alert tone="warning" title="Rien n’a été fait">{{ refusal }}</twig:Px:Alert>
+                {% endfor %}
+                {% for fault in app.flashes('einvoice_fault') %}
+                    <twig:Px:Alert tone="danger" title="Statut refusé par la plateforme"><span class="px-u-code">{{ fault.code }}</span> {{ fault.motive }}{% if platform_explained %} <small>{{ fault.explanation }}</small>{% endif %} Rien n’a été transmis.</twig:Px:Alert>
+                {% endfor %}
+                {% if awaits_cancellation %}
+                    <twig:Px:Alert tone="warning" title="À annuler par un avoir">
+                        Facture {{ rejected ? 'rejetée par la plateforme' : 'refusée par le client' }} : elle s’annule dans les comptes par un avoir d’annulation, qui ne part pas sur la plateforme ; la facture corrigée prend un nouveau numéro et se dépose à son tour.
+                        {% if can_cancel %}
+                            <form method="post" action="{{ path('app_einvoice_issued_cancel', {dossier: dossier.id, number: einvoice.number}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('einvoice-cancel-' ~ einvoice.id) }}">
+                                <twig:Px:Button type="submit" icon="rotate-ccw">Établir l’avoir d’annulation</twig:Px:Button>
+                            </form>
+                        {% endif %}
+                    </twig:Px:Alert>
+                {% elseif cancellation %}
+                    <twig:Px:Alert tone="info">Annulée dans les comptes par l’<a class="px-link" href="{{ path('app_sales_document', {dossier: dossier.id, side: 'sales', id: cancellation.id}) }}">{{ cancellation.number ? 'avoir d’annulation ' ~ cancellation.number : 'avoir d’annulation en brouillon' }}</a>, non transmis.</twig:Px:Alert>
+                {% endif %}
+
+                <h3>Statuts du cycle de vie</h3>
+                {{ include('einvoicing/platform/_statuses.html.twig') }}
+
+                {% if can_complete %}
+                    <h3>Compléter la facture suspendue</h3>
+                    <form method="post" action="{{ path('app_einvoice_issued_complete', {dossier: dossier.id, number: einvoice.number}) }}" class="px-stack" novalidate>
+                        <input type="hidden" name="_token" value="{{ csrf_token('einvoice-complete-' ~ einvoice.id) }}">
+                        <twig:Px:Field id="complete-comment" label="Pièces jointes et réponse au client" :required="true" :wide="true" hint="Le statut 209 Complétée dit ce qui répond à la suspension.">
+                            <twig:Px:Input id="complete-comment" name="comment" :area="true" :required="true" hint="1"/>
+                        </twig:Px:Field>
+                        <div><twig:Px:Button type="submit" variant="primary" icon="send">Transmettre « Complétée »</twig:Px:Button></div>
+                    </form>
+                {% endif %}
+
+                {% if can_collect %}
+                    <h3>Déclarer un encaissement</h3>
+                    {% if on_receipts %}
+                        <p class="px-u-muted">TVA exigible à l’encaissement : chaque règlement reçu se déclare par le statut 212, réparti par taux de TVA.{% if to_declare %} Reste à déclarer : <b>{{ to_declare|amount_eur }}</b>.{% endif %}{% if proposal %} Proposé d’après le règlement lettré sur la facture.{% endif %}</p>
+                    {% endif %}
+                    <form method="post" action="{{ path('app_einvoice_issued_collect', {dossier: dossier.id, number: einvoice.number}) }}" class="px-stack" novalidate data-controller="confirm-bar">
+                        <input type="hidden" name="_token" value="{{ csrf_token('einvoice-collect-' ~ einvoice.id) }}">
+                        <div class="px-fieldgrid">
+                            <twig:Px:Field id="paidOn" label="Date de l’encaissement" :required="true">
+                                <twig:Px:DateInput id="paidOn" :reference="dossier.dossierDate" :value="proposal ? proposal.paidOn : null" :required="true"/>
+                            </twig:Px:Field>
+                            {% for rate in rates %}
+                                <twig:Px:Field id="collected-{{ loop.index0 }}" label="Encaissé au taux de {{ rate|replace({'.': ','}) }} %">
+                                    <twig:Px:AmountInput id="collected-{{ loop.index0 }}" :value="proposal ? (proposal.byRate[rate] ?? null) : null" unit="€"/>
+                                </twig:Px:Field>
+                            {% endfor %}
+                        </div>
+                        <div class="px-entry-actions" data-confirm-bar-target="actions">
+                            <twig:Px:Button variant="primary" icon="send" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Transmettre « Encaissée »</twig:Px:Button>
+                        </div>
+                        <div class="px-confirmbar" role="alertdialog" aria-labelledby="collect-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                            <p id="collect-text">Transmettre le statut 212 Encaissée ? Il part aussi à l’administration et ne se reprend pas.</p>
+                            <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                            <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Transmettre</twig:Px:Button>
+                        </div>
+                    </form>
+                {% endif %}
+
+                {% if buyer_statuses is not empty %}
+                    <h3>Répondre au nom du client</h3>
+                    <p class="px-u-muted">Entré dans le dossier en enseignant : le statut est posé au nom du client et signé de votre nom.</p>
+                    <form method="post" action="{{ path('app_einvoice_issued_buyer_status', {dossier: dossier.id, number: einvoice.number}) }}" class="px-stack" novalidate>
+                        <input type="hidden" name="_token" value="{{ csrf_token('einvoice-buyer-' ~ einvoice.id) }}">
+                        <div class="px-fieldgrid">
+                            <twig:Px:Field id="buyer-status" label="Statut" :required="true">
+                                <twig:Px:Select id="buyer-status" name="status" placeholder="Choisir le statut…" :options="buyer_statuses" :required="true" hint="1"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="buyer-reason" label="Motif du refus" hint="Pour un 210 Refusée seulement.">
+                                <twig:Px:Select id="buyer-reason" name="reason" placeholder="Choisir le motif…" :options="refusal_options" hint="1"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="buyer-comment" label="Commentaire" :wide="true">
+                                <twig:Px:Input id="buyer-comment" name="comment"/>
+                            </twig:Px:Field>
+                        </div>
+                        <div><twig:Px:Button type="submit" icon="send">Poser le statut</twig:Px:Button></div>
+                    </form>
+                {% endif %}
+
+                <h3>Ce que l’administration a reçu</h3>
+                <div class="px-split px-split--even">
+                <dl class="px-facts">
+                    <dt>Numéro</dt><dd class="px-u-code">{{ received.number }}</dd>
+                    <dt>Date d’émission</dt><dd>{{ received.issueDate ? received.issueDate|date_fr : '' }}</dd>
+                    <dt>Vendeur</dt><dd>{{ received.seller.name }} · SIREN <span class="px-u-code">{{ received.seller.siren }}</span></dd>
+                    <dt>Acheteur</dt><dd>{{ received.buyer.name }}{% if received.buyer.siren %} · SIREN <span class="px-u-code">{{ received.buyer.siren }}</span>{% endif %}</dd>
+                    {% if received.totals.taxBasisTotal %}<dt>Total HT</dt><dd class="px-u-num">{{ received.totals.taxBasisTotal|amount_eur }}</dd>{% endif %}
+                    {% if received.totals.taxTotal %}<dt>Total TVA</dt><dd class="px-u-num">{{ received.totals.taxTotal|amount_eur }}</dd>{% endif %}
+                    {% if received.totals.grandTotal %}<dt>Total TTC</dt><dd class="px-u-num"><b>{{ received.totals.grandTotal|amount_eur }}</b></dd>{% endif %}
+                </dl>
+                <twig:Px:Table caption="TVA par taux transmise">
+                    <thead><tr><th scope="col">Catégorie</th><th scope="col" class="px-u-right">Taux</th><th scope="col" class="px-u-right">Base HT</th><th scope="col" class="px-u-right">TVA</th></tr></thead>
+                    <tbody>
+                        {% for vat in received.vatBreakdown %}
+                            <tr><td class="px-u-code">{{ vat.category }}</td><td class="px-u-num">{{ vat.rate is not null ? vat.rate|percent : '' }}</td><td class="px-u-num">{{ vat.base|amount }}</td><td class="px-u-num">{{ vat.vat|amount }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+                </div>
+                <p>Statuts transmis à l’administration :
+                    {% for status in transmitted %}<span class="px-u-code">{{ status.code.value }}</span> {{ status.code.label }} le {{ status.postedOn|date_fr }}{{ loop.last ? '.' : ', ' }}{% else %}aucun.{% endfor %}
+                </p>
+
+                <details>
+                    <summary>Voir le XML déposé (CII, profil EN 16931)</summary>
+                    <pre class="px-code px-code--block">{{ xml }}</pre>
+                </details>
+            {% endblock %}
+        {% endembed %}
+    </div>
+{% endblock %}

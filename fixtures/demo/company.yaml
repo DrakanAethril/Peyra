@@ -22,6 +22,10 @@ company:
   street2: 18 rue des Charpentiers
   postal_code: '42600'
   city: Montbrison
+  # Its registry and the account its customers pay transfers to (Banque Populaire, 512200), on its
+  # electronic invoices (step 6.3b); the IBAN's key 00 is never valid.
+  rcs_city: Saint-Étienne
+  iban: FR0016807000143021900000112
   vat_regime: real_normal_monthly
   profit_tax_regime: is_real_normal
 

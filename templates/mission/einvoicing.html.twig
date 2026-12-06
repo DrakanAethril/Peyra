@@ -1,0 +1,111 @@
+{#
+ # Mission › Facture électronique (lot 6, step 6.3j1): what the mission sets of the reform. The customers'
+ # answers the simulated platform writes on the invoices the students deposit - a card each, its key hidden so
+ # what the platform wrote follows it; a status cleared takes the answer away, the last card adds one - with what
+ # the platform did with each in the dossiers the mission was given to; the template's suppliers' invoices that
+ # arrive as Factur-X; a reminder of the template's settings. Part of the answer key: never a student's screen.
+ #}
+{% extends 'mission/_layout.html.twig' %}
+
+{% block mission_page %}
+    <div class="px-stack">
+        {% if mission.template is null %}
+            <twig:Px:Card><twig:Px:Empty icon="files" title="Dossier modèle supprimé" text="Les réglages de la facture électronique étaient ceux de son dossier modèle."/></twig:Px:Card>
+        {% elseif reminder %}
+            <twig:Px:Card title="Réglages du dossier modèle" meta="Ils valent pour chaque copie distribuée ; ils se changent dans le modèle.">
+                <dl class="px-facts">
+                    <dt>Taille de l’entreprise</dt><dd>{{ reminder.size.label }}</dd>
+                    <dt>Émission des factures électroniques</dt><dd>{% if reminder.issuingFrom %}à partir du {{ reminder.issuingFrom|date_fr }}{% if reminder.issuingAnticipated %} <twig:Px:Badge tone="info" label="Anticipation"/>{% endif %}{% else %}<span class="px-u-muted">date légale inconnue à la date du modèle</span>{% endif %}</dd>
+                    <dt>E-reporting</dt><dd>{% if reminder.eReportingFrom %}à partir du {{ reminder.eReportingFrom|date_fr }}{% if reminder.eReportingAnticipated %} <twig:Px:Badge tone="info" label="Anticipation"/>{% endif %}{% else %}<span class="px-u-muted">date légale inconnue à la date du modèle</span>{% endif %}</dd>
+                    <dt>Option pour la TVA sur les débits</dt><dd>{{ reminder.debits ? 'Oui : aucune donnée de paiement à transmettre' : 'Non' }}</dd>
+                    <dt>Niveau d’assistance</dt><dd>celui de la mission, {{ mission.assistanceLevel.label|lower }} (<a class="px-link" href="{{ path('app_mission_settings', {id: mission.id}) }}">Réglages</a>)</dd>
+                </dl>
+                {% if template_editable %}
+                    <p><a class="px-link" href="{{ path('app_einvoicing_settings', {dossier: mission.template.id}) }}">Changer les dates dans le modèle</a> · <a class="px-link" href="{{ path('app_tax_vat_settings', {dossier: mission.template.id}) }}">Changer l’option pour les débits</a></p>
+                {% endif %}
+            </twig:Px:Card>
+        {% endif %}
+
+        <form method="post" action="{{ path('app_mission_einvoicing', {id: mission.id}) }}" id="mission-form" class="px-stack" novalidate data-controller="focus-error">
+            <input type="hidden" name="_token" value="{{ csrf_token('mission-' ~ mission.id) }}">
+            <p class="px-u-muted">Réponses des clients : la plateforme les écrit le jour du dossier où elles tombent, sur les factures déposées depuis que la mission est donnée et acceptées. Une réponse que le cycle de vie ne permet plus est écartée, jamais réessayée. Les étudiants ne voient un statut qu’à son arrivée.</p>
+            {% if errors.responses is defined %}<twig:Px:Alert tone="danger">{{ errors.responses }}</twig:Px:Alert>{% endif %}
+            {% set cards = response_rows|merge([{key: '', customer: '', status: '', reason: '', comment: '', delay: '0', count: ''}]) %}
+            {% for i, response in cards %}
+                {% set last = loop.last %}
+                {% set at = 'response.' ~ i ~ '.' %}
+                <twig:Px:Card title="{{ last ? 'Nouvelle réponse' : 'Réponse ' ~ (i + 1) }}" meta="{{ last ? 'Choisissez un statut pour l’ajouter.' : 'Retirez le statut pour la retirer.' }}">
+                    <input type="hidden" name="responses[{{ i }}][key]" value="{{ response.key }}">
+                    <div class="px-fieldgrid">
+                        <twig:Px:Field id="response-{{ i }}-customer" label="Client" hint="Les réponses d’un client remplacent pour lui celles de tous les clients." :error="errors[at ~ 'customer'] ?? null">
+                            <twig:Px:Select id="response-{{ i }}-customer" name="responses[{{ i }}][customer]" placeholder="Tous les clients" :options="customer_options" value="{{ response.customer }}" hint="1" :error="errors[at ~ 'customer'] ?? null"/>
+                        </twig:Px:Field>
+                        <twig:Px:Field id="response-{{ i }}-status" label="Statut envoyé" :error="errors[at ~ 'status'] ?? null">
+                            <twig:Px:Select id="response-{{ i }}-status" name="responses[{{ i }}][status]" placeholder="Choisir un statut…" :options="status_options" value="{{ response.status }}" :error="errors[at ~ 'status'] ?? null"/>
+                        </twig:Px:Field>
+                        <twig:Px:Field id="response-{{ i }}-reason" label="Motif d’un refus (210)" :error="errors[at ~ 'reason'] ?? null">
+                            <twig:Px:Select id="response-{{ i }}-reason" name="responses[{{ i }}][reason]" placeholder="Choisir un motif…" :options="reason_options" value="{{ response.reason }}" :error="errors[at ~ 'reason'] ?? null"/>
+                        </twig:Px:Field>
+                        <twig:Px:Field id="response-{{ i }}-delay" label="Délai, en jours après le dépôt" hint="0 : le jour du dépôt." :error="errors[at ~ 'delay'] ?? null">
+                            <twig:Px:Input id="response-{{ i }}-delay" name="responses[{{ i }}][delay]" value="{{ response.delay }}" inputmode="numeric" maxlength="3" autocomplete="off" hint="1" :error="errors[at ~ 'delay'] ?? null"/>
+                        </twig:Px:Field>
+                        <twig:Px:Field id="response-{{ i }}-count" label="Factures concernées" hint="Les premières déposées ; vide : toutes." :error="errors[at ~ 'count'] ?? null">
+                            <twig:Px:Input id="response-{{ i }}-count" name="responses[{{ i }}][count]" value="{{ response.count }}" inputmode="numeric" maxlength="2" autocomplete="off" hint="1" :error="errors[at ~ 'count'] ?? null"/>
+                        </twig:Px:Field>
+                        <twig:Px:Field id="response-{{ i }}-comment" label="Commentaire du client" class="px-fieldgrid__full" hint="Obligatoire pour « En litige » et « Suspendue »." :error="errors[at ~ 'comment'] ?? null">
+                            <twig:Px:Input id="response-{{ i }}-comment" name="responses[{{ i }}][comment]" :area="true" value="{{ response.comment }}" rows="2" maxlength="500" hint="1" :error="errors[at ~ 'comment'] ?? null"/>
+                        </twig:Px:Field>
+                    </div>
+                    {% set done = journal[response.key] ?? null %}
+                    {% if done is not null %}
+                        <p class="px-u-muted">Dans les dossiers des distributions : écrite {{ done.written }} fois{% if done.setAside is not empty %}, écartée {{ done.setAside|length }} fois{% endif %}.</p>
+                        {% if done.setAside is not empty %}
+                            <twig:Px:Table caption="Réponse {{ i + 1 }} : écartée par la plateforme" variant="plain">
+                                <thead><tr><th scope="col">Étudiant</th><th scope="col">Facture</th><th scope="col">Tombée le</th><th scope="col">Pourquoi</th></tr></thead>
+                                <tbody>
+                                    {% for aside in done.setAside %}
+                                        <tr>
+                                            <td class="px-u-nowrap">{{ aside.name }}</td>
+                                            <td class="px-u-code">{{ aside.invoice }}</td>
+                                            <td class="px-u-nowrap">{{ aside.dueOn|date('d/m/Y') }}</td>
+                                            <td class="px-u-fill">{{ aside.because }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </twig:Px:Table>
+                        {% endif %}
+                    {% endif %}
+                </twig:Px:Card>
+            {% endfor %}
+        </form>
+
+        {% if mission.template %}
+            <twig:Px:Card :flush="true" title="Factures des fournisseurs en Factur-X" meta="Elles arrivent par la plateforme à leur date ; le format se choisit au générateur, la date sur l’onglet Pièces.">
+                {% if arrivals is empty %}
+                    <twig:Px:Empty icon="files" title="Aucune facture en Factur-X" text="Le dossier modèle n’a pas de facture d’achat produite au format Factur-X.">
+                        <twig:block name="action"><twig:Px:Button href="{{ path('app_mission_documents', {id: mission.id}) }}" icon="files">Pièces de la mission</twig:Px:Button></twig:block>
+                    </twig:Px:Empty>
+                {% else %}
+                    <twig:Px:Table caption="Factures des fournisseurs en Factur-X">
+                        <thead><tr>
+                            <th scope="col">Arrive le</th>
+                            <th scope="col">Pièce</th>
+                            <th scope="col">Fournisseur</th>
+                            <th scope="col" class="px-u-right">Total TTC</th>
+                        </tr></thead>
+                        <tbody>
+                            {% for piece in arrivals %}
+                                <tr>
+                                    <td class="px-u-nowrap">{{ piece.receivedOn|date('d/m/Y') }}</td>
+                                    <td class="px-u-nowrap"><a class="px-link px-u-code" href="{{ path('app_document', {dossier: mission.template.id, id: piece.id}) }}">{{ piece.number ?? piece.fileName }}</a> <span class="px-u-muted">{{ piece.type.label }}</span></td>
+                                    <td class="px-u-fill">{{ piece.thirdParty ? piece.thirdParty.name : '' }}</td>
+                                    <td class="px-u-num">{{ piece.totalIncludingTax ? piece.totalIncludingTax|amount : '' }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                {% endif %}
+            </twig:Px:Card>
+        {% endif %}
+    </div>
+{% endblock %}

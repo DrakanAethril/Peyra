@@ -100,12 +100,20 @@ final readonly class CompanySheet
         if (null === $profitTaxRegime) {
             $draft->errors['profitTaxRegime'] = 'Choisissez le régime fiscal.';
         }
+        $rcsCity = self::oneLine($draft->rcsCity);
+        if (mb_strlen($rcsCity) > 80) {
+            $draft->errors['rcsCity'] = 'La ville du greffe tient en 80 caractères.';
+        }
+        $iban = strtoupper(self::compact($draft->iban));
+        if ('' !== $iban && 1 !== preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/', $iban)) {
+            $draft->errors['iban'] = 'Un IBAN s’écrit avec le code du pays, deux chiffres de clé, puis le numéro du compte (FR76 3000 6000 0112 3456 7890 189).';
+        }
 
         if ([] !== $draft->errors || null === $legalForm || null === $capital || null === $vatRegime || null === $profitTaxRegime) {
             return null;
         }
 
-        return new Company($denomination, $legalForm, $capital, $siret, '' === $vatNumber ? null : $vatNumber, '' === $nafCode ? null : $nafCode, $activity, $street, '' === $street2 ? null : $street2, $postalCode, $city, $vatRegime, $profitTaxRegime);
+        return new Company($denomination, $legalForm, $capital, $siret, '' === $vatNumber ? null : $vatNumber, '' === $nafCode ? null : $nafCode, $activity, $street, '' === $street2 ? null : $street2, $postalCode, $city, $vatRegime, $profitTaxRegime, '' === $rcsCity ? null : $rcsCity, '' === $iban ? null : $iban);
     }
 
     /** Replaces the company; false when nothing changed (nothing is written). */
@@ -146,6 +154,8 @@ final readonly class CompanySheet
             'city' => $company->getCity(),
             'vatRegime' => $company->getVatRegime()->value,
             'profitTaxRegime' => $company->getProfitTaxRegime()->value,
+            'rcsCity' => $company->getRcsCity() ?? '',
+            'iban' => $company->getIban() ?? '',
         ];
     }
 

@@ -1,0 +1,82 @@
+# Menuiserie Vasseur SARL - the two missions of the electronic invoicing (step 6.3k2), on the year's template, « Vasseur,
+# exercice 2026 » (31/12/2026), from the plan's prepared data (donnees/demo/missions.md: M6-C, M6-D), once the template has
+# entered the reform on 01/09/2026 (einvoicing.yaml).
+#
+# What app:dev:dossiers (development only) does with them: for each second-year class with a teacher, the year's template is
+# distributed twice more to the whole class, once per mission (launch keys `demo-einvoicing-<key>-<class>`: a mission is the
+# latest given to its distribution, so two missions are two distributions); each mission is created in the name of the class's
+# first teacher through the mission's own door, its customers' answers programmed through Mission › Facture électronique
+# (`responses`), its answer key played in the answer key's copy by the gestures below - each through the door its screen
+# uses - and recorded, then given; `plays` are its first students' work, by rank in the class's alphabetical order: the
+# gestures they make, the declared tasks they tick, whether they hand in. In production a teacher writes these missions by
+# hand: the same missions are in missions.md.
+#
+# Gestures, in the order made:
+#   deposit            every invoice validated since the entry into the reform, to a professional established in France, not
+#                      yet deposited, deposited on the platform (EInvoicePlatform::deposit);
+#   customer_answers   the mission's programmed answers written on the invoices just deposited - only in the answer key's
+#                      copy: a student's copy receives them from the platform at the deposit, whatever the date;
+#   cancel             each invoice a customer refused cancelled by its internal credit note, validated;
+#   on_receipts        a services invoice with the VAT due on receipt made (`invoice` below), validated, deposited, its
+#                      receipt entered and lettered to it;
+#   collect            the 212 Encaissée proposed on each invoice with a receipt to declare;
+#   answer_received    every invoice received answered: approved, but the one addressed to another company, refused DEST_ERR;
+#   approve_received   every invoice received approved, the one addressed to another company too (a mistake);
+#   ereporting         every period of the calendar with something to transmit and not yet transmitted, transmitted;
+#   ereporting_first   the oldest of them only.
+# Format: DemoEInvoicingMissionFile.
+
+invoice:
+  customer: C0008
+  designation: "Pose et installation, chantier de l’atelier"
+  article: SV001
+  unit: heure
+  quantity: '10'
+  price: '120,00'
+  rate: '20'
+  journal: BQ1
+  method: transfer
+
+missions:
+  - key: issue
+    title: "Émettre et suivre ses factures électroniques"
+    statement: |-
+      Nous sommes le 31/12/2026. Menuiserie Vasseur émet ses factures sur la plateforme agréée depuis le 01/09/2026, mais celles de la seconde quinzaine de décembre n’y sont pas encore.
+      1. Dans Pièces › Factures électroniques › Émises, déposez sur la plateforme les factures de décembre que le dossier n’a pas encore déposées. Seules celles d’un client professionnel établi en France y passent : la vente à un particulier se déclare par l’e-reporting.
+      2. Lisez les statuts que vos clients renvoient. Une facture refusée ne se corrige pas : annulez-la par un avoir d’annulation (interne, il n’est jamais transmis). Deux factures sont à annuler, celle d’octobre et la nouvelle.
+      3. L’Atelier Dumas EURL vous commande dix heures de pose à 120,00 € HT. Établissez la facture avec la TVA sur les encaissements, validez-la et déposez-la. Le client vous règle 1 440,00 € par virement ce jour sur le Crédit Coopératif : enregistrez le règlement (Trésorerie › Règlements), puis déclarez l’encaissement sur la facture.
+    due_days: 7
+    level: warnings
+    behaviour: post
+    modules: [accounting, documents, sales]
+    activities: [A1.2, A1.3]
+    tasks:
+      - { key: deposer, title: "Déposer les factures de décembre", instruction: "Toutes les factures à un client professionnel établi en France sont déposées sur la plateforme.", check: einvoice_deposited }
+      - { key: annuler, title: "Annuler les factures refusées", instruction: "Chaque facture refusée a son avoir d’annulation validé.", check: einvoice_cancelled }
+      - { key: encaisser, title: "Déclarer l’encaissement", instruction: "Facture de pose à TVA sur les encaissements, règlement enregistré, statut « Encaissée » transmis.", check: einvoice_collected }
+    responses:
+      - { key: r6c0001, customer: '', status: 204, delay: 0 }
+      - { key: r6c0002, customer: C0059, status: 210, delay: 0, reason: TX_TVA_ERR, comment: "Le taux de TVA ne correspond pas à la nature des travaux facturés." }
+    answer: [deposit, customer_answers, cancel, on_receipts, collect]
+    plays:
+      - { rank: 0, gestures: [deposit, cancel, on_receipts, collect], declare: [], submit: true }
+      - { rank: 1, gestures: [deposit], declare: [], submit: true }
+
+  - key: receive
+    title: "Recevoir des factures électroniques et transmettre l’e-reporting"
+    statement: |-
+      Nous sommes le 31/12/2026. La plateforme agréée a mis à la disposition de Menuiserie Vasseur quatre factures de fournisseurs en Factur-X : trois de novembre, déjà comptabilisées, et une de décembre.
+      1. Dans Pièces › Factures électroniques › Reçues, ouvrez chacune : lisez les données de son XML, contrôlez-les (l’acheteur est-il bien la société ?), puis approuvez la facture ou refusez-la en donnant le motif.
+      2. Dans Pièces › Factures électroniques › E-reporting, transmettez les décades de décembre qui comptent des opérations à déclarer (ventes à un particulier) ; une décade sans opération ne demande rien.
+    due_days: 7
+    level: warnings
+    behaviour: propose
+    modules: [accounting, documents, sales]
+    activities: [A1.5, A3.2]
+    tasks:
+      - { key: repondre, title: "Répondre aux factures reçues", instruction: "Chaque facture reçue porte votre réponse : approuvée, ou refusée avec son motif.", check: einvoice_answered }
+      - { key: ereporting, title: "Transmettre l’e-reporting de décembre", instruction: "Les décades de décembre qui ont des opérations sont transmises et acceptées.", check: ereporting_filed }
+    answer: [answer_received, ereporting]
+    plays:
+      - { rank: 0, gestures: [answer_received, ereporting], declare: [], submit: true }
+      - { rank: 1, gestures: [approve_received, ereporting_first], declare: [], submit: true }

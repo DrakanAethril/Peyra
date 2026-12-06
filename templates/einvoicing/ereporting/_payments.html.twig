@@ -1,0 +1,70 @@
+{#
+ # What a period of payments transmits (lot 6, step 6.3i): the private customers' payments by day of receipt and
+ # rate, then the payments of the invoices to professionals established abroad, invoice by invoice - each line
+ # leading to its invoices when it is read live (a frozen transmission names them). `explained` (level G): where
+ # each line comes from and why it is there.
+ #}
+{% set explained = explained ?? false %}
+<twig:Px:Card title="Encaissements de particuliers (B2C)" meta="Agrégés par jour d’encaissement et par taux de TVA, toutes taxes comprises." :flush="content.b2cPayments is not empty">
+    {% if content.b2cPayments is empty %}
+        <p class="px-u-muted">Aucun encaissement d’un particulier sur une facture à TVA sur les encaissements.</p>
+    {% else %}
+        <twig:Px:Table caption="Données de paiement B2C de la période">
+            <thead>
+                <tr>
+                    <th scope="col" class="px-u-right">Encaissé le</th>
+                    <th scope="col" class="px-u-right">Taux</th>
+                    <th scope="col" class="px-u-right">Montant encaissé</th>
+                    <th scope="col">Factures</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in content.b2cPayments %}
+                    <tr>
+                        <td class="px-u-num">{{ line.day|date_fr }}</td>
+                        <td class="px-u-num">{{ line.rate|replace({'.': ','}) }} %</td>
+                        <td class="px-u-num">{{ line.amount|amount }}</td>
+                        <td class="px-u-code">
+                            {% for source in line.sources %}{% if source.id %}<a class="px-link" href="{{ path('app_sales_document', {dossier: dossier.id, side: 'sales', id: source.id}) }}">{{ source.number }}</a>{% else %}{{ source.number }}{% endif %}{{ loop.last ? '' : ', ' }}{% endfor %}
+                            {% if explained %}<small class="px-u-muted">Facture à TVA sur les encaissements d’un client particulier : la TVA devient exigible à l’encaissement, l’e-reporting en donne le total du jour par taux, réparti comme le total TTC de la facture.</small>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    {% endif %}
+</twig:Px:Card>
+
+<twig:Px:Card title="Encaissements de l’étranger (B2B international)" meta="Facture par facture : clients professionnels établis hors de France." :flush="content.internationalPayments is not empty">
+    {% if content.internationalPayments is empty %}
+        <p class="px-u-muted">Aucun encaissement d’un professionnel établi hors de France sur une facture à TVA sur les encaissements.</p>
+    {% else %}
+        <twig:Px:Table caption="Données de paiement B2B international de la période">
+            <thead>
+                <tr>
+                    <th scope="col">Facture</th>
+                    <th scope="col" class="px-u-right">Du</th>
+                    <th scope="col" class="px-u-right">Encaissée le</th>
+                    <th scope="col">Client</th>
+                    <th scope="col">Identifiant</th>
+                    <th scope="col" class="px-u-right">Montant encaissé</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in content.internationalPayments %}
+                    <tr>
+                        <td class="px-u-code">
+                            {% if line.id %}<a class="px-link" href="{{ path('app_sales_document', {dossier: dossier.id, side: 'sales', id: line.id}) }}">{{ line.number }}</a>{% else %}{{ line.number }}{% endif %}
+                            {% if explained %}<small class="px-u-muted">Client professionnel établi hors de France : la facture ne passe pas par la plateforme, son encaissement se transmet facture par facture.</small>{% endif %}
+                        </td>
+                        <td class="px-u-num">{{ line.invoiceDate|date_fr }}</td>
+                        <td class="px-u-num">{{ line.paidOn|date_fr }}</td>
+                        <td>{{ line.party }} <small class="px-u-muted">{{ line.country }}</small></td>
+                        <td class="px-u-code">{{ line.partyId ?? '—' }}</td>
+                        <td class="px-u-num">{% for rate, amount in line.byRate %}{{ amount|amount }} <small class="px-u-muted">{{ rate|replace({'.': ','}) }} %</small>{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    {% endif %}
+</twig:Px:Card>

@@ -1,4 +1,4 @@
-{# The generator's two columns (document/generator.html.twig): the pièce described - a purchase invoice, a supplier's credit note or a till receipt (review 2.12a) -, its PDF. #}
+{# The generator's two columns (document/generator.html.twig): the pièce described - a purchase invoice, a supplier's credit note or a till receipt (review 2.12a), a PDF or a Factur-X received through the platform (step 6.3f) -, its PDF (and its XML). #}
 <div class="px-split px-split--form">
     <form method="get" action="{{ path('app_generator_dossier', {dossier: dossier.id}) }}" id="generator" class="px-stack" novalidate data-controller="focus-error">
         <twig:Px:Card title="Pièce" meta="Ce que la pièce imprime devient ses données lues.">
@@ -21,10 +21,19 @@
                 <twig:Px:Field id="orderReference" label="Référence" hint="La commande d’une facture, la facture d’origine d’un avoir." :error="order.error('orderReference')">
                     <twig:Px:Input id="orderReference" value="{{ order.orderReference }}" :error="order.error('orderReference')" class="px-u-code" maxlength="40" autocomplete="off" spellcheck="false"/>
                 </twig:Px:Field>
+                <twig:Px:Field id="format" label="Format" hint="Factur-X : la facture arrive par la plateforme agréée, son XML avec elle." :error="order.error('format')">
+                    <twig:Px:Select id="format" :options="format_options" value="{{ order.format }}" :error="order.error('format')"/>
+                </twig:Px:Field>
+                <twig:Px:Field id="category" label="Nature de l’opération" :error="order.error('category')">
+                    <twig:Px:Select id="category" :options="category_options" value="{{ order.category ?: 'goods' }}" :error="order.error('category')"/>
+                </twig:Px:Field>
+                <twig:Px:Field id="deliveryDate" label="Livraison" hint="Si elle n’est pas du jour de la facture." :error="order.error('deliveryDate')">
+                    <twig:Px:DateInput id="deliveryDate" :reference="dossier.dossierDate" :value="order.deliveryDate ? date(order.deliveryDate) : null" :error="order.error('deliveryDate')"/>
+                </twig:Px:Field>
             </div>
         </twig:Px:Card>
 
-        <twig:Px:Card title="Lignes" meta="Une remise est une ligne à prix négatif.">
+        <twig:Px:Card title="Lignes" meta="Une remise est un pourcentage de la ligne, ou une ligne à prix négatif.">
             {% if order.error('lines') %}<twig:Px:Alert tone="danger">{{ order.error('lines') }}</twig:Px:Alert>{% endif %}
             <div class="px-invoicelines">
                 {% for line in order.lines %}
@@ -32,16 +41,27 @@
                     <twig:Px:Field id="line_designation_{{ i }}" label="Désignation" :error="order.error('line.' ~ i ~ '.designation')">
                         <twig:Px:Input id="line_designation_{{ i }}" value="{{ line.designation }}" :error="order.error('line.' ~ i ~ '.designation')" maxlength="120" autocomplete="off"/>
                     </twig:Px:Field>
+                    <twig:Px:Field id="line_unit_{{ i }}" label="Unité" :error="order.error('line.' ~ i ~ '.unit')">
+                        <twig:Px:Select id="line_unit_{{ i }}" placeholder="—" :options="unit_options" value="{{ line.unit }}" :error="order.error('line.' ~ i ~ '.unit')"/>
+                    </twig:Px:Field>
                     <twig:Px:Field id="line_quantity_{{ i }}" label="Quantité" :error="order.error('line.' ~ i ~ '.quantity')">
                         <twig:Px:Input id="line_quantity_{{ i }}" value="{{ line.quantity }}" :error="order.error('line.' ~ i ~ '.quantity')" class="px-u-num" inputmode="decimal" maxlength="12" autocomplete="off"/>
                     </twig:Px:Field>
                     <twig:Px:Field id="line_price_{{ i }}" label="Prix unitaire HT" :error="order.error('line.' ~ i ~ '.price')">
                         <twig:Px:AmountInput id="line_price_{{ i }}" :value="line.price" unit="€" :error="order.error('line.' ~ i ~ '.price')"/>
                     </twig:Px:Field>
+                    <twig:Px:Field id="line_discount_{{ i }}" label="Remise %" :error="order.error('line.' ~ i ~ '.discount')">
+                        <twig:Px:Input id="line_discount_{{ i }}" value="{{ line.discount }}" :error="order.error('line.' ~ i ~ '.discount')" class="px-u-num" inputmode="decimal" maxlength="7" autocomplete="off"/>
+                    </twig:Px:Field>
                     <twig:Px:Field id="line_rate_{{ i }}" label="TVA %" :error="order.error('line.' ~ i ~ '.rate')">
                         <twig:Px:Input id="line_rate_{{ i }}" value="{{ line.rate }}" :error="order.error('line.' ~ i ~ '.rate')" class="px-u-num" inputmode="decimal" maxlength="7" autocomplete="off"/>
                     </twig:Px:Field>
                 {% endfor %}
+            </div>
+            <div class="px-fieldgrid">
+                <twig:Px:Field id="shipping" label="Port facturé HT" hint="Au taux de la première ligne ; des frais du document en Factur-X." :error="order.error('shipping')">
+                    <twig:Px:AmountInput id="shipping" :value="order.shipping" unit="€" :error="order.error('shipping')"/>
+                </twig:Px:Field>
             </div>
         </twig:Px:Card>
 
@@ -57,7 +77,7 @@
 
     <div class="px-document__viewer">
         {% if preview %}
-            <twig:Px:Viewer src="{{ preview }}" kind="pdf" name="Aperçu · {{ order.number }}"/>
+            <twig:Px:Viewer src="{{ preview }}" kind="pdf" name="Aperçu · {{ order.number }}" :badge="preview_xml ? 'Factur-X' : null" :xml="preview_xml"/>
         {% else %}
             <twig:Px:Empty title="Aperçu de la facture" text="Décrivez la facture, puis demandez son aperçu (Ctrl Entrée) : le PDF s’affiche ici tel que la pièce arrivera." icon="file-text"/>
         {% endif %}

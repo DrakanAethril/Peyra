@@ -4,8 +4,11 @@
  # at the validation; a draft prints « Brouillon » in place of its number. An invoice carries the
  # mentions of article L441-9 of the Code de commerce (due date, terms, late penalties, the 40 €
  # recovery fee). A price request, a supplier order and a receipt (step 2.4) print the supplier in
- # place of the customer; the request and the receipt print no prices. Variables: company (Company), document (SalesDocument), customer
- # ({name, lines, siren, vatNumber}), totals (SalesTotals).
+ # place of the customer; the request and the receipt print no prices. Step 6.3a: the new mentions of
+ # the e-invoicing reform - the category of the operation, the option for VAT on debits, the delivery
+ # address when it differs from the customer's. Variables: company (Company), document (SalesDocument), customer
+ # ({name, lines, siren, vatNumber}), totals (SalesTotals), category (?OperationCategory), debits_option
+ # (bool), delivery (?DeliveryAddress).
  #}
 {% extends 'doc/_document.html.twig' %}
 
@@ -25,7 +28,9 @@
         .sd__meta { display: grid; grid-template-columns: auto auto; gap: 1mm 4mm; justify-content: end; font-size: 9pt; }
         .sd__meta dt { color: #4a5562; text-align: right; }
         .sd__meta dd { margin: 0; font-weight: 600; }
-        .sd__to { align-self: flex-end; width: 80mm; padding: 3mm 4mm; border: .3mm solid #b8c0c8; }
+        .sd__parties { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; }
+        .sd__to { margin-left: auto; width: 80mm; padding: 3mm 4mm; border: .3mm solid #b8c0c8; }
+        .sd__delivery { width: 70mm; padding: 3mm 4mm; border: .2mm dashed #b8c0c8; }
         .sd__to b { display: block; font-size: 10pt; }
         .sd__label { display: block; margin-bottom: 1mm; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .08em; color: #4a5562; }
         .sd table { width: 100%; border-collapse: collapse; }
@@ -53,12 +58,12 @@
                     <p>{{ company.street }}</p>
                     {% if company.street2 %}<p>{{ company.street2 }}</p>{% endif %}
                     <p>{{ company.postalCode }} {{ company.city }}</p>
-                    <p>{{ company.legalForm.shortName }} au capital de {{ company.capital|amount_eur }} · SIRET {{ company.siret }}</p>
+                    <p>{{ company.legalForm.shortName }} au capital de {{ company.capital|amount_eur }} · SIRET {{ company.siret }}{% if company.rcsCity %} · RCS {{ company.rcsCity }}{% endif %}</p>
                     {% if company.vatNumber %}<p>TVA intracommunautaire {{ company.vatNumber }}</p>{% endif %}
                 </div>
             </div>
             <div>
-                <h1 class="sd__title">{{ type.title }}</h1>
+                <h1 class="sd__title">{{ document.internalCancellation ? 'Avoir d’annulation - non transmis' : type.title }}</h1>
                 <dl class="sd__meta">
                     <dt>Numéro</dt><dd>{{ document.number ?? 'Brouillon' }}</dd>
                     <dt>Date</dt><dd>{{ document.date|date_fr }}</dd>
@@ -68,13 +73,21 @@
             </div>
         </header>
 
-        <section class="sd__to">
-            <span class="sd__label">{{ type.value == 'delivery' ? 'Livré à' : (type.value == 'credit_note' ? 'Avoir à' : (type.invoicing ? 'Facturé à' : (type.value == 'receipt' ? 'Reçu de' : type.partyLabel))) }}</span>
-            <b>{{ customer.name }}</b>
-            {% for line in customer.lines %}<p>{{ line }}</p>{% endfor %}
-            {% if customer.siren %}<p class="sd__small">SIREN {{ customer.siren }}</p>{% endif %}
-            {% if customer.vatNumber %}<p class="sd__small">TVA intracommunautaire {{ customer.vatNumber }}</p>{% endif %}
-        </section>
+        <div class="sd__parties">
+            {% if delivery %}
+                <section class="sd__delivery">
+                    <span class="sd__label">Adresse de livraison</span>
+                    {% for line in delivery.printLines %}<p>{{ line }}</p>{% endfor %}
+                </section>
+            {% endif %}
+            <section class="sd__to">
+                <span class="sd__label">{{ type.value == 'delivery' ? (delivery ? 'Client' : 'Livré à') : (type.value == 'credit_note' ? 'Avoir à' : (type.invoicing ? 'Facturé à' : (type.value == 'receipt' ? 'Reçu de' : type.partyLabel))) }}</span>
+                <b>{{ customer.name }}</b>
+                {% for line in customer.lines %}<p>{{ line }}</p>{% endfor %}
+                {% if customer.siren %}<p class="sd__small">SIREN {{ customer.siren }}</p>{% endif %}
+                {% if customer.vatNumber %}<p class="sd__small">TVA intracommunautaire {{ customer.vatNumber }}</p>{% endif %}
+            </section>
+        </div>
 
         <table class="sd__lines">
             <thead>
@@ -141,12 +154,19 @@
 
         {% if type.value in ['invoice', 'deposit'] %}
             <footer class="sd__terms">
+                {% if category %}<p>Catégorie de l’opération : {{ category.label }}.</p>{% endif %}
+                {% if debits_option %}<p>Option pour le paiement de la taxe d’après les débits.</p>{% endif %}
                 {% if document.dueDate %}<p><b>Échéance : {{ document.dueDate|date_fr }}</b></p>{% endif %}
                 <p>Conditions de règlement : {{ document.customer.paymentTerms.label|lower }} · mode de règlement : {{ document.customer.paymentMethod.label|lower }}.</p>
                 <p>{{ document.cashDiscount ? 'Escompte de ' ~ document.cashDiscount|percent ~ ' pour paiement comptant, déduit ci-dessus.' : 'Escompte pour paiement anticipé : néant.' }}</p>
                 {% if document.vatOnReceipts %}<p>TVA acquittée sur les encaissements.</p>{% endif %}
                 <p>En cas de retard de paiement, pénalités au taux de trois fois le taux d’intérêt légal.</p>
                 <p>Indemnité forfaitaire pour frais de recouvrement due en cas de retard : 40 €.</p>
+            </footer>
+        {% elseif type.value == 'credit_note' and (category or debits_option) %}
+            <footer class="sd__terms">
+                {% if category %}<p>Catégorie de l’opération : {{ category.label }}.</p>{% endif %}
+                {% if debits_option %}<p>Option pour le paiement de la taxe d’après les débits.</p>{% endif %}
             </footer>
         {% elseif type.value == 'purchase_order' %}
             <footer class="sd__terms"><p>Merci de rappeler le numéro de cette commande sur votre bon de livraison et sur votre facture.</p></footer>

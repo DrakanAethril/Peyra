@@ -172,6 +172,7 @@ final readonly class DemoInstaller
         private EntryTemplateRepository $entryTemplates,
         private VatReturns $vatReturns,
         private VatFilings $vatFilings,
+        private DemoEInvoicing $eInvoicing,
         #[Autowire('%kernel.project_dir%/fixtures/demo')]
         private string $directory,
     ) {
@@ -344,7 +345,8 @@ final readonly class DemoInstaller
      * entries of April to December (year_2026.yaml) drafted and validated by date with every draft of the
      * dossier (the drafts of 31/03 included) - each journal numbered in the order of its days -, the letterings
      * again, both banks' statements reconciled (bank_2026.yaml), the returns of VAT of January to November
-     * filed and paid on the portal, the sales numbering where the year left it, and its card.
+     * filed and paid on the portal, the pièces of the platform and its history of September to December
+     * (einvoicing.yaml, DemoEInvoicing), the sales numbering where the year left it, and its card.
      */
     private function extendToYearEnd(int $dossierId, DemoLetteringFile $letterings, string $actor, \DateTimeImmutable $at): Dossier
     {
@@ -382,6 +384,10 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installLetterings($dossier, $letterings, $actor, true));
         $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor, false));
         $this->context->within($dossier, fn () => $this->fileVatReturns($dossier, $actor, $at));
+        // The platform last (step 6.3k): its pièces are posted to entries that exist now, its invoices adopted from them.
+        $this->context->within($dossier, fn () => $this->installDocuments($dossier, DemoDocumentFile::read($this->directory.'/einvoicing.yaml'), $actor));
+        $this->context->within($dossier, fn () => $this->installOpenPieces($dossier, DemoDocumentFile::read($this->directory.'/einvoicing.yaml', 'open_pieces'), $actor));
+        $this->context->within($dossier, fn () => $this->eInvoicing->install($dossier, DemoEInvoicingFile::read($this->directory.'/einvoicing.yaml'), $entryFile, $actor, $at));
         $dossier = $this->fresh($dossierId);
 
         return $dossier;
@@ -815,6 +821,22 @@ final readonly class DemoInstaller
             foreach ($this->invoices->generate($dossier, $invoice, $actor) as $document) {
                 $this->documents->scheduleArrival($document, $invoice->operation->date, $actor);
                 $document->posted($entry);
+            }
+        }
+        $this->entityManager->flush();
+    }
+
+    /**
+     * The pièces einvoicing.yaml leaves « à traiter » (step 6.3k2): printed by the generator, arriving on their own
+     * date, posted to no entry - the invoices a copy of the year receives on the platform and its student answers.
+     */
+    private function installOpenPieces(Dossier $dossier, DemoDocumentFile $file, string $actor): void
+    {
+        foreach ($file->orders as $index => $order) {
+            $where = 'einvoicing.yaml : open_pieces['.$index.'] ('.$order->number.')';
+            $invoice = $this->invoices->prepare($dossier, $order) ?? throw new \InvalidArgumentException($where.' : '.implode(' ', $order->errors));
+            foreach ($this->invoices->generate($dossier, $invoice, $actor) as $document) {
+                $this->documents->scheduleArrival($document, $invoice->operation->date, $actor);
             }
         }
         $this->entityManager->flush();

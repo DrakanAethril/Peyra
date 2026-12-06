@@ -142,7 +142,7 @@ final class PlayedYearTest extends WebTestCase
         $year = null;
         foreach ($container->get(DossierRepository::class)->findForStudent($this->account($client, 'louis.perret') ?? throw new \LogicException('Signed in.')) as $dossier) {
             if ($dossier->getSourceTemplate()?->getId() === $yearTemplate->getId() && [] === $container->get(ExamCandidateRepository::class)->findByDossierIds([(int) $dossier->getId()])) {
-                $year = $dossier;
+                $year ??= $dossier;
             }
         }
         self::assertNotNull($year);

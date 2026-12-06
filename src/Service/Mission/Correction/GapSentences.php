@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Mission\Correction;
 
 use App\Enum\Document\SlipNature;
+use App\Enum\Mission\EInvoicingGapType;
 use App\Enum\Mission\GapType;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
@@ -33,6 +34,29 @@ final class GapSentences
             GapType::Side => $on.'sens inversé sur '.$account,
             GapType::MissingLine => $on.'ligne '.$account.' absente',
             GapType::ExtraLine => $on.'ligne '.$account.' en trop',
+        };
+    }
+
+    /** A gap of the electronic invoicing (step 6.3j2): the invoice or the period, its line, then what differs. */
+    public static function einvoicing(EInvoicingGap $gap): string
+    {
+        $on = $gap->subject.' : '.(null === $gap->line ? '' : $gap->line.', ');
+
+        return $on.match ($gap->type) {
+            EInvoicingGapType::NotDeposited => 'facture non déposée sur la plateforme',
+            EInvoicingGapType::ExtraDeposit => 'déposée sur la plateforme sans l’être dans le corrigé',
+            EInvoicingGapType::Rejected => 'rejetée par la plateforme ('.$gap->found.')',
+            EInvoicingGapType::NotCancelled => 'refusée ou rejetée, sans avoir d’annulation',
+            EInvoicingGapType::AnswerMissing => 'aucune réponse de l’acheteur au lieu de '.$gap->expected,
+            EInvoicingGapType::AnswerDiffers => $gap->found.' au lieu de '.$gap->expected,
+            EInvoicingGapType::ReasonDiffers => 'refusée, '.$gap->found.' au lieu de '.$gap->expected,
+            EInvoicingGapType::PeriodNotFiled => 'e-reporting non déposé ('.$gap->expected.')',
+            EInvoicingGapType::PeriodLate => 'déposé le '.$gap->found.' après l’échéance du '.$gap->expected,
+            EInvoicingGapType::Amount => $gap->found.' au lieu de '.$gap->expected,
+            EInvoicingGapType::Category => 'catégorie '.$gap->found.' au lieu de '.$gap->expected,
+            EInvoicingGapType::Day => 'jour '.$gap->found.' au lieu du '.$gap->expected,
+            EInvoicingGapType::MissingLine => 'ligne absente ('.$gap->expected.')',
+            EInvoicingGapType::ExtraLine => 'ligne en trop ('.$gap->found.')',
         };
     }
 
