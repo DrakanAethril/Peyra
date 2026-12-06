@@ -91,8 +91,9 @@ final class ExamTimeScreensTest extends WebTestCase
         })();
         self::assertSame('running', $state['state']);
         self::assertSame(160, $state['grantedMinutes']);
+        // Confined to her exam dossier while her time runs (step 6.1c): « Mes dossiers » leads back to it.
         $client->request('GET', '/dossiers');
-        self::assertSelectorTextContains('main', 'Épreuve · en cours');
+        self::assertResponseRedirects('/d/'.$dossierId);
 
         // « Rendre mon travail »: the dossier is frozen.
         $client->submit($crawler->filter('form[action="/d/'.$dossierId.'/exam/submit"]')->form());

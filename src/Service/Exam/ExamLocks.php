@@ -117,7 +117,17 @@ final class ExamLocks implements ResetInterface
     /** The sentence that refuses a gesture on the dossier once its candidate started, else null. */
     public function refusal(Dossier $dossier): ?string
     {
-        return true === $this->candidateOf($dossier)?->hasStarted() ? self::STARTED : null;
+        $id = $dossier->getId();
+        if (null === $id) {
+            return null;
+        }
+        // A dossier not looked up yet is asked by a scalar read: the doors that delete (DossierEraser) must
+        // not bring back into the unit of work an exam it has just let go.
+        $started = \array_key_exists($id, $this->candidates)
+            ? true === $this->candidates[$id]?->hasStarted()
+            : $this->repository->hasStartedInDossier($id);
+
+        return $started ? self::STARTED : null;
     }
 
     /** The sentence that refuses a gesture on the dossier once its exam's first start was given, else null. */
@@ -131,9 +141,7 @@ final class ExamLocks implements ResetInterface
     /** The sentence that refuses a gesture on an exam's distribution once its first start was given, else null. */
     public function distributionRefusal(Distribution $distribution): ?string
     {
-        $session = $this->sessions->findOneByDistribution($distribution);
-
-        return null !== $session && $this->hasStarted($session) ? self::SESSION_STARTED : null;
+        return $this->repository->hasStartedInDistribution($distribution) ? self::SESSION_STARTED : null;
     }
 
     /** The exam a mission was given to, null for a mission given to an ordinary distribution. */
