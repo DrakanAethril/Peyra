@@ -69,14 +69,17 @@ final readonly class ExamProductions
      */
     private function reconciliations(Dossier $dossier, array $key): array
     {
-        $links = [];
-        foreach ($this->context->within($dossier, fn (): array => $this->statements->findLatestFirst($dossier)) as $statement) {
-            if ($statement->isReconciled()) {
-                $links[] = new ExamProductionLink(\sprintf('État de rapprochement · %s n° %d', $statement->getJournal()->getLabel(), $statement->getNumber()), 'app_bank_reconciliation_pdf', $key + ['id' => (int) $statement->getId()]);
+        // Journal and employee are lazy associations: they are read inside the context, never after it.
+        return $this->context->within($dossier, function () use ($dossier, $key): array {
+            $links = [];
+            foreach ($this->statements->findLatestFirst($dossier) as $statement) {
+                if ($statement->isReconciled()) {
+                    $links[] = new ExamProductionLink(\sprintf('État de rapprochement · %s n° %d', $statement->getJournal()->getLabel(), $statement->getNumber()), 'app_bank_reconciliation_pdf', $key + ['id' => (int) $statement->getId()]);
+                }
             }
-        }
 
-        return $links;
+            return $links;
+        });
     }
 
     /**
@@ -86,15 +89,16 @@ final readonly class ExamProductions
      */
     private function payslipLinks(Dossier $dossier, array $key): array
     {
-        $links = [];
-        $payslips = $this->context->within($dossier, fn (): array => $this->payslips->payslipsOf($dossier, $this->payslips->month($dossier)));
-        foreach ($payslips as $payslip) {
-            if ($payslip->isValidated()) {
-                $employee = $payslip->getEmployee();
-                $links[] = new ExamProductionLink('Bulletin de paie · '.$employee->getFullName(), 'app_payroll_payslip_pdf', $key + ['number' => $employee->getRegistrationNumber()]);
+        return $this->context->within($dossier, function () use ($dossier, $key): array {
+            $links = [];
+            foreach ($this->payslips->payslipsOf($dossier, $this->payslips->month($dossier)) as $payslip) {
+                if ($payslip->isValidated()) {
+                    $employee = $payslip->getEmployee();
+                    $links[] = new ExamProductionLink('Bulletin de paie · '.$employee->getFullName(), 'app_payroll_payslip_pdf', $key + ['number' => $employee->getRegistrationNumber()]);
+                }
             }
-        }
 
-        return $links;
+            return $links;
+        });
     }
 }

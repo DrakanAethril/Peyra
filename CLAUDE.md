@@ -1378,6 +1378,7 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   door that decides on the time refreshes the **session** under that lock, not only the candidate: a suspension or an
   extension another request wrote moves the deadline, and refreshing the candidate leaves the session's collections stale
   (step 6.5b, `ExamTimeTest` runs the rival request on a second kernel).
+- A lazy association (a statement's journal, a payslip's employee) is read inside `DossierContext::within()`, never after it: the hand-in PDF died on it once (step 6.5c, `ExamHandInScreensTest`).
 - **What an exam cuts** (step 6.1c): the session's level and behaviour come before the student's and the mission's
   (`StudentAssistanceLevels`, `MissionBehaviours`); guided entry is closed in an exam dossier
   (`CurrentMission::guidedEntryOpen()`, the one question the entry screens ask). `ExamConfinement` (kernel.request,
