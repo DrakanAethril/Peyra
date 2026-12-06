@@ -172,6 +172,7 @@ final readonly class DemoInstaller
         private EntryTemplateRepository $entryTemplates,
         private VatReturns $vatReturns,
         private VatFilings $vatFilings,
+        private DemoEInvoicing $eInvoicing,
         #[Autowire('%kernel.project_dir%/fixtures/demo')]
         private string $directory,
     ) {
@@ -344,7 +345,8 @@ final readonly class DemoInstaller
      * entries of April to December (year_2026.yaml) drafted and validated by date with every draft of the
      * dossier (the drafts of 31/03 included) - each journal numbered in the order of its days -, the letterings
      * again, both banks' statements reconciled (bank_2026.yaml), the returns of VAT of January to November
-     * filed and paid on the portal, the sales numbering where the year left it, and its card.
+     * filed and paid on the portal, the pièces of the platform and its history of September to December
+     * (einvoicing.yaml, DemoEInvoicing), the sales numbering where the year left it, and its card.
      */
     private function extendToYearEnd(int $dossierId, DemoLetteringFile $letterings, string $actor, \DateTimeImmutable $at): Dossier
     {
@@ -382,6 +384,9 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installLetterings($dossier, $letterings, $actor, true));
         $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor, false));
         $this->context->within($dossier, fn () => $this->fileVatReturns($dossier, $actor, $at));
+        // The platform last (step 6.3k): its pièces are posted to entries that exist now, its invoices adopted from them.
+        $this->context->within($dossier, fn () => $this->installDocuments($dossier, DemoDocumentFile::read($this->directory.'/einvoicing.yaml'), $actor));
+        $this->context->within($dossier, fn () => $this->eInvoicing->install($dossier, DemoEInvoicingFile::read($this->directory.'/einvoicing.yaml'), $entryFile, $actor, $at));
         $dossier = $this->fresh($dossierId);
 
         return $dossier;

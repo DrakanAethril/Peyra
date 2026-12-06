@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Service\Dossier\Demo;
+
+use App\Enum\EInvoicing\LifecycleStatus;
+use App\Service\Dossier\Demo\DemoDocumentFile;
+use App\Service\Dossier\Demo\DemoEInvoicingFile;
+use PHPUnit\Framework\TestCase;
+
+/** `fixtures/demo/einvoicing.yaml` is read whole and strictly (step 6.3k). */
+final class DemoEInvoicingFileTest extends TestCase
+{
+    private const string FILE = __DIR__.'/../../../../fixtures/demo/einvoicing.yaml';
+
+    public function testTheShippedFileReadsWhole(): void
+    {
+        $file = DemoEInvoicingFile::read(self::FILE);
+
+        self::assertSame('2026-09-01', $file->issuingFrom->format('Y-m-d'));
+        self::assertSame('2026-09-01', $file->eReportingFrom->format('Y-m-d'));
+        self::assertSame('2026-12-14', $file->depositUntil->format('Y-m-d'));
+        self::assertSame('2026-11-30', $file->eReportingUntil->format('Y-m-d'));
+        self::assertSame([204, 205], array_map(static fn (array $step): int => $step['status']->value, $file->answers));
+        self::assertSame(LifecycleStatus::Disputed, $file->exceptions['FV-2026-0141'][1]['status']);
+        self::assertSame('TX_TVA_ERR', $file->exceptions['FV-2026-0154'][1]['reason']);
+        self::assertSame(['2026-10-11' => 6], $file->late);
+    }
+
+    public function testItsPiecesReadThroughTheGeneratorsOwnReader(): void
+    {
+        $pieces = DemoDocumentFile::read(self::FILE);
+
+        self::assertSame(['CW-INV-261001', 'HAR-2026-0231', 'FA-2611-0457', 'PRL-26-02874', 'FM-2026-0911'], array_map(static fn ($order): string => $order->number, $pieces->orders));
+        self::assertSame(['', '', 'facturx', 'facturx', 'facturx'], array_map(static fn ($order): string => $order->format, $pieces->orders));
+    }
+
+    public function testAnUnknownStatusOrABadDayRefusesTheFile(): void
+    {
+        self::assertStringContainsString('statut 299 inconnu', $this->refusal(['answers' => [['status' => 299, 'after' => 1]]]));
+        self::assertStringContainsString('settings.issuing_from', $this->refusal(['settings' => ['issuing_from' => '01/09/2026']]));
+        self::assertStringContainsString('late.2026-10-11', $this->refusal(['late' => ['2026-10-11' => 0]]));
+        self::assertStringContainsString('exceptions.FV-2026-0141', $this->refusal(['exceptions' => ['FV-2026-0141' => ['x' => 1]]]));
+    }
+
+    /** @param array<string, mixed> $change what replaces the shipped file's keys */
+    private function refusal(array $change): string
+    {
+        $data = [
+            'settings' => ['issuing_from' => '2026-09-01', 'ereporting_from' => '2026-09-01', 'platform_name' => 'P', 'platform_number' => '0238'],
+            'deposit_until' => '2026-12-14',
+            'ereporting_until' => '2026-11-30',
+            'answers' => [['status' => 204, 'after' => 1]],
+            ...$change,
+        ];
+        $path = tempnam(sys_get_temp_dir(), 'einv');
+        \assert(false !== $path);
+        file_put_contents($path, json_encode($data, \JSON_THROW_ON_ERROR));
+        try {
+            DemoEInvoicingFile::read($path);
+        } catch (\InvalidArgumentException $refusal) {
+            return $refusal->getMessage();
+        } finally {
+            unlink($path);
+        }
+
+        return 'accepted';
+    }
+}

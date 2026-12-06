@@ -1781,6 +1781,13 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   made (`$einvoicingBaseline`, keys left out on both sides). `EInvoicingCorrections` → `EInvoicingComparator` (pure) gives
   typed `EInvoicingGap`s merged into the copy's gaps (view by error, « Même écart ») and a section of the copy; a P1/P3
   activity's proposal counts them (`PositioningProposal::withEInvoicing()`). The student sees none of it.
+- **The demonstration on the platform** (6.3k1, `fixtures/demo/einvoicing.yaml`, `DemoEInvoicing`): the year template enters the
+  reform on 01/09/2026 (PME, by anticipation) and its sales invoices from then are **adopted** - validated invoices of the sales
+  module linked to the entry they already had (lines read from its credits: no amount moves) - then deposited, answered and
+  e-reported by moving the dossier's date from one event to the next (put back on 31/12). A customer's answer a template
+  holds is `EInvoicePlatform::recordCustomerAnswer()` (emitter buyer, no author), never a teacher's status. The file's
+  `deposit_until` / `ereporting_until` leave December to the missions; the refused invoice awaits its internal credit note
+  (it would move the books). Chalets Muller and CadWood carry an identifier now: without it the e-reporting says REJ_SEMAN.
 
 ## Teachers' help (built at step 7.1)
 
