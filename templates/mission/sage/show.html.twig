@@ -42,12 +42,15 @@
             <twig:Px:Alert tone="info" title="Le dépôt se fabrique">Vous pouvez quitter cette page : il continue. {{ count }} {{ report.written > 1 ? 'seront reprises' : 'sera reprise' }}.</twig:Px:Alert>
         {% endif %}
 
+        {# A failed deposit took no entry: its figures would claim a result nobody has. #}
+        {% if deposit.state.value != 'failed' %}
         <div class="px-kpis">
             <twig:Px:Kpi label="Écritures reprises" :value="report.written"/>
             <twig:Px:Kpi label="Déjà dans le dossier de départ" :value="report.present"/>
             <twig:Px:Kpi label="Absentes de l’export" :value="report.absent" :state="report.absent > 0 ? 'alert' : null"/>
             <twig:Px:Kpi label="Écartées" :value="report.setAside|length" :state="report.setAside is not empty ? 'alert' : null"/>
         </div>
+        {% endif %}
 
         {% if report.setAside is not empty %}
             <twig:Px:Card :flush="true" title="Écartées" meta="{{ report.setAside|length }} · non reprises, comptées manquantes à la correction">

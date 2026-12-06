@@ -108,6 +108,9 @@ final class MissionSageScreenTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Aucun dépôt', $crawler->filter('main')->text());
         self::assertSelectorExists('a[href="/d/'.$copy->getId().'/mission/sage"]');
+        // The deposit link sits in the Sage column, not in the actions: the row must fit at 1440 px.
+        self::assertCount(1, $crawler->filter('td a[href="/d/'.$copy->getId().'/mission/sage"]'));
+        self::assertCount(0, $crawler->filter('td.px-u-right a[href="/d/'.$copy->getId().'/mission/sage"]'));
 
         $this->deposit($client, $assignment, $copy);
         $crawler = $client->request('GET', '/teacher/missions/'.$assignment->getId().'/follow');
