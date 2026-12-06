@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Service\Exam;
 
 use App\Enum\Accounting\AccountingBehaviour;
-use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Exam\ExamKind;
+use App\Service\Shared\Assistance\StudentAssistanceLevels;
 use App\Service\Shared\DateValue;
 use App\Service\Shared\PostValue;
 use App\Service\Shared\QueryValue;
@@ -47,7 +47,7 @@ final readonly class ExamChoices
     /** The first display: a mock exam of two hours, today, at « Aucun filet » and « Laisser saisir ». */
     public static function first(\DateTimeImmutable $today): self
     {
-        return new self(null, ExamKind::Mock->value, '', (string) self::DEFAULT_DURATION, $today->format('Y-m-d'), '', null, [], AssistanceLevel::None->value, AccountingBehaviour::LetEnter->value, '', []);
+        return new self(null, ExamKind::Mock->value, '', (string) self::DEFAULT_DURATION, $today->format('Y-m-d'), '', null, [], StudentAssistanceLevels::EXAM_DEFAULT->value, AccountingBehaviour::LetEnter->value, '', []);
     }
 
     public static function fromQuery(Request $request, \DateTimeImmutable $today): self

@@ -1354,6 +1354,18 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   student reads their gaps through `StudentCorrection` alone, after publication (AnswerKeyStaysHomeTest checks both).
   Only the decision is stored (`MissionAssessment`: a level per activity, a comment).
 
+## Exam mode (from step 6.1a)
+
+- **Domain `Exam`** (lot 6): `ExamSession` (a teacher's mission played by a class of the current year, its own
+  `Distribution` made at the preparation - a fresh copy per candidate - and its own `MissionAssignment`), `ExamCandidate`
+  (copy, extra time in percent, real-time facts), `ExamSuspension`, `ExamExtension`, `ExamEvent` (the exam's journal,
+  `AppendOnly`): global, never copied. `ExamSessions` is the one door (prepare, update and extra time until the first start,
+  delete before it), `ExamJournal` writes the journal for the doors only (`ExamDoorsTest`); `ExamSessionVoter::MANAGE` is the
+  author's alone. Times are the server's, passed as `now`. `MissionAssignments::give()` refuses an exam's distribution;
+  Classe › Missions hides the exam's mission; the distribution's « Retirer » screen sends back to the exam.
+- A copy made or stopped is announced by `DistributionRunner` as `DistributionCopyFinished` (`ExamCopyListener` → journal).
+- `User::$extraTimePercent` (Fiche étudiant › Aménagements, `StudentAssistance::setExtraTime()`) is only proposed at a preparation.
+
 ## Référentiel and assistance levels (built at step 2.8)
 
 - **The référentiel is versioned data**, `config/referential/bts-cg.yaml` (edition 2014: four exams,
