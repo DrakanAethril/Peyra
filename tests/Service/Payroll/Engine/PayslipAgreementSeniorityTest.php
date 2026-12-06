@@ -116,7 +116,7 @@ final class PayslipAgreementSeniorityTest extends TestCase
         return new PayslipEmployee('Salarié', false, ContractType::Permanent, $hours, Money::euros($salary), null === $withholding ? null : BigDecimal::of($withholding), new \DateTimeImmutable($hiredOn));
     }
 
-    /** @param array<string, string> $rates */
+    /** @param array<array-key, string> $rates the rubrique's code (a numeric key) and its rate */
     private function payslip(PayslipEmployee $employee, string $level, array $rates = [], ?PayslipAdjustments $adjustments = null): Payslip
     {
         $snapshot = self::withAgreement('2026-01-31');

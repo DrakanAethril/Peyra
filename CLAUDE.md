@@ -1915,6 +1915,11 @@ Reach for these rather than re-implement them; each has its test.
   a type or form that enters with a later convention adds its own fragment, or the fiche fails on it. The DSN's
   preparatory state carries the IDCC (`DsnPreparation::NO_AGREEMENT` « 9999 » without one) and, per contract, the
   category and the level; the cahier technique's rubric numbers are still not written (A-VERIFIER).
+  A **conventional rubrique** is one whose rate has `PayrollRateSource::Agreement` (key = the clause type, its base
+  names the clause, `PayrollBase::agreementClause()`): 1015, the seniority bonus by grid (`AgreementSeniority`, pure;
+  mode `minimum` against 1010). It is in `standard-plan.yaml` but installed only with an agreement carrying its
+  clause, never a « missing standard » rubrique; « Ajouter les rubriques de la convention » (`installAgreement()`)
+  adds it later. Tests' `StandardPlanFixture` gives the plan without them (`withAgreement: true` to have them).
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'
   (`teacher/_settings_tabs.html.twig`). The list is a millésime (every version applying on a day of
