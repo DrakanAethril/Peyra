@@ -264,9 +264,14 @@ Ce qui compte dans ce bloc :
   (`client_max_body_size 64m`), PHP (`upload_max_filesize = 64M`, `post_max_size = 65M`, dans
   `frankenphp/conf.d/10-app.ini`), puis la politique d'envoi de Peyra, qui refuse avec un message.
   PHP est réglé à la hauteur de nginx : tout ce que nginx laisse passer atteint Peyra, qui sait dire
-  pourquoi il refuse. Le dépôt des exports Sage d'une classe envoie un fichier par étudiant en une requête :
-  `max_file_uploads = 100` (le défaut de PHP, 20, jetterait les suivants sans rien dire). En dessous, PHP jetterait le corps sans rien dire (FrankenPHP répond alors 200
+  pourquoi il refuse. En dessous, PHP jetterait le corps sans rien dire (FrankenPHP répond alors 200
   avec une page HTML, comme Formatool l'a constaté). On change les trois ensemble ou aucun.
+- **Le dépôt des exports Sage d'une classe** envoie un fichier par étudiant en une seule requête :
+  `max_file_uploads = 100` (le défaut de PHP, 20, jetterait les suivants sans rien dire). Mesuré pour
+  35 étudiants (étape 8.11) : 4 Mo pour les exports d'un trimestre de Menuiserie Vasseur, 17 Mo pour
+  ceux d'une année entière (482 Ko chacun), bien sous les 64 Mo de nginx ; la fabrication des 35 dépôts
+  prend une vingtaine de secondes, en tâche de fond. Une classe dont les exports dépasseraient 64 Mo
+  (un fichier en compte 10 Mo au plus) se dépose en deux envois, le premier confirmé avant le second.
 - **HSTS** est envoyé par Peyra lui-même (`compose.prod.yaml`) ; nginx n'a pas à l'ajouter.
 
 ## Le compartiment S3 (Terraform)
