@@ -16,12 +16,13 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Installs the millésime files (config/regulatory/<année>.yaml): run by every deployment
+ * Installs the millésime files (config/regulatory/<année>.yaml) and the conventions' files
+ * (config/regulatory/conventions/idcc-<idcc>.yaml): run by every deployment
  * (docs/production.md), harmless to run again - it only adds what is missing or changed, and
  * never overwrites a value an administrator entered (App\Service\Regulatory\RegulatorySync).
  * Not scheduled.
  */
-#[AsCommand(name: 'app:regulatory:sync', description: 'Installe les millésimes réglementaires du dépôt (config/regulatory)')]
+#[AsCommand(name: 'app:regulatory:sync', description: 'Installe les millésimes réglementaires et les conventions collectives du dépôt (config/regulatory)')]
 final class RegulatorySyncCommand extends Command
 {
     use SharedLockableTrait;

@@ -13,6 +13,9 @@ enum AuditAction: string
     /** A millésime file installed by app:regulatory:sync: values added, superseded, kept. */
     case RegulatoryFileInstalled = 'regulatory.file_installed';
 
+    /** A convention's file installed by app:regulatory:sync: its clauses, header and grid. */
+    case AgreementFileInstalled = 'regulatory.agreement_installed';
+
     /** A dated value entered by an administrator under Paramètres réglementaires. */
     case RegulatoryValueAdded = 'regulatory.value_added';
 
@@ -454,6 +457,7 @@ enum AuditAction: string
     {
         return match ($this) {
             self::RegulatoryFileInstalled => 'Millésime réglementaire installé',
+            self::AgreementFileInstalled => 'Convention collective installée',
             self::RegulatoryValueAdded => 'Valeur réglementaire datée ajoutée',
             self::DossierCreated => 'Dossier créé',
             self::DossierOpened => 'Dossier ouvert',

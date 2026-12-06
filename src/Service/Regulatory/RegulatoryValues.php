@@ -7,7 +7,9 @@ namespace App\Service\Regulatory;
 use App\Entity\Identity\User;
 use App\Entity\Regulatory\RegulatoryValue;
 use App\Enum\Audit\AuditAction;
+use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Service\Audit\AuditTrail;
+use App\Service\Payroll\Agreement\AgreementClauseForms;
 use App\Service\Shared\DecimalParseError;
 use App\Service\Shared\DecimalParser;
 use App\Service\Shared\FrenchFormat;
@@ -25,7 +27,7 @@ final readonly class RegulatoryValues
 {
     private const int NOTE_MAX = 2000;
 
-    public function __construct(private EntityManagerInterface $entityManager, private AuditTrail $auditTrail)
+    public function __construct(private EntityManagerInterface $entityManager, private AuditTrail $auditTrail, private CollectiveAgreementRepository $agreements)
     {
     }
 
@@ -53,6 +55,9 @@ final readonly class RegulatoryValues
         }
         if (mb_strlen($note) > self::NOTE_MAX) {
             $draft->errors['note'] = \sprintf('La note tient en %d caractères.', self::NOTE_MAX);
+        }
+        if ([] === $draft->errors && null !== ($formProblems = $this->agreementFormProblems($draft->base, $tree))) {
+            $draft->errors['form'] = 'Cette valeur ne respecte pas la forme de sa clause : '.implode(' ; ', $formProblems);
         }
         if ([] !== $draft->errors) {
             return null;
@@ -83,6 +88,27 @@ final readonly class RegulatoryValues
         $this->entityManager->flush();
 
         return $value;
+    }
+
+    /**
+     * A convention's clause keeps the form its type checks at the synchronisation (conception § 16.1):
+     * the faults of the value typed, or null when the key is no clause or the value holds its form.
+     *
+     * @param Node $tree
+     *
+     * @return non-empty-list<string>|null
+     */
+    private function agreementFormProblems(RegulatoryValue $base, string|bool|array|null $tree): ?array
+    {
+        $idcc = $base->getAgreementIdcc();
+        $agreement = null === $idcc ? null : $this->agreements->findOneByIdcc($idcc);
+        $clause = $agreement?->clauseOf($base->getKey());
+        if (null === $agreement || null === $clause) {
+            return null;
+        }
+        $problems = AgreementClauseForms::problems($clause, $tree, $agreement->getCategoryCodes(), $agreement->getLevelCodes());
+
+        return [] === $problems ? null : $problems;
     }
 
     /**
