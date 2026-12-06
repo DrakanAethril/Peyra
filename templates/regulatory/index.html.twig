@@ -1,7 +1,7 @@
 {#
  # Paramètres › Paramètres réglementaires (design-ux.md § 3.3, gabarit L): the values of one
- # millésime - every dated value applying on at least one day of the year -, filtered by domain and
- # searched, each opening its sheet. Filters in GET, kept in the address.
+ # millésime - every dated value applying on at least one day of the year -, filtered by domain (the
+ # conventions' clauses also by convention, chips shown once that domain is chosen) and searched, each opening its sheet. Filters in GET, kept in the address.
  #}
 {% extends 'regulatory/_layout.html.twig' %}
 
@@ -17,17 +17,21 @@
             <twig:Px:Empty icon="scale" title="Aucune valeur réglementaire installée" text="Taux, plafonds, seuils et barèmes arrivent avec les modules qui les lisent : la TVA et la fiscalité, puis la paie. Chaque déploiement installe les millésimes du dépôt ; un administrateur les complète ici, date par date."/>
         </twig:Px:Card>
     {% else %}
-        {% set keep = {year: year, domain: domain ? domain.value : null, q: search ?: null} %}
+        {% set keep = {year: year, domain: domain ? domain.value : null, idcc: idcc, q: search ?: null} %}
         <twig:Px:Tabs label="Millésimes" :tabs="millesimes|map(m => {label: 'Millésime ' ~ m, href: path('app_regulatory', keep|merge({year: m})), current: m == year})"/>
 
         <twig:Px:Card :flush="true">
             <twig:Px:Filters action="{{ path('app_regulatory') }}" search="{{ search }}" searchLabel="Clé ou libellé">
                 <twig:Px:FilterChip label="Tous les domaines" href="{{ path('app_regulatory', keep|merge({domain: null})) }}" :count="counts['']" :current="domain is null"/>
                 {% for each in domains %}
-                    <twig:Px:FilterChip label="{{ each.label }}" href="{{ path('app_regulatory', keep|merge({domain: each.value})) }}" :count="counts[each.value]" :current="domain == each"/>
+                    <twig:Px:FilterChip label="{{ each.label }}" href="{{ path('app_regulatory', keep|merge({domain: each.value, idcc: null})) }}" :count="counts[each.value]" :current="domain == each and idcc is null"/>
+                {% endfor %}
+                {% for convention in conventions %}
+                    <twig:Px:FilterChip label="IDCC {{ convention.idcc }} · {{ convention.shortTitle }}" href="{{ path('app_regulatory', keep|merge({idcc: convention.idcc})) }}" :count="convention_counts[convention.idcc]" :current="idcc == convention.idcc"/>
                 {% endfor %}
                 <input type="hidden" name="year" value="{{ year }}">
                 {% if domain %}<input type="hidden" name="domain" value="{{ domain.value }}">{% endif %}
+                {% if idcc %}<input type="hidden" name="idcc" value="{{ idcc }}">{% endif %}
             </twig:Px:Filters>
             {% if value_rows is empty %}
                 <twig:Px:Empty icon="scale" title="Aucune valeur" text="{{ search ? 'Aucune valeur de ' ~ year ~ ' ne correspond à cette recherche.' : 'Aucune valeur de ce domaine ne s’applique en ' ~ year ~ '.' }}"/>

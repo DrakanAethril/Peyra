@@ -39,6 +39,7 @@ use App\Entity\Mission\MissionStart;
 use App\Entity\Mission\SageDeposit;
 use App\Entity\Mission\SageDepositBatch;
 use App\Entity\Mission\SageMissionCorrespondence;
+use App\Entity\Payroll\CollectiveAgreement;
 use App\Entity\Regulatory\RegulatoryValue;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -59,6 +60,9 @@ final class DossierOwnedEntitiesTest extends KernelTestCase
         DirectoryGroupMapping::class, AuthorizedTeacher::class, LoginEvent::class, AdministrationEvent::class,
         // Dated regulatory values: common to the institution, read at each dossier's date.
         RegulatoryValue::class,
+        // The delivered collective agreements (header, categories, grid), installed by app:regulatory:sync
+        // like the regulatory values their clauses are (lot 9, step 9A.2).
+        CollectiveAgreement::class,
         // The generic audit trail: a line names its subject (a dossier among others).
         AuditEvent::class,
         // The dossier itself, and who enters it besides its owner: read by DossierVoter before any context.

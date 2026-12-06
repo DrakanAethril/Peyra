@@ -27,7 +27,8 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * The value is RegulatoryTree's canonical JSON, numbers as exact decimal texts (no float column,
  * no float in it either). `millesime` is the file a row came from, or the year of its effective
- * date when an administrator entered it: the screen's filter.
+ * date when an administrator entered it or when it is a convention's clause (domain `agreement`,
+ * whose files are no millésimes): the screen's filter.
  *
  * @phpstan-import-type Node from RegulatoryTree
  */
@@ -127,6 +128,12 @@ class RegulatoryValue implements AppendOnly
     public function getDomain(): ?RegulatoryDomain
     {
         return RegulatoryDomain::ofKey($this->key);
+    }
+
+    /** « 3222 » for a convention's clause (« agreement.idcc_3222.notice »), null for any other value. */
+    public function getAgreementIdcc(): ?string
+    {
+        return 1 === preg_match('/^agreement\.idcc_(\d{4})\./', $this->key, $match) ? $match[1] : null;
     }
 
     public function getLabel(): string

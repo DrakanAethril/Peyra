@@ -17,7 +17,7 @@ use Symfony\Component\Yaml\Yaml;
  *     millesime: 2026
  *     consulted_on: 2026-11-27          # optional, the date of the research
  *     entries:
- *       - key: social.smic_hourly       # <domain>.<name>, snake_case; a domain of RegulatoryDomain
+ *       - key: social.smic_hourly       # <domain>.<name>, snake_case; social or fiscal (RegulatoryDomain)
  *         label: SMIC horaire brut
  *         value: 12.02                  # a number, a text, or a structure of them
  *         unit: EUR/heure
@@ -184,11 +184,15 @@ final class RegulatoryFile
 
     private static function domainProblem(string $key): ?string
     {
-        if (null !== RegulatoryDomain::ofKey($key)) {
+        $domain = RegulatoryDomain::ofKey($key);
+        if (\in_array($domain, RegulatoryDomain::ofMillesimeFiles(), true)) {
             return null;
         }
+        if (RegulatoryDomain::Agreement === $domain) {
+            return 'une clause de convention s’écrit dans config/regulatory/conventions/idcc-<idcc>.yaml, pas dans un millésime.';
+        }
 
-        return \sprintf('domaine inconnu « %s » (domaines : %s).', explode('.', $key)[0], implode(', ', array_map(static fn (RegulatoryDomain $d): string => $d->value, RegulatoryDomain::cases())));
+        return \sprintf('domaine inconnu « %s » (domaines : %s).', explode('.', $key)[0], implode(', ', array_map(static fn (RegulatoryDomain $d): string => $d->value, RegulatoryDomain::ofMillesimeFiles())));
     }
 
     private static function text(mixed $value): ?string

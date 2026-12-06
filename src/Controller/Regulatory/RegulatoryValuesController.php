@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller\Regulatory;
 
+use App\Entity\Payroll\CollectiveAgreement;
 use App\Enum\Regulatory\RegulatoryDomain;
+use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Service\Regulatory\RegulatoryCatalogue;
 use App\Service\Regulatory\RegulatoryListing;
 use App\Service\Shared\ListPage;
@@ -18,7 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Paramètres › Paramètres réglementaires (design-ux.md §§ 2.6 and 3.3): the list of the values of a
- * millésime, filtered by domain and searched, and the sheet of one key with its dated values and
+ * millésime, filtered by domain (the conventions' clauses also by convention) and searched, and the sheet of one key with its dated values and
  * their corrections. Every teacher reads them; only administrators write (RegulatoryValueEntryController).
  */
 #[Route('/teacher/regulatory')]
@@ -28,7 +30,7 @@ final class RegulatoryValuesController extends AbstractController
     public const string KEY = '[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+';
 
     #[Route('', name: 'app_regulatory', methods: ['GET'])]
-    public function index(Request $request, RegulatoryCatalogue $catalogue, ClockInterface $clock): Response
+    public function index(Request $request, RegulatoryCatalogue $catalogue, CollectiveAgreementRepository $agreements, ClockInterface $clock): Response
     {
         $histories = $catalogue->histories();
         $millesimes = RegulatoryListing::years($histories);
@@ -40,8 +42,13 @@ final class RegulatoryValuesController extends AbstractController
         }
         $domain = RegulatoryDomain::tryFrom(QueryValue::trimmed($request, 'domain'));
         $search = QueryValue::trimmed($request, 'q');
+        // The conventions' clauses are filtered by convention, within their domain only.
+        $conventions = RegulatoryDomain::Agreement === $domain ? $agreements->findAllByIdcc() : [];
+        $idccs = array_map(static fn (CollectiveAgreement $agreement): string => $agreement->getIdcc(), $conventions);
+        $idcc = QueryValue::trimmed($request, 'idcc');
+        $idcc = \in_array($idcc, $idccs, true) ? $idcc : null;
 
-        $listing = RegulatoryListing::of($histories, $year, $domain, $search);
+        $listing = RegulatoryListing::of($histories, $year, $domain, $search, $idcc);
         $page = ListPage::fromRequest($request, 'regulatory.values')->within($listing->total);
 
         return $this->render('regulatory/index.html.twig', [
@@ -53,6 +60,9 @@ final class RegulatoryValuesController extends AbstractController
             'year' => $year,
             'domain' => $domain,
             'domains' => RegulatoryDomain::cases(),
+            'conventions' => $conventions,
+            'idcc' => $idcc,
+            'convention_counts' => RegulatoryListing::agreementCounts($histories, $year, $search, $idccs),
             'search' => $search,
         ]);
     }

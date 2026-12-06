@@ -1,6 +1,8 @@
-{# Who wrote a RegulatoryValue (`value`) and when: a millésime file, or an administrator. #}
+{# Who wrote a RegulatoryValue (`value`) and when: a millésime file, a convention's file, or an administrator. #}
 {%- if value.recordedBy -%}
     {{ value.recordedBy.displayName }}<br><span class="px-u-muted">le {{ value.recordedAt|date_fr }} à {{ value.recordedAt|clock }}</span>
+{%- elseif value.agreementIdcc -%}
+    Convention IDCC {{ value.agreementIdcc }}<br><span class="px-u-muted">installée le {{ value.recordedAt|date_fr }}</span>
 {%- else -%}
     Millésime {{ value.millesime }}<br><span class="px-u-muted">installé le {{ value.recordedAt|date_fr }}</span>
 {%- endif -%}

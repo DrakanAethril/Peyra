@@ -71,7 +71,7 @@ sign-in, as in production):
 ```console
 docker compose exec php bin/console doctrine:migrations:migrate -n
 docker compose exec php bin/console app:dev:school           # dev and test only: years, classes, mapping, teachers
-docker compose exec php bin/console app:regulatory:sync      # installs config/regulatory/<année>.yaml
+docker compose exec php bin/console app:regulatory:sync      # installs config/regulatory/<année>.yaml and conventions/
 docker compose exec php bin/console app:demo:install         # Menuiserie Vasseur, a template of the common library
 docker compose exec php bin/console app:dev:dossiers         # dev and test only, after the students' first sign-in: their own copy
 ```
@@ -102,7 +102,7 @@ Application commands (`src/Command/`). **Five are scheduled** (`app:restore-poin
 
 | Command | Role |
 |---|---|
-| `app:regulatory:sync [--dry-run]` | Installs the millésime files `config/regulatory/<année>.yaml`; only ever adds rows, never over an administrator's value. **Every deploy runs it** |
+| `app:regulatory:sync [--dry-run]` | Installs the millésime files `config/regulatory/<année>.yaml`, then the conventions `conventions/idcc-<idcc>.yaml`; only ever adds rows, never over an administrator's value. **Every deploy runs it** |
 | `app:ldap:check [login]` | **Diagnostic.** Says whether the directory answers and the service account binds, and how a person is read (DN, groups, the entry rule's decision), without printing a secret |
 | `app:pdf:check`, `app:storage:check` | **Diagnostics.** Whether Gotenberg answers and produces a one-page PDF; whether the dossiers' storage writes, reads, lists and deletes one file of its own under `healthcheck/` (the operations the bucket's IAM policy grants). Non-zero exit on failure, no secret printed. `docs/production.md`, « Vérifier que tout va bien » |
 | `app:dev:school` | **Development and test only.** 2025-2026 and 2026-2027 (current), BTS CG 1 and 2, the mapping `cg-1`/`cg-2`, the teachers of the classes |
@@ -1896,6 +1896,12 @@ Reach for these rather than re-implement them; each has its test.
   `App\Service\Payroll\Agreement\AgreementFile` (header, categories, grid, entries with a `clause` of
   `AgreementClauseType`), each value checked by its type's forms (`AgreementClauseForms`). A type or a form
   enters the code with the first convention that uses it; a file carrying one not built yet is refused.
+  `app:regulatory:sync` installs them with the millésimes (all or nothing): each clause a `RegulatoryValue`
+  of the domain `agreement` (kept under the millésime of its own effective date - a millésime file may not
+  write one), header, categories, grid and clause types a **global** `CollectiveAgreement` that follows the
+  file. A calculation reads `AgreementTerms::at($agreement, $snapshotOfThePayDay)`: one class per type
+  (`Agreement\Clause\*`, rates as fractions, months of an indemnity as exact `BigRational` - « 0.333333 »
+  is 1/3); a clause is the key named after its type. An administrator's correction must keep its form.
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'
   (`teacher/_settings_tabs.html.twig`). The list is a millésime (every version applying on a day of
