@@ -15,6 +15,8 @@ use App\Enum\Exam\ExamKind;
 use App\Enum\Exam\ExamProduction;
 use App\Repository\Exam\ExamSessionRepository;
 use App\Service\Exam\ExamSettings;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -100,6 +102,10 @@ class ExamSession
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $closedAt = null;
 
+    /** @var Collection<int, ExamSuspension> read by every candidate's clock (ExamLocks) */
+    #[ORM\OneToMany(targetEntity: ExamSuspension::class, mappedBy: 'session')]
+    private Collection $suspensions;
+
     public function __construct(SchoolClass $schoolClass, User $author, Mission $mission, ExamSettings $settings, Distribution $distribution, MissionAssignment $assignment, string $prepareKey, \DateTimeImmutable $createdAt)
     {
         if (!$author->isTeacher() || $mission->getAuthor() !== $author || $assignment->getDistribution() !== $distribution || $assignment->getMission() !== $mission) {
@@ -112,6 +118,7 @@ class ExamSession
         $this->assignment = $assignment;
         $this->prepareKey = $prepareKey;
         $this->createdAt = $createdAt;
+        $this->suspensions = new ArrayCollection();
         $this->apply($settings);
     }
 
@@ -217,6 +224,32 @@ class ExamSession
     public function getClosedAt(): ?\DateTimeImmutable
     {
         return $this->closedAt;
+    }
+
+    /**
+     * The suspensions as the clock reads them.
+     *
+     * @return list<array{int, int|null}> each [start, end or null while open], epoch seconds
+     */
+    public function suspensionSpans(): array
+    {
+        $spans = [];
+        foreach ($this->suspensions as $suspension) {
+            $spans[] = [$suspension->getStartedAt()->getTimestamp(), $suspension->getEndedAt()?->getTimestamp()];
+        }
+
+        return $spans;
+    }
+
+    public function isSuspended(): bool
+    {
+        foreach ($this->suspensions as $suspension) {
+            if (null === $suspension->getEndedAt()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function isClosed(): bool

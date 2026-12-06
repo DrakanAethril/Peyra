@@ -25,7 +25,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * minute - is noted on the dossier's MissionProgress with the count of tasks done now
  * (StudentMissions::noteActivity()), and the follow-up's topic is told that something moved
  * (MissionFollowLive: no name crosses it). A teacher's requests are not the student's activity. A
- * failure here is a warning: the follow-up is a comfort, the student's gesture is already made.
+ * failure here is a warning: the follow-up is a comfort, the student's gesture is already made. An exam's
+ * waiting page and the state its pages read again are not activity.
  */
 final readonly class MissionActivityListener
 {
@@ -51,6 +52,10 @@ final readonly class MissionActivityListener
         $dossier = $request->attributes->get('dossier');
         $user = $this->security->getUser();
         if (!$dossier instanceof Dossier || $event->getResponse()->getStatusCode() >= 400 || !$user instanceof User || !$user->isStudent()) {
+            return;
+        }
+        // An exam page reading its time is no gesture (lot 6, step 6.1b): the follow-up would think the student active.
+        if (\in_array($request->attributes->get('_route'), ['app_exam_state', 'app_exam_waiting'], true)) {
             return;
         }
         $assignment = $this->current->assignmentOf($dossier);

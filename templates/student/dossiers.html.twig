@@ -1,7 +1,9 @@
 {#
  # « Mes dossiers » (design-ux.md § 3.2, gabarit L en cartes; § 4.1, steps 3 and 4): the student's
  # dossiers by school year, the most recent first - a card each, with its exercise, its date and the
- # last visit; « Ouvrir » leads to its dashboard. Empty until a teacher distributes one.
+ # last visit; « Ouvrir » leads to its dashboard. Empty until a teacher distributes one. An exam dossier
+ # carries « Épreuve » and where the candidate's time stands; a candidacy whose copy is not made yet is a
+ # card « en préparation » (lot 6, step 6.1b).
  #}
 {% extends 'student/_layout.html.twig' %}
 
@@ -20,18 +22,29 @@
     {% if enrolment is null %}
         <twig:Px:Alert tone="warning">Vous n’êtes dans aucune classe pour le moment. Un enseignant va vous placer ; vous n’avez rien à faire.</twig:Px:Alert>
     {% endif %}
-    {% if groups is empty %}
+    {% if pending_exams is not empty %}
+        <div class="px-dossiers">
+            {% for candidate in pending_exams %}
+                <twig:Px:Card title="{{ candidate.session.title }}" meta="{{ candidate.session.kind.label }}">
+                    <twig:block name="actions"><twig:Px:Badge tone="neutral">Épreuve</twig:Px:Badge></twig:block>
+                    <p>Votre dossier d’épreuve est en préparation : il apparaîtra ici quand il sera prêt.</p>
+                </twig:Px:Card>
+            {% endfor %}
+        </div>
+    {% endif %}
+    {% if groups is empty and pending_exams is empty %}
         <twig:Px:Card>
             <twig:Px:Empty :page="true" icon="folder-open" title="Aucun dossier pour l’instant" text="Votre enseignant vous en distribuera un ; il apparaîtra ici."/>
         </twig:Px:Card>
-    {% else %}
+    {% elseif groups is not empty %}
         {% for group in groups %}
             <h2 class="px-dossiers__year">{{ group.year }}</h2>
             <div class="px-dossiers">
                 {% for row in group.rows %}
                     {% set dossier_row = row.dossier %}
+                    {% set exam_time = exam_times[dossier_row.id] ?? null %}
                     <twig:Px:Card title="{{ dossier_row.name }}" meta="{{ row.exercise ? 'Exercice ' ~ row.exercise.code : 'Hors exercice' }}">
-                        <twig:block name="actions">{% if dossier_row.kind.value != 'student' %}<twig:Px:Badge :of="dossier_row.kind"/>{% endif %}</twig:block>
+                        <twig:block name="actions">{% if exam_time %}<twig:Px:Badge tone="{{ exam_time.running ? 'info' : 'neutral' }}">Épreuve · {{ exam_time.waiting ? 'en attente du signal' : (exam_time.finished ? 'terminée' : (exam_time.suspended ? 'suspendue' : 'en cours')) }}</twig:Px:Badge>{% elseif dossier_row.kind.value != 'student' %}<twig:Px:Badge :of="dossier_row.kind"/>{% endif %}</twig:block>
                         <dl class="px-facts">
                             <dt>Date du dossier</dt><dd>{{ dossier_row.dossierDate|date_chip }}</dd>
                             <dt>Activité</dt><dd>{% set activity = dossier_row.company.activity %}{{ activity|length > 90 ? activity|slice(0, 89)|trim ~ '…' : activity }}</dd>

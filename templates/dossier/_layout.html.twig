@@ -8,6 +8,10 @@
 {% extends 'layout/pgi.html.twig' %}
 
 {% set view = dossier_shell(dossier) %}
+{# An exam candidate's dossier (lot 6, step 6.1b): the dark red rule under the top bar while their time runs,
+   the chip of the time left beside the date, the subject in place of the mission, the frozen ribbon after. #}
+{% set dossier_exam = exam_of(dossier) %}
+{% set shell_class = dossier_exam and dossier_exam.time.underWay ? 'px-shell--exam' : '' %}
 {% set rail_home = path('app_dossier_dashboard', {dossier: dossier.id}) %}
 
 {% block title %}{{ dossier_title }} · {{ dossier.name }} · Peyra{% endblock %}
@@ -47,7 +51,15 @@
 {% block page_banner %}{{ include('dossier/_mission.html.twig') }}{% endblock %}
 
 {% block context_bar %}
-    {% if dossier.kind.value == 'sage_deposit' %}
+    {% if dossier_exam and dossier_exam.time.finished %}
+        {% if dossier_exam.session.author == app.user %}
+            <twig:Px:ContextBar tone="exam" backLabel="Revenir à l’épreuve" backHref="{{ path('app_exam', {id: dossier_exam.session.id}) }}">{{ include('exam/_frozen.html.twig') }}</twig:Px:ContextBar>
+        {% elseif view.teacher %}
+            <twig:Px:ContextBar tone="exam" backLabel="Revenir à l’accueil" backHref="{{ path('app_teacher_home') }}">{{ include('exam/_frozen.html.twig') }} · {{ view.holderNames }}</twig:Px:ContextBar>
+        {% else %}
+            <twig:Px:ContextBar tone="exam" backLabel="Revenir à mes dossiers" backHref="{{ path('app_student_dossiers') }}">{{ include('exam/_frozen.html.twig') }}</twig:Px:ContextBar>
+        {% endif %}
+    {% elseif dossier.kind.value == 'sage_deposit' %}
         {% set sage_deposit = sage_deposit_of(dossier) %}
         {% if sage_deposit %}
             <twig:Px:ContextBar tone="template" backLabel="Revenir au dépôt" backHref="{{ path('app_mission_sage_show', {dossier: sage_deposit.copy.id, deposit: sage_deposit.id}) }}">Dépôt Sage du {{ sage_deposit.depositedAt|date('d/m/Y') }} — lecture seule</twig:Px:ContextBar>
@@ -72,6 +84,7 @@
 
 {% block topbar_end %}
     <span hidden data-controller="dossier-live" data-dossier-live-url-value="{{ dossier_live_url(dossier) }}" data-dossier-live-waiting-value="{{ path('app_dossier_restoring', {dossier: dossier.id}) }}"></span>
+    {% if dossier_exam and dossier_exam.time.underWay %}{{ include('exam/_clock.html.twig') }}{% endif %}
     {{ include('dossier/_date_chip.html.twig') }}
     {% if view.profile %}<twig:Px:Chip tone="role" icon="user" title="Votre profil dans ce dossier de groupe : {{ view.profile.description }}">{{ view.profile.label }}</twig:Px:Chip>{% endif %}
     {{ include('layout/_user_menu.html.twig') }}

@@ -13,7 +13,7 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 #[AsTwigComponent('Px:Chip')]
 final class Chip
 {
-    public const array TONES = ['neutral', 'role', 'info'];
+    public const array TONES = ['neutral', 'role', 'info', 'exam'];
 
     public string $tone = 'neutral';
     public ?string $icon = null;

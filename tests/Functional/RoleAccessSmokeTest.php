@@ -8,6 +8,7 @@ use App\Entity\Accounting\Entry;
 use App\Entity\Accounting\FecImportJob;
 use App\Entity\Accounting\Journal;
 use App\Entity\Dossier\Distribution;
+use App\Entity\Exam\ExamSession;
 use App\Entity\Identity\SchoolClass;
 use App\Entity\Identity\User;
 use App\Entity\Payroll\Employee;
@@ -31,6 +32,8 @@ use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\EntrySubscriptionRepository;
 use App\Repository\Accounting\JournalRepository;
 use App\Repository\Analytics\AnalyticAxisRepository;
+use App\Repository\Dossier\DistributionCopyRepository;
+use App\Repository\Exam\ExamCandidateRepository;
 use App\Repository\Identity\SchoolYearRepository;
 use App\Repository\Payroll\PayrollBodyRepository;
 use App\Service\Accounting\Ledger\EntryDraft;
@@ -52,6 +55,7 @@ use App\Service\Banking\Rule\BankRules;
 use App\Service\Banking\Statement\BankStatements;
 use App\Service\Closing\Inventory\InventoryWorks;
 use App\Service\Document\Documents;
+use App\Service\Dossier\Distribution\DistributionRunner;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Restore\RestorePoints;
 use App\Service\Dossier\Restore\RestoreRunner;
@@ -765,7 +769,8 @@ final class RoleAccessSmokeTest extends WebTestCase
 
     /**
      * An exam session (lot 6, step 6.1a): prof.durand's, in BTS CG 1 - its sheet and its deletion are his
-     * alone; prof.martin, an administrator, and the candidate get a 404.
+     * alone; prof.martin, an administrator, and the candidate get a 404. Before the start (step 6.1b), the
+     * candidate's dossier leads her to the waiting page; her teachers read the dossier.
      */
     public function testTheScreensOfAnExam(): void
     {
@@ -791,9 +796,18 @@ final class RoleAccessSmokeTest extends WebTestCase
         $choices = new ExamChoices((int) $mission->getId(), 'mock', '', '120', $now->modify('+3 days')->format('Y-m-d'), '14:00', null, [], 'none', 'let_enter', '', []);
         $session = $client->getContainer()->get(ExamSessions::class)->prepare(ExamPlan::of($cg1, [$ines], $mission, $durand, $choices, $now), $durand, $now, str_repeat('9f', 16));
         $id = (int) $session->getId();
+        foreach ($client->getContainer()->get(DistributionCopyRepository::class)->findPendingIds($session->getDistribution()) as $copyId) {
+            $client->getContainer()->get(DistributionRunner::class)->make($copyId, $now);
+        }
+        $entityManager->clear();
+        $dossierId = (int) $client->getContainer()->get(ExamCandidateRepository::class)->findBySession($entityManager->find(ExamSession::class, $id) ?? throw new \LogicException('Prepared.'))[0]->getDossier()?->getId();
 
         $author = ['student' => 404, 'teacher' => 200, 'admin' => 404, 'refused' => 302];
         $table = [
+            // prof.martin teaches no class here: the dossier is not his to open.
+            '/d/'.$dossierId => ['student' => 302, 'teacher' => 200, 'admin' => 404, 'refused' => 302],
+            '/d/'.$dossierId.'/exam' => ['student' => 200, 'teacher' => 302, 'admin' => 404, 'refused' => 302],
+            '/d/'.$dossierId.'/exam/state' => ['student' => 200, 'teacher' => 200, 'admin' => 404, 'refused' => 302],
             '/teacher/exams/'.$id => $author,
             '/teacher/exams/'.$id.'/delete' => $author,
             '/teacher/classes/'.$cg1->getId().'/exams' => ['student' => 404, 'teacher' => 200, 'admin' => 200, 'refused' => 302],

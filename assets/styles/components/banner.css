@@ -136,6 +136,16 @@
         }
     }
 
+    /* The exam's subject in place of the mission (lot 6, design-ui.md § 4.3 « --exam »): the time left on the right. */
+    .px-mission__time {
+        flex: none;
+        margin-inline-start: auto;
+        color: var(--px-mission-strong);
+        font-family: var(--px-font-mono);
+        font-size: var(--px-fs-13);
+        font-weight: 600;
+    }
+
     /* The mission panel's tasks (design-ux.md § 2.3). */
     .px-mission-tasks {
         display: grid;

@@ -2,7 +2,8 @@
  # An exam session's sheet (lot 6, step 6.1a), its author's: the candidates' copies - redrawn live and
  # asked again every two seconds while some are pending, « Relancer » on a failed one -, each candidate's
  # extra time until their start, the settings until the first start (F10), « Supprimer l'épreuve » before
- # any start.
+ # any start. From step 6.1b: each candidate's time granted and state, « Démarrer l'épreuve » (confirmation
+ # bar, every ready candidate at once) and « Démarrer » on a waiting candidate's line.
  #}
 {% extends 'classes/_layout.html.twig' %}
 
@@ -23,7 +24,20 @@
             <twig:Px:Badge :of="session.kind"/> <twig:Px:Badge :of="state"/>
         </twig:block>
         <twig:block name="actions">
-            {% if not started %}<twig:Px:Button variant="quiet" href="{{ path('app_exam_delete', {id: session.id}) }}" icon="trash-2">Supprimer l’épreuve</twig:Px:Button>{% endif %}
+            <div class="px-cluster" data-controller="confirm-bar">
+                <div class="px-cluster" data-confirm-bar-target="actions">
+                    {% if not started %}<twig:Px:Button variant="quiet" href="{{ path('app_exam_delete', {id: session.id}) }}" icon="trash-2">Supprimer l’épreuve</twig:Px:Button>{% endif %}
+                    {% if startable > 0 %}<twig:Px:Button variant="primary" icon="play" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Démarrer l’épreuve</twig:Px:Button>{% endif %}
+                </div>
+                {% if startable > 0 %}
+                    <form class="px-confirmbar" method="post" action="{{ path('app_exam_start', {id: session.id}) }}" role="alertdialog" aria-labelledby="exam-start-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                        <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+                        <p id="exam-start-text">Démarrer l’épreuve pour {{ startable }} candidat{{ startable > 1 ? 's' : '' }} ? Leur temps commence maintenant{{ started ? '' : ' et les réglages se figent' }}.</p>
+                        <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                        <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Démarrer</twig:Px:Button>
+                    </form>
+                {% endif %}
+            </div>
         </twig:block>
     </twig:Px:PageHead>
 {% endblock %}
@@ -40,11 +54,14 @@
                     <th scope="col">Candidat</th>
                     <th scope="col">Copie</th>
                     <th scope="col" class="px-u-right">Temps majoré (%)</th>
+                    <th scope="col" class="px-u-right">Temps accordé</th>
+                    <th scope="col">Temps</th>
                     <th scope="col"><span class="px-u-sr-only">Actions</span></th>
                 </tr></thead>
                 <tbody>
                     {% for candidate in candidates %}
                         {% set copy = candidate.copy %}
+                        {% set time = times[candidate.id] %}
                         <tr data-rows-target="row">
                             <td class="px-u-fill">{{ candidate.student.sortName }}</td>
                             <td>{% if copy.state.value == 'failed' %}<twig:Px:Badge :of="copy.state" full="En échec : {{ copy.failure }}"/>{% else %}<twig:Px:Badge :of="copy.state"/>{% endif %}</td>
@@ -55,28 +72,41 @@
                                     <input type="text" form="exam-extra-time" class="px-input px-input--sm px-u-num" size="4" name="extra[{{ candidate.id }}]" value="{{ candidate.extraTimePercent ?: '' }}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Temps majoré de {{ candidate.student.sortName }}, en pourcentage">
                                 {% endif %}
                             </td>
+                            <td class="px-u-num">{{ time.grantedMinutes|duration }}</td>
+                            <td class="px-u-nowrap">
+                                <twig:Px:Badge :of="time.state"/>
+                                {% if time.finished %}{{ time.submitted ? 'rendu' : 'temps écoulé' }} à {{ date(time.endedAt)|clock }}{% elseif time.underWay %}fin à {{ date(time.deadline)|clock }}{% endif %}
+                            </td>
                             <td class="px-u-right px-u-nowrap">
-                                {% if copy.dossier %}
-                                    <twig:Px:Button size="sm" icon="folder-open" href="{{ path('app_dossier_dashboard', {dossier: copy.dossier.id}) }}">Ouvrir</twig:Px:Button>
-                                {% elseif copy.state.value == 'failed' %}
-                                    <form method="post" action="{{ path('app_exam_copy_retry', {id: session.id, copy: copy.id}) }}">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
-                                        <twig:Px:Button type="submit" size="sm" icon="rotate-cw">Relancer</twig:Px:Button>
-                                    </form>
-                                {% endif %}
+                                <span class="px-exam-actions">
+                                    {% if time.waiting and copy.dossier and startable > 0 %}
+                                        <form method="post" action="{{ path('app_exam_candidate_start', {id: session.id, candidate: candidate.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+                                            <twig:Px:Button type="submit" size="sm" icon="play">Démarrer</twig:Px:Button>
+                                        </form>
+                                    {% endif %}
+                                    {% if copy.dossier %}
+                                        <twig:Px:Button size="sm" icon="folder-open" href="{{ path('app_dossier_dashboard', {dossier: copy.dossier.id}) }}">Ouvrir</twig:Px:Button>
+                                    {% elseif copy.state.value == 'failed' %}
+                                        <form method="post" action="{{ path('app_exam_copy_retry', {id: session.id, copy: copy.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+                                            <twig:Px:Button type="submit" size="sm" icon="rotate-cw">Relancer</twig:Px:Button>
+                                        </form>
+                                    {% endif %}
+                                </span>
                             </td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </twig:Px:Table>
             <twig:block name="foot">
-                {% if not started %}
+                {% if waiting > 0 %}
                     <form method="post" action="{{ path('app_exam_extra_time', {id: session.id}) }}" id="exam-extra-time">
                         <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
                     </form>
                 {% endif %}
                 <span class="px-u-muted">{% if progress.running %}Les copies se font en arrière-plan : vous pouvez quitter cette page.{% else %}Chaque candidat travaille dans une copie neuve de « {{ session.distribution.title }} », datée du {{ session.distribution.startDate|date('d/m/Y') }}.{% endif %}</span>
-                {% if not started %}<twig:Px:Button type="submit" form="exam-extra-time" size="sm" variant="secondary" class="px-u-push">Enregistrer les temps majorés</twig:Px:Button>{% endif %}
+                {% if waiting > 0 %}<twig:Px:Button type="submit" form="exam-extra-time" size="sm" variant="secondary" class="px-u-push">Enregistrer les temps majorés</twig:Px:Button>{% endif %}
             </twig:block>
         </twig:Px:Card>
     </turbo-frame>

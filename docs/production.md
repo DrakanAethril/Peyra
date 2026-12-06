@@ -574,6 +574,7 @@ un dossier, un compte ou une inscription.
 | `app:distribution:advance` | chaque minute | fait les dossiers d'une distribution laissés en attente, un par passage, puis sert les pièces envoyées à une classe encore en attente |
 | `app:fec-import:advance` | chaque minute | reprend les passes d'un import de FEC qu'une requête a laissées ; un import dont une passe échoue s'arrête, il n'est jamais relancé tout seul |
 | `app:sage-deposits:advance` | chaque minute | fabrique les dépôts Sage laissés en attente (la copie de l'étudiant recopiée en lecture seule, les écritures de l'export validées) ; un dépôt qui échoue le dit sur sa ligne, il n'est jamais relancé tout seul ; un dépôt remplacé par le suivant perd son dossier, sa ligne et son fichier restent |
+| `app:exam:settle` | chaque minute | écrit la fin des candidats d'une épreuve dont le temps est écoulé et qu'aucune page n'a encore écrite (journal de l'épreuve, mission rendue, piste d'audit) ; le dossier est figé à l'échéance qu'elle passe ou non |
 
 Elles ne trouvent presque toujours rien à faire : ce sont des filets, pas le travail courant (les
 écrans font le leur dans la requête). Ce qu'il faut savoir :

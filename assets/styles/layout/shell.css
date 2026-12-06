@@ -677,6 +677,15 @@
     }
 
     /* Somebody else's account (« Se connecter en tant que »): red, the colour of what cannot be missed. */
+    .px-contextbar--exam {
+        background: var(--px-danger-tint);
+        color: var(--px-danger-text);
+
+        & a {
+            color: var(--px-danger-text);
+        }
+    }
+
     .px-contextbar--impersonation {
         background: var(--px-danger);
         color: var(--px-text-on-action);

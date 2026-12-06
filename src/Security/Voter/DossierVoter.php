@@ -10,6 +10,8 @@ use App\Enum\Dossier\DossierKind;
 use App\Repository\Dossier\DossierShareRepository;
 use App\Repository\Mission\SageDepositRepository;
 use App\Service\Dossier\DossierHolders;
+use App\Service\Exam\ExamLocks;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -27,7 +29,10 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  * - a restore point is never opened as a dossier: one goes back to it from its dossier;
  * - a mission's answer key copy (step 2.9b): its teacher alone, the mission's author;
  * - a Sage deposit (lot 8, step 8.3): read (VIEW) by whoever reads the copy it was deposited for,
- *   changed by nobody - neither EDIT nor SET_DATE, whoever asks.
+ *   changed by nobody - neither EDIT nor SET_DATE, whoever asks;
+ * - an exam candidate's dossier (lot 6, step 6.1b), once the candidate started: nobody moves its date
+ *   nor works in it - teachers included -, but the candidate while their time runs (ExamTime::
+ *   acceptsWrite()); the screens are then drawn read only, as for a Sage deposit.
  *
  * VIEW opens it, EDIT works in it, SET_DATE moves its date - a teacher's gesture, never a
  * student's. A refusal reads as a 404 (App\Security\DossierRouteListener).
@@ -40,8 +45,13 @@ final class DossierVoter extends Voter
     public const string EDIT = 'DOSSIER_EDIT';
     public const string SET_DATE = 'DOSSIER_SET_DATE';
 
-    public function __construct(private readonly DossierHolders $holders, private readonly DossierShareRepository $shares, private readonly SageDepositRepository $deposits)
-    {
+    public function __construct(
+        private readonly DossierHolders $holders,
+        private readonly DossierShareRepository $shares,
+        private readonly SageDepositRepository $deposits,
+        private readonly ExamLocks $exams,
+        private readonly ClockInterface $clock,
+    ) {
     }
 
     protected function supports(string $attribute, mixed $subject): bool
@@ -58,11 +68,25 @@ final class DossierVoter extends Voter
 
         return match ($subject->getKind()) {
             DossierKind::Template => $this->template($attribute, $subject, $user),
-            DossierKind::Student, DossierKind::Group => $this->held($attribute, $subject, $user),
+            DossierKind::Student, DossierKind::Group => $this->held($attribute, $subject, $user) && $this->examAllows($attribute, $subject, $user),
             DossierKind::Snapshot => false,
             DossierKind::AnswerKey => $user->isTeacher() && $subject->getOwner() === $user,
             DossierKind::SageDeposit => self::VIEW === $attribute && $this->deposited($subject, $user),
         };
+    }
+
+    /** Once a candidate started, only they work in their dossier, while their time runs; nobody moves its date. */
+    private function examAllows(string $attribute, Dossier $dossier, User $user): bool
+    {
+        if (self::VIEW === $attribute) {
+            return true;
+        }
+        $lock = $this->exams->of($dossier, $this->clock->now());
+        if (null === $lock || $lock->time->isWaiting()) {
+            return true;
+        }
+
+        return self::EDIT === $attribute && $lock->isCandidate($user) && $lock->time->acceptsWrite();
     }
 
     private function template(string $attribute, Dossier $template, User $user): bool

@@ -8,6 +8,8 @@ use App\Entity\Dossier\DistributionCopy;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Repository\Exam\ExamCandidateRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -65,6 +67,10 @@ class ExamCandidate
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $absentAt = null;
 
+    /** @var Collection<int, ExamExtension> the extensions granted, read to sum them (ExamLocks) */
+    #[ORM\OneToMany(targetEntity: ExamExtension::class, mappedBy: 'candidate')]
+    private Collection $extensions;
+
     public function __construct(ExamSession $session, User $student, DistributionCopy $copy, int $extraTimePercent)
     {
         if ($copy->getStudent() !== $student || $copy->getDistribution() !== $session->getDistribution()) {
@@ -73,7 +79,43 @@ class ExamCandidate
         $this->session = $session;
         $this->student = $student;
         $this->copy = $copy;
+        $this->extensions = new ArrayCollection();
         $this->setExtraTimePercent($extraTimePercent);
+    }
+
+    /** Their start, once (ExamSessions::start()). */
+    public function start(\DateTimeImmutable $at): void
+    {
+        if ($this->hasStarted()) {
+            throw new \LogicException('A candidate starts once.');
+        }
+        $this->startedAt = $at;
+    }
+
+    /** Their hand-in, once, after their start (ExamCandidates::submit()). */
+    public function submit(\DateTimeImmutable $at): void
+    {
+        if (!$this->hasStarted() || null !== $this->submittedAt) {
+            throw new \LogicException('A candidate hands in once, after their start.');
+        }
+        $this->submittedAt = $at;
+    }
+
+    /** What their end decided is written (ExamCandidates, ExamSettlements). */
+    public function settle(\DateTimeImmutable $at): void
+    {
+        $this->settledAt ??= $at;
+    }
+
+    /** The minutes of the extensions granted to them. */
+    public function getExtensionMinutes(): int
+    {
+        $minutes = 0;
+        foreach ($this->extensions as $extension) {
+            $minutes += $extension->getMinutes();
+        }
+
+        return $minutes;
     }
 
     public function setExtraTimePercent(int $percent): void

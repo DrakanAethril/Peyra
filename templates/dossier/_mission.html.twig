@@ -4,10 +4,13 @@
  # per task (done, current, to do). The task's text opens the panel (Alt+M): the statement, the tasks
  # - « Tâche terminée » on a task the student ticks, the screen of one the dossier ticks -, the due
  # date, the level in force, « Rendre la mission », the teacher's comments (step 2.10). A teacher reads
- # it without the buttons.
+ # it without the buttons. In an exam candidate's dossier the subject takes its place (exam/_subject.html.twig).
  #}
-{% set play = mission_play(dossier) %}
-{% if play %}
+{% set dossier_exam = dossier_exam ?? exam_of(dossier) %}
+{% set play = dossier_exam ? null : mission_play(dossier) %}
+{% if dossier_exam %}
+    {{ include('exam/_subject.html.twig') }}
+{% elseif play %}
     {% set total = play.tasks|length %}
     {% set current = play.currentTask %}
     {% set back = app.request.pathInfo ~ (app.request.queryString ? '?' ~ app.request.queryString : '') %}
