@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Engine;
 
+use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Regulatory\RegulatorySnapshot;
 
@@ -12,6 +13,8 @@ use App\Service\Regulatory\RegulatorySnapshot;
  * the day, the elements of the month, the regulatory values in force on the payslip's day, the
  * dossier's plan de paie and its establishment, and the employee's cumulative figures of the calendar
  * year before this payslip (the progressive regularisation, step 4.3c), and what was changed by hand on it (step 4.4b). The engine reads neither the database nor the clock.
+ * Step 9A.6: the clauses of the collective agreement the dossier applies, in force on the payslip's day, and the
+ * employee's level in its grid - both null without an agreement, and the conventional rubriques then pay nothing.
  */
 final readonly class PayslipInput
 {
@@ -24,6 +27,8 @@ final readonly class PayslipInput
         public PayslipEstablishment $establishment,
         public PayslipYearToDate $yearToDate = new PayslipYearToDate(),
         public PayslipAdjustments $adjustments = new PayslipAdjustments(),
+        public ?AgreementTerms $agreement = null,
+        public ?string $agreementLevel = null,
     ) {
     }
 }

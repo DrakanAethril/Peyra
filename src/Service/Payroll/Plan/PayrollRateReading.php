@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Plan;
 
 use App\Entity\Payroll\PayrollEstablishment;
 use App\Entity\Payroll\PayrollRate;
+use App\Enum\Payroll\AgreementClauseType;
 use App\Enum\Payroll\PayrollRateSource;
 use App\Service\Regulatory\MissingRegulatoryValue;
 use App\Service\Regulatory\RegulatorySnapshot;
@@ -16,8 +17,8 @@ use App\Service\Shared\FrenchFormat;
  * dossier's date - « 6,9 % » for a regulatory rate in force, « 5,5 € » for one in euros, the
  * dossier's own percent or amount, the establishment's work accident rate - and where it comes
  * from, so that every figure carries its source. What the payslip brings (the hourly rate of the
- * contract, the employee's withholding rate, the coefficient of the reduction) is named, not
- * valued; a regulatory value that does not read is said so (`missing`).
+ * contract, the employee's withholding rate, the coefficient of the reduction, a clause of the
+ * collective agreement) is named, not valued; a regulatory value that does not read is said so (`missing`).
  */
 final class PayrollRateReading
 {
@@ -26,6 +27,11 @@ final class PayrollRateReading
     {
         $source = $rate->getSource();
         $key = $rate->getReferenceKey();
+        if (PayrollRateSource::Agreement === $source) {
+            $clause = AgreementClauseType::tryFrom((string) $key);
+
+            return ['text' => 'convention', 'source' => $source->label().' : '.($clause?->label() ?? (string) $key), 'missing' => false, 'figure' => false];
+        }
         if (null !== $key) {
             $where = $key.(null === $rate->getReferencePath() ? '' : ' › '.str_replace('.', ' › ', $rate->getReferencePath()));
             try {

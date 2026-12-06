@@ -9,8 +9,11 @@ use App\Entity\Identity\User;
 use App\Entity\Payroll\PayrollBody;
 use App\Entity\Payroll\PayrollItem;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Payroll\AgreementClauseType;
 use App\Enum\Payroll\PayrollBodyKind;
+use App\Enum\Payroll\PayrollRateSource;
 use App\Repository\Payroll\PayrollBodyRepository;
+use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Repository\Payroll\PayrollItemRepository;
 use App\Service\Audit\AuditTrail;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,6 +29,11 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * the items name are not read here (the dossier's date may precede what is installed):
  * StandardPayrollPlanTest reads each one in 2025 and in 2026 from the millésime files. Runs inside
  * the dossier's context; the caller flushes.
+ *
+ * Step 9A.6: a standard rubrique whose rate reads a clause of the collective agreement (source « agreement »)
+ * is conventional. It is installed with the plan of a dossier whose agreement carries that clause, never with
+ * another's, and « Ajouter les rubriques standard manquantes » does not count it: « Ajouter les rubriques de la
+ * convention » adds those of the dossier's agreement that the plan lacks, by code, the same way.
  */
 final readonly class PayrollPlanInstaller
 {
@@ -33,6 +41,7 @@ final readonly class PayrollPlanInstaller
         private EntityManagerInterface $entityManager,
         private PayrollItemRepository $items,
         private PayrollBodyRepository $bodies,
+        private PayrollEstablishmentRepository $establishments,
         private AuditTrail $auditTrail,
         #[Autowire('%kernel.project_dir%/fixtures/payroll/standard-plan.yaml')]
         private string $path,
@@ -46,7 +55,13 @@ final readonly class PayrollPlanInstaller
             throw new \LogicException('The plan de paie is not empty.');
         }
         $plan = PayrollPlanFile::readStandard($this->path);
-        $count = $this->install($dossier, $plan['items'], $plan['bodies'], 'standard-plan.yaml');
+        $clauses = $this->agreementClauses($dossier);
+        $items = array_values(array_filter($plan['items'], static function (array $item) use ($clauses): bool {
+            $clause = self::clauseOf($item['draft']);
+
+            return !self::isConventional($item['draft']) || (null !== $clause && \in_array($clause, $clauses, true));
+        }));
+        $count = $this->install($dossier, $items, $plan['bodies'], 'standard-plan.yaml');
         $this->auditTrail->inDossier($dossier, AuditAction::PayrollPlanInstalled, $by, \sprintf('Plan de paie standard installé (%d rubriques)', $count), ['dossier' => $dossier->getId(), 'items' => $count]);
 
         return $count;
@@ -68,10 +83,76 @@ final readonly class PayrollPlanInstaller
             return [];
         }
 
-        return array_values(array_filter(
-            array_map(static fn (array $item): string => $item['draft']->code, PayrollPlanFile::readStandard($this->path)['items']),
-            static fn (string $code): bool => !isset($codes[$code]),
+        return array_values(array_map(
+            static fn (array $item): string => $item['draft']->code,
+            array_filter(PayrollPlanFile::readStandard($this->path)['items'], static fn (array $item): bool => !isset($codes[$item['draft']->code]) && !self::isConventional($item['draft'])),
         ));
+    }
+
+    /**
+     * The conventional rubriques of the dossier's collective agreement whose code its plan lacks (none without an
+     * agreement, nor when the plan is empty: the standard installation brings them).
+     *
+     * @return list<string> their codes, in the file's order
+     */
+    public function missingAgreement(Dossier $dossier): array
+    {
+        return array_map(static fn (array $item): string => $item['draft']->code, $this->missingAgreementItems($dossier));
+    }
+
+    /** @return int the number of items added */
+    public function installAgreement(Dossier $dossier, User|string $by): int
+    {
+        $items = $this->missingAgreementItems($dossier);
+        if ([] === $items) {
+            return 0;
+        }
+        $codes = array_map(static fn (array $item): string => $item['draft']->code, $items);
+        $count = $this->install($dossier, $items, PayrollPlanFile::readStandard($this->path)['bodies'], 'standard-plan.yaml');
+        $this->auditTrail->inDossier($dossier, AuditAction::PayrollPlanInstalled, $by, \sprintf('Rubriques de la convention collective ajoutées au plan de paie : %s', implode(', ', $codes)), ['dossier' => $dossier->getId(), 'items' => $count, 'codes' => $codes]);
+
+        return $count;
+    }
+
+    /** @return list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}> */
+    private function missingAgreementItems(Dossier $dossier): array
+    {
+        $codes = [];
+        foreach ($this->items->findPlan($dossier) as $existing) {
+            $codes[$existing->getCode()] = true;
+        }
+        $clauses = $this->agreementClauses($dossier);
+        if ([] === $codes || [] === $clauses) {
+            return [];
+        }
+
+        return array_values(array_filter(PayrollPlanFile::readStandard($this->path)['items'], static function (array $item) use ($codes, $clauses): bool {
+            $clause = self::clauseOf($item['draft']);
+
+            return null !== $clause && \in_array($clause, $clauses, true) && !isset($codes[$item['draft']->code]);
+        }));
+    }
+
+    /** @return list<AgreementClauseType> the clauses of the dossier's collective agreement, none without one */
+    private function agreementClauses(Dossier $dossier): array
+    {
+        return array_values($this->establishments->findOfDossier($dossier)?->getAgreement()?->getClauses() ?? []);
+    }
+
+    /** A rate of the item reads a clause of the collective agreement. */
+    private static function isConventional(PayrollItemDraft $draft): bool
+    {
+        return PayrollRateSource::Agreement->value === $draft->employeeSource || PayrollRateSource::Agreement->value === $draft->employerSource;
+    }
+
+    /** The clause a conventional item reads (its rate's key), null for any other item. */
+    private static function clauseOf(PayrollItemDraft $draft): ?AgreementClauseType
+    {
+        return match (PayrollRateSource::Agreement->value) {
+            $draft->employeeSource => AgreementClauseType::tryFrom($draft->employeeKey),
+            $draft->employerSource => AgreementClauseType::tryFrom($draft->employerKey),
+            default => null,
+        };
     }
 
     /** @return int the number of items added */

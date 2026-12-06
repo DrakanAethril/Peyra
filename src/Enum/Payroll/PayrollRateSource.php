@@ -9,7 +9,8 @@ namespace App\Enum\Payroll;
  * law fixes it**: it names a regulatory value (key and path), read at the payslip's date. The
  * dossier holds only what belongs to the company - a contract's rate or amount (health insurance,
  * provident fund), the work accident and mobility rates of its establishment - and the payslip
- * engine (step 4.3) brings what belongs to the employee or the month.
+ * engine (step 4.3) brings what belongs to the employee or the month. A conventional rubrique (lot 9, step 9A.6)
+ * reads a clause of the collective agreement the dossier applies: none without one, and the rubrique pays nothing.
  */
 enum PayrollRateSource: string
 {
@@ -24,6 +25,7 @@ enum PayrollRateSource: string
     case Entered = 'entered';
     case WithholdingRate = 'withholding_rate';
     case GeneralReduction = 'general_reduction';
+    case Agreement = 'agreement';
 
     public function label(): string
     {
@@ -39,13 +41,17 @@ enum PayrollRateSource: string
             self::Entered => 'Taux saisi dans le mois',
             self::WithholdingRate => 'Taux de prélèvement à la source du salarié',
             self::GeneralReduction => 'Coefficient de la réduction générale du millésime',
+            self::Agreement => 'Clause de la convention collective',
         };
     }
 
-    /** It names a regulatory value: the rate itself, or the premium of an hourly rate. */
+    /**
+     * It names a regulatory value: the rate itself, the premium of an hourly rate, or a clause of the dossier's
+     * collective agreement - its type as the key (« seniority_bonus »), a path inside it optional.
+     */
     public function needsReference(): bool
     {
-        return self::Regulatory === $this || self::HourlyRateWithPremium === $this;
+        return self::Regulatory === $this || self::HourlyRateWithPremium === $this || self::Agreement === $this;
     }
 
     public function needsPercent(): bool
@@ -71,6 +77,7 @@ enum PayrollRateSource: string
                 PayrollBase::PaidLeavePay, PayrollBase::SickPay, PayrollBase::FixedTermEnd, PayrollBase::LeaveCompensation => \in_array($this, [self::Regulatory, self::Fixed], true),
                 PayrollBase::BaseSalary => \in_array($this, [self::Entered, self::Fixed, self::Regulatory], true),
                 PayrollBase::EnteredCount => \in_array($this, [self::Regulatory, self::Amount], true),
+                PayrollBase::AgreementSeniority => self::Agreement === $this,
                 default => false,
             },
             PayrollItemKind::Contribution => match ($base) {

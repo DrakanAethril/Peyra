@@ -208,6 +208,35 @@ final class PayrollItemRulesTest extends TestCase
         self::assertNotNull($draft->error('employerPath'));
     }
 
+    public function testAConventionalRubriqueReadsTheClauseOfItsBase(): void
+    {
+        // Step 9A.6: the seniority bonus of the agreement, its key the clause's type, no path, no employer side.
+        $draft = new PayrollItemDraft();
+        [$draft->code, $draft->label, $draft->kind, $draft->base] = ['1015', 'Prime d’ancienneté conventionnelle', PayrollItemKind::Gross->value, PayrollBase::AgreementSeniority->value];
+        [$draft->employeeSource, $draft->employeeKey] = [PayrollRateSource::Agreement->value, 'seniority_bonus'];
+
+        $spec = PayrollItemRules::check($draft, null);
+        self::assertNotNull($spec, implode(' ', $draft->errors));
+        self::assertSame([PayrollRateSource::Agreement, 'seniority_bonus', []], [$spec->employeeRate->getSource(), $spec->employeeRate->getReferenceKey(), $spec->employeeRate->pathSegments()]);
+
+        $draft->employeeKey = '';
+        self::assertNull(PayrollItemRules::check($draft, null));
+        self::assertSame('Indiquez la clause de la convention (seniority_bonus).', $draft->error('employeeKey'));
+
+        $draft->employeeKey = 'social.contrib.health';
+        self::assertNull(PayrollItemRules::check($draft, null));
+        self::assertSame('La clé d’une clause de convention est son type (seniority_bonus).', $draft->error('employeeKey'));
+
+        $draft->employeeKey = 'holiday_bonus';
+        self::assertNull(PayrollItemRules::check($draft, null));
+        self::assertSame('Une rubrique sur « prime d’ancienneté conventionnelle » lit la clause seniority_bonus.', $draft->error('employeeKey'));
+
+        // The agreement is read by its own base only: an entered amount does not take it.
+        [$draft->base, $draft->employeeKey] = [PayrollBase::EnteredAmount->value, 'seniority_bonus'];
+        self::assertNull(PayrollItemRules::check($draft, null));
+        self::assertNotNull($draft->error('employeeSource'));
+    }
+
     private function contribution(): PayrollItemDraft
     {
         $draft = new PayrollItemDraft();

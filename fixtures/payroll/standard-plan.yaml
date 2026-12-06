@@ -16,7 +16,10 @@
 # App\Service\Payroll\Statement\PayrollAccounts (641100 pour le brut, 641400 pour un avantage en nature,
 # 425000, 442100 ou 649000 pour une retenue, le compte de charges de l'organisme pour une cotisation).
 #
-# Aucune convention collective (périmètre accepté par les référents).
+# Les rubriques conventionnelles (lot 9) lisent leur taux dans une clause de la convention collective du
+# dossier (source « agreement », la clé est le type de la clause) : elles ne s'installent qu'avec la
+# convention, par « Ajouter les rubriques de la convention » ou avec le plan d'un dossier déjà rattaché ;
+# un dossier sans convention ne les reçoit pas et calcule comme avant.
 
 bodies:
   urssaf: Urssaf
@@ -27,6 +30,7 @@ items:
   # --- Éléments de brut -------------------------------------------------------------------------
   - {code: '1000', label: Salaire de base, kind: gross, base: contract_hours, employee: {source: hourly_rate}}
   - {code: '1010', label: Prime d’ancienneté, kind: gross, base: base_salary, employee: {source: entered}}
+  - {code: '1015', label: Prime d’ancienneté conventionnelle, kind: gross, base: agreement_seniority, employee: {source: agreement, key: seniority_bonus}}
   - {code: '1020', label: Prime exceptionnelle, kind: gross, base: entered_amount}
   - {code: '1100', label: Heures supplémentaires à 25 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.premium, path: hours_36_to_43}}
   - {code: '1110', label: Heures supplémentaires à 50 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.premium, path: from_44}}

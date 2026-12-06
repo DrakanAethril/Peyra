@@ -172,7 +172,19 @@ final readonly class PayslipBook
         }
         $day = self::payDay($month);
         try {
-            $input = new PayslipInput(PayslipEmployee::at($employee, $day), $elements->toVariables(self::lastEntries($employee, $month, $plan)), $this->regulatory->at($day), $plan, PayslipEstablishment::of($establishment), $this->yearToDate($employee, $month), $adjustments ?? PayslipAdjustments::none());
+            $regulatory = $this->regulatory->at($day);
+            $agreement = $establishment->getAgreement();
+            $input = new PayslipInput(
+                PayslipEmployee::at($employee, $day),
+                $elements->toVariables(self::lastEntries($employee, $month, $plan)),
+                $regulatory,
+                $plan,
+                PayslipEstablishment::of($establishment),
+                $this->yearToDate($employee, $month),
+                $adjustments ?? PayslipAdjustments::none(),
+                null === $agreement ? null : AgreementTerms::at($agreement, $regulatory),
+                null === $agreement ? null : $employee->termsAt($day)->getAgreementLevel(),
+            );
 
             return ['payslip' => PayslipCalculator::calculate($input), 'refusal' => null];
         } catch (\InvalidArgumentException|\LogicException $error) {
