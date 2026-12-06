@@ -167,6 +167,8 @@ final class InvoiceRules
             $errors['faults'] = 'Un ticket de caisse ne nomme pas son client : pas de mauvais destinataire.';
         } elseif ($facturX && $has(InvoiceFault::Duplicate)) {
             $errors['faults'] = 'Un doublon serait rejeté par la plateforme : en Factur-X, il n’arriverait jamais.';
+        } elseif ($facturX && [] !== array_filter($faults, static fn (InvoiceFault $fault): bool => !$fault->inFacturX())) {
+            $errors['faults'] = 'Un total faux serait rejeté par la plateforme (BR-CO-15) : en Factur-X, il n’arriverait jamais.';
         } elseif (!$facturX && $has(InvoiceFault::OtherCompany)) {
             $errors['faults'] = 'La facture d’une autre société est une Factur-X : choisissez ce format.';
         } elseif ($has(InvoiceFault::OtherCompany) && $has(InvoiceFault::WrongRecipient)) {

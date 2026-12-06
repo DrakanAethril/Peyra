@@ -46,10 +46,6 @@ final class CiiInvoiceFromGeneratorTest extends TestCase
         self::assertSame(54104, $vat->vatBreakdown[0]->vat->cents);
         self::assertSame(324804, $vat->totals->grandTotal?->cents);
 
-        $total = CiiInvoiceReader::read(CiiInvoiceWriter::write(self::cii(self::fa0457(['faults' => ['wrong_total']]))));
-        self::assertSame(328440, $total->totals->grandTotal?->cents);
-        self::assertSame(328440, $total->totals->duePayable?->cents);
-
         $order = CiiInvoiceReader::read(CiiInvoiceWriter::write(self::cii(self::fa0457(['faults' => ['order_mismatch']]))));
         self::assertSame(110500, $order->lines[0]->netPrice->cents);
         self::assertSame(251940, $order->lines[0]->total->cents);
@@ -81,7 +77,7 @@ final class CiiInvoiceFromGeneratorTest extends TestCase
 
     public function testAFacturXRefusesWhatThePlatformWouldReject(): void
     {
-        foreach ([['faults' => ['duplicate']], ['missingMention' => 'number'], ['missingMention' => 'supplier_siren'], ['missingMention' => 'supplier_vat_number'], ['kind' => 'receipt', 'orderReference' => '', 'dueDate' => ''], ['line_rate_0' => '0'], ['faults' => ['wrong_recipient', 'other_company']]] as $change) {
+        foreach ([['faults' => ['duplicate']], ['faults' => ['wrong_total']], ['missingMention' => 'number'], ['missingMention' => 'supplier_siren'], ['missingMention' => 'supplier_vat_number'], ['kind' => 'receipt', 'orderReference' => '', 'dueDate' => ''], ['line_rate_0' => '0'], ['faults' => ['wrong_recipient', 'other_company']]] as $change) {
             $order = InvoiceOrder::fromParameters($change + self::parameters());
             self::assertNull(InvoiceRules::check($order, static fn (): bool => true), json_encode($change, \JSON_THROW_ON_ERROR));
         }

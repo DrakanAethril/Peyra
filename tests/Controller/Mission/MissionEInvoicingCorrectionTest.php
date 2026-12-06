@@ -131,7 +131,7 @@ final class MissionEInvoicingCorrectionTest extends WebTestCase
         $section = $crawler->filter('section[aria-label="Facture électronique"]');
         self::assertStringContainsString('1 sur 1 réponse d’acheteur conforme · 1 sur 1 période d’e-reporting conforme', $section->text());
         self::assertStringContainsString('Conforme au corrigé', $section->text());
-        self::assertSame('2', $crawler->filter('input[name="levels[A1.5]"][checked]')->attr('value'), 'P1: the answer and the period conforming, the refusal an anomaly the pièce did not prepare: 2 of 3');
+        self::assertSame('3', $crawler->filter('input[name="levels[A1.5]"][checked]')->attr('value'), 'P1: the answer and the period conforming, the refusal the answer key made too: 3 of 3');
         self::assertCount(0, $crawler->filter('input[name="levels[A2.1]"][checked]'), 'P2 is not the platform: nothing to judge, nothing proposed');
 
         $crawler = $client->request('GET', $correction.'/'.$dossiers['manon.chevalier']->getId());
