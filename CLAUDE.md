@@ -1794,6 +1794,7 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   through the screens' doors (`EInvoicePlatform`, `EReportingFilings`, `Payments`), the programmed answers set on the mission. The
   year template gained one open Factur-X piece from another company (`open_pieces`), which M6-D must refuse with DEST_ERR. Help
   article `la-facture-electronique` (captures through `bin/doc-shots`).
+- **Ctrl K** (6.3m): the five Factures électroniques screens are in `SearchScreens` (by right: sales, purchases, tax), and `GlobalSearch::einvoices()` finds a deposited invoice by flow number or invoice number among the Pièces.
 
 ## Teachers' help (built at step 7.1)
 

@@ -9,10 +9,13 @@ use App\Entity\Accounting\Entry;
 use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
 use App\Entity\ThirdParty\ThirdParty;
+use App\Enum\EInvoicing\EInvoiceDirection;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Document\DocumentRepository;
 use App\Repository\Dossier\ExerciseRepository;
+use App\Repository\EInvoicing\EInvoiceRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
+use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Chart\AccountSearch;
 use App\Service\Accounting\Consultation\ConsultationWindow;
 use App\Service\Accounting\Consultation\EntryNumber;
@@ -28,6 +31,7 @@ use App\Service\Shared\AmountParser;
 use App\Service\Shared\FrenchFormat;
 use App\Service\ThirdParty\ThirdPartySearch;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
  * The global search of a dossier (Ctrl K, design-ux.md § 2.1), read inside its context and never
@@ -64,6 +68,8 @@ final readonly class GlobalSearch
         private UrlGeneratorInterface $urls,
         private MissionModuleAccess $modules,
         private ExamLocks $exams,
+        private EInvoiceRepository $einvoices,
+        private AuthorizationCheckerInterface $authorization,
     ) {
     }
 
@@ -84,7 +90,7 @@ final readonly class GlobalSearch
             self::section(SearchGroup::Screens, \array_slice(self::ranked($screens, $query), 0, self::SCREENS)),
             self::section(SearchGroup::Accounts, $this->accounts($dossier, $query, $back)),
             self::section(SearchGroup::ThirdParties, $this->thirdParties($dossier, $query, $back)),
-            self::section(SearchGroup::Documents, $this->documents($dossier, $query)),
+            self::section(SearchGroup::Documents, [...$this->documents($dossier, $query), ...$this->einvoices($dossier, $query)]),
             self::section(SearchGroup::Entries, $this->entries($dossier, $query, $back)),
             self::section(SearchGroup::Actions, \array_slice(self::ranked($this->catalogue->actions($dossier, $canEdit), $query), 0, self::ACTIONS)),
         ];
@@ -291,6 +297,43 @@ final readonly class GlobalSearch
             null === $document->getTotalIncludingTax() ? null : FrenchFormat::amount($document->getTotalIncludingTax()),
             codeMark: '' !== $typed && str_starts_with(mb_strtoupper($document->getNumber() ?? ''), $typed) ? mb_strlen($typed) : 0,
         ), $found);
+    }
+
+    /**
+     * The invoices of the simulated platform whose flow number (FX-2026-000056) or invoice number starts with what is
+     * typed, for whoever reads that side of the dossier: an issued one opens its platform page, a received one too.
+     *
+     * @return list<SearchItem>
+     */
+    private function einvoices(Dossier $dossier, string $query): array
+    {
+        $typed = mb_strtoupper((string) preg_replace('/\s+/u', '', $query));
+        if (mb_strlen($typed) < 3 || 1 !== preg_match('/^[A-Z0-9-]+$/', $typed)) {
+            return [];
+        }
+        $items = [];
+        foreach ($this->einvoices->searchByNumber($dossier, $typed, self::DOCUMENTS) as $einvoice) {
+            $issued = EInvoiceDirection::Issued === $einvoice->getDirection();
+            if (!$this->authorization->isGranted($issued ? DossierRightVoter::SALES_READ : DossierRightVoter::PURCHASES_READ, $dossier)) {
+                continue;
+            }
+            $id = $einvoice->getDocument()?->getId();
+            if (!$issued && null === $id) {
+                continue;
+            }
+            $items[] = new SearchItem(
+                SearchGroup::Documents,
+                $einvoice->getNumber(),
+                $issued
+                    ? $this->urls->generate('app_einvoice_issued', ['dossier' => $dossier->getId(), 'number' => $einvoice->getNumber()])
+                    : $this->urls->generate('app_einvoice_received', ['dossier' => $dossier->getId(), 'id' => $id]),
+                ($issued ? 'Facture électronique émise' : 'Facture électronique reçue').' · '.$einvoice->getDepositedOn()->format('d/m/Y'),
+                $einvoice->getFlowNumber(),
+                codeMark: str_starts_with($einvoice->getFlowNumber(), $typed) ? mb_strlen($typed) : 0,
+            );
+        }
+
+        return $items;
     }
 
     /** @return list<SearchItem> */
