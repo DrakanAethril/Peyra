@@ -164,11 +164,13 @@ final readonly class ExamSessions
             $this->entityManager->refresh($candidate);
             $time = ExamLocks::timeOf($candidate, $now);
             if (!$time->isUnderWay()) {
-                throw new ExamRefused(match (true) {
-                    $time->isWaiting() => \sprintf('%s n’a pas commencé : son temps se règle par le temps majoré.', $name),
-                    $time->submitted => \sprintf('%s a rendu son travail : son dossier est figé.', $name),
-                    default => \sprintf('Le temps de %s est écoulé : une échéance passée est définitive.', $name),
-                });
+                $sentence = 'Le temps de %s est écoulé : une échéance passée est définitive.';
+                if ($time->isWaiting()) {
+                    $sentence = '%s n’a pas commencé : son temps se règle par le temps majoré.';
+                } elseif ($time->submitted) {
+                    $sentence = '%s a rendu son travail : son dossier est figé.';
+                }
+                throw new ExamRefused(\sprintf($sentence, $name));
             }
             $extension = new ExamExtension($candidate, $minutes, $reason, $by, $now);
             $this->entityManager->persist($extension);
