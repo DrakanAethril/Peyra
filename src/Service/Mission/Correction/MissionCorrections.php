@@ -85,12 +85,18 @@ final readonly class MissionCorrections
         foreach ($comparison->entries->matches as $match) {
             $matched[$match->entry] = $match->submitted;
         }
+        // A Sage copy's entries set aside by its deposit (step 8.7): counted missing, their reason told.
+        $setAside = [];
+        foreach ($comparison->sageDeposit?->getReport()['setAside'] ?? [] as $aside) {
+            $setAside[EntryComparator::piece($aside['piece'])][] = $aside['message'];
+        }
         $panels = [];
         foreach ($answerKey->getEntries() as $index => $entry) {
             $gaps = $comparison->entries->gapsOf($index);
             if ([] === $gaps) {
                 continue;
             }
+            $entry['lines'] = $comparison->comparedLines($entry['lines']);
             $ids = $matched[$index] ?? [];
             $lines = [];
             foreach ($ids as $id) {
@@ -101,6 +107,11 @@ final readonly class MissionCorrections
             foreach ($gaps as $gap) {
                 if (null === $gap->account && null === $gap->thirdParty) {
                     $notes[] = GapSentences::entry($gap, $entry['document']);
+                }
+            }
+            if ([] === $ids) {
+                foreach ($setAside[EntryComparator::piece($entry['document'])] ?? [] as $message) {
+                    $notes[] = 'Écartée du dépôt Sage : '.$message;
                 }
             }
             $panels[] = [

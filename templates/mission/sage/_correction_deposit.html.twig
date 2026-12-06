@@ -1,0 +1,36 @@
+{#
+ # The deposit a Sage copy is corrected on (step 8.7), on the teacher's copy screen: the file, when and
+ # by whom, late or not, what Peyra read of it, the entries set aside - each one counted missing by the
+ # comparison, its reason beside it -, the codes created, and the way to the read-only dossier.
+ #}
+{% set report = deposit.report %}
+<twig:Px:Card title="Dépôt Sage" meta="{{ deposit.fileName }}">
+    <div class="px-stack">
+        <p>
+            Déposé le {{ deposit.depositedAt|date('d/m/Y à H:i') }} par {{ deposit.depositedBy.displayName }}{% if deposit.late %} <twig:Px:Badge tone="warning">en retard</twig:Px:Badge>{% endif %}.
+            {{ report.written }} écriture{{ report.written > 1 ? 's' }} reprise{{ report.written > 1 ? 's' }}, {{ report.present }} déjà dans le dossier de départ, {{ report.absent }} absente{{ report.absent > 1 ? 's' }} de l’export, {{ report.setAside|length }} écartée{{ report.setAside|length > 1 ? 's' }}.
+        </p>
+        {% if report.setAside is not empty %}
+            <twig:Px:Table caption="Écartées du dépôt, comptées manquantes" variant="plain">
+                <thead><tr><th scope="col">Pièce</th><th scope="col">Date</th><th scope="col">Libellé</th><th scope="col">Raison</th></tr></thead>
+                <tbody>
+                    {% for aside in report.setAside %}
+                        <tr class="is-error"><td class="px-u-code">{{ aside.piece }}</td><td class="px-u-nowrap">{{ aside.date|date('d/m/Y') }}</td><td class="px-u-truncate" title="{{ aside.label }}">{{ aside.label }}</td><td>{{ aside.message }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+        {% set created = report.created %}
+        {% if created.accounts is not empty or created.thirdParties is not empty or created.journals is not empty %}
+            <p>Codes créés dans le dépôt :
+                {% for account in created.accounts %}compte <span class="px-u-code">{{ account.number }}</span> {{ account.label }}{{ not loop.last or created.thirdParties is not empty or created.journals is not empty ? ' ; ' }}{% endfor %}
+                {%- for thirdParty in created.thirdParties %}tiers <span class="px-u-code">{{ thirdParty.code }}</span> {{ thirdParty.name }}{{ not loop.last or created.journals is not empty ? ' ; ' }}{% endfor %}
+                {%- for journal in created.journals %}journal <span class="px-u-code">{{ journal.code }}</span> {{ journal.label }}{{ not loop.last ? ' ; ' }}{% endfor %}.
+            </p>
+        {% endif %}
+        <div class="px-cluster">
+            <twig:Px:Button href="{{ path('app_mission_sage_show', {dossier: deposit.copy.id, deposit: deposit.id}) }}">Compte rendu du dépôt</twig:Px:Button>
+            {% if deposit.dossier %}<twig:Px:Button icon="folder-open" href="{{ path('app_dossier_dashboard', {dossier: deposit.dossier.id}) }}" target="_blank">Ouvrir le dépôt</twig:Px:Button>{% endif %}
+        </div>
+    </div>
+</twig:Px:Card>

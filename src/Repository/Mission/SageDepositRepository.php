@@ -58,6 +58,29 @@ final class SageDepositRepository extends ServiceEntityRepository
         return null;
     }
 
+    /**
+     * The copy's latest deposit whose read-only dossier is made - on the mission, or on any mission
+     * when none is named (step 8.7). A newer deposit still waiting does not count until it is made:
+     * the one before keeps its dossier until then.
+     */
+    public function findLatestMadeFor(Dossier $copy, ?MissionAssignment $assignment = null): ?SageDeposit
+    {
+        $query = $this->createQueryBuilder('d')
+            ->andWhere('d.copy = :copy')
+            ->andWhere('d.dossier IS NOT NULL')
+            ->andWhere('d.state != :replaced')
+            ->setParameter('copy', $copy)
+            ->setParameter('replaced', SageDepositState::Replaced)
+            ->orderBy('d.id', 'DESC')
+            ->setMaxResults(1);
+        if (null !== $assignment) {
+            $query->andWhere('d.assignment = :assignment')->setParameter('assignment', $assignment);
+        }
+        $deposit = $query->getQuery()->getOneOrNullResult();
+
+        return $deposit instanceof SageDeposit ? $deposit : null;
+    }
+
     /** @return list<SageDeposit> every deposit for the copy, on any mission */
     public function findByCopy(Dossier $copy): array
     {

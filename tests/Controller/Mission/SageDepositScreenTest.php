@@ -23,9 +23,11 @@ use App\Enum\Mission\SageDepositState;
 use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
+use App\Service\Mission\AnswerKey\AnswerKeys;
 use App\Service\Mission\MissionAssignments;
 use App\Service\Mission\MissionSheet;
 use App\Service\Regulatory\RegulatorySync;
+use App\Tests\Support\BuildsLedger;
 use App\Tests\Support\SignsIn;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -41,6 +43,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 final class SageDepositScreenTest extends WebTestCase
 {
+    use BuildsLedger;
     use SignsIn;
 
     public function testAStudentDepositsHerExportAndReadsItsReport(): void
@@ -176,6 +179,65 @@ final class SageDepositScreenTest extends WebTestCase
             }
             self::assertSame($statuses, $actual, $login);
         }
+    }
+
+    /**
+     * The correction of a copy played on Sage (step 8.7): the teacher reads it in the deposit - only
+     * the entries compared, the entry set aside beside the missing one -, publishes, and Inès reads
+     * what her deposit set aside; Lucas, not hers, gets a 404.
+     */
+    public function testTheTeacherCorrectsTheDepositAndTheStudentReadsWhatWasSetAside(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        [$copy, $assignment] = $this->world($client, true);
+        $id = (int) $copy->getId();
+        $container = $client->getContainer();
+        $durand = $this->account($client, 'prof.durand');
+        \assert($durand instanceof User);
+        $answerKeys = $container->get(AnswerKeys::class);
+        $key = $answerKeys->play($assignment->getMission(), $durand, new \DateTimeImmutable());
+        $container->get(DossierContext::class)->within($key, function () use ($key): void {
+            foreach ([
+                ['F26-0118', '2026-04-01', ['601400 D 628', '445660 D 125.60', '401000/F0002 C 753.60']],
+                ['DEL-2026-0016', '2026-04-08', ['622600 D 2400', '445660 D 480', '401000/F0013 C 2880']],
+            ] as [$piece, $day, $lines]) {
+                $this->entry($key, 'ACH', $day, $piece, $lines);
+            }
+        });
+        $answerKeys->record($assignment->getMission(), $durand, new \DateTimeImmutable());
+        $this->post($client, $id, 'avril.txt', 'sage100-vasseur-avril-erreurs.txt');
+        self::assertResponseStatusCodeSame(303);
+
+        $this->signOut($client);
+        $this->submitLogin($client, 'prof.durand');
+        $crawler = $client->request('GET', '/teacher/missions/'.$assignment->getId().'/correction');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Mission réalisée sur Sage : seules les écritures sont comparées', $crawler->filter('main')->text());
+        $token = (string) $crawler->filter('form input[name=_token]')->attr('value');
+        $crawler = $client->request('GET', '/teacher/missions/'.$assignment->getId().'/correction/'.$id);
+        self::assertResponseIsSuccessful();
+        $text = $crawler->filter('main')->text();
+        self::assertStringContainsString('Lu dans le dépôt Sage du', $text);
+        self::assertStringContainsString('Écartée du dépôt Sage : L’écriture n’est pas équilibrée', $text);
+        self::assertStringContainsString('Ouvrir le dépôt', $text);
+        self::assertStringContainsString('Scierie Haut Forez', $text, 'the code created in the deposit');
+        $client->request('POST', '/teacher/missions/'.$assignment->getId().'/correction/publish', ['_token' => $token]);
+        self::assertResponseStatusCodeSame(303);
+
+        $this->signOut($client);
+        $this->submitLogin($client, 'ines.morel');
+        $crawler = $client->request('GET', '/d/'.$id.'/mission/'.$assignment->getId().'/correction');
+        self::assertResponseIsSuccessful();
+        $text = $crawler->filter('main')->text();
+        self::assertStringContainsString('Écartées de votre dépôt', $text);
+        self::assertStringContainsString('DEL-2026-0016', $text);
+        self::assertStringContainsString('compte 607000 au lieu de 601400', $text);
+
+        $this->signOut($client);
+        $this->submitLogin($client, 'lucas.bernard');
+        $client->request('GET', '/d/'.$id.'/mission/'.$assignment->getId().'/correction');
+        self::assertResponseStatusCodeSame(404);
     }
 
     /**

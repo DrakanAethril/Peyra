@@ -61,6 +61,17 @@ final readonly class EntryRows
         return $entries;
     }
 
+    /**
+     * The numbers of the dossier's collective accounts, the only ones on which a Sage copy's third
+     * party is compared (step 8.7).
+     *
+     * @return list<string>
+     */
+    public function collectiveAccounts(Dossier $dossier): array
+    {
+        return array_map(self::text(...), $this->connection->fetchFirstColumn('SELECT number FROM account WHERE dossier_id = ? AND collective = 1 ORDER BY number', [$dossier->getId()]));
+    }
+
     private static function text(mixed $value): string
     {
         return \is_scalar($value) ? (string) $value : '';
