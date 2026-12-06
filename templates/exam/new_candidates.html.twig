@@ -22,7 +22,7 @@
                 {% if plan.lines is empty %}
                     <twig:Px:Empty icon="users" title="Personne dans cette classe" text="{{ class.label }} n’a aucun étudiant : une épreuve demande au moins un candidat."/>
                 {% else %}
-                    {% if plan.fault('students') or plan.fault('extra') %}<twig:Px:Alert tone="danger">{{ plan.fault('students') ?? plan.fault('extra') }}</twig:Px:Alert>{% endif %}
+                    {% if errors.students is defined or errors.extra is defined %}<twig:Px:Alert tone="danger">{{ errors.students ?? errors.extra }}</twig:Px:Alert>{% endif %}
                     <form method="get" action="{{ path('app_exam_new_settings') }}" id="exam-candidates">
                         {{ include('exam/_new_carry.html.twig', {candidates: false}) }}
                         <input type="hidden" name="picked" value="1">
@@ -37,7 +37,7 @@
                                     <tr data-rows-target="row">
                                         <td class="px-table__pick"><label class="px-check"><input type="checkbox" name="pick[]" value="{{ line.student.id }}"{% if line.ticked %} checked{% endif %}{% if loop.first %} autofocus{% endif %}><span class="px-u-sr-only">{{ line.student.sortName }} passe l’épreuve</span></label></td>
                                         <td class="px-u-fill">{{ line.student.sortName }}{% if line.student.extraTimePercent %} <span class="px-u-muted">· aménagement + {{ line.student.extraTimePercent }} %</span>{% endif %}</td>
-                                        <td class="px-u-right"><input type="text" class="px-input px-input--sm px-u-num" name="extra[{{ line.student.id }}]" value="{{ line.extraTyped }}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Temps majoré de {{ line.student.sortName }}, en pourcentage"{% if line.ticked and line.extraTime is null %} aria-invalid="true"{% endif %}></td>
+                                        <td class="px-u-right"><input type="text" class="px-input px-input--sm px-u-num" size="4" name="extra[{{ line.student.id }}]" value="{{ line.extraTyped }}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Temps majoré de {{ line.student.sortName }}, en pourcentage"{% if line.ticked and line.extraTime is null %} aria-invalid="true"{% endif %}></td>
                                     </tr>
                                 {% endfor %}
                             </tbody>

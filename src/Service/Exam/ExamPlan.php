@@ -51,6 +51,9 @@ final readonly class ExamPlan
         }
         $title = '' === $choices->title && null !== $mission ? $mission->getTitle() : $choices->title;
         [$settings, $settingFaults] = ExamSettings::read($choices->kind, $title, $choices->duration, $choices->date, $choices->time, $choices->level, $choices->behaviour, $choices->documents, $choices->productions, $now);
+        if (null === $mission && '' === trim($title)) {
+            unset($settingFaults['title']); // the title is the mission's: the subject's fault says it
+        }
         $faults += $settingFaults;
 
         $lines = [];

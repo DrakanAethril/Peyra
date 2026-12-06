@@ -84,9 +84,11 @@ final class ExamScreensTest extends WebTestCase
 
         // A candidate's extra time.
         $crawler = $client->request('GET', $location);
-        $form = $crawler->filter('form[action$="/extra-time"]')->form();
-        $form['extra'] = '50';
+        $form = $crawler->filter('#exam-extra-time')->form();
+        $id = $client->getContainer()->get(ExamCandidateRepository::class)->findBySession($session)[0]->getId();
+        $form['extra['.$id.']'] = '50';
         $client->submit($form);
+        self::assertResponseRedirects($location);
         $session = $this->reload($client, $session);
         $candidate = $client->getContainer()->get(ExamCandidateRepository::class)->findBySession($session)[0];
         self::assertSame(50, $candidate->getExtraTimePercent());

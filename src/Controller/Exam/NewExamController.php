@@ -140,6 +140,8 @@ final class NewExamController extends AbstractController
             $parameters['prepare_key'] = bin2hex(random_bytes(16));
         }
         $parameters['step'] = $step;
+        // A step's faults are said when it is drawn again, never on its first display.
+        $parameters['errors'] = $asked > $step ? $plan->faults : [];
 
         return $this->render($template, $parameters, new Response(status: $asked > $step ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }

@@ -94,24 +94,32 @@ final class ExamController extends AbstractController
         return $this->render('exam/show.html.twig', $this->sheet($session, $candidates, $progress, $rows, $sessions) + ['form' => $form, 'form_day' => DateValue::parse($form['date']), 'errors' => $errors], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
-    #[Route('/candidates/{candidate}/extra-time', name: 'app_exam_extra_time', requirements: ['candidate' => '\d+'], methods: ['POST'])]
-    public function extraTime(#[MapEntity] ExamSession $session, #[MapEntity(id: 'candidate')] ExamCandidate $candidate, Request $request, ExamSessions $sessions, ClockInterface $clock, #[CurrentUser] User $me): Response
+    /** Each candidate's extra time (`extra[candidate id]`, a percent, empty for none), until their start. */
+    #[Route('/extra-time', name: 'app_exam_extra_time', methods: ['POST'])]
+    public function extraTime(#[MapEntity] ExamSession $session, Request $request, ExamSessions $sessions, ExamCandidateRepository $candidates, ClockInterface $clock, #[CurrentUser] User $me): Response
     {
         $this->guard($session);
         $this->csrf($request, $session);
-        if ($candidate->getSession() !== $session) {
-            throw new NotFoundHttpException('Not a candidate of this exam.');
+        $typed = PostValue::stringsById($request, 'extra');
+        $now = $clock->now();
+        $said = [];
+        foreach ($candidates->findBySession($session) as $candidate) {
+            $text = $typed[(int) $candidate->getId()] ?? null;
+            if (null === $text || $candidate->hasStarted()) {
+                continue;
+            }
+            $percent = '' === trim($text) ? 0 : (1 === preg_match('/^\d{1,3}$/', trim($text)) ? (int) trim($text) : -1);
+            try {
+                if ($sessions->setExtraTime($candidate, $percent, $me, $now)) {
+                    $said[] = \sprintf('%s : %s', $candidate->getStudent()->getDisplayName(), 0 === $percent ? 'aucun' : '+ '.$percent.' %');
+                }
+            } catch (ExamRefused $refused) {
+                $this->addFlash('status', $refused->getMessage());
+
+                return $this->redirectToRoute('app_exam', ['id' => $session->getId()], Response::HTTP_SEE_OTHER);
+            }
         }
-        $typed = PostValue::trimmed($request, 'extra');
-        $percent = '' === $typed ? 0 : (1 === preg_match('/^\d{1,3}$/', $typed) ? (int) $typed : -1);
-        try {
-            $changed = $sessions->setExtraTime($candidate, $percent, $me, $clock->now());
-            $this->addFlash('status', $changed
-                ? \sprintf('Temps majoré de %s : %s.', $candidate->getStudent()->getDisplayName(), 0 === $percent ? 'aucun' : '+ '.$percent.' %')
-                : 'Rien à enregistrer : le temps majoré est inchangé.');
-        } catch (ExamRefused $refused) {
-            $this->addFlash('status', $refused->getMessage());
-        }
+        $this->addFlash('status', [] === $said ? 'Rien à enregistrer : les temps majorés sont inchangés.' : 'Temps majoré · '.implode(' ; ', $said).'.');
 
         return $this->redirectToRoute('app_exam', ['id' => $session->getId()], Response::HTTP_SEE_OTHER);
     }

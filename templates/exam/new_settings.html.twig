@@ -20,7 +20,7 @@
             <form method="get" action="{{ path('app_exam_new_summary') }}" id="exam-settings" novalidate data-controller="focus-error">
                 {{ include('exam/_new_carry.html.twig', {settings: false}) }}
                 <twig:Px:Card title="Réglages de l’épreuve">
-                    {{ include('exam/_settings_fields.html.twig', {form: {level: plan.choices.level, behaviour: plan.choices.behaviour, documents: plan.choices.documents, productions: plan.choices.productions}, errors: plan.faults}) }}
+                    {{ include('exam/_settings_fields.html.twig', {form: {level: plan.choices.level, behaviour: plan.choices.behaviour, documents: plan.choices.documents, productions: plan.choices.productions}, errors: errors}) }}
                     <twig:block name="foot">
                         <twig:Px:Button type="submit" form="exam-settings" variant="primary" icon="arrow-right" shortcut="Ctrl+Enter" class="px-u-push">Continuer</twig:Px:Button>
                     </twig:block>

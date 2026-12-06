@@ -47,7 +47,7 @@
                         <tr data-rows-target="row">
                             <td class="px-u-fill">{% if row.manage %}<a class="px-link" href="{{ path('app_exam', {id: exam.id}) }}">{{ exam.title }}</a>{% else %}{{ exam.title }} <span class="px-u-muted">· {{ exam.author.displayName }}</span>{% endif %}</td>
                             <td><twig:Px:Badge :of="exam.kind"/></td>
-                            <td>{{ exam.mission.title }}</td>
+                            <td class="px-u-nowrap">{{ exam.mission.title }}</td>
                             <td class="px-u-nowrap">{{ exam.scheduledAt|date('d/m/Y à H \\h i') }}</td>
                             <td class="px-u-num">{{ row.candidates }}</td>
                             <td><twig:Px:Badge :of="row.state"/></td>

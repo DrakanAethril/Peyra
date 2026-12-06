@@ -34,7 +34,7 @@
 
     <turbo-frame id="exam-copies" target="_top" class="px-stack">
         <div hidden data-controller="live-frame" data-live-frame-frame-value="exam-copies" data-live-frame-events-value="{{ ['progress']|json_encode }}" data-live-frame-poll-value="{{ progress.running ? 2000 : 0 }}"></div>
-        <twig:Px:Card :flush="true" title="Candidats" meta="{{ session.mission.title }} · {{ progress.sentence|lower }}">
+        <twig:Px:Card :flush="true" title="Candidats" meta="sujet « {{ session.mission.title }} » · {{ progress.sentence|lower }}">
             <twig:Px:Table caption="Les candidats de l’épreuve, leur copie et leur temps majoré" :rows="true">
                 <thead><tr>
                     <th scope="col">Candidat</th>
@@ -52,11 +52,7 @@
                                 {% if candidate.started %}
                                     <span class="px-u-num">{{ candidate.extraTimePercent ? '+ ' ~ candidate.extraTimePercent ~ ' %' : '—' }}</span>
                                 {% else %}
-                                    <form method="post" action="{{ path('app_exam_extra_time', {id: session.id, candidate: candidate.id}) }}" class="px-cluster px-u-right">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
-                                        <input type="text" class="px-input px-input--sm px-u-num" name="extra" value="{{ candidate.extraTimePercent ?: '' }}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Temps majoré de {{ candidate.student.sortName }}, en pourcentage">
-                                        <twig:Px:Button type="submit" size="sm" variant="quiet">Changer</twig:Px:Button>
-                                    </form>
+                                    <input type="text" form="exam-extra-time" class="px-input px-input--sm px-u-num" size="4" name="extra[{{ candidate.id }}]" value="{{ candidate.extraTimePercent ?: '' }}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Temps majoré de {{ candidate.student.sortName }}, en pourcentage">
                                 {% endif %}
                             </td>
                             <td class="px-u-right px-u-nowrap">
@@ -74,7 +70,13 @@
                 </tbody>
             </twig:Px:Table>
             <twig:block name="foot">
+                {% if not started %}
+                    <form method="post" action="{{ path('app_exam_extra_time', {id: session.id}) }}" id="exam-extra-time">
+                        <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+                    </form>
+                {% endif %}
                 <span class="px-u-muted">{% if progress.running %}Les copies se font en arrière-plan : vous pouvez quitter cette page.{% else %}Chaque candidat travaille dans une copie neuve de « {{ session.distribution.title }} », datée du {{ session.distribution.startDate|date('d/m/Y') }}.{% endif %}</span>
+                {% if not started %}<twig:Px:Button type="submit" form="exam-extra-time" size="sm" variant="secondary" class="px-u-push">Enregistrer les temps majorés</twig:Px:Button>{% endif %}
             </twig:block>
         </twig:Px:Card>
     </turbo-frame>
