@@ -28,10 +28,12 @@ use Doctrine\ORM\Mapping as ORM;
  * - `absentEntries` (optional, older reports lack it): the first MAX_ABSENT of those copy entries, {journal, date (Y-m-d), piece};
  * - `setAside`: list of {line, journal, date (Y-m-d), piece, label, reason (SageSetAsideReason), message};
  * - `created`: {accounts: list<{number, label}>, thirdParties: list<{code, name}>, journals: list<{code, label}>};
+ * - `codes` (optional, older reports lack it; read by SageCorrespondenceBoard): every code of Sage the file met, as {kind (SageCodeKind),
+ *   code, label, rule (SageMatch the rule alone gives), ruleTarget, applied (SageMatch applied with the mission's decisions of the day), appliedTarget};
  * - `ignoredZones`: the zones of the file beyond the eighteen; `regrouped`: the entries are the
  *   regrouping by journal, day and pièce; `separator` and `encoding` as read.
  *
- * @phpstan-type DepositReport array{written: int, present: int, absent: int, absentEntries?: list<array{journal: string, date: string, piece: string}>, setAside: list<array{line: int, journal: string, date: string, piece: string, label: string, reason: string, message: string}>, created: array{accounts: list<array{number: string, label: string}>, thirdParties: list<array{code: string, name: string}>, journals: list<array{code: string, label: string}>}, ignoredZones: list<string>, regrouped: bool, separator: string, encoding: string}
+ * @phpstan-type DepositReport array{written: int, present: int, absent: int, absentEntries?: list<array{journal: string, date: string, piece: string}>, setAside: list<array{line: int, journal: string, date: string, piece: string, label: string, reason: string, message: string}>, created: array{accounts: list<array{number: string, label: string}>, thirdParties: list<array{code: string, name: string}>, journals: list<array{code: string, label: string}>}, codes?: list<array{kind: string, code: string, label: string, rule: string, ruleTarget: ?string, applied: string, appliedTarget: ?string}>, ignoredZones: list<string>, regrouped: bool, separator: string, encoding: string}
  */
 #[ORM\Entity(repositoryClass: SageDepositRepository::class)]
 #[ORM\Table(name: 'sage_deposit')]

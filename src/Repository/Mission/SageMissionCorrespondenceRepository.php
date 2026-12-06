@@ -26,4 +26,10 @@ final class SageMissionCorrespondenceRepository extends ServiceEntityRepository
             $this->findBy(['mission' => $mission], ['id' => 'ASC']),
         );
     }
+
+    /** @return list<SageMissionCorrespondence> */
+    public function findOfMission(Mission $mission): array
+    {
+        return $this->findBy(['mission' => $mission], ['id' => 'ASC']);
+    }
 }

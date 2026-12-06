@@ -1,0 +1,5 @@
+{# The state of a copy's latest Sage deposit (step 8.5), as the follow-up and the correction lists show it. #}
+{% if deposit is null %}<twig:Px:Badge tone="neutral">Aucun dépôt</twig:Px:Badge>
+{% elseif deposit.state.value == 'ready' %}<a class="px-link" href="{{ path('app_mission_sage_show', {dossier: copy.id, deposit: deposit.id}) }}"><twig:Px:Badge :of="deposit.state" label="Prêt · {{ deposit.depositedAt|date('d/m') }} {{ deposit.depositedAt|clock }}"/></a>{% if deposit.late %} <twig:Px:Badge tone="warning">en retard</twig:Px:Badge>{% endif %}
+{% elseif deposit.state.value == 'failed' %}<a class="px-link" href="{{ path('app_mission_sage_show', {dossier: copy.id, deposit: deposit.id}) }}"><twig:Px:Badge :of="deposit.state"/></a>
+{% else %}<twig:Px:Badge :of="deposit.state" label="En fabrication"/>{% endif %}

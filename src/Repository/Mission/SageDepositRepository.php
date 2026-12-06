@@ -85,4 +85,24 @@ final class SageDepositRepository extends ServiceEntityRepository
 
         return array_values($latest);
     }
+
+    /** @return array<int, SageDeposit> the latest deposit that is not replaced of each copy of an assignment, by copy id */
+    public function findLatestByCopy(MissionAssignment $assignment): array
+    {
+        /** @var list<SageDeposit> $deposits */
+        $deposits = $this->createQueryBuilder('d')
+            ->andWhere('d.assignment = :assignment')
+            ->andWhere('d.state != :replaced')
+            ->setParameter('assignment', $assignment)
+            ->setParameter('replaced', SageDepositState::Replaced)
+            ->orderBy('d.id', 'DESC')
+            ->getQuery()
+            ->getResult();
+        $latest = [];
+        foreach ($deposits as $deposit) {
+            $latest[(int) $deposit->getCopy()->getId()] ??= $deposit;
+        }
+
+        return $latest;
+    }
 }

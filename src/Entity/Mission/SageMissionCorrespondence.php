@@ -57,6 +57,14 @@ class SageMissionCorrespondence
         $this->decidedAt = $decidedAt;
     }
 
+    /** Decided again: another target, by whom and when. */
+    public function retarget(string $target, User $decidedBy, \DateTimeImmutable $decidedAt): void
+    {
+        $this->target = $target;
+        $this->decidedBy = $decidedBy;
+        $this->decidedAt = $decidedAt;
+    }
+
     public function getId(): ?int
     {
         return $this->id;

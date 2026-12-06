@@ -103,6 +103,7 @@
                         <th scope="col" class="px-u-right">Dernier passage</th>
                         <th scope="col">Alertes</th>
                         <th scope="col">État</th>
+                        {% if sage %}<th scope="col">Dépôt Sage</th>{% endif %}
                         <th scope="col"><span class="px-u-sr-only">Actions</span></th>
                     </tr></thead>
                     <tbody>
@@ -142,7 +143,9 @@
                                     {% elseif row.state.value == 'submitted' %}<twig:Px:Badge :tone="row.state.badgeTone" label="Rendue à {{ row.submittedAt|clock }}"/>{% if row.late %} <twig:Px:Badge tone="warning">en retard</twig:Px:Badge>{% endif %}
                                     {% else %}<twig:Px:Badge :of="row.state"/>{% endif %}
                                 </td>
+                                {% if sage %}<td class="px-u-nowrap">{% include 'mission/sage/_deposit_state.html.twig' with {deposit: sage.deposits[row.dossier.id] ?? null, copy: row.dossier} only %}</td>{% endif %}
                                 <td class="px-u-right px-u-nowrap">
+                                    {% if sage and sage.may %}<twig:Px:Button size="sm" variant="quiet" icon="upload" href="{{ path('app_mission_sage', {dossier: row.dossier.id}) }}">Déposer pour l’étudiant</twig:Px:Button>{% endif %}
                                     <twig:Px:Button size="sm" variant="quiet" icon="pencil" href="{{ path('app_mission_follow_comment', {id: assignment.id, target: row.dossier.id}) }}">Commenter</twig:Px:Button>
                                     <twig:Px:Button size="sm" icon="external-link" href="{{ path('app_dossier_dashboard', {dossier: row.dossier.id}) }}" target="_blank" rel="noopener">Ouvrir le dossier</twig:Px:Button>
                                 </td>

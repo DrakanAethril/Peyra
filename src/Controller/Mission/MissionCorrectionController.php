@@ -8,12 +8,15 @@ use App\Entity\Identity\User;
 use App\Entity\Mission\MissionAssignment;
 use App\Enum\Mission\PositioningLevel;
 use App\Repository\Mission\MissionAssignmentRepository;
+use App\Repository\Mission\SageDepositRepository;
 use App\Security\Voter\DistributionVoter;
+use App\Security\Voter\SageDepositVoter;
 use App\Service\Mission\Correction\CorrectionBoard;
 use App\Service\Mission\Correction\LiasseCorrections;
 use App\Service\Mission\Correction\MissionCorrections;
 use App\Service\Mission\Correction\SqlCorrections;
 use App\Service\Mission\MissionRefused;
+use App\Service\Mission\Sage\SageDepositTarget;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\PostValue;
 use App\Service\Shared\QueryValue;
@@ -37,7 +40,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class MissionCorrectionController extends AbstractController
 {
     #[Route('', name: 'app_mission_correction', methods: ['GET'])]
-    public function index(int $id, Request $request, MissionAssignmentRepository $assignments, MissionCorrections $corrections, SqlCorrections $queries, ClockInterface $clock): Response
+    public function index(int $id, Request $request, MissionAssignmentRepository $assignments, MissionCorrections $corrections, SqlCorrections $queries, SageDepositRepository $sageDeposits, ClockInterface $clock): Response
     {
         $assignment = $this->assignment($id, $assignments);
         $board = $corrections->read($assignment, $clock->now());
@@ -57,6 +60,10 @@ final class MissionCorrectionController extends AbstractController
             'view' => $view,
             'errors' => 'errors' === $view ? $board->byError() : [],
             'query_gaps' => $queryGaps,
+            'sage' => $assignment->getMission()->isOnSage() ? [
+                'deposits' => $sageDeposits->findLatestByCopy($assignment),
+                'may' => [] !== $board->copies && $this->isGranted(SageDepositVoter::DEPOSIT, new SageDepositTarget($assignment, $board->copies[0]->dossier)),
+            ] : null,
         ]);
     }
 

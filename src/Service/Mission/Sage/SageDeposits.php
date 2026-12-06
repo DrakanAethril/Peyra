@@ -81,10 +81,10 @@ final readonly class SageDeposits
         if ($plan instanceof SageFecRefusal) {
             return $plan;
         }
-        [$file, $deposit, $copyEntries] = $plan;
+        [$file, $deposit, $copyEntries, $rule] = $plan;
 
         $late = $now > $assignment->getDueAt();
-        $record = new SageDeposit($assignment, $copy, $fileName, $bytes, $by, $now, $late, self::report($file, $deposit, $copyEntries));
+        $record = new SageDeposit($assignment, $copy, $fileName, $bytes, $by, $now, $late, self::report($file, $deposit, $copyEntries, $rule));
         $this->entityManager->persist($record);
         $this->entityManager->flush();
         $this->auditTrail->record(AuditAction::SageDepositReceived, $by, 'mission', (string) $mission->getId(), \sprintf(
@@ -143,7 +143,7 @@ final readonly class SageDeposits
         if ($plan instanceof SageFecRefusal) {
             throw new FecDepositRefused($plan->message);
         }
-        [$file, $written, $copyEntries] = $plan;
+        [$file, $written, $copyEntries, $rule] = $plan;
 
         /** @var list<Dossier> $leaving the dossiers this deposit replaces */
         $leaving = array_values(array_filter([$deposit->getDossier(), ...array_map(static fn (SageDeposit $other): ?Dossier => $other->getDossier(), $older)]));
@@ -162,7 +162,7 @@ final readonly class SageDeposits
             foreach ($older as $other) {
                 $this->deposits->find((int) $other->getId())?->replace();
             }
-            $deposit->ready($made, self::report($file, $written, $copyEntries), $now);
+            $deposit->ready($made, self::report($file, $written, $copyEntries, $rule), $now);
             $this->handIn($deposit);
             $this->auditTrail->inDossier($made, AuditAction::SageDepositMade, $deposit->getDepositedBy(), \sprintf(
                 'Dépôt Sage de « %s » pour %s : %d écriture%s reprise%s, %d déjà dans le dossier de départ, %d écartée%s',
@@ -235,7 +235,7 @@ final readonly class SageDeposits
     /**
      * The file read and the deposit planned on the copy as it stands, with the mission's decisions.
      *
-     * @return array{SageFecFile, SageDepositPlan, array<int, CopyEntry>}|SageFecRefusal
+     * @return array{SageFecFile, SageDepositPlan, array<int, CopyEntry>, list<SageCorrespondence>}|SageFecRefusal
      */
     private function plan(Mission $mission, Dossier $copy, string $bytes, string $fileName): array|SageFecRefusal
     {
@@ -244,9 +244,15 @@ final readonly class SageDeposits
             return $file;
         }
         [$plan, $entries] = $this->reader->read($copy);
-        $deposit = SageDepositPlan::of($file, $plan, $this->correspondences->decisionsFor($mission), $entries);
+        $decisions = $this->correspondences->decisionsFor($mission);
+        $deposit = SageDepositPlan::of($file, $plan, $decisions, $entries);
+        if ($deposit instanceof SageFecRefusal) {
+            return $deposit;
+        }
+        // What the rule alone proposes, for « Correspondances Sage »: the plan's own when nothing is imposed.
+        $rule = [] === $decisions ? $deposit->correspondences : SageCorrespondenceRules::propose($file, $plan, []);
 
-        return $deposit instanceof SageFecRefusal ? $deposit : [$file, $deposit, $entries];
+        return [$file, $deposit, $entries, $rule];
     }
 
     /** The mission handed in by the deposit (the last one counts): a Sage mission has no « Rendre la mission ». */
@@ -269,11 +275,12 @@ final readonly class SageDeposits
     }
 
     /**
-     * @param array<int, CopyEntry> $copyEntries
+     * @param array<int, CopyEntry>     $copyEntries
+     * @param list<SageCorrespondence>  $rule        the correspondences the rule alone gives
      *
      * @return DepositReport
      */
-    private static function report(SageFecFile $file, SageDepositPlan $plan, array $copyEntries): array
+    private static function report(SageFecFile $file, SageDepositPlan $plan, array $copyEntries, array $rule): array
     {
         $created = ['accounts' => [], 'thirdParties' => [], 'journals' => []];
         foreach ($plan->accounts as $account) {
@@ -285,6 +292,20 @@ final readonly class SageDeposits
         foreach ($plan->journals as $journal) {
             $created['journals'][] = ['code' => $journal->code, 'label' => $journal->label];
         }
+
+        $ruled = [];
+        foreach ($rule as $correspondence) {
+            $ruled[$correspondence->kind->value.'#'.$correspondence->code] = $correspondence;
+        }
+        $codes = array_map(static fn (SageCorrespondence $applied): array => [
+            'kind' => $applied->kind->value,
+            'code' => $applied->code,
+            'label' => $applied->label,
+            'rule' => ($ruled[$applied->kind->value.'#'.$applied->code] ?? $applied)->match->value,
+            'ruleTarget' => ($ruled[$applied->kind->value.'#'.$applied->code] ?? $applied)->target,
+            'applied' => $applied->match->value,
+            'appliedTarget' => $applied->target,
+        ], $plan->correspondences);
 
         return [
             'written' => \count($plan->entries),
@@ -301,6 +322,7 @@ final readonly class SageDeposits
                 'message' => $aside->message,
             ], $plan->setAside),
             'created' => $created,
+            'codes' => $codes,
             'ignoredZones' => $file->ignoredZones,
             'regrouped' => $file->regrouped,
             'separator' => $file->separatorLabel(),

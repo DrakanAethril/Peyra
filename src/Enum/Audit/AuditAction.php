@@ -330,6 +330,9 @@ enum AuditAction: string
 
     case SageDepositsReimported = 'mission.sage_deposits_reimported';
 
+    /** A correspondence of Sage imposed or given back to the rule for a mission (step 8.5). */
+    case SageCorrespondenceDecided = 'mission.sage_correspondence_decided';
+
     case DocumentSent = 'document.sent';
 
     /** A fixed asset's fiche created (step 3.4). */
@@ -527,6 +530,7 @@ enum AuditAction: string
             self::SageDepositReceived => 'Export Sage déposé',
             self::SageDepositMade => 'Dépôt Sage fabriqué',
             self::SageDepositsReimported => 'Dépôts Sage réimportés',
+            self::SageCorrespondenceDecided => 'Correspondance Sage décidée',
             self::PieceDispatched => 'Pièce envoyée à la classe',
             self::DocumentSent => 'Pièce reçue de l’enseignant',
             self::FixedAssetCreated => 'Immobilisation créée',
