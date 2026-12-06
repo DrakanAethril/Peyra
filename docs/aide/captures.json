@@ -510,5 +510,36 @@
             "MC Manon Chevalier › Corriger"
         ],
         "height": 1500
+    },
+    {
+        "file": "faire-passer-une-epreuve-classe.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Épreuves"
+        ]
+    },
+    {
+        "file": "faire-passer-une-epreuve-supervision.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Épreuves",
+            "Épreuve blanche E42",
+            "Superviser"
+        ]
+    },
+    {
+        "file": "faire-passer-une-epreuve-journal.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Épreuves",
+            "Épreuve blanche E42",
+            "Journal"
+        ]
     }
 ]

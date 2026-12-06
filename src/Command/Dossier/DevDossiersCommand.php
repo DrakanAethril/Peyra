@@ -16,6 +16,7 @@ use App\Enum\Identity\ClassLevel;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Dossier\DistributionRepository;
 use App\Repository\Dossier\DossierRepository;
+use App\Repository\Exam\ExamSessionRepository;
 use App\Repository\Identity\EnrolmentRepository;
 use App\Repository\Identity\SchoolClassRepository;
 use App\Repository\Identity\SchoolYearRepository;
@@ -26,6 +27,7 @@ use App\Service\Dossier\Distribution\DistributionChoices;
 use App\Service\Dossier\Distribution\DistributionPlanner;
 use App\Service\Dossier\Distribution\DistributionRunner;
 use App\Service\Dossier\Distribution\Distributions;
+use App\Service\Mission\AnswerKey\DemoExams;
 use App\Service\Mission\AnswerKey\DemoMission;
 use App\Service\Mission\AnswerKey\DemoSageMission;
 use App\Service\Mission\AnswerKey\DemoSecondYearMissions;
@@ -50,7 +52,9 @@ use Symfony\Component\DependencyInjection\Attribute\When;
  * mission of lot 2 (DemoMission): its dossiers move to April, three students of a class play it - a
  * second-year class's, the two missions of lot 5 instead (DemoSecondYearMissions, review 5.8). A
  * first-year class also receives the template a second time, « Vasseur sur Sage », with the same
- * mission played on Sage (DemoSageMission, step 8.9).
+ * mission played on Sage (DemoSageMission, step 8.9). Last, a second-year class sits the two mock exams
+ * of lot 6 (DemoExams, step 6.5a): an E42 finished, an E5 waiting for its start - their distributions
+ * are the exams', never given a mission here.
  */
 #[When(env: 'dev')]
 #[When(env: 'test')]
@@ -82,6 +86,8 @@ final class DevDossiersCommand extends Command
         private readonly DistributionRepository $distributionRepository,
         private readonly DemoYearMissions $yearMissions,
         private readonly DemoSageMission $sageMission,
+        private readonly DemoExams $exams,
+        private readonly ExamSessionRepository $examSessions,
     ) {
         parent::__construct();
     }
@@ -117,13 +123,14 @@ final class DevDossiersCommand extends Command
         foreach ($this->classes->findByYear($year) as $class) {
             $author = $this->authorOf($class);
             foreach (null === $author ? [] : $this->distributionRepository->findByAuthor($author) as $distribution) {
-                if ($distribution->getTemplate() === $template && $distribution->getSchoolClass() === $class) {
+                if ($distribution->getTemplate() === $template && $distribution->getSchoolClass() === $class && null === $this->examSessions->findOneByDistribution($distribution)) {
                     $this->giveMission($distribution, DistributionMode::Individual === $distribution->getMode(), $io);
                 }
             }
         }
         $made += $this->distributeSage($io);
         $made += $this->distributeYear($io);
+        $this->sitExams($io);
         $io->success(0 === $made ? 'Chaque étudiant placé a déjà son dossier.' : \sprintf('%d %s.', $made, $made > 1 ? 'dossiers créés' : 'dossier créé'));
 
         return Command::SUCCESS;
@@ -209,7 +216,7 @@ final class DevDossiersCommand extends Command
                 $made += $this->distribute($this->distributions->launch($plan, $author, $this->clock->now()), $io);
             }
             foreach ($this->distributionRepository->findByAuthor($author) as $distribution) {
-                if ($distribution->getTemplate() === $template && $distribution->getSchoolClass() === $class && !$this->yearMissions->isGiven($distribution)) {
+                if ($distribution->getTemplate() === $template && $distribution->getSchoolClass() === $class && null === $this->examSessions->findOneByDistribution($distribution) && !$this->yearMissions->isGiven($distribution)) {
                     foreach ($this->yearMissions->give($distribution, true, $this->clock->now()) as $mission) {
                         $io->writeln(\sprintf('  Mission « %s » donnée à %s', $mission->getTitle(), $class->getName()));
                     }
@@ -258,6 +265,26 @@ final class DevDossiersCommand extends Command
         }
 
         return $made;
+    }
+
+    /**
+     * The two mock exams of `fixtures/demo/exams.yaml` (step 6.5a) prepared in each second-year class with
+     * a teacher, by that teacher: E42 on the first template, given its start three hours ago and finished,
+     * E5 on the year's, waiting for its start. An exam already prepared is left as it is.
+     */
+    private function sitExams(SymfonyStyle $io): void
+    {
+        $year = $this->years->findCurrent() ?? throw new \LogicException('The current year exists.');
+        $templates = array_filter(['quarter' => $this->installer->findTemplate(), 'year' => $this->installer->findYearTemplate()]);
+        foreach ($this->classes->findByYear($year) as $class) {
+            $author = $this->authorOf($class);
+            if (ClassLevel::Second !== $class->getLevel() || null === $author || [] === $this->enrolments->findByClass($class)) {
+                continue;
+            }
+            foreach ($this->exams->install($class, $author, $templates, $this->clock->now()) as $line) {
+                $io->writeln('  '.$line);
+            }
+        }
     }
 
     /** The class's first teacher by name: who follows the missions given to its distribution. */

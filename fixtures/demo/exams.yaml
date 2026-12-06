@@ -1,0 +1,134 @@
+# Menuiserie Vasseur SARL - the two mock exams of lot 6 (step 6.5a), from the plan's prepared data
+# (donnees/demo/missions.md, M6-A and M6-B, read again against the demonstration on 2026-12-06): an
+# E42 on « Vasseur, à-nouveaux 2026 » (`quarter`, 31/03/2026) and an E5 on « Vasseur, exercice 2026 »
+# (`year`, 31/12/2026, before the inventory's work: its statements are provisional).
+#
+# What app:dev:dossiers (development and test only) does with them, for the second-year class: each
+# subject is a mission created in the name of the class's first teacher through the mission's own door,
+# its answer key played in the answer key's copy - `answer.bank` the statement lines the books lack,
+# entered through « Générer l'écriture » (Pointings), `answer.gestures` DemoYearMissions' gestures,
+# `answer.queries` the query joined to each query task - and recorded; then the exam is prepared through
+# ExamSessions, every enrolled student a candidate, their extra time read from their fiche (`extra_time`
+# is written there first, through the fiche's door). A `started` exam was given its start that many
+# minutes before the installation, in real time: each candidate's page asked for its state every
+# `presence_seconds` (the waiting page three minutes before), `cut` silences one candidate's page from
+# `at` for `minutes` and gives back `given` minutes a minute after, `plays` are the first candidates' work
+# by rank in the class's alphabetical order - at `at` minutes the answer's statement lines entered
+# (`bank`) and queries saved, joined to their task (`queries`) or to none (`saved`), the hand-in at
+# `submit` minutes -; the others reach their deadline.
+# An exam started is scheduled at its start; one without `started` is prepared only, scheduled the
+# next day at `time`: its candidates wait for the signal. In production a
+# teacher writes their subjects by hand: app:demo:install installs no exam and no class.
+# Durations and moments in minutes. Format: DemoExamFile.
+
+presence_seconds: 80
+
+exams:
+  - key: e42
+    template: quarter
+    mission:
+      title: "Épreuve blanche E42 : clôture de mars"
+      statement: |-
+        Menuiserie Vasseur SARL, le 31/03/2026. Épreuve blanche de type E42, deux heures, sans aide de l’outil : aucune écriture ne vous est proposée et aucune tâche ne se coche seule. Vous présenterez votre travail à l’oral, sur votre dossier.
+        1. Rapprochez le relevé de mars du Crédit Coopératif (Trésorerie › Rapprochement) : passez les écritures que la banque a enregistrées et la comptabilité pas encore, et expliquez ce qui reste en suspens.
+        2. Préparez la CA3 de mars (Fiscalité › TVA) et passez l’écriture de liquidation : le mois se solde par un crédit de TVA, dites pourquoi.
+        3. Contrôlez le bulletin de mars de Mehdi Benali, qui a fait huit heures supplémentaires : base, majoration, cotisations.
+        4. Dans le Requêteur SQL, listez les factures fournisseurs non lettrées dont l’échéance est passée au 31/03/2026 (fournisseur, pièce, échéance, montant, retard en jours, du plus grand retard au plus petit) ; enregistrez la requête en la joignant à sa tâche et exportez son résultat.
+      level: warnings
+      behaviour: propose
+      modules: [accounting, bank, tax, payroll]
+      activities: [A1.5, A1.6, A3.2, A4.3, A7.1, A7.2]
+      tasks:
+        - { key: rapprochement, title: "Rapprochement de mars", instruction: "Relevé n° 3 du Crédit Coopératif : écritures manquantes, état de rapprochement.", check: declared }
+        - { key: tva, title: "CA3 de mars", instruction: "Déclaration de mars et écriture de liquidation (crédit de TVA).", check: declared }
+        - { key: bulletin, title: "Bulletin de Mehdi Benali", instruction: "Contrôle du bulletin de mars : heures supplémentaires, cotisations, net.", check: declared }
+        - { key: fournisseurs, title: "Factures fournisseurs échues", instruction: "La requête des factures fournisseurs non lettrées échues au 31/03/2026, jointe à sa tâche et exportée.", check: query }
+      answer:
+        bank:
+          - { label: "COMMISSION D INTERVENTION", account: '627800', text: "Commission d’intervention du 23/03" }
+        gestures: [vat]
+        queries:
+          fournisseurs: |-
+            SELECT t.nom AS fournisseur, e.piece, l.echeance, l.credit AS montant,
+                   CAST(julianday('2026-03-31') - julianday(l.echeance) AS INTEGER) AS retard_jours
+            FROM ligne_ecriture l
+            JOIN ecriture e ON e.id = l.ecriture_id
+            JOIN tiers t ON t.id = l.tiers_id
+            WHERE l.compte = '401000' AND l.credit > 0 AND l.lettrage IS NULL
+              AND l.echeance < '2026-03-31' AND e.date >= '2026-01-01'
+            ORDER BY retard_jours DESC, e.piece
+    session:
+      kind: mock
+      title: "Épreuve blanche E42"
+      duration: 120
+      level: none
+      behaviour: let_enter
+      documents: "Calculatrice, plan comptable papier."
+      productions: [bank_reconciliation, journals, payslips, sql_queries]
+      started: 180
+      extra_time: { camille.dufour: 33 }
+      cut: { login: nathan.mercier, at: 45, minutes: 6, given: 5, reason: "Coupure du réseau de son poste, signalée en salle : temps rendu." }
+      plays:
+        # The first candidate enters the bank's commission, answers the query and hands in early; the
+        # second forgets the lettering, the third answers it and saves a query of her own; both reach
+        # their deadline.
+        - { rank: 0, at: 35, bank: true, queries: { fournisseurs: answer }, submit: 100 }
+        - rank: 1
+          at: 70
+          queries:
+            fournisseurs: |-
+              SELECT t.nom AS fournisseur, e.piece, l.echeance, l.credit AS montant
+              FROM ligne_ecriture l
+              JOIN ecriture e ON e.id = l.ecriture_id
+              JOIN tiers t ON t.id = l.tiers_id
+              WHERE l.compte = '401000' AND l.credit > 0 AND l.echeance < '2026-03-31'
+              ORDER BY l.echeance
+        - rank: 2
+          at: 55
+          queries: { fournisseurs: answer }
+          saved:
+            "Solde des fournisseurs": |-
+              SELECT t.nom AS fournisseur, SUM(l.credit - l.debit) AS solde
+              FROM ligne_ecriture l JOIN tiers t ON t.id = l.tiers_id
+              WHERE l.compte = '401000'
+              GROUP BY t.nom HAVING solde <> 0 ORDER BY solde DESC
+
+  - key: e5
+    template: year
+    mission:
+      title: "Épreuve blanche E5 : analyse et prévisions 2026"
+      statement: |-
+        Menuiserie Vasseur SARL, le 31/12/2026, avant les travaux d’inventaire : les états de l’exercice sont provisoires (ni dotations de l’exercice, ni régularisations, ni impôt). Épreuve blanche de type E5, deux heures, sans aide de l’outil : les tableaux de Pilotage se remplissent à la main. Vous présenterez votre analyse à l’oral, sur votre dossier.
+        1. Analyse financière : les soldes intermédiaires de gestion et la capacité d’autofinancement de 2026, comparés à 2025.
+        2. Le bilan fonctionnel au 31/12/2026, le crédit-bail du chariot retraité : valeur d’origine 17 500,00, amortissement théorique sur cinq ans depuis le 05/09/2024, soit 8 127,78 cumulés au 31/12/2026 (30/360) ; fonds de roulement, besoin en fonds de roulement, trésorerie nette.
+        3. Investissement : le centre d’usinage 5 axes (86 500,00 HT, en service le 01/04/2026) valait-il la dépense ? Étude « Centre d’usinage 5 axes (épreuve) » sur dix ans, sans valeur résiduelle ni besoin en fonds de roulement : économies de main-d’œuvre de 16 000,00 par an, entretien de 2 500,00 par an, actualisation à 8 %, impôt sur les sociétés à 25 % ; VAN. Comparez le financement retenu, l’emprunt E0002 (70 000,00 à 3,60 % sur sept ans, le solde en apport), à un crédit-bail de sept ans à 13 900,00 de loyer annuel, option d’achat 1 000,00.
+        4. Budgets : le budget de trésorerie de janvier à mars 2027, depuis la trésorerie du bilan au 31/12/2026 - clients et fournisseurs encaissés et payés à leur échéance, salaires et charges sociales comme en décembre, TVA de décembre payée en janvier, échéances des emprunts - ; un découvert est-il à craindre ?
+        5. Dans le Requêteur SQL, le chiffre d’affaires de chaque mois de 2026 (comptes 70), une ligne par mois ; enregistrez la requête en la joignant à sa tâche.
+      level: warnings
+      behaviour: propose
+      modules: [accounting, steering]
+      activities: [A5.4, A6.1, A6.2, A6.3, A6.5, A7.1]
+      tasks:
+        - { key: sig, title: "SIG et CAF", instruction: "Soldes intermédiaires de gestion et capacité d’autofinancement 2026, comparés à 2025.", check: declared }
+        - { key: bilan, title: "Bilan fonctionnel", instruction: "Bilan fonctionnel au 31/12/2026, crédit-bail retraité ; FR, BFR, trésorerie nette.", check: declared }
+        - { key: investissement, title: "Le centre d’usinage", instruction: "VAN de l’investissement, emprunt E0002 contre crédit-bail.", check: declared }
+        - { key: tresorerie, title: "Budget de trésorerie", instruction: "Janvier à mars 2027, depuis la trésorerie du 31/12/2026.", check: declared }
+        - { key: ca, title: "Chiffre d’affaires mensuel", instruction: "La requête du chiffre d’affaires de chaque mois de 2026, jointe à sa tâche.", check: query }
+      answer:
+        queries:
+          ca: |-
+            SELECT strftime('%m', e.date) AS mois, SUM(l.credit - l.debit) AS chiffre_affaires
+            FROM ligne_ecriture l
+            JOIN ecriture e ON e.id = l.ecriture_id
+            WHERE l.compte LIKE '70%' AND e.date BETWEEN '2026-01-01' AND '2026-12-31'
+            GROUP BY mois
+            ORDER BY mois
+    session:
+      kind: mock
+      title: "Épreuve blanche E5"
+      duration: 120
+      time: '14:00'
+      level: none
+      behaviour: let_enter
+      documents: "Calculatrice, tables financières."
+      productions: [financial_statements, sql_queries]

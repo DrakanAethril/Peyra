@@ -85,6 +85,18 @@ final class HelpTopics
         'app_regulatory_new' => 'parametres-reglementaires',
 
         'app_library_shares' => 'bibliotheque-commune',
+
+        'app_teacher_class_exams' => 'faire-passer-une-epreuve',
+        'app_exam_new' => 'faire-passer-une-epreuve',
+        'app_exam_new_candidates' => 'faire-passer-une-epreuve',
+        'app_exam_new_settings' => 'faire-passer-une-epreuve',
+        'app_exam_new_summary' => 'faire-passer-une-epreuve',
+        'app_exam' => 'faire-passer-une-epreuve',
+        'app_exam_delete' => 'faire-passer-une-epreuve',
+        'app_exam_live' => 'faire-passer-une-epreuve',
+        'app_exam_extend' => 'faire-passer-une-epreuve',
+        'app_exam_after' => 'faire-passer-une-epreuve',
+        'app_exam_journal' => 'faire-passer-une-epreuve',
     ];
 
     /** The article of a screen, or null when the contents page is the answer. */
