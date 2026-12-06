@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Plan;
 
 use App\Entity\Payroll\PayrollBody;
 use App\Entity\Payroll\PayrollRate;
+use App\Enum\Payroll\AgreementClauseType;
 use App\Enum\Payroll\HeadcountCondition;
 use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollCeiling;
@@ -31,8 +32,9 @@ use Brick\Math\BigDecimal;
  *   element of gross pay that adds is a benefit in kind;
  * - each side's rate from a source that side, family and base accept
  *   (PayrollRateSource::allowedOnEmployeeSide() / allowedOnEmployerSide()), with what the source
- *   needs - a regulatory key of the social domain and its path, a percent above 0 up to 100 with
- *   four decimals at most, an amount;
+ *   needs - a regulatory key of the social domain and its path, a clause type of the collective
+ *   agreement (the one a conventional base reads, step 9A.6), a percent above 0 up to 100 with four
+ *   decimals at most, an amount;
  * - a contribution has a rate on one side at least, its body and its line of the clarified payslip;
  *   nothing else has either; what is not entered as an amount has its rate;
  * - its account in the payroll's entry (step 4.5), digits only, or none for the default.
@@ -178,7 +180,15 @@ final class PayrollItemRules
         if ($source->needsReference()) {
             $key = (string) $draft->{$side.'Key'};
             $path = (string) $draft->{$side.'Path'};
-            if (1 !== preg_match(self::KEY, $key)) {
+            if (PayrollRateSource::Agreement === $source) {
+                $clause = AgreementClauseType::tryFrom($key);
+                $expected = $base->agreementClause();
+                if (null === $clause) {
+                    $draft->errors[$side.'Key'] = '' === $key ? 'Indiquez la clause de la convention (seniority_bonus).' : 'La clé d’une clause de convention est son type (seniority_bonus).';
+                } elseif (null !== $expected && $expected !== $clause) {
+                    $draft->errors[$side.'Key'] = \sprintf('Une rubrique sur « %s » lit la clause %s.', mb_strtolower($base->label()), $expected->value);
+                }
+            } elseif (1 !== preg_match(self::KEY, $key)) {
                 $draft->errors[$side.'Key'] = '' === $key ? 'Indiquez la clé de la valeur réglementaire (social.contrib.health).' : 'Une clé de valeur sociale s’écrit social.nom (social.contrib.health).';
             }
             if ('' !== $path && 1 !== preg_match(self::PATH, $path)) {

@@ -16,6 +16,7 @@ use App\Enum\Payroll\PayrollStatusCondition;
 use App\Enum\Payroll\PayslipLine;
 use App\Enum\Payroll\SalaryCondition;
 use App\Repository\Payroll\PayrollBodyRepository;
+use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Repository\Payroll\PayrollItemRepository;
 use App\Security\Voter\DossierRightVoter;
 use App\Service\Payroll\Plan\PayrollItemDraft;
@@ -44,13 +45,15 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class PayrollItemsController extends AbstractController
 {
     #[Route('', name: 'app_payroll_items', methods: ['GET'])]
-    public function index(Dossier $dossier, PayrollPlanView $plan, PayrollPlanInstaller $installer): Response
+    public function index(Dossier $dossier, PayrollPlanView $plan, PayrollPlanInstaller $installer, PayrollEstablishmentRepository $establishments): Response
     {
         $this->denyUnlessReads($dossier);
 
         return $this->render('payroll/items.html.twig', [
             'dossier' => $dossier,
             'missing' => $installer->missingStandard($dossier),
+            'agreement' => $establishments->findOfDossier($dossier)?->getAgreement(),
+            'agreement_missing' => $installer->missingAgreement($dossier),
             'families' => $plan->families($dossier),
             'kinds' => PayrollItemKind::cases(),
         ]);
@@ -71,6 +74,20 @@ final class PayrollItemsController extends AbstractController
             $entityManager->flush();
             $this->addFlash('status', \sprintf('Plan de paie standard installé : %d rubriques.', $count));
         }
+
+        return $this->redirectToRoute('app_payroll_items', ['dossier' => $dossier->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    /** « Ajouter les rubriques de la convention » (step 9A.6): those of the dossier's collective agreement the plan lacks. */
+    #[Route('/install-agreement', name: 'app_payroll_plan_install_agreement', methods: ['POST'])]
+    public function installAgreement(Dossier $dossier, Request $request, PayrollPlanInstaller $installer, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
+    {
+        if (!$this->isGranted(DossierRightVoter::PAYROLL_SETTINGS, $dossier) || !$this->isCsrfTokenValid('payroll-plan-agreement-'.$dossier->getId(), $request->request->getString('_token'))) {
+            throw new NotFoundHttpException('Not yours to change.');
+        }
+        $count = $installer->installAgreement($dossier, $me);
+        $entityManager->flush();
+        $this->addFlash('status', 0 === $count ? 'Le plan de paie a toutes les rubriques de la convention : il reste tel quel.' : \sprintf('%d rubrique%s de la convention ajoutée%s ; les rubriques déjà là restent telles quelles.', $count, $count > 1 ? 's' : '', $count > 1 ? 's' : ''));
 
         return $this->redirectToRoute('app_payroll_items', ['dossier' => $dossier->getId()], Response::HTTP_SEE_OTHER);
     }

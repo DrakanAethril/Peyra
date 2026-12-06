@@ -26,6 +26,8 @@ namespace App\Enum\Payroll;
  * subject, for its exempt part), and three items of gross pay: the part of an indemnity of rupture subject to
  * contributions, the voluntary retirement indemnity and the damages of a fixed-term contract broken early by
  * the employer (wholly subject) - PayslipSeverance reads all of them.
+ * Step 9A.6 adds the conventional seniority bonus (rubrique 1015): the amount the collective agreement gives the
+ * employee's level and seniority, or its complement over the company's own bonus (1010) - AgreementSeniority.
  */
 enum PayrollBase: string
 {
@@ -58,6 +60,7 @@ enum PayrollBase: string
     case SeveranceSubject = 'severance_subject';
     case RetirementDeparture = 'retirement_departure';
     case EarlyTerminationDamages = 'fixed_term_damages';
+    case AgreementSeniority = 'agreement_seniority';
 
     public function label(): string
     {
@@ -91,6 +94,7 @@ enum PayrollBase: string
             self::SeveranceSubject => 'Indemnité de rupture soumise à cotisations',
             self::RetirementDeparture => 'Indemnité de départ à la retraite',
             self::EarlyTerminationDamages => 'Dommages-intérêts du CDD rompu',
+            self::AgreementSeniority => 'Prime d’ancienneté conventionnelle',
         };
     }
 
@@ -107,6 +111,15 @@ enum PayrollBase: string
     public function isSeveranceExempt(): bool
     {
         return \in_array($this, [self::Dismissal, self::ConventionalBreak, self::MandatoryRetirement], true);
+    }
+
+    /** The clause of the collective agreement a conventional base reads (its rate's key), null for any other base. */
+    public function agreementClause(): ?AgreementClauseType
+    {
+        return match ($this) {
+            self::AgreementSeniority => AgreementClauseType::SeniorityBonus,
+            default => null,
+        };
     }
 
     /** Only the gross salary is cut into brackets of the ceiling (tranche 1, tranche 2…). */

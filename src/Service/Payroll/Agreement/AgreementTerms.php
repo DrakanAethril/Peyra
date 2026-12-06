@@ -67,6 +67,12 @@ final readonly class AgreementTerms
         return new self($agreement->getIdcc(), $snapshot->day, $clauses);
     }
 
+    /** The regulatory key of a clause of this agreement (« agreement.idcc_3222.seniority_bonus »). */
+    public function key(AgreementClauseType $type): string
+    {
+        return CollectiveAgreement::keyPrefix($this->idcc).$type->value;
+    }
+
     public function has(AgreementClauseType $type): bool
     {
         return isset($this->clauses[$type->value]);

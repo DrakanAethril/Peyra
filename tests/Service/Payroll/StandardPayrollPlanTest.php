@@ -7,8 +7,10 @@ namespace App\Tests\Service\Payroll;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Payroll\PayrollBody;
 use App\Entity\Regulatory\RegulatoryValue;
+use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollBodyKind;
 use App\Enum\Payroll\PayrollItemKind;
+use App\Enum\Payroll\PayrollRateSource;
 use App\Service\Payroll\Plan\PayrollItemRules;
 use App\Service\Payroll\Plan\PayrollItemSheet;
 use App\Service\Payroll\Plan\PayrollItemSpec;
@@ -22,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  * the fiche's rules, and every regulatory value it names reads - in 2025 and in 2026 - from the
  * millésime files of the repository, at the dates the values change (May 2025, June 2026). The
  * expected rates are the ones read on the official sources (plan/donnees/reglementaire/), written
- * here by hand.
+ * here by hand. Its conventional rubriques (step 9A.6) read a clause of the collective agreement instead.
  */
 final class StandardPayrollPlanTest extends TestCase
 {
@@ -32,11 +34,15 @@ final class StandardPayrollPlanTest extends TestCase
     {
         $specs = $this->specs();
 
-        self::assertCount(65, $specs);
+        self::assertCount(66, $specs);
         $codes = array_map(static fn (PayrollItemSpec $spec): string => $spec->code, $specs);
         self::assertSame($codes, array_values(array_unique($codes)), 'Each code once.');
         $families = array_count_values(array_map(static fn (PayrollItemSpec $spec): string => $spec->kind->value, $specs));
-        self::assertSame(['gross' => 23, 'contribution' => 34, 'not_subject' => 5, 'deduction' => 3], $families);
+        self::assertSame(['gross' => 24, 'contribution' => 34, 'not_subject' => 5, 'deduction' => 3], $families);
+        // The conventional rubriques (step 9A.6): a rate read in a clause of the collective agreement, its type as the key.
+        $conventional = array_filter($specs, static fn (PayrollItemSpec $spec): bool => PayrollRateSource::Agreement === $spec->employeeRate->getSource());
+        self::assertSame(['1015' => 'seniority_bonus'], array_column(array_map(static fn (PayrollItemSpec $spec): array => [$spec->code, $spec->employeeRate->getReferenceKey()], $conventional), 1, 0));
+        self::assertSame(PayrollBase::AgreementSeniority, $conventional[array_key_first($conventional)]->base);
         // The benefits in kind the deduction 4000 takes back off the net.
         self::assertSame(['1400', '1410'], array_values(array_map(static fn (PayrollItemSpec $spec): string => $spec->code, array_filter($specs, static fn (PayrollItemSpec $spec): bool => $spec->benefitInKind))));
     }

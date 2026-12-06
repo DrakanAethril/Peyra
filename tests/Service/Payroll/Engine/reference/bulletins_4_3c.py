@@ -60,6 +60,12 @@ Règles de 4.8a (ruptures, préavis, retraite), reprises des sources et non du m
 - CDD rompu par l'employeur hors faute grave (L1243-4) : indemnité de fin de contrat et dommages-intérêts égaux aux
   salaires jusqu'au terme (mois entiers, ou jours calendaires × salaire ÷ jours du mois), soumis et imposables.
 
+Règle de 9A.6 (prime d'ancienneté conventionnelle de l'IDCC 3222), reprise du texte et non du moteur (cas 33 à 35) :
+- art. 20 et annexe 1 de l'accord du 29 janvier 2025 (montants repris par les accords de 2026) : un montant mensuel par
+  niveau pour 151,67 h au dernier seuil atteint (3, 6, 9, 12, 15 ans), l'ancienneté lue de l'embauche au dernier jour
+  du mois ; au prorata des heures d'un temps partiel (le texte se tait, L3123-5) ; une prime d'entreprise plus forte en
+  tient lieu, la convention paie le complément (rubrique 1015, soumise comme un salaire).
+
 Règle de 4.8b (maintien de salaire aux deux tiers), reprise de la source et non du moteur (cas 30 à 32) :
 - après les jours à 90 %, les trente suivants à « deux tiers de cette même rémunération » (code du travail D1226-1 2°,
   lu sur Légifrance) : heures maintenues × (taux horaire × 2 ÷ 3 exactement, 4 décimales), arrondi au centime, moins les
@@ -136,6 +142,15 @@ def payslip(case):
     gross_rows = {'1000': salary}
     if 'seniority' in case:
         gross_rows['1010'] = pct(salary, case['seniority'])
+    # 9A.6 : prime d'ancienneté conventionnelle (IDCC 3222, mode minimum), montant de la grille au dernier seuil atteint
+    # recopié du texte ; au prorata des heures d'un temps partiel ; la prime d'entreprise (1010) en tient lieu jusqu'à son
+    # montant : 1015 paie la différence, rien si elle la couvre.
+    if 'agreement_seniority' in case:
+        conventional = D(case['agreement_seniority'])
+        if hours < D('151.67'):
+            conventional = r2(conventional * hours / D('151.67'))
+        if conventional > gross_rows.get('1010', D(0)):
+            gross_rows['1015'] = conventional - gross_rows.get('1010', D(0))
     ot = D(0)
     ot_hours = D(0)
     if 'ot25' in case:
@@ -582,3 +597,15 @@ if __name__ == '__main__':
     #     110,00, soit 438,80 déduits : plus que le maintien, l'employeur n'ajoute rien ; PAS 0.
     show('Mars 2026, deux tiers sous les indemnités', dict(year=2026, salary='2000.00', pas='0', days_in_month='31', sick_hours='70',
                                                             two_thirds_hours='49', two_thirds_ijss='438.80'), ['1210', '1225', '2900'])
+
+    # --- 9A.6 : prime d'ancienneté conventionnelle (IDCC 3222) ------------------------------------------
+    # 33. Claire Bonnet, janvier 2026 : TAM-N5E3, embauchée le 04/01/2010 (16 ans), 2 350,00 + 10 % d'usage (235,00) ;
+    #     la grille donne 255,87 à 15 ans : complément de 20,87 ; PAS 4,1 %.
+    show('Bonnet janvier 2026, complément conventionnel', dict(year=2026, salary='2350.00', seniority='10', agreement_seniority='255.87',
+                                                             pas='4.1'), ['1010', '1015', '2200', '2900'])
+    # 34. Sans prime d'entreprise, janvier 2026 : N3E2 à 6 ans (77,96), 2 100,00 ; PAS 2,1 %.
+    show('N3E2 à 6 ans sans prime d’entreprise, janvier 2026', dict(year=2026, salary='2100.00', agreement_seniority='77.96', pas='2.1'),
+         ['1015', '2900'])
+    # 35. Temps partiel de 104 h, janvier 2026 : N2E2 à 6 ans (75,42 pour 151,67 h), 1 300,00 ; PAS 0.
+    show('Temps partiel N2E2 à 6 ans, janvier 2026', dict(year=2026, salary='1300.00', hours='104.00', agreement_seniority='75.42', pas='0'),
+         ['1015', '2900'])

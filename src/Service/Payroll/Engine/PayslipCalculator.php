@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Engine;
 
+use App\Enum\Payroll\AgreementClauseType;
 use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollItemKind;
 use App\Enum\Payroll\PayrollRateSource;
 use App\Enum\Payroll\PayslipUnit;
+use App\Service\Payroll\Agreement\AgreementSeniority;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
@@ -55,6 +57,8 @@ use Brick\Math\RoundingMode;
  * - step 4.4b: what was changed by hand (PayslipAdjustments) - a rubrique removed is not read, one
  *   added is read whatever its condition of status, a value forced replaces the calculated one and what
  *   follows it is calculated from it.
+ * - step 9A.6: the conventional seniority bonus, once the other gross rows are made and adjusted - in mode
+ *   `minimum` it completes the company's own bonus as the payslip pays it.
  */
 final class PayslipCalculator
 {
@@ -70,7 +74,7 @@ final class PayslipCalculator
             if (PayrollItemKind::Gross !== $spec->kind || !$adjustments->takes($spec, $input->employee->executive)) {
                 continue;
             }
-            if (PayrollBase::FixedTermEnd === $spec->base || PayrollBase::LeaveCompensation === $spec->base || $spec->base->isSeveranceGross()) {
+            if (PayrollBase::AgreementSeniority === $spec->base || PayrollBase::FixedTermEnd === $spec->base || PayrollBase::LeaveCompensation === $spec->base || $spec->base->isSeveranceGross()) {
                 $closing[] = $spec;
                 continue;
             }
@@ -81,15 +85,17 @@ final class PayslipCalculator
             }
         }
         $rows = self::adjusted($taken, PayslipPresence::capped($input->plan, $rows), $adjustments);
-        // The end of the contract reads the month's gross pay: the fixed-term indemnity first, the
-        // compensatory leave next (its tenth counts that indemnity), the indemnities of rupture last.
-        foreach ([PayrollBase::FixedTermEnd, PayrollBase::LeaveCompensation, PayrollBase::SeveranceSubject, PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages] as $base) {
+        // The conventional seniority bonus reads the company's own (1010) as the payslip pays it. The end of the
+        // contract reads the month's gross pay: the fixed-term indemnity first, the compensatory leave next (its
+        // tenth counts that indemnity), the indemnities of rupture last.
+        foreach ([PayrollBase::AgreementSeniority, PayrollBase::FixedTermEnd, PayrollBase::LeaveCompensation, PayrollBase::SeveranceSubject, PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages] as $base) {
             foreach ($closing as $spec) {
                 if ($base !== $spec->base) {
                     continue;
                 }
                 $soFar = Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, $rows));
                 $row = $adjustments->apply($spec, match ($base) {
+                    PayrollBase::AgreementSeniority => self::agreementSeniorityRow($spec, $input, $rows),
                     PayrollBase::FixedTermEnd => self::fixedTermRow($spec, $input, $soFar),
                     PayrollBase::LeaveCompensation => self::compensatoryLeaveRow($spec, $input, $soFar),
                     default => self::severanceGrossRow($spec, $input),
@@ -383,6 +389,51 @@ final class PayslipCalculator
         $base = $before->plus($month)->toDecimal();
 
         return self::times($spec, $base, PayslipUnit::Euros, \sprintf('Rémunération brute du contrat : %s des mois précédents (saisis) + %s du dernier mois, avant les indemnités = %s.', FrenchFormat::amountInEuros($before), FrenchFormat::amountInEuros($month), PayslipUnit::Euros->format($base)), $rate['rate'], PayslipUnit::Percent, $rate['origin'].' Due au terme du contrat, et à une rupture anticipée à l’initiative de l’employeur hors faute grave, force majeure ou inaptitude ; ni à une autre rupture anticipée, ni pendant la période d’essai, ni si le salarié refuse un CDI proposé (retirez alors la ligne).', $rate['source']);
+    }
+
+    /**
+     * The conventional seniority bonus (step 9A.6, AgreementSeniority): the grid's amount at the employee's level and
+     * seniority on the payslip's day, prorated on a part-time contract's hours; in mode `minimum`, only what the
+     * company's own bonus (1010, as this payslip pays it) leaves to complete - « Complément de prime d’ancienneté
+     * conventionnelle » - and nothing when it covers it. None without an agreement, a level, a day of hire, or a
+     * threshold reached.
+     *
+     * @param list<PayslipRow> $rows the gross rows already made, adjusted by hand
+     */
+    private static function agreementSeniorityRow(PayrollItemSpec $spec, PayslipInput $input, array $rows): ?PayslipRow
+    {
+        $employee = $input->employee;
+        $clause = $input->agreement?->seniorityBonus();
+        if (null === $input->agreement || null === $clause || null === $input->agreementLevel || null === $employee->hiredOn) {
+            return null;
+        }
+        $company = Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, array_values(array_filter($rows, static fn (PayslipRow $row): bool => AgreementSeniority::COMPANY_BONUS === $row->code))));
+        $bonus = AgreementSeniority::of($clause, $input->agreementLevel, $employee->hiredOn, $input->agreement->day, $employee->monthlyHours, $company);
+        if (null === $bonus || !$bonus->due->isPositive()) {
+            return null;
+        }
+        $grid = \sprintf('Grille au niveau %s à %d ans : %s pour %s', $bonus->level, (int) $bonus->threshold, FrenchFormat::amountInEuros($bonus->fullTime), PayslipUnit::Hours->format($clause->referenceHours));
+        $conventional = $bonus->prorated
+            ? \sprintf('%s × %s ÷ %s = %s', FrenchFormat::amountInEuros($bonus->fullTime), PayslipUnit::Hours->format($employee->monthlyHours), PayslipUnit::Hours->format($clause->referenceHours), FrenchFormat::amountInEuros($bonus->amount))
+            : FrenchFormat::amountInEuros($bonus->amount);
+        $formula = $bonus->isComplement()
+            ? \sprintf('%s conventionnels − %s de prime d’entreprise (%s) = %s', $conventional, FrenchFormat::amountInEuros($bonus->company), AgreementSeniority::COMPANY_BONUS, FrenchFormat::amountInEuros($bonus->due))
+            : 'Prime conventionnelle : '.$conventional;
+        $notes = [$grid.'.'];
+        if ($bonus->prorated) {
+            $notes[] = 'Temps partiel : le montant de la grille au prorata des heures du contrat.';
+        }
+        if ($bonus->isComplement()) {
+            $notes[] = 'La prime d’ancienneté de l’entreprise en tient lieu jusqu’à son montant : la convention paie le complément.';
+        }
+
+        return new PayslipRow($spec->code, $bonus->isComplement() ? 'Complément de prime d’ancienneté conventionnelle' : $spec->label, $spec->kind, null, null, null, null, $bonus->due, new PayslipExplanation(
+            $formula,
+            \sprintf('Ancienneté depuis l’embauche le %s : %d ans au %s ; dernier seuil atteint : %d ans.', FrenchFormat::date($employee->hiredOn), $bonus->years, FrenchFormat::date($input->agreement->day), (int) $bonus->threshold),
+            \sprintf('Sans taux : montant mensuel de la grille de la convention collective (IDCC %s) au niveau %s, pour %s.', $input->agreement->idcc, $bonus->level, PayslipUnit::Hours->format($clause->referenceHours)),
+            PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::SeniorityBonus), null),
+            $notes,
+        ));
     }
 
     /**
