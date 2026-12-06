@@ -6,19 +6,15 @@ namespace App\Tests\Controller\EInvoicing;
 
 use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
-use App\Entity\EInvoicing\EInvoicingSettings;
 use App\Entity\EInvoicing\EReportingFiling;
 use App\Entity\EInvoicing\EReportingPreparation;
-use App\Entity\Identity\User;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Document\DocumentType;
-use App\Enum\EInvoicing\CompanySize;
 use App\Enum\ThirdParty\ThirdPartyKind;
 use App\Repository\Accounting\AccountRepository;
 use App\Service\Document\VatLine;
 use App\Service\Dossier\DossierContext;
-use App\Service\Dossier\DossierDates;
 use App\Service\Shared\Money;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -45,7 +41,7 @@ final class EReportingTest extends WebTestCase
 
         $client->request('GET', $base);
         self::assertResponseIsSuccessful();
-        $rows = $client->getCrawler()->filter('table tbody tr');
+        $rows = $client->getCrawler()->filter('table')->eq(0)->filter('tbody tr');
         self::assertCount(2, $rows, $client->getCrawler()->filter('main')->text());
         self::assertStringContainsString('2e décade de mars 2026', $rows->eq(0)->text());
         self::assertStringContainsString('30/03/2026', $rows->eq(0)->text());
@@ -70,7 +66,7 @@ final class EReportingTest extends WebTestCase
         self::assertSame('LB', $form->get('category[F0006|HAR-2026-0041]')->getValue());
         $form['category[F0006|HAR-2026-0041]'] = 'LBPS';
         $client->submit($form);
-        self::assertResponseRedirects($base.'/2026-03-11');
+        self::assertResponseRedirects($base.'/transactions/2026-03-11');
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Préparation de la 2e décade de mars 2026 enregistrée.');
         self::assertSame('LBPS', $client->getCrawler()->filter('#ereporting-draft')->form()->get('category[F0006|HAR-2026-0041]')->getValue());
@@ -87,7 +83,7 @@ final class EReportingTest extends WebTestCase
 
         // At A it leaves and comes back 301.
         $this->level($client, $ines, AssistanceLevel::Warnings);
-        $client->request('GET', $base.'/2026-03-11/filing');
+        $client->request('GET', $base.'/transactions/2026-03-11/filing');
         $client->submit($client->getCrawler()->filter('form.px-confirmbar')->form());
         self::assertResponseRedirects($base.'/filings/ER-2026-000001');
         $client->followRedirect();
@@ -97,7 +93,7 @@ final class EReportingTest extends WebTestCase
         // After the deadline (30/03), at G: 300, late.
         $this->level($client, $ines, AssistanceLevel::Guided);
         $this->moveTo($client, $dossier, $ines, '2026-04-01');
-        $client->request('GET', $base.'/2026-03-11/filing');
+        $client->request('GET', $base.'/transactions/2026-03-11/filing');
         $form = $client->getCrawler()->filter('form.px-confirmbar')->form();
         $client->submit($form);
         self::assertResponseRedirects($base.'/filings/ER-2026-000002');
@@ -111,24 +107,24 @@ final class EReportingTest extends WebTestCase
         self::assertStringContainsString('ER-2026-000002', $client->getCrawler()->filter('table tbody tr')->eq(2)->text());
 
         // A second deposit of the period: REJ_UNI - stopped at G, kept as a 301 at A; never a second 300.
-        $client->request('POST', $base.'/2026-03-11/filing', ['_token' => $form->get('_token')->getValue()]);
+        $client->request('POST', $base.'/transactions/2026-03-11/filing', ['_token' => $form->get('_token')->getValue()]);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.px-portal__faults', 'REJ_UNI');
         $this->level($client, $ines, AssistanceLevel::None);
-        $client->request('POST', $base.'/2026-03-11/filing', ['_token' => $form->get('_token')->getValue()]);
+        $client->request('POST', $base.'/transactions/2026-03-11/filing', ['_token' => $form->get('_token')->getValue()]);
         self::assertResponseRedirects($base.'/filings/ER-2026-000003');
         self::assertSame(3, $this->rows($client, $dossier, EReportingFiling::class));
         self::assertSame(1, $this->rows($client, $dossier, EReportingPreparation::class));
 
         // The first decade has nothing to transmit: nothing to deposit.
-        $client->request('GET', $base.'/2026-03-01');
+        $client->request('GET', $base.'/transactions/2026-03-01');
         self::assertSelectorTextContains('body', 'Rien à transmettre');
         self::assertSelectorNotExists('a:contains("Déposer sur la plateforme")');
 
         // Not a period of the calendar.
-        $client->request('GET', $base.'/2026-03-12');
+        $client->request('GET', $base.'/transactions/2026-03-12');
         self::assertResponseStatusCodeSame(404);
-        $client->request('GET', $base.'/2026-02-21');
+        $client->request('GET', $base.'/transactions/2026-02-21');
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -136,18 +132,6 @@ final class EReportingTest extends WebTestCase
     private static function flat(string $text): string
     {
         return str_replace(["\u{202F}", "\u{A0}"], ' ', $text);
-    }
-
-    private function enterEReporting(KernelBrowser $client, Dossier $dossier): void
-    {
-        $container = $client->getContainer();
-        $entityManager = $container->get(EntityManagerInterface::class);
-        $container->get(DossierContext::class)->enter($dossier);
-        $settings = $entityManager->getRepository(EInvoicingSettings::class)->findOneBy(['dossier' => $dossier]) ?? new EInvoicingSettings($dossier);
-        $settings->describe(CompanySize::Small, new \DateTimeImmutable('2026-03-01'), new \DateTimeImmutable('2026-03-01'), 'Plateforme agréée simulée', '0238');
-        $entityManager->persist($settings);
-        $entityManager->flush();
-        $container->get(DossierContext::class)->leave();
     }
 
     /** Hartmann Beschläge (Germany) and its acquisition of 12/03, posted from its pièce: 1 560,00 HT, VAT autoliquidated 312,00. */
@@ -180,17 +164,5 @@ final class EReportingTest extends WebTestCase
         $container->get(DossierContext::class)->leave();
 
         return $id;
-    }
-
-    private function moveTo(KernelBrowser $client, Dossier $dossier, User $by, string $day): void
-    {
-        $container = $client->getContainer();
-        $container->get(DossierContext::class)->enter($dossier);
-        $entityManager = $container->get(EntityManagerInterface::class);
-        $saved = $entityManager->find(Dossier::class, $dossier->getId()) ?? throw new \LogicException('The dossier.');
-        $user = $entityManager->find(User::class, $by->getId()) ?? throw new \LogicException('The student.');
-        $container->get(DossierDates::class)->move($saved, new \DateTimeImmutable($day), $user, new \DateTimeImmutable('2026-11-28 10:00'));
-        $entityManager->flush();
-        $container->get(DossierContext::class)->leave();
     }
 }

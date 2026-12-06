@@ -14,6 +14,7 @@ use App\Enum\EInvoicing\CompanySize;
 use App\Repository\Identity\SchoolYearRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Dossier\DossierContext;
+use App\Service\Dossier\DossierDates;
 use App\Service\Regulatory\RegulatorySync;
 use App\Tests\Support\BuildsLedger;
 use App\Tests\Support\BuildsSchool;
@@ -132,5 +133,31 @@ trait EInvoicingScenario
         $context->leave();
 
         return $count;
+    }
+
+    /** The dossier enters the e-reporting on 01/03/2026 (Réglages), issuing from the same day. */
+    private function enterEReporting(KernelBrowser $client, Dossier $dossier): void
+    {
+        $container = $client->getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $container->get(DossierContext::class)->enter($dossier);
+        $settings = $entityManager->getRepository(EInvoicingSettings::class)->findOneBy(['dossier' => $dossier]) ?? new EInvoicingSettings($dossier);
+        $settings->describe(CompanySize::Small, new \DateTimeImmutable('2026-03-01'), new \DateTimeImmutable('2026-03-01'), 'Plateforme agréée simulée', '0238');
+        $entityManager->persist($settings);
+        $entityManager->flush();
+        $container->get(DossierContext::class)->leave();
+    }
+
+    /** Moves the dossier's date, as the student would. */
+    private function moveTo(KernelBrowser $client, Dossier $dossier, User $by, string $day): void
+    {
+        $container = $client->getContainer();
+        $container->get(DossierContext::class)->enter($dossier);
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $saved = $entityManager->find(Dossier::class, $dossier->getId()) ?? throw new \LogicException('The dossier.');
+        $user = $entityManager->find(User::class, $by->getId()) ?? throw new \LogicException('The student.');
+        $container->get(DossierDates::class)->move($saved, new \DateTimeImmutable($day), $user, new \DateTimeImmutable('2026-11-28 10:00'));
+        $entityManager->flush();
+        $container->get(DossierContext::class)->leave();
     }
 }

@@ -6,11 +6,13 @@ namespace App\Service\EInvoicing\EReporting;
 
 use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
+use App\Entity\EInvoicing\EInvoice;
 use App\Entity\Sales\SalesDocument;
 use App\Enum\Document\DocumentState;
 use App\Enum\Document\DocumentType;
 use App\Enum\Sales\SalesDocumentState;
 use App\Enum\Sales\SalesDocumentType;
+use App\Repository\Banking\PaymentRepository;
 use App\Repository\Inventory\ArticleRepository;
 use App\Service\Document\VatLine;
 use App\Service\EInvoicing\OperationCategories;
@@ -35,14 +37,92 @@ use Doctrine\ORM\EntityManagerInterface;
  * - the posted purchase invoices (pièces) of a supplier established outside France dated in the period: their
  *   bases and VAT by rate from the VAT reading of their entry (an acquisition, LB; a service of a supplier not
  *   established, PS), else from the pièce; the category the reading proposes, else the charge accounts' (goods
- *   for 601, 602, 605 to 607, a fixed asset; services otherwise).
+ *   for 601, 602, 605 to 607, a fixed asset; services otherwise);
+ * - for the payments (step 6.3i), the validated invoices and deposit invoices whose VAT is due on receipt, their
+ *   customer, whether they were deposited on the platform, their total including tax
+ *   by rate net of the deposits deducted, and the payments allocated to their entry (PaymentAllocation, a
+ *   dishonoured payment left out) - every one, whatever its day: the earlier ones count for the split by rate.
  */
 final readonly class EReportingSources
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
         private ArticleRepository $articles,
+        private PaymentRepository $payments,
     ) {
+    }
+
+    /**
+     * The invoices whose VAT is due on receipt issued by `$to`, with their payments.
+     *
+     * @return list<EReportingPaidInvoice>
+     */
+    public function paidInvoices(Dossier $dossier, \DateTimeImmutable $to): array
+    {
+        /** @var list<SalesDocument> $documents */
+        $documents = $this->entityManager->createQueryBuilder()
+            ->select('d', 'c')
+            ->from(SalesDocument::class, 'd')
+            ->join('d.customer', 'c')
+            ->where('d.dossier = :dossier')
+            ->andWhere('d.state = :validated')
+            ->andWhere('d.type IN (:types)')
+            ->andWhere('d.vatOnReceipts = true')
+            ->andWhere('d.internalCancellation = false')
+            ->andWhere('d.date <= :to')
+            ->setParameter('dossier', $dossier)
+            ->setParameter('validated', SalesDocumentState::Validated)
+            ->setParameter('types', [SalesDocumentType::Invoice, SalesDocumentType::Deposit])
+            ->setParameter('to', $to->format('Y-m-d'))
+            ->orderBy('d.date')
+            ->addOrderBy('d.number')
+            ->getQuery()
+            ->getResult();
+        if ([] === $documents) {
+            return [];
+        }
+        /** @var list<int> $deposited */
+        $deposited = array_map('intval', $this->entityManager->createQueryBuilder()
+            ->select('IDENTITY(e.salesDocument)')
+            ->from(EInvoice::class, 'e')
+            ->where('e.dossier = :dossier')
+            ->andWhere('e.salesDocument IN (:documents)')
+            ->setParameter('dossier', $dossier)
+            ->setParameter('documents', $documents)
+            ->getQuery()
+            ->getSingleColumnResult());
+        $entryIds = array_values(array_filter(array_map(static fn (SalesDocument $document): ?int => $document->getEntry()?->getId(), $documents)));
+        $paid = [];
+        foreach ($this->payments->allocationsOf($entryIds) as $allocation) {
+            $payment = $allocation->getPayment();
+            if (null === $payment->getDishonouredOn()) {
+                $paid[(int) $allocation->getInvoice()->getId()][] = ['paidOn' => $payment->getPaidOn(), 'amount' => $allocation->getAmount()];
+            }
+        }
+
+        $invoices = [];
+        foreach ($documents as $document) {
+            $customer = $document->getCustomer();
+            $totals = [];
+            foreach (self::netOfDeposits($document->getTotals()->vatLines, $document->getDeposits() ?? []) as $line) {
+                $rate = EReportingTransactions::rateKey($line->rate);
+                $totals[$rate] = ($totals[$rate] ?? Money::zero())->plus($line->base)->plus($line->vat);
+            }
+            $invoices[] = new EReportingPaidInvoice(
+                $document->getId(),
+                (string) $document->getNumber(),
+                $document->getDate(),
+                $customer->getName(),
+                $customer->isIndividual(),
+                $customer->getCountry(),
+                $customer->getVatNumber(),
+                \in_array((int) $document->getId(), $deposited, true),
+                $totals,
+                $paid[(int) $document->getEntry()?->getId()] ?? [],
+            );
+        }
+
+        return $invoices;
     }
 
     /** @return list<EReportingSale> */

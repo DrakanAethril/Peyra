@@ -1964,3 +1964,21 @@ entries:
       entre le 25 et le 30 du mois suivant. Fréquences lues (verified) ; lectures des jours non vérifiées :
       « avant le 10 » = le 10 inclus, « entre le 25 et le 30 » = le 30, « 30 sauf février » = le dernier jour de
       février (BOFiP BOI-TVA-DECLA-20-30-50-30 du 30/09/2026 non lu).
+  # E-reporting (lot 6, étape 6.3i) : la périodicité des données de paiement et leur échéance, par régime de TVA,
+  # même lecture des `due_days` que pour les transactions.
+  - key: fiscal.ereporting.payments
+    label: E-reporting - périodicité et échéance des données de paiement, par régime de TVA
+    value:
+      normal_monthly: {period: month, due_days: [10]}
+      normal_quarterly: {period: month, due_days: [10]}
+      franchise: {period: bimester, due_days: [30]}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/e-reporting-tableau-des-frequences-et-delais-de-transmission
+    consulted_on: 2026-12-05
+    verified: false
+    note: >-
+      « Fréquences et délais de transmission des données de transaction et de paiement », DGFiP, MAJ août 2026 :
+      réel normal, mensuel ou trimestriel, données de paiement mensuelles avant le 10 du mois suivant ; franchise,
+      bimestre civil entre le 25 et le 30 du mois suivant. Fréquences lues (verified) ; lectures des jours non
+      vérifiées : « avant le 10 » = le 10 inclus, « entre le 25 et le 30 » = le 30 (BOFiP du 30/09/2026 non lu).

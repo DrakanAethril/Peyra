@@ -1,8 +1,9 @@
-{# The acknowledgement of a transmission of the e-reporting (lot 6, step 6.3h): its number, its date, its status - a 301's motives - and what it carried, frozen. #}
+{# The acknowledgement of a transmission of the e-reporting (lot 6, steps 6.3h and 6.3i): its number, its date, its status - a 301's motives - and what it carried, frozen; a teacher compares it with the documents. #}
 {% extends 'document/_layout.html.twig' %}
 
 {% set documents_tab = 'einvoices' %}
 {% set einvoices_current = 'ereporting' %}
+{% set payments = filing.kind.value == 'payments' %}
 {% set dossier_title = 'E-reporting · ' ~ filing.number %}
 
 {% block page_head %}
@@ -13,7 +14,8 @@
         {label: filing.number, href: path('app_einvoices_ereporting_receipt', {dossier: dossier.id, number: filing.number})},
     ]">
         <twig:block name="actions">
-            <twig:Px:Button href="{{ path('app_einvoices_ereporting_period', {dossier: dossier.id, start: filing.periodStart|date('Y-m-d')}) }}" variant="quiet" icon="chevron-left">Revenir à la période</twig:Px:Button>
+            <twig:Px:Button href="{{ path('app_einvoices_ereporting_period', {dossier: dossier.id, kind: filing.kind.value, start: filing.periodStart|date('Y-m-d')}) }}" variant="quiet" icon="chevron-left">Revenir à la période</twig:Px:Button>
+            {% if is_granted('ROLE_TEACHER') %}<twig:Px:Button href="{{ path('app_einvoices_ereporting_comparison', {dossier: dossier.id, number: filing.number}) }}" icon="scale">Comparer aux documents</twig:Px:Button>{% endif %}
         </twig:block>
     </twig:Px:PageHead>
 {% endblock %}
@@ -23,7 +25,7 @@
         {% block portal_body %}
             {% if filing.deposited %}
                 <twig:Px:Alert tone="{{ filing.late ? 'warning' : 'success' }}">
-                    <span class="px-u-code">300</span> Déposée : données de transaction du {{ filing.periodStart|date_fr }} au {{ filing.periodEnd|date_fr }} reçues le {{ filing.filedOn|date_fr }} sous le n° <span class="px-u-code">{{ filing.number }}</span>, transmises à l’administration.
+                    <span class="px-u-code">300</span> Déposée : {{ filing.kind.data }} du {{ filing.periodStart|date_fr }} au {{ filing.periodEnd|date_fr }} reçues le {{ filing.filedOn|date_fr }} sous le n° <span class="px-u-code">{{ filing.number }}</span>, transmises à l’administration.
                     {% if filing.late %}Échéance du {{ filing.dueOn|date_fr }} dépassée : la transmission est hors délai.{% endif %}
                 </twig:Px:Alert>
             {% else %}
@@ -42,7 +44,7 @@
                 <dt>Déposée par</dt><dd>{{ filing.filedBy ? filing.filedBy.displayName : '—' }}</dd>
             </dl>
             <div class="px-stack">
-                {{ include('einvoicing/ereporting/_content.html.twig', {content: content, explained: false}) }}
+                {{ include(payments ? 'einvoicing/ereporting/_payments.html.twig' : 'einvoicing/ereporting/_content.html.twig', {content: content, explained: false}) }}
             </div>
         {% endblock %}
     {% endembed %}
