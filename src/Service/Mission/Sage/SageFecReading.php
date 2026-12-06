@@ -21,7 +21,8 @@ use App\Service\Shared\Money;
  *   EcritureDate, amount or sense cannot be read (line and zone named); an entry whose lines do not
  *   follow each other, or that carries two dates when the regrouping does not apply; more than
  *   FecImport::MAX_ENTRIES entries.
- * - **Tolerated**: tab, « | » or « ; » (the first one the first line uses); UTF-8 (its byte order
+ * - **Tolerated**: tab, « | » or « ; » (the first one the first line uses), a zone enclosed in
+ *   double quotes (a quote inside doubled, as a spreadsheet writes CSV); UTF-8 (its byte order
  *   mark dropped) or, when the bytes are not UTF-8, Windows-1252 (not ISO 8859-15: « € », « œ »,
  *   « ’ » differ); the first line's case; zones the eighteen do not name, ignored and named; Debit
  *   and Credit, or Montant and Sens (D or C, + or -, +1 or -1); a decimal comma or point, a sign
@@ -74,7 +75,7 @@ final class SageFecReading
                 break;
             }
         }
-        $names = array_map(trim(...), null === $separator ? [$header] : explode($separator, $header));
+        $names = null === $separator ? [trim($header)] : self::zones($header, $separator, null);
         $positions = [];
         foreach ($names as $position => $name) {
             $positions[mb_strtolower($name)] ??= $position;
@@ -92,7 +93,7 @@ final class SageFecReading
 
         $records = [];
         foreach ($rows as [$line, $row]) {
-            $values = array_map(trim(...), explode($separator, $row));
+            $values = self::zones($row, $separator, \count($names));
             if (\count($values) !== \count($names)) {
                 return new SageFecRefusal(\sprintf('Ligne %d : %d zones au lieu de %d, comme la première ligne. Exportez de nouveau le fichier depuis Sage, sans le retoucher dans un tableur.', $line, \count($values), \count($names)), $line);
             }
@@ -173,6 +174,27 @@ final class SageFecReading
         $days = array_map(static fn (SageFecEntry $entry): \DateTimeImmutable => $entry->date, $entries);
 
         return new SageFecFile($entries, $regrouped, min($days), max($days), $separator, $encoding, $ignored);
+    }
+
+    /**
+     * A line's zones, trimmed. A zone may be enclosed in double quotes, a quote inside doubled (a
+     * file saved again from a spreadsheet, a separator inside a label): such a line is read as CSV,
+     * unless that gives another count of zones than the first line's and the plain cut gives the
+     * right one (a label that only opens a quote).
+     *
+     * @return list<string>
+     */
+    private static function zones(string $row, string $separator, ?int $expected): array
+    {
+        $plain = explode($separator, $row);
+        if (str_contains($row, '"')) {
+            $quoted = str_getcsv($row, $separator, '"', '');
+            if (null === $expected || \count($quoted) === $expected || \count($plain) !== $expected) {
+                $plain = $quoted;
+            }
+        }
+
+        return array_map(static fn (?string $zone): string => trim((string) $zone), $plain);
     }
 
     /**
