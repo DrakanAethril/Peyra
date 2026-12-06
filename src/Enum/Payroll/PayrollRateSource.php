@@ -10,7 +10,8 @@ namespace App\Enum\Payroll;
  * dossier holds only what belongs to the company - a contract's rate or amount (health insurance,
  * provident fund), the work accident and mobility rates of its establishment - and the payslip
  * engine (step 4.3) brings what belongs to the employee or the month. A conventional rubrique (lot 9, step 9A.6)
- * reads a clause of the collective agreement the dossier applies: none without one, and the rubrique pays nothing.
+ * reads a clause of the collective agreement the dossier applies: none without one, and the rubrique pays nothing -
+ * the seniority bonus, the holiday bonus, the premium of hours worked on a public holiday (step 9A.7).
  */
 enum PayrollRateSource: string
 {
@@ -73,11 +74,12 @@ enum PayrollRateSource: string
 
         return match ($kind) {
             PayrollItemKind::Gross => match ($base) {
-                PayrollBase::ContractHours, PayrollBase::EnteredHours, PayrollBase::PaidLeaveHours => \in_array($this, [self::HourlyRate, self::HourlyRateWithPremium, self::Fixed], true),
+                PayrollBase::ContractHours, PayrollBase::PaidLeaveHours => \in_array($this, [self::HourlyRate, self::HourlyRateWithPremium, self::Fixed], true),
+                PayrollBase::EnteredHours => \in_array($this, [self::HourlyRate, self::HourlyRateWithPremium, self::Fixed, self::Agreement], true),
                 PayrollBase::PaidLeavePay, PayrollBase::SickPay, PayrollBase::FixedTermEnd, PayrollBase::LeaveCompensation => \in_array($this, [self::Regulatory, self::Fixed], true),
                 PayrollBase::BaseSalary => \in_array($this, [self::Entered, self::Fixed, self::Regulatory], true),
                 PayrollBase::EnteredCount => \in_array($this, [self::Regulatory, self::Amount], true),
-                PayrollBase::AgreementSeniority => self::Agreement === $this,
+                PayrollBase::AgreementSeniority, PayrollBase::HolidayBonus => self::Agreement === $this,
                 default => false,
             },
             PayrollItemKind::Contribution => match ($base) {

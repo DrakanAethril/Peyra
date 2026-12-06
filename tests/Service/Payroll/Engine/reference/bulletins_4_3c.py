@@ -66,6 +66,17 @@ Règle de 9A.6 (prime d'ancienneté conventionnelle de l'IDCC 3222), reprise du 
   du mois ; au prorata des heures d'un temps partiel (le texte se tait, L3123-5) ; une prime d'entreprise plus forte en
   tient lieu, la convention paie le complément (rubrique 1015, soumise comme un salaire).
 
+Règles de 9A.7 (prime de vacances et jour férié travaillé de l'IDCC 3222), reprises des textes et non du moteur (cas 36 à
+39) :
+- congés payés pris (L3141-24) : les heures retirées du salaire au taux horaire, et l'indemnité, le plus favorable du
+  maintien (les mêmes heures au taux horaire) et du dixième (brut de la période de référence × jours pris ÷ jours acquis,
+  au centime, × 10 %) ;
+- prime de vacances (art. 21 de la convention, « 20 % de l'indemnité de congés payés ») : 20 % de l'indemnité de congés
+  payés pris du bulletin, soumise comme un salaire ; versée sur les congés eux-mêmes, elle n'entre pas dans le dixième
+  (ni dans la référence de l'indemnité compensatrice du dernier mois) ;
+- jour férié travaillé (art. 25) : heures travaillées × taux horaire habituel majoré de 100 % (la majoration seule, le
+  salaire mensualisé payant déjà ces heures), taux à 4 décimales.
+
 Règle de 4.8b (maintien de salaire aux deux tiers), reprise de la source et non du moteur (cas 30 à 32) :
 - après les jours à 90 %, les trente suivants à « deux tiers de cette même rémunération » (code du travail D1226-1 2°,
   lu sur Légifrance) : heures maintenues × (taux horaire × 2 ÷ 3 exactement, 4 décimales), arrondi au centime, moins les
@@ -190,12 +201,22 @@ def payslip(case):
         notice = r2(D(case['notice_days']) * r4(salary / days))
         gross_rows['1240'] = -notice
         gross_rows['1340'] = notice
-    # 4.3e : indemnité de fin de CDD, puis indemnité compensatrice de congés payés.
+    # 9A.7 : congés payés pris (maintien ou dixième), prime de vacances de 20 % de leur indemnité ; jour férié travaillé.
+    if 'leave' in case:
+        lv = case['leave']
+        kept = r2(D(lv['hours']) * hourly)
+        gross_rows['1300'] = -kept
+        gross_rows['1310'] = max(pct(r2(D(lv['reference']) * D(lv['days']) / D(lv['acquired'])), '10'), kept)
+        if 'holiday_bonus' in case:
+            gross_rows['1350'] = pct(gross_rows['1310'], case['holiday_bonus'])
+    if 'holiday_hours' in case:
+        gross_rows['1150'] = r2(D(case['holiday_hours']) * r4(hourly * D(case['holiday_premium']) / 100))
+    # 4.3e : indemnité de fin de CDD, puis indemnité compensatrice de congés payés (la prime de vacances hors du dixième).
     if 'precarite_before' in case:
         gross_rows['1500'] = pct(D(case['precarite_before']) + sum(gross_rows.values(), D(0)), '10')
     if 'iccp' in case:
         c = case['iccp']
-        reference = D(c['reference_before']) + sum(gross_rows.values(), D(0))
+        reference = D(c['reference_before']) + sum((a for k, a in gross_rows.items() if k != '1350'), D(0))
         tenth = pct(r2(reference * D(c['days']) / D(c['acquired'])), '10')
         gross_rows['1320'] = max(tenth, r2(D(c['hours']) * hourly))
     # 4.8a : la part d'une indemnité de rupture soumise à cotisations entre au brut, après les congés.
@@ -609,3 +630,25 @@ if __name__ == '__main__':
     # 35. Temps partiel de 104 h, janvier 2026 : N2E2 à 6 ans (75,42 pour 151,67 h), 1 300,00 ; PAS 0.
     show('Temps partiel N2E2 à 6 ans, janvier 2026', dict(year=2026, salary='1300.00', hours='104.00', agreement_seniority='75.42', pas='0'),
          ['1015', '2900'])
+
+    # --- 9A.7 : prime de vacances et jour férié travaillé (IDCC 3222) ---------------------------------------
+    # 36. Août 2026, trois semaines de congés : 2 100,00 ; 105 h, 15 jours pris sur 25 acquis, brut de référence
+    #     25 620,00 : dixième 1 537,20 contre maintien 1 453,81 ; prime de vacances 20 % ; PAS 2,1 %.
+    show('Août 2026, trois semaines de congés et la prime', dict(year=2026, salary='2100.00', pas='2.1', holiday_bonus='20',
+                                                               leave=dict(hours='105', days='15', acquired='25', reference='25620.00')),
+         ['1300', '1310', '1350', '2900'])
+    # 37. Décembre 2026, fermeture de fin d'année : 35 h, 5 jours sur 25, brut de référence 22 000,00 : le maintien
+    #     (484,60) l'emporte sur le dixième (440,00) ; prime de vacances 20 % ; PAS 2,1 %.
+    show('Décembre 2026, congés de fin d’année', dict(year=2026, salary='2100.00', pas='2.1', holiday_bonus='20',
+                                                     leave=dict(hours='35', days='5', acquired='25', reference='22000.00')),
+         ['1300', '1310', '1350', '2900'])
+    # 38. Démission au 31/08/2026 : 70 h de congés pris (10 jours sur 25, référence 25 200,00) et sa prime, puis 5 jours
+    #     acquis non pris (35 h, référence avant ce mois 25 200,00) : le dixième de l'indemnité compensatrice compte le
+    #     mois sans la prime ; PAS 2,1 %.
+    show('Août 2026, démission : congés pris et non pris', dict(year=2026, salary='2100.00', pas='2.1', holiday_bonus='20',
+                                                              leave=dict(hours='70', days='10', acquired='25', reference='25200.00'),
+                                                              iccp=dict(hours='35', days='5', acquired='25', reference_before='25200.00')),
+         ['1300', '1310', '1350', '1320', '2900'])
+    # 39. Juillet 2026, 7 h travaillées le 14 juillet : 2 400,00, majoration de 100 % du taux horaire ; PAS 3,5 %.
+    show('Juillet 2026, jour férié travaillé', dict(year=2026, salary='2400.00', pas='3.5', holiday_hours='7', holiday_premium='100'),
+         ['1150', '2900'])

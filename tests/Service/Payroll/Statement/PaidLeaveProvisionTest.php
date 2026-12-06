@@ -31,6 +31,18 @@ final class PaidLeaveProvisionTest extends TestCase
         self::assertStringContainsString('10 % × 12 345,67 € = 1 234,57 €', str_replace(["\u{202F}", "\u{A0}"], ' ', $provision['lines'][1]['explanation']));
     }
 
+    public function testTheHolidayBonusIsLeftOutOfTheTenth(): void
+    {
+        // Step 9A.7: 2 490,83 of which 307,44 of holiday bonus: 10 % × 2 183,39 = 218,339 → 218,34; the average rate on
+        // the whole gross, 664,32 ÷ 2 490,83 = 26,670… → 26,67 %; 218,34 × 26,67 % = 58,231… → 58,23.
+        $provision = PaidLeaveProvision::at([
+            ['number' => 'S003', 'name' => 'Lefèvre Thomas', 'gross' => Money::euros('2490.83'), 'employer' => Money::euros('664.32'), 'months' => 1, 'outside' => Money::euros('307.44')],
+        ], BigDecimal::of('10'));
+
+        self::assertSame([21834, '26.67', 5823], [$provision['lines'][0]['provision']->cents, (string) $provision['lines'][0]['rate'], $provision['lines'][0]['charges']->cents]);
+        self::assertStringContainsString('Prime de vacances hors du dixième : 307,44 €, soit 2 183,39 €.', str_replace(["\u{202F}", "\u{A0}"], ' ', $provision['lines'][0]['explanation']));
+    }
+
     public function testTheReferencePeriodBeginsOnTheFirstOfJune(): void
     {
         self::assertSame('2025-06-01', PaidLeaveProvision::periodStart(new \DateTimeImmutable('2026-03-31'), 6, 1)->format('Y-m-d'));

@@ -59,6 +59,9 @@ use Brick\Math\RoundingMode;
  *   follows it is calculated from it.
  * - step 9A.6: the conventional seniority bonus, once the other gross rows are made and adjusted - in mode
  *   `minimum` it completes the company's own bonus as the payslip pays it.
+ * - step 9A.7: the holiday bonus, the clause's rate of the paid leave pay as the payslip pays it, kept out of the
+ *   tenth of the compensatory leave; the premium of the hours worked on a public holiday, at the contract's hourly
+ *   rate times the clause's premium.
  */
 final class PayslipCalculator
 {
@@ -74,7 +77,7 @@ final class PayslipCalculator
             if (PayrollItemKind::Gross !== $spec->kind || !$adjustments->takes($spec, $input->employee->executive)) {
                 continue;
             }
-            if (PayrollBase::AgreementSeniority === $spec->base || PayrollBase::FixedTermEnd === $spec->base || PayrollBase::LeaveCompensation === $spec->base || $spec->base->isSeveranceGross()) {
+            if (PayrollBase::AgreementSeniority === $spec->base || PayrollBase::HolidayBonus === $spec->base || PayrollBase::FixedTermEnd === $spec->base || PayrollBase::LeaveCompensation === $spec->base || $spec->base->isSeveranceGross()) {
                 $closing[] = $spec;
                 continue;
             }
@@ -85,10 +88,11 @@ final class PayslipCalculator
             }
         }
         $rows = self::adjusted($taken, PayslipPresence::capped($input->plan, $rows), $adjustments);
-        // The conventional seniority bonus reads the company's own (1010) as the payslip pays it. The end of the
-        // contract reads the month's gross pay: the fixed-term indemnity first, the compensatory leave next (its
-        // tenth counts that indemnity), the indemnities of rupture last.
-        foreach ([PayrollBase::AgreementSeniority, PayrollBase::FixedTermEnd, PayrollBase::LeaveCompensation, PayrollBase::SeveranceSubject, PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages] as $base) {
+        // The conventional seniority bonus reads the company's own (1010) as the payslip pays it, the holiday bonus
+        // the paid leave pay. The end of the contract reads the month's gross pay: the fixed-term indemnity first, the
+        // compensatory leave next (its tenth counts that indemnity, not the holiday bonus), the indemnities of rupture last.
+        $outsideTenth = array_map(static fn (PayrollItemSpec $spec): string => $spec->code, array_values(array_filter($ordered, static fn (PayrollItemSpec $spec): bool => $spec->base->isOutsideLeaveTenth())));
+        foreach ([PayrollBase::AgreementSeniority, PayrollBase::HolidayBonus, PayrollBase::FixedTermEnd, PayrollBase::LeaveCompensation, PayrollBase::SeveranceSubject, PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages] as $base) {
             foreach ($closing as $spec) {
                 if ($base !== $spec->base) {
                     continue;
@@ -96,8 +100,9 @@ final class PayslipCalculator
                 $soFar = Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, $rows));
                 $row = $adjustments->apply($spec, match ($base) {
                     PayrollBase::AgreementSeniority => self::agreementSeniorityRow($spec, $input, $rows),
+                    PayrollBase::HolidayBonus => self::holidayBonusRow($spec, $input, $rows, $ordered),
                     PayrollBase::FixedTermEnd => self::fixedTermRow($spec, $input, $soFar),
-                    PayrollBase::LeaveCompensation => self::compensatoryLeaveRow($spec, $input, $soFar),
+                    PayrollBase::LeaveCompensation => self::compensatoryLeaveRow($spec, $input, Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, array_values(array_filter($rows, static fn (PayslipRow $row): bool => !\in_array($row->code, $outsideTenth, true)))))),
                     default => self::severanceGrossRow($spec, $input),
                 });
                 if (null !== $row) {
@@ -227,6 +232,9 @@ final class PayslipCalculator
                 $hours = $variables->quantity($spec->code);
                 if (null === $hours) {
                     return null;
+                }
+                if (PayrollRateSource::Agreement === $spec->employeeRate->getSource()) {
+                    return self::publicHolidayRow($spec, $input, $hours);
                 }
                 $rate = self::hourlyRate($spec, $input, $inKind);
 
@@ -432,6 +440,77 @@ final class PayslipCalculator
             \sprintf('Ancienneté depuis l’embauche le %s : %d ans au %s ; dernier seuil atteint : %d ans.', FrenchFormat::date($employee->hiredOn), $bonus->years, FrenchFormat::date($input->agreement->day), (int) $bonus->threshold),
             \sprintf('Sans taux : montant mensuel de la grille de la convention collective (IDCC %s) au niveau %s, pour %s.', $input->agreement->idcc, $bonus->level, PayslipUnit::Hours->format($clause->referenceHours)),
             PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::SeniorityBonus), null),
+            $notes,
+        ));
+    }
+
+    /**
+     * The holiday bonus (step 9A.7, form `percent_of_leave_pay`): the clause's rate of the paid leave pay of the payslip -
+     * with `paid_with: leave_taken`, the pay of the leave taken in the month (the rubriques « Congés payés : maintien ou
+     * dixième », as the payslip pays them), never the compensatory indemnity. Subject to contributions like a salary; the
+     * tenth of the paid leave does not count it. None without the clause or without leave paid in the month.
+     *
+     * @param list<PayslipRow>      $rows    the gross rows already made, adjusted by hand
+     * @param list<PayrollItemSpec> $ordered the plan
+     */
+    private static function holidayBonusRow(PayrollItemSpec $spec, PayslipInput $input, array $rows, array $ordered): ?PayslipRow
+    {
+        $clause = $input->agreement?->holidayBonus();
+        if (null === $input->agreement || null === $clause) {
+            return null;
+        }
+        if ('leave_taken' !== $clause->paidWith) {
+            throw new \LogicException(\sprintf('Rubrique %s : la prime de vacances versée « %s » n’est pas encore construite.', $spec->code, $clause->paidWith));
+        }
+        $leaveCodes = array_map(static fn (PayrollItemSpec $leave): string => $leave->code, array_values(array_filter($ordered, static fn (PayrollItemSpec $leave): bool => PayrollItemKind::Gross === $leave->kind && PayrollBase::PaidLeavePay === $leave->base)));
+        $leaveRows = array_values(array_filter($rows, static fn (PayslipRow $row): bool => \in_array($row->code, $leaveCodes, true)));
+        $leavePay = Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, $leaveRows));
+        if (!$leavePay->isPositive()) {
+            return null;
+        }
+        $percent = $clause->rate->multipliedBy(100)->strippedOfTrailingZeros();
+        $amount = PayslipUnit::Percent->times($leavePay->toDecimal(), $percent);
+
+        return self::row($spec, $leavePay->toDecimal(), PayslipUnit::Euros, $percent, PayslipUnit::Percent, Money::euros($amount), new PayslipExplanation(
+            self::formula($leavePay->toDecimal(), PayslipUnit::Euros, $percent, PayslipUnit::Percent, $amount),
+            \sprintf('Indemnité de congés payés du bulletin (rubrique%s %s) : %s.', \count($leaveRows) > 1 ? 's' : '', implode(', ', array_map(static fn (PayslipRow $row): string => $row->code, $leaveRows)), FrenchFormat::amountInEuros($leavePay)),
+            \sprintf('Taux de la convention collective (IDCC %s) : %s de l’indemnité de congés payés, versée avec les congés pris.', $input->agreement->idcc, PayslipUnit::Percent->format($percent)),
+            PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::HolidayBonus), null),
+            ['Soumise à cotisations comme un salaire ; versée sur les congés eux-mêmes, elle n’entre pas dans le dixième des congés payés.'],
+        ));
+    }
+
+    /**
+     * The premium of the hours worked on a public holiday (step 9A.7, clause `public_holidays`): the hours entered at the
+     * contract's hourly rate (« taux horaire habituel ») times the clause's premium, four decimals - the premium alone,
+     * the hours themselves being paid by the salary. Which hours are also overtime is not read here: the clause says
+     * whether the two premiums add up, and the line's note says it. None without the clause.
+     */
+    private static function publicHolidayRow(PayrollItemSpec $spec, PayslipInput $input, BigDecimal $hours): ?PayslipRow
+    {
+        $clause = $input->agreement?->publicHolidays();
+        if (null === $input->agreement || null === $clause) {
+            return null;
+        }
+        $hourly = $input->employee->hourlyRate();
+        $percent = $clause->workedPremiumRate->multipliedBy(100)->strippedOfTrailingZeros();
+        $rate = $hourly->multipliedBy($clause->workedPremiumRate)->toScale(4, RoundingMode::HalfUp);
+        $amount = PayslipUnit::EurosPerHour->times($hours, $rate);
+        $days = array_map(static fn (string $day): string => match ($day) {
+            'holiday_on_working_day_exceptional' => 'un jour férié travaillé exceptionnellement',
+            'holiday_on_rest_day' => 'un jour férié tombant un jour de repos',
+            default => $day,
+        }, $clause->appliesTo);
+        $notes = ['Heures majorées par la convention : '.implode(' ; ', $days).'.'];
+        $notes[] = $clause->cumulativeWithOvertime
+            ? 'La majoration se cumule avec celle des heures supplémentaires.'
+            : 'Pas de cumul avec la majoration des heures supplémentaires : une heure du jour férié qui serait aussi une heure supplémentaire ne reçoit que la plus forte. Le 1er mai suit le régime légal (article L3133-6 du code du travail).';
+
+        return self::row($spec, $hours, PayslipUnit::Hours, $rate, PayslipUnit::EurosPerHour, Money::euros($amount), new PayslipExplanation(
+            self::formula($hours, PayslipUnit::Hours, $rate, PayslipUnit::EurosPerHour, $amount),
+            'Heures travaillées un jour férié, saisies dans les éléments du mois.',
+            \sprintf('%s × %s (majoration de la convention collective, IDCC %s) = %s.', self::contractRateOrigin($input->employee), PayslipUnit::Percent->format($percent), $input->agreement->idcc, PayslipUnit::EurosPerHour->format($rate)),
+            PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::PublicHolidays), null),
             $notes,
         ));
     }
