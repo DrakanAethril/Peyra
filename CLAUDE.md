@@ -1892,6 +1892,10 @@ Reach for these rather than re-implement them; each has its test.
   `app:regulatory:sync` (`RegulatorySync`) only ever adds rows: what is missing, what a file changed
   (the older row kept), never over an administrator's value (reported « conservée »); a stable rule
   both files carry word for word is written once; one fault anywhere installs nothing.
+- **Collective agreements** (lot 9): `config/regulatory/conventions/idcc-<idcc>.yaml`, read whole by
+  `App\Service\Payroll\Agreement\AgreementFile` (header, categories, grid, entries with a `clause` of
+  `AgreementClauseType`), each value checked by its type's forms (`AgreementClauseForms`). A type or a form
+  enters the code with the first convention that uses it; a file carrying one not built yet is refused.
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'
   (`teacher/_settings_tabs.html.twig`). The list is a millésime (every version applying on a day of

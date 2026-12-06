@@ -1,0 +1,314 @@
+# Peyra - convention collective IDCC 3222, repris de design/validated/plan/donnees/conventions/idcc-3222.yaml
+# (recherche du 2026-12-05 sur Légifrance, base KALI), avec ses sources, dates de lecture et marques `verified`.
+# Lu et vérifié en entier par App\Service\Payroll\Agreement\AgreementFile : en-tête, catégories, grille, et une
+# entrée par clause du catalogue fermé (champ `clause`, App\Enum\Payroll\AgreementClauseType), dont la forme de
+# la valeur est contrôlée par son type (AgreementClauseForms). Un type ou une forme pas encore construits font
+# refuser le fichier entier.
+#
+# Convention collective nationale des menuiseries, charpentes et constructions industrialisées et
+# portes planes du 19 janvier 2017, IDCC 3222. Recherche du 2026-12-05 sur Légifrance (base KALI).
+# Schéma : celui des données préparées (plan, donnees/conventions/LISEZ-MOI.md). Une entrée = une clause du catalogue fermé (champ `clause`),
+# datée, sourcée, marquée `verified` comme dans donnees/reglementaire/.
+#
+# Pourquoi cette convention pour Vasseur (NAF 16.23Z) : son article 2 vise les entreprises « dont
+# l'activité principale est la fabrication » de menuiseries industrialisées, portes, agencements et
+# escaliers en bois, « l'activité de pose ne pouvant présenter qu'un caractère accessoire », et cite le
+# code 16.23Z. Vasseur fabrique dans son atelier et pose en accessoire : IDCC 3222. Si la pose devenait
+# l'activité principale, l'entreprise relèverait du bâtiment (IDCC 1596 ouvriers jusqu'à 10 salariés,
+# 2609 ETAM, 2420 cadres) et de la caisse de congés payés du BTP, que Peyra ne traite pas (piste P).
+
+idcc: '3222'
+title: Convention collective nationale des menuiseries, charpentes et constructions industrialisées et portes planes
+short_title: Menuiseries, charpentes et constructions industrialisées
+signed_on: 2017-01-19
+legifrance: https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000038723112
+consulted_on: 2026-12-05
+scope: >-
+  Entreprises dont l'activité principale est la fabrication de charpentes et structures industrialisées
+  en bois, de menuiseries industrialisées, de portes planes et blocs portes, d'éléments d'agencement
+  intérieur en bois et d'escaliers ; pose accessoire seulement (art. 2). NAF de référence 16.23Z.
+scope_source: https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000035512342?idConteneur=KALICONT000038723112
+scope_verified: true
+
+# Catégories de la convention (codes stables, lus par la fiche salarié et par la DSN).
+categories:
+  - {code: workers, label: Ouvriers et employés, executive: false}
+  - {code: supervisors, label: Techniciens et agents de maîtrise, executive: false}
+  - {code: executives, label: Cadres, executive: true}
+
+# Grille de classification (art. 18) : niveau, échelon, coefficient. Les codes sont ceux des accords de
+# salaires (« N3 E2 »), sans espace.
+levels:
+  - {code: N1, category: workers, label: 'Niveau 1, échelon unique', coefficient: 100}
+  - {code: N2E1, category: workers, label: 'Niveau 2, échelon 1', coefficient: 115}
+  - {code: N2E2, category: workers, label: 'Niveau 2, échelon 2', coefficient: 120}
+  - {code: N2E3, category: workers, label: 'Niveau 2, échelon 3', coefficient: 125}
+  - {code: N3E1, category: workers, label: 'Niveau 3, échelon 1', coefficient: 135}
+  - {code: N3E2, category: workers, label: 'Niveau 3, échelon 2', coefficient: 140}
+  - {code: N3E3, category: workers, label: 'Niveau 3, échelon 3', coefficient: 150}
+  - {code: N4E1, category: workers, label: 'Niveau 4, échelon 1', coefficient: 160}
+  - {code: N4E2, category: workers, label: 'Niveau 4, échelon 2', coefficient: 170}
+  - {code: N4E3, category: workers, label: 'Niveau 4, échelon 3', coefficient: 180}
+  - {code: N5, category: workers, label: 'Niveau 5, échelon unique', coefficient: 190}
+  - {code: TAM-N5E1, category: supervisors, label: 'Niveau 5, échelon 1', coefficient: 185}
+  - {code: TAM-N5E2, category: supervisors, label: 'Niveau 5, échelon 2', coefficient: 190}
+  - {code: TAM-N5E3, category: supervisors, label: 'Niveau 5, échelon 3', coefficient: 210}
+  - {code: TAM-N6E1, category: supervisors, label: 'Niveau 6, échelon 1', coefficient: 230}
+  - {code: TAM-N6E2, category: supervisors, label: 'Niveau 6, échelon 2', coefficient: 265}
+  - {code: TAM-N6E3, category: supervisors, label: 'Niveau 6, échelon 3', coefficient: 300}
+  - {code: TAM-N7, category: supervisors, label: 'Niveau 7, échelon unique', coefficient: 310}
+  - {code: C-N7E1, category: executives, label: 'Niveau 7, échelon 1', coefficient: 305}
+  - {code: C-N7E2, category: executives, label: 'Niveau 7, échelon 2', coefficient: 310}
+  - {code: C-N8E1, category: executives, label: 'Niveau 8, échelon 1', coefficient: 345}
+  - {code: C-N8E2, category: executives, label: 'Niveau 8, échelon 2', coefficient: 375}
+  - {code: C-N8E3, category: executives, label: 'Niveau 8, échelon 3', coefficient: 420}
+  - {code: C-N8E4, category: executives, label: 'Niveau 8, échelon 4', coefficient: 480}
+
+entries:
+  # --- Salaires minima (art. 19) -----------------------------------------------------------------
+  - key: agreement.idcc_3222.minimum_wage
+    clause: minimum_wage
+    label: Salaires minima conventionnels mensuels (151,67 h)
+    value:
+      form: monthly_amount
+      reference_hours: 151.67
+      compared_with: [base_salary]          # art. 19 ne dit pas quelles primes entrent : salaire de base seul (décision, LISEZ-MOI)
+      amounts: {N1: 1802, N2E1: 1804, N2E2: 1807, N2E3: 1814, N3E1: 1821, N3E2: 1830, N3E3: 1844, N4E1: 1857, N4E2: 1882, N4E3: 1908, N5: 2077,
+                TAM-N5E1: 1821, TAM-N5E2: 1884, TAM-N5E3: 2053, TAM-N6E1: 2242, TAM-N6E2: 2558, TAM-N6E3: 2894, TAM-N7: 2986,
+                C-N7E1: 2808, C-N7E2: 2969, C-N8E1: 3296, C-N8E2: 3532, C-N8E3: 4003, C-N8E4: 4603}
+    unit: EUR/mois
+    effective_from: 2025-03-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000051664914
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Accord du 29 janvier 2025, étendu par arrêté du 25 avril 2025 (JORF 2 mai 2025), applicable au 1er mars 2025. En 2026, N1 à N3E1 sont sous le SMIC (1 823,03) : le SMIC s'applique.
+  - key: agreement.idcc_3222.minimum_wage
+    clause: minimum_wage
+    label: Salaires minima conventionnels mensuels (151,67 h)
+    value:
+      form: monthly_amount
+      reference_hours: 151.67
+      compared_with: [base_salary]
+      amounts: {N1: 1824, N2E1: 1826, N2E2: 1828, N2E3: 1835, N3E1: 1842, N3E2: 1848, N3E3: 1862, N4E1: 1876, N4E2: 1901, N4E3: 1925, N5: 2096,
+                TAM-N5E1: 1842, TAM-N5E2: 1901, TAM-N5E3: 2071, TAM-N6E1: 2262, TAM-N6E2: 2581, TAM-N6E3: 2920, TAM-N7: 3013,
+                C-N7E1: 2833, C-N7E2: 2996, C-N8E1: 3326, C-N8E2: 3564, C-N8E3: 4039, C-N8E4: 4644}
+    unit: EUR/mois
+    effective_from: 2026-05-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054825878
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Accord du 8 avril 2026, applicable au 1er mai 2026 (art. 6), étendu par arrêté du 6 juillet 2026 (JORF 10 juillet 2026)
+      « sous réserve du respect des dispositions réglementaires portant fixation du SMIC ». Un accord non étendu ne lie que les
+      adhérents des organisations signataires : Vasseur est supposée adhérente (UFME), il s'applique donc dès le 1er mai.
+      Depuis le 1er juin 2026 (SMIC 1 867,02), N1 à N3E2 et TAM-N5E1 sont sous le SMIC.
+  - key: agreement.idcc_3222.minimum_wage
+    clause: minimum_wage
+    label: Salaires minima conventionnels mensuels (151,67 h)
+    value:
+      form: monthly_amount
+      reference_hours: 151.67
+      compared_with: [base_salary]
+      amounts: {N1: 1868, N2E1: 1870, N2E2: 1872, N2E3: 1879, N3E1: 1886, N3E2: 1892, N3E3: 1907, N4E1: 1917, N4E2: 1939, N4E3: 1964, N5: 2134,
+                TAM-N5E1: 1886, TAM-N5E2: 1939, TAM-N5E3: 2112, TAM-N6E1: 2285, TAM-N6E2: 2607, TAM-N6E3: 2949, TAM-N7: 3043,
+                C-N7E1: 2833, C-N7E2: 2996, C-N8E1: 3326, C-N8E2: 3564, C-N8E3: 4039, C-N8E4: 4644}
+    unit: EUR/mois
+    effective_from: 2026-09-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000055101097
+    consulted_on: 2026-12-05
+    verified: true
+    note: Accord du 17 juin 2026, applicable au 1er septembre 2026 (art. 6), étendu par arrêté du 22 septembre 2026 (JORF 30 septembre 2026). Les minima des cadres ne bougent pas.
+
+  # --- Prime d'ancienneté (art. 20) --------------------------------------------------------------
+  - key: agreement.idcc_3222.seniority_bonus
+    clause: seniority_bonus
+    label: Prime d'ancienneté (montants mensuels, base 151,67 h)
+    value:
+      form: grid_by_level
+      thresholds_years: [3, 6, 9, 12, 15]       # le montant du dernier seuil atteint ; rien avant 3 ans
+      reference_hours: 151.67
+      part_time: prorata_hours                  # non écrit dans le texte : décision (LISEZ-MOI)
+      mode: minimum                             # une prime d'entreprise plus forte (usage) en tient lieu ; le moteur paie le complément
+      amounts:
+        N1: [36.44, 72.89, 109.33, 145.79, 182.23]
+        N2E1: [37.40, 74.80, 112.20, 149.57, 186.98]
+        N2E2: [37.72, 75.42, 113.14, 150.86, 188.57]
+        N2E3: [38.03, 76.07, 114.08, 152.11, 190.15]
+        N3E1: [38.66, 77.31, 115.98, 154.66, 193.30]
+        N3E2: [38.97, 77.96, 116.94, 155.91, 194.88]
+        N3E3: [39.62, 79.22, 118.82, 158.43, 198.06]
+        N4E1: [40.24, 80.48, 120.74, 160.97, 201.22]
+        N4E2: [40.87, 81.75, 122.63, 163.50, 204.37]
+        N4E3: [41.51, 83.02, 124.52, 166.03, 207.53]
+        N5: [46.30, 92.60, 138.89, 185.19, 231.51]
+        TAM-N5E1: [45.07, 90.16, 135.23, 180.33, 225.40]
+        TAM-N5E2: [46.30, 92.60, 138.89, 185.19, 231.51]
+        TAM-N5E3: [51.17, 102.34, 153.51, 204.69, 255.87]
+        TAM-N6E1: [56.06, 112.09, 168.14, 224.19, 280.23]
+        TAM-N6E2: [64.58, 129.16, 193.71, 258.30, 322.88]
+        TAM-N6E3: [73.10, 146.21, 219.31, 292.41, 365.52]
+        TAM-N7: [75.54, 151.08, 226.63, 302.16, 377.70]
+    unit: EUR/mois
+    effective_from: 2025-03-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000051664914
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Annexe 1 de l'accord du 29 janvier 2025 ; montants repris à l'identique par les accords du 8 avril 2026 (annexe
+      applicable au 1er mai 2026) et du 17 juin 2026. Aucune grille pour les cadres : pas de prime conventionnelle pour eux.
+      Le texte ne dit rien du temps partiel ni des absences : prorata des heures du contrat retenu (L3123-5).
+
+  # --- Prime de vacances (art. 21) ----------------------------------------------------------------
+  - key: agreement.idcc_3222.holiday_bonus
+    clause: holiday_bonus
+    label: Prime de vacances
+    value: {form: percent_of_leave_pay, rate: 20.00, paid_with: leave_taken}
+    unit: percent
+    effective_from: 2017-01-19
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000035512349?idConteneur=KALICONT000038723112
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      « Une prime de vacances d'un montant de 20 % de l'indemnité de congés payés sera allouée à l'occasion du départ en
+      vacances. » Le texte ne la réserve pas au congé principal : Peyra la verse sur chaque bulletin qui paie une indemnité de
+      congés payés, 20 % de cette indemnité (décision, QUESTIONS.md).
+
+  # --- Durée du travail et jours fériés (chap. IX) -----------------------------------------------
+  - key: agreement.idcc_3222.overtime_bands
+    clause: overtime_bands
+    label: Majoration des heures supplémentaires
+    value: {collective_weekly_hours: 35, bands: legal, minimum_rate: 25.00}
+    unit: percent
+    effective_from: 2017-01-19
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000035512350?idConteneur=KALICONT000038723112
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Art. 22 : taux du Code du travail, sans pouvoir être inférieur à 25 %. La clause ne change donc rien au bulletin (rubriques 1100 et 1110 légales).
+  - key: agreement.idcc_3222.public_holidays
+    clause: public_holidays
+    label: Travail un jour férié
+    value: {worked_premium_rate: 100.00, applies_to: [holiday_on_working_day_exceptional, holiday_on_rest_day], cumulative_with_overtime: false}
+    unit: percent
+    effective_from: 2017-01-19
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000035512350?idConteneur=KALICONT000038723112
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Art. 25 : heures travaillées exceptionnellement un jour férié majorées de 100 % du taux horaire habituel ; pas de cumul avec les heures supplémentaires (sauf 1er mai, régime légal).
+
+  # --- Maladie (chap. XI) --------------------------------------------------------------------------
+  - key: agreement.idcc_3222.sick_pay
+    clause: sick_pay
+    label: Indemnisation de la maladie (complément employeur)
+    value:
+      seniority_months: 12
+      base: gross                    # « appointements », plafonné au net qu'aurait perçu le salarié
+      deduct: [ijss, provident]
+      rolling_months: 12
+      by_category:
+        workers:
+          carence_days: 3            # « à partir du 4e jour habituellement travaillé » (hors AT/MP, trajet = maladie)
+          bands:
+            - {from_years: 1, to_years: 5, periods: [{days: 45, rate: 100.00}, {days: 45, rate: 75.00}]}
+            - {from_years: 5, to_years: null, periods: [{days: 90, rate: 100.00}, {days: 60, rate: 75.00}]}
+          cap_days_12_months: 150
+        supervisors:
+          carence_days: 0            # art. 35 bis ne reprend pas la clause de carence
+          bands:
+            - {from_years: 1, to_years: 5, periods: [{days: 45, rate: 100.00}, {days: 45, rate: 75.00}]}
+            - {from_years: 5, to_years: null, periods: [{days: 90, rate: 100.00}, {days: 60, rate: 75.00}]}
+          cap_days_12_months: 150
+        executives:
+          carence_days: 0
+          bands:
+            - {from_years: 1, to_years: 5, periods: [{days: 90, rate: 100.00}, {days: 90, rate: 50.00}]}
+            - {from_years: 5, to_years: 10, periods: [{days: 120, rate: 100.00}, {days: 120, rate: 50.00}]}
+            - {from_years: 10, to_years: 15, periods: [{days: 150, rate: 100.00}, {days: 150, rate: 50.00}]}
+            - {from_years: 15, to_years: null, periods: [{days: 180, rate: 100.00}, {days: 180, rate: 50.00}]}
+    unit: structure
+    effective_from: 2017-01-19
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000035512352?idConteneur=KALICONT000038723112
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Art. 35 (ouvriers, employés), 35 bis (TAM), 36 (cadres : 3 mois à 100 % puis 3 mois à 50 %, chaque période allongée d'un
+      mois par tranche de 5 ans de présence, dans la limite de 6 mois ; un mois compté 30 jours). « Plus de 5 ans » lu « 5 ans
+      et plus ». La somme de toutes les indemnités ne dépasse pas le net qu'aurait perçu le salarié : contrôle du moteur.
+
+  # --- Prévoyance et frais de santé (chap. XIII) ------------------------------------------------
+  - key: agreement.idcc_3222.provident
+    clause: provident
+    label: Prévoyance et frais de santé
+    value: {branch_regime: false, company_contract: required}
+    unit: text
+    effective_from: 2017-01-19
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000035512354?idConteneur=KALICONT000038723112
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Art. 39 : garanties instaurées dans chaque entreprise, organisme au choix de l'entreprise. Pas de taux de branche : les contrats du dossier restent (Vasseur, prévoyance cadres 1,50 % T1 de l'ANI, santé 56 € partagés).
+
+  # --- Rupture du contrat (chap. IV et XVI) -------------------------------------------------------
+  - key: agreement.idcc_3222.trial_period
+    clause: trial_period
+    label: Période d'essai
+    value:
+      workers: {months: 2, renewal_months: 1}
+      supervisors: {months: 3, renewal_months: 2}
+      executives: {months: 4, renewal_months: 4}
+    unit: mois
+    effective_from: 2017-01-19
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000035512345?idConteneur=KALICONT000038723112
+    consulted_on: 2026-12-05
+    verified: true
+    note: Art. 14 ; renouvellement une fois. Délais de prévenance de l'employeur 24 h, 48 h, 2 semaines, 1 mois (légaux).
+  - key: agreement.idcc_3222.notice
+    clause: notice
+    label: Préavis
+    value:
+      workers: {dismissal: [{from_months: 0, months: 2}], resignation: [{from_months: 0, months: 1}]}
+      supervisors: {dismissal: [{from_months: 0, months: 2}], resignation: [{from_months: 0, months: 2}]}
+      executives: {dismissal: [{from_months: 0, months: 3}], resignation: [{from_months: 0, months: 3}]}
+      rule: longest_with_legal       # en licenciement, le préavis légal (L1234-1) s'applique s'il est plus long
+    unit: mois
+    effective_from: 2017-01-19
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000035512357?idConteneur=KALICONT000038723112
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Art. 49 : une durée par catégorie, quelle que soit l'ancienneté ; pas de préavis pour faute grave ou lourde ni force majeure.
+  - key: agreement.idcc_3222.dismissal_indemnity
+    clause: dismissal_indemnity
+    label: Indemnité conventionnelle de licenciement
+    value:
+      all_categories:
+        seniority_months: 8
+        bands: [{from_years: 0, to_years: 10, months_per_year: 0.2}, {from_years: 10, to_years: 20, months_per_year: 0.333333}, {from_years: 20, to_years: null, months_per_year: 0.5}]
+        cap_months: 12
+        reference: best_of_12_or_3        # 1/12 des 12 derniers mois ou 1/3 des 3 derniers, primes au prorata
+      rule: highest_with_legal
+    unit: mois
+    effective_from: 2017-01-19
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000035512357?idConteneur=KALICONT000038723112
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Art. 50 : 1/5 de mois par année jusqu'à 10 ans, 1/3 de 11 à 20 ans, 1/2 au-delà, plafond 12 mois. Moins favorable que
+      l'indemnité légale (1/4 puis 1/3) jusqu'à un peu plus de 20 ans d'ancienneté : le moteur paie la plus forte. Le
+      tiers est stocké arrondi : le moteur calcule en fraction exacte (1/3).
+  - key: agreement.idcc_3222.retirement_indemnity
+    clause: retirement_indemnity
+    label: Indemnité de départ volontaire à la retraite
+    value:
+      departure: {form: thresholds, seniority_years_min: 10, thresholds: [{years: 10, months: 1.0}, {years: 15, months: 1.5}, {years: 20, months: 2.5}, {years: 30, months: 4.0}]}
+      mandatory: {form: legal_dismissal}
+      rule: highest_with_legal
+    unit: mois
+    effective_from: 2017-01-19
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000035512357?idConteneur=KALICONT000038723112
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Art. 51 (départ, montant du dernier seuil atteint) et 52 (mise à la retraite : indemnité égale à l'indemnité légale de licenciement).

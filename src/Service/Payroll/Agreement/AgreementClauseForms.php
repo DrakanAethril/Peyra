@@ -1,0 +1,616 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Payroll\Agreement;
+
+use App\Enum\Payroll\AgreementClauseType;
+use App\Service\Regulatory\RegulatoryTree;
+use Brick\Math\BigDecimal;
+
+/**
+ * Checks the value of a convention's clause against the forms its type knows (conception § 16.1).
+ * Pure. A form enters the code with the first convention that uses it (lot 9, « Où entre chaque
+ * type »); one not built yet is refused with « forme pas encore construite » and the field that
+ * carries it, so that a file never reaches a payslip with a shape nothing reads.
+ *
+ * The value is RegulatoryTree's: numbers are exact decimal texts. Every fault names its field,
+ * as a path from the value (« value.amounts.N9 »).
+ *
+ * @phpstan-import-type Node from RegulatoryTree
+ */
+final class AgreementClauseForms
+{
+    /** @var list<string> */
+    private array $problems = [];
+
+    /**
+     * @param list<string> $categories the convention's category codes
+     * @param list<string> $levels     the codes of its grid
+     */
+    private function __construct(private readonly array $categories, private readonly array $levels)
+    {
+    }
+
+    /**
+     * @param Node         $value
+     * @param list<string> $categories
+     * @param list<string> $levels
+     *
+     * @return list<string>
+     */
+    public static function problems(AgreementClauseType $type, string|bool|array|null $value, array $categories, array $levels): array
+    {
+        $forms = new self($categories, $levels);
+        match ($type) {
+            AgreementClauseType::MinimumWage => $forms->minimumWage($value),
+            AgreementClauseType::SeniorityBonus => $forms->seniorityBonus($value),
+            AgreementClauseType::HolidayBonus => $forms->holidayBonus($value),
+            AgreementClauseType::OvertimeBands => $forms->overtimeBands($value),
+            AgreementClauseType::PublicHolidays => $forms->publicHolidays($value),
+            AgreementClauseType::SickPay => $forms->sickPay($value),
+            AgreementClauseType::Provident => $forms->provident($value),
+            AgreementClauseType::TrialPeriod => $forms->trialPeriod($value),
+            AgreementClauseType::Notice => $forms->notice($value),
+            AgreementClauseType::DismissalIndemnity => $forms->dismissalIndemnity($value),
+            AgreementClauseType::RetirementIndemnity => $forms->retirementIndemnity($value),
+        };
+
+        return $forms->problems;
+    }
+
+    /** `monthly_amount`: a monthly minimum for every level of the grid, compared with the base salary. */
+    private function minimumWage(mixed $value): void
+    {
+        if (!$this->formFirst($value, 'value', ['monthly_amount'])) {
+            return;
+        }
+        $fields = $this->map($value, 'value', ['form', 'reference_hours', 'compared_with', 'amounts']);
+        if (null === $fields) {
+            return;
+        }
+        $this->number($fields['reference_hours'], 'value.reference_hours', positive: true);
+        foreach ($this->list($fields['compared_with'], 'value.compared_with') ?? [] as $index => $element) {
+            $this->form($element, 'value.compared_with.'.$index, ['base_salary']);
+        }
+        $amounts = $this->map($fields['amounts'], 'value.amounts');
+        if (null === $amounts) {
+            return;
+        }
+        foreach ($amounts as $code => $amount) {
+            if ($this->level((string) $code, 'value.amounts.'.$code)) {
+                $this->money($amount, 'value.amounts.'.$code, positive: true);
+            }
+        }
+        foreach (array_diff($this->levels, array_map(strval(...), array_keys($amounts))) as $missing) {
+            $this->problems[] = \sprintf('value.amounts : le niveau « %s » de la grille n’a pas de minimum.', $missing);
+        }
+    }
+
+    /** `grid_by_level`, mode `minimum`: an amount per level and per threshold of years; a company's bonus may stand for it. */
+    private function seniorityBonus(mixed $value): void
+    {
+        if (!$this->formFirst($value, 'value', ['grid_by_level'])) {
+            return;
+        }
+        $fields = $this->map($value, 'value', ['form', 'thresholds_years', 'reference_hours', 'part_time', 'mode', 'amounts']);
+        if (null === $fields) {
+            return;
+        }
+        $this->form($fields['mode'], 'value.mode', ['minimum']);
+        $this->form($fields['part_time'], 'value.part_time', ['prorata_hours']);
+        $this->number($fields['reference_hours'], 'value.reference_hours', positive: true);
+        $thresholds = $this->increasingIntegers($fields['thresholds_years'], 'value.thresholds_years');
+        $amounts = $this->map($fields['amounts'], 'value.amounts');
+        if (null === $amounts) {
+            return;
+        }
+        foreach ($amounts as $code => $row) {
+            $path = 'value.amounts.'.$code;
+            if (!$this->level((string) $code, $path)) {
+                continue;
+            }
+            $items = $this->list($row, $path);
+            if (null === $items) {
+                continue;
+            }
+            if (null !== $thresholds && \count($items) !== \count($thresholds)) {
+                $this->problems[] = \sprintf('%s : un montant par seuil d’ancienneté (%d attendus).', $path, \count($thresholds));
+                continue;
+            }
+            $previous = null;
+            foreach ($items as $index => $amount) {
+                $read = $this->money($amount, $path.'.'.$index, positive: true);
+                if (null !== $read && null !== $previous && $read->isLessThan($previous)) {
+                    $this->problems[] = \sprintf('%s.%d : un montant ne baisse pas d’un seuil au suivant.', $path, $index);
+                }
+                $previous = $read ?? $previous;
+            }
+        }
+    }
+
+    /** `percent_of_leave_pay`, `paid_with: leave_taken`: a rate of the paid leave pay of the payslip. */
+    private function holidayBonus(mixed $value): void
+    {
+        if (!$this->formFirst($value, 'value', ['percent_of_leave_pay'])) {
+            return;
+        }
+        $fields = $this->map($value, 'value', ['form', 'rate', 'paid_with']);
+        if (null === $fields) {
+            return;
+        }
+        $this->percent($fields['rate'], 'value.rate');
+        $this->form($fields['paid_with'], 'value.paid_with', ['leave_taken']);
+    }
+
+    /** `bands: legal`: the Code du travail's premiums, with a floor; nothing changes on the payslip. */
+    private function overtimeBands(mixed $value): void
+    {
+        $fields = $this->map($value, 'value', ['collective_weekly_hours', 'bands', 'minimum_rate']);
+        if (null === $fields) {
+            return;
+        }
+        if (!\is_string($fields['bands'])) {
+            $this->problems[] = 'value.bands : forme pas encore construite (des tranches de majoration).';
+        } else {
+            $this->form($fields['bands'], 'value.bands', ['legal']);
+        }
+        $this->number($fields['collective_weekly_hours'], 'value.collective_weekly_hours', positive: true);
+        $this->percent($fields['minimum_rate'], 'value.minimum_rate');
+    }
+
+    /** The premium of a public holiday worked. */
+    private function publicHolidays(mixed $value): void
+    {
+        $fields = $this->map($value, 'value', ['worked_premium_rate', 'applies_to', 'cumulative_with_overtime']);
+        if (null === $fields) {
+            return;
+        }
+        $this->percent($fields['worked_premium_rate'], 'value.worked_premium_rate');
+        $this->distinctChoices($fields['applies_to'], 'value.applies_to', ['holiday_on_working_day_exceptional', 'holiday_on_rest_day']);
+        $this->boolean($fields['cumulative_with_overtime'], 'value.cumulative_with_overtime');
+    }
+
+    /** Base `gross`, twelve rolling months: per category, a waiting period and periods by bands of seniority. */
+    private function sickPay(mixed $value): void
+    {
+        $fields = $this->map($value, 'value', ['seniority_months', 'base', 'deduct', 'rolling_months', 'by_category']);
+        if (null === $fields) {
+            return;
+        }
+        $this->integer($fields['seniority_months'], 'value.seniority_months');
+        $this->form($fields['base'], 'value.base', ['gross']);
+        $this->distinctChoices($fields['deduct'], 'value.deduct', ['ijss', 'provident']);
+        if (\is_string($fields['rolling_months']) && !RegulatoryTree::isNumber($fields['rolling_months'])) {
+            $this->problems[] = \sprintf('value.rolling_months : forme pas encore construite « %s ».', $fields['rolling_months']);
+        } else {
+            $this->integer($fields['rolling_months'], 'value.rolling_months', positive: true);
+        }
+        foreach ($this->byCategory($fields['by_category'], 'value.by_category', complete: false) as $category => $node) {
+            $path = 'value.by_category.'.$category;
+            $terms = $this->map($node, $path, ['carence_days', 'bands'], ['cap_days_12_months']);
+            if (null === $terms) {
+                continue;
+            }
+            $this->integer($terms['carence_days'], $path.'.carence_days');
+            if (\array_key_exists('cap_days_12_months', $terms)) {
+                $this->integer($terms['cap_days_12_months'], $path.'.cap_days_12_months', positive: true);
+            }
+            foreach ($this->yearBands($terms['bands'], $path.'.bands', ['periods'], fromZero: false) as $index => $band) {
+                foreach ($this->list($band['periods'], $path.'.bands.'.$index.'.periods') ?? [] as $rank => $period) {
+                    $periodPath = $path.'.bands.'.$index.'.periods.'.$rank;
+                    $period = $this->map($period, $periodPath, ['days', 'rate']);
+                    if (null !== $period) {
+                        $this->integer($period['days'], $periodPath.'.days', positive: true);
+                        $this->percent($period['rate'], $periodPath.'.rate');
+                    }
+                }
+            }
+        }
+    }
+
+    /** `branch_regime: false`: no branch scheme, the dossier's own contracts. */
+    private function provident(mixed $value): void
+    {
+        $fields = $this->map($value, 'value', ['branch_regime', 'company_contract']);
+        if (null === $fields) {
+            return;
+        }
+        if (true === $fields['branch_regime']) {
+            $this->problems[] = 'value.branch_regime : forme pas encore construite (un régime de branche).';
+        } elseif (false !== $fields['branch_regime']) {
+            $this->problems[] = 'value.branch_regime : true ou false.';
+        }
+        $this->form($fields['company_contract'], 'value.company_contract', ['required']);
+    }
+
+    /** Per category: months, and the months of one renewal. */
+    private function trialPeriod(mixed $value): void
+    {
+        foreach ($this->byCategory($value, 'value', complete: true) as $category => $node) {
+            $path = 'value.'.$category;
+            $terms = $this->map($node, $path, ['months', 'renewal_months']);
+            if (null !== $terms) {
+                $this->integer($terms['months'], $path.'.months', positive: true);
+                $this->integer($terms['renewal_months'], $path.'.renewal_months');
+            }
+        }
+    }
+
+    /** Per category and ground (dismissal, resignation): months by seniority in months; the longest of it and the law's in a dismissal. */
+    private function notice(mixed $value): void
+    {
+        if (!\is_array($value) || array_is_list($value)) {
+            $this->problems[] = 'value : un tableau de champs.';
+
+            return;
+        }
+        if (!\array_key_exists('rule', $value)) {
+            $this->problems[] = 'value.rule : champ obligatoire.';
+        } else {
+            $this->form($value['rule'], 'value.rule', ['longest_with_legal']);
+        }
+        unset($value['rule']);
+        foreach ($this->byCategory($value, 'value', complete: true) as $category => $node) {
+            $path = 'value.'.$category;
+            $grounds = $this->map($node, $path, ['dismissal', 'resignation']);
+            if (null === $grounds) {
+                continue;
+            }
+            foreach ($grounds as $ground => $steps) {
+                $stepsPath = $path.'.'.$ground;
+                $previous = null;
+                foreach ($this->list($steps, $stepsPath) ?? [] as $index => $step) {
+                    $stepPath = $stepsPath.'.'.$index;
+                    $step = $this->map($step, $stepPath, ['from_months', 'months']);
+                    if (null === $step) {
+                        continue;
+                    }
+                    $from = $this->integer($step['from_months'], $stepPath.'.from_months');
+                    $this->number($step['months'], $stepPath.'.months', positive: true);
+                    if (0 === $index && null !== $from && 0 !== $from) {
+                        $this->problems[] = $stepPath.'.from_months : la première durée vaut dès 0 mois d’ancienneté.';
+                    }
+                    if (null !== $from && null !== $previous && $from <= $previous) {
+                        $this->problems[] = $stepPath.'.from_months : les seuils d’ancienneté sont croissants.';
+                    }
+                    $previous = $from ?? $previous;
+                }
+            }
+        }
+    }
+
+    /** `all_categories`: a threshold, bands of months per year, a cap, the best of 1/12 of twelve months or 1/3 of three. */
+    private function dismissalIndemnity(mixed $value): void
+    {
+        if (!$this->formFirst($value, 'value', [])) {
+            return;
+        }
+        $fields = $this->map($value, 'value', ['all_categories', 'rule']);
+        if (null === $fields) {
+            return;
+        }
+        $this->form($fields['rule'], 'value.rule', ['highest_with_legal']);
+        $terms = $this->map($fields['all_categories'], 'value.all_categories', ['seniority_months', 'bands', 'cap_months', 'reference']);
+        if (null === $terms) {
+            return;
+        }
+        $this->integer($terms['seniority_months'], 'value.all_categories.seniority_months');
+        $this->number($terms['cap_months'], 'value.all_categories.cap_months', positive: true);
+        $this->form($terms['reference'], 'value.all_categories.reference', ['best_of_12_or_3']);
+        foreach ($this->yearBands($terms['bands'], 'value.all_categories.bands', ['months_per_year'], fromZero: true) as $index => $band) {
+            $this->number($band['months_per_year'], 'value.all_categories.bands.'.$index.'.months_per_year', positive: true);
+        }
+    }
+
+    /** Departure by thresholds (the last one reached); mandatory retirement = the legal dismissal indemnity. */
+    private function retirementIndemnity(mixed $value): void
+    {
+        $fields = $this->map($value, 'value', ['departure', 'mandatory', 'rule']);
+        if (null === $fields) {
+            return;
+        }
+        $this->form($fields['rule'], 'value.rule', ['highest_with_legal']);
+        $mandatory = $this->map($fields['mandatory'], 'value.mandatory', ['form']);
+        if (null !== $mandatory) {
+            $this->form($mandatory['form'], 'value.mandatory.form', ['legal_dismissal']);
+        }
+        if (!$this->formFirst($fields['departure'], 'value.departure', ['thresholds'])) {
+            return;
+        }
+        $departure = $this->map($fields['departure'], 'value.departure', ['form', 'seniority_years_min', 'thresholds']);
+        if (null === $departure) {
+            return;
+        }
+        $this->integer($departure['seniority_years_min'], 'value.departure.seniority_years_min');
+        $previousYears = null;
+        $previousMonths = null;
+        foreach ($this->list($departure['thresholds'], 'value.departure.thresholds') ?? [] as $index => $threshold) {
+            $path = 'value.departure.thresholds.'.$index;
+            $threshold = $this->map($threshold, $path, ['years', 'months']);
+            if (null === $threshold) {
+                continue;
+            }
+            $years = $this->integer($threshold['years'], $path.'.years', positive: true);
+            $months = $this->number($threshold['months'], $path.'.months', positive: true);
+            if (null !== $years && null !== $previousYears && $years <= $previousYears) {
+                $this->problems[] = $path.'.years : les seuils sont croissants.';
+            }
+            if (null !== $months && null !== $previousMonths && $months->isLessThan($previousMonths)) {
+                $this->problems[] = $path.'.months : l’indemnité ne baisse pas d’un seuil au suivant.';
+            }
+            $previousYears = $years ?? $previousYears;
+            $previousMonths = $months ?? $previousMonths;
+        }
+    }
+
+    /**
+     * Bands of seniority in years: `from_years`, `to_years` (null for the last, open one), each
+     * starting where the one before ends.
+     *
+     * @param list<string> $fields the band's own fields, besides its bounds
+     *
+     * @return array<int, array<string, mixed>> the bands whose fields are all there, by index
+     */
+    private function yearBands(mixed $node, string $path, array $fields, bool $fromZero): array
+    {
+        $read = [];
+        $items = $this->list($node, $path) ?? [];
+        $previousTo = false;
+        foreach ($items as $index => $item) {
+            $bandPath = $path.'.'.$index;
+            $band = $this->map($item, $bandPath, ['from_years', 'to_years', ...$fields]);
+            if (null === $band) {
+                continue;
+            }
+            $read[$index] = $band;
+            $from = $this->integer($band['from_years'], $bandPath.'.from_years');
+            $to = null === $band['to_years'] ? null : $this->integer($band['to_years'], $bandPath.'.to_years', positive: true);
+            if (0 === $index && $fromZero && null !== $from && 0 !== $from) {
+                $this->problems[] = $bandPath.'.from_years : la première tranche commence à 0 an.';
+            }
+            if (null !== $from && null !== $to && $to <= $from) {
+                $this->problems[] = $bandPath.'.to_years : une tranche finit après son début.';
+            }
+            if (false !== $previousTo && $previousTo !== $from) {
+                $this->problems[] = $bandPath.'.from_years : une tranche commence où finit la précédente.';
+            }
+            if (null === $band['to_years'] && $index !== array_key_last($items)) {
+                $this->problems[] = $bandPath.'.to_years : seule la dernière tranche est ouverte (null).';
+            }
+            if (null !== $band['to_years'] && $index === array_key_last($items)) {
+                $this->problems[] = $bandPath.'.to_years : la dernière tranche est ouverte (null).';
+            }
+            $previousTo = $to;
+        }
+
+        return $read;
+    }
+
+    /**
+     * A map keyed by the convention's categories.
+     *
+     * @return array<string, mixed>
+     */
+    private function byCategory(mixed $node, string $path, bool $complete): array
+    {
+        $map = $this->map($node, $path);
+        if (null === $map) {
+            return [];
+        }
+        $read = [];
+        foreach ($map as $code => $child) {
+            if (!\in_array((string) $code, $this->categories, true)) {
+                $this->problems[] = \sprintf('%s.%s : catégorie inconnue de la convention.', $path, $code);
+                continue;
+            }
+            $read[(string) $code] = $child;
+        }
+        if ($complete) {
+            foreach (array_diff($this->categories, array_map(strval(...), array_keys($map))) as $missing) {
+                $this->problems[] = \sprintf('%s : la catégorie « %s » manque.', $path, $missing);
+            }
+        }
+
+        return $read;
+    }
+
+    /**
+     * The `form` of a map, read before its other fields: a form not built yet is the one fault named.
+     * A map without `form` passes here (map() names what it misses); $known empty: the type has no
+     * form field yet, so any form is one not built.
+     *
+     * @param list<string> $known
+     */
+    private function formFirst(mixed $node, string $path, array $known): bool
+    {
+        if (!\is_array($node) || !\array_key_exists('form', $node)) {
+            return true;
+        }
+
+        return $this->form($node['form'], $path.'.form', $known);
+    }
+
+    /**
+     * A map of fields; when $required is given, exactly those and the $optional ones (a missing
+     * required field and an unknown one are faults).
+     *
+     * @param list<string> $required
+     * @param list<string> $optional
+     *
+     * @return array<string, mixed>|null
+     */
+    private function map(mixed $node, string $path, array $required = [], array $optional = []): ?array
+    {
+        if (!\is_array($node) || [] === $node || array_is_list($node)) {
+            $this->problems[] = $path.' : un tableau de champs.';
+
+            return null;
+        }
+        $map = [];
+        foreach ($node as $name => $child) {
+            $map[(string) $name] = $child;
+        }
+        if ([] === $required) {
+            return $map;
+        }
+        $complete = true;
+        foreach ($required as $field) {
+            if (!\array_key_exists($field, $map)) {
+                $this->problems[] = \sprintf('%s.%s : champ obligatoire.', $path, $field);
+                $complete = false;
+            }
+        }
+        foreach (array_diff(array_keys($map), $required, $optional) as $unknown) {
+            $this->problems[] = \sprintf('%s.%s : champ inconnu (forme pas encore construite).', $path, $unknown);
+            $complete = false;
+        }
+
+        return $complete ? $map : null;
+    }
+
+    /** @return list<mixed>|null */
+    private function list(mixed $node, string $path): ?array
+    {
+        if (!\is_array($node) || [] === $node || !array_is_list($node)) {
+            $this->problems[] = $path.' : une liste non vide.';
+
+            return null;
+        }
+
+        return $node;
+    }
+
+    /**
+     * A word of a closed list. An unknown one is a form not built yet.
+     *
+     * @param list<string> $known
+     */
+    private function form(mixed $node, string $path, array $known): bool
+    {
+        if (!\is_string($node) || '' === $node) {
+            $this->problems[] = $path.' : un mot attendu.';
+
+            return false;
+        }
+        if (!\in_array($node, $known, true)) {
+            $this->problems[] = \sprintf('%s : forme pas encore construite « %s ».', $path, $node);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /** @param list<string> $known */
+    private function distinctChoices(mixed $node, string $path, array $known): void
+    {
+        $items = $this->list($node, $path);
+        if (null === $items) {
+            return;
+        }
+        foreach ($items as $index => $item) {
+            $this->form($item, $path.'.'.$index, $known);
+        }
+        if (\count($items) !== \count(array_unique(array_filter($items, \is_string(...))))) {
+            $this->problems[] = $path.' : un élément n’y figure qu’une fois.';
+        }
+    }
+
+    private function level(string $code, string $path): bool
+    {
+        if (!\in_array($code, $this->levels, true)) {
+            $this->problems[] = $path.' : niveau inconnu de la grille.';
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private function number(mixed $node, string $path, bool $positive = false): ?BigDecimal
+    {
+        if (!\is_string($node) || !RegulatoryTree::isNumber($node)) {
+            $this->problems[] = $path.' : un nombre attendu.';
+
+            return null;
+        }
+        $number = BigDecimal::of($node);
+        if ($number->isNegative() || ($positive && $number->isZero())) {
+            $this->problems[] = $path.($positive ? ' : un nombre positif.' : ' : un nombre positif ou nul.');
+
+            return null;
+        }
+
+        return $number;
+    }
+
+    private function money(mixed $node, string $path, bool $positive): ?BigDecimal
+    {
+        $amount = $this->number($node, $path, $positive);
+        if (null !== $amount && $amount->getScale() > 2) {
+            $this->problems[] = $path.' : un montant en euros a deux décimales au plus.';
+
+            return null;
+        }
+
+        return $amount;
+    }
+
+    /** A rate in percent (« 20.00 » = 20 %), above 0 and at most 100. */
+    private function percent(mixed $node, string $path): void
+    {
+        $rate = $this->number($node, $path, positive: true);
+        if (null !== $rate && $rate->isGreaterThan(100)) {
+            $this->problems[] = $path.' : un taux en pourcentage, 100 au plus.';
+        }
+    }
+
+    private function integer(mixed $node, string $path, bool $positive = false): ?int
+    {
+        if (!\is_string($node) || 1 !== preg_match('/^(0|[1-9][0-9]{0,5})$/', $node)) {
+            $this->problems[] = $path.' : un nombre entier attendu.';
+
+            return null;
+        }
+        $integer = (int) $node;
+        if ($positive && 0 === $integer) {
+            $this->problems[] = $path.' : un nombre entier positif.';
+
+            return null;
+        }
+
+        return $integer;
+    }
+
+    private function boolean(mixed $node, string $path): void
+    {
+        if (!\is_bool($node)) {
+            $this->problems[] = $path.' : true ou false.';
+        }
+    }
+
+    /** @return list<int>|null */
+    private function increasingIntegers(mixed $node, string $path): ?array
+    {
+        $items = $this->list($node, $path);
+        if (null === $items) {
+            return null;
+        }
+        $read = [];
+        foreach ($items as $index => $item) {
+            $integer = $this->integer($item, $path.'.'.$index, positive: true);
+            if (null === $integer) {
+                return null;
+            }
+            if ([] !== $read && $integer <= $read[\count($read) - 1]) {
+                $this->problems[] = $path.'.'.$index.' : les seuils sont croissants.';
+
+                return null;
+            }
+            $read[] = $integer;
+        }
+
+        return $read;
+    }
+}
