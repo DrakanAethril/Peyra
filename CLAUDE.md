@@ -1776,6 +1776,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   reminder of its settings. Five `MissionTaskCheck`s (`einvoice_deposited`, `_cancelled`, `_collected`, `_answered`,
   `ereporting_filed`) tick through `EInvoicingDetections` (grouped queries) over `EInvoicingTaskRules` (pure): « fait » means
   every thing awaiting the gesture had it, and at least one.
+- **Corrected by comparison** (6.3j2): `EInvoicingFacts` reads what a dossier did on the platform (issued, answered
+  received, accepted filings); the answer key records it (`MissionAnswerKey::$einvoicing`) minus what its copy held when
+  made (`$einvoicingBaseline`, keys left out on both sides). `EInvoicingCorrections` → `EInvoicingComparator` (pure) gives
+  typed `EInvoicingGap`s merged into the copy's gaps (view by error, « Même écart ») and a section of the copy; a P1/P3
+  activity's proposal counts them (`PositioningProposal::withEInvoicing()`). The student sees none of it.
 
 ## Teachers' help (built at step 7.1)
 

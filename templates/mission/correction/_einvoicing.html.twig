@@ -1,0 +1,34 @@
+{#
+ # The electronic invoicing corrected by comparison (step 6.3j2): what the answer key expected on the simulated
+ # platform - invoices to deposit, buyer's answers to give, e-reporting periods to file -, how many are conforming,
+ # then each gap: the invoice or the period, the line, what was expected and what was found. The teacher decides.
+ #}
+<section class="px-stack" aria-label="Facture électronique">
+    <h2 class="px-diff__title">Facture électronique</h2>
+    {% set parts = [] %}
+    {% for part, label in {issued: 'facture{s} à déposer', received: 'réponse{s} d’acheteur', filings: 'période{s} d’e-reporting'} %}
+        {% set expected = einvoicing.expected[part] %}
+        {% if expected > 0 %}
+            {% set parts = parts|merge([einvoicing.conforming(part) ~ ' sur ' ~ expected ~ ' ' ~ label|replace({'{s}': expected > 1 ? 's' : ''}) ~ ' conforme' ~ (einvoicing.conforming(part) > 1 ? 's' : '')]) %}
+        {% endif %}
+    {% endfor %}
+    <p>{{ parts|join(' · ') }}.</p>
+    {% if einvoicing.gaps is empty %}
+        <twig:Px:Badge tone="success">Conforme au corrigé</twig:Px:Badge>
+    {% else %}
+        <twig:Px:Table caption="Écarts de la facture électronique" :rows="false">
+            <thead><tr><th scope="col">Facture ou période</th><th scope="col">Ligne</th><th scope="col">Écart</th><th scope="col">Attendu</th><th scope="col">Trouvé</th></tr></thead>
+            <tbody>
+                {% for gap in einvoicing.gaps %}
+                    <tr>
+                        <td>{{ gap.subject }}</td>
+                        <td>{{ gap.line ?? '' }}</td>
+                        <td class="px-u-nowrap"><twig:Px:Badge tone="danger">{{ gap.type.label }}</twig:Px:Badge></td>
+                        <td>{{ gap.expected ?? '—' }}</td>
+                        <td>{{ gap.found ?? '—' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    {% endif %}
+</section>

@@ -11,11 +11,16 @@ use App\Enum\Mission\PositioningLevel;
 /**
  * One copy of the compared correction (step 2.11b): its dossier and holder, its comparison (null
  * without an answer key), the level the tool proposes, what the teacher decided, and its gaps in
- * words, each with the signature that makes two students' gaps the same error.
+ * words, each with the signature that makes two students' gaps the same error. Its electronic
+ * invoicing compared (step 6.3j2, null when the answer key expects nothing there) weighs on the
+ * activities of P1 and P3 the mission aims at: their level is proposed apart (`proposals`).
  */
 final readonly class CorrectionCopy
 {
-    /** @param list<array{signature: string, text: string}> $gaps */
+    /**
+     * @param list<array{signature: string, text: string}> $gaps
+     * @param array<string, ?PositioningLevel>            $proposals by activity code, where it differs from `proposal`
+     */
     public function __construct(
         public Dossier $dossier,
         public string $name,
@@ -23,7 +28,15 @@ final readonly class CorrectionCopy
         public ?PositioningLevel $proposal,
         public ?MissionAssessment $assessment,
         public array $gaps,
+        public ?EInvoicingComparison $einvoicing = null,
+        public array $proposals = [],
     ) {
+    }
+
+    /** The level the tool proposes for one activity of the mission. */
+    public function proposalFor(string $code): ?PositioningLevel
+    {
+        return \array_key_exists($code, $this->proposals) ? $this->proposals[$code] : $this->proposal;
     }
 
     public function gapCount(): int
