@@ -369,4 +369,10 @@ final readonly class Assistance
     {
         return $this->runsControls();
     }
+
+    /** Each line of an e-reporting's preparation says where it comes from and why it is there (G, lot 6 step 6.3h). */
+    public function explainsEReportingLines(): bool
+    {
+        return AssistanceLevel::Guided === $this->level;
+    }
 }

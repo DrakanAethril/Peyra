@@ -1941,3 +1941,26 @@ entries:
     note: >-
       Spécifications externes de la facturation électronique v3.2 du 30/04/2026, annexe 7 « Règles de gestion »
       V1.9, G1.24 : les taux de France métropolitaine, de Corse et des départements d'outre-mer, anciens compris.
+  # E-reporting (lot 6, étape 6.3h) : la périodicité des données de transaction et leur échéance, par régime de
+  # TVA de Peyra, reprises de design/validated/plan/donnees/facture-electronique/e-reporting.yaml (`frequencies`).
+  # `due_days` : le jour du mois de l'échéance de chaque période du mois, pris à la première occurrence après la fin
+  # de la période (borné au dernier jour du mois), puis reporté au jour ouvré. Le régime simplifié n'est pas un
+  # régime de Peyra (CA12 reportée).
+  - key: fiscal.ereporting.transactions
+    label: E-reporting - périodicité et échéance des données de transaction, par régime de TVA
+    value:
+      normal_monthly: {period: decade, due_days: [20, 30, 10]}
+      normal_quarterly: {period: month, due_days: [10]}
+      franchise: {period: bimester, due_days: [30]}
+    unit: structure
+    effective_from: 2025-01-01
+    source_url: https://www.impots.gouv.fr/e-reporting-tableau-des-frequences-et-delais-de-transmission
+    consulted_on: 2026-12-05
+    verified: false
+    note: >-
+      « Fréquences et délais de transmission des données de transaction et de paiement », DGFiP, MAJ août 2026 :
+      réel normal mensuel, par décade (1-10 avant le 20, 11-20 avant le 30 sauf février, 21-fin avant le 10 du
+      mois suivant) ; réel normal trimestriel, mensuel avant le 10 du mois suivant ; franchise, bimestre civil
+      entre le 25 et le 30 du mois suivant. Fréquences lues (verified) ; lectures des jours non vérifiées :
+      « avant le 10 » = le 10 inclus, « entre le 25 et le 30 » = le 30, « 30 sauf février » = le dernier jour de
+      février (BOFiP BOI-TVA-DECLA-20-30-50-30 du 30/09/2026 non lu).

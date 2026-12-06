@@ -1756,6 +1756,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   pièce adds `EInvoicePieceControls` (buyer SIREN, same invoice, `FacturXChecks` rules for one deposited by hand); at G and B
   only a 207 unblocks one the platform received (`PieceProcessing::isReserved()`). **A Factur-X deposited by hand** is read
   from its XML (refused whole if not conforming) and never received: `findEInvoicesToReceive()` wants `generation`.
+- **E-reporting of transactions** (6.3h): `EReportingFilings` is the only door (calendar, preparation, draft F10, deposit);
+  periods and deadlines from the dated value `fiscal.ereporting.transactions` by VAT regime (`EReportingPeriods`, pure,
+  `WorkingDays`), nothing before `eReportingFrom`. `EReportingTransactions` (pure) aggregates B2C by day, category, rate and
+  lists foreign B2B one by one; a frozen content (`EReportingFiling::$content`) holds **numbers, never ids** (copier).
+  Deposit like an invoice's: `EReportingControls`, G and B stop, A and 0 keep a 301; a period counts filed on its 300 only.
 
 ## Teachers' help (built at step 7.1)
 
