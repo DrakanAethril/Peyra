@@ -16,10 +16,15 @@ use App\Repository\Payroll\PayrollItemRepository;
 use App\Service\Dossier\DossierContext;
 use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Employee\EmployeeSheet;
+use App\Service\Payroll\Engine\PaidLeave;
+use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElements;
+use App\Service\Payroll\Payslip\PayslipSnapshot;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
+use App\Service\Payroll\Statement\PaidLeaveProvisions;
 use App\Service\Regulatory\RegulatorySync;
+use App\Service\Shared\Money;
 use App\Tests\Support\SavesDossiers;
 use Brick\Math\BigDecimal;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,9 +32,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The conventional rubriques in a dossier's plan (step 9A.6): a dossier without agreement installs the standard plan
- * as before (65 rubriques, no 1015); one under IDCC 3222 installs 1015 with it; a plan installed before the agreement
+ * as before (65 rubriques, no 1015, 1150 nor 1350); one under IDCC 3222 installs them with it; a plan installed before the agreement
  * receives it from « Ajouter les rubriques de la convention », nothing already there touched. The payslip of the month
- * reads the agreement of the dossier and the level of the employee.
+ * reads the agreement of the dossier and the level of the employee; the provision for paid leave leaves the holiday
+ * bonus out of its tenth (step 9A.7).
  */
 final class AgreementPlanTest extends KernelTestCase
 {
@@ -42,7 +48,9 @@ final class AgreementPlanTest extends KernelTestCase
 
         self::assertSame(65, $installer->installStandard($dossier, 'test'));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
-        self::assertNull(self::getContainer()->get(PayrollItemRepository::class)->findOneByCode($dossier, '1015'));
+        foreach (['1015', '1150', '1350'] as $code) {
+            self::assertNull(self::getContainer()->get(PayrollItemRepository::class)->findOneByCode($dossier, $code));
+        }
         self::assertSame([], $installer->missingStandard($dossier), 'A conventional rubrique is not a missing standard one.');
         self::assertSame([], $installer->missingAgreement($dossier));
     }
@@ -52,7 +60,7 @@ final class AgreementPlanTest extends KernelTestCase
         [$dossier] = $this->setUpDossier('3222');
         $installer = self::getContainer()->get(PayrollPlanInstaller::class);
 
-        self::assertSame(66, $installer->installStandard($dossier, 'test'));
+        self::assertSame(68, $installer->installStandard($dossier, 'test'));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         self::assertSame('Prime d’ancienneté conventionnelle', self::getContainer()->get(PayrollItemRepository::class)->findOneByCode($dossier, '1015')?->getLabel());
         self::assertSame([], $installer->missingAgreement($dossier));
@@ -73,11 +81,11 @@ final class AgreementPlanTest extends KernelTestCase
         $establishment?->applyAgreement($container->get(CollectiveAgreementRepository::class)->findOneByIdcc('3222'));
         $entityManager->flush();
 
-        self::assertSame(['1015'], $installer->missingAgreement($dossier));
-        self::assertSame(1, $installer->installAgreement($dossier, 'test'));
+        self::assertSame(['1015', '1150', '1350'], $installer->missingAgreement($dossier));
+        self::assertSame(3, $installer->installAgreement($dossier, 'test'));
         $entityManager->flush();
         $after = array_map(static fn ($item): string => $item->getCode().' '.$item->getLabel(), $items->findPlan($dossier));
-        self::assertSame(['1015 Prime d’ancienneté conventionnelle'], array_values(array_diff($after, $before)));
+        self::assertSame(['1015 Prime d’ancienneté conventionnelle', '1150 Majoration jour férié travaillé', '1350 Prime de vacances'], array_values(array_diff($after, $before)));
         self::assertSame([], array_values(array_diff($before, $after)), 'Nothing already there is touched.');
         self::assertSame(0, $installer->installAgreement($dossier, 'test'));
     }
@@ -102,6 +110,38 @@ final class AgreementPlanTest extends KernelTestCase
         $payslip = $book->calculate($bonnet, new \DateTimeImmutable('2026-10-01'), new PayslipElements(rates: ['1010' => BigDecimal::of('10')]), $book->plan($dossier))['payslip'];
         self::assertSame(['Complément de prime d’ancienneté conventionnelle', '20.87'], [$payslip?->row('1015')?->label, (string) $payslip?->row('1015')?->employeeAmount->toDecimal()]);
         self::assertSame('2605.87', (string) $payslip?->gross->toDecimal());
+    }
+
+    public function testTheProvisionForPaidLeaveLeavesTheHolidayBonusOut(): void
+    {
+        [$dossier, $student] = $this->setUpDossier('3222');
+        $container = self::getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $container->get(PayrollPlanInstaller::class)->installStandard($dossier, 'test');
+        $entityManager->flush();
+        $draft = new EmployeeDraft();
+        [$draft->registrationNumber, $draft->lastName, $draft->firstName, $draft->sex, $draft->birthDate] = ['S003', 'Lefèvre', 'Thomas', 'M', '1990-03-12'];
+        [$draft->contractType, $draft->hiredOn] = ['permanent', '2024-09-01'];
+        [$draft->jobTitle, $draft->classification, $draft->status, $draft->workingTime, $draft->agreementLevel] = ['Menuisier', '', 'non_executive', 'full_time', 'N3E2'];
+        $draft->baseSalary = 210_000;
+        $sheet = $container->get(EmployeeSheet::class);
+        $employee = $sheet->create($dossier, $sheet->check($draft, $dossier) ?? throw new \LogicException(implode(' ', $draft->errors)), $student);
+        $entityManager->flush();
+
+        // August 2026, three weeks of leave: 1310 1 537,20 (the tenth), 1350 20 % = 307,44 (IDCC 3222, art. 21).
+        $book = $container->get(PayslipBook::class);
+        $month = new \DateTimeImmutable('2026-08-01');
+        $payslip = $book->record($employee, $month, new PayslipElements(paidLeave: new PaidLeave('105', '15', '25', Money::euros('25620.00'))), PayslipAdjustments::none());
+        self::assertNull($book->validate($payslip, 'test', null, new \DateTimeImmutable('2026-08-31')));
+        $entityManager->flush();
+        $frozen = PayslipSnapshot::fromArray($payslip->getFrozen() ?? []);
+        self::assertSame(['1537.20', '307.44', '2490.83'], [(string) $frozen->row('1310')?->employeeAmount->toDecimal(), (string) $frozen->row('1350')?->employeeAmount->toDecimal(), (string) $frozen->gross->toDecimal()]);
+
+        // The reference period from 01/06/2026: 10 % × (2 490,83 − 307,44) = 218,339 → 218,34, never 10 % of 2 490,83 (249,08).
+        $provision = $container->get(PaidLeaveProvisions::class)->at($dossier, new \DateTimeImmutable('2026-12-31'));
+        self::assertCount(1, $provision['lines']);
+        self::assertSame('218.34', (string) $provision['lines'][0]['provision']->toDecimal());
+        self::assertStringContainsString('Prime de vacances hors du dixième', $provision['lines'][0]['explanation']);
     }
 
     /** @return array{0: Dossier, 1: User} */

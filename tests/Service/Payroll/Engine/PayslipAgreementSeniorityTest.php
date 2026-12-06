@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Payroll\Engine;
 
-use App\Entity\Payroll\CollectiveAgreement;
-use App\Entity\Regulatory\RegulatoryValue;
 use App\Enum\Payroll\ContractType;
-use App\Service\Payroll\Agreement\AgreementFile;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
@@ -18,7 +15,6 @@ use App\Service\Payroll\Engine\PayslipInput;
 use App\Service\Payroll\Engine\PayslipRow;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Engine\PayslipYearToDate;
-use App\Service\Regulatory\RegulatorySnapshot;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
 use PHPUnit\Framework\TestCase;
@@ -31,6 +27,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class PayslipAgreementSeniorityTest extends TestCase
 {
+    use AgreementFixture;
     use StandardPlanFixture;
 
     public function testClaireBonnetTheComplementWithItsContributionsAndNet(): void
@@ -123,31 +120,6 @@ final class PayslipAgreementSeniorityTest extends TestCase
         $agreement = AgreementTerms::at(self::agreement(), $snapshot);
 
         return PayslipCalculator::calculate(new PayslipInput($employee, new PayslipVariables(rates: array_map(BigDecimal::of(...), $rates)), $snapshot, self::demoPlan(true), self::establishment(), PayslipYearToDate::none(), $adjustments ?? PayslipAdjustments::none(), $agreement, $level));
-    }
-
-    private static function agreement(): CollectiveAgreement
-    {
-        return CollectiveAgreement::fromDefinition(AgreementFile::parse((string) file_get_contents(\dirname(__DIR__, 4).'/config/regulatory/conventions/idcc-3222.yaml'), 'idcc-3222.yaml'), new \DateTimeImmutable('2026-12-06 10:00'));
-    }
-
-    /** The millésimes' values in force on that day and the agreement's clauses, as app:regulatory:sync installs them. */
-    private static function withAgreement(string $day): RegulatorySnapshot
-    {
-        $date = new \DateTimeImmutable($day);
-        $millesimes = self::regulatoryOn($day);
-        $values = [];
-        foreach ($millesimes->keys() as $key) {
-            $values[$key] = $millesimes->value($key);
-        }
-        $definition = AgreementFile::parse((string) file_get_contents(\dirname(__DIR__, 4).'/config/regulatory/conventions/idcc-3222.yaml'), 'idcc-3222.yaml');
-        foreach ($definition->entries as $entry) {
-            $value = $entry->entry;
-            if ($value->effectiveFrom <= $date && (!isset($values[$value->key]) || $values[$value->key]->getEffectiveFrom() < $value->effectiveFrom)) {
-                $values[$value->key] = RegulatoryValue::fromFile($value, (int) $value->effectiveFrom->format('Y'), new \DateTimeImmutable('2026-12-06 10:00'));
-            }
-        }
-
-        return new RegulatorySnapshot($date, $values);
     }
 
     private function amount(?Money $money): string

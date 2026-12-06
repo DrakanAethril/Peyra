@@ -34,15 +34,18 @@ final class StandardPayrollPlanTest extends TestCase
     {
         $specs = $this->specs();
 
-        self::assertCount(66, $specs);
+        self::assertCount(68, $specs);
         $codes = array_map(static fn (PayrollItemSpec $spec): string => $spec->code, $specs);
         self::assertSame($codes, array_values(array_unique($codes)), 'Each code once.');
         $families = array_count_values(array_map(static fn (PayrollItemSpec $spec): string => $spec->kind->value, $specs));
-        self::assertSame(['gross' => 24, 'contribution' => 34, 'not_subject' => 5, 'deduction' => 3], $families);
-        // The conventional rubriques (step 9A.6): a rate read in a clause of the collective agreement, its type as the key.
+        self::assertSame(['gross' => 26, 'contribution' => 34, 'not_subject' => 5, 'deduction' => 3], $families);
+        // The conventional rubriques (steps 9A.6, 9A.7): a rate read in a clause of the collective agreement, its type as the key.
         $conventional = array_filter($specs, static fn (PayrollItemSpec $spec): bool => PayrollRateSource::Agreement === $spec->employeeRate->getSource());
-        self::assertSame([['1015', 'seniority_bonus']], array_values(array_map(static fn (PayrollItemSpec $spec): array => [$spec->code, $spec->employeeRate->getReferenceKey()], $conventional)));
-        self::assertSame(PayrollBase::AgreementSeniority, $conventional[array_key_first($conventional)]->base);
+        self::assertSame([
+            ['1015', 'seniority_bonus', PayrollBase::AgreementSeniority],
+            ['1150', 'public_holidays', PayrollBase::EnteredHours],
+            ['1350', 'holiday_bonus', PayrollBase::HolidayBonus],
+        ], array_values(array_map(static fn (PayrollItemSpec $spec): array => [$spec->code, $spec->employeeRate->getReferenceKey(), $spec->base], $conventional)));
         // The benefits in kind the deduction 4000 takes back off the net.
         self::assertSame(['1400', '1410'], array_values(array_map(static fn (PayrollItemSpec $spec): string => $spec->code, array_filter($specs, static fn (PayrollItemSpec $spec): bool => $spec->benefitInKind))));
     }

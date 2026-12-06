@@ -1917,9 +1917,12 @@ Reach for these rather than re-implement them; each has its test.
   category and the level; the cahier technique's rubric numbers are still not written (A-VERIFIER).
   A **conventional rubrique** is one whose rate has `PayrollRateSource::Agreement` (key = the clause type, its base
   names the clause, `PayrollBase::agreementClause()`): 1015, the seniority bonus by grid (`AgreementSeniority`, pure;
-  mode `minimum` against 1010). It is in `standard-plan.yaml` but installed only with an agreement carrying its
+  mode `minimum` against 1010); 1150, the public holiday worked (hours entered × hourly rate × the clause's premium,
+  non-cumulation with overtime stated in a note, never computed); 1350, the holiday bonus (`PayrollBase::HolidayBonus`:
+  the clause's rate on the payslip's 1310, as paid). A base with `isOutsideLeaveTenth()` is left out of every tenth -
+  the compensatory leave's month (1320) and the provision (`PaidLeaveProvisions`). They are in `standard-plan.yaml` but installed only with an agreement carrying its
   clause, never a « missing standard » rubrique; « Ajouter les rubriques de la convention » (`installAgreement()`)
-  adds it later. Tests' `StandardPlanFixture` gives the plan without them (`withAgreement: true` to have them).
+  adds them later. Tests' `StandardPlanFixture` gives the plan without them (`withAgreement: true` to have them).
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'
   (`teacher/_settings_tabs.html.twig`). The list is a millésime (every version applying on a day of

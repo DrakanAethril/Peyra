@@ -237,6 +237,26 @@ final class PayrollItemRulesTest extends TestCase
         self::assertNotNull($draft->error('employeeSource'));
     }
 
+    public function testTheHolidayBonusAndThePublicHolidayReadTheirClauses(): void
+    {
+        // Step 9A.7: the holiday bonus on its own base, the premium of a public holiday worked on hours entered.
+        $bonus = new PayrollItemDraft();
+        [$bonus->code, $bonus->label, $bonus->kind, $bonus->base] = ['1350', 'Prime de vacances', PayrollItemKind::Gross->value, PayrollBase::HolidayBonus->value];
+        [$bonus->employeeSource, $bonus->employeeKey] = [PayrollRateSource::Agreement->value, 'holiday_bonus'];
+        self::assertNotNull(PayrollItemRules::check($bonus, null), implode(' ', $bonus->errors));
+        $bonus->employeeSource = PayrollRateSource::Regulatory->value;
+        self::assertNull(PayrollItemRules::check($bonus, null));
+        self::assertNotNull($bonus->error('employeeSource'));
+
+        $holiday = new PayrollItemDraft();
+        [$holiday->code, $holiday->label, $holiday->kind, $holiday->base] = ['1150', 'Majoration jour férié travaillé', PayrollItemKind::Gross->value, PayrollBase::EnteredHours->value];
+        [$holiday->employeeSource, $holiday->employeeKey] = [PayrollRateSource::Agreement->value, 'public_holidays'];
+        self::assertNotNull(PayrollItemRules::check($holiday, null), implode(' ', $holiday->errors));
+        $holiday->employeeKey = 'holiday_bonus';
+        self::assertNull(PayrollItemRules::check($holiday, null));
+        self::assertSame('Une rubrique sur « heures du mois » lit la clause public_holidays.', $holiday->error('employeeKey'));
+    }
+
     private function contribution(): PayrollItemDraft
     {
         $draft = new PayrollItemDraft();

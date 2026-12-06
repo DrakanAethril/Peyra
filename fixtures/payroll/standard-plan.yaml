@@ -36,6 +36,7 @@ items:
   - {code: '1110', label: Heures supplémentaires à 50 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.premium, path: from_44}}
   - {code: '1120', label: Heures complémentaires à 10 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.complementary_premium, path: up_to_one_tenth}}
   - {code: '1130', label: Heures complémentaires à 25 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.complementary_premium, path: beyond_one_tenth}}
+  - {code: '1150', label: Majoration jour férié travaillé, kind: gross, base: entered_hours, employee: {source: agreement, key: public_holidays}}
   - {code: '1200', label: Absence non rémunérée, kind: gross, subtracts: true, base: entered_hours, employee: {source: hourly_rate}}
   - {code: '1210', label: Absence maladie, kind: gross, subtracts: true, base: entered_hours, employee: {source: hourly_rate}}
   - {code: '1220', label: Maintien de salaire maladie, kind: gross, base: sick_pay, employee: {source: regulatory, key: social.sick_pay.employer_complement, path: first_period_rate}}
@@ -46,6 +47,7 @@ items:
   - {code: '1310', label: Indemnité de congés payés, kind: gross, base: paid_leave_pay, employee: {source: regulatory, key: social.paid_leave.pay, path: tenth_of_reference_pay}, account: '641200'}
   - {code: '1340', label: Indemnité compensatrice de préavis, kind: gross, base: notice_pay}
   - {code: '1320', label: Indemnité compensatrice de congés payés, kind: gross, base: leave_compensation, employee: {source: regulatory, key: social.paid_leave.pay, path: tenth_of_reference_pay}, account: '641200'}
+  - {code: '1350', label: Prime de vacances, kind: gross, base: holiday_bonus, employee: {source: agreement, key: holiday_bonus}}
   - {code: '1400', label: Avantage en nature véhicule, kind: gross, benefit_in_kind: true, base: entered_amount}
   - {code: '1410', label: Avantage en nature nourriture, kind: gross, benefit_in_kind: true, base: entered_count, employee: {source: regulatory, key: social.benefit_in_kind.meal, path: per_meal}}
   - {code: '1500', label: Indemnité de fin de contrat (CDD), kind: gross, base: fixed_term_end, employee: {source: regulatory, key: social.end_of_contract.fixed_term_indemnity, path: rate}, account: '641400'}
