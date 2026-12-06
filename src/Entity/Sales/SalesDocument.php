@@ -9,9 +9,11 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierOwned;
 use App\Entity\Dossier\DossierOwnedTrait;
 use App\Entity\ThirdParty\ThirdParty;
+use App\Enum\EInvoicing\OperationCategory;
 use App\Enum\Sales\SalesDocumentState;
 use App\Enum\Sales\SalesDocumentType;
 use App\Repository\Sales\SalesDocumentRepository;
+use App\Service\Sales\DeliveryAddress;
 use App\Service\Sales\SalesComputation;
 use App\Service\Sales\SalesDeposit;
 use App\Service\Sales\SalesLine;
@@ -37,6 +39,11 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * Step 2.4: the purchasing side's documents are the same entity (a price request, a supplier order,
  * a receipt): `customer` then holds the supplier - read it as getThirdParty().
+ *
+ * Step 6.3a: a sales document carries the new mentions of the e-invoicing reform - the category of
+ * the operation (chosen, or proposed from its lines and frozen at the validation), a delivery address
+ * when the goods go elsewhere, and on an invoicing document whether the dossier opted for VAT on
+ * debits, frozen at the validation as its printout says it.
  *
  * @phpstan-type HistoryRow array{event: string, on: string, by: string, detail: string}
  * @phpstan-type CustomerPrint array{name: string, lines: list<string>, siren: ?string, vatNumber: ?string}
@@ -108,6 +115,21 @@ class SalesDocument implements DossierOwned
      */
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $deposits = null;
+
+    /**
+     * The category of the operation (step 6.3a): chosen on the draft, else null - the draft is then
+     * proposed one (SalesDocuments::category()); the validation freezes what it read.
+     */
+    #[ORM\Column(length: 12, nullable: true, enumType: OperationCategory::class)]
+    private ?OperationCategory $operationCategory = null;
+
+    /** @var array<mixed>|null DeliveryAddress::toArray(); null: delivered at the customer's address */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $deliveryAddress = null;
+
+    /** An invoicing document's « option pour les débits » mention, frozen at its validation (step 6.3a); null for a draft. */
+    #[ORM\Column(nullable: true)]
+    private ?bool $debitsOption = null;
 
     /** The entry its posting wrote in the brouillard; null until then, or once that draft was deleted. */
     #[ORM\ManyToOne]
@@ -236,6 +258,29 @@ class SalesDocument implements DossierOwned
         return null === $this->deposits ? null : array_map(SalesDeposit::fromArray(...), $this->deposits);
     }
 
+    public function getOperationCategory(): ?OperationCategory
+    {
+        return $this->operationCategory;
+    }
+
+    public function getDeliveryAddress(): ?DeliveryAddress
+    {
+        return null === $this->deliveryAddress ? null : DeliveryAddress::fromArray($this->deliveryAddress);
+    }
+
+    public function getDebitsOption(): ?bool
+    {
+        return $this->debitsOption;
+    }
+
+    /** SalesDocuments' write of a draft's new mentions (step 6.3a): its category as chosen, its delivery address. */
+    public function describeMentions(?OperationCategory $category, ?DeliveryAddress $deliveryAddress): void
+    {
+        $this->refuseUnlessDraft();
+        $this->operationCategory = $category;
+        $this->deliveryAddress = $deliveryAddress?->toArray();
+    }
+
     public function getEntry(): ?Entry
     {
         return $this->entry;
@@ -285,12 +330,12 @@ class SalesDocument implements DossierOwned
 
     /**
      * Validated: numbered, its customer frozen as printed, its due date settled, the deposits it
-     * deducts frozen.
+     * deducts frozen; its category and an invoicing document's option for VAT on debits too (step 6.3a).
      *
      * @param CustomerPrint      $customerPrint
      * @param list<SalesDeposit> $deposits
      */
-    public function markValidated(string $number, array $customerPrint, ?\DateTimeImmutable $dueDate, array $deposits = []): void
+    public function markValidated(string $number, array $customerPrint, ?\DateTimeImmutable $dueDate, array $deposits = [], ?OperationCategory $category = null, ?bool $debitsOption = null): void
     {
         $this->refuseUnlessDraft();
         $this->state = SalesDocumentState::Validated;
@@ -298,6 +343,8 @@ class SalesDocument implements DossierOwned
         $this->customerPrint = $customerPrint;
         $this->dueDate = $dueDate;
         $this->deposits = array_map(static fn (SalesDeposit $deposit): array => $deposit->toArray(), $deposits);
+        $this->operationCategory = $category;
+        $this->debitsOption = $debitsOption;
     }
 
     public function markSent(\DateTimeImmutable $on): void

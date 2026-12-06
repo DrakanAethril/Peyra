@@ -1692,6 +1692,16 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
 - **At « Aucun filet » a student exports no calculation table** (costs, budgets but « Réalisé », financial analysis, investments): the controller answers 404 and `<twig:Px:ExportMenu :withheld="fill">` draws nothing - an export writes figures the screen keeps back (review 5.8). A CSV field a spreadsheet would run as a formula goes out behind an apostrophe (`CsvText::guard()`, also in the SQL tool's JS export).
 - `ColumnKind::Number` exports an exact decimal string (days, hours, a rate) as a spreadsheet number; a Money in any column is an amount. States and lists gained `…/export.{csv|xlsx}` (statements, fixed assets, échéanciers, clients, fournisseurs, commercial documents, pièces, règlements, salariés).
 
+## E-invoicing (built from step 6.3a)
+
+- Pièces › Factures électroniques › Réglages: one `EInvoicingSettings` per dossier, **no row = the defaults** (a PME,
+  the legal days, « Plateforme agréée simulée » 0238), written by `EInvoicingSettingsSheet` under `DOSSIER_SETTINGS`;
+  the legal days are dated values `fiscal.einvoicing.*` read at the dossier's date; earlier is an anticipation, later refused.
+- The new mentions: `OperationCategory` proposed by the pure `OperationCategories` from the articles' revenue accounts,
+  chosen on a draft, **frozen at validation** and carried by `transform()` with the delivery address
+  (`DeliveryAddress`, printed only when it differs from the customer's); `InvoiceMentions` (SIREN, category) blocks at
+  G and B, warns at A (`SalesDocuments::validationWarnings()`), says nothing at 0. The « option pour les débits » is frozen too.
+
 ## Teachers' help (built at step 7.1)
 
 - Aide (`/teacher/help`, the teacher space's « ? »; teachers and administrators, a student 404s) reads

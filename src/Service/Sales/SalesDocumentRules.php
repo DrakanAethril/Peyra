@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Sales;
 
+use App\Enum\EInvoicing\OperationCategory;
 use App\Enum\Sales\SalesDocumentType;
 use App\Enum\ThirdParty\ThirdPartyKind;
 use App\Service\Accounting\Template\VatRate;
@@ -21,8 +22,11 @@ use Brick\Math\Exception\MathException;
  * of 80 characters at most, and lines - a row left entirely empty is dropped; every other one has
  * its designation, a quantity above zero (three decimals at most), a price excluding tax (zero or
  * more; an empty one reads zero on a price request, which asks for it), a discount from 0 to 100 % (two decimals at most) and a VAT rate; an article named must be
- * one of the dossier; a cash discount from 0 to 100 % (two decimals at most, step 2.3b). Faults under
- * `customer`, `date`, `dueDate`, `reference`, `cashDiscount`, `line.<i>.<field>`.
+ * one of the dossier; a cash discount from 0 to 100 % (two decimals at most, step 2.3b); on the sales
+ * side, a category of the operation among the three, or none (the proposal), and on an order, a
+ * delivery note or an invoice a delivery address - left empty, or a street, a postal code and a city,
+ * the country two capitals (France when empty) (step 6.3a). Faults under `customer`, `date`,
+ * `dueDate`, `reference`, `cashDiscount`, `operationCategory`, `delivery.<field>`, `line.<i>.<field>`.
  *
  * What a validation adds (a line at least, the dates against the dossier and the numbering) is
  * `validationRefusals()`.
@@ -73,6 +77,15 @@ final class SalesDocumentRules
             }
         }
 
+        $category = null;
+        if ($type->carriesOperationCategory() && '' !== trim($draft->operationCategory)) {
+            $category = OperationCategory::tryFrom(trim($draft->operationCategory));
+            if (null === $category) {
+                $errors['operationCategory'] = 'Choisissez une catégorie de la liste.';
+            }
+        }
+        $delivery = $type->takesDeliveryAddress() ? self::deliveryAddress($draft, $errors) : null;
+
         $lines = [];
         $kept = [];
         foreach ($draft->lines as $row) {
@@ -102,6 +115,8 @@ final class SalesDocumentRules
             $lines,
             null === $cashDiscount || $cashDiscount->isZero() ? null : (string) $cashDiscount->strippedOfTrailingZeros(),
             $draft->vatOnReceipts,
+            $category,
+            $delivery,
         );
     }
 
@@ -183,6 +198,50 @@ final class SalesDocumentRules
         $source = 1 === preg_match('/^\d{1,4}$/', trim($row['source'])) ? (int) trim($row['source']) : null;
 
         return new SalesLine('' === $article ? null : $article, $designation, $unit, $quantity, $price, null === $discount || $discount->isZero() ? null : $discount, VatRate::canonical($rate), $source);
+    }
+
+    /**
+     * The delivery address typed, null when every field is empty.
+     *
+     * @param array<string, string> $errors
+     */
+    private static function deliveryAddress(SalesDocumentDraft $draft, array &$errors): ?DeliveryAddress
+    {
+        $street = trim($draft->deliveryStreet);
+        $street2 = trim($draft->deliveryStreet2);
+        $postalCode = trim($draft->deliveryPostalCode);
+        $city = trim($draft->deliveryCity);
+        $country = strtoupper(trim($draft->deliveryCountry));
+        if ('' === $street.$street2.$postalCode.$city.$country) {
+            return null;
+        }
+        $before = \count($errors);
+        if ('' === $street) {
+            $errors['delivery.street'] = 'Une adresse de livraison a sa rue.';
+        } elseif (mb_strlen($street) > 80) {
+            $errors['delivery.street'] = '80 caractères au plus.';
+        }
+        if (mb_strlen($street2) > 80) {
+            $errors['delivery.street2'] = '80 caractères au plus.';
+        }
+        if ('' === $postalCode) {
+            $errors['delivery.postalCode'] = 'Le code postal est attendu.';
+        } elseif (mb_strlen($postalCode) > 10) {
+            $errors['delivery.postalCode'] = '10 caractères au plus.';
+        }
+        if ('' === $city) {
+            $errors['delivery.city'] = 'La ville est attendue.';
+        } elseif (mb_strlen($city) > 60) {
+            $errors['delivery.city'] = '60 caractères au plus.';
+        }
+        if ('' !== $country && 1 !== preg_match('/^[A-Z]{2}$/', $country)) {
+            $errors['delivery.country'] = 'Un code pays de deux lettres : FR, BE, DE.';
+        }
+        if (\count($errors) > $before) {
+            return null;
+        }
+
+        return new DeliveryAddress(array_values(array_filter([$street, $street2], static fn (string $line): bool => '' !== $line)), $postalCode, $city, '' === $country ? 'FR' : $country);
     }
 
     private static function decimal(string $typed, int $scale): ?BigDecimal

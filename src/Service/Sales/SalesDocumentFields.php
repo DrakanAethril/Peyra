@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service\Sales;
 
+use App\Enum\EInvoicing\OperationCategory;
+
 /** A commercial document SalesDocumentRules accepted: the customer by code, ready to write. */
 final readonly class SalesDocumentFields
 {
@@ -16,6 +18,8 @@ final readonly class SalesDocumentFields
         public array $lines,
         public ?string $cashDiscount = null,
         public bool $vatOnReceipts = false,
+        public ?OperationCategory $category = null,
+        public ?DeliveryAddress $deliveryAddress = null,
     ) {
     }
 }
