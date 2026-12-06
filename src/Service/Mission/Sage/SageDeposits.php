@@ -237,7 +237,7 @@ final readonly class SageDeposits
      *
      * @return array{SageFecFile, SageDepositPlan, array<int, CopyEntry>, list<SageCorrespondence>}|SageFecRefusal
      */
-    private function plan(Mission $mission, Dossier $copy, string $bytes, string $fileName): array|SageFecRefusal
+    public function plan(Mission $mission, Dossier $copy, string $bytes, string $fileName): array|SageFecRefusal
     {
         $file = SageFecReading::read($bytes, $fileName);
         if ($file instanceof SageFecRefusal) {
