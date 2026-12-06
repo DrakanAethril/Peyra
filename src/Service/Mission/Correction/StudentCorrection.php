@@ -65,9 +65,10 @@ final readonly class StudentCorrection
     }
 
     /**
-     * The student's gaps in words, and the counts that frame them.
+     * The student's gaps in words, and the counts that frame them; for a mission played on Sage
+     * (step 8.7), the entries of their export the deposit set aside, each with its reason.
      *
-     * @return array{gaps: list<string>, conforming: int, expected: int, spotted: int, toFind: int}|null
+     * @return array{gaps: list<string>, conforming: int, expected: int, spotted: int, toFind: int, sage: bool, setAside: list<array{piece: string, label: string, message: string}>}|null
      */
     public function gaps(MissionAssignment $assignment, Dossier $dossier): ?array
     {
@@ -87,6 +88,8 @@ final readonly class StudentCorrection
             'expected' => $comparison->entries->expectedCount,
             'spotted' => $comparison->pieces->spotted(),
             'toFind' => $comparison->pieces->toFind(),
+            'sage' => null !== $comparison->sageDeposit,
+            'setAside' => array_map(static fn (array $aside): array => ['piece' => $aside['piece'], 'label' => $aside['label'], 'message' => $aside['message']], $comparison->sageDeposit?->getReport()['setAside'] ?? []),
         ];
     }
 }

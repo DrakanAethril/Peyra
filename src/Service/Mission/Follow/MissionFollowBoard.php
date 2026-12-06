@@ -27,7 +27,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * the declared tasks and the detections, read for all the dossiers at once), the last activity, the
  * alerts (entries left unbalanced in the pending work, pièces discarded, « bloqué depuis N min »,
  * handed in) and the teacher's comments; the whole class, in name order, a fixed number of queries.
- * The real times read here are audit (design-ux.md E10), never a business calculation.
+ * The real times read here are audit (design-ux.md E10), never a business calculation. A mission
+ * played on Sage (step 8.7) detects no activity - the work is done in Sage, not in the copy -: never
+ * « bloqué »; its deposit says where a copy stands.
  */
 final readonly class MissionFollowBoard
 {
@@ -73,6 +75,7 @@ final readonly class MissionFollowBoard
             $this->discarded($dossiers),
         ]);
         $comments = $this->comments->countByDossier($assignment);
+        $onSage = $assignment->getMission()->isOnSage();
 
         $rows = [];
         foreach ($holders as $holder) {
@@ -81,7 +84,7 @@ final readonly class MissionFollowBoard
             $row = $progress[$id] ?? null;
             $states = MissionTaskStates::of($tasks, $row?->getDeclaredTasks() ?? [], $detected[$id] ?? []);
             $done = \count(array_filter($states, static fn (array $task): bool => $task['done']));
-            $blocked = MissionActivity::blockedMinutes($row?->getLastActiveAt(), $row?->getActiveSince(), $row?->getProgressedAt(), self::finished($row, $done, \count($states)), $now);
+            $blocked = $onSage ? null : MissionActivity::blockedMinutes($row?->getLastActiveAt(), $row?->getActiveSince(), $row?->getProgressedAt(), self::finished($row, $done, \count($states)), $now);
             $names = null === $holder['student']
                 ? array_map(static fn (int $member): string => isset($members[$member]) ? $members[$member]->getSortName() : '?', $holder['members'])
                 : [];

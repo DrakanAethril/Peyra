@@ -39,6 +39,7 @@
         {% if not board.hasAnswerKey %}
             <twig:Px:Alert tone="warning">Pas de corrigé pour cette mission : la comparaison ne propose rien. Positionnez à la lecture du dossier.</twig:Px:Alert>
         {% endif %}
+        {% if assignment.mission.onSage %}<p class="px-u-muted">Mission réalisée sur Sage : seules les écritures sont comparées, dans le dernier dépôt de chaque copie ; une copie sans dépôt n’est pas comparée.</p>{% endif %}
         <p class="px-u-muted">{{ board.decidedCount }} copie{{ board.decidedCount > 1 ? 's' : '' }} positionnée{{ board.decidedCount > 1 ? 's' : '' }} sur {{ board.copies|length }}. {{ assignment.correctionPublished ? 'Chaque étudiant lit ses écarts, son positionnement et votre commentaire.' : 'Rien n’est visible des étudiants avant la publication.' }}</p>
         <twig:Px:Tabs label="Vue" :tabs="[
             {label: 'Par étudiant', href: correction_url, current: view == 'students'},
