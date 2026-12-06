@@ -40,13 +40,14 @@ final readonly class ExamConfinement
         if (!$event->isMainRequest()) {
             return;
         }
-        $user = $this->security->getUser();
-        if (!$user instanceof User || !$user->isStudent()) {
-            return;
-        }
+        // The path first: asking the user of a lazy firewall opens the session, which a probe must not do.
         $request = $event->getRequest();
         $path = $request->getPathInfo();
         if (1 === preg_match(self::OUTSIDE, $path)) {
+            return;
+        }
+        $user = $this->security->getUser();
+        if (!$user instanceof User || !$user->isStudent()) {
             return;
         }
         $lock = $this->exams->underWayFor($user, $this->clock->now());
