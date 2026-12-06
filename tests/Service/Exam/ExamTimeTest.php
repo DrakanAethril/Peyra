@@ -270,7 +270,8 @@ final class ExamTimeTest extends KernelTestCase
         $start = new \DateTimeImmutable(self::NOW);
         $other = new \App\Kernel('test', false);
         $other->boot();
-        $container = $other->getContainer()->get('test.service_container');
+        // The test container exists in the test environment only; PHPStan reads the dev one.
+        $container = $other->getContainer()->get('test.service_container'); // @phpstan-ignore symfonyContainer.serviceNotFound
         \assert($container instanceof \Symfony\Component\DependencyInjection\ContainerInterface);
         $theirs = static function (ExamCandidate $candidate) use ($container): ExamCandidate {
             $found = $container->get(EntityManagerInterface::class)->find(ExamCandidate::class, $candidate->getId());

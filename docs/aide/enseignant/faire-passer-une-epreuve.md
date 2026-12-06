@@ -28,7 +28,7 @@ Chaque candidat ouvre Peyra et trouve une page d’attente : « L’épreuve com
 
 ![La supervision d’une épreuve blanche terminée](faire-passer-une-epreuve-supervision.png)
 
-**Suspendre** arrête le temps de toute la salle jusqu’à **Reprendre**. **Clore l’épreuve** arrête tout : un candidat jamais démarré est noté absent. Un candidat qui a fini clique sur **Rendre mon travail**. Pour les autres, le temps écoulé fige la copie.
+**Suspendre** arrête le temps de toute la salle jusqu’à **Reprendre**. Quand plus personne ne compose, **Clore l’épreuve** ferme la session : un candidat jamais démarré est noté absent. Un candidat qui a fini clique sur **Rendre mon travail**. Pour les autres, le temps écoulé fige la copie.
 
 ## Après
 

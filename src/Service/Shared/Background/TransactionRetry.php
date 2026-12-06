@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Shared\Background;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Driver\Exception as DriverError;
 use Doctrine\DBAL\Exception\RetryableException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
@@ -33,6 +34,9 @@ use Doctrine\Persistence\ManagerRegistry;
 final readonly class TransactionRetry
 {
     public const int ATTEMPTS = 6;
+
+    /** MariaDB's ER_AUTOINC_READ_FAILED, what a deadlock victim of the AUTO-INC lock is told. */
+    private const int AUTO_INCREMENT_READ_FAILED = 1467;
 
     /** @param int $pauseUnit milliseconds, the scale of pause() (0 in the unit tests) */
     public function __construct(
@@ -91,11 +95,21 @@ final readonly class TransactionRetry
         return random_int(intdiv($attempt * $unit, 2), $attempt * $unit);
     }
 
-    /** Whether the database gave the transaction up, the exception itself or one it hides. */
+    /**
+     * Whether the database gave the transaction up, the exception itself or one it hides.
+     *
+     * A deadlock met while waiting for a table's AUTO-INC lock (two `INSERT … SELECT` copies at the
+     * same moment) is not answered 1213: MariaDB rolls the transaction back as a deadlock victim
+     * but says « 1467 Failed to read auto-increment value from storage engine », which DBAL does not
+     * class as retryable - 34 copies of an exam of 35 made, the 35th « en échec » (step 6.5b).
+     */
     public static function retryable(\Throwable $exception): bool
     {
         for ($cause = $exception; null !== $cause; $cause = $cause->getPrevious()) {
             if ($cause instanceof RetryableException) {
+                return true;
+            }
+            if ($cause instanceof DriverError && self::AUTO_INCREMENT_READ_FAILED === $cause->getCode()) {
                 return true;
             }
         }

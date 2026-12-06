@@ -36,6 +36,14 @@ what tells an N+1 apart from a slow page.
         mission follow-up). Prints, per route shape: count, median, 95th percentile, max, queries,
         and every failure.
 
+    bin/load exam --exam ID [--minutes 10] [--poll 30] [--teacher prof.martin]
+        An exam under way (review 6.5b), for every candidate of the session (their exam dossiers read
+        through `dbal:run-sql`, PEYRA_COMPOSE): each one, in their own thread, signs in and opens the
+        waiting page - which is what makes them « prêt » -; once all are there the teacher gives the
+        common start (if not given yet); then each candidate opens their dossier and asks for its state
+        every `poll` seconds as the page does, while the teacher keeps the supervision open, read again
+        every `poll` seconds. Same report as `class`.
+
 Environment: PEYRA_LOAD_BASE (default https://localhost:8143), PEYRA_COMPOSE (the compose command
 of `prepare`, default "docker compose"; the B track uses ./dc).
 """
@@ -318,12 +326,15 @@ def class_at_work(args):
                 future.result()
             except BaseException as error:  # one student who could not start is a failure, not the end of the run
                 print(f'Échec d’un participant : {error}')
-    total = time.monotonic() - started
+    report(record, time.monotonic() - started, f'{len(logins)} étudiants')
+
+
+def report(record, total, label):
     rows = record.rows
     by = {}
     for who, method, key, status, elapsed, queries in rows:
         by.setdefault((method, key), []).append((status, elapsed, queries))
-    print(f'{len(logins)} étudiants, {total / 60:.1f} min, {len(rows)} requêtes ({len(rows) / total:.1f}/s)')
+    print(f'{label}, {total / 60:.1f} min, {len(rows)} requêtes ({len(rows) / total:.1f}/s)')
     print(f'{"requêtes":>8} {"médiane":>8} {"p95":>7} {"max":>7} {"SQL":>9}  route')
     for (method, key), values in sorted(by.items(), key=lambda kv: -percentile([v[1] for v in kv[1]], 0.95)):
         times = [v[1] for v in values]
@@ -334,6 +345,89 @@ def class_at_work(args):
     print(f'Échecs : {len(failures)}')
     for failure in failures[:20]:
         print('  ', *failure)
+
+
+# ---------------------------------------------------------------- exam
+
+def form_post(session, record, text, action_suffix):
+    """Posts the form of the page whose action ends so (its hidden fields as they are)."""
+    # An attribute's value may hold a '>' (Stimulus: data-action="keydown->…"): read the tag by its quoted values.
+    for match in re.finditer(r'<form\b(?:[^>"]|"[^"]*")*?\baction="([^"]*)"(?:[^>"]|"[^"]*")*>(.*?)</form>', text, re.S):
+        if match.group(1).endswith(action_suffix):
+            fields = dict(re.findall(r'<input type="hidden" name="([^"]+)" value="([^"]*)"', match.group(2)))
+            data = urllib.parse.urlencode(fields).encode()
+            req = urllib.request.Request(BASE + match.group(1), data=data, method='POST')
+            start = time.monotonic()
+            with session.opener.open(req, timeout=120) as res:
+                record.add(session.login, 'POST', match.group(1), res.status, time.monotonic() - start, None)
+                return res.status
+    return None
+
+
+def exam_dossiers(exam):
+    """login -> exam dossier of every candidate of the session, read in the database."""
+    compose = shlex.split(os.environ.get('PEYRA_COMPOSE', 'docker compose'))
+    query = ('SELECT CONCAT(u.login, \'=\', c.dossier_id) AS pair FROM exam_candidate e JOIN user_account u ON u.id = e.student_id '
+             f'JOIN distribution_copy c ON c.id = e.copy_id WHERE e.session_id = {int(exam)} AND c.dossier_id IS NOT NULL')
+    result = subprocess.run(compose + ['exec', '-T', 'php', 'bin/console', 'dbal:run-sql', query], capture_output=True, text=True)
+    pairs = dict((login, int(dossier)) for login, dossier in re.findall(r'([\w.-]+)=(\d+)', result.stdout))
+    if not pairs:
+        raise SystemExit(f'exam {exam}: no candidate with a copy ({result.stderr.strip()[:200]})')
+    return pairs
+
+
+def wait_for(barrier):
+    """Waits for the others; one who never comes (a sign-in refused) delays the start, never blocks it."""
+    try:
+        barrier.wait()
+    except threading.BrokenBarrierError:
+        pass
+
+
+def candidate_polling(login, dossier, ready, deadline, record, poll):
+    session = Session(login)
+    session.sign_in()
+    timed(session, record, 'GET', f'/d/{dossier}/exam')
+    timed(session, record, 'GET', f'/d/{dossier}/exam/state', headers={'Accept': 'application/json'})
+    wait_for(ready)
+    timed(session, record, 'GET', f'/d/{dossier}')
+    time.sleep(random.uniform(0, poll))
+    while time.monotonic() < deadline:
+        timed(session, record, 'GET', f'/d/{dossier}/exam/state', headers={'Accept': 'application/json'})
+        time.sleep(random.uniform(poll * 0.9, poll * 1.1))
+
+
+def teacher_supervising(login, exam, ready, deadline, record, poll):
+    session = Session(login)
+    session.sign_in()
+    wait_for(ready)
+    status, text = timed(session, record, 'GET', f'/teacher/exams/{exam}')
+    if status != 200:
+        raise SystemExit(f'{login}: the exam {exam} answers {status}')
+    if form_post(session, record, text, f'/teacher/exams/{exam}/start'):
+        print('Départ commun donné.', flush=True)
+    while time.monotonic() < deadline:
+        timed(session, record, 'GET', f'/teacher/exams/{exam}/live')
+        time.sleep(poll)
+
+
+def exam_under_way(args):
+    dossiers = exam_dossiers(args.exam)
+    logins = sorted(dossiers)
+    record = Record()
+    # Everybody on the waiting page first (the candidates), then the start (the teacher), then the run.
+    on_waiting_page = threading.Barrier(len(logins) + 1, timeout=120)
+    started = time.monotonic()
+    deadline = started + args.minutes * 60
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(logins) + 1) as pool:
+        futures = [pool.submit(candidate_polling, login, dossiers[login], on_waiting_page, deadline, record, args.poll) for login in logins]
+        futures.append(pool.submit(teacher_supervising, args.teacher, args.exam, on_waiting_page, deadline, record, args.poll))
+        for future in futures:
+            try:
+                future.result()
+            except BaseException as error:  # one candidate who could not follow is a failure, not the end of the run
+                print(f'Échec d’un participant : {error}', file=sys.stderr)
+    report(record, time.monotonic() - started, f'{len(logins)} candidats et la supervision')
 
 
 # ---------------------------------------------------------------- submit
@@ -403,8 +497,13 @@ def main():
     k.add_argument('--logins')
     k.add_argument('--teacher', default='prof.martin')
     k.add_argument('--think', type=float, default=3)
+    e = sub.add_parser('exam')
+    e.add_argument('--exam', type=int, required=True)
+    e.add_argument('--minutes', type=float, default=10)
+    e.add_argument('--poll', type=float, default=30)
+    e.add_argument('--teacher', default='prof.martin')
     args = parser.parse_args()
-    {'prepare': prepare, 'crawl': crawl, 'fec': fec, 'submit': submit, 'class': class_at_work}[args.mode](args)
+    {'prepare': prepare, 'crawl': crawl, 'fec': fec, 'submit': submit, 'class': class_at_work, 'exam': exam_under_way}[args.mode](args)
 
 
 if __name__ == '__main__':
