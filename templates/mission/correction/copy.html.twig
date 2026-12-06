@@ -45,6 +45,9 @@
     <form method="post" action="{{ path('app_mission_correction_copy', {id: assignment.id, copy: copy.dossier.id}) }}" class="px-stack" novalidate data-controller="focus-error">
         <input type="hidden" name="_token" value="{{ csrf_token('mission-correction-' ~ assignment.id) }}">
 
+        {% if exam %}
+            <twig:Px:Alert tone="info" title="{{ exam.kind.label }} · {{ exam.title }}">Temps accordé à {{ copy.name }} : {{ granted ?? '—' }}. Le dossier figé de l’épreuve est lu tel qu’il est.</twig:Px:Alert>
+        {% endif %}
         {% if on_sage %}<p class="px-u-muted">Mission réalisée sur Sage : seules les écritures sont comparées.</p>{% endif %}
         {% if not_deposited %}
             <twig:Px:Alert tone="warning">Copie non déposée : aucun export Sage n’est prêt pour cette copie, rien n’est comparé. Elle compte comme non rendue.</twig:Px:Alert>
@@ -53,7 +56,7 @@
         {% else %}
             {% if comparison.sageDeposit %}{{ include('mission/sage/_correction_deposit.html.twig', {deposit: comparison.sageDeposit}) }}{% endif %}
             <p class="px-u-muted">
-                {{ comparison.sageDeposit ? 'Lu dans le dépôt Sage du ' ~ comparison.sageDeposit.depositedAt|date('d/m/Y') ~ '.' : (comparison.submitted ? 'Lu au point « Rendu ».' : 'Mission non rendue : dossier lu tel qu’il est.') }}
+                {{ comparison.sageDeposit ? 'Lu dans le dépôt Sage du ' ~ comparison.sageDeposit.depositedAt|date('d/m/Y') ~ '.' : (comparison.submitted ? 'Lu au point « Rendu ».' : (exam ? 'Dossier d’épreuve figé, lu tel qu’il est.' : 'Mission non rendue : dossier lu tel qu’il est.')) }}
                 {{ comparison.entries.conformingCount }} écriture{{ comparison.entries.conformingCount > 1 ? 's' }} conforme{{ comparison.entries.conformingCount > 1 ? 's' }} sur {{ comparison.entries.expectedCount }} attendue{{ comparison.entries.expectedCount > 1 ? 's' }}.
             </p>
             {% if comparison.submittedEntries is empty %}

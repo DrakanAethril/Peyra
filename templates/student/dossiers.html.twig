@@ -43,7 +43,7 @@
                 {% for row in group.rows %}
                     {% set dossier_row = row.dossier %}
                     {% set exam_time = exam_times[dossier_row.id] ?? null %}
-                    <twig:Px:Card title="{{ dossier_row.name }}" meta="{{ row.exercise ? 'Exercice ' ~ row.exercise.code : 'Hors exercice' }}">
+                    <twig:Px:Card title="{{ dossier_row.hasOwnLibraryTitle ? dossier_row.libraryTitle : dossier_row.name }}" meta="{{ row.exercise ? 'Exercice ' ~ row.exercise.code : 'Hors exercice' }}">
                         <twig:block name="actions">{% if exam_time %}<twig:Px:Badge tone="{{ exam_time.running ? 'info' : 'neutral' }}">Épreuve · {{ exam_time.waiting ? 'en attente du signal' : (exam_time.finished ? 'terminée' : (exam_time.suspended ? 'suspendue' : 'en cours')) }}</twig:Px:Badge>{% elseif dossier_row.kind.value != 'student' %}<twig:Px:Badge :of="dossier_row.kind"/>{% endif %}</twig:block>
                         <dl class="px-facts">
                             <dt>Date du dossier</dt><dd>{{ dossier_row.dossierDate|date_chip }}</dd>

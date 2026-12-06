@@ -36,10 +36,12 @@ trait PreparesExam
 
     /**
      * @param list<string> $productions the values of the productions the exam expects
+     * @param string       $kind        `mock` or `exam`
+     * @param bool         $ledger      the mission's template is a ledger dossier (BuildsLedger: a plan, journals, third parties)
      *
      * @return array{KernelBrowser, ExamSession, ExamCandidate} the candidate is Inès's
      */
-    private function prepareExam(string $level = 'none', string $behaviour = 'let_enter', array $productions = []): array
+    private function prepareExam(string $level = 'none', string $behaviour = 'let_enter', array $productions = [], string $kind = 'mock', bool $ledger = false): array
     {
         $client = static::createClient();
         $client->disableReboot();
@@ -59,13 +61,13 @@ trait PreparesExam
         $students = array_map(static fn (User $student): User => $entityManager->find(User::class, $student->getId()) ?? throw new \LogicException('Signed in.'), $students);
         $students[0]->setExtraTimePercent(33);
         $entityManager->flush();
-        $template = $this->savedDossier(DossierKind::Template, null);
+        $template = $ledger ? $this->ledgerDossier() : $this->savedDossier(DossierKind::Template, null);
         $sheet = $container->get(MissionSheet::class);
         $mission = $sheet->create($template, 'Contrôle des achats', $durand, new \DateTimeImmutable('2026-11-28'));
         $sheet->describe($mission, 'Contrôle des achats', self::EXAM_STATEMENT, ['accounting'], $durand);
         $class = $entityManager->find(SchoolClass::class, $cg1->getId()) ?? throw new \LogicException('Built.');
         $now = new \DateTimeImmutable();
-        $choices = new ExamChoices((int) $mission->getId(), 'mock', '', '120', $now->modify('+3 days')->format('Y-m-d'), '14:00', null, [], $level, $behaviour, 'calculatrice', $productions);
+        $choices = new ExamChoices((int) $mission->getId(), $kind, '', '120', $now->modify('+3 days')->format('Y-m-d'), '14:00', null, [], $level, $behaviour, 'calculatrice', $productions);
         $session = $container->get(ExamSessions::class)->prepare(ExamPlan::of($class, $students, $mission, $durand, $choices, $now), $durand, $now, bin2hex(random_bytes(16)));
         foreach ($container->get(DistributionCopyRepository::class)->findPendingIds($session->getDistribution()) as $id) {
             $container->get(DistributionRunner::class)->make($id, $now);

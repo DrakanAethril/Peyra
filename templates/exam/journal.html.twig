@@ -1,0 +1,68 @@
+{#
+ # The journal of an exam (lot 6, step 6.1f; gabarit L), its author's: every line the exam's doors wrote,
+ # oldest first, in real time - who, when, what, in a sentence -, narrowed to one candidate and one event,
+ # exported (CSV, spreadsheet, PDF) with the same narrowing. Read only.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set classes_tab = 'year' %}
+{% set classes_title = 'Journal · ' ~ session.title %}
+{% set switcher_class = class %}
+{% set journal_url = path('app_exam_journal', {id: session.id}) %}
+
+{% block page_head %}
+    {% set exam_trail = [
+        {label: 'Classes', href: path('app_teacher_classes')},
+        {label: class.name, href: path('app_teacher_class', {id: class.id})},
+        {label: 'Épreuves', href: path('app_teacher_class_exams', {id: class.id})},
+        {label: session.title, href: path('app_exam', {id: session.id})},
+        {label: 'Journal', href: journal_url},
+    ] %}
+    <twig:Px:PageHead title="Journal · {{ session.title }}" :trail="exam_trail">
+        <twig:block name="badge"><twig:Px:Badge :of="session.kind"/></twig:block>
+        <twig:block name="actions">
+            {% if lines is not empty %}
+                <twig:Px:Button icon="printer" href="{{ path('app_exam_journal_pdf', {id: session.id}|merge(filters)) }}" target="_blank" rel="noopener" data-turbo="false">PDF</twig:Px:Button>
+                <twig:Px:ExportMenu xlsx="{{ path('app_exam_journal_export', {id: session.id, format: 'xlsx'}|merge(filters)) }}" csv="{{ path('app_exam_journal_export', {id: session.id, format: 'csv'}|merge(filters)) }}"/>
+            {% endif %}
+            <twig:Px:Button variant="quiet" icon="file-text" href="{{ path('app_exam', {id: session.id}) }}">Fiche de l’épreuve</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <twig:Px:Card :flush="true" title="Journal" meta="{{ lines|length }} ligne{{ lines|length > 1 ? 's' }}{{ lines|length != total ? ' sur ' ~ total }} · heures réelles du serveur, jamais effacées">
+        <twig:Px:Filters action="{{ journal_url }}" resetHref="{{ filters is not empty ? journal_url : null }}">
+            <label class="px-u-sr-only" for="journal-candidate">Candidat</label>
+            <twig:Px:Select id="journal-candidate" name="candidate" size="sm" :value="candidate_id ?? ''" :options="[{value: '', label: 'Tous les candidats'}]|merge(candidates|map(c => {value: c.id, label: c.student.sortName}))"/>
+            <label class="px-u-sr-only" for="journal-event">Événement</label>
+            <twig:Px:Select id="journal-event" name="event" size="sm" :value="kind ? kind.value : ''" :options="[{value: '', label: 'Tous les événements'}]|merge(kinds|map(k => {value: k.value, label: k.label}))"/>
+            <twig:Px:Button type="submit" size="sm">Afficher</twig:Px:Button>
+        </twig:Px:Filters>
+
+        {% if lines is empty %}
+            <twig:Px:Empty icon="history" title="Aucune ligne" text="{{ filters is empty ? 'Le journal s’écrit à chaque geste de l’épreuve.' : 'Aucune ligne du journal ne répond à ces filtres.' }}"/>
+        {% else %}
+            <twig:Px:Table caption="Journal de l’épreuve {{ session.title }}, la plus ancienne ligne d’abord">
+                <thead><tr>
+                    <th scope="col">Heure réelle</th>
+                    <th scope="col">Candidat</th>
+                    <th scope="col">Événement</th>
+                    <th scope="col">Auteur</th>
+                    <th scope="col">Détail</th>
+                </tr></thead>
+                <tbody>
+                    {% for line in lines %}
+                        <tr>
+                            <td class="px-u-code px-u-nowrap">{{ line.occurredAt|date('d/m/Y') }} {{ line.occurredAt|date('H:i:s') }}</td>
+                            <td class="px-u-nowrap">{{ line.candidate ? line.candidate.student.displayName : '—' }}</td>
+                            <td class="px-u-nowrap">{{ line.kind.label }}</td>
+                            <td class="px-u-nowrap">{{ line.actorName }}</td>
+                            <td class="px-u-fill">{{ line.sentence }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+    </twig:Px:Card>
+{% endblock %}
