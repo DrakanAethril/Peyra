@@ -54,6 +54,22 @@ final class TransactionRetryTest extends TestCase
         self::assertSame(2, $calls);
     }
 
+    public function testTheDeadlockOnTheAutoIncrementLockIsMadeAgain(): void
+    {
+        // What MariaDB answered to two copies of 35 at the same moment (step 6.5b): the victim of a
+        // deadlock on the AUTO-INC lock is told 1467, then its savepoint is gone.
+        $calls = 0;
+        $this->retry($this->connection())->run(function () use (&$calls): void {
+            if (1 === ++$calls) {
+                $autoIncrement = new \PDOException('SQLSTATE[HY000]: General error: 1467 Failed to read auto-increment value from storage engine');
+                $autoIncrement->errorInfo = ['HY000', 1467, 'Failed to read auto-increment value from storage engine'];
+                throw self::driverError('SQLSTATE[42000]: Syntax error or access violation: 1305 SAVEPOINT DOCTRINE_2 does not exist', new DriverException(PdoDriverException::new($autoIncrement), null));
+            }
+        });
+
+        self::assertSame(2, $calls);
+    }
+
     public function testALockWaitGivenUpIsMadeAgain(): void
     {
         $calls = 0;

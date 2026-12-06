@@ -85,6 +85,8 @@ final readonly class ExamCandidates
         $lock = $this->locks->createLock(ExamSessions::lockKey($session));
         $lock->acquire(true);
         try {
+            // Read again under the lock: the session too, for a suspension another request opened.
+            $this->entityManager->refresh($session);
             $this->entityManager->refresh($candidate);
             $time = ExamLocks::timeOf($candidate, $now);
             if (!$time->isRunning()) {

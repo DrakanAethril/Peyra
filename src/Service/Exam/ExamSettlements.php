@@ -48,6 +48,8 @@ final readonly class ExamSettlements
         $lock->acquire(true);
         $settled = [];
         try {
+            // Read again under the lock: a suspension or an extension another request wrote moves the deadline.
+            $this->entityManager->refresh($session);
             foreach ($due as $candidate) {
                 $this->entityManager->refresh($candidate);
                 $time = ExamLocks::timeOf($candidate, $now);

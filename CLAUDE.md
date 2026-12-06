@@ -119,7 +119,7 @@ Application commands (`src/Command/`). **Five are scheduled** (`app:restore-poin
 bin/shot /_design shot.png [width] [height]        # capture a page with headless Chrome (on the host)
 bin/a11y <login> <path>…                           # WCAG 2.1 A/AA audit (axe-core outside the repo, PEYRA_AXE) + real Tab walk (PEYRA_A11Y_TABS=n)
 bin/doc-shots [name…]                              # replay the help's captures into public/aide/ (docs/aide/captures.json)
-bin/load crawl|class|submit|fec|prepare …          # load and N+1 measurements on the dev stack (step 7.5; PEYRA_LOAD_BASE, PEYRA_COMPOSE)
+bin/load crawl|class|submit|fec|prepare|exam …     # load and N+1 measurements on the dev stack (step 7.5; exam: 35 candidates + the supervision, 6.5b; PEYRA_LOAD_BASE, PEYRA_COMPOSE)
 python3 -I tests/Fixtures/Sage/generer.py          # rewrites the imitated Sage exports from source/ (the template's FEC; --check in CI)
 ```
 
@@ -1135,6 +1135,8 @@ Lot 1, step 1.8c (design-ux.md § 4.2), held by code in `src/Service/Dossier/Dis
   UNIQUE `distribution.launch_key`); the same key sent again, even at the same instant (a lock per key),
   answers the distribution already made. `TransactionRetry` makes a deadlocked copy again up to six times,
   each wait longer than the last: two pages making copies at once used to lose three quick retries.
+  A deadlock on a table's AUTO-INC lock reaches it as MariaDB's 1467 (« Failed to read auto-increment value »),
+  not 1213: it is retried too (35 copies of an exam, step 6.5b).
 - Moving the date of a distribution goes through `DossierDates::move()` dossier by dossier, for those the
   teacher may date (`DossierVoter::SET_DATE`: a teacher of the class this year); withdrawing deletes each
   dossier through `DossierEraser::deleteDossier()` (the copies detached first: the unit of work must not
@@ -1372,7 +1374,10 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `DossierRouteListener`) is the barrier: waiting page before the start, 409 for anybody's write but the candidate's while the
   time runs, 409 for every write once over; `DossierVoter` refuses EDIT and SET_DATE after the start but the candidate's EDIT
   while it runs. `ExamSessions::start()`, `ExamCandidates::submit()` and `ExamSettlements::settle()` take the session's lock
-  (`ExamSessions::lockKey()`); the settlement only writes what the deadline decided (scheduled `app:exam:settle`).
+  (`ExamSessions::lockKey()`); the settlement only writes what the deadline decided (scheduled `app:exam:settle`). Every
+  door that decides on the time refreshes the **session** under that lock, not only the candidate: a suspension or an
+  extension another request wrote moves the deadline, and refreshing the candidate leaves the session's collections stale
+  (step 6.5b, `ExamTimeTest` runs the rival request on a second kernel).
 - **What an exam cuts** (step 6.1c): the session's level and behaviour come before the student's and the mission's
   (`StudentAssistanceLevels`, `MissionBehaviours`); guided entry is closed in an exam dossier
   (`CurrentMission::guidedEntryOpen()`, the one question the entry screens ask). `ExamConfinement` (kernel.request,

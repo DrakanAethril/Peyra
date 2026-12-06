@@ -27,6 +27,18 @@ final class ExamPresenceTest extends TestCase
         self::assertSame(ExamPresenceState::Absent, ExamPresence::of(self::T - 90, false, self::T)->state);
         self::assertSame(1, ExamPresence::of(self::T - 90, false, self::T)->absentMinutes);
         self::assertSame("absent depuis 4\u{00A0}min", ExamPresence::of(self::T - 299, false, self::T)->text());
+        // Silent 3 h 02: « absent depuis 3 h 02 », not « 182 min ».
+        self::assertSame("absent depuis 3\u{00A0}h\u{00A0}02", ExamPresence::of(self::T - 10_920, false, self::T)->text());
+    }
+
+    public function testACandidateWhoseTimeIsOverIsNotAbsent(): void
+    {
+        // Handed in or at the deadline, silent for an hour: their page is closed, not « absent depuis 60 min ».
+        self::assertSame(ExamPresenceState::Left, ExamPresence::of(self::T - 3600, false, self::T, true)->state);
+        self::assertSame('page fermée', ExamPresence::of(self::T - 3600, false, self::T, true)->text());
+        // Still on the page after handing in: connected; never seen stays never seen.
+        self::assertSame(ExamPresenceState::Connected, ExamPresence::of(self::T - 10, false, self::T, true)->state);
+        self::assertSame(ExamPresenceState::NeverSeen, ExamPresence::of(null, false, self::T, true)->state);
     }
 
     public function testASilenceOfMoreThanNinetySecondsIsAResumption(): void

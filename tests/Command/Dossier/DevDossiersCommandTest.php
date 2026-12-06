@@ -146,7 +146,9 @@ final class DevDossiersCommandTest extends KernelTestCase
             $entityManager->persist($entity);
         }
         $entityManager->flush();
+        $before = new \DateTimeImmutable();
         self::assertSame(0, $tester->execute([]));
+        $after = new \DateTimeImmutable();
         self::assertStringContainsString('Mission « Coût de revient et seuil de rentabilité » donnée à BTS CG 2', $tester->getDisplay());
 
         $assignments = self::getContainer()->get(MissionAssignmentRepository::class)->findBy([], ['id' => 'ASC']);
@@ -185,11 +187,15 @@ final class DevDossiersCommandTest extends KernelTestCase
         self::assertSame([0, 2], $kept, 'Both copies are handed in: both counts are kept.');
         self::assertSame(2, $corrections->missesOf($assignments[0], $leaDossier), 'Read back from what was kept.');
 
-        $this->assertTheMockExams($tester, $class);
+        $this->assertTheMockExams($tester, $class, $before, $after);
     }
 
-    /** The two mock exams of exams.yaml as app:dev:dossiers leaves them (step 6.5a). */
-    private function assertTheMockExams(CommandTester $tester, SchoolClass $class): void
+    /**
+     * The two mock exams of exams.yaml as app:dev:dossiers leaves them (step 6.5a). The command reads
+     * its clock somewhere between $before and $after - four minutes apart in CI, where a bound read
+     * after the run failed (step 6.5b).
+     */
+    private function assertTheMockExams(CommandTester $tester, SchoolClass $class, \DateTimeImmutable $before, \DateTimeImmutable $after): void
     {
         $container = self::getContainer();
         $container->get(EntityManagerInterface::class)->clear();
@@ -214,7 +220,9 @@ final class DevDossiersCommandTest extends KernelTestCase
         foreach ($candidates as $candidate) {
             self::assertTrue(ExamLocks::timeOf($candidate, $now)->isFinished(), $candidate->getStudent()->getLogin().' is done.');
             self::assertNotNull($candidate->getSettledAt(), 'Every end is written.');
-            self::assertEqualsWithDelta(180 * 60, $now->getTimestamp() - ($candidate->getStartedAt()?->getTimestamp() ?? 0), 120, 'Started three hours ago, to the minute.');
+            $started = $candidate->getStartedAt()?->getTimestamp() ?? 0;
+            self::assertGreaterThanOrEqual($before->getTimestamp() - 180 * 60 - 60, $started, 'Started three hours before the installation, to the minute.');
+            self::assertLessThanOrEqual($after->getTimestamp() - 180 * 60, $started, 'Started three hours before the installation, to the minute.');
         }
         // Camille's extra time is her fiche's; ranked first here, she plays the answer and hands in.
         self::assertSame([33, 33], [$candidates['camille.dufour']->getExtraTimePercent(), $candidates['camille.dufour']->getStudent()->getExtraTimePercent()]);

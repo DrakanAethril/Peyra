@@ -35,7 +35,7 @@ final readonly class ExamSupervision
         $locked = $session->isClosed() || $session->isSuspended();
         foreach ($candidates as $candidate) {
             $time = ExamLocks::timeOf($candidate, $now);
-            $presence = ExamPresence::of($candidate->getLastSeenAt()?->getTimestamp(), $time->isWaiting(), $now->getTimestamp());
+            $presence = ExamPresence::of($candidate->getLastSeenAt()?->getTimestamp(), $time->isWaiting(), $now->getTimestamp(), $time->isFinished() || null !== $candidate->getAbsentAt());
             $absent = null !== $candidate->getAbsentAt();
             $ready = null !== $candidate->getDossier() && DistributionCopyState::Ready === $candidate->getCopy()->getState();
             $startable = !$locked && !$absent && $time->isWaiting() && $ready;
