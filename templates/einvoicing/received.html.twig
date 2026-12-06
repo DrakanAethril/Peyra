@@ -1,0 +1,62 @@
+{#
+ # Pièces › Factures électroniques › Reçues (lot 6, step 6.3g, gabarit L): the invoices the platform made available
+ # to the dossier, newest first - number, supplier, date, total including tax, latest status. Chips: all, « À
+ # traiter » (made available with no answer, disputed, suspended, completed by the supplier), then one per latest
+ # status present. A number opens the invoice on the platform, where the buyer answers.
+ #}
+{% extends 'document/_layout.html.twig' %}
+
+{% set documents_tab = 'einvoices' %}
+{% set einvoices_current = 'received' %}
+{% set dossier_title = 'Factures électroniques reçues' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Factures électroniques" :trail="[
+        {label: 'Pièces', href: path('app_documents', {dossier: dossier.id})},
+        {label: 'Factures électroniques', href: path('app_einvoices_received', {dossier: dossier.id})},
+        {label: 'Reçues', href: path('app_einvoices_received', {dossier: dossier.id})},
+    ]"/>
+{% endblock %}
+
+{% block page %}
+    {{ include('einvoicing/_tabs.html.twig') }}
+    <twig:Px:Card :flush="true">
+        <twig:Px:Filters action="{{ path('app_einvoices_received', {dossier: dossier.id}) }}">
+            <twig:Px:FilterChip label="Toutes" href="{{ path('app_einvoices_received', {dossier: dossier.id}) }}" :count="counts.all" :current="not todo and status is null"/>
+            <twig:Px:FilterChip label="À traiter" href="{{ path('app_einvoices_received', {dossier: dossier.id, todo: 1}) }}" :count="counts.todo" :current="todo"/>
+            {% for entry in present %}
+                <twig:Px:FilterChip label="{{ entry.status.value }} {{ entry.status.label }}" href="{{ path('app_einvoices_received', {dossier: dossier.id, status: entry.status.value}) }}" :count="entry.count" :current="status == entry.status"/>
+            {% endfor %}
+        </twig:Px:Filters>
+        {% if einvoice_rows is empty %}
+            <twig:Px:Empty icon="file-text" title="{{ counts.all == 0 ? 'Aucune facture reçue' : 'Aucune facture à ce filtre' }}" text="{{ counts.all == 0 ? 'Les factures électroniques des fournisseurs arrivent par la plateforme agréée, avec les pièces du dossier.' : 'Aucune facture reçue ne répond à ce filtre.' }}"/>
+        {% else %}
+            <twig:Px:Table caption="Factures électroniques reçues par {{ dossier.name }}" :rows="true">
+                <thead>
+                    <tr>
+                        <th scope="col">Numéro</th>
+                        <th scope="col">Fournisseur</th>
+                        <th scope="col" class="px-u-right">Date</th>
+                        <th scope="col" class="px-u-right">Total TTC</th>
+                        <th scope="col">Dernier statut</th>
+                        <th scope="col">À traiter</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in einvoice_rows %}
+                        <tr data-rows-target="row">
+                            <td class="px-u-code"><a class="px-link" href="{{ path('app_einvoice_received', {dossier: dossier.id, id: row.einvoice.document.id}) }}">{{ row.einvoice.number }}</a></td>
+                            <td class="px-u-fill" title="{{ row.supplier }}">{{ row.supplier }}</td>
+                            <td class="px-u-num">{{ row.einvoice.issueDate|date_fr }}</td>
+                            <td class="px-u-num">{{ row.total|amount }}</td>
+                            <td class="px-u-nowrap">{% if row.latest %}<span class="px-u-code">{{ row.latest.code.value }}</span> <twig:Px:Badge :of="row.latest.code"/>{% if row.latest.code.mandatory %} <small class="px-u-muted">obligatoire</small>{% endif %}{% endif %}</td>
+                            <td>{% if row.toHandle %}<twig:Px:Badge tone="warning" label="{{ row.latestCode.value == 203 ? 'Sans réponse' : 'À reprendre' }}"/>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+    </twig:Px:Card>
+{% endblock %}
+
+{% block facts %}<span>Factures reçues · <b>{{ counts.all }}</b></span>{% if counts.todo %}<span>À traiter · <b>{{ counts.todo }}</b></span>{% endif %}{% endblock %}

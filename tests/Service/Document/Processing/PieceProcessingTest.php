@@ -35,6 +35,8 @@ use App\Service\Document\Processing\PieceProcessing;
 use App\Service\Document\Processing\PieceProposal;
 use App\Service\Document\Processing\ProposedEntryCheck;
 use App\Service\Document\VatLine;
+use App\Service\EInvoicing\FacturXChecks;
+use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Purchasing\PurchaseMatching;
 use App\Service\Shared\Money;
 use App\Tests\Support\BuildsLedger;
@@ -255,6 +257,8 @@ final class PieceProcessingTest extends KernelTestCase
             $container->get(PurchaseMatching::class),
             $container->get(EntityManagerInterface::class),
             $container->get(DocumentRepository::class),
+            $container->get(EInvoicePlatform::class),
+            $container->get(FacturXChecks::class),
         );
     }
 }

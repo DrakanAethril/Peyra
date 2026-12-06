@@ -237,7 +237,7 @@
             <twig:Px:Card title="Arrivée">
                 <dl class="px-facts">
                     <dt>Fichier</dt><dd>{{ document.fileName }}</dd>
-                    <dt>Arrivée le</dt><dd>{{ document.receivedOn|date_fr }} (date du dossier){% if document.einvoice %}, par la plateforme agréée{% endif %}</dd>
+                    <dt>Arrivée le</dt><dd>{{ document.receivedOn|date_fr }} (date du dossier){% if einvoice %}, par la plateforme agréée{% elseif document.einvoice %}, Factur-X déposée à la main{% endif %}</dd>
                     <dt>{{ document.generated ? 'Générée par' : 'Déposée par' }}</dt><dd>{{ document.depositedBy ? document.depositedBy.displayName : (document.generated ? 'le générateur de pièces' : '—') }}</dd>
                 </dl>
             </twig:Px:Card>

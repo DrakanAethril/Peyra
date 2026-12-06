@@ -113,13 +113,15 @@ final class DocumentController extends AbstractController
 
         $number = $document->getNumber();
         $written = $document->getEntry();
+        $einvoice = null === $xml ? null : $platform->ofDocument($document);
 
         return $this->render('document/show.html.twig', [
             'dossier' => $dossier,
             'document' => $document,
             'reading' => $reading,
             'einvoice_reading' => null === $xml ? null : EInvoiceReading::of($xml),
-            'einvoice' => null === $xml ? null : $platform->ofDocument($document),
+            'einvoice' => $einvoice,
+            'einvoice_latest' => null === $einvoice ? null : $platform->latestOf($einvoice),
             'can_edit' => $canEdit,
             'can_prepare' => $canEdit && PiecePreparation::isPreparable($document),
             'behaviour' => $behaviour,

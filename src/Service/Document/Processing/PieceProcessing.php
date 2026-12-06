@@ -8,6 +8,7 @@ use App\Entity\Document\Document;
 use App\Entity\Identity\User;
 use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Accounting\AccountingModule;
+use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Accounting\JournalType;
 use App\Enum\Audit\AuditAction;
 use App\Repository\Accounting\EntryLineRepository;
@@ -22,6 +23,9 @@ use App\Service\Document\DocumentReading;
 use App\Service\Document\EInvoiceReading;
 use App\Service\Document\PieceAnomaly;
 use App\Service\EInvoicing\Cii\CiiAllowanceCharge;
+use App\Service\EInvoicing\Cii\CiiInvoiceReader;
+use App\Service\EInvoicing\FacturXChecks;
+use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Purchasing\PurchaseMatching;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\Money;
@@ -51,6 +55,8 @@ final readonly class PieceProcessing
         private PurchaseMatching $matching,
         private EntityManagerInterface $entityManager,
         private DocumentRepository $documents,
+        private EInvoicePlatform $platform,
+        private FacturXChecks $checks,
     ) {
     }
 
@@ -139,21 +145,60 @@ final readonly class PieceProcessing
             return [];
         }
         $level = $this->levels->for($document->getDossier());
+        $reserved = $this->isReserved($document);
         $controls = PieceControls::check(
             $document->getVatLines(),
             $document->getTotalExcludingTax(),
             $document->getTotalVat(),
             $document->getTotalIncludingTax(),
             $level,
-            $document->isPostedWithReserve(),
+            $reserved,
         );
-        $matching = $this->matching->controls($document, Assistance::at($level), $document->isPostedWithReserve());
-        if ([] === $matching) {
+        $added = [...$this->matching->controls($document, Assistance::at($level), $reserved), ...$this->einvoiceControls($document, $level, $reserved)];
+        if ([] === $added) {
             return $controls;
         }
         $last = array_pop($controls);
 
-        return null === $last ? $matching : [...$controls, ...$matching, $last];
+        return null === $last ? $added : [...$controls, ...$added, $last];
+    }
+
+    /**
+     * What lets a pièce's failed controls no longer stop its posting: an anomaly reported with « Comptabiliser
+     * avec réserve »; for an invoice the platform made available (step 6.3g), a 207 En litige posted on it - its
+     * supplier is told, which a note in the dossier does not do.
+     */
+    public function isReserved(Document $document): bool
+    {
+        $einvoice = $document->isEInvoice() ? $this->platform->ofDocument($document) : null;
+
+        return null === $einvoice ? $document->isPostedWithReserve() : $this->platform->isDisputed($einvoice);
+    }
+
+    /**
+     * A Factur-X's own controls (step 6.3g, EInvoicePieceControls): its buyer, the same invoice among the
+     * dossier's pièces, and, deposited by hand (never through the platform), the rules of the norm.
+     *
+     * @return list<PieceControl>
+     */
+    private function einvoiceControls(Document $document, AssistanceLevel $level, bool $reserved): array
+    {
+        $xml = $document->getEinvoiceXml();
+        if (null === $xml) {
+            return [];
+        }
+        $dossier = $document->getDossier();
+        $invoice = CiiInvoiceReader::read($xml);
+        $same = array_map(static fn (Document $other): string => $other->getNumber() ?? $other->getFileName(), $this->documents->findSameInvoice($document));
+
+        return EInvoicePieceControls::check(
+            $invoice->buyer->siren,
+            $dossier->getCompany()->getSiren(),
+            $same,
+            $document->isGenerated() ? [] : $this->checks->ruleFaults($dossier, $invoice),
+            $level,
+            $reserved,
+        );
     }
 
     /** The entry as the screen holds it, checked as F10 would: in its journal, in the month of its date. */
@@ -176,7 +221,9 @@ final readonly class PieceProcessing
         $check = $this->check($document, $entry);
         foreach ($this->controls($document) as $control) {
             if ($control->blocking) {
-                $check->errors['controls'] ??= 'Un contrôle de la pièce n’est pas satisfait : corrigez les données lues, ou signalez l’anomalie.';
+                $check->errors['controls'] ??= null !== ($document->isEInvoice() ? $this->platform->ofDocument($document) : null)
+                    ? 'Un contrôle de la facture électronique n’est pas satisfait : posez sur la plateforme le statut 207 En litige pour la comptabiliser malgré tout, ou 210 Refusée.'
+                    : 'Un contrôle de la pièce n’est pas satisfait : corrigez les données lues, ou signalez l’anomalie.';
             }
         }
         if (!$check->isWritable() || null === $check->grid) {

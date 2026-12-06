@@ -1749,6 +1749,13 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   (direction Received, statuses 200 to 203 dated the day of arrival, audit `EInvoiceReceived`) for each pièce whose arrival
   day has come - at `DossierDates::move()`, a distribution, an answer key played and a dispatch delivered; one per pièce
   (UNIQUE `document_id`), **never in a template**.
+- **The buyer's statuses** (6.3g): `EInvoicePlatform::answer()` (204-208, 211; 207 and 208 need a comment, 210 a motive of
+  `refusal_reasons` and an open pièce, which it sets aside with an anomaly; 211 once `isPaid()`), screens Factures
+  électroniques › Reçues (`app_einvoices_received`) and Plateforme › Facture reçue (`app_einvoice_received`, by pièce id).
+  The supplier completes a 208 the next day of the dossier (`deliverSupplierAnswers()`, at `DossierDates::move()`). A Factur-X
+  pièce adds `EInvoicePieceControls` (buyer SIREN, same invoice, `FacturXChecks` rules for one deposited by hand); at G and B
+  only a 207 unblocks one the platform received (`PieceProcessing::isReserved()`). **A Factur-X deposited by hand** is read
+  from its XML (refused whole if not conforming) and never received: `findEInvoicesToReceive()` wants `generation`.
 
 ## Teachers' help (built at step 7.1)
 

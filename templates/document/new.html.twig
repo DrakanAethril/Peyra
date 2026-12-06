@@ -31,7 +31,7 @@
                 <twig:Px:Field id="type" label="Nature" :required="true" :error="errors.type ?? null">
                     <twig:Px:Select id="type" placeholder="Choisir la nature…" :options="type_options" value="{{ type }}" :required="true" :error="errors.type ?? null" autofocus/>
                 </twig:Px:Field>
-                <twig:Px:Field id="file" label="Fichier" :required="true" :wide="true" :error="errors.file ?? null" hint="Un PDF ou une image (JPEG, PNG, WebP), 20 Mo au plus.">
+                <twig:Px:Field id="file" label="Fichier" :required="true" :wide="true" :error="errors.file ?? null" hint="Un PDF ou une image (JPEG, PNG, WebP), 20 Mo au plus. Une Factur-X est lue dans son XML.">
                     <input type="file" id="file" name="file" class="px-input" accept="{{ accept }}" aria-describedby="file_hint{{ errors.file is defined ? ' file_error' : '' }}"{% if errors.file is defined %} aria-invalid="true"{% endif %} required>
                 </twig:Px:Field>
             </div>

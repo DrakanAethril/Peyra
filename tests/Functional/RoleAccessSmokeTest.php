@@ -7,6 +7,7 @@ namespace App\Tests\Functional;
 use App\Entity\Accounting\Entry;
 use App\Entity\Accounting\FecImportJob;
 use App\Entity\Accounting\Journal;
+use App\Entity\Document\Document;
 use App\Entity\Dossier\Distribution;
 use App\Entity\EInvoicing\EInvoice;
 use App\Entity\EInvoicing\EInvoiceStatus;
@@ -406,7 +407,7 @@ final class RoleAccessSmokeTest extends WebTestCase
         });
         $paymentId = $client->getContainer()->get(DossierContext::class)->within($saved, static fn (): ?int => $client->getContainer()->get(Payments::class)->record($saved, new PaymentRequest(PaymentDirection::Receipt, PaymentMethod::Cheque, 'C0019', 'BQ1', $saved->getDossierDate(), '1234567', Money::cents(12_000)), 'test')->getId());
         // An invoice on the simulated platform (step 6.3d): written as the platform keeps it, the quote standing for the invoice.
-        $client->getContainer()->get(DossierContext::class)->within($saved, static function () use ($client, $saved, $salesId): void {
+        $client->getContainer()->get(DossierContext::class)->within($saved, static function () use ($client, $saved, $salesId, $documentId): void {
             $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
             $sale = $entityManager->find(SalesDocument::class, $salesId) ?? throw new \LogicException('The quote.');
             $key = $client->getContainer()->get(DossierFiles::class)->storeContents((int) $saved->getId(), 'einvoices', 'pdf', "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
@@ -414,6 +415,11 @@ final class RoleAccessSmokeTest extends WebTestCase
             $einvoice = EInvoice::issued($sale, 'FV-2026-0001', new \DateTimeImmutable('2026-01-20'), '999412736', '512904331', $xml, $key, 'FX-2026-000001', $saved->getDossierDate(), null, new \DateTimeImmutable('2026-11-28 10:00'));
             $entityManager->persist($einvoice);
             $entityManager->persist(new EInvoiceStatus($einvoice, LifecycleStatus::Deposited, $saved->getDossierDate(), StatusEmitter::Platform));
+            // A supplier's invoice the platform made available (step 6.3g), on the pièce deposited above.
+            $piece = $entityManager->find(Document::class, $documentId) ?? throw new \LogicException('The pièce.');
+            $received = EInvoice::received($piece, 'FA-2611-0457', new \DateTimeImmutable('2026-01-12'), '512904337', '999412736', $xml, 'FX-2026-000002', $saved->getDossierDate(), new \DateTimeImmutable('2026-11-28 10:00'));
+            $entityManager->persist($received);
+            $entityManager->persist(new EInvoiceStatus($received, LifecycleStatus::MadeAvailable, $saved->getDossierDate(), StatusEmitter::Platform));
             $entityManager->flush();
         });
         $dossier = (int) $saved->getId();
@@ -474,7 +480,7 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/payroll/editions', '/payroll/editions/book', '/payroll/editions/bodies', '/payroll/editions/charges', '/payroll/editions/provision',
             '/payroll/editions/journal.pdf', '/payroll/editions/detail?item=1000', '/payroll/entries',
             '/payroll/declarations', '/payroll/declarations/dsn.pdf', '/payroll/declarations/schedule', '/payroll/payslips/export.xlsx',
-            '/documents', '/documents?state=to_process&q=fa', '/documents/einvoices/settings', '/documents/einvoices/issued', '/documents/einvoices/issued?todo=1&status=200', '/documents/einvoices/statuses', '/documents/einvoices/statuses?mandatory=1', '/documents/platform/issued/FV-2026-0001', '/documents/platform/issued/FV-2026-0001/facturx', '/documents/new', '/documents/'.$documentId, '/documents/'.$documentId.'/file',
+            '/documents', '/documents?state=to_process&q=fa', '/documents/einvoices/settings', '/documents/einvoices/issued', '/documents/einvoices/issued?todo=1&status=200', '/documents/einvoices/statuses', '/documents/einvoices/statuses?mandatory=1', '/documents/platform/issued/FV-2026-0001', '/documents/platform/issued/FV-2026-0001/facturx', '/documents/einvoices/received', '/documents/einvoices/received?todo=1&status=203', '/documents/platform/received/'.$documentId, '/documents/new', '/documents/'.$documentId, '/documents/'.$documentId.'/file',
             '/inventory/articles', '/inventory/articles?q=fen', '/inventory/articles/export.csv', '/inventory/articles/new', '/inventory/articles/PF001',
             '/inventory/stock', '/inventory/stock?view=below&at=2026-01-31', '/inventory/stock/export.csv', '/inventory/stock/movements',
             '/inventory/stock/movements?kind=entry&q=pf', '/inventory/stock/movements/new', '/inventory/stock/movements/new?article=PF001&kind=entry',

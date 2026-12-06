@@ -13,6 +13,10 @@ use App\Enum\Document\DocumentType;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Document\Generator\PrintedInvoice;
+use App\Service\EInvoicing\Cii\CiiInvoiceReader;
+use App\Service\EInvoicing\Cii\CiiReadRefused;
+use App\Service\EInvoicing\FacturXChecks;
+use App\Service\EInvoicing\FacturXReader;
 use App\Service\Shared\Storage\DossierFiles;
 use App\Service\Shared\Storage\UploadPolicy;
 use App\Service\Shared\Storage\UploadRefusal;
@@ -37,6 +41,8 @@ final readonly class Documents
         private ThirdPartyRepository $thirdParties,
         private AuditTrail $trail,
         private EntityManagerInterface $entityManager,
+        private FacturXReader $facturX,
+        private FacturXChecks $checks,
     ) {
     }
 
@@ -46,17 +52,56 @@ final readonly class Documents
         return UploadPolicy::platform()->restrictTo('pdf', 'jpg', 'jpeg', 'png', 'webp');
     }
 
-    /** @throws UploadRefusal */
+    /**
+     * A PDF that is a Factur-X (step 6.3g: an invoice of another dossier, or found elsewhere) is read: its XML must
+     * pass the Factur-X schema and be read by CiiInvoiceReader, or the deposit is refused with the reason; its read
+     * data are then the XML's, its nature too. It did not go through the platform: it never receives a status
+     * (DocumentRepository::findEInvoicesToReceive() leaves out what the generator did not make), and the rules of the
+     * norm it fails are among its controls (PieceProcessing).
+     *
+     * @throws UploadRefusal
+     */
     public function deposit(Dossier $dossier, UploadedFile $file, DocumentType $type, User $actor): Document
     {
+        self::policy()->check($file);
         $mediaType = (string) $file->getMimeType();
+        $xml = 'application/pdf' === $mediaType ? $this->facturXOf((string) file_get_contents($file->getPathname())) : null;
         $key = $this->files->storeUpload((int) $dossier->getId(), self::CATEGORY, $file, self::policy());
         $name = mb_substr(trim($file->getClientOriginalName()), 0, 255);
         $document = new Document($dossier, $type, $key, $name, $mediaType, $dossier->getDossierDate(), $actor);
+        if (null !== $xml) {
+            $document->carryEInvoice($xml);
+            $type = $this->readEInvoice($document)->type;
+        }
         $this->entityManager->persist($document);
-        $this->trail->inDossier($dossier, AuditAction::DocumentDeposited, $actor, \sprintf('%s déposée : %s.', $type->label(), $name), ['type' => $type->value, 'file' => $name]);
+        $this->trail->inDossier($dossier, AuditAction::DocumentDeposited, $actor, \sprintf('%s déposée%s : %s.', $type->label(), null === $xml ? '' : ' (Factur-X)', $name), ['type' => $type->value, 'file' => $name]);
 
         return $document;
+    }
+
+    /**
+     * The XML of a PDF that is a Factur-X, checked; null for a PDF that is not one.
+     *
+     * @throws UploadRefusal when it is one the platform could not read
+     */
+    private function facturXOf(string $pdf): ?string
+    {
+        try {
+            $xml = $this->facturX->extract($pdf);
+        } catch (CiiReadRefused) {
+            return null;
+        }
+        $errors = $this->checks->schemaErrors($xml);
+        if ([] !== $errors) {
+            throw new UploadRefusal(\sprintf('Ce PDF porte une Factur-X dont le XML n’est pas conforme au format Factur-X EN 16931 : %s', $errors[0]));
+        }
+        try {
+            CiiInvoiceReader::read($xml);
+        } catch (CiiReadRefused $refused) {
+            throw new UploadRefusal('Ce PDF porte une Factur-X que Peyra ne lit pas : '.$refused->getMessage());
+        }
+
+        return $xml;
     }
 
     /**

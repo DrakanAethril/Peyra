@@ -24,7 +24,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * (Exercises::openFollowing(), review 3.9): January is entered before the previous year is closed.
  *
  * The simulated platform then writes the customers' answers the dossier's mission programs and the new
- * date reaches (EInvoicePlatform::deliverDueResponses(), lot 6, step 6.3e).
+ * date reaches (EInvoicePlatform::deliverDueResponses(), lot 6, step 6.3e), and the suppliers' answers to a
+ * suspended invoice the dossier received (deliverSupplierAnswers(), step 6.3g).
  */
 final readonly class DossierDates
 {
@@ -61,6 +62,7 @@ final readonly class DossierDates
         );
         $this->platform->receiveDue($dossier, $at);
         $this->platform->deliverDueResponses($dossier);
+        $this->platform->deliverSupplierAnswers($dossier);
 
         return $change;
     }
