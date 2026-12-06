@@ -22,7 +22,8 @@
 {% set can_send = document and not document.draft and doc_type.sent and is_granted(rights ~ '_VALIDATE', dossier) %}
 {% set can_transform = document and not document.draft and is_granted(rights ~ '_ENTER', dossier) %}
 {% set can_post = posting and is_granted('SALES_VALIDATE', dossier) %}
-{% set status_keys = (editable ? [{combo: 'F10', verb: 'Enregistrer'}] : [])|merge(can_validate ? [{combo: 'Ctrl+Enter', verb: 'Valider'}] : []) %}
+{% set can_deposit = can_deposit ?? false %}
+{% set status_keys = (editable ? [{combo: 'F10', verb: 'Enregistrer'}] : [])|merge(can_validate ? [{combo: 'Ctrl+Enter', verb: 'Valider'}] : [])|merge(can_deposit ? [{combo: 'Ctrl+Enter', verb: 'Déposer'}] : []) %}
 
 {% block page_head %}
     <twig:Px:PageHead title="{{ document ? doc_type.label ~ ' ' ~ (document.number ?? '(brouillon)') : 'Nouveau : ' ~ doc_type.label|lower }}" :trail="[
@@ -64,7 +65,16 @@
                         <twig:Px:Button type="submit" form="sales-form" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>
                     {% endif %}
                     {% if can_validate %}<twig:Px:Button variant="primary" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Valider</twig:Px:Button>{% endif %}
+                    {% if can_deposit %}<twig:Px:Button variant="primary" icon="send" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Déposer sur la plateforme</twig:Px:Button>{% endif %}
                 </div>
+                {% if can_deposit %}
+                    <form class="px-confirmbar" method="post" action="{{ path('app_sales_document_deposit', {dossier: dossier.id, side: side, id: document.id}) }}" role="alertdialog" aria-labelledby="sales-deposit-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                        <input type="hidden" name="_token" value="{{ csrf_token('sales-deposit-' ~ document.id) }}">
+                        <p id="sales-deposit-text">Déposer {{ doc_type.value == 'credit_note' ? 'l’avoir' : 'la ' ~ doc_type.label|lower }} {{ document.number }} sur la plateforme agréée ? Une facture déposée ne se reprend pas : elle s’annule par un avoir.</p>
+                        <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                        <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Déposer</twig:Px:Button>
+                    </form>
+                {% endif %}
                 {% if can_validate %}
                     <form class="px-confirmbar" method="post" action="{{ path('app_sales_document_validate', {dossier: dossier.id, side: side, id: document.id}) }}" role="alertdialog" aria-labelledby="sales-validate-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
                         <input type="hidden" name="_token" value="{{ csrf_token('sales-validate-' ~ document.id) }}">
@@ -90,6 +100,20 @@
     {% endif %}
     {% if document and document.draft and warnings is not empty and draft.errors is empty %}
         <twig:Px:Alert tone="warning">Mention manquante : {{ warnings|join(' ') }}</twig:Px:Alert>
+    {% endif %}
+    {% for refusal in app.flashes('einvoice_refusal') %}
+        <twig:Px:Alert tone="warning" title="Rien n’a été déposé">{{ refusal }}</twig:Px:Alert>
+    {% endfor %}
+    {% set einvoice_faults = app.flashes('einvoice_fault') %}
+    {% if einvoice_faults is not empty %}
+        <twig:Px:Alert tone="danger" title="La plateforme refuserait la facture">
+            {{ einvoice_faults|length > 1 ? einvoice_faults|length ~ ' motifs' : 'Un motif' }} de rejet : rien n’a été déposé. Corrigez la fiche société, le client ou la facture (un avoir, puis une nouvelle facture), puis déposez de nouveau.
+            <ul class="px-portal__faults">
+                {% for fault in einvoice_faults %}
+                    <li><span class="px-u-code">{{ fault.code }}</span> {{ fault.motive }}{% if platform_explained ?? false %}<small>{{ fault.explanation }}</small>{% endif %}</li>
+                {% endfor %}
+            </ul>
+        </twig:Px:Alert>
     {% endif %}
 
     {% if editable %}
@@ -260,6 +284,25 @@
                 </twig:Px:Table>
             </twig:Px:Card>
         </div>
+    {% endif %}
+
+    {% if document and not document.draft and doc_type.invoicing and not doc_type.purchase %}
+        {% set einvoice = einvoice ?? null %}
+        {% set einvoice_latest = einvoice_latest ?? null %}
+        <twig:Px:Card title="Plateforme agréée" meta="Facture électronique (simulation : rien n’est transmis)">
+            {% if einvoice is null %}
+                <p class="px-u-muted">Pas encore déposée sur la plateforme{{ can_deposit ? ' : « Déposer sur la plateforme » (Ctrl Entrée).' : '.' }}</p>
+            {% else %}
+                <dl class="px-facts">
+                    {% if einvoice_latest and einvoice_latest.code.value == 213 %}
+                        <dt>État</dt><dd><twig:Px:Badge :of="einvoice_latest.code"/> le {{ einvoice_latest.postedOn|date_fr }} : {{ einvoice_latest.reasonText }}</dd>
+                    {% else %}
+                        <dt>État</dt><dd>Déposée le {{ einvoice.depositedOn|date_fr }}{% if einvoice_latest %} · <twig:Px:Badge :of="einvoice_latest.code"/>{% endif %}</dd>
+                    {% endif %}
+                    <dt>Flux</dt><dd><a class="px-link px-u-code" href="{{ path('app_einvoice_issued', {dossier: dossier.id, number: einvoice.number}) }}">{{ einvoice.flowNumber }}</a></dd>
+                </dl>
+            {% endif %}
+        </twig:Px:Card>
     {% endif %}
 
     {% if receiving %}

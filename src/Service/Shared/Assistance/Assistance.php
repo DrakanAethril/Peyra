@@ -338,4 +338,20 @@ final readonly class Assistance
     {
         return AssistanceLevel::Guided === $this->level;
     }
+
+    /**
+     * Before a deposit, the simulated e-invoicing platform plays its controls and sends nothing while one
+     * fails (G and B, lot 6 step 6.3d); at A and 0 the invoice leaves and a failure is kept as a status
+     * 213 Rejetée the student has to deal with.
+     */
+    public function previewsPlatformRejections(): bool
+    {
+        return $this->blocks();
+    }
+
+    /** Each status of an electronic invoice's life cycle carries its definition (G). */
+    public function explainsLifecycleStatuses(): bool
+    {
+        return AssistanceLevel::Guided === $this->level;
+    }
 }

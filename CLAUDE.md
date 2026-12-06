@@ -1717,6 +1717,16 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   library's `Reader` only, `atgp/factur-x` 3.5.1) gives the XML or throws `CiiReadRefused`. « Télécharger la Factur-X »
   (`app_sales_document_facturx`) is offered on any validated invoice, credit note or deposit invoice, whatever the date.
   `app:pdf:check` also makes a Factur-X and reads it back.
+- **The simulated platform** (6.3d, `src/Service/EInvoicing/Platform/`): **`EInvoicePlatform` is the one door** - `deposit()`
+  builds the XML, plays `PlatformControls` (pure: e-reporting scope and the issuing date refuse at every level; DOUBLON,
+  XSD, `CiiRules` mapped to a motive by `reasonOf()`, the directory `PlatformDirectory`), keeps nothing at G and B on a
+  fault, keeps 213 Rejetée at A and 0, else 200 then 201-203 the same day of the dossier; one deposit per sales document
+  (UNIQUE + the dossier row locked), flow « FX-<year>-000001 ». `EInvoice` / `EInvoiceStatus` are `AppendOnly`. The
+  fourteen statuses, the sequences and the motives are `config/einvoicing/lifecycle.yaml`, read by `LifecycleCodes`;
+  `LifecycleStatus` repeats code, label, mandatory and emitter, and `LifecycleCodesTest` keeps the two equal;
+  `LifecycleRules` (pure) judges the next status. « Déposer sur la plateforme » is on the sales fiche
+  (`app_sales_document_deposit`, SALES_VALIDATE); the platform's page is `app_einvoice_issued`
+  (`/documents/platform/issued/{number}`, SALES_READ), its Factur-X the stored file, never rendered again.
 
 ## Teachers' help (built at step 7.1)
 

@@ -1,0 +1,83 @@
+{#
+ # Plateforme agréée (simulée) › Facture émise (lot 6, step 6.3d; design-ux.md A13, the portal's
+ # frame): the timeline of the invoice's lifecycle statuses, newest first (at level G, each one's
+ # definition), what the administration received - the regulatory data of flow 1 read back from the
+ # XML deposited, and the mandatory statuses transmitted -, the XML (folded) and the Factur-X kept.
+ #}
+{% extends 'document/_layout.html.twig' %}
+
+{% set documents_tab = 'einvoices' %}
+{% set dossier_title = 'Facture émise ' ~ einvoice.number %}
+{% set document = einvoice.salesDocument %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Plateforme agréée · Facture {{ einvoice.number }}" :trail="[
+        {label: 'Pièces', href: path('app_documents', {dossier: dossier.id})},
+        {label: 'Factures électroniques', href: path('app_einvoicing_settings', {dossier: dossier.id})},
+        {label: 'Facture émise ' ~ einvoice.number, href: path('app_einvoice_issued', {dossier: dossier.id, number: einvoice.number})},
+    ]">
+        <twig:block name="badge">{% if latest %} <twig:Px:Badge :of="latest.code"/>{% endif %}</twig:block>
+        <twig:block name="actions">
+            {% if document %}<twig:Px:Button href="{{ path('app_sales_document', {dossier: dossier.id, side: 'sales', id: document.id}) }}" icon="file-text">Fiche de la facture</twig:Px:Button>{% endif %}
+            <twig:Px:Button href="{{ path('app_einvoice_issued_facturx', {dossier: dossier.id, number: einvoice.number}) }}" icon="download" data-turbo="false">Télécharger la Factur-X</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        {% embed 'portal/_frame.html.twig' with {portal: 'Plateforme agréée', portal_title: 'Facture émise ' ~ einvoice.number, portal_meta: 'Flux ' ~ einvoice.flowNumber ~ ' · déposé le ' ~ einvoice.depositedOn|date_fr} %}
+            {% block portal_body %}
+                {% if rejected %}
+                    <twig:Px:Alert tone="danger"><strong>Facture rejetée</strong> le {{ latest.postedOn|date_fr }} : {{ latest.reasonText }} Elle n’a pas été transmise à l’acheteur ; une facture rejetée s’annule par un avoir, et la facture corrigée prend un nouveau numéro.</twig:Px:Alert>
+                {% else %}
+                    <twig:Px:Alert tone="success">Facture déposée le {{ einvoice.depositedOn|date_fr }} sous le flux <span class="px-u-code">{{ einvoice.flowNumber }}</span>, mise à disposition de l’acheteur.</twig:Px:Alert>
+                {% endif %}
+
+                <h3>Statuts du cycle de vie</h3>
+                <twig:Px:Table caption="Statuts du cycle de vie de la facture, du plus récent au plus ancien">
+                    <thead><tr><th scope="col" class="px-u-right">Date</th><th scope="col">Statut</th><th scope="col">Émis par</th><th scope="col">Motif</th></tr></thead>
+                    <tbody>
+                        {% for status in statuses %}
+                            <tr>
+                                <td class="px-u-num">{{ status.postedOn|date_fr }}</td>
+                                <td><span class="px-u-code">{{ status.code.value }}</span> <twig:Px:Badge :of="status.code"/>{% if status.code.mandatory %} <small class="px-u-muted">obligatoire</small>{% endif %}{% if definitions[status.code.value] is defined %}<small class="px-portal__note">{{ definitions[status.code.value] }}</small>{% endif %}</td>
+                                <td>{{ status.emitter.label }}</td>
+                                <td>{% if status.reasonCode %}<span class="px-u-code">{{ status.reasonCode }}</span> {{ status.reasonText }}{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+
+                <h3>Ce que l’administration a reçu</h3>
+                <div class="px-split px-split--even">
+                <dl class="px-facts">
+                    <dt>Numéro</dt><dd class="px-u-code">{{ received.number }}</dd>
+                    <dt>Date d’émission</dt><dd>{{ received.issueDate ? received.issueDate|date_fr : '' }}</dd>
+                    <dt>Vendeur</dt><dd>{{ received.seller.name }} · SIREN <span class="px-u-code">{{ received.seller.siren }}</span></dd>
+                    <dt>Acheteur</dt><dd>{{ received.buyer.name }}{% if received.buyer.siren %} · SIREN <span class="px-u-code">{{ received.buyer.siren }}</span>{% endif %}</dd>
+                    {% if received.totals.taxBasisTotal %}<dt>Total HT</dt><dd class="px-u-num">{{ received.totals.taxBasisTotal|amount_eur }}</dd>{% endif %}
+                    {% if received.totals.taxTotal %}<dt>Total TVA</dt><dd class="px-u-num">{{ received.totals.taxTotal|amount_eur }}</dd>{% endif %}
+                    {% if received.totals.grandTotal %}<dt>Total TTC</dt><dd class="px-u-num"><b>{{ received.totals.grandTotal|amount_eur }}</b></dd>{% endif %}
+                </dl>
+                <twig:Px:Table caption="TVA par taux transmise">
+                    <thead><tr><th scope="col">Catégorie</th><th scope="col" class="px-u-right">Taux</th><th scope="col" class="px-u-right">Base HT</th><th scope="col" class="px-u-right">TVA</th></tr></thead>
+                    <tbody>
+                        {% for vat in received.vatBreakdown %}
+                            <tr><td class="px-u-code">{{ vat.category }}</td><td class="px-u-num">{{ vat.rate is not null ? vat.rate|percent : '' }}</td><td class="px-u-num">{{ vat.base|amount }}</td><td class="px-u-num">{{ vat.vat|amount }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+                </div>
+                <p>Statuts transmis à l’administration :
+                    {% for status in transmitted %}<span class="px-u-code">{{ status.code.value }}</span> {{ status.code.label }} le {{ status.postedOn|date_fr }}{{ loop.last ? '.' : ', ' }}{% else %}aucun.{% endfor %}
+                </p>
+
+                <details>
+                    <summary>Voir le XML déposé (CII, profil EN 16931)</summary>
+                    <pre class="px-code px-code--block">{{ xml }}</pre>
+                </details>
+            {% endblock %}
+        {% endembed %}
+    </div>
+{% endblock %}

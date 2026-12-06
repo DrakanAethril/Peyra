@@ -209,9 +209,9 @@ final class CiiRules
     private static function sirens(CiiInvoice $invoice): array
     {
         $faults = [];
-        foreach (['vendeur' => $invoice->seller->siren, 'acheteur' => $invoice->buyer->siren] as $who => $siren) {
+        foreach (['du vendeur' => $invoice->seller->siren, 'de l’acheteur' => $invoice->buyer->siren] as $who => $siren) {
             if (null !== $siren && '' !== $siren && 1 !== preg_match('/^\d{9}$/', $siren)) {
-                $faults[] = new CiiFault('G1.63', \sprintf('Le SIREN du %s, « %s », compte neuf chiffres (G1.63).', $who, $siren));
+                $faults[] = new CiiFault('G1.63', \sprintf('Le SIREN %s, « %s », compte neuf chiffres (G1.63).', $who, $siren));
             }
         }
 

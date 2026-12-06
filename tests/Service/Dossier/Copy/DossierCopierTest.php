@@ -7,6 +7,8 @@ namespace App\Tests\Service\Dossier\Copy;
 use App\Entity\Accounting\Entry;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierOwned;
+use App\Entity\EInvoicing\EInvoice;
+use App\Entity\EInvoicing\EInvoiceStatus;
 use App\Entity\EInvoicing\EInvoicingSettings;
 use App\Entity\Identity\User;
 use App\Entity\Tax\CorporateTaxReturn;
@@ -20,14 +22,18 @@ use App\Enum\Document\DocumentType;
 use App\Enum\Dossier\CopyKind;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\EInvoicing\CompanySize;
+use App\Enum\EInvoicing\LifecycleStatus;
+use App\Enum\EInvoicing\StatusEmitter;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\EntryBasis;
+use App\Enum\Sales\SalesDocumentType;
 use App\Enum\Tax\VatRegime;
 use App\Enum\ThirdParty\PaymentMethod;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\JournalRepository;
 use App\Repository\Dossier\PeriodRepository;
 use App\Repository\Payroll\EmployeeRepository;
+use App\Repository\Sales\SalesDocumentRepository;
 use App\Repository\Tax\CorporateTaxReturnRepository;
 use App\Service\Accounting\Entry\GridGroup;
 use App\Service\Accounting\Entry\GridLine;
@@ -153,6 +159,19 @@ final class DossierCopierTest extends KernelTestCase
             $einvoicing = new EInvoicingSettings($this->source);
             $einvoicing->describe(CompanySize::Small, new \DateTimeImmutable('2027-01-04'), null, 'Plateforme agréée simulée', '0238');
             $entityManager->persist($einvoicing);
+            // An invoice deposited on the simulated platform (step 6.3d; the demonstration validates no invoice, so a validated document of its sales stands for one): its row, its status and its Factur-X’s file.
+            $sale = null;
+            foreach (self::getContainer()->get(SalesDocumentRepository::class)->findOfTypes($this->source, SalesDocumentType::cases()) as $candidate) {
+                if (!$candidate->isDraft() && null !== $candidate->getNumber()) {
+                    $sale = $candidate;
+                    break;
+                }
+            }
+            \assert(null !== $sale, 'The demonstration has a validated sales document.');
+            $key = self::getContainer()->get(DossierFiles::class)->storeContents((int) $this->source->getId(), 'einvoices', 'pdf', "%PDF-1.4\n%%EOF\n");
+            $einvoice = EInvoice::issued($sale, (string) $sale->getNumber(), $sale->getDate(), '999412736', '512904331', '<rsm:CrossIndustryInvoice/>', $key, 'FX-2026-000001', new \DateTimeImmutable('2026-02-27'), $this->teacher);
+            $entityManager->persist($einvoice);
+            $entityManager->persist(new EInvoiceStatus($einvoice, LifecycleStatus::Deposited, new \DateTimeImmutable('2026-02-27'), StatusEmitter::Platform));
         });
         self::getContainer()->get(DossierDates::class)->move($this->source, new \DateTimeImmutable('2026-02-28'), $this->teacher, $at);
         $entityManager->flush();
@@ -178,12 +197,12 @@ final class DossierCopierTest extends KernelTestCase
         $export = $this->export();
         self::assertSame($export->of($this->source), $export->of($copy));
         self::assertSame(1, $report->rowsOf('pending_entry'));
-        self::assertSame(22, $report->files, 'The demonstration’s fourteen pièces of January (review 2.12a), its six of April (review 2.12b: five and a doublon), the pièce’s file and its doublon’s.');
+        self::assertSame(23, $report->files, 'The demonstration’s fourteen pièces of January (review 2.12a), its six of April (review 2.12b: five and a doublon), the pièce’s file and its doublon’s, the Factur-X deposited.');
         self::assertSame($this->source->getCompany()->getSiret(), $copy->getCompany()->getSiret());
         self::assertSame('pcg-2026', $copy->getChartCode());
         // Their files, under its own prefix.
         $files = self::getContainer()->get(DossierFiles::class);
-        self::assertSame(22, $files->deleteAll((int) $copy->getId()));
+        self::assertSame(23, $files->deleteAll((int) $copy->getId()));
     }
 
     public function testATemplateCopyLeavesThePendingWorkBehind(): void

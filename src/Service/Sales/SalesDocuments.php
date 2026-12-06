@@ -439,6 +439,26 @@ final readonly class SalesDocuments
         return $next;
     }
 
+    /**
+     * What the paper prints: the company, the customer as frozen at the validation (as they are now
+     * for a draft), the document and its totals; the new mentions (step 6.3a) - the category of the
+     * operation, the option for VAT on debits, the delivery address when it differs.
+     *
+     * @return array<string, mixed>
+     */
+    public function paper(SalesDocument $document): array
+    {
+        return [
+            'company' => $document->getDossier()->getCompany(),
+            'document' => $document,
+            'customer' => $document->getCustomerPrint() ?? self::print($document->getCustomer()),
+            'totals' => $this->totals($document),
+            'category' => $this->category($document),
+            'debits_option' => $this->debitsOption($document),
+            'delivery' => $this->deliveryToPrint($document),
+        ];
+    }
+
     /** Sent to the customer or the supplier - simulated: nothing leaves the application, the history says it went. */
     public function send(SalesDocument $document, User|string $by): void
     {
