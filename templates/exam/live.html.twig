@@ -119,7 +119,7 @@
                         {% set candidate = row.candidate %}
                         {% set time = row.time %}
                         <tr data-rows-target="row" id="exam-candidate-{{ candidate.id }}">
-                            <td class="px-u-fill px-u-nowrap">{{ candidate.student.sortName }}</td>
+                            <td class="px-u-nowrap">{{ candidate.student.sortName }}</td>
                             <td>{% if candidate.copy.state.value == 'failed' %}<twig:Px:Badge :of="candidate.copy.state" full="En échec : {{ candidate.copy.failure }}"/>{% else %}<twig:Px:Badge :of="candidate.copy.state"/>{% endif %}</td>
                             <td class="px-u-nowrap"><twig:Px:Badge :tone="row.presence.state.badgeTone">{{ row.presence.text|capitalize }}</twig:Px:Badge></td>
                             <td class="px-u-num">{{ candidate.startedAt ? candidate.startedAt|clock : '—' }}</td>

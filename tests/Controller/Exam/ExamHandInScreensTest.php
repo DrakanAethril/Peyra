@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\Exam;
 
+use App\Entity\Accounting\Journal;
+use App\Entity\Banking\BankStatement;
+use App\Enum\Accounting\JournalType;
 use App\Enum\Exam\ExamProduction;
+use App\Service\Dossier\DossierContext;
 use App\Service\Exam\ExamHandIn;
 use App\Service\Exam\ExamProductions;
+use App\Service\Shared\Money;
 use App\Service\Shared\Pdf\PdfRenderer;
 use App\Tests\Support\PreparesExam;
 use Doctrine\ORM\EntityManagerInterface;
@@ -129,6 +134,31 @@ final class ExamHandInScreensTest extends WebTestCase
         self::assertCount(2, $groups[2]->links);
         self::assertSame([], $groups[3]->links);
         self::assertSame([], $groups[6]->queries);
+    }
+
+    public function testAReconciliationStatementIsNamedByItsJournalWhenTheDossierWasNotLoaded(): void
+    {
+        [$client, $session, $candidate] = $this->prepareExam(productions: ['bank_reconciliation']);
+        $container = $client->getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $dossier = $candidate->getDossier() ?? throw new \LogicException('Made.');
+        $label = $container->get(DossierContext::class)->within($dossier, function () use ($entityManager, $dossier): string {
+            $journal = new Journal($dossier, 'BQT', 'Banque de test', JournalType::Bank, null);
+            $entityManager->persist($journal);
+            $statement = new BankStatement($dossier, $journal, 901, new \DateTimeImmutable('2026-03-01'), new \DateTimeImmutable('2026-03-31'), Money::zero(), new \DateTimeImmutable('2026-04-01'), 'test');
+            $statement->reconcile(new \DateTimeImmutable('2026-04-02'));
+            $entityManager->persist($statement);
+            $entityManager->flush();
+
+            return $journal->getLabel();
+        });
+
+        // The hand-in reads the journal of a statement through a proxy: it must be read inside the dossier's context.
+        [$session, $candidate] = $this->reloadExam($client, (int) $session->getId());
+        $groups = $container->get(ExamProductions::class)->of($session, $candidate->getDossier() ?? throw new \LogicException('Made.'));
+
+        self::assertCount(1, $groups[0]->links);
+        self::assertStringContainsString($label.' n° 901', $groups[0]->links[0]->label);
     }
 
     public function testAnExamDossiersPdfsNameTheCandidateAndTheExamAndNoOtherDoes(): void
