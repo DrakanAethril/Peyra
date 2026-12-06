@@ -1,0 +1,124 @@
+{#
+ # A Sage deposit (lot 8, step 8.4; conception § 15): while it is made, its state redrawn live (the
+ # copy's topic) and asked again every two seconds; once made, what Peyra read of the file - the
+ # entries taken, those already in the dossier of departure, those the export lacks, those set
+ # aside with their reason, the codes created, the zones ignored - and the way to the read-only
+ # dossier; failed, why, and « Relancer » for whoever may deposit.
+ #}
+{% extends 'dossier/_layout.html.twig' %}
+
+{% set rail_current = '' %}
+{% set dossier_title = 'Dépôt Sage' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Dépôt Sage · {{ deposit.fileName }}">
+        <twig:block name="badge"><twig:Px:Badge :of="deposit.state"/></twig:block>
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path('app_mission_sage', {dossier: dossier.id}) }}">Mes dépôts</twig:Px:Button>
+            {% if deposit.dossier %}<twig:Px:Button variant="primary" icon="folder-open" href="{{ path('app_dossier_dashboard', {dossier: deposit.dossier.id}) }}">Ouvrir le dépôt</twig:Px:Button>{% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <turbo-frame id="sage-deposit-progress" target="_top" class="px-stack">
+        <div hidden data-controller="live-frame" data-live-frame-frame-value="sage-deposit-progress" data-live-frame-events-value="{{ ['sage-deposit']|json_encode }}" data-live-frame-poll-value="{{ deposit.waiting ? 2000 : 0 }}"></div>
+        {% set count = report.written ~ (report.written > 1 ? ' écritures' : ' écriture') %}
+        {% if deposit.state.value == 'ready' %}
+            <twig:Px:Alert tone="success" title="Le dépôt est prêt">
+                {{ count }} de votre export {{ report.written > 1 ? 'sont reprises' : 'est reprise' }} dans le dépôt, déposé le {{ deposit.depositedAt|date('d/m/Y à H:i') }}{% if deposit.late %} (en retard){% endif %}. Votre enseignant le corrige comme une mission faite dans Peyra.
+            </twig:Px:Alert>
+        {% elseif deposit.state.value == 'failed' %}
+            <twig:Px:Alert tone="danger" title="Le dépôt n’a pas pu être fabriqué">{{ deposit.failure }}</twig:Px:Alert>
+            {% if may %}
+                <form method="post" action="{{ path('app_mission_sage_retry', {dossier: dossier.id, deposit: deposit.id}) }}" data-turbo="false">
+                    <input type="hidden" name="_token" value="{{ csrf_token('sage-deposit-' ~ dossier.id) }}">
+                    <twig:Px:Button type="submit" icon="rotate-cw">Relancer</twig:Px:Button>
+                </form>
+            {% endif %}
+        {% elseif deposit.state.value == 'replaced' %}
+            <twig:Px:Alert tone="info" title="Un dépôt plus récent a pris sa place">Ce fichier reste dans l’historique ; c’est le dernier dépôt qui est corrigé.</twig:Px:Alert>
+        {% else %}
+            <twig:Px:Alert tone="info" title="Le dépôt se fabrique">Vous pouvez quitter cette page : il continue. {{ count }} {{ report.written > 1 ? 'seront reprises' : 'sera reprise' }}.</twig:Px:Alert>
+        {% endif %}
+
+        {# A failed deposit took no entry: its figures would claim a result nobody has. #}
+        {% if deposit.state.value != 'failed' %}
+        <div class="px-kpis">
+            <twig:Px:Kpi label="Écritures reprises" :value="report.written"/>
+            <twig:Px:Kpi label="Déjà dans le dossier de départ" :value="report.present"/>
+            <twig:Px:Kpi label="Absentes de l’export" :value="report.absent" :state="report.absent > 0 ? 'alert' : null"/>
+            <twig:Px:Kpi label="Écartées" :value="report.setAside|length" :state="report.setAside is not empty ? 'alert' : null"/>
+        </div>
+        {% endif %}
+
+        {% if report.setAside is not empty %}
+            <twig:Px:Card :flush="true" title="Écartées" meta="{{ report.setAside|length }} · non reprises, comptées manquantes à la correction">
+                <twig:Px:Table caption="Les écritures de l’export écartées et leur raison">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="px-u-right">Ligne</th>
+                            <th scope="col">Journal</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Pièce</th>
+                            <th scope="col">Libellé</th>
+                            <th scope="col">Raison</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for aside in report.setAside %}
+                            <tr class="is-error">
+                                <td class="px-u-num">{{ aside.line }}</td>
+                                <td class="px-u-code">{{ aside.journal }}</td>
+                                <td>{{ aside.date|date('d/m/Y') }}</td>
+                                <td class="px-u-code">{{ aside.piece }}</td>
+                                <td class="px-u-truncate" title="{{ aside.label }}">{{ aside.label }}</td>
+                                <td>{{ aside.message }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            </twig:Px:Card>
+        {% endif %}
+
+        {% set absent = report.absentEntries|default([]) %}
+        {% if report.absent > 0 %}
+            <twig:Px:Card title="Absentes de l’export" meta="{{ report.absent }}">
+                <p class="px-u-muted">Des écritures de votre dossier ne figurent pas dans le fichier : exportez-vous bien l’exercice entier, écritures validées comprises ?</p>
+                {% if absent is not empty %}
+                    <details>
+                        <summary>Voir les écritures</summary>
+                        <twig:Px:Table caption="Les écritures du dossier absentes de l’export">
+                            <thead><tr><th scope="col">Journal</th><th scope="col">Date</th><th scope="col">Pièce</th></tr></thead>
+                            <tbody>
+                                {% for entry in absent %}<tr><td class="px-u-code">{{ entry.journal }}</td><td>{{ entry.date|date('d/m/Y') }}</td><td class="px-u-code">{{ entry.piece }}</td></tr>{% endfor %}
+                            </tbody>
+                        </twig:Px:Table>
+                        {% if report.absent > absent|length %}<p class="px-u-muted">Les {{ absent|length }} premières sont listées.</p>{% endif %}
+                    </details>
+                {% endif %}
+            </twig:Px:Card>
+        {% endif %}
+
+        {% set created = report.created %}
+        {% if created.accounts is not empty or created.thirdParties is not empty or created.journals is not empty %}
+            <twig:Px:Card title="Codes créés dans le dépôt" meta="ceux que vous avez créés dans Sage">
+                <ul class="px-stack">
+                    {% for account in created.accounts %}<li>Compte <span class="px-u-code">{{ account.number }}</span> {{ account.label }}</li>{% endfor %}
+                    {% for thirdParty in created.thirdParties %}<li>Tiers <span class="px-u-code">{{ thirdParty.code }}</span> {{ thirdParty.name }}</li>{% endfor %}
+                    {% for journal in created.journals %}<li>Journal <span class="px-u-code">{{ journal.code }}</span> {{ journal.label }}</li>{% endfor %}
+                </ul>
+            </twig:Px:Card>
+        {% endif %}
+
+        <twig:Px:Card title="Lecture du fichier" meta="{{ report.separator }} · {{ report.encoding }}">
+            <ul class="px-stack">
+                {% if report.regrouped %}<li>Les écritures de Sage ne s’équilibraient pas une à une : elles ont été regroupées par journal, date et pièce.</li>{% endif %}
+                {% if report.ignoredZones is not empty %}<li>Zones ignorées, au-delà des dix-huit du FEC : {{ report.ignoredZones|join(', ') }}.</li>{% endif %}
+                {% if not report.regrouped and report.ignoredZones is empty %}<li class="px-u-muted">Rien à signaler : le fichier est lu tel que Sage l’a écrit.</li>{% endif %}
+            </ul>
+        </twig:Px:Card>
+    </turbo-frame>
+{% endblock %}
+
+{% block facts %}<span>Dépôt Sage · <b>{{ deposit.state.label }}</b></span>{% endblock %}

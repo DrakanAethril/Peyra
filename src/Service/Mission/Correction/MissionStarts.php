@@ -10,6 +10,7 @@ use App\Entity\Mission\MissionStart;
 use App\Enum\Dossier\DistributionCopyState;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Mission\MissionStartRepository;
+use App\Repository\Mission\SageDepositRepository;
 use App\Service\Mission\AnswerKey\AnswerKeyReading;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -21,6 +22,10 @@ use Doctrine\ORM\EntityManagerInterface;
  * same dossier does not find the previous one's entries « en trop »). Two aggregated queries per
  * dossier, never a hydration: a class of thirty dossiers of 250 entries is read in well under a
  * second. A dossier still being copied keeps nothing: it is the template, the answer key's own start.
+ *
+ * A mission played on Sage (step 8.7) starts from the student's work wherever it is: the copy, and the
+ * copy's latest Sage deposit made on an earlier mission - whose export the next one carries again
+ * (each fingerprint as many times as the more of the two holds it).
  */
 final readonly class MissionStarts
 {
@@ -30,6 +35,7 @@ final readonly class MissionStarts
         private DistributionCopyRepository $copies,
         private MissionStartRepository $starts,
         private EntryRows $rows,
+        private SageDepositRepository $sageDeposits,
     ) {
     }
 
@@ -41,7 +47,12 @@ final readonly class MissionStarts
             if (DistributionCopyState::Ready !== $copy->getState() || null === $dossier) {
                 continue;
             }
-            $this->entityManager->persist(new MissionStart($assignment, $dossier, $this->entryFingerprints($dossier), $this->handledPieces($dossier), $now));
+            $entries = $this->entryFingerprints($dossier);
+            $deposit = $assignment->getMission()->isOnSage() ? $this->sageDeposits->findLatestMadeFor($dossier)?->getDossier() : null;
+            if (null !== $deposit) {
+                $entries = self::union($entries, $this->entryFingerprints($deposit));
+            }
+            $this->entityManager->persist(new MissionStart($assignment, $dossier, $entries, $this->handledPieces($dossier), $now));
         }
     }
 
@@ -58,6 +69,28 @@ final readonly class MissionStarts
     public function entryFingerprints(Dossier $dossier): array
     {
         return array_values(array_map(AnswerKeyReading::fingerprint(...), $this->rows->byId($dossier)));
+    }
+
+    /**
+     * Two lists of fingerprints as one: each as many times as the more of the two holds it.
+     *
+     * @param list<string> $first
+     * @param list<string> $second
+     *
+     * @return list<string>
+     */
+    public static function union(array $first, array $second): array
+    {
+        $left = array_count_values($first);
+        foreach ($second as $fingerprint) {
+            if (($left[$fingerprint] ?? 0) > 0) {
+                --$left[$fingerprint];
+                continue;
+            }
+            $first[] = $fingerprint;
+        }
+
+        return $first;
     }
 
     /**

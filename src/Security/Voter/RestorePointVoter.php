@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\RestorePoint;
 use App\Entity\Identity\User;
 use App\Enum\Dossier\DossierKind;
+use App\Service\Exam\ExamLocks;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -23,7 +24,9 @@ use Symfony\Component\Security\Core\Authorization\Voter\VoterInterface;
  *   The « État de départ » a distribution posed is deleted by a teacher only: the reset reads it.
  *
  * Reading the list is DossierVoter::VIEW, asked by the dossier's route. A restore point is never
- * itself a dossier one poses points on.
+ * itself a dossier one poses points on. An exam candidate's dossier takes none of the three once its
+ * candidate started (lot 6, step 6.1c: ExamLocks::refusal()); before, its author may still go back to
+ * the « État de départ ».
  *
  * @extends Voter<string, Dossier|RestorePoint>
  */
@@ -33,7 +36,7 @@ final class RestorePointVoter extends Voter
     public const string RETURN = 'RESTORE_POINT_RETURN';
     public const string DELETE = 'RESTORE_POINT_DELETE';
 
-    public function __construct(private readonly DossierVoter $dossiers, private readonly DossierRightVoter $rights)
+    public function __construct(private readonly DossierVoter $dossiers, private readonly DossierRightVoter $rights, private readonly ExamLocks $exams)
     {
     }
 
@@ -47,6 +50,7 @@ final class RestorePointVoter extends Voter
     {
         $dossier = $subject instanceof RestorePoint ? $subject->getDossier() : $subject;
         if (DossierKind::Snapshot === $dossier->getKind()
+            || null !== $this->exams->refusal($dossier)
             || VoterInterface::ACCESS_GRANTED !== $this->dossiers->vote($token, $dossier, [DossierVoter::EDIT])) {
             return false;
         }

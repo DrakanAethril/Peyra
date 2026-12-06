@@ -4,22 +4,33 @@ declare(strict_types=1);
 
 namespace App\Tests\Command\Dossier;
 
+use App\Entity\Exam\ExamCandidate;
 use App\Entity\Identity\Enrolment;
 use App\Entity\Identity\SchoolClass;
 use App\Entity\Identity\SchoolYear;
 use App\Entity\Identity\TeacherClass;
 use App\Entity\Identity\User;
+use App\Entity\Mission\SageDeposit;
+use App\Enum\Exam\ExamEventKind;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\ClassLevel;
 use App\Enum\Identity\EnrolmentOrigin;
 use App\Enum\Identity\EntryBasis;
+use App\Enum\Mission\SageDepositState;
 use App\Repository\Analytics\CostStudyRepository;
 use App\Repository\Dossier\DistributionRepository;
 use App\Repository\Dossier\DossierRepository;
+use App\Repository\Exam\ExamCandidateRepository;
+use App\Repository\Exam\ExamEventRepository;
+use App\Repository\Exam\ExamSessionRepository;
 use App\Repository\Mission\MissionAnswerKeyRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Repository\Mission\MissionProgressRepository;
+use App\Repository\Mission\SageDepositRepository;
+use App\Repository\Mission\SageMissionCorrespondenceRepository;
 use App\Service\Dossier\DossierContext;
+use App\Service\Exam\ExamLocks;
+use App\Service\Mission\AnswerKey\DemoExams;
 use App\Service\Mission\Correction\SqlCorrections;
 use App\Service\Mission\CurrentMission;
 use App\Service\Regulatory\RegulatorySync;
@@ -32,7 +43,8 @@ use Symfony\Component\Console\Tester\CommandTester;
 /**
  * app:dev:dossiers gives each student placed this year their own Menuiserie Vasseur, once, through a
  * distribution whose author is the class's teacher (review 2.12a): never a distribution nobody follows;
- * the distribution plays the mission of lot 2 with its answer key (review 2.12b).
+ * the distribution plays the mission of lot 2 with its answer key (review 2.12b); a first-year class
+ * also plays « Avril sur Sage » on a second distribution (step 8.9).
  */
 final class DevDossiersCommandTest extends KernelTestCase
 {
@@ -47,7 +59,8 @@ final class DevDossiersCommandTest extends KernelTestCase
         $year->markCurrent();
         $class = new SchoolClass($year, 'BTS CG 1', ClassLevel::First, $at);
         $manon = new User('uid:manon', 'manon.chevalier', 'Manon Chevalier', AccountKind::Student, EntryBasis::StudentGroup, ['student', 'cg-1'], $at);
-        foreach ([$year, $class, $manon, new Enrolment($manon, $class, EnrolmentOrigin::Directory, $at, null)] as $entity) {
+        $nathan = new User('uid:nathan', 'nathan.roux', 'Nathan Roux', AccountKind::Student, EntryBasis::StudentGroup, ['student', 'cg-1'], $at);
+        foreach ([$year, $class, $manon, $nathan, new Enrolment($manon, $class, EnrolmentOrigin::Directory, $at, null), new Enrolment($nathan, $class, EnrolmentOrigin::Directory, $at, null)] as $entity) {
             $entityManager->persist($entity);
         }
         $entityManager->flush();
@@ -64,37 +77,57 @@ final class DevDossiersCommandTest extends KernelTestCase
         $entityManager->persist(new TeacherClass($durand, $class, $at, null));
         $entityManager->flush();
         self::assertSame(0, $tester->execute([]));
-        self::assertStringContainsString('1 dossier créé', $tester->getDisplay());
+        // Each student's Menuiserie Vasseur, then a second one for « Avril sur Sage » (step 8.9).
+        self::assertStringContainsString('4 dossiers créés', $tester->getDisplay());
+        self::assertStringContainsString('Mission « Avril sur Sage » donnée à BTS CG 1 (Vasseur sur Sage)', $tester->getDisplay());
         self::assertSame(0, $tester->execute([]));
         self::assertStringContainsString('Chaque étudiant placé a déjà son dossier', $tester->getDisplay());
+        self::assertStringNotContainsString('donnée', $tester->getDisplay(), 'Run twice, it gives nothing again.');
 
         $manon = $entityManager->find(User::class, $manon->getId()) ?? throw new \LogicException('Manon exists.');
         $dossiers = self::getContainer()->get(DossierRepository::class)->findForStudent($manon);
-        self::assertCount(1, $dossiers);
+        self::assertCount(2, $dossiers);
         self::assertSame($year->getId(), $dossiers[0]->getSchoolYear()?->getId(), 'The install clears the entity manager: compared by id.');
         self::assertTrue($dossiers[0]->getSourceTemplate()?->isTemplate());
-        $distributions = self::getContainer()->get(DistributionRepository::class)->findAll();
-        self::assertCount(1, $distributions);
+        $distributions = self::getContainer()->get(DistributionRepository::class)->findBy([], ['id' => 'ASC']);
+        self::assertCount(2, $distributions);
         self::assertSame('prof.durand', $distributions[0]->getAuthor()?->getLogin(), 'The class’s teacher follows it.');
 
         // Review 2.12b: the mission of lot 2 (mission.yaml) given once, its answer key played - the
         // five invoices of April posted, the doublon set aside -, the dossier moved to 10/04/2026,
         // and the first student of the class handing it in after playing it well.
-        $assignments = self::getContainer()->get(MissionAssignmentRepository::class)->findAll();
-        self::assertCount(1, $assignments);
+        $assignments = self::getContainer()->get(MissionAssignmentRepository::class)->findBy([], ['id' => 'ASC']);
+        self::assertCount(2, $assignments);
         self::assertSame('Avril, de la pièce à l’écriture', $assignments[0]->getMission()->getTitle());
         $answerKey = self::getContainer()->get(MissionAnswerKeyRepository::class)->findOneByMission($assignments[0]->getMission());
         self::assertTrue($answerKey?->isRecorded());
         self::assertCount(5, $answerKey->getEntries());
         self::assertSame('2026-04-10', $dossiers[0]->getDossierDate()->format('Y-m-d'));
         self::assertTrue(self::getContainer()->get(MissionProgressRepository::class)->findOneFor($assignments[0], $dossiers[0])?->isSubmitted());
+
+        // Step 8.9: « Avril sur Sage » on the second distribution, its answer key imported from the right
+        // export; Manon deposited the right export, the teacher the one with errors for Nathan through the
+        // batch; the sawmill SCIEHF decided as F0001, then both deposits read again with it.
+        $sage = $assignments[1];
+        self::assertSame(['Avril sur Sage', true, $distributions[1]->getId()], [$sage->getMission()->getTitle(), $sage->getMission()->isOnSage(), $sage->getDistribution()->getId()]);
+        self::assertCount(5, self::getContainer()->get(MissionAnswerKeyRepository::class)->findOneByMission($sage->getMission())?->getEntries() ?? []);
+        $deposits = self::getContainer()->get(SageDepositRepository::class)->findLatestOfMission((int) $sage->getMission()->getId());
+        usort($deposits, static fn (SageDeposit $a, SageDeposit $b): int => strcmp($a->getCopy()->getOwner()?->getLogin() ?? '', $b->getCopy()->getOwner()?->getLogin() ?? ''));
+        self::assertSame([['manon.chevalier', 'manon.chevalier', SageDepositState::Ready], ['nathan.roux', 'prof.durand', SageDepositState::Ready]], array_map(static fn (SageDeposit $deposit): array => [$deposit->getCopy()->getOwner()?->getLogin(), $deposit->getDepositedBy()->getLogin(), $deposit->getState()], $deposits));
+        $report = $deposits[1]->getReport();
+        self::assertSame([5, []], [$report['written'], $report['created']['thirdParties']], 'SCIEHF is F0001 after the reimport: nothing created.');
+        self::assertCount(1, self::getContainer()->get(SageMissionCorrespondenceRepository::class)->findOfMission($sage->getMission()));
+        self::assertSame('2026-04-10', $deposits[0]->getCopy()->getDossierDate()->format('Y-m-d'));
     }
 
     /**
      * Review 5.8: a second-year class plays the two missions of lot 5 (second_year_missions.yaml) instead
      * of lot 2's - the SQL mission, then the costs, the latest given; their answer keys recorded (the
      * three queries; the study written in the copy); the first student hands both in, the second keeps
-     * missions.md's threshold and misses two queries of three, which the correction counts as gaps.
+     * missions.md's threshold and misses two queries of three, which the correction counts as gaps. Then
+     * the class sits the two mock exams of lot 6 (exams.yaml, step 6.5a): E42 started three hours ago and
+     * finished - Camille at + 33 % from her fiche, Nathan's six minutes of cut and five given back, one
+     * hand-in, the others' deadlines written -, E5 prepared and waiting for its start.
      */
     public function testTheSecondYearPlaysTheMissionsOfLotFive(): void
     {
@@ -107,17 +140,21 @@ final class DevDossiersCommandTest extends KernelTestCase
         $class = new SchoolClass($year, 'BTS CG 2', ClassLevel::Second, $at);
         $lea = new User('uid:lea', 'lea.boyer', 'Léa Boyer', AccountKind::Student, EntryBasis::StudentGroup, ['student', 'cg-2'], $at);
         $camille = new User('uid:camille', 'camille.dufour', 'Camille Dufour', AccountKind::Student, EntryBasis::StudentGroup, ['student', 'cg-2'], $at);
+        $nathan = new User('uid:nathan', 'nathan.mercier', 'Nathan Mercier', AccountKind::Student, EntryBasis::StudentGroup, ['student', 'cg-2'], $at);
         $martin = new User('uid:martin', 'prof.martin', 'Jean-Pierre Martin', AccountKind::Teacher, EntryBasis::TeacherGroup, ['teacher', 'cg-2'], $at);
-        foreach ([$year, $class, $lea, $camille, $martin, new Enrolment($lea, $class, EnrolmentOrigin::Directory, $at, null), new Enrolment($camille, $class, EnrolmentOrigin::Directory, $at, null), new TeacherClass($martin, $class, $at, null)] as $entity) {
+        foreach ([$year, $class, $lea, $camille, $nathan, $martin, new Enrolment($lea, $class, EnrolmentOrigin::Directory, $at, null), new Enrolment($camille, $class, EnrolmentOrigin::Directory, $at, null), new Enrolment($nathan, $class, EnrolmentOrigin::Directory, $at, null), new TeacherClass($martin, $class, $at, null)] as $entity) {
             $entityManager->persist($entity);
         }
         $entityManager->flush();
+        $before = new \DateTimeImmutable();
         self::assertSame(0, $tester->execute([]));
+        $after = new \DateTimeImmutable();
         self::assertStringContainsString('Mission « Coût de revient et seuil de rentabilité » donnée à BTS CG 2', $tester->getDisplay());
 
         $assignments = self::getContainer()->get(MissionAssignmentRepository::class)->findBy([], ['id' => 'ASC']);
         // Then the year's template with the two missions of lot 3 (review 3.9), a distribution of its own.
-        self::assertSame(['Requêtes SQL sur le dossier', 'Coût de revient et seuil de rentabilité', 'TVA du mois', 'Travaux d’inventaire et clôture'], array_map(static fn ($assignment): string => $assignment->getMission()->getTitle(), $assignments));
+        // Then the two mock exams of lot 6 (step 6.5a), each its own distribution and assignment.
+        self::assertSame(['Requêtes SQL sur le dossier', 'Coût de revient et seuil de rentabilité', 'TVA du mois', 'Travaux d’inventaire et clôture', 'Épreuve blanche E42 : clôture de mars', 'Épreuve blanche E5 : analyse et prévisions 2026'], array_map(static fn ($assignment): string => $assignment->getMission()->getTitle(), $assignments));
         $answerKeys = self::getContainer()->get(MissionAnswerKeyRepository::class);
         self::assertCount(3, $answerKeys->findOneByMission($assignments[0]->getMission())?->getQueries() ?? []);
         $copy = $answerKeys->findOneByMission($assignments[1]->getMission())?->getDossier() ?? throw new \LogicException('The answer key is played.');
@@ -149,6 +186,73 @@ final class DevDossiersCommandTest extends KernelTestCase
         $kept = array_map(static fn (mixed $value): mixed => \is_string($value) ? unserialize($value) : $value, array_values($pool->getValues()));
         self::assertSame([0, 2], $kept, 'Both copies are handed in: both counts are kept.');
         self::assertSame(2, $corrections->missesOf($assignments[0], $leaDossier), 'Read back from what was kept.');
+
+        $this->assertTheMockExams($tester, $class, $before, $after);
+    }
+
+    /**
+     * The two mock exams of exams.yaml as app:dev:dossiers leaves them (step 6.5a). The command reads
+     * its clock somewhere between $before and $after - four minutes apart in CI, where a bound read
+     * after the run failed (step 6.5b).
+     */
+    private function assertTheMockExams(CommandTester $tester, SchoolClass $class, \DateTimeImmutable $before, \DateTimeImmutable $after): void
+    {
+        $container = self::getContainer();
+        $container->get(EntityManagerInterface::class)->clear();
+        $container->get(ExamLocks::class)->reset();
+        $sessions = $container->get(ExamSessionRepository::class);
+        $e42 = $sessions->findOneByPrepareKey(DemoExams::prepareKey('e42', $class)) ?? throw new \LogicException('E42 is prepared.');
+        $e5 = $sessions->findOneByPrepareKey(DemoExams::prepareKey('e5', $class)) ?? throw new \LogicException('E5 is prepared.');
+        self::assertSame(['Épreuve blanche E42', 'Épreuve blanche E5'], [$e42->getTitle(), $e5->getTitle()]);
+        $answerKeys = $container->get(MissionAnswerKeyRepository::class);
+        $key42 = $answerKeys->findOneByMission($e42->getMission());
+        self::assertTrue($key42?->isRecorded());
+        self::assertCount(2, $key42->getEntries(), 'The bank’s commission and the liquidation of March’s VAT.');
+        self::assertCount(1, $key42->getQueries());
+        self::assertSame([0, 1], [\count($answerKeys->findOneByMission($e5->getMission())?->getEntries() ?? []), \count($answerKeys->findOneByMission($e5->getMission())?->getQueries() ?? [])]);
+
+        $now = new \DateTimeImmutable();
+        $candidates = [];
+        foreach ($container->get(ExamCandidateRepository::class)->findBySession($e42) as $candidate) {
+            $candidates[$candidate->getStudent()->getLogin()] = $candidate;
+        }
+        self::assertCount(3, $candidates);
+        foreach ($candidates as $candidate) {
+            self::assertTrue(ExamLocks::timeOf($candidate, $now)->isFinished(), $candidate->getStudent()->getLogin().' is done.');
+            self::assertNotNull($candidate->getSettledAt(), 'Every end is written.');
+            $started = $candidate->getStartedAt()?->getTimestamp() ?? 0;
+            self::assertGreaterThanOrEqual($before->getTimestamp() - 180 * 60 - 60, $started, 'Started three hours before the installation, to the minute.');
+            self::assertLessThanOrEqual($after->getTimestamp() - 180 * 60, $started, 'Started three hours before the installation, to the minute.');
+        }
+        // Camille's extra time is her fiche's; ranked first here, she plays the answer and hands in.
+        self::assertSame([33, 33], [$candidates['camille.dufour']->getExtraTimePercent(), $candidates['camille.dufour']->getStudent()->getExtraTimePercent()]);
+        self::assertSame(['camille.dufour'], array_keys(array_filter($candidates, static fn (ExamCandidate $candidate): bool => null !== $candidate->getSubmittedAt())));
+        self::assertSame([[5, 'Coupure du réseau de son poste, signalée en salle : temps rendu.']], array_map(static fn ($extension): array => [$extension->getMinutes(), $extension->getReason()], $candidates['nathan.mercier']->getExtensions()));
+        self::assertSame(125 * 60, (ExamLocks::timeOf($candidates['nathan.mercier'], $now)->deadline ?? 0) - ($candidates['nathan.mercier']->getStartedAt()?->getTimestamp() ?? 0), 'Two hours and the five minutes given back.');
+
+        $events = $container->get(ExamEventRepository::class)->findBySession($e42);
+        $count = static fn (ExamEventKind $kind): int => \count(array_filter($events, static fn ($event): bool => $kind === $event->getKind()));
+        self::assertSame(
+            ['prepared' => 1, 'copies' => 3, 'started' => 1, 'first seen' => 3, 'seen again' => 1, 'extended' => 1, 'submitted' => 1, 'time up' => 2],
+            ['prepared' => $count(ExamEventKind::Prepared), 'copies' => $count(ExamEventKind::CopyReady), 'started' => $count(ExamEventKind::Started), 'first seen' => $count(ExamEventKind::FirstSeen), 'seen again' => $count(ExamEventKind::SeenAgain), 'extended' => $count(ExamEventKind::Extended), 'submitted' => $count(ExamEventKind::Submitted), 'time up' => $count(ExamEventKind::TimeUp)],
+        );
+        $seenAgain = array_values(array_filter($events, static fn ($event): bool => ExamEventKind::SeenAgain === $event->getKind()))[0];
+        self::assertSame(['nathan.mercier', 6], [$seenAgain->getCandidate()?->getStudent()->getLogin(), $seenAgain->getDetails()['minutes'] ?? null]);
+
+        // The query: right for Camille, the lettering forgotten for Léa.
+        $corrections = $container->get(SqlCorrections::class);
+        self::assertSame(0, SqlCorrections::misses($corrections->compare($e42->getAssignment(), $candidates['camille.dufour']->getDossier() ?? throw new \LogicException('Made.'))));
+        self::assertSame(1, SqlCorrections::misses($corrections->compare($e42->getAssignment(), $candidates['lea.boyer']->getDossier() ?? throw new \LogicException('Made.'))));
+
+        // E5 waits for its start, every copy made.
+        foreach ($container->get(ExamCandidateRepository::class)->findBySession($e5) as $candidate) {
+            self::assertFalse($candidate->hasStarted());
+            self::assertNotNull($candidate->getDossier());
+        }
+
+        // Run again, nothing is prepared twice.
+        self::assertSame(0, $tester->execute([]));
+        self::assertStringNotContainsString('préparée', $tester->getDisplay());
     }
 
     /**

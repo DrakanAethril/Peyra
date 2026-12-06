@@ -14,6 +14,7 @@
 {% endblock %}
 
 {% block page %}
+<div class="px-stack">
     <div class="px-split px-split--even">
         <twig:Px:Card title="Positionnement">
             {% if received is null %}
@@ -29,8 +30,9 @@
         </twig:Px:Card>
         <twig:Px:Card title="Vos écarts" meta="{{ gaps ? gaps.gaps|length : 0 }}">
             {% if gaps is null %}
-                <p class="px-u-muted">Cette mission n’a pas de comparaison automatique.</p>
+                <p class="px-u-muted">{{ assignment.mission.onSage ? 'Aucun export Sage déposé : votre travail n’a pas été comparé.' : 'Cette mission n’a pas de comparaison automatique.' }}</p>
             {% else %}
+                {% if gaps.sage %}<p class="px-u-muted">Mission réalisée sur Sage : seules les écritures de votre dernier dépôt sont comparées.</p>{% endif %}
                 <p class="px-u-muted">
                     {{ gaps.conforming }} écriture{{ gaps.conforming > 1 ? 's' }} conforme{{ gaps.conforming > 1 ? 's' }} sur {{ gaps.expected }}{% if gaps.toFind > 0 %} · erreurs repérées : {{ gaps.spotted }} sur {{ gaps.toFind }}{% endif %}.
                 </p>
@@ -42,4 +44,10 @@
             {% endif %}
         </twig:Px:Card>
     </div>
+    {% if gaps and gaps.setAside is not empty %}
+        <twig:Px:Card title="Écartées de votre dépôt" meta="{{ gaps.setAside|length }} · comptées manquantes">
+            <twig:Px:Checks :items="gaps.setAside|map(aside => {state: 'warning', text: aside.piece ~ ' · ' ~ aside.label ~ ' : ' ~ aside.message})"/>
+        </twig:Px:Card>
+    {% endif %}
+</div>
 {% endblock %}

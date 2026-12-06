@@ -7,7 +7,9 @@ namespace App\Twig;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Mission\Mission;
 use App\Entity\Mission\MissionAssignment;
+use App\Entity\Mission\SageDeposit;
 use App\Enum\Mission\MissionModule;
+use App\Repository\Mission\SageDepositRepository;
 use App\Service\Mission\AnswerKey\AnswerKeyStatus;
 use App\Service\Mission\Correction\StudentCorrection;
 use App\Service\Mission\MissionModuleAccess;
@@ -21,11 +23,12 @@ use Twig\Attribute\AsTwigFunction;
  * MissionModuleAccess); `mission_play(dossier)`: the mission banner and panel of the dossier, null
  * without a mission (step 2.9b, MissionPlay); `answer_key_mission(dossier)`: the mission a teacher's
  * answer key copy belongs to (its ribbon); `mission_correction_published(assignment, dossier)`: whether
- * the dossier's correction is published (step 2.11b, the panel's link to « Ma correction »).
+ * the dossier's correction is published (step 2.11b, the panel's link to « Ma correction »);
+ * `sage_deposit_of(dossier)`: the Sage deposit a read-only deposit dossier is (step 8.4, its ribbon).
  */
 final readonly class MissionExtension
 {
-    public function __construct(private MissionModuleAccess $access, private MissionPlay $play, private AnswerKeyStatus $answerKeys, private ClockInterface $clock, private StudentCorrection $correction)
+    public function __construct(private MissionModuleAccess $access, private MissionPlay $play, private AnswerKeyStatus $answerKeys, private ClockInterface $clock, private StudentCorrection $correction, private SageDepositRepository $deposits)
     {
     }
 
@@ -51,5 +54,11 @@ final readonly class MissionExtension
     public function correctionPublished(MissionAssignment $assignment, Dossier $dossier): bool
     {
         return $assignment->isCorrectionPublished() && $this->correction->isPublishedFor($assignment, $dossier);
+    }
+
+    #[AsTwigFunction('sage_deposit_of')]
+    public function sageDepositOf(Dossier $dossier): ?SageDeposit
+    {
+        return $this->deposits->findOneByDepositDossier($dossier);
     }
 }

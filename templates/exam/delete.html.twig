@@ -1,0 +1,55 @@
+{#
+ # Supprimer une épreuve (lot 6, step 6.1a; design-ux.md § 6.2), before any start: the récapitulatif of
+ # what goes - its distribution and the candidates' dossiers, its journal - and what stays - the mission,
+ # the template, a line of the audit trail -, then its title typed.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set class = session.schoolClass %}
+{% set classes_tab = 'year' %}
+{% set classes_title = 'Supprimer ' ~ session.title %}
+{% set switcher_class = class %}
+
+{% block page_head %}
+    {% set exam_trail = [
+        {label: 'Classes', href: path('app_teacher_classes')},
+        {label: session.schoolClass.name, href: path('app_teacher_class', {id: session.schoolClass.id})},
+        {label: 'Épreuves', href: path('app_teacher_class_exams', {id: session.schoolClass.id})},
+        {label: session.title, href: path('app_exam', {id: session.id})},
+    ] %}
+    {% set exam_trail = exam_trail|merge([{label: 'Supprimer', href: path('app_exam_delete', {id: session.id})}]) %}
+    <twig:Px:PageHead title="Supprimer l’épreuve" :trail="exam_trail">
+        <twig:block name="actions">
+            <twig:Px:Button variant="quiet" href="{{ path('app_exam', {id: session.id}) }}">Annuler</twig:Px:Button>
+            <twig:Px:Button type="submit" variant="danger" form="exam-delete" icon="trash-2">Supprimer l’épreuve</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-split">
+        <twig:Px:Card title="Ce qui sera supprimé" meta="sans retour possible">
+            <ul class="px-recap">
+                <li>L’épreuve « {{ session.title }} », ses <b>{{ candidates }}</b> {{ candidates > 1 ? 'candidats' : 'candidat' }} et son journal.</li>
+                <li>{% if dossiers > 0 %}Les <b>{{ dossiers }}</b> {{ dossiers > 1 ? 'copies déjà faites' : 'copie déjà faite' }} du modèle, avec leur état de départ.{% else %}Aucun dossier : aucune copie n’est encore faite.{% endif %}</li>
+            </ul>
+        </twig:Px:Card>
+        <twig:Px:Card title="Ce qui reste">
+            <ul class="px-recap">
+                <li>La mission « {{ session.mission.title }} » et son dossier modèle : ils ne sont pas touchés.</li>
+                <li>Une ligne de la piste d’audit qui dit cette suppression.</li>
+            </ul>
+        </twig:Px:Card>
+    </div>
+
+    <form method="post" action="{{ path('app_exam_delete', {id: session.id}) }}" id="exam-delete" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('exam-delete-' ~ session.id) }}">
+        <twig:Px:Card title="Confirmer">
+            <twig:Px:Field id="confirmTitle" label="Tapez « {{ session.title }} » pour supprimer cette épreuve" :required="true" :error="error">
+                <twig:Px:Input id="confirmTitle" value="{{ typed }}" :required="true" :error="error" autocomplete="off" spellcheck="false" :autofocus="true"/>
+            </twig:Px:Field>
+        </twig:Px:Card>
+    </form>
+{% endblock %}
+
+{% block facts %}<span>{{ class.label }}</span><span>Candidats · <b>{{ candidates }}</b></span>{% endblock %}

@@ -1,0 +1,77 @@
+{#
+ # After the exam (lot 6, step 6.1e; design-ux.md § 4.11, step 6, gabarit L), its author's: each candidate's
+ # end - handed in at, or time over -, the time granted, the frozen dossier, its productions to print and the
+ # hand-in PDF made on request. A candidate who never started has none.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set classes_tab = 'year' %}
+{% set classes_title = 'Après l’épreuve · ' ~ session.title %}
+{% set switcher_class = class %}
+
+{% block page_head %}
+    {% set exam_trail = [
+        {label: 'Classes', href: path('app_teacher_classes')},
+        {label: class.name, href: path('app_teacher_class', {id: class.id})},
+        {label: 'Épreuves', href: path('app_teacher_class_exams', {id: class.id})},
+        {label: session.title, href: path('app_exam', {id: session.id})},
+        {label: 'Après l’épreuve', href: path('app_exam_after', {id: session.id})},
+    ] %}
+    <twig:Px:PageHead title="Après l’épreuve · {{ session.title }}" :trail="exam_trail">
+        <twig:block name="badge"><twig:Px:Badge :of="session.kind"/></twig:block>
+        <twig:block name="actions">
+            <twig:Px:Button variant="quiet" icon="file-text" href="{{ path('app_exam', {id: session.id}) }}">Fiche de l’épreuve</twig:Px:Button>
+            <twig:Px:Button variant="quiet" icon="history" href="{{ path('app_exam_journal', {id: session.id}) }}">Journal</twig:Px:Button>
+            <twig:Px:Button variant="primary" icon="check" href="{{ path('app_mission_correction', {id: session.assignment.id}) }}">Corriger</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <twig:Px:Card :flush="true" title="Candidats" meta="sujet « {{ session.mission.title }} » · le rendu PDF se fait à la demande, depuis le dossier figé">
+        <twig:Px:Table caption="La fin de chaque candidat, son dossier et son rendu" :rows="true">
+            <thead><tr>
+                <th scope="col">Candidat</th>
+                <th scope="col">Fin</th>
+                <th scope="col">Temps accordé</th>
+                <th scope="col">Dossier figé</th>
+                <th scope="col">Productions</th>
+                <th scope="col">Rendu</th>
+                <th scope="col">Gel</th>
+            </tr></thead>
+            <tbody>
+                {% for row in lines %}
+                    {% set candidate = row.candidate %}
+                    <tr data-rows-target="row">
+                        <td class="px-u-fill">{{ candidate.student.displayName }}</td>
+                        <td class="px-u-nowrap">
+                            {% if row.time.finished and row.ended %}{{ row.time.submitted ? 'Rendu' : 'Temps écoulé' }} à {{ row.ended|clock }}
+                            {% elseif candidate.absentAt %}Absent
+                            {% elseif row.time.waiting %}Jamais démarré
+                            {% else %}En cours{% endif %}
+                        </td>
+                        <td class="px-u-nowrap">{{ row.granted }}</td>
+                        <td>{% if row.dossier %}<a class="px-link" href="{{ path('app_dossier_dashboard', {dossier: row.dossier.id}) }}">Ouvrir</a>{% else %}<span class="px-u-muted">—</span>{% endif %}</td>
+                        <td class="px-u-nowrap">{% if row.dossier and row.time.finished %}<a class="px-link" href="{{ path('app_exam_productions', {dossier: row.dossier.id}) }}">Productions à imprimer</a>{% else %}<span class="px-u-muted">—</span>{% endif %}</td>
+                        <td class="px-u-nowrap">{% if row.time.finished and candidate.hasStarted %}<a class="px-link" href="{{ path('app_exam_handin', {id: session.id, candidate: candidate.id}) }}" target="_blank" rel="noopener" data-turbo="false">Rendu (PDF)</a>{% else %}<span class="px-u-muted">—</span>{% endif %}</td>
+                        <td>
+                            {% for copy in row.copies %}<div><a class="px-link" href="{{ path('app_dossier_dashboard', {dossier: copy.id}) }}">Copie de travail{{ row.copies|length > 1 ? ' ' ~ loop.index }}</a></div>{% endfor %}
+                            {% if row.time.finished and candidate.hasStarted and row.dossier %}
+                                <div class="px-cluster" data-controller="confirm-bar">
+                                    <div data-confirm-bar-target="actions"><twig:Px:Button variant="quiet" size="sm" icon="lock-open" data-action="confirm-bar#open">Lever le gel</twig:Px:Button></div>
+                                    <form class="px-confirmbar" method="post" action="{{ path('app_exam_unfreeze', {id: session.id, candidate: candidate.id}) }}" role="alertdialog" aria-label="Lever le gel du dossier de {{ candidate.student.displayName }}" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+                                        <p>Faire une copie de travail du dossier figé ? L’original reste figé et c’est lui que la correction lit.</p>
+                                        <input type="text" class="px-input" name="reason" required maxlength="200" autocomplete="off" placeholder="Motif (obligatoire)" aria-label="Motif" data-confirm-bar-target="confirm">
+                                        <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                                        <twig:Px:Button type="submit" variant="primary">Lever le gel</twig:Px:Button>
+                                    </form>
+                                </div>
+                            {% elseif not row.copies %}<span class="px-u-muted">—</span>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    </twig:Px:Card>
+{% endblock %}

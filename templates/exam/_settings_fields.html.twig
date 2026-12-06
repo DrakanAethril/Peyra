@@ -1,0 +1,18 @@
+{#
+ # The level, the behaviour, the documents allowed and the productions expected of an exam (lot 6, step
+ # 6.1a), shared by « Nouvelle épreuve » and the sheet. Takes `form` (level, behaviour, documents,
+ # productions as values), `errors`, `levels`, `behaviours`, `productions`.
+ #}
+<div class="px-fieldgrid">
+    <twig:Px:Field id="level" label="Niveau d’assistance" :required="true" hint="Celui de l’épreuve l’emporte sur le niveau propre de chaque candidat. « Aucun filet » coupe les calculs de l’outil." :error="errors.level ?? null">
+        <twig:Px:Select id="level" placeholder="Choisir un niveau…" :options="levels" value="{{ form.level }}" :required="true" hint="1" :error="errors.level ?? null"/>
+    </twig:Px:Field>
+    <twig:Px:Field id="behaviour" label="Comportement comptable des modules" :required="true" hint="« Laisser saisir » : aucune écriture proposée, le candidat la saisit." :error="errors.behaviour ?? null">
+        <twig:Px:Select id="behaviour" placeholder="Choisir un comportement…" :options="behaviours" value="{{ form.behaviour }}" :required="true" hint="1" :error="errors.behaviour ?? null"/>
+    </twig:Px:Field>
+    <twig:Px:Field id="documents" label="Documents autorisés" hint="Affichés aux candidats, par exemple « calculatrice, plan comptable papier »." :error="errors.documents ?? null" class="px-fieldgrid__full">
+        <twig:Px:Input id="documents" value="{{ form.documents }}" hint="1" :error="errors.documents ?? null" maxlength="500"/>
+    </twig:Px:Field>
+</div>
+<p class="px-u-muted">La saisie guidée est toujours fermée pendant une épreuve.</p>
+<twig:Px:CheckGroup legend="Productions attendues" name="production" :options="productions|map(p => {value: p.value, label: p.label, checked: p.value in form.productions})"/>

@@ -1,0 +1,3 @@
+{# The frozen ribbon's words (lot 6, step 6.1b; design-ux.md § 4.11, step 5): « Épreuve terminée le 04/12/2026 à 16 h 02 · dossier figé ». #}
+{%- set ended_at = date(dossier_exam.time.endedAt) -%}
+{{ dossier_exam.session.kind.label }} terminée le {{ ended_at|date_fr }} à {{ ended_at|clock }}{{ dossier_exam.time.submitted ? ' (travail rendu)' : ' (temps écoulé)' }} · dossier figé

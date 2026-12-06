@@ -12,8 +12,11 @@ use App\Enum\Mission\MissionTaskCheck;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Repository\Mission\MissionCommentRepository;
 use App\Repository\Mission\MissionProgressRepository;
+use App\Repository\Mission\SageDepositRepository;
 use App\Security\Voter\DossierVoter;
+use App\Security\Voter\SageDepositVoter;
 use App\Service\Mission\CurrentMission;
+use App\Service\Mission\Sage\SageDepositTarget;
 use App\Service\Shared\Assistance\StudentAssistanceLevels;
 use Symfony\Bundle\SecurityBundle\Security;
 
@@ -33,6 +36,7 @@ final readonly class MissionPlay
         private MissionDetections $detections,
         private MissionCommentRepository $comments,
         private StudentAssistanceLevels $levels,
+        private SageDepositRepository $deposits,
         private Security $security,
     ) {
     }
@@ -46,6 +50,8 @@ final readonly class MissionPlay
         $mission = $assignment->getMission();
         $progress = $this->progresses->findOneFor($assignment, $dossier);
         $me = $this->security->getUser();
+        $onSage = $mission->isOnSage();
+        $canPlay = $me instanceof User && $me->isStudent() && $this->security->isGranted(DossierVoter::EDIT, $dossier);
 
         return new MissionPlayView(
             $mission,
@@ -55,8 +61,11 @@ final readonly class MissionPlay
             $progress,
             $this->levels->for($dossier),
             null === $progress?->getSubmittedAt() && $assignment->getDueAt() < $now,
-            $me instanceof User && $me->isStudent() && $this->security->isGranted(DossierVoter::EDIT, $dossier),
+            $canPlay,
             $this->comments->findFor($assignment, $dossier),
+            $onSage,
+            $onSage && $canPlay && $this->security->isGranted(SageDepositVoter::DEPOSIT, new SageDepositTarget($assignment, $dossier)),
+            $onSage ? $this->deposits->findLatestFor($assignment, $dossier) : null,
         );
     }
 

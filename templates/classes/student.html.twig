@@ -2,7 +2,7 @@
  # Fiche étudiant (design-ux.md § 3.3, gabarit F): the enrolments year by year, the groups read
  # when the account was created, « Changer de classe » for the current year with the reminder that
  # the dossiers do not move; the dossiers of every year, « Ouvrir le dossier » in a new tab (design-ux.md
- # § 2.4); « Aménagements »: their own assistance level (step 2.8). Missions and positioning join it
+ # § 2.4); « Aménagements »: their own assistance level (step 2.8) and their extra time for an exam (step 6.1a). Missions and positioning join it
  # with their lots.
  #}
 {% extends 'classes/_layout.html.twig' %}
@@ -70,6 +70,9 @@
                 <twig:Px:Segmented legend="Niveau d’assistance propre" name="level" value="{{ student.assistanceLevel ? student.assistanceLevel.value : 'mission' }}"
                     hint="Il l’emporte sur celui de chaque mission. Sans mission, l’étudiant travaille en avertissements."
                     :options="[{value: 'mission', label: 'Celui de la mission'}]|merge(assistance_levels|map(l => {value: l.value, label: l.label}))"/>
+                <twig:Px:Field id="extra" label="Temps majoré (%)" hint="Pour une épreuve : 33 pour un tiers-temps ; vide pour aucun. Proposé à la préparation d’une épreuve, modifiable par candidat.">
+                    <twig:Px:Input id="extra" value="{{ student.extraTimePercent ?? '' }}" size="sm" hint="1" inputmode="numeric" maxlength="3" autocomplete="off"/>
+                </twig:Px:Field>
                 <div class="px-cluster">
                     <twig:Px:Button type="submit" variant="secondary" shortcut="F10">Enregistrer</twig:Px:Button>
                 </div>

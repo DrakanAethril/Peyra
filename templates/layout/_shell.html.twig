@@ -3,10 +3,10 @@
  # design-ux.md §§ 2.1 and 2.4). Included by layout/pgi.html.twig and layout/teacher.html.twig with
  # the parts already rendered: rail, rail_foot, context_bar, topbar_start, topbar_search,
  # topbar_end, module_tabs, page_head, page_banner (optional, the page's first line), page, status, foot (HTML; a foot replaces the status bar), status_keys (list of {combo, verb}),
- # rail_home (the brand's link), rail_label.
+ # rail_home (the brand's link), rail_label, shell_class (optional, a modifier of the shell).
  #}
 <a class="px-skip" href="#main">Aller au contenu</a>
-<div class="px-shell">
+<div class="px-shell{{ (shell_class ?? '') ? ' ' ~ shell_class : '' }}">
     <twig:Px:Rail :home="rail_home" :state="app.request.cookies.get('px_rail')" :label="rail_label">
         {{ rail }}
         <twig:block name="foot">{{ rail_foot }}</twig:block>

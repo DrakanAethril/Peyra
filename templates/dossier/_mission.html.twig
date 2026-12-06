@@ -4,10 +4,13 @@
  # per task (done, current, to do). The task's text opens the panel (Alt+M): the statement, the tasks
  # - « Tâche terminée » on a task the student ticks, the screen of one the dossier ticks -, the due
  # date, the level in force, « Rendre la mission », the teacher's comments (step 2.10). A teacher reads
- # it without the buttons.
+ # it without the buttons. In an exam candidate's dossier the subject takes its place (exam/_subject.html.twig).
  #}
-{% set play = mission_play(dossier) %}
-{% if play %}
+{% set dossier_exam = dossier_exam ?? exam_of(dossier) %}
+{% set play = dossier_exam ? null : mission_play(dossier) %}
+{% if dossier_exam %}
+    {{ include('exam/_subject.html.twig') }}
+{% elseif play %}
     {% set total = play.tasks|length %}
     {% set current = play.currentTask %}
     {% set back = app.request.pathInfo ~ (app.request.queryString ? '?' ~ app.request.queryString : '') %}
@@ -15,13 +18,13 @@
         <twig:ux:icon name="graduation-cap" aria-hidden="true"/>
         <p>
             {%- if play.submitted -%}
-                <b>Mission {{ play.rank }} · rendue le {{ play.progress.submittedAt|date('d/m/Y') }}</b> — <button type="button" class="px-mission__open" data-px-open="mission-panel" data-px-shortcut="Alt+M">{{ play.mission.title }}</button>
+                <b>Mission {{ play.rank }} · {{ play.onSage ? 'export Sage déposé' : 'rendue' }} le {{ play.progress.submittedAt|date('d/m/Y') }}{% if play.onSage and play.deposit and play.deposit.late %} (en retard){% endif %}</b> — <button type="button" class="px-mission__open" data-px-open="mission-panel" data-px-shortcut="Alt+M">{{ play.mission.title }}</button>
             {%- elseif total == 0 -%}
                 <b>Mission {{ play.rank }}</b> — <button type="button" class="px-mission__open" data-px-open="mission-panel" data-px-shortcut="Alt+M">{{ play.mission.title }}</button>
             {%- elseif current -%}
                 <b>Mission {{ play.rank }} · tâche {{ play.currentRank }} sur {{ total }}</b> — <button type="button" class="px-mission__open" data-px-open="mission-panel" data-px-shortcut="Alt+M">{{ current.title }}</button>
             {%- else -%}
-                <b>Mission {{ play.rank }} · {{ total }} tâche{{ total > 1 ? 's' : '' }} sur {{ total }} faite{{ total > 1 ? 's' : '' }}</b> — <button type="button" class="px-mission__open" data-px-open="mission-panel" data-px-shortcut="Alt+M">Rendre la mission</button>
+                <b>Mission {{ play.rank }} · {{ total }} tâche{{ total > 1 ? 's' : '' }} sur {{ total }} faite{{ total > 1 ? 's' : '' }}</b> — <button type="button" class="px-mission__open" data-px-open="mission-panel" data-px-shortcut="Alt+M">{{ play.onSage ? 'Déposer mon export Sage' : 'Rendre la mission' }}</button>
             {%- endif -%}
             {%- if play.comments is not empty %} · <button type="button" class="px-mission__open" data-px-open="mission-panel">{{ play.comments|length }} commentaire{{ play.comments|length > 1 ? 's' : '' }} de l’enseignant</button>{% endif -%}
         </p>
@@ -78,7 +81,15 @@
             {% endif %}
         </div>
         <twig:block name="foot">
-            {% if play.submitted %}
+            {% if play.onSage %}
+                {% if play.deposit %}
+                    <p>Export Sage déposé le {{ play.deposit.depositedAt|date('d/m/Y à H:i') }}{% if play.deposit.late %} (en retard){% endif %} : <twig:Px:Badge :of="play.deposit.state"/> <a class="px-link" href="{{ path('app_mission_sage_show', {dossier: dossier.id, deposit: play.deposit.id}) }}">Voir le dépôt</a></p>
+                {% endif %}
+                {% if play.canDeposit %}
+                    <p class="px-u-muted">Cette mission se fait dans Sage : exportez-en le fichier des écritures comptables et déposez-le ici. Un nouveau dépôt remplace le précédent.</p>
+                    <div class="px-cluster"><twig:Px:Button href="{{ path('app_mission_sage', {dossier: dossier.id}) }}" variant="secondary" icon="upload">Déposer mon export Sage</twig:Px:Button></div>
+                {% endif %}
+            {% elseif play.submitted %}
                 <p>Rendue le {{ play.progress.submittedAt|date('d/m/Y à H:i') }} : le point de restauration « Rendu » fige le dossier tel qu’il était, c’est lui que votre enseignant corrige.</p>
             {% elseif play.canPlay %}
                 <form method="post" action="{{ path('app_mission_play_submit', {dossier: dossier.id}) }}" class="px-stack">

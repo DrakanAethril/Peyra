@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Security\Voter;
 
+use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierMember;
 use App\Entity\Dossier\DossierShare;
@@ -12,11 +13,18 @@ use App\Entity\Identity\SchoolClass;
 use App\Entity\Identity\SchoolYear;
 use App\Entity\Identity\TeacherClass;
 use App\Entity\Identity\User;
+use App\Entity\Mission\Mission;
+use App\Entity\Mission\MissionAssignment;
+use App\Entity\Mission\SageDeposit;
+use App\Enum\Accounting\AccountingBehaviour;
+use App\Enum\Accounting\AssistanceLevel;
+use App\Enum\Dossier\DistributionMode;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\ClassLevel;
 use App\Enum\Identity\EnrolmentOrigin;
 use App\Enum\Identity\EntryBasis;
+use App\Enum\Mission\MissionTool;
 use App\Security\Voter\DossierVoter;
 use App\Tests\Support\SavesDossiers;
 use Doctrine\ORM\EntityManagerInterface;
@@ -193,6 +201,41 @@ final class DossierVoterTest extends KernelTestCase
     }
 
     /** @return list<bool> VIEW, EDIT, SET_DATE */
+    /**
+     * A Sage deposit (lot 8, step 8.3) is read by whoever reads the copy it was made for - its student,
+     * the teachers of their class this year - and changed by nobody.
+     */
+    public function testASageDepositIsReadLikeItsCopyAndChangedByNobody(): void
+    {
+        $manon = $this->account(AccountKind::Student, 'manon');
+        $lucas = $this->account(AccountKind::Student, 'lucas');
+        $this->enrol($manon, $this->cg2);
+        $teacher = $this->teacherOf($this->cg2, 'prof.deux');
+        $other = $this->account(AccountKind::Teacher, 'prof.autre');
+        $at = new \DateTimeImmutable('2026-10-01');
+        $template = $this->dossier(DossierKind::Template, $teacher);
+        $copy = $this->dossier(DossierKind::Student, $manon);
+        $mission = new Mission($template, $teacher, 'Avril sur Sage', [], AssistanceLevel::Warnings, AccountingBehaviour::LetEnter, $at);
+        $mission->playOn(MissionTool::Sage);
+        $distribution = new Distribution($template, $teacher, $this->cg2, DistributionMode::Individual, $at, $at);
+        $assignment = new MissionAssignment($mission, $distribution, $teacher, $at, $at->modify('+1 week'));
+        $made = $this->dossier(DossierKind::SageDeposit, null);
+        $report = ['written' => 0, 'present' => 0, 'absent' => 0, 'setAside' => [], 'created' => ['accounts' => [], 'thirdParties' => [], 'journals' => []], 'ignoredZones' => [], 'regrouped' => false, 'separator' => ';', 'encoding' => 'UTF-8'];
+        $deposit = new SageDeposit($assignment, $copy, 'fec.txt', 'FEC', $manon, $at, false, $report);
+        $deposit->ready($made, $report, $at);
+        foreach ([$mission, $distribution, $assignment, $deposit] as $entity) {
+            $this->entityManager->persist($entity);
+        }
+        $this->entityManager->flush();
+
+        self::assertSame([true, false, false], $this->votes($manon, $made));
+        self::assertSame([true, false, false], $this->votes($teacher, $made));
+        self::assertSame([false, false, false], $this->votes($lucas, $made));
+        self::assertSame([false, false, false], $this->votes($other, $made));
+        // A deposit dossier no deposit names (a line deleted) is nobody's.
+        self::assertSame([false, false, false], $this->votes($manon, $this->dossier(DossierKind::SageDeposit, null)));
+    }
+
     private function votes(User $user, Dossier $dossier): array
     {
         $token = new UsernamePasswordToken($user, 'main', $user->getRoles());

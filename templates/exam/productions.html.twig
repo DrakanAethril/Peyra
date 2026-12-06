@@ -1,0 +1,71 @@
+{#
+ # « Productions à imprimer » (lot 6, step 6.1e; design-ux.md § 4.11, step 6): in an exam dossier once its
+ # candidate's time is over - the productions the exam expects, each a link to the PDF the dossier's own
+ # screen makes at its default window, the saved SQL queries with the result they kept, the downloads that
+ # already exist. Before the end nothing is offered. Nothing here is computed afresh.
+ #}
+{% extends 'dossier/_layout.html.twig' %}
+
+{% set rail_current = 'dashboard' %}
+{% set dossier_title = 'Productions à imprimer' %}
+{% set session = exam.session %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Productions à imprimer" :trail="[
+        {label: 'Tableau de bord', href: path('app_dossier_dashboard', {dossier: dossier.id})},
+        {label: 'Productions à imprimer', href: path('app_exam_productions', {dossier: dossier.id})},
+    ]">
+        <twig:block name="badge"><twig:Px:Badge :of="session.kind"/></twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% if not over %}
+        <twig:Px:Alert tone="info" title="L’épreuve n’est pas terminée">Les productions à imprimer s’ouvrent quand le temps du candidat est écoulé ou son travail rendu.</twig:Px:Alert>
+    {% elseif groups is empty %}
+        <twig:Px:Alert tone="info" title="Aucune production attendue">Cette épreuve ne demande aucune production à imprimer. Le dossier figé reste lisible en entier.</twig:Px:Alert>
+    {% endif %}
+
+    {% for group in groups %}
+        <twig:Px:Card title="{{ group.production.label }}">
+            {% if group.production.value == 'sql_queries' %}
+                {% if group.queries is empty %}
+                    <p class="px-u-muted">Aucune requête enregistrée dans le dossier.</p>
+                {% endif %}
+                {% for query in group.queries %}
+                    <h3>{{ query.title }}</h3>
+                    <pre class="px-code">{{ query.text }}</pre>
+                    <twig:Px:Table caption="Résultat gardé de « {{ query.title }} »">
+                        <thead><tr>{% for column in query.result.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+                        <tbody>
+                            {% for row in query.result.rows %}
+                                <tr>{% for value in row %}<td>{{ value is null ? 'NULL' : value }}</td>{% endfor %}</tr>
+                            {% else %}
+                                <tr><td colspan="{{ query.result.columns|length }}">Aucune ligne.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                {% endfor %}
+            {% elseif group.links is empty %}
+                <p class="px-u-muted">Rien à imprimer pour cette production dans le dossier.</p>
+            {% else %}
+                <ul class="px-stack">
+                    {% for link in group.links %}
+                        <li><a class="px-link" href="{{ path(link.route, link.parameters) }}" target="_blank" rel="noopener" data-turbo="false">{{ link.label }} (PDF)</a></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </twig:Px:Card>
+    {% endfor %}
+
+    {% if over %}
+        <twig:Px:Card title="Téléchargements du dossier">
+            <ul class="px-stack">
+                <li><a class="px-link" href="{{ path('app_closing_fec_download', {dossier: dossier.id}) }}">Fichier des écritures comptables (FEC)</a></li>
+                <li><a class="px-link" href="{{ path('app_sql_lab_database', {dossier: dossier.id}) }}">Base SQLite du requêteur SQL</a></li>
+            </ul>
+        </twig:Px:Card>
+    {% endif %}
+{% endblock %}
+
+{% block facts %}<span>{{ session.kind.label }} · productions</span>{% endblock %}

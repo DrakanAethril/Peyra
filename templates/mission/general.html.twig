@@ -1,4 +1,4 @@
-{# Mission › Général (step 2.9a): title, statement, the modules the student's rail shows. #}
+{# Mission › Général (step 2.9a): title, statement, where it is played (lot 8), the modules the student's rail shows. #}
 {% extends 'mission/_layout.html.twig' %}
 
 {% block mission_page %}
@@ -13,6 +13,9 @@
                     <twig:Px:Input id="statement" :area="true" value="{{ form.statement }}" :error="errors.statement ?? null" rows="8" maxlength="6000"/>
                 </twig:Px:Field>
             </div>
+            <label class="px-check"><input type="checkbox" name="sage" value="1"{% if form.sage %} checked{% endif %}{% if given %} disabled{% endif %} aria-describedby="sage-hint"><span>Mission réalisée sur Sage</span></label>
+            <p class="px-u-muted" id="sage-hint">{% if given %}La mission est donnée : ce choix ne change plus.{% else %}Les étudiants lisent les pièces dans leur dossier Peyra, saisissent dans Sage et déposent l’export de Sage (le fichier des écritures comptables, FEC) ; ses tâches sont cochées par l’étudiant.{% endif %}</p>
+            {% if errors.tool ?? false %}<p class="px-field__error" role="alert">{{ errors.tool }}</p>{% endif %}
         </twig:Px:Card>
         <twig:Px:Card title="Modules ouverts">
             <p class="px-u-muted">Le rail de l’étudiant ne montre que ces modules, avec le tableau de bord et le système d’information ; les autres lui répondent « Page introuvable ». L’enseignant les voit tous.</p>

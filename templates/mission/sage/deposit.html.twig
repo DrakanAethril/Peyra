@@ -1,0 +1,76 @@
+{#
+ # « Déposer mon export Sage » (lot 8, step 8.4; conception § 15): the screen of a copy whose mission
+ # is played on Sage - how to export the FEC from Sage, the file field (read at once, a refusal
+ # under the field), and the deposits already made. Posted outside Turbo: the answer is a redirect
+ # to the deposit's page, or this page again with the refusal.
+ #}
+{% extends 'dossier/_layout.html.twig' %}
+
+{% set rail_current = '' %}
+{% set dossier_title = 'Déposer mon export Sage' %}
+{% set status_keys = may ? [{combo: 'Ctrl+Enter', verb: 'Déposer'}] : [] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Déposer mon export Sage">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path('app_dossier_dashboard', {dossier: dossier.id}) }}">Revenir au dossier</twig:Px:Button>
+            {% if may %}<twig:Px:Button type="submit" variant="primary" form="sage-deposit-form" icon="upload" shortcut="Ctrl+Enter">Déposer</twig:Px:Button>{% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-split px-split--even">
+        <twig:Px:Card title="Exporter depuis Sage" meta="{{ assignment.mission.title }}">
+            <ol class="px-stack">
+                <li>Dans Sage, choisissez l’exercice de la mission.</li>
+                <li>Sage 100 : <i>Fichier › Exporter › Format Trésorerie Sage, Ciel et FEC</i>, puis « Fichier des écritures comptables ». Sage 50 : exportez le fichier des écritures comptables (FEC).</li>
+                <li>Choisissez le régime d’imposition des sociétés, sans retoucher le fichier ensuite.</li>
+                <li>Déposez-le ici : Peyra le lit, rapproche vos comptes, tiers et journaux de ceux du dossier, et fabrique votre dépôt.</li>
+            </ol>
+            <p class="px-u-muted">À rendre le {{ assignment.dueAt|date('d/m/Y à H:i') }}. Un nouveau dépôt remplace le précédent : c’est le dernier que votre enseignant corrige.</p>
+        </twig:Px:Card>
+
+        <twig:Px:Card title="Mon fichier">
+            {% if may %}
+                <form method="post" action="{{ path('app_mission_sage', {dossier: dossier.id}) }}" enctype="multipart/form-data" id="sage-deposit-form" class="px-stack" data-turbo="false" novalidate data-controller="focus-error pending-submit" data-action="submit->pending-submit#submit" data-pending-submit-text-value="Lecture de votre export en cours : quelques secondes. Ne quittez pas la page.">
+                    <p class="px-u-muted" role="status" aria-live="polite" data-pending-submit-target="message" hidden></p>
+                    <input type="hidden" name="_token" value="{{ csrf_token('sage-deposit-' ~ dossier.id) }}">
+                    {% if error %}<twig:Px:Alert tone="danger" title="Rien n’est déposé">Corrigez le point ci-dessous, puis déposez de nouveau le fichier.</twig:Px:Alert>{% endif %}
+                    <twig:Px:Field id="file" label="Export de Sage (FEC)" :required="true" :error="error" hint="Un fichier .txt ou .csv de dix mégaoctets au plus, de dix mille écritures au plus.">
+                        <input type="file" id="file" name="file" class="px-input" accept="{{ accept }}" aria-describedby="file_hint{{ error ? ' file_error' : '' }}"{% if error %} aria-invalid="true"{% endif %} required>
+                    </twig:Px:Field>
+                </form>
+            {% else %}
+                <p class="px-u-muted">Le dépôt n’est plus ouvert : l’échéance est passée et un export est déjà déposé. Votre enseignant peut en déposer un nouveau pour vous.</p>
+            {% endif %}
+        </twig:Px:Card>
+    </div>
+
+    <twig:Px:Card :flush="true" title="Mes dépôts" meta="{{ deposits|length }}">
+        {% if deposits is empty %}
+            <p class="px-u-muted">Aucun export déposé pour l’instant.</p>
+        {% else %}
+            <twig:Px:Table caption="Les exports Sage déposés pour ce dossier">
+                <thead>
+                    <tr>
+                        <th scope="col">Déposé le</th>
+                        <th scope="col">Fichier</th>
+                        <th scope="col">État</th>
+                        <th scope="col"><span class="px-u-sr-only">Ouvrir</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for deposit in deposits %}
+                        <tr>
+                            <td>{{ deposit.depositedAt|date('d/m/Y à H:i') }}{% if deposit.late %} <twig:Px:Badge tone="danger">en retard</twig:Px:Badge>{% endif %}</td>
+                            <td class="px-u-truncate" title="{{ deposit.fileName }}">{{ deposit.fileName }}</td>
+                            <td><twig:Px:Badge :of="deposit.state"/></td>
+                            <td>{% if deposit.state.value != 'replaced' %}<a class="px-link" href="{{ path('app_mission_sage_show', {dossier: dossier.id, deposit: deposit.id}) }}">Voir le dépôt</a>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+    </twig:Px:Card>
+{% endblock %}

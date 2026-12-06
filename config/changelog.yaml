@@ -13,6 +13,40 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.06'
+      date: '2026-12-06'
+      summary: 'Une mission peut désormais se faire sur Sage : l’étudiant dépose son export et Peyra le corrige comme une copie. Le mode épreuve permet de faire passer une épreuve blanche ou un CCF dans Peyra, du départ chronométré au dossier de rendu.'
+      entries:
+        - type: nouveaute
+          title: 'Missions réalisées sur Sage'
+          detail: 'une mission peut être déclarée « réalisée sur Sage » : l’étudiant dépose le fichier des écritures exporté de Sage 100 ou Sage 50, Peyra le lit et en fait un compte rendu (écritures reprises, absentes ou écartées, avec leur raison).'
+        - type: nouveaute
+          title: 'Dépôts Sage pour un étudiant ou pour toute la classe'
+          detail: 'l’enseignant dépose l’export d’un étudiant à sa place, ou ceux de toute la classe en un seul envoi, chaque fichier proposé pour son étudiant.'
+        - type: nouveaute
+          title: 'Correspondances de comptes, de tiers et de journaux'
+          detail: 'quand un code Sage ne correspond à rien dans le dossier, l’enseignant décide une fois pour toute la mission, puis réimporte les dépôts concernés.'
+        - type: nouveaute
+          title: 'Correction d’une copie Sage et corrigé depuis Sage'
+          detail: 'une copie Sage se corrige comme une copie Peyra, par comparaison avec le corrigé ; le corrigé lui-même peut être importé d’un export Sage.'
+        - type: nouveaute
+          title: 'Mode épreuve : préparer une épreuve'
+          detail: 'Classe › Épreuves : l’épreuve, ses candidats, leur temps majoré, le niveau d’aide, puis un départ commun ou individuel avec compte à rebours.'
+        - type: nouveaute
+          title: 'Pendant l’épreuve'
+          detail: 'le candidat reste dans son dossier d’épreuve, les aides et les points de restauration sont fermés, et son dossier se fige au rendu ou à l’échéance.'
+        - type: nouveaute
+          title: 'Supervision en direct'
+          detail: 'l’enseignant suit sa salle en direct, voit les coupures de connexion, rend le temps perdu, prolonge avec un motif, suspend et reprend l’épreuve.'
+        - type: nouveaute
+          title: 'Après l’épreuve'
+          detail: 'productions à imprimer, dossier de rendu en PDF par candidat, journal complet de l’épreuve (exportable), correction, publication pour une épreuve blanche, et copie de travail pour reprendre un dossier figé.'
+        - type: nouveaute
+          title: 'Démonstrations et aide'
+          detail: 'une mission « Avril sur Sage » et deux épreuves blanches de démonstration, et deux articles d’aide : « Une mission sur Sage » et « Faire passer une épreuve ».'
+        - type: interne
+          title: 'Revues de fiabilité, d’accessibilité et de charge'
+          detail: 'gestes simultanés pendant une épreuve, mesure avec 35 candidats, dossier de rendu, écrans à 1024 px et contrastes.'
     - version: '2026.12.03.2'
       date: '2026-12-03'
       summary: 'Les personnels administratifs entrent dans Peyra comme les enseignants et peuvent être rattachés aux classes.'

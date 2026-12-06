@@ -115,7 +115,7 @@ final class MissionFollowTest extends WebTestCase
         self::assertStringContainsString('Chevalier Manon', $rows[1]);
         self::assertStringContainsString('Pas commencée', $rows[1]);
         self::assertStringContainsString('jamais', $rows[1]);
-        self::assertSame('tâche faite sur 2', mb_substr((string) $crawler->filter('main tbody tr')->first()->filter('.px-segments')->attr('aria-label'), 2));
+        self::assertSame('tâche faite sur 2', mb_substr((string) $crawler->filter('main tbody tr')->first()->filter('[role=img]')->attr('aria-label'), 2));
         self::assertSelectorTextContains('main', "Pas commencées\u{a0}· 1");
         $client->request('GET', '/teacher/classes/'.$cg1->getId().'/missions');
         self::assertResponseIsSuccessful();

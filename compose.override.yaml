@@ -9,6 +9,9 @@ services:
     volumes:
       - ./:/app
       - ./frankenphp/Caddyfile:/etc/frankenphp/Caddyfile:ro
+      # 10-app.ini is copied into the image too: mounted, a change (max_file_uploads, step 8.6) reaches
+      # the development container without a rebuild, as it reaches production's fresh image.
+      - ./frankenphp/conf.d/10-app.ini:/usr/local/etc/php/app.conf.d/10-app.ini:ro
       - ./frankenphp/conf.d/20-app.dev.ini:/usr/local/etc/php/app.conf.d/20-app.dev.ini:ro
       # Keep var/ off the bind mount for faster I/O on macOS.
       - /app/var
@@ -107,6 +110,7 @@ services:
       disable: true
     volumes:
       - ./:/app
+      - ./frankenphp/conf.d/10-app.ini:/usr/local/etc/php/app.conf.d/10-app.ini:ro
       - ./frankenphp/conf.d/20-app.dev.ini:/usr/local/etc/php/app.conf.d/20-app.dev.ini:ro
       - /app/var
       - app_locks:/app/var/lock

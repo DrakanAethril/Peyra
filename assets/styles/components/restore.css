@@ -61,3 +61,44 @@
         }
     }
 }
+
+/* The exam (lot 6, step 6.1b): the dark red rule under the top bar while the candidate's time runs, the
+   waiting page before the start, the five-minute reminder and the time-up box. */
+@layer px.layout {
+    .px-shell--exam .px-topbar {
+        border-block-end: 3px solid var(--px-exam-rule);
+    }
+}
+
+@layer px.components {
+    .px-exam-waiting {
+        display: grid;
+        gap: var(--px-space-12);
+        max-width: 640px;
+        margin: var(--px-space-48) auto;
+
+        & h1 {
+            margin: 0;
+            font-size: var(--px-fs-18);
+        }
+
+        & .px-exam-waiting__signal {
+            margin: 0;
+            font-weight: 600;
+        }
+    }
+
+    .px-exam-reminder {
+        margin: 0;
+    }
+
+    .px-exam-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--px-space-6);
+
+        & form {
+            display: inline-flex;
+        }
+    }
+}

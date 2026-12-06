@@ -41,6 +41,10 @@ final readonly class LiasseCorrections
     /** @return LiasseCorrection|null null when neither the student nor the answer key has a return */
     public function compare(MissionAssignment $assignment, Dossier $dossier): ?array
     {
+        if ($assignment->getMission()->isOnSage()) {
+            // A mission played on Sage compares its entries only (step 8.7).
+            return null;
+        }
         $point = $this->progress->findOneFor($assignment, $dossier)?->getRestorePoint();
         $source = null !== $point && $point->isReady() ? $point->getSnapshot() : $dossier;
         $filed = $this->context->within($source, function () use ($source): ?array {

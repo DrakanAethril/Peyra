@@ -1,0 +1,155 @@
+{#
+ # An exam session's sheet (lot 6, step 6.1a), its author's: the candidates' copies - redrawn live and
+ # asked again every two seconds while some are pending, « Relancer » on a failed one -, each candidate's
+ # extra time until their start, the settings until the first start (F10), « Supprimer l'épreuve » before
+ # any start. From step 6.1b: each candidate's time granted and state, « Démarrer l'épreuve » (confirmation
+ # bar, every ready candidate at once) and « Démarrer » on a waiting candidate's line; « Superviser » opens the
+ # supervision (step 6.1d).
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set classes_tab = 'year' %}
+{% set classes_title = session.title %}
+{% set switcher_class = class %}
+{% set status_keys = started ? [] : [{combo: 'F10', verb: 'Enregistrer les réglages'}] %}
+
+{% block page_head %}
+    {% set exam_trail = [
+        {label: 'Classes', href: path('app_teacher_classes')},
+        {label: session.schoolClass.name, href: path('app_teacher_class', {id: session.schoolClass.id})},
+        {label: 'Épreuves', href: path('app_teacher_class_exams', {id: session.schoolClass.id})},
+        {label: session.title, href: path('app_exam', {id: session.id})},
+    ] %}
+    <twig:Px:PageHead title="{{ session.title }}" :trail="exam_trail">
+        <twig:block name="badge">
+            <twig:Px:Badge :of="session.kind"/> <twig:Px:Badge :of="state"/>
+        </twig:block>
+        <twig:block name="actions">
+            <div class="px-cluster" data-controller="confirm-bar">
+                <div class="px-cluster" data-confirm-bar-target="actions">
+                    {% if not started %}<twig:Px:Button variant="quiet" href="{{ path('app_exam_delete', {id: session.id}) }}" icon="trash-2">Supprimer l’épreuve</twig:Px:Button>{% endif %}
+                    <twig:Px:Button href="{{ path('app_exam_live', {id: session.id}) }}" icon="activity">Superviser</twig:Px:Button>
+                    {% if started %}<twig:Px:Button variant="quiet" href="{{ path('app_exam_journal', {id: session.id}) }}" icon="history">Journal</twig:Px:Button>{% endif %}
+                    {% if started %}<twig:Px:Button href="{{ path('app_exam_after', {id: session.id}) }}" icon="printer">Après l’épreuve</twig:Px:Button>{% endif %}
+                    {% if startable > 0 %}<twig:Px:Button variant="primary" icon="play" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Démarrer l’épreuve</twig:Px:Button>{% endif %}
+                </div>
+                {% if startable > 0 %}
+                    <form class="px-confirmbar" method="post" action="{{ path('app_exam_start', {id: session.id}) }}" role="alertdialog" aria-labelledby="exam-start-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                        <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+                        <p id="exam-start-text">Démarrer l’épreuve pour {{ startable }} candidat{{ startable > 1 ? 's' : '' }} ? Leur temps commence maintenant{{ started ? '' : ' et les réglages se figent' }}.</p>
+                        <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                        <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Démarrer</twig:Px:Button>
+                    </form>
+                {% endif %}
+            </div>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% set live_url = distribution_live_url(session.distribution) %}
+    {% if live_url %}<div hidden data-controller="dossier-live" data-dossier-live-url-value="{{ live_url }}"></div>{% endif %}
+
+    <turbo-frame id="exam-copies" target="_top" class="px-stack">
+        <div hidden data-controller="live-frame" data-live-frame-frame-value="exam-copies" data-live-frame-events-value="{{ ['progress']|json_encode }}" data-live-frame-poll-value="{{ progress.running ? 2000 : 0 }}"></div>
+        <twig:Px:Card :flush="true" title="Candidats" meta="sujet « {{ session.mission.title }} » · {{ progress.sentence|lower }}">
+            <twig:Px:Table caption="Les candidats de l’épreuve, leur copie et leur temps majoré" :rows="true">
+                <thead><tr>
+                    <th scope="col">Candidat</th>
+                    <th scope="col">Copie</th>
+                    <th scope="col" class="px-u-right">Temps majoré (%)</th>
+                    <th scope="col" class="px-u-right">Temps accordé</th>
+                    <th scope="col">Temps</th>
+                    <th scope="col"><span class="px-u-sr-only">Actions</span></th>
+                </tr></thead>
+                <tbody>
+                    {% for candidate in candidates %}
+                        {% set copy = candidate.copy %}
+                        {% set time = times[candidate.id] %}
+                        <tr data-rows-target="row">
+                            <td class="px-u-fill">{{ candidate.student.sortName }}</td>
+                            <td>{% if copy.state.value == 'failed' %}<twig:Px:Badge :of="copy.state" full="En échec : {{ copy.failure }}"/>{% else %}<twig:Px:Badge :of="copy.state"/>{% endif %}</td>
+                            <td class="px-u-right">
+                                {% if candidate.started %}
+                                    <span class="px-u-num">{{ candidate.extraTimePercent ? '+ ' ~ candidate.extraTimePercent ~ ' %' : '—' }}</span>
+                                {% else %}
+                                    <input type="text" form="exam-extra-time" class="px-input px-input--sm px-u-num" size="4" name="extra[{{ candidate.id }}]" value="{{ candidate.extraTimePercent ?: '' }}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Temps majoré de {{ candidate.student.sortName }}, en pourcentage">
+                                {% endif %}
+                            </td>
+                            <td class="px-u-num">{{ time.grantedMinutes|duration }}</td>
+                            <td class="px-u-nowrap">
+                                <twig:Px:Badge :of="time.state"/>
+                                {% if time.finished %}{{ time.submitted ? 'rendu' : 'temps écoulé' }} à {{ date(time.endedAt)|clock }}{% elseif time.underWay %}fin à {{ date(time.deadline)|clock }}{% endif %}
+                            </td>
+                            <td class="px-u-right px-u-nowrap">
+                                <span class="px-exam-actions">
+                                    {% if time.waiting and copy.dossier and startable > 0 %}
+                                        <form method="post" action="{{ path('app_exam_candidate_start', {id: session.id, candidate: candidate.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+                                            <twig:Px:Button type="submit" size="sm" icon="play">Démarrer</twig:Px:Button>
+                                        </form>
+                                    {% endif %}
+                                    {% if copy.dossier %}
+                                        <twig:Px:Button size="sm" icon="folder-open" href="{{ path('app_dossier_dashboard', {dossier: copy.dossier.id}) }}">Ouvrir</twig:Px:Button>
+                                    {% elseif copy.state.value == 'failed' %}
+                                        <form method="post" action="{{ path('app_exam_copy_retry', {id: session.id, copy: copy.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+                                            <twig:Px:Button type="submit" size="sm" icon="rotate-cw">Relancer</twig:Px:Button>
+                                        </form>
+                                    {% endif %}
+                                </span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+            <twig:block name="foot">
+                {% if waiting > 0 %}
+                    <form method="post" action="{{ path('app_exam_extra_time', {id: session.id}) }}" id="exam-extra-time">
+                        <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+                    </form>
+                {% endif %}
+                <span class="px-u-muted">{% if progress.running %}Les copies se font en arrière-plan : vous pouvez quitter cette page.{% else %}Chaque candidat travaille dans une copie neuve de « {{ session.distribution.title }} », datée du {{ session.distribution.startDate|date('d/m/Y') }}.{% endif %}</span>
+                {% if waiting > 0 %}<twig:Px:Button type="submit" form="exam-extra-time" size="sm" variant="secondary" class="px-u-push">Enregistrer les temps majorés</twig:Px:Button>{% endif %}
+            </twig:block>
+        </twig:Px:Card>
+    </turbo-frame>
+
+    <form method="post" action="{{ path('app_exam_settings', {id: session.id}) }}" id="exam-form" class="px-stack" novalidate data-controller="focus-error">
+        <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+        <twig:Px:Card title="Réglages" meta="{{ started ? 'figés au premier départ' : 'modifiables jusqu’au premier départ' }}">
+            {% if errors.form ?? false %}<twig:Px:Alert tone="danger">{{ errors.form }}</twig:Px:Alert>{% endif %}
+            {% if started %}
+                <dl class="px-facts">
+                    <dt>Durée</dt><dd>{{ session.durationMinutes|duration }}</dd>
+                    <dt>Prévue le</dt><dd>{{ session.scheduledAt|date('d/m/Y à H \\h i') }}</dd>
+                    <dt>Assistance</dt><dd>{{ session.assistanceLevel.label }} · {{ session.behaviour.label }} · saisie guidée fermée</dd>
+                    <dt>Documents autorisés</dt><dd>{{ session.allowedDocuments ?: 'Aucun' }}</dd>
+                    <dt>Productions attendues</dt><dd>{{ session.productions ? session.productions|map(p => p.label)|join(', ') : 'Aucune' }}</dd>
+                </dl>
+            {% else %}
+                <twig:Px:Segmented legend="Type" name="kind" value="{{ form.kind }}" :options="kinds"/>
+                <div class="px-fieldgrid">
+                    <twig:Px:Field id="title" label="Intitulé" :required="true" :error="errors.title ?? null" wide>
+                        <twig:Px:Input id="title" value="{{ form.title }}" :error="errors.title ?? null" :required="true" maxlength="120"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="duration" label="Durée (minutes)" :required="true" hint="De 5 à 600." :error="errors.duration ?? null">
+                        <twig:Px:Input id="duration" value="{{ form.duration }}" hint="1" :error="errors.duration ?? null" :required="true" inputmode="numeric" maxlength="3"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="date" label="Date prévue" :required="true" :error="errors.date ?? null">
+                        <twig:Px:DateInput id="date" :reference="session.scheduledAt" :value="form_day" :error="errors.date ?? null" :required="true"/>
+                    </twig:Px:Field>
+                    <twig:Px:Field id="time" label="Heure prévue" :required="true" :error="errors.time ?? null">
+                        <twig:Px:Input id="time" value="{{ form.time }}" :error="errors.time ?? null" :required="true" placeholder="HH:MM" maxlength="5" autocomplete="off"/>
+                    </twig:Px:Field>
+                </div>
+                {{ include('exam/_settings_fields.html.twig') }}
+            {% endif %}
+            <twig:block name="foot">
+                {% if not started %}<twig:Px:Button type="submit" form="exam-form" variant="secondary" shortcut="F10" class="px-u-push">Enregistrer</twig:Px:Button>{% endif %}
+            </twig:block>
+        </twig:Px:Card>
+    </form>
+{% endblock %}
+
+{% block facts %}<span>{{ class.label }}</span><span>{{ session.kind.label }} · <b>{{ candidates|length }}</b> {{ candidates|length > 1 ? 'candidats' : 'candidat' }}</span><span>{{ progress.sentence }}</span>{% endblock %}

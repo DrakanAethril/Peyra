@@ -469,5 +469,77 @@
         "file": "partage-partages.png",
         "login": "prof.durand",
         "path": "/teacher/library/shares"
+    },
+    {
+        "file": "sage-mission.png",
+        "login": "prof.durand",
+        "path": "/teacher/library/missions",
+        "follow": [
+            "Avril sur Sage"
+        ]
+    },
+    {
+        "file": "sage-correspondances.png",
+        "login": "prof.durand",
+        "path": "/teacher/library/missions",
+        "follow": [
+            "Avril sur Sage",
+            "Correspondances Sage"
+        ]
+    },
+    {
+        "file": "sage-lot.png",
+        "login": "prof.durand",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 1",
+            "Missions",
+            "Avril sur Sage",
+            "Déposer les exports Sage"
+        ]
+    },
+    {
+        "file": "sage-correction-copie.png",
+        "login": "prof.durand",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 1",
+            "Missions",
+            "Avril sur Sage",
+            "Corriger",
+            "MC Manon Chevalier › Corriger"
+        ],
+        "height": 1500
+    },
+    {
+        "file": "faire-passer-une-epreuve-classe.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Épreuves"
+        ]
+    },
+    {
+        "file": "faire-passer-une-epreuve-supervision.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Épreuves",
+            "Épreuve blanche E42",
+            "Superviser"
+        ]
+    },
+    {
+        "file": "faire-passer-une-epreuve-journal.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Épreuves",
+            "Épreuve blanche E42",
+            "Journal"
+        ]
     }
 ]

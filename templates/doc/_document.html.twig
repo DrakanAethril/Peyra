@@ -22,6 +22,9 @@
     {% if orientation == 'landscape' %}
         <style>@page { size: A4 landscape; margin: 12mm 12mm 14mm; }</style>
     {% endif %}
+    {# In an exam dossier (step 6.1e): the candidate and the exam in the header of every page; the states that draw their own header say it there (doc/_report). #}
+    {% set exam_banner = pdf|default(false) and report_header is not defined ? exam_banner() : null %}
+    {% if exam_banner %}<style>@page { @top-left { content: "{{ exam_banner|e('css') }}"; font: 600 8pt "Inter", sans-serif; color: #0f1b2a; vertical-align: bottom; padding-bottom: 2mm; } }</style>{% endif %}
     {% block page_style %}{% endblock %}
 </head>
 <body class="px-docbody px-docbody--{{ orientation }}{{ pdf|default(false) ? '' : ' px-docbody--preview' }}">

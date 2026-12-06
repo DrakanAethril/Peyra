@@ -24,7 +24,7 @@
 
 {% block page %}
     <p class="px-u-muted">Se joue sur {% if mission.template %}<a class="px-link" href="{{ path('app_library_template', {dossier: mission.template.id}) }}">{{ mission.template.libraryTitle }}</a>{% else %}un dossier modèle supprimé{% endif %} · {{ mission.tasks|length }} tâche{{ mission.tasks|length > 1 ? 's' : '' }} · {{ mission.activities|length }} activité{{ mission.activities|length > 1 ? 's' : '' }} visée{{ mission.activities|length > 1 ? 's' : '' }} · assistance {{ mission.assistanceLevel.label|lower }}, {{ mission.behaviour.label|lower }}</p>
-    <twig:Px:Tabs label="Mission" :tabs="[
+    {% set mission_tabs = [
         {label: 'Général', href: path('app_mission', {id: mission.id}), current: mission_tab == 'general'},
         {label: 'Tâches', href: path('app_mission_tasks', {id: mission.id}), current: mission_tab == 'tasks'},
         {label: 'Pièces', href: path('app_mission_documents', {id: mission.id}), current: mission_tab == 'documents'},
@@ -32,7 +32,11 @@
         {label: 'Référentiel', href: path('app_mission_referential', {id: mission.id}), current: mission_tab == 'referential'},
         {label: 'Réglages', href: path('app_mission_settings', {id: mission.id}), current: mission_tab == 'settings'},
         {label: 'Distributions', href: path('app_mission_assignments', {id: mission.id}), current: mission_tab == 'assignments'},
-    ]"/>
+    ] %}
+    {% if mission.onSage %}
+        {% set mission_tabs = mission_tabs|slice(0, 5)|merge([{label: 'Correspondances Sage', href: path('app_mission_sage_matches', {id: mission.id}), current: mission_tab == 'sage'}])|merge(mission_tabs|slice(5)) %}
+    {% endif %}
+    <twig:Px:Tabs label="Mission" :tabs="mission_tabs"/>
     {% if errors is not empty %}
         <twig:Px:Alert tone="danger">La mission n’est pas enregistrée : {{ errors|length > 1 ? errors|length ~ ' champs sont à corriger' : 'un champ est à corriger' }}.</twig:Px:Alert>
     {% endif %}

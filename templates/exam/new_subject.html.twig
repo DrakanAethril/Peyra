@@ -1,0 +1,62 @@
+{#
+ # Nouvelle épreuve, step 1 « Sujet » (lot 6, step 6.1a; design-ux.md § 4.11): one of the teacher's
+ # missions on a template - a mission played on Sage is refused -, the kind, the title (the mission's by
+ # default), the duration, the scheduled day and hour (indicative: they trigger nothing). A GET form: the
+ # next step carries the choices; Ctrl Entrée continues.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set class = plan.schoolClass %}
+{% set classes_tab = 'year' %}
+{% set classes_title = 'Nouvelle épreuve · ' ~ class.label %}
+{% set switcher_class = class %}
+{% set status_keys = [{combo: 'Ctrl+Enter', verb: 'Continuer'}] %}
+
+{% block page_head %}
+    {{ include('exam/_new_head.html.twig') }}
+{% endblock %}
+
+{% block page %}
+    <div class="px-split--side px-split">
+        {{ include('exam/_new_steps.html.twig') }}
+        <div class="px-stack">
+            {% if missions is empty %}
+                <twig:Px:Empty icon="graduation-cap" title="Aucune mission" text="Le sujet d’une épreuve est une de vos missions, composée sur un dossier modèle. Composez-la d’abord dans Bibliothèque › Missions.">
+                    <twig:block name="action"><twig:Px:Button href="{{ path('app_library_missions') }}" icon="book-copy">Missions</twig:Px:Button></twig:block>
+                </twig:Px:Empty>
+            {% else %}
+                <form method="get" action="{{ path('app_exam_new_candidates') }}" id="exam-subject" novalidate data-controller="focus-error">
+                    {{ include('exam/_new_carry.html.twig', {subject: false}) }}
+                    <twig:Px:Card title="Sujet">
+                        <div class="px-fieldgrid">
+                            <twig:Px:Field id="mission" label="Mission" :required="true" hint="Une de vos missions : son énoncé, ses tâches, ses pièces et son corrigé font l’épreuve." :error="errors.mission ?? null" class="px-fieldgrid__full">
+                                <twig:Px:Select id="mission" placeholder="Choisir une mission…" :options="missions|map(m => {value: m.id, label: m.title ~ ' · ' ~ m.template.libraryTitle ~ (m.onSage ? ' (sur Sage)' : '')})" value="{{ plan.choices.mission }}" :required="true" hint="1" :error="errors.mission ?? null" autofocus/>
+                            </twig:Px:Field>
+                        </div>
+                        <twig:Px:Segmented legend="Type" name="kind" value="{{ plan.choices.kind }}" hint="Une épreuve blanche peut être corrigée et sa correction publiée aux candidats ; une épreuve (situation de CCF) ne montre jamais ses écarts." :options="kinds"/>
+                        <div class="px-fieldgrid">
+                            <twig:Px:Field id="title" label="Intitulé" hint="Vide : celui de la mission." :error="errors.title ?? null" wide>
+                                <twig:Px:Input id="title" value="{{ plan.choices.title }}" hint="1" :error="errors.title ?? null" maxlength="120"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="duration" label="Durée (minutes)" :required="true" hint="De 5 à 600 ; le temps majoré s’y ajoute." :error="errors.duration ?? null">
+                                <twig:Px:Input id="duration" value="{{ plan.choices.duration }}" hint="1" :error="errors.duration ?? null" :required="true" inputmode="numeric" maxlength="3"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="date" label="Date prévue" :required="true" hint="Indicative : l’épreuve commence à votre signal." :error="errors.date ?? null">
+                                <twig:Px:DateInput id="date" :reference="plan.now" :value="plan.choices.day" :hint="true" :error="errors.date ?? null" :required="true"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="time" label="Heure prévue" :required="true" hint="Par exemple 14:00." :error="errors.time ?? null">
+                                <twig:Px:Input id="time" value="{{ plan.choices.time }}" hint="1" :error="errors.time ?? null" :required="true" placeholder="HH:MM" maxlength="5" autocomplete="off"/>
+                            </twig:Px:Field>
+                        </div>
+                        <twig:block name="foot">
+                            <twig:Px:Button href="{{ path('app_teacher_class_exams', {id: class.id}) }}" variant="quiet">Annuler</twig:Px:Button>
+                            <twig:Px:Button type="submit" form="exam-subject" variant="primary" icon="arrow-right" shortcut="Ctrl+Enter" class="px-u-push">Continuer</twig:Px:Button>
+                        </twig:block>
+                    </twig:Px:Card>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block facts %}<span>{{ class.label }}</span>{% endblock %}

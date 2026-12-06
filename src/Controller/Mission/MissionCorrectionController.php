@@ -8,12 +8,17 @@ use App\Entity\Identity\User;
 use App\Entity\Mission\MissionAssignment;
 use App\Enum\Mission\PositioningLevel;
 use App\Repository\Mission\MissionAssignmentRepository;
+use App\Repository\Mission\SageDepositRepository;
 use App\Security\Voter\DistributionVoter;
+use App\Security\Voter\SageDepositVoter;
+use App\Service\Exam\ExamLocks;
+use App\Service\Exam\ExamTimeText;
 use App\Service\Mission\Correction\CorrectionBoard;
 use App\Service\Mission\Correction\LiasseCorrections;
 use App\Service\Mission\Correction\MissionCorrections;
 use App\Service\Mission\Correction\SqlCorrections;
 use App\Service\Mission\MissionRefused;
+use App\Service\Mission\Sage\SageDepositTarget;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\PostValue;
 use App\Service\Shared\QueryValue;
@@ -37,7 +42,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class MissionCorrectionController extends AbstractController
 {
     #[Route('', name: 'app_mission_correction', methods: ['GET'])]
-    public function index(int $id, Request $request, MissionAssignmentRepository $assignments, MissionCorrections $corrections, SqlCorrections $queries, ClockInterface $clock): Response
+    public function index(int $id, Request $request, MissionAssignmentRepository $assignments, ExamLocks $exams, MissionCorrections $corrections, SqlCorrections $queries, SageDepositRepository $sageDeposits, ClockInterface $clock): Response
     {
         $assignment = $this->assignment($id, $assignments);
         $board = $corrections->read($assignment, $clock->now());
@@ -52,16 +57,22 @@ final class MissionCorrectionController extends AbstractController
 
         return $this->render('mission/correction/index.html.twig', [
             'assignment' => $assignment,
+            'exam' => $exams->examOf($assignment),
+            'publish_refusal' => $corrections->publishRefusal($assignment),
             'class' => $assignment->getDistribution()->getSchoolClass(),
             'board' => $board,
             'view' => $view,
             'errors' => 'errors' === $view ? $board->byError() : [],
             'query_gaps' => $queryGaps,
+            'sage' => $assignment->getMission()->isOnSage() ? [
+                'deposits' => $sageDeposits->findLatestByCopy($assignment),
+                'may' => [] !== $board->copies && $this->isGranted(SageDepositVoter::DEPOSIT, new SageDepositTarget($assignment, $board->copies[0]->dossier)),
+            ] : null,
         ]);
     }
 
     #[Route('/{copy}', name: 'app_mission_correction_copy', requirements: ['copy' => '\d+'], methods: ['GET', 'POST'])]
-    public function copy(int $id, int $copy, Request $request, MissionAssignmentRepository $assignments, MissionCorrections $corrections, SqlCorrections $queries, LiasseCorrections $liasses, ClockInterface $clock, #[CurrentUser] User $me): Response
+    public function copy(int $id, int $copy, Request $request, MissionAssignmentRepository $assignments, ExamLocks $exams, MissionCorrections $corrections, SqlCorrections $queries, LiasseCorrections $liasses, ClockInterface $clock, #[CurrentUser] User $me): Response
     {
         $assignment = $this->assignment($id, $assignments);
         $now = $clock->now();
@@ -71,6 +82,9 @@ final class MissionCorrectionController extends AbstractController
             throw new NotFoundHttpException('Not a copy of this mission.');
         }
         $sheet = $board->copies[$position];
+        // An exam copy: the exam and the time granted to this candidate head the screen (step 6.1f).
+        $exam = $exams->examOf($assignment);
+        $candidate = null === $exam ? null : $exams->candidateOf($sheet->dossier);
         $errors = [];
         $levels = [];
         $comment = $sheet->assessment?->getComment() ?? '';
@@ -102,6 +116,8 @@ final class MissionCorrectionController extends AbstractController
 
         return $this->render('mission/correction/copy.html.twig', [
             'assignment' => $assignment,
+            'exam' => $exam,
+            'granted' => null === $exam || null === $candidate ? null : ExamTimeText::granted($exam->getDurationMinutes(), $candidate->getExtraTimePercent(), $candidate->getExtensionMinutes()),
             'class' => $assignment->getDistribution()->getSchoolClass(),
             'board' => $board,
             'copy' => $sheet,
@@ -126,8 +142,12 @@ final class MissionCorrectionController extends AbstractController
     {
         $assignment = $this->assignment($id, $assignments);
         $this->checkToken($assignment, $request);
-        $corrections->publish($assignment, $me, $clock->now());
-        $this->addFlash('status', 'Correction publiée : chaque étudiant lit ses écarts, son positionnement et votre commentaire.');
+        try {
+            $corrections->publish($assignment, $me, $clock->now());
+            $this->addFlash('status', 'Correction publiée : chaque étudiant lit ses écarts, son positionnement et votre commentaire.');
+        } catch (MissionRefused $refused) {
+            $this->addFlash('status', $refused->getMessage());
+        }
 
         return $this->redirectToRoute('app_mission_correction', ['id' => $id], Response::HTTP_SEE_OTHER);
     }

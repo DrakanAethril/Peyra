@@ -1,0 +1,38 @@
+{#
+ # The waiting page of an exam candidate's dossier before their start (lot 6, step 6.1b; design-ux.md
+ # § 4.11, step 2): the exam, the candidate's time, the documents allowed - neither the statement nor the
+ # dossier: no rail, no search, no subject. ExamGate sends every page of the dossier here until the start;
+ # exam_waiting_controller.js asks the state every five seconds and hears the dossier's topic, then leads
+ # to the dashboard, the subject open.
+ #}
+{% extends 'dossier/_layout.html.twig' %}
+
+{% set rail_current = '' %}
+{% set dossier_title = 'Épreuve' %}
+{% set session = exam.session %}
+
+{% block rail %}{% endblock %}
+{% block topbar_search %}{% endblock %}
+{% block page_banner %}{% endblock %}
+{% block page_head %}{% endblock %}
+
+{% block page %}
+    <div class="px-exam-waiting" data-controller="exam-waiting"
+         data-exam-waiting-state-value="{{ path('app_exam_state', {dossier: dossier.id}) }}"
+         data-exam-waiting-next-value="{{ path('app_dossier_dashboard', {dossier: dossier.id, subject: 1}) }}">
+        <twig:Px:Card>
+            <div class="px-stack">
+                <p><twig:Px:Badge :of="session.kind"/></p>
+                <h1>{{ session.title }}</h1>
+                <dl class="px-facts">
+                    <dt>Durée</dt><dd>{{ exam_granted(session.durationMinutes, exam.candidate.extraTimePercent, exam.candidate.extensionMinutes) }}</dd>
+                    <dt>Documents autorisés</dt><dd>{{ session.allowedDocuments ?: 'Aucun' }}</dd>
+                </dl>
+                <p class="px-exam-waiting__signal" role="status">L’épreuve commencera au signal de votre enseignant.</p>
+                <p class="px-u-muted">Cette page s’ouvre d’elle-même sur votre dossier au départ. Le temps se compte sur l’horloge du serveur.</p>
+            </div>
+        </twig:Px:Card>
+    </div>
+{% endblock %}
+
+{% block facts %}<span>{{ session.kind.label }} · en attente du signal</span>{% endblock %}

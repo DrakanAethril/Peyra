@@ -74,9 +74,15 @@ final readonly class SqlCorrections
         return \count(array_filter($corrections, static fn (array $one): bool => null !== $one['expected'] && SqlVerdict::Same !== $one['comparison']?->verdict));
     }
 
-    /** Whether the mission has a query task: only then does its correction run queries. */
+    /**
+     * Whether the mission has a query task: only then does its correction run queries. Never on a
+     * mission played on Sage (step 8.7): only its entries are compared.
+     */
     public static function concerns(MissionAssignment $assignment): bool
     {
+        if ($assignment->getMission()->isOnSage()) {
+            return false;
+        }
         foreach ($assignment->getMission()->getTasks() as $task) {
             if (MissionTaskCheck::Query->value === $task['check']) {
                 return true;
@@ -89,6 +95,9 @@ final readonly class SqlCorrections
     /** @return list<SqlTaskCorrection> one per query task of the mission, in its order; empty without one */
     public function compare(MissionAssignment $assignment, Dossier $dossier): array
     {
+        if (!self::concerns($assignment)) {
+            return [];
+        }
         $mission = $assignment->getMission();
         $tasks = [];
         foreach ($mission->getTasks() as $rank => $task) {

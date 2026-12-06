@@ -1,0 +1,27 @@
+{#
+ # The choices of « Nouvelle épreuve » carried as hidden fields from one step to the next (ExamChoices):
+ # the class and `step`, then each part unless the step edits it - `subject`, `candidates`, `settings`
+ # set to false leave out the fields of that step.
+ #}
+{% set choices = plan.choices %}
+<input type="hidden" name="class" value="{{ plan.schoolClass.id }}">
+<input type="hidden" name="step" value="1">
+{% if subject ?? true %}
+    {% if choices.mission %}<input type="hidden" name="mission" value="{{ choices.mission }}">{% endif %}
+    <input type="hidden" name="kind" value="{{ choices.kind }}">
+    <input type="hidden" name="title" value="{{ choices.title }}">
+    <input type="hidden" name="duration" value="{{ choices.duration }}">
+    <input type="hidden" name="date" value="{{ choices.date }}">
+    <input type="hidden" name="time" value="{{ choices.time }}">
+{% endif %}
+{% if candidates ?? true %}
+    <input type="hidden" name="picked" value="1">
+    {% for line in plan.ticked %}<input type="hidden" name="pick[]" value="{{ line.student.id }}">{% endfor %}
+    {% for line in plan.lines %}<input type="hidden" name="extra[{{ line.student.id }}]" value="{{ line.extraTyped }}">{% endfor %}
+{% endif %}
+{% if settings ?? true %}
+    <input type="hidden" name="level" value="{{ choices.level }}">
+    <input type="hidden" name="behaviour" value="{{ choices.behaviour }}">
+    <input type="hidden" name="documents" value="{{ choices.documents }}">
+    {% for production in choices.productions %}<input type="hidden" name="production[]" value="{{ production }}">{% endfor %}
+{% endif %}

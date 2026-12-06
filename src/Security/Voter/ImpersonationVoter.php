@@ -6,7 +6,9 @@ namespace App\Security\Voter;
 
 use App\Entity\Identity\User;
 use App\Service\Dossier\DossierHolders;
+use App\Service\Exam\ExamLocks;
 use App\Service\Identity\ImpersonationRule;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
@@ -24,7 +26,7 @@ final class ImpersonationVoter extends Voter
 {
     public const string SWITCH = 'CAN_SWITCH_USER';
 
-    public function __construct(private readonly DossierHolders $holders)
+    public function __construct(private readonly DossierHolders $holders, private readonly ExamLocks $exams, private readonly ClockInterface $clock)
     {
     }
 
@@ -48,6 +50,7 @@ final class ImpersonationVoter extends Voter
             $subject->isTeacher(),
             $subject->isAdministrator(),
             !$actor->isAdministrator() && !$sameAccount && $subject->isStudent() && $this->holders->teachesThisYear($actor, [$subject]),
+            $subject->isStudent() && null !== $this->exams->underWayFor($subject, $this->clock->now()),
         );
     }
 }

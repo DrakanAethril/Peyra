@@ -155,6 +155,27 @@ enum AuditAction: string
     /** A distribution withdrawn by a teacher: its dossiers deleted (their trails stay). */
     case DistributionWithdrawn = 'distribution.withdrawn';
 
+    /** An exam session prepared (lot 6, step 6.1a): its journal is the exam's own; this line outlives a deletion. */
+    case ExamPrepared = 'exam.prepared';
+
+    /** An exam session deleted before any start, with its distribution and its dossiers. */
+    case ExamDeleted = 'exam.deleted';
+
+    /** A candidate's start in their exam dossier (step 6.1b): from here the dossier is theirs alone, for their time. */
+    case ExamStarted = 'exam.started';
+
+    /** A candidate handed in their work (« Rendre mon travail »): the dossier is frozen. */
+    case ExamSubmitted = 'exam.submitted';
+
+    /** A candidate's time ran out: the dossier is frozen. */
+    case ExamTimeUp = 'exam.time_up';
+
+    /** An exam session closed (step 6.1d): the candidates who never started are written absent. */
+    case ExamClosed = 'exam.closed';
+
+    /** A frozen exam dossier copied into a working copy of its candidate (step 6.1f): the original stays frozen. */
+    case ExamUnfrozen = 'exam.unfrozen';
+
     /** The establishment of the payroll set (headcount, work accident and mobility rates, working time; step 4.1). */
     case PayrollEstablishmentChanged = 'payroll.establishment_changed';
 
@@ -323,6 +344,16 @@ enum AuditAction: string
 
     case MissionCorrectionPublished = 'mission.correction_published';
 
+    /** A Sage export deposited for a copy, its deposit made, a mission's deposits sent back to be read again (lot 8, step 8.3). */
+    case SageDepositReceived = 'mission.sage_deposit_received';
+
+    case SageDepositMade = 'mission.sage_deposit_made';
+
+    case SageDepositsReimported = 'mission.sage_deposits_reimported';
+
+    /** A correspondence of Sage imposed or given back to the rule for a mission (step 8.5). */
+    case SageCorrespondenceDecided = 'mission.sage_correspondence_decided';
+
     case DocumentSent = 'document.sent';
 
     /** A fixed asset's fiche created (step 3.4). */
@@ -447,6 +478,13 @@ enum AuditAction: string
             self::DistributionCopyFailed => 'Copie d’une distribution en échec',
             self::DistributionCopyRetried => 'Copie d’une distribution relancée',
             self::DistributionWithdrawn => 'Distribution retirée',
+            self::ExamPrepared => 'Épreuve préparée',
+            self::ExamDeleted => 'Épreuve supprimée',
+            self::ExamStarted => 'Départ de l’épreuve',
+            self::ExamSubmitted => 'Travail d’épreuve rendu',
+            self::ExamTimeUp => 'Temps d’épreuve écoulé',
+            self::ExamClosed => 'Épreuve close',
+            self::ExamUnfrozen => 'Gel levé : copie de travail',
             self::PayrollEstablishmentChanged => 'Établissement de la paie modifié',
             self::PayrollBodyCreated => 'Organisme social créé',
             self::PayrollBodyChanged => 'Organisme social modifié',
@@ -517,6 +555,10 @@ enum AuditAction: string
             self::MissionCommentPosted => 'Commentaire de l’enseignant',
             self::MissionAssessed => 'Positionnement décidé',
             self::MissionCorrectionPublished => 'Correction publiée',
+            self::SageDepositReceived => 'Export Sage déposé',
+            self::SageDepositMade => 'Dépôt Sage fabriqué',
+            self::SageDepositsReimported => 'Dépôts Sage réimportés',
+            self::SageCorrespondenceDecided => 'Correspondance Sage décidée',
             self::PieceDispatched => 'Pièce envoyée à la classe',
             self::DocumentSent => 'Pièce reçue de l’enseignant',
             self::FixedAssetCreated => 'Immobilisation créée',

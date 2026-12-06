@@ -9,11 +9,13 @@ use App\Entity\Identity\User;
 use App\Entity\Mission\MissionAssessment;
 use App\Entity\Mission\MissionAssignment;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Exam\ExamKind;
 use App\Enum\Mission\GapType;
 use App\Enum\Mission\PositioningLevel;
 use App\Repository\Mission\MissionAnswerKeyRepository;
 use App\Repository\Mission\MissionAssessmentRepository;
 use App\Service\Audit\AuditTrail;
+use App\Service\Exam\ExamLocks;
 use App\Service\Mission\Follow\MissionFollowBoard;
 use App\Service\Mission\MissionRefused;
 use App\Service\Shared\Referential\Referential;
@@ -43,6 +45,7 @@ final readonly class MissionCorrections
         private Referential $referential,
         private EntityManagerInterface $entityManager,
         private AuditTrail $auditTrail,
+        private ExamLocks $exams,
     ) {
     }
 
@@ -85,12 +88,18 @@ final readonly class MissionCorrections
         foreach ($comparison->entries->matches as $match) {
             $matched[$match->entry] = $match->submitted;
         }
+        // A Sage copy's entries set aside by its deposit (step 8.7): counted missing, their reason told.
+        $setAside = [];
+        foreach ($comparison->sageDeposit?->getReport()['setAside'] ?? [] as $aside) {
+            $setAside[EntryComparator::piece($aside['piece'])][] = $aside['message'];
+        }
         $panels = [];
         foreach ($answerKey->getEntries() as $index => $entry) {
             $gaps = $comparison->entries->gapsOf($index);
             if ([] === $gaps) {
                 continue;
             }
+            $entry['lines'] = $comparison->comparedLines($entry['lines']);
             $ids = $matched[$index] ?? [];
             $lines = [];
             foreach ($ids as $id) {
@@ -101,6 +110,11 @@ final readonly class MissionCorrections
             foreach ($gaps as $gap) {
                 if (null === $gap->account && null === $gap->thirdParty) {
                     $notes[] = GapSentences::entry($gap, $entry['document']);
+                }
+            }
+            if ([] === $ids) {
+                foreach ($setAside[EntryComparator::piece($entry['document'])] ?? [] as $message) {
+                    $notes[] = 'Écartée du dépôt Sage : '.$message;
                 }
             }
             $panels[] = [
@@ -178,10 +192,27 @@ final readonly class MissionCorrections
         return $assessment;
     }
 
+    /**
+     * Why the correction cannot be published, or null: the mission of an « Épreuve » (a situation of CCF) never
+     * shows its gaps to the candidate; only a mock exam's, like any mission's, is published (step 6.1f).
+     */
+    public function publishRefusal(MissionAssignment $assignment): ?string
+    {
+        $exam = $this->exams->examOf($assignment);
+
+        return null !== $exam && ExamKind::Mock !== $exam->getKind()
+            ? 'Les écarts d’une épreuve ne sont jamais montrés au candidat : seule la correction d’une épreuve blanche se publie.'
+            : null;
+    }
+
     public function publish(MissionAssignment $assignment, User $teacher, \DateTimeImmutable $now): void
     {
         if ($assignment->isCorrectionPublished()) {
             return;
+        }
+        $refusal = $this->publishRefusal($assignment);
+        if (null !== $refusal) {
+            throw MissionRefused::of(['publish' => $refusal]);
         }
         $assignment->publishCorrection($teacher, $now);
         $this->auditTrail->record(AuditAction::MissionCorrectionPublished, $teacher, 'mission', (string) $assignment->getMission()->getId(), \sprintf('Correction de la mission « %s » publiée à « %s »', $assignment->getMission()->getTitle(), $assignment->getDistribution()->getTitle()), ['assignment' => $assignment->getId()]);

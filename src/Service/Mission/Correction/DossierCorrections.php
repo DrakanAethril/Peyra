@@ -11,6 +11,7 @@ use App\Entity\Mission\MissionAssignment;
 use App\Repository\Document\DocumentRepository;
 use App\Repository\Mission\MissionAnswerKeyRepository;
 use App\Repository\Mission\MissionProgressRepository;
+use App\Repository\Mission\SageDepositRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Entry\GridLine;
 use App\Service\Document\PieceAnomaly;
@@ -32,6 +33,13 @@ use App\Service\Mission\AnswerKey\AnswerKeyReading;
  * PieceComparator. Reads only: nothing is written. Part of the answer key's home
  * (AnswerKeyStaysHomeTest): no student screen calls it.
  *
+ * **A mission played on Sage** (step 8.7, conception § 15) is read in the dossier of the copy's latest
+ * deposit made - its « Rendu » -, whose entries are the copy's then the export's (the same
+ * fingerprints for what the copy held: the deposit copies it); a copy with none is « non déposée »:
+ * nothing is compared (null, as without an answer key). Only the entries are compared - the pièces
+ * are processed in Peyra, not on Sage - and a third party counts on a collective account only, on
+ * both sides (DossierComparison::thirdPartiesOn()).
+ *
  * @phpstan-import-type EntryRow from AnswerKeyReading
  * @phpstan-import-type ComparedEntry from EntryComparator
  * @phpstan-import-type CheckedPiece from PieceComparator
@@ -47,6 +55,7 @@ final readonly class DossierCorrections
         private ThirdPartyRepository $thirdParties,
         private DossierContext $context,
         private MissionStarts $starts,
+        private SageDepositRepository $sageDeposits,
     ) {
     }
 
@@ -57,14 +66,18 @@ final readonly class DossierCorrections
         if (null === $answerKey || !$answerKey->isRecorded()) {
             return null;
         }
+        $start = $this->starts->of($assignment, $dossier);
+        $baseline = $start?->getEntries() ?? $answerKey->getBaseline();
+        if ($assignment->getMission()->isOnSage()) {
+            return $this->compareDeposit($assignment, $dossier, $answerKey, $baseline);
+        }
         $point = $this->progress->findOneFor($assignment, $dossier)?->getRestorePoint();
         $source = null !== $point && $point->isReady() ? $point->getSnapshot() : $dossier;
 
         // What the student added since the mission was given (its « départ de mission »), against what
         // the teacher added to the answer key's copy since its start; a dossier given no start (copied
         // after the mission was given) started from the template, as the answer key did.
-        $start = $this->starts->of($assignment, $dossier);
-        $submitted = self::outsideBaseline($this->rows->byId($source), $start?->getEntries() ?? $answerKey->getBaseline());
+        $submitted = self::outsideBaseline($this->rows->byId($source), $baseline);
         $handled = array_fill_keys($start?->getHandledPieces() ?? [], true);
         $pieces = array_values(array_filter(
             $this->context->within($source, fn (): array => $this->pieces($source, $submitted)),
@@ -76,6 +89,36 @@ final readonly class DossierCorrections
             PieceComparator::compare(array_map(static fn (array $piece): array => ['number' => $piece['number'], 'duplicate' => $piece['duplicate'], 'state' => $piece['state']], $answerKey->getPieces()), $pieces),
             $source !== $dossier,
             $submitted,
+        );
+    }
+
+    /**
+     * A copy of a mission played on Sage, read in its latest deposit made; null when none is made.
+     *
+     * @param list<string> $baseline
+     */
+    private function compareDeposit(MissionAssignment $assignment, Dossier $copy, MissionAnswerKey $answerKey, array $baseline): ?DossierComparison
+    {
+        $deposit = $this->sageDeposits->findLatestMadeFor($copy, $assignment);
+        $source = $deposit?->getDossier();
+        if (null === $deposit || null === $source) {
+            return null;
+        }
+        $collective = $this->rows->collectiveAccounts($source);
+        $submitted = [];
+        foreach (self::outsideBaseline($this->rows->byId($source), $baseline) as $id => $row) {
+            $row['lines'] = DossierComparison::thirdPartiesOn($row['lines'], $collective);
+            $submitted[$id] = $row;
+        }
+        $expected = array_map(static fn (array $entry): array => ['lines' => DossierComparison::thirdPartiesOn($entry['lines'], $collective)] + $entry, self::expected($answerKey));
+
+        return new DossierComparison(
+            EntryComparator::compare($expected, $submitted, $answerKey->getEquivalentAccounts(), $answerKey->getDateWindowDays()),
+            PieceComparator::compare([], []),
+            true,
+            $submitted,
+            $deposit,
+            $collective,
         );
     }
 

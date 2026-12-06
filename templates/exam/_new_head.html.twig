@@ -1,0 +1,7 @@
+{# The head of a step of « Nouvelle épreuve ». Takes `plan`. #}
+<twig:Px:PageHead title="Nouvelle épreuve · {{ plan.schoolClass.label }}" :trail="[
+    {label: 'Classes', href: path('app_teacher_classes')},
+    {label: plan.schoolClass.name, href: path('app_teacher_class', {id: plan.schoolClass.id})},
+    {label: 'Épreuves', href: path('app_teacher_class_exams', {id: plan.schoolClass.id})},
+    {label: 'Nouvelle épreuve', href: path('app_exam_new', {class: plan.schoolClass.id})},
+]"/>

@@ -266,6 +266,12 @@ Ce qui compte dans ce bloc :
   PHP est réglé à la hauteur de nginx : tout ce que nginx laisse passer atteint Peyra, qui sait dire
   pourquoi il refuse. En dessous, PHP jetterait le corps sans rien dire (FrankenPHP répond alors 200
   avec une page HTML, comme Formatool l'a constaté). On change les trois ensemble ou aucun.
+- **Le dépôt des exports Sage d'une classe** envoie un fichier par étudiant en une seule requête :
+  `max_file_uploads = 100` (le défaut de PHP, 20, jetterait les suivants sans rien dire). Mesuré pour
+  35 étudiants (étape 8.11) : 4 Mo pour les exports d'un trimestre de Menuiserie Vasseur, 17 Mo pour
+  ceux d'une année entière (482 Ko chacun), bien sous les 64 Mo de nginx ; la fabrication des 35 dépôts
+  prend une vingtaine de secondes, en tâche de fond. Une classe dont les exports dépasseraient 64 Mo
+  (un fichier en compte 10 Mo au plus) se dépose en deux envois, le premier confirmé avant le second.
 - **HSTS** est envoyé par Peyra lui-même (`compose.prod.yaml`) ; nginx n'a pas à l'ajouter.
 
 ## Le compartiment S3 (Terraform)
@@ -567,6 +573,8 @@ un dossier, un compte ou une inscription.
 | `app:restore-points:advance` | chaque minute | termine les points de restauration encore en préparation et les retours à un point en cours qu'une requête a laissés (un worker redémarré) |
 | `app:distribution:advance` | chaque minute | fait les dossiers d'une distribution laissés en attente, un par passage, puis sert les pièces envoyées à une classe encore en attente |
 | `app:fec-import:advance` | chaque minute | reprend les passes d'un import de FEC qu'une requête a laissées ; un import dont une passe échoue s'arrête, il n'est jamais relancé tout seul |
+| `app:sage-deposits:advance` | chaque minute | fabrique les dépôts Sage laissés en attente (la copie de l'étudiant recopiée en lecture seule, les écritures de l'export validées) ; un dépôt qui échoue le dit sur sa ligne, il n'est jamais relancé tout seul ; un dépôt remplacé par le suivant perd son dossier, sa ligne et son fichier restent |
+| `app:exam:settle` | chaque minute | écrit la fin des candidats d'une épreuve dont le temps est écoulé et qu'aucune page n'a encore écrite (journal de l'épreuve, mission rendue, piste d'audit) ; le dossier est figé à l'échéance qu'elle passe ou non |
 
 Elles ne trouvent presque toujours rien à faire : ce sont des filets, pas le travail courant (les
 écrans font le leur dans la requête). Ce qu'il faut savoir :

@@ -25,8 +25,8 @@ use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 
 /**
  * Opens the dossier of a route's `{dossier}` (README of the plan, § 8): the dossier is loaded,
- * DossierVoter::VIEW decides - a refusal is the 404 of a page that is not there - and only then is
- * its context entered, so every DossierOwned read of the request is narrowed to it. The controller
+ * DossierVoter::VIEW decides - a refusal is the 404 of a page that is not there; a Sage deposit,
+ * which nobody changes, answers only a reading (GET, HEAD) - and only then is its context entered, so every DossierOwned read of the request is narrowed to it. The controller
  * receives the Dossier as its `dossier` argument.
  *
  * A student's visit is noted (« dernier passage »); when the date moved since their last one, the
@@ -71,6 +71,11 @@ final readonly class DossierRouteListener
         $dossier = \is_string($id) && 1 === preg_match('/^[1-9]\d{0,17}$/', $id) ? $this->dossiers->find((int) $id) : null;
         if (!$dossier instanceof Dossier || !$this->security->isGranted(DossierVoter::VIEW, $dossier)) {
             throw new NotFoundHttpException('No such dossier, or not yours to open.');
+        }
+        // A Sage deposit is read, never written (lot 8): no route of the dossier but a reading
+        // answers on it, whatever each controller checks.
+        if (DossierKind::SageDeposit === $dossier->getKind() && !$request->isMethodSafe()) {
+            throw new NotFoundHttpException('A Sage deposit is read only.');
         }
         $this->context->enter($dossier);
         $request->attributes->set('dossier', $dossier);

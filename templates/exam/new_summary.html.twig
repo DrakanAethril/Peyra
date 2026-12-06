@@ -1,0 +1,71 @@
+{#
+ # Nouvelle épreuve, step 4 « Récapitulatif » (lot 6, step 6.1a; design-ux.md §§ 4.11 and 6.2): the
+ # sentence that counts what will be made - candidates, extra time, fresh copies -, the settings, each
+ # candidate and their time, then « Préparer l'épreuve » (Ctrl Entrée).
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set class = plan.schoolClass %}
+{% set classes_tab = 'year' %}
+{% set classes_title = 'Nouvelle épreuve · ' ~ class.label %}
+{% set switcher_class = class %}
+{% set query = '?' ~ ({class: class.id}|merge(plan.choices.query))|url_encode %}
+{% set status_keys = plan.valid ? [{combo: 'Ctrl+Enter', verb: 'Préparer'}] : [] %}
+
+{% block page_head %}{{ include('exam/_new_head.html.twig') }}{% endblock %}
+
+{% block page %}
+    <div class="px-split--side px-split">
+        {{ include('exam/_new_steps.html.twig') }}
+        <div class="px-stack">
+            {% if error %}<twig:Px:Alert tone="danger">{{ error }}</twig:Px:Alert>{% endif %}
+            <twig:Px:Card title="Récapitulatif">
+                {% if plan.valid %}
+                    <p class="px-u-strong">{{ plan.sentence }}</p>
+                    <dl class="px-facts">
+                        <dt>Épreuve</dt><dd>{{ plan.settings.title }} <twig:Px:Badge :of="plan.settings.kind"/></dd>
+                        <dt>Sujet</dt><dd>{{ plan.mission.title }}</dd>
+                        <dt>Durée</dt><dd>{{ plan.settings.durationMinutes|duration }}</dd>
+                        <dt>Prévue le</dt><dd>{{ plan.settings.scheduledAt|date('d/m/Y à H \\h i') }}</dd>
+                        <dt>Assistance</dt><dd>{{ plan.settings.level.label }} · {{ plan.settings.behaviour.label }} · saisie guidée fermée</dd>
+                        <dt>Documents autorisés</dt><dd>{{ plan.settings.allowedDocuments ?: 'Aucun' }}</dd>
+                        <dt>Productions attendues</dt><dd>{{ plan.settings.productions ? plan.settings.productions|map(p => p.label)|join(', ') : 'Aucune' }}</dd>
+                    </dl>
+                    <p class="px-u-muted">Les copies se font en arrière-plan ; vous suivez leur avancement sur la fiche de l’épreuve. Rien ne commence avant votre signal.</p>
+                {% else %}
+                    <twig:Px:Alert tone="warning" title="L’épreuve ne peut pas être préparée ainsi">{% for fault in plan.faults %}{{ fault }}{% if not loop.last %} {% endif %}{% endfor %}</twig:Px:Alert>
+                {% endif %}
+                <twig:block name="foot">
+                    <form method="post" action="{{ path('app_exam_prepare') }}" class="px-cluster">
+                        <input type="hidden" name="_token" value="{{ csrf_token('exam-new-' ~ class.id) }}">
+                        <input type="hidden" name="prepare" value="{{ prepare_key }}">
+                        {{ include('exam/_new_carry.html.twig') }}
+                        <twig:Px:Button href="{{ path('app_exam_new_settings') ~ query }}" icon="chevron-left">Revenir aux réglages</twig:Px:Button>
+                        {% if plan.valid %}
+                            <twig:Px:Button type="submit" variant="primary" icon="send" shortcut="Ctrl+Enter" class="px-u-push" autofocus>Préparer l’épreuve</twig:Px:Button>
+                        {% endif %}
+                    </form>
+                </twig:block>
+            </twig:Px:Card>
+
+            {% if plan.valid %}
+                <twig:Px:Card :flush="true" title="Candidat par candidat" meta="{{ plan.ticked|length }}">
+                    <twig:Px:Table caption="Les candidats et leur temps">
+                        <thead><tr><th scope="col">Candidat</th><th scope="col" class="px-u-right">Temps majoré</th><th scope="col" class="px-u-right">Temps accordé</th></tr></thead>
+                        <tbody>
+                            {% for line in plan.ticked %}
+                                <tr>
+                                    <td class="px-u-fill">{{ line.student.sortName }}</td>
+                                    <td class="px-u-num">{{ line.extraTime ? '+ ' ~ line.extraTime ~ ' %' : '—' }}</td>
+                                    <td class="px-u-num">{{ exam_granted_minutes(plan.settings.durationMinutes, line.extraTime ?? 0)|duration }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </twig:Px:Table>
+                </twig:Px:Card>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block facts %}<span>{{ class.label }}</span>{% endblock %}

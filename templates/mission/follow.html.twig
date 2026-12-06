@@ -28,6 +28,7 @@
         <twig:block name="actions">
             <twig:Px:Button icon="send" data-px-open="follow-piece">Envoyer une pièce</twig:Px:Button>
             <twig:Px:Button icon="calendar" data-px-open="follow-date">Avancer la date des dossiers</twig:Px:Button>
+            {% if sage and sage.may %}<twig:Px:Button icon="upload" href="{{ path('app_mission_sage_batch', {id: assignment.id}) }}">Déposer les exports Sage</twig:Px:Button>{% endif %}
             <twig:Px:Button href="{{ path('app_mission_correction', {id: assignment.id}) }}" variant="primary">Corriger</twig:Px:Button>
         </twig:block>
     </twig:Px:PageHead>
@@ -103,6 +104,7 @@
                         <th scope="col" class="px-u-right">Dernier passage</th>
                         <th scope="col">Alertes</th>
                         <th scope="col">État</th>
+                        {% if sage %}<th scope="col">Dépôt Sage</th>{% endif %}
                         <th scope="col"><span class="px-u-sr-only">Actions</span></th>
                     </tr></thead>
                     <tbody>
@@ -113,12 +115,12 @@
                                 </td>
                                 <td>
                                     {% if row.tasks is empty %}<span class="px-u-muted">—</span>{% else %}
-                                        <ol class="px-segments" role="img" aria-label="{{ row.tasksSentence }}">
+                                        <span role="img" aria-label="{{ row.tasksSentence }}"><ol class="px-segments" aria-hidden="true">
                                             {% for task in row.tasks %}
                                                 {% set blocked_here = task.current and row.blockedMinutes is not null %}
                                                 <li class="{{ task.done ? 'is-done' : (blocked_here ? 'is-blocked' : '') }}" title="Tâche {{ loop.index }} : {{ task.done ? 'faite' : (blocked_here ? 'bloquée depuis ' ~ row.blockedMinutes|duration : (task.current ? 'en cours' : 'pas commencée')) }}"></li>
                                             {% endfor %}
-                                        </ol>
+                                        </ol></span>
                                     {% endif %}
                                 </td>
                                 {% if compared %}<td class="px-u-num">{{ conforming[row.dossier.id] ?? '—' }}</td>{% endif %}
@@ -142,6 +144,12 @@
                                     {% elseif row.state.value == 'submitted' %}<twig:Px:Badge :tone="row.state.badgeTone" label="Rendue à {{ row.submittedAt|clock }}"/>{% if row.late %} <twig:Px:Badge tone="warning">en retard</twig:Px:Badge>{% endif %}
                                     {% else %}<twig:Px:Badge :of="row.state"/>{% endif %}
                                 </td>
+                                {% if sage %}<td>
+                                    <span class="px-stack px-stack--tight">
+                                        <span class="px-u-nowrap">{% include 'mission/sage/_deposit_state.html.twig' with {deposit: sage.deposits[row.dossier.id] ?? null, copy: row.dossier} only %}</span>
+                                        {% if sage.may %}<twig:Px:Button size="sm" variant="quiet" icon="upload" href="{{ path('app_mission_sage', {dossier: row.dossier.id}) }}" aria-label="Déposer pour l’étudiant : {{ row.displayName }}">Déposer pour l’étudiant</twig:Px:Button>{% endif %}
+                                    </span>
+                                </td>{% endif %}
                                 <td class="px-u-right px-u-nowrap">
                                     <twig:Px:Button size="sm" variant="quiet" icon="pencil" href="{{ path('app_mission_follow_comment', {id: assignment.id, target: row.dossier.id}) }}">Commenter</twig:Px:Button>
                                     <twig:Px:Button size="sm" icon="external-link" href="{{ path('app_dossier_dashboard', {dossier: row.dossier.id}) }}" target="_blank" rel="noopener">Ouvrir le dossier</twig:Px:Button>

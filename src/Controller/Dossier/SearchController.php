@@ -9,7 +9,6 @@ use App\Security\Voter\DossierVoter;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Dossier\Search\GlobalSearch;
 use App\Service\Mission\CurrentMission;
-use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\QueryValue;
 use App\Service\Shared\ReturnPath;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -41,7 +40,7 @@ final class SearchController extends AbstractController
                 $dossier,
                 $query,
                 $canEdit,
-                Assistance::at($levels->for($dossier))->opensGuidedEntry($this->isGranted('ROLE_TEACHER'), $this->missions->opensGuidedEntry($dossier)),
+                $this->missions->guidedEntryOpen($dossier, $levels->for($dossier), $this->isGranted('ROLE_TEACHER')),
                 ReturnPath::of(QueryValue::trimmed($request, 'here'), (int) $dossier->getId()),
             ),
         ]);

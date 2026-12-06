@@ -1,0 +1,71 @@
+{#
+ # « Déposer les exports Sage » (lot 8, step 8.6; conception § 15), second screen: one line per file -
+ # its verdict and the student proposed - confirmed together (Ctrl+Enter) or abandoned. A copy chosen
+ # by two lines is flagged and blocks the confirmation.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set classes_tab = 'year' %}
+{% set classes_title = 'Déposer les exports Sage' %}
+{% set page_url = path('app_mission_sage_batch_show', {id: assignment.id, batch: batch.id}) %}
+{% set status_keys = [{combo: 'Ctrl+Enter', verb: 'Déposer'}] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Déposer les exports Sage" :trail="[
+        {label: 'Classes', href: path('app_teacher_classes')},
+        {label: class.name, href: path('app_teacher_class', {id: class.id})},
+        {label: 'Missions', href: path('app_teacher_class_missions', {id: class.id})},
+        {label: assignment.mission.title, href: path('app_mission_follow', {id: assignment.id})},
+        {label: 'Déposer les exports Sage', href: page_url},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button type="submit" form="sage-batch-abandon" icon="trash-2">Abandonner</twig:Px:Button>
+            <twig:Px:Button type="submit" variant="primary" form="sage-batch-confirm" icon="upload" shortcut="Ctrl+Enter">Déposer</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        <form method="post" action="{{ path('app_mission_sage_batch_abandon', {id: assignment.id, batch: batch.id}) }}" id="sage-batch-abandon" data-turbo="false">
+            <input type="hidden" name="_token" value="{{ csrf_token('mission-follow-' ~ assignment.id) }}">
+        </form>
+        {% if duplicates is not empty %}
+            <twig:Px:Alert tone="danger" title="Rien n’est déposé">Un même étudiant est choisi pour plusieurs fichiers. Gardez un seul fichier par étudiant (laissez les autres sans étudiant), puis déposez de nouveau.</twig:Px:Alert>
+        {% endif %}
+        <p class="px-u-muted">Chaque fichier a été lu : seuls ceux qui ont un étudiant sont déposés, au nom de l’enseignant. Un export déjà déposé pour l’étudiant est remplacé par le nouveau.</p>
+
+        <form method="post" action="{{ page_url }}" id="sage-batch-confirm" data-turbo="false" novalidate data-controller="pending-submit" data-action="submit->pending-submit#submit" data-pending-submit-text-value="Dépôt des exports en cours : comptez quelques secondes pour une classe entière. Ne quittez pas la page.">
+            <p class="px-u-muted" role="status" aria-live="polite" data-pending-submit-target="message" hidden></p>
+            <input type="hidden" name="_token" value="{{ csrf_token('mission-follow-' ~ assignment.id) }}">
+            <twig:Px:Card :flush="true" title="Fichiers reçus" meta="{{ batch.files|length }}">
+                <twig:Px:Table caption="Les exports Sage reçus et l’étudiant de chacun">
+                    <thead><tr>
+                        <th scope="col">Fichier</th>
+                        <th scope="col">Lecture</th>
+                        <th scope="col">Étudiant</th>
+                    </tr></thead>
+                    <tbody>
+                        {% for file in batch.files %}
+                            {% set chosen = choices[loop.index0] ?? null %}
+                            <tr>
+                                <td class="px-u-fill"><span class="px-u-truncate" title="{{ file.name }}">{{ file.name }}</span>{% if file.refusal %}<br><span class="px-u-muted">{{ file.refusal }}</span>{% endif %}</td>
+                                <td>
+                                    {% if file.refusal %}<twig:Px:Badge tone="danger">Refusé</twig:Px:Badge>
+                                    {% else %}<twig:Px:Badge tone="success">{{ file.entries }} écriture{{ file.entries > 1 ? 's' : '' }}</twig:Px:Badge>{% endif %}
+                                </td>
+                                <td class="px-sage-decide">
+                                    {% if file.refusal %}<span class="px-u-muted">—</span>
+                                    {% else %}
+                                        <twig:Px:Select id="copy-{{ loop.index0 }}" name="copy[{{ loop.index0 }}]" placeholder="Sans étudiant" :options="options" value="{{ chosen ?? '' }}" size="sm" aria-label="Étudiant de {{ file.name }}"/>
+                                        {% if chosen is not null and chosen in duplicates %}<p class="px-field__error"><twig:ux:icon name="circle-alert" aria-hidden="true"/>Déjà choisi pour un autre fichier.</p>{% endif %}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            </twig:Px:Card>
+        </form>
+    </div>
+{% endblock %}

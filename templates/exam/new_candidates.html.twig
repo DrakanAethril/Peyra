@@ -1,0 +1,58 @@
+{#
+ # Nouvelle épreuve, step 2 « Candidats » (lot 6, step 6.1a; design-ux.md § 4.11): the class's students,
+ # all ticked - an exam is individual, each candidate gets a fresh copy of the template even if they
+ # already hold one -, each one's extra time in percent proposed from their aménagements, changeable
+ # here and on the exam's sheet until their start.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set class = plan.schoolClass %}
+{% set classes_tab = 'year' %}
+{% set classes_title = 'Nouvelle épreuve · ' ~ class.label %}
+{% set switcher_class = class %}
+{% set status_keys = plan.lines is not empty ? [{combo: 'Space', verb: 'Cocher'}, {combo: 'Ctrl+Enter', verb: 'Continuer'}] : [] %}
+
+{% block page_head %}{{ include('exam/_new_head.html.twig') }}{% endblock %}
+
+{% block page %}
+    <div class="px-split--side px-split">
+        {{ include('exam/_new_steps.html.twig') }}
+        <div class="px-stack">
+            <twig:Px:Card :flush="true" title="Candidats de {{ class.label }}" meta="cochés : ils passent l’épreuve">
+                {% if plan.lines is empty %}
+                    <twig:Px:Empty icon="users" title="Personne dans cette classe" text="{{ class.label }} n’a aucun étudiant : une épreuve demande au moins un candidat."/>
+                {% else %}
+                    {% if errors.students is defined or errors.extra is defined %}<twig:Px:Alert tone="danger">{{ errors.students ?? errors.extra }}</twig:Px:Alert>{% endif %}
+                    <form method="get" action="{{ path('app_exam_new_settings') }}" id="exam-candidates">
+                        {{ include('exam/_new_carry.html.twig', {candidates: false}) }}
+                        <input type="hidden" name="picked" value="1">
+                        <twig:Px:Table caption="Étudiants de {{ class.label }} et leur temps majoré" :rows="true">
+                            <thead><tr>
+                                <th scope="col" class="px-table__pick"><span class="px-u-sr-only">Passe l’épreuve</span></th>
+                                <th scope="col">Nom</th>
+                                <th scope="col" class="px-u-right">Temps majoré (%)</th>
+                            </tr></thead>
+                            <tbody>
+                                {% for line in plan.lines %}
+                                    <tr data-rows-target="row">
+                                        <td class="px-table__pick"><label class="px-check"><input type="checkbox" name="pick[]" value="{{ line.student.id }}"{% if line.ticked %} checked{% endif %}{% if loop.first %} autofocus{% endif %}><span class="px-u-sr-only">{{ line.student.sortName }} passe l’épreuve</span></label></td>
+                                        <td class="px-u-fill">{{ line.student.sortName }}{% if line.student.extraTimePercent %} <span class="px-u-muted">· aménagement + {{ line.student.extraTimePercent }} %</span>{% endif %}</td>
+                                        <td class="px-u-right"><input type="text" class="px-input px-input--sm px-u-num" size="4" name="extra[{{ line.student.id }}]" value="{{ line.extraTyped }}" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Temps majoré de {{ line.student.sortName }}, en pourcentage"{% if line.ticked and line.extraTime is null %} aria-invalid="true"{% endif %}></td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </twig:Px:Table>
+                    </form>
+                {% endif %}
+                <twig:block name="foot">
+                    <span class="px-u-muted">Chaque candidat reçoit une copie neuve du modèle, même s’il en a déjà une. 33 % pour un tiers-temps.</span>
+                    {% if plan.lines is not empty %}
+                        <twig:Px:Button type="submit" form="exam-candidates" variant="primary" icon="arrow-right" shortcut="Ctrl+Enter" class="px-u-push">Continuer</twig:Px:Button>
+                    {% endif %}
+                </twig:block>
+            </twig:Px:Card>
+        </div>
+    </div>
+{% endblock %}
+
+{% block facts %}<span>{{ class.label }}</span><span>Cochés · <b>{{ plan.ticked|length }}</b> sur {{ plan.lines|length }}</span>{% endblock %}

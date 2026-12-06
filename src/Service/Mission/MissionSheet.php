@@ -11,6 +11,8 @@ use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Mission\MissionModule;
+use App\Enum\Mission\MissionTool;
+use App\Repository\Mission\MissionAssignmentRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Shared\Assistance\StudentAssistanceLevels;
 use App\Service\Shared\Referential\Referential;
@@ -29,6 +31,7 @@ final readonly class MissionSheet
         private AuditTrail $auditTrail,
         private Referential $referential,
         private CurrentMission $current,
+        private MissionAssignmentRepository $assignments,
     ) {
     }
 
@@ -54,21 +57,37 @@ final readonly class MissionSheet
         return $mission;
     }
 
-    /** @param list<string> $modules MissionModule values */
-    public function describe(Mission $mission, string $title, string $statement, array $modules, User $actor): void
+    /**
+     * The Général tab: title, statement, modules open and - when `$tool` is given - where the mission
+     * is played (« Mission réalisée sur Sage », lot 8): refused once the mission is given, and on Sage
+     * only with tasks the student declares.
+     *
+     * @param list<string> $modules MissionModule values
+     */
+    public function describe(Mission $mission, string $title, string $statement, array $modules, User $actor, ?MissionTool $tool = null): void
     {
         $errors = MissionRules::general($title, $statement, $modules);
+        if (null !== $tool && $tool !== $mission->getTool()) {
+            if ([] !== $this->assignments->findByMission($mission)) {
+                $errors['tool'] = \sprintf('La mission est déjà donnée : elle reste réalisée %s.', $mission->getTool()->where());
+            } elseif (MissionTool::Sage === $tool && [] !== MissionRules::tasks($mission->getTasks(), true)) {
+                $errors['tool'] = MissionRules::SAGE_TASKS.' Changez d’abord ce qui coche ses tâches (onglet Tâches).';
+            }
+        }
         if ([] !== $errors) {
             throw MissionRefused::of($errors);
         }
         $mission->describe($title, $statement, array_values(array_filter(array_map(MissionModule::tryFrom(...), $modules))));
+        if (null !== $tool) {
+            $mission->playOn($tool);
+        }
         $this->changed($mission, $actor, 'général');
     }
 
     /** @param list<array{key?: string, title: string, instruction: string, check?: string}> $tasks in their order */
     public function setTasks(Mission $mission, array $tasks, User $actor): void
     {
-        $errors = MissionRules::tasks($tasks);
+        $errors = MissionRules::tasks($tasks, $mission->isOnSage());
         if ([] !== $errors) {
             throw MissionRefused::of($errors);
         }
@@ -116,6 +135,7 @@ final readonly class MissionSheet
         $copy->setTasks($source->getTasks());
         $copy->aimAt($source->getActivities());
         $copy->settle($source->getAssistanceLevel(), $source->getBehaviour(), $source->isGuidedEntryOpen());
+        $copy->playOn($source->getTool());
         $this->entityManager->persist($copy);
         $this->entityManager->flush();
         $this->trail($copy, AuditAction::MissionCreated, $author, \sprintf('Mission « %s » créée en copie de la mission %d', $title, (int) $source->getId()));

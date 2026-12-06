@@ -61,6 +61,10 @@ final class HelpTopics
 
         'app_mission_answer_key' => 'corrige-et-tolerances',
 
+        'app_mission_sage_matches' => 'mission-sur-sage',
+        'app_mission_sage_batch' => 'mission-sur-sage',
+        'app_mission_sage_batch_show' => 'mission-sur-sage',
+
         'app_mission_follow' => 'suivre-une-mission',
 
         'app_mission_correction' => 'correction-par-comparaison',
@@ -81,6 +85,18 @@ final class HelpTopics
         'app_regulatory_new' => 'parametres-reglementaires',
 
         'app_library_shares' => 'bibliotheque-commune',
+
+        'app_teacher_class_exams' => 'faire-passer-une-epreuve',
+        'app_exam_new' => 'faire-passer-une-epreuve',
+        'app_exam_new_candidates' => 'faire-passer-une-epreuve',
+        'app_exam_new_settings' => 'faire-passer-une-epreuve',
+        'app_exam_new_summary' => 'faire-passer-une-epreuve',
+        'app_exam' => 'faire-passer-une-epreuve',
+        'app_exam_delete' => 'faire-passer-une-epreuve',
+        'app_exam_live' => 'faire-passer-une-epreuve',
+        'app_exam_extend' => 'faire-passer-une-epreuve',
+        'app_exam_after' => 'faire-passer-une-epreuve',
+        'app_exam_journal' => 'faire-passer-une-epreuve',
     ];
 
     /** The article of a screen, or null when the contents page is the answer. */

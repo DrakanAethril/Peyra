@@ -36,3 +36,5 @@ La mission type est décrite dans [P4 · Gestion des relations sociales](process
 ## Ce que Peyra ne fait pas
 
 Peyra ne remplace pas un logiciel de paie en production : pas de portail salarié, pas de coffre-fort, pas de dépôt. Il ne choisit pas pour vous le logiciel à étudier et ne compare pas les outils. Dans la séance sur Silae, vérifiez ce que votre accès permet et appuyez-vous sur sa documentation.
+
+Si vos étudiants saisissent dans Sage, voir [Une mission sur Sage](mission-sur-sage.md).

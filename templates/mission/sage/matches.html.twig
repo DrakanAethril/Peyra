@@ -1,0 +1,80 @@
+{#
+ # Mission › Correspondances Sage (lot 8, step 8.5; conception § 15): every code of Sage met in the
+ # latest deposit of each copy - accounts, third parties, journals -, what the rule proposes, how many
+ # deposits use it, and the code of the template the teacher imposes instead (F10 saves; empty gives
+ # the code back to the rule). « Réimporter » reads the deposits already received again.
+ #}
+{% extends 'mission/_layout.html.twig' %}
+
+{% set save = has_model and reading.lines is not empty %}
+
+{% block mission_page %}
+    <div class="px-stack">
+        {% if reading.stale > 0 %}
+            <twig:Px:Alert tone="warning">
+                <span class="px-cluster">
+                    <span>{{ reading.stale }} dépôt{{ reading.stale > 1 ? 's' : '' }} lirai{{ reading.stale > 1 ? 'ent' : 't' }} autrement avec les correspondances d’aujourd’hui.</span>
+                    {% if may_reimport %}
+                        <form method="post" action="{{ path('app_mission_sage_reimport', {id: mission.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('mission-' ~ mission.id) }}">
+                            <twig:Px:Button type="submit" size="sm" icon="refresh-cw">Réimporter</twig:Px:Button>
+                        </form>
+                    {% endif %}
+                </span>
+            </twig:Px:Alert>
+        {% endif %}
+
+        {% if reading.lines is empty %}
+            <twig:Px:Card title="Correspondances Sage">
+                <twig:Px:Empty icon="book-text" title="Aucun code à rapprocher" text="Les codes de Sage (comptes, tiers, journaux) apparaissent ici dès qu’un export a été déposé pour cette mission."/>
+            </twig:Px:Card>
+        {% else %}
+            <p class="px-u-muted">Chaque dépôt est lu en entier avec la règle ; ce que vous imposez ici vaut pour tous les dépôts suivants, et « Réimporter » refait ceux déjà reçus.{% if not has_model %} Le dossier modèle de la mission a été supprimé : rien ne peut plus être imposé.{% endif %}</p>
+            <form method="post" action="{{ path('app_mission_sage_matches', {id: mission.id}) }}" id="mission-form" class="px-stack" novalidate data-controller="focus-error">
+                <input type="hidden" name="_token" value="{{ csrf_token('mission-' ~ mission.id) }}">
+                {% for kind in kinds %}
+                    {% set lines = reading.of(kind) %}
+                    {% if lines is not empty %}
+                        <twig:Px:Card :flush="true" title="{{ {account: 'Comptes', third_party: 'Tiers', journal: 'Journaux'}[kind.value] }}" meta="{{ lines|length }}">
+                            <twig:Px:Table caption="{{ kind.label }}s de Sage et leur correspondance">
+                                <thead><tr>
+                                    <th scope="col">Code de Sage</th>
+                                    <th scope="col">Intitulé</th>
+                                    <th scope="col">La règle propose</th>
+                                    <th scope="col" class="px-u-right">Dépôts</th>
+                                    <th scope="col">Imposer</th>
+                                </tr></thead>
+                                <tbody>
+                                    {% for line in lines %}
+                                        {% set field = 'decision-' ~ kind.value ~ '-' ~ loop.index %}
+                                        {% set key = kind.value ~ ':' ~ line.code %}
+                                        {% set typed_value = typed[kind.value][line.code] ?? line.decision ?? '' %}
+                                        <tr>
+                                            <td class="px-u-code">{{ line.code }}</td>
+                                            <td class="px-u-fill">{{ line.label }}</td>
+                                            <td class="px-u-nowrap">
+                                                {% if line.ruleTarget is not null %}<span class="px-u-code">{{ line.ruleTarget }}</span> <span class="px-u-muted">· {{ line.rule.label }}</span>
+                                                {% else %}<twig:Px:Badge tone="warning">{{ line.rule.label }}</twig:Px:Badge>{% endif %}
+                                            </td>
+                                            <td class="px-u-num">{{ line.deposits }}</td>
+                                            <td class="px-sage-decide">
+                                                {% if not has_model %}
+                                                    {{ line.decision ?? '—' }}
+                                                {% elseif kind.value == 'account' %}
+                                                    <twig:Px:AccountPicker id="{{ field }}" name="decision[account][{{ line.code }}]" url="{{ path('app_accounting_account_search', {dossier: mission.template.id}) }}" value="{{ typed_value }}" :error="errors[key] ?? null" aria-label="Compte du dossier pour {{ line.code }}"/>
+                                                {% else %}
+                                                    <twig:Px:Select id="{{ field }}" name="decision[{{ kind.value }}][{{ line.code }}]" placeholder="Selon la règle" :options="kind.value == 'third_party' ? third_parties : journals" value="{{ typed_value }}" size="sm" :error="errors[key] ?? null" aria-label="{{ kind.label }} du dossier pour {{ line.code }}"/>
+                                                {% endif %}
+                                                {% if errors[key] is defined %}<p class="px-field__error" id="{{ field }}_error"><twig:ux:icon name="circle-alert" aria-hidden="true"/>{{ errors[key] }}</p>{% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </twig:Px:Table>
+                        </twig:Px:Card>
+                    {% endif %}
+                {% endfor %}
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -79,6 +79,9 @@ final readonly class StudentMissions
     public function submit(Dossier $dossier, User $student, \DateTimeImmutable $now): RestorePoint
     {
         $assignment = $this->assignment($dossier);
+        if ($assignment->getMission()->isOnSage()) {
+            throw MissionRefused::of(['submit' => 'Cette mission se rend en déposant l’export de Sage.']);
+        }
         $point = $this->transactional(function () use ($assignment, $dossier, $student, $now): RestorePoint {
             $progress = $this->lockedProgress($assignment, $dossier);
             if ($progress->isSubmitted()) {
@@ -100,6 +103,25 @@ final readonly class StudentMissions
         $this->queue->point($point);
 
         return $point;
+    }
+
+    /**
+     * The mission of an exam dossier handed in by the exam's end (lot 6, step 6.1b: « Rendre mon
+     * travail », or the time run out): no « Rendu » point - the exam's freeze keeps the dossier as it is,
+     * and the correction reads it so. Nothing is done when it is handed in already. Flushed here.
+     */
+    public function handInFrozen(MissionAssignment $assignment, Dossier $dossier, User $by, \DateTimeImmutable $at): bool
+    {
+        return $this->transactional(function () use ($assignment, $dossier, $by, $at): bool {
+            $progress = $this->lockedProgress($assignment, $dossier);
+            if ($progress->isSubmitted()) {
+                return false;
+            }
+            $progress->markSubmitted($by, null, $at);
+            $this->entityManager->flush();
+
+            return true;
+        });
     }
 
     /**

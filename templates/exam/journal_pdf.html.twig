@@ -1,0 +1,31 @@
+{# The journal of an exam as a PDF (lot 6, step 6.1f): the lines the screen shows, with its narrowing, in real time. #}
+{% extends 'doc/_document.html.twig' %}
+
+{% block title %}Journal de l’épreuve · {{ session.title }}{% endblock %}
+{% block page_style %}<style>@page { size: A4 landscape; margin: 14mm 12mm 16mm; }</style>{% endblock %}
+
+{% block body %}
+    <article class="px-doc">
+        <p class="px-doc__subtitle">Journal de l’épreuve · {{ session.kind.label }}</p>
+        <h1 class="px-doc__title">{{ session.title }}</h1>
+        <p class="px-doc__subtitle">{{ session.schoolClass.name }} · sujet « {{ session.mission.title }} »</p>
+        <table class="px-doc__table">
+            <colgroup><col style="width: 14%"><col style="width: 16%"><col style="width: 16%"><col style="width: 14%"><col></colgroup>
+            <thead><tr><th scope="col">Heure réelle</th><th scope="col">Candidat</th><th scope="col">Événement</th><th scope="col">Auteur</th><th scope="col">Détail</th></tr></thead>
+            <tbody>
+                {% for line in lines %}
+                    <tr>
+                        <td>{{ line.occurredAt|date('d/m/Y H:i:s') }}</td>
+                        <td>{{ line.candidate ? line.candidate.student.displayName : '' }}</td>
+                        <td>{{ line.kind.label }}</td>
+                        <td>{{ line.actorName }}</td>
+                        <td>{{ line.sentence }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5">Aucune ligne.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="px-doc__legal">Document établi le {{ produced_at|date_fr }} à {{ produced_at|clock }} par Peyra, PGI pédagogique, pour un dossier d’entraînement. Les heures sont celles du serveur.</p>
+    </article>
+{% endblock %}

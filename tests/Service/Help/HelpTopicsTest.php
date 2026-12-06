@@ -50,7 +50,11 @@ final class HelpTopicsTest extends KernelTestCase
         self::assertSame('parametres-reglementaires', HelpTopics::slugFor('app_regulatory'));
         self::assertSame('annees-scolaires', HelpTopics::slugFor('app_admin_years'));
         self::assertSame('bibliotheque-commune', HelpTopics::slugFor('app_library_shares'));
+        self::assertSame('mission-sur-sage', HelpTopics::slugFor('app_mission_sage_matches'));
+        self::assertSame('mission-sur-sage', HelpTopics::slugFor('app_mission_sage_batch'));
         self::assertNull(HelpTopics::slugFor(null));
         self::assertSame('distribuer', HelpTopics::slugFor('app_library_distribute'));
+        self::assertSame('faire-passer-une-epreuve', HelpTopics::slugFor('app_exam_live'));
+        self::assertSame('faire-passer-une-epreuve', HelpTopics::slugFor('app_teacher_class_exams'));
     }
 }

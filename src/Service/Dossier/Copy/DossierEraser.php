@@ -6,7 +6,10 @@ namespace App\Service\Dossier\Copy;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\RestorePoint;
+use App\Entity\Mission\SageDeposit;
 use App\Enum\Dossier\CopyKind;
+use App\Service\Exam\ExamLocks;
+use App\Service\Exam\ExamRefused;
 use App\Service\Shared\Storage\DossierFiles;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -20,7 +23,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * copier writes them, a table's references to itself (an entry's reversal) set aside first.
  *
  * Only ever by a person's gesture - a template deleted, a dossier taken back to a restore point,
- * a restore point deleted, a distribution withdrawn: nothing is deleted automatically (CLAUDE.md). The audit trail is never
+ * a restore point deleted, a distribution withdrawn, a Sage deposit replaced by the next one: nothing is deleted automatically (CLAUDE.md). The audit trail is never
  * touched (it outlives the dossier). Like the copier, it writes through DBAL: entities of the
  * dossier loaded before are stale afterwards, which the caller knows.
  */
@@ -31,6 +34,7 @@ final readonly class DossierEraser
         private Connection $connection,
         private EntityManagerInterface $entityManager,
         private DossierFiles $files,
+        private ExamLocks $exams,
     ) {
     }
 
@@ -69,21 +73,33 @@ final readonly class DossierEraser
     }
 
     /**
-     * Deletes the dossier: its restore points first (each a dossier of its own), its content, the
-     * rows no copy carries, its files, then its own row - its members, shares and returns with it
-     * (their keys cascade); a copy that named it as its template keeps its content and loses the
-     * link.
+     * Deletes the dossier: its restore points first (each a dossier of its own), the Sage deposits
+     * made for it (lot 8: their lines and their dossiers), its content, the rows no copy carries,
+     * its files, then its own row - its members, shares and returns with it (their keys cascade); a
+     * copy that named it as its template keeps its content and loses the link. The dossier of an exam
+     * candidate who started is never deleted (lot 6, step 6.1c).
+     *
+     * @throws ExamRefused
      */
     public function deleteDossier(Dossier $dossier): void
     {
         $id = $dossier->getId() ?? throw new \LogicException('A saved dossier is deleted.');
+        $refusal = $this->exams->refusal($dossier);
+        if (null !== $refusal) {
+            throw new ExamRefused($refusal);
+        }
         $points = $this->entityManager->getRepository(RestorePoint::class)->findBy(['dossier' => $dossier]);
-        foreach ($points as $point) {
-            $this->entityManager->remove($point);
+        $deposits = $this->entityManager->getRepository(SageDeposit::class)->findBy(['copy' => $dossier]);
+        $depositDossiers = array_values(array_filter(array_map(static fn (SageDeposit $deposit): ?Dossier => $deposit->getDossier(), $deposits)));
+        foreach ([...$points, ...$deposits] as $row) {
+            $this->entityManager->remove($row);
         }
         $this->entityManager->flush();
         foreach ($points as $point) {
             $this->deleteDossier($point->getSnapshot());
+        }
+        foreach ($depositDossiers as $deposit) {
+            $this->deleteDossier($deposit);
         }
         $this->connection->transactional(function () use ($dossier, $id): void {
             $this->delete($this->plan->ownedTables(), $id);
