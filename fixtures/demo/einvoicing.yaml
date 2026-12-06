@@ -53,10 +53,11 @@ pieces:
     date: '2026-11-12'
     due: '2026-12-12'
     format: facturx
+    order: CF-0098
+    delivery: '2026-11-10'
+    shipping: '85.00'
     lines:
-      - { designation: "Chêne avivé 27 mm, m³", quantity: '2,40', price: '1150.00', rate: '20' }
-      - { designation: "Remise 5 %", quantity: '1', price: '-138.00', rate: '20' }
-      - { designation: "Port", quantity: '1', price: '85.00', rate: '20' }
+      - { designation: "Chêne avivé 27 mm, qualité menuiserie", unit: "m³", quantity: '2,40', price: '1150.00', discount: '5', rate: '20' }
   - { supplier: F0003, number: PRL-26-02874, date: '2026-11-16', due: '2027-01-15', format: facturx, lines: [{ designation: "Panneaux 3 plis chêne 19 mm", quantity: '1', price: '6120.00', rate: '20' }] }
   - { supplier: F0004, number: FM-2026-0911, date: '2026-11-19', due: '2026-12-31', format: facturx, lines: [{ designation: "Double vitrage 4/16/4 argon, m²", quantity: '1', price: '4836.40', rate: '20' }] }
 

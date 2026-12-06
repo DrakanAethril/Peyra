@@ -77,7 +77,7 @@ final class CiiInvoiceFromGeneratorTest extends TestCase
 
     public function testAFacturXRefusesWhatThePlatformWouldReject(): void
     {
-        foreach ([['faults' => ['duplicate']], ['faults' => ['wrong_total']], ['missingMention' => 'number'], ['missingMention' => 'supplier_siren'], ['missingMention' => 'supplier_vat_number'], ['kind' => 'receipt', 'orderReference' => '', 'dueDate' => ''], ['line_rate_0' => '0'], ['faults' => ['wrong_recipient', 'other_company']]] as $change) {
+        foreach ([['faults' => ['duplicate']], ['faults' => ['wrong_total']], ['line_designation_1' => 'Remise', 'line_quantity_1' => '1', 'line_price_1' => '-13800', 'line_rate_1' => '20'], ['missingMention' => 'number'], ['missingMention' => 'supplier_siren'], ['missingMention' => 'supplier_vat_number'], ['kind' => 'receipt', 'orderReference' => '', 'dueDate' => ''], ['line_rate_0' => '0'], ['faults' => ['wrong_recipient', 'other_company']]] as $change) {
             $order = InvoiceOrder::fromParameters($change + self::parameters());
             self::assertNull(InvoiceRules::check($order, static fn (): bool => true), json_encode($change, \JSON_THROW_ON_ERROR));
         }

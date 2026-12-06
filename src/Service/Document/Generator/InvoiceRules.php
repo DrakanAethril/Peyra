@@ -136,6 +136,9 @@ final class InvoiceRules
                 if ($facturX && !$line->rate->isPositive()) {
                     $errors['line.'.$i.'.rate'] = 'En Factur-X, chaque ligne porte un taux de TVA positif.';
                 }
+                if ($facturX && $line->unitPrice->isNegative()) {
+                    $errors['line.'.$i.'.price'] = 'En Factur-X, une remise se donne en pourcentage sur sa ligne : un prix négatif serait rejeté par la plateforme (BR-27, G1.16).';
+                }
             }
         }
         $complete = [] === array_filter(array_keys($errors), static fn (string $key): bool => str_starts_with($key, 'line.'));
