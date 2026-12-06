@@ -12,6 +12,7 @@ use App\Enum\Audit\AuditAction;
 use App\Enum\Exam\ExamKind;
 use App\Enum\Mission\GapType;
 use App\Enum\Mission\PositioningLevel;
+use App\Enum\Shared\BtsProcess;
 use App\Repository\Mission\MissionAnswerKeyRepository;
 use App\Repository\Mission\MissionAssessmentRepository;
 use App\Service\Audit\AuditTrail;
@@ -23,7 +24,8 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * The compared correction of a mission given to a distribution (step 2.11b; maquette 7,
- * design-ux.md § 4.10 points 5 to 8): every copy compared with the answer key (DossierCorrections),
+ * design-ux.md § 4.10 points 5 to 8): every copy compared with the answer key (DossierCorrections, and
+ * EInvoicingCorrections for the simulated platform, step 6.3j2),
  * the positioning proposed (PositioningProposal) and what the teacher decided - the only thing kept
  * (MissionAssessment) -, the entries side by side for the copy screen (EntryDiff), and the
  * publication, from which each student reads their own gaps (StudentCorrection). Part of the answer
@@ -46,6 +48,7 @@ final readonly class MissionCorrections
         private EntityManagerInterface $entityManager,
         private AuditTrail $auditTrail,
         private ExamLocks $exams,
+        private EInvoicingCorrections $einvoicing,
     ) {
     }
 
@@ -54,16 +57,32 @@ final readonly class MissionCorrections
         $answerKey = $this->answerKeys->findOneByMission($assignment->getMission());
         $expected = null !== $answerKey && $answerKey->isRecorded() ? $answerKey->getEntries() : [];
         $assessments = $this->assessments->findByAssignment($assignment);
+        // The activities the electronic invoicing weighs on (step 6.3j2): those of P1 and P3 the mission aims at.
+        $einvoicingActivities = array_values(array_filter($assignment->getMission()->getActivities(), fn (string $code): bool => \in_array($this->referential->activity($code)?->process, [BtsProcess::P1, BtsProcess::P3], true)));
         $copies = [];
         foreach ($this->board->read($assignment, $now)->rows as $row) {
             $comparison = $this->corrections->compare($assignment, $row->dossier);
+            $einvoicing = null === $comparison ? null : $this->einvoicing->compare($assignment, $row->dossier);
+            $gaps = null === $comparison ? [] : self::gaps($comparison, array_map(static fn (array $entry): string => $entry['document'], $expected));
+            foreach ($einvoicing->gaps ?? [] as $gap) {
+                $gaps[] = ['signature' => $gap->signature(), 'text' => GapSentences::einvoicing($gap)];
+            }
+            $proposals = [];
+            if (null !== $comparison && null !== $einvoicing) {
+                $level = PositioningProposal::withEInvoicing($comparison, $einvoicing);
+                foreach ($einvoicingActivities as $code) {
+                    $proposals[$code] = $level;
+                }
+            }
             $copies[] = new CorrectionCopy(
                 $row->dossier,
                 $row->displayName,
                 $comparison,
                 null === $comparison ? null : PositioningProposal::of($comparison),
                 $assessments[(int) $row->dossier->getId()] ?? null,
-                null === $comparison ? [] : self::gaps($comparison, array_map(static fn (array $entry): string => $entry['document'], $expected)),
+                $gaps,
+                $einvoicing,
+                $proposals,
             );
         }
 

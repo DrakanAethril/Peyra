@@ -19,6 +19,7 @@ use App\Repository\SqlLab\SqlQueryRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\DossierContext;
+use App\Service\EInvoicing\EInvoicingFacts;
 use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Mission\MissionRefused;
 use Doctrine\ORM\EntityManagerInterface;
@@ -44,6 +45,7 @@ final readonly class AnswerKeys
         private DocumentRepository $documents,
         private AuditTrail $auditTrail,
         private SqlQueryRepository $sqlQueries,
+        private EInvoicingFacts $einvoicing,
     ) {
     }
 
@@ -67,12 +69,13 @@ final readonly class AnswerKeys
             $report = $this->copier->copy($template, $copy, CopyKind::Template);
             $this->platform->receiveDue($copy, $now); // its suppliers' Factur-X already arrived (step 6.3f)
             $baseline = array_map(AnswerKeyReading::fingerprint(...), $this->entryRows($copy));
+            $platform = EInvoicingFacts::keys($this->context->within($copy, fn (): array => $this->einvoicing->of($copy)));
             $answerKey = $this->answerKeys->findOneByMission($mission);
             if (null === $answerKey) {
-                $this->entityManager->persist(new MissionAnswerKey($mission, $copy, $baseline, $now));
+                $this->entityManager->persist(new MissionAnswerKey($mission, $copy, $baseline, $platform, $now));
             } else {
                 // Its copy was deleted: the record stays, a new copy starts from the template again.
-                $answerKey->playIn($copy, $baseline);
+                $answerKey->playIn($copy, $baseline, $platform);
             }
             $this->auditTrail->inDossier($copy, AuditAction::DossierCreated, $teacher, \sprintf('Dossier du corrigé de la mission « %s » créé, copie de « %s »', $mission->getTitle(), $template->getLibraryTitle()), [
                 'dossier' => $copy->getId(),
@@ -90,7 +93,8 @@ final readonly class AnswerKeys
 
     /**
      * « Enregistrer comme corrigé »: the copy as it stands now becomes the answer key - its entries
-     * the starting state did not hold, its arrived pièces and what became of them. Recording again
+     * the starting state did not hold, its arrived pièces and what became of them, what it did on the
+     * simulated platform since it was made (step 6.3j2). Recording again
      * replaces the record; the optional lines of the entries that did not move stay optional.
      *
      * @throws MissionRefused
@@ -102,13 +106,13 @@ final readonly class AnswerKeys
         if (null === $answerKey || null === $copy) {
             throw MissionRefused::of(['answerKey' => 'Jouez d’abord la mission dans le dossier du corrigé.']);
         }
-        [$entries, $pieces, $queries] = $this->context->within($copy, function () use ($copy, $answerKey, $mission): array {
+        [$entries, $pieces, $queries, $einvoicing] = $this->context->within($copy, function () use ($copy, $answerKey, $mission): array {
             $rows = $this->entryRows($copy);
             $expected = AnswerKeyReading::expected($rows, $answerKey->getBaseline(), $answerKey->getEntries());
 
-            return [$expected, $this->pieces($copy, $expected), $this->queries($mission)];
+            return [$expected, $this->pieces($copy, $expected), $this->queries($mission), EInvoicingFacts::outside($this->einvoicing->of($copy), $answerKey->getEInvoicingBaseline())];
         });
-        $answerKey->record($entries, $pieces, $queries, $teacher, $now);
+        $answerKey->record($entries, $pieces, $queries, $einvoicing, $teacher, $now);
         $this->auditTrail->record(AuditAction::MissionAnswerKeyRecorded, $teacher, 'mission', (string) $mission->getId(), \sprintf('Corrigé de la mission « %s » enregistré : %d écriture%s, %d pièce%s', $mission->getTitle(), \count($entries), \count($entries) > 1 ? 's' : '', \count($pieces), \count($pieces) > 1 ? 's' : ''));
         $this->entityManager->flush();
 

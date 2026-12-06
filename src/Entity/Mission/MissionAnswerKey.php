@@ -7,6 +7,7 @@ namespace App\Entity\Mission;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Repository\Mission\MissionAnswerKeyRepository;
+use App\Service\EInvoicing\EInvoicingFacts;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -32,10 +33,19 @@ use Doctrine\ORM\Mapping as ORM;
  * - `queries` (step 5.6): by task key, the SQL text of the query the teacher joined to that task in
  *   the copy (Requêteur SQL › « Joindre à la mission »). The correction runs it on the student's
  *   base and compares the results; the student's query is never run on the server.
+ * - `einvoicing` (step 6.3j2): what the copy did on the simulated platform beyond what it held when it was made
+ *   (`einvoicingBaseline`, the keys EInvoicingFacts::keys() gives) - the invoices it deposited (number, customer),
+ *   the buyer's answers it gave to the invoices it received (number, seller, answer, motive of a refusal), the
+ *   e-reporting periods it filed and had accepted (period, lines) -, as EInvoicingFacts reads them; null when
+ *   recorded before that step.
  * - Tolerances: `equivalentAccounts` (groups of account numbers accepted for one another) and
  *   `dateWindowDays` (an entry dated that many days before or after the expected date still matches).
  *
  * @phpstan-type ExpectedLine array{account: string, thirdParty: ?string, label: string, debit: int, credit: int, optional: bool}
+ *
+ * @phpstan-import-type Facts from EInvoicingFacts
+ * @phpstan-import-type FactKeys from EInvoicingFacts
+ *
  * @phpstan-type ExpectedEntry array{fingerprint: string, journal: string, date: string, document: string, label: string, state: string, lines: list<ExpectedLine>}
  * @phpstan-type ExpectedPiece array{number: string, type: string, duplicate: bool, thirdParty: ?string, state: string, entry: ?int}
  */
@@ -75,6 +85,14 @@ class MissionAnswerKey
     #[ORM\Column(type: Types::JSON)]
     private array $queries = [];
 
+    /** @var FactKeys|null the copy's e-invoicing when it was made; null when played before step 6.3j2 */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $einvoicingBaseline = null;
+
+    /** @var Facts|null */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $einvoicing = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $recordedAt = null;
 
@@ -92,12 +110,16 @@ class MissionAnswerKey
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
-    /** @param list<string> $baseline */
-    public function __construct(Mission $mission, Dossier $dossier, array $baseline, \DateTimeImmutable $createdAt)
+    /**
+     * @param list<string> $baseline
+     * @param FactKeys     $einvoicingBaseline
+     */
+    public function __construct(Mission $mission, Dossier $dossier, array $baseline, array $einvoicingBaseline, \DateTimeImmutable $createdAt)
     {
         $this->mission = $mission;
         $this->dossier = $dossier;
         $this->baseline = $baseline;
+        $this->einvoicingBaseline = $einvoicingBaseline;
         $this->createdAt = $createdAt;
     }
 
@@ -140,6 +162,18 @@ class MissionAnswerKey
         return $this->queries;
     }
 
+    /** @return FactKeys what the copy held on the platform when it was made (nothing known before step 6.3j2) */
+    public function getEInvoicingBaseline(): array
+    {
+        return $this->einvoicingBaseline ?? ['issued' => [], 'received' => [], 'filings' => []];
+    }
+
+    /** @return Facts|null what the answer key expects on the platform; null when recorded before step 6.3j2 */
+    public function getEInvoicing(): ?array
+    {
+        return $this->einvoicing;
+    }
+
     public function isRecorded(): bool
     {
         return null !== $this->recordedAt;
@@ -171,23 +205,29 @@ class MissionAnswerKey
         return $this->createdAt;
     }
 
-    /** @param list<string> $baseline */
-    public function playIn(Dossier $dossier, array $baseline): void
+    /**
+     * @param list<string> $baseline
+     * @param FactKeys     $einvoicingBaseline
+     */
+    public function playIn(Dossier $dossier, array $baseline, array $einvoicingBaseline): void
     {
         $this->dossier = $dossier;
         $this->baseline = $baseline;
+        $this->einvoicingBaseline = $einvoicingBaseline;
     }
 
     /**
      * @param list<ExpectedEntry>   $entries
      * @param list<ExpectedPiece>   $pieces
-     * @param array<string, string> $queries by task key
+     * @param array<string, string> $queries    by task key
+     * @param Facts                 $einvoicing
      */
-    public function record(array $entries, array $pieces, array $queries, User $by, \DateTimeImmutable $at): void
+    public function record(array $entries, array $pieces, array $queries, array $einvoicing, User $by, \DateTimeImmutable $at): void
     {
         $this->entries = $entries;
         $this->pieces = $pieces;
         $this->queries = $queries;
+        $this->einvoicing = $einvoicing;
         $this->recordedBy = $by;
         $this->recordedAt = $at;
     }

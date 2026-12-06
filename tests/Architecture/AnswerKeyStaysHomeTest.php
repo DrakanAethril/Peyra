@@ -22,7 +22,8 @@ use PHPUnit\Framework\TestCase;
  *
  * The compared correction's readings (step 2.11b) - DossierCorrections, MissionCorrections and what
  * they build - are called only by the teacher's correction screen; what a student receives goes
- * through StudentCorrection alone, which hands out their gaps in words, never the answer key.
+ * through StudentCorrection alone, which hands out their gaps in words, never the answer key. The electronic
+ * invoicing's (step 6.3j2, EInvoicingCorrections and what it builds) is the teacher's alone too.
  *
  * The customers' answers a mission programs (lot 6, step 6.3e) - CustomerResponse, the schedule that makes them
  * due, the platform's journal of what it did with them - are read by the mission, the platform's door that
@@ -50,7 +51,7 @@ final class AnswerKeyStaysHomeTest extends TestCase
         'src/Service/Mission/Sage/SageAnswerKeyImport.php',
     ];
 
-    private const string NAMES = '/\b(getAnswerKey|keepAnswerKey|answerKey|getDuplicateOf|markDuplicateOf|duplicateOf|getGeneration|generatedFrom|MissionAnswerKey|MissionAnswerKeyRepository|AnswerKeys|AnswerKeyReading)\b|\.generation\b|\banswer_key\./';
+    private const string NAMES = '/\b(getAnswerKey|keepAnswerKey|answerKey|getDuplicateOf|markDuplicateOf|duplicateOf|getGeneration|generatedFrom|MissionAnswerKey|MissionAnswerKeyRepository|AnswerKeys|AnswerKeyReading|getEInvoicing|getEInvoicingBaseline)\b|\.generation\b|\banswer_key\./';
 
     public function testOnlyThePreparationReadsTheAnswerKey(): void
     {
@@ -85,7 +86,7 @@ final class AnswerKeyStaysHomeTest extends TestCase
         'src/Controller/Mission/MissionFollowController.php',
     ];
 
-    private const string CORRECTION_NAMES = '/\b(DossierCorrections|MissionCorrections|CorrectionBoard|CorrectionCopy|EntryDiff|DossierComparison)\b/';
+    private const string CORRECTION_NAMES = '/\b(DossierCorrections|MissionCorrections|CorrectionBoard|CorrectionCopy|EntryDiff|DossierComparison|EInvoicingCorrections|EInvoicingComparator|EInvoicingComparison)\b/';
 
     public function testOnlyTheTeachersCorrectionScreenReadsTheComparison(): void
     {
@@ -159,7 +160,7 @@ final class AnswerKeyStaysHomeTest extends TestCase
 
     public function testTheScannerFindsEachName(): void
     {
-        foreach (['$document->getAnswerKey()', '{{ document.answerKey }}', '$d->getDuplicateOf()', '{{ document.generation.faults }}', '$d->getGeneration()', 'use App\\Entity\\Mission\\MissionAnswerKey;', 'MissionAnswerKeyRepository $keys', 'AnswerKeys $doors', '{{ answer_key.entries }}'] as $source) {
+        foreach (['$document->getAnswerKey()', '{{ document.answerKey }}', '$d->getDuplicateOf()', '{{ document.generation.faults }}', '$d->getGeneration()', 'use App\\Entity\\Mission\\MissionAnswerKey;', 'MissionAnswerKeyRepository $keys', 'AnswerKeys $doors', '{{ answer_key.entries }}', '$key->getEInvoicing()'] as $source) {
             self::assertSame(1, preg_match(self::NAMES, $source), $source);
         }
         self::assertSame(0, preg_match(self::NAMES, '{{ document.generated ? "Lecture automatique" : "" }}'));
