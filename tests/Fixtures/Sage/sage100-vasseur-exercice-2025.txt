@@ -1,83 +1,745 @@
 JournalCode	JournalLib	EcritureNum	EcritureDate	CompteNum	CompteLib	CompAuxNum	CompAuxLib	PieceRef	PieceDate	EcritureLib	Debit	Credit	EcritureLet	DateLet	ValidDate	Montantdevise	Idevise
-RAN	Reports à nouveau	1	20250101	20500000	Logiciels			AN-2025-001	20250101	À-nouveaux au 01/01/2025	6800,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	20700000	Fonds commercial			AN-2025-001	20250101	À-nouveaux au 01/01/2025	38000,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	21540000	Matériel industriel			AN-2025-001	20250101	À-nouveaux au 01/01/2025	66700,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	21810000	Installations générales, agencements, aménagements divers			AN-2025-001	20250101	À-nouveaux au 01/01/2025	42000,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	21820000	Matériel de transport			AN-2025-001	20250101	À-nouveaux au 01/01/2025	55500,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	21830000	Matériel de bureau et matériel informatique			AN-2025-001	20250101	À-nouveaux au 01/01/2025	4200,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	21840000	Mobilier			AN-2025-001	20250101	À-nouveaux au 01/01/2025	5600,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	27510000	Dépôts versés			AN-2025-001	20250101	À-nouveaux au 01/01/2025	6400,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	28050000	Amortissements des logiciels			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	6422,23			20250105		
-RAN	Reports à nouveau	1	20250101	28154000	Amortissements du matériel industriel			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	43014,96			20250105		
-RAN	Reports à nouveau	1	20250101	28181000	Amortissements des agencements			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	27650,00			20250105		
-RAN	Reports à nouveau	1	20250101	28182000	Amortissements du matériel de transport			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	33841,67			20250105		
-RAN	Reports à nouveau	1	20250101	28183000	Amortissements du matériel informatique			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	2745,56			20250105		
-RAN	Reports à nouveau	1	20250101	28184000	Amortissements du mobilier			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	3360,00			20250105		
-RAN	Reports à nouveau	1	20250101	10130000	Capital souscrit - appelé, versé			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	80000,00			20250105		
-RAN	Reports à nouveau	1	20250101	10610000	Réserve légale			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	8000,00			20250105		
-RAN	Reports à nouveau	1	20250101	10680000	Autres réserves			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	91500,00			20250105		
-RAN	Reports à nouveau	1	20250101	11000000	Report à nouveau - solde créditeur			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	3870,35			20250105		
-RAN	Reports à nouveau	1	20250101	12000000	Résultat de l'exercice - bénéfice			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	36425,00			20250105		
-RAN	Reports à nouveau	1	20250101	14500000	Amortissements dérogatoires			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	592,84			20250105		
-RAN	Reports à nouveau	1	20250101	16410000	Emprunt Banque Populaire 2023 (fourgon, plaqueuse)			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	21022,29			20250105		
-RAN	Reports à nouveau	1	20250101	31000000	Matières premières et fournitures			AN-2025-001	20250101	À-nouveaux au 01/01/2025	41352,18	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	32100000	Matières consommables			AN-2025-001	20250101	À-nouveaux au 01/01/2025	4953,10	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	33100000	Produits en cours			AN-2025-001	20250101	À-nouveaux au 01/01/2025	11940,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	35500000	Produits finis			AN-2025-001	20250101	À-nouveaux au 01/01/2025	7847,80	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	39100000	Dépréciations des matières premières et fournitures			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	1150,00			20250105		
-RAN	Reports à nouveau	1	20250101	41100000	FV-2025-0268 du 2025-11-28	411BATI	Bâtir Loire Habitat	AN-2025-001	20250101	À-nouveaux au 01/01/2025	17520,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	41100000	FV-2025-0281 du 2025-12-12	411DUMA	Atelier Dumas EURL	AN-2025-001	20250101	À-nouveaux au 01/01/2025	4620,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	41100000	FV-2025-0274 du 2025-12-05	411PEYR	Constructions Peyrard	AN-2025-001	20250101	À-nouveaux au 01/01/2025	11040,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	41100000	FV-2025-0290 du 2025-12-19	411PEYR	Constructions Peyrard	AN-2025-001	20250101	À-nouveaux au 01/01/2025	7380,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	41100000	FV-2025-0284 du 2025-12-15	411VIEU	Hôtel-restaurant Le Vieux Forez	AN-2025-001	20250101	À-nouveaux au 01/01/2025	6576,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	41100000	FV-2025-0262 du 2025-11-20	411GIER	Promotion Gier-Pilat	AN-2025-001	20250101	À-nouveaux au 01/01/2025	10680,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	41100000	FV-2025-0255 du 2025-11-14	411RIVO	Agencements Rivoire SAS	AN-2025-001	20250101	À-nouveaux au 01/01/2025	4920,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	41100000	FV-2025-0279 du 2025-12-10	411RIVO	Agencements Rivoire SAS	AN-2025-001	20250101	À-nouveaux au 01/01/2025	8808,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	41100000	FV-2025-0286 du 2025-12-17	411PREV	SCI du Pré Vert	AN-2025-001	20250101	À-nouveaux au 01/01/2025	4356,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	41100000	FV-2025-0277 du 2025-12-08	411SJUS	Mairie de Saint-Just	AN-2025-001	20250101	À-nouveaux au 01/01/2025	7224,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	41100000	FV-2025-0292 du 2025-12-22	411MFTR	Maisons Forez Tradition	AN-2025-001	20250101	À-nouveaux au 01/01/2025	13656,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	41100000	FV-2025-0270 du 2025-12-01	411LEGN	Legno Design	AN-2025-001	20250101	À-nouveaux au 01/01/2025	5850,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	41100000	FV-2025-0289 du 2025-12-18	411THEV	Boulangerie Thevenon	AN-2025-001	20250101	À-nouveaux au 01/01/2025	2688,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	41600000	Bâti-Confort Forézien - FV-2025-0198 du 2025-08-26, client douteux	411BACO	Bâti-Confort Forézien	AN-2025-001	20250101	À-nouveaux au 01/01/2025	6840,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	49100000	Dépréciation Bâti-Confort Forézien (50 % de 5 700,00 HT)			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	2850,00			20250105		
-RAN	Reports à nouveau	1	20250101	41910000	Acompte Girard du 15/12/2025 (30 % de 9 540,00 TTC), chèque remis le 16/12/2025	411GIRA	Girard, Jean et Anne	AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	2862,00			20250105		
-RAN	Reports à nouveau	1	20250101	40100000	FA-2512-0431 du 2025-12-04	401SCIE	Scierie du Haut-Forez	AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	7878,00			20250105		
-RAN	Reports à nouveau	1	20250101	40100000	FA-2512-0448 du 2025-12-17	401SCIE	Scierie du Haut-Forez	AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	4704,00			20250105		
-RAN	Reports à nouveau	1	20250101	40100000	F25-1187 du 2025-12-11	401FAUR	Quincaillerie Faure	AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	2215,80			20250105		
-RAN	Reports à nouveau	1	20250101	40100000	PRL-25-08812 du 2025-12-02	401PANR	Panneaux Rhône-Loire	AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	5174,88			20250105		
-RAN	Reports à nouveau	1	20250101	40100000	FM-2025-1420 du 2025-12-09	401MIRO	Miroiterie Stéphanoise	AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	3583,20			20250105		
-RAN	Reports à nouveau	1	20250101	40100000	VLP-25-0977 du 2025-12-15	401VERN	Vernis et Lasures du Pilat	AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	975,12			20250105		
-RAN	Reports à nouveau	1	20250101	40100000	OPL-125566 du 2025-12-19	401OUTI	Outils Pro Loire	AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	761,76			20250105		
-RAN	Reports à nouveau	1	20250101	40100000	TC-25-1312 du 2025-12-22	401CHAB	Transports Chabanne	AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	504,00			20250105		
-RAN	Reports à nouveau	1	20250101	40100000	TF-2025-212 du 2025-12-12	401THER	Thermolaquage Forézien	AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	1176,00			20250105		
-RAN	Reports à nouveau	1	20250101	40100000	BFM-25-3321 du 2025-12-16	401BURO	Bureau Fournitures Montbrison	AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	223,68			20250105		
-RAN	Reports à nouveau	1	20250101	40810000	Électricité de décembre 2025, facture non parvenue (1 550,00 HT)			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	1860,00			20250105		
-RAN	Reports à nouveau	1	20250101	44586000	TVA sur factures non parvenues			AN-2025-001	20250101	À-nouveaux au 01/01/2025	310,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	43100000	Urssaf, DSN de décembre 2025 (exigible le 15/01/2026)			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	8756,92			20250105		
-RAN	Reports à nouveau	1	20250101	43710000	Retraite complémentaire, décembre 2025			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	2014,58			20250105		
-RAN	Reports à nouveau	1	20250101	43720000	Complémentaire santé, décembre 2025			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	504,00			20250105		
-RAN	Reports à nouveau	1	20250101	43730000	Prévoyance cadres, décembre 2025			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	58,88			20250105		
-RAN	Reports à nouveau	1	20250101	44210000	Prélèvement à la source, décembre 2025			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	883,59			20250105		
-RAN	Reports à nouveau	1	20250101	42820000	Congés payés acquis et non pris au 31/12/2025			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	18420,00			20250105		
-RAN	Reports à nouveau	1	20250101	43820000	Charges sociales sur congés payés (43 %)			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	7920,00			20250105		
-RAN	Reports à nouveau	1	20250101	44551000	TVA de décembre 2025 à décaisser (CA3 déposée avant le 19/01/2026)			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	10614,00			20250105		
-RAN	Reports à nouveau	1	20250101	44400000	Solde d'IS 2025 (6 525,00 - 4 acomptes de 1 450,00), payable le 15/05/2026			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	725,00			20250105		
-RAN	Reports à nouveau	1	20250101	48600000	Assurances : 9/12 de la prime 13 800,00 du 01/10/2025 au 30/09/2026			AN-2025-001	20250101	À-nouveaux au 01/01/2025	10350,00	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	45510000	Compte courant de Bernard Vasseur			AN-2025-001	20250101	À-nouveaux au 01/01/2025	0,00	15000,00			20250105		
-RAN	Reports à nouveau	1	20250101	51210000	Crédit Coopératif, solde rapproché au 31/12/2025 (relevé n° 12)			AN-2025-001	20250101	À-nouveaux au 01/01/2025	8216,45	0,00			20250105		
-RAN	Reports à nouveau	1	20250101	51220000	Banque Populaire, solde rapproché au 31/12/2025			AN-2025-001	20250101	À-nouveaux au 01/01/2025	36932,78	0,00			20250105		
-AC	Achats	2	20250401	60140000	Achats de quincaillerie			F26-0118	20250401	Quincaillerie Faure F26-0118	628,00	0,00			20250410		
-AC	Achats	2	20250401	44566000	TVA déductible sur autres biens et services			F26-0118	20250401	Quincaillerie Faure F26-0118	125,60	0,00			20250410		
-AC	Achats	2	20250401	40100000	Fournisseurs	401FAUR	Quincaillerie Faure	F26-0118	20250401	Quincaillerie Faure F26-0118	0,00	753,60			20250410		
-AC	Achats	3	20250402	62600000	Frais postaux et de télécommunications			FT-2604-31022	20250402	Forez Télécom FT-2604-31022	98,00	0,00			20250410		
-AC	Achats	3	20250402	44566000	TVA déductible sur autres biens et services			FT-2604-31022	20250402	Forez Télécom FT-2604-31022	19,60	0,00			20250410		
-AC	Achats	3	20250402	40100000	Fournisseurs	401TELE	Forez Télécom	FT-2604-31022	20250402	Forez Télécom FT-2604-31022	0,00	117,60			20250410		
-AC	Achats	4	20250403	60130000	Achats de vitrages			FM-2026-0158	20250403	Miroiterie Stéphanoise FM-2026-0158	800,10	0,00			20250410		
-AC	Achats	4	20250403	44566000	TVA déductible sur autres biens et services			FM-2026-0158	20250403	Miroiterie Stéphanoise FM-2026-0158	160,02	0,00			20250410		
-AC	Achats	4	20250403	40100000	Fournisseurs	401MIRO	Miroiterie Stéphanoise	FM-2026-0158	20250403	Miroiterie Stéphanoise FM-2026-0158	0,00	960,12			20250410		
-AC	Achats	5	20250406	60100000	Achats de matières premières			FA-2604-0131	20250406	Scierie du Haut-Forez FA-2604-0131	2565,00	0,00			20250410		
-AC	Achats	5	20250406	44566000	TVA déductible sur autres biens et services			FA-2604-0131	20250406	Scierie du Haut-Forez FA-2604-0131	513,00	0,00			20250410		
-AC	Achats	5	20250406	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	FA-2604-0131	20250406	Scierie du Haut-Forez FA-2604-0131	0,00	3078,00			20250410		
-AC	Achats	6	20250408	62260000	Honoraires			DEL-2026-0016	20250408	Cabinet Delorme et Associés DEL-2026-0016	2400,00	0,00			20250410		
-AC	Achats	6	20250408	44566000	TVA déductible sur autres biens et services			DEL-2026-0016	20250408	Cabinet Delorme et Associés DEL-2026-0016	480,00	0,00			20250410		
-AC	Achats	6	20250408	40100000	Fournisseurs	401DELO	Cabinet Delorme et Associés	DEL-2026-0016	20250408	Cabinet Delorme et Associés DEL-2026-0016	0,00	2880,00			20250410		
+RAN	Reports à nouveau	1	20250101	20500000	Concessions et droits similaires, brevets, licences, marques, procédés, solutions informatiques, droits et valeurs similaires			AN-2026-001	20250101	Logiciels	6800,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	20700000	Fonds commercial			AN-2026-001	20250101	Fonds commercial	38000,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	21540000	Matériels industriels			AN-2026-001	20250101	Matériel industriel	66700,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	21810000	Installations générales, agencements, aménagements divers			AN-2026-001	20250101	Installations générales, agencements, aménagements divers	42000,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	21820000	Matériel de transport			AN-2026-001	20250101	Matériel de transport	55500,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	21830000	Matériel de bureau et matériel informatique			AN-2026-001	20250101	Matériel de bureau et matériel informatique	4200,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	21840000	Mobilier			AN-2026-001	20250101	Mobilier	5600,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	27510000	Dépôts			AN-2026-001	20250101	Dépôts versés	6400,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	28050000	Concessions et droits similaires, brevets, licences, solutions informatiques, droits et valeurs similaires			AN-2026-001	20250101	Amortissements des logiciels	0,00	6422,23			20250331		
+RAN	Reports à nouveau	1	20250101	28154000	Amortissements du matériel industriel			AN-2026-001	20250101	Amortissements du matériel industriel	0,00	43014,96			20250331		
+RAN	Reports à nouveau	1	20250101	28181000	Amortissements des agencements			AN-2026-001	20250101	Amortissements des agencements	0,00	27650,00			20250331		
+RAN	Reports à nouveau	1	20250101	28182000	Amortissements du matériel de transport			AN-2026-001	20250101	Amortissements du matériel de transport	0,00	33841,67			20250331		
+RAN	Reports à nouveau	1	20250101	28183000	Amortissements du matériel informatique			AN-2026-001	20250101	Amortissements du matériel informatique	0,00	2745,56			20250331		
+RAN	Reports à nouveau	1	20250101	28184000	Amortissements du mobilier			AN-2026-001	20250101	Amortissements du mobilier	0,00	3360,00			20250331		
+RAN	Reports à nouveau	1	20250101	10130000	Capital souscrit - appelé, versé			AN-2026-001	20250101	Capital souscrit - appelé, versé	0,00	80000,00			20250331		
+RAN	Reports à nouveau	1	20250101	10610000	Réserve légale			AN-2026-001	20250101	Réserve légale	0,00	8000,00			20250331		
+RAN	Reports à nouveau	1	20250101	10680000	Autres réserves			AN-2026-001	20250101	Autres réserves	0,00	91500,00			20250331		
+RAN	Reports à nouveau	1	20250101	11000000	Report à nouveau - solde créditeur			AN-2026-001	20250101	Report à nouveau - solde créditeur	0,00	3870,35			20250331		
+RAN	Reports à nouveau	1	20250101	12000000	Résultat de l'exercice - bénéfice			AN-2026-001	20250101	Résultat de l'exercice - bénéfice	0,00	36425,00			20250331		
+RAN	Reports à nouveau	1	20250101	14500000	Amortissements dérogatoires			AN-2026-001	20250101	Amortissements dérogatoires	0,00	592,84			20250331		
+RAN	Reports à nouveau	1	20250101	16410000	Emprunt Banque Populaire 2023 (fourgon, plaqueuse)			AN-2026-001	20250101	Emprunt Banque Populaire 2023 (fourgon, plaqueuse)	0,00	21022,29			20250331		
+RAN	Reports à nouveau	1	20250101	31000000	Matières premières et fournitures			AN-2026-001	20250101	Matières premières et fournitures	41352,18	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	32100000	Matières consommables			AN-2026-001	20250101	Matières consommables	4953,10	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	33100000	Produits en cours			AN-2026-001	20250101	Produits en cours	11940,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	35500000	Produits finis			AN-2026-001	20250101	Produits finis	7847,80	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	39100000	Dépréciations des matières premières et fournitures			AN-2026-001	20250101	Dépréciations des matières premières et fournitures	0,00	1150,00			20250331		
+RAN	Reports à nouveau	1	20250101	41100000	Clients	411BATI	Bâtir Loire Habitat	AN-2026-001	20250101	FV-2025-0268 du 2025-11-28	17520,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	41100000	Clients	411DUMA	Atelier Dumas EURL	AN-2026-001	20250101	FV-2025-0281 du 2025-12-12	4620,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	41100000	Clients	411PEYR	Constructions Peyrard	AN-2026-001	20250101	FV-2025-0274 du 2025-12-05	11040,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	41100000	Clients	411PEYR	Constructions Peyrard	AN-2026-001	20250101	FV-2025-0290 du 2025-12-19	7380,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	41100000	Clients	411VIEU	Hôtel-restaurant Le Vieux Forez	AN-2026-001	20250101	FV-2025-0284 du 2025-12-15	6576,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	41100000	Clients	411GIER	Promotion Gier-Pilat	AN-2026-001	20250101	FV-2025-0262 du 2025-11-20	10680,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	41100000	Clients	411RIVO	Agencements Rivoire SAS	AN-2026-001	20250101	FV-2025-0255 du 2025-11-14	4920,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	41100000	Clients	411RIVO	Agencements Rivoire SAS	AN-2026-001	20250101	FV-2025-0279 du 2025-12-10	8808,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	41100000	Clients	411PREV	SCI du Pré Vert	AN-2026-001	20250101	FV-2025-0286 du 2025-12-17	4356,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	41100000	Clients	411SJUS	Mairie de Saint-Just	AN-2026-001	20250101	FV-2025-0277 du 2025-12-08	7224,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	41100000	Clients	411MFTR	Maisons Forez Tradition	AN-2026-001	20250101	FV-2025-0292 du 2025-12-22	13656,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	41100000	Clients	411LEGN	Legno Design	AN-2026-001	20250101	FV-2025-0270 du 2025-12-01	5850,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	41100000	Clients	411THEV	Boulangerie Thevenon	AN-2026-001	20250101	FV-2025-0289 du 2025-12-18	2688,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	41600000	Clients douteux ou litigieux	411BACO	Bâti-Confort Forézien	AN-2026-001	20250101	Bâti-Confort Forézien - FV-2025-0198 du 2025-08-26, client douteux	6840,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	49100000	Dépréciations des comptes de clients			AN-2026-001	20250101	Dépréciation Bâti-Confort Forézien (50 % de 5 700,00 HT)	0,00	2850,00			20250331		
+RAN	Reports à nouveau	1	20250101	41910000	Clients - Avances et acomptes reçus sur commandes	411GIRA	Girard, Jean et Anne	AN-2026-001	20250101	Acompte Girard du 15/12/2025 (30 % de 9 540,00 TTC), chèque remis le 16/12/2025	0,00	2862,00			20250331		
+RAN	Reports à nouveau	1	20250101	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	AN-2026-001	20250101	FA-2512-0431 du 2025-12-04	0,00	7878,00			20250331		
+RAN	Reports à nouveau	1	20250101	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	AN-2026-001	20250101	FA-2512-0448 du 2025-12-17	0,00	4704,00			20250331		
+RAN	Reports à nouveau	1	20250101	40100000	Fournisseurs	401FAUR	Quincaillerie Faure	AN-2026-001	20250101	F25-1187 du 2025-12-11	0,00	2215,80			20250331		
+RAN	Reports à nouveau	1	20250101	40100000	Fournisseurs	401PANR	Panneaux Rhône-Loire	AN-2026-001	20250101	PRL-25-08812 du 2025-12-02	0,00	5174,88			20250331		
+RAN	Reports à nouveau	1	20250101	40100000	Fournisseurs	401MIRO	Miroiterie Stéphanoise	AN-2026-001	20250101	FM-2025-1420 du 2025-12-09	0,00	3583,20			20250331		
+RAN	Reports à nouveau	1	20250101	40100000	Fournisseurs	401VERN	Vernis et Lasures du Pilat	AN-2026-001	20250101	VLP-25-0977 du 2025-12-15	0,00	975,12			20250331		
+RAN	Reports à nouveau	1	20250101	40100000	Fournisseurs	401OUTI	Outils Pro Loire	AN-2026-001	20250101	OPL-125566 du 2025-12-19	0,00	761,76			20250331		
+RAN	Reports à nouveau	1	20250101	40100000	Fournisseurs	401CHAB	Transports Chabanne	AN-2026-001	20250101	TC-25-1312 du 2025-12-22	0,00	504,00			20250331		
+RAN	Reports à nouveau	1	20250101	40100000	Fournisseurs	401THER	Thermolaquage Forézien	AN-2026-001	20250101	TF-2025-212 du 2025-12-12	0,00	1176,00			20250331		
+RAN	Reports à nouveau	1	20250101	40100000	Fournisseurs	401BURO	Bureau Fournitures Montbrison	AN-2026-001	20250101	BFM-25-3321 du 2025-12-16	0,00	223,68			20250331		
+RAN	Reports à nouveau	1	20250101	40810000	Fournisseurs			AN-2026-001	20250101	Électricité de décembre 2025, facture non parvenue (1 550,00 HT)	0,00	1860,00			20250331		
+RAN	Reports à nouveau	1	20250101	44586000	Taxes sur le chiffre d’affaires sur factures non parvenues			AN-2026-001	20250101	TVA sur factures non parvenues	310,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	43100000	Sécurité sociale			AN-2026-001	20250101	Urssaf, DSN de décembre 2025 (exigible le 15/01/2026)	0,00	8756,92			20250331		
+RAN	Reports à nouveau	1	20250101	43710000	Retraite complémentaire			AN-2026-001	20250101	Retraite complémentaire, décembre 2025	0,00	2014,58			20250331		
+RAN	Reports à nouveau	1	20250101	43720000	Complémentaire santé			AN-2026-001	20250101	Complémentaire santé, décembre 2025	0,00	504,00			20250331		
+RAN	Reports à nouveau	1	20250101	43730000	Prévoyance			AN-2026-001	20250101	Prévoyance cadres, décembre 2025	0,00	58,88			20250331		
+RAN	Reports à nouveau	1	20250101	44210000	Prélèvements à la source (Impôt sur le revenu)			AN-2026-001	20250101	Prélèvement à la source, décembre 2025	0,00	883,59			20250331		
+RAN	Reports à nouveau	1	20250101	42820000	Dettes provisionnées pour congés à payer			AN-2026-001	20250101	Congés payés acquis et non pris au 31/12/2025	0,00	18420,00			20250331		
+RAN	Reports à nouveau	1	20250101	43820000	Charges sociales sur congés à payer			AN-2026-001	20250101	Charges sociales sur congés payés (43 %)	0,00	7920,00			20250331		
+RAN	Reports à nouveau	1	20250101	44551000	TVA à décaisser			AN-2026-001	20250101	TVA de décembre 2025 à décaisser (CA3 déposée avant le 19/01/2026)	0,00	10614,00			20250331		
+RAN	Reports à nouveau	1	20250101	44400000	État - Impôts sur les bénéfices			AN-2026-001	20250101	Solde d'IS 2025 (6 525,00 - 4 acomptes de 1 450,00), payable le 15/05/2026	0,00	725,00			20250331		
+RAN	Reports à nouveau	1	20250101	48600000	Charges constatées d'avance			AN-2026-001	20250101	Assurances : 9/12 de la prime 13 800,00 du 01/10/2025 au 30/09/2026	10350,00	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	45510000	Principal			AN-2026-001	20250101	Compte courant de Bernard Vasseur	0,00	15000,00			20250331		
+RAN	Reports à nouveau	1	20250101	51210000	Crédit Coopératif			AN-2026-001	20250101	Crédit Coopératif, solde rapproché au 31/12/2025 (relevé n° 12)	8216,45	0,00			20250331		
+RAN	Reports à nouveau	1	20250101	51220000	Banque Populaire			AN-2026-001	20250101	Banque Populaire, solde rapproché au 31/12/2025	36932,78	0,00			20250331		
+AC	Achats	2	20250101	61320000	Locations immobilières			LOY-2026-01	20250101	SCI Vasseur Immobilier LOY-2026-01	3200,00	0,00			20250331		
+AC	Achats	2	20250101	44566000	TVA sur autres biens et services			LOY-2026-01	20250101	SCI Vasseur Immobilier LOY-2026-01	640,00	0,00			20250331		
+AC	Achats	2	20250101	40100000	Fournisseurs	401SCIV	SCI Vasseur Immobilier	LOY-2026-01	20250101	SCI Vasseur Immobilier LOY-2026-01	0,00	3840,00			20250331		
+OD	Opérations diverses	3	20250101	40810000	Fournisseurs			EXT-2026-01	20250101	Extourne de la facture non parvenue d’électricité de décembre 2025	1860,00	0,00			20250331		
+OD	Opérations diverses	3	20250101	60610000	Fournitures non stockables (eau, énergie, etc.)			EXT-2026-01	20250101	Extourne de la facture non parvenue d’électricité de décembre 2025	0,00	1550,00			20250331		
+OD	Opérations diverses	3	20250101	44586000	Taxes sur le chiffre d’affaires sur factures non parvenues			EXT-2026-01	20250101	Extourne de la facture non parvenue d’électricité de décembre 2025	0,00	310,00			20250331		
+OD	Opérations diverses	4	20250101	42820000	Dettes provisionnées pour congés à payer			EXT-2026-02	20250101	Extourne des congés payés provisionnés au 31/12/2025	18420,00	0,00			20250331		
+OD	Opérations diverses	4	20250101	64120000	Congés payés			EXT-2026-02	20250101	Extourne des congés payés provisionnés au 31/12/2025	0,00	18420,00			20250331		
+OD	Opérations diverses	4	20250101	43820000	Charges sociales sur congés à payer			EXT-2026-02	20250101	Extourne des congés payés provisionnés au 31/12/2025	7920,00	0,00			20250331		
+OD	Opérations diverses	4	20250101	64510000	Cotisations à l'Urssaf			EXT-2026-02	20250101	Extourne des congés payés provisionnés au 31/12/2025	0,00	7920,00			20250331		
+OD	Opérations diverses	5	20250101	61610000	Multirisques			EXT-2026-03	20250101	Extourne de la charge constatée d’avance (assurances)	10350,00	0,00			20250331		
+OD	Opérations diverses	5	20250101	48600000	Charges constatées d'avance			EXT-2026-03	20250101	Extourne de la charge constatée d’avance (assurances)	0,00	10350,00			20250331		
+AC	Achats	6	20250102	65110000	Redevances pour concessions, brevets, licences, marques, procédés, solutions informatiques			CW-INV-260102	20250102	CadWood Software CW-INV-260102	267,00	0,00			20250331		
+AC	Achats	6	20250102	44566000	TVA sur autres biens et services			CW-INV-260102	20250102	TVA autoliquidée déductible	53,40	0,00			20250331		
+AC	Achats	6	20250102	44520000	TVA due intracommunautaire			CW-INV-260102	20250102	TVA autoliquidée due	0,00	53,40			20250331		
+AC	Achats	6	20250102	40100000	Fournisseurs	401CADW	CadWood Software	CW-INV-260102	20250102	CadWood Software CW-INV-260102	0,00	267,00			20250331		
+BQ2	Banque Populaire	7	20250102	40100000	Fournisseurs	401SCIV	SCI Vasseur Immobilier	PRLV-LOY-01	20250102	SCI Vasseur Immobilier PRLV-LOY-01	3840,00	0,00			20250331		
+BQ2	Banque Populaire	7	20250102	51220000	Banque Populaire			PRLV-LOY-01	20250102	SCI Vasseur Immobilier PRLV-LOY-01	0,00	3840,00			20250331		
+BQ2	Banque Populaire	8	20250102	40100000	Fournisseurs	401CADW	CadWood Software	CB-CADW-01	20250102	CadWood Software CB-CADW-01	267,00	0,00			20250331		
+BQ2	Banque Populaire	8	20250102	51220000	Banque Populaire			CB-CADW-01	20250102	CadWood Software CB-CADW-01	0,00	267,00			20250331		
+AC	Achats	9	20250103	62600000	Frais postaux et de télécommunications			FT-2601-30418	20250103	Forez Télécom FT-2601-30418	98,00	0,00			20250331		
+AC	Achats	9	20250103	44566000	TVA sur autres biens et services			FT-2601-30418	20250103	Forez Télécom FT-2601-30418	19,60	0,00			20250331		
+AC	Achats	9	20250103	40100000	Fournisseurs	401TELE	Forez Télécom	FT-2601-30418	20250103	Forez Télécom FT-2601-30418	0,00	117,60			20250331		
+AC	Achats	10	20250105	61220000	Crédit-bail mobilier			LBE-2026-01	20250105	Loire Bail Équipement LBE-2026-01	412,00	0,00			20250331		
+AC	Achats	10	20250105	44566000	TVA sur autres biens et services			LBE-2026-01	20250105	Loire Bail Équipement LBE-2026-01	82,40	0,00			20250331		
+AC	Achats	10	20250105	40100000	Fournisseurs	401LBAI	Loire Bail Équipement	LBE-2026-01	20250105	Loire Bail Équipement LBE-2026-01	0,00	494,40			20250331		
+AC	Achats	11	20250105	62260000	Honoraires			DEL-2026-0004	20250105	Cabinet Delorme et Associés DEL-2026-0004	800,00	0,00			20250331		
+AC	Achats	11	20250105	44566000	TVA sur autres biens et services			DEL-2026-0004	20250105	Cabinet Delorme et Associés DEL-2026-0004	160,00	0,00			20250331		
+AC	Achats	11	20250105	40100000	Fournisseurs	401DELO	Cabinet Delorme et Associés	DEL-2026-0004	20250105	Cabinet Delorme et Associés DEL-2026-0004	0,00	960,00			20250331		
+BQ2	Banque Populaire	12	20250105	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	VIR-SCIE-0431	20250105	Scierie du Haut-Forez VIR-SCIE-0431	7878,00	0,00			20250331		
+BQ2	Banque Populaire	12	20250105	51220000	Banque Populaire			VIR-SCIE-0431	20250105	Scierie du Haut-Forez VIR-SCIE-0431	0,00	7878,00			20250331		
+BQ2	Banque Populaire	13	20250105	40100000	Fournisseurs	401LBAI	Loire Bail Équipement	PRLV-LBE-01	20250105	Loire Bail Équipement PRLV-LBE-01	494,40	0,00			20250331		
+BQ2	Banque Populaire	13	20250105	51220000	Banque Populaire			PRLV-LBE-01	20250105	Loire Bail Équipement PRLV-LBE-01	0,00	494,40			20250331		
+OD	Opérations diverses	14	20250106	41910000	Clients - Avances et acomptes reçus sur commandes	411GIRA	Girard, Jean et Anne	FV-2026-0001	20250106	Girard, Jean et Anne FV-2026-0001	2862,00	0,00			20250331		
+OD	Opérations diverses	14	20250106	41100000	Clients	411GIRA	Girard, Jean et Anne	FV-2026-0001	20250106	Girard, Jean et Anne FV-2026-0001	0,00	2862,00			20250331		
+VTE	Ventes	15	20250106	41100000	Clients	411GIRA	Girard, Jean et Anne	FV-2026-0001	20250106	Girard, Jean et Anne FV-2026-0001	9540,00	0,00			20250331		
+VTE	Ventes	15	20250106	70100000	Ventes de produits finis			FV-2026-0001	20250106	Girard, Jean et Anne FV-2026-0001	0,00	7950,00			20250331		
+VTE	Ventes	15	20250106	44571000	TVA collectée			FV-2026-0001	20250106	TVA 20 %	0,00	1590,00			20250331		
+AC	Achats	16	20250107	60610000	Fournitures non stockables (eau, énergie, etc.)			ELE-2512-77412	20250107	Électricité Loire Énergies ELE-2512-77412	1550,00	0,00			20250331		
+AC	Achats	16	20250107	44566000	TVA sur autres biens et services			ELE-2512-77412	20250107	Électricité Loire Énergies ELE-2512-77412	310,00	0,00			20250331		
+AC	Achats	16	20250107	40100000	Fournisseurs	401ELEC	Électricité Loire Énergies	ELE-2512-77412	20250107	Électricité Loire Énergies ELE-2512-77412	0,00	1860,00			20250331		
+VTE	Ventes	17	20250107	41100000	Clients	411RAMB	Rambaud, Sophie	FV-2026-0002	20250107	Rambaud, Sophie FV-2026-0002	10692,00	0,00			20250331		
+VTE	Ventes	17	20250107	70400000	Travaux			FV-2026-0002	20250107	Rambaud, Sophie FV-2026-0002	0,00	9720,00			20250331		
+VTE	Ventes	17	20250107	44571000	TVA collectée			FV-2026-0002	20250107	TVA 10 %	0,00	972,00			20250331		
+AC	Achats	18	20250108	60100000	Achats stockés - Matières premières et fournitures			FA-2601-0012	20250108	Scierie du Haut-Forez FA-2601-0012	3380,10	0,00			20250331		
+AC	Achats	18	20250108	62410000	Transports sur achats			FA-2601-0012	20250108	Scierie du Haut-Forez FA-2601-0012	85,00	0,00			20250331		
+AC	Achats	18	20250108	44566000	TVA sur autres biens et services			FA-2601-0012	20250108	Scierie du Haut-Forez FA-2601-0012	693,02	0,00			20250331		
+AC	Achats	18	20250108	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	FA-2601-0012	20250108	Scierie du Haut-Forez FA-2601-0012	0,00	4158,12			20250331		
+BQ2	Banque Populaire	19	20250108	40100000	Fournisseurs	401TELE	Forez Télécom	PRLV-TELE-01	20250108	Forez Télécom PRLV-TELE-01	117,60	0,00			20250331		
+BQ2	Banque Populaire	19	20250108	51220000	Banque Populaire			PRLV-TELE-01	20250108	Forez Télécom PRLV-TELE-01	0,00	117,60			20250331		
+BQ1	Crédit Coopératif	20	20250109	51210000	Crédit Coopératif			REM-0001	20250109	Girard, Jean et Anne REM-0001	6678,00	0,00			20250331		
+BQ1	Crédit Coopératif	20	20250109	41100000	Clients	411GIRA	Girard, Jean et Anne	REM-0001	20250109	Girard, Jean et Anne REM-0001	0,00	6678,00			20250331		
+BQ1	Crédit Coopératif	21	20250109	60611000	Carburants			CB-STU-0109	20250109	Carburants CB-STU-0109	76,92	0,00			20250331		
+BQ1	Crédit Coopératif	21	20250109	44566000	TVA sur autres biens et services			CB-STU-0109	20250109	Carburants CB-STU-0109	15,38	0,00			20250331		
+BQ1	Crédit Coopératif	21	20250109	51210000	Crédit Coopératif			CB-STU-0109	20250109	Carburants CB-STU-0109	0,00	92,30			20250331		
+VTE	Ventes	22	20250109	41100000	Clients	411BATI	Bâtir Loire Habitat	FV-2026-0003	20250109	Bâtir Loire Habitat FV-2026-0003	12820,08	0,00			20250331		
+VTE	Ventes	22	20250109	70100000	Ventes de produits finis			FV-2026-0003	20250109	Bâtir Loire Habitat FV-2026-0003	0,00	10598,40			20250331		
+VTE	Ventes	22	20250109	70850000	Ports et frais accessoires facturés			FV-2026-0003	20250109	Bâtir Loire Habitat FV-2026-0003	0,00	85,00			20250331		
+VTE	Ventes	22	20250109	44571000	TVA collectée			FV-2026-0003	20250109	TVA 20 %	0,00	2136,68			20250331		
+BQ2	Banque Populaire	23	20250110	40100000	Fournisseurs	401DELO	Cabinet Delorme et Associés	PRLV-DELO-01	20250110	Cabinet Delorme et Associés PRLV-DELO-01	960,00	0,00			20250331		
+BQ2	Banque Populaire	23	20250110	51220000	Banque Populaire			PRLV-DELO-01	20250110	Cabinet Delorme et Associés PRLV-DELO-01	0,00	960,00			20250331		
+AC	Achats	24	20250112	60640000	Fournitures administratives			BFM-26-0118	20250112	Bureau Fournitures Montbrison BFM-26-0118	142,60	0,00			20250331		
+AC	Achats	24	20250112	44566000	TVA sur autres biens et services			BFM-26-0118	20250112	Bureau Fournitures Montbrison BFM-26-0118	28,52	0,00			20250331		
+AC	Achats	24	20250112	40100000	Fournisseurs	401BURO	Bureau Fournitures Montbrison	BFM-26-0118	20250112	Bureau Fournitures Montbrison BFM-26-0118	0,00	171,12			20250331		
+BQ1	Crédit Coopératif	25	20250112	51210000	Crédit Coopératif			VIR-DUMA-0281	20250112	Atelier Dumas EURL VIR-DUMA-0281	4620,00	0,00			20250331		
+BQ1	Crédit Coopératif	25	20250112	41100000	Clients	411DUMA	Atelier Dumas EURL	VIR-DUMA-0281	20250112	Atelier Dumas EURL VIR-DUMA-0281	0,00	4620,00			20250331		
+BQ2	Banque Populaire	26	20250112	51220000	Banque Populaire			VIR-SJUS-0277	20250112	Mairie de Saint-Just VIR-SJUS-0277	7224,00	0,00			20250331		
+BQ2	Banque Populaire	26	20250112	41100000	Clients	411SJUS	Mairie de Saint-Just	VIR-SJUS-0277	20250112	Mairie de Saint-Just VIR-SJUS-0277	0,00	7224,00			20250331		
+VTE	Ventes	27	20250112	41100000	Clients	411BAYL	Charpente Bayle et Fils	FV-2026-0004	20250112	Charpente Bayle et Fils FV-2026-0004	5040,00	0,00			20250331		
+VTE	Ventes	27	20250112	70100000	Ventes de produits finis			FV-2026-0004	20250112	Charpente Bayle et Fils FV-2026-0004	0,00	4200,00			20250331		
+VTE	Ventes	27	20250112	44571000	TVA collectée			FV-2026-0004	20250112	TVA 20 %	0,00	840,00			20250331		
+AC	Achats	28	20250113	60100000	Achats stockés - Matières premières et fournitures			PRL-26-00231	20250113	Panneaux Rhône-Loire PRL-26-00231	2215,00	0,00			20250331		
+AC	Achats	28	20250113	44566000	TVA sur autres biens et services			PRL-26-00231	20250113	Panneaux Rhône-Loire PRL-26-00231	443,00	0,00			20250331		
+AC	Achats	28	20250113	40100000	Fournisseurs	401PANR	Panneaux Rhône-Loire	PRL-26-00231	20250113	Panneaux Rhône-Loire PRL-26-00231	0,00	2658,00			20250331		
+BQ2	Banque Populaire	29	20250114	51220000	Banque Populaire			VIR-VIEU-0284	20250114	Hôtel-restaurant Le Vieux Forez VIR-VIEU-0284	6576,00	0,00			20250331		
+BQ2	Banque Populaire	29	20250114	41100000	Clients	411VIEU	Hôtel-restaurant Le Vieux Forez	VIR-VIEU-0284	20250114	Hôtel-restaurant Le Vieux Forez VIR-VIEU-0284	0,00	6576,00			20250331		
+BQ2	Banque Populaire	30	20250114	40100000	Fournisseurs	401VERN	Vernis et Lasures du Pilat	VIR-VERN-0977	20250114	Vernis et Lasures du Pilat VIR-VERN-0977	975,12	0,00			20250331		
+BQ2	Banque Populaire	30	20250114	51220000	Banque Populaire			VIR-VERN-0977	20250114	Vernis et Lasures du Pilat VIR-VERN-0977	0,00	975,12			20250331		
+VTE	Ventes	31	20250114	41100000	Clients	411VIEU	Hôtel-restaurant Le Vieux Forez	FV-2026-0005	20250114	Hôtel-restaurant Le Vieux Forez FV-2026-0005	2904,00	0,00			20250331		
+VTE	Ventes	31	20250114	70100000	Ventes de produits finis			FV-2026-0005	20250114	Hôtel-restaurant Le Vieux Forez FV-2026-0005	0,00	2180,00			20250331		
+VTE	Ventes	31	20250114	70400000	Travaux			FV-2026-0005	20250114	Hôtel-restaurant Le Vieux Forez FV-2026-0005	0,00	240,00			20250331		
+VTE	Ventes	31	20250114	44571000	TVA collectée			FV-2026-0005	20250114	TVA 20 %	0,00	484,00			20250331		
+AC	Achats	32	20250115	60130000	Achats de vitrages			FM-2026-0047	20250115	Miroiterie Stéphanoise FM-2026-0047	1638,80	0,00			20250331		
+AC	Achats	32	20250115	44566000	TVA sur autres biens et services			FM-2026-0047	20250115	Miroiterie Stéphanoise FM-2026-0047	327,76	0,00			20250331		
+AC	Achats	32	20250115	40100000	Fournisseurs	401MIRO	Miroiterie Stéphanoise	FM-2026-0047	20250115	Miroiterie Stéphanoise FM-2026-0047	0,00	1966,56			20250331		
+BQ1	Crédit Coopératif	33	20250115	40100000	Fournisseurs	401FAUR	Quincaillerie Faure	CHQ-7702141	20250115	Quincaillerie Faure CHQ-7702141	2215,80	0,00			20250331		
+BQ1	Crédit Coopératif	33	20250115	51210000	Crédit Coopératif			CHQ-7702141	20250115	Quincaillerie Faure CHQ-7702141	0,00	2215,80			20250331		
+BQ2	Banque Populaire	34	20250115	40100000	Fournisseurs	401BURO	Bureau Fournitures Montbrison	VIR-BURO-3321	20250115	Bureau Fournitures Montbrison VIR-BURO-3321	223,68	0,00			20250331		
+BQ2	Banque Populaire	34	20250115	51220000	Banque Populaire			VIR-BURO-3321	20250115	Bureau Fournitures Montbrison VIR-BURO-3321	0,00	223,68			20250331		
+BQ2	Banque Populaire	35	20250115	43100000	Sécurité sociale			COT-URSSAF-2025-12	20250115	Sécurité sociale (Urssaf) COT-URSSAF-2025-12	8756,92	0,00			20250331		
+BQ2	Banque Populaire	35	20250115	51220000	Banque Populaire			COT-URSSAF-2025-12	20250115	Sécurité sociale (Urssaf) COT-URSSAF-2025-12	0,00	8756,92			20250331		
+BQ2	Banque Populaire	36	20250115	43710000	Retraite complémentaire			COT-RETRAITE-2025-12	20250115	Retraite complémentaire COT-RETRAITE-2025-12	2014,58	0,00			20250331		
+BQ2	Banque Populaire	36	20250115	51220000	Banque Populaire			COT-RETRAITE-2025-12	20250115	Retraite complémentaire COT-RETRAITE-2025-12	0,00	2014,58			20250331		
+BQ2	Banque Populaire	37	20250115	43720000	Complémentaire santé			COT-MUTUELLE-2025-12	20250115	Complémentaire santé COT-MUTUELLE-2025-12	504,00	0,00			20250331		
+BQ2	Banque Populaire	37	20250115	51220000	Banque Populaire			COT-MUTUELLE-2025-12	20250115	Complémentaire santé COT-MUTUELLE-2025-12	0,00	504,00			20250331		
+BQ2	Banque Populaire	38	20250115	43730000	Prévoyance			COT-PREVOYANCE-2025-12	20250115	Prévoyance COT-PREVOYANCE-2025-12	58,88	0,00			20250331		
+BQ2	Banque Populaire	38	20250115	51220000	Banque Populaire			COT-PREVOYANCE-2025-12	20250115	Prévoyance COT-PREVOYANCE-2025-12	0,00	58,88			20250331		
+BQ2	Banque Populaire	39	20250115	44210000	Prélèvements à la source (Impôt sur le revenu)			PAS-2025-12	20250115	Prélèvement à la source PAS-2025-12	883,59	0,00			20250331		
+BQ2	Banque Populaire	39	20250115	51220000	Banque Populaire			PAS-2025-12	20250115	Prélèvement à la source PAS-2025-12	0,00	883,59			20250331		
+VTE	Ventes	40	20250115	41100000	Clients	411LEGN	Legno Design	FV-2026-0006	20250115	Legno Design FV-2026-0006	7940,00	0,00			20250331		
+VTE	Ventes	40	20250115	70100000	Ventes de produits finis			FV-2026-0006	20250115	Legno Design FV-2026-0006	0,00	7680,00			20250331		
+VTE	Ventes	40	20250115	70850000	Ports et frais accessoires facturés			FV-2026-0006	20250115	Legno Design FV-2026-0006	0,00	260,00			20250331		
+AC	Achats	41	20250116	60140000	Achats de quincaillerie			F26-0042	20250116	Quincaillerie Faure F26-0042	1482,00	0,00			20250331		
+AC	Achats	41	20250116	44566000	TVA sur autres biens et services			F26-0042	20250116	Quincaillerie Faure F26-0042	296,40	0,00			20250331		
+AC	Achats	41	20250116	40100000	Fournisseurs	401FAUR	Quincaillerie Faure	F26-0042	20250116	Quincaillerie Faure F26-0042	0,00	1778,40			20250331		
+BQ1	Crédit Coopératif	42	20250116	51210000	Crédit Coopératif			REM-0002	20250116	Rambaud, Sophie REM-0002	10692,00	0,00			20250331		
+BQ1	Crédit Coopératif	42	20250116	41100000	Clients	411RAMB	Rambaud, Sophie	REM-0002	20250116	Rambaud, Sophie REM-0002	0,00	10692,00			20250331		
+BQ2	Banque Populaire	43	20250116	51220000	Banque Populaire			VIR-PREV-0286	20250116	SCI du Pré Vert VIR-PREV-0286	4356,00	0,00			20250331		
+BQ2	Banque Populaire	43	20250116	41100000	Clients	411PREV	SCI du Pré Vert	VIR-PREV-0286	20250116	SCI du Pré Vert VIR-PREV-0286	0,00	4356,00			20250331		
+BQ2	Banque Populaire	44	20250116	51220000	Banque Populaire			VIR-THEV-0289	20250116	Boulangerie Thevenon VIR-THEV-0289	2688,00	0,00			20250331		
+BQ2	Banque Populaire	44	20250116	41100000	Clients	411THEV	Boulangerie Thevenon	VIR-THEV-0289	20250116	Boulangerie Thevenon VIR-THEV-0289	0,00	2688,00			20250331		
+BQ2	Banque Populaire	45	20250116	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	VIR-SCIE-0448	20250116	Scierie du Haut-Forez VIR-SCIE-0448	4704,00	0,00			20250331		
+BQ2	Banque Populaire	45	20250116	51220000	Banque Populaire			VIR-SCIE-0448	20250116	Scierie du Haut-Forez VIR-SCIE-0448	0,00	4704,00			20250331		
+VTE	Ventes	46	20250116	41100000	Clients	411MFTR	Maisons Forez Tradition	FV-2026-0007	20250116	Maisons Forez Tradition FV-2026-0007	10464,00	0,00			20250331		
+VTE	Ventes	46	20250116	70100000	Ventes de produits finis			FV-2026-0007	20250116	Maisons Forez Tradition FV-2026-0007	0,00	8720,00			20250331		
+VTE	Ventes	46	20250116	44571000	TVA collectée			FV-2026-0007	20250116	TVA 20 %	0,00	1744,00			20250331		
+BQ2	Banque Populaire	47	20250119	44551000	TVA à décaisser			TVA-2025-12	20250119	TVA à décaisser TVA-2025-12	10614,00	0,00			20250331		
+BQ2	Banque Populaire	47	20250119	51220000	Banque Populaire			TVA-2025-12	20250119	TVA à décaisser TVA-2025-12	0,00	10614,00			20250331		
+BQ2	Banque Populaire	48	20250119	51220000	Banque Populaire			VIR-GIER-0262	20250119	Promotion Gier-Pilat VIR-GIER-0262	10680,00	0,00			20250331		
+BQ2	Banque Populaire	48	20250119	41100000	Clients	411GIER	Promotion Gier-Pilat	VIR-GIER-0262	20250119	Promotion Gier-Pilat VIR-GIER-0262	0,00	10680,00			20250331		
+VTE	Ventes	49	20250119	41100000	Clients	411MOUL	Moulin, Patrick	FV-2026-0008	20250119	Moulin, Patrick FV-2026-0008	3696,00	0,00			20250331		
+VTE	Ventes	49	20250119	70400000	Travaux			FV-2026-0008	20250119	Moulin, Patrick FV-2026-0008	0,00	3360,00			20250331		
+VTE	Ventes	49	20250119	44571000	TVA collectée			FV-2026-0008	20250119	TVA 10 %	0,00	336,00			20250331		
+AC	Achats	50	20250120	60210000	Matières consommables			VLP-26-0031	20250120	Vernis et Lasures du Pilat VLP-26-0031	1138,00	0,00			20250331		
+AC	Achats	50	20250120	44566000	TVA sur autres biens et services			VLP-26-0031	20250120	Vernis et Lasures du Pilat VLP-26-0031	227,60	0,00			20250331		
+AC	Achats	50	20250120	40100000	Fournisseurs	401VERN	Vernis et Lasures du Pilat	VLP-26-0031	20250120	Vernis et Lasures du Pilat VLP-26-0031	0,00	1365,60			20250331		
+BQ2	Banque Populaire	51	20250120	40100000	Fournisseurs	401ELEC	Électricité Loire Énergies	PRLV-ELEC-12	20250120	Électricité Loire Énergies PRLV-ELEC-12	1860,00	0,00			20250331		
+BQ2	Banque Populaire	51	20250120	51220000	Banque Populaire			PRLV-ELEC-12	20250120	Électricité Loire Énergies PRLV-ELEC-12	0,00	1860,00			20250331		
+VTE	Ventes	52	20250120	41100000	Clients	411PEYR	Constructions Peyrard	FV-2026-0009	20250120	Constructions Peyrard FV-2026-0009	8028,00	0,00			20250331		
+VTE	Ventes	52	20250120	70100000	Ventes de produits finis			FV-2026-0009	20250120	Constructions Peyrard FV-2026-0009	0,00	6690,00			20250331		
+VTE	Ventes	52	20250120	44571000	TVA collectée			FV-2026-0009	20250120	TVA 20 %	0,00	1338,00			20250331		
+AC	Achats	53	20250121	61100000	Sous-traitance générale			TF-2026-009	20250121	Thermolaquage Forézien TF-2026-009	640,00	0,00			20250331		
+AC	Achats	53	20250121	44566000	TVA sur autres biens et services			TF-2026-009	20250121	Thermolaquage Forézien TF-2026-009	128,00	0,00			20250331		
+AC	Achats	53	20250121	40100000	Fournisseurs	401THER	Thermolaquage Forézien	TF-2026-009	20250121	Thermolaquage Forézien TF-2026-009	0,00	768,00			20250331		
+VTE	Ventes	54	20250121	41100000	Clients	411THEV	Boulangerie Thevenon	FV-2026-0010	20250121	Boulangerie Thevenon FV-2026-0010	5703,60	0,00			20250331		
+VTE	Ventes	54	20250121	70100000	Ventes de produits finis			FV-2026-0010	20250121	Boulangerie Thevenon FV-2026-0010	0,00	4025,00			20250331		
+VTE	Ventes	54	20250121	70400000	Travaux			FV-2026-0010	20250121	Boulangerie Thevenon FV-2026-0010	0,00	728,00			20250331		
+VTE	Ventes	54	20250121	44571000	TVA collectée			FV-2026-0010	20250121	TVA 20 %	0,00	950,60			20250331		
+AC	Achats	55	20250122	60210000	Matières consommables			OPL-126034	20250122	Outils Pro Loire OPL-126034	216,00	0,00			20250331		
+AC	Achats	55	20250122	60630000	Fournitures d'entretien et de petit équipement			OPL-126034	20250122	Outils Pro Loire OPL-126034	486,50	0,00			20250331		
+AC	Achats	55	20250122	44566000	TVA sur autres biens et services			OPL-126034	20250122	Outils Pro Loire OPL-126034	140,50	0,00			20250331		
+AC	Achats	55	20250122	40100000	Fournisseurs	401OUTI	Outils Pro Loire	OPL-126034	20250122	Outils Pro Loire OPL-126034	0,00	843,00			20250331		
+BQ1	Crédit Coopératif	56	20250122	51210000	Crédit Coopératif			REM-0003	20250122	Moulin, Patrick REM-0003	3696,00	0,00			20250331		
+BQ1	Crédit Coopératif	56	20250122	41100000	Clients	411MOUL	Moulin, Patrick	REM-0003	20250122	Moulin, Patrick REM-0003	0,00	3696,00			20250331		
+BQ1	Crédit Coopératif	57	20250123	60611000	Carburants			CB-STU-0123	20250123	Carburants CB-STU-0123	87,25	0,00			20250331		
+BQ1	Crédit Coopératif	57	20250123	44566000	TVA sur autres biens et services			CB-STU-0123	20250123	Carburants CB-STU-0123	17,45	0,00			20250331		
+BQ1	Crédit Coopératif	57	20250123	51210000	Crédit Coopératif			CB-STU-0123	20250123	Carburants CB-STU-0123	0,00	104,70			20250331		
+VTE	Ventes	58	20250123	41100000	Clients	411RIVO	Agencements Rivoire SAS	FV-2026-0011	20250123	Agencements Rivoire SAS FV-2026-0011	6084,00	0,00			20250331		
+VTE	Ventes	58	20250123	70100000	Ventes de produits finis			FV-2026-0011	20250123	Agencements Rivoire SAS FV-2026-0011	0,00	5070,00			20250331		
+VTE	Ventes	58	20250123	44571000	TVA collectée			FV-2026-0011	20250123	TVA 20 %	0,00	1014,00			20250331		
+AC	Achats	59	20250126	61550000	Entretien et réparation sur biens mobiliers			GV-2601-118	20250126	Garage du Vizézy GV-2601-118	412,80	0,00			20250331		
+AC	Achats	59	20250126	44566000	TVA sur autres biens et services			GV-2601-118	20250126	Garage du Vizézy GV-2601-118	82,56	0,00			20250331		
+AC	Achats	59	20250126	40100000	Fournisseurs	401GARA	Garage du Vizézy	GV-2601-118	20250126	Garage du Vizézy GV-2601-118	0,00	495,36			20250331		
+BQ1	Crédit Coopératif	60	20250126	40100000	Fournisseurs	401GARA	Garage du Vizézy	CHQ-7702142	20250126	Garage du Vizézy CHQ-7702142	495,36	0,00			20250331		
+BQ1	Crédit Coopératif	60	20250126	51210000	Crédit Coopératif			CHQ-7702142	20250126	Garage du Vizézy CHQ-7702142	0,00	495,36			20250331		
+VTE	Ventes	61	20250127	41100000	Clients	411PREV	SCI du Pré Vert	FV-2026-0012	20250127	SCI du Pré Vert FV-2026-0012	2389,20	0,00			20250331		
+VTE	Ventes	61	20250127	70400000	Travaux			FV-2026-0012	20250127	SCI du Pré Vert FV-2026-0012	0,00	2172,00			20250331		
+VTE	Ventes	61	20250127	44571000	TVA collectée			FV-2026-0012	20250127	TVA 10 %	0,00	217,20			20250331		
+BQ1	Crédit Coopératif	62	20250128	51210000	Crédit Coopératif			REM-0004	20250128	Clients divers (comptant) REM-0004	120,00	0,00			20250331		
+BQ1	Crédit Coopératif	62	20250128	41100000	Clients	411DIVE	Clients divers (comptant)	REM-0004	20250128	comptant	0,00	120,00			20250331		
+VTE	Ventes	63	20250128	41100000	Clients	411DIVE	Clients divers (comptant)	FV-2026-0013	20250128	comptant	120,00	0,00			20250331		
+VTE	Ventes	63	20250128	70880000	Autres produits d'activités annexes (cessions d'approvisionnements)			FV-2026-0013	20250128	Clients divers (comptant) FV-2026-0013	0,00	100,00			20250331		
+VTE	Ventes	63	20250128	44571000	TVA collectée			FV-2026-0013	20250128	TVA 20 %	0,00	20,00			20250331		
+VTE	Ventes	64	20250129	41100000	Clients	411SJUS	Mairie de Saint-Just	FV-2026-0014	20250129	Mairie de Saint-Just FV-2026-0014	2736,00	0,00			20250331		
+VTE	Ventes	64	20250129	70100000	Ventes de produits finis			FV-2026-0014	20250129	Mairie de Saint-Just FV-2026-0014	0,00	1920,00			20250331		
+VTE	Ventes	64	20250129	70400000	Travaux			FV-2026-0014	20250129	Mairie de Saint-Just FV-2026-0014	0,00	360,00			20250331		
+VTE	Ventes	64	20250129	44571000	TVA collectée			FV-2026-0014	20250129	TVA 20 %	0,00	456,00			20250331		
+AC	Achats	65	20250130	62420000	Transports sur ventes			TC-26-0041	20250130	Transports Chabanne TC-26-0041	360,00	0,00			20250331		
+AC	Achats	65	20250130	44566000	TVA sur autres biens et services			TC-26-0041	20250130	Transports Chabanne TC-26-0041	72,00	0,00			20250331		
+AC	Achats	65	20250130	40100000	Fournisseurs	401CHAB	Transports Chabanne	TC-26-0041	20250130	Transports Chabanne TC-26-0041	0,00	432,00			20250331		
+BQ2	Banque Populaire	66	20250130	42100000	Personnel - Rémunérations dues			VIRSAL-2026-01	20250130	Salaires nets de janvier 2026	17393,85	0,00			20250331		
+BQ2	Banque Populaire	66	20250130	51220000	Banque Populaire			VIRSAL-2026-01	20250130	Salaires nets de janvier 2026	0,00	17393,85			20250331		
+BQ2	Banque Populaire	67	20250130	51220000	Banque Populaire			VIR-BATI-0268	20250130	Bâtir Loire Habitat VIR-BATI-0268	17520,00	0,00			20250331		
+BQ2	Banque Populaire	67	20250130	41100000	Clients	411BATI	Bâtir Loire Habitat	VIR-BATI-0268	20250130	Bâtir Loire Habitat VIR-BATI-0268	0,00	17520,00			20250331		
+BQ2	Banque Populaire	68	20250130	51220000	Banque Populaire			VIR-LEGN-0270	20250130	Legno Design VIR-LEGN-0270	5850,00	0,00			20250331		
+BQ2	Banque Populaire	68	20250130	41100000	Clients	411LEGN	Legno Design	VIR-LEGN-0270	20250130	Legno Design VIR-LEGN-0270	0,00	5850,00			20250331		
+BQ2	Banque Populaire	69	20250130	40100000	Fournisseurs	401PANR	Panneaux Rhône-Loire	VIR-PRL-25-08812	20250130	Panneaux Rhône-Loire VIR-PRL-25-08812	5174,88	0,00			20250331		
+BQ2	Banque Populaire	69	20250130	51220000	Banque Populaire			VIR-PRL-25-08812	20250130	Panneaux Rhône-Loire VIR-PRL-25-08812	0,00	5174,88			20250331		
+BQ2	Banque Populaire	70	20250130	40100000	Fournisseurs	401MIRO	Miroiterie Stéphanoise	VIR-FM-2025-1420	20250130	Miroiterie Stéphanoise VIR-FM-2025-1420	3583,20	0,00			20250331		
+BQ2	Banque Populaire	70	20250130	51220000	Banque Populaire			VIR-FM-2025-1420	20250130	Miroiterie Stéphanoise VIR-FM-2025-1420	0,00	3583,20			20250331		
+BQ2	Banque Populaire	71	20250130	40100000	Fournisseurs	401OUTI	Outils Pro Loire	VIR-OPL-125566	20250130	Outils Pro Loire VIR-OPL-125566	761,76	0,00			20250331		
+BQ2	Banque Populaire	71	20250130	51220000	Banque Populaire			VIR-OPL-125566	20250130	Outils Pro Loire VIR-OPL-125566	0,00	761,76			20250331		
+BQ2	Banque Populaire	72	20250130	40100000	Fournisseurs	401CHAB	Transports Chabanne	VIR-TC-25-1312	20250130	Transports Chabanne VIR-TC-25-1312	504,00	0,00			20250331		
+BQ2	Banque Populaire	72	20250130	51220000	Banque Populaire			VIR-TC-25-1312	20250130	Transports Chabanne VIR-TC-25-1312	0,00	504,00			20250331		
+BQ2	Banque Populaire	73	20250130	40100000	Fournisseurs	401THER	Thermolaquage Forézien	VIR-TF-2025-212	20250130	Thermolaquage Forézien VIR-TF-2025-212	1176,00	0,00			20250331		
+BQ2	Banque Populaire	73	20250130	51220000	Banque Populaire			VIR-TF-2025-212	20250130	Thermolaquage Forézien VIR-TF-2025-212	0,00	1176,00			20250331		
+BQ2	Banque Populaire	74	20250130	64400000	Rémunération du travail de l'exploitant			VIR-GER-01	20250130	Rémunération du gérant VIR-GER-01	3200,00	0,00			20250331		
+BQ2	Banque Populaire	74	20250130	51220000	Banque Populaire			VIR-GER-01	20250130	Rémunération du gérant VIR-GER-01	0,00	3200,00			20250331		
+VTE	Ventes	75	20250130	70910000	Rabais, remises et ristournes accordés sur ventes de produits finis			AV-2026-001	20250130	Bâtir Loire Habitat AV-2026-001	132,48	0,00			20250331		
+VTE	Ventes	75	20250130	44571000	TVA collectée			AV-2026-001	20250130	Bâtir Loire Habitat AV-2026-001	26,50	0,00			20250331		
+VTE	Ventes	75	20250130	41100000	Clients	411BATI	Bâtir Loire Habitat	AV-2026-001	20250130	Bâtir Loire Habitat AV-2026-001	0,00	158,98			20250331		
+VTE	Ventes	76	20250130	41100000	Clients	411GITE	Gîtes de la Haute Vallée	FV-2026-0015	20250130	Gîtes de la Haute Vallée FV-2026-0015	2976,00	0,00			20250331		
+VTE	Ventes	76	20250130	70100000	Ventes de produits finis			FV-2026-0015	20250130	Gîtes de la Haute Vallée FV-2026-0015	0,00	2480,00			20250331		
+VTE	Ventes	76	20250130	44571000	TVA collectée			FV-2026-0015	20250130	TVA 20 %	0,00	496,00			20250331		
+BQ1	Crédit Coopératif	77	20250131	62780000	Autres frais et commissions sur prestations de services			FRAIS-BQ1-01	20250131	Autres frais et commissions FRAIS-BQ1-01	24,00	0,00			20250331		
+BQ1	Crédit Coopératif	77	20250131	51210000	Crédit Coopératif			FRAIS-BQ1-01	20250131	Autres frais et commissions FRAIS-BQ1-01	0,00	24,00			20250331		
+BQ2	Banque Populaire	78	20250131	16410000	Emprunt Banque Populaire 2023 (fourgon, plaqueuse)			ECH-EMP1-31	20250131	Emprunt Banque Populaire 2023 (fourgon, plaqueuse) ECH-EMP1-31	666,64	0,00			20250331		
+BQ2	Banque Populaire	78	20250131	66116000	Intérêts des emprunts et dettes assimilées			ECH-EMP1-31	20250131	Emprunt Banque Populaire 2023 (fourgon, plaqueuse) ECH-EMP1-31	71,83	0,00			20250331		
+BQ2	Banque Populaire	78	20250131	51220000	Banque Populaire			ECH-EMP1-31	20250131	Emprunt Banque Populaire 2023 (fourgon, plaqueuse) ECH-EMP1-31	0,00	738,47			20250331		
+BQ2	Banque Populaire	79	20250131	62780000	Autres frais et commissions sur prestations de services			FRAIS-BQ2-01	20250131	Autres frais et commissions FRAIS-BQ2-01	32,00	0,00			20250331		
+BQ2	Banque Populaire	79	20250131	51220000	Banque Populaire			FRAIS-BQ2-01	20250131	Autres frais et commissions FRAIS-BQ2-01	0,00	32,00			20250331		
+OD	Opérations diverses	80	20250131	62510000	Voyages et déplacements			PAIE-2026-01	20250131	Paie de janvier 2026	322,40	0,00			20250331		
+OD	Opérations diverses	80	20250131	63330000	Contribution unique des employeurs à la formation professionnelle			PAIE-2026-01	20250131	Paie de janvier 2026	286,67	0,00			20250331		
+OD	Opérations diverses	80	20250131	64110000	Salaires, appointements			PAIE-2026-01	20250131	Paie de janvier 2026	22982,38	0,00			20250331		
+OD	Opérations diverses	80	20250131	64140000	Indemnités et avantages divers			PAIE-2026-01	20250131	Paie de janvier 2026	322,50	0,00			20250331		
+OD	Opérations diverses	80	20250131	64510000	Cotisations à l'Urssaf			PAIE-2026-01	20250131	Paie de janvier 2026	4658,97	0,00			20250331		
+OD	Opérations diverses	80	20250131	64520000	Cotisations aux mutuelles			PAIE-2026-01	20250131	Paie de janvier 2026	252,00	0,00			20250331		
+OD	Opérations diverses	80	20250131	64530000	Cotisations aux caisses de retraites			PAIE-2026-01	20250131	Paie de janvier 2026	860,60	0,00			20250331		
+OD	Opérations diverses	80	20250131	64580000	Cotisations aux autres organismes sociaux			PAIE-2026-01	20250131	Paie de janvier 2026	60,08	0,00			20250331		
+OD	Opérations diverses	80	20250131	43100000	Sécurité sociale			PAIE-2026-01	20250131	Paie de janvier 2026	0,00	8748,61			20250331		
+OD	Opérations diverses	80	20250131	43710000	Retraite complémentaire			PAIE-2026-01	20250131	Paie de janvier 2026	0,00	1838,81			20250331		
+OD	Opérations diverses	80	20250131	43720000	Complémentaire santé			PAIE-2026-01	20250131	Paie de janvier 2026	0,00	504,00			20250331		
+OD	Opérations diverses	80	20250131	43730000	Prévoyance			PAIE-2026-01	20250131	Paie de janvier 2026	0,00	60,08			20250331		
+OD	Opérations diverses	80	20250131	44210000	Prélèvements à la source (Impôt sur le revenu)			PAIE-2026-01	20250131	Paie de janvier 2026	0,00	877,75			20250331		
+OD	Opérations diverses	80	20250131	64900000	Remboursements de charges de personnel			PAIE-2026-01	20250131	Paie de janvier 2026	0,00	322,50			20250331		
+OD	Opérations diverses	80	20250131	42100000	Personnel - Rémunérations dues			PAIE-2026-01	20250131	Paie de janvier 2026	0,00	17393,85			20250331		
+OD	Opérations diverses	81	20250131	44571000	TVA collectée			TVA-2026-01	20250131	Liquidation de la TVA de janvier 2026 (CA3 à déposer avant le 19/02)	12567,98	0,00			20250331		
+OD	Opérations diverses	81	20250131	44520000	TVA due intracommunautaire			TVA-2026-01	20250131	Liquidation de la TVA de janvier 2026 (CA3 à déposer avant le 19/02)	53,40	0,00			20250331		
+OD	Opérations diverses	81	20250131	44566000	TVA sur autres biens et services			TVA-2026-01	20250131	Liquidation de la TVA de janvier 2026 (CA3 à déposer avant le 19/02)	0,00	3737,59			20250331		
+OD	Opérations diverses	81	20250131	44551000	TVA à décaisser			TVA-2026-01	20250131	Liquidation de la TVA de janvier 2026 (CA3 à déposer avant le 19/02)	0,00	8883,79			20250331		
+AC	Achats	82	20250201	61320000	Locations immobilières			LOY-2026-02	20250201	SCI Vasseur Immobilier LOY-2026-02	3200,00	0,00			20250331		
+AC	Achats	82	20250201	44566000	TVA sur autres biens et services			LOY-2026-02	20250201	SCI Vasseur Immobilier LOY-2026-02	640,00	0,00			20250331		
+AC	Achats	82	20250201	40100000	Fournisseurs	401SCIV	SCI Vasseur Immobilier	LOY-2026-02	20250201	SCI Vasseur Immobilier LOY-2026-02	0,00	3840,00			20250331		
+BQ2	Banque Populaire	83	20250202	40100000	Fournisseurs	401SCIV	SCI Vasseur Immobilier	PRLV-SCIV-02	20250202	SCI Vasseur Immobilier PRLV-SCIV-02	3840,00	0,00			20250331		
+BQ2	Banque Populaire	83	20250202	51220000	Banque Populaire			PRLV-SCIV-02	20250202	SCI Vasseur Immobilier PRLV-SCIV-02	0,00	3840,00			20250331		
+AC	Achats	84	20250203	62600000	Frais postaux et de télécommunications			FT-2602-30877	20250203	Forez Télécom FT-2602-30877	98,00	0,00			20250331		
+AC	Achats	84	20250203	44566000	TVA sur autres biens et services			FT-2602-30877	20250203	Forez Télécom FT-2602-30877	19,60	0,00			20250331		
+AC	Achats	84	20250203	40100000	Fournisseurs	401TELE	Forez Télécom	FT-2602-30877	20250203	Forez Télécom FT-2602-30877	0,00	117,60			20250331		
+AC	Achats	85	20250203	60100000	Achats stockés - Matières premières et fournitures			FA-2602-0061	20250203	Scierie du Haut-Forez FA-2602-0061	5244,00	0,00			20250331		
+AC	Achats	85	20250203	62410000	Transports sur achats			FA-2602-0061	20250203	Scierie du Haut-Forez FA-2602-0061	85,00	0,00			20250331		
+AC	Achats	85	20250203	44566000	TVA sur autres biens et services			FA-2602-0061	20250203	Scierie du Haut-Forez FA-2602-0061	1065,80	0,00			20250331		
+AC	Achats	85	20250203	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	FA-2602-0061	20250203	Scierie du Haut-Forez FA-2602-0061	0,00	6394,80			20250331		
+VTE	Ventes	86	20250203	41100000	Clients	411PEYR	Constructions Peyrard	FV-2026-0016	20250203	Constructions Peyrard FV-2026-0016	7950,12	0,00			20250331		
+VTE	Ventes	86	20250203	70100000	Ventes de produits finis			FV-2026-0016	20250203	Constructions Peyrard FV-2026-0016	0,00	6625,10			20250331		
+VTE	Ventes	86	20250203	44571000	TVA collectée			FV-2026-0016	20250203	TVA 20 %	0,00	1325,02			20250331		
+VTE	Ventes	87	20250204	41100000	Clients	411MORI	Morin, Hélène	FV-2026-0017	20250204	Morin, Hélène FV-2026-0017	1592,80	0,00			20250331		
+VTE	Ventes	87	20250204	70400000	Travaux			FV-2026-0017	20250204	Morin, Hélène FV-2026-0017	0,00	1240,00			20250331		
+VTE	Ventes	87	20250204	70400000	Travaux			FV-2026-0017	20250204	Morin, Hélène FV-2026-0017	0,00	208,00			20250331		
+VTE	Ventes	87	20250204	44571000	TVA collectée			FV-2026-0017	20250204	TVA 10 %	0,00	144,80			20250331		
+AC	Achats	88	20250205	61220000	Crédit-bail mobilier			LBE-2026-02	20250205	Loire Bail Équipement LBE-2026-02	412,00	0,00			20250331		
+AC	Achats	88	20250205	44566000	TVA sur autres biens et services			LBE-2026-02	20250205	Loire Bail Équipement LBE-2026-02	82,40	0,00			20250331		
+AC	Achats	88	20250205	40100000	Fournisseurs	401LBAI	Loire Bail Équipement	LBE-2026-02	20250205	Loire Bail Équipement LBE-2026-02	0,00	494,40			20250331		
+AC	Achats	89	20250205	62260000	Honoraires			DEL-2026-0019	20250205	Cabinet Delorme et Associés DEL-2026-0019	800,00	0,00			20250331		
+AC	Achats	89	20250205	44566000	TVA sur autres biens et services			DEL-2026-0019	20250205	Cabinet Delorme et Associés DEL-2026-0019	160,00	0,00			20250331		
+AC	Achats	89	20250205	40100000	Fournisseurs	401DELO	Cabinet Delorme et Associés	DEL-2026-0019	20250205	Cabinet Delorme et Associés DEL-2026-0019	0,00	960,00			20250331		
+BQ1	Crédit Coopératif	90	20250205	64600000	Cotisations sociales personnelles de l'exploitant			PRLV-TNS-T1	20250205	Cotisations personnelles du gérant, 1er trimestre 2026	3912,00	0,00			20250331		
+BQ1	Crédit Coopératif	90	20250205	51210000	Crédit Coopératif			PRLV-TNS-T1	20250205	Cotisations personnelles du gérant, 1er trimestre 2026	0,00	3912,00			20250331		
+BQ2	Banque Populaire	91	20250205	40100000	Fournisseurs	401LBAI	Loire Bail Équipement	PRLV-LBAI-02	20250205	Loire Bail Équipement PRLV-LBAI-02	494,40	0,00			20250331		
+BQ2	Banque Populaire	91	20250205	51220000	Banque Populaire			PRLV-LBAI-02	20250205	Loire Bail Équipement PRLV-LBAI-02	0,00	494,40			20250331		
+BQ2	Banque Populaire	92	20250205	40910000	Fournisseurs - Avances et acomptes versés sur commandes	404MBIN	Machines Bois Industrie	VIR-MBIN-ACPT	20250205	Machines Bois Industrie, acompte de 30 % sur le centre d’usinage	25200,00	0,00			20250331		
+BQ2	Banque Populaire	92	20250205	51220000	Banque Populaire			VIR-MBIN-ACPT	20250205	Machines Bois Industrie, acompte de 30 % sur le centre d’usinage	0,00	25200,00			20250331		
+BQ1	Crédit Coopératif	93	20250206	51210000	Crédit Coopératif			REM-0005	20250206	Morin, Hélène REM-0005	1592,80	0,00			20250331		
+BQ1	Crédit Coopératif	93	20250206	41100000	Clients	411MORI	Morin, Hélène	REM-0005	20250206	Morin, Hélène REM-0005	0,00	1592,80			20250331		
+BQ2	Banque Populaire	94	20250206	51220000	Banque Populaire			VIR-RIVO-0255	20250206	Agencements Rivoire SAS VIR-RIVO-0255	4920,00	0,00			20250331		
+BQ2	Banque Populaire	94	20250206	41100000	Clients	411RIVO	Agencements Rivoire SAS	VIR-RIVO-0255	20250206	Agencements Rivoire SAS VIR-RIVO-0255	0,00	4920,00			20250331		
+BQ2	Banque Populaire	95	20250206	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	VIR-SCIE-0012	20250206	Scierie du Haut-Forez VIR-SCIE-0012	4158,12	0,00			20250331		
+BQ2	Banque Populaire	95	20250206	51220000	Banque Populaire			VIR-SCIE-0012	20250206	Scierie du Haut-Forez VIR-SCIE-0012	0,00	4158,12			20250331		
+VTE	Ventes	96	20250206	41100000	Clients	411BATI	Bâtir Loire Habitat	FV-2026-0018	20250206	Bâtir Loire Habitat FV-2026-0018	9640,56	0,00			20250331		
+VTE	Ventes	96	20250206	70100000	Ventes de produits finis			FV-2026-0018	20250206	Bâtir Loire Habitat FV-2026-0018	0,00	7948,80			20250331		
+VTE	Ventes	96	20250206	70850000	Ports et frais accessoires facturés			FV-2026-0018	20250206	Bâtir Loire Habitat FV-2026-0018	0,00	85,00			20250331		
+VTE	Ventes	96	20250206	44571000	TVA collectée			FV-2026-0018	20250206	TVA 20 %	0,00	1606,76			20250331		
+AC	Achats	97	20250209	60140000	Achats de quincaillerie			HAR-2026-0041	20250209	Hartmann Beschläge HAR-2026-0041	1872,00	0,00			20250331		
+AC	Achats	97	20250209	44566000	TVA sur autres biens et services			HAR-2026-0041	20250209	TVA autoliquidée déductible	374,40	0,00			20250331		
+AC	Achats	97	20250209	44520000	TVA due intracommunautaire			HAR-2026-0041	20250209	TVA autoliquidée due	0,00	374,40			20250331		
+AC	Achats	97	20250209	40100000	Fournisseurs	401HART	Hartmann Beschläge	HAR-2026-0041	20250209	Hartmann Beschläge HAR-2026-0041	0,00	1872,00			20250331		
+AC	Achats	98	20250209	60610000	Fournitures non stockables (eau, énergie, etc.)			ELE-2601-81220	20250209	Électricité Loire Énergies ELE-2601-81220	1480,00	0,00			20250331		
+AC	Achats	98	20250209	44566000	TVA sur autres biens et services			ELE-2601-81220	20250209	Électricité Loire Énergies ELE-2601-81220	296,00	0,00			20250331		
+AC	Achats	98	20250209	40100000	Fournisseurs	401ELEC	Électricité Loire Énergies	ELE-2601-81220	20250209	Électricité Loire Énergies ELE-2601-81220	0,00	1776,00			20250331		
+BQ2	Banque Populaire	99	20250209	40100000	Fournisseurs	401TELE	Forez Télécom	PRLV-TELE-30877	20250209	Forez Télécom PRLV-TELE-30877	117,60	0,00			20250331		
+BQ2	Banque Populaire	99	20250209	51220000	Banque Populaire			PRLV-TELE-30877	20250209	Forez Télécom PRLV-TELE-30877	0,00	117,60			20250331		
+VTE	Ventes	100	20250209	41100000	Clients	411VIAL	Vial, Christine	FV-2026-0019	20250209	Vial, Christine FV-2026-0019	2939,20	0,00			20250331		
+VTE	Ventes	100	20250209	70400000	Travaux			FV-2026-0019	20250209	Vial, Christine FV-2026-0019	0,00	2360,00			20250331		
+VTE	Ventes	100	20250209	70400000	Travaux			FV-2026-0019	20250209	Vial, Christine FV-2026-0019	0,00	312,00			20250331		
+VTE	Ventes	100	20250209	44571000	TVA collectée			FV-2026-0019	20250209	TVA 10 %	0,00	267,20			20250331		
+AC	Achats	101	20250210	60100000	Achats stockés - Matières premières et fournitures			PRL-26-00412	20250210	Panneaux Rhône-Loire PRL-26-00412	4885,80	0,00			20250331		
+AC	Achats	101	20250210	44566000	TVA sur autres biens et services			PRL-26-00412	20250210	Panneaux Rhône-Loire PRL-26-00412	977,16	0,00			20250331		
+AC	Achats	101	20250210	40100000	Fournisseurs	401PANR	Panneaux Rhône-Loire	PRL-26-00412	20250210	Panneaux Rhône-Loire PRL-26-00412	0,00	5862,96			20250331		
+BQ1	Crédit Coopératif	102	20250210	60611000	Carburants			CB-STU-0210	20250210	Station U Montbrison, carburant du 10/02	80,33	0,00			20250331		
+BQ1	Crédit Coopératif	102	20250210	44566000	TVA sur autres biens et services			CB-STU-0210	20250210	Station U Montbrison, carburant du 10/02	16,07	0,00			20250331		
+BQ1	Crédit Coopératif	102	20250210	51210000	Crédit Coopératif			CB-STU-0210	20250210	Station U Montbrison, carburant du 10/02	0,00	96,40			20250331		
+BQ2	Banque Populaire	103	20250210	40100000	Fournisseurs	401DELO	Cabinet Delorme et Associés	PRLV-DELO-0004	20250210	Cabinet Delorme et Associés PRLV-DELO-0004	960,00	0,00			20250331		
+BQ2	Banque Populaire	103	20250210	51220000	Banque Populaire			PRLV-DELO-0004	20250210	Cabinet Delorme et Associés PRLV-DELO-0004	0,00	960,00			20250331		
+VTE	Ventes	104	20250210	41100000	Clients	411THEV	Boulangerie Thevenon	FV-2026-0020	20250210	Boulangerie Thevenon FV-2026-0020	2256,00	0,00			20250331		
+VTE	Ventes	104	20250210	70100000	Ventes de produits finis			FV-2026-0020	20250210	Boulangerie Thevenon FV-2026-0020	0,00	1360,00			20250331		
+VTE	Ventes	104	20250210	70400000	Travaux			FV-2026-0020	20250210	Boulangerie Thevenon FV-2026-0020	0,00	520,00			20250331		
+VTE	Ventes	104	20250210	44571000	TVA collectée			FV-2026-0020	20250210	TVA 20 %	0,00	376,00			20250331		
+BQ1	Crédit Coopératif	105	20250211	51210000	Crédit Coopératif			REM-0006	20250211	Vial, Christine REM-0006	2939,20	0,00			20250331		
+BQ1	Crédit Coopératif	105	20250211	41100000	Clients	411VIAL	Vial, Christine	REM-0006	20250211	Vial, Christine REM-0006	0,00	2939,20			20250331		
+BQ2	Banque Populaire	106	20250211	40100000	Fournisseurs	401BURO	Bureau Fournitures Montbrison	VIR-BURO-0118	20250211	Bureau Fournitures Montbrison VIR-BURO-0118	171,12	0,00			20250331		
+BQ2	Banque Populaire	106	20250211	51220000	Banque Populaire			VIR-BURO-0118	20250211	Bureau Fournitures Montbrison VIR-BURO-0118	0,00	171,12			20250331		
+VTE	Ventes	107	20250211	41100000	Clients	411VIEU	Hôtel-restaurant Le Vieux Forez	FV-2026-0021	20250211	Hôtel-restaurant Le Vieux Forez FV-2026-0021	5808,00	0,00			20250331		
+VTE	Ventes	107	20250211	70100000	Ventes de produits finis			FV-2026-0021	20250211	Hôtel-restaurant Le Vieux Forez FV-2026-0021	0,00	4360,00			20250331		
+VTE	Ventes	107	20250211	70400000	Travaux			FV-2026-0021	20250211	Hôtel-restaurant Le Vieux Forez FV-2026-0021	0,00	480,00			20250331		
+VTE	Ventes	107	20250211	44571000	TVA collectée			FV-2026-0021	20250211	TVA 20 %	0,00	968,00			20250331		
+AC	Achats	108	20250212	60130000	Achats de vitrages			FM-2026-0118	20250212	Miroiterie Stéphanoise FM-2026-0118	2584,35	0,00			20250331		
+AC	Achats	108	20250212	44566000	TVA sur autres biens et services			FM-2026-0118	20250212	Miroiterie Stéphanoise FM-2026-0118	516,87	0,00			20250331		
+AC	Achats	108	20250212	40100000	Fournisseurs	401MIRO	Miroiterie Stéphanoise	FM-2026-0118	20250212	Miroiterie Stéphanoise FM-2026-0118	0,00	3101,22			20250331		
+BQ1	Crédit Coopératif	109	20250212	51210000	Crédit Coopératif			REM-0007	20250212	Clients divers (comptant) REM-0007	522,00	0,00			20250331		
+BQ1	Crédit Coopératif	109	20250212	41100000	Clients	411DIVE	Clients divers (comptant)	REM-0007	20250212	Clients divers (comptant) REM-0007	0,00	522,00			20250331		
+VTE	Ventes	110	20250212	41100000	Clients	411DIVE	Clients divers (comptant)	FV-2026-0022	20250212	Clients divers (comptant) FV-2026-0022	522,00	0,00			20250331		
+VTE	Ventes	110	20250212	70880000	Autres produits d'activités annexes (cessions d'approvisionnements)			FV-2026-0022	20250212	Clients divers (comptant) FV-2026-0022	0,00	175,00			20250331		
+VTE	Ventes	110	20250212	70400000	Travaux			FV-2026-0022	20250212	Clients divers (comptant) FV-2026-0022	0,00	260,00			20250331		
+VTE	Ventes	110	20250212	44571000	TVA collectée			FV-2026-0022	20250212	TVA 20 %	0,00	87,00			20250331		
+AC	Achats	111	20250213	60140000	Achats de quincaillerie			F26-0187	20250213	Quincaillerie Faure F26-0187	1996,00	0,00			20250331		
+AC	Achats	111	20250213	44566000	TVA sur autres biens et services			F26-0187	20250213	Quincaillerie Faure F26-0187	399,20	0,00			20250331		
+AC	Achats	111	20250213	40100000	Fournisseurs	401FAUR	Quincaillerie Faure	F26-0187	20250213	Quincaillerie Faure F26-0187	0,00	2395,20			20250331		
+BQ2	Banque Populaire	112	20250213	51220000	Banque Populaire			VIR-VIEU-0005	20250213	Hôtel-restaurant Le Vieux Forez VIR-VIEU-0005	2904,00	0,00			20250331		
+BQ2	Banque Populaire	112	20250213	41100000	Clients	411VIEU	Hôtel-restaurant Le Vieux Forez	VIR-VIEU-0005	20250213	Hôtel-restaurant Le Vieux Forez VIR-VIEU-0005	0,00	2904,00			20250331		
+BQ2	Banque Populaire	113	20250213	51220000	Banque Populaire			VIR-RIVO-0279	20250213	Agencements Rivoire SAS VIR-RIVO-0279	8808,00	0,00			20250331		
+BQ2	Banque Populaire	113	20250213	41100000	Clients	411RIVO	Agencements Rivoire SAS	VIR-RIVO-0279	20250213	Agencements Rivoire SAS VIR-RIVO-0279	0,00	8808,00			20250331		
+BQ2	Banque Populaire	114	20250215	43720000	Complémentaire santé			COT-MUTUELLE-2026-01	20250215	Mutuelle des Monts du Forez (fictive) · cotisations de janvier 2026	504,00	0,00			20250331		
+BQ2	Banque Populaire	114	20250215	51220000	Banque Populaire			COT-MUTUELLE-2026-01	20250215	Mutuelle des Monts du Forez (fictive) · cotisations de janvier 2026	0,00	504,00			20250331		
+BQ2	Banque Populaire	115	20250215	43730000	Prévoyance			COT-PREVOYANCE-2026-01	20250215	Prévoyance Forez Mutuelle (fictive) · cotisations de janvier 2026	60,08	0,00			20250331		
+BQ2	Banque Populaire	115	20250215	51220000	Banque Populaire			COT-PREVOYANCE-2026-01	20250215	Prévoyance Forez Mutuelle (fictive) · cotisations de janvier 2026	0,00	60,08			20250331		
+BQ2	Banque Populaire	116	20250215	43710000	Retraite complémentaire			COT-RETRAITE-2026-01	20250215	Caisse de retraite Loire-Forez (fictive) · cotisations de janvier 2026	1838,81	0,00			20250331		
+BQ2	Banque Populaire	116	20250215	51220000	Banque Populaire			COT-RETRAITE-2026-01	20250215	Caisse de retraite Loire-Forez (fictive) · cotisations de janvier 2026	0,00	1838,81			20250331		
+BQ2	Banque Populaire	117	20250215	43100000	Sécurité sociale			COT-URSSAF-2026-01	20250215	Urssaf Rhône-Alpes (simulée) · cotisations de janvier 2026	8748,61	0,00			20250331		
+BQ2	Banque Populaire	117	20250215	51220000	Banque Populaire			COT-URSSAF-2026-01	20250215	Urssaf Rhône-Alpes (simulée) · cotisations de janvier 2026	0,00	8748,61			20250331		
+BQ2	Banque Populaire	118	20250215	44210000	Prélèvements à la source (Impôt sur le revenu)			PAS-2026-01	20250215	Prélèvement à la source de janvier 2026	877,75	0,00			20250331		
+BQ2	Banque Populaire	118	20250215	51220000	Banque Populaire			PAS-2026-01	20250215	Prélèvement à la source de janvier 2026	0,00	877,75			20250331		
+BQ2	Banque Populaire	119	20250216	51220000	Banque Populaire			VIR-PEYR-0274	20250216	Constructions Peyrard VIR-PEYR-0274	11040,00	0,00			20250331		
+BQ2	Banque Populaire	119	20250216	41100000	Clients	411PEYR	Constructions Peyrard	VIR-PEYR-0274	20250216	Constructions Peyrard VIR-PEYR-0274	0,00	11040,00			20250331		
+BQ2	Banque Populaire	120	20250216	51220000	Banque Populaire			VIR-PEYR-0290	20250216	Constructions Peyrard VIR-PEYR-0290	7380,00	0,00			20250331		
+BQ2	Banque Populaire	120	20250216	41100000	Clients	411PEYR	Constructions Peyrard	VIR-PEYR-0290	20250216	Constructions Peyrard VIR-PEYR-0290	0,00	7380,00			20250331		
+BQ2	Banque Populaire	121	20250216	51220000	Banque Populaire			VIR-MFTR-0292	20250216	Maisons Forez Tradition VIR-MFTR-0292	13656,00	0,00			20250331		
+BQ2	Banque Populaire	121	20250216	41100000	Clients	411MFTR	Maisons Forez Tradition	VIR-MFTR-0292	20250216	Maisons Forez Tradition VIR-MFTR-0292	0,00	13656,00			20250331		
+VTE	Ventes	122	20250216	41100000	Clients	411BAYL	Charpente Bayle et Fils	FV-2026-0023	20250216	Charpente Bayle et Fils FV-2026-0023	5040,00	0,00			20250331		
+VTE	Ventes	122	20250216	70100000	Ventes de produits finis			FV-2026-0023	20250216	Charpente Bayle et Fils FV-2026-0023	0,00	4200,00			20250331		
+VTE	Ventes	122	20250216	44571000	TVA collectée			FV-2026-0023	20250216	TVA 20 %	0,00	840,00			20250331		
+AC	Achats	123	20250217	60100000	Achats stockés - Matières premières et fournitures			FA-2602-0094	20250217	Scierie du Haut-Forez FA-2602-0094	4658,00	0,00			20250331		
+AC	Achats	123	20250217	62410000	Transports sur achats			FA-2602-0094	20250217	Scierie du Haut-Forez FA-2602-0094	85,00	0,00			20250331		
+AC	Achats	123	20250217	44566000	TVA sur autres biens et services			FA-2602-0094	20250217	Scierie du Haut-Forez FA-2602-0094	948,60	0,00			20250331		
+AC	Achats	123	20250217	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	FA-2602-0094	20250217	Scierie du Haut-Forez FA-2602-0094	0,00	5691,60			20250331		
+VTE	Ventes	124	20250217	41100000	Clients	411GIER	Promotion Gier-Pilat	FV-2026-0024	20250217	Promotion Gier-Pilat FV-2026-0024	9211,20	0,00			20250331		
+VTE	Ventes	124	20250217	70100000	Ventes de produits finis			FV-2026-0024	20250217	Promotion Gier-Pilat FV-2026-0024	0,00	5244,00			20250331		
+VTE	Ventes	124	20250217	70100000	Ventes de produits finis			FV-2026-0024	20250217	Promotion Gier-Pilat FV-2026-0024	0,00	2432,00			20250331		
+VTE	Ventes	124	20250217	44571000	TVA collectée			FV-2026-0024	20250217	TVA 20 %	0,00	1535,20			20250331		
+VTE	Ventes	125	20250218	41100000	Clients	411RAMB	Rambaud, Sophie	FV-2026-0025	20250218	Rambaud, Sophie FV-2026-0025	3696,00	0,00			20250331		
+VTE	Ventes	125	20250218	70400000	Travaux			FV-2026-0025	20250218	Rambaud, Sophie FV-2026-0025	0,00	2980,00			20250331		
+VTE	Ventes	125	20250218	70400000	Travaux			FV-2026-0025	20250218	Rambaud, Sophie FV-2026-0025	0,00	380,00			20250331		
+VTE	Ventes	125	20250218	44571000	TVA collectée			FV-2026-0025	20250218	TVA 10 %	0,00	336,00			20250331		
+AC	Achats	126	20250219	60210000	Matières consommables			VLP-26-0102	20250219	Vernis et Lasures du Pilat VLP-26-0102	2556,60	0,00			20250331		
+AC	Achats	126	20250219	44566000	TVA sur autres biens et services			VLP-26-0102	20250219	Vernis et Lasures du Pilat VLP-26-0102	511,32	0,00			20250331		
+AC	Achats	126	20250219	40100000	Fournisseurs	401VERN	Vernis et Lasures du Pilat	VLP-26-0102	20250219	Vernis et Lasures du Pilat VLP-26-0102	0,00	3067,92			20250331		
+BQ1	Crédit Coopératif	127	20250219	51210000	Crédit Coopératif			REM-0008	20250219	Rambaud, Sophie REM-0008	3696,00	0,00			20250331		
+BQ1	Crédit Coopératif	127	20250219	41100000	Clients	411RAMB	Rambaud, Sophie	REM-0008	20250219	Rambaud, Sophie REM-0008	0,00	3696,00			20250331		
+BQ2	Banque Populaire	128	20250219	40100000	Fournisseurs	401VERN	Vernis et Lasures du Pilat	VIR-VERN-0031	20250219	Vernis et Lasures du Pilat VIR-VERN-0031	1365,60	0,00			20250331		
+BQ2	Banque Populaire	128	20250219	51220000	Banque Populaire			VIR-VERN-0031	20250219	Vernis et Lasures du Pilat VIR-VERN-0031	0,00	1365,60			20250331		
+BQ2	Banque Populaire	129	20250219	44551000	TVA à décaisser			TVA-2026-01	20250219	Télérèglement de la TVA de janvier 2026 (CA3)	8883,79	0,00			20250331		
+BQ2	Banque Populaire	129	20250219	51220000	Banque Populaire			TVA-2026-01	20250219	Télérèglement de la TVA de janvier 2026 (CA3)	0,00	8883,79			20250331		
+VTE	Ventes	130	20250219	41100000	Clients	411MFTR	Maisons Forez Tradition	FV-2026-0026	20250219	Maisons Forez Tradition FV-2026-0026	8544,00	0,00			20250331		
+VTE	Ventes	130	20250219	70100000	Ventes de produits finis			FV-2026-0026	20250219	Maisons Forez Tradition FV-2026-0026	0,00	4140,00			20250331		
+VTE	Ventes	130	20250219	70100000	Ventes de produits finis			FV-2026-0026	20250219	Maisons Forez Tradition FV-2026-0026	0,00	2980,00			20250331		
+VTE	Ventes	130	20250219	44571000	TVA collectée			FV-2026-0026	20250219	TVA 20 %	0,00	1424,00			20250331		
+BQ2	Banque Populaire	131	20250220	51220000	Banque Populaire			VIR-THEV-0010	20250220	Boulangerie Thevenon VIR-THEV-0010	5703,60	0,00			20250331		
+BQ2	Banque Populaire	131	20250220	41100000	Clients	411THEV	Boulangerie Thevenon	VIR-THEV-0010	20250220	Boulangerie Thevenon VIR-THEV-0010	0,00	5703,60			20250331		
+BQ2	Banque Populaire	132	20250220	40100000	Fournisseurs	401ELEC	Électricité Loire Énergies	PRLV-ELEC-81220	20250220	Électricité Loire Énergies PRLV-ELEC-81220	1776,00	0,00			20250331		
+BQ2	Banque Populaire	132	20250220	51220000	Banque Populaire			PRLV-ELEC-81220	20250220	Électricité Loire Énergies PRLV-ELEC-81220	0,00	1776,00			20250331		
+VTE	Ventes	133	20250220	41100000	Clients	411PREV	SCI du Pré Vert	FV-2026-0027	20250220	SCI du Pré Vert FV-2026-0027	3185,60	0,00			20250331		
+VTE	Ventes	133	20250220	70400000	Travaux			FV-2026-0027	20250220	SCI du Pré Vert FV-2026-0027	0,00	2480,00			20250331		
+VTE	Ventes	133	20250220	70400000	Travaux			FV-2026-0027	20250220	SCI du Pré Vert FV-2026-0027	0,00	416,00			20250331		
+VTE	Ventes	133	20250220	44571000	TVA collectée			FV-2026-0027	20250220	TVA 10 %	0,00	289,60			20250331		
+AC	Achats	134	20250223	60210000	Matières consommables			OPL-126211	20250223	Outils Pro Loire OPL-126211	584,00	0,00			20250331		
+AC	Achats	134	20250223	60630000	Fournitures d'entretien et de petit équipement			OPL-126211	20250223	Outils Pro Loire OPL-126211	612,40	0,00			20250331		
+AC	Achats	134	20250223	44566000	TVA sur autres biens et services			OPL-126211	20250223	Outils Pro Loire OPL-126211	239,28	0,00			20250331		
+AC	Achats	134	20250223	40100000	Fournisseurs	401OUTI	Outils Pro Loire	OPL-126211	20250223	Outils Pro Loire OPL-126211	0,00	1435,68			20250331		
+VTE	Ventes	135	20250223	41100000	Clients	411GLYC	EHPAD Les Glycines	FV-2026-0028	20250223	EHPAD Les Glycines FV-2026-0028	6096,00	0,00			20250331		
+VTE	Ventes	135	20250223	70100000	Ventes de produits finis			FV-2026-0028	20250223	EHPAD Les Glycines FV-2026-0028	0,00	2560,00			20250331		
+VTE	Ventes	135	20250223	70400000	Travaux			FV-2026-0028	20250223	EHPAD Les Glycines FV-2026-0028	0,00	480,00			20250331		
+VTE	Ventes	135	20250223	70100000	Ventes de produits finis			FV-2026-0028	20250223	EHPAD Les Glycines FV-2026-0028	0,00	2040,00			20250331		
+VTE	Ventes	135	20250223	44571000	TVA collectée			FV-2026-0028	20250223	TVA 20 %	0,00	1016,00			20250331		
+AC	Achats	136	20250224	61100000	Sous-traitance générale			TF-2026-031	20250224	Thermolaquage Forézien TF-2026-031	720,00	0,00			20250331		
+AC	Achats	136	20250224	44566000	TVA sur autres biens et services			TF-2026-031	20250224	Thermolaquage Forézien TF-2026-031	144,00	0,00			20250331		
+AC	Achats	136	20250224	40100000	Fournisseurs	401THER	Thermolaquage Forézien	TF-2026-031	20250224	Thermolaquage Forézien TF-2026-031	0,00	864,00			20250331		
+BQ1	Crédit Coopératif	137	20250224	60611000	Carburants			CB-STU-0224	20250224	Station U Montbrison, carburant du 24/02	86,33	0,00			20250331		
+BQ1	Crédit Coopératif	137	20250224	44566000	TVA sur autres biens et services			CB-STU-0224	20250224	Station U Montbrison, carburant du 24/02	17,27	0,00			20250331		
+BQ1	Crédit Coopératif	137	20250224	51210000	Crédit Coopératif			CB-STU-0224	20250224	Station U Montbrison, carburant du 24/02	0,00	103,60			20250331		
+VTE	Ventes	138	20250224	41100000	Clients	411MOUL	Moulin, Patrick	FV-2026-0029	20250224	Moulin, Patrick FV-2026-0029	1100,00	0,00			20250331		
+VTE	Ventes	138	20250224	70400000	Travaux			FV-2026-0029	20250224	Moulin, Patrick FV-2026-0029	0,00	760,00			20250331		
+VTE	Ventes	138	20250224	70400000	Travaux			FV-2026-0029	20250224	Moulin, Patrick FV-2026-0029	0,00	240,00			20250331		
+VTE	Ventes	138	20250224	44571000	TVA collectée			FV-2026-0029	20250224	TVA 10 %	0,00	100,00			20250331		
+AC	Achats	139	20250225	60100000	Achats stockés - Matières premières et fournitures			PRL-26-00498	20250225	Panneaux Rhône-Loire PRL-26-00498	3213,60	0,00			20250331		
+AC	Achats	139	20250225	44566000	TVA sur autres biens et services			PRL-26-00498	20250225	Panneaux Rhône-Loire PRL-26-00498	642,72	0,00			20250331		
+AC	Achats	139	20250225	40100000	Fournisseurs	401PANR	Panneaux Rhône-Loire	PRL-26-00498	20250225	Panneaux Rhône-Loire PRL-26-00498	0,00	3856,32			20250331		
+BQ1	Crédit Coopératif	140	20250225	51210000	Crédit Coopératif			REM-0009	20250225	Moulin, Patrick REM-0009	1100,00	0,00			20250331		
+BQ1	Crédit Coopératif	140	20250225	41100000	Clients	411MOUL	Moulin, Patrick	REM-0009	20250225	Moulin, Patrick REM-0009	0,00	1100,00			20250331		
+BQ2	Banque Populaire	141	20250225	51220000	Banque Populaire			VIR-PREV-0012	20250225	SCI du Pré Vert VIR-PREV-0012	2389,20	0,00			20250331		
+BQ2	Banque Populaire	141	20250225	41100000	Clients	411PREV	SCI du Pré Vert	VIR-PREV-0012	20250225	SCI du Pré Vert VIR-PREV-0012	0,00	2389,20			20250331		
+VTE	Ventes	142	20250225	41100000	Clients	411GITE	Gîtes de la Haute Vallée	FV-2026-0030	20250225	Gîtes de la Haute Vallée FV-2026-0030	4464,00	0,00			20250331		
+VTE	Ventes	142	20250225	70100000	Ventes de produits finis			FV-2026-0030	20250225	Gîtes de la Haute Vallée FV-2026-0030	0,00	3720,00			20250331		
+VTE	Ventes	142	20250225	44571000	TVA collectée			FV-2026-0030	20250225	TVA 20 %	0,00	744,00			20250331		
+AC	Achats	143	20250226	62420000	Transports sur ventes			TC-26-0098	20250226	Transports Chabanne TC-26-0098	280,00	0,00			20250331		
+AC	Achats	143	20250226	44566000	TVA sur autres biens et services			TC-26-0098	20250226	Transports Chabanne TC-26-0098	56,00	0,00			20250331		
+AC	Achats	143	20250226	40100000	Fournisseurs	401CHAB	Transports Chabanne	TC-26-0098	20250226	Transports Chabanne TC-26-0098	0,00	336,00			20250331		
+AC	Achats	144	20250226	61550000	Entretien et réparation sur biens mobiliers			GV-2602-131	20250226	Garage du Vizézy GV-2602-131	951,67	0,00			20250331		
+AC	Achats	144	20250226	44566000	TVA sur autres biens et services			GV-2602-131	20250226	Garage du Vizézy GV-2602-131	190,33	0,00			20250331		
+AC	Achats	144	20250226	40100000	Fournisseurs	401GARA	Garage du Vizézy	GV-2602-131	20250226	Garage du Vizézy GV-2602-131	0,00	1142,00			20250331		
+BQ1	Crédit Coopératif	145	20250226	40100000	Fournisseurs	401GARA	Garage du Vizézy	CHQ-7702157	20250226	Garage du Vizézy CHQ-7702157	1142,00	0,00			20250331		
+BQ1	Crédit Coopératif	145	20250226	51210000	Crédit Coopératif			CHQ-7702157	20250226	Garage du Vizézy CHQ-7702157	0,00	1142,00			20250331		
+VTE	Ventes	146	20250226	41100000	Clients	411TISS	Atelier d'architecture Tissot	FV-2026-0031	20250226	Atelier d'architecture Tissot FV-2026-0031	4538,40	0,00			20250331		
+VTE	Ventes	146	20250226	70100000	Ventes de produits finis			FV-2026-0031	20250226	Atelier d'architecture Tissot FV-2026-0031	0,00	2950,00			20250331		
+VTE	Ventes	146	20250226	70400000	Travaux			FV-2026-0031	20250226	Atelier d'architecture Tissot FV-2026-0031	0,00	832,00			20250331		
+VTE	Ventes	146	20250226	44571000	TVA collectée			FV-2026-0031	20250226	TVA 20 %	0,00	756,40			20250331		
+VTE	Ventes	147	20250226	41100000	Clients	411DUMA	Atelier Dumas EURL	FV-2026-0032	20250226	Atelier Dumas EURL FV-2026-0032	4464,00	0,00			20250331		
+VTE	Ventes	147	20250226	70100000	Ventes de produits finis			FV-2026-0032	20250226	Atelier Dumas EURL FV-2026-0032	0,00	3720,00			20250331		
+VTE	Ventes	147	20250226	44571000	TVA collectée			FV-2026-0032	20250226	TVA 20 %	0,00	744,00			20250331		
+BQ1	Crédit Coopératif	148	20250227	40100000	Fournisseurs	401FAUR	Quincaillerie Faure	CHQ-7702156	20250227	Quincaillerie Faure CHQ-7702156	1778,40	0,00			20250331		
+BQ1	Crédit Coopératif	148	20250227	51210000	Crédit Coopératif			CHQ-7702156	20250227	Quincaillerie Faure CHQ-7702156	0,00	1778,40			20250331		
+BQ1	Crédit Coopératif	149	20250227	58000000	Virements internes			VIR-INT-02	20250227	Virement interne vers la Banque Populaire	20000,00	0,00			20250331		
+BQ1	Crédit Coopératif	149	20250227	51210000	Crédit Coopératif			VIR-INT-02	20250227	Virement interne vers la Banque Populaire	0,00	20000,00			20250331		
+BQ2	Banque Populaire	150	20250227	42100000	Personnel - Rémunérations dues			VIRSAL-2026-02	20250227	Salaires nets de février 2026	17393,85	0,00			20250331		
+BQ2	Banque Populaire	150	20250227	51220000	Banque Populaire			VIRSAL-2026-02	20250227	Salaires nets de février 2026	0,00	17393,85			20250331		
+BQ2	Banque Populaire	151	20250227	40100000	Fournisseurs	401MIRO	Miroiterie Stéphanoise	VIR-MIRO-0047	20250227	Miroiterie Stéphanoise VIR-MIRO-0047	1966,56	0,00			20250331		
+BQ2	Banque Populaire	151	20250227	51220000	Banque Populaire			VIR-MIRO-0047	20250227	Miroiterie Stéphanoise VIR-MIRO-0047	0,00	1966,56			20250331		
+BQ2	Banque Populaire	152	20250227	40100000	Fournisseurs	401THER	Thermolaquage Forézien	VIR-THER-009	20250227	Thermolaquage Forézien VIR-THER-009	768,00	0,00			20250331		
+BQ2	Banque Populaire	152	20250227	51220000	Banque Populaire			VIR-THER-009	20250227	Thermolaquage Forézien VIR-THER-009	0,00	768,00			20250331		
+BQ2	Banque Populaire	153	20250227	40100000	Fournisseurs	401OUTI	Outils Pro Loire	VIR-OUTI-126034	20250227	Outils Pro Loire VIR-OUTI-126034	843,00	0,00			20250331		
+BQ2	Banque Populaire	153	20250227	51220000	Banque Populaire			VIR-OUTI-126034	20250227	Outils Pro Loire VIR-OUTI-126034	0,00	843,00			20250331		
+BQ2	Banque Populaire	154	20250227	40100000	Fournisseurs	401CHAB	Transports Chabanne	VIR-CHAB-0041	20250227	Transports Chabanne VIR-CHAB-0041	432,00	0,00			20250331		
+BQ2	Banque Populaire	154	20250227	51220000	Banque Populaire			VIR-CHAB-0041	20250227	Transports Chabanne VIR-CHAB-0041	0,00	432,00			20250331		
+BQ2	Banque Populaire	155	20250227	51220000	Banque Populaire			VIR-BAYL-0004	20250227	Charpente Bayle et Fils VIR-BAYL-0004	5040,00	0,00			20250331		
+BQ2	Banque Populaire	155	20250227	41100000	Clients	411BAYL	Charpente Bayle et Fils	VIR-BAYL-0004	20250227	Charpente Bayle et Fils VIR-BAYL-0004	0,00	5040,00			20250331		
+BQ2	Banque Populaire	156	20250227	51220000	Banque Populaire			VIR-INT-02	20250227	Virement interne depuis le Crédit Coopératif	20000,00	0,00			20250331		
+BQ2	Banque Populaire	156	20250227	58000000	Virements internes			VIR-INT-02	20250227	Virement interne depuis le Crédit Coopératif	0,00	20000,00			20250331		
+BQ2	Banque Populaire	157	20250227	64400000	Rémunération du travail de l'exploitant			VIR-GER-02	20250227	Rémunération du gérant, février 2026	3200,00	0,00			20250331		
+BQ2	Banque Populaire	157	20250227	51220000	Banque Populaire			VIR-GER-02	20250227	Rémunération du gérant, février 2026	0,00	3200,00			20250331		
+VTE	Ventes	158	20250227	41100000	Clients	411FDRE	Faure-Delorme Rénovation	FV-2026-0033	20250227	Faure-Delorme Rénovation FV-2026-0033	3888,00	0,00			20250331		
+VTE	Ventes	158	20250227	70100000	Ventes de produits finis			FV-2026-0033	20250227	Faure-Delorme Rénovation FV-2026-0033	0,00	2760,00			20250331		
+VTE	Ventes	158	20250227	70400000	Travaux			FV-2026-0033	20250227	Faure-Delorme Rénovation FV-2026-0033	0,00	480,00			20250331		
+VTE	Ventes	158	20250227	44571000	TVA collectée			FV-2026-0033	20250227	TVA 20 %	0,00	648,00			20250331		
+BQ1	Crédit Coopératif	159	20250228	62780000	Autres frais et commissions sur prestations de services			FRAIS-BQ1-02	20250228	Frais de tenue de compte	24,00	0,00			20250331		
+BQ1	Crédit Coopératif	159	20250228	51210000	Crédit Coopératif			FRAIS-BQ1-02	20250228	Frais de tenue de compte	0,00	24,00			20250331		
+BQ2	Banque Populaire	160	20250228	16410000	Emprunt Banque Populaire 2023 (fourgon, plaqueuse)			ECH-EMP1-32	20250228	Échéance 32/60 de l’emprunt Banque Populaire 2023	668,92	0,00			20250331		
+BQ2	Banque Populaire	160	20250228	66116000	Intérêts des emprunts et dettes assimilées			ECH-EMP1-32	20250228	Échéance 32/60 de l’emprunt Banque Populaire 2023	69,55	0,00			20250331		
+BQ2	Banque Populaire	160	20250228	51220000	Banque Populaire			ECH-EMP1-32	20250228	Échéance 32/60 de l’emprunt Banque Populaire 2023	0,00	738,47			20250331		
+BQ2	Banque Populaire	161	20250228	62780000	Autres frais et commissions sur prestations de services			FRAIS-BQ2-02	20250228	Cotisation offre pro	32,00	0,00			20250331		
+BQ2	Banque Populaire	161	20250228	51220000	Banque Populaire			FRAIS-BQ2-02	20250228	Cotisation offre pro	0,00	32,00			20250331		
+OD	Opérations diverses	162	20250228	62510000	Voyages et déplacements			PAIE-2026-02	20250228	Paie de février 2026	322,40	0,00			20250331		
+OD	Opérations diverses	162	20250228	63330000	Contribution unique des employeurs à la formation professionnelle			PAIE-2026-02	20250228	Paie de février 2026	286,67	0,00			20250331		
+OD	Opérations diverses	162	20250228	64110000	Salaires, appointements			PAIE-2026-02	20250228	Paie de février 2026	22982,38	0,00			20250331		
+OD	Opérations diverses	162	20250228	64140000	Indemnités et avantages divers			PAIE-2026-02	20250228	Paie de février 2026	322,50	0,00			20250331		
+OD	Opérations diverses	162	20250228	64510000	Cotisations à l'Urssaf			PAIE-2026-02	20250228	Paie de février 2026	4658,94	0,00			20250331		
+OD	Opérations diverses	162	20250228	64520000	Cotisations aux mutuelles			PAIE-2026-02	20250228	Paie de février 2026	252,00	0,00			20250331		
+OD	Opérations diverses	162	20250228	64530000	Cotisations aux caisses de retraites			PAIE-2026-02	20250228	Paie de février 2026	860,61	0,00			20250331		
+OD	Opérations diverses	162	20250228	64580000	Cotisations aux autres organismes sociaux			PAIE-2026-02	20250228	Paie de février 2026	60,08	0,00			20250331		
+OD	Opérations diverses	162	20250228	43100000	Sécurité sociale			PAIE-2026-02	20250228	Paie de février 2026	0,00	8748,58			20250331		
+OD	Opérations diverses	162	20250228	43710000	Retraite complémentaire			PAIE-2026-02	20250228	Paie de février 2026	0,00	1838,82			20250331		
+OD	Opérations diverses	162	20250228	43720000	Complémentaire santé			PAIE-2026-02	20250228	Paie de février 2026	0,00	504,00			20250331		
+OD	Opérations diverses	162	20250228	43730000	Prévoyance			PAIE-2026-02	20250228	Paie de février 2026	0,00	60,08			20250331		
+OD	Opérations diverses	162	20250228	44210000	Prélèvements à la source (Impôt sur le revenu)			PAIE-2026-02	20250228	Paie de février 2026	0,00	877,75			20250331		
+OD	Opérations diverses	162	20250228	64900000	Remboursements de charges de personnel			PAIE-2026-02	20250228	Paie de février 2026	0,00	322,50			20250331		
+OD	Opérations diverses	162	20250228	42100000	Personnel - Rémunérations dues			PAIE-2026-02	20250228	Paie de février 2026	0,00	17393,85			20250331		
+OD	Opérations diverses	163	20250228	44571000	TVA collectée			TVA-2026-02	20250228	Liquidation de la TVA de février 2026 (CA3 à déposer avant le 19/03)	13207,98	0,00			20250331		
+OD	Opérations diverses	163	20250228	44520000	TVA due intracommunautaire			TVA-2026-02	20250228	Liquidation de la TVA de février 2026 (CA3 à déposer avant le 19/03)	374,40	0,00			20250331		
+OD	Opérations diverses	163	20250228	44566000	TVA sur autres biens et services			TVA-2026-02	20250228	Liquidation de la TVA de février 2026 (CA3 à déposer avant le 19/03)	0,00	7297,02			20250331		
+OD	Opérations diverses	163	20250228	44551000	TVA à décaisser			TVA-2026-02	20250228	Liquidation de la TVA de février 2026 (CA3 à déposer avant le 19/03)	0,00	6285,36			20250331		
+BQ2	Banque Populaire	164	20250302	40100000	Fournisseurs	401SCIV	SCI Vasseur Immobilier	PRLV-SCIV-03	20250302	SCI Vasseur Immobilier PRLV-SCIV-03	3840,00	0,00			20250331		
+BQ2	Banque Populaire	164	20250302	51220000	Banque Populaire			PRLV-SCIV-03	20250302	SCI Vasseur Immobilier PRLV-SCIV-03	0,00	3840,00			20250331		
+BQ2	Banque Populaire	165	20250302	58000000	Virements internes			RET-ESP-03	20250302	Retrait d’espèces pour la caisse	300,00	0,00			20250331		
+BQ2	Banque Populaire	165	20250302	51220000	Banque Populaire			RET-ESP-03	20250302	Retrait d’espèces pour la caisse	0,00	300,00			20250331		
+BQ2	Banque Populaire	166	20250302	51220000	Banque Populaire			VIR-GITE-0015	20250302	Gîtes de la Haute Vallée VIR-GITE-0015	2976,00	0,00			20250331		
+BQ2	Banque Populaire	166	20250302	41100000	Clients	411GITE	Gîtes de la Haute Vallée	VIR-GITE-0015	20250302	Gîtes de la Haute Vallée VIR-GITE-0015	0,00	2976,00			20250331		
+CAI	Caisse	167	20250302	53000000	Caisse			RET-ESP-03	20250302	Alimentation de la caisse depuis la Banque Populaire	300,00	0,00			20250331		
+CAI	Caisse	167	20250302	58000000	Virements internes			RET-ESP-03	20250302	Alimentation de la caisse depuis la Banque Populaire	0,00	300,00			20250331		
+AC	Achats	168	20250303	62600000	Frais postaux et de télécommunications			FT-2603-31342	20250303	Forez Télécom FT-2603-31342	98,00	0,00			20250331		
+AC	Achats	168	20250303	44566000	TVA sur autres biens et services			FT-2603-31342	20250303	Forez Télécom FT-2603-31342	19,60	0,00			20250331		
+AC	Achats	168	20250303	40100000	Fournisseurs	401TELE	Forez Télécom	FT-2603-31342	20250303	Forez Télécom FT-2603-31342	0,00	117,60			20250331		
+AC	Achats	169	20250303	60100000	Achats stockés - Matières premières et fournitures			FA-2603-0127	20250303	Scierie du Haut-Forez FA-2603-0127	6669,00	0,00			20250331		
+AC	Achats	169	20250303	62410000	Transports sur achats			FA-2603-0127	20250303	Scierie du Haut-Forez FA-2603-0127	85,00	0,00			20250331		
+AC	Achats	169	20250303	44566000	TVA sur autres biens et services			FA-2603-0127	20250303	Scierie du Haut-Forez FA-2603-0127	1350,80	0,00			20250331		
+AC	Achats	169	20250303	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	FA-2603-0127	20250303	Scierie du Haut-Forez FA-2603-0127	0,00	8104,80			20250331		
+BQ2	Banque Populaire	170	20250304	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	VIR-SCIE-0061	20250304	Scierie du Haut-Forez VIR-SCIE-0061	6394,80	0,00			20250331		
+BQ2	Banque Populaire	170	20250304	51220000	Banque Populaire			VIR-SCIE-0061	20250304	Scierie du Haut-Forez VIR-SCIE-0061	0,00	6394,80			20250331		
+VTE	Ventes	171	20250304	41100000	Clients	411BATI	Bâtir Loire Habitat	FV-2026-0034	20250304	Bâtir Loire Habitat FV-2026-0034	14064,24	0,00			20250331		
+VTE	Ventes	171	20250304	70100000	Ventes de produits finis			FV-2026-0034	20250304	Bâtir Loire Habitat FV-2026-0034	0,00	7948,80			20250331		
+VTE	Ventes	171	20250304	70100000	Ventes de produits finis			FV-2026-0034	20250304	Bâtir Loire Habitat FV-2026-0034	0,00	3686,40			20250331		
+VTE	Ventes	171	20250304	70850000	Ports et frais accessoires facturés			FV-2026-0034	20250304	Bâtir Loire Habitat FV-2026-0034	0,00	85,00			20250331		
+VTE	Ventes	171	20250304	44571000	TVA collectée			FV-2026-0034	20250304	TVA 20 %	0,00	2344,04			20250331		
+AC	Achats	172	20250305	62260000	Honoraires			DEL-2026-0031	20250305	Cabinet Delorme et Associés DEL-2026-0031	800,00	0,00			20250331		
+AC	Achats	172	20250305	44566000	TVA sur autres biens et services			DEL-2026-0031	20250305	Cabinet Delorme et Associés DEL-2026-0031	160,00	0,00			20250331		
+AC	Achats	172	20250305	40100000	Fournisseurs	401DELO	Cabinet Delorme et Associés	DEL-2026-0031	20250305	Cabinet Delorme et Associés DEL-2026-0031	0,00	960,00			20250331		
+BQ2	Banque Populaire	173	20250305	40100000	Fournisseurs	401LBAI	Loire Bail Équipement	PRLV-LBAI-03	20250305	Loire Bail Équipement PRLV-LBAI-03	494,40	0,00			20250331		
+BQ2	Banque Populaire	173	20250305	51220000	Banque Populaire			PRLV-LBAI-03	20250305	Loire Bail Équipement PRLV-LBAI-03	0,00	494,40			20250331		
+VTE	Ventes	174	20250305	41100000	Clients	411DELA	Delaye, Marc	FV-2026-0035	20250305	Delaye, Marc FV-2026-0035	10254,60	0,00			20250331		
+VTE	Ventes	174	20250305	70400000	Travaux			FV-2026-0035	20250305	Delaye, Marc FV-2026-0035	0,00	8280,00			20250331		
+VTE	Ventes	174	20250305	70400000	Travaux			FV-2026-0035	20250305	Delaye, Marc FV-2026-0035	0,00	1440,00			20250331		
+VTE	Ventes	174	20250305	44571000	TVA collectée			FV-2026-0035	20250305	TVA 5,5 %	0,00	534,60			20250331		
+BQ1	Crédit Coopératif	175	20250306	60611000	Carburants			CB-STU-0306	20250306	Station U Montbrison, carburant du 06/03	90,25	0,00			20250331		
+BQ1	Crédit Coopératif	175	20250306	44566000	TVA sur autres biens et services			CB-STU-0306	20250306	Station U Montbrison, carburant du 06/03	18,05	0,00			20250331		
+BQ1	Crédit Coopératif	175	20250306	51210000	Crédit Coopératif			CB-STU-0306	20250306	Station U Montbrison, carburant du 06/03	0,00	108,30			20250331		
+AC	Achats	176	20250309	60610000	Fournitures non stockables (eau, énergie, etc.)			ELE-2602-84771	20250309	Électricité Loire Énergies ELE-2602-84771	1390,00	0,00			20250331		
+AC	Achats	176	20250309	44566000	TVA sur autres biens et services			ELE-2602-84771	20250309	Électricité Loire Énergies ELE-2602-84771	278,00	0,00			20250331		
+AC	Achats	176	20250309	40100000	Fournisseurs	401ELEC	Électricité Loire Énergies	ELE-2602-84771	20250309	Électricité Loire Énergies ELE-2602-84771	0,00	1668,00			20250331		
+BQ1	Crédit Coopératif	177	20250309	51210000	Crédit Coopératif			REM-0010	20250309	Delaye, Marc REM-0010	10254,60	0,00			20250331		
+BQ1	Crédit Coopératif	177	20250309	41100000	Clients	411DELA	Delaye, Marc	REM-0010	20250309	Delaye, Marc REM-0010	0,00	10254,60			20250331		
+BQ2	Banque Populaire	178	20250309	40100000	Fournisseurs	401TELE	Forez Télécom	PRLV-TELE-31342	20250309	Forez Télécom PRLV-TELE-31342	117,60	0,00			20250331		
+BQ2	Banque Populaire	178	20250309	51220000	Banque Populaire			PRLV-TELE-31342	20250309	Forez Télécom PRLV-TELE-31342	0,00	117,60			20250331		
+BQ2	Banque Populaire	179	20250310	51220000	Banque Populaire			EMP2-DEBLOCAGE	20250310	Déblocage de l’emprunt Banque Populaire 2026 (centre d’usinage)	70000,00	0,00			20250331		
+BQ2	Banque Populaire	179	20250310	16420000	Emprunt Banque Populaire 2026 (centre d'usinage)			EMP2-DEBLOCAGE	20250310	Déblocage de l’emprunt Banque Populaire 2026 (centre d’usinage)	0,00	70000,00			20250331		
+BQ2	Banque Populaire	180	20250310	62720000	Commissions et frais sur émission d'emprunts			EMP2-FRAIS	20250310	Frais de dossier de l’emprunt Banque Populaire 2026	350,00	0,00			20250331		
+BQ2	Banque Populaire	180	20250310	51220000	Banque Populaire			EMP2-FRAIS	20250310	Frais de dossier de l’emprunt Banque Populaire 2026	0,00	350,00			20250331		
+BQ2	Banque Populaire	181	20250310	40100000	Fournisseurs	401DELO	Cabinet Delorme et Associés	PRLV-DELO-0019	20250310	Cabinet Delorme et Associés PRLV-DELO-0019	960,00	0,00			20250331		
+BQ2	Banque Populaire	181	20250310	51220000	Banque Populaire			PRLV-DELO-0019	20250310	Cabinet Delorme et Associés PRLV-DELO-0019	0,00	960,00			20250331		
+BQ2	Banque Populaire	182	20250310	51220000	Banque Populaire			VIR-SJUS-0014	20250310	Mairie de Saint-Just VIR-SJUS-0014	2736,00	0,00			20250331		
+BQ2	Banque Populaire	182	20250310	41100000	Clients	411SJUS	Mairie de Saint-Just	VIR-SJUS-0014	20250310	Mairie de Saint-Just VIR-SJUS-0014	0,00	2736,00			20250331		
+VTE	Ventes	183	20250310	41100000	Clients	411PEYR	Constructions Peyrard	FV-2026-0036	20250310	Constructions Peyrard FV-2026-0036	13752,00	0,00			20250331		
+VTE	Ventes	183	20250310	70100000	Ventes de produits finis			FV-2026-0036	20250310	Constructions Peyrard FV-2026-0036	0,00	7260,00			20250331		
+VTE	Ventes	183	20250310	70100000	Ventes de produits finis			FV-2026-0036	20250310	Constructions Peyrard FV-2026-0036	0,00	4200,00			20250331		
+VTE	Ventes	183	20250310	44571000	TVA collectée			FV-2026-0036	20250310	TVA 20 %	0,00	2292,00			20250331		
+AC	Achats	184	20250311	60100000	Achats stockés - Matières premières et fournitures			PRL-26-00611	20250311	Panneaux Rhône-Loire PRL-26-00611	5360,40	0,00			20250331		
+AC	Achats	184	20250311	44566000	TVA sur autres biens et services			PRL-26-00611	20250311	Panneaux Rhône-Loire PRL-26-00611	1072,08	0,00			20250331		
+AC	Achats	184	20250311	40100000	Fournisseurs	401PANR	Panneaux Rhône-Loire	PRL-26-00611	20250311	Panneaux Rhône-Loire PRL-26-00611	0,00	6432,48			20250331		
+BQ2	Banque Populaire	185	20250311	40100000	Fournisseurs	401HART	Hartmann Beschläge	VIR-HART-0041	20250311	Hartmann Beschläge VIR-HART-0041	1872,00	0,00			20250331		
+BQ2	Banque Populaire	185	20250311	51220000	Banque Populaire			VIR-HART-0041	20250311	Hartmann Beschläge VIR-HART-0041	0,00	1872,00			20250331		
+VTE	Ventes	186	20250311	41100000	Clients	411THEV	Boulangerie Thevenon	FV-2026-0037	20250311	Boulangerie Thevenon FV-2026-0037	4198,80	0,00			20250331		
+VTE	Ventes	186	20250311	70100000	Ventes de produits finis			FV-2026-0037	20250311	Boulangerie Thevenon FV-2026-0037	0,00	2875,00			20250331		
+VTE	Ventes	186	20250311	70400000	Travaux			FV-2026-0037	20250311	Boulangerie Thevenon FV-2026-0037	0,00	624,00			20250331		
+VTE	Ventes	186	20250311	44571000	TVA collectée			FV-2026-0037	20250311	TVA 20 %	0,00	699,80			20250331		
+AC	Achats	187	20250312	60130000	Achats de vitrages			FM-2026-0203	20250312	Miroiterie Stéphanoise FM-2026-0203	3104,00	0,00			20250331		
+AC	Achats	187	20250312	44566000	TVA sur autres biens et services			FM-2026-0203	20250312	Miroiterie Stéphanoise FM-2026-0203	620,80	0,00			20250331		
+AC	Achats	187	20250312	40100000	Fournisseurs	401MIRO	Miroiterie Stéphanoise	FM-2026-0203	20250312	Miroiterie Stéphanoise FM-2026-0203	0,00	3724,80			20250331		
+BQ2	Banque Populaire	188	20250312	51220000	Banque Populaire			VIR-THEV-0020	20250312	Boulangerie Thevenon VIR-THEV-0020	2256,00	0,00			20250331		
+BQ2	Banque Populaire	188	20250312	41100000	Clients	411THEV	Boulangerie Thevenon	VIR-THEV-0020	20250312	Boulangerie Thevenon VIR-THEV-0020	0,00	2256,00			20250331		
+VTE	Ventes	189	20250312	41100000	Clients	411VIAL	Vial, Christine	FV-2026-0038	20250312	Vial, Christine FV-2026-0038	1672,00	0,00			20250331		
+VTE	Ventes	189	20250312	70400000	Travaux			FV-2026-0038	20250312	Vial, Christine FV-2026-0038	0,00	1280,00			20250331		
+VTE	Ventes	189	20250312	70400000	Travaux			FV-2026-0038	20250312	Vial, Christine FV-2026-0038	0,00	240,00			20250331		
+VTE	Ventes	189	20250312	44571000	TVA collectée			FV-2026-0038	20250312	TVA 10 %	0,00	152,00			20250331		
+AC	Achats	190	20250313	62420000	Transports sur ventes			TC-26-0142	20250313	Transports Chabanne TC-26-0142	320,00	0,00			20250331		
+AC	Achats	190	20250313	44566000	TVA sur autres biens et services			TC-26-0142	20250313	Transports Chabanne TC-26-0142	64,00	0,00			20250331		
+AC	Achats	190	20250313	40100000	Fournisseurs	401CHAB	Transports Chabanne	TC-26-0142	20250313	Transports Chabanne TC-26-0142	0,00	384,00			20250331		
+BQ2	Banque Populaire	191	20250313	51220000	Banque Populaire			VIR-VIEU-0021	20250313	Hôtel-restaurant Le Vieux Forez VIR-VIEU-0021	5808,00	0,00			20250331		
+BQ2	Banque Populaire	191	20250313	41100000	Clients	411VIEU	Hôtel-restaurant Le Vieux Forez	VIR-VIEU-0021	20250313	Hôtel-restaurant Le Vieux Forez VIR-VIEU-0021	0,00	5808,00			20250331		
+BQ2	Banque Populaire	192	20250315	43720000	Complémentaire santé			COT-MUTUELLE-2026-02	20250315	Mutuelle des Monts du Forez (fictive) · cotisations de février 2026	504,00	0,00			20250331		
+BQ2	Banque Populaire	192	20250315	51220000	Banque Populaire			COT-MUTUELLE-2026-02	20250315	Mutuelle des Monts du Forez (fictive) · cotisations de février 2026	0,00	504,00			20250331		
+BQ2	Banque Populaire	193	20250315	43730000	Prévoyance			COT-PREVOYANCE-2026-02	20250315	Prévoyance Forez Mutuelle (fictive) · cotisations de février 2026	60,08	0,00			20250331		
+BQ2	Banque Populaire	193	20250315	51220000	Banque Populaire			COT-PREVOYANCE-2026-02	20250315	Prévoyance Forez Mutuelle (fictive) · cotisations de février 2026	0,00	60,08			20250331		
+BQ2	Banque Populaire	194	20250315	43710000	Retraite complémentaire			COT-RETRAITE-2026-02	20250315	Caisse de retraite Loire-Forez (fictive) · cotisations de février 2026	1838,82	0,00			20250331		
+BQ2	Banque Populaire	194	20250315	51220000	Banque Populaire			COT-RETRAITE-2026-02	20250315	Caisse de retraite Loire-Forez (fictive) · cotisations de février 2026	0,00	1838,82			20250331		
+BQ2	Banque Populaire	195	20250315	43100000	Sécurité sociale			COT-URSSAF-2026-02	20250315	Urssaf Rhône-Alpes (simulée) · cotisations de février 2026	8748,58	0,00			20250331		
+BQ2	Banque Populaire	195	20250315	51220000	Banque Populaire			COT-URSSAF-2026-02	20250315	Urssaf Rhône-Alpes (simulée) · cotisations de février 2026	0,00	8748,58			20250331		
+BQ2	Banque Populaire	196	20250315	44210000	Prélèvements à la source (Impôt sur le revenu)			PAS-2026-02	20250315	Prélèvement à la source de février 2026	877,75	0,00			20250331		
+BQ2	Banque Populaire	196	20250315	51220000	Banque Populaire			PAS-2026-02	20250315	Prélèvement à la source de février 2026	0,00	877,75			20250331		
+AC	Achats	197	20250316	21540000	Matériels industriels			MBI-2026-0311	20250316	Machines Bois Industrie MBI-2026-0311	86500,00	0,00			20250331		
+AC	Achats	197	20250316	44562000	TVA sur immobilisations			MBI-2026-0311	20250316	Machines Bois Industrie MBI-2026-0311	17300,00	0,00			20250331		
+AC	Achats	197	20250316	40400000	Fournisseurs d'immobilisations	404MBIN	Machines Bois Industrie	MBI-2026-0311	20250316	Machines Bois Industrie MBI-2026-0311	0,00	103800,00			20250331		
+BQ1	Crédit Coopératif	198	20250316	51210000	Crédit Coopératif			REM-0011	20250316	Vial, Christine REM-0011	1672,00	0,00			20250331		
+BQ1	Crédit Coopératif	198	20250316	41100000	Clients	411VIAL	Vial, Christine	REM-0011	20250316	Vial, Christine REM-0011	0,00	1672,00			20250331		
+BQ2	Banque Populaire	199	20250316	44400000	État - Impôts sur les bénéfices			IS-2026-AC1	20250316	Premier acompte d’impôt sur les sociétés 2026	1631,00	0,00			20250331		
+BQ2	Banque Populaire	199	20250316	51220000	Banque Populaire			IS-2026-AC1	20250316	Premier acompte d’impôt sur les sociétés 2026	0,00	1631,00			20250331		
+BQ2	Banque Populaire	200	20250316	51220000	Banque Populaire			VIR-LEGN-0006	20250316	Legno Design VIR-LEGN-0006	7940,00	0,00			20250331		
+BQ2	Banque Populaire	200	20250316	41100000	Clients	411LEGN	Legno Design	VIR-LEGN-0006	20250316	Legno Design VIR-LEGN-0006	0,00	7940,00			20250331		
+OD	Opérations diverses	201	20250316	40400000	Fournisseurs d'immobilisations	404MBIN	Machines Bois Industrie	MBI-2026-0311	20250316	Machines Bois Industrie, imputation de l’acompte du 05/02 sur la facture MBI-2026-0311	25200,00	0,00			20250331		
+OD	Opérations diverses	201	20250316	40910000	Fournisseurs - Avances et acomptes versés sur commandes	404MBIN	Machines Bois Industrie	MBI-2026-0311	20250316	Machines Bois Industrie, imputation de l’acompte du 05/02 sur la facture MBI-2026-0311	0,00	25200,00			20250331		
+BQ2	Banque Populaire	202	20250317	51220000	Banque Populaire			VIR-BATI-0003	20250317	Bâtir Loire Habitat VIR-BATI-0003	12661,10	0,00			20250331		
+BQ2	Banque Populaire	202	20250317	41100000	Clients	411BATI	Bâtir Loire Habitat	VIR-BATI-0003	20250317	Bâtir Loire Habitat VIR-BATI-0003	0,00	12661,10			20250331		
+BQ2	Banque Populaire	203	20250317	51220000	Banque Populaire			VIR-MFTR-0007	20250317	Maisons Forez Tradition VIR-MFTR-0007	10464,00	0,00			20250331		
+BQ2	Banque Populaire	203	20250317	41100000	Clients	411MFTR	Maisons Forez Tradition	VIR-MFTR-0007	20250317	Maisons Forez Tradition VIR-MFTR-0007	0,00	10464,00			20250331		
+BQ2	Banque Populaire	204	20250317	51220000	Banque Populaire			VIR-PEYR-0009	20250317	Constructions Peyrard VIR-PEYR-0009	8028,00	0,00			20250331		
+BQ2	Banque Populaire	204	20250317	41100000	Clients	411PEYR	Constructions Peyrard	VIR-PEYR-0009	20250317	Constructions Peyrard VIR-PEYR-0009	0,00	8028,00			20250331		
+BQ2	Banque Populaire	205	20250317	40100000	Fournisseurs	401PANR	Panneaux Rhône-Loire	VIR-PANR-00231	20250317	Panneaux Rhône-Loire VIR-PANR-00231	2658,00	0,00			20250331		
+BQ2	Banque Populaire	205	20250317	51220000	Banque Populaire			VIR-PANR-00231	20250317	Panneaux Rhône-Loire VIR-PANR-00231	0,00	2658,00			20250331		
+VTE	Ventes	206	20250317	41100000	Clients	411MFTR	Maisons Forez Tradition	FV-2026-0039	20250317	Maisons Forez Tradition FV-2026-0039	10200,00	0,00			20250331		
+VTE	Ventes	206	20250317	70100000	Ventes de produits finis			FV-2026-0039	20250317	Maisons Forez Tradition FV-2026-0039	0,00	5520,00			20250331		
+VTE	Ventes	206	20250317	70100000	Ventes de produits finis			FV-2026-0039	20250317	Maisons Forez Tradition FV-2026-0039	0,00	2980,00			20250331		
+VTE	Ventes	206	20250317	44571000	TVA collectée			FV-2026-0039	20250317	TVA 20 %	0,00	1700,00			20250331		
+AC	Achats	207	20250318	60100000	Achats stockés - Matières premières et fournitures			FA-2603-0149	20250318	Scierie du Haut-Forez FA-2603-0149	4414,00	0,00			20250331		
+AC	Achats	207	20250318	62410000	Transports sur achats			FA-2603-0149	20250318	Scierie du Haut-Forez FA-2603-0149	85,00	0,00			20250331		
+AC	Achats	207	20250318	44566000	TVA sur autres biens et services			FA-2603-0149	20250318	Scierie du Haut-Forez FA-2603-0149	899,80	0,00			20250331		
+AC	Achats	207	20250318	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	FA-2603-0149	20250318	Scierie du Haut-Forez FA-2603-0149	0,00	5398,80			20250331		
+BQ2	Banque Populaire	208	20250319	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	VIR-SCIE-0094	20250319	Scierie du Haut-Forez VIR-SCIE-0094	5691,60	0,00			20250331		
+BQ2	Banque Populaire	208	20250319	51220000	Banque Populaire			VIR-SCIE-0094	20250319	Scierie du Haut-Forez VIR-SCIE-0094	0,00	5691,60			20250331		
+BQ2	Banque Populaire	209	20250319	44551000	TVA à décaisser			TVA-2026-02	20250319	Télérèglement de la TVA de février 2026 (CA3)	6285,36	0,00			20250331		
+BQ2	Banque Populaire	209	20250319	51220000	Banque Populaire			TVA-2026-02	20250319	Télérèglement de la TVA de février 2026 (CA3)	0,00	6285,36			20250331		
+VTE	Ventes	210	20250319	41100000	Clients	411GIER	Promotion Gier-Pilat	FV-2026-0040	20250319	Promotion Gier-Pilat FV-2026-0040	13816,80	0,00			20250331		
+VTE	Ventes	210	20250319	70100000	Ventes de produits finis			FV-2026-0040	20250319	Promotion Gier-Pilat FV-2026-0040	0,00	7866,00			20250331		
+VTE	Ventes	210	20250319	70100000	Ventes de produits finis			FV-2026-0040	20250319	Promotion Gier-Pilat FV-2026-0040	0,00	3648,00			20250331		
+VTE	Ventes	210	20250319	44571000	TVA collectée			FV-2026-0040	20250319	TVA 20 %	0,00	2302,80			20250331		
+AC	Achats	211	20250320	60210000	Matières consommables			VLP-26-0177	20250320	Vernis et Lasures du Pilat VLP-26-0177	1868,60	0,00			20250331		
+AC	Achats	211	20250320	44566000	TVA sur autres biens et services			VLP-26-0177	20250320	Vernis et Lasures du Pilat VLP-26-0177	373,72	0,00			20250331		
+AC	Achats	211	20250320	40100000	Fournisseurs	401VERN	Vernis et Lasures du Pilat	VLP-26-0177	20250320	Vernis et Lasures du Pilat VLP-26-0177	0,00	2242,32			20250331		
+BQ1	Crédit Coopératif	212	20250320	60611000	Carburants			CB-STU-0320	20250320	Station U Montbrison, carburant du 20/03	84,92	0,00			20250331		
+BQ1	Crédit Coopératif	212	20250320	44566000	TVA sur autres biens et services			CB-STU-0320	20250320	Station U Montbrison, carburant du 20/03	16,98	0,00			20250331		
+BQ1	Crédit Coopératif	212	20250320	51210000	Crédit Coopératif			CB-STU-0320	20250320	Station U Montbrison, carburant du 20/03	0,00	101,90			20250331		
+BQ2	Banque Populaire	213	20250320	40100000	Fournisseurs	401ELEC	Électricité Loire Énergies	PRLV-ELEC-84771	20250320	Électricité Loire Énergies PRLV-ELEC-84771	1668,00	0,00			20250331		
+BQ2	Banque Populaire	213	20250320	51220000	Banque Populaire			PRLV-ELEC-84771	20250320	Électricité Loire Énergies PRLV-ELEC-84771	0,00	1668,00			20250331		
+BQ2	Banque Populaire	214	20250323	51220000	Banque Populaire			VIR-PREV-0027	20250323	SCI du Pré Vert VIR-PREV-0027	3185,60	0,00			20250331		
+BQ2	Banque Populaire	214	20250323	41100000	Clients	411PREV	SCI du Pré Vert	VIR-PREV-0027	20250323	SCI du Pré Vert VIR-PREV-0027	0,00	3185,60			20250331		
+BQ2	Banque Populaire	215	20250323	40100000	Fournisseurs	401VERN	Vernis et Lasures du Pilat	VIR-VERN-0102	20250323	Vernis et Lasures du Pilat VIR-VERN-0102	3067,92	0,00			20250331		
+BQ2	Banque Populaire	215	20250323	51220000	Banque Populaire			VIR-VERN-0102	20250323	Vernis et Lasures du Pilat VIR-VERN-0102	0,00	3067,92			20250331		
+VTE	Ventes	216	20250323	41100000	Clients	411GLYC	EHPAD Les Glycines	FV-2026-0041	20250323	EHPAD Les Glycines FV-2026-0041	3648,00	0,00			20250331		
+VTE	Ventes	216	20250323	70100000	Ventes de produits finis			FV-2026-0041	20250323	EHPAD Les Glycines FV-2026-0041	0,00	2560,00			20250331		
+VTE	Ventes	216	20250323	70400000	Travaux			FV-2026-0041	20250323	EHPAD Les Glycines FV-2026-0041	0,00	480,00			20250331		
+VTE	Ventes	216	20250323	44571000	TVA collectée			FV-2026-0041	20250323	TVA 20 %	0,00	608,00			20250331		
+AC	Achats	217	20250324	60210000	Matières consommables			OPL-126388	20250324	Outils Pro Loire OPL-126388	723,60	0,00			20250331		
+AC	Achats	217	20250324	44566000	TVA sur autres biens et services			OPL-126388	20250324	Outils Pro Loire OPL-126388	144,72	0,00			20250331		
+AC	Achats	217	20250324	40100000	Fournisseurs	401OUTI	Outils Pro Loire	OPL-126388	20250324	Outils Pro Loire OPL-126388	0,00	868,32			20250331		
+BQ1	Crédit Coopératif	218	20250324	51210000	Crédit Coopératif			REM-0012	20250324	Clients divers (comptant) REM-0012	90,00	0,00			20250331		
+BQ1	Crédit Coopératif	218	20250324	41100000	Clients	411DIVE	Clients divers (comptant)	REM-0012	20250324	Clients divers (comptant) REM-0012	0,00	90,00			20250331		
+VTE	Ventes	219	20250324	41100000	Clients	411DIVE	Clients divers (comptant)	FV-2026-0042	20250324	Clients divers (comptant) FV-2026-0042	90,00	0,00			20250331		
+VTE	Ventes	219	20250324	70880000	Autres produits d'activités annexes (cessions d'approvisionnements)			FV-2026-0042	20250324	Clients divers (comptant) FV-2026-0042	0,00	75,00			20250331		
+VTE	Ventes	219	20250324	44571000	TVA collectée			FV-2026-0042	20250324	TVA 20 %	0,00	15,00			20250331		
+AC	Achats	220	20250325	61100000	Sous-traitance générale			TF-2026-054	20250325	Thermolaquage Forézien TF-2026-054	680,00	0,00			20250331		
+AC	Achats	220	20250325	44566000	TVA sur autres biens et services			TF-2026-054	20250325	Thermolaquage Forézien TF-2026-054	136,00	0,00			20250331		
+AC	Achats	220	20250325	40100000	Fournisseurs	401THER	Thermolaquage Forézien	TF-2026-054	20250325	Thermolaquage Forézien TF-2026-054	0,00	816,00			20250331		
+BQ2	Banque Populaire	221	20250325	51220000	Banque Populaire			VIR-GLYC-0028	20250325	EHPAD Les Glycines VIR-GLYC-0028	6096,00	0,00			20250331		
+BQ2	Banque Populaire	221	20250325	41100000	Clients	411GLYC	EHPAD Les Glycines	VIR-GLYC-0028	20250325	EHPAD Les Glycines VIR-GLYC-0028	0,00	6096,00			20250331		
+AC	Achats	222	20250326	60100000	Achats stockés - Matières premières et fournitures			FA-2603-0171	20250326	Scierie du Haut-Forez FA-2603-0171	5203,00	0,00			20250331		
+AC	Achats	222	20250326	62410000	Transports sur achats			FA-2603-0171	20250326	Scierie du Haut-Forez FA-2603-0171	85,00	0,00			20250331		
+AC	Achats	222	20250326	44566000	TVA sur autres biens et services			FA-2603-0171	20250326	Scierie du Haut-Forez FA-2603-0171	1057,60	0,00			20250331		
+AC	Achats	222	20250326	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	FA-2603-0171	20250326	Scierie du Haut-Forez FA-2603-0171	0,00	6345,60			20250331		
+BQ1	Crédit Coopératif	223	20250326	51210000	Crédit Coopératif			VIR-DUMA-0032	20250326	Atelier Dumas EURL VIR-DUMA-0032	4464,00	0,00			20250331		
+BQ1	Crédit Coopératif	223	20250326	41100000	Clients	411DUMA	Atelier Dumas EURL	VIR-DUMA-0032	20250326	Atelier Dumas EURL VIR-DUMA-0032	0,00	4464,00			20250331		
+VTE	Ventes	224	20250326	41100000	Clients	411RIVO	Agencements Rivoire SAS	FV-2026-0043	20250326	Agencements Rivoire SAS FV-2026-0043	4764,00	0,00			20250331		
+VTE	Ventes	224	20250326	70100000	Ventes de produits finis			FV-2026-0043	20250326	Agencements Rivoire SAS FV-2026-0043	0,00	3970,00			20250331		
+VTE	Ventes	224	20250326	44571000	TVA collectée			FV-2026-0043	20250326	TVA 20 %	0,00	794,00			20250331		
+AC	Achats	225	20250327	60140000	Achats de quincaillerie			F26-0263	20250327	Quincaillerie Faure F26-0263	1582,00	0,00			20250331		
+AC	Achats	225	20250327	44566000	TVA sur autres biens et services			F26-0263	20250327	Quincaillerie Faure F26-0263	316,40	0,00			20250331		
+AC	Achats	225	20250327	40100000	Fournisseurs	401FAUR	Quincaillerie Faure	F26-0263	20250327	Quincaillerie Faure F26-0263	0,00	1898,40			20250331		
+BQ1	Crédit Coopératif	226	20250327	60611000	Carburants			CB-STU-0327	20250327	Station U Montbrison, carburant du 27/03	112,33	0,00			20250331		
+BQ1	Crédit Coopératif	226	20250327	44566000	TVA sur autres biens et services			CB-STU-0327	20250327	Station U Montbrison, carburant du 27/03	22,47	0,00			20250331		
+BQ1	Crédit Coopératif	226	20250327	51210000	Crédit Coopératif			CB-STU-0327	20250327	Station U Montbrison, carburant du 27/03	0,00	134,80			20250331		
+BQ2	Banque Populaire	227	20250327	51220000	Banque Populaire			VIR-GITE-0030	20250327	Gîtes de la Haute Vallée VIR-GITE-0030	4464,00	0,00			20250331		
+BQ2	Banque Populaire	227	20250327	41100000	Clients	411GITE	Gîtes de la Haute Vallée	VIR-GITE-0030	20250327	Gîtes de la Haute Vallée VIR-GITE-0030	0,00	4464,00			20250331		
+VTE	Ventes	228	20250327	41100000	Clients	411BAYL	Charpente Bayle et Fils	FV-2026-0044	20250327	Charpente Bayle et Fils FV-2026-0044	9120,00	0,00			20250331		
+VTE	Ventes	228	20250327	70100000	Ventes de produits finis			FV-2026-0044	20250327	Charpente Bayle et Fils FV-2026-0044	0,00	4200,00			20250331		
+VTE	Ventes	228	20250327	70100000	Ventes de produits finis			FV-2026-0044	20250327	Charpente Bayle et Fils FV-2026-0044	0,00	3400,00			20250331		
+VTE	Ventes	228	20250327	44571000	TVA collectée			FV-2026-0044	20250327	TVA 20 %	0,00	1520,00			20250331		
+BQ1	Crédit Coopératif	229	20250330	40100000	Fournisseurs	401FAUR	Quincaillerie Faure	CHQ-7702164	20250330	Quincaillerie Faure CHQ-7702164	2395,20	0,00			20250331		
+BQ1	Crédit Coopératif	229	20250330	51210000	Crédit Coopératif			CHQ-7702164	20250330	Quincaillerie Faure CHQ-7702164	0,00	2395,20			20250331		
+BQ2	Banque Populaire	230	20250330	51220000	Banque Populaire			VIR-TISS-0031	20250330	Atelier d'architecture Tissot VIR-TISS-0031	4538,40	0,00			20250331		
+BQ2	Banque Populaire	230	20250330	41100000	Clients	411TISS	Atelier d'architecture Tissot	VIR-TISS-0031	20250330	Atelier d'architecture Tissot VIR-TISS-0031	0,00	4538,40			20250331		
+BQ1	Crédit Coopératif	231	20250331	62780000	Autres frais et commissions sur prestations de services			FRAIS-BQ1-03	20250331	Frais de tenue de compte	24,00	0,00			20250331		
+BQ1	Crédit Coopératif	231	20250331	51210000	Crédit Coopératif			FRAIS-BQ1-03	20250331	Frais de tenue de compte	0,00	24,00			20250331		
+BQ2	Banque Populaire	232	20250331	42100000	Personnel - Rémunérations dues			VIRSAL-2026-03	20250331	Salaires nets de mars 2026	17522,11	0,00			20250331		
+BQ2	Banque Populaire	232	20250331	51220000	Banque Populaire			VIRSAL-2026-03	20250331	Salaires nets de mars 2026	0,00	17522,11			20250331		
+BQ2	Banque Populaire	233	20250331	64400000	Rémunération du travail de l'exploitant			VIR-GER-03	20250331	Rémunération du gérant, mars 2026	3200,00	0,00			20250331		
+BQ2	Banque Populaire	233	20250331	51220000	Banque Populaire			VIR-GER-03	20250331	Rémunération du gérant, mars 2026	0,00	3200,00			20250331		
+BQ2	Banque Populaire	234	20250331	51220000	Banque Populaire			VIR-BAYL-0023	20250331	Charpente Bayle et Fils VIR-BAYL-0023	5040,00	0,00			20250331		
+BQ2	Banque Populaire	234	20250331	41100000	Clients	411BAYL	Charpente Bayle et Fils	VIR-BAYL-0023	20250331	Charpente Bayle et Fils VIR-BAYL-0023	0,00	5040,00			20250331		
+BQ2	Banque Populaire	235	20250331	40100000	Fournisseurs	401MIRO	Miroiterie Stéphanoise	VIR-MIRO-0118	20250331	Miroiterie Stéphanoise VIR-MIRO-0118	3101,22	0,00			20250331		
+BQ2	Banque Populaire	235	20250331	51220000	Banque Populaire			VIR-MIRO-0118	20250331	Miroiterie Stéphanoise VIR-MIRO-0118	0,00	3101,22			20250331		
+BQ2	Banque Populaire	236	20250331	40100000	Fournisseurs	401THER	Thermolaquage Forézien	VIR-THER-031	20250331	Thermolaquage Forézien VIR-THER-031	864,00	0,00			20250331		
+BQ2	Banque Populaire	236	20250331	51220000	Banque Populaire			VIR-THER-031	20250331	Thermolaquage Forézien VIR-THER-031	0,00	864,00			20250331		
+BQ2	Banque Populaire	237	20250331	40100000	Fournisseurs	401OUTI	Outils Pro Loire	VIR-OUTI-126211	20250331	Outils Pro Loire VIR-OUTI-126211	1435,68	0,00			20250331		
+BQ2	Banque Populaire	237	20250331	51220000	Banque Populaire			VIR-OUTI-126211	20250331	Outils Pro Loire VIR-OUTI-126211	0,00	1435,68			20250331		
+BQ2	Banque Populaire	238	20250331	40100000	Fournisseurs	401CHAB	Transports Chabanne	VIR-CHAB-0098	20250331	Transports Chabanne VIR-CHAB-0098	336,00	0,00			20250331		
+BQ2	Banque Populaire	238	20250331	51220000	Banque Populaire			VIR-CHAB-0098	20250331	Transports Chabanne VIR-CHAB-0098	0,00	336,00			20250331		
+OD	Opérations diverses	239	20250331	62510000	Voyages et déplacements			PAIE-2026-03	20250331	Paie de mars 2026	322,40	0,00			20250331		
+OD	Opérations diverses	239	20250331	63330000	Contribution unique des employeurs à la formation professionnelle			PAIE-2026-03	20250331	Paie de mars 2026	288,41	0,00			20250331		
+OD	Opérations diverses	239	20250331	64110000	Salaires, appointements			PAIE-2026-03	20250331	Paie de mars 2026	23124,14	0,00			20250331		
+OD	Opérations diverses	239	20250331	64140000	Indemnités et avantages divers			PAIE-2026-03	20250331	Paie de mars 2026	322,50	0,00			20250331		
+OD	Opérations diverses	239	20250331	64510000	Cotisations à l'Urssaf			PAIE-2026-03	20250331	Paie de mars 2026	4682,05	0,00			20250331		
+OD	Opérations diverses	239	20250331	64520000	Cotisations aux mutuelles			PAIE-2026-03	20250331	Paie de mars 2026	252,00	0,00			20250331		
+OD	Opérations diverses	239	20250331	64530000	Cotisations aux caisses de retraites			PAIE-2026-03	20250331	Paie de mars 2026	866,36	0,00			20250331		
+OD	Opérations diverses	239	20250331	64580000	Cotisations aux autres organismes sociaux			PAIE-2026-03	20250331	Paie de mars 2026	60,08	0,00			20250331		
+OD	Opérations diverses	239	20250331	43100000	Sécurité sociale			PAIE-2026-03	20250331	Paie de mars 2026	0,00	8781,25			20250331		
+OD	Opérations diverses	239	20250331	43710000	Retraite complémentaire			PAIE-2026-03	20250331	Paie de mars 2026	0,00	1850,25			20250331		
+OD	Opérations diverses	239	20250331	43720000	Complémentaire santé			PAIE-2026-03	20250331	Paie de mars 2026	0,00	504,00			20250331		
+OD	Opérations diverses	239	20250331	43730000	Prévoyance			PAIE-2026-03	20250331	Paie de mars 2026	0,00	60,08			20250331		
+OD	Opérations diverses	239	20250331	44210000	Prélèvements à la source (Impôt sur le revenu)			PAIE-2026-03	20250331	Paie de mars 2026	0,00	877,75			20250331		
+OD	Opérations diverses	239	20250331	64900000	Remboursements de charges de personnel			PAIE-2026-03	20250331	Paie de mars 2026	0,00	322,50			20250331		
+OD	Opérations diverses	239	20250331	42100000	Personnel - Rémunérations dues			PAIE-2026-03	20250331	Paie de mars 2026	0,00	17522,11			20250331		
+AC	Achats	240	20250401	60140000	Achats de quincaillerie			F26-0118	20250401	Quincaillerie Faure F26-0118	628,00	0,00			20250410		
+AC	Achats	240	20250401	44566000	TVA sur autres biens et services			F26-0118	20250401	Quincaillerie Faure F26-0118	125,60	0,00			20250410		
+AC	Achats	240	20250401	40100000	Fournisseurs	401FAUR	Quincaillerie Faure	F26-0118	20250401	Quincaillerie Faure F26-0118	0,00	753,60			20250410		
+AC	Achats	241	20250402	62600000	Frais postaux et de télécommunications			FT-2604-31022	20250402	Forez Télécom FT-2604-31022	98,00	0,00			20250410		
+AC	Achats	241	20250402	44566000	TVA sur autres biens et services			FT-2604-31022	20250402	Forez Télécom FT-2604-31022	19,60	0,00			20250410		
+AC	Achats	241	20250402	40100000	Fournisseurs	401TELE	Forez Télécom	FT-2604-31022	20250402	Forez Télécom FT-2604-31022	0,00	117,60			20250410		
+AC	Achats	242	20250403	60130000	Achats de vitrages			FM-2026-0158	20250403	Miroiterie Stéphanoise FM-2026-0158	800,10	0,00			20250410		
+AC	Achats	242	20250403	44566000	TVA sur autres biens et services			FM-2026-0158	20250403	Miroiterie Stéphanoise FM-2026-0158	160,02	0,00			20250410		
+AC	Achats	242	20250403	40100000	Fournisseurs	401MIRO	Miroiterie Stéphanoise	FM-2026-0158	20250403	Miroiterie Stéphanoise FM-2026-0158	0,00	960,12			20250410		
+AC	Achats	243	20250406	60100000	Achats stockés - Matières premières et fournitures			FA-2604-0131	20250406	Scierie du Haut-Forez FA-2604-0131	2565,00	0,00			20250410		
+AC	Achats	243	20250406	44566000	TVA sur autres biens et services			FA-2604-0131	20250406	Scierie du Haut-Forez FA-2604-0131	513,00	0,00			20250410		
+AC	Achats	243	20250406	40100000	Fournisseurs	401SCIE	Scierie du Haut-Forez	FA-2604-0131	20250406	Scierie du Haut-Forez FA-2604-0131	0,00	3078,00			20250410		
+AC	Achats	244	20250408	62260000	Honoraires			DEL-2026-0016	20250408	Cabinet Delorme et Associés DEL-2026-0016	2400,00	0,00			20250410		
+AC	Achats	244	20250408	44566000	TVA sur autres biens et services			DEL-2026-0016	20250408	Cabinet Delorme et Associés DEL-2026-0016	480,00	0,00			20250410		
+AC	Achats	244	20250408	40100000	Fournisseurs	401DELO	Cabinet Delorme et Associés	DEL-2026-0016	20250408	Cabinet Delorme et Associés DEL-2026-0016	0,00	2880,00			20250410		

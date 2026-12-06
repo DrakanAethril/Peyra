@@ -45,7 +45,7 @@ final class SageAnswerKeyImportTest extends KernelTestCase
         $copy = $container->get(AnswerKeys::class)->play($mission, $teacher, $this->now);
 
         $done = $container->get(SageAnswerKeyImport::class)->import($mission, self::fixture('sage100-vasseur-avril-juste.txt'), 'juste.txt', $teacher);
-        self::assertSame(['written' => 5, 'present' => 3, 'setAside' => 0], $done);
+        self::assertSame(['written' => 5, 'present' => 239, 'setAside' => 0], $done);
 
         $key = $container->get(AnswerKeys::class)->record($mission, $teacher, $this->now);
         self::assertSame(['F26-0118', 'FT-2604-31022', 'FM-2026-0158', 'FA-2604-0131', 'DEL-2026-0016'], array_map(static fn (array $entry): string => $entry['document'], $key->getEntries()));

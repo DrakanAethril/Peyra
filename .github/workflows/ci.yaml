@@ -130,6 +130,12 @@ jobs:
         if: needs.release.outputs.only != 'true'
         run: cp .env.dev.local.example .env.dev.local
 
+      # The imitated Sage exports are the generator's output (step 8.9): the php image has no Python,
+      # the runner has. SageDemoFilesTest checks the generator's input against Peyra's own export.
+      - name: Check the generated Sage exports
+        if: needs.release.outputs.only != 'true'
+        run: python3 -I tests/Fixtures/Sage/generer.py --check
+
       # The production files are never built here, but they must stay a valid Compose model: the
       # server finds out otherwise, mid-deploy. The template stands in for the server's secrets.
       - name: Validate the production Compose files

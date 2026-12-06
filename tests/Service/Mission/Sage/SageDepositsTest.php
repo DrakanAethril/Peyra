@@ -65,7 +65,7 @@ final class SageDepositsTest extends KernelTestCase
         self::assertSame(DossierKind::SageDeposit, $made->getKind());
         self::assertSame($leaCopy->getDossierDate()->format('Y-m-d'), $made->getDossierDate()->format('Y-m-d'));
         $report = $right->getReport();
-        self::assertSame([5, 3, []], [$report['written'], $report['present'], $report['setAside']]);
+        self::assertSame([5, 239, []], [$report['written'], $report['present'], $report['setAside']]);
         self::assertSame(['accounts' => [], 'thirdParties' => [], 'journals' => []], $report['created']);
         self::assertSame(['tabulation', 'Windows-1252', false], [$report['separator'], $report['encoding'], $report['regrouped']]);
 

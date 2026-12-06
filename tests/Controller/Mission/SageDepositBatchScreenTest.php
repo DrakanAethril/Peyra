@@ -65,8 +65,8 @@ final class SageDepositBatchScreenTest extends WebTestCase
         self::assertResponseRedirects($url.'/'.$batch->getId());
         $crawler = $client->followRedirect();
         $text = $crawler->filter('main')->text();
-        self::assertStringContainsString('8 écritures', $text, 'The right export: 8 entries read.');
-        self::assertStringContainsString('9 écritures', $text);
+        self::assertStringContainsString('244 écritures', $text, 'The right export: the template’s 239 entries and April’s five.');
+        self::assertStringContainsString('245 écritures', $text);
         self::assertStringContainsString('Refusé', $text);
         self::assertStringContainsString('balance ou à un grand livre', $text);
         self::assertSame((string) $ines->getId(), $crawler->filter('select[name="copy[0]"] option[selected]')->attr('value'), 'Guessed from the file name.');
