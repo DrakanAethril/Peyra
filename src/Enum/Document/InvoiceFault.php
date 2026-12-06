@@ -35,10 +35,13 @@ enum InvoiceFault: string
      */
     case OtherCompany = 'other_company';
 
-    /** Whether a Factur-X may carry it: a doublon would be rejected by the platform and never arrive. */
+    /**
+     * Whether a Factur-X may carry it: a doublon (DOUBLON) and a total that is not the sum of the
+     * others (BR-CO-15, CALCUL_ERR) would be rejected by the platform and never arrive (step 6.3l).
+     */
     public function inFacturX(): bool
     {
-        return self::Duplicate !== $this;
+        return self::Duplicate !== $this && self::WrongTotal !== $this;
     }
 
     /** Whether a PDF may carry it: another company's SIREN only matters to the platform's routing. */

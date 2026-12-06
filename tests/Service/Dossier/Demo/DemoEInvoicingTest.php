@@ -17,6 +17,7 @@ use App\Enum\EInvoicing\StatusEmitter;
 use App\Enum\Sales\SalesDocumentType;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
+use App\Service\EInvoicing\Cii\CiiInvoiceReader;
 use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Regulatory\RegulatorySync;
 use Doctrine\ORM\EntityManagerInterface;
@@ -157,6 +158,16 @@ final class DemoEInvoicingTest extends KernelTestCase
             foreach ($pieces as $piece) {
                 self::assertNotNull($piece->getEinvoiceXml());
                 self::assertNotNull($piece->getEntry(), 'Posted to the entry of the year.');
+                if ('FA-2611-0457' !== $piece->getNumber()) {
+                    continue;
+                }
+                // The reference XML's invoice (review 6.3l): the 5 % on its line, the port a charge of the document,
+                // the order and the delivery - never a line of negative price (BR-27).
+                $invoice = CiiInvoiceReader::read((string) $piece->getEinvoiceXml());
+                self::assertCount(1, $invoice->lines);
+                self::assertSame(['MTQ', 13_800, 262_200], [$invoice->lines[0]->unitCode, $invoice->lines[0]->allowances[0]->amount->cents, $invoice->lines[0]->total->cents]);
+                self::assertSame([8_500, 270_700, 54_140, 324_840], [$invoice->totals->chargeTotal?->cents, $invoice->totals->taxBasisTotal?->cents, $invoice->totals->taxTotal?->cents, $invoice->totals->grandTotal?->cents]);
+                self::assertSame(['CF-0098', '2026-11-10'], [$invoice->buyerOrderReference, $invoice->deliveryDate?->format('Y-m-d')]);
             }
         });
     }

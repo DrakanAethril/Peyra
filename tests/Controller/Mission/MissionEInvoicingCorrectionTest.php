@@ -131,7 +131,7 @@ final class MissionEInvoicingCorrectionTest extends WebTestCase
         $section = $crawler->filter('section[aria-label="Facture électronique"]');
         self::assertStringContainsString('1 sur 1 réponse d’acheteur conforme · 1 sur 1 période d’e-reporting conforme', $section->text());
         self::assertStringContainsString('Conforme au corrigé', $section->text());
-        self::assertSame('2', $crawler->filter('input[name="levels[A1.5]"][checked]')->attr('value'), 'P1: the answer and the period conforming, the refusal an anomaly the pièce did not prepare: 2 of 3');
+        self::assertSame('4', $crawler->filter('input[name="levels[A1.5]"][checked]')->attr('value'), 'P1: the answer and the period conforming, the refusal the answer key made too: Maîtrisé');
         self::assertCount(0, $crawler->filter('input[name="levels[A2.1]"][checked]'), 'P2 is not the platform: nothing to judge, nothing proposed');
 
         $crawler = $client->request('GET', $correction.'/'.$dossiers['manon.chevalier']->getId());
@@ -140,7 +140,8 @@ final class MissionEInvoicingCorrectionTest extends WebTestCase
         self::assertStringContainsString('Autre motif', $section->text());
         self::assertStringContainsString('Non déposée', $section->text());
         self::assertSame('1', $crawler->filter('input[name="levels[A3.2]"][checked]')->attr('value'), 'P3: nothing conforming, non acquis');
-        self::assertSelectorTextContains('main', '3 écarts');
+        // The other reason and the period not filed; the pièce discarded like the answer key did is not a third (review 6.3l).
+        self::assertSelectorTextContains('main', '2 écarts');
 
         // The correction is never a student's.
         $this->signOut($client);

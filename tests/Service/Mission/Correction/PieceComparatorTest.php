@@ -89,6 +89,10 @@ final class PieceComparatorTest extends TestCase
         // A pièce with an error to find is never reported wrongly.
         $error = self::error('vat.0.rate', 'vat_rate', 'reading', '10', '10', []);
         self::assertSame([], self::gaps(self::compare([self::piece(errors: [$error], anomalies: [['other', 'reject']], state: 'discarded')])));
+        // Set aside like the answer key did (a Factur-X refused on the platform by both): not reported wrongly.
+        $refused = self::piece(anomalies: [['other', 'reject']], state: 'discarded');
+        self::assertSame([], self::gaps(PieceComparator::compare([['number' => 'FA-1', 'duplicate' => false, 'state' => 'discarded']], [$refused])));
+        self::assertSame([[1, 'FA-1', 'discarded_wrongly'], [1, 'FA-1', 'reported_wrongly']], self::gaps(PieceComparator::compare([['number' => 'FA-1', 'duplicate' => false, 'state' => 'posted']], [$refused])));
     }
 
     public function testWhatBecameOfEachPieceAgainstTheAnswerKey(): void
