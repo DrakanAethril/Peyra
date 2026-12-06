@@ -17,7 +17,8 @@ export default class extends Controller {
             }
         };
         document.addEventListener('peyra:live', this.heard);
-        this.schedule();
+        // At once, so the supervision sees the candidate ready as soon as the page opens.
+        this.ask();
     }
 
     disconnect() {

@@ -3,7 +3,8 @@
  # asked again every two seconds while some are pending, « Relancer » on a failed one -, each candidate's
  # extra time until their start, the settings until the first start (F10), « Supprimer l'épreuve » before
  # any start. From step 6.1b: each candidate's time granted and state, « Démarrer l'épreuve » (confirmation
- # bar, every ready candidate at once) and « Démarrer » on a waiting candidate's line.
+ # bar, every ready candidate at once) and « Démarrer » on a waiting candidate's line; « Superviser » opens the
+ # supervision (step 6.1d).
  #}
 {% extends 'classes/_layout.html.twig' %}
 
@@ -27,6 +28,7 @@
             <div class="px-cluster" data-controller="confirm-bar">
                 <div class="px-cluster" data-confirm-bar-target="actions">
                     {% if not started %}<twig:Px:Button variant="quiet" href="{{ path('app_exam_delete', {id: session.id}) }}" icon="trash-2">Supprimer l’épreuve</twig:Px:Button>{% endif %}
+                    <twig:Px:Button href="{{ path('app_exam_live', {id: session.id}) }}" icon="activity">Superviser</twig:Px:Button>
                     {% if startable > 0 %}<twig:Px:Button variant="primary" icon="play" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Démarrer l’épreuve</twig:Px:Button>{% endif %}
                 </div>
                 {% if startable > 0 %}

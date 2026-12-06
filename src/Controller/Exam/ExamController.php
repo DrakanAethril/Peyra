@@ -155,7 +155,7 @@ final class ExamController extends AbstractController
         $this->guard($session);
         $this->csrf($request, $session);
 
-        return $this->started($session, $sessions, null, $clock, $me);
+        return $this->started($session, $sessions, null, $request, $clock, $me);
     }
 
     /** « Démarrer » on a candidate's line: an oral, a latecomer whose copy was made again. */
@@ -168,7 +168,7 @@ final class ExamController extends AbstractController
             throw new NotFoundHttpException('Not a candidate of this exam.');
         }
 
-        return $this->started($session, $sessions, $candidate, $clock, $me);
+        return $this->started($session, $sessions, $candidate, $request, $clock, $me);
     }
 
     #[Route('/delete', name: 'app_exam_delete', methods: ['GET', 'POST'])]
@@ -208,7 +208,8 @@ final class ExamController extends AbstractController
         ], new Response(status: null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
-    private function started(ExamSession $session, ExamSessions $sessions, ?ExamCandidate $only, ClockInterface $clock, User $me): Response
+    /** Sent back to the page that gave the start: the sheet, or the supervision (`from=live`). */
+    private function started(ExamSession $session, ExamSessions $sessions, ?ExamCandidate $only, Request $request, ClockInterface $clock, User $me): Response
     {
         $now = $clock->now();
         try {
@@ -225,7 +226,7 @@ final class ExamController extends AbstractController
             $this->addFlash('status', $refused->getMessage());
         }
 
-        return $this->redirectToRoute('app_exam', ['id' => $session->getId()], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('live' === PostValue::trimmed($request, 'from') ? 'app_exam_live' : 'app_exam', ['id' => $session->getId()], Response::HTTP_SEE_OTHER);
     }
 
     /** @return array<string, mixed> */

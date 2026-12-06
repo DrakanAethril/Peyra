@@ -1,0 +1,24 @@
+{#
+ # The dialog « Ajouter du temps » of the supervision (lot 6, step 6.1d): a fragment fetched at opening and
+ # posted back by fetch (dialog_controller.js) - a refusal answers it again with a 422, a success redirects
+ # to the supervision. « Rendre le temps perdu » opens it prefilled with the resumption's minutes and reason.
+ #}
+<form method="post" action="{{ path('app_exam_extend', {id: session.id, candidate: candidate.id}) }}" class="px-form" novalidate>
+    <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+    {% if error %}
+        <twig:Px:Alert tone="danger" title="La prolongation n’est pas accordée.">{{ error }}</twig:Px:Alert>
+    {% endif %}
+    <p>{{ candidate.student.displayName }}{% if time.underWay %} · fin prévue à {{ date(time.deadline)|clock }}{% endif %}. Le temps ajouté s’affiche aussitôt sur sa page ; il figure au journal de l’épreuve avec son motif.</p>
+    <div class="px-fieldgrid">
+        <twig:Px:Field id="extend-minutes" label="Minutes à ajouter" :required="true" hint="De 1 à 120.">
+            <twig:Px:Input id="extend-minutes" name="minutes" value="{{ minutes }}" :required="true" :hint="true" inputmode="numeric" maxlength="3" autocomplete="off" autofocus/>
+        </twig:Px:Field>
+        <twig:Px:Field id="extend-reason" label="Motif" :required="true" hint="Il figure au journal de l’épreuve." wide>
+            <twig:Px:Input id="extend-reason" name="reason" value="{{ reason }}" :required="true" :hint="true" maxlength="200" autocomplete="off"/>
+        </twig:Px:Field>
+    </div>
+    <div class="px-dialog__foot">
+        <twig:Px:ConfirmButton label="Annuler" confirmLabel="Abandonner la saisie" variant="secondary" type="button" data-dialog-target="abandon" data-action="dialog#close"/>
+        <twig:Px:Button variant="primary" type="submit" shortcut="F10">Ajouter le temps</twig:Px:Button>
+    </div>
+</form>

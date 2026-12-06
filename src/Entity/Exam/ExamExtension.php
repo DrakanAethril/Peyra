@@ -45,6 +45,7 @@ class ExamExtension
         $this->reason = mb_substr($reason, 0, 255);
         $this->author = $author;
         $this->grantedAt = $grantedAt;
+        $candidate->recordExtension($this);
     }
 
     public function getId(): ?int

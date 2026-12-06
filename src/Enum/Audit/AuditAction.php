@@ -170,6 +170,9 @@ enum AuditAction: string
     /** A candidate's time ran out: the dossier is frozen. */
     case ExamTimeUp = 'exam.time_up';
 
+    /** An exam session closed (step 6.1d): the candidates who never started are written absent. */
+    case ExamClosed = 'exam.closed';
+
     /** The establishment of the payroll set (headcount, work accident and mobility rates, working time; step 4.1). */
     case PayrollEstablishmentChanged = 'payroll.establishment_changed';
 
@@ -477,6 +480,7 @@ enum AuditAction: string
             self::ExamStarted => 'Départ de l’épreuve',
             self::ExamSubmitted => 'Travail d’épreuve rendu',
             self::ExamTimeUp => 'Temps d’épreuve écoulé',
+            self::ExamClosed => 'Épreuve close',
             self::PayrollEstablishmentChanged => 'Établissement de la paie modifié',
             self::PayrollBodyCreated => 'Organisme social créé',
             self::PayrollBodyChanged => 'Organisme social modifié',

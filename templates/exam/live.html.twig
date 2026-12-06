@@ -1,0 +1,165 @@
+{#
+ # An exam's supervision (lot 6, step 6.1d; design-ux.md § 4.11, step 4, gabarit S), its author's: the
+ # indicators, then one row per candidate - copy, presence, start, extra time, extensions, planned end,
+ # time left, state -, never their work. The frame is redrawn when the session's topic announces a gesture
+ # or a sighting (never under the focus) and every 30 seconds; the rows keep their order. The head gives
+ # the start, suspends or resumes, closes; a row starts one candidate or adds time to them.
+ #}
+{% extends 'classes/_layout.html.twig' %}
+
+{% set session = view.session %}
+{% set classes_tab = 'year' %}
+{% set classes_title = 'Supervision · ' ~ session.title %}
+{% set switcher_class = class %}
+{% set counts = view.counts %}
+
+{% block page_head %}
+    {% set exam_trail = [
+        {label: 'Classes', href: path('app_teacher_classes')},
+        {label: class.name, href: path('app_teacher_class', {id: class.id})},
+        {label: 'Épreuves', href: path('app_teacher_class_exams', {id: class.id})},
+        {label: session.title, href: path('app_exam', {id: session.id})},
+        {label: 'Supervision', href: path('app_exam_live', {id: session.id})},
+    ] %}
+    <twig:Px:PageHead title="Supervision · {{ session.title }}" :trail="exam_trail">
+        <twig:block name="badge">
+            <twig:Px:Badge :of="session.kind"/>
+            {% if session.closed %}<twig:Px:Badge tone="neutral">Close</twig:Px:Badge>{% elseif view.suspension %}<twig:Px:Badge tone="warning">Suspendue</twig:Px:Badge>{% endif %}
+        </twig:block>
+        <twig:block name="actions">
+            <twig:Px:Button variant="quiet" icon="file-text" href="{{ path('app_exam', {id: session.id}) }}">Fiche de l’épreuve</twig:Px:Button>
+            {% if counts.startable > 0 %}
+                <div class="px-cluster" data-controller="confirm-bar">
+                    <div class="px-cluster" data-confirm-bar-target="actions">
+                        <twig:Px:Button variant="primary" icon="play" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Démarrer l’épreuve</twig:Px:Button>
+                    </div>
+                    <form class="px-confirmbar" method="post" action="{{ path('app_exam_start', {id: session.id}) }}" role="alertdialog" aria-labelledby="exam-live-start-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                        <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+                        <input type="hidden" name="from" value="live">
+                        <p id="exam-live-start-text">Démarrer l’épreuve pour {{ counts.startable }} candidat{{ counts.startable > 1 ? 's' : '' }} ? Leur temps commence maintenant.</p>
+                        <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                        <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Démarrer</twig:Px:Button>
+                    </form>
+                </div>
+            {% endif %}
+            {% if view.suspension %}
+                <form method="post" action="{{ path('app_exam_resume', {id: session.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+                    <twig:Px:Button type="submit" variant="primary" icon="play">Reprendre</twig:Px:Button>
+                </form>
+            {% elseif view.suspendable %}
+                <div class="px-cluster" data-controller="confirm-bar">
+                    <div class="px-cluster" data-confirm-bar-target="actions">
+                        <twig:Px:Button icon="pause" data-action="confirm-bar#open">Suspendre</twig:Px:Button>
+                    </div>
+                    <form class="px-confirmbar" method="post" action="{{ path('app_exam_suspend', {id: session.id}) }}" role="alertdialog" aria-labelledby="exam-suspend-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                        <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+                        <p id="exam-suspend-text">Suspendre l’épreuve pour {{ counts.running }} candidat{{ counts.running > 1 ? 's' : '' }} ? Leur temps s’arrête jusqu’à la reprise.</p>
+                        <input type="text" class="px-input" name="reason" required maxlength="200" autocomplete="off" placeholder="Motif (obligatoire)" aria-label="Motif de la suspension" data-confirm-bar-target="confirm">
+                        <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                        <twig:Px:Button type="submit" variant="primary">Suspendre</twig:Px:Button>
+                    </form>
+                </div>
+            {% endif %}
+            {% if view.closable %}
+                <div class="px-cluster" data-controller="confirm-bar">
+                    <div class="px-cluster" data-confirm-bar-target="actions">
+                        <twig:Px:Button icon="lock" data-action="confirm-bar#open">Clore l’épreuve</twig:Px:Button>
+                    </div>
+                    {% set never = view.rows|filter(r => r.time.waiting and not r.absent)|length %}
+                    <form class="px-confirmbar" method="post" action="{{ path('app_exam_close', {id: session.id}) }}" role="alertdialog" aria-labelledby="exam-close-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                        <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+                        <p id="exam-close-text">Clore l’épreuve ?{% if never > 0 %} {{ never }} candidat{{ never > 1 ? 's' : '' }} jamais démarré{{ never > 1 ? 's' : '' }} {{ never > 1 ? 'seront notés absents' : 'sera noté absent' }}.{% endif %} Plus personne n’y commencera.</p>
+                        <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                        <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Clore</twig:Px:Button>
+                    </form>
+                </div>
+            {% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% set live_url = exam_live_url(session) %}
+    {% if live_url %}<div hidden data-controller="dossier-live" data-dossier-live-url-value="{{ live_url }}"></div>{% endif %}
+
+    <turbo-frame id="exam-live" target="_top" class="px-stack">
+        <div hidden data-controller="live-frame" data-live-frame-frame-value="exam-live" data-live-frame-events-value="{{ ['exam']|json_encode }}" data-live-frame-poll-value="30000" data-live-frame-delay-value="1000"></div>
+
+        {% if view.suspension %}
+            <twig:Px:Alert tone="warning" title="Épreuve suspendue depuis {{ view.suspension.startedAt|clock }}">Motif : {{ view.suspension.reason }}. Le temps de chaque candidat est arrêté et rien ne s’enregistre dans les dossiers ; à la reprise, chaque échéance recule d’autant.</twig:Px:Alert>
+        {% endif %}
+
+        <div class="px-kpis" aria-live="polite">
+            {% set ready_copies = view.rows|filter(r => r.candidate.dossier is not null)|length %}
+            <twig:Px:Kpi label="Candidats" value="{{ view.rows|length }}" note="{{ ready_copies == view.rows|length ? 'toutes les copies sont prêtes' : ready_copies ~ ' copie' ~ (ready_copies > 1 ? 's' : '') ~ ' prête' ~ (ready_copies > 1 ? 's' : '') }}"/>
+            <twig:Px:Kpi label="Connectés" value="{{ counts.connected }}" note="page ouverte depuis moins de 90 s"/>
+            <twig:Px:Kpi label="En cours" value="{{ counts.running }}" note="{{ view.suspension ? 'temps arrêté par la suspension' : 'temps qui court' }}"/>
+            <twig:Px:Kpi label="Terminés" value="{{ counts.finished }}" note="rendu ou temps écoulé" state="{{ counts.finished > 0 ? 'ok' : null }}"/>
+        </div>
+
+        <twig:Px:Card :flush="true" title="Candidats" meta="sujet « {{ session.mission.title }} » · sans indication de conformité : le travail se lit à la correction">
+            <twig:Px:Table caption="Présence et temps de chaque candidat" :rows="true">
+                <thead><tr>
+                    <th scope="col">Candidat</th>
+                    <th scope="col">Copie</th>
+                    <th scope="col">Présence</th>
+                    <th scope="col" class="px-u-right">Départ</th>
+                    <th scope="col" class="px-u-right">Majoration</th>
+                    <th scope="col" class="px-u-right">Prolongations</th>
+                    <th scope="col" class="px-u-right">Fin prévue</th>
+                    <th scope="col" class="px-u-right">Temps restant</th>
+                    <th scope="col">État</th>
+                    <th scope="col"><span class="px-u-sr-only">Actions</span></th>
+                </tr></thead>
+                <tbody>
+                    {% for row in view.rows %}
+                        {% set candidate = row.candidate %}
+                        {% set time = row.time %}
+                        <tr data-rows-target="row" id="exam-candidate-{{ candidate.id }}">
+                            <td class="px-u-fill px-u-nowrap">{{ candidate.student.sortName }}</td>
+                            <td>{% if candidate.copy.state.value == 'failed' %}<twig:Px:Badge :of="candidate.copy.state" full="En échec : {{ candidate.copy.failure }}"/>{% else %}<twig:Px:Badge :of="candidate.copy.state"/>{% endif %}</td>
+                            <td class="px-u-nowrap"><twig:Px:Badge :tone="row.presence.state.badgeTone">{{ row.presence.text|capitalize }}</twig:Px:Badge></td>
+                            <td class="px-u-num">{{ candidate.startedAt ? candidate.startedAt|clock : '—' }}</td>
+                            <td class="px-u-num">{{ candidate.extraTimePercent ? '+ ' ~ candidate.extraTimePercent ~ ' %' : '—' }}</td>
+                            <td class="px-u-num">{{ candidate.extensionMinutes ? '+ ' ~ candidate.extensionMinutes|duration : '—' }}</td>
+                            <td class="px-u-num">{{ time.deadline and not time.submitted ? date(time.deadline)|clock : '—' }}</td>
+                            <td class="px-u-num">{{ time.underWay ? time.remainingSeconds|exam_remaining : '—' }}</td>
+                            <td class="px-u-nowrap">
+                                {% if row.absent %}<twig:Px:Badge tone="neutral">Absent</twig:Px:Badge>
+                                {% elseif time.finished %}<twig:Px:Badge tone="success">{{ time.submitted ? 'Rendu à ' ~ date(time.endedAt)|clock : 'Temps écoulé' }}</twig:Px:Badge>
+                                {% else %}<twig:Px:Badge :of="time.state"/>{% endif %}
+                            </td>
+                            <td class="px-u-right px-u-nowrap">
+                                <span class="px-exam-actions">
+                                    {% if row.startable %}
+                                        <form method="post" action="{{ path('app_exam_candidate_start', {id: session.id, candidate: candidate.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('exam-' ~ session.id) }}">
+                                            <input type="hidden" name="from" value="live">
+                                            <twig:Px:Button type="submit" size="sm" icon="play">Démarrer</twig:Px:Button>
+                                        </form>
+                                    {% endif %}
+                                    {% if time.underWay %}
+                                        {% if row.lostMinutes %}
+                                            <twig:Px:Button size="sm" variant="primary" icon="rotate-ccw" data-px-open="exam-lost-{{ candidate.id }}" title="Rendre le temps perdu lors d’une coupure">Rendre {{ row.lostMinutes|duration }} perdues</twig:Px:Button>
+                                        {% endif %}
+                                        <twig:Px:IconButton icon="plus" label="Ajouter du temps à {{ candidate.student.displayName }}" size="sm" data-px-open="exam-extend-{{ candidate.id }}"/>
+                                    {% endif %}
+                                </span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        </twig:Px:Card>
+
+        {% for row in view.rows|filter(r => r.time.underWay) %}
+            <twig:Px:Dialog id="exam-extend-{{ row.candidate.id }}" title="Ajouter du temps à {{ row.candidate.student.displayName }}" src="{{ path('app_exam_extend', {id: session.id, candidate: row.candidate.id}) }}"/>
+            {% if row.lostMinutes %}
+                <twig:Px:Dialog id="exam-lost-{{ row.candidate.id }}" title="Rendre le temps perdu à {{ row.candidate.student.displayName }}" src="{{ path('app_exam_extend', {id: session.id, candidate: row.candidate.id, lost: 1}) }}"/>
+            {% endif %}
+        {% endfor %}
+    </turbo-frame>
+{% endblock %}
+
+{% block facts %}<span>{{ class.label }}</span><span>{{ session.kind.label }} · <b>{{ view.rows|length }}</b> {{ view.rows|length > 1 ? 'candidats' : 'candidat' }}</span><span class="px-statusbar__live is-down" data-controller="live-status" data-live-status-frame-value="exam-live">Direct interrompu · actualisé à l’instant</span>{% endblock %}

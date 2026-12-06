@@ -1381,10 +1381,16 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   restore points tab nor Ctrl K entry). Every door that acts on a candidate's dossier once started asks `ExamLocks`
   (`refusal()`, `sessionRefusal()`, `distributionRefusal()`, the sentences `STARTED` / `SESSION_STARTED`): restore points,
   restorations, batch reset, date moves, distribution date and withdrawal, erasing, impersonation (`ImpersonationRule`);
-  comments and pièces never reach an exam; Classe › Suivi of an exam leads to the exam's sheet. `ExamFrozenRoutesTest`
+  comments and pièces never reach an exam; Classe › Suivi of an exam leads to its supervision. `ExamFrozenRoutesTest`
   walks every writing route carrying `{dossier}` on a frozen exam dossier: a new route is covered without being named.
   Tests prepare an exam with `Tests\Support\PreparesExam`. A door reached after the entity manager was cleared reads the
   lock by scalar query (`hasStartedInDossier()`), never by loading the session, which would re-manage a detached one.
+- **Conducting it** (step 6.1d): `/teacher/exams/{id}/live` (`ExamSupervision`, a fixed number of queries, never the
+  candidates' work) redrawn on `ExamLive::topic()` and every 30 s. The candidate's state request notes presence
+  (`ExamCandidates::notePresence()`, conditional UPDATE, one write per 25 s); `ExamPresence` (pure) reads it and the
+  resumptions - a silence of more than 90 s of the candidate's own time, journalled, offered back until an extension.
+  `ExamSessions::extend()` / `suspend()` / `resume()` / `close()` are the doors (reason required; closing writes the never
+  started absent and deletes nothing).
 
 ## Référentiel and assistance levels (built at step 2.8)
 

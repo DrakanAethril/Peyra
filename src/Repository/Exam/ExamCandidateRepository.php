@@ -11,6 +11,7 @@ use App\Entity\Exam\ExamSession;
 use App\Entity\Identity\User;
 use App\Enum\Dossier\DistributionCopyState;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /** @extends ServiceEntityRepository<ExamCandidate> */
@@ -83,6 +84,23 @@ final class ExamCandidateRepository extends ServiceEntityRepository
             ->andWhere('c.settledAt IS NULL')
             ->andWhere('copy.dossier IS NOT NULL')
             ->getQuery()->getResult();
+    }
+
+    /**
+     * Notes that the candidate's page was seen at `$now` (lot 6, step 6.1d) - its first sighting kept -
+     * unless it was noted since `$since`: one conditional UPDATE, so two tabs asking at once write once.
+     * Answers whether this call wrote. Called by ExamCandidates::notePresence() alone.
+     */
+    public function noteSeen(ExamCandidate $candidate, \DateTimeImmutable $now, \DateTimeImmutable $since): bool
+    {
+        return 1 === $this->getEntityManager()->createQuery(
+            'UPDATE '.ExamCandidate::class.' c SET c.lastSeenAt = :now, c.firstSeenAt = COALESCE(c.firstSeenAt, :now)
+             WHERE c.id = :id AND (c.lastSeenAt IS NULL OR c.lastSeenAt < :since)'
+        )
+            ->setParameter('now', $now, Types::DATETIME_IMMUTABLE)
+            ->setParameter('since', $since, Types::DATETIME_IMMUTABLE)
+            ->setParameter('id', $candidate->getId())
+            ->execute();
     }
 
     /** Whether the dossier's candidate has started - a scalar read: no entity enters the unit of work. */

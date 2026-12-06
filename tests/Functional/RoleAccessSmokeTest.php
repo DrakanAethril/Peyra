@@ -800,7 +800,8 @@ final class RoleAccessSmokeTest extends WebTestCase
             $client->getContainer()->get(DistributionRunner::class)->make($copyId, $now);
         }
         $entityManager->clear();
-        $dossierId = (int) $client->getContainer()->get(ExamCandidateRepository::class)->findBySession($entityManager->find(ExamSession::class, $id) ?? throw new \LogicException('Prepared.'))[0]->getDossier()?->getId();
+        $candidate = $client->getContainer()->get(ExamCandidateRepository::class)->findBySession($entityManager->find(ExamSession::class, $id) ?? throw new \LogicException('Prepared.'))[0];
+        $dossierId = (int) $candidate->getDossier()?->getId();
 
         $author = ['student' => 404, 'teacher' => 200, 'admin' => 404, 'refused' => 302];
         $table = [
@@ -810,6 +811,8 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/d/'.$dossierId.'/exam/state' => ['student' => 200, 'teacher' => 200, 'admin' => 404, 'refused' => 302],
             '/teacher/exams/'.$id => $author,
             '/teacher/exams/'.$id.'/delete' => $author,
+            '/teacher/exams/'.$id.'/live' => $author,
+            '/teacher/exams/'.$id.'/candidates/'.$candidate->getId().'/extend' => $author,
             '/teacher/classes/'.$cg1->getId().'/exams' => ['student' => 404, 'teacher' => 200, 'admin' => 200, 'refused' => 302],
             '/teacher/library/distributions/'.$session->getDistribution()->getId() => $author,
             // An exam's distribution is withdrawn with its exam only: the screen sends back.

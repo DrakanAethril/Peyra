@@ -7,10 +7,12 @@ namespace App\Twig;
 use App\Entity\Accounting\FecImportJob;
 use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\Dossier;
+use App\Entity\Exam\ExamSession;
 use App\Entity\Mission\MissionAssignment;
 use App\Service\Accounting\Fec\Import\FecImportLive;
 use App\Service\Dossier\Distribution\DistributionLive;
 use App\Service\Dossier\DossierLive;
+use App\Service\Exam\ExamLive;
 use App\Service\Mission\Follow\MissionFollowLive;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -70,6 +72,15 @@ final readonly class DossierLiveExtension
         $id = $assignment->getId();
 
         return null === $id ? null : $this->subscribe(MissionFollowLive::topic($id), 'mission follow-up', $id);
+    }
+
+    /** An exam's supervision (step 6.1d), drawn for its author only (ExamSessionVoter). */
+    #[AsTwigFunction('exam_live_url')]
+    public function examUrl(ExamSession $session): ?string
+    {
+        $id = $session->getId();
+
+        return null === $id ? null : $this->subscribe(ExamLive::topic($id), 'exam supervision', $id);
     }
 
     private function subscribe(string $topic, string $what, int $id): ?string

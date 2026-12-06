@@ -135,6 +135,33 @@ class ExamSession
         $this->productions = array_map(static fn (ExamProduction $production): string => $production->value, $settings->productions);
     }
 
+    /** Closed, once (ExamSessions::close()). */
+    public function close(\DateTimeImmutable $at): void
+    {
+        $this->closedAt ??= $at;
+    }
+
+    /** A suspension of the session, kept in the collection every candidate's clock reads (ExamSuspension's constructor). */
+    public function recordSuspension(ExamSuspension $suspension): void
+    {
+        if ($suspension->getSession() !== $this) {
+            throw new \LogicException('A suspension is its session’s.');
+        }
+        $this->suspensions->add($suspension);
+    }
+
+    /** The suspension that holds the session now, if any. */
+    public function openSuspension(): ?ExamSuspension
+    {
+        foreach ($this->suspensions as $suspension) {
+            if ($suspension->isOpen()) {
+                return $suspension;
+            }
+        }
+
+        return null;
+    }
+
     public function settings(): ExamSettings
     {
         return new ExamSettings($this->kind, $this->title, $this->durationMinutes, $this->scheduledAt, $this->assistanceLevel, $this->behaviour, $this->allowedDocuments, $this->getProductions());

@@ -22,7 +22,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * A candidate's exam screens, through their dossier (lot 6, step 6.1b; design-ux.md § 4.11): the waiting
  * page before their start - the exam, their time, the documents allowed, neither the statement nor the
- * dossier -, the state the pages read again (time left on the server's clock), and « Rendre mon travail ».
+ * dossier -, the state the pages read again (time left on the server's clock, and their presence noted),
+ * and « Rendre mon travail ».
  * ExamGate lets these three through whatever the time; every other route of the dossier answers by it.
  */
 #[Route('/d/{dossier}/exam', requirements: ['dossier' => '\d+'])]
@@ -39,12 +40,19 @@ final class ExamCandidateController extends AbstractController
         return $this->render('exam/waiting.html.twig', ['dossier' => $dossier, 'exam' => $lock]);
     }
 
-    /** The candidate's time, for the pages that count it down (and what the deadline decided, written once). */
+    /**
+     * The candidate's time, for the pages that count it down (and what the deadline decided, written once).
+     * Asked by the candidate's own page, it notes their presence (step 6.1d) - never somebody else's asking,
+     * nor somebody inside their account.
+     */
     #[Route('/state', name: 'app_exam_state', methods: ['GET'])]
-    public function state(Dossier $dossier, ExamLocks $exams, ExamSettlements $settlements, ClockInterface $clock): JsonResponse
+    public function state(Dossier $dossier, ExamLocks $exams, ExamSettlements $settlements, ExamCandidates $candidates, ClockInterface $clock): JsonResponse
     {
         $now = $clock->now();
         $lock = $this->lock($dossier, $exams, $clock);
+        if (!$this->isGranted('IS_IMPERSONATOR') && $lock->isCandidate($this->getUser())) {
+            $candidates->notePresence($lock->candidate, $now);
+        }
         if ($lock->time->isFinished() && null === $lock->candidate->getSettledAt()) {
             $settlements->settle($lock->session(), $now);
         }

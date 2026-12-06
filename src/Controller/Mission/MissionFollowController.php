@@ -58,8 +58,8 @@ final class MissionFollowController extends AbstractController
         $assignment = $this->assignment($id, $assignments);
         $exam = $exams->examOf($assignment);
         if (null !== $exam) {
-            // An exam is followed from its own sheet (lot 6, step 6.1c), without its tasks nor entries.
-            return $this->redirectToRoute('app_exam', ['id' => $exam->getId()]);
+            // An exam is followed by its supervision (lot 6, step 6.1d), without its tasks nor entries.
+            return $this->redirectToRoute('app_exam_live', ['id' => $exam->getId()]);
         }
         $now = $clock->now();
         $view = $board->read($assignment, $now);
@@ -154,7 +154,7 @@ final class MissionFollowController extends AbstractController
         if (null !== $exam) {
             $this->addFlash('status', MissionComments::EXAM);
 
-            return $this->redirectToRoute('app_exam', ['id' => $exam->getId()], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('app_exam_live', ['id' => $exam->getId()], Response::HTTP_SEE_OTHER);
         }
         $copy = null;
         foreach ($copies->findByDistribution($assignment->getDistribution()) as $one) {
