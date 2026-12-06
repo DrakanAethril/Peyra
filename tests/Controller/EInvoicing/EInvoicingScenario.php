@@ -11,10 +11,12 @@ use App\Entity\Identity\User;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\EInvoicing\CompanySize;
+use App\Enum\Mission\MissionTaskCheck;
 use App\Repository\Identity\SchoolYearRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\DossierDates;
+use App\Service\Mission\Play\MissionDetections;
 use App\Service\Regulatory\RegulatorySync;
 use App\Tests\Support\BuildsLedger;
 use App\Tests\Support\BuildsSchool;
@@ -25,7 +27,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 /**
  * The scene of the electronic invoices' functional tests (steps 6.3d, 6.3e): Inès' dossier, its plan and
  * ledger, C0019 as a professional with a SIREN, the dossier issuing since 01/03/2026, level G; a validated
- * invoice, its deposit, the student's level, a count of rows.
+ * invoice, its deposit, the student's level, a count of rows, whether a mission's task ticks (step 6.3j1).
  */
 trait EInvoicingScenario
 {
@@ -133,6 +135,14 @@ trait EInvoicingScenario
         $context->leave();
 
         return $count;
+    }
+
+    /** Whether a mission's task with that check ticks on the dossier (step 6.3j1). */
+    private function detected(KernelBrowser $client, Dossier $dossier, MissionTaskCheck $check): bool
+    {
+        $container = $client->getContainer();
+
+        return $container->get(DossierContext::class)->within($dossier, static fn (): bool => $container->get(MissionDetections::class)->of($dossier, [$check])[$check->value] ?? false);
     }
 
     /** The dossier enters the e-reporting on 01/03/2026 (Réglages), issuing from the same day. */

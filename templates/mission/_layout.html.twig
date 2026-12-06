@@ -31,9 +31,12 @@
         {label: 'Corrigé', href: path('app_mission_answer_key', {id: mission.id}), current: mission_tab == 'answer_key'},
         {label: 'Référentiel', href: path('app_mission_referential', {id: mission.id}), current: mission_tab == 'referential'},
         {label: 'Réglages', href: path('app_mission_settings', {id: mission.id}), current: mission_tab == 'settings'},
+        {label: 'Facture électronique', href: path('app_mission_einvoicing', {id: mission.id}), current: mission_tab == 'einvoicing'},
         {label: 'Distributions', href: path('app_mission_assignments', {id: mission.id}), current: mission_tab == 'assignments'},
     ] %}
     {% if mission.onSage %}
+        {# A mission played on Sage plays nothing of the reform in Peyra (step 6.3j1). #}
+        {% set mission_tabs = mission_tabs|filter(tab => tab.label != 'Facture électronique') %}
         {% set mission_tabs = mission_tabs|slice(0, 5)|merge([{label: 'Correspondances Sage', href: path('app_mission_sage_matches', {id: mission.id}), current: mission_tab == 'sage'}])|merge(mission_tabs|slice(5)) %}
     {% endif %}
     <twig:Px:Tabs label="Mission" :tabs="mission_tabs"/>

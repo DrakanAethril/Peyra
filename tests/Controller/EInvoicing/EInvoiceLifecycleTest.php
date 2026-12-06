@@ -23,6 +23,7 @@ use App\Enum\Dossier\DistributionMode;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\EInvoicing\LifecycleStatus;
 use App\Enum\Identity\ClassLevel;
+use App\Enum\Mission\MissionTaskCheck;
 use App\Enum\ThirdParty\PaymentMethod;
 use App\Service\Banking\Payment\PaymentRequest;
 use App\Service\Banking\Payment\Payments;
@@ -124,6 +125,7 @@ final class EInvoiceLifecycleTest extends WebTestCase
         self::assertSelectorTextContains('table', 'À annuler par un avoir');
         $client->request('GET', $fiche);
         self::assertSelectorTextContains('body', 'À annuler par un avoir');
+        self::assertFalse($this->detected($client, $dossier, MissionTaskCheck::EInvoiceCancelled));
         $client->submit($client->getCrawler()->filter('form[action$="/cancel"]')->form());
         self::assertResponseRedirects();
         $client->followRedirect();
@@ -150,6 +152,7 @@ final class EInvoiceLifecycleTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Aucune facture à ce filtre');
         $client->request('GET', $page);
         self::assertSelectorTextContains('body', 'Annulée dans les comptes par l’avoir d’annulation');
+        self::assertTrue($this->detected($client, $dossier, MissionTaskCheck::EInvoiceCancelled), 'the task « annuler la facture refusée » ticks');
     }
 
     public function testACollectionIsProposedOnReceiptsAndRefusedOnTheDebits(): void
@@ -176,6 +179,7 @@ final class EInvoiceLifecycleTest extends WebTestCase
         $form = $crawler->filter('form[action$="/collect"]')->form();
         self::assertSame('2026-03-12', $form->get('paidOn')->getValue(), 'proposed at G from the payment allocated');
         self::assertSame('50000', $form->get('collected-0')->getValue());
+        self::assertFalse($this->detected($client, $dossier, MissionTaskCheck::EInvoiceCollected));
         $client->submit($form);
         $client->followRedirect();
         self::assertSelectorTextContains('body', 'Statut 212 Encaissée transmis');
@@ -183,6 +187,7 @@ final class EInvoiceLifecycleTest extends WebTestCase
         self::assertSelectorNotExists('form[action$="/collect"] input[name="collected-0"][value="50000"]');
         $client->request('GET', '/d/'.$dossier->getId().'/documents/einvoices/issued?todo=1');
         self::assertSelectorTextContains('body', 'Aucune facture à ce filtre');
+        self::assertTrue($this->detected($client, $dossier, MissionTaskCheck::EInvoiceCollected), 'the task « déclarer l’encaissement » ticks');
 
         $crawler = $client->request('GET', '/d/'.$dossier->getId().'/documents/platform/issued/FV-2026-0002');
         $form = $crawler->filter('form[action$="/collect"]')->form();

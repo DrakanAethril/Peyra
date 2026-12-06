@@ -38,4 +38,32 @@ final class EInvoiceResponseDeliveryRepository extends ServiceEntityRepository
 
         return $keys;
     }
+
+    /**
+     * What the platform did with a mission's responses in several dossiers (inside a context across them, step
+     * 6.3j1): each delivery with its invoice and the status it wrote, in the order handled.
+     *
+     * @param list<Dossier> $dossiers
+     * @param list<string>  $keys
+     *
+     * @return list<EInvoiceResponseDelivery>
+     */
+    public function findOfDossiers(array $dossiers, array $keys): array
+    {
+        if ([] === $dossiers || [] === $keys) {
+            return [];
+        }
+
+        /* @var list<EInvoiceResponseDelivery> */
+        return $this->createQueryBuilder('d')
+            ->addSelect('e')
+            ->join('d.einvoice', 'e')
+            ->where('d.dossier IN (:dossiers)')
+            ->andWhere('d.responseKey IN (:keys)')
+            ->setParameter('dossiers', $dossiers)
+            ->setParameter('keys', $keys)
+            ->orderBy('d.handledOn', 'ASC')->addOrderBy('d.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }
