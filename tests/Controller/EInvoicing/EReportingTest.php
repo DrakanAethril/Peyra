@@ -11,6 +11,7 @@ use App\Entity\EInvoicing\EReportingPreparation;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Document\DocumentType;
+use App\Enum\Mission\MissionTaskCheck;
 use App\Enum\ThirdParty\ThirdPartyKind;
 use App\Repository\Accounting\AccountRepository;
 use App\Service\Document\VatLine;
@@ -89,6 +90,7 @@ final class EReportingTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextContains('.px-alert', '301 Rejetée');
         self::assertSelectorTextContains('.px-portal__faults', 'REJ_PER');
+        self::assertFalse($this->detected($client, $dossier, MissionTaskCheck::EReportingFiled), 'rejected, not filed');
 
         // After the deadline (30/03), at G: 300, late.
         $this->level($client, $ines, AssistanceLevel::Guided);
@@ -113,6 +115,7 @@ final class EReportingTest extends WebTestCase
         $this->level($client, $ines, AssistanceLevel::None);
         $client->request('POST', $base.'/transactions/2026-03-11/filing', ['_token' => $form->get('_token')->getValue()]);
         self::assertResponseRedirects($base.'/filings/ER-2026-000003');
+        self::assertTrue($this->detected($client, $dossier, MissionTaskCheck::EReportingFiled), 'the period was filed again and accepted');
         self::assertSame(3, $this->rows($client, $dossier, EReportingFiling::class));
         self::assertSame(1, $this->rows($client, $dossier, EReportingPreparation::class));
 

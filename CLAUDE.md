@@ -1731,7 +1731,7 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   208), `collect()` (212: `REJ_RG` unless `isVatOnReceipts()`, `REJ_ENCAISSEMENT` past a rate's total; `PaymentByRate`, pure,
   splits a payment by rate), `respondAsBuyer()` (a teacher in a student's dossier, `DossierVoter::SET_DATE`, emitter
   « Enseignant », `postedBy` signs it), each under a lock on the invoice's row. **The customers' answers a mission programs**
-  (`Mission::$customerResponses`, `CustomerResponse`; screen at 6.3j) are written by `deliverDueResponses()` at the deposit
+  (`Mission::$customerResponses`, `CustomerResponse`; screen at 6.3j1) are written by `deliverDueResponses()` at the deposit
   and at every `DossierDates::move()`: `CustomerResponseSchedule` (pure) says which are due, on invoices (type Invoice) deposited
   since the mission was given (`EInvoice::$depositedAt`, real time) and accepted; each key once per invoice
   (`EInvoiceResponseDelivery`, UNIQUE); an answer the cycle refuses is set aside **in that journal only, never in the audit
@@ -1769,6 +1769,13 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   Never transactions and payments in one filing. A teacher compares a filing to the documents (`EReportingComparison`,
   `…/filings/{number}/comparison`, a student 404s); Classe › Déclarations has an E-reporting card (`ClassEReporting`).
   Inside `<twig:Px:Table>`, `rows` is the component's own property: pass a page's lines under another name.
+- **What the mission sets** (6.3j1): Mission › Facture électronique (`app_mission_einvoicing`, author only, hidden on a
+  Sage mission) edits `Mission::$customerResponses` through `MissionSheet::respondAsCustomers()` (rules in
+  `MissionRules::customerResponses()`; a key kept so what the platform wrote follows it), shows per answer the platform's
+  journal over the given copies (`CustomerResponseJournal`: written, set aside and why), the template's Factur-X arrivals and a
+  reminder of its settings. Five `MissionTaskCheck`s (`einvoice_deposited`, `_cancelled`, `_collected`, `_answered`,
+  `ereporting_filed`) tick through `EInvoicingDetections` (grouped queries) over `EInvoicingTaskRules` (pure): « fait » means
+  every thing awaiting the gesture had it, and at least one.
 
 ## Teachers' help (built at step 7.1)
 

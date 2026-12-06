@@ -26,8 +26,8 @@ use PHPUnit\Framework\TestCase;
  *
  * The customers' answers a mission programs (lot 6, step 6.3e) - CustomerResponse, the schedule that makes them
  * due, the platform's journal of what it did with them - are read by the mission, the platform's door that
- * writes them and that journal alone: a student sees the statuses written, never what is still to come, nor an
- * answer set aside.
+ * writes them and that journal alone - read by the mission's author on Mission › Facture électronique (step 6.3j1): a
+ * student sees the statuses written, never what is still to come, nor an answer set aside.
  */
 final class AnswerKeyStaysHomeTest extends TestCase
 {
@@ -126,6 +126,9 @@ final class AnswerKeyStaysHomeTest extends TestCase
         'src/Service/EInvoicing/Platform/EInvoicePlatform.php',
         'src/Entity/EInvoicing/EInvoiceResponseDelivery.php',
         'src/Repository/EInvoicing/EInvoiceResponseDeliveryRepository.php',
+        // Mission › Facture électronique (step 6.3j1): the mission's author sets them and reads the platform's journal.
+        'src/Controller/Mission/MissionEInvoicingController.php',
+        'src/Service/EInvoicing/Platform/CustomerResponseJournal.php',
     ];
 
     private const string RESPONSES_NAMES = '/\b(getCustomerResponses|respondAsCustomers|CustomerResponse|CustomerResponseSchedule|DueResponse|EInvoiceResponseDelivery|EInvoiceResponseDeliveryRepository)\b|\.customerResponses\b/';

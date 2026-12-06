@@ -19,14 +19,16 @@ use Doctrine\ORM\EntityManagerInterface;
  * What the dossier itself says of the tasks it can tick (step 2.9b, MissionTaskCheck): every pièce
  * that has arrived is posted or discarded (and one has arrived), no entry left in the brouillard,
  * every bank statement reconciled (and one imported), a query of the Requêteur SQL joined to the
- * task (step 5.6: by task, `query:<key>`). One grouped count each, asked only for the
+ * task (step 5.6: by task, `query:<key>`), the e-invoicing gestures (step 6.3j1, EInvoicingDetections). One grouped count each, asked only for the
  * checks the mission uses - for one dossier (of(), in its context) or for a class's dossiers at
  * once (forDossiers(), step 2.10, in a context across them).
  */
 final readonly class MissionDetections
 {
-    public function __construct(private EntityManagerInterface $entityManager)
-    {
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private EInvoicingDetections $einvoicing,
+    ) {
     }
 
     /**
@@ -56,6 +58,12 @@ final readonly class MissionDetections
         $drafts = \in_array(MissionTaskCheck::Drafts->value, $wanted, true) ? $this->drafts($ids) : [];
         $statements = \in_array(MissionTaskCheck::Statements->value, $wanted, true) ? $this->statements($ids) : [];
         $joined = \in_array(MissionTaskCheck::Query->value, $wanted, true) ? $this->joinedQueries($ids) : [];
+        $einvoicing = array_values(array_filter(array_map(MissionTaskCheck::from(...), $wanted), static fn (MissionTaskCheck $check): bool => \in_array($check, EInvoicingDetections::CHECKS, true)));
+        $byId = [];
+        foreach ($dossiers as $dossier) {
+            $byId[(int) $dossier->getId()] = $dossier;
+        }
+        $einvoicingDetected = [] === $einvoicing ? [] : $this->einvoicing->of($byId, $einvoicing);
         $detected = [];
         foreach ($ids as $id) {
             foreach ($joined[$id] ?? [] as $key) {
@@ -68,6 +76,7 @@ final readonly class MissionDetections
                     MissionTaskCheck::Drafts => 0 === ($drafts[$id] ?? 0),
                     MissionTaskCheck::Statements => ($statements[$id] ?? [0, 0])[0] > 0 && 0 === ($statements[$id] ?? [0, 0])[1],
                     MissionTaskCheck::Query => [] !== ($joined[$id] ?? []),
+                    default => $einvoicingDetected[$id][$value] ?? false,
                 };
             }
         }

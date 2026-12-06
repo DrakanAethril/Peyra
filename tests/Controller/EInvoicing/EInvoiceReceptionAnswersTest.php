@@ -14,6 +14,7 @@ use App\Enum\Document\DocumentState;
 use App\Enum\Document\DocumentType;
 use App\Enum\EInvoicing\LifecycleStatus;
 use App\Enum\EInvoicing\StatusEmitter;
+use App\Enum\Mission\MissionTaskCheck;
 use App\Repository\Document\DocumentRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Document\Documents;
@@ -57,6 +58,7 @@ final class EInvoiceReceptionAnswersTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'FA-2611-0457');
         self::assertSelectorTextContains('main', 'Sans réponse');
+        self::assertFalse($this->detected($client, $dossier, MissionTaskCheck::EInvoiceAnswered));
         $client->request('GET', $base.'/einvoices/received?todo=1');
         self::assertSelectorTextContains('main', 'FA-2611-0457');
 
@@ -129,6 +131,7 @@ final class EInvoiceReceptionAnswersTest extends WebTestCase
             self::assertNull($platform->answer($einvoice, LifecycleStatus::PaymentSent, null, null, $ines));
             self::assertSame(LifecycleStatus::PaymentSent, $platform->latestOf($einvoice)?->getCode());
         });
+        self::assertTrue($this->detected($client, $dossier, MissionTaskCheck::EInvoiceAnswered), 'disputed: the task « répondre aux factures reçues » ticks');
     }
 
     public function testARefusalCarriesItsMotiveAndSetsThePieceAside(): void

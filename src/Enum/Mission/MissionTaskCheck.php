@@ -17,6 +17,12 @@ enum MissionTaskCheck: string
     case Statements = 'statements';
     /** A query of the Requêteur SQL joined to the task (step 5.6): the one the correction compares by its result. */
     case Query = 'query';
+    /** The e-invoicing tasks (lot 6, step 6.3j1, EInvoicingDetections): every thing awaiting the gesture had it, and there was one. */
+    case EInvoiceDeposited = 'einvoice_deposited';
+    case EInvoiceCancelled = 'einvoice_cancelled';
+    case EInvoiceCollected = 'einvoice_collected';
+    case EInvoiceAnswered = 'einvoice_answered';
+    case EReportingFiled = 'ereporting_filed';
 
     public function label(): string
     {
@@ -26,6 +32,11 @@ enum MissionTaskCheck: string
             self::Drafts => 'Le brouillard est vide : plus aucune écriture à valider',
             self::Statements => 'Tous les relevés bancaires sont rapprochés',
             self::Query => 'Une requête SQL est jointe à la tâche (Requêteur SQL)',
+            self::EInvoiceDeposited => 'Facture déposée sur la plateforme : toutes celles du champ de la facture électronique',
+            self::EInvoiceCancelled => 'Facture rejetée ou refusée annulée par un avoir',
+            self::EInvoiceCollected => 'Encaissement déclaré (statut 212) sur les factures à TVA sur les encaissements',
+            self::EInvoiceAnswered => 'Facture reçue traitée : approuvée, refusée ou en litige',
+            self::EReportingFiled => 'E-reporting déposé, aucun rejet laissé sans nouveau dépôt',
         };
     }
 
@@ -38,6 +49,11 @@ enum MissionTaskCheck: string
             self::Drafts => 'Cochée d’elle-même quand plus aucune écriture n’attend au brouillard.',
             self::Statements => 'Cochée d’elle-même quand tous les relevés sont rapprochés.',
             self::Query => 'Cochée d’elle-même quand une requête du Requêteur SQL est jointe à cette tâche.',
+            self::EInvoiceDeposited => 'Cochée d’elle-même quand toutes les factures émises depuis l’entrée dans la facture électronique, à des clients professionnels établis en France, sont déposées sur la plateforme.',
+            self::EInvoiceCancelled => 'Cochée d’elle-même quand chaque facture rejetée ou refusée par la plateforme est annulée par son avoir d’annulation.',
+            self::EInvoiceCollected => 'Cochée d’elle-même quand un encaissement est déclaré et qu’aucun règlement reçu ne reste à déclarer.',
+            self::EInvoiceAnswered => 'Cochée d’elle-même quand chaque facture reçue par la plateforme est approuvée, refusée ou mise en litige.',
+            self::EReportingFiled => 'Cochée d’elle-même quand une transmission d’e-reporting est déposée et qu’aucune période rejetée n’attend un nouveau dépôt.',
         };
     }
 
@@ -50,6 +66,9 @@ enum MissionTaskCheck: string
             self::Drafts => 'app_accounting_brouillard',
             self::Statements => 'app_bank_reconciliation',
             self::Query => 'app_sql_lab',
+            self::EInvoiceDeposited, self::EInvoiceCancelled, self::EInvoiceCollected => 'app_einvoices_issued',
+            self::EInvoiceAnswered => 'app_einvoices_received',
+            self::EReportingFiled => 'app_einvoices_ereporting',
         };
     }
 
@@ -62,6 +81,7 @@ enum MissionTaskCheck: string
             self::Drafts => MissionModule::Accounting,
             self::Statements => MissionModule::Bank,
             self::Query => null,
+            self::EInvoiceDeposited, self::EInvoiceCancelled, self::EInvoiceCollected, self::EInvoiceAnswered, self::EReportingFiled => MissionModule::Documents,
         };
     }
 }
