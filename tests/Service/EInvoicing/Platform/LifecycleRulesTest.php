@@ -83,6 +83,14 @@ final class LifecycleRulesTest extends TestCase
         self::assertSame('REJ_ENCAISSEMENT', LifecycleRules::collectionRefusal([], [], $totals)?->code);
     }
 
+    public function testACollectionIsDeclaredOnlyForVatOnReceipts(): void
+    {
+        self::assertNull(LifecycleRules::onReceiptsRefusal(true));
+        $refusal = LifecycleRules::onReceiptsRefusal(false);
+        self::assertSame('REJ_RG', $refusal?->code);
+        self::assertSame('La TVA de cette facture est exigible sur les débits : son encaissement ne se déclare pas.', $refusal->motive);
+    }
+
     private static function table(): LifecycleTable
     {
         return new LifecycleCodes(__DIR__.'/../../../../config/einvoicing/lifecycle.yaml')->table();

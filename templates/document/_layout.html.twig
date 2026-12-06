@@ -9,6 +9,6 @@
 {% block module_tabs %}
     <twig:Px:ModuleTabs label="Pièces" :tabs="[
         {label: 'Boîte de réception', href: path('app_documents', {dossier: dossier.id}), current: (documents_tab ?? 'inbox') == 'inbox'},
-        {label: 'Factures électroniques', href: path('app_einvoicing_settings', {dossier: dossier.id}), current: (documents_tab ?? 'inbox') == 'einvoices'},
+        {label: 'Factures électroniques', href: path('app_einvoices_issued', {dossier: dossier.id}), current: (documents_tab ?? 'inbox') == 'einvoices'},
     ]"/>
 {% endblock %}

@@ -290,7 +290,9 @@
         {% set einvoice = einvoice ?? null %}
         {% set einvoice_latest = einvoice_latest ?? null %}
         <twig:Px:Card title="Plateforme agréée" meta="Facture électronique (simulation : rien n’est transmis)">
-            {% if einvoice is null %}
+            {% if document.internalCancellation %}
+                <p><twig:Px:Badge tone="neutral" label="Avoir d’annulation : non transmis"/> Il annule dans les comptes la facture {{ document.source ? document.source.number : '' }}, refusée ou rejetée ; il ne se dépose pas sur la plateforme.</p>
+            {% elseif einvoice is null %}
                 <p class="px-u-muted">Pas encore déposée sur la plateforme{{ can_deposit ? ' : « Déposer sur la plateforme » (Ctrl Entrée).' : '.' }}</p>
             {% else %}
                 <dl class="px-facts">
@@ -300,7 +302,19 @@
                         <dt>État</dt><dd>Déposée le {{ einvoice.depositedOn|date_fr }}{% if einvoice_latest %} · <twig:Px:Badge :of="einvoice_latest.code"/>{% endif %}</dd>
                     {% endif %}
                     <dt>Flux</dt><dd><a class="px-link px-u-code" href="{{ path('app_einvoice_issued', {dossier: dossier.id, number: einvoice.number}) }}">{{ einvoice.flowNumber }}</a></dd>
+                    {% if einvoice_cancellation ?? null %}
+                        <dt>Annulation</dt><dd><a class="px-link" href="{{ path('app_sales_document', {dossier: dossier.id, side: side, id: einvoice_cancellation.id}) }}">{{ einvoice_cancellation.number ? 'Avoir d’annulation ' ~ einvoice_cancellation.number : 'Avoir d’annulation en brouillon' }}</a></dd>
+                    {% endif %}
                 </dl>
+                {% if einvoice_awaits_cancellation ?? false %}
+                    <twig:Px:Alert tone="warning" title="À annuler par un avoir">Facture {{ einvoice_latest.code.value == 213 ? 'rejetée par la plateforme' : 'refusée par le client' }} : elle s’annule dans les comptes par un avoir d’annulation, qui ne part pas sur la plateforme ; la facture corrigée prend un nouveau numéro.</twig:Px:Alert>
+                    {% if can_cancel ?? false %}
+                        <form method="post" action="{{ path('app_einvoice_issued_cancel', {dossier: dossier.id, number: einvoice.number}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('einvoice-cancel-' ~ einvoice.id) }}">
+                            <twig:Px:Button type="submit" icon="rotate-ccw">Établir l’avoir d’annulation</twig:Px:Button>
+                        </form>
+                    {% endif %}
+                {% endif %}
             {% endif %}
         </twig:Px:Card>
     {% endif %}

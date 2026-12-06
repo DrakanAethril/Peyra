@@ -23,7 +23,7 @@ use App\Service\Shared\Portal\PortalFault;
  *   that rate.
  *
  * A status refused is a PortalFault: REJ_INC (the coherence of the statuses), REJ_ENCAISSEMENT (the
- * amounts collected), the codes of the public portal's table of status rejections.
+ * amounts collected), REJ_RG (212 on an invoice whose VAT is due on the debit, step 6.3e), the codes of the public portal's table of status rejections.
  */
 final class LifecycleRules
 {
@@ -99,6 +99,19 @@ final class LifecycleRules
         }
 
         return null;
+    }
+
+    /**
+     * 212 Encaissée is declared only for an invoice whose VAT is due on receipt (FAQ 10.1, step 6.3e): never on
+     * one whose VAT is due on the debit - the supplier opted for the debits, or delivered goods.
+     */
+    public static function onReceiptsRefusal(bool $vatOnReceipts): ?PortalFault
+    {
+        return $vatOnReceipts ? null : new PortalFault(
+            'REJ_RG',
+            'La TVA de cette facture est exigible sur les débits : son encaissement ne se déclare pas.',
+            'Le statut « Encaissée » transmet les données de paiement des seules opérations dont la TVA est exigible à l’encaissement (prestations de services sans option pour les débits) ; pour les autres, la TVA est déclarée à la facturation.',
+        );
     }
 
     private static function incoherent(string $motive): PortalFault

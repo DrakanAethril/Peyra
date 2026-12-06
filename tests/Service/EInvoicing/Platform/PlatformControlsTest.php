@@ -34,6 +34,13 @@ final class PlatformControlsTest extends TestCase
         self::assertSame([], self::check(country: 'DE', duplicate: true)->faults);
     }
 
+    public function testAnInternalCancellationNeverLeaves(): void
+    {
+        $check = self::check(duplicate: true, internalCancellation: true);
+        self::assertSame('Un avoir d’annulation ne part pas sur la plateforme : il annule dans les comptes une facture refusée ou rejetée, sans flux vers l’administration.', $check->refusal);
+        self::assertSame([], $check->faults, 'Nothing else is looked at.');
+    }
+
     public function testNothingIsIssuedBeforeTheDossierEntersTheReform(): void
     {
         self::assertSame('Le dossier n’émet pas encore de factures électroniques : il y entre le 01/09/2027 (Pièces › Factures électroniques › Réglages).', self::check(issuingFrom: new \DateTimeImmutable('2027-09-01'))->refusal);
@@ -82,10 +89,11 @@ final class PlatformControlsTest extends TestCase
         array $ruleFaults = [],
         bool $buyerConnected = true,
         ?string $buyerSiren = '512904331',
+        bool $internalCancellation = false,
     ): PlatformCheck {
         $reasons = new LifecycleCodes(__DIR__.'/../../../../config/einvoicing/lifecycle.yaml')->rejectionReasons();
 
-        return PlatformControls::check($individual, $country, $issuingFrom, new \DateTimeImmutable('2026-11-30'), $duplicate, $schemaErrors, $ruleFaults, $buyerConnected, $buyerSiren, $reasons);
+        return PlatformControls::check($individual, $country, $issuingFrom, new \DateTimeImmutable('2026-11-30'), $duplicate, $schemaErrors, $ruleFaults, $buyerConnected, $buyerSiren, $reasons, $internalCancellation);
     }
 
     /** @return list<string> */

@@ -133,6 +133,7 @@ final readonly class MissionSheet
         $copy = new Mission($template, $author, $title, $source->getModules(), $source->getAssistanceLevel(), $source->getBehaviour(), $at);
         $copy->describe($title, $source->getStatement(), $source->getModules());
         $copy->setTasks($source->getTasks());
+        $copy->respondAsCustomers($source->getCustomerResponses());
         $copy->aimAt($source->getActivities());
         $copy->settle($source->getAssistanceLevel(), $source->getBehaviour(), $source->isGuidedEntryOpen());
         $copy->playOn($source->getTool());

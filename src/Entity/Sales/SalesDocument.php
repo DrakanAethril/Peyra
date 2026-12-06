@@ -131,6 +131,13 @@ class SalesDocument implements DossierOwned
     #[ORM\Column(nullable: true)]
     private ?bool $debitsOption = null;
 
+    /**
+     * An internal cancellation credit note (step 6.3e): it cancels in the books an invoice the platform rejected or
+     * its customer refused, and never goes to the platform; printed « Avoir d'annulation - non transmis ».
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $internalCancellation = false;
+
     /** The entry its posting wrote in the brouillard; null until then, or once that draft was deleted. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
@@ -279,6 +286,21 @@ class SalesDocument implements DossierOwned
         $this->refuseUnlessDraft();
         $this->operationCategory = $category;
         $this->deliveryAddress = $deliveryAddress?->toArray();
+    }
+
+    public function isInternalCancellation(): bool
+    {
+        return $this->internalCancellation;
+    }
+
+    /** SalesDocuments::cancel(): a draft credit note made from the invoice it cancels. */
+    public function markInternalCancellation(): void
+    {
+        $this->refuseUnlessDraft();
+        if (SalesDocumentType::CreditNote !== $this->type || null === $this->source) {
+            throw new \LogicException('An internal cancellation is a credit note made from its invoice.');
+        }
+        $this->internalCancellation = true;
     }
 
     public function getEntry(): ?Entry

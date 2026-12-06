@@ -440,6 +440,23 @@ final readonly class SalesDocuments
     }
 
     /**
+     * « Établir l'avoir d'annulation » (lot 6, step 6.3e): the total credit note of an invoice the platform
+     * rejected or its customer refused, made by transform() and marked internal - it goes to the books as any
+     * credit note once validated, and never to the platform. The caller (EInvoicePlatform) says when it is due.
+     */
+    public function cancel(SalesDocument $invoice, User|string $by): SalesDocument
+    {
+        if (SalesDocumentType::Invoice !== $invoice->getType()) {
+            throw new \LogicException('An invoice is cancelled by a credit note.');
+        }
+        $credit = $this->transform($invoice, SalesDocumentType::CreditNote, $by);
+        $credit->markInternalCancellation();
+        $credit->recordHistory('cancellation', $invoice->getDossier()->getDossierDate(), self::name($by), \sprintf('Avoir d’annulation de %s, non transmis à la plateforme', $invoice->getNumber() ?? ''));
+
+        return $credit;
+    }
+
+    /**
      * What the paper prints: the company, the customer as frozen at the validation (as they are now
      * for a draft), the document and its totals; the new mentions (step 6.3a) - the category of the
      * operation, the option for VAT on debits, the delivery address when it differs.

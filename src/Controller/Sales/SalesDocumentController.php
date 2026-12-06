@@ -34,6 +34,7 @@ use Brick\Math\BigDecimal;
 use Brick\Math\Exception\MathException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -213,13 +214,13 @@ final class SalesDocumentController extends AbstractController
      * nothing is kept and the motives come back on the fiche, explained at level G.
      */
     #[Route('/documents/{id}/deposit', name: 'app_sales_document_deposit', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function deposit(Dossier $dossier, string $side, int $id, Request $request, SalesDocumentRepository $repository, EInvoicePlatform $platform, #[CurrentUser] User $me): Response
+    public function deposit(Dossier $dossier, string $side, int $id, Request $request, SalesDocumentRepository $repository, EInvoicePlatform $platform, ClockInterface $clock, #[CurrentUser] User $me): Response
     {
         $document = $this->gesture($dossier, $side, $id, $request, $repository, 'VALIDATE', 'sales-deposit-');
         if (!self::depositable($document)) {
             throw new NotFoundHttpException('Only a validated invoicing document of a sale is deposited.');
         }
-        $outcome = $platform->deposit($document, $me);
+        $outcome = $platform->deposit($document, $me, $clock->now());
         $number = $document->getNumber() ?? '';
         if ($outcome->isDeposited() && null !== $outcome->einvoice) {
             $this->addFlash('status', \sprintf('Facture %s déposée sur la plateforme : flux %s.', $number, $outcome->einvoice->getFlowNumber()));
@@ -306,17 +307,24 @@ final class SalesDocumentController extends AbstractController
      * The fiche's part of the simulated platform (step 6.3d): the electronic invoice and its latest
      * status once deposited, whether it may be deposited, and whether the motives are explained.
      *
-     * @return array{einvoice: ?\App\Entity\EInvoicing\EInvoice, einvoice_latest: ?\App\Entity\EInvoicing\EInvoiceStatus, can_deposit: bool, platform_explained: bool}
+     * Step 6.3e adds the cancellation: an invoice refused or rejected awaits its internal credit note (« Établir
+     * l'avoir d'annulation », SALES_ENTER) or leads to it; the internal credit note itself never leaves.
+     *
+     * @return array{einvoice: ?\App\Entity\EInvoicing\EInvoice, einvoice_latest: ?\App\Entity\EInvoicing\EInvoiceStatus, can_deposit: bool, platform_explained: bool, einvoice_awaits_cancellation: bool, einvoice_cancellation: ?SalesDocument, can_cancel: bool}
      */
     private function platform(SalesDocument $document, EInvoicePlatform $platform, AssistanceLevels $levels): array
     {
         $einvoice = self::depositable($document) ? $platform->ofSalesDocument($document) : null;
+        $awaits = null !== $einvoice && $platform->awaitsCancellation($einvoice);
 
         return [
             'einvoice' => $einvoice,
             'einvoice_latest' => null === $einvoice ? null : $platform->latestOf($einvoice),
-            'can_deposit' => null === $einvoice && self::depositable($document) && $this->isGranted('SALES_VALIDATE', $document->getDossier()),
+            'can_deposit' => null === $einvoice && self::depositable($document) && !$document->isInternalCancellation() && $this->isGranted('SALES_VALIDATE', $document->getDossier()),
             'platform_explained' => Assistance::at($levels->for($document->getDossier()))->explainsPortalRejections(),
+            'einvoice_awaits_cancellation' => $awaits,
+            'einvoice_cancellation' => null === $einvoice ? null : $platform->cancellationOf($document),
+            'can_cancel' => $awaits && $this->isGranted('SALES_ENTER', $document->getDossier()),
         ];
     }
 

@@ -63,7 +63,7 @@
                 </div>
             </div>
             <div>
-                <h1 class="sd__title">{{ type.title }}</h1>
+                <h1 class="sd__title">{{ document.internalCancellation ? 'Avoir d’annulation - non transmis' : type.title }}</h1>
                 <dl class="sd__meta">
                     <dt>Numéro</dt><dd>{{ document.number ?? 'Brouillon' }}</dd>
                     <dt>Date</dt><dd>{{ document.date|date_fr }}</dd>

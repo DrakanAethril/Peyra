@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\EInvoicing\EInvoice;
 use App\Entity\Sales\SalesDocument;
 use App\Enum\EInvoicing\EInvoiceDirection;
+use App\Enum\Sales\SalesDocumentType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -31,6 +32,45 @@ final class EInvoiceRepository extends ServiceEntityRepository
     public function findIssued(Dossier $dossier, string $number): ?EInvoice
     {
         return $this->findOneBy(['dossier' => $dossier, 'direction' => EInvoiceDirection::Issued, 'number' => $number]);
+    }
+
+    /**
+     * The invoices (not the credit notes nor the deposit invoices) the dossier deposited since that real time, in the
+     * order they were deposited: what a mission's programmed customers' answers reach (step 6.3e).
+     *
+     * @return list<EInvoice>
+     */
+    public function findInvoicesDepositedSince(Dossier $dossier, \DateTimeImmutable $since): array
+    {
+        /* @var list<EInvoice> */
+        return $this->createQueryBuilder('e')
+            ->addSelect('d', 'c')
+            ->join('e.salesDocument', 'd')
+            ->join('d.customer', 'c')
+            ->where('e.dossier = :dossier')->setParameter('dossier', $dossier)
+            ->andWhere('e.direction = :issued')->setParameter('issued', EInvoiceDirection::Issued)
+            ->andWhere('d.type = :invoice')->setParameter('invoice', SalesDocumentType::Invoice)
+            ->andWhere('e.depositedAt >= :since')->setParameter('since', $since)
+            ->orderBy('e.id', 'ASC')
+            ->getQuery()->getResult();
+    }
+
+    /**
+     * Every invoice the dossier issued on the platform, its document and customer with it, in the order deposited.
+     *
+     * @return list<EInvoice>
+     */
+    public function findIssuedOf(Dossier $dossier): array
+    {
+        /* @var list<EInvoice> */
+        return $this->createQueryBuilder('e')
+            ->addSelect('d', 'c')
+            ->join('e.salesDocument', 'd')
+            ->join('d.customer', 'c')
+            ->where('e.dossier = :dossier')->setParameter('dossier', $dossier)
+            ->andWhere('e.direction = :issued')->setParameter('issued', EInvoiceDirection::Issued)
+            ->orderBy('e.id', 'ASC')
+            ->getQuery()->getResult();
     }
 
     /** The rule DOUBLON: an invoice of this seller, number and year is already on the platform. */

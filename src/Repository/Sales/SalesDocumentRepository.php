@@ -76,6 +76,26 @@ final class SalesDocumentRepository extends ServiceEntityRepository
         return $this->findBy(['source' => $invoice, 'type' => SalesDocumentType::CreditNote, 'state' => SalesDocumentState::Validated], ['id' => 'ASC']);
     }
 
+    /** The internal cancellation credit note made from an invoice, draft or validated (step 6.3e); null for none. */
+    public function findCancellationOf(SalesDocument $invoice): ?SalesDocument
+    {
+        return $this->findOneBy(['source' => $invoice, 'type' => SalesDocumentType::CreditNote, 'internalCancellation' => true], ['id' => 'DESC']);
+    }
+
+    /** @return list<int> the ids of the invoices a validated internal cancellation credit note cancels, in the dossier (step 6.3e) */
+    public function findCancelledInvoiceIds(Dossier $dossier): array
+    {
+        /** @var list<array{source: int|string}> $rows */
+        $rows = $this->createQueryBuilder('d')
+            ->select('IDENTITY(d.source) AS source')
+            ->where('d.dossier = :dossier')->setParameter('dossier', $dossier)
+            ->andWhere('d.internalCancellation = true')
+            ->andWhere('d.state = :validated')->setParameter('validated', SalesDocumentState::Validated)
+            ->getQuery()->getArrayResult();
+
+        return array_map(static fn (array $row): int => (int) $row['source'], $rows);
+    }
+
     public function countForCustomer(ThirdParty $customer): int
     {
         return $this->count(['customer' => $customer]);

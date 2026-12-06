@@ -1727,6 +1727,20 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `LifecycleRules` (pure) judges the next status. « Déposer sur la plateforme » is on the sales fiche
   (`app_sales_document_deposit`, SALES_VALIDATE); the platform's page is `app_einvoice_issued`
   (`/documents/platform/issued/{number}`, SALES_READ), its Factur-X the stored file, never rendered again.
+- **The life cycle of an invoice issued** (6.3e): every status goes through `EInvoicePlatform` too - `complete()` (209 after
+  208), `collect()` (212: `REJ_RG` unless `isVatOnReceipts()`, `REJ_ENCAISSEMENT` past a rate's total; `PaymentByRate`, pure,
+  splits a payment by rate), `respondAsBuyer()` (a teacher in a student's dossier, `DossierVoter::SET_DATE`, emitter
+  « Enseignant », `postedBy` signs it), each under a lock on the invoice's row. **The customers' answers a mission programs**
+  (`Mission::$customerResponses`, `CustomerResponse`; screen at 6.3j) are written by `deliverDueResponses()` at the deposit
+  and at every `DossierDates::move()`: `CustomerResponseSchedule` (pure) says which are due, on invoices (type Invoice) deposited
+  since the mission was given (`EInvoice::$depositedAt`, real time) and accepted; each key once per invoice
+  (`EInvoiceResponseDelivery`, UNIQUE); an answer the cycle refuses is set aside **in that journal only, never in the audit
+  trail** a student reads (`AnswerKeyStaysHomeTest` keeps the answers in the mission and the platform). After 210 or 213 an
+  invoice awaits its **internal credit note** (`SalesDocuments::cancel()`, `SalesDocument::$internalCancellation`, printed
+  « Avoir d'annulation - non transmis »), posted like any credit note and refused by `PlatformControls` if deposited.
+  Screens: Pièces › Factures électroniques › Émises (`app_einvoices_issued`, `IssuedEInvoices`, « à traiter ») and › Statuts du
+  cycle de vie (`app_einvoices_statuses`); the platform's page carries the gestures (209, 212 proposed at G and B from the
+  payment allocated - `Assistance::proposesPaymentStatus()` -, the cancellation, the teacher's status).
 
 ## Teachers' help (built at step 7.1)
 

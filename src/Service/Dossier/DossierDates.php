@@ -9,6 +9,7 @@ use App\Entity\Dossier\DossierDateChange;
 use App\Entity\Identity\User;
 use App\Enum\Audit\AuditAction;
 use App\Service\Audit\AuditTrail;
+use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Exam\ExamLocks;
 use App\Service\Exam\ExamRefused;
 use Doctrine\ORM\EntityManagerInterface;
@@ -21,10 +22,13 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * A date that enters the twelve months after the dossier's last exercise opens that exercise
  * (Exercises::openFollowing(), review 3.9): January is entered before the previous year is closed.
+ *
+ * The simulated platform then writes the customers' answers the dossier's mission programs and the new
+ * date reaches (EInvoicePlatform::deliverDueResponses(), lot 6, step 6.3e).
  */
 final readonly class DossierDates
 {
-    public function __construct(private EntityManagerInterface $entityManager, private AuditTrail $auditTrail, private Exercises $exercises, private ExamLocks $exams)
+    public function __construct(private EntityManagerInterface $entityManager, private AuditTrail $auditTrail, private Exercises $exercises, private ExamLocks $exams, private EInvoicePlatform $platform)
     {
     }
 
@@ -55,6 +59,7 @@ final readonly class DossierDates
             \sprintf('Date du dossier %s : du %s au %s', $dossier->getName(), $from->format('d/m/Y'), $to->format('d/m/Y')),
             ['dossier' => $dossier->getId(), 'from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')],
         );
+        $this->platform->deliverDueResponses($dossier);
 
         return $change;
     }

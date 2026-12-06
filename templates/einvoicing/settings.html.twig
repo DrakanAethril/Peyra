@@ -14,7 +14,7 @@
 {% block page_head %}
     <twig:Px:PageHead title="Factures électroniques" :trail="[
         {label: 'Pièces', href: path('app_documents', {dossier: dossier.id})},
-        {label: 'Factures électroniques', href: path('app_einvoicing_settings', {dossier: dossier.id})},
+        {label: 'Factures électroniques', href: path('app_einvoices_issued', {dossier: dossier.id})},
         {label: 'Réglages', href: path('app_einvoicing_settings', {dossier: dossier.id})},
     ]">
         <twig:block name="actions">{% if editable %}<twig:Px:Button type="submit" variant="primary" form="einvoicing-settings" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>{% endif %}</twig:block>

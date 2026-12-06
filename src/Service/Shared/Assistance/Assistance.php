@@ -354,4 +354,19 @@ final readonly class Assistance
     {
         return AssistanceLevel::Guided === $this->level;
     }
+
+    /**
+     * A payment allocated to an invoice whose VAT is due on receipt proposes its status 212 Encaissée, its day and its
+     * amounts by rate (G and B, lot 6 step 6.3e); at A and 0 they are typed.
+     */
+    public function proposesPaymentStatus(): bool
+    {
+        return $this->blocks();
+    }
+
+    /** Such an invoice is listed « encaissement à déclarer » until its payments are declared (G, B and A); at 0, nothing says it. */
+    public function listsPaymentsToDeclare(): bool
+    {
+        return $this->runsControls();
+    }
 }

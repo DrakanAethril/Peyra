@@ -435,6 +435,9 @@ enum AuditAction: string
     /** An invoice the simulated platform rejected and kept with 213 Rejetée, at levels A and 0 (lot 6, step 6.3d). */
     case EInvoiceRejected = 'einvoicing.rejected';
 
+    /** A status of an issued invoice's life cycle: the supplier's, a customer's answer, a teacher's by hand (lot 6, step 6.3e). */
+    case EInvoiceStatusPosted = 'einvoicing.status_posted';
+
     public function label(): string
     {
         return match ($this) {
@@ -597,6 +600,7 @@ enum AuditAction: string
             self::EInvoicingSettingsChanged => 'Réglages de la facture électronique modifiés',
             self::EInvoiceDeposited => 'Facture déposée sur la plateforme agréée',
             self::EInvoiceRejected => 'Facture rejetée par la plateforme agréée',
+            self::EInvoiceStatusPosted => 'Statut d’une facture électronique',
         };
     }
 }
