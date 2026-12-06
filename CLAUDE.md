@@ -1906,6 +1906,10 @@ Reach for these rather than re-implement them; each has its test.
   existing dossier; a validated payslip is frozen), an employee's terms row carries `agreementLevel` (null without an
   agreement; a level change is a new row; an empty classification takes the level's; a status against the level's
   category is signalled, `AgreementLevelChoices`). A dossier copy names the global agreement as the original does.
+  The « Contrôles » card adds the level's conventional minimum (`AgreementMinimum`, pure: prorated on the contract's
+  hours, compared with the base salary; « le SMIC s'applique » when its hourly rate to the cent is under the SMIC) - a
+  fault like the SMIC; an apprentice has no such line, their share is of the higher of the SMIC and the minimum of the
+  job aimed at from 21 (`PayslipControls::apprenticeMinimum()`'s last argument).
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'
   (`teacher/_settings_tabs.html.twig`). The list is a millésime (every version applying on a day of
