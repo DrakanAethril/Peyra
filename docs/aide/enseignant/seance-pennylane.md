@@ -37,3 +37,5 @@ Peyra reprend le même fil, au rythme d’une classe :
 ## Ce que Peyra ne fait pas
 
 Peyra ne reproduit pas un logiciel du marché : ni ses écrans, ni ses connexions bancaires réelles, ni sa facturation. Il ne conçoit pas non plus de séance à votre place et ne compare pas les outils entre eux. Le choix de l’outil et la façon de présenter ses limites restent les vôtres.
+
+Si vos étudiants saisissent dans Sage, voir [Une mission sur Sage](mission-sur-sage.md).

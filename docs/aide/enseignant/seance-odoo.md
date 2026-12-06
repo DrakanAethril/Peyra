@@ -32,3 +32,5 @@ Peyra fait travailler les mêmes idées :
 ## Ce que Peyra ne fait pas
 
 Peyra ne reproduit ni les écrans d’Odoo, ni sa configuration, ni ses applications de vente ou d’inventaire. Il ne conçoit pas une séance d’intégration à votre place et ne classe pas les outils entre eux : cette partie vous revient.
+
+Si vos étudiants saisissent dans Sage, voir [Une mission sur Sage](mission-sur-sage.md).
