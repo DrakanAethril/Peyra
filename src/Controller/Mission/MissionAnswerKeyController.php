@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace App\Controller\Mission;
 
 use App\Entity\Identity\User;
+use App\Entity\Mission\Mission;
+use App\Entity\Mission\MissionAnswerKey;
 use App\Enum\Document\DocumentState;
 use App\Repository\Mission\MissionAnswerKeyRepository;
 use App\Repository\Mission\MissionRepository;
 use App\Service\Mission\AnswerKey\AnswerKeys;
 use App\Service\Mission\MissionRefused;
+use App\Service\Mission\Sage\SageAnswerKeyImport;
 use App\Service\Shared\PostValue;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -35,10 +39,7 @@ final class MissionAnswerKeyController extends AbstractController
     {
         $mission = $this->mission($id, $missions);
         $answerKey = $answerKeys->findOneByMission($mission);
-        $form = [
-            'equivalentAccounts' => implode("\n", array_map(static fn (array $group): string => implode(' ', $group), $answerKey?->getEquivalentAccounts() ?? [])),
-            'dateWindow' => (string) ($answerKey?->getDateWindowDays() ?? 0),
-        ];
+        $form = $this->tolerances($answerKey);
         $errors = [];
         $status = Response::HTTP_OK;
         if ($request->isMethod('POST')) {
@@ -55,14 +56,46 @@ final class MissionAnswerKeyController extends AbstractController
             }
         }
 
-        return $this->render('mission/answer_key.html.twig', [
-            'mission' => $mission,
-            'mission_tab' => 'answer_key',
-            'answer_key' => $answerKey,
-            'form' => $form,
-            'errors' => $errors,
-            'piece_states' => array_combine(array_map(static fn (DocumentState $state): string => $state->value, DocumentState::cases()), array_map(static fn (DocumentState $state): string => $state->label(), DocumentState::cases())),
-        ], new Response(status: $status));
+        return $this->page($mission, $answerKey, $form, $errors, $status);
+    }
+
+    /** « Importer le corrigé depuis Sage » (step 8.8): the teacher's export written in the answer key's own dossier. */
+    #[Route('/import-sage', name: 'app_mission_answer_key_sage', methods: ['POST'])]
+    public function importSage(int $id, Request $request, MissionRepository $missions, MissionAnswerKeyRepository $answerKeys, SageAnswerKeyImport $import, #[CurrentUser] User $me): Response
+    {
+        $mission = $this->mission($id, $missions);
+        if (!$mission->isOnSage()) {
+            throw $this->createNotFoundException('This mission is not played on Sage.');
+        }
+        $this->refuseBadToken($mission, $request);
+        $policy = SageDepositController::policy();
+        $file = $request->files->get('file');
+        $error = null;
+        if (!$file instanceof UploadedFile) {
+            $error = 'Choisissez le fichier exporté depuis Sage.';
+        } elseif (null !== ($refusal = $policy->refusalOf($file))) {
+            $error = $refusal;
+        } else {
+            try {
+                $done = $import->import($mission, (string) file_get_contents($file->getPathname()), $file->getClientOriginalName(), $me);
+                $this->addFlash('status', \sprintf(
+                    'Export Sage lu : %d écriture%s ajoutée%s au dossier du corrigé, %d déjà dans le dossier de départ, %d écartée%s. Enregistrez-le comme corrigé pour qu’il serve à la correction.',
+                    $done['written'],
+                    $done['written'] > 1 ? 's' : '',
+                    $done['written'] > 1 ? 's' : '',
+                    $done['present'],
+                    $done['setAside'],
+                    $done['setAside'] > 1 ? 's' : '',
+                ));
+
+                return $this->redirectToRoute('app_mission_answer_key', ['id' => $id], Response::HTTP_SEE_OTHER);
+            } catch (MissionRefused $refused) {
+                $error = $refused->errors['sage'] ?? $refused->getMessage();
+            }
+        }
+        $answerKey = $answerKeys->findOneByMission($mission);
+
+        return $this->page($mission, $answerKey, $this->tolerances($answerKey), ['sage' => $error], Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     #[Route('/play', name: 'app_mission_answer_key_play', methods: ['POST'])]
@@ -95,5 +128,31 @@ final class MissionAnswerKeyController extends AbstractController
         }
 
         return $this->redirectToRoute('app_mission_answer_key', ['id' => $id], Response::HTTP_SEE_OTHER);
+    }
+
+    /** @return array{equivalentAccounts: string, dateWindow: string} */
+    private function tolerances(?MissionAnswerKey $answerKey): array
+    {
+        return [
+            'equivalentAccounts' => implode("\n", array_map(static fn (array $group): string => implode(' ', $group), $answerKey?->getEquivalentAccounts() ?? [])),
+            'dateWindow' => (string) ($answerKey?->getDateWindowDays() ?? 0),
+        ];
+    }
+
+    /**
+     * @param array{equivalentAccounts: string, dateWindow: string} $form
+     * @param array<string, string>                                 $errors
+     */
+    private function page(Mission $mission, ?MissionAnswerKey $answerKey, array $form, array $errors, int $status): Response
+    {
+        return $this->render('mission/answer_key.html.twig', [
+            'mission' => $mission,
+            'mission_tab' => 'answer_key',
+            'answer_key' => $answerKey,
+            'form' => $form,
+            'errors' => $errors,
+            'accept' => SageDepositController::policy()->accept(),
+            'piece_states' => array_combine(array_map(static fn (DocumentState $state): string => $state->value, DocumentState::cases()), array_map(static fn (DocumentState $state): string => $state->label(), DocumentState::cases())),
+        ], new Response(status: $status));
     }
 }

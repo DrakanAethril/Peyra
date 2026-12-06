@@ -241,6 +241,58 @@ final class SageDepositScreenTest extends WebTestCase
     }
 
     /**
+     * « Importer le corrigé depuis Sage » (step 8.8): offered once the key is played, a refusal comes
+     * back under the field (422), the right export is read and the key recorded; an author only,
+     * and a mission played in Peyra has no such door.
+     */
+    public function testTheTeacherImportsTheAnswerKeyFromSage(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        [, $assignment] = $this->world($client, true);
+        $mission = $assignment->getMission();
+        $base = '/teacher/library/missions/'.$mission->getId().'/answer-key';
+        $this->signOut($client);
+        $this->submitLogin($client, 'prof.durand');
+
+        $crawler = $client->request('GET', $base);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('#sage-answer-key-form');
+        $token = (string) $crawler->filter('form[action$="/play"] input[name="_token"]')->attr('value');
+        $client->request('POST', $base.'/play', ['_token' => $token]);
+        self::assertResponseStatusCodeSame(303);
+
+        $crawler = $client->request('GET', $base);
+        self::assertSelectorExists('#sage-answer-key-form input[type=file]');
+        $upload = static function (string $name, string $fixture): array {
+            $path = tempnam(sys_get_temp_dir(), 'sage');
+            \assert(\is_string($path));
+            copy(\dirname(__DIR__, 2).'/Fixtures/Sage/'.$fixture, $path);
+
+            return ['file' => new UploadedFile($path, $name, null, null, true)];
+        };
+        $crawler = $client->request('POST', $base.'/import-sage', ['_token' => $token], $upload('balance.csv', 'sage100-vasseur-balance-avril.csv'));
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('ressemble à une balance', $crawler->filter('.px-field__error')->text());
+
+        $client->request('POST', $base.'/import-sage', ['_token' => $token], $upload('juste.txt', 'sage100-vasseur-avril-juste.txt'));
+        self::assertResponseRedirects($base, 303);
+        $crawler = $client->followRedirect();
+        self::assertStringContainsString('5 écritures ajoutées', $crawler->filter('body')->text());
+
+        $client->request('POST', $base.'/import-sage', ['_token' => $token], $upload('encore.txt', 'sage100-vasseur-avril-juste.txt'));
+        self::assertResponseStatusCodeSame(422);
+        $client->request('POST', $base.'/record', ['_token' => $token]);
+        $crawler = $client->request('GET', $base);
+        self::assertStringContainsString('FA-2604-0131', $crawler->filter('main')->text());
+
+        $this->signOut($client);
+        $this->submitLogin($client, 'prof.martin');
+        $client->request('POST', $base.'/import-sage', ['_token' => $token], $upload('juste.txt', 'sage100-vasseur-avril-juste.txt'));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
      * Inès's copy (and Lucas's, who is not hers), the template of the demonstration, « Avril sur Sage »
      * - or « Avril » played in Peyra - given to her class; the client is signed in as Inès.
      *

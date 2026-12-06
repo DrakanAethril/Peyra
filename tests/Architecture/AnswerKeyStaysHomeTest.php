@@ -41,6 +41,8 @@ final class AnswerKeyStaysHomeTest extends TestCase
         'src/Controller/Mission/MissionAnswerKeyController.php',
         'templates/mission/answer_key.html.twig',
         'src/Service/Mission/Correction/',
+        // « Importer le corrigé depuis Sage » (step 8.8): the mission author's own door, writing into the key's dossier.
+        'src/Service/Mission/Sage/SageAnswerKeyImport.php',
     ];
 
     private const string NAMES = '/\b(getAnswerKey|keepAnswerKey|answerKey|getDuplicateOf|markDuplicateOf|duplicateOf|getGeneration|generatedFrom|MissionAnswerKey|MissionAnswerKeyRepository|AnswerKeys|AnswerKeyReading)\b|\.generation\b|\banswer_key\./';

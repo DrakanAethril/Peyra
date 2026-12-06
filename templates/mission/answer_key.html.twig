@@ -35,6 +35,20 @@
             {% endif %}
         </twig:Px:Card>
 
+        {% if mission.onSage and copy is not null %}
+            <twig:Px:Card title="Importer le corrigé depuis Sage" meta="Export de Sage de l’enseignant">
+                <form method="post" action="{{ path('app_mission_answer_key_sage', {id: mission.id}) }}" enctype="multipart/form-data" id="sage-answer-key-form" class="px-stack" data-turbo="false" novalidate data-controller="focus-error">
+                    <input type="hidden" name="_token" value="{{ csrf_token('mission-' ~ mission.id) }}">
+                    <p>Au lieu de jouer toute la mission dans Peyra, déposez le FEC exporté de votre Sage : ses écritures sont lues comme celles d’un étudiant (mêmes correspondances de comptes, tiers et journaux) et ajoutées, validées, au dossier du corrigé. Il faut ensuite « Enregistrer comme corrigé ». Le dossier du corrigé ne doit pas avoir été joué avant.</p>
+                    {% if errors.sage is defined %}<twig:Px:Alert tone="danger" title="Rien n’est importé">Corrigez le point ci-dessous, puis déposez de nouveau le fichier.</twig:Px:Alert>{% endif %}
+                    <twig:Px:Field id="sage_file" label="Export de Sage (FEC)" :required="true" :error="errors.sage ?? null" hint="Un fichier .txt ou .csv de dix mégaoctets au plus.">
+                        <input type="file" id="sage_file" name="file" class="px-input" accept="{{ accept }}" aria-describedby="sage_file_hint{{ errors.sage is defined ? ' sage_file_error' : '' }}"{% if errors.sage is defined %} aria-invalid="true"{% endif %} required>
+                    </twig:Px:Field>
+                    <div class="px-cluster"><twig:Px:Button type="submit" variant="secondary" icon="upload">Importer le corrigé depuis Sage</twig:Px:Button></div>
+                </form>
+            </twig:Px:Card>
+        {% endif %}
+
         {% if recorded %}
             <form method="post" action="{{ path('app_mission_answer_key', {id: mission.id}) }}" id="mission-form" class="px-stack" novalidate data-controller="focus-error">
                 <input type="hidden" name="_token" value="{{ csrf_token('mission-' ~ mission.id) }}">
