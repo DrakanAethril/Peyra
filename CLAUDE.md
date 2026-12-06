@@ -1193,6 +1193,10 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   Its leniency (`;`, Windows-1252, Montant/Sens, decimal point, other date forms) stays there:
   `FecReader`/`FecConformity` are not loosened. An unbalanced entry is **read**, never refused nor
   mended - the deposit sets it aside (8.2). Sample exports in `tests/Fixtures/Sage/` (`-text`: bytes kept).
+  A zone may be enclosed in double quotes (a spreadsheet's CSV), read as CSV unless that breaks the count.
+- **A deposit is read only at the door**: `DossierRouteListener` answers 404 to any method but GET/HEAD on
+  a `DossierKind::SageDeposit`, whatever the controller checks (`SageDepositScreenTest` walks every route).
+  « Absente de l'export » counts only the copy's entries of an exercise the file reaches (`SageStartMatch`).
 - **Correction (8.7)**: a copy of a mission on Sage is compared in the dossier of its latest deposit made (`SageDepositRepository::findLatestMadeFor()`), none = « non déposée », `compare()` null; entries only (no pièces, queries nor return), a third party counted on collective accounts only, both sides (`DossierComparison::thirdPartiesOn()`); a Sage mission's `MissionStart` also holds the copy's previous deposit (`MissionStarts::union()`).
 - **Class batch (8.6)**: `SageDepositBatches` keeps the files a teacher sends at once from the follow-up (`SageDepositBatch`, one per teacher and mission, a new one replaces it, deleted when confirmed) and deposits each confirmed line through `SageDeposits::receive()`; `SageDepositBatchRules::guess()` (pure) proposes the student from the file name. `max_file_uploads = 100` in `10-app.ini`: PHP's default of 20 silently drops the rest of a class's files.
 
