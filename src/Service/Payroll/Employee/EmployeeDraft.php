@@ -42,6 +42,8 @@ final class EmployeeDraft
     public string $termsFrom = '';
     public string $jobTitle = '';
     public string $classification = '';
+    /** The code of the level in the agreement's grid; empty without an agreement. */
+    public string $agreementLevel = '';
     /** « executive » or « non_executive ». */
     public string $status = '';
     public string $workingTime = '';
@@ -79,6 +81,7 @@ final class EmployeeDraft
         $draft->termsFrom = $terms->getEffectiveFrom()->format('Y-m-d');
         $draft->jobTitle = $terms->getJobTitle();
         $draft->classification = $terms->getClassification();
+        $draft->agreementLevel = $terms->getAgreementLevel() ?? '';
         $draft->status = $terms->isExecutive() ? 'executive' : 'non_executive';
         $draft->workingTime = $terms->getWorkingTime()->value;
         $draft->monthlyHours = $terms->getMonthlyHours();

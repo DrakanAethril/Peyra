@@ -45,6 +45,11 @@ class PayrollEstablishment implements DossierOwned
     #[ORM\Column(length: 12)]
     private string $monthlyHours;
 
+    /** The collective agreement the payroll applies (lot 9), or null: no agreement, the payroll as before. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'RESTRICT')]
+    private ?CollectiveAgreement $agreement = null;
+
     public function __construct(Dossier $dossier, string $headcount, string $workAccidentRate, ?string $mobilityRate, string $monthlyHours)
     {
         $this->dossier = $dossier;
@@ -77,6 +82,17 @@ class PayrollEstablishment implements DossierOwned
     public function getMonthlyHours(): string
     {
         return $this->monthlyHours;
+    }
+
+    public function getAgreement(): ?CollectiveAgreement
+    {
+        return $this->agreement;
+    }
+
+    /** PayrollEstablishmentSheet is the caller. */
+    public function applyAgreement(?CollectiveAgreement $agreement): void
+    {
+        $this->agreement = $agreement;
     }
 
     /** PayrollEstablishmentSheet is the caller. */

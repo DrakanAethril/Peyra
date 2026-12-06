@@ -11,11 +11,13 @@ use Brick\Math\BigDecimal;
 /**
  * What makes the establishment of a payroll (step 4.1), pure: a headcount of 0 or more with two
  * decimals at most (an average: « 8,69 »), a work accident rate above 0 up to 100 %, a mobility
- * rate likewise or nothing, a collective monthly time above 0 up to 300 hours with two decimals.
+ * rate likewise or nothing, a collective monthly time above 0 up to 300 hours with two decimals, and the collective agreement
+ * (lot 9) among the delivered ones or none.
  */
 final class PayrollEstablishmentRules
 {
-    public static function check(PayrollEstablishmentDraft $draft): ?PayrollEstablishmentFields
+    /** @param list<string> $idccs the IDCC of the delivered agreements, the only ones a dossier may apply */
+    public static function check(PayrollEstablishmentDraft $draft, array $idccs = []): ?PayrollEstablishmentFields
     {
         $draft->errors = [];
         $headcount = self::decimal($draft, 'headcount', 'Indiquez l’effectif.', 2);
@@ -34,11 +36,15 @@ final class PayrollEstablishmentRules
         if (null !== $hours && (!$hours->isPositive() || $hours->isGreaterThan(300))) {
             $draft->errors['monthlyHours'] = 'Un horaire mensuel est compris entre 0 et 300 heures (151,67 pour 35 heures par semaine).';
         }
+        $agreement = trim($draft->agreement);
+        if ('' !== $agreement && !\in_array($agreement, $idccs, true)) {
+            $draft->errors['agreement'] = 'Cette convention collective n’est pas dans le catalogue.';
+        }
         if ([] !== $draft->errors || null === $headcount || null === $accident || null === $hours) {
             return null;
         }
 
-        return new PayrollEstablishmentFields(self::text($headcount), self::text($accident), null === $mobility ? null : self::text($mobility), self::text($hours));
+        return new PayrollEstablishmentFields(self::text($headcount), self::text($accident), null === $mobility ? null : self::text($mobility), self::text($hours), '' === $agreement ? null : $agreement);
     }
 
     private static function decimal(PayrollEstablishmentDraft $draft, string $field, string $missing, int $maxScale): ?BigDecimal

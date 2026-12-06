@@ -12,6 +12,8 @@ final readonly class PayrollEstablishmentFields
         public string $workAccidentRate,
         public ?string $mobilityRate,
         public string $monthlyHours,
+        /** The IDCC of the collective agreement the payroll applies, null for none. */
+        public ?string $agreementIdcc = null,
     ) {
     }
 }

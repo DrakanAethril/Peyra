@@ -60,8 +60,13 @@ class EmploymentTerms implements DossierOwned
     #[ORM\Column(type: 'money')]
     private Money $baseSalary;
 
-    public function __construct(Employee $employee, \DateTimeImmutable $effectiveFrom, string $jobTitle, string $classification, bool $executive, WorkingTime $workingTime, string $monthlyHours, Money $baseSalary)
+    /** The code of the level in the dossier's collective agreement grid (lot 9), null without an agreement. */
+    #[ORM\Column(length: 16, nullable: true)]
+    private ?string $agreementLevel;
+
+    public function __construct(Employee $employee, \DateTimeImmutable $effectiveFrom, string $jobTitle, string $classification, bool $executive, WorkingTime $workingTime, string $monthlyHours, Money $baseSalary, ?string $agreementLevel = null)
     {
+        $this->agreementLevel = $agreementLevel;
         $this->dossier = $employee->getDossier();
         $this->employee = $employee;
         $this->effectiveFrom = $effectiveFrom;
@@ -119,6 +124,11 @@ class EmploymentTerms implements DossierOwned
         return $this->baseSalary;
     }
 
+    public function getAgreementLevel(): ?string
+    {
+        return $this->agreementLevel;
+    }
+
     /** The hourly rate the fiche shows, at four decimals (« 15.8238 »): the base salary over the monthly hours. */
     public function getHourlyRate(): BigDecimal
     {
@@ -136,8 +146,9 @@ class EmploymentTerms implements DossierOwned
         $this->effectiveFrom = $day;
     }
 
-    public function describe(string $jobTitle, string $classification, bool $executive, WorkingTime $workingTime, string $monthlyHours, Money $baseSalary): void
+    public function describe(string $jobTitle, string $classification, bool $executive, WorkingTime $workingTime, string $monthlyHours, Money $baseSalary, ?string $agreementLevel = null): void
     {
+        $this->agreementLevel = $agreementLevel;
         $this->jobTitle = $jobTitle;
         $this->classification = $classification;
         $this->executive = $executive;

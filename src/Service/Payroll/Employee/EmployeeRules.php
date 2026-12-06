@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Employee;
 
+use App\Entity\Payroll\CollectiveAgreement;
 use App\Enum\Payroll\ContractType;
 use App\Enum\Payroll\Sex;
 use App\Enum\Payroll\WorkingTime;
+use App\Service\Payroll\Agreement\AgreementLevelChoices;
 use App\Service\Shared\DateValue;
 use App\Service\Shared\DecimalParseError;
 use App\Service\Shared\DecimalParser;
@@ -35,8 +37,9 @@ final class EmployeeRules
      * @param ?string                  $collectiveHours the establishment's monthly time (« 151.67 »), null when no establishment is set
      * @param callable(string): ?string $numberHolder    who else holds a matricule (their name), or null
      * @param bool                      $hiringFields    the DPAE's fields are required (Assistance::requiresHiringDeclarationFields())
+     * @param ?CollectiveAgreement      $agreement       the dossier's agreement (lot 9): the level is one of its grid, and fills an empty classification; none, no level
      */
-    public static function check(EmployeeDraft $draft, ?string $collectiveHours, callable $numberHolder, bool $hiringFields = false): ?EmployeeFields
+    public static function check(EmployeeDraft $draft, ?string $collectiveHours, callable $numberHolder, bool $hiringFields = false, ?CollectiveAgreement $agreement = null): ?EmployeeFields
     {
         $draft->errors = [];
         foreach (['lastName', 'firstName', 'birthPlace', 'trialPeriod', 'nationality', 'street', 'postalCode', 'city', 'fixedTermReason', 'diploma', 'trainingCentre', 'jobTitle', 'classification'] as $field) {
@@ -106,6 +109,7 @@ final class EmployeeRules
             $draft->errors['termsFrom'] = 'Les conditions du contrat s’appliquent à compter de la date d’entrée au plus tôt.';
         }
         self::text($draft, 'jobTitle', 80, 'Indiquez l’emploi occupé.');
+        $level = self::level($draft, $agreement);
         self::text($draft, 'classification', 120, null);
         $executive = match ($draft->status) {
             'executive' => true,
@@ -157,7 +161,29 @@ final class EmployeeRules
             $hours[0],
             $hours[1],
             Money::cents($draft->baseSalary),
+            $level,
         );
+    }
+
+    /** The level kept: none without an agreement, one of its grid with one; an empty classification takes the level's. */
+    private static function level(EmployeeDraft $draft, ?CollectiveAgreement $agreement): ?string
+    {
+        $draft->agreementLevel = trim($draft->agreementLevel);
+        if (null === $agreement || '' === $draft->agreementLevel) {
+            $draft->agreementLevel = '';
+
+            return null;
+        }
+        if (null === $agreement->getLevel($draft->agreementLevel)) {
+            $draft->errors['agreementLevel'] = 'Ce niveau n’existe pas dans la grille de la convention.';
+
+            return null;
+        }
+        if ('' === $draft->classification) {
+            $draft->classification = AgreementLevelChoices::classification($agreement, $draft->agreementLevel) ?? '';
+        }
+
+        return $draft->agreementLevel;
     }
 
     /** @return ?array{0: WorkingTime, 1: string} the working time and the monthly hours as an exact decimal text */

@@ -75,6 +75,7 @@ final readonly class EmployeeSheet
                 return null === $holder || $holder === $employee ? null : $holder->getFullName();
             },
             $hiringFields,
+            $this->establishments->findOfDossier($dossier)?->getAgreement(),
         );
         if (null === $fields || null === $employee) {
             return $fields;
@@ -118,7 +119,7 @@ final readonly class EmployeeSheet
         $employee = new Employee($dossier, $fields->registrationNumber, $fields->lastName, $fields->firstName, $fields->sex, $fields->birthDate, $fields->contractType, $fields->hiredOn);
         self::write($employee, $fields);
         $this->entityManager->persist($employee);
-        $this->entityManager->persist(new EmploymentTerms($employee, $fields->hiredOn, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary));
+        $this->entityManager->persist(new EmploymentTerms($employee, $fields->hiredOn, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel));
         $this->auditTrail->inDossier(
             $dossier,
             AuditAction::EmployeeCreated,
@@ -145,10 +146,10 @@ final readonly class EmployeeSheet
         $terms = $employee->termsStartingOn($fields->termsFrom);
         $termsNote = null;
         if (null === $terms) {
-            $this->entityManager->persist(new EmploymentTerms($employee, $fields->termsFrom, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary));
+            $this->entityManager->persist(new EmploymentTerms($employee, $fields->termsFrom, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel));
             $termsNote = \sprintf('nouvelles conditions à compter du %s', FrenchFormat::date($fields->termsFrom));
         } elseif (self::termsDiffer($terms, $fields)) {
-            $terms->describe($fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary);
+            $terms->describe($fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel);
             $termsNote = \sprintf('conditions du %s corrigées', FrenchFormat::date($fields->termsFrom));
         }
         if ([] === $changed && null === $termsNote) {
@@ -228,6 +229,7 @@ final readonly class EmployeeSheet
             || $terms->isExecutive() !== $fields->executive
             || $terms->getWorkingTime() !== $fields->workingTime
             || $terms->getMonthlyHours() !== $fields->monthlyHours
+            || $terms->getAgreementLevel() !== $fields->agreementLevel
             || !$terms->getBaseSalary()->equals($fields->baseSalary);
     }
 

@@ -15,6 +15,8 @@ final class PayrollEstablishmentDraft
     /** Empty when no mobility payment is due. */
     public string $mobilityRate = '';
     public string $monthlyHours = '';
+    /** The IDCC of the collective agreement; empty for none. */
+    public string $agreement = '';
 
     /** @var array<string, string> by field */
     public array $errors = [];
@@ -26,6 +28,7 @@ final class PayrollEstablishmentDraft
         $draft->workAccidentRate = FrenchFormat::number($establishment->getWorkAccidentRate());
         $draft->mobilityRate = null === $establishment->getMobilityRate() ? '' : FrenchFormat::number($establishment->getMobilityRate());
         $draft->monthlyHours = FrenchFormat::number($establishment->getMonthlyHours());
+        $draft->agreement = $establishment->getAgreement()?->getIdcc() ?? '';
 
         return $draft;
     }

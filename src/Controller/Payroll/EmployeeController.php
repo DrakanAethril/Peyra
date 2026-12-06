@@ -15,6 +15,7 @@ use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Entry\AssistanceLevels;
+use App\Service\Payroll\Agreement\AgreementLevelChoices;
 use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Employee\EmployeeSheet;
 use App\Service\Payroll\Employee\EmploymentHistory;
@@ -152,7 +153,7 @@ final class EmployeeController extends AbstractController
         }
         foreach (['registrationNumber', 'lastName', 'firstName', 'sex', 'birthDate', 'birthPlace', 'nationality', 'nir', 'street', 'postalCode', 'city',
             'withholdingRate', 'contractType', 'hiredOn', 'hireTime', 'trialPeriod', 'contractEndsOn', 'fixedTermReason', 'diploma', 'trainingCentre', 'termsFrom',
-            'jobTitle', 'classification', 'status', 'workingTime', 'monthlyHours'] as $field) {
+            'jobTitle', 'classification', 'agreementLevel', 'status', 'workingTime', 'monthlyHours'] as $field) {
             $draft->{$field} = PostValue::trimmed($request, $field);
         }
         $draft->baseSalary = PostValue::cents($request, 'baseSalary');
@@ -162,8 +163,12 @@ final class EmployeeController extends AbstractController
     private function view(Dossier $dossier, EmployeeDraft $draft, ?Employee $employee, ?EmploymentTerms $shown, PayrollEstablishmentRepository $establishments, bool $hiringFields): array
     {
         $today = $dossier->getDossierDate();
+        $agreement = $establishments->findOfDossier($dossier)?->getAgreement();
 
         return [
+            'agreement' => $agreement,
+            'level_options' => null === $agreement ? [] : AgreementLevelChoices::options($agreement),
+            'status_warning' => null === $agreement ? null : AgreementLevelChoices::statusWarning($agreement, $draft->agreementLevel, 'executive' === $draft->status),
             'dossier' => $dossier,
             'draft' => $draft,
             'employee' => $employee,
