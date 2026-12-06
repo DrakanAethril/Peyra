@@ -94,7 +94,23 @@ final class SageDepositController extends AbstractController
             'assignment' => $assignment,
             'deposit' => $deposit,
             'report' => $deposit->getReport(),
+            'may' => $this->isGranted(SageDepositVoter::DEPOSIT, new SageDepositTarget($assignment, $dossier)),
         ]);
+    }
+
+    /** « Relancer » a deposit that failed: whoever may deposit for the copy. */
+    #[Route('/{deposit}/retry', name: 'app_mission_sage_retry', requirements: ['deposit' => '\d+'], methods: ['POST'])]
+    public function retry(Dossier $dossier, #[MapEntity(id: 'deposit')] SageDeposit $deposit, Request $request, CurrentMission $current, SageDeposits $deposits): Response
+    {
+        $assignment = $this->assignment($dossier, $current);
+        if ($deposit->getCopy() !== $dossier || $deposit->getAssignment() !== $assignment
+            || !$this->isGranted(SageDepositVoter::DEPOSIT, new SageDepositTarget($assignment, $dossier))
+            || !$this->isCsrfTokenValid('sage-deposit-'.$dossier->getId(), $request->request->getString('_token'))
+            || !$deposits->retry($deposit)) {
+            throw new NotFoundHttpException('Not a failed deposit of yours to relaunch.');
+        }
+
+        return $this->redirectToRoute('app_mission_sage_show', ['dossier' => $dossier->getId(), 'deposit' => $deposit->getId()], Response::HTTP_SEE_OTHER);
     }
 
     public static function policy(): UploadPolicy

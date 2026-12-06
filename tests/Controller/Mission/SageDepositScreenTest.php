@@ -26,6 +26,8 @@ use App\Service\Dossier\DossierContext;
 use App\Service\Mission\AnswerKey\AnswerKeys;
 use App\Service\Mission\MissionAssignments;
 use App\Service\Mission\MissionSheet;
+use App\Service\Mission\Sage\SageDepositRunner;
+use App\Service\Mission\Sage\SageDeposits;
 use App\Service\Regulatory\RegulatorySync;
 use App\Tests\Support\BuildsLedger;
 use App\Tests\Support\SignsIn;
@@ -156,6 +158,37 @@ final class SageDepositScreenTest extends WebTestCase
         $this->post($client, $id, 'encore.txt', 'sage100-vasseur-avril-juste.txt', $token);
         self::assertResponseStatusCodeSame(404);
         self::assertCount(1, $this->deposits($client));
+    }
+
+    public function testADepositThatFailedIsRelaunchedFromItsPage(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        [$copy, $assignment] = $this->world($client, true);
+        $id = (int) $copy->getId();
+        $container = $client->getContainer();
+        $ines = $this->account($client, 'ines.morel');
+        \assert($ines instanceof User);
+        $deposit = $container->get(SageDeposits::class)->receive($assignment, $copy, (string) file_get_contents(\dirname(__DIR__, 2).'/Fixtures/Sage/sage100-vasseur-avril-juste.txt'), 'avril.txt', $ines, new \DateTimeImmutable());
+        self::assertInstanceOf(SageDeposit::class, $deposit);
+        // The copy's exercise closed between the deposit and its making: the pass fails.
+        $connection = $container->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement('UPDATE exercise SET closed = 1 WHERE dossier_id = ?', [$id]);
+        $container->get(SageDepositRunner::class)->make((int) $deposit->getId(), new \DateTimeImmutable());
+        $connection->executeStatement('UPDATE exercise SET closed = 0 WHERE dossier_id = ? AND code = ?', [$id, '2026']);
+
+        $crawler = $client->request('GET', '/d/'.$id.'/mission/sage/'.$deposit->getId());
+        self::assertStringContainsString('n’a pas pu être fabriqué', $crawler->filter('main')->text());
+        $form = $crawler->filter('form[action$="/retry"]');
+        self::assertCount(1, $form);
+        $client->request('POST', (string) $form->attr('action'), ['_token' => (string) $form->filter('input[name=_token]')->attr('value')]);
+        self::assertResponseRedirects('/d/'.$id.'/mission/sage/'.$deposit->getId());
+        // Made once the answer left (kernel.terminate).
+        self::assertSame(SageDepositState::Ready, $this->deposits($client)[0]->getState());
+
+        // A deposit that did not fail is not relaunched.
+        $client->request('POST', (string) $form->attr('action'), ['_token' => (string) $form->filter('input[name=_token]')->attr('value')]);
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testAMissionPlayedInPeyraHasNoDeposit(): void
