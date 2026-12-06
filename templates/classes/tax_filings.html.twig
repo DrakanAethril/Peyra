@@ -1,7 +1,8 @@
 {#
  # Classe › Déclarations (design-ux.md § 3.3, gabarit L; step 3.2): the VAT returns the dossiers of the
  # class filed on the simulated tax portal, by holder, each leading to its correction by comparison with
- # the CA3 the dossier's books give.
+ # the CA3 the dossier's books give; then (step 6.3i) the e-reporting of each dossier at its date, each
+ # transmission leading to its comparison with the documents.
  #}
 {% extends 'classes/_layout.html.twig' %}
 
@@ -10,6 +11,7 @@
 {% set switcher_class = history ? null : class %}
 {% set class_current = 'tax_filings' %}
 {% set filed = filing_rows|reduce((n, r) => n + r.filings|length, 0) %}
+{% set reporting = ereporting_rows|filter(r => r.entry is not null and r.entry <= r.row.dossier.dossierDate) %}
 
 {% block page_head %}
     <twig:Px:PageHead title="{{ class.name }}" :trail="history
@@ -23,6 +25,7 @@
 
 {% block page %}
     {{ include('classes/_class_tabs.html.twig') }}
+    <div class="px-stack">
 
     <twig:Px:Card :flush="true" title="Déclarations de TVA déposées" meta="{{ filed }} dépôt{{ filed > 1 ? 's' : '' }} sur le portail fiscal simulé">
         {% if filed == 0 %}
@@ -59,4 +62,40 @@
             </twig:Px:Table>
         {% endif %}
     </twig:Px:Card>
+
+    <twig:Px:Card :flush="reporting is not empty" title="E-reporting" meta="Transactions et paiements, à la date de chaque dossier">
+        {% if reporting is empty %}
+            <twig:Px:Empty icon="send" title="Aucun dossier dans l’e-reporting" text="Un dossier entre dans l’e-reporting à la date de ses réglages (Pièces › Factures électroniques) : ses périodes apparaissent ici, et chaque transmission se compare aux documents du dossier."/>
+        {% else %}
+            <twig:Px:Table caption="E-reporting des dossiers de la classe {{ class.label }}" :rows="true">
+                <thead><tr>
+                    <th scope="col">Étudiant</th>
+                    <th scope="col">Dossier</th>
+                    <th scope="col" class="px-u-right">Date du dossier</th>
+                    <th scope="col">E-reporting</th>
+                    <th scope="col">Transmissions</th>
+                    <th scope="col"><span class="px-u-sr-only">Actions</span></th>
+                </tr></thead>
+                <tbody>
+                    {% for line in reporting %}
+                        <tr>
+                            <td>{{ line.row.holderLabel }}</td>
+                            <td>{{ line.row.dossier.name }}</td>
+                            <td class="px-u-num">{{ line.row.dossier.dossierDate|date_fr }}</td>
+                            <td>
+                                {{ line.due }} période{{ line.due > 1 ? 's' : '' }} due{{ line.due > 1 ? 's' : '' }} · {{ line.filed }} déposée{{ line.filed > 1 ? 's' : '' }}{% if line.filedLate > 0 %} (dont {{ line.filedLate }} hors délai){% endif %}
+                                {% if line.late > 0 %} <twig:Px:Badge tone="danger">{{ line.late }} en retard</twig:Px:Badge>{% endif %}
+                                {% if line.rejected > 0 %} <twig:Px:Badge tone="warning">{{ line.rejected }} rejet{{ line.rejected > 1 ? 's' : '' }}</twig:Px:Badge>{% endif %}
+                            </td>
+                            <td class="px-u-code">
+                                {% for filing in line.deposited %}<a class="px-link" href="{{ path('app_einvoices_ereporting_comparison', {dossier: line.row.dossier.id, number: filing.number}) }}" title="Comparer aux documents">{{ filing.number }}</a>{{ loop.last ? '' : ', ' }}{% else %}<span class="px-u-muted">—</span>{% endfor %}
+                            </td>
+                            <td class="px-u-right"><twig:Px:Button size="sm" icon="calendar" href="{{ path('app_einvoices_ereporting', {dossier: line.row.dossier.id}) }}">Calendrier</twig:Px:Button></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+    </twig:Px:Card>
+    </div>
 {% endblock %}

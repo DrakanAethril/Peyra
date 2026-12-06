@@ -1761,6 +1761,14 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `WorkingDays`), nothing before `eReportingFrom`. `EReportingTransactions` (pure) aggregates B2C by day, category, rate and
   lists foreign B2B one by one; a frozen content (`EReportingFiling::$content`) holds **numbers, never ids** (copier).
   Deposit like an invoice's: `EReportingControls`, G and B stop, A and 0 keep a 301; a period counts filed on its 300 only.
+- **E-reporting of payments** (6.3i): a second `EReportingKind` through the same door (`{kind}` in every period route,
+  `fiscal.ereporting.payments`, monthly, bimonthly in franchise). `EReportingPayments` (pure) reads the receipts lettered to
+  an invoice on receipts (`PaymentAllocation`, a dishonoured payment excluded), split by rate with `PaymentByRate`: B2C by
+  day and rate, foreign B2B invoice by invoice; nothing for an invoice deposited on the platform (its 212 carries it), nothing
+  at all when the dossier opted for debits (`VatSettings`, read at the dossier: `debitsOption()` is always no on receipts).
+  Never transactions and payments in one filing. A teacher compares a filing to the documents (`EReportingComparison`,
+  `…/filings/{number}/comparison`, a student 404s); Classe › Déclarations has an E-reporting card (`ClassEReporting`).
+  Inside `<twig:Px:Table>`, `rows` is the component's own property: pass a page's lines under another name.
 
 ## Teachers' help (built at step 7.1)
 

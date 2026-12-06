@@ -6,18 +6,20 @@ namespace App\Service\EInvoicing\EReporting;
 
 use App\Service\Document\VatLine;
 use App\Service\Shared\FrenchFormat;
+use App\Service\Shared\Money;
 use App\Service\Shared\Portal\PortalFault;
 
 /**
- * What the simulated platform checks of a transmission of transactions (lot 6, step 6.3h, pure; specifications
- * externes v3.2, § 3.7.10), one motive per code, every finding named:
+ * What the simulated platform checks of a transmission of transactions or of payments (lot 6, steps 6.3h and
+ * 6.3i, pure; specifications externes v3.2, § 3.7.10), one motive per code, every finding named:
  *
  * - REJ_PER: transmitted before the period is over;
  * - REJ_UNI: the period was already transmitted and accepted;
  * - REJ_SEMAN: a datum that must be there is not - the declarant's SIREN (nine digits), an international
- *   invoice's foreign party identifier or category;
+ *   invoice's foreign party identifier or category, an international payment's foreign party identifier;
  * - REJ_COH: a line whose VAT does not fall on its base times its rate - to the cent for an invoice's rate, to a
- *   cent per document for a day's B2C aggregate (each document rounds its VAT once per rate).
+ *   cent per document for a day's B2C aggregate (each document rounds its VAT once per rate) -, or an international
+ *   payment that receives, at a rate, more than the invoice's total at that rate.
  *
  * What a rejection does depends on the level, decided by the caller (Assistance::previewsPlatformRejections()).
  */
@@ -26,8 +28,8 @@ final class EReportingControls
     private const array EXPLANATIONS = [
         'REJ_PER' => 'Les données d’une période se transmettent une fois la période terminée : la plateforme rejette une transmission datée d’un jour de la période ou d’avant.',
         'REJ_UNI' => 'Une période ne se transmet qu’une fois : une fois la transmission déposée, la période est close pour l’e-reporting.',
-        'REJ_SEMAN' => 'Une transmission porte le SIREN du déclarant ; une opération avec un professionnel établi hors de France porte l’identifiant de ce professionnel (son numéro de TVA, ou d’immatriculation dans son pays) et la catégorie de l’opération : livraison de biens, prestation de services, ou les deux.',
-        'REJ_COH' => 'La plateforme refait la TVA de chaque ligne, base multipliée par le taux : un écart de plus d’un centime par document la rend incohérente.',
+        'REJ_SEMAN' => 'Une transmission porte le SIREN du déclarant ; une opération avec un professionnel établi hors de France porte l’identifiant de ce professionnel (son numéro de TVA, ou d’immatriculation dans son pays) et, pour une transaction, la catégorie de l’opération : livraison de biens, prestation de services, ou les deux.',
+        'REJ_COH' => 'La plateforme refait la TVA de chaque ligne, base multipliée par le taux : un écart de plus d’un centime par document la rend incohérente. Un encaissement ne dépasse pas, à un taux, le total TTC de la facture à ce taux.',
     ];
 
     /**
@@ -58,6 +60,17 @@ final class EReportingControls
             foreach ($line->byRate as $rate) {
                 if (!self::coherent($rate, 1)) {
                     $found['REJ_COH'][] = \sprintf('%s au taux de %s %% : TVA %s pour une base de %s', $line->number, str_replace('.', ',', $rate->rate), FrenchFormat::amount($rate->vat), FrenchFormat::amount($rate->base));
+                }
+            }
+        }
+        foreach ($content->internationalPayments as $line) {
+            if (null === $line->partyId) {
+                $found['REJ_SEMAN'][] = \sprintf('identifiant de %s absent (encaissement de %s, fiche du tiers)', $line->party, $line->number);
+            }
+            foreach ($line->byRate as $rate => $amount) {
+                $total = $line->totals[(string) $rate] ?? null;
+                if (null === $total || $amount->compareTo($total) > 0) {
+                    $found['REJ_COH'][] = \sprintf('%s au taux de %s %% : %s encaissés pour un total de %s', $line->number, str_replace('.', ',', (string) $rate), FrenchFormat::amount($amount), FrenchFormat::amount($total ?? Money::zero()));
                 }
             }
         }

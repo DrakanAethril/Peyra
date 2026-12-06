@@ -1,0 +1,77 @@
+{#
+ # The teacher's correction of a transmission of the e-reporting by comparison (lot 6, step 6.3i; as the CA3's at
+ # 3.2): what the student filed against what the dossier's documents give today, line by line, each gap in red -
+ # absent from the transmission, in excess, another category, another amount. It shows; the teacher decides.
+ #}
+{% extends 'document/_layout.html.twig' %}
+
+{% set documents_tab = 'einvoices' %}
+{% set einvoices_current = 'ereporting' %}
+{% set dossier_title = 'E-reporting · comparaison' %}
+{% set payments = filing.kind.value == 'payments' %}
+{% set gaps = lines|filter(row => row.gap)|length %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Comparaison · {{ filing.number }}" :trail="[
+        {label: 'Pièces', href: path('app_documents', {dossier: dossier.id})},
+        {label: 'Factures électroniques', href: path('app_einvoices_issued', {dossier: dossier.id})},
+        {label: 'E-reporting', href: path('app_einvoices_ereporting', {dossier: dossier.id})},
+        {label: filing.number, href: path('app_einvoices_ereporting_receipt', {dossier: dossier.id, number: filing.number})},
+        {label: 'Comparaison', href: path('app_einvoices_ereporting_comparison', {dossier: dossier.id, number: filing.number})},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path('app_einvoices_ereporting_receipt', {dossier: dossier.id, number: filing.number}) }}" variant="quiet" icon="chevron-left">Revenir à l’accusé</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {{ include('einvoicing/_tabs.html.twig') }}
+    <div class="px-stack">
+        <twig:Px:Card title="{{ filing.kind.label }} · {{ period.label }}" meta="Déposée le {{ filing.filedOn|date_fr }}{{ filing.late ? ', hors délai (échéance du ' ~ filing.dueOn|date_fr ~ ')' : '' }} · statut {{ filing.status.value }} {{ filing.status.label }}">
+            {% if gaps == 0 %}
+                <twig:Px:Alert tone="success">La transmission reprend ce que les documents du dossier donnent aujourd’hui, ligne pour ligne.</twig:Px:Alert>
+            {% else %}
+                <twig:Px:Alert tone="warning">{{ gaps }} ligne{{ gaps > 1 ? 's' : '' }} diffère{{ gaps > 1 ? 'nt' : '' }} de ce que les documents du dossier donnent aujourd’hui. Les documents ont pu changer depuis le dépôt : à vous d’en juger.</twig:Px:Alert>
+            {% endif %}
+        </twig:Px:Card>
+        <twig:Px:Card title="Ligne par ligne" meta="Déposé, à gauche ; ce que donnent les documents, à droite." :flush="lines is not empty">
+            {% if lines is empty %}
+                <p class="px-u-muted">Ni la transmission ni les documents ne portent de ligne.</p>
+            {% else %}
+                <twig:Px:Table caption="Comparaison de la transmission {{ filing.number }} aux documents du dossier">
+                    <thead>
+                        <tr>
+                            <th scope="col">Partie</th>
+                            <th scope="col">Ligne</th>
+                            {% if not payments %}<th scope="col">Catégorie déposée</th><th scope="col">Catégorie attendue</th>{% endif %}
+                            <th scope="col" class="px-u-right">{{ payments ? 'Encaissé déposé' : 'Base déposée' }}</th>
+                            <th scope="col" class="px-u-right">{{ payments ? 'Encaissé attendu' : 'Base attendue' }}</th>
+                            {% if not payments %}<th scope="col" class="px-u-right">TVA déposée</th><th scope="col" class="px-u-right">TVA attendue</th>{% endif %}
+                            <th scope="col">Écart</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in lines %}
+                            <tr>
+                                <td>{{ row.section }}</td>
+                                <td>{{ row.label }}</td>
+                                {% if not payments %}
+                                    <td class="px-u-code">{{ row.filedCategory ?? '—' }}</td>
+                                    <td class="px-u-code">{{ row.expectedCategory ?? '—' }}</td>
+                                {% endif %}
+                                <td class="px-u-num">{{ row.filedFirst is null ? '—' : row.filedFirst|amount }}</td>
+                                <td class="px-u-num">{{ row.expectedFirst is null ? '—' : row.expectedFirst|amount }}</td>
+                                {% if not payments %}
+                                    <td class="px-u-num">{{ row.filedSecond is null ? '—' : row.filedSecond|amount }}</td>
+                                    <td class="px-u-num">{{ row.expectedSecond is null ? '—' : row.expectedSecond|amount }}</td>
+                                {% endif %}
+                                <td{% if row.gap %} class="px-table__gap"{% endif %}>{% if row.missing %}<twig:Px:Badge tone="danger">Non déposée</twig:Px:Badge>{% elseif row.extra %}<twig:Px:Badge tone="danger">En trop</twig:Px:Badge>{% elseif row.gap %}<twig:Px:Badge tone="danger">Différente</twig:Px:Badge>{% else %}<span class="px-u-muted">—</span>{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            {% endif %}
+        </twig:Px:Card>
+    </div>
+{% endblock %}

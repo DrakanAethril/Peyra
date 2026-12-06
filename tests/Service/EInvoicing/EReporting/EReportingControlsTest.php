@@ -6,10 +6,12 @@ namespace App\Tests\Service\EInvoicing\EReporting;
 
 use App\Service\Document\VatLine;
 use App\Service\EInvoicing\EReporting\EReportingB2cLine;
+use App\Service\EInvoicing\EReporting\EReportingB2cPaymentLine;
 use App\Service\EInvoicing\EReporting\EReportingContent;
 use App\Service\EInvoicing\EReporting\EReportingControls;
 use App\Service\EInvoicing\EReporting\EReportingFrequency;
 use App\Service\EInvoicing\EReporting\EReportingInternationalLine;
+use App\Service\EInvoicing\EReporting\EReportingPaymentLine;
 use App\Service\EInvoicing\EReporting\EReportingPeriod;
 use App\Service\EInvoicing\EReporting\EReportingPeriods;
 use App\Service\Shared\Money;
@@ -17,8 +19,8 @@ use App\Service\Shared\Portal\PortalFault;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What the simulated platform checks of a transmission of transactions (step 6.3h): REJ_PER, REJ_UNI, REJ_SEMAN,
- * REJ_COH, one motive per code and every finding named.
+ * What the simulated platform checks of a transmission of transactions (step 6.3h) or of payments (step 6.3i):
+ * REJ_PER, REJ_UNI, REJ_SEMAN, REJ_COH, one motive per code and every finding named.
  */
 final class EReportingControlsTest extends TestCase
 {
@@ -74,6 +76,30 @@ final class EReportingControlsTest extends TestCase
         $faults = EReportingControls::check(self::content(''), self::period(), new \DateTimeImmutable('2026-11-01'), 'ER-2026-000001', self::REASONS);
 
         self::assertSame(['REJ_PER', 'REJ_UNI', 'REJ_SEMAN'], self::codes($faults));
+    }
+
+    public function testPaymentsAreCheckedTooAnInternationalOneAgainstTheInvoicesTotal(): void
+    {
+        $period = EReportingPeriods::containing(new \DateTimeImmutable('2026-12-01'), new EReportingFrequency(EReportingFrequency::MONTH, [10]));
+        $b2c = new EReportingB2cPaymentLine(new \DateTimeImmutable('2026-12-05'), '20', Money::cents(34857), [['id' => null, 'number' => 'FV-2026-0300']]);
+        // 1 500,00 received on an invoice of 4 000,00 at 0 %: coherent.
+        $legno = new EReportingPaymentLine(null, 'FV-2026-0310', new \DateTimeImmutable('2026-11-20'), new \DateTimeImmutable('2026-12-10'), 'Legno Design', 'IT', 'IT99999999999', ['0' => Money::cents(150000)], ['0' => Money::cents(400000)]);
+        self::assertSame([], EReportingControls::check(new EReportingContent('552100554', false, [], [], [], [$b2c], [$legno]), $period, new \DateTimeImmutable('2027-01-04'), null, self::REASONS));
+
+        // Without its identifier, and 4 500,00 received on 4 000,00; a rate the invoice does not carry.
+        $over = new EReportingPaymentLine(null, 'FV-2026-0311', new \DateTimeImmutable('2026-11-20'), new \DateTimeImmutable('2026-12-10'), 'Chalets Muller', 'CH', null, ['0' => Money::cents(450000), '20' => Money::cents(100)], ['0' => Money::cents(400000)]);
+        $faults = EReportingControls::check(new EReportingContent('552100554', false, [], [], [], [$b2c], [$over]), $period, new \DateTimeImmutable('2027-01-04'), null, self::REASONS);
+
+        self::assertSame(['REJ_SEMAN', 'REJ_COH'], self::codes($faults));
+        self::assertSame('Donnée obligatoire absente : identifiant de Chalets Muller absent (encaissement de FV-2026-0311, fiche du tiers).', $faults[0]->motive);
+        self::assertStringContainsString('FV-2026-0311 au taux de 0 % : 4 500,00', self::flat($faults[1]->motive));
+        self::assertStringContainsString('pour un total de 4 000,00', self::flat($faults[1]->motive));
+        self::assertStringContainsString('FV-2026-0311 au taux de 20 % : 1,00', self::flat($faults[1]->motive));
+    }
+
+    private static function flat(string $text): string
+    {
+        return str_replace(["\u{202F}", "\u{A0}"], ' ', $text);
     }
 
     private static function period(): EReportingPeriod

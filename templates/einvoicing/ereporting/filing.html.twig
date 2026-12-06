@@ -1,5 +1,5 @@
 {#
- # The deposit of a period's transactions on the simulated platform (lot 6, step 6.3h; design-ux.md A13, the
+ # The deposit of a period's transactions or payments on the simulated platform (lot 6, steps 6.3h and 6.3i; design-ux.md A13, the
  # portal's frame): what leaves, then « Déposer » - Ctrl Entrée after the confirmation bar. At G and B a motive
  # stops it and nothing is kept (explained at G); at A and 0 it leaves and comes back 301 Rejetée.
  #}
@@ -7,6 +7,7 @@
 
 {% set documents_tab = 'einvoices' %}
 {% set einvoices_current = 'ereporting' %}
+{% set payments = sheet.kind.value == 'payments' %}
 {% set dossier_title = 'E-reporting · dépôt' %}
 {% set can_file = editable and sheet.deposited is null and not sheet.content.empty %}
 {% set status_keys = can_file ? [{combo: 'Ctrl+Enter', verb: 'Déposer'}] : [] %}
@@ -16,17 +17,17 @@
         {label: 'Pièces', href: path('app_documents', {dossier: dossier.id})},
         {label: 'Factures électroniques', href: path('app_einvoices_issued', {dossier: dossier.id})},
         {label: 'E-reporting', href: path('app_einvoices_ereporting', {dossier: dossier.id})},
-        {label: sheet.period.label, href: path('app_einvoices_ereporting_period', {dossier: dossier.id, start: sheet.period.key})},
-        {label: 'Dépôt', href: path('app_einvoices_ereporting_filing', {dossier: dossier.id, start: sheet.period.key})},
+        {label: (payments ? 'Paiements · ' : '') ~ sheet.period.label, href: path('app_einvoices_ereporting_period', {dossier: dossier.id, kind: sheet.kind.value, start: sheet.period.key})},
+        {label: 'Dépôt', href: path('app_einvoices_ereporting_filing', {dossier: dossier.id, kind: sheet.kind.value, start: sheet.period.key})},
     ]">
         <twig:block name="actions">
-            <twig:Px:Button href="{{ path('app_einvoices_ereporting_period', {dossier: dossier.id, start: sheet.period.key}) }}" variant="quiet" icon="chevron-left">Revenir à la préparation</twig:Px:Button>
+            <twig:Px:Button href="{{ path('app_einvoices_ereporting_period', {dossier: dossier.id, kind: sheet.kind.value, start: sheet.period.key}) }}" variant="quiet" icon="chevron-left">Revenir à la préparation</twig:Px:Button>
         </twig:block>
     </twig:Px:PageHead>
 {% endblock %}
 
 {% block page %}
-    {% embed 'portal/_frame.html.twig' with {portal: 'Plateforme agréée', portal_title: 'Données de transaction · ' ~ sheet.period.label, portal_meta: 'Dépôt au ' ~ dossier.dossierDate|date_fr} %}
+    {% embed 'portal/_frame.html.twig' with {portal: 'Plateforme agréée', portal_title: sheet.kind.data|capitalize ~ ' · ' ~ sheet.period.label, portal_meta: 'Dépôt au ' ~ dossier.dossierDate|date_fr} %}
         {% block portal_body %}
             {% if faults is not empty %}
                 <twig:Px:Alert tone="danger">
@@ -46,17 +47,17 @@
                 <dt>Option pour les débits</dt><dd>{{ sheet.content.debitsOption ? 'Oui' : 'Non' }}</dd>
             </dl>
             <div class="px-stack">
-                {{ include('einvoicing/ereporting/_content.html.twig', {content: sheet.content, explained: false}) }}
+                {{ include(payments ? 'einvoicing/ereporting/_payments.html.twig' : 'einvoicing/ereporting/_content.html.twig', {content: sheet.content, explained: false}) }}
             </div>
-            <p class="px-u-muted">Ces données viennent des factures validées du dossier et des pièces d’achat comptabilisées ; les catégories des achats, de la préparation. Une transmission déposée ne se reprend pas.</p>
+            <p class="px-u-muted">{{ payments ? 'Ces données viennent des règlements enregistrés sur les factures à TVA sur les encaissements, répartis par taux comme le statut « Encaissée ».' : 'Ces données viennent des factures validées du dossier et des pièces d’achat comptabilisées ; les catégories des achats, de la préparation.' }} Une transmission déposée ne se reprend pas.</p>
             {% if can_file %}
                 <div class="px-portal__actions" data-controller="confirm-bar">
                     <div class="px-portal__actions" data-confirm-bar-target="actions">
                         <twig:Px:Button variant="primary" icon="send" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Déposer</twig:Px:Button>
                     </div>
-                    <form class="px-confirmbar" method="post" action="{{ path('app_einvoices_ereporting_filing', {dossier: dossier.id, start: sheet.period.key}) }}" role="alertdialog" aria-labelledby="ereporting-confirm-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
-                        <input type="hidden" name="_token" value="{{ csrf_token('ereporting-filing-' ~ sheet.period.key) }}">
-                        <p id="ereporting-confirm-text">Déposer les données de transaction de la {{ sheet.period.label }} ? Une transmission déposée ne se reprend pas.</p>
+                    <form class="px-confirmbar" method="post" action="{{ path('app_einvoices_ereporting_filing', {dossier: dossier.id, kind: sheet.kind.value, start: sheet.period.key}) }}" role="alertdialog" aria-labelledby="ereporting-confirm-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                        <input type="hidden" name="_token" value="{{ csrf_token('ereporting-filing-' ~ sheet.kind.value ~ '-' ~ sheet.period.key) }}">
+                        <p id="ereporting-confirm-text">Déposer les {{ sheet.kind.data }} de la période {{ sheet.period.label }} ? Une transmission déposée ne se reprend pas.</p>
                         <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
                         <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Déposer</twig:Px:Button>
                     </form>
