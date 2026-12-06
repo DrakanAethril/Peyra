@@ -33,6 +33,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Routing\RouterInterface;
 
 /**
  * « Déposer mon export Sage » on the demonstration (lot 8, step 8.4): Inès's copy plays « Avril sur
@@ -86,6 +87,21 @@ final class SageDepositScreenTest extends WebTestCase
         self::assertNotNull($entry);
         $client->request('POST', '/d/'.$made.'/accounting/entries/'.$entry.'/delete', ['_token' => 'x']);
         self::assertResponseStatusCodeSame(404);
+        // Nobody writes into a deposit (lot 8): every route of a dossier but a reading answers 404 on it.
+        $written = [];
+        foreach ($client->getContainer()->get(RouterInterface::class)->getRouteCollection()->all() as $name => $route) {
+            if (!str_starts_with($route->getPath(), '/d/{dossier}')) {
+                continue;
+            }
+            foreach (array_diff($route->getMethods() ?: ['POST'], ['GET', 'HEAD']) as $method) {
+                $path = (string) preg_replace_callback('/\{(\w+)\}/', static fn (array $match): string => 'dossier' === $match[1] ? (string) $made : ('date' === $match[1] ? '2026-04-30' : (string) $entry), $route->getPath());
+                $client->request($method, $path, ['_token' => 'x']);
+                if (404 !== $client->getResponse()->getStatusCode()) {
+                    $written[] = $method.' '.$name.': '.$client->getResponse()->getStatusCode();
+                }
+            }
+        }
+        self::assertSame([], $written, 'A route writes into a Sage deposit.');
 
         $client->request('GET', '/d/'.$id.'/company');
         self::assertStringContainsString('export Sage déposé le', $client->getCrawler()->filter('.px-mission')->text());
