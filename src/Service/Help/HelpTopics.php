@@ -57,6 +57,7 @@ final class HelpTopics
         'app_mission_documents' => 'premiere-mission',
         'app_mission_referential' => 'premiere-mission',
         'app_mission_settings' => 'premiere-mission',
+        'app_mission_einvoicing' => 'la-facture-electronique',
         'app_mission_assignments' => 'premiere-mission',
 
         'app_mission_answer_key' => 'corrige-et-tolerances',

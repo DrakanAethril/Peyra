@@ -130,6 +130,8 @@ final class AnswerKeyStaysHomeTest extends TestCase
         // Mission › Facture électronique (step 6.3j1): the mission's author sets them and reads the platform's journal.
         'src/Controller/Mission/MissionEInvoicingController.php',
         'src/Service/EInvoicing/Platform/CustomerResponseJournal.php',
+        // The demonstration's corrigé (step 6.3k2): the answer key's copy has no assignment, so it replays the programmed answers itself.
+        'src/Service/Mission/AnswerKey/DemoEInvoicingMissions.php',
     ];
 
     private const string RESPONSES_NAMES = '/\b(getCustomerResponses|respondAsCustomers|CustomerResponse|CustomerResponseSchedule|DueResponse|EInvoiceResponseDelivery|EInvoiceResponseDeliveryRepository)\b|\.customerResponses\b/';

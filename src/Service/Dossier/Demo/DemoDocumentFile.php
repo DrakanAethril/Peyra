@@ -19,16 +19,17 @@ final readonly class DemoDocumentFile
     {
     }
 
-    public static function read(string $path): self
+    /** @param string $key the list the file keeps its pièces under: `pieces`, or `open_pieces` (einvoicing.yaml: left « à traiter ») */
+    public static function read(string $path, string $key = 'pieces'): self
     {
         $data = Yaml::parseFile($path);
-        $list = \is_array($data) ? ($data['pieces'] ?? null) : null;
+        $list = \is_array($data) ? ($data[$key] ?? ('pieces' === $key ? null : [])) : null;
         if (!\is_array($list) || !array_is_list($list)) {
-            throw new \InvalidArgumentException($path.' : une liste « pieces » est attendue.');
+            throw new \InvalidArgumentException($path.' : une liste « '.$key.' » est attendue.');
         }
         $orders = [];
         foreach ($list as $index => $piece) {
-            $orders[] = self::orderOf($piece, 'documents.yaml : pieces['.$index.']');
+            $orders[] = self::orderOf($piece, 'documents.yaml : '.$key.'['.$index.']');
         }
 
         return new self($orders);

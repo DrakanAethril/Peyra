@@ -386,6 +386,7 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->fileVatReturns($dossier, $actor, $at));
         // The platform last (step 6.3k): its pièces are posted to entries that exist now, its invoices adopted from them.
         $this->context->within($dossier, fn () => $this->installDocuments($dossier, DemoDocumentFile::read($this->directory.'/einvoicing.yaml'), $actor));
+        $this->context->within($dossier, fn () => $this->installOpenPieces($dossier, DemoDocumentFile::read($this->directory.'/einvoicing.yaml', 'open_pieces'), $actor));
         $this->context->within($dossier, fn () => $this->eInvoicing->install($dossier, DemoEInvoicingFile::read($this->directory.'/einvoicing.yaml'), $entryFile, $actor, $at));
         $dossier = $this->fresh($dossierId);
 
@@ -820,6 +821,22 @@ final readonly class DemoInstaller
             foreach ($this->invoices->generate($dossier, $invoice, $actor) as $document) {
                 $this->documents->scheduleArrival($document, $invoice->operation->date, $actor);
                 $document->posted($entry);
+            }
+        }
+        $this->entityManager->flush();
+    }
+
+    /**
+     * The pièces einvoicing.yaml leaves « à traiter » (step 6.3k2): printed by the generator, arriving on their own
+     * date, posted to no entry - the invoices a copy of the year receives on the platform and its student answers.
+     */
+    private function installOpenPieces(Dossier $dossier, DemoDocumentFile $file, string $actor): void
+    {
+        foreach ($file->orders as $index => $order) {
+            $where = 'einvoicing.yaml : open_pieces['.$index.'] ('.$order->number.')';
+            $invoice = $this->invoices->prepare($dossier, $order) ?? throw new \InvalidArgumentException($where.' : '.implode(' ', $order->errors));
+            foreach ($this->invoices->generate($dossier, $invoice, $actor) as $document) {
+                $this->documents->scheduleArrival($document, $invoice->operation->date, $actor);
             }
         }
         $this->entityManager->flush();
