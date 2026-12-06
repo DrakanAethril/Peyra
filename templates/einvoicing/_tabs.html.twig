@@ -1,7 +1,8 @@
-{# The views of Pièces › Factures électroniques (lot 6, § 6.3.2): Reçues (step 6.3g), Émises and Statuts du cycle de vie (step 6.3e), Réglages; each later step adds its view (E-reporting). #}
+{# The views of Pièces › Factures électroniques (lot 6, § 6.3.2): Reçues (step 6.3g), Émises and Statuts du cycle de vie (step 6.3e), E-reporting (step 6.3h), Réglages. #}
 <twig:Px:Tabs label="Factures électroniques" :tabs="[
     {label: 'Reçues', href: path('app_einvoices_received', {dossier: dossier.id}), current: einvoices_current == 'received'},
     {label: 'Émises', href: path('app_einvoices_issued', {dossier: dossier.id}), current: einvoices_current == 'issued'},
     {label: 'Statuts du cycle de vie', href: path('app_einvoices_statuses', {dossier: dossier.id}), current: einvoices_current == 'statuses'},
+    {label: 'E-reporting', href: path('app_einvoices_ereporting', {dossier: dossier.id}), current: einvoices_current == 'ereporting'},
     {label: 'Réglages', href: path('app_einvoicing_settings', {dossier: dossier.id}), current: einvoices_current == 'settings'},
 ]"/>

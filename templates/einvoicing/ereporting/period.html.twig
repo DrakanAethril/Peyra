@@ -1,0 +1,95 @@
+{#
+ # Pièces › Factures électroniques › E-reporting › a period (lot 6, step 6.3h, gabarit E): where it stands and its
+ # deadline, what it transmits - B2C by day and category, international invoice by invoice -, the domestic B2B
+ # invoices shown out of scope (« Pourquoi cette facture n'est pas ici »), what the platform would say today, its
+ # transmissions. F10 saves the draft (the categories of the foreign purchases); « Déposer » opens the platform.
+ #}
+{% extends 'document/_layout.html.twig' %}
+
+{% set documents_tab = 'einvoices' %}
+{% set einvoices_current = 'ereporting' %}
+{% set dossier_title = 'E-reporting · ' ~ sheet.period.label %}
+{% set choose = editable and sheet.deposited is null and sheet.content.international|filter(line => line.direction == 'purchase')|length > 0 %}
+{% set status_keys = choose ? [{combo: 'F10', verb: 'Enregistrer'}] : [] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="E-reporting · {{ sheet.period.label }}" :trail="[
+        {label: 'Pièces', href: path('app_documents', {dossier: dossier.id})},
+        {label: 'Factures électroniques', href: path('app_einvoices_issued', {dossier: dossier.id})},
+        {label: 'E-reporting', href: path('app_einvoices_ereporting', {dossier: dossier.id})},
+        {label: sheet.period.label, href: path('app_einvoices_ereporting_period', {dossier: dossier.id, start: sheet.period.key})},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path('app_einvoices_ereporting', {dossier: dossier.id}) }}" variant="quiet" icon="chevron-left">Revenir au calendrier</twig:Px:Button>
+            {% if choose %}<twig:Px:Button type="submit" form="ereporting-draft" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>{% endif %}
+            {% if editable and sheet.deposited is null and not sheet.content.empty %}<twig:Px:Button href="{{ path('app_einvoices_ereporting_filing', {dossier: dossier.id, start: sheet.period.key}) }}" variant="primary" icon="send">Déposer sur la plateforme</twig:Px:Button>{% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {{ include('einvoicing/_tabs.html.twig') }}
+    {% for message in app.flashes('ereporting_refusal') %}<twig:Px:Alert tone="warning">{{ message }}</twig:Px:Alert>{% endfor %}
+    {% if errors is not empty %}
+        <twig:Px:Alert tone="danger">La préparation n’est pas enregistrée : {{ errors.period ?? (errors|length > 1 ? errors|length ~ ' catégories sont à corriger' : 'une catégorie est à corriger') }}.</twig:Px:Alert>
+    {% endif %}
+    <div class="px-stack">
+        <twig:Px:Card title="{{ sheet.period.label|capitalize }}" meta="{{ sheet.period.span|capitalize }} · à transmettre au plus tard le {{ sheet.period.dueOn|date_fr }}">
+            <p><twig:Px:Badge :of="sheet.state"/>
+                {% if sheet.deposited %}
+                    Transmission <a class="px-link px-u-code" href="{{ path('app_einvoices_ereporting_receipt', {dossier: dossier.id, number: sheet.deposited.number}) }}">{{ sheet.deposited.number }}</a> déposée le {{ sheet.deposited.filedOn|date_fr }}{{ sheet.deposited.late ? ', après l’échéance' : '' }}.
+                {% elseif sheet.state.value == 'upcoming' %}
+                    La période n’est pas terminée : elle se transmet à partir du {{ sheet.period.end|date_modify('+1 day')|date_fr }}.
+                {% elseif sheet.state.value == 'empty' %}
+                    Rien à transmettre : aucune vente à un particulier, aucune opération avec un professionnel établi hors de France.
+                {% endif %}
+            </p>
+            {% if sheet.preparation %}<p class="px-u-muted">Préparation enregistrée le {{ sheet.preparation.savedOn|date_fr }}{{ sheet.preparation.savedBy ? ' par ' ~ sheet.preparation.savedBy.displayName : '' }}.</p>{% endif %}
+            {% if sheet.deposited is null and sheet.faults is not empty %}
+                <twig:Px:Alert tone="warning">
+                    La plateforme rejetterait la transmission aujourd’hui :
+                    <ul class="px-portal__faults">
+                        {% for fault in sheet.faults %}<li><span class="px-u-code">{{ fault.code }}</span> {{ fault.motive }}{% if explained %}<small>{{ fault.explanation }}</small>{% endif %}</li>{% endfor %}
+                    </ul>
+                </twig:Px:Alert>
+            {% endif %}
+        </twig:Px:Card>
+
+        <form method="post" id="ereporting-draft" novalidate class="px-stack">
+            <input type="hidden" name="_token" value="{{ csrf_token('ereporting-' ~ sheet.period.key) }}">
+            {{ include('einvoicing/ereporting/_content.html.twig', {content: sheet.content, choose: choose, explained: explained}) }}
+        </form>
+
+        <twig:Px:Card title="Pourquoi cette facture n’est pas ici" meta="Factures à un professionnel établi en France : elles passent par la plateforme, l’e-reporting ne les reprend pas.">
+            {% if sheet.content.outOfScope is empty %}
+                <p class="px-u-muted">Aucune facture à un professionnel établi en France sur la période.</p>
+            {% else %}
+                <ul>
+                    {% for document in sheet.content.outOfScope %}
+                        <li><a class="px-link px-u-code" href="{{ path('app_sales_document', {dossier: dossier.id, side: 'sales', id: document.id}) }}">{{ document.number }}</a> du {{ document.date|date_fr }}, {{ document.customer }} : facture électronique déposée sur la plateforme (Émises), hors du champ de l’e-reporting.</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </twig:Px:Card>
+
+        {% if sheet.filings is not empty %}
+            <twig:Px:Card title="Transmissions de la période" :flush="true">
+                <twig:Px:Table caption="Transmissions de la période">
+                    <thead><tr><th scope="col">Numéro</th><th scope="col" class="px-u-right">Déposée le</th><th scope="col">Statut</th><th scope="col">Motifs</th></tr></thead>
+                    <tbody>
+                        {% for filing in sheet.filings %}
+                            <tr>
+                                <td class="px-u-code"><a class="px-link" href="{{ path('app_einvoices_ereporting_receipt', {dossier: dossier.id, number: filing.number}) }}">{{ filing.number }}</a></td>
+                                <td class="px-u-num">{{ filing.filedOn|date_fr }}</td>
+                                <td class="px-u-nowrap"><span class="px-u-code">{{ filing.status.value }}</span> <twig:Px:Badge :of="filing.status"/></td>
+                                <td>{% for fault in filing.faults %}<span class="px-u-code">{{ fault.code }}</span>{{ loop.last ? '' : ', ' }}{% endfor %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            </twig:Px:Card>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block facts %}<span>B2C · <b>{{ sheet.content.b2c|length }}</b></span><span>International · <b>{{ sheet.content.international|length }}</b></span>{% endblock %}

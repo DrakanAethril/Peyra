@@ -1,0 +1,43 @@
+# Peyra - l'e-reporting (lot 6, étape 6.3h) : les statuts d'une transmission, les motifs de son rejet et les
+# catégories de ce qu'elle porte. Lu et vérifié entier par App\Service\EInvoicing\EReporting\EReportingCodes ;
+# l'énumération App\Enum\EInvoicing\EReportingStatus doit lui rester égale (EReportingCodesTest). Repris de
+# design/validated/plan/donnees/facture-electronique/e-reporting.yaml (préparé le 2026-12-05), sources et
+# marques `verified` gardées.
+#
+# Sources (lues le 2026-12-05) :
+#   [R3] « Données de transaction (e-reporting de transaction) à transmettre », DGFiP, MAJ août 2026 :
+#        https://www.impots.gouv.fr/e-reporting-donnees-de-transaction
+#   [R5] Spécifications externes de la facturation électronique v3.2 (30/04/2026), Dossier général § 3.7.9
+#        et § 3.7.10 ; annexe 7, règles G1.68, G6.28, G6.29 :
+#        https://www.impots.gouv.fr/specifications-externes-b2b
+
+statuses_verified: true   # [R5] § 3.7.10
+statuses:
+  - code: 300
+    label: Déposée
+    definition: Les données sont contrôlées comme conformes par le PPF et transmises à l'administration fiscale.
+  - code: 301
+    label: Rejetée
+    definition: Les données sont contrôlées comme non conformes par le PPF et ne sont pas transmises à l'administration fiscale.
+
+rejection_reasons_verified: true   # [R5] § 3.7.10
+rejection_reasons:
+  - { code: REJ_SEMAN, label: Contrôle du format sémantique, description: Le format sémantique d'une ou plusieurs données n'est pas conforme. }
+  - { code: REJ_UNI, label: Contrôle d'unicité, description: Les données ont déjà été transmises et traitées. }
+  - { code: REJ_COH, label: Contrôle de cohérence des données, description: L'une ou plusieurs données sont incohérentes. }
+  - { code: REJ_PER, label: Contrôle de période, description: La date de la transmission de données n'est pas cohérente avec la période déclarée. }
+
+# Catégories des transactions B2C agrégées par jour (G1.68).
+b2c_categories_verified: true
+b2c_categories:
+  - { code: TLB1, label: Livraisons de biens soumises à la TVA }
+  - { code: TPS1, label: Prestations de services soumises à la TVA }
+  - { code: TNT1, label: Livraisons de biens et prestations de services non soumises à la TVA en France }
+  - { code: TMA1, label: Opérations soumises au régime de TVA sur la marge }
+
+# Catégorie de l'opération d'une facture B2B internationale ([R3] pages 2 et 3).
+international_categories_verified: true
+international_categories:
+  - { code: LB, label: Livraison de biens }
+  - { code: PS, label: Prestation de services }
+  - { code: LBPS, label: Livraison de biens et prestation de services }

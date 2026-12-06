@@ -441,6 +441,15 @@ enum AuditAction: string
     /** A supplier's invoice the simulated platform made available to the dossier: 200 to 203 (lot 6, step 6.3f). */
     case EInvoiceReceived = 'einvoicing.received';
 
+    /** The draft of an e-reporting's period saved: the categories chosen for its foreign purchases (lot 6, step 6.3h). */
+    case EReportingPrepared = 'einvoicing.ereporting_prepared';
+
+    /** A period's transactions transmitted to the simulated platform: 300 Déposée (lot 6, step 6.3h). */
+    case EReportingFiled = 'einvoicing.ereporting_filed';
+
+    /** A period's transmission the simulated platform rejected and kept with 301 Rejetée, at levels A and 0 (lot 6, step 6.3h). */
+    case EReportingRejected = 'einvoicing.ereporting_rejected';
+
     public function label(): string
     {
         return match ($this) {
@@ -605,6 +614,9 @@ enum AuditAction: string
             self::EInvoiceRejected => 'Facture rejetée par la plateforme agréée',
             self::EInvoiceStatusPosted => 'Statut d’une facture électronique',
             self::EInvoiceReceived => 'Facture reçue par la plateforme agréée',
+            self::EReportingPrepared => 'Préparation de l’e-reporting enregistrée',
+            self::EReportingFiled => 'E-reporting déposé',
+            self::EReportingRejected => 'E-reporting rejeté par la plateforme agréée',
         };
     }
 }

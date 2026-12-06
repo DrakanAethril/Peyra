@@ -1,0 +1,58 @@
+{#
+ # Pièces › Factures électroniques › E-reporting (lot 6, step 6.3h, gabarit E): the periods of the transactions
+ # from the dossier's entry into the e-reporting to its date, newest first, each with its deadline and where it
+ # stands - en cours, à préparer, en retard, déposée, rien à transmettre -, each leading to its preparation.
+ #}
+{% extends 'document/_layout.html.twig' %}
+
+{% set documents_tab = 'einvoices' %}
+{% set einvoices_current = 'ereporting' %}
+{% set dossier_title = 'E-reporting' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Factures électroniques" :trail="[
+        {label: 'Pièces', href: path('app_documents', {dossier: dossier.id})},
+        {label: 'Factures électroniques', href: path('app_einvoices_issued', {dossier: dossier.id})},
+        {label: 'E-reporting', href: path('app_einvoices_ereporting', {dossier: dossier.id})},
+    ]"/>
+{% endblock %}
+
+{% block page %}
+    {{ include('einvoicing/_tabs.html.twig') }}
+    {% if entry is null %}
+        <twig:Px:Alert tone="warning">Le calendrier de la réforme n’est pas installé à la date du dossier : la date d’entrée dans l’e-reporting n’est pas connue (Réglages).</twig:Px:Alert>
+    {% endif %}
+    <twig:Px:Card title="Transactions" meta="{{ entry ? 'E-reporting à partir du ' ~ entry|date_fr ~ (frequency ? ' · ' ~ (frequency.period == 'decade' ? 'par décade' : (frequency.period == 'month' ? 'par mois' : 'par bimestre civil')) ~ ', selon le régime de TVA' : '') : '' }}" :flush="periods is not empty">
+        {% if periods is empty %}
+            <twig:Px:Empty icon="calendar" title="Aucune période" text="{{ entry ? 'Le dossier entre dans l’e-reporting le ' ~ entry|date_fr ~ ' : les périodes commencent à cette date.' : 'Aucune période tant que la date d’entrée n’est pas connue.' }}"/>
+        {% else %}
+            <twig:Px:Table caption="Périodes de transmission des transactions de {{ dossier.name }}, de la plus récente à la plus ancienne" :rows="true">
+                <thead>
+                    <tr>
+                        <th scope="col">Période</th>
+                        <th scope="col">Du … au …</th>
+                        <th scope="col" class="px-u-right">Échéance</th>
+                        <th scope="col">État</th>
+                        <th scope="col">Transmission</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in periods %}
+                        <tr data-rows-target="row">
+                            <td><a class="px-link" href="{{ path('app_einvoices_ereporting_period', {dossier: dossier.id, start: row.period.key}) }}">{{ row.period.label }}</a></td>
+                            <td>{{ row.period.start|date_fr }} – {{ row.period.end|date_fr }}</td>
+                            <td class="px-u-num">{{ row.period.dueOn|date_fr }}</td>
+                            <td><twig:Px:Badge :of="row.state"/></td>
+                            <td>
+                                {% if row.deposited %}<a class="px-link px-u-code" href="{{ path('app_einvoices_ereporting_receipt', {dossier: dossier.id, number: row.deposited.number}) }}">{{ row.deposited.number }}</a> <small class="px-u-muted">le {{ row.deposited.filedOn|date_fr }}{{ row.deposited.late ? ', hors délai' : '' }}</small>{% endif %}
+                                {% if row.rejected > 0 %}<small class="px-u-muted">{{ row.rejected }} rejet{{ row.rejected > 1 ? 's' : '' }}</small>{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+    </twig:Px:Card>
+{% endblock %}
+
+{% block facts %}<span>Périodes · <b>{{ periods|length }}</b></span>{% endblock %}

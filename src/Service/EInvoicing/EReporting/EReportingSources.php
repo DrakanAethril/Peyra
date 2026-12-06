@@ -1,0 +1,244 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\EInvoicing\EReporting;
+
+use App\Entity\Document\Document;
+use App\Entity\Dossier\Dossier;
+use App\Entity\Sales\SalesDocument;
+use App\Enum\Document\DocumentState;
+use App\Enum\Document\DocumentType;
+use App\Enum\Sales\SalesDocumentState;
+use App\Enum\Sales\SalesDocumentType;
+use App\Repository\Inventory\ArticleRepository;
+use App\Service\Document\VatLine;
+use App\Service\EInvoicing\OperationCategories;
+use App\Service\Regulatory\RegulatorySnapshot;
+use App\Service\Sales\SalesDeposit;
+use App\Service\Sales\SalesLine;
+use App\Service\Shared\Money;
+use App\Service\Tax\Vat\VatBooks;
+use App\Service\Tax\Vat\VatEntryReading;
+use App\Service\Tax\Vat\VatItem;
+use App\Service\Tax\Vat\VatLineFact;
+use App\Service\Tax\Vat\VatOperation;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * What the e-reporting of a period reads (lot 6, step 6.3h), in a fixed number of queries:
+ *
+ * - the validated invoices, credit notes and deposit invoices of a sale dated in the period - never a credit
+ *   note of internal cancellation, which voids a document nobody received -, their customer with them, each
+ *   line's letter from its article's revenue account; a final invoice's bases net of the deposits it deducts,
+ *   which were reported when issued;
+ * - the posted purchase invoices (pièces) of a supplier established outside France dated in the period: their
+ *   bases and VAT by rate from the VAT reading of their entry (an acquisition, LB; a service of a supplier not
+ *   established, PS), else from the pièce; the category the reading proposes, else the charge accounts' (goods
+ *   for 601, 602, 605 to 607, a fixed asset; services otherwise).
+ */
+final readonly class EReportingSources
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private ArticleRepository $articles,
+    ) {
+    }
+
+    /** @return list<EReportingSale> */
+    public function sales(Dossier $dossier, \DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        /** @var list<SalesDocument> $documents */
+        $documents = $this->entityManager->createQueryBuilder()
+            ->select('d', 'c')
+            ->from(SalesDocument::class, 'd')
+            ->join('d.customer', 'c')
+            ->where('d.dossier = :dossier')
+            ->andWhere('d.state = :validated')
+            ->andWhere('d.type IN (:types)')
+            ->andWhere('d.internalCancellation = false')
+            ->andWhere('d.date BETWEEN :from AND :to')
+            ->setParameter('dossier', $dossier)
+            ->setParameter('validated', SalesDocumentState::Validated)
+            ->setParameter('types', [SalesDocumentType::Invoice, SalesDocumentType::CreditNote, SalesDocumentType::Deposit])
+            ->setParameter('from', $from->format('Y-m-d'))
+            ->setParameter('to', $to->format('Y-m-d'))
+            ->orderBy('d.date')
+            ->addOrderBy('d.number')
+            ->getQuery()
+            ->getResult();
+        if ([] === $documents) {
+            return [];
+        }
+        $accounts = [];
+        foreach ($this->articles->findByDossier($dossier) as $article) {
+            $accounts[$article->getCode()] = $article->getRevenueAccount();
+        }
+
+        $sales = [];
+        foreach ($documents as $document) {
+            $customer = $document->getCustomer();
+            $sales[] = new EReportingSale(
+                $document->getId(),
+                (string) $document->getNumber(),
+                match ($document->getType()) {
+                    SalesDocumentType::CreditNote => EReportingSale::CREDIT_NOTE,
+                    SalesDocumentType::Deposit => EReportingSale::DEPOSIT,
+                    default => EReportingSale::INVOICE,
+                },
+                $document->getDate(),
+                $customer->getName(),
+                $customer->isIndividual(),
+                $customer->getCountry(),
+                $customer->getVatNumber(),
+                $document->getOperationCategory()?->code(),
+                self::netOfDeposits($document->getTotals()->vatLines, $document->getDeposits() ?? []),
+                array_map(static fn (SalesLine $line): array => [
+                    'rate' => $line->rate,
+                    'net' => $line->net()->cents,
+                    'letter' => self::letter(null === $line->article ? null : ($accounts[$line->article] ?? null)),
+                ], $document->getLines()),
+            );
+        }
+
+        return $sales;
+    }
+
+    /** @return list<EReportingPurchase> */
+    public function purchases(Dossier $dossier, \DateTimeImmutable $from, \DateTimeImmutable $to, RegulatorySnapshot $regulatory): array
+    {
+        /** @var list<Document> $pieces */
+        $pieces = $this->entityManager->createQueryBuilder()
+            ->select('p', 't', 'e', 'l', 'a', 'lt', 'j')
+            ->from(Document::class, 'p')
+            ->join('p.thirdParty', 't')
+            ->join('p.entry', 'e')
+            ->join('e.journal', 'j')
+            ->join('e.lines', 'l')
+            ->join('l.account', 'a')
+            ->leftJoin('l.thirdParty', 'lt')
+            ->where('p.dossier = :dossier')
+            ->andWhere('p.type = :purchase')
+            ->andWhere('p.state = :posted')
+            ->andWhere('p.documentDate BETWEEN :from AND :to')
+            ->andWhere("t.country NOT IN ('', 'FR')")
+            ->setParameter('dossier', $dossier)
+            ->setParameter('purchase', DocumentType::PurchaseInvoice)
+            ->setParameter('posted', DocumentState::Posted)
+            ->setParameter('from', $from->format('Y-m-d'))
+            ->setParameter('to', $to->format('Y-m-d'))
+            ->orderBy('p.documentDate')
+            ->addOrderBy('p.id')
+            ->getQuery()
+            ->getResult();
+        if ([] === $pieces) {
+            return [];
+        }
+        $rates = VatBooks::rates($regulatory);
+        $euCountries = VatBooks::euCountries($regulatory);
+
+        $purchases = [];
+        foreach ($pieces as $piece) {
+            $supplier = $piece->getThirdParty();
+            $entry = $piece->getEntry();
+            if (null === $supplier || null === $entry) {
+                continue;
+            }
+            $fact = VatBooks::fact($entry);
+            $items = array_values(array_filter(
+                VatEntryReading::read([$fact], $rates, $euCountries)->items,
+                static fn (VatItem $item): bool => \in_array($item->operation, [VatOperation::IntraAcquisition, VatOperation::ForeignServices], true),
+            ));
+            $byRate = [];
+            foreach ($items as $item) {
+                $rate = null === $item->rate || !isset($rates[$item->rate]) ? '0' : (string) $rates[$item->rate]->multipliedBy(100)->strippedOfTrailingZeros();
+                $line = $byRate[$rate] ?? new VatLine($rate, Money::zero(), Money::zero());
+                $byRate[$rate] = new VatLine($rate, $line->base->plus(Money::cents($item->base)), $line->vat->plus(Money::cents($item->tax)));
+            }
+            $operations = array_unique(array_map(static fn (VatItem $item): string => $item->operation->value, $items));
+            $purchases[] = new EReportingPurchase(
+                $piece->getId(),
+                (string) ($piece->getNumber() ?? $entry->getDocument()),
+                $piece->getDocumentDate() ?? $entry->getEntryDate(),
+                $supplier->getCode(),
+                $supplier->getName(),
+                $supplier->getCountry(),
+                $supplier->getVatNumber(),
+                match (true) {
+                    \count($operations) > 1 => 'LBPS',
+                    [VatOperation::IntraAcquisition->value] === array_values($operations) => 'LB',
+                    [VatOperation::ForeignServices->value] === array_values($operations) => 'PS',
+                    default => self::chargeCategory(array_map(static fn (VatLineFact $line): string => $line->account, $fact->lines)),
+                },
+                [] !== $byRate ? array_values($byRate) : $piece->getVatLines(),
+            );
+        }
+
+        return $purchases;
+    }
+
+    /** B for 701 to 703 and 707, S for 704 to 706, null otherwise (port, packing, a free line). */
+    public static function letter(?string $account): ?string
+    {
+        $root = null === $account ? '' : substr($account, 0, 3);
+
+        return match (true) {
+            \in_array($root, OperationCategories::GOODS, true) => 'B',
+            \in_array($root, OperationCategories::SERVICES, true) => 'S',
+            default => null,
+        };
+    }
+
+    /**
+     * A final invoice's bases and VAT by rate, less the deposits it deducts (the deposits were reported when
+     * issued); a rate a deposit covers whole is dropped.
+     *
+     * @param list<VatLine>      $vatLines
+     * @param list<SalesDeposit> $deposits
+     *
+     * @return list<VatLine>
+     */
+    public static function netOfDeposits(array $vatLines, array $deposits): array
+    {
+        $lines = [];
+        foreach ($vatLines as $line) {
+            $base = $line->base;
+            $vat = $line->vat;
+            foreach ($deposits as $deposit) {
+                foreach ($deposit->vatLines as $deducted) {
+                    if (EReportingTransactions::rateKey($deducted->rate) === EReportingTransactions::rateKey($line->rate)) {
+                        $base = $base->minus($deducted->base);
+                        $vat = $vat->minus($deducted->vat);
+                    }
+                }
+            }
+            if (!$base->isZero() || !$vat->isZero()) {
+                $lines[] = new VatLine($line->rate, $base, $vat);
+            }
+        }
+
+        return $lines;
+    }
+
+    /** @param list<string> $accounts */
+    private static function chargeCategory(array $accounts): ?string
+    {
+        $goods = false;
+        $services = false;
+        foreach ($accounts as $account) {
+            if (!str_starts_with($account, '6') && !str_starts_with($account, '2')) {
+                continue;
+            }
+            $isGoods = [] !== array_filter(VatEntryReading::GOODS, static fn (string $root): bool => str_starts_with($account, $root));
+            $goods = $goods || $isGoods;
+            $services = $services || !$isGoods;
+        }
+
+        return match (true) {
+            $goods && $services => 'LBPS',
+            $goods => 'LB',
+            $services => 'PS',
+            default => null,
+        };
+    }
+}

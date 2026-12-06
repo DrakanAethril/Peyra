@@ -80,7 +80,8 @@ final readonly class VatBooks
         return \is_array($tree) ? array_values(array_filter($tree, 'is_string')) : [];
     }
 
-    private static function fact(Entry $entry): VatEntryFact
+    /** An entry as the VAT reading reads it (also the e-reporting's reading of a foreign purchase, step 6.3h). */
+    public static function fact(Entry $entry): VatEntryFact
     {
         return new VatEntryFact(
             (int) $entry->getId(),

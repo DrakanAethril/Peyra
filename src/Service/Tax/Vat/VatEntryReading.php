@@ -25,7 +25,7 @@ use Brick\Math\RoundingMode;
 final class VatEntryReading
 {
     /** Charge and fixed asset accounts of goods: an autoliquidated purchase of these is an acquisition of goods, else a service. */
-    private const array GOODS = ['601', '602', '605', '606', '607', '21', '23'];
+    public const array GOODS = ['601', '602', '605', '606', '607', '21', '23'];
 
     /** The most base lines an entry with several VAT lines is split over (beyond, the entry is set apart). */
     private const int MAX_SPLIT_LINES = 10;
