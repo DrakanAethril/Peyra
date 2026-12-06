@@ -82,7 +82,10 @@ inside its own transaction. With it, two things hold the database the run starte
 - the files: its pièces live in the test storage, `var/test-storage<TEST_TOKEN>` (outside the cache,
   so a `cache:clear` keeps them), and a test that deletes some (a restore point, a dossier deleted)
   gets them back at its end from `tests/Support/DemoFilesGuard`, which read them when the process
-  started.
+  started. The guard also removes, after each test, the folders of the dossiers the test made (their
+  rows were rolled back), and when the process starts, the folders of dossiers the database does not
+  hold: left to pile up, those leftovers once passed the 64 MiB the guard keeps in memory, the guard
+  then kept nothing, and the next test that deleted the demonstration deleted its files for good.
 
 A test that needs the demonstration absent deletes it itself, inside its transaction
 (`DemoInstallCommandTest`, which proves the installation from nothing).
