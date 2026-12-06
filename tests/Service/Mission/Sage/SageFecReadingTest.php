@@ -144,6 +144,27 @@ final class SageFecReadingTest extends TestCase
         self::assertCount(2, $upper->entries);
     }
 
+    public function testZonesEnclosedInDoubleQuotesAreRead(): void
+    {
+        // As a spreadsheet saves CSV: every zone quoted, a separator and a doubled quote inside a label.
+        $quote = static fn (array $zones): string => implode(';', array_map(static fn (string $zone): string => '"'.str_replace('"', '""', $zone).'"', $zones));
+        $rows = $this->rows();
+        $rows[0][10] = 'Facture Faure; vis 12"';
+        $lines = [$quote(FecFormat::COLUMNS), ...array_map($quote, $rows)];
+        $file = $this->file(implode("\r\n", $lines)."\r\n");
+
+        self::assertSame(';', $file->separator);
+        self::assertCount(2, $file->entries);
+        self::assertSame('Facture Faure; vis 12"', $file->entries[0]->label);
+        self::assertSame(144_000, $file->entries[0]->debit()->cents);
+        self::assertSame('40100000', $file->entries[0]->lines[2]->account);
+
+        // A label that only opens a quote, in a file that encloses nothing: read as it is.
+        $rows = $this->rows();
+        $rows[0][10] = '"Faure';
+        self::assertSame('"Faure', $this->file($this->text($rows, ';'))->entries[0]->label);
+    }
+
     public function testZonesBeyondTheEighteenAreIgnoredAndNamed(): void
     {
         $rows = array_map(static fn (array $row): array => [...$row, 'BNC', ''], $this->rows());

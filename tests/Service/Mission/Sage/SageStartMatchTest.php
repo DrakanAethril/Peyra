@@ -72,6 +72,20 @@ final class SageStartMatchTest extends TestCase
         self::assertSame([1, 4], $split->absent);
     }
 
+    public function testAnEntryOfAnExerciseTheExportDoesNotReachIsNotAbsent(): void
+    {
+        // The copy carries the reprise of 2025, a closed exercise; Sage exports 2026 alone.
+        $copy = $this->copy();
+        $copy[5] = $this->row('OD', '2025-12-31', 'REPRISE-2025', [['512100', null, 100_000, 0], ['101300', null, 0, 100_000]]);
+
+        $split = SageStartMatch::split([
+            $this->entry('ACH', '2026-01-05', 'F1', [['601000', '', 10_000, 0], ['401000', 'F0001', 0, 10_000]]),
+        ], $copy, SageFiles::plan());
+
+        self::assertSame([0], $split->present);
+        self::assertSame([1, 3, 4], $split->absent, 'The reprise of 2025 is not missing from an export of 2026.');
+    }
+
     public function testAThirdPartyOnAnAccountThatIsNotCollectiveIsNotCounted(): void
     {
         // The partner's current account: the copy names the partner kept on 455100, the FEC does not.

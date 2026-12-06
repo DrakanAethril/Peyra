@@ -21,7 +21,9 @@ use App\Service\Mission\Sage\SageDeposits;
 use App\Service\Mission\Sage\SageFecRefusal;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * The Sage deposits on the demonstration (lot 8, step 8.3): « Avril sur Sage » given to a
@@ -66,6 +68,8 @@ final class SageDepositsTest extends KernelTestCase
         self::assertSame($leaCopy->getDossierDate()->format('Y-m-d'), $made->getDossierDate()->format('Y-m-d'));
         $report = $right->getReport();
         self::assertSame([5, 239, []], [$report['written'], $report['present'], $report['setAside']]);
+        // The copy's reprise of 2025 (a closed exercise) is not missing from an export of 2026.
+        self::assertSame(0, $report['absent']);
         self::assertSame(['accounts' => [], 'thirdParties' => [], 'journals' => []], $report['created']);
         self::assertSame(['tabulation', 'Windows-1252', false], [$report['separator'], $report['encoding'], $report['regrouped']]);
 
@@ -152,6 +156,28 @@ final class SageDepositsTest extends KernelTestCase
         $this->entityManager->flush();
         self::assertTrue($runner->make((int) $deposit->getId(), $this->now));
         self::assertSame(SageDepositState::Ready, $this->reload($deposit)->getState());
+    }
+
+    public function testADepositAStoppedWorkerLeftIsMadeByTheScheduledTask(): void
+    {
+        [$assignment, $lea, , $leaCopy] = $this->givenOnSage();
+        $deposit = self::getContainer()->get(SageDeposits::class)->receive($assignment, $leaCopy, self::fixture('sage100-vasseur-avril-juste.txt'), 'avril.txt', $lea, $this->now);
+        self::assertInstanceOf(SageDeposit::class, $deposit);
+        // The worker stopped in the middle of the pass: the deposit says « en fabrication », its transaction never committed.
+        $deposit->making();
+        $this->entityManager->flush();
+
+        $tester = new CommandTester(new Application(self::$kernel ?? throw new \LogicException())->find('app:sage-deposits:advance'));
+        self::assertSame(0, $tester->execute([]));
+        self::assertStringContainsString('1 dépôt(s) Sage traité(s).', $tester->getDisplay());
+        $deposit = $this->reload($deposit);
+        self::assertSame(SageDepositState::Ready, $deposit->getState());
+        self::assertNotNull($deposit->getDossier());
+        self::assertSame(1, $this->rows(Dossier::class, DossierKind::SageDeposit));
+
+        // Nothing waits any more: a second run makes nothing.
+        self::assertSame(0, $tester->execute([]));
+        self::assertStringContainsString('0 dépôt(s) Sage traité(s).', $tester->getDisplay());
     }
 
     public function testAWithdrawnDistributionTakesItsDepositsWithIt(): void

@@ -14,8 +14,9 @@ use App\Service\Accounting\Fec\Import\FecImportEntry;
  * party - a third party counted on a collective account only: on another, the account says who it
  * is, and the FEC (Peyra's own, FecExport) names none -; between two candidates the same pièce comes
  * first, then the copy's order. A file entry
- * paired is « déjà dans le dossier de départ », one left over is added; a copy entry left over is
- * « absente de l'export ».
+ * paired is « déjà dans le dossier de départ », one left over is added; a copy entry left over, in
+ * an exercise one of the file's entries falls in, is « absente de l'export » (Sage exports one
+ * exercise: the entries of another are not missing from it).
  *
  * **The à-nouveaux go as a block**: the entries of an à-nouveaux journal of the dossier dated the
  * first day of an exercise are compared by the sum of their nets with the copy's of that journal and
@@ -115,7 +116,25 @@ final class SageStartMatch
         }
 
         $presentIndexes = array_values(array_filter(array_keys($entries), static fn (int $index): bool => isset($present[$index])));
-        $absent = array_values(array_filter(array_keys($copy), static fn (int $id): bool => !isset($taken[$id])));
+        // Sage exports one exercise: a copy entry of an exercise the file does not reach (the
+        // reprise of a closed year) is not « absente de l'export ».
+        $exported = [];
+        foreach ($entries as $entry) {
+            $exercise = $plan->exerciseAt($entry->date);
+            if (null !== $exercise) {
+                $exported[$exercise->code] = $exercise;
+            }
+        }
+        $reached = static function (string $day) use ($exported): bool {
+            foreach ($exported as $exercise) {
+                if ($exercise->contains(new \DateTimeImmutable($day))) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+        $absent = array_values(array_filter(array_keys($copy), static fn (int $id): bool => !isset($taken[$id]) && $reached($copy[$id]['date'])));
 
         return new SageStartSplit($presentIndexes, $added, $absent);
     }

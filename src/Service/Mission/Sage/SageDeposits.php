@@ -39,7 +39,8 @@ use Doctrine\ORM\EntityManagerInterface;
  *   creates and its entries written validated (FecDepositWriter); the copy's previous deposit on the
  *   mission replaced (its dossier deleted once the new one holds), the mission's progress handed in
  *   by the deposit, a line of audit trail. One transaction: a pass that fails leaves nothing.
- * - **`reimport()`**: the latest deposit of each copy of the mission sent back to be made again.
+ * - **`reimport()`**: the latest deposit of each copy of the mission sent back to be made again;
+ *   **`retry()`**: one that failed, the same way.
  *
  * The deposit's dossier is dated as the copy is when it is made, and never moves; nothing here
  * reads the clock (the real times come from the caller).
@@ -204,6 +205,22 @@ final readonly class SageDeposits
             }
         }
         $this->entityManager->clear();
+
+        return true;
+    }
+
+    /**
+     * « Relancer » (review 8.11): a deposit that failed, still the latest of its copy, sent back to
+     * be made again - the file and the time it was deposited stay its own. False when it is not.
+     */
+    public function retry(SageDeposit $deposit): bool
+    {
+        if (SageDepositState::Failed !== $deposit->getState() || $this->deposits->findLatestFor($deposit->getAssignment(), $deposit->getCopy()) !== $deposit) {
+            return false;
+        }
+        $deposit->requeue();
+        $this->entityManager->flush();
+        $this->queue->add($deposit);
 
         return true;
     }

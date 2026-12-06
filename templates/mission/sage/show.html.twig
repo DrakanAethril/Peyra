@@ -3,7 +3,7 @@
  # copy's topic) and asked again every two seconds; once made, what Peyra read of the file - the
  # entries taken, those already in the dossier of departure, those the export lacks, those set
  # aside with their reason, the codes created, the zones ignored - and the way to the read-only
- # dossier; failed, why.
+ # dossier; failed, why, and « Relancer » for whoever may deposit.
  #}
 {% extends 'dossier/_layout.html.twig' %}
 
@@ -30,6 +30,12 @@
             </twig:Px:Alert>
         {% elseif deposit.state.value == 'failed' %}
             <twig:Px:Alert tone="danger" title="Le dépôt n’a pas pu être fabriqué">{{ deposit.failure }}</twig:Px:Alert>
+            {% if may %}
+                <form method="post" action="{{ path('app_mission_sage_retry', {dossier: dossier.id, deposit: deposit.id}) }}" data-turbo="false">
+                    <input type="hidden" name="_token" value="{{ csrf_token('sage-deposit-' ~ dossier.id) }}">
+                    <twig:Px:Button type="submit" icon="rotate-cw">Relancer</twig:Px:Button>
+                </form>
+            {% endif %}
         {% elseif deposit.state.value == 'replaced' %}
             <twig:Px:Alert tone="info" title="Un dépôt plus récent a pris sa place">Ce fichier reste dans l’historique ; c’est le dernier dépôt qui est corrigé.</twig:Px:Alert>
         {% else %}
