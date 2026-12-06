@@ -9,6 +9,7 @@ use App\Entity\Identity\SchoolYear;
 use App\Enum\Identity\EnrolmentOrigin;
 use App\Repository\Dossier\DistributionRepository;
 use App\Repository\Dossier\DossierRepository;
+use App\Repository\Exam\ExamCandidateRepository;
 use App\Repository\Identity\EnrolmentRepository;
 use App\Repository\Identity\SchoolClassRepository;
 use App\Repository\Identity\SchoolYearRepository;
@@ -134,12 +135,13 @@ final class PlayedYearTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'Positionnement');
 
-        // A second-year student closes the exercise 2026 of the year's dossier: 2027 opens on its à-nouveaux.
+        // A second-year student closes the exercise 2026 of the year's dossier: 2027 opens on its à-nouveaux. The
+        // copy of the E5 mock exam comes from the same template and is not that dossier (step 6.5a).
         $this->as($client, 'louis.perret');
         $yearTemplate = $container->get(DemoInstaller::class)->findYearTemplate() ?? throw new \LogicException('Installed.');
         $year = null;
         foreach ($container->get(DossierRepository::class)->findForStudent($this->account($client, 'louis.perret') ?? throw new \LogicException('Signed in.')) as $dossier) {
-            if ($dossier->getSourceTemplate()?->getId() === $yearTemplate->getId()) {
+            if ($dossier->getSourceTemplate()?->getId() === $yearTemplate->getId() && [] === $container->get(ExamCandidateRepository::class)->findByDossierIds([(int) $dossier->getId()])) {
                 $year = $dossier;
             }
         }
