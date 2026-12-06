@@ -13,10 +13,14 @@ use App\Entity\Identity\User;
 use App\Entity\Sales\SalesDocument;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Document\AnomalyNature;
+use App\Enum\Document\AnomalyOutcome;
 use App\Enum\Dossier\DossierKind;
+use App\Enum\EInvoicing\EInvoiceDirection;
 use App\Enum\EInvoicing\LifecycleStatus;
 use App\Enum\EInvoicing\StatusEmitter;
 use App\Enum\Sales\SalesDocumentType;
+use App\Repository\Banking\PaymentRepository;
 use App\Repository\Document\DocumentRepository;
 use App\Repository\EInvoicing\EInvoiceRepository;
 use App\Repository\EInvoicing\EInvoiceResponseDeliveryRepository;
@@ -25,16 +29,14 @@ use App\Repository\Sales\SalesDocumentRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Audit\AuditTrail;
+use App\Service\Document\PieceAnomaly;
 use App\Service\Dossier\DossierContext;
-use App\Service\EInvoicing\Cii\CiiCodes;
 use App\Service\EInvoicing\Cii\CiiInvoiceFromSales;
 use App\Service\EInvoicing\Cii\CiiInvoiceReader;
 use App\Service\EInvoicing\Cii\CiiInvoiceWriter;
-use App\Service\EInvoicing\Cii\CiiRules;
-use App\Service\EInvoicing\Cii\CiiSchema;
 use App\Service\EInvoicing\EInvoicingSettingsSheet;
+use App\Service\EInvoicing\FacturXChecks;
 use App\Service\Mission\CurrentMission;
-use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Sales\SalesDocuments;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\FrenchFormat;
@@ -68,7 +70,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * The reception (step 6.3f): a supplier's Factur-X pièce is made available on its day of arrival, with
  * 200 to 203 that day - never in a template, which only prepares it: in a student's, a group's or an
  * answer key's dossier, when the dossier is made, when a pièce is sent to it and when its date moves
- * (receiveDue(), idempotent).
+ * (receiveDue(), idempotent). Step 6.3g: the buyer's statuses the dossier sends on them (answer(): 210 sets the
+ * pièce aside, 211 follows a payment), and the supplier's 209 the next day after a 208 (deliverSupplierAnswers()).
  */
 final readonly class EInvoicePlatform
 {
@@ -77,10 +80,8 @@ final readonly class EInvoicePlatform
         private EInvoiceStatusRepository $statuses,
         private ThirdPartyRepository $thirdParties,
         private CiiInvoiceFromSales $cii,
-        private CiiSchema $schema,
-        private CiiCodes $codes,
+        private FacturXChecks $checks,
         private LifecycleCodes $lifecycle,
-        private RegulatoryReader $regulatory,
         private EInvoicingSettingsSheet $settings,
         private AssistanceLevels $levels,
         private SalesDocuments $documents,
@@ -93,6 +94,7 @@ final readonly class EInvoicePlatform
         private CurrentMission $missions,
         private DossierContext $context,
         private DocumentRepository $pieces,
+        private PaymentRepository $payments,
     ) {
     }
 
@@ -201,12 +203,6 @@ final readonly class EInvoicePlatform
         $invoice = $this->cii->of($document);
         $xml = CiiInvoiceWriter::write($invoice);
         $customer = $document->getCustomer();
-        $snapshot = $this->regulatory->at($dossier->getDossierDate());
-        $rates = [];
-        $tree = $snapshot->value('fiscal.einvoicing.vat_rates')->getTree();
-        foreach (array_keys(\is_array($tree) ? $tree : []) as $index) {
-            $rates[] = (string) $snapshot->decimal('fiscal.einvoicing.vat_rates', $index);
-        }
         $parties = array_map(static fn (ThirdParty $party): array => ['siren' => $party->getSiren(), 'individual' => $party->isIndividual(), 'country' => $party->getCountry()], $this->thirdParties->findByDossier($dossier));
         $sellerSiren = $invoice->seller->siren ?? '';
         $year = (int) ($invoice->issueDate ?? $document->getDate())->format('Y');
@@ -217,8 +213,8 @@ final readonly class EInvoicePlatform
             $this->settings->effective($dossier)?->issuingFrom,
             $dossier->getDossierDate(),
             $this->einvoices->holds($dossier, $sellerSiren, $invoice->number, $year),
-            $this->schema->errors($xml),
-            CiiRules::check($invoice, $rates, $this->codes->admittedCategories()),
+            $this->checks->schemaErrors($xml),
+            $this->checks->ruleFaults($dossier, $invoice),
             PlatformDirectory::isConnected($parties, $invoice->buyer->siren),
             $invoice->buyer->siren,
             $this->lifecycle->rejectionReasons(),
@@ -391,6 +387,153 @@ final readonly class EInvoicePlatform
         return $this->post($einvoice, $status, StatusEmitter::Teacher, $teacher, $text, static fn (): ?PortalFault => null, reason: $reason);
     }
 
+    /** The received invoice a pièce of the dossier arrived as (step 6.3g); null for none. */
+    public function received(Dossier $dossier, int $documentId): ?EInvoice
+    {
+        $einvoice = $this->einvoices->findOneBy(['dossier' => $dossier, 'document' => $documentId]);
+
+        return EInvoiceDirection::Received === $einvoice?->getDirection() ? $einvoice : null;
+    }
+
+    /** A 207 En litige was posted on it (step 6.3g): its pièce's failed controls no longer stop the posting. */
+    public function isDisputed(EInvoice $einvoice): bool
+    {
+        foreach ($this->statusesOf($einvoice) as $status) {
+            if (LifecycleStatus::Disputed === $status->getCode()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether a payment was made on a received invoice (211 Paiement transmis, step 6.3g): a payment allocated to its
+     * pièce's entry, not dishonoured, or a line of that entry lettered.
+     */
+    public function isPaid(EInvoice $einvoice): bool
+    {
+        $entry = $einvoice->getDocument()?->getEntry();
+        if (null === $entry) {
+            return false;
+        }
+        foreach ($entry->getLines() as $line) {
+            if (null !== $line->getLetter()) {
+                return true;
+            }
+        }
+        foreach ($this->payments->allocationsOf([(int) $entry->getId()]) as $allocation) {
+            if (null === $allocation->getPayment()->getDishonouredOn()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * A buyer's status the dossier sends on an invoice it received (step 6.3g): 204 Prise en charge, 205 Approuvée,
+     * 206 Approuvée partiellement, 207 En litige and 208 Suspendue with a comment (what is disputed, the documents
+     * asked for), 210 Refusée with its motive (`refusal_reasons`) - the pièce is then set aside, nothing posted,
+     * and a pièce already posted is not refused -, 211 Paiement transmis once a payment was made on it. Through
+     * LifecycleRules, under a lock on the invoice (and on its pièce for a refusal); the supplier answers a 208 the
+     * next day of the dossier (deliverSupplierAnswers()). Flushes.
+     */
+    public function answer(EInvoice $einvoice, LifecycleStatus $status, ?string $reason, ?string $comment, User $by): ?PortalFault
+    {
+        $document = $einvoice->getDocument();
+        if (EInvoiceDirection::Received !== $einvoice->getDirection() || null === $document || StatusEmitter::Buyer !== $status->emitter()) {
+            throw new \LogicException('The buyer answers an invoice it received, with a buyer’s status.');
+        }
+        $comment = null === $comment || '' === trim($comment) ? null : mb_substr(trim($comment), 0, 500);
+        $reasons = $this->lifecycle->refusalReasons();
+        $reason = LifecycleStatus::Refused === $status ? $reason : null;
+        if (LifecycleStatus::Disputed === $status && null === $comment) {
+            return self::nonConforming('Un statut « En litige » dit en commentaire ce qui est contesté.');
+        }
+        if (LifecycleStatus::Suspended === $status && null === $comment) {
+            return self::nonConforming('Un statut « Suspendue » dit en commentaire quelles pièces justificatives sont demandées.');
+        }
+        if (LifecycleStatus::Refused === $status && !isset($reasons[$reason ?? ''])) {
+            return self::nonConforming('Un refus porte son motif, choisi dans la liste de la plateforme.');
+        }
+        $text = null === $reason ? $comment : $reasons[$reason].(null === $comment ? '' : ' : '.$comment);
+        $dossier = $einvoice->getDossier();
+
+        return $this->post($einvoice, $status, StatusEmitter::Buyer, $by, $text, function () use ($status, $document, $einvoice): ?PortalFault {
+            if (LifecycleStatus::PaymentSent === $status && !$this->isPaid($einvoice)) {
+                return new PortalFault('REJ_RG', 'Aucun règlement n’est fait sur cette facture : le paiement se transmet une fois réglé.', 'Le statut « Paiement transmis » informe le fournisseur que la facture est payée : il suit un règlement enregistré et lettré sur la facture.');
+            }
+            if (LifecycleStatus::Refused === $status) {
+                $this->entityManager->lock($document, LockMode::PESSIMISTIC_WRITE);
+                if (true !== $this->pieces->currentState($document)?->isOpen()) {
+                    return new PortalFault('REJ_RG', 'La pièce est déjà comptabilisée ou écartée : une facture se refuse avant d’être comptabilisée.', 'Un refus est définitif et ne comptabilise rien : il se pose sur une facture que le dossier n’a pas enregistrée.');
+                }
+            }
+
+            return null;
+        }, reason: $reason, then: LifecycleStatus::Refused === $status ? static function () use ($document, $reason, $text, $dossier): void {
+            $document->reportAnomaly(new PieceAnomaly(self::natureOf((string) $reason), 'Refusée sur la plateforme agréée, motif '.$reason.' : '.$text, AnomalyOutcome::Reject, $dossier->getDossierDate()));
+        } : null);
+    }
+
+    /**
+     * The supplier's answer to a 208 Suspendue (step 6.3g): 209 Complétée, the next day of the dossier after the
+     * suspension, written when the dossier's date reaches it (DossierDates::move()); idempotent - the answer once
+     * written, the invoice no longer awaits one. Persists; the caller flushes. Answers the number of statuses written.
+     */
+    public function deliverSupplierAnswers(Dossier $dossier): int
+    {
+        if (!\in_array($dossier->getKind(), [DossierKind::Student, DossierKind::Group, DossierKind::AnswerKey], true)) {
+            return 0;
+        }
+
+        return $this->context->within($dossier, function () use ($dossier): int {
+            $on = $dossier->getDossierDate();
+            $received = $this->einvoices->findReceivedOf($dossier);
+            if ([] === $received) {
+                return 0;
+            }
+            $byInvoice = [];
+            foreach ($this->statuses->findOfDossier($dossier) as $status) {
+                $byInvoice[(int) $status->getEinvoice()->getId()][] = $status;
+            }
+            $written = 0;
+            foreach ($received as $einvoice) {
+                $statuses = $byInvoice[(int) $einvoice->getId()] ?? [];
+                $suspension = null;
+                foreach (array_reverse($statuses) as $status) {
+                    if (LifecycleStatus::Collected !== $status->getCode()) {
+                        $suspension = LifecycleStatus::Suspended === $status->getCode() ? $status : null;
+                        break;
+                    }
+                }
+                $due = $suspension?->getPostedOn()->modify('+1 day');
+                if (null === $due || $due > $on || null !== LifecycleRules::refusal($this->lifecycle->table(), array_map(static fn (EInvoiceStatus $status): LifecycleStatus => $status->getCode(), $statuses), LifecycleStatus::Completed)) {
+                    continue;
+                }
+                $this->entityManager->persist(new EInvoiceStatus($einvoice, LifecycleStatus::Completed, $due, StatusEmitter::Supplier, null, 'Réponse automatique du fournisseur : les pièces justificatives demandées sont jointes.'));
+                $seller = CiiInvoiceReader::read($einvoice->getXml())->seller->name;
+                $this->audit->inDossier($dossier, AuditAction::EInvoiceStatusPosted, 'Plateforme agréée', \sprintf('Facture %s : statut 209 Complétée reçu de %s', $einvoice->getNumber(), $seller), ['flow' => $einvoice->getFlowNumber(), 'status' => LifecycleStatus::Completed->value]);
+                ++$written;
+            }
+
+            return $written;
+        });
+    }
+
+    /** The nature of the anomaly a refusal leaves on its pièce, read from its motive. */
+    private static function natureOf(string $reason): AnomalyNature
+    {
+        return match ($reason) {
+            'DOUBLON' => AnomalyNature::Duplicate,
+            'NON_CONFORME' => AnomalyNature::MissingMention,
+            'CALCUL_ERR', 'TX_TVA_ERR', 'MONTANT_ERR' => AnomalyNature::Miscalculation,
+            'QTE_ERR' => AnomalyNature::Quantity,
+            default => AnomalyNature::Other,
+        };
+    }
+
     /** The internal credit note cancelling a refused or rejected invoice, draft or validated; null for none. */
     public function cancellationOf(SalesDocument $invoice): ?SalesDocument
     {
@@ -506,8 +649,9 @@ final readonly class EInvoicePlatform
      *
      * @param callable(list<EInvoiceStatus>): ?PortalFault $check
      * @param array<string, int>|null                         $collected
+     * @param (callable(): void)|null                         $then      what the accepted status changes beside it, in the same transaction
      */
-    private function post(EInvoice $einvoice, LifecycleStatus $code, StatusEmitter $emitter, User $by, ?string $text, callable $check, ?array $collected = null, ?\DateTimeImmutable $paidOn = null, ?string $reason = null): ?PortalFault
+    private function post(EInvoice $einvoice, LifecycleStatus $code, StatusEmitter $emitter, User $by, ?string $text, callable $check, ?array $collected = null, ?\DateTimeImmutable $paidOn = null, ?string $reason = null, ?callable $then = null): ?PortalFault
     {
         $dossier = $einvoice->getDossier();
         $connection = $this->entityManager->getConnection();
@@ -522,6 +666,9 @@ final readonly class EInvoicePlatform
                 return $fault;
             }
             $this->entityManager->persist(new EInvoiceStatus($einvoice, $code, $dossier->getDossierDate(), $emitter, $reason, $text, $collected, $by, $paidOn));
+            if (null !== $then) {
+                $then();
+            }
             $this->audit->inDossier($dossier, AuditAction::EInvoiceStatusPosted, $by, \sprintf('Facture %s : statut %d %s envoyé à la plateforme', $einvoice->getNumber(), $code->value, $code->label()), ['flow' => $einvoice->getFlowNumber(), 'status' => $code->value]);
             $this->entityManager->flush();
             $connection->commit();

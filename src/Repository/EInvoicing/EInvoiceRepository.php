@@ -73,6 +73,25 @@ final class EInvoiceRepository extends ServiceEntityRepository
             ->getQuery()->getResult();
     }
 
+    /**
+     * Every invoice the platform made available to the dossier (step 6.3g), its pièce and supplier with it, in
+     * the order received.
+     *
+     * @return list<EInvoice>
+     */
+    public function findReceivedOf(Dossier $dossier): array
+    {
+        /* @var list<EInvoice> */
+        return $this->createQueryBuilder('e')
+            ->addSelect('d', 't')
+            ->join('e.document', 'd')
+            ->leftJoin('d.thirdParty', 't')
+            ->where('e.dossier = :dossier')->setParameter('dossier', $dossier)
+            ->andWhere('e.direction = :received')->setParameter('received', EInvoiceDirection::Received)
+            ->orderBy('e.id', 'ASC')
+            ->getQuery()->getResult();
+    }
+
     /** The rule DOUBLON: an invoice of this seller, number and year is already on the platform. */
     public function holds(Dossier $dossier, string $sellerSiren, string $number, int $year): bool
     {

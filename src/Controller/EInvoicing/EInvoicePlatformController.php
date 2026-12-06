@@ -46,6 +46,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
  * it); « Établir l'avoir d'annulation » once refused or rejected (SALES_ENTER); and the teacher's buyer's status
  * set by hand in a student's dossier (DossierVoter::SET_DATE), signed with their name. A status the platform
  * refuses comes back as its motive on the page, nothing written.
+ *
+ * Step 6.3g: › Facture reçue, an invoice the platform made available to the dossier, and the buyer's answer.
  */
 #[Route('/d/{dossier}/documents/platform', requirements: ['dossier' => '\d+'])]
 final class EInvoicePlatformController extends AbstractController
@@ -183,6 +185,70 @@ final class EInvoicePlatformController extends AbstractController
         ]);
     }
 
+    /**
+     * Plateforme agréée (simulée) › Facture reçue (step 6.3g): an invoice the platform made available to the dossier -
+     * the timeline of its statuses (at level G, each one's definition), the buyer's answer (PURCHASES_VALIDATE), what
+     * the supplier does after a suspension or a dispute, its XML. Reading: PURCHASES_READ. `{id}` is its pièce.
+     */
+    #[Route('/received/{id}', name: 'app_einvoice_received', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function receivedInvoice(Dossier $dossier, int $id, EInvoicePlatform $platform, LifecycleCodes $lifecycle, AssistanceLevels $levels): Response
+    {
+        $einvoice = $this->received($dossier, $id, $platform);
+        $statuses = $platform->statusesOf($einvoice);
+        $definitions = [];
+        if (Assistance::at($levels->for($dossier))->explainsLifecycleStatuses()) {
+            foreach ($statuses as $status) {
+                $definitions[$status->getCode()->value] = $platform->definition($status->getCode());
+            }
+        }
+        $posted = array_map(static fn (EInvoiceStatus $status): LifecycleStatus => $status->getCode(), $statuses);
+        $table = $lifecycle->table();
+        $answers = $this->isGranted(DossierRightVoter::PURCHASES_VALIDATE, $dossier)
+            ? array_values(array_filter(LifecycleStatus::cases(), static fn (LifecycleStatus $status): bool => StatusEmitter::Buyer === $status->emitter() && null === LifecycleRules::refusal($table, $posted, $status)))
+            : [];
+
+        return $this->render('einvoicing/platform/received.html.twig', [
+            'dossier' => $dossier,
+            'einvoice' => $einvoice,
+            'document' => $einvoice->getDocument(),
+            'statuses' => array_reverse($statuses),
+            'latest' => [] === $statuses ? null : $statuses[\count($statuses) - 1],
+            'definitions' => $definitions,
+            'received' => CiiInvoiceReader::read($einvoice->getXml()),
+            'xml' => self::readable($einvoice->getXml()),
+            'answer_options' => array_map(static fn (LifecycleStatus $status): array => ['value' => (string) $status->value, 'label' => $status->value.' '.$status->label()], $answers),
+            'refusal_options' => array_map(static fn (string $code, string $label): array => ['value' => $code, 'label' => $code.' · '.$label], array_keys($lifecycle->refusalReasons()), $lifecycle->refusalReasons()),
+            'platform_explained' => Assistance::at($levels->for($dossier))->explainsPortalRejections(),
+        ]);
+    }
+
+    /** The buyer's answer to a received invoice (step 6.3g): a status 204 to 208, 210 with its motive, 211. */
+    #[Route('/received/{id}/status', name: 'app_einvoice_received_status', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function answer(Dossier $dossier, int $id, Request $request, EInvoicePlatform $platform, #[CurrentUser] User $me): Response
+    {
+        $einvoice = $this->received($dossier, $id, $platform);
+        if (!$this->isGranted(DossierRightVoter::PURCHASES_VALIDATE, $dossier) || !$this->isCsrfTokenValid('einvoice-answer-'.$einvoice->getId(), PostValue::trimmed($request, '_token'))) {
+            throw new NotFoundHttpException('Not allowed by the profile.');
+        }
+        $status = LifecycleStatus::tryFrom(PostValue::nullableInt($request, 'status') ?? 0);
+        if (null === $status || StatusEmitter::Buyer !== $status->emitter()) {
+            $fault = new PortalFault('REJ_INEX', 'Choisissez le statut à envoyer au fournisseur.', 'L’acheteur répond à une facture reçue par un statut de 204 à 211.');
+        } else {
+            $reason = PostValue::trimmed($request, 'reason');
+            $fault = $platform->answer($einvoice, $status, '' === $reason ? null : $reason, PostValue::trimmed($request, 'comment'), $me);
+            if (null === $fault) {
+                $this->addFlash('status', LifecycleStatus::Refused === $status
+                    ? \sprintf('Statut 210 Refusée envoyé au fournisseur : la pièce %s est écartée, rien n’est comptabilisé.', $einvoice->getNumber())
+                    : \sprintf('Statut %d %s envoyé au fournisseur.', $status->value, $status->label()));
+            }
+        }
+        if (null !== $fault) {
+            $this->addFlash('einvoice_fault', ['code' => $fault->code, 'motive' => $fault->motive, 'explanation' => $fault->explanation]);
+        }
+
+        return $this->redirectToRoute('app_einvoice_received', ['dossier' => $dossier->getId(), 'id' => $id], Response::HTTP_SEE_OTHER);
+    }
+
     /** After a status: the page again, with the platform's motive when it refused one. */
     private function answered(Dossier $dossier, EInvoice $einvoice, ?PortalFault $fault, string $done): Response
     {
@@ -217,6 +283,15 @@ final class EInvoicePlatformController extends AbstractController
         $dom->formatOutput = true;
 
         return (string) $dom->saveXML();
+    }
+
+    private function received(Dossier $dossier, int $id, EInvoicePlatform $platform): EInvoice
+    {
+        if (!$this->isGranted(DossierRightVoter::PURCHASES_READ, $dossier)) {
+            throw new NotFoundHttpException('Not allowed by the profile.');
+        }
+
+        return $platform->received($dossier, $id) ?? throw new NotFoundHttpException('No such invoice on the platform.');
     }
 
     private function issued(Dossier $dossier, string $number, EInvoicePlatform $platform): EInvoice

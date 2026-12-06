@@ -58,22 +58,7 @@
                 {% endif %}
 
                 <h3>Statuts du cycle de vie</h3>
-                <twig:Px:Table caption="Statuts du cycle de vie de la facture, du plus récent au plus ancien">
-                    <thead><tr><th scope="col" class="px-u-right">Date</th><th scope="col">Statut</th><th scope="col">Émis par</th><th scope="col">Motif</th></tr></thead>
-                    <tbody>
-                        {% for status in statuses %}
-                            <tr>
-                                <td class="px-u-num">{{ status.postedOn|date_fr }}</td>
-                                <td><span class="px-u-code">{{ status.code.value }}</span> <twig:Px:Badge :of="status.code"/>{% if status.code.mandatory %} <small class="px-u-muted">obligatoire</small>{% endif %}{% if definitions[status.code.value] is defined %}<small class="px-portal__note">{{ definitions[status.code.value] }}</small>{% endif %}</td>
-                                <td>{{ status.emitter.label }}{% if status.postedBy %} <small class="px-u-muted">({{ status.postedBy.displayName }})</small>{% endif %}</td>
-                                <td>
-                                    {% if status.reasonCode %}<span class="px-u-code">{{ status.reasonCode }}</span> {% endif %}{{ status.reasonText }}
-                                    {% if status.collected %}Encaissé le {{ status.paidOn ? status.paidOn|date_fr : '' }} :{% for rate, cents in status.collected %} {{ cents|amount_eur }} à {{ rate|replace({'.': ','}) }} %{{ loop.last ? '.' : ',' }}{% endfor %}{% endif %}
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </twig:Px:Table>
+                {{ include('einvoicing/platform/_statuses.html.twig') }}
 
                 {% if can_complete %}
                     <h3>Compléter la facture suspendue</h3>

@@ -1,0 +1,80 @@
+{#
+ # Plateforme agréée (simulée) › Facture reçue (lot 6, step 6.3g; design-ux.md A13, the portal's frame): an invoice
+ # the platform made available to the dossier - the timeline of its statuses, the buyer's answer (204 to 208, 210
+ # with its motive, 211; Ctrl Entrée behind the confirmation bar), what the supplier does after a suspension (209
+ # the next day, automatic) or a dispute (nothing on the platform), and the XML received.
+ #}
+{% extends 'document/_layout.html.twig' %}
+
+{% set documents_tab = 'einvoices' %}
+{% set dossier_title = 'Facture reçue ' ~ einvoice.number %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Plateforme agréée · Facture {{ einvoice.number }}" :trail="[
+        {label: 'Pièces', href: path('app_documents', {dossier: dossier.id})},
+        {label: 'Factures électroniques', href: path('app_einvoices_received', {dossier: dossier.id})},
+        {label: 'Facture reçue ' ~ einvoice.number, href: path('app_einvoice_received', {dossier: dossier.id, id: document.id})},
+    ]">
+        <twig:block name="badge">{% if latest %} <twig:Px:Badge :of="latest.code"/>{% endif %}</twig:block>
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path('app_document', {dossier: dossier.id, id: document.id}) }}" icon="file-text">Pièce</twig:Px:Button>
+            <twig:Px:Button href="{{ path('app_document_file', {dossier: dossier.id, id: document.id, download: 1}) }}" icon="download" data-turbo="false">Télécharger la Factur-X</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        {% embed 'portal/_frame.html.twig' with {portal: 'Plateforme agréée', portal_title: 'Facture reçue ' ~ einvoice.number, portal_meta: 'Flux ' ~ einvoice.flowNumber ~ ' · reçue le ' ~ einvoice.depositedOn|date_fr} %}
+            {% block portal_body %}
+                {% if latest and latest.code.value == 210 %}
+                    <twig:Px:Alert tone="danger"><strong>Facture refusée</strong> le {{ latest.postedOn|date_fr }} : {{ latest.reasonText }} Le refus est définitif ; la pièce est écartée et rien n’est comptabilisé.</twig:Px:Alert>
+                {% else %}
+                    <twig:Px:Alert tone="info">Facture de {{ received.seller.name }} mise à disposition du dossier le {{ einvoice.depositedOn|date_fr }} sous le flux <span class="px-u-code">{{ einvoice.flowNumber }}</span>.</twig:Px:Alert>
+                {% endif %}
+                {% for fault in app.flashes('einvoice_fault') %}
+                    <twig:Px:Alert tone="danger" title="Statut refusé par la plateforme"><span class="px-u-code">{{ fault.code }}</span> {{ fault.motive }}{% if platform_explained %} <small>{{ fault.explanation }}</small>{% endif %} Rien n’a été transmis.</twig:Px:Alert>
+                {% endfor %}
+                {% if latest and latest.code.value == 208 %}
+                    <twig:Px:Alert tone="warning" title="Suspendue">Le fournisseur répond le lendemain par le statut 209 Complétée, avec les pièces demandées : la plateforme simulée l’écrit d’elle-même quand la date du dossier l’atteint.</twig:Px:Alert>
+                {% elseif latest and latest.code.value == 207 %}
+                    <twig:Px:Alert tone="warning" title="En litige">Le fournisseur ne répond pas à un litige sur la plateforme : s’il vous donne raison, il envoie un avoir. La pièce peut être comptabilisée malgré ses contrôles en échec.</twig:Px:Alert>
+                {% endif %}
+
+                <h3>Statuts du cycle de vie</h3>
+                {{ include('einvoicing/platform/_statuses.html.twig') }}
+
+                {% if answer_options is not empty %}
+                    <h3>Répondre au fournisseur</h3>
+                    <form method="post" action="{{ path('app_einvoice_received_status', {dossier: dossier.id, id: document.id}) }}" class="px-stack" novalidate data-controller="confirm-bar">
+                        <input type="hidden" name="_token" value="{{ csrf_token('einvoice-answer-' ~ einvoice.id) }}">
+                        <div class="px-fieldgrid">
+                            <twig:Px:Field id="answer-status" label="Statut" :required="true">
+                                <twig:Px:Select id="answer-status" name="status" placeholder="Choisir le statut…" :options="answer_options" :required="true" hint="1"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="answer-reason" label="Motif du refus" hint="Pour un 210 Refusée seulement.">
+                                <twig:Px:Select id="answer-reason" name="reason" placeholder="Choisir le motif…" :options="refusal_options" hint="1"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="answer-comment" label="Commentaire" :wide="true" hint="Exigé pour 207 En litige (ce qui est contesté) et 208 Suspendue (les pièces demandées).">
+                                <twig:Px:Input id="answer-comment" name="comment" hint="1"/>
+                            </twig:Px:Field>
+                        </div>
+                        <div class="px-entry-actions" data-confirm-bar-target="actions">
+                            <twig:Px:Button variant="primary" icon="send" shortcut="Ctrl+Enter" data-action="confirm-bar#open">Envoyer le statut</twig:Px:Button>
+                        </div>
+                        <div class="px-confirmbar" role="alertdialog" aria-labelledby="answer-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                            <p id="answer-text">Envoyer ce statut au fournisseur ? Un statut transmis ne se reprend pas ; un refus écarte la pièce.</p>
+                            <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                            <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Envoyer</twig:Px:Button>
+                        </div>
+                    </form>
+                {% endif %}
+
+                <details>
+                    <summary>Voir le XML reçu (CII, profil EN 16931)</summary>
+                    <pre class="px-code px-code--block">{{ xml }}</pre>
+                </details>
+            {% endblock %}
+        {% endembed %}
+    </div>
+{% endblock %}

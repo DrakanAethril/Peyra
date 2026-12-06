@@ -185,9 +185,37 @@ final class DocumentRepository extends ServiceEntityRepository
             ->leftJoin(EInvoice::class, 'e', 'WITH', 'e.document = d')
             ->andWhere('d.dossier = :dossier')->setParameter('dossier', $dossier)
             ->andWhere('d.einvoiceXml IS NOT NULL')
+            ->andWhere('d.generation IS NOT NULL') // a Factur-X deposited by hand never went through the platform (step 6.3g)
             ->andWhere('e.id IS NULL')
             ->andWhere('d.receivedOn <= :on')->setParameter('on', $dossier->getDossierDate()->format('Y-m-d'))
             ->orderBy('d.receivedOn', 'ASC')->addOrderBy('d.id', 'ASC')
+            ->getQuery()->getResult();
+    }
+
+    /**
+     * The dossier's other pièces of the same supplier and the same number, not set aside: the same invoice
+     * received twice (a Factur-X's control, step 6.3g). None for a pièce without supplier or number.
+     *
+     * @return list<Document>
+     */
+    public function findSameInvoice(Document $document): array
+    {
+        $thirdParty = $document->getThirdParty();
+        $number = $document->getNumber();
+        if (null === $thirdParty || null === $number || '' === $number) {
+            return [];
+        }
+        $dossier = $document->getDossier();
+
+        /* @var list<Document> */
+        return $this->createQueryBuilder('d')
+            ->andWhere('d.dossier = :dossier')->setParameter('dossier', $dossier)
+            ->andWhere($this->arrived($dossier, 'd'))
+            ->andWhere('d.thirdParty = :thirdParty')->setParameter('thirdParty', $thirdParty)
+            ->andWhere('d.number = :number')->setParameter('number', $number)
+            ->andWhere('d.id <> :id')->setParameter('id', (int) $document->getId())
+            ->andWhere('d.state <> :discarded')->setParameter('discarded', DocumentState::Discarded)
+            ->orderBy('d.id', 'ASC')
             ->getQuery()->getResult();
     }
 
