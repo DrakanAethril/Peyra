@@ -29,6 +29,8 @@ final readonly class PayslipInput
         public PayslipAdjustments $adjustments = new PayslipAdjustments(),
         public ?AgreementTerms $agreement = null,
         public ?string $agreementLevel = null,
+        /** The category of that level (step 9A.9a: the conventional sick pay is by category). */
+        public ?string $agreementCategory = null,
     ) {
     }
 }

@@ -22,6 +22,8 @@ final readonly class LegalSickPayTerms
         public int $extensionDays,
         public int $extensionEveryMonths,
         public int $maxPeriodDays,
+        /** The months before an arrest whose days indemnified count against its periods (D1226-4). */
+        public int $rollingMonths,
         /** The rate of the first period, then of the second, as fractions. */
         public BigDecimal $firstRate,
         public BigDecimal $secondRate,
@@ -40,6 +42,7 @@ final readonly class LegalSickPayTerms
             $snapshot->integer($durations, 'extension_days'),
             $snapshot->integer($durations, 'extension_every_months'),
             $snapshot->integer($durations, 'max_period_days'),
+            $snapshot->integer($durations, 'rolling_months'),
             $snapshot->rate($rates, 'first_period_rate'),
             $snapshot->rate($rates, 'second_period_rate'),
         );

@@ -17,6 +17,12 @@ use Brick\Math\BigDecimal;
 final readonly class SickPayClause
 {
     /**
+     * The path a conventional sick pay rubrique names its period by (step 9A.9a): 1221 the first, 1226 the second -
+     * their rate is the clause's for the employee's category and band.
+     */
+    public const array PERIOD_PATHS = ['first_period' => 1, 'second_period' => 2];
+
+    /**
      * @param list<string>                   $deduct     « ijss », « provident »
      * @param array<string, SickPayCategory> $byCategory by category code; a rate is a fraction (1 for 100 %)
      */
@@ -27,6 +33,34 @@ final readonly class SickPayClause
         public int $rollingMonths,
         public array $byCategory,
     ) {
+    }
+
+    /** The period a rubrique's path names (1 the first, 2 the second), null for any other path. */
+    public static function periodOfPath(?string $path): ?int
+    {
+        return self::PERIOD_PATHS[$path ?? ''] ?? null;
+    }
+
+    /**
+     * The periods of the band a category's employee is in after so many whole months of seniority - days and rate of
+     * each -, empty without the clause's seniority, the category or a band.
+     *
+     * @return list<SickPayPeriod>
+     */
+    public function periodsFor(?string $category, int $seniorityMonths): array
+    {
+        $terms = null === $category ? null : ($this->byCategory[$category] ?? null);
+        if (null === $terms || $seniorityMonths < $this->seniorityMonths) {
+            return [];
+        }
+        $years = intdiv($seniorityMonths, 12);
+        foreach ($terms['bands'] as $band) {
+            if ($years >= $band['fromYears'] && (null === $band['toYears'] || $years < $band['toYears'])) {
+                return $band['periods'];
+            }
+        }
+
+        return [];
     }
 
     public static function read(mixed $value): self

@@ -257,6 +257,25 @@ final class PayrollItemRulesTest extends TestCase
         self::assertSame('Une rubrique sur « heures du mois » lit la clause public_holidays.', $holiday->error('employeeKey'));
     }
 
+    public function testTheConventionalSickPayNamesItsPeriod(): void
+    {
+        // Step 9A.9a: 1221 and 1226 read the clause sick_pay, their path the period (first_period, second_period).
+        $draft = new PayrollItemDraft();
+        [$draft->code, $draft->label, $draft->kind, $draft->base] = ['1221', 'Maintien conventionnel maladie, première période', PayrollItemKind::Gross->value, PayrollBase::SickPay->value];
+        [$draft->employeeSource, $draft->employeeKey, $draft->employeePath] = [PayrollRateSource::Agreement->value, 'sick_pay', 'first_period'];
+        $spec = PayrollItemRules::check($draft, null);
+        self::assertNotNull($spec, implode(' ', $draft->errors));
+        self::assertSame(['sick_pay', 'first_period'], [$spec->employeeRate->getReferenceKey(), $spec->employeeRate->getReferencePath()]);
+
+        $draft->employeePath = 'third_period';
+        self::assertNull(PayrollItemRules::check($draft, null));
+        self::assertSame('Un maintien conventionnel nomme sa période : first_period ou second_period.', $draft->error('employeePath'));
+
+        // The law's sick pay keeps its regulatory rate.
+        [$draft->employeeSource, $draft->employeeKey, $draft->employeePath] = [PayrollRateSource::Regulatory->value, 'social.sick_pay.employer_complement', 'first_period_rate'];
+        self::assertNotNull(PayrollItemRules::check($draft, null), implode(' ', $draft->errors));
+    }
+
     private function contribution(): PayrollItemDraft
     {
         $draft = new PayrollItemDraft();

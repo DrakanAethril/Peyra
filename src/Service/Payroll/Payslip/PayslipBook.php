@@ -174,6 +174,7 @@ final readonly class PayslipBook
         try {
             $regulatory = $this->regulatory->at($day);
             $agreement = $establishment->getAgreement();
+            $level = null === $agreement ? null : $employee->termsAt($day)->getAgreementLevel();
             $input = new PayslipInput(
                 PayslipEmployee::at($employee, $day),
                 $elements->toVariables(self::lastEntries($employee, $month, $plan)),
@@ -183,7 +184,8 @@ final readonly class PayslipBook
                 $this->yearToDate($employee, $month),
                 $adjustments ?? PayslipAdjustments::none(),
                 null === $agreement ? null : AgreementTerms::at($agreement, $regulatory),
-                null === $agreement ? null : $employee->termsAt($day)->getAgreementLevel(),
+                $level,
+                null === $agreement || null === $level ? null : $agreement->getLevel($level)?->category,
             );
 
             return ['payslip' => PayslipCalculator::calculate($input), 'refusal' => null];

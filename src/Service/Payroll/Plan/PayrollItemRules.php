@@ -15,6 +15,7 @@ use App\Enum\Payroll\PayrollRateSource;
 use App\Enum\Payroll\PayrollStatusCondition;
 use App\Enum\Payroll\PayslipLine;
 use App\Enum\Payroll\SalaryCondition;
+use App\Service\Payroll\Agreement\Clause\SickPayClause;
 use App\Service\Shared\AmountParseError;
 use App\Service\Shared\AmountParser;
 use App\Service\Shared\DecimalParseError;
@@ -187,6 +188,8 @@ final class PayrollItemRules
                     $draft->errors[$side.'Key'] = '' === $key ? 'Indiquez la clause de la convention (seniority_bonus).' : 'La clé d’une clause de convention est son type (seniority_bonus).';
                 } elseif (null !== $expected && $expected !== $clause) {
                     $draft->errors[$side.'Key'] = \sprintf('Une rubrique sur « %s » lit la clause %s.', mb_strtolower($base->label()), $expected->value);
+                } elseif (PayrollBase::SickPay === $base && null === SickPayClause::periodOfPath($path)) {
+                    $draft->errors[$side.'Path'] = \sprintf('Un maintien conventionnel nomme sa période : %s.', implode(' ou ', array_keys(SickPayClause::PERIOD_PATHS)));
                 }
             } elseif (1 !== preg_match(self::KEY, $key)) {
                 $draft->errors[$side.'Key'] = '' === $key ? 'Indiquez la clé de la valeur réglementaire (social.contrib.health).' : 'Une clé de valeur sociale s’écrit social.nom (social.contrib.health).';

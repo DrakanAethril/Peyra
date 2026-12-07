@@ -36,6 +36,8 @@ final readonly class PayslipVariables
         public int $unpaidDays = 0,
         public ?PaidLeave $compensatoryLeave = null,
         public ?Severance $severance = null,
+        /** The first day of the month's arrest for sickness (step 9A.9a): the conventional sick pay's band is read on it. */
+        public ?\DateTimeImmutable $sickLeaveFrom = null,
     ) {
         if ($unpaidDays < 0) {
             throw new \InvalidArgumentException('A number of days of absence is not negative.');

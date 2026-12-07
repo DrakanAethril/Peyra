@@ -120,7 +120,8 @@ enum PayrollBase: string
 
     /**
      * The clause of the collective agreement a conventional base reads (its rate's key), null for any other base. Hours
-     * entered read the premium of a public holiday worked (step 9A.7), when their rate is a clause's.
+     * entered read the premium of a public holiday worked (step 9A.7), when their rate is a clause's; sick pay, the rate
+     * of a period of the conventional maintenance (step 9A.9a).
      */
     public function agreementClause(): ?AgreementClauseType
     {
@@ -128,6 +129,7 @@ enum PayrollBase: string
             self::AgreementSeniority => AgreementClauseType::SeniorityBonus,
             self::HolidayBonus => AgreementClauseType::HolidayBonus,
             self::EnteredHours => AgreementClauseType::PublicHolidays,
+            self::SickPay => AgreementClauseType::SickPay,
             default => null,
         };
     }

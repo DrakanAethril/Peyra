@@ -11,7 +11,8 @@ namespace App\Enum\Payroll;
  * provident fund), the work accident and mobility rates of its establishment - and the payslip
  * engine (step 4.3) brings what belongs to the employee or the month. A conventional rubrique (lot 9, step 9A.6)
  * reads a clause of the collective agreement the dossier applies: none without one, and the rubrique pays nothing -
- * the seniority bonus, the holiday bonus, the premium of hours worked on a public holiday (step 9A.7).
+ * the seniority bonus, the holiday bonus, the premium of hours worked on a public holiday (step 9A.7), the conventional
+ * sick pay of a period (step 9A.9a).
  */
 enum PayrollRateSource: string
 {
@@ -76,7 +77,8 @@ enum PayrollRateSource: string
             PayrollItemKind::Gross => match ($base) {
                 PayrollBase::ContractHours, PayrollBase::PaidLeaveHours => \in_array($this, [self::HourlyRate, self::HourlyRateWithPremium, self::Fixed], true),
                 PayrollBase::EnteredHours => \in_array($this, [self::HourlyRate, self::HourlyRateWithPremium, self::Fixed, self::Agreement], true),
-                PayrollBase::PaidLeavePay, PayrollBase::SickPay, PayrollBase::FixedTermEnd, PayrollBase::LeaveCompensation => \in_array($this, [self::Regulatory, self::Fixed], true),
+                PayrollBase::PaidLeavePay, PayrollBase::FixedTermEnd, PayrollBase::LeaveCompensation => \in_array($this, [self::Regulatory, self::Fixed], true),
+                PayrollBase::SickPay => \in_array($this, [self::Regulatory, self::Fixed, self::Agreement], true),
                 PayrollBase::BaseSalary => \in_array($this, [self::Entered, self::Fixed, self::Regulatory], true),
                 PayrollBase::EnteredCount => \in_array($this, [self::Regulatory, self::Amount], true),
                 PayrollBase::AgreementSeniority, PayrollBase::HolidayBonus => self::Agreement === $this,

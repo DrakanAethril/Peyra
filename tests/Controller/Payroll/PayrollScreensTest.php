@@ -92,11 +92,11 @@ final class PayrollScreensTest extends WebTestCase
 
         $crawler = $client->request('GET', $this->url($dossier, '/payroll/items'));
         self::assertSelectorTextContains('main', 'La convention collective du dossier (IDCC 3222');
-        self::assertSelectorTextContains('main', 'des rubriques que ce plan n’a pas (1015, 1150, 1350)');
+        self::assertSelectorTextContains('main', 'des rubriques que ce plan n’a pas (1015, 1150, 1221, 1226, 1350)');
         $client->request('POST', $this->url($dossier, '/payroll/items/install-agreement'), ['_token' => (string) $crawler->filter('form[action$="/payroll/items/install-agreement"] input[name="_token"]')->attr('value')]);
         self::assertResponseRedirects($this->url($dossier, '/payroll/items'));
         $client->followRedirect();
-        self::assertSelectorTextContains('body', '3 rubriques de la convention ajoutées');
+        self::assertSelectorTextContains('body', '5 rubriques de la convention ajoutées');
         self::assertSelectorTextContains('main', 'Prime d’ancienneté conventionnelle');
         self::assertSelectorTextContains('main', 'Majoration jour férié travaillé');
         self::assertSelectorTextContains('main', 'Prime de vacances');
