@@ -10,12 +10,15 @@ use App\Entity\Payroll\Employee;
 use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Repository\Payroll\EmployeeRepository;
+use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Security\Voter\DossierRightVoter;
+use App\Service\Payroll\Agreement\AgreementLevelChoices;
+use App\Service\Payroll\Agreement\AgreementNotice;
+use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Exit\EmployeeExits;
 use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Payroll\Exit\FinalSettlement;
 use App\Service\Payroll\Exit\JobPeriods;
-use App\Service\Payroll\Exit\LegalNotice;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Shared\Pdf\PdfRenderer;
@@ -42,7 +45,7 @@ final class EmployeeExitController extends AbstractController
     use PayrollPdfTrait;
 
     #[Route('/exit', name: 'app_payroll_employee_exit', methods: ['GET', 'POST'])]
-    public function index(Dossier $dossier, string $number, Request $request, EmployeeRepository $employees, EmployeeExits $exits, PayslipBook $book, RegulatoryReader $regulatory, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
+    public function index(Dossier $dossier, string $number, Request $request, EmployeeRepository $employees, EmployeeExits $exits, PayslipBook $book, RegulatoryReader $regulatory, PayrollEstablishmentRepository $establishments, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
     {
         $employee = $this->employee($dossier, $number, $employees);
         $draft = ExitDraft::of($employee);
@@ -72,7 +75,7 @@ final class EmployeeExitController extends AbstractController
             'employee' => $employee,
             'draft' => $draft,
             'last_payslip' => null === $employee->getExitOn() ? null : $book->payslipOf($employee, $employee->getExitOn()->modify('first day of this month')),
-            'legal_notice' => null === $employee->getExitReason() ? null : LegalNotice::proposal($employee->getExitReason(), $employee->getExitGround(), $employee->getHiredOn(), $employee->getExitNotifiedOn(), $regulatory->at($dossier->getDossierDate())),
+            'legal_notice' => null === $employee->getExitReason() ? null : $this->notice($dossier, $employee, $establishments, $regulatory),
             'ground_options' => array_map(
                 static fn (ExitGround $g): array => ['value' => $g->value, 'label' => $g->label()],
                 array_values(array_filter(ExitGround::cases(), static fn (ExitGround $g): bool => array_any(ExitReason::cases(), static fn (ExitReason $r): bool => $g->allows($r) && $r->allows($employee->getContractType())))),
@@ -135,6 +138,23 @@ final class EmployeeExitController extends AbstractController
             'month' => $payslip->getMonth(),
             'settlement' => FinalSettlement::of($result, $book->plan($dossier)),
         ], 'recu pour solde de tout compte '.$employee->getRegistrationNumber(), $dossier);
+    }
+
+    /** The notice proposed: the agreement's with its origin when the dossier has one for the employee's level, the law's otherwise. */
+    private function notice(Dossier $dossier, Employee $employee, PayrollEstablishmentRepository $establishments, RegulatoryReader $regulatory): ?string
+    {
+        $reason = $employee->getExitReason() ?? throw new \LogicException('A notice is proposed for a recorded exit.');
+        $notifiedOn = $employee->getExitNotifiedOn();
+        $agreement = $establishments->findOfDossier($dossier)?->getAgreement();
+        $snapshot = $regulatory->at($dossier->getDossierDate());
+        $clause = null;
+        $category = null;
+        if (null !== $agreement && null !== $notifiedOn) {
+            $category = AgreementLevelChoices::categoryOf($agreement, $employee->termsAt($notifiedOn)->getAgreementLevel())?->code;
+            $clause = null === $category ? null : AgreementTerms::at($agreement, $regulatory->at($notifiedOn))->notice();
+        }
+
+        return AgreementNotice::sentence($clause, $category, $agreement?->getIdcc() ?? '', $reason, $employee->getExitGround(), $employee->getHiredOn(), $notifiedOn, $snapshot);
     }
 
     private function mayChange(Dossier $dossier, Request $request, string $tokenId): void
