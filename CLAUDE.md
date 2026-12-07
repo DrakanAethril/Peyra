@@ -1360,6 +1360,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   format in the file's header): dated missions whose gestures carry their data - `hire` (an employees.yaml entry), `exit`,
   `payroll_month` (the « Éléments du mois » card as typed, read by `PayslipElementsRules`) - played by `DemoPayrollMissions`
   through the screens' doors only (EmployeeSheet, EmployeeExits, PayslipBook, PayrollPosting), never an entity written.
+  Step 9A.15 shipped M4-A (`october`, 31/10) and M4-B (`hire`, 30/06), **one distribution each** (launch keys
+  `demo-payroll-<key>-<class>`, `app:dev:dossiers`): two plays on one dossier's payroll would meet on the same months. A
+  mission's `setup` (gestures, plus `terms` and the month's `propose: [S009]` = « Proposer le maintien ») is played in the
+  answer key's copy, then `AnswerKeys::rebase()` makes it the starting state, and in every dossier before the mission is
+  given (`MissionStart`): the months before the mission are no part of its answer nor of what is compared.
 
 ## Exam mode (from step 6.1a)
 

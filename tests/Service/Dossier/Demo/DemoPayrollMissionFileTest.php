@@ -51,7 +51,16 @@ final class DemoPayrollMissionFileTest extends TestCase
     public function testTheDemonstrationsFileAndTheMinimalMissionAreRead(): void
     {
         $root = \dirname(__DIR__, 4);
-        self::assertSame([], DemoPayrollMissionFile::read($root.'/fixtures/demo/payroll_missions.yaml')->missions, 'M4-A et M4-B viennent à l’étape 9A.15.');
+        $shipped = DemoPayrollMissionFile::read($root.'/fixtures/demo/payroll_missions.yaml')->missions;
+        self::assertSame(['october', 'hire'], array_column($shipped, 'key'), 'M4-A et M4-B (étape 9A.15), une distribution chacune.');
+        self::assertSame(['2026-10-31', '2026-06-30'], array_map(static fn (array $mission): string => $mission['date']->format('Y-m-d'), $shipped));
+        // M4-A: the conditions of September, the six months before it (Yanis Chabert's exit among them), then October alone as the answer.
+        self::assertSame(['terms', 'terms', 'payroll_month', 'payroll_month', 'payroll_month', 'payroll_month', 'payroll_month', 'exit', 'payroll_month'], array_column($shipped[0]['setup'], 'kind'));
+        self::assertSame(['payroll_month'], array_column($shipped[0]['answer'], 'kind'));
+        self::assertSame(['S009'], $shipped[0]['answer'][0]['propose'], 'Le maintien de Damien Fournier est proposé.');
+        self::assertSame(['hire', 'payroll_month'], array_column($shipped[1]['answer'], 'kind'));
+        self::assertSame([0, 1], array_column($shipped[0]['plays'], 'rank'));
+        self::assertSame([true, false], array_column($shipped[0]['plays'], 'submit'));
 
         $missions = DemoPayrollMissionFile::read($root.'/tests/Fixtures/Payroll/payroll_missions_minimal.yaml')->missions;
         self::assertCount(1, $missions);
@@ -83,6 +92,16 @@ final class DemoPayrollMissionFileTest extends TestCase
         self::assertSame(['compensatoryLeave.hours' => '70', 'compensatoryLeave.daysTaken' => '10', 'compensatoryLeave.daysAcquired' => '10', 'compensatoryLeave.referenceGross' => '26000.00', 'severance.referenceSalary' => '2600.00'], $month['typed']['S010']);
     }
 
+    public function testTermsAndTheProposalOfTheSickPayAreRead(): void
+    {
+        $file = $this->read("terms: {number: S009, from: '2026-09-01', salary: '1868.00', level: N1}", 'propose');
+        $terms = $file->missions[0]['answer'][0];
+        self::assertSame(['terms', 'S009', '2026-09-01', 186_800, 'N1'], ['terms' === $terms['kind'] ? 'terms' : '', $terms['number'] ?? '', $terms['from']->format('Y-m-d'), $terms['salary']->cents, $terms['level']]);
+        $month = $this->read("payroll_month: {month: '2026-10', propose: [S009]}")->missions[0]['answer'][0];
+        self::assertSame(['S009'], $month['propose']);
+        self::assertSame([], $this->read(self::MONTH)->missions[0]['answer'][0]['propose'] ?? ['x']);
+    }
+
     /** @return iterable<string, array{string, string, string}> a gesture, the behaviour, then the key the refusal names */
     public static function malformed(): iterable
     {
@@ -92,6 +111,8 @@ final class DemoPayrollMissionFileTest extends TestCase
         yield 'embauche, clé inconnue' => ["hire: {number: S012, contract: {type: permanent}, terms: [{from: '2026-04-15', grade: N1, salary: '1900.00'}]}", 'propose', 'missions[0].answer[0].hire.terms[0].grade'];
         yield 'sortie sans matricule' => ["exit: {reason: resignation, exit_on: '2026-04-30'}", 'propose', 'missions[0].answer[0].exit.number'];
         yield 'sortie, clé inconnue' => ['exit: {number: S010, motive: resignation}', 'propose', 'missions[0].answer[0].exit.motive'];
+        yield 'conditions sans salaire' => ["terms: {number: S009, from: '2026-09-01', salary: 1868}", 'propose', 'missions[0].answer[0].terms : {number, from, salary}'];
+        yield 'maintien proposé sans liste' => ["payroll_month: {month: '2026-10', propose: S009}", 'propose', 'payroll_month.propose : une liste de matricules'];
         yield 'mois illisible' => ['payroll_month: {month: avril}', 'propose', 'missions[0].answer[0].payroll_month.month'];
         yield 'mois, clé inconnue' => ["payroll_month: {month: '2026-04', pay: true}", 'propose', 'missions[0].answer[0].payroll_month.pay'];
         yield 'valeur qui n’est pas un texte' => ["payroll_month: {month: '2026-04', elements: {S002: {rate: {'1010': 10}}}}", 'propose', 'payroll_month.elements.S002.rate.1010'];

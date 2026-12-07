@@ -95,6 +95,27 @@ final readonly class AnswerKeys
     }
 
     /**
+     * The copy as it stands now becomes the mission's starting state (step 9A.15): what the demonstration's missions
+     * advance the books by before the mission begins - the payroll of the months before the one it is about - is then
+     * no part of the answer, as it is no part of what the dossiers held when the mission was given (MissionStart).
+     *
+     * @throws MissionRefused
+     */
+    public function rebase(Mission $mission): void
+    {
+        $answerKey = $this->answerKeys->findOneByMission($mission);
+        $copy = $answerKey?->getDossier();
+        if (null === $answerKey || null === $copy) {
+            throw MissionRefused::of(['answerKey' => 'Jouez d’abord la mission dans le dossier du corrigé.']);
+        }
+        $baseline = array_map(AnswerKeyReading::fingerprint(...), $this->entryRows($copy));
+        $platform = EInvoicingFacts::keys($this->context->within($copy, fn (): array => $this->einvoicing->of($copy)));
+        $employees = $this->context->within($copy, fn (): array => $this->employees->of($copy));
+        $answerKey->playIn($copy, $baseline, $platform, $employees);
+        $this->entityManager->flush();
+    }
+
+    /**
      * « Enregistrer comme corrigé »: the copy as it stands now becomes the answer key - its entries
      * the starting state did not hold, its arrived pièces and what became of them, what it did on the
      * simulated platform since it was made (step 6.3j2), the employees it changed (step 9A.12). Recording again

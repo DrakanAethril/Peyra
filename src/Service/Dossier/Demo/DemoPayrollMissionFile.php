@@ -11,6 +11,7 @@ use App\Enum\Mission\MissionTaskCheck;
 use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Shared\DateValue;
+use App\Service\Shared\Money;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -20,27 +21,35 @@ use Symfony\Component\Yaml\Yaml;
  * doors (DemoPayrollMissions):
  *
  * - `hire`: one employee as employees.yaml writes them (DemoEmployeeFile::drafts()), through the fiche;
+ * - `terms`: a later row of an employee's conditions, as year.yaml's `terms` writes it (`number`, `from`, `salary`, and the
+ *   `level` when it changes), saved on the fiche from that day;
  * - `exit`: an employee's end of contract as the « Fin de contrat » tab takes it (`number`, `reason`, `notified_on`,
  *   `exit_on`, `ground`, `notice_waived_from`, `pension_entitled`);
  * - `payroll_month`: the month of pay open (`month`, checked), the « Éléments du mois » card of each payslip as typed,
  *   by registration number (`quantity`, `amount`, `rate` by rubrique; `paid_leave`, `compensatory_leave`, `severance`,
  *   `unpaid_days`, `sick_leave`; `removed`: the rubriques taken off by hand), every payslip of the month calculated and
- *   validated, the month closed, and its entry passed unless `post: false`.
+ *   validated, the month closed, and its entry passed unless `post: false`; `propose`: the registration numbers whose
+ *   « Proposer le maintien » is pressed on the « Absences » card after the card is typed (step 9A.15).
+ *
+ * A mission may carry a `key` (what DemoPayrollMissions::give() is asked for, one distribution each) and a `setup`:
+ * gestures played before it is given - in its answer key's copy, rebased, and in every dossier of its distribution - so
+ * that what the mission is about starts where its statement says (the months of pay before the one it is about).
  *
  * A fault of shape names its key; the values typed are checked when played, by the card's own rules.
  *
  * @phpstan-import-type TaskRow from DemoMissionFile
  *
  * @phpstan-type PayrollHire array{kind: 'hire', drafts: list<EmployeeDraft>}
+ * @phpstan-type PayrollTerms array{kind: 'terms', number: string, from: \DateTimeImmutable, salary: Money, level: ?string}
  * @phpstan-type PayrollExit array{kind: 'exit', number: string, draft: ExitDraft}
- * @phpstan-type PayrollMonth array{kind: 'payroll_month', month: \DateTimeImmutable, typed: array<string, array<string, string>>, removed: array<string, list<string>>, post: bool}
- * @phpstan-type PayrollGesture PayrollHire|PayrollExit|PayrollMonth
+ * @phpstan-type PayrollMonth array{kind: 'payroll_month', month: \DateTimeImmutable, typed: array<string, array<string, string>>, removed: array<string, list<string>>, propose: list<string>, post: bool}
+ * @phpstan-type PayrollGesture PayrollHire|PayrollTerms|PayrollExit|PayrollMonth
  * @phpstan-type DemoPayrollPlay array{rank: int, gestures: list<PayrollGesture>, declare: list<string>, submit: bool}
- * @phpstan-type DemoPayrollMission array{title: string, statement: string, date: \DateTimeImmutable, dueDays: int, level: AssistanceLevel, behaviour: AccountingBehaviour, modules: list<MissionModule>, activities: list<string>, tasks: list<TaskRow>, answer: list<PayrollGesture>, plays: list<DemoPayrollPlay>}
+ * @phpstan-type DemoPayrollMission array{key: string, title: string, statement: string, date: \DateTimeImmutable, dueDays: int, level: AssistanceLevel, behaviour: AccountingBehaviour, modules: list<MissionModule>, activities: list<string>, tasks: list<TaskRow>, setup: list<PayrollGesture>, answer: list<PayrollGesture>, plays: list<DemoPayrollPlay>}
  */
 final readonly class DemoPayrollMissionFile
 {
-    public const array GESTURES = ['hire', 'exit', 'payroll_month'];
+    public const array GESTURES = ['hire', 'terms', 'exit', 'payroll_month'];
 
     /** The card's rubrique fields, by the kind its field key starts with (PayslipElementField). */
     private const array FIELD_KINDS = ['quantity', 'amount', 'rate'];
@@ -105,8 +114,8 @@ final readonly class DemoPayrollMissionFile
                 $plays[] = ['rank' => $rank, 'gestures' => self::gestures($play['gestures'] ?? null, $behaviour, $where.'.plays['.$i.'].gestures'), 'declare' => $declare, 'submit' => true === ($play['submit'] ?? false)];
             }
             $missions[] = [
-                'title' => self::text($row['title']), 'statement' => self::text($row['statement'] ?? null), 'date' => $date, 'dueDays' => $dueDays, 'level' => $level, 'behaviour' => $behaviour,
-                'modules' => $modules, 'activities' => self::texts($row['activities'] ?? null), 'tasks' => $tasks, 'answer' => self::gestures($row['answer'] ?? null, $behaviour, $where.'.answer'), 'plays' => $plays,
+                'key' => self::text($row['key'] ?? null), 'title' => self::text($row['title']), 'statement' => self::text($row['statement'] ?? null), 'date' => $date, 'dueDays' => $dueDays, 'level' => $level, 'behaviour' => $behaviour,
+                'modules' => $modules, 'activities' => self::texts($row['activities'] ?? null), 'tasks' => $tasks, 'setup' => self::gestures($row['setup'] ?? [], $behaviour, $where.'.setup'), 'answer' => self::gestures($row['answer'] ?? null, $behaviour, $where.'.answer'), 'plays' => $plays,
             ];
         }
 
@@ -128,12 +137,27 @@ final readonly class DemoPayrollMissionFile
             }
             $gestures[] = match ($kind) {
                 'hire' => ['kind' => 'hire', 'drafts' => DemoEmployeeFile::drafts($gesture['hire'], $at.'.hire')],
+                'terms' => self::terms($gesture['terms'], $at.'.terms'),
                 'exit' => self::exit($gesture['exit'], $at.'.exit'),
                 default => self::month($gesture['payroll_month'], $behaviour, $at.'.payroll_month'),
             };
         }
 
         return $gestures;
+    }
+
+    /** @return PayrollTerms */
+    private static function terms(mixed $values, string $where): array
+    {
+        $number = \is_array($values) ? self::text($values['number'] ?? null) : '';
+        $from = \is_array($values) ? DateValue::parse(self::text($values['from'] ?? null)) : null;
+        $salary = \is_array($values) ? self::text($values['salary'] ?? null) : '';
+        if ('' === $number || null === $from || 1 !== preg_match('/^\d+\.\d{2}$/', $salary)) {
+            throw new \InvalidArgumentException($where.' : {number, from, salary} est attendu (le salaire entre guillemets, « 1872.00 »).');
+        }
+        $level = self::text($values['level'] ?? null);
+
+        return ['kind' => 'terms', 'number' => $number, 'from' => $from, 'salary' => Money::euros($salary), 'level' => '' === $level ? null : $level];
     }
 
     /** @return PayrollExit */
@@ -167,7 +191,7 @@ final readonly class DemoPayrollMissionFile
         if (!\is_array($values) || null === $month) {
             throw new \InvalidArgumentException($where.'.month : le mois de paie (« 2026-04 ») est attendu.');
         }
-        $unknown = array_diff(array_map('strval', array_keys($values)), ['month', 'elements', 'post']);
+        $unknown = array_diff(array_map('strval', array_keys($values)), ['month', 'elements', 'propose', 'post']);
         if ([] !== $unknown) {
             throw new \InvalidArgumentException($where.'.'.reset($unknown).' : clé inconnue.');
         }
@@ -177,6 +201,10 @@ final readonly class DemoPayrollMissionFile
         }
         if ($post && AccountingBehaviour::LetEnter === $behaviour) {
             throw new \InvalidArgumentException($where.'.post : sous « Laisser saisir », l’écriture de paie se saisit à la main ; écrivez « post: false ».');
+        }
+        $propose = $values['propose'] ?? [];
+        if (!\is_array($propose) || !array_is_list($propose) || [] !== array_filter($propose, static fn (mixed $number): bool => !\is_string($number))) {
+            throw new \InvalidArgumentException($where.'.propose : une liste de matricules est attendue.');
         }
         $byEmployee = $values['elements'] ?? [];
         if (!\is_array($byEmployee)) {
@@ -211,7 +239,7 @@ final readonly class DemoPayrollMissionFile
             }
         }
 
-        return ['kind' => 'payroll_month', 'month' => $month, 'typed' => $typed, 'removed' => $removed, 'post' => $post];
+        return ['kind' => 'payroll_month', 'month' => $month, 'typed' => $typed, 'removed' => $removed, 'propose' => array_values(array_filter($propose, 'is_string')), 'post' => $post];
     }
 
     /** @return array<string, string> a table of texts, as typed in the card */
