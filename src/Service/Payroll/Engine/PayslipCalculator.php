@@ -64,10 +64,18 @@ use Brick\Math\RoundingMode;
  * - step 9A.7: the holiday bonus, the clause's rate of the paid leave pay as the payslip pays it, kept out of the
  *   tenth of the compensatory leave; the premium of the hours worked on a public holiday, at the contract's hourly
  *   rate times the clause's premium.
+ * - step 9A.9b: the conventional sick pay capped at the net the employee would have received (PayslipSickPayCap), the
+ *   engine run again without the arrest, then with what the cap takes off.
  */
 final class PayslipCalculator
 {
     public static function calculate(PayslipInput $input): Payslip
+    {
+        return PayslipSickPayCap::apply($input, self::run($input, null), static fn (PayslipInput $input, ?SickPayCut $cut): Payslip => self::run($input, $cut));
+    }
+
+    /** One run of the engine, with what the cap at the net takes off the conventional sick pay (step 9A.9b). */
+    private static function run(PayslipInput $input, ?SickPayCut $sickPayCut): Payslip
     {
         $ordered = self::ordered($input->plan);
         $rows = [];
@@ -89,7 +97,7 @@ final class PayslipCalculator
                 $rows[] = $row;
             }
         }
-        $rows = self::adjusted($taken, PayslipPresence::capped($input->plan, $rows), $adjustments);
+        $rows = PayslipSickPayCap::cut($ordered, self::adjusted($taken, PayslipPresence::capped($input->plan, $rows), $adjustments), $sickPayCut);
         // The conventional seniority bonus reads the company's own (1010) as the payslip pays it, the holiday bonus
         // the paid leave pay. The end of the contract reads the month's gross pay: the fixed-term indemnity first, the
         // compensatory leave next (its tenth counts that indemnity, not the holiday bonus), the indemnities of rupture last.
