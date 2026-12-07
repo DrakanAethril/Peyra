@@ -721,6 +721,22 @@ entries:
       2026 (versions du 1er mai et du 20 juillet 2008). Les taux sont ceux de social.sick_pay.employer_complement. Règle
       stable, reprise telle quelle pour 2025 et 2026.
 
+  - key: social.sick_pay.ijss_levies
+    label: Indemnités journalières maladie - CSG et CRDS prélevées
+    value:
+      csg_rate: 6.2
+      crds_rate: 0.5
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.ameli.fr/assure/remboursements/indemnites-journalieres/arret-maladie
+    consulted_on: 2026-12-07
+    verified: true
+    note: >-
+      « Soumises aux prélèvements sociaux comme les salaires » : CSG 6,2 %, CRDS 0,5 % (ameli.fr, lu le 7 décembre 2026).
+      Lu par le plafond du maintien conventionnel au net (étape 9A.9b) : IJSS
+      nettes = IJSS brutes saisies moins chaque prélèvement arrondi au centime. Règle stable, reprise telle quelle pour
+      2025 et 2026.
+
   # --- Prélèvement à la source ------------------------------------------------------------------
   - key: social.withholding_tax.default_rate_grid
     label: Prélèvement à la source - grille du taux par défaut (métropole, mensuelle)

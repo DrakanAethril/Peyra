@@ -1933,6 +1933,10 @@ Reach for these rather than re-implement them; each has its test.
   agreement's 1221/1226 (source `agreement`, key `sick_pay`, path `first_period`/`second_period`) - through
   `SickPayProposals`: counters **replayed** from the arrests of the validated payslips (`SickPayHistory`, nothing
   stored), calendar rights turned into hours on Monday to Friday (`SickPayMonth`); the IJSS stay entered by hand.
+  **Capped at the net** (step 9A.9b, `PayslipSickPayCap`, inside `PayslipCalculator::calculate()`): under a `sick_pay` clause
+  of base `gross`, net before tax + IJSS net (`social.sick_pay.ijss_levies`) never exceeds the net before tax of the month
+  without the arrest (hours of absence and sick pay removed); the excess comes off 1221/1226 only, to the cent, by halving
+  over engine runs (`SickPayCut`). The law's rubriques and a sick pay line forced by hand are never cut.
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'
   (`teacher/_settings_tabs.html.twig`). The list is a millésime (every version applying on a day of

@@ -198,9 +198,13 @@ def payslip(case):
         affected += gross_rows['1225']
     # 9A.9a : maintien conventionnel (IDCC 3222, art. 35), heures au taux horaire × taux de la période (en %), moins les
     # IJSS des jours de la rubrique ; jamais négatif.
+    # 9A.9b : ce que le plafond au net retire, pris sur les rubriques conventionnelles dans leur ordre.
+    cut = D(case.get('agreement_cut', '0'))
     for code, sick_hours, sick_rate, sick_ijss in case.get('agreement_sick', ()):
-        kept = r2(D(sick_hours) * r4(hourly * D(sick_rate) / 100)) - D(sick_ijss)
-        gross_rows[code] = max(D(0), kept)
+        kept = max(D(0), r2(D(sick_hours) * r4(hourly * D(sick_rate) / 100)) - D(sick_ijss))
+        taken = min(cut, kept)
+        cut -= taken
+        gross_rows[code] = kept - taken
         affected += gross_rows[code]
     # 4.8a : préavis non effectué payé, jours calendaires dispensés du mois retirés puis payés.
     if 'notice_days' in case:
@@ -432,6 +436,37 @@ def indemnity(year, sev, salary):
     code = {'departure': '1520', 'damages': '1530'}.get(kind, '1510')
     return dict(amount=amount, exempt=social_exempt, subject=amount - social_exempt, taxable=amount - tax_exempt,
                 csg_base=csg_base, rows=rows, gross_code=code)
+
+
+SICK_KEYS = ('sick_hours', 'unpaid_hours', 'maintained_hours', 'ijss', 'two_thirds_hours', 'two_thirds_ijss', 'agreement_sick')
+
+
+def ijss_net(gross_ijss):
+    """IJSS nettes : brutes − CSG 6,2 % − CRDS 0,5 % (ameli.fr), chaque prélèvement arrondi au centime."""
+    return gross_ijss - pct(gross_ijss, '6.2') - pct(gross_ijss, '0.5')
+
+
+def capped(case):
+    """Le bulletin d'un maintien conventionnel plafonné au net (9A.9b) : le net à payer avant impôt plus les IJSS nettes
+    ne dépasse pas le net avant impôt du même mois sans l'arrêt (absences en heures et maintien retirés) ; l'excédent
+    est retiré des rubriques conventionnelles, au plus petit nombre de centimes qui suffit (le légal n'est jamais
+    réduit). Rend le bulletin, celui de référence, les IJSS nettes et le montant retiré."""
+    p = payslip(case)
+    ijss = sum((D(i) for _, _, _, i in case.get('agreement_sick', ())), D(0)) + D(case.get('ijss', '0')) + D(case.get('two_thirds_ijss', '0'))
+    ref = payslip({k: v for k, v in case.items() if k not in SICK_KEYS})
+    net_ijss = ijss_net(ijss)
+    conventional = sum((p['rows'][code][2] for code, _, _, _ in case.get('agreement_sick', ())), D(0))
+    if p['before_tax'] + net_ijss <= ref['before_tax'] or conventional <= 0:
+        return p, ref, net_ijss, D(0)
+    lo, hi = 1, int(conventional * 100)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if payslip({**case, 'agreement_cut': str(D(mid) / 100)})['before_tax'] + net_ijss <= ref['before_tax']:
+            hi = mid
+        else:
+            lo = mid + 1
+    cut = D(lo) / 100
+    return payslip({**case, 'agreement_cut': str(cut)}), ref, net_ijss, cut
 
 
 def show(name, case, codes=()):
@@ -674,3 +709,20 @@ if __name__ == '__main__':
                                                   days_in_month='30', sick_hours='70', maintained_hours='35', ijss='153.50',
                                                   agreement_sick=[('1226', '14', '75', '122.80')]),
          ['1015', '1210', '1220', '1226', '2200', '2900'])
+
+    # --- 9A.9b : maintien conventionnel plafonné au net (IDCC 3222, art. 35) ----------------------------------
+    # 42. Damien Fournier, novembre 2026 : l'arrêt du 12/10 se prolonge jusqu'au 30/11 ; tout le mois à 100 % (21 jours
+    #     ouvrés, 147 h ; IJSS 30 × 30,70 = 921,00) ; PAS 0,5 %. « Le salarié ne pourra percevoir une somme, quelle qu'en
+    #     soit la provenance, supérieure à la rémunération nette qu'il aurait perçue s'il avait continué à travailler »
+    #     (art. 35, version du 19/01/2017) : net avant impôt + IJSS nettes ≤ net avant impôt du mois sans l'arrêt.
+    case42 = dict(year=2026, salary='1868.00', agreement_seniority='36.44', pas='0.5', days_in_month='30', sick_hours='147',
+                  agreement_sick=[('1221', '147', '100', '921.00')])
+    p42, ref42, net42, cut42 = capped(case42)
+    show('Fournier novembre 2026, sans l’arrêt (net de référence)', {k: v for k, v in case42.items() if k not in SICK_KEYS}, ['1015', '2900'])
+    print('   IJSS nettes', net42, ' retiré', cut42)
+    show('Fournier novembre 2026, maintien plafonné au net', {**case42, 'agreement_cut': str(cut42)}, ['1015', '1210', '1221', '2200', '2900'])
+    show('Fournier novembre 2026, un centime de moins retiré', {**case42, 'agreement_cut': str(cut42 - D('0.01'))}, ['1221'])
+    # 40 bis. L'octobre de Fournier sous le plafond : la carence de trois jours laisse le net en dessous, rien n'est retiré.
+    p40, ref40, net40, cut40 = capped(dict(year=2026, salary='1868.00', agreement_seniority='36.44', pas='0.5', days_in_month='31',
+                                           sick_hours='56', agreement_sick=[('1221', '35', '100', '214.90')]))
+    print('== Fournier octobre 2026, plafond : net', p40['before_tax'], '+ IJSS nettes', net40, '≤ référence', ref40['before_tax'], '; retiré', cut40)
