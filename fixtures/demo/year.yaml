@@ -27,6 +27,15 @@ library:
     31/12/2026, avant les travaux d'inventaire : il porte les deux missions du lot 3, « TVA du mois » et
     « Travaux d'inventaire et clôture ».
 
+# The later terms this template alone carries (step 9A.13, conception § 16.7): the minima of the collective agreement
+# (IDCC 3222) applicable on 01/09/2026 (accord du 17 juin 2026) rise above the SMIC of June (1 867,02) for Kevin Brun
+# (N2E2, 1 872,00) and Damien Fournier (N1, 1 868,00): their base salaries move to the minimum that day. The first
+# quarter's template, dated 31/03/2026, does not know that agreement yet. Format: a registration number, the day, the
+# base salary, and the level when it changes (kept otherwise).
+terms:
+  - {number: S006, from: '2026-09-01', salary: '1872.00'}
+  - {number: S009, from: '2026-09-01', salary: '1868.00'}
+
 allocation:
   date: '2026-06-26'
   template: AFFRES

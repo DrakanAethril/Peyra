@@ -16,11 +16,16 @@ use Symfony\Component\Yaml\Yaml;
  * validates and closes, in order, each with the elements entered on its payslips by registration number
  * and the rubriques removed from them by hand, whether its entry is posted, and the days its salaries and its contributions are paid. DemoPayroll
  * writes them through the payroll's own doors. A fault of shape names its month.
+ *
+ * The paid leave taken (`paid_leave`, step 9A.13) gives its hours, the days taken and acquired, and the gross pay of the
+ * reference period's months the dossier holds no payslip of (`gross_before`): DemoPayroll adds the validated payslips'.
+ *
+ * @phpstan-type LeaveSpec array{hours: string, daysTaken: string, daysAcquired: string, grossBefore: Money}
  */
 final readonly class DemoPayslipFile
 {
     /**
-     * @param list<array{month: \DateTimeImmutable, elements: array<string, PayslipElements>, removed: array<string, list<string>>, post: bool, salariesPaidOn: ?\DateTimeImmutable, contributionsPaidOn: ?\DateTimeImmutable, contributionsOnly: bool}> $months
+     * @param list<array{month: \DateTimeImmutable, elements: array<string, PayslipElements>, removed: array<string, list<string>>, leave: array<string, LeaveSpec>, post: bool, salariesPaidOn: ?\DateTimeImmutable, contributionsPaidOn: ?\DateTimeImmutable, contributionsOnly: bool}> $months
      */
     private function __construct(public array $months)
     {
@@ -42,6 +47,7 @@ final readonly class DemoPayslipFile
             }
             $elements = [];
             $removed = [];
+            $leave = [];
             $byEmployee = $entry['elements'] ?? [];
             if (!\is_array($byEmployee)) {
                 throw new \InvalidArgumentException($where.' : « elements » est une table par matricule.');
@@ -55,11 +61,16 @@ final readonly class DemoPayslipFile
                 if ([] !== $codes) {
                     $removed[(string) $number] = array_values(array_filter($codes, 'is_string'));
                 }
+                $taken = \is_array($fields) ? ($fields['paid_leave'] ?? null) : null;
+                if (null !== $taken) {
+                    $leave[(string) $number] = self::leave($taken, $where.' : '.$number.' : paid_leave');
+                }
             }
             $months[] = [
                 'month' => $month,
                 'elements' => $elements,
                 'removed' => $removed,
+                'leave' => $leave,
                 'post' => true === ($entry['post'] ?? false),
                 'salariesPaidOn' => self::day($entry['salaries_paid_on'] ?? null, $where),
                 'contributionsPaidOn' => self::day($entry['contributions_paid_on'] ?? null, $where),
@@ -92,6 +103,21 @@ final readonly class DemoPayslipFile
         };
 
         return new PayslipElements($read('quantities'), array_map(static fn (BigDecimal $amount): Money => Money::euros($amount), $read('amounts')), $read('rates'));
+    }
+
+    /** @return LeaveSpec */
+    private static function leave(mixed $fields, string $where): array
+    {
+        $spec = [];
+        foreach (['hours' => 'hours', 'days_taken' => 'daysTaken', 'days_acquired' => 'daysAcquired', 'gross_before' => 'grossBefore'] as $key => $name) {
+            $value = \is_array($fields) ? ($fields[$key] ?? null) : null;
+            if (!\is_string($value) || !is_numeric($value)) {
+                throw new \InvalidArgumentException(\sprintf('%s : %s : un nombre écrit en texte est attendu.', $where, $key));
+            }
+            $spec[$name] = $value;
+        }
+
+        return ['hours' => $spec['hours'], 'daysTaken' => $spec['daysTaken'], 'daysAcquired' => $spec['daysAcquired'], 'grossBefore' => Money::euros($spec['grossBefore'])];
     }
 
     private static function day(mixed $value, string $where): ?\DateTimeImmutable

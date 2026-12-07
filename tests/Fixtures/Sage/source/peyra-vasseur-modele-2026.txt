@@ -236,8 +236,8 @@ VTE	Ventes	VTE-2026-00014	20260129	445710	TVA collectée			FV-2026-0014	20260129
 ACH	Achats	ACH-2026-00016	20260130	624200	Transports sur ventes			TC-26-0041	20260130	Transports Chabanne TC-26-0041	360,00	0,00			20260331		
 ACH	Achats	ACH-2026-00016	20260130	445660	TVA sur autres biens et services			TC-26-0041	20260130	Transports Chabanne TC-26-0041	72,00	0,00			20260331		
 ACH	Achats	ACH-2026-00016	20260130	401000	Fournisseurs	401CHAB	Transports Chabanne	TC-26-0041	20260130	Transports Chabanne TC-26-0041	0,00	432,00	B	20260331	20260331		
-BQ2	Banque Populaire	BQ2-2026-00022	20260130	421000	Personnel - Rémunérations dues			VIRSAL-2026-01	20260130	Salaires nets de janvier 2026	17393,85	0,00			20260331		
-BQ2	Banque Populaire	BQ2-2026-00022	20260130	512200	Banque Populaire			VIRSAL-2026-01	20260130	Salaires nets de janvier 2026	0,00	17393,85			20260331		
+BQ2	Banque Populaire	BQ2-2026-00022	20260130	421000	Personnel - Rémunérations dues			VIRSAL-2026-01	20260130	Salaires nets de janvier 2026	17409,69	0,00			20260331		
+BQ2	Banque Populaire	BQ2-2026-00022	20260130	512200	Banque Populaire			VIRSAL-2026-01	20260130	Salaires nets de janvier 2026	0,00	17409,69			20260331		
 BQ2	Banque Populaire	BQ2-2026-00023	20260130	512200	Banque Populaire			VIR-BATI-0268	20260130	Bâtir Loire Habitat VIR-BATI-0268	17520,00	0,00			20260331		
 BQ2	Banque Populaire	BQ2-2026-00023	20260130	411000	Clients	411BATI	Bâtir Loire Habitat	VIR-BATI-0268	20260130	Bâtir Loire Habitat VIR-BATI-0268	0,00	17520,00	A	20260331	20260331		
 BQ2	Banque Populaire	BQ2-2026-00024	20260130	512200	Banque Populaire			VIR-LEGN-0270	20260130	Legno Design VIR-LEGN-0270	5850,00	0,00			20260331		
@@ -268,20 +268,20 @@ BQ2	Banque Populaire	BQ2-2026-00031	20260131	512200	Banque Populaire			ECH-EMP1-
 BQ2	Banque Populaire	BQ2-2026-00032	20260131	627800	Autres frais et commissions sur prestations de services			FRAIS-BQ2-01	20260131	Autres frais et commissions FRAIS-BQ2-01	32,00	0,00			20260331		
 BQ2	Banque Populaire	BQ2-2026-00032	20260131	512200	Banque Populaire			FRAIS-BQ2-01	20260131	Autres frais et commissions FRAIS-BQ2-01	0,00	32,00			20260331		
 OD	Opérations diverses	OD-2026-00005	20260131	625100	Voyages et déplacements			PAIE-2026-01	20260131	Paie de janvier 2026	322,40	0,00			20260331		
-OD	Opérations diverses	OD-2026-00005	20260131	633300	Contribution unique des employeurs à la formation professionnelle			PAIE-2026-01	20260131	Paie de janvier 2026	286,67	0,00			20260331		
-OD	Opérations diverses	OD-2026-00005	20260131	641100	Salaires, appointements			PAIE-2026-01	20260131	Paie de janvier 2026	22982,38	0,00			20260331		
+OD	Opérations diverses	OD-2026-00005	20260131	633300	Contribution unique des employeurs à la formation professionnelle			PAIE-2026-01	20260131	Paie de janvier 2026	286,92	0,00			20260331		
+OD	Opérations diverses	OD-2026-00005	20260131	641100	Salaires, appointements			PAIE-2026-01	20260131	Paie de janvier 2026	23003,25	0,00			20260331		
 OD	Opérations diverses	OD-2026-00005	20260131	641400	Indemnités et avantages divers			PAIE-2026-01	20260131	Paie de janvier 2026	322,50	0,00			20260331		
-OD	Opérations diverses	OD-2026-00005	20260131	645100	Cotisations à l'Urssaf			PAIE-2026-01	20260131	Paie de janvier 2026	4658,97	0,00			20260331		
+OD	Opérations diverses	OD-2026-00005	20260131	645100	Cotisations à l'Urssaf			PAIE-2026-01	20260131	Paie de janvier 2026	4671,37	0,00			20260331		
 OD	Opérations diverses	OD-2026-00005	20260131	645200	Cotisations aux mutuelles			PAIE-2026-01	20260131	Paie de janvier 2026	252,00	0,00			20260331		
-OD	Opérations diverses	OD-2026-00005	20260131	645300	Cotisations aux caisses de retraites			PAIE-2026-01	20260131	Paie de janvier 2026	860,60	0,00			20260331		
+OD	Opérations diverses	OD-2026-00005	20260131	645300	Cotisations aux caisses de retraites			PAIE-2026-01	20260131	Paie de janvier 2026	862,75	0,00			20260331		
 OD	Opérations diverses	OD-2026-00005	20260131	645800	Cotisations aux autres organismes sociaux			PAIE-2026-01	20260131	Paie de janvier 2026	60,08	0,00			20260331		
-OD	Opérations diverses	OD-2026-00005	20260131	431000	Sécurité sociale			PAIE-2026-01	20260131	Paie de janvier 2026	0,00	8748,61			20260331		
-OD	Opérations diverses	OD-2026-00005	20260131	437100	Retraite complémentaire			PAIE-2026-01	20260131	Paie de janvier 2026	0,00	1838,81			20260331		
+OD	Opérations diverses	OD-2026-00005	20260131	431000	Sécurité sociale			PAIE-2026-01	20260131	Paie de janvier 2026	0,00	8764,76			20260331		
+OD	Opérations diverses	OD-2026-00005	20260131	437100	Retraite complémentaire			PAIE-2026-01	20260131	Paie de janvier 2026	0,00	1841,79			20260331		
 OD	Opérations diverses	OD-2026-00005	20260131	437200	Complémentaire santé			PAIE-2026-01	20260131	Paie de janvier 2026	0,00	504,00			20260331		
 OD	Opérations diverses	OD-2026-00005	20260131	437300	Prévoyance			PAIE-2026-01	20260131	Paie de janvier 2026	0,00	60,08			20260331		
-OD	Opérations diverses	OD-2026-00005	20260131	442100	Prélèvements à la source (Impôt sur le revenu)			PAIE-2026-01	20260131	Paie de janvier 2026	0,00	877,75			20260331		
+OD	Opérations diverses	OD-2026-00005	20260131	442100	Prélèvements à la source (Impôt sur le revenu)			PAIE-2026-01	20260131	Paie de janvier 2026	0,00	878,45			20260331		
 OD	Opérations diverses	OD-2026-00005	20260131	649000	Remboursements de charges de personnel			PAIE-2026-01	20260131	Paie de janvier 2026	0,00	322,50			20260331		
-OD	Opérations diverses	OD-2026-00005	20260131	421000	Personnel - Rémunérations dues			PAIE-2026-01	20260131	Paie de janvier 2026	0,00	17393,85			20260331		
+OD	Opérations diverses	OD-2026-00005	20260131	421000	Personnel - Rémunérations dues			PAIE-2026-01	20260131	Paie de janvier 2026	0,00	17409,69			20260331		
 OD	Opérations diverses	OD-2026-00006	20260131	445710	TVA collectée			TVA-2026-01	20260131	Liquidation de la TVA de janvier 2026 (CA3 à déposer avant le 19/02)	12567,98	0,00			20260331		
 OD	Opérations diverses	OD-2026-00006	20260131	445200	TVA due intracommunautaire			TVA-2026-01	20260131	Liquidation de la TVA de janvier 2026 (CA3 à déposer avant le 19/02)	53,40	0,00			20260331		
 OD	Opérations diverses	OD-2026-00006	20260131	445660	TVA sur autres biens et services			TVA-2026-01	20260131	Liquidation de la TVA de janvier 2026 (CA3 à déposer avant le 19/02)	0,00	3737,59			20260331		
@@ -380,12 +380,12 @@ BQ2	Banque Populaire	BQ2-2026-00043	20260215	437200	Complémentaire santé			COT
 BQ2	Banque Populaire	BQ2-2026-00043	20260215	512200	Banque Populaire			COT-MUTUELLE-2026-01	20260215	Mutuelle des Monts du Forez (fictive) · cotisations de janvier 2026	0,00	504,00			20260331		
 BQ2	Banque Populaire	BQ2-2026-00044	20260215	437300	Prévoyance			COT-PREVOYANCE-2026-01	20260215	Prévoyance Forez Mutuelle (fictive) · cotisations de janvier 2026	60,08	0,00			20260331		
 BQ2	Banque Populaire	BQ2-2026-00044	20260215	512200	Banque Populaire			COT-PREVOYANCE-2026-01	20260215	Prévoyance Forez Mutuelle (fictive) · cotisations de janvier 2026	0,00	60,08			20260331		
-BQ2	Banque Populaire	BQ2-2026-00045	20260215	437100	Retraite complémentaire			COT-RETRAITE-2026-01	20260215	Caisse de retraite Loire-Forez (fictive) · cotisations de janvier 2026	1838,81	0,00			20260331		
-BQ2	Banque Populaire	BQ2-2026-00045	20260215	512200	Banque Populaire			COT-RETRAITE-2026-01	20260215	Caisse de retraite Loire-Forez (fictive) · cotisations de janvier 2026	0,00	1838,81			20260331		
-BQ2	Banque Populaire	BQ2-2026-00046	20260215	431000	Sécurité sociale			COT-URSSAF-2026-01	20260215	Urssaf Rhône-Alpes (simulée) · cotisations de janvier 2026	8748,61	0,00			20260331		
-BQ2	Banque Populaire	BQ2-2026-00046	20260215	512200	Banque Populaire			COT-URSSAF-2026-01	20260215	Urssaf Rhône-Alpes (simulée) · cotisations de janvier 2026	0,00	8748,61			20260331		
-BQ2	Banque Populaire	BQ2-2026-00047	20260215	442100	Prélèvements à la source (Impôt sur le revenu)			PAS-2026-01	20260215	Prélèvement à la source de janvier 2026	877,75	0,00			20260331		
-BQ2	Banque Populaire	BQ2-2026-00047	20260215	512200	Banque Populaire			PAS-2026-01	20260215	Prélèvement à la source de janvier 2026	0,00	877,75			20260331		
+BQ2	Banque Populaire	BQ2-2026-00045	20260215	437100	Retraite complémentaire			COT-RETRAITE-2026-01	20260215	Caisse de retraite Loire-Forez (fictive) · cotisations de janvier 2026	1841,79	0,00			20260331		
+BQ2	Banque Populaire	BQ2-2026-00045	20260215	512200	Banque Populaire			COT-RETRAITE-2026-01	20260215	Caisse de retraite Loire-Forez (fictive) · cotisations de janvier 2026	0,00	1841,79			20260331		
+BQ2	Banque Populaire	BQ2-2026-00046	20260215	431000	Sécurité sociale			COT-URSSAF-2026-01	20260215	Urssaf Rhône-Alpes (simulée) · cotisations de janvier 2026	8764,76	0,00			20260331		
+BQ2	Banque Populaire	BQ2-2026-00046	20260215	512200	Banque Populaire			COT-URSSAF-2026-01	20260215	Urssaf Rhône-Alpes (simulée) · cotisations de janvier 2026	0,00	8764,76			20260331		
+BQ2	Banque Populaire	BQ2-2026-00047	20260215	442100	Prélèvements à la source (Impôt sur le revenu)			PAS-2026-01	20260215	Prélèvement à la source de janvier 2026	878,45	0,00			20260331		
+BQ2	Banque Populaire	BQ2-2026-00047	20260215	512200	Banque Populaire			PAS-2026-01	20260215	Prélèvement à la source de janvier 2026	0,00	878,45			20260331		
 BQ2	Banque Populaire	BQ2-2026-00048	20260216	512200	Banque Populaire			VIR-PEYR-0274	20260216	Constructions Peyrard VIR-PEYR-0274	11040,00	0,00			20260331		
 BQ2	Banque Populaire	BQ2-2026-00048	20260216	411000	Clients	411PEYR	Constructions Peyrard	VIR-PEYR-0274	20260216	Constructions Peyrard VIR-PEYR-0274	0,00	11040,00	A	20260331	20260331		
 BQ2	Banque Populaire	BQ2-2026-00049	20260216	512200	Banque Populaire			VIR-PEYR-0290	20260216	Constructions Peyrard VIR-PEYR-0290	7380,00	0,00			20260331		
@@ -476,8 +476,8 @@ BQ1	Crédit Coopératif	BQ1-2026-00020	20260227	401000	Fournisseurs	401FAUR	Quin
 BQ1	Crédit Coopératif	BQ1-2026-00020	20260227	512100	Crédit Coopératif			CHQ-7702156	20260227	Quincaillerie Faure CHQ-7702156	0,00	1778,40			20260331		
 BQ1	Crédit Coopératif	BQ1-2026-00021	20260227	580000	Virements internes			VIR-INT-02	20260227	Virement interne vers la Banque Populaire	20000,00	0,00			20260331		
 BQ1	Crédit Coopératif	BQ1-2026-00021	20260227	512100	Crédit Coopératif			VIR-INT-02	20260227	Virement interne vers la Banque Populaire	0,00	20000,00			20260331		
-BQ2	Banque Populaire	BQ2-2026-00056	20260227	421000	Personnel - Rémunérations dues			VIRSAL-2026-02	20260227	Salaires nets de février 2026	17393,85	0,00			20260331		
-BQ2	Banque Populaire	BQ2-2026-00056	20260227	512200	Banque Populaire			VIRSAL-2026-02	20260227	Salaires nets de février 2026	0,00	17393,85			20260331		
+BQ2	Banque Populaire	BQ2-2026-00056	20260227	421000	Personnel - Rémunérations dues			VIRSAL-2026-02	20260227	Salaires nets de février 2026	17409,69	0,00			20260331		
+BQ2	Banque Populaire	BQ2-2026-00056	20260227	512200	Banque Populaire			VIRSAL-2026-02	20260227	Salaires nets de février 2026	0,00	17409,69			20260331		
 BQ2	Banque Populaire	BQ2-2026-00057	20260227	401000	Fournisseurs	401MIRO	Miroiterie Stéphanoise	VIR-MIRO-0047	20260227	Miroiterie Stéphanoise VIR-MIRO-0047	1966,56	0,00	B	20260331	20260331		
 BQ2	Banque Populaire	BQ2-2026-00057	20260227	512200	Banque Populaire			VIR-MIRO-0047	20260227	Miroiterie Stéphanoise VIR-MIRO-0047	0,00	1966,56			20260331		
 BQ2	Banque Populaire	BQ2-2026-00058	20260227	401000	Fournisseurs	401THER	Thermolaquage Forézien	VIR-THER-009	20260227	Thermolaquage Forézien VIR-THER-009	768,00	0,00	B	20260331	20260331		
@@ -504,20 +504,20 @@ BQ2	Banque Populaire	BQ2-2026-00064	20260228	512200	Banque Populaire			ECH-EMP1-
 BQ2	Banque Populaire	BQ2-2026-00065	20260228	627800	Autres frais et commissions sur prestations de services			FRAIS-BQ2-02	20260228	Cotisation offre pro	32,00	0,00			20260331		
 BQ2	Banque Populaire	BQ2-2026-00065	20260228	512200	Banque Populaire			FRAIS-BQ2-02	20260228	Cotisation offre pro	0,00	32,00			20260331		
 OD	Opérations diverses	OD-2026-00007	20260228	625100	Voyages et déplacements			PAIE-2026-02	20260228	Paie de février 2026	322,40	0,00			20260331		
-OD	Opérations diverses	OD-2026-00007	20260228	633300	Contribution unique des employeurs à la formation professionnelle			PAIE-2026-02	20260228	Paie de février 2026	286,67	0,00			20260331		
-OD	Opérations diverses	OD-2026-00007	20260228	641100	Salaires, appointements			PAIE-2026-02	20260228	Paie de février 2026	22982,38	0,00			20260331		
+OD	Opérations diverses	OD-2026-00007	20260228	633300	Contribution unique des employeurs à la formation professionnelle			PAIE-2026-02	20260228	Paie de février 2026	286,92	0,00			20260331		
+OD	Opérations diverses	OD-2026-00007	20260228	641100	Salaires, appointements			PAIE-2026-02	20260228	Paie de février 2026	23003,25	0,00			20260331		
 OD	Opérations diverses	OD-2026-00007	20260228	641400	Indemnités et avantages divers			PAIE-2026-02	20260228	Paie de février 2026	322,50	0,00			20260331		
-OD	Opérations diverses	OD-2026-00007	20260228	645100	Cotisations à l'Urssaf			PAIE-2026-02	20260228	Paie de février 2026	4658,94	0,00			20260331		
+OD	Opérations diverses	OD-2026-00007	20260228	645100	Cotisations à l'Urssaf			PAIE-2026-02	20260228	Paie de février 2026	4671,35	0,00			20260331		
 OD	Opérations diverses	OD-2026-00007	20260228	645200	Cotisations aux mutuelles			PAIE-2026-02	20260228	Paie de février 2026	252,00	0,00			20260331		
-OD	Opérations diverses	OD-2026-00007	20260228	645300	Cotisations aux caisses de retraites			PAIE-2026-02	20260228	Paie de février 2026	860,61	0,00			20260331		
+OD	Opérations diverses	OD-2026-00007	20260228	645300	Cotisations aux caisses de retraites			PAIE-2026-02	20260228	Paie de février 2026	862,76	0,00			20260331		
 OD	Opérations diverses	OD-2026-00007	20260228	645800	Cotisations aux autres organismes sociaux			PAIE-2026-02	20260228	Paie de février 2026	60,08	0,00			20260331		
-OD	Opérations diverses	OD-2026-00007	20260228	431000	Sécurité sociale			PAIE-2026-02	20260228	Paie de février 2026	0,00	8748,58			20260331		
-OD	Opérations diverses	OD-2026-00007	20260228	437100	Retraite complémentaire			PAIE-2026-02	20260228	Paie de février 2026	0,00	1838,82			20260331		
+OD	Opérations diverses	OD-2026-00007	20260228	431000	Sécurité sociale			PAIE-2026-02	20260228	Paie de février 2026	0,00	8764,74			20260331		
+OD	Opérations diverses	OD-2026-00007	20260228	437100	Retraite complémentaire			PAIE-2026-02	20260228	Paie de février 2026	0,00	1841,80			20260331		
 OD	Opérations diverses	OD-2026-00007	20260228	437200	Complémentaire santé			PAIE-2026-02	20260228	Paie de février 2026	0,00	504,00			20260331		
 OD	Opérations diverses	OD-2026-00007	20260228	437300	Prévoyance			PAIE-2026-02	20260228	Paie de février 2026	0,00	60,08			20260331		
-OD	Opérations diverses	OD-2026-00007	20260228	442100	Prélèvements à la source (Impôt sur le revenu)			PAIE-2026-02	20260228	Paie de février 2026	0,00	877,75			20260331		
+OD	Opérations diverses	OD-2026-00007	20260228	442100	Prélèvements à la source (Impôt sur le revenu)			PAIE-2026-02	20260228	Paie de février 2026	0,00	878,45			20260331		
 OD	Opérations diverses	OD-2026-00007	20260228	649000	Remboursements de charges de personnel			PAIE-2026-02	20260228	Paie de février 2026	0,00	322,50			20260331		
-OD	Opérations diverses	OD-2026-00007	20260228	421000	Personnel - Rémunérations dues			PAIE-2026-02	20260228	Paie de février 2026	0,00	17393,85			20260331		
+OD	Opérations diverses	OD-2026-00007	20260228	421000	Personnel - Rémunérations dues			PAIE-2026-02	20260228	Paie de février 2026	0,00	17409,69			20260331		
 OD	Opérations diverses	OD-2026-00008	20260228	445710	TVA collectée			TVA-2026-02	20260228	Liquidation de la TVA de février 2026 (CA3 à déposer avant le 19/03)	13207,98	0,00			20260331		
 OD	Opérations diverses	OD-2026-00008	20260228	445200	TVA due intracommunautaire			TVA-2026-02	20260228	Liquidation de la TVA de février 2026 (CA3 à déposer avant le 19/03)	374,40	0,00			20260331		
 OD	Opérations diverses	OD-2026-00008	20260228	445660	TVA sur autres biens et services			TVA-2026-02	20260228	Liquidation de la TVA de février 2026 (CA3 à déposer avant le 19/03)	0,00	7297,02			20260331		
@@ -602,12 +602,12 @@ BQ2	Banque Populaire	BQ2-2026-00079	20260315	437200	Complémentaire santé			COT
 BQ2	Banque Populaire	BQ2-2026-00079	20260315	512200	Banque Populaire			COT-MUTUELLE-2026-02	20260315	Mutuelle des Monts du Forez (fictive) · cotisations de février 2026	0,00	504,00			20260331		
 BQ2	Banque Populaire	BQ2-2026-00080	20260315	437300	Prévoyance			COT-PREVOYANCE-2026-02	20260315	Prévoyance Forez Mutuelle (fictive) · cotisations de février 2026	60,08	0,00			20260331		
 BQ2	Banque Populaire	BQ2-2026-00080	20260315	512200	Banque Populaire			COT-PREVOYANCE-2026-02	20260315	Prévoyance Forez Mutuelle (fictive) · cotisations de février 2026	0,00	60,08			20260331		
-BQ2	Banque Populaire	BQ2-2026-00081	20260315	437100	Retraite complémentaire			COT-RETRAITE-2026-02	20260315	Caisse de retraite Loire-Forez (fictive) · cotisations de février 2026	1838,82	0,00			20260331		
-BQ2	Banque Populaire	BQ2-2026-00081	20260315	512200	Banque Populaire			COT-RETRAITE-2026-02	20260315	Caisse de retraite Loire-Forez (fictive) · cotisations de février 2026	0,00	1838,82			20260331		
-BQ2	Banque Populaire	BQ2-2026-00082	20260315	431000	Sécurité sociale			COT-URSSAF-2026-02	20260315	Urssaf Rhône-Alpes (simulée) · cotisations de février 2026	8748,58	0,00			20260331		
-BQ2	Banque Populaire	BQ2-2026-00082	20260315	512200	Banque Populaire			COT-URSSAF-2026-02	20260315	Urssaf Rhône-Alpes (simulée) · cotisations de février 2026	0,00	8748,58			20260331		
-BQ2	Banque Populaire	BQ2-2026-00083	20260315	442100	Prélèvements à la source (Impôt sur le revenu)			PAS-2026-02	20260315	Prélèvement à la source de février 2026	877,75	0,00			20260331		
-BQ2	Banque Populaire	BQ2-2026-00083	20260315	512200	Banque Populaire			PAS-2026-02	20260315	Prélèvement à la source de février 2026	0,00	877,75			20260331		
+BQ2	Banque Populaire	BQ2-2026-00081	20260315	437100	Retraite complémentaire			COT-RETRAITE-2026-02	20260315	Caisse de retraite Loire-Forez (fictive) · cotisations de février 2026	1841,80	0,00			20260331		
+BQ2	Banque Populaire	BQ2-2026-00081	20260315	512200	Banque Populaire			COT-RETRAITE-2026-02	20260315	Caisse de retraite Loire-Forez (fictive) · cotisations de février 2026	0,00	1841,80			20260331		
+BQ2	Banque Populaire	BQ2-2026-00082	20260315	431000	Sécurité sociale			COT-URSSAF-2026-02	20260315	Urssaf Rhône-Alpes (simulée) · cotisations de février 2026	8764,74	0,00			20260331		
+BQ2	Banque Populaire	BQ2-2026-00082	20260315	512200	Banque Populaire			COT-URSSAF-2026-02	20260315	Urssaf Rhône-Alpes (simulée) · cotisations de février 2026	0,00	8764,74			20260331		
+BQ2	Banque Populaire	BQ2-2026-00083	20260315	442100	Prélèvements à la source (Impôt sur le revenu)			PAS-2026-02	20260315	Prélèvement à la source de février 2026	878,45	0,00			20260331		
+BQ2	Banque Populaire	BQ2-2026-00083	20260315	512200	Banque Populaire			PAS-2026-02	20260315	Prélèvement à la source de février 2026	0,00	878,45			20260331		
 ACH	Achats	ACH-2026-00041	20260316	215400	Matériels industriels			MBI-2026-0311	20260316	Machines Bois Industrie MBI-2026-0311	86500,00	0,00			20260331		
 ACH	Achats	ACH-2026-00041	20260316	445620	TVA sur immobilisations			MBI-2026-0311	20260316	Machines Bois Industrie MBI-2026-0311	17300,00	0,00			20260331		
 ACH	Achats	ACH-2026-00041	20260316	404000	Fournisseurs d'immobilisations	404MBIN	Machines Bois Industrie	MBI-2026-0311	20260316	Machines Bois Industrie MBI-2026-0311	0,00	103800,00			20260331		
@@ -699,8 +699,8 @@ BQ2	Banque Populaire	BQ2-2026-00097	20260330	512200	Banque Populaire			VIR-TISS-
 BQ2	Banque Populaire	BQ2-2026-00097	20260330	411000	Clients	411TISS	Atelier d'architecture Tissot	VIR-TISS-0031	20260330	Atelier d'architecture Tissot VIR-TISS-0031	0,00	4538,40	A	20260331	20260331		
 BQ1	Crédit Coopératif	BQ1-2026-00031	20260331	627800	Autres frais et commissions sur prestations de services			FRAIS-BQ1-03	20260331	Frais de tenue de compte	24,00	0,00			20260331		
 BQ1	Crédit Coopératif	BQ1-2026-00031	20260331	512100	Crédit Coopératif			FRAIS-BQ1-03	20260331	Frais de tenue de compte	0,00	24,00			20260331		
-BQ2	Banque Populaire	BQ2-2026-00098	20260331	421000	Personnel - Rémunérations dues			VIRSAL-2026-03	20260331	Salaires nets de mars 2026	17522,11	0,00			20260331		
-BQ2	Banque Populaire	BQ2-2026-00098	20260331	512200	Banque Populaire			VIRSAL-2026-03	20260331	Salaires nets de mars 2026	0,00	17522,11			20260331		
+BQ2	Banque Populaire	BQ2-2026-00098	20260331	421000	Personnel - Rémunérations dues			VIRSAL-2026-03	20260331	Salaires nets de mars 2026	17537,95	0,00			20260331		
+BQ2	Banque Populaire	BQ2-2026-00098	20260331	512200	Banque Populaire			VIRSAL-2026-03	20260331	Salaires nets de mars 2026	0,00	17537,95			20260331		
 BQ2	Banque Populaire	BQ2-2026-00099	20260331	644000	Rémunération du travail de l'exploitant			VIR-GER-03	20260331	Rémunération du gérant, mars 2026	3200,00	0,00			20260331		
 BQ2	Banque Populaire	BQ2-2026-00099	20260331	512200	Banque Populaire			VIR-GER-03	20260331	Rémunération du gérant, mars 2026	0,00	3200,00			20260331		
 BQ2	Banque Populaire	BQ2-2026-00100	20260331	512200	Banque Populaire			VIR-BAYL-0023	20260331	Charpente Bayle et Fils VIR-BAYL-0023	5040,00	0,00			20260331		
@@ -714,17 +714,17 @@ BQ2	Banque Populaire	BQ2-2026-00103	20260331	512200	Banque Populaire			VIR-OUTI-
 BQ2	Banque Populaire	BQ2-2026-00104	20260331	401000	Fournisseurs	401CHAB	Transports Chabanne	VIR-CHAB-0098	20260331	Transports Chabanne VIR-CHAB-0098	336,00	0,00	C	20260331	20260331		
 BQ2	Banque Populaire	BQ2-2026-00104	20260331	512200	Banque Populaire			VIR-CHAB-0098	20260331	Transports Chabanne VIR-CHAB-0098	0,00	336,00			20260331		
 OD	Opérations diverses	OD-2026-00010	20260331	625100	Voyages et déplacements			PAIE-2026-03	20260331	Paie de mars 2026	322,40	0,00			20260331		
-OD	Opérations diverses	OD-2026-00010	20260331	633300	Contribution unique des employeurs à la formation professionnelle			PAIE-2026-03	20260331	Paie de mars 2026	288,41	0,00			20260331		
-OD	Opérations diverses	OD-2026-00010	20260331	641100	Salaires, appointements			PAIE-2026-03	20260331	Paie de mars 2026	23124,14	0,00			20260331		
+OD	Opérations diverses	OD-2026-00010	20260331	633300	Contribution unique des employeurs à la formation professionnelle			PAIE-2026-03	20260331	Paie de mars 2026	288,66	0,00			20260331		
+OD	Opérations diverses	OD-2026-00010	20260331	641100	Salaires, appointements			PAIE-2026-03	20260331	Paie de mars 2026	23145,01	0,00			20260331		
 OD	Opérations diverses	OD-2026-00010	20260331	641400	Indemnités et avantages divers			PAIE-2026-03	20260331	Paie de mars 2026	322,50	0,00			20260331		
-OD	Opérations diverses	OD-2026-00010	20260331	645100	Cotisations à l'Urssaf			PAIE-2026-03	20260331	Paie de mars 2026	4682,05	0,00			20260331		
+OD	Opérations diverses	OD-2026-00010	20260331	645100	Cotisations à l'Urssaf			PAIE-2026-03	20260331	Paie de mars 2026	4694,45	0,00			20260331		
 OD	Opérations diverses	OD-2026-00010	20260331	645200	Cotisations aux mutuelles			PAIE-2026-03	20260331	Paie de mars 2026	252,00	0,00			20260331		
-OD	Opérations diverses	OD-2026-00010	20260331	645300	Cotisations aux caisses de retraites			PAIE-2026-03	20260331	Paie de mars 2026	866,36	0,00			20260331		
+OD	Opérations diverses	OD-2026-00010	20260331	645300	Cotisations aux caisses de retraites			PAIE-2026-03	20260331	Paie de mars 2026	868,51	0,00			20260331		
 OD	Opérations diverses	OD-2026-00010	20260331	645800	Cotisations aux autres organismes sociaux			PAIE-2026-03	20260331	Paie de mars 2026	60,08	0,00			20260331		
-OD	Opérations diverses	OD-2026-00010	20260331	431000	Sécurité sociale			PAIE-2026-03	20260331	Paie de mars 2026	0,00	8781,25			20260331		
-OD	Opérations diverses	OD-2026-00010	20260331	437100	Retraite complémentaire			PAIE-2026-03	20260331	Paie de mars 2026	0,00	1850,25			20260331		
+OD	Opérations diverses	OD-2026-00010	20260331	431000	Sécurité sociale			PAIE-2026-03	20260331	Paie de mars 2026	0,00	8797,40			20260331		
+OD	Opérations diverses	OD-2026-00010	20260331	437100	Retraite complémentaire			PAIE-2026-03	20260331	Paie de mars 2026	0,00	1853,23			20260331		
 OD	Opérations diverses	OD-2026-00010	20260331	437200	Complémentaire santé			PAIE-2026-03	20260331	Paie de mars 2026	0,00	504,00			20260331		
 OD	Opérations diverses	OD-2026-00010	20260331	437300	Prévoyance			PAIE-2026-03	20260331	Paie de mars 2026	0,00	60,08			20260331		
-OD	Opérations diverses	OD-2026-00010	20260331	442100	Prélèvements à la source (Impôt sur le revenu)			PAIE-2026-03	20260331	Paie de mars 2026	0,00	877,75			20260331		
+OD	Opérations diverses	OD-2026-00010	20260331	442100	Prélèvements à la source (Impôt sur le revenu)			PAIE-2026-03	20260331	Paie de mars 2026	0,00	878,45			20260331		
 OD	Opérations diverses	OD-2026-00010	20260331	649000	Remboursements de charges de personnel			PAIE-2026-03	20260331	Paie de mars 2026	0,00	322,50			20260331		
-OD	Opérations diverses	OD-2026-00010	20260331	421000	Personnel - Rémunérations dues			PAIE-2026-03	20260331	Paie de mars 2026	0,00	17522,11			20260331		
+OD	Opérations diverses	OD-2026-00010	20260331	421000	Personnel - Rémunérations dues			PAIE-2026-03	20260331	Paie de mars 2026	0,00	17537,95			20260331		

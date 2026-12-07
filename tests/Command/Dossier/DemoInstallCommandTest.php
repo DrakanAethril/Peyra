@@ -230,9 +230,12 @@ final class DemoInstallCommandTest extends KernelTestCase
             // prepared data's 512200 15 116,78, 431000 8 748,56, 437100 1 838,78 and 442100 883,70 move by
             // the employer's provident share left out of Paul Vasseur's net taxable (DECISIONS 4.3c: 60,08 ×
             // 9,9 % = 5,95 of withholding tax less) and the rounding rubrique by rubrique (DECISIONS 4.3b:
-            // 0,05 on the Urssaf, 0,03 on the pension, 0,02 on the net).
+            // 0,05 on the Urssaf, 0,03 on the pension, 0,02 on the net). Under IDCC 3222 from 01/01/2026 (step 9A.13),
+            // Claire Bonnet's complement of conventional seniority bonus (1015, 20,87: 255,87 at 15 years for a TAM-N5E3,
+            // art. 20, annexe 1 of the agreement of 29 January 2025, against her 235,00 of 1010) moves 512200 by her net
+            // (15,84 more paid), 431000 by 16,15, 437100 by 2,98 and 442100 by 0,70 (4,1 % of 17,10 of net taxable).
             self::assertSame(
-                [3_109_029, 1_511_085, 11_272_990, 684_000, -1_414_080, -874_861, -183_881, -87_775, -888_379, 0, 0, 0],
+                [3_109_029, 1_509_501, 11_272_990, 684_000, -1_414_080, -876_476, -184_179, -87_845, -888_379, 0, 0, 0],
                 array_map(static fn (string $number): int => $at($number, '2026-01-31'), ['512100', '512200', '411000', '416000', '401000', '431000', '437100', '442100', '445510', '445710', '445660', '421000']),
                 'Soldes au 31/01/2026 (operations-2026.md § 2.5).',
             );
@@ -375,7 +378,8 @@ final class DemoInstallCommandTest extends KernelTestCase
             $bodies = self::getContainer()->get(PayrollBodyRepository::class)->findByDossier($vasseur);
             self::assertSame(['Urssaf Rhône-Alpes (simulée)', 'Caisse de retraite Loire-Forez (fictive)', 'Prévoyance Forez Mutuelle (fictive)', 'Mutuelle des Monts du Forez (fictive)'], array_map(static fn ($body): string => $body->getName(), $bodies));
             $items = self::getContainer()->get(PayrollItemRepository::class);
-            self::assertCount(66, $items->findPlan($vasseur));
+            // 66 rubriques of the standard plan, plus the five of IDCC 3222 (step 9A.13: 1015, 1150, 1221, 1226, 1350).
+            self::assertCount(71, $items->findPlan($vasseur));
             self::assertSame('Urssaf Rhône-Alpes (simulée)', $items->findOneByCode($vasseur, '2200')?->getBody()?->getName());
             $health = $items->findOneByCode($vasseur, '2010');
             self::assertSame([2800, 2800, 'Mutuelle des Monts du Forez (fictive)'], [$health?->getEmployeeRate()->getAmount()?->cents, $health?->getEmployerRate()->getAmount()?->cents, $health?->getBody()?->getName()]);
