@@ -1937,6 +1937,11 @@ Reach for these rather than re-implement them; each has its test.
   of base `gross`, net before tax + IJSS net (`social.sick_pay.ijss_levies`) never exceeds the net before tax of the month
   without the arrest (hours of absence and sick pay removed); the excess comes off 1221/1226 only, to the cent, by halving
   over engine runs (`SickPayCut`). The law's rubriques and a sick pay line forced by hand are never cut.
+  **Trial period and notice** (step 9A.10, pure): `AgreementTrialPeriod` bounds the duration an open-ended contract writes
+  (« 2 mois », weeks or days from the hire day) for the category of the level - `EmployeeSheet::check()` refuses a longer one,
+  the fiche lists each category's period, the contract PDF names the agreement, the level and the renewal; `AgreementNotice`
+  proposes the notice of the exit tab with its origin (dismissal: the longer of the agreement's and `LegalNotice`'s, the law's
+  on a tie; resignation: the agreement's alone; none for a misconduct). A proposal, never a stored value.
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'
   (`teacher/_settings_tabs.html.twig`). The list is a millésime (every version applying on a day of

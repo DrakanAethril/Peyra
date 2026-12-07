@@ -11,8 +11,12 @@ use App\Enum\Payroll\PayrollBodyKind;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Security\Voter\DossierRightVoter;
+use App\Service\Payroll\Agreement\AgreementLevelChoices;
+use App\Service\Payroll\Agreement\AgreementTerms;
+use App\Service\Payroll\Agreement\AgreementTrialPeriod;
 use App\Service\Payroll\Employee\Nir;
 use App\Service\Payroll\Hiring\HiringFormalities;
+use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Shared\DateValue;
 use App\Service\Shared\Pdf\PdfRenderer;
 use App\Service\Shared\PostValue;
@@ -67,9 +71,14 @@ final class EmployeeFormalitiesController extends AbstractController
     }
 
     #[Route('/contract.pdf', name: 'app_payroll_employee_contract', methods: ['GET'])]
-    public function contract(Dossier $dossier, string $number, EmployeeRepository $employees, HiringFormalities $formalities, PayrollEstablishmentRepository $establishments, PdfRenderer $renderer): Response
+    public function contract(Dossier $dossier, string $number, EmployeeRepository $employees, HiringFormalities $formalities, PayrollEstablishmentRepository $establishments, RegulatoryReader $regulatory, PdfRenderer $renderer): Response
     {
         $employee = $this->employee($dossier, $number, $employees);
+        $agreement = $establishments->findOfDossier($dossier)?->getAgreement();
+        $levelCode = $employee->getTerms()[0]->getAgreementLevel();
+        $category = null === $agreement ? null : AgreementLevelChoices::categoryOf($agreement, $levelCode);
+        $trial = null === $agreement || null === $category ? null : AgreementTerms::at($agreement, $regulatory->at($employee->getHiredOn()))->trialPeriod();
+        $renewal = null === $trial ? null : AgreementTrialPeriod::renewalMonths($trial, $category->code);
         $bodies = array_values(array_filter($formalities->bodies($dossier), static fn ($body): bool => \in_array($body->getKind(), [PayrollBodyKind::Retirement, PayrollBodyKind::Provident], true)));
 
         return self::pdf($renderer, 'payroll/hiring/contract.pdf.html.twig', [
@@ -79,6 +88,10 @@ final class EmployeeFormalitiesController extends AbstractController
             'employee' => $employee,
             'nir' => null === $employee->getNir() ? null : Nir::format($employee->getNir()),
             'terms' => $employee->getTerms()[0],
+            'agreement' => $agreement,
+            'agreement_level' => null === $agreement || null === $levelCode ? null : $agreement->getLevel($levelCode),
+            'agreement_category' => $category,
+            'trial_renewal_months' => $renewal,
             'collective_hours' => $establishments->findOfDossier($dossier)?->getMonthlyHours(),
             'bodies' => $bodies,
         ], 'contrat de travail '.$employee->getRegistrationNumber(), $dossier);

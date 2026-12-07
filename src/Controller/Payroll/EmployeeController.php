@@ -66,7 +66,7 @@ final class EmployeeController extends AbstractController
             $status = Response::HTTP_UNPROCESSABLE_ENTITY;
         }
 
-        return $this->render('payroll/employee.html.twig', $this->view($dossier, $draft, null, null, $establishments, $hiringFields), new Response(status: $status));
+        return $this->render('payroll/employee.html.twig', $this->view($dossier, $draft, null, null, $establishments, $hiringFields, $sheet), new Response(status: $status));
     }
 
     #[Route('/{number}', name: 'app_payroll_employee', requirements: ['number' => self::NUMBER], methods: ['GET', 'POST'])]
@@ -94,7 +94,7 @@ final class EmployeeController extends AbstractController
             $status = Response::HTTP_UNPROCESSABLE_ENTITY;
         }
 
-        return $this->render('payroll/employee.html.twig', $this->view($dossier, $draft, $employee, $shown, $establishments, $hiringFields), new Response(status: $status));
+        return $this->render('payroll/employee.html.twig', $this->view($dossier, $draft, $employee, $shown, $establishments, $hiringFields, $sheet), new Response(status: $status));
     }
 
     #[Route('/{number}/terms/{from}/delete', name: 'app_payroll_employee_terms_delete', requirements: ['number' => self::NUMBER, 'from' => '\d{4}-\d{2}-\d{2}'], methods: ['POST'])]
@@ -160,13 +160,14 @@ final class EmployeeController extends AbstractController
     }
 
     /** @return array<string, mixed> */
-    private function view(Dossier $dossier, EmployeeDraft $draft, ?Employee $employee, ?EmploymentTerms $shown, PayrollEstablishmentRepository $establishments, bool $hiringFields): array
+    private function view(Dossier $dossier, EmployeeDraft $draft, ?Employee $employee, ?EmploymentTerms $shown, PayrollEstablishmentRepository $establishments, bool $hiringFields, EmployeeSheet $sheet): array
     {
         $today = $dossier->getDossierDate();
         $agreement = $establishments->findOfDossier($dossier)?->getAgreement();
 
         return [
             'agreement' => $agreement,
+            'trial_hint' => null === $agreement ? null : $sheet->trialPeriodHint($dossier, DateValue::parse($draft->hiredOn) ?? $today),
             'level_options' => null === $agreement ? [] : AgreementLevelChoices::options($agreement),
             'status_warning' => null === $agreement ? null : AgreementLevelChoices::statusWarning($agreement, $draft->agreementLevel, 'executive' === $draft->status),
             'dossier' => $dossier,

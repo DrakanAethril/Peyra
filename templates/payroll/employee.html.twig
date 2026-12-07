@@ -94,7 +94,7 @@
                         <twig:Px:Field id="hireTime" label="Heure d’embauche" :required="hiring_fields" hint="Celle de la DPAE : 08:00." :error="draft.error('hireTime')">
                             <twig:Px:Input id="hireTime" value="{{ draft.hireTime }}" :required="hiring_fields" hint="1" :error="draft.error('hireTime')" class="px-u-num" maxlength="5" autocomplete="off"/>
                         </twig:Px:Field>
-                        <twig:Px:Field id="trialPeriod" label="Période d’essai" hint="Comme le contrat l’écrit : 2 mois ; vide : aucune." :error="draft.error('trialPeriod')">
+                        <twig:Px:Field id="trialPeriod" label="Période d’essai" hint="Comme le contrat l’écrit : 2 mois ; vide : aucune.{{ trial_hint ? ' ' ~ trial_hint : '' }}" :error="draft.error('trialPeriod')">
                             <twig:Px:Input id="trialPeriod" value="{{ draft.trialPeriod }}" hint="1" :error="draft.error('trialPeriod')" maxlength="40" autocomplete="off"/>
                         </twig:Px:Field>
                         <twig:Px:Field id="contractEndsOn" label="Fin du contrat" :required="true" :error="draft.error('contractEndsOn')" data-employee-contract-target="field" data-when="contractType:fixed_term,apprenticeship">

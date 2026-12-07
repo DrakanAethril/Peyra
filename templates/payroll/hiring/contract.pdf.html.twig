@@ -2,8 +2,8 @@
  # The employment contract generated from an employee's fiche (lot 4, step 4.2b): the parties, the
  # engagement, the contract's term (a fixed-term contract's ground and end, an apprenticeship's
  # diploma), the trial period, the job, the working time and the pay of the hire, the place of work,
- # paid leave, the pension and provident bodies, the signatures. No collective agreement: the
- # référentiel's cases (lot 4). A teaching model: the real apprenticeship contract is the Cerfa.
+ # paid leave, the pension and provident bodies, the signatures. With a collective agreement and a level (lot 9,
+ # step 9A.10) the contract names the agreement, the level and the category, and the renewal its trial period allows. A teaching model: the real apprenticeship contract is the Cerfa.
  #}
 {% extends 'doc/_document.html.twig' %}
 
@@ -37,11 +37,11 @@
 
         {% set article = article + 1 %}
         <h2 class="px-doc__section">Article {{ article }} · Période d’essai</h2>
-        <p class="px-doc__clause">{% if employee.trialPeriod %}Le contrat ne deviendra définitif qu’à l’issue d’une période d’essai de {{ employee.trialPeriod }} de travail effectif, pendant laquelle chacune des parties peut le rompre en respectant le délai de prévenance légal.{% else %}Le contrat ne comporte pas de période d’essai.{% endif %}</p>
+        <p class="px-doc__clause">{% if employee.trialPeriod %}Le contrat ne deviendra définitif qu’à l’issue d’une période d’essai de {{ employee.trialPeriod }} de travail effectif, pendant laquelle chacune des parties peut le rompre en respectant le délai de prévenance légal.{% if trial_renewal_months %} Cette période est renouvelable une fois, d’un commun accord, pour une durée au plus égale à {{ trial_renewal_months }} mois, comme le prévoit la convention collective applicable.{% endif %}{% else %}Le contrat ne comporte pas de période d’essai.{% endif %}</p>
 
         {% set article = article + 1 %}
         <h2 class="px-doc__section">Article {{ article }} · Fonctions</h2>
-        <p class="px-doc__clause">Le salarié occupe l’emploi de {{ terms.jobTitle }}{% if terms.classification %}, classification {{ terms.classification }}{% endif %}, avec le statut {{ terms.statusLabel|lower }}. Aucune convention collective n’est appliquée : la classification est un niveau interne à l’entreprise.</p>
+        <p class="px-doc__clause">Le salarié occupe l’emploi de {{ terms.jobTitle }}{% if terms.classification %}, classification {{ terms.classification }}{% endif %}, avec le statut {{ terms.statusLabel|lower }}. {% if agreement and agreement_level %}La relation de travail relève de la convention collective {{ agreement.title }} (IDCC {{ agreement.idcc }}) : le salarié est classé au niveau {{ agreement_level.label }}{% if agreement_category %}, catégorie {{ agreement_category.label|lower }}{% endif %}.{% elseif agreement %}La classification est un niveau interne à l’entreprise.{% else %}Aucune convention collective n’est appliquée : la classification est un niveau interne à l’entreprise.{% endif %}</p>
 
         {% set article = article + 1 %}
         <h2 class="px-doc__section">Article {{ article }} · Durée du travail</h2>

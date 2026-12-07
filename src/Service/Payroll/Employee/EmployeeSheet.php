@@ -9,13 +9,18 @@ use App\Entity\Identity\User;
 use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\EmploymentTerms;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Payroll\ContractType;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\Payroll\MonthlyPayslipRepository;
 use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Service\Audit\AuditTrail;
+use App\Service\Payroll\Agreement\AgreementLevelChoices;
+use App\Service\Payroll\Agreement\AgreementTerms;
+use App\Service\Payroll\Agreement\AgreementTrialPeriod;
 use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Payroll\Exit\ExitRules;
 use App\Service\Payroll\Payslip\ValidatedPayslipLocks;
+use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Shared\FrenchFormat;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -35,6 +40,7 @@ final readonly class EmployeeSheet
         private PayrollEstablishmentRepository $establishments,
         private AuditTrail $auditTrail,
         private MonthlyPayslipRepository $payslips,
+        private RegulatoryReader $regulatory,
     ) {
     }
 
@@ -77,6 +83,11 @@ final readonly class EmployeeSheet
             $hiringFields,
             $this->establishments->findOfDossier($dossier)?->getAgreement(),
         );
+        if (null !== $fields && null !== ($fault = $this->trialPeriodFault($dossier, $fields))) {
+            $draft->errors['trialPeriod'] = $fault;
+
+            return null;
+        }
         if (null === $fields || null === $employee) {
             return $fields;
         }
@@ -89,6 +100,44 @@ final readonly class EmployeeSheet
         }
 
         return $this->keepsTheExit($draft, $employee, $fields) ? $fields : null;
+    }
+
+    /**
+     * The agreement's trial period (lot 9, step 9A.10) bounds what an open-ended contract writes for the category of
+     * the level: a longer one is refused. Nothing without an agreement, a level, a period or a clause in force.
+     */
+    private function trialPeriodFault(Dossier $dossier, EmployeeFields $fields): ?string
+    {
+        $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
+        $category = null === $agreement ? null : AgreementLevelChoices::categoryOf($agreement, $fields->agreementLevel);
+        if (null === $agreement || null === $category || null === $fields->trialPeriod || ContractType::Permanent !== $fields->contractType) {
+            return null;
+        }
+        $clause = AgreementTerms::at($agreement, $this->regulatory->at($fields->hiredOn))->trialPeriod();
+
+        return null === $clause ? null : AgreementTrialPeriod::fault($clause, $category->code, $category->label, $fields->trialPeriod, $fields->hiredOn);
+    }
+
+    /**
+     * What the fiche says of the agreement's trial periods, one sentence per category (« Ouvriers et employés : 2 mois,
+     * renouvelable une fois (1 mois au plus) »), null without an agreement or a clause.
+     */
+    public function trialPeriodHint(Dossier $dossier, \DateTimeImmutable $day): ?string
+    {
+        $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
+        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at($day))->trialPeriod();
+        if (null === $agreement || null === $clause) {
+            return null;
+        }
+        $lines = [];
+        foreach ($agreement->getCategories() as $category) {
+            $line = AgreementTrialPeriod::proposal($clause, $category->code);
+            if (null !== $line) {
+                $lines[] = $category->label.' : '.$line;
+            }
+        }
+
+        return [] === $lines ? null : 'Convention (IDCC '.$agreement->getIdcc().') : '.implode(' ; ', $lines).'.';
     }
 
     /** An exit recorded (step 4.2c) must still hold with the contract as changed: ExitRules read again over it. */
