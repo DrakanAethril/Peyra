@@ -196,6 +196,12 @@ def payslip(case):
         two_thirds = r2(D(case['two_thirds_hours']) * r4(hourly * 2 / 3)) - D(case.get('two_thirds_ijss', '0'))
         gross_rows['1225'] = max(D(0), two_thirds)
         affected += gross_rows['1225']
+    # 9A.9a : maintien conventionnel (IDCC 3222, art. 35), heures au taux horaire × taux de la période (en %), moins les
+    # IJSS des jours de la rubrique ; jamais négatif.
+    for code, sick_hours, sick_rate, sick_ijss in case.get('agreement_sick', ()):
+        kept = r2(D(sick_hours) * r4(hourly * D(sick_rate) / 100)) - D(sick_ijss)
+        gross_rows[code] = max(D(0), kept)
+        affected += gross_rows[code]
     # 4.8a : préavis non effectué payé, jours calendaires dispensés du mois retirés puis payés.
     if 'notice_days' in case:
         notice = r2(D(case['notice_days']) * r4(salary / days))
@@ -652,3 +658,19 @@ if __name__ == '__main__':
     # 39. Juillet 2026, 7 h travaillées le 14 juillet : 2 400,00, majoration de 100 % du taux horaire ; PAS 3,5 %.
     show('Juillet 2026, jour férié travaillé', dict(year=2026, salary='2400.00', pas='3.5', holiday_hours='7', holiday_premium='100'),
          ['1150', '2900'])
+
+    # --- 9A.9a : maintien conventionnel (IDCC 3222, art. 35) ------------------------------------------------
+    # 40. Damien Fournier, octobre 2026 : N1 (minimum 1 868,00 au 01/09/2026), embauché le 11/10/2021, prime d'ancienneté
+    #     de 3 ans 36,44 ; arrêt du lundi 12 au mercredi 21/10 : 8 jours ouvrés (56 h) ; carence conventionnelle les 12, 13
+    #     et 14 ; 100 % du 15 au 21 (5 jours ouvrés, 35 h ; IJSS 7 × 30,70 = 214,90) ; PAS 0,5 %.
+    show('Fournier octobre 2026, maintien conventionnel', dict(year=2026, salary='1868.00', agreement_seniority='36.44', pas='0.5',
+                                                             days_in_month='31', sick_hours='56',
+                                                             agreement_sick=[('1221', '35', '100', '214.90')]),
+         ['1015', '1210', '1221', '2200', '2900'])
+    # 41. Novembre 2026, ouvrier N1 de 3 ans dont les 45 jours à 100 % sont épuisés : arrêt du lundi 2 au vendredi 13/11
+    #     (10 jours ouvrés, 70 h) ; 75 % conventionnel du 5 au 8 (1226 : 2 jours ouvrés, 14 h, IJSS 4 × 30,70 = 122,80),
+    #     puis le légal à 90 % l'emporte du 9 au 13 (1220 : 35 h, IJSS 5 × 30,70 = 153,50) ; PAS 0,5 %.
+    show('Novembre 2026, le légal l’emporte', dict(year=2026, salary='1868.00', agreement_seniority='36.44', pas='0.5',
+                                                  days_in_month='30', sick_hours='70', maintained_hours='35', ijss='153.50',
+                                                  agreement_sick=[('1226', '14', '75', '122.80')]),
+         ['1015', '1210', '1220', '1226', '2200', '2900'])

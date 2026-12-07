@@ -117,8 +117,9 @@
                         </tbody>
                     </twig:Px:Table>
                 </twig:Px:Card>
+                {# The form holds the « Éléments du mois » and « Absences » cards: the arrest's dates are elements of the month. #}
+                <form class="px-stack" method="post" id="payslip-elements" action="{{ path('app_payroll_payslip', {dossier: dossier.id, number: employee.registrationNumber}) }}" novalidate data-controller="focus-error" data-payslip-target="form" data-action="submit->payslip#saving">
                 <twig:Px:Card title="Éléments du mois" :flush="true">
-                    <form method="post" id="payslip-elements" action="{{ path('app_payroll_payslip', {dossier: dossier.id, number: employee.registrationNumber}) }}" novalidate data-controller="focus-error" data-payslip-target="form" data-action="submit->payslip#saving">
                         <input type="hidden" name="_token" value="{{ csrf_token('payslip-' ~ employee.id) }}">
                         <twig:Px:Table caption="Éléments du mois de {{ employee.fullName }}" density="compact" class="px-payslip__elements">
                             <tbody>
@@ -169,8 +170,9 @@
                                 </tr>
                             </tbody>
                         </twig:Px:Table>
-                    </form>
                 </twig:Px:Card>
+                {{ include('payroll/_payslip_absences.html.twig') }}
+                </form>
                 {% if controls %}
                     {% set blocking = assistance and assistance.blocksPayslipControls %}
                     <twig:Px:Card title="Contrôles" meta="{{ controls.faults == 0 ? 'aucun défaut' : (controls.faults > 1 ? controls.faults ~ ' défauts' : 'un défaut') ~ (blocking ? ', bloquant' : ', signalé') }}">

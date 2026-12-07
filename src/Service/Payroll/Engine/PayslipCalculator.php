@@ -12,6 +12,8 @@ use App\Enum\Payroll\PayrollItemKind;
 use App\Enum\Payroll\PayrollRateSource;
 use App\Enum\Payroll\PayslipUnit;
 use App\Service\Payroll\Agreement\AgreementSeniority;
+use App\Service\Payroll\Agreement\AgreementSickPay;
+use App\Service\Payroll\Agreement\Clause\SickPayClause;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
@@ -622,7 +624,9 @@ final class PayslipCalculator
     private static function sickPayRow(PayrollItemSpec $spec, PayslipInput $input, BigDecimal $hours): PayslipRow
     {
         $hourly = $input->employee->hourlyRate();
-        $share = self::percent($spec, $input) ?? throw new \LogicException(\sprintf('Rubrique %s : le maintien de salaire n’a pas de taux.', $spec->code));
+        $share = PayrollRateSource::Agreement === $spec->employeeRate->getSource()
+            ? self::agreementSickPayShare($spec, $input)
+            : (self::percent($spec, $input) ?? throw new \LogicException(\sprintf('Rubrique %s : le maintien de salaire n’a pas de taux.', $spec->code)));
         $rate = $hourly->multipliedBy($share['rate'])->dividedBy(100, 4, RoundingMode::HalfUp);
         $kept = PayslipUnit::EurosPerHour->times($hours, $rate);
         $allowances = $input->variables->amount($spec->code) ?? Money::zero();
@@ -640,6 +644,35 @@ final class PayslipCalculator
             $share['source'],
             $notes,
         ));
+    }
+
+    /**
+     * The rate of a period of the conventional sick pay (step 9A.9a, clause `sick_pay`): the rate the clause gives the
+     * period the rubrique names, for the employee's category, in the band of their seniority on the arrest's first day
+     * (the payslip's day when the month carries no arrest), as a percent. A rubrique with hours and no such rate cannot
+     * be calculated: the refusal says why.
+     *
+     * @return array{rate: BigDecimal, origin: string, source: ?PayslipSource}
+     */
+    private static function agreementSickPayShare(PayrollItemSpec $spec, PayslipInput $input): array
+    {
+        $clause = $input->agreement?->sickPay();
+        $period = SickPayClause::periodOfPath($spec->employeeRate->getReferencePath());
+        if (null === $input->agreement || null === $clause || null === $period) {
+            throw new \LogicException(\sprintf('Rubrique %s : le maintien conventionnel lit la clause « maintien de salaire » de la convention collective du dossier, qui n’en a pas.', $spec->code));
+        }
+        $employee = $input->employee;
+        $day = $input->variables->sickLeaveFrom ?? $input->agreement->day;
+        $months = null === $employee->hiredOn ? 0 : AgreementSickPay::seniorityMonths($employee->hiredOn, $day);
+        $periods = $clause->periodsFor($input->agreementCategory, $months);
+        $rate = $periods[$period - 1]['rate'] ?? throw new \LogicException(\sprintf('Rubrique %s : la convention collective (IDCC %s) n’indemnise pas cette période pour %s au %s (catégorie, ancienneté de %d mois).', $spec->code, $input->agreement->idcc, $employee->name, FrenchFormat::date($day), $months));
+        $percent = $rate->multipliedBy(100)->strippedOfTrailingZeros();
+
+        return [
+            'rate' => $percent,
+            'origin' => \sprintf('Taux de la %s période de la convention collective (IDCC %s) pour %d ans d’ancienneté au %s.', 1 === $period ? 'première' : 'seconde', $input->agreement->idcc, intdiv($months, 12), FrenchFormat::date($day)),
+            'source' => PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::SickPay), null),
+        ];
     }
 
     /**

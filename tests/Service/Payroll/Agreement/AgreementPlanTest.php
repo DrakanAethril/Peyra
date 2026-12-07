@@ -32,7 +32,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The conventional rubriques in a dossier's plan (step 9A.6): a dossier without agreement installs the standard plan
- * as before (65 rubriques, no 1015, 1150 nor 1350); one under IDCC 3222 installs them with it; a plan installed before the agreement
+ * as before (65 rubriques, none of the conventional ones); one under IDCC 3222 installs them with it; a plan installed before the agreement
  * receives it from « Ajouter les rubriques de la convention », nothing already there touched. The payslip of the month
  * reads the agreement of the dossier and the level of the employee; the provision for paid leave leaves the holiday
  * bonus out of its tenth (step 9A.7).
@@ -48,7 +48,7 @@ final class AgreementPlanTest extends KernelTestCase
 
         self::assertSame(65, $installer->installStandard($dossier, 'test'));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
-        foreach (['1015', '1150', '1350'] as $code) {
+        foreach (['1015', '1150', '1221', '1226', '1350'] as $code) {
             self::assertNull(self::getContainer()->get(PayrollItemRepository::class)->findOneByCode($dossier, $code));
         }
         self::assertSame([], $installer->missingStandard($dossier), 'A conventional rubrique is not a missing standard one.');
@@ -60,7 +60,7 @@ final class AgreementPlanTest extends KernelTestCase
         [$dossier] = $this->setUpDossier('3222');
         $installer = self::getContainer()->get(PayrollPlanInstaller::class);
 
-        self::assertSame(68, $installer->installStandard($dossier, 'test'));
+        self::assertSame(70, $installer->installStandard($dossier, 'test'));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         self::assertSame('Prime d’ancienneté conventionnelle', self::getContainer()->get(PayrollItemRepository::class)->findOneByCode($dossier, '1015')?->getLabel());
         self::assertSame([], $installer->missingAgreement($dossier));
@@ -81,11 +81,11 @@ final class AgreementPlanTest extends KernelTestCase
         $establishment?->applyAgreement($container->get(CollectiveAgreementRepository::class)->findOneByIdcc('3222'));
         $entityManager->flush();
 
-        self::assertSame(['1015', '1150', '1350'], $installer->missingAgreement($dossier));
-        self::assertSame(3, $installer->installAgreement($dossier, 'test'));
+        self::assertSame(['1015', '1150', '1221', '1226', '1350'], $installer->missingAgreement($dossier));
+        self::assertSame(5, $installer->installAgreement($dossier, 'test'));
         $entityManager->flush();
         $after = array_map(static fn ($item): string => $item->getCode().' '.$item->getLabel(), $items->findPlan($dossier));
-        self::assertSame(['1015 Prime d’ancienneté conventionnelle', '1150 Majoration jour férié travaillé', '1350 Prime de vacances'], array_values(array_diff($after, $before)));
+        self::assertSame(['1015 Prime d’ancienneté conventionnelle', '1150 Majoration jour férié travaillé', '1221 Maintien conventionnel maladie, première période', '1226 Maintien conventionnel maladie, seconde période', '1350 Prime de vacances'], array_values(array_diff($after, $before)));
         self::assertSame([], array_values(array_diff($before, $after)), 'Nothing already there is touched.');
         self::assertSame(0, $installer->installAgreement($dossier, 'test'));
     }

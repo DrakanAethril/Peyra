@@ -1928,6 +1928,11 @@ Reach for these rather than re-implement them; each has its test.
   calendar days - each its own waiting, seniority on the first day, periods and `SickPayCounters` (days already paid over
   twelve months, per regime and period) - and retains the higher rate of each day (the law on a tie); `runs()` groups
   the days for the payslip, `consumed()` says what each regime used.
+  **The « Absences » card** (step 9A.9a): the arrest's dates are elements of the month (`PayslipElements::$sickLeave`);
+  « Proposer le maintien » (never at level 0) fills the hours of the `sick_pay` rubriques - the law's 1220/1225, the
+  agreement's 1221/1226 (source `agreement`, key `sick_pay`, path `first_period`/`second_period`) - through
+  `SickPayProposals`: counters **replayed** from the arrests of the validated payslips (`SickPayHistory`, nothing
+  stored), calendar rights turned into hours on Monday to Friday (`SickPayMonth`); the IJSS stay entered by hand.
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'
   (`teacher/_settings_tabs.html.twig`). The list is a millésime (every version applying on a day of

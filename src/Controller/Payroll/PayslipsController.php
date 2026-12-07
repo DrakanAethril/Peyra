@@ -10,9 +10,12 @@ use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\MonthlyPayslip;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Payroll\PayslipStatus;
+use App\Enum\Payroll\SickPayOrigin;
 use App\Security\Voter\DossierRightVoter;
 use App\Security\Voter\DossierVoter;
 use App\Service\Accounting\Entry\AssistanceLevels;
+use App\Service\Payroll\Agreement\SickPayCounters;
+use App\Service\Payroll\Agreement\SickPayRight;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Engine\PayslipRow;
 use App\Service\Payroll\Payslip\PayslipBook;
@@ -22,6 +25,8 @@ use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\PayslipElementsRules;
 use App\Service\Payroll\Payslip\PayslipLineCells;
 use App\Service\Payroll\Payslip\PayslipView;
+use App\Service\Payroll\Payslip\SickLeave;
+use App\Service\Payroll\Payslip\SickPayProposals;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Payroll\Statement\PayrollPosting;
 use App\Service\Payroll\Statement\PayrollStatementsReader;
@@ -30,6 +35,7 @@ use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Pdf\PdfRenderer;
 use App\Service\Shared\PostValue;
 use App\Service\Shared\QueryValue;
+use Brick\Math\BigDecimal;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -113,7 +119,7 @@ final class PayslipsController extends AbstractController
     }
 
     #[Route('/{number}', name: 'app_payroll_payslip', requirements: ['number' => '[A-Z0-9]{1,10}'], methods: ['GET', 'POST'])]
-    public function payslip(Dossier $dossier, string $number, Request $request, PayslipBook $book, AssistanceLevels $levels, EntityManagerInterface $entityManager): Response
+    public function payslip(Dossier $dossier, string $number, Request $request, PayslipBook $book, AssistanceLevels $levels, EntityManagerInterface $entityManager, SickPayProposals $sickPay): Response
     {
         $this->readable($dossier);
         $assistance = self::assistance($dossier, $levels);
@@ -140,6 +146,15 @@ final class PayslipsController extends AbstractController
             $cells = PostValue::stringsByKey($request, 'cell');
             $read = PayslipElementsRules::read($fields, $takesPaidLeave, $typed, $last);
             $errors = $read['errors'];
+            $proposed = null;
+            if ($request->request->has('propose') && null !== $read['elements']) {
+                // « Proposer le maintien » (step 9A.9a): only where the tool calculates, never at level 0.
+                if (false === $assistance?->calculatesPayslip()) {
+                    throw new NotFoundHttpException('The proposal is not offered at this level.');
+                }
+                $proposed = $this->proposeSickPay($sickPay, $employee, $month, $read['elements'], $plan, $errors);
+                $read['elements'] = $proposed ?? $read['elements'];
+            }
             $lines = PayslipLineCells::read($current['payslip']->rows ?? [], $plan, $adjustments, $cells, PostValue::stringsByKey($request, 'shown'));
             $errors += $lines['errors'];
             $adjustments = $this->addedOrRemoved($request, $plan, $lines['adjustments'], $errors, true === $assistance?->startsPayslipEmpty());
@@ -154,7 +169,7 @@ final class PayslipsController extends AbstractController
                     }
                     $book->record($employee, $month, $read['elements'], $adjustments);
                     $entityManager->flush();
-                    $this->addFlash('status', \sprintf('Bulletin de %s calculé.', $employee->getFullName()));
+                    $this->addFlash('status', null === $proposed ? \sprintf('Bulletin de %s calculé.', $employee->getFullName()) : \sprintf('Maintien de salaire proposé et bulletin de %s calculé : les indemnités journalières restent à saisir.', $employee->getFullName()));
                     // A rubrique just added (Inser) is the line typed next: the page opens with its first cell in focus.
                     $added = PostValue::trimmed($request, 'add');
 
@@ -206,6 +221,7 @@ final class PayslipsController extends AbstractController
             'assistance' => $assistance,
             'cell_texts' => $texts,
             'focus_line' => QueryValue::trimmed($request, 'line'),
+            'sick_pay' => null === $elements->sickLeave || false === $assistance?->calculatesPayslip() ? null : $this->sickPayView($sickPay, $employee, $month, $elements->sickLeave, $plan),
             'addable' => null === $current['payslip'] ? [] : array_values(array_filter($plan, static fn (PayrollItemSpec $spec): bool => !\in_array($spec->code, $shown, true))),
         ], new Response(null, [] === $errors ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
@@ -435,6 +451,8 @@ final class PayslipsController extends AbstractController
         $typed['severance.agreed'] = null === $severance?->agreed ? '' : PayslipElements::french($severance->agreed->toDecimal());
         $typed['severance.previousYearGross'] = null === $severance?->previousYearGross ? '' : PayslipElements::french($severance->previousYearGross->toDecimal());
         $typed['unpaidDays'] = 0 === $elements->unpaidDays ? '' : (string) $elements->unpaidDays;
+        $typed['sickLeave.from'] = $elements->sickLeave?->from->format('Y-m-d') ?? '';
+        $typed['sickLeave.to'] = $elements->sickLeave?->to->format('Y-m-d') ?? '';
 
         return $typed;
     }
@@ -465,7 +483,72 @@ final class PayslipsController extends AbstractController
             $typed['severance.'.$part] = $severance[$part] ?? '';
         }
         $typed['unpaidDays'] = PostValue::trimmed($request, 'unpaidDays');
+        $sickLeave = PostValue::stringsByKey($request, 'sickLeave');
+        $typed['sickLeave.from'] = trim($sickLeave['from'] ?? '');
+        $typed['sickLeave.to'] = trim($sickLeave['to'] ?? '');
 
         return $typed;
+    }
+
+    /**
+     * The elements with the hours of the sick pay rubriques the proposal fills, or null with the reason in `$errors`.
+     *
+     * @param list<PayrollItemSpec>  $plan
+     * @param array<string, string>  $errors
+     */
+    private function proposeSickPay(SickPayProposals $sickPay, Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, array $plan, array &$errors): ?PayslipElements
+    {
+        if (null === $elements->sickLeave) {
+            $errors['sickLeave'] = 'Le premier et le dernier jour de l’arrêt sont à saisir pour proposer le maintien.';
+
+            return null;
+        }
+        try {
+            $proposal = $sickPay->propose($employee, $month, $elements->sickLeave);
+        } catch (\LogicException $error) {
+            $errors['sickLeave'] = $error->getMessage();
+
+            return null;
+        }
+        $filled = SickPayProposals::hoursByCode($proposal['month'], $plan);
+        if ([] !== $filled['missing']) {
+            $errors['sickLeave'] = \sprintf('Le plan de paie n’a pas de rubrique pour : %s (Paramètres de paie › Plan de paie › « Ajouter les rubriques de la convention »).', implode(', ', array_map(self::rightLabel(...), $filled['missing'])));
+
+            return null;
+        }
+
+        return $elements->withSickPayHours($filled['codes'], $filled['hours']);
+    }
+
+    /**
+     * What the « Absences » card shows of the proposal: each run of the month with its rubrique, the hours of absence,
+     * the counters read; null when it cannot be made (the reason is then shown).
+     *
+     * @param list<PayrollItemSpec> $plan
+     *
+     * @return array{lines: list<array{from: \DateTimeImmutable, to: \DateTimeImmutable, days: int, workingDays: int, hours: BigDecimal, right: string, rate: BigDecimal, origin: SickPayOrigin, code: ?string}>, absenceHours: BigDecimal, absenceDays: int, dailyHours: BigDecimal, counters: SickPayCounters, seniorityMonths: int, refusal: ?string}
+     */
+    private function sickPayView(SickPayProposals $sickPay, Employee $employee, \DateTimeImmutable $month, SickLeave $leave, array $plan): array
+    {
+        try {
+            $proposal = $sickPay->propose($employee, $month, $leave);
+        } catch (\LogicException $error) {
+            return ['lines' => [], 'absenceHours' => BigDecimal::zero(), 'absenceDays' => 0, 'dailyHours' => BigDecimal::zero(), 'counters' => SickPayCounters::none(), 'seniorityMonths' => 0, 'refusal' => $error->getMessage()];
+        }
+        $lines = [];
+        foreach ($proposal['month']->lines as $line) {
+            $lines[] = [
+                'from' => $line['from'], 'to' => $line['to'], 'days' => $line['days'], 'workingDays' => $line['workingDays'], 'hours' => $line['hours'],
+                'right' => self::rightLabel($line['right']), 'rate' => $line['right']->rate->multipliedBy(100)->strippedOfTrailingZeros(), 'origin' => $line['right']->origin,
+                'code' => SickPayProposals::rubrique($line['right'], $plan)?->code,
+            ];
+        }
+
+        return ['lines' => $lines, 'absenceHours' => $proposal['month']->absenceHours, 'absenceDays' => $proposal['month']->absenceDays, 'dailyHours' => $proposal['month']->dailyHours, 'counters' => $proposal['counters'], 'seniorityMonths' => $proposal['proposal']->seniorityMonths, 'refusal' => null];
+    }
+
+    private static function rightLabel(SickPayRight $right): string
+    {
+        return \sprintf('%s, %s période', SickPayOrigin::Legal === $right->origin ? 'légal' : 'conventionnel', 1 === $right->period ? '1re' : ($right->period.'e'));
     }
 }

@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Payslip;
 
 use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\Severance;
+use App\Service\Shared\DateValue;
 use App\Service\Shared\DecimalParseError;
 use App\Service\Shared\DecimalParser;
 use App\Service\Shared\Money;
@@ -19,7 +20,7 @@ use Brick\Math\BigDecimal;
  * are whole days of the month. On the last payslip of a contract (step 4.4c, LastPayslipEntries) the
  * leave acquired and not taken is read like the leave taken, and a dismissal's or a conventional
  * termination's indemnity needs its reference salary; the amount agreed and the previous year's gross
- * pay are optional.
+ * pay are optional. A sick leave (step 9A.9a) is its first and its last day, both or none.
  */
 final class PayslipElementsRules
 {
@@ -71,6 +72,21 @@ final class PayslipElementsRules
             }
         }
 
+        $sickLeave = null;
+        $from = trim($typed['sickLeave.from'] ?? '');
+        $to = trim($typed['sickLeave.to'] ?? '');
+        if ('' !== $from || '' !== $to) {
+            $first = DateValue::parse($from);
+            $lastDay = DateValue::parse($to);
+            if (null === $first || null === $lastDay) {
+                $errors['sickLeave'] = 'Un arrêt de travail se décrit par son premier et son dernier jour.';
+            } elseif ($lastDay < $first) {
+                $errors['sickLeave'] = 'Le dernier jour de l’arrêt est le premier jour ou un jour suivant.';
+            } else {
+                $sickLeave = new SickLeave($first, $lastDay);
+            }
+        }
+
         $unpaidDays = 0;
         $days = trim($typed['unpaidDays'] ?? '');
         if ('' !== $days) {
@@ -82,7 +98,7 @@ final class PayslipElementsRules
         }
 
         return [] === $errors
-            ? ['elements' => new PayslipElements($quantities, $amounts, $rates, $paidLeave, $unpaidDays, $compensatoryLeave, $severance), 'errors' => []]
+            ? ['elements' => new PayslipElements($quantities, $amounts, $rates, $paidLeave, $unpaidDays, $compensatoryLeave, $severance, $sickLeave), 'errors' => []]
             : ['elements' => null, 'errors' => $errors];
     }
 

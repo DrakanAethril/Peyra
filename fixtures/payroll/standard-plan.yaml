@@ -41,6 +41,8 @@ items:
   - {code: '1210', label: Absence maladie, kind: gross, subtracts: true, base: entered_hours, employee: {source: hourly_rate}}
   - {code: '1220', label: Maintien de salaire maladie, kind: gross, base: sick_pay, employee: {source: regulatory, key: social.sick_pay.employer_complement, path: first_period_rate}}
   - {code: '1225', label: Maintien de salaire maladie aux deux tiers, kind: gross, base: sick_pay, employee: {source: regulatory, key: social.sick_pay.employer_complement, path: second_period_rate}}
+  - {code: '1221', label: 'Maintien conventionnel maladie, première période', kind: gross, base: sick_pay, employee: {source: agreement, key: sick_pay, path: first_period}}
+  - {code: '1226', label: 'Maintien conventionnel maladie, seconde période', kind: gross, base: sick_pay, employee: {source: agreement, key: sick_pay, path: second_period}}
   - {code: '1230', label: Absence entrée ou sortie en cours de mois, kind: gross, subtracts: true, base: entry_exit_days}
   - {code: '1240', label: Absence préavis non effectué, kind: gross, subtracts: true, base: notice_pay}
   - {code: '1300', label: Absence congés payés, kind: gross, subtracts: true, base: paid_leave_hours, employee: {source: hourly_rate}, account: '641200'}

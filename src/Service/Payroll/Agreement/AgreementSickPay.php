@@ -52,17 +52,9 @@ final class AgreementSickPay
         );
 
         $terms = null === $clause || null === $category ? null : ($clause->byCategory[$category] ?? null);
-        $agreementPeriods = [];
-        $agreementSchedule = [];
-        if (null !== $terms && $months >= $clause->seniorityMonths) {
-            $years = intdiv($months, 12);
-            foreach ($terms['bands'] as $band) {
-                if ($years >= $band['fromYears'] && (null === $band['toYears'] || $years < $band['toYears'])) {
-                    $agreementSchedule = array_map(static fn (array $period): array => [$period['days'], $period['rate']], $band['periods']);
-                    $agreementPeriods = array_map(static fn (array $period): int => $period['days'], $band['periods']);
-                }
-            }
-        }
+        $periods = $clause?->periodsFor($category, $months) ?? [];
+        $agreementSchedule = array_map(static fn (array $period): array => [$period['days'], $period['rate']], $periods);
+        $agreementPeriods = array_map(static fn (array $period): int => $period['days'], $periods);
         $agreementDays = self::schedule(
             SickPayOrigin::Agreement,
             null === $terms ? 0 : $terms['carenceDays'],
@@ -88,7 +80,7 @@ final class AgreementSickPay
     }
 
     /** Whole months from the day of hire to the arrest's first day. */
-    private static function seniorityMonths(\DateTimeImmutable $hiredOn, \DateTimeImmutable $firstDay): int
+    public static function seniorityMonths(\DateTimeImmutable $hiredOn, \DateTimeImmutable $firstDay): int
     {
         if ($firstDay < $hiredOn) {
             return 0;
