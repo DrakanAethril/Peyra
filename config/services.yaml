@@ -98,6 +98,10 @@ when@test:
         App\Service\Dossier\DossierClock:
             public: true
 
+        # The payroll missions' installer (step 9A.14), which app:dev:dossiers calls once the file holds M4-A and M4-B (9A.15).
+        App\Service\Mission\AnswerKey\DemoPayrollMissions:
+            public: true
+
         # The sign-in limiters' counters (config/packages/framework.yaml, when@test).
         test.rate_limiter_storage:
             class: Symfony\Component\RateLimiter\Storage\InMemoryStorage
