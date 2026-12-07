@@ -1,0 +1,23 @@
+# Menuiserie Vasseur SARL - the payroll missions of lot 4 under IDCC 3222 (step 9A.14 for the format, 9A.15 for M4-A
+# « Octobre : heures supplémentaires et maladie » and M4-B « Embauche et premier bulletin », donnees/demo/missions.md).
+#
+# Each mission is dated: its answer key's copy, then the distribution's dossiers, are moved to `date` before anything is
+# played. `answer` and each play's `gestures` are lists of gestures, each one key with its data, played in order through
+# the payroll's own doors (DemoPayrollMissions):
+#
+#   - hire: {number: S012, last_name: …, contract: {type: permanent, hired_on: '2026-06-15', trial: 2 mois},
+#            terms: [{from: '2026-06-15', job: …, level: TAM-N6E1, status: non_executive, time: full_time, salary: '2500.00'}]}
+#     one employee as employees.yaml writes them, through the fiche (the mission's level decides what it refuses);
+#   - exit: {number: S010, reason: resignation, notified_on: '2026-04-30', exit_on: '2026-05-31'}
+#     « Fin de contrat » (also `ground`, `notice_waived_from`, `pension_entitled: true`);
+#   - payroll_month: {month: '2026-06', elements: {S003: {rate: {'1010': '3'}, quantity: {'3000': '16'}}, S004: {removed: ['2010']}}, post: true}
+#     the month of pay open, each payslip's « Éléments du mois » card as typed by registration number (`quantity`,
+#     `amount`, `rate` by rubrique; `paid_leave` and `compensatory_leave` {hours, days_taken, days_acquired,
+#     reference_gross}; `severance` {reference_salary, agreed, previous_year_gross}; `unpaid_days`; `sick_leave` {from,
+#     to}; `removed`), every payslip calculated and validated at the mission's level, the month closed, its entry passed
+#     to the brouillard unless `post: false` (« Laisser saisir » asks for `post: false`).
+#
+# `plays` are its first students' work, by rank in the class's alphabetical order: their gestures, the declared tasks
+# they tick, whether they hand in. Format: App\Service\Dossier\Demo\DemoPayrollMissionFile.
+
+missions: []

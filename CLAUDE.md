@@ -1356,6 +1356,10 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `AnswerKeys::entryRowsById()` by a test). Only the teacher's correction screen (`MissionCorrections`) calls it; a
   student reads their gaps through `StudentCorrection` alone, after publication (AnswerKeyStaysHomeTest checks both).
   Only the decision is stored (`MissionAssessment`: a level per activity, a comment).
+- **Payroll missions of the demonstration** (step 9A.14): `fixtures/demo/payroll_missions.yaml` (`DemoPayrollMissionFile`,
+  format in the file's header): dated missions whose gestures carry their data - `hire` (an employees.yaml entry), `exit`,
+  `payroll_month` (the « Éléments du mois » card as typed, read by `PayslipElementsRules`) - played by `DemoPayrollMissions`
+  through the screens' doors only (EmployeeSheet, EmployeeExits, PayslipBook, PayrollPosting), never an entity written.
 
 ## Exam mode (from step 6.1a)
 

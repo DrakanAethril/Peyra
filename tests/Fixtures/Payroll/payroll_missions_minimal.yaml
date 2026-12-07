@@ -1,0 +1,47 @@
+# The minimal payroll mission of DemoPayrollMissionsTest (step 9A.14), on the demonstration's first template (31/03/2026,
+# under IDCC 3222, the payroll closed to March): one hire, one exit, one month. Format: DemoPayrollMissionFile.
+
+missions:
+  - title: "Avril : une embauche et un départ"
+    statement: |-
+      Nous sommes le 30/04/2026. Élodie Masson entre le 15/04 ; Lucie Perrin, qui a démissionné, quitte l’entreprise le 30/04.
+      Embauchez la première, enregistrez la sortie de la seconde, puis établissez la paie d’avril jusqu’à son écriture.
+    date: '2026-04-30'
+    due_days: 7
+    level: warnings
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.2, A4.3]
+    tasks:
+      - { key: embauche, title: "Embaucher Élodie Masson", instruction: "Fiche salariée, niveau de la convention, période d’essai.", check: declared }
+      - { key: paie, title: "Paie d’avril", instruction: "Bulletins calculés et validés, mois clos, écriture de paie passée.", check: declared }
+    answer: &answer
+      - hire:
+          number: S012
+          last_name: Masson
+          first_name: Élodie
+          sex: F
+          birth_date: '1998-10-22'
+          nir: '298104214740200'
+          street: 6 rue Fictive
+          postal_code: '42600'
+          city: Montbrison
+          withholding_rate: '3.8'
+          contract: {type: permanent, hired_on: '2026-04-15', hire_time: '08:00', trial: 2 mois}
+          terms:
+            - {from: '2026-04-15', job: Dessinatrice-métreuse (bureau d’études), level: TAM-N6E1, status: non_executive, time: full_time, salary: '2500.00'}
+      - exit: {number: S010, reason: resignation, notified_on: '2026-03-31', exit_on: '2026-04-30'}
+      - payroll_month:
+          month: '2026-04'
+          elements:
+            S001: {amount: {'1400': '322.50'}}
+            S002: {rate: {'1010': '10'}}
+            S003: {rate: {'1010': '3'}, quantity: {'3000': '16'}}
+            S004: {removed: ['2010']}
+            S005: {rate: {'1010': '10'}}
+            S007: {rate: {'1010': '7'}}
+            S008: {rate: {'1010': '6'}, quantity: {'3000': '15'}}
+            S009: {rate: {'1010': '4'}}
+            S010: {rate: {'1010': '5'}}
+    plays:
+      - { rank: 0, gestures: *answer, declare: [embauche, paie], submit: true }
