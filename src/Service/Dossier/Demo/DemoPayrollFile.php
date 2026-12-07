@@ -12,8 +12,8 @@ use Symfony\Component\Yaml\Yaml;
 
 /**
  * `fixtures/demo/payroll.yaml` read and checked for its shape (step 4.1): the establishment as a
- * PayrollEstablishmentDraft, the collecting bodies, and the dossier's own rubriques (read by
- * PayrollPlanFile) - each checked later by the rules of its fiche.
+ * PayrollEstablishmentDraft (its collective agreement included, step 9A.13), the collecting bodies, and the
+ * dossier's own rubriques (read by PayrollPlanFile) - each checked later by the rules of its fiche.
  */
 final readonly class DemoPayrollFile
 {
@@ -42,6 +42,12 @@ final readonly class DemoPayrollFile
             }
             $establishment->{$property} = $value;
         }
+        // The collective agreement (lot 9, step 9A.13): an IDCC of the catalogue, or none.
+        $agreement = $data['agreement'] ?? null;
+        if (null !== $agreement && !\is_string($agreement)) {
+            throw new \InvalidArgumentException('payroll.yaml : agreement : un IDCC entre guillemets est attendu (« \'3222\' »).');
+        }
+        $establishment->agreement = $agreement ?? '';
         $bodies = [];
         foreach ($data['bodies'] as $index => $body) {
             $kind = \is_array($body) ? PayrollBodyKind::tryFrom(\is_string($body['kind'] ?? null) ? $body['kind'] : '') : null;

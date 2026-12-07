@@ -13,13 +13,18 @@ use App\Enum\Tax\VatReturnState;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Banking\BankStatementRepository;
+use App\Repository\Payroll\EmployeeRepository;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\LedgerReader;
 use App\Service\Closing\Statements\FinancialStatementsReader;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
 use App\Service\Mission\AnswerKey\DemoYearMissions;
+use App\Service\Payroll\Engine\Payslip;
+use App\Service\Payroll\Payslip\PayslipBook;
+use App\Service\Payroll\Payslip\PayslipSnapshot;
 use App\Service\Regulatory\RegulatorySync;
+use App\Service\Shared\Money;
 use App\Service\Tax\Corporate\CorporateTaxReturns;
 use App\Service\Tax\Liasse\Liasses;
 use App\Service\Tax\Portal\VatFilings;
@@ -121,14 +126,17 @@ final class DemoYearTemplateTest extends KernelTestCase
             $corporate->reset();
             $exercise = $corporate->exercise($this->dossier) ?? throw new \LogicException('2026');
             // Recalculated by the independent script: dotations 29 002,88 (I07's 2 150,00 with its sale), reprise of
-            // I05's dérogatoire 592,84, the insurance prepaid 10 710,00; the result before tax 55 459,93, so XN 55 460
-            // and the tax 15 % x 42 500 + 25 % x 12 960 = 9 615.
+            // I05's dérogatoire 592,84, the insurance prepaid 10 710,00; the result before tax 45 507,08, so XN 45 507
+            // and the tax 15 % x 42 500 + 25 % x 3 007 = 7 127. It was 55 459,93 (XN 55 460, tax 9 615) before IDCC 3222
+            // (step 9A.13): the payroll costs 9 952,85 more over the year - the holiday bonus of August and December
+            // (art. 21), the tenth that beats the salary kept, Claire Bonnet's 1015, the minima of 01/09 for Kevin Brun
+            // and Damien Fournier, and the employer's contributions on all of it (a smaller general reduction included).
             self::assertSame(2_900_288, $this->movement('6811', '2026-12-31'));
             self::assertSame(-59_284, $this->movement('7872', '2026-12-31'));
             self::assertSame(1_071_000, $this->balance('486000', '2026-12-31'));
             $tax = $corporate->workbench($this->dossier, $exercise, false) ?? throw new \LogicException('2026');
-            self::assertSame(55_460, $tax->result->value('XN'));
-            self::assertSame(9_615, $tax->tax->tax);
+            self::assertSame(45_507, $tax->result->value('XN'));
+            self::assertSame(7_127, $tax->tax->tax);
             self::assertSame([], $tax->gaps(), 'La 2058-A reprend les livres, l’impôt passé.');
             $liasse = self::getContainer()->get(Liasses::class)->workbench($this->dossier, $exercise, true, true) ?? throw new \LogicException('The liasse is built for the PCG 2026.');
             // The liasse takes the balance up: the result of its balance sheet is its income statement's.
@@ -138,6 +146,45 @@ final class DemoYearTemplateTest extends KernelTestCase
                 self::assertTrue($check->holds(), $check->rule->label.' : '.$check->gap());
             }
         });
+    }
+
+    /**
+     * The payroll of 2026 under IDCC 3222 (step 9A.13, applied from 01/01/2026): the conventional seniority bonus
+     * (art. 20, annexe 1 of the agreement of 29 January 2025), the holiday bonus (art. 21, version of 19/01/2017: 20 %
+     * of the paid leave pay), the minima of 01/09/2026 (agreement of 2026 on the minima); mock-up 4's net unchanged.
+     * Expected amounts worked by hand from fixtures/demo/*.yaml, never read from the engine.
+     */
+    public function testThePayrollFollowsTheAgreement(): void
+    {
+        self::getContainer()->get(DossierContext::class)->within($this->dossier, function (): void {
+            // Claire Bonnet, TAM-N5E3, hired 04/01/2010: 255,87 at 15 years against her company bonus 10 % × 2 350,00.
+            self::assertSame('20.87', $this->amount($this->payslip('S002', '2026-01-01')->row('1015')?->employeeAmount));
+            // Her August: 105 h of leave kept 1 626,89; the tenth of 15 510,00 + 2 585,00 + 5 × 2 605,87 = 31 124,35
+            // × 17 / 30 days = 17 637,13 → 1 763,71 wins; the bonus 20 % of it.
+            $august = $this->payslip('S002', '2026-08-01');
+            self::assertSame(['-1626.89', '1763.71', '352.74', '3095.43'], [$this->amount($august->row('1300')?->employeeAmount), $this->amount($august->row('1310')?->employeeAmount), $this->amount($august->row('1350')?->employeeAmount), $this->amount($august->gross)]);
+            // Thomas Lefèvre, N3E2: the salary kept (1 661,50) beats the tenth (29 232,00 × 17 / 30 × 10 % = 1 656,48).
+            self::assertSame(['1661.50', '332.30'], [$this->amount($this->payslip('S003', '2026-08-01')->row('1310')?->employeeAmount), $this->amount($this->payslip('S003', '2026-08-01')->row('1350')?->employeeAmount)]);
+            // Mock-up 4: his November net stays 1 855,22 (the mock-up's 1 855,21 is a cent off, A-VERIFIER 4.3c); the
+            // gross to date takes August's bonus, 11 × 2 472,00 + 332,30 = 27 524,30, and the reduction follows.
+            $november = $this->payslip('S003', '2026-11-01');
+            self::assertSame(['2472.00', '1855.22', '27524.30', '-436.23'], [$this->amount($november->gross), $this->amount($november->totals->netPay), $this->amount($november->yearToDate->gross), $this->amount($november->row('2900')?->employerAmount)]);
+            // Kevin Brun N2E2 and Damien Fournier N1, raised to the minima of 01/09/2026.
+            self::assertSame(['1823.03', '1872.00', '1868.00'], [$this->amount($this->payslip('S006', '2026-08-01')->row('1000')?->employeeAmount), $this->amount($this->payslip('S006', '2026-09-01')->row('1000')?->employeeAmount), $this->amount($this->payslip('S009', '2026-09-01')->row('1000')?->employeeAmount)]);
+        });
+    }
+
+    private function payslip(string $number, string $month): Payslip
+    {
+        $employee = self::getContainer()->get(EmployeeRepository::class)->findOneByNumber($this->dossier, $number) ?? throw new \LogicException($number);
+        $payslip = self::getContainer()->get(PayslipBook::class)->payslipOf($employee, new \DateTimeImmutable($month)) ?? throw new \LogicException($number.' '.$month);
+
+        return PayslipSnapshot::fromArray($payslip->getFrozen() ?? []);
+    }
+
+    private function amount(?Money $money): string
+    {
+        return null === $money ? 'null' : (string) $money->toDecimal();
     }
 
     /** The balance in cents (debit positive) of the accounts under a prefix over 2026, validated entries. */

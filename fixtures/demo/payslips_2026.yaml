@@ -9,7 +9,8 @@
 # Elements as in payslips.yaml. Yanis Chabert (S011) is on a fixed-term contract from 01/04 to 30/09. The
 # events of operations-2026.md the employees' file does not carry (Lucie Perrin's resignation, Élodie
 # Masson's hiring, the SMIC of June, Damien Fournier's sick leave) are left out: the payroll engine's
-# missions play them (lot 4). Mehdi Benali works nine overtime hours in October; Thomas Lefèvre's meals of
+# missions play them (lot 4). Under the collective agreement IDCC 3222 (payroll.yaml, step 9A.13) the paid leave of
+# August and of the year-end closure is entered, which pays the agreement's holiday bonus. Mehdi Benali works nine overtime hours in October; Thomas Lefèvre's meals of
 # November go on an expense report, so that his payslip is mock-up 4's.
 # Format: App\Service\Dossier\Demo\DemoPayslipFile.
 
@@ -52,7 +53,27 @@ months:
     contributions_paid_on: '2026-08-17'
 
   - month: '2026-08'
-    elements: *usual
+    # The summer leave (step 9A.13, salaries.yaml of the prepared data: three weeks in August), Monday 3 to Saturday 22:
+    # 15 working days off, 105 hours at full time (Sandrine Gauthier, Monday, Tuesday and Thursday: 9 days of 8 hours,
+    # 72 hours), 17 jours ouvrables counted (Saturday 15, a public holiday, is not), out of the 30 acquired from
+    # 01/06/2025 to 31/05/2026 (Hugo Marchand, hired on 01/09/2025: 22,5). Yanis Chabert, on a fixed-term contract since
+    # April, takes none. `gross_before` is the gross pay of that period's months before the dossier's first payslip
+    # (June to November 2025: the terms of December 2025, the company's seniority rate of each month - it changes in the
+    # month of the anniversary - and Paul Vasseur's vehicle; Hugo Marchand from September); DemoPayroll adds the
+    # validated payslips' (December 2025 to May 2026). The engine pays the better of the salary kept and the tenth, and
+    # the agreement's holiday bonus, 20 % of it (rubrique 1350). The site meals of the two fitters follow the six days
+    # they work (24 to 28 and 31 August).
+    elements:
+      S001: {amounts: {'1400': '322.50'}, paid_leave: {hours: '105', days_taken: '17', days_acquired: '30', gross_before: '29835.00'}}
+      S002: {rates: {'1010': '10'}, paid_leave: {hours: '105', days_taken: '17', days_acquired: '30', gross_before: '15510.00'}}
+      S003: {rates: {'1010': '3'}, quantities: {'3000': '6'}, paid_leave: {hours: '105', days_taken: '17', days_acquired: '30', gross_before: '14400.00'}}
+      S004: {removed: ['2010'], paid_leave: {hours: '105', days_taken: '17', days_acquired: '22.5', gross_before: '1459.47'}}
+      S005: {rates: {'1010': '10'}, paid_leave: {hours: '105', days_taken: '17', days_acquired: '30', gross_before: '14850.00'}}
+      S006: {paid_leave: {hours: '105', days_taken: '17', days_acquired: '30', gross_before: '10810.80'}}
+      S007: {rates: {'1010': '7'}, paid_leave: {hours: '72', days_taken: '17', days_acquired: '30', gross_before: '9481.08'}}
+      S008: {rates: {'1010': '6'}, quantities: {'3000': '6'}, paid_leave: {hours: '105', days_taken: '17', days_acquired: '30', gross_before: '13674.00'}}
+      S009: {rates: {'1010': '4'}, paid_leave: {hours: '105', days_taken: '17', days_acquired: '30', gross_before: '11171.14'}}
+      S010: {rates: {'1010': '5'}, paid_leave: {hours: '105', days_taken: '17', days_acquired: '30', gross_before: '16302.00'}}
     post: true
     salaries_paid_on: '2026-08-31'
     contributions_paid_on: '2026-09-15'
@@ -80,6 +101,19 @@ months:
     contributions_paid_on: '2026-12-15'
 
   - month: '2026-12'
-    elements: *usual
+    # The year-end closure, Thursday 24 December to Friday 1 January: 5 working days off in December (24, 28 to 31), 35
+    # hours (Sandrine Gauthier: 24, 28, 29 and 31, 32 hours), 6 jours ouvrables (Saturday 26 counted, Friday 25 a
+    # public holiday) of the same reference period - Hugo Marchand has 5,5 left of his 22,5. The holiday bonus again.
+    elements:
+      S001: {amounts: {'1400': '322.50'}, paid_leave: {hours: '35', days_taken: '6', days_acquired: '30', gross_before: '29835.00'}}
+      S002: {rates: {'1010': '10'}, paid_leave: {hours: '35', days_taken: '6', days_acquired: '30', gross_before: '15510.00'}}
+      S003: {rates: {'1010': '3'}, quantities: {'3000': '16'}, paid_leave: {hours: '35', days_taken: '6', days_acquired: '30', gross_before: '14400.00'}}
+      S004: {removed: ['2010'], paid_leave: {hours: '35', days_taken: '5.5', days_acquired: '22.5', gross_before: '1459.47'}}
+      S005: {rates: {'1010': '10'}, paid_leave: {hours: '35', days_taken: '6', days_acquired: '30', gross_before: '14850.00'}}
+      S006: {paid_leave: {hours: '35', days_taken: '6', days_acquired: '30', gross_before: '10810.80'}}
+      S007: {rates: {'1010': '7'}, paid_leave: {hours: '32', days_taken: '6', days_acquired: '30', gross_before: '9481.08'}}
+      S008: {rates: {'1010': '6'}, quantities: {'3000': '15'}, paid_leave: {hours: '35', days_taken: '6', days_acquired: '30', gross_before: '13674.00'}}
+      S009: {rates: {'1010': '4'}, paid_leave: {hours: '35', days_taken: '6', days_acquired: '30', gross_before: '11171.14'}}
+      S010: {rates: {'1010': '5'}, paid_leave: {hours: '35', days_taken: '6', days_acquired: '30', gross_before: '16302.00'}}
     post: true
     salaries_paid_on: '2026-12-31'

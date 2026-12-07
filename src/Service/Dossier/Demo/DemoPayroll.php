@@ -6,20 +6,27 @@ namespace App\Service\Dossier\Demo;
 
 use App\Entity\Accounting\Entry;
 use App\Entity\Dossier\Dossier;
+use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\PayrollMonthClosure;
 use App\Enum\Accounting\AccountingModule;
 use App\Enum\Audit\AuditAction;
 use App\Repository\Accounting\JournalRepository;
+use App\Repository\Payroll\MonthlyPayslipRepository;
+use App\Repository\Payroll\PayrollItemRepository;
 use App\Service\Accounting\Gateway\AccountingGateway;
 use App\Service\Accounting\Gateway\EntryProposal;
 use App\Service\Audit\AuditTrail;
 use App\Service\Document\Processing\PieceProposal;
+use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElements;
+use App\Service\Payroll\Payslip\PayslipSnapshot;
+use App\Service\Payroll\Statement\PaidLeaveProvision;
 use App\Service\Payroll\Statement\PayrollEntries;
 use App\Service\Payroll\Statement\PayrollPosting;
 use App\Service\Payroll\Statement\PayrollStatementsReader;
+use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Shared\FrenchFormat;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -31,6 +38,12 @@ use Doctrine\ORM\EntityManagerInterface;
  * withholding tax) built by the payroll (PayrollPosting, PayrollEntries), handed to the accounting gateway
  * in the bank journal of the salaries - into the brouillard: DemoInstaller validates them with the other
  * entries, by date, so that the numbering stays chronological. Nothing here calculates a payslip or an entry.
+ *
+ * The paid leave of a month (step 9A.13) is entered as the « Éléments du mois » card takes it: its gross pay of the
+ * reference period is the file's, for the months before the dossier, plus the validated payslips' of the period - their
+ * gross less what the tenth does not count, as the provision for paid leave reads it (PaidLeaveProvisions).
+ *
+ * @phpstan-import-type LeaveSpec from DemoPayslipFile
  */
 final readonly class DemoPayroll
 {
@@ -45,6 +58,9 @@ final readonly class DemoPayroll
         private JournalRepository $journals,
         private AuditTrail $auditTrail,
         private EntityManagerInterface $entityManager,
+        private MonthlyPayslipRepository $payslips,
+        private PayrollItemRepository $items,
+        private RegulatoryReader $regulatory,
     ) {
     }
 
@@ -65,7 +81,11 @@ final readonly class DemoPayroll
             $payDay = PayslipBook::payDay($month);
             foreach ($this->book->employeesOf($dossier, $month) as $employee) {
                 $number = $employee->getRegistrationNumber();
-                $payslip = $this->book->record($employee, $month, $entry['elements'][$number] ?? new PayslipElements(), new PayslipAdjustments($entry['removed'][$number] ?? []));
+                $elements = $entry['elements'][$number] ?? new PayslipElements();
+                if (isset($entry['leave'][$number])) {
+                    $elements = $this->withPaidLeave($dossier, $employee, $payDay, $elements, $entry['leave'][$number]);
+                }
+                $payslip = $this->book->record($employee, $month, $elements, new PayslipAdjustments($entry['removed'][$number] ?? []));
                 $this->entityManager->flush();
                 $refusal = $this->book->validate($payslip, $actor, null, $payDay);
                 if (null !== $refusal) {
@@ -80,6 +100,36 @@ final readonly class DemoPayroll
         }
 
         return $written;
+    }
+
+    /**
+     * The elements with the paid leave taken: the leave of the reference period before the one the pay day falls in (from
+     * the 1st of June, `social.paid_leave.reference_period`), its gross pay the file's part plus the validated payslips'.
+     *
+     * @param LeaveSpec $spec
+     */
+    private function withPaidLeave(Dossier $dossier, Employee $employee, \DateTimeImmutable $payDay, PayslipElements $elements, array $spec): PayslipElements
+    {
+        $values = $this->regulatory->at($payDay);
+        $end = PaidLeaveProvision::periodStart($payDay, $values->integer('social.paid_leave.reference_period', 'start_month'), $values->integer('social.paid_leave.reference_period', 'start_day'));
+        $outsideTenth = [];
+        foreach ($this->items->findPlan($dossier) as $item) {
+            if ($item->getBase()->isOutsideLeaveTenth()) {
+                $outsideTenth[] = $item->getCode();
+            }
+        }
+        $gross = $spec['grossBefore'];
+        foreach ($this->payslips->findValidatedBetween($employee, $end->modify('-1 year')->modify('first day of this month'), $end->modify('first day of this month')) as $payslip) {
+            $frozen = PayslipSnapshot::fromArray($payslip->getFrozen() ?? []);
+            $gross = $gross->plus($frozen->gross);
+            foreach ($frozen->rows as $row) {
+                if (\in_array($row->code, $outsideTenth, true)) {
+                    $gross = $gross->minus($row->employeeAmount);
+                }
+            }
+        }
+
+        return new PayslipElements($elements->quantities, $elements->amounts, $elements->rates, new PaidLeave($spec['hours'], $spec['daysTaken'], $spec['daysAcquired'], $gross), $elements->unpaidDays, $elements->compensatoryLeave, $elements->severance, $elements->sickLeave);
     }
 
     /** « Clore le mois », for a month before the dossier's date: every payslip of the month validated. */

@@ -8,6 +8,7 @@ use App\Entity\Accounting\Account;
 use App\Entity\Accounting\Entry;
 use App\Entity\Accounting\Journal;
 use App\Entity\Dossier\Dossier;
+use App\Entity\Payroll\CollectiveAgreement;
 use App\Entity\Payroll\PayrollBody;
 use App\Entity\Payroll\PayrollEstablishment;
 use App\Entity\Sales\SalesSequence;
@@ -26,6 +27,7 @@ use App\Repository\Assets\FixedAssetRepository;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Dossier\ExerciseRepository;
 use App\Repository\Dossier\PeriodRepository;
+use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Chart\AccountNumber;
@@ -74,6 +76,7 @@ use App\Service\Inventory\ArticleSheet;
 use App\Service\Inventory\Stock\StockCountLine;
 use App\Service\Inventory\Stock\StockCounts;
 use App\Service\Inventory\Stock\StockMovements;
+use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Employee\EmployeeSheet;
 use App\Service\Payroll\Hiring\HiringFormalities;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
@@ -138,6 +141,7 @@ final readonly class DemoInstaller
         private DemoPayroll $payroll,
         private EmployeeSheet $employees,
         private EmployeeRepository $employeeRepository,
+        private CollectiveAgreementRepository $agreements,
         private HiringFormalities $hiring,
         private EntryRepository $entries,
         private ArticleSheet $articleSheet,
@@ -359,6 +363,7 @@ final readonly class DemoInstaller
         $dossier->describeInLibrary($file->library['title'], $file->library['description'], $file->library['level'], $file->library['processes']);
         $this->entityManager->flush();
         $this->context->within($dossier, function () use ($dossier, $payslipFile, $file, $actor, $at): void {
+            $this->installLaterTerms($dossier, $file, $actor);
             $this->payroll->install($dossier, $payslipFile, $actor);
             $outcome = $this->subscriptionRun->generate($dossier, $dossier->getDossierDate(), $actor, $at);
             if ([] !== $outcome->faults) {
@@ -491,8 +496,12 @@ final readonly class DemoInstaller
      */
     private function installPayroll(Dossier $dossier, DemoPayrollFile $file, string $actor): void
     {
-        $fields = PayrollEstablishmentRules::check($file->establishment) ?? throw new \InvalidArgumentException('payroll.yaml : establishment : '.implode(' ', $file->establishment->errors));
-        $this->entityManager->persist(new PayrollEstablishment($dossier, $fields->headcount, $fields->workAccidentRate, $fields->mobilityRate, $fields->monthlyHours));
+        $idccs = array_map(static fn (CollectiveAgreement $agreement): string => $agreement->getIdcc(), $this->agreements->findAllByIdcc());
+        $fields = PayrollEstablishmentRules::check($file->establishment, $idccs) ?? throw new \InvalidArgumentException('payroll.yaml : establishment : '.implode(' ', $file->establishment->errors));
+        $establishment = new PayrollEstablishment($dossier, $fields->headcount, $fields->workAccidentRate, $fields->mobilityRate, $fields->monthlyHours);
+        // Before the plan: its conventional rubriques come with an agreement that carries their clause (step 9A.6).
+        $establishment->applyAgreement(null === $fields->agreementIdcc ? null : $this->agreements->findOneByIdcc($fields->agreementIdcc));
+        $this->entityManager->persist($establishment);
         foreach ($file->bodies as $body) {
             $this->entityManager->persist(new PayrollBody($dossier, $body['kind'], $body['name'], $body['reference'], $body['account']));
         }
@@ -521,6 +530,25 @@ final readonly class DemoInstaller
                 }
                 $this->entityManager->flush();
             }
+        }
+    }
+
+    /**
+     * The terms this template alone carries (year.yaml, step 9A.13), through the fiche's own door: the row in force on the
+     * day, its salary and level changed, saved from that day.
+     */
+    private function installLaterTerms(Dossier $dossier, DemoYearFile $file, string $actor): void
+    {
+        foreach ($file->terms as $row) {
+            $employee = $this->employeeRepository->findOneByNumber($dossier, $row['number']) ?? throw new \InvalidArgumentException('year.yaml : terms : le salarié '.$row['number'].' n’existe pas.');
+            $draft = EmployeeDraft::of($employee, $employee->termsAt($row['from']));
+            $draft->termsFrom = $row['from']->format('Y-m-d');
+            $draft->baseSalary = $row['salary']->cents;
+            $draft->agreementLevel = $row['level'] ?? $draft->agreementLevel;
+            $fields = $this->employees->check($draft, $dossier, $employee)
+                ?? throw new \InvalidArgumentException(\sprintf('year.yaml : terms : %s (%s) : %s', $row['number'], $draft->termsFrom, implode(' ', $draft->errors)));
+            $this->employees->update($employee, $fields, $actor);
+            $this->entityManager->flush();
         }
     }
 

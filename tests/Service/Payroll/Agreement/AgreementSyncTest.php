@@ -45,7 +45,9 @@ final class AgreementSyncTest extends KernelTestCase
     {
         self::bootKernel();
         self::forgetRegulatoryValues($this->em());
-        // The test database holds the delivered conventions: this test installs them itself.
+        // The test database holds the delivered conventions: this test installs them itself. The demonstration installed
+        // there applies IDCC 3222 (step 9A.13): its establishments let go of it first, in the transaction rolled back.
+        $this->em()->getConnection()->executeStatement('UPDATE payroll_establishment SET agreement_id = NULL');
         $this->em()->getConnection()->executeStatement('DELETE FROM collective_agreement');
         $start = $this->em()->getConnection()->fetchOne('SELECT COALESCE(MAX(id), 0) FROM audit_event');
         $this->trailStart = is_numeric($start) ? (int) $start : 0;

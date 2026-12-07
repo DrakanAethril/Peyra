@@ -11,7 +11,8 @@ use Symfony\Component\Yaml\Yaml;
 
 /**
  * `fixtures/demo/employees.yaml` read whole (step 4.2a): each employee as the drafts a person would
- * have typed in the fiche - the first at the hire, then one per later terms, from its own day.
+ * have typed in the fiche - the first at the hire, then one per later terms, from its own day; a terms row may name
+ * the level of the dossier's collective agreement (`level`, step 9A.13).
  * DemoInstaller passes each through EmployeeSheet, the form's own door. A fault of shape names its
  * entry and installs nothing.
  */
@@ -30,7 +31,7 @@ final readonly class DemoEmployeeFile
 
     private const array TERMS = [
         'from' => 'termsFrom', 'job' => 'jobTitle', 'classification' => 'classification', 'status' => 'status',
-        'time' => 'workingTime', 'hours' => 'monthlyHours',
+        'time' => 'workingTime', 'hours' => 'monthlyHours', 'level' => 'agreementLevel',
     ];
 
     /** @param list<list<EmployeeDraft>> $employees each employee's drafts, the hire first */

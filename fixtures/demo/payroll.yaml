@@ -5,6 +5,14 @@
 # Le dossier reçoit le plan de paie standard (fixtures/payroll/standard-plan.yaml), versé à ces
 # organismes, puis ses rubriques propres ci-dessous. Format : App\Service\Dossier\Demo\DemoPayrollFile.
 
+# La convention collective des menuiseries, charpentes et constructions industrialisées (IDCC 3222, conception § 16.7,
+# étape 9A.13) : son article 2 cite le NAF 16.23Z de l'atelier, la pose n'y est qu'accessoire (ni bâtiment ni caisse
+# de congés payés). Elle s'applique au 01/01/2026 : le dossier la nomme dès son installation, mais seules les lignes de
+# conditions du 01/01/2026 portent un niveau (employees.yaml), et les bulletins de décembre 2025 se calculent comme avant.
+# Ses rubriques (prime d'ancienneté conventionnelle 1015, jour férié 1150, maintien 1221/1226, prime de vacances 1350)
+# viennent avec le plan standard. Il faut `app:regulatory:sync` avant l'installation : il installe la convention.
+agreement: '3222'
+
 establishment:
   headcount: '8.69'              # effectif moyen annuel 2025 : 8 CDI à temps plein + 1 temps partiel 24/35
   work_accident_rate: '2.1'      # taux notifié fictif
