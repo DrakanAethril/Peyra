@@ -1923,6 +1923,11 @@ Reach for these rather than re-implement them; each has its test.
   the compensatory leave's month (1320) and the provision (`PaidLeaveProvisions`). They are in `standard-plan.yaml` but installed only with an agreement carrying its
   clause, never a « missing standard » rubrique; « Ajouter les rubriques de la convention » (`installAgreement()`)
   adds them later. Tests' `StandardPlanFixture` gives the plan without them (`withAgreement: true` to have them).
+  **Sick pay, day by day** (step 9A.8): `AgreementSickPay::propose()` (pure) runs the law (`LegalSickPayTerms`, from
+  `social.sick_pay.legal_durations` and the employer complement's rates) and the clause side by side over the arrest's
+  calendar days - each its own waiting, seniority on the first day, periods and `SickPayCounters` (days already paid over
+  twelve months, per regime and period) - and retains the higher rate of each day (the law on a tie); `runs()` groups
+  the days for the payslip, `consumed()` says what each regime used.
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'
   (`teacher/_settings_tabs.html.twig`). The list is a millésime (every version applying on a day of
