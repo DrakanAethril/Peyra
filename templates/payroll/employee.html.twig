@@ -37,6 +37,9 @@
     {% if status_warning %}
         <twig:Px:Alert tone="warning">{{ status_warning }}</twig:Px:Alert>
     {% endif %}
+    {% if trial_warning %}
+        <twig:Px:Alert tone="warning">Période d’essai : {{ trial_warning }}</twig:Px:Alert>
+    {% endif %}
     {% if collective_hours is null and can_edit %}
         <twig:Px:Alert tone="warning">L’horaire collectif de l’établissement n’est pas renseigné : un salarié à temps plein le travaille. <a class="px-link" href="{{ path('app_payroll_establishment', {dossier: dossier.id}) }}">Renseigner l’établissement</a></twig:Px:Alert>
     {% endif %}

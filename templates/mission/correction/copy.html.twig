@@ -96,6 +96,7 @@
         {% if queries is not empty %}{{ include('mission/correction/_queries.html.twig') }}{% endif %}
         {% if liasse %}{{ include('mission/correction/_liasse.html.twig') }}{% endif %}
         {% if einvoicing %}{{ include('mission/correction/_einvoicing.html.twig') }}{% endif %}
+        {% if copy.payroll %}{{ include('mission/correction/_payroll.html.twig', {payroll: copy.payroll}) }}{% endif %}
 
         <div class="px-split px-split--even">
             <twig:Px:Card title="Lecture de l’écart">
@@ -109,7 +110,7 @@
                     {% if comparison.pieces.toFind > 0 %}
                         {% set items = items|merge([{state: comparison.pieces.spotted == comparison.pieces.toFind ? 'passed' : 'warning', text: 'Erreurs repérées : ' ~ comparison.pieces.spotted ~ ' sur ' ~ comparison.pieces.toFind ~ '.'}]) %}
                     {% endif %}
-                    {% if copy.gaps is empty %}{% set items = items|merge([{state: 'passed', text: copy.einvoicing ? 'Toutes les écritures et la facture électronique attendues sont conformes.' : 'Toutes les écritures attendues sont conformes.'}]) %}{% endif %}
+                    {% if copy.gaps is empty %}{% set items = items|merge([{state: 'passed', text: copy.einvoicing ? 'Toutes les écritures et la facture électronique attendues sont conformes.' : (copy.payroll ? 'Toutes les écritures et la paie attendues sont conformes.' : 'Toutes les écritures attendues sont conformes.')}]) %}{% endif %}
                 {% else %}
                     {% set items = [{state: 'warning', text: not_deposited ? 'Copie non déposée : rien à comparer.' : 'Pas de corrigé : rien à comparer.'}] %}
                 {% endif %}

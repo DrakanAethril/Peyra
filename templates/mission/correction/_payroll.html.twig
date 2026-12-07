@@ -1,0 +1,27 @@
+{#
+ # The payroll corrected by comparison (lot 9, step 9A.12; conception § 16.4): the points the answer key carries for the
+ # employees it changed - a level, a trial period, a notice, the indemnity of the last payslip -, how many are
+ # conforming, then each gap: the employee, the point, what was expected and what was found. The payslips' lines are
+ # corrected by the payroll's entries above. The teacher decides.
+ #}
+<section class="px-stack" aria-label="Paie">
+    <h2 class="px-diff__title">Paie</h2>
+    <p>{{ payroll.conformingCount }} point{{ payroll.conformingCount > 1 ? 's' }} conforme{{ payroll.conformingCount > 1 ? 's' }} sur {{ payroll.expectedCount }} (niveau, période d’essai, préavis, indemnité de rupture des salariés que le corrigé a changés).</p>
+    {% if payroll.gaps is empty %}
+        <twig:Px:Badge tone="success">Conforme au corrigé</twig:Px:Badge>
+    {% else %}
+        <twig:Px:Table caption="Écarts de la paie" :rows="false">
+            <thead><tr><th scope="col">Salarié</th><th scope="col">Écart</th><th scope="col">Attendu</th><th scope="col">Trouvé</th></tr></thead>
+            <tbody>
+                {% for gap in payroll.gaps %}
+                    <tr>
+                        <td>{{ gap.employee }}</td>
+                        <td class="px-u-nowrap"><twig:Px:Badge tone="danger">{{ gap.label }}</twig:Px:Badge></td>
+                        <td>{{ gap.expected ?? '—' }}</td>
+                        <td>{{ gap.found ?? '—' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    {% endif %}
+</section>

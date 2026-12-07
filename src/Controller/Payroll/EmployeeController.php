@@ -51,11 +51,12 @@ final class EmployeeController extends AbstractController
             throw new NotFoundHttpException('Not yours to change.');
         }
         $draft = $sheet->blank($dossier);
-        $hiringFields = Assistance::at($levels->for($dossier))->requiresHiringDeclarationFields();
+        $assistance = Assistance::at($levels->for($dossier));
+        $hiringFields = $assistance->requiresHiringDeclarationFields();
         $status = Response::HTTP_OK;
         if ($request->isMethod('POST')) {
             $this->read($request, $draft, 'employee-new-'.$dossier->getId());
-            $fields = $sheet->check($draft, $dossier, null, $hiringFields);
+            $fields = $sheet->check($draft, $dossier, null, $hiringFields, $assistance->refusesAgreementFaults());
             if (null !== $fields) {
                 $employee = $sheet->create($dossier, $fields, $me);
                 $entityManager->flush();
@@ -66,7 +67,7 @@ final class EmployeeController extends AbstractController
             $status = Response::HTTP_UNPROCESSABLE_ENTITY;
         }
 
-        return $this->render('payroll/employee.html.twig', $this->view($dossier, $draft, null, null, $establishments, $hiringFields, $sheet), new Response(status: $status));
+        return $this->render('payroll/employee.html.twig', $this->view($dossier, $draft, null, null, $establishments, $assistance, $sheet), new Response(status: $status));
     }
 
     #[Route('/{number}', name: 'app_payroll_employee', requirements: ['number' => self::NUMBER], methods: ['GET', 'POST'])]
@@ -76,14 +77,15 @@ final class EmployeeController extends AbstractController
         $from = DateValue::parse(QueryValue::trimmed($request, 'from'));
         $shown = (null === $from ? null : $employee->termsStartingOn($from)) ?? $employee->termsAt($dossier->getDossierDate());
         $draft = EmployeeDraft::of($employee, $shown);
-        $hiringFields = Assistance::at($levels->for($dossier))->requiresHiringDeclarationFields();
+        $assistance = Assistance::at($levels->for($dossier));
+        $hiringFields = $assistance->requiresHiringDeclarationFields();
         $status = Response::HTTP_OK;
         if ($request->isMethod('POST')) {
             if (!$this->isGranted(DossierRightVoter::PAYROLL_ENTER, $dossier)) {
                 throw new NotFoundHttpException('Not yours to change.');
             }
             $this->read($request, $draft, 'employee-'.$employee->getId());
-            $fields = $sheet->check($draft, $dossier, $employee, $hiringFields);
+            $fields = $sheet->check($draft, $dossier, $employee, $hiringFields, $assistance->refusesAgreementFaults());
             if (null !== $fields) {
                 $changed = $sheet->update($employee, $fields, $me);
                 $entityManager->flush();
@@ -94,7 +96,7 @@ final class EmployeeController extends AbstractController
             $status = Response::HTTP_UNPROCESSABLE_ENTITY;
         }
 
-        return $this->render('payroll/employee.html.twig', $this->view($dossier, $draft, $employee, $shown, $establishments, $hiringFields, $sheet), new Response(status: $status));
+        return $this->render('payroll/employee.html.twig', $this->view($dossier, $draft, $employee, $shown, $establishments, $assistance, $sheet), new Response(status: $status));
     }
 
     #[Route('/{number}/terms/{from}/delete', name: 'app_payroll_employee_terms_delete', requirements: ['number' => self::NUMBER, 'from' => '\d{4}-\d{2}-\d{2}'], methods: ['POST'])]
@@ -160,7 +162,7 @@ final class EmployeeController extends AbstractController
     }
 
     /** @return array<string, mixed> */
-    private function view(Dossier $dossier, EmployeeDraft $draft, ?Employee $employee, ?EmploymentTerms $shown, PayrollEstablishmentRepository $establishments, bool $hiringFields, EmployeeSheet $sheet): array
+    private function view(Dossier $dossier, EmployeeDraft $draft, ?Employee $employee, ?EmploymentTerms $shown, PayrollEstablishmentRepository $establishments, Assistance $assistance, EmployeeSheet $sheet): array
     {
         $today = $dossier->getDossierDate();
         $agreement = $establishments->findOfDossier($dossier)?->getAgreement();
@@ -170,11 +172,12 @@ final class EmployeeController extends AbstractController
             'trial_hint' => null === $agreement ? null : $sheet->trialPeriodHint($dossier, DateValue::parse($draft->hiredOn) ?? $today),
             'level_options' => null === $agreement ? [] : AgreementLevelChoices::options($agreement),
             'status_warning' => null === $agreement ? null : AgreementLevelChoices::statusWarning($agreement, $draft->agreementLevel, 'executive' === $draft->status),
+            'trial_warning' => null === $agreement || null === $employee || !$assistance->signalsAgreementFaults() ? null : $sheet->trialPeriodWarning($dossier, $employee),
             'dossier' => $dossier,
             'draft' => $draft,
             'employee' => $employee,
             'shown_terms' => $shown,
-            'hiring_fields' => $hiringFields,
+            'hiring_fields' => $assistance->requiresHiringDeclarationFields(),
             'current_terms' => $employee?->termsAt($today),
             'history' => null === $employee ? [] : EmploymentHistory::of($employee, $today),
             'collective_hours' => $establishments->findOfDossier($dossier)?->getMonthlyHours(),

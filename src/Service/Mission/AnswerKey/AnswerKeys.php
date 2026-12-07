@@ -22,6 +22,7 @@ use App\Service\Dossier\DossierContext;
 use App\Service\EInvoicing\EInvoicingFacts;
 use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Mission\MissionRefused;
+use App\Service\Payroll\Employee\EmployeeFacts;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -46,6 +47,7 @@ final readonly class AnswerKeys
         private AuditTrail $auditTrail,
         private SqlQueryRepository $sqlQueries,
         private EInvoicingFacts $einvoicing,
+        private EmployeeFacts $employees,
     ) {
     }
 
@@ -70,12 +72,13 @@ final readonly class AnswerKeys
             $this->platform->receiveDue($copy, $now); // its suppliers' Factur-X already arrived (step 6.3f)
             $baseline = array_map(AnswerKeyReading::fingerprint(...), $this->entryRows($copy));
             $platform = EInvoicingFacts::keys($this->context->within($copy, fn (): array => $this->einvoicing->of($copy)));
+            $employees = $this->context->within($copy, fn (): array => $this->employees->of($copy));
             $answerKey = $this->answerKeys->findOneByMission($mission);
             if (null === $answerKey) {
-                $this->entityManager->persist(new MissionAnswerKey($mission, $copy, $baseline, $platform, $now));
+                $this->entityManager->persist(new MissionAnswerKey($mission, $copy, $baseline, $platform, $employees, $now));
             } else {
                 // Its copy was deleted: the record stays, a new copy starts from the template again.
-                $answerKey->playIn($copy, $baseline, $platform);
+                $answerKey->playIn($copy, $baseline, $platform, $employees);
             }
             $this->auditTrail->inDossier($copy, AuditAction::DossierCreated, $teacher, \sprintf('Dossier du corrigé de la mission « %s » créé, copie de « %s »', $mission->getTitle(), $template->getLibraryTitle()), [
                 'dossier' => $copy->getId(),
@@ -94,7 +97,7 @@ final readonly class AnswerKeys
     /**
      * « Enregistrer comme corrigé »: the copy as it stands now becomes the answer key - its entries
      * the starting state did not hold, its arrived pièces and what became of them, what it did on the
-     * simulated platform since it was made (step 6.3j2). Recording again
+     * simulated platform since it was made (step 6.3j2), the employees it changed (step 9A.12). Recording again
      * replaces the record; the optional lines of the entries that did not move stay optional.
      *
      * @throws MissionRefused
@@ -106,13 +109,13 @@ final readonly class AnswerKeys
         if (null === $answerKey || null === $copy) {
             throw MissionRefused::of(['answerKey' => 'Jouez d’abord la mission dans le dossier du corrigé.']);
         }
-        [$entries, $pieces, $queries, $einvoicing] = $this->context->within($copy, function () use ($copy, $answerKey, $mission): array {
+        [$entries, $pieces, $queries, $einvoicing, $employees] = $this->context->within($copy, function () use ($copy, $answerKey, $mission): array {
             $rows = $this->entryRows($copy);
             $expected = AnswerKeyReading::expected($rows, $answerKey->getBaseline(), $answerKey->getEntries());
 
-            return [$expected, $this->pieces($copy, $expected), $this->queries($mission), EInvoicingFacts::outside($this->einvoicing->of($copy), $answerKey->getEInvoicingBaseline())];
+            return [$expected, $this->pieces($copy, $expected), $this->queries($mission), EInvoicingFacts::outside($this->einvoicing->of($copy), $answerKey->getEInvoicingBaseline()), null === ($before = $answerKey->getPayrollBaseline()) ? [] : EmployeeFacts::outside($this->employees->of($copy), $before)];
         });
-        $answerKey->record($entries, $pieces, $queries, $einvoicing, $teacher, $now);
+        $answerKey->record($entries, $pieces, $queries, $einvoicing, $employees, $teacher, $now);
         $this->auditTrail->record(AuditAction::MissionAnswerKeyRecorded, $teacher, 'mission', (string) $mission->getId(), \sprintf('Corrigé de la mission « %s » enregistré : %d écriture%s, %d pièce%s', $mission->getTitle(), \count($entries), \count($entries) > 1 ? 's' : '', \count($pieces), \count($pieces) > 1 ? 's' : ''));
         $this->entityManager->flush();
 
