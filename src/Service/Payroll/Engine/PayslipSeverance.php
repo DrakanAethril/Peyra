@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Engine;
 
+use App\Enum\Payroll\AgreementClauseType;
 use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayslipUnit;
+use App\Service\Payroll\Agreement\AgreementSeverance;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
@@ -44,6 +46,12 @@ use Brick\Math\RoundingMode;
  * - **CSG and CRDS** (L136-1-1 III 5°), without abatement, on what exceeds the smaller of the legal amount and the
  *   part exempt from contributions; **the employer's specific contribution** (L137-12) of a conventional
  *   termination or a mise à la retraite on the part exempt from contributions.
+ *
+ * Under a collective agreement (step 9A.11, AgreementSeverance): a dismissal, a conventional termination and a mise
+ * à la retraite stand on the higher of the legal indemnity and the agreement's (« le montant prévu par la convention
+ * collective de branche [...] ou, à défaut, par la loi », CGI 80 duodecies, CSS L136-1-1 III 5°) - the amount paid
+ * when none is agreed, the least an agreed one may be, the floor of every exemption above; a voluntary retirement
+ * pays the higher of the two. The explanation shows both calculations.
  */
 final readonly class PayslipSeverance
 {
@@ -52,7 +60,11 @@ final readonly class PayslipSeverance
     public const string RETIREMENT_KEY = 'social.severance.retirement_departure';
     public const string EARLY_TERMINATION_KEY = 'social.end_of_contract.early_termination';
 
-    /** @param list<string> $notes */
+    /**
+     * @param list<string> $notes
+     * @param Money        $floor     the legal or conventional amount: the higher of the two under an agreement
+     * @param ?string      $clauseKey the agreement's clause when its amount is the higher
+     */
     private function __construct(
         public PayrollBase $base,
         public Money $legal,
@@ -62,6 +74,8 @@ final readonly class PayslipSeverance
         public Money $csgBase,
         public string $legalText,
         public array $notes,
+        public Money $floor,
+        public ?string $clauseKey = null,
     ) {
     }
 
@@ -97,11 +111,13 @@ final readonly class PayslipSeverance
 
         $regulatory = $input->regulatory;
         [$legal, $legalText] = self::legal($input, $severance);
-        $amount = $legal;
+        [$floor, $legalText, $clauseKey] = self::agreementFloor($input, $base, $severance, $legal, $legalText);
+        $named = null === $clauseKey ? 'légal' : 'conventionnel';
+        $amount = $floor;
         $notes = [];
         if (PayrollBase::Dismissal !== $base && null !== $severance->agreed) {
-            if ($severance->agreed->compareTo($legal) < 0) {
-                throw new \InvalidArgumentException(\sprintf('L’indemnité %s (%s) ne peut être inférieure à l’indemnité légale de licenciement (%s).', PayrollBase::ConventionalBreak === $base ? 'de rupture conventionnelle' : 'de mise à la retraite', FrenchFormat::amountInEuros($severance->agreed), FrenchFormat::amountInEuros($legal)));
+            if ($severance->agreed->compareTo($floor) < 0) {
+                throw new \InvalidArgumentException(\sprintf('L’indemnité %s (%s) ne peut être inférieure à l’indemnité %s de licenciement (%s).', PayrollBase::ConventionalBreak === $base ? 'de rupture conventionnelle' : 'de mise à la retraite', FrenchFormat::amountInEuros($severance->agreed), null === $clauseKey ? 'légale' : 'conventionnelle', FrenchFormat::amountInEuros($floor)));
             }
             $amount = $severance->agreed;
         }
@@ -112,19 +128,19 @@ final readonly class PayslipSeverance
         $pass = $regulatory->decimal('social.pss_annual');
         $times = static fn (string $leaf) => $regulatory->decimal(self::EXEMPTION_KEY, $leaf)->multipliedBy($pass);
         $capLeaf = PayrollBase::MandatoryRetirement === $base ? 'mandatory_retirement_tax_pss' : 'tax_pss';
-        if ($amount->compareTo($legal) <= 0) {
+        if ($amount->compareTo($floor) <= 0) {
             $limit = $amount;
-            $limitText = 'le montant légal est exonéré en totalité';
+            $limitText = 'le montant '.$named.' est exonéré en totalité';
         } else {
-            $previous = $severance->previousYearGross ?? throw new \InvalidArgumentException('Au-delà du montant légal, l’exonération lit la rémunération brute de l’année civile précédant la rupture : saisissez-la.');
+            $previous = $severance->previousYearGross ?? throw new \InvalidArgumentException('Au-delà du montant '.$named.', l’exonération lit la rémunération brute de l’année civile précédant la rupture : saisissez-la.');
             $double = $previous->toDecimal()->multipliedBy($regulatory->decimal(self::EXEMPTION_KEY, 'tax_remuneration_times'));
             $half = $amount->toDecimal()->multipliedBy($regulatory->decimal(self::EXEMPTION_KEY, 'tax_indemnity_percent'))->dividedBy(100, 2, RoundingMode::HalfUp);
             $limit = Money::euros($double->isGreaterThan($half) ? $double : $half);
             $cap = Money::euros($times($capLeaf));
             $limit = $limit->compareTo($cap) > 0 ? $cap : $limit;
-            $limit = $limit->compareTo($legal) < 0 ? $legal : $limit;
+            $limit = $limit->compareTo($floor) < 0 ? $floor : $limit;
             $limit = $limit->compareTo($amount) < 0 ? $limit : $amount;
-            $limitText = \sprintf('au-delà du montant légal, dans la limite du plus grand de %s × la rémunération brute de l’année précédente (%s) et de %s de l’indemnité (%s), au plus %s PASS (%s) : %s', FrenchFormat::number($regulatory->decimal(self::EXEMPTION_KEY, 'tax_remuneration_times')), FrenchFormat::amountInEuros($previous), PayslipUnit::Percent->format($regulatory->decimal(self::EXEMPTION_KEY, 'tax_indemnity_percent')), FrenchFormat::amountInEuros(Money::euros($half)), FrenchFormat::number($regulatory->decimal(self::EXEMPTION_KEY, $capLeaf)), FrenchFormat::amountInEuros($cap), FrenchFormat::amountInEuros($limit));
+            $limitText = \sprintf('au-delà du montant '.$named.', dans la limite du plus grand de %s × la rémunération brute de l’année précédente (%s) et de %s de l’indemnité (%s), au plus %s PASS (%s) : %s', FrenchFormat::number($regulatory->decimal(self::EXEMPTION_KEY, 'tax_remuneration_times')), FrenchFormat::amountInEuros($previous), PayslipUnit::Percent->format($regulatory->decimal(self::EXEMPTION_KEY, 'tax_indemnity_percent')), FrenchFormat::amountInEuros(Money::euros($half)), FrenchFormat::number($regulatory->decimal(self::EXEMPTION_KEY, $capLeaf)), FrenchFormat::amountInEuros($cap), FrenchFormat::amountInEuros($limit));
         }
         $pensioner = PayrollBase::ConventionalBreak === $base && $input->employee->pensionEntitled;
         if ($pensioner) {
@@ -132,7 +148,7 @@ final readonly class PayslipSeverance
             $notes[] = 'Impôt sur le revenu : salarié en droit à une pension de retraite, l’indemnité de rupture conventionnelle est imposable en totalité (article 80 duodecies, 6°, du code général des impôts).';
         } else {
             $taxExempt = $limit;
-            $notes[] = 'Impôt sur le revenu : '.$limitText.($amount->compareTo($legal) <= 0 ? '.' : ' exonérés.');
+            $notes[] = 'Impôt sur le revenu : '.$limitText.($amount->compareTo($floor) <= 0 ? '.' : ' exonérés.');
         }
 
         $fully = Money::euros($times('fully_subject_pss'));
@@ -144,13 +160,19 @@ final readonly class PayslipSeverance
             $socialExempt = $limit->compareTo($social) < 0 ? $limit : $social;
             $notes[] = \sprintf('Cotisations sociales : exonérée dans la limite %s et de %s PASS (%s) : %s exonérés%s.', $pensioner ? 'que l’exonération d’impôt aurait eue (le salarié en droit à pension compris, article L242-1 du code de la sécurité sociale)' : 'de l’exonération d’impôt', FrenchFormat::number($regulatory->decimal(self::EXEMPTION_KEY, 'social_pss')), FrenchFormat::amountInEuros($social), FrenchFormat::amountInEuros($socialExempt), $socialExempt->compareTo($amount) < 0 ? \sprintf(', %s soumis et ajoutés au brut', FrenchFormat::amountInEuros($amount->minus($socialExempt))) : '');
         }
-        $kept = $legal->compareTo($socialExempt) < 0 ? $legal : $socialExempt;
+        $kept = $floor->compareTo($socialExempt) < 0 ? $floor : $socialExempt;
         $csgBase = $amount->minus($kept);
         $notes[] = $csgBase->isZero()
-            ? 'CSG et CRDS : l’indemnité ne dépasse pas le montant légal, rien n’y est soumis.'
-            : \sprintf('CSG et CRDS, sans abattement : sur ce qui dépasse le plus petit du montant légal et de la part exonérée de cotisations, %s − %s = %s.', FrenchFormat::amountInEuros($amount), FrenchFormat::amountInEuros($kept), FrenchFormat::amountInEuros($csgBase));
+            ? 'CSG et CRDS : l’indemnité ne dépasse pas le montant '.$named.', rien n’y est soumis.'
+            : \sprintf('CSG et CRDS, sans abattement : sur ce qui dépasse le plus petit du montant %s et de la part exonérée de cotisations, %s − %s = %s.', $named, FrenchFormat::amountInEuros($amount), FrenchFormat::amountInEuros($kept), FrenchFormat::amountInEuros($csgBase));
 
-        return new self($base, $legal, $amount, $taxExempt, $socialExempt, $csgBase, $legalText, $notes);
+        return new self($base, $legal, $amount, $taxExempt, $socialExempt, $csgBase, $legalText, $notes, $floor, $clauseKey);
+    }
+
+    /** The source an explanation cites: the agreement's clause when its amount is the higher, the law's otherwise. */
+    public function sourceIn(PayslipInput $input): PayslipSource
+    {
+        return null === $this->clauseKey ? self::source($input, $this->base) : PayslipSource::of($input->regulatory, $this->clauseKey, null);
     }
 
     /** The part subject to contributions, paid in the gross pay. */
@@ -202,17 +224,69 @@ final readonly class PayslipSeverance
                 $from = $threshold;
             }
         }
-        if (null === $from) {
+        $legal = Money::euros($severance->referenceSalary->toDecimal()->multipliedBy($months)->toScale(2, RoundingMode::HalfUp));
+        $text = null === $from
+            ? \sprintf('Indemnité légale de départ à la retraite : ancienneté du %s au lendemain du %s de %d ans, aucune.', FrenchFormat::date($hired), FrenchFormat::date($last), $years)
+            : \sprintf('Indemnité légale de départ à la retraite : %s × %s mois = %s (ancienneté du %s au lendemain du %s : %d ans ; %s mois de salaire à partir de %d ans).', FrenchFormat::amountInEuros($severance->referenceSalary), FrenchFormat::number($months), FrenchFormat::amountInEuros($legal), FrenchFormat::date($hired), FrenchFormat::date($last), $years, FrenchFormat::number($months), $from);
+        $amount = $legal;
+        $clauseKey = null;
+        $clause = $input->agreement?->retirementIndemnity();
+        $agreement = null === $input->agreement || null === $clause ? null : AgreementSeverance::departure($clause, $input->agreement->idcc, $years, $severance->referenceSalary);
+        if (null !== $input->agreement && null !== $clause && null !== $agreement) {
+            $wins = AgreementSeverance::agreementWins($clause->rule, $legal, $agreement['amount']);
+            $text .= ' '.$agreement['text'].' '.AgreementSeverance::choice($wins, $legal, $agreement['amount']);
+            if ($wins) {
+                $amount = $agreement['amount'];
+                $clauseKey = $input->agreement->key(AgreementClauseType::RetirementIndemnity);
+            }
+        }
+        if ($amount->isZero()) {
             return null;
         }
-        $amount = Money::euros($severance->referenceSalary->toDecimal()->multipliedBy($months)->toScale(2, RoundingMode::HalfUp));
-        $text = \sprintf('Indemnité légale de départ à la retraite : %s × %s mois = %s (ancienneté du %s au lendemain du %s : %d ans ; %s mois de salaire à partir de %d ans).', FrenchFormat::amountInEuros($severance->referenceSalary), FrenchFormat::number($months), FrenchFormat::amountInEuros($amount), FrenchFormat::date($hired), FrenchFormat::date($last), $years, FrenchFormat::number($months), $from);
 
-        return new self(PayrollBase::RetirementDeparture, $amount, $amount, Money::zero(), Money::zero(), $amount, $text, [
+        return new self(PayrollBase::RetirementDeparture, $legal, $amount, Money::zero(), Money::zero(), $amount, $text, [
             'Impôt sur le revenu : imposable en totalité (départ volontaire hors plan de sauvegarde de l’emploi).',
             'Cotisations sociales : soumise en totalité, elle entre dans le brut.',
             \sprintf('CSG et CRDS, sans abattement : sur l’indemnité entière, %s.', FrenchFormat::amountInEuros($amount)),
-        ]);
+        ], $amount, $clauseKey);
+    }
+
+    /**
+     * Under an agreement, what a dismissal, a conventional termination or a mise à la retraite stands on: the higher
+     * of the legal dismissal indemnity and the agreement's (the dismissal clause; a mise à la retraite by its
+     * retirement clause's form, `legal_dismissal` the law's itself), the law's on a tie - with both calculations
+     * added to the explanation, and the clause's key when the agreement's is the higher. Without one: the law's.
+     *
+     * @return array{0: Money, 1: string, 2: ?string}
+     */
+    private static function agreementFloor(PayslipInput $input, PayrollBase $base, Severance $severance, Money $legal, string $legalText): array
+    {
+        $agreement = $input->agreement;
+        if (null === $agreement) {
+            return [$legal, $legalText, null];
+        }
+        if (PayrollBase::MandatoryRetirement === $base) {
+            $retirement = $agreement->retirementIndemnity();
+            if (null === $retirement || AgreementSeverance::LEGAL_DISMISSAL !== $retirement->mandatoryForm) {
+                return [$legal, $legalText, null];
+            }
+
+            return [$legal, $legalText.\sprintf(' Indemnité conventionnelle de mise à la retraite (IDCC %s) : l’indemnité légale de licenciement, %s.', $agreement->idcc, FrenchFormat::amountInEuros($legal)), null];
+        }
+        $clause = $agreement->dismissalIndemnity();
+        if (null === $clause) {
+            return [$legal, $legalText, null];
+        }
+        $employee = $input->employee;
+        $hired = $employee->hiredOn ?? throw new \LogicException('A severance indemnity needs the day of hire.');
+        $last = $employee->leavesOn ?? throw new \LogicException('A severance indemnity needs the last day of the contract.');
+        $atNotice = $hired->setTime(0, 0)->diff(($employee->notifiedOn ?? $last)->setTime(0, 0));
+        $atEnd = $hired->setTime(0, 0)->diff($last->setTime(0, 0)->modify('+1 day'));
+        $conventional = AgreementSeverance::dismissal($clause, $agreement->idcc, $atNotice->y * 12 + $atNotice->m, $atEnd->y * 12 + $atEnd->m, $severance->referenceSalary);
+        $wins = AgreementSeverance::agreementWins($clause->rule, $legal, $conventional['amount']);
+        $text = $legalText.' '.$conventional['text'].' '.AgreementSeverance::choice($wins, $legal, $conventional['amount']);
+
+        return $wins ? [$conventional['amount'], $text, $agreement->key(AgreementClauseType::DismissalIndemnity)] : [$legal, $text, null];
     }
 
     /**
@@ -255,7 +329,7 @@ final readonly class PayslipSeverance
             'Cotisations sociales : soumis en totalité, ils entrent dans le brut.',
             \sprintf('CSG et CRDS, sans abattement : sur les dommages-intérêts entiers, %s.', FrenchFormat::amountInEuros($total)),
             'L’indemnité de fin de contrat reste due, en plus.',
-        ]);
+        ], $total);
     }
 
     /**
