@@ -17,7 +17,115 @@
 #     to}; `removed`), every payslip calculated and validated at the mission's level, the month closed, its entry passed
 #     to the brouillard unless `post: false` (« Laisser saisir » asks for `post: false`).
 #
+# A mission carries a `key` (one distribution each: app:dev:dossiers gives them to the first-year classes by key) and a
+# `setup`, played before it is given - in the answer key's copy, rebased, and in every dossier of the distribution -
+# so that the books stand where the statement says: the gestures of the months before the one it is about (they are no
+# part of the answer and are not compared). Besides the gestures above, `terms: {number: S009, from: '2026-09-01',
+# salary: '1868.00'}` saves a later row of an employee's conditions, and a `payroll_month` takes `propose: [S009]`:
+# « Proposer le maintien » pressed on the « Absences » card once the card is typed (the IJSS stay typed).
+#
 # `plays` are its first students' work, by rank in the class's alphabetical order: their gestures, the declared tasks
 # they tick, whether they hand in. Format: App\Service\Dossier\Demo\DemoPayrollMissionFile.
 
-missions: []
+missions:
+  - key: october
+    title: "Octobre : heures supplémentaires et maladie"
+    statement: |-
+      Nous sommes le 31/10/2026. Menuiserie Vasseur applique la convention collective du bois (IDCC 3222) ; les paies d’avril à septembre sont établies et closes, dont celle de fin de contrat de Yanis Chabert (CDD terminé le 30/09). Il reste celle d’octobre, dix bulletins.
+      Mehdi Benali a fait 9 heures supplémentaires, majorées de 25 %. Damien Fournier est en arrêt maladie du 12 au 21/10 inclus (huit jours ouvrés de 7 heures : 56 heures d’absence) ; l’attestation de paiement de la CPAM indique 214,90 € d’indemnités journalières brutes pour le mois.
+      Saisissez les variables du mois, proposez le maintien de salaire de Damien Fournier (convention : carence de trois jours, puis 100 % ; son ancienneté atteint cinq ans le 11/10), établissez les dix bulletins et contrôlez ligne à ligne les deux concernés, puis clôturez le mois et passez l’écriture de paie.
+    date: '2026-10-31'
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.2, A4.3]
+    tasks:
+      - { key: variables, title: "Saisir les variables du mois", instruction: "Heures supplémentaires de Mehdi Benali ; arrêt de Damien Fournier (premier et dernier jour, 56 heures d’absence maladie), maintien proposé, indemnités journalières saisies.", check: declared }
+      - { key: bulletins, title: "Établir les dix bulletins", instruction: "Calculez et validez chaque bulletin ; contrôlez ceux de Mehdi Benali (réduction salariale, déduction patronale) et de Damien Fournier (absence, maintien, plafond au net).", check: declared }
+      - { key: paie, title: "Clore le mois et passer l’écriture", instruction: "Journal de paie, écriture de paie au brouillard.", check: declared }
+    setup:
+      - terms: {number: S006, from: '2026-09-01', salary: '1872.00'}
+      - terms: {number: S009, from: '2026-09-01', salary: '1868.00'}
+      - payroll_month:
+          month: '2026-04'
+          elements: &april
+            <<: &usual
+              S001: {amount: {'1400': '322.50'}}
+              S002: {rate: {'1010': '10'}}
+              S003: {rate: {'1010': '3'}, quantity: {'3000': '16'}}
+              S004: {removed: ['2010']}
+              S005: {rate: {'1010': '10'}}
+              S007: {rate: {'1010': '7'}}
+              S008: {rate: {'1010': '6'}, quantity: {'3000': '15'}}
+              S009: {rate: {'1010': '4'}}
+            S010: {rate: {'1010': '5'}}
+      - payroll_month: {month: '2026-05', elements: *april}
+      - payroll_month: {month: '2026-06', elements: *april}
+      - payroll_month: {month: '2026-07', elements: *april}
+      - payroll_month: {month: '2026-08', elements: *april}
+      - exit: {number: S011, reason: fixed_term_end, notified_on: '2026-09-30', exit_on: '2026-09-30'}
+      - payroll_month:
+          month: '2026-09'
+          elements:
+            <<: *april
+            S011: {compensatory_leave: {hours: '91', days_taken: '15', days_acquired: '15', reference_gross: '9750.00'}}
+    answer: &october
+      - payroll_month:
+          month: '2026-10'
+          elements: &october_elements
+            <<: *april
+            S008: {rate: {'1010': '6'}, quantity: {'3000': '15', '1100': '9'}}
+            S009: {rate: {'1010': '4'}, quantity: {'1210': '56'}, amount: {'1221': '214.90'}, sick_leave: {from: '2026-10-12', to: '2026-10-21'}}
+          propose: [S009]
+    plays:
+      - { rank: 0, gestures: *october, declare: [variables, bulletins, paie], submit: true }
+      - rank: 1
+        gestures:
+          - payroll_month: {month: '2026-10', elements: *october_elements, propose: [S009], post: false}
+        declare: [variables, bulletins]
+        submit: false
+
+  - key: hire
+    title: "Embauche et premier bulletin"
+    statement: |-
+      Nous sommes le 30/06/2026. Lucie Perrin a quitté l’entreprise le 31/05 : sa sortie est clôturée et la paie de mai est faite. Élodie Masson, dessinatrice-métreuse, entre le 15/06 en CDI à temps plein, 2 500,00 € par mois, classée TAM-N6E1 par la convention du bois (IDCC 3222) ; son taux de prélèvement à la source transmis est de 3,8 %.
+      Embauchez-la (fiche salariée, déclaration préalable à l’embauche simulée, registre unique du personnel, contrat de travail depuis le modèle) : sa période d’essai est de 2 mois, dans la limite de 3 que la convention fixe pour son niveau. Établissez ensuite la paie de juin, dont son premier bulletin, au prorata de son entrée.
+    date: '2026-06-30'
+    due_days: 14
+    level: guided
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.1, A4.2, A4.3]
+    tasks:
+      - { key: sortie, title: "Contrôler la sortie de Lucie Perrin", instruction: "Fiche de sortie du 31/05 et documents de fin de contrat : déjà clôturée, vérifiez-la.", check: declared }
+      - { key: embauche, title: "Embaucher Élodie Masson", instruction: "Fiche salariée, niveau de la convention, période d’essai, déclaration préalable à l’embauche, registre du personnel.", check: declared }
+      - { key: paie, title: "Établir la paie de juin", instruction: "Premier bulletin d’Élodie Masson au prorata, mois clos, écriture de paie passée.", check: declared }
+    setup:
+      - payroll_month: {month: '2026-04', elements: *april}
+      - exit: {number: S010, reason: resignation, notified_on: '2026-04-15', exit_on: '2026-05-31'}
+      - payroll_month:
+          month: '2026-05'
+          elements:
+            <<: *usual
+            S010: {rate: {'1010': '5'}, compensatory_leave: {hours: '70', days_taken: '12', days_acquired: '30', reference_gross: '29952.00'}}
+    answer: &hire
+      - hire: &masson
+          number: S012
+          last_name: Masson
+          first_name: Élodie
+          sex: F
+          birth_date: '1998-10-22'
+          birth_place: Feurs (42)
+          nir: '298104214740200'
+          street: 6 rue Fictive
+          postal_code: '42600'
+          city: Montbrison
+          withholding_rate: '3.8'
+          contract: {type: permanent, hired_on: '2026-06-15', hire_time: '08:00', trial: 2 mois}
+          terms:
+            - {from: '2026-06-15', job: Dessinatrice-métreuse (bureau d’études), level: TAM-N6E1, status: non_executive, time: full_time, salary: '2500.00'}
+      - payroll_month: {month: '2026-06', elements: *usual}
+    plays:
+      - { rank: 0, gestures: *hire, declare: [sortie, embauche, paie], submit: true }
+      - { rank: 1, gestures: [{hire: *masson}], declare: [sortie, embauche], submit: false }

@@ -8,6 +8,7 @@ use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
+use App\Entity\Payroll\Employee;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Repository\Mission\MissionProgressRepository;
@@ -31,7 +32,10 @@ use App\Service\Payroll\Exit\EmployeeExits;
 use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElementFields;
+use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\PayslipElementsRules;
+use App\Service\Payroll\Payslip\SickPayProposals;
+use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Payroll\Statement\PayrollEntries;
 use App\Service\Payroll\Statement\PayrollPosting;
 use App\Service\Payroll\Statement\PayrollStatementsReader;
@@ -52,6 +56,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * @phpstan-import-type DemoPayrollMission from DemoPayrollMissionFile
  * @phpstan-import-type PayrollGesture from DemoPayrollMissionFile
  * @phpstan-import-type PayrollMonth from DemoPayrollMissionFile
+ * @phpstan-import-type PayrollTerms from DemoPayrollMissionFile
  */
 final readonly class DemoPayrollMissions
 {
@@ -79,6 +84,7 @@ final readonly class DemoPayrollMissions
         private PayslipBook $book,
         private PayrollPosting $posting,
         private PayrollStatementsReader $statements,
+        private SickPayProposals $sickPay,
         #[Autowire('%kernel.project_dir%/fixtures/demo/payroll_missions.yaml')]
         private string $path,
     ) {
@@ -90,13 +96,28 @@ final readonly class DemoPayrollMissions
         return DemoPayrollMissionFile::read($this->path);
     }
 
+    /** Whether the mission of that key (the file's) is already given to the distribution. */
+    public function isGiven(Distribution $distribution, string $key): bool
+    {
+        $titles = array_map(static fn (array $row): string => $row['title'], array_filter($this->file()->missions, static fn (array $row): bool => $row['key'] === $key));
+        foreach ($this->assignmentRepository->findBy(['distribution' => $distribution]) as $assignment) {
+            if (\in_array($assignment->getMission()->getTitle(), $titles, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Gives each mission of the file to the distribution, in order (one already given is skipped); `$played` asks for
-     * its students' plays. Answers the missions.
+     * its students' plays; `$only` keeps the one mission of that key (one distribution each: the plays of two missions
+     * would meet on one dossier's payroll). A mission's `setup` is played in every dossier of the distribution before
+     * it is given. Answers the missions.
      *
      * @return list<Mission>
      */
-    public function give(Distribution $distribution, DemoPayrollMissionFile $file, bool $played, \DateTimeImmutable $now): array
+    public function give(Distribution $distribution, DemoPayrollMissionFile $file, bool $played, \DateTimeImmutable $now, ?string $only = null): array
     {
         $teacher = $distribution->getAuthor() ?? throw new \LogicException('A distribution of the demonstration has its author.');
         $template = $distribution->getTemplate() ?? throw new \LogicException('The distribution keeps its template.');
@@ -110,12 +131,21 @@ final readonly class DemoPayrollMissions
 
         $given = [];
         foreach ($file->missions as $row) {
+            if (null !== $only && $row['key'] !== $only) {
+                continue;
+            }
             $mission = $this->missionOf($template, $teacher, $row, $now);
             $given[] = $mission;
             if (null !== $this->assignmentRepository->findOneFor($mission, $distribution)) {
                 continue;
             }
             $this->distributions->moveDate($distribution, $row['date'], $teacher, $now, static fn (): bool => true);
+            foreach ([] === $row['setup'] ? [] : $dossiers as [$dossier]) {
+                $this->context->within($dossier, function () use ($dossier, $row, $teacher): void {
+                    $this->gestures($dossier, $row['setup'], $teacher);
+                    $this->entityManager->flush();
+                });
+            }
             $assignment = $this->assignments->give($mission, $distribution, $now->modify('+'.$row['dueDays'].' days'), $teacher, $now);
             $this->currentMission->reset();
             foreach ($played ? $row['plays'] : [] as $play) {
@@ -156,6 +186,7 @@ final readonly class DemoPayrollMissions
         foreach ($gestures as $gesture) {
             match ($gesture['kind']) {
                 'hire' => $this->hire($dossier, $gesture['drafts'], $assistance, $actor),
+                'terms' => $this->terms($dossier, $gesture, $actor),
                 'exit' => $this->leave($dossier, $gesture['number'], $gesture['draft'], $actor),
                 'payroll_month' => $this->month($dossier, $gesture, $assistance, $actor),
             };
@@ -184,6 +215,10 @@ final readonly class DemoPayrollMissions
         $copy = $this->answerKeys->play($mission, $teacher, $now);
         $this->dates->move($copy, $row['date'], $teacher, $now);
         $this->entityManager->flush();
+        if ([] !== $row['setup']) {
+            $this->context->within($copy, fn () => $this->gestures($copy, $row['setup'], $teacher));
+            $this->answerKeys->rebase($mission);
+        }
         $this->context->within($copy, fn () => $this->gestures($copy, $row['answer'], $teacher));
         $this->answerKeys->record($mission, $teacher, $now);
 
@@ -209,6 +244,23 @@ final readonly class DemoPayrollMissions
             }
             $this->entityManager->flush();
         }
+    }
+
+    /**
+     * A later row of the conditions, as the fiche saves it: the row in force on the day, its salary (and level) changed.
+     *
+     * @param PayrollTerms $row
+     */
+    private function terms(Dossier $dossier, array $row, User $actor): void
+    {
+        $employee = $this->employeeRepository->findOneByNumber($dossier, $row['number']) ?? throw $this->refused('terms '.$row['number'], ['number' => 'Aucun salarié ne porte ce matricule.']);
+        $draft = EmployeeDraft::of($employee, $employee->termsAt($row['from']));
+        $draft->termsFrom = $row['from']->format('Y-m-d');
+        $draft->baseSalary = $row['salary']->cents;
+        $draft->agreementLevel = $row['level'] ?? $draft->agreementLevel;
+        $fields = $this->employees->check($draft, $dossier, $employee)
+            ?? throw $this->refused('terms '.$row['number'], $draft->errors);
+        $this->employees->update($employee, $fields, $actor);
     }
 
     /** « Fin de contrat », saved (F10). */
@@ -259,11 +311,15 @@ final readonly class DemoPayrollMissions
             if (null === $read['elements']) {
                 throw $this->refused($where.' '.$number, $read['errors']);
             }
-            $calculation = $this->book->calculate($employee, $month, $read['elements'], $plan, new PayslipAdjustments($gesture['removed'][$number] ?? []));
+            $elements = $read['elements'];
+            if (\in_array($number, $gesture['propose'], true)) {
+                $elements = $this->proposed($employee, $month, $elements, $plan, $where.' '.$number);
+            }
+            $calculation = $this->book->calculate($employee, $month, $elements, $plan, new PayslipAdjustments($gesture['removed'][$number] ?? []));
             if (null !== $calculation['refusal']) {
                 throw $this->refused($where.' '.$number, ['calculation' => $calculation['refusal']]);
             }
-            $payslip = $this->book->record($employee, $month, $read['elements'], new PayslipAdjustments($gesture['removed'][$number] ?? []));
+            $payslip = $this->book->record($employee, $month, $elements, new PayslipAdjustments($gesture['removed'][$number] ?? []));
             $this->entityManager->flush();
             $refusal = $this->book->validate($payslip, $actor, $assistance);
             if (null !== $refusal) {
@@ -284,6 +340,30 @@ final readonly class DemoPayrollMissions
                 throw $this->refused($where, $check->errors);
             }
         }
+    }
+
+    /**
+     * « Proposer le maintien » of the « Absences » card, as PayslipsController answers it: the hours of the sick pay
+     * rubriques filled from the arrest the card carries, what was typed beside them (the IJSS) kept.
+     *
+     * @param list<PayrollItemSpec> $plan
+     */
+    private function proposed(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, array $plan, string $where): PayslipElements
+    {
+        if (null === $elements->sickLeave) {
+            throw $this->refused($where, ['sickLeave' => 'Le premier et le dernier jour de l’arrêt sont à saisir pour proposer le maintien.']);
+        }
+        try {
+            $proposal = $this->sickPay->propose($employee, $month, $elements->sickLeave);
+        } catch (\LogicException $error) {
+            throw $this->refused($where, ['sickLeave' => $error->getMessage()]);
+        }
+        $filled = SickPayProposals::hoursByCode($proposal['month'], $plan);
+        if ([] !== $filled['missing']) {
+            throw $this->refused($where, ['sickLeave' => 'Le plan de paie n’a pas de rubrique pour une période du maintien.']);
+        }
+
+        return $elements->withSickPayHours($filled['codes'], $filled['hours']);
     }
 
     /** @param array<array-key, string> $errors */

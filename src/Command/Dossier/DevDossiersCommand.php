@@ -30,6 +30,7 @@ use App\Service\Dossier\Distribution\Distributions;
 use App\Service\Mission\AnswerKey\DemoEInvoicingMissions;
 use App\Service\Mission\AnswerKey\DemoExams;
 use App\Service\Mission\AnswerKey\DemoMission;
+use App\Service\Mission\AnswerKey\DemoPayrollMissions;
 use App\Service\Mission\AnswerKey\DemoSageMission;
 use App\Service\Mission\AnswerKey\DemoSecondYearMissions;
 use App\Service\Mission\AnswerKey\DemoYearMissions;
@@ -53,7 +54,8 @@ use Symfony\Component\DependencyInjection\Attribute\When;
  * mission of lot 2 (DemoMission): its dossiers move to April, three students of a class play it - a
  * second-year class's, the two missions of lot 5 instead (DemoSecondYearMissions, review 5.8). A
  * first-year class also receives the template a second time, « Vasseur sur Sage », with the same
- * mission played on Sage (DemoSageMission, step 8.9). Last, a second-year class sits the two mock exams
+ * mission played on Sage (DemoSageMission, step 8.9), and once more per payroll mission of lot 9 (M4-A, M4-B,
+ * DemoPayrollMissions, step 9A.15: the months before each are played in every dossier). Last, a second-year class sits the two mock exams
  * of lot 6 (DemoExams, step 6.5a): an E42 finished, an E5 waiting for its start - their distributions
  * are the exams', never given a mission here.
  */
@@ -90,6 +92,7 @@ final class DevDossiersCommand extends Command
         private readonly DemoExams $exams,
         private readonly ExamSessionRepository $examSessions,
         private readonly DemoEInvoicingMissions $eInvoicingMissions,
+        private readonly DemoPayrollMissions $payrollMissions,
     ) {
         parent::__construct();
     }
@@ -125,12 +128,13 @@ final class DevDossiersCommand extends Command
         foreach ($this->classes->findByYear($year) as $class) {
             $author = $this->authorOf($class);
             foreach (null === $author ? [] : $this->distributionRepository->findByAuthor($author) as $distribution) {
-                if ($distribution->getTemplate() === $template && $distribution->getSchoolClass() === $class && null === $this->examSessions->findOneByDistribution($distribution)) {
+                if ($distribution->getTemplate() === $template && $distribution->getSchoolClass() === $class && null === $this->examSessions->findOneByDistribution($distribution) && !str_starts_with((string) $distribution->getLaunchKey(), 'demo-payroll-')) {
                     $this->giveMission($distribution, DistributionMode::Individual === $distribution->getMode(), $io);
                 }
             }
         }
         $made += $this->distributeSage($io);
+        $made += $this->distributePayroll($io);
         $made += $this->distributeYear($io);
         $made += $this->distributeEInvoicing($io);
         $this->sitExams($io);
@@ -264,6 +268,51 @@ final class DevDossiersCommand extends Command
             if (!$this->sageMission->isGiven($distribution)) {
                 $this->sageMission->give($distribution, $this->clock->now());
                 $io->writeln(\sprintf('  Mission « %s » donnée à %s (Vasseur sur Sage)', DemoSageMission::TITLE, $class->getName()));
+            }
+        }
+
+        return $made;
+    }
+
+    /**
+     * The payroll missions M4-A and M4-B (step 9A.15, `fixtures/demo/payroll_missions.yaml`): the template distributed to
+     * each first-year class once per mission - to every student enrolled, once (the launch key says it was made) - then
+     * the mission given to it, the months before it played in each dossier, and its first students' plays made. One
+     * distribution each: both play the payroll of the same months.
+     */
+    private function distributePayroll(SymfonyStyle $io): int
+    {
+        $year = $this->years->findCurrent() ?? throw new \LogicException('The current year exists.');
+        $classIds = array_map(static fn (SchoolClass $class): ?int => $class->getId(), array_filter($this->classes->findByYear($year), static fn (SchoolClass $class): bool => ClassLevel::First === $class->getLevel()));
+        $keys = array_values(array_filter(array_column($this->payrollMissions->file()->missions, 'key')));
+        $made = 0;
+        foreach ($classIds as $classId) {
+            foreach ($keys as $key) {
+                // Each mission given clears the entity manager: the class and the template are read again.
+                $class = $this->classes->find($classId);
+                $template = $this->installer->findTemplate();
+                $author = null === $class ? null : $this->authorOf($class);
+                if (null === $class || null === $template || null === $author) {
+                    continue;
+                }
+                $launchKey = 'demo-payroll-'.$key.'-'.$classId;
+                $distribution = $this->distributionRepository->findOneBy(['launchKey' => $launchKey]);
+                if (null === $distribution) {
+                    $students = array_map(static fn ($enrolment): int => $enrolment->getStudent()->getId() ?? 0, $this->enrolments->findByClass($class));
+                    if ([] === $students) {
+                        continue;
+                    }
+                    $plan = $this->planner->plan($template, $class, new DistributionChoices($students, DistributionMode::Individual, [], [], ''));
+                    $distribution = $this->distributions->launch($plan, $author, $this->clock->now(), $launchKey);
+                    $made += $this->distribute($distribution, $io);
+                }
+                // Making the copies may have cleared the entity manager: the distribution is read again.
+                $distribution = $this->distributionRepository->find($distribution->getId()) ?? throw new \LogicException('The distribution was just made.');
+                if (!$this->payrollMissions->isGiven($distribution, $key)) {
+                    foreach ($this->payrollMissions->give($distribution, $this->payrollMissions->file(), true, $this->clock->now(), $key) as $mission) {
+                        $io->writeln(\sprintf('  Mission « %s » donnée à %s', $mission->getTitle(), $class->getName()));
+                    }
+                }
             }
         }
 

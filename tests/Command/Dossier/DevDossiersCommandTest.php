@@ -77,27 +77,32 @@ final class DevDossiersCommandTest extends KernelTestCase
         $entityManager->persist(new TeacherClass($durand, $class, $at, null));
         $entityManager->flush();
         self::assertSame(0, $tester->execute([]));
-        // Each student's Menuiserie Vasseur, then a second one for « Avril sur Sage » (step 8.9).
-        self::assertStringContainsString('4 dossiers créés', $tester->getDisplay());
+        // Each student's Menuiserie Vasseur, then a second one for « Avril sur Sage » (step 8.9), then one for each payroll
+        // mission of lot 9 (M4-A and M4-B, step 9A.15).
+        self::assertStringContainsString('8 dossiers créés', $tester->getDisplay());
         self::assertStringContainsString('Mission « Avril sur Sage » donnée à BTS CG 1 (Vasseur sur Sage)', $tester->getDisplay());
+        self::assertStringContainsString('Mission « Octobre : heures supplémentaires et maladie » donnée à BTS CG 1', $tester->getDisplay());
+        self::assertStringContainsString('Mission « Embauche et premier bulletin » donnée à BTS CG 1', $tester->getDisplay());
         self::assertSame(0, $tester->execute([]));
         self::assertStringContainsString('Chaque étudiant placé a déjà son dossier', $tester->getDisplay());
         self::assertStringNotContainsString('donnée', $tester->getDisplay(), 'Run twice, it gives nothing again.');
 
         $manon = $entityManager->find(User::class, $manon->getId()) ?? throw new \LogicException('Manon exists.');
         $dossiers = self::getContainer()->get(DossierRepository::class)->findForStudent($manon);
-        self::assertCount(2, $dossiers);
+        self::assertCount(4, $dossiers);
         self::assertSame($year->getId(), $dossiers[0]->getSchoolYear()?->getId(), 'The install clears the entity manager: compared by id.');
         self::assertTrue($dossiers[0]->getSourceTemplate()?->isTemplate());
         $distributions = self::getContainer()->get(DistributionRepository::class)->findBy([], ['id' => 'ASC']);
-        self::assertCount(2, $distributions);
+        self::assertCount(4, $distributions);
+        self::assertSame(['demo-sage-'.$class->getId(), 'demo-payroll-october-'.$class->getId(), 'demo-payroll-hire-'.$class->getId()], array_map(static fn ($distribution): ?string => $distribution->getLaunchKey(), \array_slice($distributions, 1)));
         self::assertSame('prof.durand', $distributions[0]->getAuthor()?->getLogin(), 'The class’s teacher follows it.');
 
         // Review 2.12b: the mission of lot 2 (mission.yaml) given once, its answer key played - the
         // five invoices of April posted, the doublon set aside -, the dossier moved to 10/04/2026,
         // and the first student of the class handing it in after playing it well.
         $assignments = self::getContainer()->get(MissionAssignmentRepository::class)->findBy([], ['id' => 'ASC']);
-        self::assertCount(2, $assignments);
+        self::assertCount(4, $assignments);
+        self::assertSame(['Avril, de la pièce à l’écriture', 'Avril sur Sage', 'Octobre : heures supplémentaires et maladie', 'Embauche et premier bulletin'], array_map(static fn ($assignment): string => $assignment->getMission()->getTitle(), $assignments));
         self::assertSame('Avril, de la pièce à l’écriture', $assignments[0]->getMission()->getTitle());
         $answerKey = self::getContainer()->get(MissionAnswerKeyRepository::class)->findOneByMission($assignments[0]->getMission());
         self::assertTrue($answerKey?->isRecorded());
