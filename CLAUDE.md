@@ -1942,6 +1942,12 @@ Reach for these rather than re-implement them; each has its test.
   the fiche lists each category's period, the contract PDF names the agreement, the level and the renewal; `AgreementNotice`
   proposes the notice of the exit tab with its origin (dismissal: the longer of the agreement's and `LegalNotice`'s, the law's
   on a tie; resignation: the agreement's alone; none for a misconduct). A proposal, never a stored value.
+  **Indemnities** (step 9A.11): `AgreementSeverance` (pure) gives the agreement's dismissal (bands, cap, right at the
+  notification, amount at the notice's end, the reference salary entered for the law's), voluntary retirement (last
+  threshold) and mise à la retraite (`legal_dismissal`); `PayslipSeverance` pays the higher, the law's on a tie, and
+  that amount is its `floor` - what a dismissal pays, the least a conventional termination or a mise à la retraite may
+  agree, and the « montant conventionnel » of every exemption limit; the explanation shows both and cites the clause
+  when it wins (`sourceIn()`).
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'
   (`teacher/_settings_tabs.html.twig`). The list is a millésime (every version applying on a day of

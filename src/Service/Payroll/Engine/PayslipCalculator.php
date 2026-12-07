@@ -546,15 +546,16 @@ final class PayslipCalculator
         if (null === $severance || $severance->base !== $spec->base || $severance->socialExempt->isZero()) {
             return null;
         }
-        $agreed = PayrollBase::Dismissal !== $spec->base && !$severance->amount->equals($severance->legal);
-        $whole = ($agreed ? 'Indemnité convenue : '.FrenchFormat::amountInEuros($severance->amount).', au moins l’indemnité légale ('.FrenchFormat::amountInEuros($severance->legal).')' : 'Indemnité légale : '.FrenchFormat::amountInEuros($severance->amount));
+        $agreed = PayrollBase::Dismissal !== $spec->base && !$severance->amount->equals($severance->floor);
+        $named = null === $severance->clauseKey ? 'légale' : 'conventionnelle';
+        $whole = ($agreed ? 'Indemnité convenue : '.FrenchFormat::amountInEuros($severance->amount).', au moins l’indemnité '.$named.' ('.FrenchFormat::amountInEuros($severance->floor).')' : 'Indemnité '.$named.' : '.FrenchFormat::amountInEuros($severance->amount));
         $split = $severance->subjectPart()->isZero() ? '' : \sprintf(' ; part exonérée de cotisations %s, le reste (%s) au brut', FrenchFormat::amountInEuros($severance->socialExempt), FrenchFormat::amountInEuros($severance->subjectPart()));
 
         return self::row($spec, null, null, null, null, $severance->socialExempt, new PayslipExplanation(
             $whole.$split,
             $severance->legalText,
             'Sans taux : versée hors du brut pour sa part exonérée de cotisations ; son régime est dans les notes.',
-            PayslipSeverance::source($input, $spec->base),
+            $severance->sourceIn($input),
             $severance->notes,
         ));
     }
@@ -585,7 +586,7 @@ final class PayslipCalculator
             $formula,
             $severance->legalText,
             'Sans taux : soumise aux cotisations comme un salaire ; la CSG et la CRDS sans abattement, sur leur rubrique.',
-            PayslipSeverance::source($input, $severance->base),
+            $severance->sourceIn($input),
             $severance->notes,
         ));
     }

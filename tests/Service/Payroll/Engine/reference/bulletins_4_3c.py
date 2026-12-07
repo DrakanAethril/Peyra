@@ -77,6 +77,18 @@ Règles de 9A.7 (prime de vacances et jour férié travaillé de l'IDCC 3222), r
 - jour férié travaillé (art. 25) : heures travaillées × taux horaire habituel majoré de 100 % (la majoration seule, le
   salaire mensualisé payant déjà ces heures), taux à 4 décimales.
 
+Règles de 9A.11 (indemnités de licenciement et de retraite de l'IDCC 3222), reprises des textes et non du moteur (cas 43
+à 47) :
+- licenciement (art. 50, version du 19/01/2017) : 8 mois d'ancienneté ; 1/5 de mois de salaire par année jusqu'à 10 ans,
+  1/3 de la 11e à la 20e, 1/2 au-delà, tranche par tranche, les mois complets au prorata (comme la loi), plafond de 12
+  mois ; salaire de référence le plus favorable du douzième des douze derniers mois et du tiers des trois derniers (celui
+  de la loi) ; la plus forte de l'indemnité légale et de la conventionnelle est versée, et c'est elle qui borne les
+  exonérations (CGI 80 duodecies 3° b, CSS L136-1-1 III 5° : « le montant prévu par la convention collective de branche
+  [...] ou, à défaut, par la loi ») ;
+- départ volontaire à la retraite (art. 51) : 1 mois après 10 ans, 1,5 après 15, 2,5 après 20, 4 après 30 (dernier seuil
+  atteint), contre 1/2, 1, 1,5, 2 de la loi : la plus forte, soumise et imposable en totalité ;
+- mise à la retraite (art. 52) : l'indemnité légale de licenciement, la même que sans convention.
+
 Règle de 4.8b (maintien de salaire aux deux tiers), reprise de la source et non du moteur (cas 30 à 32) :
 - après les jours à 90 %, les trente suivants à « deux tiers de cette même rémunération » (code du travail D1226-1 2°,
   lu sur Légifrance) : heures maintenues × (taux horaire × 2 ÷ 3 exactement, 4 décimales), arrondi au centime, moins les
@@ -394,6 +406,18 @@ def legal_indemnity(reference, hired, last_day, notified=None):
     return r2(D(amount.numerator) / D(amount.denominator)), months
 
 
+def conventional_3222(reference, hired, last_day, notified=None):
+    """Indemnité conventionnelle de licenciement de l'IDCC 3222 (art. 50) : 8 mois d'ancienneté à la notification ;
+    1/5 de mois par année jusqu'à 10 ans, 1/3 de 10 à 20 ans, 1/2 au-delà, tranche par tranche, les mois complets
+    d'une année incomplète au prorata ; au plus 12 mois de salaire ; arrondie une fois au centime."""
+    if months_between(hired, notified or last_day) < 8:
+        return D(0)
+    years = Fraction(months_between(hired, last_day + timedelta(days=1)), 12)
+    months = min(years, 10) * Fraction(1, 5) + min(max(years - 10, 0), 10) * Fraction(1, 3) + max(years - 20, 0) * Fraction(1, 2)
+    amount = Fraction(str(reference)) * min(months, 12)
+    return r2(D(amount.numerator) / D(amount.denominator))
+
+
 def damages(salary, last_day, term):
     """Dommages-intérêts L1243-4 : salaires du lendemain du dernier jour au terme, mois entiers ou jours calendaires."""
     total, day = D(0), last_day + timedelta(days=1)
@@ -411,9 +435,13 @@ def indemnity(year, sev, salary):
     imposable, assiette CSG, lignes de CSG/CRDS et de contribution patronale."""
     P = PASS[year]
     kind = sev['kind']
+    # 9A.11 : sous l'IDCC 3222, la plus forte de la légale et de la conventionnelle, qui borne aussi les exonérations.
+    agreement = sev.get('agreement') == '3222'
     if kind == 'departure':
         years = months_between(sev['hired'], sev['last_day'] + timedelta(days=1)) // 12
         months = D('2') if years >= 30 else D('1.5') if years >= 20 else D('1') if years >= 15 else D('0.5') if years >= 10 else D(0)
+        if agreement:
+            months = max(months, D('4') if years >= 30 else D('2.5') if years >= 20 else D('1.5') if years >= 15 else D('1') if years >= 10 else D(0))
         amount = legal = r2(D(sev['reference']) * months)
         tax_exempt = social_exempt = D(0)
     elif kind == 'damages':
@@ -421,6 +449,8 @@ def indemnity(year, sev, salary):
         tax_exempt = social_exempt = D(0)
     else:
         legal, _ = legal_indemnity(D(sev['reference']), sev['hired'], sev['last_day'], sev.get('notified'))
+        if agreement and kind != 'mr':   # la mise à la retraite de 3222 (art. 52) est l'indemnité légale de licenciement
+            legal = max(legal, conventional_3222(D(sev['reference']), sev['hired'], sev['last_day'], sev.get('notified')))
         amount = D(sev['agreed']) if sev.get('agreed') else legal
         cap = 5 if kind == 'mr' else 6
         limit = amount if amount <= legal else min(amount, max(legal, min(max(2 * D(sev['previous_year_gross']), r2(amount / 2)), cap * P)))
@@ -726,3 +756,34 @@ if __name__ == '__main__':
     p40, ref40, net40, cut40 = capped(dict(year=2026, salary='1868.00', agreement_seniority='36.44', pas='0.5', days_in_month='31',
                                            sick_hours='56', agreement_sick=[('1221', '35', '100', '214.90')]))
     print('== Fournier octobre 2026, plafond : net', p40['before_tax'], '+ IJSS nettes', net40, '≤ référence', ref40['before_tax'], '; retiré', cut40)
+
+    # --- 9A.11 : indemnités de licenciement et de retraite (IDCC 3222, art. 50 à 52) --------------------------
+    # 43. Licenciement à 15 ans, septembre 2026 : embauche le 01/10/2011, notifié le 15/07, dernier jour le 30/09 (180 mois) ;
+    #     2 600,00 et 2 600,00 de référence ; légale 2 600 × (10/4 + 5/3) contre conventionnelle 2 600 × (10/5 + 5/3) :
+    #     la légale l'emporte ; PAS 6,0 %.
+    print('== 15 ans : légale', legal_indemnity(D('2600'), date(2011, 10, 1), date(2026, 9, 30), date(2026, 7, 15)),
+          'conventionnelle', conventional_3222(D('2600'), date(2011, 10, 1), date(2026, 9, 30), date(2026, 7, 15)))
+    show('3222, licenciement à 15 ans, septembre 2026', dict(year=2026, salary='2600.00', pas='6.0', severance=dict(
+        kind='dismissal', agreement='3222', reference='2600.00', hired=date(2011, 10, 1), last_day=date(2026, 9, 30),
+        notified=date(2026, 7, 15))), ['1510', '2830', '2900'])
+    # 44. Le même embauché le 01/10/2001 (25 ans, 300 mois) : légale 2 600 × (10/4 + 15/3) contre conventionnelle
+    #     2 600 × (10/5 + 10/3 + 5/2) : la conventionnelle l'emporte, exonérée en totalité (elle borne les exonérations).
+    print('== 25 ans : légale', legal_indemnity(D('2600'), date(2001, 10, 1), date(2026, 9, 30), date(2026, 7, 15)),
+          'conventionnelle', conventional_3222(D('2600'), date(2001, 10, 1), date(2026, 9, 30), date(2026, 7, 15)))
+    show('3222, licenciement à 25 ans, septembre 2026', dict(year=2026, salary='2600.00', pas='6.0', severance=dict(
+        kind='dismissal', agreement='3222', reference='2600.00', hired=date(2001, 10, 1), last_day=date(2026, 9, 30),
+        notified=date(2026, 7, 15))), ['1510', '2830', '2900'])
+    # 45. Embauché le 01/10/1991 (35 ans) : 10/5 + 10/3 + 15/2 = 12,83 mois, plafonnés à 12 ; légale 10/4 + 25/3 = 10,83.
+    print('== 35 ans : légale', legal_indemnity(D('2600'), date(1991, 10, 1), date(2026, 9, 30), date(2026, 7, 15)),
+          'conventionnelle', conventional_3222(D('2600'), date(1991, 10, 1), date(2026, 9, 30), date(2026, 7, 15)))
+    show('3222, licenciement à 35 ans, plafond, septembre 2026', dict(year=2026, salary='2600.00', pas='6.0', severance=dict(
+        kind='dismissal', agreement='3222', reference='2600.00', hired=date(1991, 10, 1), last_day=date(2026, 9, 30),
+        notified=date(2026, 7, 15))), ['1510', '2830', '2900'])
+    # 46. Départ volontaire à la retraite à 20 ans, juin 2026 : embauche le 01/07/2006, dernier jour le 30/06/2026, 2 800,00 ;
+    #     2,5 mois conventionnels (art. 51) contre 1,5 légal ; soumise et imposable en totalité ; PAS 3,5 %.
+    show('3222, départ à la retraite à 20 ans, juin 2026', dict(year=2026, salary='2800.00', pas='3.5', severance=dict(
+        kind='departure', agreement='3222', reference='2800.00', hired=date(2006, 7, 1), last_day=date(2026, 6, 30))),
+         ['1520', '2800', '2830', '2900'])
+    # 47. Mise à la retraite sous 3222 (art. 52 : l'indemnité légale de licenciement) : le cas 28, inchangé.
+    show('3222, mise à la retraite, septembre 2026', dict(year=2026, salary='3200.00', pas='5.3', severance=dict(
+        kind='mr', agreement='3222', reference='3200.00', hired=date(1996, 1, 1), last_day=date(2026, 9, 30))), ['2830', '2710', '2900'])
