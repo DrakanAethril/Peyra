@@ -1948,6 +1948,11 @@ Reach for these rather than re-implement them; each has its test.
   that amount is its `floor` - what a dismissal pays, the least a conventional termination or a mise à la retraite may
   agree, and the « montant conventionnel » of every exemption limit; the explanation shows both and cites the clause
   when it wins (`sourceIn()`).
+  **Settings and correction** (step 9A.12): a trial beyond the agreement is refused at G and B, saved with a warning on the
+  fiche at A (`Assistance::refusesAgreementFaults()` / `signalsAgreementFaults()`), silent at 0. The answer key records, as
+  for e-invoicing, the employees its copy changed (`MissionAnswerKey::$payroll` against `$payrollBaseline`, read by
+  `EmployeeFacts`): level, trial, exit (notified, last day), indemnity of the validated exit payslip; `PayrollComparator`
+  (pure) compares them - level exactly, the employee by matricule else name - on the teacher's copy screen (« Paie »).
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'
   (`teacher/_settings_tabs.html.twig`). The list is a millésime (every version applying on a day of

@@ -64,8 +64,11 @@ final readonly class EmployeeSheet
     }
 
     /** What may be saved, or null with the draft's errors filled. A new employee's terms start on the day of hire. */
-    /** With $hiringFields, the DPAE's fields are required (the assistance level, Assistance::requiresHiringDeclarationFields()). */
-    public function check(EmployeeDraft $draft, Dossier $dossier, ?Employee $employee = null, bool $hiringFields = false): ?EmployeeFields
+    /**
+     * With $hiringFields, the DPAE's fields are required (the assistance level, Assistance::requiresHiringDeclarationFields());
+     * with $agreementFaults, a trial period beyond the agreement's is refused (Assistance::refusesAgreementFaults()).
+     */
+    public function check(EmployeeDraft $draft, Dossier $dossier, ?Employee $employee = null, bool $hiringFields = false, bool $agreementFaults = true): ?EmployeeFields
     {
         $first = null === $employee ? null : $employee->getTerms()[0];
         if (null === $employee || ($first?->getEffectiveFrom()->format('Y-m-d') === $draft->termsFrom)) {
@@ -83,7 +86,7 @@ final readonly class EmployeeSheet
             $hiringFields,
             $this->establishments->findOfDossier($dossier)?->getAgreement(),
         );
-        if (null !== $fields && null !== ($fault = $this->trialPeriodFault($dossier, $fields))) {
+        if (null !== $fields && $agreementFaults && null !== ($fault = $this->trialPeriodFault($dossier, $fields->agreementLevel, $fields->trialPeriod, $fields->contractType, $fields->hiredOn))) {
             $draft->errors['trialPeriod'] = $fault;
 
             return null;
@@ -106,16 +109,25 @@ final readonly class EmployeeSheet
      * The agreement's trial period (lot 9, step 9A.10) bounds what an open-ended contract writes for the category of
      * the level: a longer one is refused. Nothing without an agreement, a level, a period or a clause in force.
      */
-    private function trialPeriodFault(Dossier $dossier, EmployeeFields $fields): ?string
+    private function trialPeriodFault(Dossier $dossier, ?string $level, ?string $trialPeriod, ContractType $contractType, \DateTimeImmutable $hiredOn): ?string
     {
         $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
-        $category = null === $agreement ? null : AgreementLevelChoices::categoryOf($agreement, $fields->agreementLevel);
-        if (null === $agreement || null === $category || null === $fields->trialPeriod || ContractType::Permanent !== $fields->contractType) {
+        $category = null === $agreement ? null : AgreementLevelChoices::categoryOf($agreement, $level);
+        if (null === $agreement || null === $category || null === $trialPeriod || ContractType::Permanent !== $contractType) {
             return null;
         }
-        $clause = AgreementTerms::at($agreement, $this->regulatory->at($fields->hiredOn))->trialPeriod();
+        $clause = AgreementTerms::at($agreement, $this->regulatory->at($hiredOn))->trialPeriod();
 
-        return null === $clause ? null : AgreementTrialPeriod::fault($clause, $category->code, $category->label, $fields->trialPeriod, $fields->hiredOn);
+        return null === $clause ? null : AgreementTrialPeriod::fault($clause, $category->code, $category->label, $trialPeriod, $hiredOn);
+    }
+
+    /**
+     * What the fiche says of a trial period saved beyond the agreement's (step 9A.12, at a level that does not refuse it):
+     * the same sentence as the refusal, read on the contract and the terms in force at the dossier's date.
+     */
+    public function trialPeriodWarning(Dossier $dossier, Employee $employee): ?string
+    {
+        return $this->trialPeriodFault($dossier, $employee->termsAt($dossier->getDossierDate())->getAgreementLevel(), $employee->getTrialPeriod(), $employee->getContractType(), $employee->getHiredOn());
     }
 
     /**

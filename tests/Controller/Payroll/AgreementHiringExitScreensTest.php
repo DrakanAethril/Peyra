@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\SchoolYear;
 use App\Entity\Identity\User;
 use App\Entity\Payroll\PayrollEstablishment;
+use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Dossier\DossierKind;
 use App\Repository\Identity\SchoolYearRepository;
 use App\Repository\Payroll\CollectiveAgreementRepository;
@@ -60,6 +61,39 @@ final class AgreementHiringExitScreensTest extends WebTestCase
             $draft->trialPeriod = '2 mois';
             self::assertNotNull($sheet->check($draft, $dossier, $employee));
         });
+    }
+
+    /**
+     * The fiche as the mission's assistance level says (step 9A.12; conception § 16.5): article 14 limits an ouvrier's
+     * trial to 2 months. « Contrôles bloquants » refuses 3 months; « Avertissements » saves them and says so on the
+     * fiche; « Aucun filet » saves them without a word.
+     */
+    public function testATooLongTrialFollowsTheAssistanceLevel(): void
+    {
+        [$client, $dossier] = $this->school();
+        $ines = $this->account($client, 'ines.morel');
+        \assert($ines instanceof User);
+        $limit = 'La convention limite l’essai des ouvriers et employés à 2 mois, renouvelable une fois (1 mois au plus) ; cette durée le dépasse.';
+
+        $this->level($client, $ines, AssistanceLevel::Blocking);
+        $form = $client->request('GET', $this->url($dossier, '/payroll/employees/S010'))->filter('#employee-form')->form();
+        $form['trialPeriod'] = '3 mois';
+        [$form['birthPlace'], $form['hireTime']] = ['Montbrison (42)', '08:00'];
+        $crawler = $client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString($limit, $crawler->filter('main')->text());
+
+        $this->level($client, $ines, AssistanceLevel::Warnings);
+        $form = $client->request('GET', $this->url($dossier, '/payroll/employees/S010'))->filter('#employee-form')->form();
+        $form['trialPeriod'] = '3 mois';
+        $client->submit($form);
+        self::assertResponseRedirects();
+        $text = $client->followRedirect()->filter('main')->text();
+        self::assertStringContainsString('Période d’essai : '.$limit, $text);
+
+        $this->level($client, $ines, AssistanceLevel::None);
+        $text = $client->request('GET', $this->url($dossier, '/payroll/employees/S010'))->filter('main')->text();
+        self::assertStringNotContainsString('Période d’essai : '.$limit, $text, 'Aucun filet : rien n’est signalé.');
     }
 
     public function testTheContractNamesTheAgreementTheLevelAndTheRenewal(): void
@@ -145,6 +179,13 @@ final class AgreementHiringExitScreensTest extends WebTestCase
         });
 
         return [$client, $dossier];
+    }
+
+    private function level(KernelBrowser $client, User $user, AssistanceLevel $level): void
+    {
+        $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
+        ($entityManager->find(User::class, $user->getId()) ?? throw new \LogicException('The student.'))->setAssistanceLevel($level);
+        $entityManager->flush();
     }
 
     private function url(Dossier $dossier, string $path): string

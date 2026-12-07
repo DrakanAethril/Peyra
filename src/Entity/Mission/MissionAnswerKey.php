@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Repository\Mission\MissionAnswerKeyRepository;
 use App\Service\EInvoicing\EInvoicingFacts;
+use App\Service\Payroll\Employee\EmployeeFacts;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -38,6 +39,9 @@ use Doctrine\ORM\Mapping as ORM;
  *   the buyer's answers it gave to the invoices it received (number, seller, answer, motive of a refusal), the
  *   e-reporting periods it filed and had accepted (period, lines) -, as EInvoicingFacts reads them; null when
  *   recorded before that step.
+ * - `payroll` (lot 9, step 9A.12): the employees whose level, trial period, exit or indemnity of the last payslip the
+ *   copy changed since it was made (`payrollBaseline`, the same reading then), each field it did not change null, as
+ *   EmployeeFacts reads them; null when recorded before that step.
  * - Tolerances: `equivalentAccounts` (groups of account numbers accepted for one another) and
  *   `dateWindowDays` (an entry dated that many days before or after the expected date still matches).
  *
@@ -45,6 +49,7 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * @phpstan-import-type Facts from EInvoicingFacts
  * @phpstan-import-type FactKeys from EInvoicingFacts
+ * @phpstan-import-type EmployeeFact from EmployeeFacts
  *
  * @phpstan-type ExpectedEntry array{fingerprint: string, journal: string, date: string, document: string, label: string, state: string, lines: list<ExpectedLine>}
  * @phpstan-type ExpectedPiece array{number: string, type: string, duplicate: bool, thirdParty: ?string, state: string, entry: ?int}
@@ -93,6 +98,14 @@ class MissionAnswerKey
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $einvoicing = null;
 
+    /** @var list<EmployeeFact>|null the copy's employees when it was made; null when played before step 9A.12 */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $payrollBaseline = null;
+
+    /** @var list<EmployeeFact>|null */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $payroll = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $recordedAt = null;
 
@@ -111,15 +124,17 @@ class MissionAnswerKey
     private \DateTimeImmutable $createdAt;
 
     /**
-     * @param list<string> $baseline
-     * @param FactKeys     $einvoicingBaseline
+     * @param list<string>       $baseline
+     * @param FactKeys           $einvoicingBaseline
+     * @param list<EmployeeFact> $payrollBaseline
      */
-    public function __construct(Mission $mission, Dossier $dossier, array $baseline, array $einvoicingBaseline, \DateTimeImmutable $createdAt)
+    public function __construct(Mission $mission, Dossier $dossier, array $baseline, array $einvoicingBaseline, array $payrollBaseline, \DateTimeImmutable $createdAt)
     {
         $this->mission = $mission;
         $this->dossier = $dossier;
         $this->baseline = $baseline;
         $this->einvoicingBaseline = $einvoicingBaseline;
+        $this->payrollBaseline = $payrollBaseline;
         $this->createdAt = $createdAt;
     }
 
@@ -174,6 +189,18 @@ class MissionAnswerKey
         return $this->einvoicing;
     }
 
+    /** @return list<EmployeeFact>|null the copy's employees when it was made; null when played before step 9A.12 (nothing is then compared) */
+    public function getPayrollBaseline(): ?array
+    {
+        return $this->payrollBaseline;
+    }
+
+    /** @return list<EmployeeFact>|null what the answer key expects of the employees; null when recorded before step 9A.12 */
+    public function getPayroll(): ?array
+    {
+        return $this->payroll;
+    }
+
     public function isRecorded(): bool
     {
         return null !== $this->recordedAt;
@@ -206,14 +233,16 @@ class MissionAnswerKey
     }
 
     /**
-     * @param list<string> $baseline
-     * @param FactKeys     $einvoicingBaseline
+     * @param list<string>       $baseline
+     * @param FactKeys           $einvoicingBaseline
+     * @param list<EmployeeFact> $payrollBaseline
      */
-    public function playIn(Dossier $dossier, array $baseline, array $einvoicingBaseline): void
+    public function playIn(Dossier $dossier, array $baseline, array $einvoicingBaseline, array $payrollBaseline): void
     {
         $this->dossier = $dossier;
         $this->baseline = $baseline;
         $this->einvoicingBaseline = $einvoicingBaseline;
+        $this->payrollBaseline = $payrollBaseline;
     }
 
     /**
@@ -221,13 +250,15 @@ class MissionAnswerKey
      * @param list<ExpectedPiece>   $pieces
      * @param array<string, string> $queries    by task key
      * @param Facts                 $einvoicing
+     * @param list<EmployeeFact>    $payroll
      */
-    public function record(array $entries, array $pieces, array $queries, array $einvoicing, User $by, \DateTimeImmutable $at): void
+    public function record(array $entries, array $pieces, array $queries, array $einvoicing, array $payroll, User $by, \DateTimeImmutable $at): void
     {
         $this->entries = $entries;
         $this->pieces = $pieces;
         $this->queries = $queries;
         $this->einvoicing = $einvoicing;
+        $this->payroll = $payroll;
         $this->recordedBy = $by;
         $this->recordedAt = $at;
     }

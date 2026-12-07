@@ -13,7 +13,8 @@ use App\Enum\Mission\PositioningLevel;
  * without an answer key), the level the tool proposes, what the teacher decided, and its gaps in
  * words, each with the signature that makes two students' gaps the same error. Its electronic
  * invoicing compared (step 6.3j2, null when the answer key expects nothing there) weighs on the
- * activities of P1 and P3 the mission aims at: their level is proposed apart (`proposals`).
+ * activities of P1 and P3 the mission aims at: their level is proposed apart (`proposals`). Its payroll compared (step
+ * 9A.12, null when the answer key carries no level, trial period, notice nor indemnity) adds its gaps to the others.
  */
 final readonly class CorrectionCopy
 {
@@ -30,6 +31,7 @@ final readonly class CorrectionCopy
         public array $gaps,
         public ?EInvoicingComparison $einvoicing = null,
         public array $proposals = [],
+        public ?PayrollComparison $payroll = null,
     ) {
     }
 

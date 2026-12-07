@@ -25,7 +25,7 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * The compared correction of a mission given to a distribution (step 2.11b; maquette 7,
  * design-ux.md § 4.10 points 5 to 8): every copy compared with the answer key (DossierCorrections, and
- * EInvoicingCorrections for the simulated platform, step 6.3j2),
+ * EInvoicingCorrections for the simulated platform, step 6.3j2, PayrollCorrections for the employees, step 9A.12),
  * the positioning proposed (PositioningProposal) and what the teacher decided - the only thing kept
  * (MissionAssessment) -, the entries side by side for the copy screen (EntryDiff), and the
  * publication, from which each student reads their own gaps (StudentCorrection). Part of the answer
@@ -49,6 +49,7 @@ final readonly class MissionCorrections
         private AuditTrail $auditTrail,
         private ExamLocks $exams,
         private EInvoicingCorrections $einvoicing,
+        private PayrollCorrections $payroll,
     ) {
     }
 
@@ -67,6 +68,10 @@ final readonly class MissionCorrections
             foreach ($einvoicing->gaps ?? [] as $gap) {
                 $gaps[] = ['signature' => $gap->signature(), 'text' => GapSentences::einvoicing($gap)];
             }
+            $payroll = null === $comparison ? null : $this->payroll->compare($assignment, $row->dossier);
+            foreach ($payroll->gaps ?? [] as $gap) {
+                $gaps[] = ['signature' => $gap->signature(), 'text' => $gap->sentence()];
+            }
             $proposals = [];
             if (null !== $comparison && null !== $einvoicing) {
                 $level = PositioningProposal::withEInvoicing($comparison, $einvoicing);
@@ -83,6 +88,7 @@ final readonly class MissionCorrections
                 $gaps,
                 $einvoicing,
                 $proposals,
+                $payroll,
             );
         }
 
