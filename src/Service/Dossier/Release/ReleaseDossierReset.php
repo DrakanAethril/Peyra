@@ -24,6 +24,7 @@ use App\Service\Dossier\Library\TemplateDeletion;
 use App\Service\Exam\ExamLocks;
 use App\Service\Exam\ExamSessions;
 use App\Service\Regulatory\RegulatorySync;
+use App\Service\Shared\ReleaseTasks;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -39,8 +40,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * restore point's copy no point names, through `DossierEraser::deleteDossier()`; the demonstration's templates
  * through `TemplateDeletion`, then `DemoInstaller` like `app:demo:install`. Accounts, classes, years, the
  * teachers' templates, their missions and answer keys stay; so does the audit trail, which outlives its
- * dossiers. No door deletes a mission: those played on a demonstration template stay, without their template,
- * as after any template deleted.
+ * dossiers. The missions played on a demonstration template stay, without their template, as after any template
+ * deleted: the release task of step 10.P deletes them (OrphanMissionDeletion).
  *
  * Run once: a `ReleaseTask` row says it began, then that it was done. A run that failed is taken up again by
  * the next, each part asking afresh what is left; the installation is not one transaction, so a resumed run
@@ -62,12 +63,13 @@ final readonly class ReleaseDossierReset
         private TemplateDeletion $templateDeletion,
         private DemoInstaller $demo,
         private RegulatorySync $regulatory,
+        private ReleaseTasks $tasks,
     ) {
     }
 
     public function task(): ?ReleaseTask
     {
-        return $this->entityManager->getRepository(ReleaseTask::class)->findOneBy(['name' => self::TASK]);
+        return $this->tasks->find(self::TASK);
     }
 
     /**
@@ -109,16 +111,10 @@ final readonly class ReleaseDossierReset
      */
     public function run(string $actor, \DateTimeImmutable $now): ?array
     {
-        $task = $this->task();
-        if ($task?->isDone()) {
+        if ($this->task()?->isDone()) {
             return null;
         }
-        if (null === $task) {
-            $task = new ReleaseTask(self::TASK, $now);
-            $this->entityManager->persist($task);
-            $this->entityManager->flush();
-        }
-        $taskId = $task->getId();
+        $taskId = $this->tasks->begin(self::TASK, $now);
         $inventory = $this->inventory();
 
         $this->examLocks->liftedForReleaseReset(function () use ($actor): void {
@@ -139,9 +135,7 @@ final readonly class ReleaseDossierReset
         $this->demo->installYearTemplate(self::DEMO_ACTOR, $now);
 
         $this->entityManager->clear();
-        $task = $this->entityManager->find(ReleaseTask::class, $taskId) ?? throw new \LogicException('The task was saved.');
-        $task->markDone($now, implode("\n", array_map(static fn (string $label, int $count): string => $label.' : '.$count, array_keys($inventory), $inventory)));
-        $this->entityManager->flush();
+        $this->tasks->finish($taskId, $now, implode("\n", array_map(static fn (string $label, int $count): string => $label.' : '.$count, array_keys($inventory), $inventory)));
 
         return $inventory;
     }
