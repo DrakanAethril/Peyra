@@ -19,7 +19,7 @@ use App\Service\Accounting\Ledger\LedgerReader;
 use App\Service\Closing\Statements\FinancialStatementsReader;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
-use App\Service\Mission\AnswerKey\DemoYearMissions;
+use App\Service\Mission\AnswerKey\AnswerGestures;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
@@ -57,7 +57,7 @@ final class DemoYearTemplateTest extends KernelTestCase
     public function testTheWholeExerciseHoldsTogether(): void
     {
         self::assertSame('2026-12-31', $this->dossier->getDossierDate()->format('Y-m-d'));
-        self::assertSame(DemoInstaller::YEAR_TITLE, $this->dossier->getLibraryTitle());
+        self::assertSame('Vasseur, exercice 2026', $this->dossier->getLibraryTitle());
         self::assertSame(TemplateLevel::Second, $this->dossier->getLibraryLevel());
         self::assertNotSame($this->dossier, self::getContainer()->get(DemoInstaller::class)->findTemplate(), 'Le premier trimestre est un autre modèle.');
 
@@ -117,7 +117,7 @@ final class DemoYearTemplateTest extends KernelTestCase
         $entityManager->persist($teacher);
         $entityManager->flush();
         self::getContainer()->get(DossierContext::class)->within($this->dossier, function () use ($teacher): void {
-            self::getContainer()->get(DemoYearMissions::class)->gestures($this->dossier, ['dotations', 'inventory', 'corporate_tax', 'validate'], $teacher, new \DateTimeImmutable('2026-11-29 08:10'));
+            self::getContainer()->get(AnswerGestures::class)->play($this->dossier, ['dotations', 'inventory', 'corporate_tax', 'validate'], $teacher, new \DateTimeImmutable('2026-11-29 08:10'), 'year_missions.yaml');
 
             $reading = self::getContainer()->get(FinancialStatementsReader::class)->read($this->dossier, EntryScope::Validated);
             self::assertTrue($reading->report()->isBalanced(), 'Le bilan s’équilibre après inventaire.');

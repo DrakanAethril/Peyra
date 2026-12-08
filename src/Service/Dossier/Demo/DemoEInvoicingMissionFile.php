@@ -39,17 +39,22 @@ final readonly class DemoEInvoicingMissionFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
         $list = \is_array($data) ? ($data['missions'] ?? null) : null;
         $invoice = \is_array($data) ? ($data['invoice'] ?? null) : null;
         if (!\is_array($list) || !array_is_list($list) || !\is_array($invoice)) {
-            throw new \InvalidArgumentException($path.' : « invoice » et une liste « missions » sont attendus.');
+            throw new \InvalidArgumentException($origin.' : « invoice » et une liste « missions » sont attendus.');
         }
         $invoiceRow = [];
         foreach (['customer', 'designation', 'article', 'unit', 'quantity', 'price', 'rate', 'journal', 'method'] as $field) {
             $invoiceRow[$field] = self::text($invoice[$field] ?? null);
             if ('' === $invoiceRow[$field]) {
-                throw new \InvalidArgumentException($path.' : invoice.'.$field.' : un texte est attendu.');
+                throw new \InvalidArgumentException($origin.' : invoice.'.$field.' : un texte est attendu.');
             }
         }
         $missions = [];

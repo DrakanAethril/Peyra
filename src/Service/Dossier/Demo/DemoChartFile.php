@@ -28,8 +28,14 @@ final readonly class DemoChartFile
 
     public static function read(string $directory): self
     {
+        return self::fromArray(Yaml::parseFile($directory.'/accounts.yaml'), $directory.'/accounts.yaml', Yaml::parseFile($directory.'/journals.yaml'), $directory.'/journals.yaml');
+    }
+
+    /** Both parts already parsed (`accounts`, `journals`); each origin names its part in a fault (a file's path). */
+    public static function fromArray(mixed $accountData, string $accountOrigin, mixed $journalData, string $journalOrigin): self
+    {
         $accounts = [];
-        foreach (self::list($directory.'/accounts.yaml', 'accounts') as $index => $entry) {
+        foreach (self::list($accountData, $accountOrigin, 'accounts') as $index => $entry) {
             $number = self::text($entry, 'number', 'accounts['.$index.']');
             if (null !== AccountNumber::fault($number)) {
                 throw new \InvalidArgumentException(\sprintf('accounts[%d].number : %s', $index, AccountNumber::fault($number)));
@@ -37,7 +43,7 @@ final readonly class DemoChartFile
             $accounts[] = ['number' => $number, 'label' => self::text($entry, 'label', 'accounts['.$index.']')];
         }
         $journals = [];
-        foreach (self::list($directory.'/journals.yaml', 'journals') as $index => $entry) {
+        foreach (self::list($journalData, $journalOrigin, 'journals') as $index => $entry) {
             $where = 'journals['.$index.']';
             $type = JournalType::tryFrom(self::text($entry, 'type', $where)) ?? throw new \InvalidArgumentException($where.'.type : type de journal inconnu.');
             $counterpart = $entry['counterpart'] ?? null;
@@ -51,9 +57,8 @@ final readonly class DemoChartFile
     }
 
     /** @return list<array<mixed>> */
-    private static function list(string $path, string $key): array
+    private static function list(mixed $data, string $path, string $key): array
     {
-        $data = Yaml::parseFile($path);
         $list = \is_array($data) ? ($data[$key] ?? null) : null;
         if (!\is_array($list) || !array_is_list($list)) {
             throw new \InvalidArgumentException($path.' : une liste « '.$key.' » est attendue.');

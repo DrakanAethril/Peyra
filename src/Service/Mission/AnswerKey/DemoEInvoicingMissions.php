@@ -27,6 +27,7 @@ use App\Service\Banking\Payment\Payments;
 use App\Service\Dossier\Demo\DemoEInvoicingMissionFile;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Restore\RestoreRunner;
+use App\Service\Dossier\Source\DossierSource;
 use App\Service\EInvoicing\EReporting\EReportingFilings;
 use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\EInvoicing\Platform\IssuedEInvoices;
@@ -40,7 +41,6 @@ use App\Service\Sales\SalesDocumentDraft;
 use App\Service\Sales\SalesDocuments;
 use App\Service\Sales\SalesPosting;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * The two missions of the electronic invoicing given in development (step 6.3k2,
@@ -83,15 +83,14 @@ final readonly class DemoEInvoicingMissions
         private SalesPosting $salesPosting,
         private Payments $payments,
         private EReportingFilings $filings,
-        #[Autowire('%kernel.project_dir%/fixtures/demo/einvoicing_missions.yaml')]
-        private string $path,
+        private DossierSource $source,
     ) {
     }
 
     /** The mission of that file key given to the distribution, its students' plays made when `$played`; one already given is left. */
     public function give(Distribution $distribution, string $key, bool $played, \DateTimeImmutable $now): ?Mission
     {
-        $file = DemoEInvoicingMissionFile::read($this->path);
+        $file = DemoEInvoicingMissionFile::fromArray($this->source->part('einvoicing_missions'), $this->source->origin('einvoicing_missions'));
         $row = null;
         foreach ($file->missions as $one) {
             $row = $one['key'] === $key ? $one : $row;
@@ -142,7 +141,7 @@ final readonly class DemoEInvoicingMissions
     public function isGiven(Distribution $distribution, string $key): bool
     {
         $title = null;
-        foreach (DemoEInvoicingMissionFile::read($this->path)->missions as $row) {
+        foreach (DemoEInvoicingMissionFile::fromArray($this->source->part('einvoicing_missions'), $this->source->origin('einvoicing_missions'))->missions as $row) {
             $title = $row['key'] === $key ? $row['title'] : $title;
         }
         foreach ($this->assignmentRepository->findBy(['distribution' => $distribution]) as $assignment) {

@@ -21,17 +21,22 @@ final readonly class DemoHiringFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
         $list = \is_array($data) ? ($data['declarations'] ?? null) : null;
         if (!\is_array($list) || !array_is_list($list)) {
-            throw new \InvalidArgumentException($path.' : une liste « declarations » est attendue.');
+            throw new \InvalidArgumentException($origin.' : une liste « declarations » est attendue.');
         }
         $declarations = [];
         foreach ($list as $index => $entry) {
             $number = \is_array($entry) ? ($entry['number'] ?? null) : null;
             $on = \is_array($entry) && \is_string($entry['on'] ?? null) ? DateValue::parse($entry['on']) : null;
             if (!\is_string($number) || null === $on) {
-                throw new \InvalidArgumentException(\sprintf('%s : declarations[%d] : un matricule « number » et une date « on » (« 2026-03-30 ») sont attendus.', $path, $index));
+                throw new \InvalidArgumentException(\sprintf('%s : declarations[%d] : un matricule « number » et une date « on » (« 2026-03-30 ») sont attendus.', $origin, $index));
             }
             $declarations[] = ['number' => $number, 'on' => $on];
         }

@@ -30,16 +30,21 @@ final readonly class DemoYearFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
         if (!\is_array($data) || !\is_array($data['library'] ?? null) || !\is_array($data['allocation'] ?? null)) {
-            throw new \InvalidArgumentException($path.' : « dossier_date », « library » et « allocation » sont attendus.');
+            throw new \InvalidArgumentException($origin.' : « dossier_date », « library » et « allocation » sont attendus.');
         }
-        $day = static function (mixed $text, string $where) use ($path): \DateTimeImmutable {
+        $day = static function (mixed $text, string $where) use ($origin): \DateTimeImmutable {
             $date = \is_string($text) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $text) : false;
 
-            return false !== $date && $date->format('Y-m-d') === $text ? $date : throw new \InvalidArgumentException($path.' : '.$where.' : une date AAAA-MM-JJ est attendue.');
+            return false !== $date && $date->format('Y-m-d') === $text ? $date : throw new \InvalidArgumentException($origin.' : '.$where.' : une date AAAA-MM-JJ est attendue.');
         };
-        $text = static fn (mixed $value, string $where): string => \is_string($value) && '' !== trim($value) ? trim($value) : throw new \InvalidArgumentException($path.' : '.$where.' : un texte est attendu.');
+        $text = static fn (mixed $value, string $where): string => \is_string($value) && '' !== trim($value) ? trim($value) : throw new \InvalidArgumentException($origin.' : '.$where.' : un texte est attendu.');
         $allocation = $data['allocation'];
         $lines = [];
         foreach (\is_array($allocation['lines'] ?? null) ? $allocation['lines'] : [] as $account => $amount) {
@@ -49,11 +54,11 @@ final readonly class DemoYearFile
         foreach (\is_array($data['terms'] ?? null) ? $data['terms'] : [] as $index => $row) {
             $where = 'terms['.$index.']';
             if (!\is_array($row)) {
-                throw new \InvalidArgumentException($path.' : '.$where.' : {number, from, salary, level} est attendu.');
+                throw new \InvalidArgumentException($origin.' : '.$where.' : {number, from, salary, level} est attendu.');
             }
             $salary = $text($row['salary'] ?? null, $where.'.salary');
             if (1 !== preg_match('/^\d+\.\d{2}$/', $salary)) {
-                throw new \InvalidArgumentException($path.' : '.$where.'.salary : un montant entre guillemets est attendu (« 1872.00 »).');
+                throw new \InvalidArgumentException($origin.' : '.$where.'.salary : un montant entre guillemets est attendu (« 1872.00 »).');
             }
             $terms[] = [
                 'number' => $text($row['number'] ?? null, $where.'.number'),
