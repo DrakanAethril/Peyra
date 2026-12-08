@@ -13,6 +13,37 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.08'
+      date: '2026-12-08'
+      summary: 'La paie suit désormais une convention collective, celle de la menuiserie (IDCC 3222) : minima, primes, maintien de salaire, essai, préavis et indemnités. Chaque bulletin choisit aussi sa méthode de retenue pour absence.'
+      entries:
+        - type: nouveaute
+          title: 'Convention collective du dossier'
+          detail: 'le dossier et chaque salarié se rattachent à une convention ; sa fiche donne ses clauses à la date du bulletin, et l’IDCC part dans la DSN.'
+        - type: nouveaute
+          title: 'Minima et primes conventionnels'
+          detail: 'contrôle du minimum conventionnel, prime d’ancienneté par grille, prime de vacances, jour férié travaillé.'
+        - type: nouveaute
+          title: 'Maintien de salaire en cas d’arrêt'
+          detail: 'une carte « Absences » propose le maintien prévu par la convention, jour par jour, plafonné au net.'
+        - type: nouveaute
+          title: 'Essai, préavis et indemnités de rupture'
+          detail: 'période d’essai et préavis selon la catégorie, indemnités de licenciement et de départ à la retraite selon la convention.'
+        - type: nouveaute
+          title: 'Méthode de retenue pour absence'
+          detail: 'chaque bulletin choisit entre l’horaire réel du mois (par défaut, hors jours fériés chômés) et l’horaire mensuel moyen ; la méthode est rappelée en bas du bulletin, et les bulletins déjà faits ne changent pas.'
+        - type: modification
+          title: 'Menuiserie Vasseur sous convention'
+          detail: 'le dossier de démonstration applique la convention de la menuiserie, avec deux nouvelles missions de paie.'
+        - type: modification
+          title: 'Bulletin et correction'
+          detail: 'le bulletin imprimé nomme sa convention ; la paie compte dans les activités proposées de la correction.'
+        - type: autre
+          title: 'Remise à zéro de la période d’essai'
+          detail: 'les dossiers distribués pendant la période d’essai sont retirés, et le dossier de démonstration est réinstallé.'
+        - type: interne
+          title: 'Fiabilité et tests'
+          detail: 'tests plus rapides, revues de fiabilité et d’écrans.'
     - version: '2026.12.06.2'
       date: '2026-12-06'
       summary: 'La facture électronique entre dans Peyra : Factur-X, plateforme agréée simulée, cycle de vie des factures émises et reçues, e-reporting des transactions et des paiements, avec ses missions corrigées.'
