@@ -1,0 +1,13 @@
+# The rules that make an identifier of a dossier built with Claude fictitious (conception § 17.4.2, family 4), the
+# ones Peyra reads from a source rather than writes in the code. Read by BuildReferencesReader; handed to the model by
+# `reference_get` (`fiction_rules`).
+#
+# `phones`: the roots of the telephone numbers the ARCEP allocates to audiovisual works (« numéros pour œuvres
+# audiovisuelles ») - never allocated to an operator nor assigned to anybody, usable in fictions. Plan national de
+# numérotation, § « Numéros pour œuvres audiovisuelles », a) Allocation, format national 0ZABPQ.
+phones:
+  source: https://www.arcep.fr/uploads/tx_gsavis/25-2215.pdf
+  regulation: Décision Arcep n° 2025-2215 du 27 novembre 2025 modifiant le plan national de numérotation (mêmes racines que la décision n° 2019-0954 du 11 juillet 2019)
+  consulted: '2026-12-08'
+  verified: true
+  roots: ['01 99 00', '02 61 91', '03 53 01', '04 65 71', '05 36 49', '06 39 98']

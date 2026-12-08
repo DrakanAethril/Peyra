@@ -149,7 +149,8 @@ final class DossierFormatCatalog
 
         - `company` (objet) : la société.
         - `company.denomination` (texte) : la raison sociale.
-        - `company.legal_form` (choix) : `sarl`, `eurl`, `sas`, `sasu`, `sa`, `snc`, `ei` ou `association`.
+        - `company.legal_form` (choix) : `sarl`, `eurl`, `sas`, `sasu`, `sa`, `snc`, `ei` ou `association` ; une
+          construction ne prend qu’une société soumise à l’IS (`ei` et `association` sont refusées).
         - `company.capital` (montant) : le capital social.
         - `company.siren` (code) : neuf chiffres, commençant par 999, invalide au contrôle de Luhn.
         - `company.nic` (code) : les cinq chiffres du siège ; Peyra compose le SIRET (SIREN + NIC).
@@ -162,9 +163,9 @@ final class DossierFormatCatalog
         - `company.rcs_city` (texte, facultatif) : la ville du greffe.
         - `company.iban` (code, facultatif) : l’IBAN que portent ses factures, `FR00` suivi de 23 caractères.
         - `company.vat_regime` (choix) : `real_normal_monthly`, `real_normal_quarterly`, `real_simplified` ou
-          `franchise`.
+          `franchise` ; une construction refuse `real_simplified`.
         - `company.profit_tax_regime` (choix) : `is_real_normal`, `is_real_simplified`, `ir_real_normal` ou
-          `ir_real_simplified`.
+          `ir_real_simplified` ; une construction ne prend que `is_real_normal`.
         - `library` (objet) : la fiche du dossier dans la bibliothèque.
         - `library.title` (texte) : le titre du modèle.
         - `library.description` (texte) : ce que les enseignants lisent avant de le distribuer.
@@ -223,7 +224,8 @@ final class DossierFormatCatalog
         - `third_parties[].country` (code, facultatif) : le pays, code ISO à deux lettres (`IT`).
         - `third_parties[].contact` (texte, facultatif) : l’interlocuteur.
         - `third_parties[].email` (texte, facultatif) : un courriel en `.example`.
-        - `third_parties[].phone` (texte, facultatif) : à omettre, sauf numéro réservé à la fiction.
+        - `third_parties[].phone` (texte, facultatif) : à omettre, sauf numéro réservé à la fiction par l’Arcep
+          (`01 99 00`, `02 61 91`, `03 53 01`, `04 65 71`, `05 36 49` ou `06 39 98` suivis de quatre chiffres).
         - `third_parties[].terms` (objet, facultatif) : les conditions de paiement.
         - `third_parties[].terms.kind` (choix) : `immediate`, `net`, `net_end_of_month`, `end_of_month_net` ou
           `day_of_next_month`.
@@ -859,6 +861,56 @@ final class DossierFormatCatalog
         - `shape.choice` : une valeur hors de la liste permise ; le refus la donne.
         - `shape.integer_range` : un entier hors de ses bornes, ou écrit en texte.
         - `shape.period_too_long` : une période de plus de trois mois.
+
+        Ordre et périmètre :
+        - `order.out_of_order` : ce morceau n’est pas attendu maintenant ; le refus dit ce que Peyra attend.
+        - `order.no_payroll` : un morceau `paie`, ou des salariés, sans `payroll` dans l’ouverture.
+        - `order.exercises` : un seul exercice ouvert, l’exercice clos finit la veille, chacun dure d’un à 24 mois.
+        - `order.dossier_date` : la date du dossier est hors de l’exercice ouvert.
+        - `order.period_start` : la période ne suit pas la précédente de sa nature, ou ne commence pas l’exercice.
+        - `order.period_reversed` : la période finit avant de commencer.
+        - `order.period_end` : la période finit au milieu d’un mois (ou, pour `operations`, ailleurs qu’à la date du
+          dossier).
+        - `order.beyond_dossier_date` : une période ou un état de fin au-delà de la date du dossier ; la paie va au
+          dernier mois fini.
+        - `order.outside_period` : une opération, une embauche, des conditions ou une sortie hors de la période.
+        - `order.outside_exercise` : un objectif ou un événement du scénario hors de l’exercice ouvert.
+        - `order.opening_date` : l’ouverture porte un fait daté du premier jour de l’exercice ou après.
+        - `order.payroll_months` : les mois de `months` ne sont pas ceux de la période, ou décembre N-1 manque à
+          l’ouverture d’un dossier qui a des salariés.
+        - `scope.legal_form` : une entreprise individuelle ou une association ; seules les sociétés à l’IS.
+        - `scope.tax_regime` : un régime d’imposition autre que `is_real_normal`.
+        - `scope.vat_regime` : le régime simplifié de TVA.
+        - `scope.agreement` : une convention collective absente du catalogue (reference_get, `agreements`).
+        - `scope.regulatory_year` : un exercice dont Peyra n’a pas les valeurs réglementaires.
+        - `scope.build_limit` : une limite de la construction : 40 morceaux, 4 000 opérations, 400 pièces imprimées,
+          40 salariés, 60 immobilisations, 12 missions.
+
+        Références :
+        - `ref.duplicate` : un code déjà pris dans la construction (tiers, article, compte de `chart`, journal,
+          banque, salarié, immobilisation, emprunt, mission, `ref`, numéro d’achat d’un même fournisseur).
+        - `ref.account_unknown` : un compte ni dans le plan de référence ni dans `chart` ; un organisme hors de 437.
+        - `ref.journal_unknown` : un journal absent de `journals`.
+        - `ref.bank_unknown` : un compte qui n’est pas celui d’une banque de `banks` (ou d’une caisse).
+        - `ref.third_party_unknown` : un tiers absent de `third_parties`.
+        - `ref.article_unknown` : un article absent de `articles`.
+        - `ref.employee_unknown` : un matricule qu’aucun salarié ne porte.
+        - `ref.asset_unknown` : une immobilisation cédée qui n’existe pas.
+        - `ref.invoice_unknown` : une facture, une `ref` de vente ou une pièce désignée qui n’existe pas.
+        - `ref.level_unknown` : un niveau absent de la convention du dossier, ou un niveau sans convention.
+        - `ref.payroll_item_unknown` : une rubrique absente du plan de paie standard (reference_get, `payroll_items`).
+        - `ref.activity_unknown` : une activité absente du référentiel (reference_get, `referential`).
+        - `ref.analytics_unknown` : un axe ou une section analytique absents de `analytics`.
+
+        Caractère fictif :
+        - `fiction.siren` : un SIREN qui ne commence pas par 999, ou qui passe le contrôle de Luhn.
+        - `fiction.siret` : le SIRET (SIREN + NIC) passe le contrôle de Luhn ; change le NIC.
+        - `fiction.iban` : un IBAN qui n’est pas `FR00` suivi de 23 chiffres ou lettres.
+        - `fiction.nir` : un NIR sans la clé `00`, ou que le sexe et la naissance démentent.
+        - `fiction.vat` : un numéro de TVA sur un tiers français, ou qui n’est pas le préfixe du pays suivi de 9.
+        - `fiction.email` : un courriel dont le domaine ne finit pas par `.example`.
+        - `fiction.phone` : un téléphone hors des tranches que l’Arcep réserve à la fiction.
+        - `fiction.body` : un organisme social qui n’est pas nommé « (simulée) » ou « (fictive) ».
 
         L’exemple ci-dessous est un refus, tel que le connecteur le rend.
         MD;
