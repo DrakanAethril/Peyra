@@ -39,13 +39,16 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 			php bin/console doctrine:migrations:migrate --no-interaction
 		fi
 
-		# The release reset of December 2026 (step 9A.P): once, at the first start after its deploy, in
-		# production only - never in development, test or CI. Done, it does nothing; a failure is logged and
-		# the site starts all the same, the next start taking it up again. The worker waits for this container
-		# to be healthy, so nothing scheduled runs beside it.
+		# The release tasks (`release_task`): the reset of December 2026 (step 9A.P), then the deletion of the
+		# missions whose template is gone (step 10.P, after the reset, which leaves such missions). Each runs
+		# once, at the first start after its deploy, in production only - never in development, test or CI.
+		# Done, it does nothing; a failure is logged and the site starts all the same, the next start taking it
+		# up again. The worker waits for this container to be healthy, so nothing scheduled runs beside them.
 		if [ "$APP_ENV" = 'prod' ]; then
 			php -d memory_limit=1G bin/console app:release:reset-dossiers --no-interaction \
 				|| echo 'ERREUR : la remise à zéro des dossiers distribués a échoué (voir ci-dessus) ; le site démarre, elle reprendra au prochain démarrage.'
+			php -d memory_limit=1G bin/console app:release:delete-orphan-missions --no-interaction \
+				|| echo 'ERREUR : la suppression des missions orphelines a échoué (voir ci-dessus) ; le site démarre, elle reprendra au prochain démarrage.'
 		fi
 	fi
 

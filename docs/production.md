@@ -483,6 +483,22 @@ arrêtée. Pour savoir où elle en est :
 dc exec php bin/console app:release:reset-dossiers --dry-run   # « déjà faite », ou ce qu'elle effacerait
 ```
 
+### La suppression des missions orphelines (une seule fois)
+
+Décision de l'utilisateur du 2026-12-08 : les missions restées « sur un dossier modèle supprimé » (celles
+jouées sur l'ancien Menuiserie Vasseur, que la remise à zéro a gardées) sont supprimées avec leurs
+corrigés. Par le même mécanisme, juste **après** `app:release:reset-dossiers` et en production
+seulement, le point d'entrée lance `app:release:delete-orphan-missions` : toute mission dont le dossier
+modèle n'existe plus (ou n'est plus un modèle) part, avec son corrigé et le dossier où l'enseignant l'a
+joué. Aucune autre mission n'est touchée, ni un modèle, ni une classe ; une mission orpheline encore
+donnée à une distribution, ou sujet d'une épreuve, est gardée (le travail des étudiants dessus reste).
+Faite, elle s'inscrit dans `release_task` avec la liste des missions supprimées ou gardées ; un échec
+est journalisé au niveau `error` sans empêcher le démarrage, et le démarrage suivant la reprend.
+
+```console
+dc exec php bin/console app:release:delete-orphan-missions --dry-run   # « déjà faite », ou chaque mission orpheline et son sort
+```
+
 ### Les millésimes réglementaires
 
 Les taux, plafonds, seuils et barèmes que les calculs lisent à la date du dossier sont versionnés
