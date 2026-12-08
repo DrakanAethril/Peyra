@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Engine;
 
+use App\Enum\Payroll\AbsenceMethod;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
 
@@ -19,7 +20,9 @@ use Brick\Math\BigDecimal;
  * they stand for, the reference period's gross pay before this month) and, for a dismissal or a
  * conventional termination, what its indemnity is calculated on (`severance`); the end-of-contract
  * indemnity of a fixed-term contract reads the contract's gross pay before this month on its own code.
- * A rubrique with nothing entered does not appear on the payslip.
+ * A rubrique with nothing entered does not appear on the payslip. The method of the absences (`absenceMethod`,
+ * 2026-12-08) says which hourly rate an hour of absence, of paid leave or of sick leave is valued at; left out, it is
+ * the one every payslip used before the choice existed.
  */
 final readonly class PayslipVariables
 {
@@ -38,6 +41,7 @@ final readonly class PayslipVariables
         public ?Severance $severance = null,
         /** The first day of the month's arrest for sickness (step 9A.9a): the conventional sick pay's band is read on it. */
         public ?\DateTimeImmutable $sickLeaveFrom = null,
+        public AbsenceMethod $absenceMethod = AbsenceMethod::BEFORE_THE_CHOICE,
     ) {
         if ($unpaidDays < 0) {
             throw new \InvalidArgumentException('A number of days of absence is not negative.');

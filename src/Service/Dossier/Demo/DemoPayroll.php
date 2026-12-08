@@ -129,7 +129,7 @@ final readonly class DemoPayroll
             }
         }
 
-        return new PayslipElements($elements->quantities, $elements->amounts, $elements->rates, new PaidLeave($spec['hours'], $spec['daysTaken'], $spec['daysAcquired'], $gross), $elements->unpaidDays, $elements->compensatoryLeave, $elements->severance, $elements->sickLeave);
+        return new PayslipElements($elements->quantities, $elements->amounts, $elements->rates, new PaidLeave($spec['hours'], $spec['daysTaken'], $spec['daysAcquired'], $gross), $elements->unpaidDays, $elements->compensatoryLeave, $elements->severance, $elements->sickLeave, $elements->absenceMethod);
     }
 
     /** « Clore le mois », for a month before the dossier's date: every payslip of the month validated. */

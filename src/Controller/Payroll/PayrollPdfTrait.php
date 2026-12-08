@@ -9,6 +9,7 @@ use App\Entity\Payroll\MonthlyPayslip;
 use App\Service\Payroll\Employee\Nir;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Payslip\PayslipBook;
+use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\PayslipPrintLines;
 use App\Service\Shared\Pdf\PdfRenderer;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -50,6 +51,7 @@ trait PayrollPdfTrait
             'result' => $result,
             'lines' => PayslipPrintLines::of($result),
             'duplicate' => null !== $payslip->getSentOn(),
+            'absence_method' => PayslipElements::fromArray($payslip->getElements())->absenceMethod,
         ], ($payslip->getSentOn() ? 'duplicata bulletin ' : 'bulletin ').$employee->getRegistrationNumber().' '.$month->format('Y-m'), $dossier);
     }
 }

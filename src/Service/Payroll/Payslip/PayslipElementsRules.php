@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Payslip;
 
+use App\Enum\Payroll\AbsenceMethod;
 use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\Severance;
 use App\Service\Shared\DateValue;
@@ -20,7 +21,8 @@ use Brick\Math\BigDecimal;
  * are whole days of the month. On the last payslip of a contract (step 4.4c, LastPayslipEntries) the
  * leave acquired and not taken is read like the leave taken, and a dismissal's or a conventional
  * termination's indemnity needs its reference salary; the amount agreed and the previous year's gross
- * pay are optional. A sick leave (step 9A.9a) is its first and its last day, both or none.
+ * pay are optional. A sick leave (step 9A.9a) is its first and its last day, both or none. The method of the
+ * absences (2026-12-08) is one of the list's, the default one when nothing is posted.
  */
 final class PayslipElementsRules
 {
@@ -29,7 +31,7 @@ final class PayslipElementsRules
 
     /**
      * @param list<PayslipElementField> $fields
-     * @param array<string, string>     $typed  by field key (« quantity.1100 »), « paidLeave.hours »…, « unpaidDays »
+     * @param array<string, string>     $typed  by field key (« quantity.1100 »), « paidLeave.hours »…, « unpaidDays », « absenceMethod »
      *
      * @return array{elements: ?PayslipElements, errors: array<string, string>}
      */
@@ -97,8 +99,14 @@ final class PayslipElementsRules
             }
         }
 
-        return [] === $errors
-            ? ['elements' => new PayslipElements($quantities, $amounts, $rates, $paidLeave, $unpaidDays, $compensatoryLeave, $severance, $sickLeave), 'errors' => []]
+        $chosen = trim($typed['absenceMethod'] ?? '');
+        $method = '' === $chosen ? AbsenceMethod::DEFAULT : AbsenceMethod::tryFrom($chosen);
+        if (null === $method) {
+            $errors['absenceMethod'] = 'Une méthode de la liste : horaire réel du mois ou horaire mensuel moyen.';
+        }
+
+        return [] === $errors && null !== $method
+            ? ['elements' => new PayslipElements($quantities, $amounts, $rates, $paidLeave, $unpaidDays, $compensatoryLeave, $severance, $sickLeave, $method), 'errors' => []]
             : ['elements' => null, 'errors' => $errors];
     }
 

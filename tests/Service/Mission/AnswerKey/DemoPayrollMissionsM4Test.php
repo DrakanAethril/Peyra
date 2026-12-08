@@ -43,8 +43,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * - M4-A, October: Mehdi Benali's 9 overtime hours at 25 % (L3121-36 : hourly rate 2 150,00 / 151,67 = 14,1755, × 1,25 =
  *   17,7194; the employee reduction is 11,31 % of 159,47, art. D241-21; the employer deduction 1,50 € an hour in a firm of
  *   fewer than 20 employees, art. D241-24); Damien Fournier's arrest from Monday 12 to Wednesday 21/10: 8 working days of
- *   7 h = 56 h absent at 1 868,00 / 151,67 = 12,3162, and IDCC 3222 art. 35 (version of 19/01/2017: three waiting days for
- *   five years of seniority, then 100 %) maintains the 5 days of the 15th to the 21st, 35 h, less the 214,90 of IJSS;
+ *   7 h = 56 h absent, and IDCC 3222 art. 35 (version of 19/01/2017: three waiting days for
+ *   five years of seniority, then 100 %) maintains the 5 days of the 15th to the 21st, 35 h, less the 214,90 of IJSS - the hours
+ *   valued on the month's real hours, the card's default since 2026-12-08 (22 working days of 7 h, 154 h: 1 868,00 / 154 = 12,1299);
  * - M4-B, June: Élodie Masson hired on 15/06, 16 days of 30 calendar days worked: 2 500,00 × 16 / 30 = 1 333,33; her
  *   old-age contribution (plafonnée) 6,9 % of it; and Lucie Perrin's May payslip, the 12 days of leave left of 30 paid the
  *   tenth of the reference pay (29 952,00 of the twelve months before May, 2 730,00 of May): 32 682,00 × 10 % × 12 / 30
@@ -70,13 +71,13 @@ final class DemoPayrollMissionsM4Test extends KernelTestCase
             // Benali: 9 h × 17,7194 = 159,47 ; réduction salariale 11,31 % de 159,47 = 18,04 ; déduction patronale 9 h × 1,50.
             self::assertSame([15947, -1804, -1350], [$rows['S008'][1100]['employeeAmount'], $rows['S008'][2910]['employeeAmount'], $rows['S008'][2920]['employerAmount']]);
             self::assertSame('17.7194', $rows['S008'][1100]['employeeRate']);
-            // Fournier: 56 h × 12,3162 = 689,71 out; 35 h × 12,3162 = 431,07 less 214,90 of IJSS = 216,17 maintained.
-            self::assertSame([-68971, 21617], [$rows['S009'][1210]['employeeAmount'], $rows['S009'][1221]['employeeAmount']]);
+            // Fournier, on October's real hours: 56 h × 12,1299 = 679,27 out; 35 h × 12,1299 = 424,55 less 214,90 of IJSS = 209,65 maintained.
+            self::assertSame([-67927, 20965], [$rows['S009'][1210]['employeeAmount'], $rows['S009'][1221]['employeeAmount']]);
             self::assertSame('35', $rows['S009'][1221]['base']);
             self::assertArrayNotHasKey('S011', $rows, 'Yanis Chabert, dont le contrat a pris fin le 30/09, n’est plus payé : dix bulletins.');
             self::assertCount(10, $rows);
-            // The gross of Fournier: 1 868,00 + 74,72 (4 %) − 689,71 + 216,17 = 1 469,18, the base of his contributions.
-            self::assertSame('1469.18', $rows['S009'][2200]['base']);
+            // The gross of Fournier: 1 868,00 + 74,72 (4 %) − 679,27 + 209,65 = 1 473,10, the base of his contributions.
+            self::assertSame('1473.10', $rows['S009'][2200]['base']);
             self::assertCount(1, $container->get(PayrollPosting::class)->standing($dossiers[0], 'PAIE-2026-10'));
         });
         $context->reset();
