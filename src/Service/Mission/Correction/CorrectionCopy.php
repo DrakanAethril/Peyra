@@ -13,7 +13,9 @@ use App\Enum\Mission\PositioningLevel;
  * without an answer key), the level the tool proposes, what the teacher decided, and its gaps in
  * words, each with the signature that makes two students' gaps the same error. Its electronic
  * invoicing compared (step 6.3j2, null when the answer key expects nothing there) weighs on the
- * activities of P1 and P3 the mission aims at: their level is proposed apart (`proposals`).
+ * activities of P1 and P3 the mission aims at: their level is proposed apart (`proposals`). Its payroll compared (step
+ * 9A.12, null when the answer key carries no level, trial period, notice nor indemnity) adds its gaps to the others and
+ * weighs on the activities of P4 (review 9A.R1), proposed apart too.
  */
 final readonly class CorrectionCopy
 {
@@ -30,6 +32,7 @@ final readonly class CorrectionCopy
         public array $gaps,
         public ?EInvoicingComparison $einvoicing = null,
         public array $proposals = [],
+        public ?PayrollComparison $payroll = null,
     ) {
     }
 
@@ -37,6 +40,12 @@ final readonly class CorrectionCopy
     public function proposalFor(string $code): ?PositioningLevel
     {
         return \array_key_exists($code, $this->proposals) ? $this->proposals[$code] : $this->proposal;
+    }
+
+    /** The level the list of copies shows: the lowest of the general proposal and of each activity's (review 9A.R2). */
+    public function listedProposal(): ?PositioningLevel
+    {
+        return PositioningProposal::lowest([$this->proposal, ...array_values($this->proposals)]);
     }
 
     public function gapCount(): int

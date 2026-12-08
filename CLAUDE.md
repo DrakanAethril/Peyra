@@ -71,7 +71,7 @@ sign-in, as in production):
 ```console
 docker compose exec php bin/console doctrine:migrations:migrate -n
 docker compose exec php bin/console app:dev:school           # dev and test only: years, classes, mapping, teachers
-docker compose exec php bin/console app:regulatory:sync      # installs config/regulatory/<année>.yaml
+docker compose exec php bin/console app:regulatory:sync      # installs config/regulatory/<année>.yaml and conventions/
 docker compose exec php bin/console app:demo:install         # Menuiserie Vasseur, a template of the common library
 docker compose exec php bin/console app:dev:dossiers         # dev and test only, after the students' first sign-in: their own copy
 ```
@@ -83,12 +83,13 @@ docker compose exec php composer cs-check          # coding standard (cs-fix app
 docker compose exec php bin/console cache:warmup   # PHPStan reads the compiled dev container
 docker compose exec php composer phpstan           # static analysis, level 5 + checkExplicitMixed
 docker compose exec php bin/console lint:yaml config && docker compose exec php bin/console lint:twig templates && docker compose exec php bin/console lint:container
-docker compose exec -e APP_ENV=test php bin/phpunit                  # the suite, in one process
-docker compose exec -e APP_ENV=test php bin/phpunit --filter <Test>
-docker compose exec -e APP_ENV=test php vendor/bin/paratest --processes=4   # in parallel; setup: tests/README.md
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/phpunit                  # the suite, in one process
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/phpunit --filter <Test>
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php vendor/bin/paratest --processes=4   # in parallel; setup: tests/README.md
 ```
 
-Run the suite both ways before pushing, as CI does: ParaTest gives every test file its own
+`XDEBUG_MODE=off`: the dev stack's Xdebug (`develop`) makes PHP about four times slower, a payroll test of a
+minute takes four (review 9A.R1); CI turns it off for the whole job. Run the suite both ways before pushing, as CI does: ParaTest gives every test file its own
 process, so a test that leaks global state (an environment variable unset, a static) only breaks
 the files after it under `bin/phpunit`.
 
@@ -102,11 +103,12 @@ Application commands (`src/Command/`). **Five are scheduled** (`app:restore-poin
 
 | Command | Role |
 |---|---|
-| `app:regulatory:sync [--dry-run]` | Installs the millésime files `config/regulatory/<année>.yaml`; only ever adds rows, never over an administrator's value. **Every deploy runs it** |
+| `app:regulatory:sync [--dry-run]` | Installs the millésime files `config/regulatory/<année>.yaml`, then the conventions `conventions/idcc-<idcc>.yaml`; only ever adds rows, never over an administrator's value. **Every deploy runs it** |
 | `app:ldap:check [login]` | **Diagnostic.** Says whether the directory answers and the service account binds, and how a person is read (DN, groups, the entry rule's decision), without printing a secret |
 | `app:pdf:check`, `app:storage:check` | **Diagnostics.** Whether Gotenberg answers and produces a one-page PDF; whether the dossiers' storage writes, reads, lists and deletes one file of its own under `healthcheck/` (the operations the bucket's IAM policy grants). Non-zero exit on failure, no secret printed. `docs/production.md`, « Vérifier que tout va bien » |
 | `app:dev:school` | **Development and test only.** 2025-2026 and 2026-2027 (current), BTS CG 1 and 2, the mapping `cg-1`/`cg-2`, the teachers of the classes |
-| `app:demo:install` | Installs the demonstration dossier, Menuiserie Vasseur SARL (`fixtures/demo/`: company and exercises, the PCG 2026 plus its own accounts, six journals, 59 third parties, the opening balance of 2026 as one validated entry of AN, the first quarter in every journal with drafts at the end of March, seven entry templates, two subscriptions, three suppliers lettered, the Crédit Coopératif's statements of January to March (March left to reconcile) and three assignment rules, the payroll settings and eleven employees, the payslips of December 2025 to March 2026 validated, closed and posted by the payroll - `fixtures/demo/payslips.yaml`, `DemoPayroll`; the fourteen purchase invoices of January printed by the generator and posted to their entries - `documents.yaml` -, every supplier and customer the quarter paid lettered, a cash journal, a cheque to remit, a supplier paid from the till and an inventory counted in part - `day_to_day.yaml`; the five invoices of April the mission of lot 2 is played on, left « à traiter » with the errors slipped into them - `mission.yaml`; date 31/03/2026), as a template of the **common library** (no author); then the **second template, « Vasseur, exercice 2026 »** (review 3.9, `DemoInstaller::installYearTemplate()`, `year.yaml`): the same dossier carried to 31/12/2026 before the inventory - `year_2026.yaml` (April to December, generated by the plan's `annee.py`), `payslips_2026.yaml`, the subscriptions to the date, the allocation of 2025 through AFFRES, I07's way out, `bank_2026.yaml` (each statement pointed whole: line by line is O(n²)), the CA3 of January to November filed and paid on the portal. Development and production: run once at the first deploy (`docs/production.md`), never by `deploy-prod.sh` - an installed template is never replaced, and one an administrator deleted must not come back |
+| `app:demo:install` | Installs the demonstration dossier, Menuiserie Vasseur SARL (`fixtures/demo/`: company and exercises, the PCG 2026 plus its own accounts, six journals, 59 third parties, the opening balance of 2026 as one validated entry of AN, the first quarter in every journal with drafts at the end of March, seven entry templates, two subscriptions, three suppliers lettered, the Crédit Coopératif's statements of January to March (March left to reconcile) and three assignment rules, the payroll settings and eleven employees, the payslips of December 2025 to March 2026 validated, closed and posted by the payroll - `fixtures/demo/payslips.yaml`, `DemoPayroll`; the fourteen purchase invoices of January printed by the generator and posted to their entries - `documents.yaml` -, every supplier and customer the quarter paid lettered, a cash journal, a cheque to remit, a supplier paid from the till and an inventory counted in part - `day_to_day.yaml`; the five invoices of April the mission of lot 2 is played on, left « à traiter » with the errors slipped into them - `mission.yaml`; date 31/03/2026), as a template of the **common library** (no author); then the **second template, « Vasseur, exercice 2026 »** (review 3.9, `DemoInstaller::installYearTemplate()`, `year.yaml`): the same dossier carried to 31/12/2026 before the inventory - `year_2026.yaml` (April to December, generated by the plan's `annee.py`), `payslips_2026.yaml`, the subscriptions to the date, the allocation of 2025 through AFFRES, I07's way out, `bank_2026.yaml` (each statement pointed whole: line by line is O(n²)), the CA3 of January to November filed and paid on the portal. **Under IDCC 3222 from 01/01/2026** (step 9A.13): `payroll.yaml`'s `agreement`, applied when the establishment is created, a `level` on the employees' rows of 01/01/2026 only (December 2025 calculates as before), `year.yaml`'s `terms` (the minima of 01/09 for Brun and Fournier, year template only), the paid leave of August and December entered with `paid_leave` in `payslips_2026.yaml` (`gross_before` is the reference gross of the months before the dossier; `DemoPayroll` adds the validated payslips'). Development and production: run once at the first deploy (`docs/production.md`), never by `deploy-prod.sh` - an installed template is never replaced, and one an administrator deleted must not come back |
+| `app:release:reset-dossiers [--dry-run]` | **Run once by the production entrypoint**, after the migrations, `APP_ENV=prod` only (step 9A.P, the user's decision of 2026-12-08: production was still on trial): withdraws every distribution through `Distributions::withdraw()` / `ExamSessions::delete()` (a started exam too, inside `ExamLocks::liftedForReleaseReset()`, which nothing else may call - `ExamLocksLiftTest`), deletes the handed-out dossiers left (`DossierEraser`), then the demonstration's templates (`DemoInstaller::findInstalled()`: denomination and library title, a half-installed one included) through `TemplateDeletion`, and installs both again as `app:demo:install`. Marked done in `release_task` (`ReleaseTask`); a failure is logged at error, never stops the start, and the next start resumes. Missions stay (no door deletes one), without their template |
 | `app:dev:dossiers` | **Development and test only.** Distributes Menuiserie Vasseur (the common library's template, installed first if missing) to each class of the current year - every student who holds no copy of it yet; the distribution's author is the class's first teacher by name, a class without one is left out (a distribution always has its author: its follow-up is theirs) -, then as one shared dossier to `ines.morel` (Comptable fournisseurs), `theo.garnier` (Comptable clients) and `chloe.fabre` (Chef comptable) when enrolled in one class; the copies are made at once. Each distribution is then given the mission of `fixtures/demo/mission.yaml` (`DemoMission`, in `Service/Mission/AnswerKey/` because it reads the right entries): its teacher's mission, the answer key played and recorded, the dossiers moved to 10/04/2026; in a class, the first three students by name play it (the first well and hands in, the second takes every proposal and hands in, the third halfway) - the follow-up and the correction show on data. A second-year class also receives the year's template with the two missions of lot 3 (`year_missions.yaml`, `DemoYearMissions`: « TVA du mois », « Travaux d'inventaire et clôture », answers as gestures through the screens' doors). A second-year class gets instead the two missions of lot 5 (`fixtures/demo/second_year_missions.yaml`, `DemoSecondYearMissions`, review 5.8): the SQL one, then the costs (the latest given decides the modules open); MissionSheet gives tasks keys of its own, so the file's are read by the tasks' order. A first-year class also receives the template a second time, « Vasseur sur Sage » (launch key `demo-sage-<class>`), with « Avril sur Sage » (`DemoSageMission`, step 8.9): its answer key imported from `tests/Fixtures/Sage`'s right export, the first student deposits it, the teacher deposits the one with errors for the second through the batch, `SCIEHF` decided as F0001 then reimported. A second-year class then sits the two mock exams of lot 6 (`fixtures/demo/exams.yaml`, `DemoExamFile`, `DemoExams`, step 6.5a): each subject a mission of the class's first teacher with its answer key played and recorded, then prepared through `ExamSessions` (prepare key `DemoExams::prepareKey()`, so a second run prepares nothing): « Épreuve blanche E42 » started three hours before, in real time, and finished - the candidates' pages answered every 80 s, Camille Dufour at + 33 % from her fiche, Nathan Mercier silent six minutes then five minutes given back, the first by name hands in, the others reach their deadline, the ends settled -, « Épreuve blanche E5 » prepared and waiting for its start; an exam's distribution is never given the lot's missions. Sign the students in first: their first sign-in places them |
 | `app:distribution:advance` | **Scheduled every minute.** Makes the dossiers of the distributions a request left waiting (a worker restarted), one copy per pass under its own lock, then serves the pièces sent to a class (step 2.10, `PieceDispatchRunner`) still pending; usually finds nothing |
 | `app:fec-import:advance` | **Scheduled every minute.** Runs the passes of the FEC imports a request left (the page's 12 s budget, a worker restarted); a pass that fails stops its import, never retried on its own |
@@ -1356,6 +1358,15 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `AnswerKeys::entryRowsById()` by a test). Only the teacher's correction screen (`MissionCorrections`) calls it; a
   student reads their gaps through `StudentCorrection` alone, after publication (AnswerKeyStaysHomeTest checks both).
   Only the decision is stored (`MissionAssessment`: a level per activity, a comment).
+- **Payroll missions of the demonstration** (step 9A.14): `fixtures/demo/payroll_missions.yaml` (`DemoPayrollMissionFile`,
+  format in the file's header): dated missions whose gestures carry their data - `hire` (an employees.yaml entry), `exit`,
+  `payroll_month` (the « Éléments du mois » card as typed, read by `PayslipElementsRules`) - played by `DemoPayrollMissions`
+  through the screens' doors only (EmployeeSheet, EmployeeExits, PayslipBook, PayrollPosting), never an entity written.
+  Step 9A.15 shipped M4-A (`october`, 31/10) and M4-B (`hire`, 30/06), **one distribution each** (launch keys
+  `demo-payroll-<key>-<class>`, `app:dev:dossiers`): two plays on one dossier's payroll would meet on the same months. A
+  mission's `setup` (gestures, plus `terms` and the month's `propose: [S009]` = « Proposer le maintien ») is played in the
+  answer key's copy, then `AnswerKeys::rebase()` makes it the starting state, and in every dossier before the mission is
+  given (`MissionStart`): the months before the mission are no part of its answer nor of what is compared.
 
 ## Exam mode (from step 6.1a)
 
@@ -1527,7 +1538,9 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   the employer's health and provident shares (R844-1 II, since 2024); net taxable adds the employer's
   **health** share only. A gross rubrique `benefit_in_kind` is taken back off the net by 4000.
   Reference payslips: `tests/Service/Payroll/Engine/reference/bulletins_4_3c.py`, a decimal script
-  that never reads the repository - extend it, never copy an expected amount from the engine.
+  that never reads the repository - extend it, never copy an expected amount from the engine. Under an agreement:
+  `reference/revue_conventions.py` (section 3222, step 9A.16, its own values with their address), checked by
+  `IndependentAgreementRecalculationTest`.
 - **An incomplete month** (step 4.3d, `PayslipMonth`, `PayslipPresence`): the month is the payslip's
   day's; `PayslipEmployee` carries the hiring and last days, `PayslipVariables::$unpaidDays` the whole
   days paid nothing. The ceiling is prorated on calendar days, the SMIC of reference corrected by salary
@@ -1551,6 +1564,15 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   thirds, `social.sick_pay.employer_complement` › `second_period_rate`, written 66,666667 % so that the hourly rate at four
   decimals is exactly two thirds); hours and daily allowances are entered per period, the engine reads neither seniority nor
   waiting days. Code that reads « the » sick pay reads every rubrique of that base (`PayslipPresence::isSickPay()`).
+- **The method of the absences** (the user's decision of 2026-12-08, `AbsenceMethod`): every payslip names the hourly rate
+  an hour of absence (an absence rubrique, 1300 the paid leave taken, 1210) comes off at **and** the salary kept for it is
+  paid at (1310's maintien, 1220/1225/1226) - `real_hours`, salary ÷ the month's working days Monday to Friday less the
+  public holidays, all taken as days off (`WorkingDays`; one worked is rubrique 1150), × a day's hours (`PayslipMonth::realHours()`, `SickPayMonth::dailyHours()`), or `average_hours`, the
+  contract's hourly rate. The card's list (under « Jours entiers d’absence sans aucun versement ») starts a new payslip on
+  `real_hours`; **elements stored without `absenceMethod` are read as `average_hours`** (`AbsenceMethod::BEFORE_THE_CHOICE`),
+  and so is anything built in code without one (`PayslipVariables`, `PayslipElements`, the demonstration's payslips), so no
+  earlier payslip ever calculates differently. The compensatory leave (1320), the days outside the contract and the notice stay
+  as they were. The payslip prints its method faintly at its foot, on screen and on paper (`AbsenceMethod::watermark()`).
 - **The payslip of the month** (step 4.4a, `src/Service/Payroll/Payslip/`): `MonthlyPayslip` keeps the elements
   entered (JSON, `PayslipElements`) and the state, **never the lines**: the screen asks the engine at every
   reading. `PayslipBook` is the one door (month paid, employees of the month, engine input on the month's last
@@ -1892,6 +1914,68 @@ Reach for these rather than re-implement them; each has its test.
   `app:regulatory:sync` (`RegulatorySync`) only ever adds rows: what is missing, what a file changed
   (the older row kept), never over an administrator's value (reported « conservée »); a stable rule
   both files carry word for word is written once; one fault anywhere installs nothing.
+- **Collective agreements** (lot 9): `config/regulatory/conventions/idcc-<idcc>.yaml`, read whole by
+  `App\Service\Payroll\Agreement\AgreementFile` (header, categories, grid, entries with a `clause` of
+  `AgreementClauseType`), each value checked by its type's forms (`AgreementClauseForms`). A type or a form
+  enters the code with the first convention that uses it; a file carrying one not built yet is refused.
+  `app:regulatory:sync` installs them with the millésimes (all or nothing): each clause a `RegulatoryValue`
+  of the domain `agreement` (kept under the millésime of its own effective date - a millésime file may not
+  write one), header, categories, grid and clause types a **global** `CollectiveAgreement` that follows the
+  file. A calculation reads `AgreementTerms::at($agreement, $snapshotOfThePayDay)`: one class per type
+  (`Agreement\Clause\*`, rates as fractions, months of an indemnity as exact `BigRational` - « 0.333333 »
+  is 1/3); a clause is the key named after its type. An administrator's correction must keep its form.
+  A dossier applies one through `PayrollEstablishment::$agreement` (null = the payroll as before, the value of every
+  existing dossier; a validated payslip is frozen), an employee's terms row carries `agreementLevel` (null without an
+  agreement; a level change is a new row; an empty classification takes the level's; a status against the level's
+  category is signalled, `AgreementLevelChoices`). A dossier copy names the global agreement as the original does.
+  The « Contrôles » card adds the level's conventional minimum (`AgreementMinimum`, pure: prorated on the contract's
+  hours, compared with the base salary; « le SMIC s'applique » when its hourly rate to the cent is under the SMIC) - a
+  fault like the SMIC; an apprentice has no such line, their share is of the higher of the SMIC and the minimum of the
+  job aimed at from 21 (`PayslipControls::apprenticeMinimum()`'s last argument).
+  The fiche (Paramètres de paie › Convention collective, `AgreementSheet`, read only, on the dossier's date) shows
+  each clause in force through **one fragment per clause type** (`templates/payroll/agreement/clause/_<type>.html.twig`):
+  a type or form that enters with a later convention adds its own fragment, or the fiche fails on it. The DSN's
+  preparatory state carries the IDCC (`DsnPreparation::NO_AGREEMENT` « 9999 » without one) and, per contract, the
+  category and the level; the cahier technique's rubric numbers are still not written (A-VERIFIER).
+  A **conventional rubrique** is one whose rate has `PayrollRateSource::Agreement` (key = the clause type, its base
+  names the clause, `PayrollBase::agreementClause()`): 1015, the seniority bonus by grid (`AgreementSeniority`, pure;
+  mode `minimum` against 1010); 1150, the public holiday worked (hours entered × hourly rate × the clause's premium,
+  non-cumulation with overtime stated in a note, never computed); 1350, the holiday bonus (`PayrollBase::HolidayBonus`:
+  the clause's rate on the payslip's 1310, as paid). A base with `isOutsideLeaveTenth()` is left out of every tenth -
+  the compensatory leave's month (1320) and the provision (`PaidLeaveProvisions`). They are in `standard-plan.yaml` but installed only with an agreement carrying its
+  clause, never a « missing standard » rubrique; « Ajouter les rubriques de la convention » (`installAgreement()`)
+  adds them later. Tests' `StandardPlanFixture` gives the plan without them (`withAgreement: true` to have them).
+  **Sick pay, day by day** (step 9A.8): `AgreementSickPay::propose()` (pure) runs the law (`LegalSickPayTerms`, from
+  `social.sick_pay.legal_durations` and the employer complement's rates) and the clause side by side over the arrest's
+  calendar days - each its own waiting (calendar days, or the days usually worked, Monday to Friday less the public holidays (`WorkingDays`), when the category says
+  `carence_counted_in: worked_days`: 3222's workers, step 9A.16), seniority on the first day, periods and `SickPayCounters` (days already paid over
+  twelve months, per regime and period) - and retains the higher rate of each day (the law on a tie); `runs()` groups
+  the days for the payslip, `consumed()` says what each regime used.
+  **The « Absences » card** (step 9A.9a): the arrest's dates are elements of the month (`PayslipElements::$sickLeave`);
+  « Proposer le maintien » (never at level 0) fills the hours of the `sick_pay` rubriques - the law's 1220/1225, the
+  agreement's 1221/1226 (source `agreement`, key `sick_pay`, path `first_period`/`second_period`) - through
+  `SickPayProposals`: counters **replayed** from the arrests of the validated payslips (`SickPayHistory`, nothing
+  stored), calendar rights turned into hours on Monday to Friday less the public holidays, the days the real hours count (`SickPayMonth`); the IJSS stay entered by hand.
+  **Capped at the net** (step 9A.9b, `PayslipSickPayCap`, inside `PayslipCalculator::calculate()`): under a `sick_pay` clause
+  of base `gross`, net before tax + IJSS net (`social.sick_pay.ijss_levies`) never exceeds the net before tax of the month
+  without the arrest (hours of absence and sick pay removed); the excess comes off 1221/1226 only, to the cent, by halving
+  over engine runs (`SickPayCut`). The law's rubriques and a sick pay line forced by hand are never cut.
+  **Trial period and notice** (step 9A.10, pure): `AgreementTrialPeriod` bounds the duration an open-ended contract writes
+  (« 2 mois », weeks or days from the hire day) for the category of the level - `EmployeeSheet::check()` refuses a longer one,
+  the fiche lists each category's period, the contract PDF names the agreement, the level and the renewal; `AgreementNotice`
+  proposes the notice of the exit tab with its origin (dismissal: the longer of the agreement's and `LegalNotice`'s, the law's
+  on a tie; resignation: the agreement's alone; none for a misconduct). A proposal, never a stored value.
+  **Indemnities** (step 9A.11): `AgreementSeverance` (pure) gives the agreement's dismissal (bands, cap, right at the
+  notification, amount at the notice's end, the reference salary entered for the law's), voluntary retirement (last
+  threshold) and mise à la retraite (`legal_dismissal`); `PayslipSeverance` pays the higher, the law's on a tie, and
+  that amount is its `floor` - what a dismissal pays, the least a conventional termination or a mise à la retraite may
+  agree, and the « montant conventionnel » of every exemption limit; the explanation shows both and cites the clause
+  when it wins (`sourceIn()`).
+  **Settings and correction** (step 9A.12): a trial beyond the agreement is refused at G and B, saved with a warning on the
+  fiche at A (`Assistance::refusesAgreementFaults()` / `signalsAgreementFaults()`), silent at 0. The answer key records, as
+  for e-invoicing, the employees its copy changed (`MissionAnswerKey::$payroll` against `$payrollBaseline`, read by
+  `EmployeeFacts`): level, trial, exit (notified, last day), indemnity of the validated exit payslip; `PayrollComparator`
+  (pure) compares them - level exactly, the employee by matricule else name - on the teacher's copy screen (« Paie »).
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'
   (`teacher/_settings_tabs.html.twig`). The list is a millésime (every version applying on a day of

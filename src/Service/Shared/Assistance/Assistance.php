@@ -80,6 +80,21 @@ final readonly class Assistance
         return $this->blocks();
     }
 
+    /**
+     * The fiche refuses a trial period the collective agreement does not allow for the category of the level (G and B,
+     * as it requires the DPAE's fields; lot 9, step 9A.12): elsewhere it is saved, and a copy may be corrected for it.
+     */
+    public function refusesAgreementFaults(): bool
+    {
+        return $this->blocks();
+    }
+
+    /** Such a trial period, saved, is said on the fiche (A); level 0 says nothing. */
+    public function signalsAgreementFaults(): bool
+    {
+        return AssistanceLevel::Warnings === $this->level;
+    }
+
     /** A simulated portal explains each motive of a rejection (G); elsewhere the motive alone is given, as the real portals do. */
     public function explainsPortalRejections(): bool
     {

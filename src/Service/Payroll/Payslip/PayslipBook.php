@@ -18,6 +18,8 @@ use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Repository\Payroll\PayrollItemRepository;
 use App\Repository\Payroll\PayrollMonthClosureRepository;
 use App\Service\Audit\AuditTrail;
+use App\Service\Payroll\Agreement\AgreementMinimum;
+use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Engine\PayslipCalculator;
@@ -28,8 +30,10 @@ use App\Service\Payroll\Engine\PayslipMonth;
 use App\Service\Payroll\Engine\PayslipYearToDate;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Regulatory\RegulatoryReader;
+use App\Service\Regulatory\RegulatorySnapshot;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\FrenchFormat;
+use Brick\Math\BigDecimal;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -168,7 +172,21 @@ final readonly class PayslipBook
         }
         $day = self::payDay($month);
         try {
-            $input = new PayslipInput(PayslipEmployee::at($employee, $day), $elements->toVariables(self::lastEntries($employee, $month, $plan)), $this->regulatory->at($day), $plan, PayslipEstablishment::of($establishment), $this->yearToDate($employee, $month), $adjustments ?? PayslipAdjustments::none());
+            $regulatory = $this->regulatory->at($day);
+            $agreement = $establishment->getAgreement();
+            $level = null === $agreement ? null : $employee->termsAt($day)->getAgreementLevel();
+            $input = new PayslipInput(
+                PayslipEmployee::at($employee, $day),
+                $elements->toVariables(self::lastEntries($employee, $month, $plan)),
+                $regulatory,
+                $plan,
+                PayslipEstablishment::of($establishment),
+                $this->yearToDate($employee, $month),
+                $adjustments ?? PayslipAdjustments::none(),
+                null === $agreement ? null : AgreementTerms::at($agreement, $regulatory),
+                $level,
+                null === $agreement || null === $level ? null : $agreement->getLevel($level)?->category,
+            );
 
             return ['payslip' => PayslipCalculator::calculate($input), 'refusal' => null];
         } catch (\InvalidArgumentException|\LogicException $error) {
@@ -195,18 +213,33 @@ final readonly class PayslipBook
 
     /**
      * The « Contrôles » card of a calculated payslip (PayslipControls): the fiche on the payslip's day, the
-     * SMIC and the ceiling of that day, the general reduction calculated and the cells forced that differ
-     * from the calculation.
+     * SMIC and the ceiling of that day, the conventional minimum of the employee's level when the dossier
+     * applies a collective agreement (an apprentice's reads it through their share), the general reduction
+     * calculated and the cells forced that differ from the calculation.
      */
     public function controls(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, Payslip $payslip, PayslipEntryCheck $check): PayslipControls
     {
         $day = self::payDay($month);
         $regulatory = $this->regulatory->at($day);
         $at = PayslipEmployee::at($employee, $day);
-        $apprenticeMinimum = $at->isApprentice() ? PayslipControls::apprenticeMinimum($regulatory, $employee->getBirthDate(), $employee->getHiredOn(), $day) : null;
+        $agreementMinimum = $this->agreementMinimum($employee, $day, $regulatory, $at->monthlyHours);
+        $apprenticeMinimum = $at->isApprentice() ? PayslipControls::apprenticeMinimum($regulatory, $employee->getBirthDate(), $employee->getHiredOn(), $day, $agreementMinimum?->fullTime) : null;
         $ceiling = new PayslipMonth($day, $at->hiredOn, $at->leavesOn, $elements->unpaidDays)->ceiling($regulatory->decimal('social.pmss'));
 
-        return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprenticeMinimum, $payslip->gross, $ceiling, $payslip->generalReduction, $check->gaps());
+        return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprenticeMinimum, $payslip->gross, $ceiling, $payslip->generalReduction, $check->gaps(), $at->isApprentice() ? null : $agreementMinimum);
+    }
+
+    /** The minimum of the employee's level in the dossier's agreement on that day, null without an agreement, a level or a grid in force. */
+    private function agreementMinimum(Employee $employee, \DateTimeImmutable $day, RegulatorySnapshot $regulatory, BigDecimal $monthlyHours): ?AgreementMinimum
+    {
+        $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
+        $level = $employee->termsAt($day)->getAgreementLevel();
+        if (null === $agreement || null === $level) {
+            return null;
+        }
+        $clause = AgreementTerms::at($agreement, $regulatory)->minimumWage();
+
+        return null === $clause ? null : AgreementMinimum::of($clause, $level, $monthlyHours, $regulatory->decimal('social.smic_hourly'));
     }
 
     /** Keeps the elements and what was changed by hand on the payslip of the month (created at its first calculation) and marks it calculated; flushed by the caller. */
@@ -248,7 +281,8 @@ final readonly class PayslipBook
                 return $refusal;
             }
         }
-        $payslip->validate(PayslipSnapshot::toArray($result['payslip'], $this->yearToDate($employee, $month)), $on ?? $dossier->getDossierDate());
+        $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
+        $payslip->validate(PayslipSnapshot::toArray($result['payslip'], $this->yearToDate($employee, $month), null === $agreement ? null : \sprintf('%s (IDCC %s)', $agreement->getTitle(), $agreement->getIdcc())), $on ?? $dossier->getDossierDate());
         $this->auditTrail->inDossier($dossier, AuditAction::PayslipValidated, $actor, \sprintf('Bulletin de %s validé (%s) : net à payer %s', $employee->getFullName(), FrenchFormat::period($month), FrenchFormat::amountInEuros($result['payslip']->totals->netPay)), ['employee' => $employee->getRegistrationNumber(), 'month' => $month->format('Y-m')]);
 
         return null;

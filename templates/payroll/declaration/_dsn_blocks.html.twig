@@ -21,6 +21,7 @@
         <tr><th scope="row">SIRET</th><td class="px-u-code">{{ company.siret }}</td><th scope="row">Échéance de dépôt et de paiement</th><td>{{ due_on ? due_on|date_fr : '—' }}</td></tr>
         <tr><th scope="row">Code NAF</th><td class="px-u-code">{{ company.nafCode ?? '—' }}</td><th scope="row">Effectif</th><td>{{ establishment ? establishment.headcount|replace({'.': ','}) : '—' }}</td></tr>
         <tr><th scope="row">Adresse</th><td>{{ company.street }}{{ company.street2 ? ', ' ~ company.street2 : '' }}, {{ company.postalCode }} {{ company.city }}</td><th scope="row">Salariés déclarés</th><td>{{ preparation.individuals|length }}</td></tr>
+        <tr><th scope="row">Convention collective principale</th><td class="px-u-code">{{ preparation.agreementCode }}{{ preparation.agreementCode == '9999' ? ' · aucune convention' : '' }}</td><th scope="row"></th><td></td></tr>
     </tbody>
 {% endset %}
 
@@ -50,6 +51,29 @@
                 <td>{{ individual.workingTime.label }}, {{ individual.monthlyHours|replace({'.': ','}) }} h</td>
                 <td>{{ individual.jobTitle }}</td>
                 <td>{{ individual.exitOn ? individual.exitOn|date_fr ~ ' · ' ~ individual.exitReason.label ~ (individual.exitGround ? ' (' ~ individual.exitGround.label|lower ~ ')' : '') : '—' }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+{% endset %}
+
+{% set agreement_cells %}
+    <thead>
+        <tr>
+            <th scope="col">Matricule</th>
+            <th scope="col">Salarié</th>
+            <th scope="col">Convention applicable</th>
+            <th scope="col">Statut conventionnel</th>
+            <th scope="col">Positionnement dans la convention</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for individual in preparation.individuals %}
+            <tr>
+                <td class="px-u-code">{{ individual.number }}</td>
+                <td class="px-u-nowrap">{{ individual.lastName }} {{ individual.firstName }}</td>
+                <td class="px-u-code">{{ individual.agreementCode }}</td>
+                <td>{{ individual.conventionalStatus ?? '—' }}</td>
+                <td>{{ individual.positioning ?? '—' }}</td>
             </tr>
         {% endfor %}
     </tbody>
@@ -161,6 +185,7 @@
 {% set blocks = [
     {id: 'dsn-establishment', title: 'Établissement', cells: establishment_cells, caption: 'Établissement déclarant'},
     {id: 'dsn-individuals', title: 'Individus et contrats', cells: individual_cells, caption: 'Individus et contrats ' ~ statements.month|of_period, cols: ['20mm', '36mm', '40mm', '22mm', null, '20mm', '28mm', '34mm', '24mm']},
+    {id: 'dsn-agreement', title: 'Convention collective', cells: agreement_cells, caption: 'Convention collective applicable ' ~ statements.month|of_period},
     {id: 'dsn-pay', title: 'Rémunérations et prélèvement à la source', cells: pay_cells, caption: 'Rémunérations ' ~ statements.month|of_period},
     {id: 'dsn-bodies', title: 'Cotisations par organisme', cells: body_cells, caption: 'Cotisations par organisme ' ~ statements.month|of_period},
     {id: 'dsn-payments', title: 'Versements', cells: payment_cells, caption: 'Versements de la paie ' ~ statements.month|of_period},

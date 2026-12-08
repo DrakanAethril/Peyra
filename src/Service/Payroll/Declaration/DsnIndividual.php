@@ -14,7 +14,9 @@ use App\Service\Payroll\Engine\Payslip;
 /**
  * An employee of the DSN's preparatory state (step 4.6): the individual (identity, NIR as printed),
  * the contract in force on the pay day, the exit when it falls in the month, and the validated payslip
- * every amount of the remuneration comes from (frozen, never calculated again).
+ * every amount of the remuneration comes from (frozen, never calculated again). Under a collective agreement
+ * (step 9A.5): its code (« 9999 » without one), the conventional status - the category's label - and the
+ * positioning - the level's label and coefficient - the DSN carries for the contract.
  */
 final readonly class DsnIndividual
 {
@@ -37,6 +39,9 @@ final readonly class DsnIndividual
         public ?ExitReason $exitReason,
         public Payslip $payslip,
         public ?ExitGround $exitGround = null,
+        public string $agreementCode = DsnPreparation::NO_AGREEMENT,
+        public ?string $conventionalStatus = null,
+        public ?string $positioning = null,
     ) {
     }
 }

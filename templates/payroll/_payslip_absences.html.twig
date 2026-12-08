@@ -1,0 +1,49 @@
+{#
+ # The « Absences » card of the payslip (step 9A.9a): the arrest's first and last day, kept with the elements of the
+ # month (the whole arrest, as the certificate says). Where the tool calculates (G, B, A, a template), « Proposer le
+ # maintien » fills the hours of the sick pay rubriques - the law's 1220 and 1225, the agreement's 1221 and 1226, the
+ # more favourable of the two each day - with the counters replayed from the validated payslips; the daily allowances
+ # stay to enter in « Éléments du mois ». Never at level 0: there the student works it out.
+ #}
+{% set field_error = errors['sickLeave'] ?? null %}
+{% set proposes = assistance is null or assistance.calculatesPayslip %}
+<twig:Px:Card title="Absences">
+    {% if can_edit %}
+        <div class="px-fieldgrid">
+            <twig:Px:Field id="sick-from" label="Premier jour de l’arrêt" :error="field_error">
+                <twig:Px:DateInput id="sick-from" name="sickLeave[from]" :reference="pay_day" :value="typed['sickLeave.from'] ? date(typed['sickLeave.from']) : null" :error="field_error is not null"/>
+            </twig:Px:Field>
+            <twig:Px:Field id="sick-to" label="Dernier jour">
+                <twig:Px:DateInput id="sick-to" name="sickLeave[to]" :reference="pay_day" :value="typed['sickLeave.to'] ? date(typed['sickLeave.to']) : null"/>
+            </twig:Px:Field>
+        </div>
+        {% if proposes %}
+            <p><twig:Px:Button type="submit" name="propose" value="1">Proposer le maintien</twig:Px:Button></p>
+        {% endif %}
+    {% elseif typed['sickLeave.from'] %}
+        <p>Arrêt du {{ date(typed['sickLeave.from'])|date_fr }} au {{ date(typed['sickLeave.to'])|date_fr }}.</p>
+    {% else %}
+        <p class="px-u-muted">Aucun arrêt de travail ce mois.</p>
+    {% endif %}
+    {% if sick_pay %}
+        {% if sick_pay.refusal %}
+            <p class="px-field__error">{{ sick_pay.refusal }}</p>
+        {% else %}
+            <twig:Px:Table caption="Maintien de salaire proposé pour {{ employee.fullName }}, {{ month|period }}" density="compact">
+                <thead><tr><th scope="col">Jours</th><th scope="col">Le plus favorable</th><th scope="col" class="px-u-num">Heures</th></tr></thead>
+                <tbody>
+                    {% for line in sick_pay.lines %}
+                        <tr>
+                            <td>{{ line.from|date('d/m') }} – {{ line.to|date('d/m') }}<br><small class="px-u-muted">{{ line.days }} j, {{ line.workingDays }} ouvré{{ line.workingDays > 1 ? 's' : '' }}</small></td>
+                            <td><span class="px-u-code">{{ line.code ?? '—' }}</span> · {{ line.rate|percent }}<br><small class="px-u-muted">{{ line.right }}{% if line.origin.value == 'agreement' %} · proposé par la convention{% endif %}</small></td>
+                            <td class="px-u-num">{{ line.hours|hours }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3">Aucun jour indemnisé par l’employeur ce mois (carence, ancienneté ou droits épuisés).</td></tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+            <p><small class="px-u-muted">Absence du mois : {{ sick_pay.absenceDays }} jour{{ sick_pay.absenceDays > 1 ? 's' : '' }} ouvré{{ sick_pay.absenceDays > 1 ? 's' : '' }}, {{ sick_pay.absenceHours|hours }} à {{ sick_pay.dailyHours|hours }} par jour, à saisir sur la rubrique d’absence maladie. Ancienneté au premier jour : {{ (sick_pay.seniorityMonths // 12) }} an{{ sick_pay.seniorityMonths >= 24 ? 's' : '' }} et {{ sick_pay.seniorityMonths % 12 }} mois. Jours déjà indemnisés sur les douze mois précédents (bulletins validés) : légal {{ sick_pay.counters.legal is empty ? 0 : sick_pay.counters.legal|join(' + ') }}, conventionnel {{ sick_pay.counters.agreement is empty ? 0 : sick_pay.counters.agreement|join(' + ') }}.</small></p>
+        {% endif %}
+    {% endif %}
+</twig:Px:Card>

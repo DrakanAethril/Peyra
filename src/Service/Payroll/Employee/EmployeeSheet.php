@@ -9,13 +9,18 @@ use App\Entity\Identity\User;
 use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\EmploymentTerms;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Payroll\ContractType;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\Payroll\MonthlyPayslipRepository;
 use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Service\Audit\AuditTrail;
+use App\Service\Payroll\Agreement\AgreementLevelChoices;
+use App\Service\Payroll\Agreement\AgreementTerms;
+use App\Service\Payroll\Agreement\AgreementTrialPeriod;
 use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Payroll\Exit\ExitRules;
 use App\Service\Payroll\Payslip\ValidatedPayslipLocks;
+use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Shared\FrenchFormat;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -35,6 +40,7 @@ final readonly class EmployeeSheet
         private PayrollEstablishmentRepository $establishments,
         private AuditTrail $auditTrail,
         private MonthlyPayslipRepository $payslips,
+        private RegulatoryReader $regulatory,
     ) {
     }
 
@@ -58,8 +64,11 @@ final readonly class EmployeeSheet
     }
 
     /** What may be saved, or null with the draft's errors filled. A new employee's terms start on the day of hire. */
-    /** With $hiringFields, the DPAE's fields are required (the assistance level, Assistance::requiresHiringDeclarationFields()). */
-    public function check(EmployeeDraft $draft, Dossier $dossier, ?Employee $employee = null, bool $hiringFields = false): ?EmployeeFields
+    /**
+     * With $hiringFields, the DPAE's fields are required (the assistance level, Assistance::requiresHiringDeclarationFields());
+     * with $agreementFaults, a trial period beyond the agreement's is refused (Assistance::refusesAgreementFaults()).
+     */
+    public function check(EmployeeDraft $draft, Dossier $dossier, ?Employee $employee = null, bool $hiringFields = false, bool $agreementFaults = true): ?EmployeeFields
     {
         $first = null === $employee ? null : $employee->getTerms()[0];
         if (null === $employee || ($first?->getEffectiveFrom()->format('Y-m-d') === $draft->termsFrom)) {
@@ -75,7 +84,13 @@ final readonly class EmployeeSheet
                 return null === $holder || $holder === $employee ? null : $holder->getFullName();
             },
             $hiringFields,
+            $this->establishments->findOfDossier($dossier)?->getAgreement(),
         );
+        if (null !== $fields && $agreementFaults && null !== ($fault = $this->trialPeriodFault($dossier, $fields->agreementLevel, $fields->trialPeriod, $fields->contractType, $fields->hiredOn))) {
+            $draft->errors['trialPeriod'] = $fault;
+
+            return null;
+        }
         if (null === $fields || null === $employee) {
             return $fields;
         }
@@ -88,6 +103,53 @@ final readonly class EmployeeSheet
         }
 
         return $this->keepsTheExit($draft, $employee, $fields) ? $fields : null;
+    }
+
+    /**
+     * The agreement's trial period (lot 9, step 9A.10) bounds what an open-ended contract writes for the category of
+     * the level: a longer one is refused. Nothing without an agreement, a level, a period or a clause in force.
+     */
+    private function trialPeriodFault(Dossier $dossier, ?string $level, ?string $trialPeriod, ContractType $contractType, \DateTimeImmutable $hiredOn): ?string
+    {
+        $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
+        $category = null === $agreement ? null : AgreementLevelChoices::categoryOf($agreement, $level);
+        if (null === $agreement || null === $category || null === $trialPeriod || ContractType::Permanent !== $contractType) {
+            return null;
+        }
+        $clause = AgreementTerms::at($agreement, $this->regulatory->at($hiredOn))->trialPeriod();
+
+        return null === $clause ? null : AgreementTrialPeriod::fault($clause, $category->code, $category->label, $trialPeriod, $hiredOn);
+    }
+
+    /**
+     * What the fiche says of a trial period saved beyond the agreement's (step 9A.12, at a level that does not refuse it):
+     * the same sentence as the refusal, read on the contract and the terms in force at the dossier's date.
+     */
+    public function trialPeriodWarning(Dossier $dossier, Employee $employee): ?string
+    {
+        return $this->trialPeriodFault($dossier, $employee->termsAt($dossier->getDossierDate())->getAgreementLevel(), $employee->getTrialPeriod(), $employee->getContractType(), $employee->getHiredOn());
+    }
+
+    /**
+     * What the fiche says of the agreement's trial periods, one sentence per category (« Ouvriers et employés : 2 mois,
+     * renouvelable une fois (1 mois au plus) »), null without an agreement or a clause.
+     */
+    public function trialPeriodHint(Dossier $dossier, \DateTimeImmutable $day): ?string
+    {
+        $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
+        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at($day))->trialPeriod();
+        if (null === $agreement || null === $clause) {
+            return null;
+        }
+        $lines = [];
+        foreach ($agreement->getCategories() as $category) {
+            $line = AgreementTrialPeriod::proposal($clause, $category->code);
+            if (null !== $line) {
+                $lines[] = $category->label.' : '.$line;
+            }
+        }
+
+        return [] === $lines ? null : 'Convention (IDCC '.$agreement->getIdcc().') : '.implode(' ; ', $lines).'.';
     }
 
     /** An exit recorded (step 4.2c) must still hold with the contract as changed: ExitRules read again over it. */
@@ -118,7 +180,7 @@ final readonly class EmployeeSheet
         $employee = new Employee($dossier, $fields->registrationNumber, $fields->lastName, $fields->firstName, $fields->sex, $fields->birthDate, $fields->contractType, $fields->hiredOn);
         self::write($employee, $fields);
         $this->entityManager->persist($employee);
-        $this->entityManager->persist(new EmploymentTerms($employee, $fields->hiredOn, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary));
+        $this->entityManager->persist(new EmploymentTerms($employee, $fields->hiredOn, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel));
         $this->auditTrail->inDossier(
             $dossier,
             AuditAction::EmployeeCreated,
@@ -145,10 +207,10 @@ final readonly class EmployeeSheet
         $terms = $employee->termsStartingOn($fields->termsFrom);
         $termsNote = null;
         if (null === $terms) {
-            $this->entityManager->persist(new EmploymentTerms($employee, $fields->termsFrom, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary));
+            $this->entityManager->persist(new EmploymentTerms($employee, $fields->termsFrom, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel));
             $termsNote = \sprintf('nouvelles conditions à compter du %s', FrenchFormat::date($fields->termsFrom));
         } elseif (self::termsDiffer($terms, $fields)) {
-            $terms->describe($fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary);
+            $terms->describe($fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel);
             $termsNote = \sprintf('conditions du %s corrigées', FrenchFormat::date($fields->termsFrom));
         }
         if ([] === $changed && null === $termsNote) {
@@ -228,6 +290,7 @@ final readonly class EmployeeSheet
             || $terms->isExecutive() !== $fields->executive
             || $terms->getWorkingTime() !== $fields->workingTime
             || $terms->getMonthlyHours() !== $fields->monthlyHours
+            || $terms->getAgreementLevel() !== $fields->agreementLevel
             || !$terms->getBaseSalary()->equals($fields->baseSalary);
     }
 

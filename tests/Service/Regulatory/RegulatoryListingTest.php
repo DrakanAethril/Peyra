@@ -43,7 +43,7 @@ final class RegulatoryListingTest extends TestCase
         self::assertSame(2, RegulatoryListing::of($this->histories(), 2026, RegulatoryDomain::Social, '')->total);
         self::assertSame(2, RegulatoryListing::of($this->histories(), 2026, null, 'smic')->total, 'by label, any case');
         self::assertSame(1, RegulatoryListing::of($this->histories(), 2026, null, 'vat.rates')->total, 'by key');
-        self::assertSame(['' => 2, 'social' => 2, 'fiscal' => 0], RegulatoryListing::counts($this->histories(), 2026, 'SMIC'));
+        self::assertSame(['' => 2, 'social' => 2, 'fiscal' => 0, 'agreement' => 0], RegulatoryListing::counts($this->histories(), 2026, 'SMIC'));
     }
 
     public function testTheMillesimesRunFromTheOldestFileToTheLastYearAValueTakesEffect(): void

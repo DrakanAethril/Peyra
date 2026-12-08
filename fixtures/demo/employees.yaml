@@ -1,6 +1,9 @@
 # Menuiserie Vasseur SARL - les salariés au 31/03/2026 (lot 4, étape 4.2a), d'après
 # plan/donnees/demo/salaries.yaml. Tout est fictif : les NIR ont la clé « 00 », jamais valide.
-# Aucune convention collective n'est appliquée : la classification est un niveau interne.
+# Convention collective : IDCC 3222 (payroll.yaml) à compter du 01/01/2026 (conception § 16.7, étape 9A.13). Chaque
+# salarié présent reçoit au 01/01/2026 une ligne de conditions qui porte son niveau de la grille (`level`) et rien
+# d'autre de nouveau : sa classification, laissée vide, reprend le libellé et le coefficient du niveau. Les lignes
+# d'avant 2026 gardent leur niveau interne et n'ont pas de niveau : la paie de décembre 2025 ne change pas.
 #
 # Les conditions du contrat sont datées : la première ligne de « terms » commence le jour de
 # l'embauche, chaque ligne suivante à son jour. Pour les salariés présents avant 2026, la première
@@ -27,6 +30,7 @@ employees:
     contract: {type: permanent, hired_on: '2012-09-03'}
     terms:
       - {from: '2012-09-03', job: Chef d’atelier, classification: 'Cadre, position interne C1', status: executive, time: full_time, salary: '4650.00'}
+      - {from: '2026-01-01', job: Chef d’atelier, level: C-N8E1, status: executive, time: full_time, salary: '4650.00'}
 
   - number: S002
     last_name: Bonnet
@@ -41,6 +45,7 @@ employees:
     contract: {type: permanent, hired_on: '2010-01-04'}
     terms:
       - {from: '2010-01-04', job: Assistante de gestion, classification: 'Employée administrative qualifiée (ETAM), niveau interne E3', status: non_executive, time: full_time, salary: '2350.00'}
+      - {from: '2026-01-01', job: Assistante de gestion, level: TAM-N5E3, status: non_executive, time: full_time, salary: '2350.00'}
 
   - number: S003
     last_name: Lefèvre
@@ -55,6 +60,7 @@ employees:
     contract: {type: permanent, hired_on: '2022-12-01'}
     terms:
       - {from: '2022-12-01', job: Menuisier poseur, classification: 'Ouvrier qualifié, niveau interne O3', status: non_executive, time: full_time, salary: '2400.00'}
+      - {from: '2026-01-01', job: Menuisier poseur, level: N3E2, status: non_executive, time: full_time, salary: '2400.00'}
 
   - number: S004
     last_name: Marchand
@@ -68,10 +74,11 @@ employees:
     contract: {type: apprenticeship, hired_on: '2025-09-01', ends_on: '2027-08-31', diploma: CAP menuisier fabricant, training_centre: CFA du bâtiment de la Loire (fictif)}
     terms:
       # 1re année, moins de 18 ans : 27 % du SMIC (1 801,80 en 2025, 1 823,03 en 2026) ; 18 ans le
-      # 12/03/2026, 43 % à partir du 1er du mois suivant.
+      # 12/03/2026, 43 % à partir du 1er du mois suivant. Sous la convention, le niveau de l'emploi visé (menuisier
+      # fabricant, N3E1) : son minimum servira à partir de 21 ans.
       - {from: '2025-09-01', job: Apprenti menuisier fabricant, classification: Apprenti, status: non_executive, time: full_time, salary: '486.49'}
-      - {from: '2026-01-01', job: Apprenti menuisier fabricant, classification: Apprenti, status: non_executive, time: full_time, salary: '492.22'}
-      - {from: '2026-04-01', job: Apprenti menuisier fabricant, classification: Apprenti, status: non_executive, time: full_time, salary: '783.90'}
+      - {from: '2026-01-01', job: Apprenti menuisier fabricant, classification: Apprenti, level: N3E1, status: non_executive, time: full_time, salary: '492.22'}
+      - {from: '2026-04-01', job: Apprenti menuisier fabricant, classification: Apprenti, level: N3E1, status: non_executive, time: full_time, salary: '783.90'}
 
   - number: S005
     last_name: Roche
@@ -86,7 +93,8 @@ employees:
     contract: {type: permanent, hired_on: '2015-03-02'}
     terms:
       - {from: '2015-03-02', job: Menuisier d’atelier qualifié, classification: 'Ouvrier hautement qualifié, niveau interne O4', status: non_executive, time: full_time, salary: '2250.00'}
-      - {from: '2026-04-01', job: Pilote du centre d’usinage, classification: 'Ouvrier hautement qualifié, niveau interne O4', status: non_executive, time: full_time, salary: '2380.00'}
+      - {from: '2026-01-01', job: Menuisier d’atelier qualifié, level: N4E2, status: non_executive, time: full_time, salary: '2250.00'}
+      - {from: '2026-04-01', job: Pilote du centre d’usinage, level: N4E2, status: non_executive, time: full_time, salary: '2380.00'}
 
   - number: S006
     last_name: Brun
@@ -101,7 +109,7 @@ employees:
     contract: {type: permanent, hired_on: '2024-03-04'}
     terms:
       - {from: '2024-03-04', job: Menuisier d’atelier, classification: 'Ouvrier, niveau interne O2', status: non_executive, time: full_time, salary: '1801.80'}
-      - {from: '2026-01-01', job: Menuisier d’atelier, classification: 'Ouvrier, niveau interne O2', status: non_executive, time: full_time, salary: '1823.03'}
+      - {from: '2026-01-01', job: Menuisier d’atelier, level: N2E2, status: non_executive, time: full_time, salary: '1823.03'}
 
   - number: S007
     last_name: Gauthier
@@ -117,6 +125,7 @@ employees:
     terms:
       # 24 heures par semaine (lundi, mardi, jeudi), 104 heures par mois à 14,20 € de l'heure.
       - {from: '2018-05-14', job: Secrétaire commerciale, classification: 'Employée, niveau interne E2', status: non_executive, time: part_time, hours: '104', salary: '1476.80'}
+      - {from: '2026-01-01', job: Secrétaire commerciale, level: N3E1, status: non_executive, time: part_time, hours: '104', salary: '1476.80'}
 
   - number: S008
     last_name: Benali
@@ -131,6 +140,7 @@ employees:
     contract: {type: permanent, hired_on: '2019-04-01'}
     terms:
       - {from: '2019-04-01', job: Menuisier poseur, classification: 'Ouvrier qualifié, niveau interne O3', status: non_executive, time: full_time, salary: '2150.00'}
+      - {from: '2026-01-01', job: Menuisier poseur, level: N3E2, status: non_executive, time: full_time, salary: '2150.00'}
 
   - number: S009
     last_name: Fournier
@@ -145,7 +155,7 @@ employees:
     contract: {type: permanent, hired_on: '2021-10-11'}
     terms:
       - {from: '2021-10-11', job: Aide-menuisier, classification: 'Ouvrier, niveau interne O1', status: non_executive, time: full_time, salary: '1801.80'}
-      - {from: '2026-01-01', job: Aide-menuisier, classification: 'Ouvrier, niveau interne O1', status: non_executive, time: full_time, salary: '1823.03'}
+      - {from: '2026-01-01', job: Aide-menuisier, level: N1, status: non_executive, time: full_time, salary: '1823.03'}
 
   - number: S010
     last_name: Perrin
@@ -160,6 +170,7 @@ employees:
     contract: {type: permanent, hired_on: '2020-09-01'}
     terms:
       - {from: '2020-09-01', job: Dessinatrice-métreuse (bureau d’études), classification: 'Technicienne, niveau interne T2', status: non_executive, time: full_time, salary: '2600.00'}
+      - {from: '2026-01-01', job: Dessinatrice-métreuse (bureau d’études), level: TAM-N6E1, status: non_executive, time: full_time, salary: '2600.00'}
 
   - number: S011
     last_name: Chabert
@@ -173,4 +184,4 @@ employees:
     birth_place: Feurs (42)
     contract: {type: fixed_term, hired_on: '2026-04-01', hire_time: '07:30', trial: 14 jours, ends_on: '2026-09-30', reason: Accroissement temporaire d’activité (chantier Promotion Gier-Pilat)}
     terms:
-      - {from: '2026-04-01', job: Menuisier poseur, classification: 'Ouvrier qualifié, niveau interne O3', status: non_executive, time: full_time, salary: '1950.00'}
+      - {from: '2026-04-01', job: Menuisier poseur, level: N3E1, status: non_executive, time: full_time, salary: '1950.00'}

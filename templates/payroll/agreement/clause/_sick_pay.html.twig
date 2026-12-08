@@ -1,0 +1,18 @@
+{# Per category: waiting days, then bands of seniority with their periods at a rate of the pay. #}
+{% import 'payroll/agreement/_words.html.twig' as m %}
+<p>Complément de l’employeur après {{ clause.seniorityMonths }} mois d’ancienneté, calculé sur le {{ m.word(clause.base) }}, sous déduction des {{ clause.deduct|map(w => m.word(w))|join(' et des ') }} ; périodes comptées sur {{ clause.rollingMonths }} mois glissants.</p>
+{% for category, rules in clause.byCategory %}
+    <h3 class="px-u-title">{{ sheet.categoryLabel(category) }}</h3>
+    <p>{{ rules.carenceDays > 0 ? 'Carence de ' ~ rules.carenceDays ~ (rules.carenceWorkedDays ? ' jours habituellement travaillés.' : ' jours.') : 'Sans carence.' }}{% if rules.capDays12Months %} Plafond de {{ rules.capDays12Months }} jours sur douze mois.{% endif %}</p>
+    <twig:Px:Table caption="Maintien de salaire, {{ sheet.categoryLabel(category) }}" density="compact">
+        <thead><tr><th scope="col">Ancienneté</th><th scope="col">Périodes</th></tr></thead>
+        <tbody>
+            {% for band in rules.bands %}
+                <tr>
+                    <td>{{ band.toYears ? 'de ' ~ band.fromYears ~ ' à moins de ' ~ band.toYears ~ ' ans' : band.fromYears ~ ' ans et plus' }}</td>
+                    <td>{% for period in band.periods %}{{ period.days }} jours à {{ period.rate|fraction_percent }}{{ not loop.last ? ', puis ' : '' }}{% endfor %}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </twig:Px:Table>
+{% endfor %}

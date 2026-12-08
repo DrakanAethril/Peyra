@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Payroll\Agreement;
+
+use App\Enum\Payroll\ExitGround;
+use App\Enum\Payroll\ExitReason;
+use App\Service\Payroll\Agreement\Clause\NoticeClause;
+use App\Service\Payroll\Exit\LegalNotice;
+use App\Service\Regulatory\RegulatorySnapshot;
+use Brick\Math\BigDecimal;
+
+/**
+ * The notice a collective agreement sets for an exit (clause `notice`, step 9A.10; conception § 16.3), pure, next to
+ * LegalNotice (the law's). A dismissal (personal, economic, a mise à la retraite): the longest of the agreement's
+ * and the law's when the clause's rule says so, the law's winning a tie; a resignation or a retirement of the
+ * employee: the agreement's (a retirement has the law's too, the longest holds); nothing for a serious or gross
+ * misconduct, nor for an exit with no notice. A proposal: the last day typed is the notice's end.
+ */
+final class AgreementNotice
+{
+    public const string LONGEST_WITH_LEGAL = 'longest_with_legal';
+
+    /**
+     * @return ?array{months: BigDecimal, origin: 'legal'|'agreement', agreementMonths: BigDecimal, legalMonths: ?int} null: nothing is proposed
+     */
+    public static function propose(NoticeClause $clause, string $category, ExitReason $reason, ?ExitGround $ground, int $seniorityMonths, ?int $legalMonths): ?array
+    {
+        if (true === $ground?->isMisconduct() || !isset($clause->byCategory[$category])) {
+            return null;
+        }
+        $grounds = match ($reason) {
+            ExitReason::PersonalDismissal, ExitReason::EconomicDismissal, ExitReason::MandatoryRetirement => 'dismissal',
+            ExitReason::Resignation, ExitReason::Retirement => 'resignation',
+            default => null,
+        };
+        if (null === $grounds) {
+            return null;
+        }
+        $months = null;
+        foreach ($clause->byCategory[$category][$grounds] as $step) {
+            if ($step['fromMonths'] <= $seniorityMonths) {
+                $months = $step['months'];
+            }
+        }
+        if (null === $months) {
+            return null;
+        }
+        $legal = ExitReason::Resignation === $reason ? null : $legalMonths;
+        $legalWins = null !== $legal && self::LONGEST_WITH_LEGAL === $clause->rule && BigDecimal::of($legal)->isGreaterThanOrEqualTo($months);
+
+        return ['months' => $legalWins ? BigDecimal::of($legal) : $months, 'origin' => $legalWins ? 'legal' : 'agreement', 'agreementMonths' => $months, 'legalMonths' => $legal];
+    }
+
+    /** Whole months of seniority on the day of the notification. */
+    public static function seniorityMonths(\DateTimeImmutable $hiredOn, \DateTimeImmutable $notifiedOn): int
+    {
+        $span = $hiredOn->setTime(0, 0)->diff($notifiedOn->setTime(0, 0));
+
+        return $span->y * 12 + $span->m;
+    }
+
+    /**
+     * The sentence the exit tab prints: the agreement's notice with its origin when the dossier has one for this
+     * category, the law's otherwise (LegalNotice::proposal()).
+     */
+    public static function sentence(?NoticeClause $clause, ?string $category, string $idcc, ExitReason $reason, ?ExitGround $ground, \DateTimeImmutable $hiredOn, ?\DateTimeImmutable $notifiedOn, RegulatorySnapshot $regulatory): ?string
+    {
+        $legal = LegalNotice::proposal($reason, $ground, $hiredOn, $notifiedOn, $regulatory);
+        if (null === $clause || null === $category || null === $notifiedOn) {
+            return $legal;
+        }
+        $proposal = self::propose($clause, $category, $reason, $ground, self::seniorityMonths($hiredOn, $notifiedOn), LegalNotice::months($reason, $ground, $hiredOn, $notifiedOn, $regulatory));
+        if (null === $proposal) {
+            return $legal;
+        }
+        $months = static fn (BigDecimal $value): string => str_replace('.', ',', (string) $value->strippedOfTrailingZeros()).' mois';
+        $other = 'legal' === $proposal['origin']
+            ? \sprintf('la convention prévoit %s', $months($proposal['agreementMonths']))
+            : (null === $proposal['legalMonths'] ? 'la loi ne fixe rien' : \sprintf('la loi prévoit %s', $months(BigDecimal::of($proposal['legalMonths']))));
+
+        return \sprintf(
+            'Préavis proposé : %s (%s, convention IDCC %s ; %s), à compter de la notification ; le dernier jour du contrat est sa fin, effectué ou non.',
+            $months($proposal['months']),
+            'legal' === $proposal['origin'] ? 'légal, le plus long des deux' : 'conventionnel',
+            $idcc,
+            $other,
+        );
+    }
+}

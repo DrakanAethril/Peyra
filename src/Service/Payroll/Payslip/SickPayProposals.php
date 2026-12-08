@@ -1,0 +1,134 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Payroll\Payslip;
+
+use App\Entity\Payroll\CollectiveAgreement;
+use App\Entity\Payroll\Employee;
+use App\Enum\Payroll\PayrollBase;
+use App\Enum\Payroll\PayrollRateSource;
+use App\Enum\Payroll\SickPayOrigin;
+use App\Repository\Payroll\MonthlyPayslipRepository;
+use App\Repository\Payroll\PayrollEstablishmentRepository;
+use App\Service\Payroll\Agreement\AgreementSickPay;
+use App\Service\Payroll\Agreement\AgreementTerms;
+use App\Service\Payroll\Agreement\Clause\SickPayClause;
+use App\Service\Payroll\Agreement\LegalSickPayTerms;
+use App\Service\Payroll\Agreement\PastSickLeave;
+use App\Service\Payroll\Agreement\SickPayCounters;
+use App\Service\Payroll\Agreement\SickPayHistory;
+use App\Service\Payroll\Agreement\SickPayMonth;
+use App\Service\Payroll\Agreement\SickPayProposal;
+use App\Service\Payroll\Agreement\SickPayRight;
+use App\Service\Payroll\Plan\PayrollItemSpec;
+use App\Service\Regulatory\RegulatoryReader;
+use Brick\Math\BigDecimal;
+
+/**
+ * « Proposer le maintien » of the « Absences » card (step 9A.9a): the arrest of the payslip, proposed by AgreementSickPay
+ * with the counters replayed from the arrests of the employee's validated payslips (SickPayHistory), turned into hours of
+ * the month (SickPayMonth), each period on its rubrique: the law's on 1220 (90 %) and 1225 (two thirds), the agreement's
+ * on 1221 and 1226 - found by base `sick_pay`, source and path, never by code. The IJSS stay the student's to enter.
+ */
+final readonly class SickPayProposals
+{
+    /** The paths of the regulatory rates the legal periods' rubriques read (`social.sick_pay.employer_complement`). */
+    public const array LEGAL_PERIOD_PATHS = ['first_period_rate' => 1, 'second_period_rate' => 2];
+
+    public function __construct(
+        private MonthlyPayslipRepository $payslips,
+        private PayrollEstablishmentRepository $establishments,
+        private RegulatoryReader $regulatory,
+    ) {
+    }
+
+    /**
+     * @return array{proposal: SickPayProposal, month: SickPayMonth, counters: SickPayCounters}
+     *
+     * @throws \LogicException when a value the proposal reads is missing
+     */
+    public function propose(Employee $employee, \DateTimeImmutable $month, SickLeave $leave): array
+    {
+        $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
+        $past = [];
+        foreach ($this->payslips->findValidatedBetween($employee, $employee->getHiredOn()->modify('first day of this month'), $month) as $payslip) {
+            $stored = PayslipElements::fromArray($payslip->getElements())->sickLeave;
+            if (null !== $stored && $stored->from < $leave->from) {
+                [$legal, $clause, $category] = $this->regimes($employee, $agreement, $payslip->getMonth(), $stored->from);
+                $past[] = new PastSickLeave($stored->from, $stored->to, $payslip->getMonth(), $legal, $clause, $category);
+            }
+        }
+        [$legal, $clause, $category] = $this->regimes($employee, $agreement, $month, $leave->from);
+        $counters = SickPayHistory::counters($past, $employee->getHiredOn(), $leave->from, $legal->rollingMonths, $clause?->rollingMonths);
+        $proposal = AgreementSickPay::propose($legal, $clause, $category, $employee->getHiredOn(), $leave->from, $leave->to, $counters);
+
+        return ['proposal' => $proposal, 'month' => SickPayMonth::of($proposal, $month, $employee->termsAt(PayslipBook::payDay($month))->getMonthlyHours()), 'counters' => $counters];
+    }
+
+    /**
+     * The hours of each sick pay rubrique of the plan for the month: those the proposal pays, zero hours left out, and
+     * the periods it pays that no rubrique of the plan carries.
+     *
+     * @param list<PayrollItemSpec> $plan
+     *
+     * @return array{hours: array<string, BigDecimal>, codes: list<string>, missing: list<SickPayRight>}
+     */
+    public static function hoursByCode(SickPayMonth $month, array $plan): array
+    {
+        $hours = [];
+        $codes = [];
+        $missing = [];
+        foreach ($plan as $spec) {
+            if (PayrollBase::SickPay === $spec->base) {
+                $codes[] = $spec->code;
+            }
+        }
+        foreach ($month->rights() as $right) {
+            $spec = self::rubrique($right, $plan);
+            if (null === $spec) {
+                $missing[] = $right;
+            } elseif ($month->hours($right)->isPositive()) {
+                $hours[$spec->code] = $month->hours($right)->strippedOfTrailingZeros();
+            }
+        }
+
+        return ['hours' => $hours, 'codes' => $codes, 'missing' => $missing];
+    }
+
+    /** @param list<PayrollItemSpec> $plan */
+    public static function rubrique(SickPayRight $right, array $plan): ?PayrollItemSpec
+    {
+        foreach ($plan as $spec) {
+            $rate = $spec->employeeRate;
+            $period = match (true) {
+                PayrollBase::SickPay !== $spec->base => null,
+                SickPayOrigin::Legal === $right->origin && PayrollRateSource::Regulatory === $rate->getSource() => self::LEGAL_PERIOD_PATHS[$rate->getReferencePath() ?? ''] ?? null,
+                SickPayOrigin::Agreement === $right->origin && PayrollRateSource::Agreement === $rate->getSource() => SickPayClause::periodOfPath($rate->getReferencePath()),
+                default => null,
+            };
+            if ($period === $right->period) {
+                return $spec;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The two regimes as the payslip of that month read them: the law's terms on its pay day, the agreement's clause in
+     * force that day, and the category of the employee's level on the arrest's first day.
+     *
+     * @return array{0: LegalSickPayTerms, 1: ?SickPayClause, 2: ?string}
+     */
+    private function regimes(Employee $employee, ?CollectiveAgreement $agreement, \DateTimeImmutable $month, \DateTimeImmutable $firstDay): array
+    {
+        $snapshot = $this->regulatory->at(PayslipBook::payDay($month));
+        if (null === $agreement) {
+            return [LegalSickPayTerms::at($snapshot), null, null];
+        }
+        $level = $employee->termsAt($firstDay)->getAgreementLevel();
+
+        return [LegalSickPayTerms::at($snapshot), AgreementTerms::at($agreement, $snapshot)->sickPay(), null === $level ? null : $agreement->getLevel($level)?->category];
+    }
+}

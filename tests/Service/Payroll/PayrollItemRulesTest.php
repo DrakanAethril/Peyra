@@ -208,6 +208,74 @@ final class PayrollItemRulesTest extends TestCase
         self::assertNotNull($draft->error('employerPath'));
     }
 
+    public function testAConventionalRubriqueReadsTheClauseOfItsBase(): void
+    {
+        // Step 9A.6: the seniority bonus of the agreement, its key the clause's type, no path, no employer side.
+        $draft = new PayrollItemDraft();
+        [$draft->code, $draft->label, $draft->kind, $draft->base] = ['1015', 'Prime d’ancienneté conventionnelle', PayrollItemKind::Gross->value, PayrollBase::AgreementSeniority->value];
+        [$draft->employeeSource, $draft->employeeKey] = [PayrollRateSource::Agreement->value, 'seniority_bonus'];
+
+        $spec = PayrollItemRules::check($draft, null);
+        self::assertNotNull($spec, implode(' ', $draft->errors));
+        self::assertSame([PayrollRateSource::Agreement, 'seniority_bonus', []], [$spec->employeeRate->getSource(), $spec->employeeRate->getReferenceKey(), $spec->employeeRate->pathSegments()]);
+
+        $draft->employeeKey = '';
+        self::assertNull(PayrollItemRules::check($draft, null));
+        self::assertSame('Indiquez la clause de la convention (seniority_bonus).', $draft->error('employeeKey'));
+
+        $draft->employeeKey = 'social.contrib.health';
+        self::assertNull(PayrollItemRules::check($draft, null));
+        self::assertSame('La clé d’une clause de convention est son type (seniority_bonus).', $draft->error('employeeKey'));
+
+        $draft->employeeKey = 'holiday_bonus';
+        self::assertNull(PayrollItemRules::check($draft, null));
+        self::assertSame('Une rubrique sur « prime d’ancienneté conventionnelle » lit la clause seniority_bonus.', $draft->error('employeeKey'));
+
+        // The agreement is read by its own base only: an entered amount does not take it.
+        [$draft->base, $draft->employeeKey] = [PayrollBase::EnteredAmount->value, 'seniority_bonus'];
+        self::assertNull(PayrollItemRules::check($draft, null));
+        self::assertNotNull($draft->error('employeeSource'));
+    }
+
+    public function testTheHolidayBonusAndThePublicHolidayReadTheirClauses(): void
+    {
+        // Step 9A.7: the holiday bonus on its own base, the premium of a public holiday worked on hours entered.
+        $bonus = new PayrollItemDraft();
+        [$bonus->code, $bonus->label, $bonus->kind, $bonus->base] = ['1350', 'Prime de vacances', PayrollItemKind::Gross->value, PayrollBase::HolidayBonus->value];
+        [$bonus->employeeSource, $bonus->employeeKey] = [PayrollRateSource::Agreement->value, 'holiday_bonus'];
+        self::assertNotNull(PayrollItemRules::check($bonus, null), implode(' ', $bonus->errors));
+        $bonus->employeeSource = PayrollRateSource::Regulatory->value;
+        self::assertNull(PayrollItemRules::check($bonus, null));
+        self::assertNotNull($bonus->error('employeeSource'));
+
+        $holiday = new PayrollItemDraft();
+        [$holiday->code, $holiday->label, $holiday->kind, $holiday->base] = ['1150', 'Majoration jour férié travaillé', PayrollItemKind::Gross->value, PayrollBase::EnteredHours->value];
+        [$holiday->employeeSource, $holiday->employeeKey] = [PayrollRateSource::Agreement->value, 'public_holidays'];
+        self::assertNotNull(PayrollItemRules::check($holiday, null), implode(' ', $holiday->errors));
+        $holiday->employeeKey = 'holiday_bonus';
+        self::assertNull(PayrollItemRules::check($holiday, null));
+        self::assertSame('Une rubrique sur « heures du mois » lit la clause public_holidays.', $holiday->error('employeeKey'));
+    }
+
+    public function testTheConventionalSickPayNamesItsPeriod(): void
+    {
+        // Step 9A.9a: 1221 and 1226 read the clause sick_pay, their path the period (first_period, second_period).
+        $draft = new PayrollItemDraft();
+        [$draft->code, $draft->label, $draft->kind, $draft->base] = ['1221', 'Maintien conventionnel maladie, première période', PayrollItemKind::Gross->value, PayrollBase::SickPay->value];
+        [$draft->employeeSource, $draft->employeeKey, $draft->employeePath] = [PayrollRateSource::Agreement->value, 'sick_pay', 'first_period'];
+        $spec = PayrollItemRules::check($draft, null);
+        self::assertNotNull($spec, implode(' ', $draft->errors));
+        self::assertSame(['sick_pay', 'first_period'], [$spec->employeeRate->getReferenceKey(), $spec->employeeRate->getReferencePath()]);
+
+        $draft->employeePath = 'third_period';
+        self::assertNull(PayrollItemRules::check($draft, null));
+        self::assertSame('Un maintien conventionnel nomme sa période : first_period ou second_period.', $draft->error('employeePath'));
+
+        // The law's sick pay keeps its regulatory rate.
+        [$draft->employeeSource, $draft->employeeKey, $draft->employeePath] = [PayrollRateSource::Regulatory->value, 'social.sick_pay.employer_complement', 'first_period_rate'];
+        self::assertNotNull(PayrollItemRules::check($draft, null), implode(' ', $draft->errors));
+    }
+
     private function contribution(): PayrollItemDraft
     {
         $draft = new PayrollItemDraft();

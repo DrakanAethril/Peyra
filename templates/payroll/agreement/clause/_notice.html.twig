@@ -1,0 +1,14 @@
+{% import 'payroll/agreement/_words.html.twig' as m %}
+<twig:Px:Table caption="Préavis par catégorie" density="compact">
+    <thead><tr><th scope="col">Catégorie</th><th scope="col">Licenciement</th><th scope="col">Démission</th></tr></thead>
+    <tbody>
+        {% for category, grounds in clause.byCategory %}
+            <tr>
+                <td>{{ sheet.categoryLabel(category) }}</td>
+                <td>{% for step in grounds.dismissal %}{{ step.months|decimal }} mois{% if step.fromMonths > 0 %} dès {{ step.fromMonths }} mois d’ancienneté{% endif %}{{ not loop.last ? ', ' : '' }}{% endfor %}</td>
+                <td>{% for step in grounds.resignation %}{{ step.months|decimal }} mois{% if step.fromMonths > 0 %} dès {{ step.fromMonths }} mois d’ancienneté{% endif %}{{ not loop.last ? ', ' : '' }}{% endfor %}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</twig:Px:Table>
+<p>Pas de préavis pour faute grave ou lourde. En licenciement : {{ m.word(clause.rule) }}.</p>

@@ -44,6 +44,9 @@ final class ExamLocks implements ResetInterface
     /** @var array<int, list<ExamCandidate>> by student id */
     private array $open = [];
 
+    /** Inside the release reset alone (step 9A.P): no exam keeps its dossiers. */
+    private bool $lifted = false;
+
     public function __construct(private readonly ExamCandidateRepository $repository, private readonly ExamSessionRepository $sessions)
     {
     }
@@ -118,11 +121,38 @@ final class ExamLocks implements ResetInterface
         );
     }
 
+    /**
+     * Runs the release reset of December 2026 (step 9A.P, the user's decision of 2026-12-08: every dossier
+     * handed out goes, the exams' too) with the refusals of an exam that started lifted, so that the doors that
+     * delete (the session's, the distribution's, the dossier's) delete it like any other. Nothing else calls it
+     * (`ExamLocksLiftTest`).
+     *
+     * @template T
+     *
+     * @param callable(): T $work
+     *
+     * @return T
+     */
+    public function liftedForReleaseReset(callable $work): mixed
+    {
+        $this->lifted = true;
+        try {
+            return $work();
+        } finally {
+            $this->lifted = false;
+        }
+    }
+
+    public function isLifted(): bool
+    {
+        return $this->lifted;
+    }
+
     /** The sentence that refuses a gesture on the dossier once its candidate started, else null. */
     public function refusal(Dossier $dossier): ?string
     {
         $id = $dossier->getId();
-        if (null === $id) {
+        if (null === $id || $this->lifted) {
             return null;
         }
         // A dossier not looked up yet is asked by a scalar read: the doors that delete (DossierEraser) must
@@ -145,7 +175,7 @@ final class ExamLocks implements ResetInterface
     /** The sentence that refuses a gesture on an exam's distribution once its first start was given, else null. */
     public function distributionRefusal(Distribution $distribution): ?string
     {
-        return $this->repository->hasStartedInDistribution($distribution) ? self::SESSION_STARTED : null;
+        return !$this->lifted && $this->repository->hasStartedInDistribution($distribution) ? self::SESSION_STARTED : null;
     }
 
     /** The exam a mission was given to, null for a mission given to an ordinary distribution. */
@@ -182,6 +212,7 @@ final class ExamLocks implements ResetInterface
         $this->candidates = [];
         $this->started = [];
         $this->open = [];
+        $this->lifted = false;
     }
 
     /** Memoised once true only: a first start is never undone, a gesture of the request may give it. */

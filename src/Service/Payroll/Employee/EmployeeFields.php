@@ -40,6 +40,7 @@ final readonly class EmployeeFields
         public WorkingTime $workingTime,
         public string $monthlyHours,
         public Money $baseSalary,
+        public ?string $agreementLevel = null,
     ) {
     }
 }

@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Payroll\Agreement\Clause;
+
+use Brick\Math\BigDecimal;
+
+/**
+ * `sick_pay` (3222): base `gross` over twelve rolling months; per category, a waiting period - calendar days, or
+ * the days usually worked when the clause says so (`carence_counted_in: worked_days`: 3222's art. 35, « à partir du
+ * 4e jour habituellement travaillé », step 9A.16) -, an optional cap of days over twelve months, and bands of
+ * seniority each giving its periods.
+ *
+ * @phpstan-type SickPayPeriod array{days: int, rate: BigDecimal}
+ * @phpstan-type SickPayBand array{fromYears: int, toYears: int|null, periods: list<SickPayPeriod>}
+ * @phpstan-type SickPayCategory array{carenceDays: int, carenceWorkedDays: bool, capDays12Months: int|null, bands: list<SickPayBand>}
+ */
+final readonly class SickPayClause
+{
+    /**
+     * The path a conventional sick pay rubrique names its period by (step 9A.9a): 1221 the first, 1226 the second -
+     * their rate is the clause's for the employee's category and band.
+     */
+    public const array PERIOD_PATHS = ['first_period' => 1, 'second_period' => 2];
+
+    /** How the waiting days are counted: calendar days (the default when the clause says nothing), or days usually worked. */
+    public const array CARENCE_COUNTS = ['calendar_days', 'worked_days'];
+
+    /**
+     * @param list<string>                   $deduct     « ijss », « provident »
+     * @param array<string, SickPayCategory> $byCategory by category code; a rate is a fraction (1 for 100 %)
+     */
+    public function __construct(
+        public int $seniorityMonths,
+        public string $base,
+        public array $deduct,
+        public int $rollingMonths,
+        public array $byCategory,
+    ) {
+    }
+
+    /** The period a rubrique's path names (1 the first, 2 the second), null for any other path. */
+    public static function periodOfPath(?string $path): ?int
+    {
+        return self::PERIOD_PATHS[$path ?? ''] ?? null;
+    }
+
+    /**
+     * The periods of the band a category's employee is in after so many whole months of seniority - days and rate of
+     * each -, empty without the clause's seniority, the category or a band.
+     *
+     * @return list<SickPayPeriod>
+     */
+    public function periodsFor(?string $category, int $seniorityMonths): array
+    {
+        $terms = null === $category ? null : ($this->byCategory[$category] ?? null);
+        if (null === $terms || $seniorityMonths < $this->seniorityMonths) {
+            return [];
+        }
+        $years = intdiv($seniorityMonths, 12);
+        foreach ($terms['bands'] as $band) {
+            if ($years >= $band['fromYears'] && (null === $band['toYears'] || $years < $band['toYears'])) {
+                return $band['periods'];
+            }
+        }
+
+        return [];
+    }
+
+    public static function read(mixed $value): self
+    {
+        $fields = ClauseValue::map($value);
+        $byCategory = [];
+        foreach (ClauseValue::map($fields['by_category']) as $category => $node) {
+            $terms = ClauseValue::map($node);
+            $byCategory[$category] = [
+                'carenceDays' => ClauseValue::integer($terms['carence_days']),
+                'carenceWorkedDays' => 'worked_days' === ($terms['carence_counted_in'] ?? 'calendar_days'),
+                'capDays12Months' => isset($terms['cap_days_12_months']) ? ClauseValue::integer($terms['cap_days_12_months']) : null,
+                'bands' => array_map(static function (mixed $band): array {
+                    $band = ClauseValue::map($band);
+
+                    return [
+                        'fromYears' => ClauseValue::integer($band['from_years']),
+                        'toYears' => null === $band['to_years'] ? null : ClauseValue::integer($band['to_years']),
+                        'periods' => array_map(static function (mixed $period): array {
+                            $period = ClauseValue::map($period);
+
+                            return ['days' => ClauseValue::integer($period['days']), 'rate' => ClauseValue::rate($period['rate'])];
+                        }, ClauseValue::list($band['periods'])),
+                    ];
+                }, ClauseValue::list($terms['bands'])),
+            ];
+        }
+
+        return new self(
+            ClauseValue::integer($fields['seniority_months']),
+            ClauseValue::text($fields['base']),
+            ClauseValue::texts($fields['deduct']),
+            ClauseValue::integer($fields['rolling_months']),
+            $byCategory,
+        );
+    }
+}

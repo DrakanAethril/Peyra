@@ -7,8 +7,10 @@ namespace App\Tests\Controller\Payroll;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\SchoolYear;
 use App\Entity\Identity\User;
+use App\Entity\Payroll\PayrollEstablishment;
 use App\Enum\Dossier\DossierKind;
 use App\Repository\Identity\SchoolYearRepository;
+use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Repository\Payroll\PayrollItemRepository;
 use App\Service\Dossier\DossierContext;
@@ -72,6 +74,33 @@ final class PayrollScreensTest extends WebTestCase
 
         $client->request('GET', $this->url($dossier, '/payroll/items'));
         self::assertSelectorTextContains('main', "Salaire brut 2,1\u{a0}%", 'The work accident rubrique reads the establishment.');
+    }
+
+    public function testTheRubriquesOfAnAgreementAppliedAfterThePlan(): void
+    {
+        // Steps 9A.6 and 9A.7: the plan installed without agreement, then the dossier attached to IDCC 3222.
+        [$client, $dossier] = $this->school();
+        $container = $client->getContainer();
+        $crawler = $client->request('GET', $this->url($dossier, '/payroll/items'));
+        $client->request('POST', $this->url($dossier, '/payroll/items/install'), ['_token' => (string) $crawler->filter('form[action$="/payroll/items/install"] input[name="_token"]')->attr('value')]);
+        $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier): void {
+            $establishment = new PayrollEstablishment($container->get(EntityManagerInterface::class)->find(Dossier::class, $dossier->getId()) ?? throw new \LogicException('The dossier.'), '8.69', '2.1', null, '151.67');
+            $establishment->applyAgreement($container->get(CollectiveAgreementRepository::class)->findOneByIdcc('3222'));
+            $container->get(EntityManagerInterface::class)->persist($establishment);
+            $container->get(EntityManagerInterface::class)->flush();
+        });
+
+        $crawler = $client->request('GET', $this->url($dossier, '/payroll/items'));
+        self::assertSelectorTextContains('main', 'La convention collective du dossier (IDCC 3222');
+        self::assertSelectorTextContains('main', 'des rubriques que ce plan n’a pas (1015, 1150, 1221, 1226, 1350)');
+        $client->request('POST', $this->url($dossier, '/payroll/items/install-agreement'), ['_token' => (string) $crawler->filter('form[action$="/payroll/items/install-agreement"] input[name="_token"]')->attr('value')]);
+        self::assertResponseRedirects($this->url($dossier, '/payroll/items'));
+        $client->followRedirect();
+        self::assertSelectorTextContains('body', '5 rubriques de la convention ajoutées');
+        self::assertSelectorTextContains('main', 'Prime d’ancienneté conventionnelle');
+        self::assertSelectorTextContains('main', 'Majoration jour férié travaillé');
+        self::assertSelectorTextContains('main', 'Prime de vacances');
+        self::assertSelectorNotExists('form[action$="/payroll/items/install-agreement"]');
     }
 
     /** @return array{KernelBrowser, Dossier} */

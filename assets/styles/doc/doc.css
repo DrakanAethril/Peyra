@@ -365,6 +365,17 @@
     text-transform: uppercase;
 }
 
+/* The method of the absences the payslip was calculated with, faintly at its foot. */
+.px-doc--payslip .px-doc__watermark {
+    margin-top: 4mm;
+    color: var(--doc-muted);
+    font-size: 7pt;
+    font-style: italic;
+    letter-spacing: 0.06em;
+    opacity: 0.75;
+    text-align: center;
+}
+
 .px-doc__table--payslip td,
 .px-doc__table--payslip th {
     height: 5mm;

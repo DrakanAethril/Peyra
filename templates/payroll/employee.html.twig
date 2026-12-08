@@ -34,6 +34,12 @@
     {% if draft.errors is not empty %}
         <twig:Px:Alert tone="danger">Le salarié n’est pas enregistré : {{ draft.errors|length > 1 ? draft.errors|length ~ ' champs sont à corriger' : 'un champ est à corriger' }}.</twig:Px:Alert>
     {% endif %}
+    {% if status_warning %}
+        <twig:Px:Alert tone="warning">{{ status_warning }}</twig:Px:Alert>
+    {% endif %}
+    {% if trial_warning %}
+        <twig:Px:Alert tone="warning">Période d’essai : {{ trial_warning }}</twig:Px:Alert>
+    {% endif %}
     {% if collective_hours is null and can_edit %}
         <twig:Px:Alert tone="warning">L’horaire collectif de l’établissement n’est pas renseigné : un salarié à temps plein le travaille. <a class="px-link" href="{{ path('app_payroll_establishment', {dossier: dossier.id}) }}">Renseigner l’établissement</a></twig:Px:Alert>
     {% endif %}
@@ -91,7 +97,7 @@
                         <twig:Px:Field id="hireTime" label="Heure d’embauche" :required="hiring_fields" hint="Celle de la DPAE : 08:00." :error="draft.error('hireTime')">
                             <twig:Px:Input id="hireTime" value="{{ draft.hireTime }}" :required="hiring_fields" hint="1" :error="draft.error('hireTime')" class="px-u-num" maxlength="5" autocomplete="off"/>
                         </twig:Px:Field>
-                        <twig:Px:Field id="trialPeriod" label="Période d’essai" hint="Comme le contrat l’écrit : 2 mois ; vide : aucune." :error="draft.error('trialPeriod')">
+                        <twig:Px:Field id="trialPeriod" label="Période d’essai" hint="Comme le contrat l’écrit : 2 mois ; vide : aucune.{{ trial_hint ? ' ' ~ trial_hint : '' }}" :error="draft.error('trialPeriod')">
                             <twig:Px:Input id="trialPeriod" value="{{ draft.trialPeriod }}" hint="1" :error="draft.error('trialPeriod')" maxlength="40" autocomplete="off"/>
                         </twig:Px:Field>
                         <twig:Px:Field id="contractEndsOn" label="Fin du contrat" :required="true" :error="draft.error('contractEndsOn')" data-employee-contract-target="field" data-when="contractType:fixed_term,apprenticeship">
@@ -119,7 +125,12 @@
                         <twig:Px:Field id="jobTitle" label="Emploi" :required="true" :wide="true" :error="draft.error('jobTitle')">
                             <twig:Px:Input id="jobTitle" value="{{ draft.jobTitle }}" :required="true" :error="draft.error('jobTitle')" maxlength="80" autocomplete="off"/>
                         </twig:Px:Field>
-                        <twig:Px:Field id="classification" label="Classification" :wide="true" hint="Aucune convention collective n’est appliquée : niveau interne." :error="draft.error('classification')">
+                        {% if agreement %}
+                            <twig:Px:Field id="agreementLevel" label="Niveau de la convention" :wide="true" hint="IDCC {{ agreement.idcc }} : le niveau de l’emploi (celui de l’emploi visé pour un apprenti). Un changement de niveau ouvre de nouvelles conditions à la date « À compter du »." :error="draft.error('agreementLevel')">
+                                <twig:Px:Select id="agreementLevel" placeholder="Aucun niveau" :options="level_options" value="{{ draft.agreementLevel }}" hint="1" :error="draft.error('agreementLevel')"/>
+                            </twig:Px:Field>
+                        {% endif %}
+                        <twig:Px:Field id="classification" label="Classification" :wide="true" hint="{{ agreement ? 'Imprimée sur le bulletin ; laissée vide, elle reprend le libellé et le coefficient du niveau.' : 'Aucune convention collective n’est appliquée : niveau interne.' }}" :error="draft.error('classification')">
                             <twig:Px:Input id="classification" value="{{ draft.classification }}" hint="1" :error="draft.error('classification')" maxlength="120" autocomplete="off"/>
                         </twig:Px:Field>
                         <twig:Px:Field id="status" label="Statut" :required="true" :error="draft.error('status')">
@@ -171,6 +182,7 @@
             <twig:Px:Card title="Conditions du contrat" meta="{{ editing_other ? 'Conditions du ' ~ terms.effectiveFrom|date_fr : 'En vigueur au ' ~ dossier.dossierDate|date_fr }}">
                 <dl class="px-facts">
                     <dt>Emploi</dt><dd>{{ terms.jobTitle }}</dd>
+                    {% if terms.agreementLevel %}<dt>Niveau de la convention</dt><dd class="px-u-code">{{ terms.agreementLevel }}</dd>{% endif %}
                     <dt>Classification</dt><dd>{{ terms.classification ?: '—' }}</dd>
                     <dt>Statut</dt><dd>{{ terms.statusLabel }}</dd>
                     <dt>Temps de travail</dt><dd>{{ terms.workingTime.label }}, {{ terms.monthlyHours|hours }} par mois</dd>

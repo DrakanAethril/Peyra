@@ -82,6 +82,34 @@ final class PayslipScreensTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    /**
+     * The method of the absences (2026-12-08): the list under the days without pay starts on the month's real hours.
+     * 7 h of unpaid absence in March 2026 (22 working days, 154 h) come off at 2 730,00 ÷ 154,00 = 17,7273 (124,09), and
+     * at 2 730,00 ÷ 151,67 = 17,9996 (126,00) on the monthly hours; the payslip keeps its method and prints it faintly.
+     */
+    public function testTheMethodOfTheAbsences(): void
+    {
+        [$client, $dossier] = $this->school();
+        $crawler = $client->request('GET', $this->url($dossier, '/payroll/payslips/S010'));
+        self::assertSame('real_hours', $crawler->filter('#el-absence-method option[selected]')->attr('value'));
+        self::assertCount(0, $crawler->filter('.px-payslip__watermark'), 'Nothing calculated, nothing printed.');
+
+        $form = $crawler->filter('#payslip-elements')->form();
+        $form['quantity[1200]'] = '7';
+        $client->submit($form);
+        $crawler = $client->followRedirect();
+        self::assertSame('260591', $this->gross($crawler->filter('tr.px-table__subtotal')->first()->text()), '2 730,00 − 124,09.');
+        self::assertSelectorTextContains('.px-payslip__watermark', 'Retenue pour absence calculée sur l’horaire réel du mois');
+
+        $form = $crawler->filter('#payslip-elements')->form();
+        $form['absenceMethod'] = 'average_hours';
+        $client->submit($form);
+        $crawler = $client->followRedirect();
+        self::assertSame('260400', $this->gross($crawler->filter('tr.px-table__subtotal')->first()->text()), '2 730,00 − 126,00.');
+        self::assertSame('average_hours', $crawler->filter('#el-absence-method option[selected]')->attr('value'));
+        self::assertSelectorTextContains('.px-payslip__watermark', 'Retenue pour absence calculée sur l’horaire mensuel moyen');
+    }
+
     public function testAPayslipChangedByHandValidatedAndItsMonthClosed(): void
     {
         [$client, $dossier] = $this->school();

@@ -48,7 +48,7 @@ enum PayrollItemKind: string
     public function bases(): array
     {
         return match ($this) {
-            self::Gross => [PayrollBase::ContractHours, PayrollBase::EnteredHours, PayrollBase::EnteredCount, PayrollBase::EnteredAmount, PayrollBase::BaseSalary, PayrollBase::PaidLeaveHours, PayrollBase::PaidLeavePay, PayrollBase::EntryExitDays, PayrollBase::SickPay, PayrollBase::FixedTermEnd, PayrollBase::LeaveCompensation, PayrollBase::NoticePay, PayrollBase::SeveranceSubject, PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages],
+            self::Gross => [PayrollBase::ContractHours, PayrollBase::EnteredHours, PayrollBase::EnteredCount, PayrollBase::EnteredAmount, PayrollBase::BaseSalary, PayrollBase::PaidLeaveHours, PayrollBase::PaidLeavePay, PayrollBase::EntryExitDays, PayrollBase::SickPay, PayrollBase::FixedTermEnd, PayrollBase::LeaveCompensation, PayrollBase::NoticePay, PayrollBase::SeveranceSubject, PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages, PayrollBase::AgreementSeniority, PayrollBase::HolidayBonus],
             self::Contribution => [PayrollBase::Gross, PayrollBase::CsgBase, PayrollBase::MonthlyCeiling, PayrollBase::Flat, PayrollBase::OvertimePay, PayrollBase::OvertimeHours, PayrollBase::ProvidentEmployer, PayrollBase::SeveranceCsg, PayrollBase::ConventionalExempt],
             self::NotSubject => [PayrollBase::EnteredCount, PayrollBase::EnteredAmount, PayrollBase::Dismissal, PayrollBase::ConventionalBreak, PayrollBase::MandatoryRetirement],
             self::Deduction => [PayrollBase::EnteredAmount, PayrollBase::BenefitsInKind, PayrollBase::NetTaxable],

@@ -9,6 +9,7 @@ use App\Entity\Identity\User;
 use App\Entity\Payroll\PayrollItem;
 use App\Entity\Payroll\PayrollRate;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Payroll\PayrollRateSource;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Payroll\PayrollBodyRepository;
 use App\Repository\Payroll\PayrollItemRepository;
@@ -127,11 +128,14 @@ final readonly class PayrollItemSheet
         $this->entityManager->remove($item);
     }
 
-    /** Why a rate's regulatory value does not read on that day, or null when it reads (or names none). */
+    /**
+     * Why a rate's regulatory value does not read on that day, or null when it reads (or names none). A clause of the
+     * collective agreement is not a value of the day: it reads through the dossier's agreement, and pays nothing without one.
+     */
     public static function unreadable(PayrollRate $rate, RegulatorySnapshot $snapshot): ?string
     {
         $key = $rate->getReferenceKey();
-        if (null === $key) {
+        if (null === $key || PayrollRateSource::Agreement === $rate->getSource()) {
             return null;
         }
         try {

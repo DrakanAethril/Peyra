@@ -1,0 +1,18 @@
+{# grid_by_level: the monthly amount of the last threshold of years reached, per level. #}
+<p>Montant mensuel du dernier seuil d’ancienneté atteint ({{ clause.thresholdsYears|join(', ') }} ans), pour {{ clause.referenceHours|hours }}, au prorata des heures du contrat. Une prime d’entreprise plus forte en tient lieu : seul le complément est dû.</p>
+<twig:Px:Table caption="Prime d’ancienneté par niveau" density="compact">
+    <thead>
+        <tr>
+            <th scope="col">Niveau</th>
+            {% for years in clause.thresholdsYears %}<th scope="col" class="px-u-right">{{ years }} ans</th>{% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for code, row in clause.amounts %}
+            <tr>
+                <td class="px-u-code">{{ code }}</td>
+                {% for amount in row %}<td class="px-u-num">{{ amount|amount }}</td>{% endfor %}
+            </tr>
+        {% endfor %}
+    </tbody>
+</twig:Px:Table>

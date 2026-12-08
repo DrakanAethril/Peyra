@@ -30,8 +30,14 @@ final class PayslipSnapshot
     /** The figures of PayslipYearToDate, in its constructor's order. */
     public const array YEAR_FIGURES = ['gross', 'ceiling', 'smic', 'generalReduction', 'exemptOvertime', 'netTaxable', 'apprenticeExempt'];
 
-    /** @return array<string, mixed> */
-    public static function toArray(Payslip $payslip, PayslipYearToDate $before): array
+    /**
+     * @param ?string $agreement the collective agreement the dossier applied when the payslip was validated, « intitulé
+     *                           (IDCC 3222) », null without one: a mention the payslip must print (R3243-1 of the code du
+     *                           travail), frozen with it since review 9A.R1 - the dossier's convention may change afterwards
+     *
+     * @return array<string, mixed>
+     */
+    public static function toArray(Payslip $payslip, PayslipYearToDate $before, ?string $agreement = null): array
     {
         $after = self::figures($payslip->yearToDate);
         $was = self::figures($before);
@@ -47,7 +53,19 @@ final class PayslipSnapshot
             'totals' => self::totals($payslip->totals),
             'yearToDate' => $after,
             'month' => $month,
+            'agreement' => $agreement,
         ];
+    }
+
+    /**
+     * The collective agreement printed on a frozen payslip, null for none - a payslip validated before review 9A.R1 kept
+     * none, and none of them was validated under one outside a development database.
+     *
+     * @param array<array-key, mixed> $data
+     */
+    public static function agreementOf(array $data): ?string
+    {
+        return new SnapshotReader($data)->nullableString('agreement');
     }
 
     /** @param array<array-key, mixed> $data */

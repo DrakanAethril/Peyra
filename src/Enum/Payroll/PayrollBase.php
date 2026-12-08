@@ -26,6 +26,11 @@ namespace App\Enum\Payroll;
  * subject, for its exempt part), and three items of gross pay: the part of an indemnity of rupture subject to
  * contributions, the voluntary retirement indemnity and the damages of a fixed-term contract broken early by
  * the employer (wholly subject) - PayslipSeverance reads all of them.
+ * Step 9A.6 adds the conventional seniority bonus (rubrique 1015): the amount the collective agreement gives the
+ * employee's level and seniority, or its complement over the company's own bonus (1010) - AgreementSeniority.
+ * Step 9A.7 adds the holiday bonus (rubrique 1350): the paid leave pay of the payslip times the clause's rate, kept
+ * out of the tenth of the paid leave. A public holiday worked (rubrique 1150) stands on the hours entered, its rate
+ * the contract's hourly rate times the clause's premium.
  */
 enum PayrollBase: string
 {
@@ -58,6 +63,8 @@ enum PayrollBase: string
     case SeveranceSubject = 'severance_subject';
     case RetirementDeparture = 'retirement_departure';
     case EarlyTerminationDamages = 'fixed_term_damages';
+    case AgreementSeniority = 'agreement_seniority';
+    case HolidayBonus = 'holiday_bonus';
 
     public function label(): string
     {
@@ -91,6 +98,8 @@ enum PayrollBase: string
             self::SeveranceSubject => 'Indemnité de rupture soumise à cotisations',
             self::RetirementDeparture => 'Indemnité de départ à la retraite',
             self::EarlyTerminationDamages => 'Dommages-intérêts du CDD rompu',
+            self::AgreementSeniority => 'Prime d’ancienneté conventionnelle',
+            self::HolidayBonus => 'Indemnité de congés payés du bulletin (prime de vacances)',
         };
     }
 
@@ -107,6 +116,31 @@ enum PayrollBase: string
     public function isSeveranceExempt(): bool
     {
         return \in_array($this, [self::Dismissal, self::ConventionalBreak, self::MandatoryRetirement], true);
+    }
+
+    /**
+     * The clause of the collective agreement a conventional base reads (its rate's key), null for any other base. Hours
+     * entered read the premium of a public holiday worked (step 9A.7), when their rate is a clause's; sick pay, the rate
+     * of a period of the conventional maintenance (step 9A.9a).
+     */
+    public function agreementClause(): ?AgreementClauseType
+    {
+        return match ($this) {
+            self::AgreementSeniority => AgreementClauseType::SeniorityBonus,
+            self::HolidayBonus => AgreementClauseType::HolidayBonus,
+            self::EnteredHours => AgreementClauseType::PublicHolidays,
+            self::SickPay => AgreementClauseType::SickPay,
+            default => null,
+        };
+    }
+
+    /**
+     * Gross pay the tenth of the paid leave does not count (step 9A.7): the holiday bonus, paid on the leave pay itself.
+     * The compensatory leave of the last month and the provision for paid leave leave it out of their reference.
+     */
+    public function isOutsideLeaveTenth(): bool
+    {
+        return self::HolidayBonus === $this;
     }
 
     /** Only the gross salary is cut into brackets of the ceiling (tranche 1, tranche 2…). */

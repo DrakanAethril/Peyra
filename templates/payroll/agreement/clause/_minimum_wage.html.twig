@@ -1,0 +1,19 @@
+{# monthly_amount: the monthly minimum of each level of the grid, for the clause's reference hours. #}
+{% import 'payroll/agreement/_words.html.twig' as m %}
+<p>Minimum mensuel de chaque niveau pour {{ clause.referenceHours|hours }}, au prorata des heures du contrat ; comparé au {{ clause.comparedWith|map(w => m.word(w))|join(', ') }}. Quand il est plus bas que le SMIC, le SMIC s’applique.</p>
+<twig:Px:Table caption="Grille et minima conventionnels" density="compact">
+    <thead>
+        <tr><th scope="col">Niveau</th><th scope="col">Catégorie</th><th scope="col">Intitulé</th><th scope="col" class="px-u-right">Coefficient</th><th scope="col" class="px-u-right">Minimum mensuel</th></tr>
+    </thead>
+    <tbody>
+        {% for level in sheet.agreement.levels %}
+            <tr>
+                <td class="px-u-code">{{ level.code }}</td>
+                <td>{{ sheet.categoryLabel(level.category) }}</td>
+                <td>{{ level.label }}</td>
+                <td class="px-u-num">{{ level.coefficient ?? '—' }}</td>
+                <td class="px-u-num">{{ clause.amountFor(level.code) ? clause.amountFor(level.code)|amount : '—' }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</twig:Px:Table>

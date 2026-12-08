@@ -60,6 +60,35 @@ Règles de 4.8a (ruptures, préavis, retraite), reprises des sources et non du m
 - CDD rompu par l'employeur hors faute grave (L1243-4) : indemnité de fin de contrat et dommages-intérêts égaux aux
   salaires jusqu'au terme (mois entiers, ou jours calendaires × salaire ÷ jours du mois), soumis et imposables.
 
+Règle de 9A.6 (prime d'ancienneté conventionnelle de l'IDCC 3222), reprise du texte et non du moteur (cas 33 à 35) :
+- art. 20 et annexe 1 de l'accord du 29 janvier 2025 (montants repris par les accords de 2026) : un montant mensuel par
+  niveau pour 151,67 h au dernier seuil atteint (3, 6, 9, 12, 15 ans), l'ancienneté lue de l'embauche au dernier jour
+  du mois ; au prorata des heures d'un temps partiel (le texte se tait, L3123-5) ; une prime d'entreprise plus forte en
+  tient lieu, la convention paie le complément (rubrique 1015, soumise comme un salaire).
+
+Règles de 9A.7 (prime de vacances et jour férié travaillé de l'IDCC 3222), reprises des textes et non du moteur (cas 36 à
+39) :
+- congés payés pris (L3141-24) : les heures retirées du salaire au taux horaire, et l'indemnité, le plus favorable du
+  maintien (les mêmes heures au taux horaire) et du dixième (brut de la période de référence × jours pris ÷ jours acquis,
+  au centime, × 10 %) ;
+- prime de vacances (art. 21 de la convention, « 20 % de l'indemnité de congés payés ») : 20 % de l'indemnité de congés
+  payés pris du bulletin, soumise comme un salaire ; versée sur les congés eux-mêmes, elle n'entre pas dans le dixième
+  (ni dans la référence de l'indemnité compensatrice du dernier mois) ;
+- jour férié travaillé (art. 25) : heures travaillées × taux horaire habituel majoré de 100 % (la majoration seule, le
+  salaire mensualisé payant déjà ces heures), taux à 4 décimales.
+
+Règles de 9A.11 (indemnités de licenciement et de retraite de l'IDCC 3222), reprises des textes et non du moteur (cas 43
+à 47) :
+- licenciement (art. 50, version du 19/01/2017) : 8 mois d'ancienneté ; 1/5 de mois de salaire par année jusqu'à 10 ans,
+  1/3 de la 11e à la 20e, 1/2 au-delà, tranche par tranche, les mois complets au prorata (comme la loi), plafond de 12
+  mois ; salaire de référence le plus favorable du douzième des douze derniers mois et du tiers des trois derniers (celui
+  de la loi) ; la plus forte de l'indemnité légale et de la conventionnelle est versée, et c'est elle qui borne les
+  exonérations (CGI 80 duodecies 3° b, CSS L136-1-1 III 5° : « le montant prévu par la convention collective de branche
+  [...] ou, à défaut, par la loi ») ;
+- départ volontaire à la retraite (art. 51) : 1 mois après 10 ans, 1,5 après 15, 2,5 après 20, 4 après 30 (dernier seuil
+  atteint), contre 1/2, 1, 1,5, 2 de la loi : la plus forte, soumise et imposable en totalité ;
+- mise à la retraite (art. 52) : l'indemnité légale de licenciement, la même que sans convention.
+
 Règle de 4.8b (maintien de salaire aux deux tiers), reprise de la source et non du moteur (cas 30 à 32) :
 - après les jours à 90 %, les trente suivants à « deux tiers de cette même rémunération » (code du travail D1226-1 2°,
   lu sur Légifrance) : heures maintenues × (taux horaire × 2 ÷ 3 exactement, 4 décimales), arrondi au centime, moins les
@@ -136,6 +165,15 @@ def payslip(case):
     gross_rows = {'1000': salary}
     if 'seniority' in case:
         gross_rows['1010'] = pct(salary, case['seniority'])
+    # 9A.6 : prime d'ancienneté conventionnelle (IDCC 3222, mode minimum), montant de la grille au dernier seuil atteint
+    # recopié du texte ; au prorata des heures d'un temps partiel ; la prime d'entreprise (1010) en tient lieu jusqu'à son
+    # montant : 1015 paie la différence, rien si elle la couvre.
+    if 'agreement_seniority' in case:
+        conventional = D(case['agreement_seniority'])
+        if hours < D('151.67'):
+            conventional = r2(conventional * hours / D('151.67'))
+        if conventional > gross_rows.get('1010', D(0)):
+            gross_rows['1015'] = conventional - gross_rows.get('1010', D(0))
     ot = D(0)
     ot_hours = D(0)
     if 'ot25' in case:
@@ -170,17 +208,37 @@ def payslip(case):
         two_thirds = r2(D(case['two_thirds_hours']) * r4(hourly * 2 / 3)) - D(case.get('two_thirds_ijss', '0'))
         gross_rows['1225'] = max(D(0), two_thirds)
         affected += gross_rows['1225']
+    # 9A.9a : maintien conventionnel (IDCC 3222, art. 35), heures au taux horaire × taux de la période (en %), moins les
+    # IJSS des jours de la rubrique ; jamais négatif.
+    # 9A.9b : ce que le plafond au net retire, pris sur les rubriques conventionnelles dans leur ordre.
+    cut = D(case.get('agreement_cut', '0'))
+    for code, sick_hours, sick_rate, sick_ijss in case.get('agreement_sick', ()):
+        kept = max(D(0), r2(D(sick_hours) * r4(hourly * D(sick_rate) / 100)) - D(sick_ijss))
+        taken = min(cut, kept)
+        cut -= taken
+        gross_rows[code] = kept - taken
+        affected += gross_rows[code]
     # 4.8a : préavis non effectué payé, jours calendaires dispensés du mois retirés puis payés.
     if 'notice_days' in case:
         notice = r2(D(case['notice_days']) * r4(salary / days))
         gross_rows['1240'] = -notice
         gross_rows['1340'] = notice
-    # 4.3e : indemnité de fin de CDD, puis indemnité compensatrice de congés payés.
+    # 9A.7 : congés payés pris (maintien ou dixième), prime de vacances de 20 % de leur indemnité ; jour férié travaillé.
+    if 'leave' in case:
+        lv = case['leave']
+        kept = r2(D(lv['hours']) * hourly)
+        gross_rows['1300'] = -kept
+        gross_rows['1310'] = max(pct(r2(D(lv['reference']) * D(lv['days']) / D(lv['acquired'])), '10'), kept)
+        if 'holiday_bonus' in case:
+            gross_rows['1350'] = pct(gross_rows['1310'], case['holiday_bonus'])
+    if 'holiday_hours' in case:
+        gross_rows['1150'] = r2(D(case['holiday_hours']) * r4(hourly * D(case['holiday_premium']) / 100))
+    # 4.3e : indemnité de fin de CDD, puis indemnité compensatrice de congés payés (la prime de vacances hors du dixième).
     if 'precarite_before' in case:
         gross_rows['1500'] = pct(D(case['precarite_before']) + sum(gross_rows.values(), D(0)), '10')
     if 'iccp' in case:
         c = case['iccp']
-        reference = D(c['reference_before']) + sum(gross_rows.values(), D(0))
+        reference = D(c['reference_before']) + sum((a for k, a in gross_rows.items() if k != '1350'), D(0))
         tenth = pct(r2(reference * D(c['days']) / D(c['acquired'])), '10')
         gross_rows['1320'] = max(tenth, r2(D(c['hours']) * hourly))
     # 4.8a : la part d'une indemnité de rupture soumise à cotisations entre au brut, après les congés.
@@ -348,6 +406,18 @@ def legal_indemnity(reference, hired, last_day, notified=None):
     return r2(D(amount.numerator) / D(amount.denominator)), months
 
 
+def conventional_3222(reference, hired, last_day, notified=None):
+    """Indemnité conventionnelle de licenciement de l'IDCC 3222 (art. 50) : 8 mois d'ancienneté à la notification ;
+    1/5 de mois par année jusqu'à 10 ans, 1/3 de 10 à 20 ans, 1/2 au-delà, tranche par tranche, les mois complets
+    d'une année incomplète au prorata ; au plus 12 mois de salaire ; arrondie une fois au centime."""
+    if months_between(hired, notified or last_day) < 8:
+        return D(0)
+    years = Fraction(months_between(hired, last_day + timedelta(days=1)), 12)
+    months = min(years, 10) * Fraction(1, 5) + min(max(years - 10, 0), 10) * Fraction(1, 3) + max(years - 20, 0) * Fraction(1, 2)
+    amount = Fraction(str(reference)) * min(months, 12)
+    return r2(D(amount.numerator) / D(amount.denominator))
+
+
 def damages(salary, last_day, term):
     """Dommages-intérêts L1243-4 : salaires du lendemain du dernier jour au terme, mois entiers ou jours calendaires."""
     total, day = D(0), last_day + timedelta(days=1)
@@ -365,9 +435,13 @@ def indemnity(year, sev, salary):
     imposable, assiette CSG, lignes de CSG/CRDS et de contribution patronale."""
     P = PASS[year]
     kind = sev['kind']
+    # 9A.11 : sous l'IDCC 3222, la plus forte de la légale et de la conventionnelle, qui borne aussi les exonérations.
+    agreement = sev.get('agreement') == '3222'
     if kind == 'departure':
         years = months_between(sev['hired'], sev['last_day'] + timedelta(days=1)) // 12
         months = D('2') if years >= 30 else D('1.5') if years >= 20 else D('1') if years >= 15 else D('0.5') if years >= 10 else D(0)
+        if agreement:
+            months = max(months, D('4') if years >= 30 else D('2.5') if years >= 20 else D('1.5') if years >= 15 else D('1') if years >= 10 else D(0))
         amount = legal = r2(D(sev['reference']) * months)
         tax_exempt = social_exempt = D(0)
     elif kind == 'damages':
@@ -375,6 +449,8 @@ def indemnity(year, sev, salary):
         tax_exempt = social_exempt = D(0)
     else:
         legal, _ = legal_indemnity(D(sev['reference']), sev['hired'], sev['last_day'], sev.get('notified'))
+        if agreement and kind != 'mr':   # la mise à la retraite de 3222 (art. 52) est l'indemnité légale de licenciement
+            legal = max(legal, conventional_3222(D(sev['reference']), sev['hired'], sev['last_day'], sev.get('notified')))
         amount = D(sev['agreed']) if sev.get('agreed') else legal
         cap = 5 if kind == 'mr' else 6
         limit = amount if amount <= legal else min(amount, max(legal, min(max(2 * D(sev['previous_year_gross']), r2(amount / 2)), cap * P)))
@@ -390,6 +466,37 @@ def indemnity(year, sev, salary):
     code = {'departure': '1520', 'damages': '1530'}.get(kind, '1510')
     return dict(amount=amount, exempt=social_exempt, subject=amount - social_exempt, taxable=amount - tax_exempt,
                 csg_base=csg_base, rows=rows, gross_code=code)
+
+
+SICK_KEYS = ('sick_hours', 'unpaid_hours', 'maintained_hours', 'ijss', 'two_thirds_hours', 'two_thirds_ijss', 'agreement_sick')
+
+
+def ijss_net(gross_ijss):
+    """IJSS nettes : brutes − CSG 6,2 % − CRDS 0,5 % (ameli.fr), chaque prélèvement arrondi au centime."""
+    return gross_ijss - pct(gross_ijss, '6.2') - pct(gross_ijss, '0.5')
+
+
+def capped(case):
+    """Le bulletin d'un maintien conventionnel plafonné au net (9A.9b) : le net à payer avant impôt plus les IJSS nettes
+    ne dépasse pas le net avant impôt du même mois sans l'arrêt (absences en heures et maintien retirés) ; l'excédent
+    est retiré des rubriques conventionnelles, au plus petit nombre de centimes qui suffit (le légal n'est jamais
+    réduit). Rend le bulletin, celui de référence, les IJSS nettes et le montant retiré."""
+    p = payslip(case)
+    ijss = sum((D(i) for _, _, _, i in case.get('agreement_sick', ())), D(0)) + D(case.get('ijss', '0')) + D(case.get('two_thirds_ijss', '0'))
+    ref = payslip({k: v for k, v in case.items() if k not in SICK_KEYS})
+    net_ijss = ijss_net(ijss)
+    conventional = sum((p['rows'][code][2] for code, _, _, _ in case.get('agreement_sick', ())), D(0))
+    if p['before_tax'] + net_ijss <= ref['before_tax'] or conventional <= 0:
+        return p, ref, net_ijss, D(0)
+    lo, hi = 1, int(conventional * 100)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if payslip({**case, 'agreement_cut': str(D(mid) / 100)})['before_tax'] + net_ijss <= ref['before_tax']:
+            hi = mid
+        else:
+            lo = mid + 1
+    cut = D(lo) / 100
+    return payslip({**case, 'agreement_cut': str(cut)}), ref, net_ijss, cut
 
 
 def show(name, case, codes=()):
@@ -582,3 +689,101 @@ if __name__ == '__main__':
     #     110,00, soit 438,80 déduits : plus que le maintien, l'employeur n'ajoute rien ; PAS 0.
     show('Mars 2026, deux tiers sous les indemnités', dict(year=2026, salary='2000.00', pas='0', days_in_month='31', sick_hours='70',
                                                             two_thirds_hours='49', two_thirds_ijss='438.80'), ['1210', '1225', '2900'])
+
+    # --- 9A.6 : prime d'ancienneté conventionnelle (IDCC 3222) ------------------------------------------
+    # 33. Claire Bonnet, janvier 2026 : TAM-N5E3, embauchée le 04/01/2010 (16 ans), 2 350,00 + 10 % d'usage (235,00) ;
+    #     la grille donne 255,87 à 15 ans : complément de 20,87 ; PAS 4,1 %.
+    show('Bonnet janvier 2026, complément conventionnel', dict(year=2026, salary='2350.00', seniority='10', agreement_seniority='255.87',
+                                                             pas='4.1'), ['1010', '1015', '2200', '2900'])
+    # 34. Sans prime d'entreprise, janvier 2026 : N3E2 à 6 ans (77,96), 2 100,00 ; PAS 2,1 %.
+    show('N3E2 à 6 ans sans prime d’entreprise, janvier 2026', dict(year=2026, salary='2100.00', agreement_seniority='77.96', pas='2.1'),
+         ['1015', '2900'])
+    # 35. Temps partiel de 104 h, janvier 2026 : N2E2 à 6 ans (75,42 pour 151,67 h), 1 300,00 ; PAS 0.
+    show('Temps partiel N2E2 à 6 ans, janvier 2026', dict(year=2026, salary='1300.00', hours='104.00', agreement_seniority='75.42', pas='0'),
+         ['1015', '2900'])
+
+    # --- 9A.7 : prime de vacances et jour férié travaillé (IDCC 3222) ---------------------------------------
+    # 36. Août 2026, trois semaines de congés : 2 100,00 ; 105 h, 15 jours pris sur 25 acquis, brut de référence
+    #     25 620,00 : dixième 1 537,20 contre maintien 1 453,81 ; prime de vacances 20 % ; PAS 2,1 %.
+    show('Août 2026, trois semaines de congés et la prime', dict(year=2026, salary='2100.00', pas='2.1', holiday_bonus='20',
+                                                               leave=dict(hours='105', days='15', acquired='25', reference='25620.00')),
+         ['1300', '1310', '1350', '2900'])
+    # 37. Décembre 2026, fermeture de fin d'année : 35 h, 5 jours sur 25, brut de référence 22 000,00 : le maintien
+    #     (484,60) l'emporte sur le dixième (440,00) ; prime de vacances 20 % ; PAS 2,1 %.
+    show('Décembre 2026, congés de fin d’année', dict(year=2026, salary='2100.00', pas='2.1', holiday_bonus='20',
+                                                     leave=dict(hours='35', days='5', acquired='25', reference='22000.00')),
+         ['1300', '1310', '1350', '2900'])
+    # 38. Démission au 31/08/2026 : 70 h de congés pris (10 jours sur 25, référence 25 200,00) et sa prime, puis 5 jours
+    #     acquis non pris (35 h, référence avant ce mois 25 200,00) : le dixième de l'indemnité compensatrice compte le
+    #     mois sans la prime ; PAS 2,1 %.
+    show('Août 2026, démission : congés pris et non pris', dict(year=2026, salary='2100.00', pas='2.1', holiday_bonus='20',
+                                                              leave=dict(hours='70', days='10', acquired='25', reference='25200.00'),
+                                                              iccp=dict(hours='35', days='5', acquired='25', reference_before='25200.00')),
+         ['1300', '1310', '1350', '1320', '2900'])
+    # 39. Juillet 2026, 7 h travaillées le 14 juillet : 2 400,00, majoration de 100 % du taux horaire ; PAS 3,5 %.
+    show('Juillet 2026, jour férié travaillé', dict(year=2026, salary='2400.00', pas='3.5', holiday_hours='7', holiday_premium='100'),
+         ['1150', '2900'])
+
+    # --- 9A.9a : maintien conventionnel (IDCC 3222, art. 35) ------------------------------------------------
+    # 40. Damien Fournier, octobre 2026 : N1 (minimum 1 868,00 au 01/09/2026), embauché le 11/10/2021, prime d'ancienneté
+    #     de 3 ans 36,44 ; arrêt du lundi 12 au mercredi 21/10 : 8 jours ouvrés (56 h) ; carence conventionnelle les 12, 13
+    #     et 14 ; 100 % du 15 au 21 (5 jours ouvrés, 35 h ; IJSS 7 × 30,70 = 214,90) ; PAS 0,5 %.
+    show('Fournier octobre 2026, maintien conventionnel', dict(year=2026, salary='1868.00', agreement_seniority='36.44', pas='0.5',
+                                                             days_in_month='31', sick_hours='56',
+                                                             agreement_sick=[('1221', '35', '100', '214.90')]),
+         ['1015', '1210', '1221', '2200', '2900'])
+    # 41. Novembre 2026, ouvrier N1 de 3 ans dont les 45 jours à 100 % sont épuisés : arrêt du lundi 2 au vendredi 13/11
+    #     (10 jours ouvrés, 70 h) ; 75 % conventionnel du 5 au 8 (1226 : 2 jours ouvrés, 14 h, IJSS 4 × 30,70 = 122,80),
+    #     puis le légal à 90 % l'emporte du 9 au 13 (1220 : 35 h, IJSS 5 × 30,70 = 153,50) ; PAS 0,5 %.
+    show('Novembre 2026, le légal l’emporte', dict(year=2026, salary='1868.00', agreement_seniority='36.44', pas='0.5',
+                                                  days_in_month='30', sick_hours='70', maintained_hours='35', ijss='153.50',
+                                                  agreement_sick=[('1226', '14', '75', '122.80')]),
+         ['1015', '1210', '1220', '1226', '2200', '2900'])
+
+    # --- 9A.9b : maintien conventionnel plafonné au net (IDCC 3222, art. 35) ----------------------------------
+    # 42. Damien Fournier, novembre 2026 : l'arrêt du 12/10 se prolonge jusqu'au 30/11 ; tout le mois à 100 % (21 jours
+    #     ouvrés, 147 h ; IJSS 30 × 30,70 = 921,00) ; PAS 0,5 %. « Le salarié ne pourra percevoir une somme, quelle qu'en
+    #     soit la provenance, supérieure à la rémunération nette qu'il aurait perçue s'il avait continué à travailler »
+    #     (art. 35, version du 19/01/2017) : net avant impôt + IJSS nettes ≤ net avant impôt du mois sans l'arrêt.
+    case42 = dict(year=2026, salary='1868.00', agreement_seniority='36.44', pas='0.5', days_in_month='30', sick_hours='147',
+                  agreement_sick=[('1221', '147', '100', '921.00')])
+    p42, ref42, net42, cut42 = capped(case42)
+    show('Fournier novembre 2026, sans l’arrêt (net de référence)', {k: v for k, v in case42.items() if k not in SICK_KEYS}, ['1015', '2900'])
+    print('   IJSS nettes', net42, ' retiré', cut42)
+    show('Fournier novembre 2026, maintien plafonné au net', {**case42, 'agreement_cut': str(cut42)}, ['1015', '1210', '1221', '2200', '2900'])
+    show('Fournier novembre 2026, un centime de moins retiré', {**case42, 'agreement_cut': str(cut42 - D('0.01'))}, ['1221'])
+    # 40 bis. L'octobre de Fournier sous le plafond : la carence de trois jours laisse le net en dessous, rien n'est retiré.
+    p40, ref40, net40, cut40 = capped(dict(year=2026, salary='1868.00', agreement_seniority='36.44', pas='0.5', days_in_month='31',
+                                           sick_hours='56', agreement_sick=[('1221', '35', '100', '214.90')]))
+    print('== Fournier octobre 2026, plafond : net', p40['before_tax'], '+ IJSS nettes', net40, '≤ référence', ref40['before_tax'], '; retiré', cut40)
+
+    # --- 9A.11 : indemnités de licenciement et de retraite (IDCC 3222, art. 50 à 52) --------------------------
+    # 43. Licenciement à 15 ans, septembre 2026 : embauche le 01/10/2011, notifié le 15/07, dernier jour le 30/09 (180 mois) ;
+    #     2 600,00 et 2 600,00 de référence ; légale 2 600 × (10/4 + 5/3) contre conventionnelle 2 600 × (10/5 + 5/3) :
+    #     la légale l'emporte ; PAS 6,0 %.
+    print('== 15 ans : légale', legal_indemnity(D('2600'), date(2011, 10, 1), date(2026, 9, 30), date(2026, 7, 15)),
+          'conventionnelle', conventional_3222(D('2600'), date(2011, 10, 1), date(2026, 9, 30), date(2026, 7, 15)))
+    show('3222, licenciement à 15 ans, septembre 2026', dict(year=2026, salary='2600.00', pas='6.0', severance=dict(
+        kind='dismissal', agreement='3222', reference='2600.00', hired=date(2011, 10, 1), last_day=date(2026, 9, 30),
+        notified=date(2026, 7, 15))), ['1510', '2830', '2900'])
+    # 44. Le même embauché le 01/10/2001 (25 ans, 300 mois) : légale 2 600 × (10/4 + 15/3) contre conventionnelle
+    #     2 600 × (10/5 + 10/3 + 5/2) : la conventionnelle l'emporte, exonérée en totalité (elle borne les exonérations).
+    print('== 25 ans : légale', legal_indemnity(D('2600'), date(2001, 10, 1), date(2026, 9, 30), date(2026, 7, 15)),
+          'conventionnelle', conventional_3222(D('2600'), date(2001, 10, 1), date(2026, 9, 30), date(2026, 7, 15)))
+    show('3222, licenciement à 25 ans, septembre 2026', dict(year=2026, salary='2600.00', pas='6.0', severance=dict(
+        kind='dismissal', agreement='3222', reference='2600.00', hired=date(2001, 10, 1), last_day=date(2026, 9, 30),
+        notified=date(2026, 7, 15))), ['1510', '2830', '2900'])
+    # 45. Embauché le 01/10/1991 (35 ans) : 10/5 + 10/3 + 15/2 = 12,83 mois, plafonnés à 12 ; légale 10/4 + 25/3 = 10,83.
+    print('== 35 ans : légale', legal_indemnity(D('2600'), date(1991, 10, 1), date(2026, 9, 30), date(2026, 7, 15)),
+          'conventionnelle', conventional_3222(D('2600'), date(1991, 10, 1), date(2026, 9, 30), date(2026, 7, 15)))
+    show('3222, licenciement à 35 ans, plafond, septembre 2026', dict(year=2026, salary='2600.00', pas='6.0', severance=dict(
+        kind='dismissal', agreement='3222', reference='2600.00', hired=date(1991, 10, 1), last_day=date(2026, 9, 30),
+        notified=date(2026, 7, 15))), ['1510', '2830', '2900'])
+    # 46. Départ volontaire à la retraite à 20 ans, juin 2026 : embauche le 01/07/2006, dernier jour le 30/06/2026, 2 800,00 ;
+    #     2,5 mois conventionnels (art. 51) contre 1,5 légal ; soumise et imposable en totalité ; PAS 3,5 %.
+    show('3222, départ à la retraite à 20 ans, juin 2026', dict(year=2026, salary='2800.00', pas='3.5', severance=dict(
+        kind='departure', agreement='3222', reference='2800.00', hired=date(2006, 7, 1), last_day=date(2026, 6, 30))),
+         ['1520', '2800', '2830', '2900'])
+    # 47. Mise à la retraite sous 3222 (art. 52 : l'indemnité légale de licenciement) : le cas 28, inchangé.
+    show('3222, mise à la retraite, septembre 2026', dict(year=2026, salary='3200.00', pas='5.3', severance=dict(
+        kind='mr', agreement='3222', reference='3200.00', hired=date(1996, 1, 1), last_day=date(2026, 9, 30))), ['2830', '2710', '2900'])

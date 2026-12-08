@@ -1,0 +1,3 @@
+{# percent_of_leave_pay #}
+{% import 'payroll/agreement/_words.html.twig' as m %}
+<p>Prime égale à {{ clause.rate|fraction_percent }} de l’indemnité de congés payés, {{ m.word(clause.paidWith) }}.</p>

@@ -6,6 +6,7 @@ namespace App\Tests\Service\Payroll\Payslip;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Payroll\Employee;
+use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\ContractType;
 use App\Enum\Payroll\Sex;
 use App\Service\Payroll\Payslip\PayslipBook;
@@ -76,6 +77,35 @@ final class PayslipElementsRulesTest extends TestCase
 
         $read = PayslipElementsRules::read($fields, true, ['paidLeave.hours' => '14', 'paidLeave.daysTaken' => '30', 'paidLeave.daysAcquired' => '25', 'paidLeave.referenceGross' => '1000']);
         self::assertSame('Les jours pris sont plus de zéro et pas plus que les jours acquis.', $read['errors']['paidLeave']);
+    }
+
+    /**
+     * The method of the absences (2026-12-08): the card's list, the real hours when nothing is posted, kept in the
+     * column - and a column written before the choice, which names none, read on the monthly hours it was calculated with.
+     */
+    public function testTheMethodOfTheAbsences(): void
+    {
+        $fields = PayslipElementFields::of(self::standardPlan());
+
+        $default = PayslipElementsRules::read($fields, true, [])['elements'] ?? self::fail('read');
+        self::assertSame(AbsenceMethod::RealHours, $default->absenceMethod);
+        self::assertSame(AbsenceMethod::RealHours, $default->toVariables()->absenceMethod);
+
+        $average = PayslipElementsRules::read($fields, true, ['absenceMethod' => 'average_hours'])['elements'] ?? self::fail('read');
+        self::assertSame('average_hours', $average->toArray()['absenceMethod']);
+        self::assertSame(AbsenceMethod::AverageHours, PayslipElements::fromArray($average->toArray())->absenceMethod);
+        self::assertSame(AbsenceMethod::RealHours, PayslipElements::fromArray($default->toArray())->absenceMethod);
+
+        $refused = PayslipElementsRules::read($fields, true, ['absenceMethod' => 'calendar_days']);
+        self::assertNull($refused['elements']);
+        self::assertStringStartsWith('Une méthode de la liste', $refused['errors']['absenceMethod']);
+
+        $before = $default->toArray();
+        unset($before['absenceMethod']);
+        self::assertSame(AbsenceMethod::AverageHours, PayslipElements::fromArray($before)->absenceMethod, 'A payslip made before the choice keeps its method.');
+        self::assertSame(AbsenceMethod::RealHours, $default->withSickPayHours([], [])->absenceMethod, 'A sick pay proposal keeps the method.');
+        self::assertSame(['Horaire réel du mois', 'Horaire mensuel moyen'], array_column(AbsenceMethod::options(), 'label'));
+        self::assertSame('Retenue pour absence calculée sur l’horaire réel du mois', AbsenceMethod::RealHours->watermark());
     }
 
     public function testTheEmployeesAMonthPays(): void

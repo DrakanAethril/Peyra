@@ -1,0 +1,2 @@
+{% import 'payroll/agreement/_words.html.twig' as m %}
+<p>Durée collective de {{ clause.collectiveWeeklyHours|decimal }} heures par semaine. Majoration des heures supplémentaires : {{ clause.bands == 'legal' ? 'taux du Code du travail' : clause.bands }}, jamais moins de {{ clause.minimumRate|fraction_percent }}.</p>

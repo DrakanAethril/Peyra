@@ -51,6 +51,40 @@ final class PositioningProposal
         );
     }
 
+    /**
+     * With the payroll compared (review 9A.R1), for the activities of P4: each level, trial period, notice and indemnity
+     * the answer key carried is one thing to do more, conforming when no gap is on it.
+     */
+    public static function withPayroll(DossierComparison $comparison, PayrollComparison $payroll): ?PositioningLevel
+    {
+        return self::propose(
+            $comparison->entries->expectedCount + $payroll->expectedCount,
+            $comparison->entries->conformingCount() + $payroll->conformingCount,
+            $comparison->pieces->toFind(),
+            $comparison->pieces->spotted(),
+            \count($comparison->entries->extraEntries()),
+            \count($comparison->pieces->gaps),
+        );
+    }
+
+    /**
+     * The one level a list of copies shows when the proposal differs by activity (review 9A.R2): the lowest of them, the
+     * cautious reading; null when no activity is proposed one.
+     *
+     * @param iterable<?PositioningLevel> $levels
+     */
+    public static function lowest(iterable $levels): ?PositioningLevel
+    {
+        $lowest = null;
+        foreach ($levels as $level) {
+            if (null !== $level && (null === $lowest || $level->value < $lowest->value)) {
+                $lowest = $level;
+            }
+        }
+
+        return $lowest;
+    }
+
     public static function of(DossierComparison $comparison): ?PositioningLevel
     {
         return self::propose(

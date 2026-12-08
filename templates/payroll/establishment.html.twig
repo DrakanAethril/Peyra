@@ -9,6 +9,7 @@
 {% set settings_current = 'establishment' %}
 {% set can_edit = is_granted('PAYROLL_SETTINGS', dossier) %}
 {% set dossier_title = 'Établissement' %}
+{% set agreement_options = agreements|map(a => {value: a.idcc, label: 'IDCC ' ~ a.idcc ~ ' · ' ~ a.shortTitle}) %}
 {% set status_keys = can_edit ? [{combo: 'F10', verb: 'Enregistrer'}] : [] %}
 
 {% block page_head %}
@@ -59,6 +60,9 @@
                         <twig:Px:Field id="mobilityRate" label="Taux de versement mobilité" hint="En %, celui du territoire ; vide si aucun n’est dû." :error="draft.error('mobilityRate')">
                             <twig:Px:Input id="mobilityRate" value="{{ draft.mobilityRate }}" hint="1" :error="draft.error('mobilityRate')" class="px-u-num" autocomplete="off"/>
                         </twig:Px:Field>
+                        <twig:Px:Field id="agreement" label="Convention collective" :wide="true" hint="Les bulletins déjà validés ne changent pas : seuls les suivants la liront. Sans convention, la paie se calcule comme avant." :error="draft.error('agreement')">
+                            <twig:Px:Select id="agreement" placeholder="Aucune convention" :options="agreement_options" value="{{ draft.agreement }}" hint="1" :error="draft.error('agreement')"/>
+                        </twig:Px:Field>
                     </div>
                 </twig:Px:Card>
             </form>
@@ -70,6 +74,7 @@
                         <dt>Horaire collectif mensuel</dt><dd>{{ draft.monthlyHours }} h</dd>
                         <dt>Taux d’accident du travail</dt><dd>{{ draft.workAccidentRate }} %</dd>
                         <dt>Taux de versement mobilité</dt><dd>{{ draft.mobilityRate ? draft.mobilityRate ~ ' %' : 'non dû' }}</dd>
+                        <dt>Convention collective</dt><dd>{{ establishment.agreement ? 'IDCC ' ~ establishment.agreement.idcc ~ ' · ' ~ establishment.agreement.shortTitle : 'Aucune convention' }}</dd>
                     </dl>
                 {% else %}
                     <twig:Px:Empty icon="building-2" title="Pas encore renseigné"/>

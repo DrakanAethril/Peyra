@@ -39,7 +39,9 @@ use App\Entity\Mission\MissionStart;
 use App\Entity\Mission\SageDeposit;
 use App\Entity\Mission\SageDepositBatch;
 use App\Entity\Mission\SageMissionCorrespondence;
+use App\Entity\Payroll\CollectiveAgreement;
 use App\Entity\Regulatory\RegulatoryValue;
+use App\Entity\Shared\ReleaseTask;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -59,6 +61,9 @@ final class DossierOwnedEntitiesTest extends KernelTestCase
         DirectoryGroupMapping::class, AuthorizedTeacher::class, LoginEvent::class, AdministrationEvent::class,
         // Dated regulatory values: common to the institution, read at each dossier's date.
         RegulatoryValue::class,
+        // The delivered collective agreements (header, categories, grid), installed by app:regulatory:sync
+        // like the regulatory values their clauses are (lot 9, step 9A.2).
+        CollectiveAgreement::class,
         // The generic audit trail: a line names its subject (a dossier among others).
         AuditEvent::class,
         // The dossier itself, and who enters it besides its owner: read by DossierVoter before any context.
@@ -89,6 +94,8 @@ final class DossierOwnedEntitiesTest extends KernelTestCase
         // An exam session, its candidates, suspensions, extensions and journal (lot 6, step 6.1a): above
         // the dossiers like the distribution it made; a copy never carries them.
         ExamSession::class, ExamCandidate::class, ExamSuspension::class, ExamExtension::class, ExamEvent::class,
+        // A task a release runs once at its first start (step 9A.P): the installation's, not a dossier's.
+        ReleaseTask::class,
     ];
 
     public function testEveryEntityIsDossierOwnedOrNamedGlobal(): void

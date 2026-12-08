@@ -698,6 +698,45 @@ entries:
       sont déduites brutes (D1226-5 ; Cass. soc. 30 mars 2005, n° 04-45.556). Le moteur ne lit ni le délai ni
       l'ancienneté : les heures maintenues de chaque période sont saisies.
 
+  - key: social.sick_pay.legal_durations
+    label: Maladie - maintien de salaire légal, ancienneté, délai et durées d'indemnisation
+    value:
+      seniority_months: 12
+      waiting_days: 7
+      period_days: 30
+      extension_days: 10
+      extension_every_months: 60
+      max_period_days: 90
+      rolling_months: 12
+    unit: jours
+    effective_from: 2025-01-01
+    source_url: https://code.travail.gouv.fr/code-du-travail/d1226-2
+    consulted_on: 2026-12-07
+    verified: true
+    note: >-
+      L1226-1 (un an d'ancienneté), D1226-1 (trente jours à 90 %, trente jours aux deux tiers), D1226-2 (dix jours de plus
+      par période entière de cinq ans d'ancienneté en sus de l'année requise, quatre-vingt-dix jours au plus par période),
+      D1226-3 (« au-delà de sept jours d'absence », maladie) et D1226-4 (indemnités des douze mois antérieurs comptées : la
+      durée totale d'indemnisation ne dépasse pas celle de D1226-1 et D1226-2), lus sur code.travail.gouv.fr le 7 décembre
+      2026 (versions du 1er mai et du 20 juillet 2008). Les taux sont ceux de social.sick_pay.employer_complement. Règle
+      stable, reprise telle quelle pour 2025 et 2026.
+
+  - key: social.sick_pay.ijss_levies
+    label: Indemnités journalières maladie - CSG et CRDS prélevées
+    value:
+      csg_rate: 6.2
+      crds_rate: 0.5
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://www.ameli.fr/assure/remboursements/indemnites-journalieres/arret-maladie
+    consulted_on: 2026-12-07
+    verified: true
+    note: >-
+      « Soumises aux prélèvements sociaux comme les salaires » : CSG 6,2 %, CRDS 0,5 % (ameli.fr, lu le 7 décembre 2026).
+      Lu par le plafond du maintien conventionnel au net (étape 9A.9b) : IJSS
+      nettes = IJSS brutes saisies moins chaque prélèvement arrondi au centime. Règle stable, reprise telle quelle pour
+      2025 et 2026.
+
   # --- Prélèvement à la source ------------------------------------------------------------------
   - key: social.withholding_tax.default_rate_grid
     label: Prélèvement à la source - grille du taux par défaut (métropole, mensuelle)

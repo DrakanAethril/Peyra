@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Payslip;
 
+use App\Service\Payroll\Agreement\AgreementMinimum;
 use App\Service\Payroll\Engine\GeneralReduction;
 use App\Service\Regulatory\RegulatorySnapshot;
 use App\Service\Shared\FrenchFormat;
@@ -13,10 +14,12 @@ use Brick\Math\RoundingMode;
 
 /**
  * The « Contrôles » card of a calculated payslip (maquette 4; design-ux.md § 4.7, point 3; review 4.7),
- * pure: the salary against its legal minimum - no collective agreement is applied, so the minimum is the
- * SMIC, or for an apprentice the share of the SMIC their age and year of contract give -, the gross against
- * the month's ceiling, the general reduction the tool calculated, and the values forced by hand that differ
- * from the tool's calculation. A salary under its minimum and a forced value are faults: they stop the
+ * pure: the salary against its legal minimum - the SMIC, or for an apprentice the share of the SMIC (from 21,
+ * of the higher of the SMIC and the conventional minimum of the job aimed at) their age and year of contract
+ * give -, against the conventional minimum of the employee's level when the dossier applies a collective
+ * agreement (step 9A.4, « le SMIC s'applique » when that minimum is the lower), the gross against the
+ * month's ceiling, the general reduction the tool calculated, and the values forced by hand that differ
+ * from the tool's calculation. A salary under a minimum and a forced value are faults: they stop the
  * validation at level B (Assistance::blocksPayslipControls()) and are signalled elsewhere; the general
  * reduction is to check (the maquette's « à justifier »), the ceiling informs.
  */
@@ -35,6 +38,7 @@ final readonly class PayslipControls
     /**
      * @param ?Money $apprenticeMinimum the monthly minimum of an apprentice (apprenticeMinimum()), null for anybody else
      * @param int    $gaps              the cells forced by hand that differ from the tool's calculation (PayslipEntryCheck::gaps())
+     * @param ?AgreementMinimum $agreementMinimum the conventional minimum of the employee's level, null without an agreement, a level or for an apprentice
      */
     public static function of(
         BigDecimal $hourlyRate,
@@ -45,6 +49,7 @@ final readonly class PayslipControls
         BigDecimal $ceiling,
         ?GeneralReduction $reduction,
         int $gaps,
+        ?AgreementMinimum $agreementMinimum = null,
     ): self {
         $items = [];
         if (null !== $apprenticeMinimum) {
@@ -57,6 +62,13 @@ final readonly class PayslipControls
             $items[] = $hourlyRate->toScale(2, RoundingMode::HalfUp)->compareTo($smicHourly) >= 0
                 ? ['tone' => self::PASSED, 'text' => \sprintf('Salaire horaire de %s € au moins égal au SMIC (%s €)', FrenchFormat::number($hourlyRate), FrenchFormat::number($smicHourly))]
                 : ['tone' => self::FAULT, 'text' => \sprintf('Salaire horaire de %s € sous le SMIC (%s €) : à revoir dans la fiche du salarié', FrenchFormat::number($hourlyRate), FrenchFormat::number($smicHourly))];
+        }
+        if (null !== $agreementMinimum) {
+            $items[] = match (true) {
+                $agreementMinimum->smicApplies => ['tone' => self::PASSED, 'text' => \sprintf('Minimum conventionnel du niveau %s (%s) sous le SMIC : le SMIC s’applique', $agreementMinimum->level, FrenchFormat::amountInEuros($agreementMinimum->amount))],
+                $agreementMinimum->isMetBy($baseSalary) => ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base au moins égal au minimum conventionnel du niveau %s (%s)', $agreementMinimum->level, FrenchFormat::amountInEuros($agreementMinimum->amount))],
+                default => ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base de %s sous le minimum conventionnel du niveau %s (%s) : à revoir dans la fiche du salarié', FrenchFormat::amountInEuros($baseSalary), $agreementMinimum->level, FrenchFormat::amountInEuros($agreementMinimum->amount))],
+            };
         }
         $over = $gross->toDecimal()->minus($ceiling);
         $items[] = $over->isPositive()
@@ -77,9 +89,11 @@ final readonly class PayslipControls
      * the share of the month's SMIC their year of contract and their age give, rounded to the cent. The
      * year counts from the day of hire, read on the month's first day (the third and later read the third);
      * an age reached changes the share from the first day of the month after the birthday (D6222-34), so
-     * the age is read on the month's eve.
+     * the age is read on the month's eve. From 21, the share is of the higher of the month's SMIC and the
+     * conventional minimum of the job aimed at (D6222-26), its full-time amount on that day (`$agreementMinimum`,
+     * AgreementMinimum::$fullTime), when the dossier applies a collective agreement.
      */
-    public static function apprenticeMinimum(RegulatorySnapshot $regulatory, \DateTimeImmutable $birthDate, \DateTimeImmutable $hiredOn, \DateTimeImmutable $day): Money
+    public static function apprenticeMinimum(RegulatorySnapshot $regulatory, \DateTimeImmutable $birthDate, \DateTimeImmutable $hiredOn, \DateTimeImmutable $day, ?Money $agreementMinimum = null): Money
     {
         $first = $day->setTime(0, 0)->modify('first day of this month');
         $year = $hiredOn > $first ? 1 : min(3, $hiredOn->diff($first)->y + 1);
@@ -91,8 +105,12 @@ final readonly class PayslipControls
             default => 'age_26_plus',
         };
         $share = $regulatory->decimal('social.apprentice.minimum_pay', 'year_'.$year, $band);
+        $base = $regulatory->decimal('social.smic_monthly');
+        if (null !== $agreementMinimum && $age >= 21 && $agreementMinimum->toDecimal()->isGreaterThan($base)) {
+            $base = $agreementMinimum->toDecimal();
+        }
 
-        return Money::euros($regulatory->decimal('social.smic_monthly')->multipliedBy($share)->dividedBy(100, 2, RoundingMode::HalfUp));
+        return Money::euros($base->multipliedBy($share)->dividedBy(100, 2, RoundingMode::HalfUp));
     }
 
     public function faults(): int

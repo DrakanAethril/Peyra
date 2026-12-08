@@ -1,0 +1,25 @@
+{#
+ # The words of a clause's closed vocabularies, in French (step 9A.5): `{{ m.word('legal') }}`.
+ #}
+{% macro word(code) -%}
+    {%- set words = {
+        base_salary: 'salaire de base',
+        leave_taken: 'versée avec les congés pris',
+        legal: 'taux légal',
+        ijss: 'indemnités journalières de la Sécurité sociale',
+        provident: 'prestations de prévoyance',
+        gross: 'salaire brut',
+        longest_with_legal: 'la durée la plus longue entre la convention et la loi (licenciement)',
+        highest_with_legal: 'le montant le plus élevé entre la convention et la loi',
+        best_of_12_or_3: 'la plus favorable des moyennes : douze derniers mois ou trois derniers mois',
+        holiday_on_working_day_exceptional: 'jour férié travaillé exceptionnellement',
+        holiday_on_rest_day: 'jour férié tombant un jour de repos',
+        workers: 'Ouvriers et employés',
+        supervisors: 'Techniciens et agents de maîtrise',
+        executives: 'Cadres',
+        required: 'obligatoire',
+        thresholds: 'par seuils d’ancienneté',
+        legal_dismissal: 'égale à l’indemnité légale de licenciement',
+    } -%}
+    {{- words[code] ?? code -}}
+{%- endmacro %}

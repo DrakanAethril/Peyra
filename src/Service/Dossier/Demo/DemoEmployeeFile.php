@@ -11,7 +11,8 @@ use Symfony\Component\Yaml\Yaml;
 
 /**
  * `fixtures/demo/employees.yaml` read whole (step 4.2a): each employee as the drafts a person would
- * have typed in the fiche - the first at the hire, then one per later terms, from its own day.
+ * have typed in the fiche - the first at the hire, then one per later terms, from its own day; a terms row may name
+ * the level of the dossier's collective agreement (`level`, step 9A.13).
  * DemoInstaller passes each through EmployeeSheet, the form's own door. A fault of shape names its
  * entry and installs nothing.
  */
@@ -30,7 +31,7 @@ final readonly class DemoEmployeeFile
 
     private const array TERMS = [
         'from' => 'termsFrom', 'job' => 'jobTitle', 'classification' => 'classification', 'status' => 'status',
-        'time' => 'workingTime', 'hours' => 'monthlyHours',
+        'time' => 'workingTime', 'hours' => 'monthlyHours', 'level' => 'agreementLevel',
     ];
 
     /** @param list<list<EmployeeDraft>> $employees each employee's drafts, the hire first */
@@ -47,40 +48,51 @@ final readonly class DemoEmployeeFile
         }
         $employees = [];
         foreach ($list as $index => $entry) {
-            $where = 'employees['.$index.']';
-            if (!\is_array($entry) || !\is_array($entry['contract'] ?? null) || !\is_array($entry['terms'] ?? null) || [] === $entry['terms'] || !array_is_list($entry['terms'])) {
-                throw new \InvalidArgumentException($where.' : un salarié avec « contract » et une liste « terms » est attendu.');
-            }
-            $base = new EmployeeDraft();
-            foreach ($entry as $key => $value) {
-                if ('contract' === $key || 'terms' === $key) {
-                    continue;
-                }
-                if (!\is_string($key) || !isset(self::TEXTS[$key]) || !\is_string($value)) {
-                    throw new \InvalidArgumentException(\sprintf('%s.%s : clé inconnue ou valeur qui n’est pas un texte.', $where, \is_string($key) ? $key : (string) json_encode($key)));
-                }
-                $base->{self::TEXTS[$key]} = $value;
-            }
-            self::fill($base, $entry['contract'], self::CONTRACT, $where.'.contract');
-            $drafts = [];
-            foreach ($entry['terms'] as $rank => $terms) {
-                if (!\is_array($terms)) {
-                    throw new \InvalidArgumentException(\sprintf('%s.terms[%d] : un dictionnaire est attendu.', $where, $rank));
-                }
-                $draft = clone $base;
-                $salary = $terms['salary'] ?? null;
-                unset($terms['salary']);
-                self::fill($draft, $terms, self::TERMS, \sprintf('%s.terms[%d]', $where, $rank));
-                if (!\is_string($salary) || 1 !== preg_match('/^\d+\.\d{2}$/', $salary)) {
-                    throw new \InvalidArgumentException(\sprintf('%s.terms[%d].salary : un montant entre guillemets est attendu (« 2400.00 »).', $where, $rank));
-                }
-                $draft->baseSalary = Money::euros($salary, RoundingMode::Unnecessary)->cents;
-                $drafts[] = $draft;
-            }
-            $employees[] = $drafts;
+            $employees[] = self::drafts($entry, 'employees['.$index.']');
         }
 
         return new self($employees);
+    }
+
+    /**
+     * One employee as employees.yaml writes them (also a payroll mission's `hire`, step 9A.14): the drafts a person
+     * would have typed, the hire first, then one per later terms. A fault of shape names `$where`.
+     *
+     * @return list<EmployeeDraft>
+     */
+    public static function drafts(mixed $entry, string $where): array
+    {
+        if (!\is_array($entry) || !\is_array($entry['contract'] ?? null) || !\is_array($entry['terms'] ?? null) || [] === $entry['terms'] || !array_is_list($entry['terms'])) {
+            throw new \InvalidArgumentException($where.' : un salarié avec « contract » et une liste « terms » est attendu.');
+        }
+        $base = new EmployeeDraft();
+        foreach ($entry as $key => $value) {
+            if ('contract' === $key || 'terms' === $key) {
+                continue;
+            }
+            if (!\is_string($key) || !isset(self::TEXTS[$key]) || !\is_string($value)) {
+                throw new \InvalidArgumentException(\sprintf('%s.%s : clé inconnue ou valeur qui n’est pas un texte.', $where, \is_string($key) ? $key : (string) json_encode($key)));
+            }
+            $base->{self::TEXTS[$key]} = $value;
+        }
+        self::fill($base, $entry['contract'], self::CONTRACT, $where.'.contract');
+        $drafts = [];
+        foreach ($entry['terms'] as $rank => $terms) {
+            if (!\is_array($terms)) {
+                throw new \InvalidArgumentException(\sprintf('%s.terms[%d] : un dictionnaire est attendu.', $where, $rank));
+            }
+            $draft = clone $base;
+            $salary = $terms['salary'] ?? null;
+            unset($terms['salary']);
+            self::fill($draft, $terms, self::TERMS, \sprintf('%s.terms[%d]', $where, $rank));
+            if (!\is_string($salary) || 1 !== preg_match('/^\d+\.\d{2}$/', $salary)) {
+                throw new \InvalidArgumentException(\sprintf('%s.terms[%d].salary : un montant entre guillemets est attendu (« 2400.00 »).', $where, $rank));
+            }
+            $draft->baseSalary = Money::euros($salary, RoundingMode::Unnecessary)->cents;
+            $drafts[] = $draft;
+        }
+
+        return $drafts;
     }
 
     /**
