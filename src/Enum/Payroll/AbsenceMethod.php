@@ -10,8 +10,8 @@ namespace App\Enum\Payroll;
  * for them is paid at, so that a leave paid in full gives back exactly what it took.
  *
  * - **Horaire réel du mois** (RealHours, the default of a new payslip): the salary over the hours the
- *   employee would have worked in the payslip's month - its working days, Monday to Friday, public holidays
- *   included, times a day's hours (PayslipMonth::realHours()). The retenue is strictly proportional to the
+ *   employee would have worked in the payslip's month - its working days, Monday to Friday less the public
+ *   holidays, all taken as days off, times a day's hours (PayslipMonth::realHours()). The retenue is strictly proportional to the
  *   absence, whatever the month.
  * - **Horaire mensuel moyen** (AverageHours): the salary over the contract's monthly hours (151,67 h for 35 h
  *   a week), the same rate every month. Every payslip made before the choice existed was calculated so, and is

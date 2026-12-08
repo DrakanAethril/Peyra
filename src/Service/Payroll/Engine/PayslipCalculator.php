@@ -737,7 +737,13 @@ final class PayslipCalculator
         $real = PayslipMonth::of($input)->realHours($employee->monthlyHours);
         $rate = $employee->baseSalary->toDecimal()->dividedBy($real['hours'], 4, RoundingMode::HalfUp);
 
-        return ['rate' => $rate, 'origin' => \sprintf('Taux horaire réel du mois : %s ÷ %s (%d jours ouvrés × %s, jours fériés compris) = %s', FrenchFormat::amountInEuros($employee->baseSalary), PayslipUnit::Hours->format($real['hours']), $real['days'], PayslipUnit::Hours->format($real['daily']), PayslipUnit::EurosPerHour->format($rate)), 'source' => null];
+        $holidays = match ($real['holidays']) {
+            0 => '',
+            1 => ', hors un jour férié chômé',
+            default => \sprintf(', hors %d jours fériés chômés', $real['holidays']),
+        };
+
+        return ['rate' => $rate, 'origin' => \sprintf('Taux horaire réel du mois : %s ÷ %s (%d jours ouvrés × %s%s) = %s', FrenchFormat::amountInEuros($employee->baseSalary), PayslipUnit::Hours->format($real['hours']), $real['days'], PayslipUnit::Hours->format($real['daily']), $holidays, PayslipUnit::EurosPerHour->format($rate)), 'source' => null];
     }
 
     /**

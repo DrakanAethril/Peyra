@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The method of the absences (2026-12-08, AbsenceMethod): on the month's real hours, an hour of absence, of paid
  * leave or of sick leave comes off - and its salary kept is paid - at the salary over the hours of the month's
- * working days (Monday to Friday, 7,00 h a day for 151,67 h); on the monthly hours, at the contract's hourly rate, as
+ * working days (Monday to Friday less the public holidays, 7,00 h a day for 151,67 h); on the monthly hours, at the contract's hourly rate, as
  * every payslip made before. Every expected figure is worked out by hand in the comments, never copied from the engine.
  */
 final class PayslipAbsenceMethodTest extends TestCase
@@ -32,9 +32,14 @@ final class PayslipAbsenceMethodTest extends TestCase
     {
         // February 2026 starts on a Sunday: four whole weeks, 20 working days; March 2026, 22; a part time of 104 h
         // works 104 × 12 ÷ 52 = 24,00 h a week, 4,80 h a day.
-        self::assertSame([20, '7.00', '140.00'], $this->real('2026-02-28', '151.67'));
-        self::assertSame([22, '7.00', '154.00'], $this->real('2026-03-31', '151.67'));
-        self::assertSame([22, '4.80', '105.60'], $this->real('2026-03-31', '104'));
+        self::assertSame([20, 0, '7.00', '140.00'], $this->real('2026-02-28', '151.67'));
+        self::assertSame([22, 0, '7.00', '154.00'], $this->real('2026-03-31', '151.67'));
+        self::assertSame([22, 0, '4.80', '105.60'], $this->real('2026-03-31', '104'));
+        // May 2026: 21 days Monday to Friday, less Friday 1st, Friday 8th, Ascension (Thursday 14th) and Whit Monday
+        // (25th), taken as days off: 17 days, 119 h. November: 21 less Wednesday 11th; December: 23 less Friday 25th.
+        self::assertSame([17, 4, '7.00', '119.00'], $this->real('2026-05-31', '151.67'));
+        self::assertSame([20, 1, '7.00', '140.00'], $this->real('2026-11-30', '151.67'));
+        self::assertSame([22, 1, '7.00', '154.00'], $this->real('2026-12-31', '151.67'));
     }
 
     /** Kevin Brun, February 2026, 1 823,03, 7 h of unpaid absence: a short month dearer than the average. */
@@ -81,7 +86,7 @@ final class PayslipAbsenceMethodTest extends TestCase
         self::assertSame('2600.00', (string) $payslip->gross->toDecimal());
     }
 
-    /** November 2026 (21 working days, 147 h), 2 300,00, 42 h off sick kept at 90 %, 226,86 of daily allowances. */
+    /** November 2026 (20 working days with the 11th off, 140 h), 2 300,00, 42 h off sick kept at 90 %, 226,86 of daily allowances. */
     public function testSickPayAtTheRealRate(): void
     {
         $payslip = $this->payslip('2026-11-30', '2300.00', new PayslipVariables(
@@ -90,20 +95,21 @@ final class PayslipAbsenceMethodTest extends TestCase
             absenceMethod: AbsenceMethod::RealHours,
         ));
 
-        // 2 300,00 ÷ 147,00 = 15,646258… → 15,6463 ; 42 h × 15,6463 = 657,1446 → 657,14 off.
-        $this->assertRow($payslip, '1210', '42', '15.6463', '-657.14');
-        // 15,6463 × 90 % = 14,08167 → 14,0817 ; × 42 h = 591,4314 → 591,43, less 226,86 = 364,57.
-        $this->assertRow($payslip, '1220', '42', '14.0817', '364.57');
-        // 2 300,00 − 657,14 + 364,57 = 2 007,43.
-        self::assertSame('2007.43', (string) $payslip->gross->toDecimal());
+        // 2 300,00 ÷ 140,00 = 16,428571… → 16,4286 ; 42 h × 16,4286 = 690,0012 → 690,00 off.
+        $this->assertRow($payslip, '1210', '42', '16.4286', '-690.00');
+        // 16,4286 × 90 % = 14,78574 → 14,7857 ; × 42 h = 620,9994 → 621,00, less 226,86 = 394,14.
+        $this->assertRow($payslip, '1220', '42', '14.7857', '394.14');
+        // 2 300,00 − 690,00 + 394,14 = 2 004,14.
+        self::assertSame('2004.14', (string) $payslip->gross->toDecimal());
+        self::assertStringContainsString('hors un jour férié chômé', $payslip->row('1210')->explanation->rate ?? '');
     }
 
-    /** @return array{0: int, 1: string, 2: string} */
+    /** @return array{0: int, 1: int, 2: string, 3: string} */
     private function real(string $day, string $monthlyHours): array
     {
         $real = new PayslipMonth(new \DateTimeImmutable($day))->realHours(BigDecimal::of($monthlyHours));
 
-        return [$real['days'], (string) $real['daily'], (string) $real['hours']];
+        return [$real['days'], $real['holidays'], (string) $real['daily'], (string) $real['hours']];
     }
 
     private function payslip(string $day, string $salary, PayslipVariables $variables): Payslip

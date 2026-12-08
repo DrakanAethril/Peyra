@@ -44,7 +44,8 @@ Règles du code du travail et de la sécurité sociale (rédigées ici) :
   première année, 90 jours au plus ; pour chaque jour de l'arrêt le taux le plus élevé des deux régimes est retenu
   (le légal à égalité) ; les heures maintenues sont celles des jours du lundi au vendredi ;
 - heures d'absence et de congé (choix du bulletin, 2026-12-08) : « horaire mensuel moyen », salaire ÷ 151,67 ;
-  « horaire réel du mois », salaire ÷ (jours du lundi au vendredi du mois, fériés compris, × 7 h) ; taux à quatre
+  « horaire réel du mois », salaire ÷ (jours du lundi au vendredi du mois, hors jours fériés - tous chômés, décision
+  de l'utilisateur du 2026-12-08 ; les onze de L3133-1 -, × 7 h) ; taux à quatre
   décimales ; le maintien est payé au même taux ; ligne = heures × taux arrondie au centime ;
 - indemnité de congés payés (L3141-24) : la plus forte du maintien et du dixième (salaire de la période de
   référence × jours pris ÷ jours acquis, arrondi, × 10 %) ;
@@ -166,11 +167,33 @@ def weekdays(first, last):
     return [first + timedelta(days=i) for i in range((last - first).days + 1) if (first + timedelta(days=i)).weekday() < 5]
 
 
+def easter(year):
+    """Dimanche de Pâques, calendrier grégorien (algorithme de Gauss, forme de Lichtenberg)."""
+    k = year // 100
+    m = 15 + (3 * k + 3) // 4 - (8 * k + 13) // 25
+    s = 2 - (3 * k + 3) // 4
+    a = year % 19
+    dd = (19 * a + m) % 30
+    r = (dd + a // 11) // 29
+    og = 21 + dd - r
+    sz = 7 - (year + year // 4 + s) % 7
+    oe = 7 - (og - sz) % 7
+    return date(year, 3, 1) + timedelta(days=og + oe - 1)
+
+
+def public_holidays(year):
+    """Les onze jours fériés de L3133-1 (hors Alsace-Moselle)."""
+    sunday = easter(year)
+    fixed = [(1, 1), (5, 1), (5, 8), (7, 14), (8, 15), (11, 1), (11, 11), (12, 25)]
+    return {date(year, mo, da) for mo, da in fixed} | {sunday + timedelta(days=n) for n in (1, 39, 50)}
+
+
 def hourly(salary, day, method):
     if method == 'average_hours':
         return four(salary / HOURS)
     first = day.replace(day=1)
-    return four(salary / (len(weekdays(first, day.replace(day=days_in_month(day)))) * DAY_HOURS))
+    worked = [x for x in weekdays(first, day.replace(day=days_in_month(day))) if x not in public_holidays(day.year)]
+    return four(salary / (len(worked) * DAY_HOURS))
 
 
 def minimum(level, day):

@@ -27,7 +27,7 @@ Peyra ne livre pas encore de mission de démonstration pour P4. Voici comment la
 Dans **Bulletins**, le mois se clôt quand tous les bulletins sont validés. L’étudiant ouvre un bulletin, remplit **Éléments du mois**, clique sur **Calculer le bulletin** (F9) ; F5 donne le détail du calcul de chaque ligne.
 
 Sous les jours d’absence sans versement, la liste **Méthode de retenue pour absence** fixe le taux horaire des absences, des congés payés pris et des arrêts maladie, et celui du salaire maintenu pour eux :
-- **Horaire réel du mois**, choisi par défaut : le salaire divisé par les heures des jours ouvrés du mois (du lundi au vendredi, jours fériés compris). La retenue suit le nombre de jours du mois.
+- **Horaire réel du mois**, choisi par défaut : le salaire divisé par les heures des jours ouvrés du mois (du lundi au vendredi, hors jours fériés chômés). La retenue suit le nombre de jours du mois.
 - **Horaire mensuel moyen** : le salaire divisé par l’horaire du contrat (151,67 h pour 35 h par semaine). Le taux est le même chaque mois.
 
 Chaque bulletin garde sa méthode et l’imprime en filigrane en bas de page. Les bulletins établis avant l’arrivée de cette liste restent calculés sur l’horaire mensuel moyen.
