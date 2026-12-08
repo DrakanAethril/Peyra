@@ -1843,6 +1843,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
 - **`DossierFormatCatalog`** (French prompt text, heredocs) is held to `BuildFormat::paths()` both ways by
   `DossierFormatCatalogTest`: a key added to the format needs its line « - `chemin` (type[, facultatif]) : … ».
   Its examples and `tests/Fixtures/Build/mini/` are read by the tests.
+- **`BuildValidator`** (10.3, pure, `Build/Validation/`) reads a chunk against `BuildReferences` (a snapshot in
+  primitives built by `BuildReferencesReader`; the accepted chunks in it) and refuses it whole at its first
+  `BuildFault`: shape, then `BuildOrderRules`, `BuildIndex` (codes claimed, `ref.duplicate`), `BuildReferenceRules`,
+  `BuildFictionRules` (`FictionalIdentifiers`; ARCEP ranges in `config/build/fiction.yaml`). A new refusal code needs
+  its line in the catalogue's « Refus » and its case in `BuildValidatorTest::refusals()`.
 
 ## Cross-cutting building blocks (built at step 0.6a)
 

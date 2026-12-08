@@ -6,8 +6,9 @@ namespace App\Enum\Dossier;
 
 /**
  * The stable codes of a refused chunk (conception § 17.4.3), each documented in the « Refus » part of
- * DossierFormatCatalog (a test holds them together). Step 10.2 brings the family « Forme », the one the document reader
- * holds; the validator's families (order, references, fiction, accounting, payroll, missions) add theirs.
+ * DossierFormatCatalog (a test holds them together), by family in the order BuildValidator plays them: the shape
+ * (`shape.*`, the document reader), the order and the perimeter (`order.*`, `scope.*`), the references (`ref.*`) and
+ * the fictitious identifiers (`fiction.*`). Step 10.4 adds accounting, payroll and missions.
  */
 enum BuildRefusalCode: string
 {
@@ -36,4 +37,47 @@ enum BuildRefusalCode: string
     case Choice = 'shape.choice';
     case IntegerRange = 'shape.integer_range';
     case PeriodTooLong = 'shape.period_too_long';
+
+    case OutOfOrder = 'order.out_of_order';
+    case NoPayroll = 'order.no_payroll';
+    case Exercises = 'order.exercises';
+    case DossierDate = 'order.dossier_date';
+    case PeriodStart = 'order.period_start';
+    case PeriodReversed = 'order.period_reversed';
+    case PeriodEnd = 'order.period_end';
+    case BeyondDossierDate = 'order.beyond_dossier_date';
+    case OutsidePeriod = 'order.outside_period';
+    case OutsideExercise = 'order.outside_exercise';
+    case OpeningDate = 'order.opening_date';
+    case PayrollMonths = 'order.payroll_months';
+
+    case LegalForm = 'scope.legal_form';
+    case TaxRegime = 'scope.tax_regime';
+    case VatRegime = 'scope.vat_regime';
+    case Agreement = 'scope.agreement';
+    case RegulatoryYear = 'scope.regulatory_year';
+    case BuildLimit = 'scope.build_limit';
+
+    case Duplicate = 'ref.duplicate';
+    case AccountUnknown = 'ref.account_unknown';
+    case JournalUnknown = 'ref.journal_unknown';
+    case BankUnknown = 'ref.bank_unknown';
+    case ThirdPartyUnknown = 'ref.third_party_unknown';
+    case ArticleUnknown = 'ref.article_unknown';
+    case EmployeeUnknown = 'ref.employee_unknown';
+    case AssetUnknown = 'ref.asset_unknown';
+    case InvoiceUnknown = 'ref.invoice_unknown';
+    case LevelUnknown = 'ref.level_unknown';
+    case PayrollItemUnknown = 'ref.payroll_item_unknown';
+    case ActivityUnknown = 'ref.activity_unknown';
+    case AnalyticsUnknown = 'ref.analytics_unknown';
+
+    case Siren = 'fiction.siren';
+    case Siret = 'fiction.siret';
+    case Iban = 'fiction.iban';
+    case Nir = 'fiction.nir';
+    case VatNumber = 'fiction.vat';
+    case Email = 'fiction.email';
+    case Phone = 'fiction.phone';
+    case Body = 'fiction.body';
 }

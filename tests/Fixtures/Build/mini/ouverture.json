@@ -37,6 +37,9 @@
             "terms": [{"from": "2024-02-01", "job": "Vendeuse", "status": "non_executive", "time": "part_time", "hours": "104", "salary": "1250.00"}]
         }
     ],
+    "payroll_months": [
+        {"month": "2025-12", "elements": {"S001": {}, "S002": {}}}
+    ],
     "opening": {
         "lines": [
             {"account": "101300", "label": "Capital", "credit": "10000.00"},

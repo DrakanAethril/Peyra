@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository\Regulatory;
 
 use App\Entity\Regulatory\RegulatoryValue;
+use App\Enum\Regulatory\RegulatoryOrigin;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -49,6 +50,29 @@ final class RegulatoryValueRepository extends ServiceEntityRepository
             ->setParameter('day', $day, Types::DATE_IMMUTABLE)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * The millésimes installed from `config/regulatory/<année>.yaml` (app:regulatory:sync): the years whose regulatory
+     * values Peyra has. A convention's clauses and an administrator's values are left out: their `millesime` is only
+     * the year of their effective date.
+     *
+     * @return list<int> the oldest first
+     */
+    public function installedMillesimes(): array
+    {
+        /** @var list<array{millesime: int|string}> $rows */
+        $rows = $this->createQueryBuilder('v')
+            ->select('DISTINCT v.millesime')
+            ->andWhere('v.origin = :file')
+            ->andWhere('v.key NOT LIKE :agreement')
+            ->setParameter('file', RegulatoryOrigin::File)
+            ->setParameter('agreement', 'agreement.%')
+            ->orderBy('v.millesime', 'ASC')
+            ->getQuery()
+            ->getScalarResult();
+
+        return array_map(static fn (array $row): int => (int) $row['millesime'], $rows);
     }
 
     private function ordered(): \Doctrine\ORM\QueryBuilder
