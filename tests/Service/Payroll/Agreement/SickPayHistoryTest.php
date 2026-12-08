@@ -71,16 +71,17 @@ final class SickPayHistoryTest extends TestCase
     public function testEachPastArrestIsReplayedWithTheCountersBeforeIt(): void
     {
         // A, from Thursday 01/01 to 20/02/2026 (January and February): the agreement waits the days usually worked -
-        // the 1st, 2nd and 5th (step 9A.16) -, then 45 days at 100 % (06/01-19/02) and 1 at 75 %; the law 30 at 90 %
-        // (08/01-06/02) then 14 at two thirds. B, from Wednesday 01/04 to 10/04/2026: the agreement's first period is
-        // spent, 75 % from the 4th (7 days); the law's second period from the 8th (3 days).
+        // the 2nd, 5th and 6th (step 9A.16), the 1st a public holiday taken as a day off (review 9A.R1) -, then its 45
+        // days at 100 % (07/01-20/02), nothing left for 75 %; the law 30 at 90 % (08/01-06/02) then 14 at two thirds.
+        // B, from Wednesday 01/04 to 10/04/2026: the agreement's first period is spent, 75 % from Saturday the 4th
+        // (7 days); the law's second period from the 8th (3 days).
         $past = [
             $this->past('2026-04-01', '2026-04-10', '2026-04-01'),
             $this->past('2026-01-01', '2026-02-20', '2026-02-01'),
             $this->past('2026-01-01', '2026-01-31', '2026-01-01'),
         ];
 
-        self::assertSame([[30, 17], [45, 8]], $this->counters($past, '2026-06-01'));
+        self::assertSame([[30, 17], [45, 7]], $this->counters($past, '2026-06-01'));
     }
 
     public function testOnlyTheTwelveMonthsBeforeTheArrestCount(): void
