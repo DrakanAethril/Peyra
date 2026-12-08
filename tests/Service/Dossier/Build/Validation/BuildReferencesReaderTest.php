@@ -8,6 +8,7 @@ use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Repository\Regulatory\RegulatoryValueRepository;
 use App\Service\Accounting\Chart\ReferenceCharts;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
+use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Shared\Referential\Referential;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Yaml\Yaml;
@@ -30,6 +31,7 @@ final class BuildReferencesReaderTest extends KernelTestCase
             $container->get(RegulatoryValueRepository::class),
             $container->get(CollectiveAgreementRepository::class),
             $container->get(Referential::class),
+            $container->get(RegulatoryReader::class),
             $dir.'/fixtures/payroll/standard-plan.yaml',
             $dir.'/config/build/fiction.yaml',
         );
@@ -48,6 +50,8 @@ final class BuildReferencesReaderTest extends KernelTestCase
             self::assertMatchesRegularExpression('/^\d{4}$/', (string) $idcc);
         }
         self::assertSame($references->millesimes, array_values(array_unique($references->millesimes)));
+        $day = new \DateTimeImmutable('2026-03-14');
+        self::assertSame(($references->regulatoryAt)($day), ($references->regulatoryAt)($day), 'a day is read once');
     }
 
     public function testTheFictionRangesAreSourced(): void

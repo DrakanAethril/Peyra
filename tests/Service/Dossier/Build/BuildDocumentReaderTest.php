@@ -34,15 +34,15 @@ final class BuildDocumentReaderTest extends TestCase
         self::assertInstanceOf(CompanyChunk::class, $company->chunk);
         self::assertSame('99930012500017', $company->chunk->company->company->getSiret());
         self::assertCount(2, $company->chunk->thirdParties->drafts);
-        self::assertCount(1, $company->chunk->articles);
-        self::assertCount(5, $company->chunk->chart->journals);
+        self::assertCount(2, $company->chunk->articles);
+        self::assertCount(6, $company->chunk->chart->journals);
         self::assertNotNull($company->notes);
 
         $opening = $this->chunk('ouverture.json')->chunk;
         self::assertInstanceOf(OpeningChunk::class, $opening);
         self::assertCount(2, $opening->employees->employees);
         self::assertNotNull($opening->payroll);
-        self::assertCount(3, $opening->opening->records('lines'));
+        self::assertCount(4, $opening->opening->records('lines'));
 
         self::assertSame(BuildChunkKind::Scenario, $this->chunk('scenario.json')->kind);
 
@@ -137,7 +137,7 @@ final class BuildDocumentReaderTest extends TestCase
         }));
 
         self::assertSame(BuildRefusalCode::ComputedAccount, $error->refusal);
-        self::assertSame('opening.lines[3].account', $error->path);
+        self::assertSame('opening.lines[4].account', $error->path);
     }
 
     public function testAPeriodOfMoreThanThreeMonthsIsRefused(): void

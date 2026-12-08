@@ -12,8 +12,9 @@ use App\Service\Dossier\Build\Format\BuildFault;
  * BuildReferences - the construction's accepted chunks among it - and answers accepted or refused, before anything is
  * written. The families are played in order and the chunk is refused whole at its first fault: the shape (the
  * document reader), the order and the perimeter (BuildOrderRules), the references and the codes' uniqueness
- * (BuildIndex, BuildReferenceRules), the fictitious identifiers (BuildFictionRules). Step 10.4 adds the accounting,
- * the payroll and the missions.
+ * (BuildIndex, BuildReferenceRules), the fictitious identifiers (BuildFictionRules), the accounting coherence and the
+ * doors played at blank (BuildAccountingRules, which also previews what Peyra computes). Step 10.4b adds the payroll and
+ * the missions.
  */
 final class BuildValidator
 {
@@ -27,10 +28,11 @@ final class BuildValidator
             $index->absorb($read, $references);
             BuildReferenceRules::check($read, $index, $references);
             BuildFictionRules::check($read, $references);
+            $preview = BuildAccountingRules::check($read, $index, $references);
         } catch (BuildFault $fault) {
             return BuildValidation::refused(BuildRefusal::of($fault, BuildRefusal::label($document)));
         }
 
-        return BuildValidation::accepted($read);
+        return BuildValidation::accepted($read, $preview);
     }
 }

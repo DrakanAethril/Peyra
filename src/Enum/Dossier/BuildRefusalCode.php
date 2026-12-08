@@ -8,7 +8,8 @@ namespace App\Enum\Dossier;
  * The stable codes of a refused chunk (conception § 17.4.3), each documented in the « Refus » part of
  * DossierFormatCatalog (a test holds them together), by family in the order BuildValidator plays them: the shape
  * (`shape.*`, the document reader), the order and the perimeter (`order.*`, `scope.*`), the references (`ref.*`) and
- * the fictitious identifiers (`fiction.*`). Step 10.4 adds accounting, payroll and missions.
+ * the fictitious identifiers (`fiction.*`), the accounting coherence (`accounting.*`, `vat.*`, and `door.*` when a door of
+ * the screens, played at blank, refuses). Step 10.4b adds payroll and missions.
  */
 enum BuildRefusalCode: string
 {
@@ -80,4 +81,23 @@ enum BuildRefusalCode: string
     case Email = 'fiction.email';
     case Phone = 'fiction.phone';
     case Body = 'fiction.body';
+
+    case BalancingAccount = 'accounting.balancing_account';
+    case AccountClass = 'accounting.account_class';
+    case EntryUnbalanced = 'accounting.entry_unbalanced';
+    case EntryComputed = 'accounting.entry_computed';
+    case VatRateUnknown = 'vat.rate_unknown';
+    case VatCategory = 'vat.category';
+    case InvoiceSettled = 'accounting.invoice_settled';
+    case BeyondDue = 'accounting.beyond_due';
+    case StockNegative = 'accounting.stock_negative';
+    case CashNegative = 'accounting.cash_negative';
+    case AssetNotInService = 'accounting.asset_not_in_service';
+    case AfterExercise = 'accounting.after_exercise';
+    case Allocation = 'accounting.allocation';
+    case DoorThirdParty = 'door.third_party';
+    case DoorArticle = 'door.article';
+    case DoorFixedAsset = 'door.fixed_asset';
+    case DoorSubscription = 'door.subscription';
+    case DoorInvoice = 'door.invoice';
 }

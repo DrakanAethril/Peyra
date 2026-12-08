@@ -1,0 +1,707 @@
+{
+    "format": "peyra-dossier/1",
+    "chunk": "ouverture",
+    "previous_exercise": {
+        "income_statement": [
+            {
+                "account": "701000",
+                "credit": "712300.00"
+            },
+            {
+                "account": "704000",
+                "credit": "205400.00"
+            },
+            {
+                "account": "706000",
+                "credit": "9850.00"
+            },
+            {
+                "account": "708000",
+                "credit": "10900.00"
+            },
+            {
+                "account": "709000",
+                "debit": "2180.00"
+            },
+            {
+                "account": "713000",
+                "credit": "2610.00"
+            },
+            {
+                "account": "781700",
+                "credit": "1980.00"
+            },
+            {
+                "account": "758000",
+                "credit": "412.00"
+            },
+            {
+                "account": "787250",
+                "credit": "744.58"
+            },
+            {
+                "account": "601000",
+                "debit": "298640.00"
+            },
+            {
+                "account": "603100",
+                "credit": "1870.00"
+            },
+            {
+                "account": "602000",
+                "debit": "24310.00"
+            },
+            {
+                "account": "604000",
+                "debit": "128916.35"
+            },
+            {
+                "account": "635000",
+                "debit": "9870.00"
+            },
+            {
+                "account": "641000",
+                "debit": "317470.00"
+            },
+            {
+                "account": "645000",
+                "debit": "87420.00"
+            },
+            {
+                "account": "681120",
+                "debit": "28033.46"
+            },
+            {
+                "account": "681700",
+                "debit": "4000.00"
+            },
+            {
+                "account": "658000",
+                "debit": "1240.00"
+            },
+            {
+                "account": "661160",
+                "debit": "1036.77"
+            },
+            {
+                "account": "695000",
+                "debit": "6525.00"
+            }
+        ],
+        "taxable_result": "43100.00"
+    },
+    "fixed_assets": [
+        {
+            "code": "I01",
+            "label": "Fonds commercial (ancienne menuiserie Grangeon)",
+            "account": "207000",
+            "acquired_on": "1994-03-14",
+            "in_service_on": "1994-03-14",
+            "price": "38000.00",
+            "method": "none"
+        },
+        {
+            "code": "I02",
+            "label": "Logiciel de conception et de devis (licence perpétuelle)",
+            "account": "205000",
+            "depreciation_account": "280500",
+            "acquired_on": "2023-03-01",
+            "in_service_on": "2023-03-01",
+            "price": "6800.00",
+            "method": "linear",
+            "years": 3
+        },
+        {
+            "code": "I03",
+            "label": "Agencements et installations de l'atelier",
+            "account": "218100",
+            "depreciation_account": "281810",
+            "acquired_on": "2019-06-01",
+            "in_service_on": "2019-06-01",
+            "price": "42000.00",
+            "method": "linear",
+            "years": 10
+        },
+        {
+            "code": "I04",
+            "label": "Scie à panneaux (scie à format)",
+            "account": "215400",
+            "depreciation_account": "281540",
+            "acquired_on": "2018-04-01",
+            "in_service_on": "2018-04-01",
+            "price": "18500.00",
+            "method": "linear",
+            "years": 8
+        },
+        {
+            "code": "I05",
+            "label": "Raboteuse-dégauchisseuse",
+            "account": "215400",
+            "depreciation_account": "281540",
+            "acquired_on": "2021-09-15",
+            "in_service_on": "2021-09-15",
+            "price": "12400.00",
+            "method": "linear",
+            "years": 5,
+            "fiscal_declining": true
+        },
+        {
+            "code": "I06",
+            "label": "Plaqueuse de chants",
+            "account": "215400",
+            "depreciation_account": "281540",
+            "acquired_on": "2024-10-01",
+            "in_service_on": "2024-10-01",
+            "price": "26000.00",
+            "method": "linear",
+            "years": 7
+        },
+        {
+            "code": "I07",
+            "label": "Fourgonnette Peugeot Partner",
+            "account": "218200",
+            "depreciation_account": "281820",
+            "acquired_on": "2022-02-01",
+            "in_service_on": "2022-02-01",
+            "price": "21500.00",
+            "method": "linear",
+            "years": 5
+        },
+        {
+            "code": "I08",
+            "label": "Fourgon Renault Master",
+            "account": "218200",
+            "depreciation_account": "281820",
+            "acquired_on": "2023-07-01",
+            "in_service_on": "2023-07-01",
+            "price": "34000.00",
+            "method": "linear",
+            "years": 5
+        },
+        {
+            "code": "I09",
+            "label": "Matériel informatique (postes et traceur)",
+            "account": "218300",
+            "depreciation_account": "281830",
+            "acquired_on": "2024-01-15",
+            "in_service_on": "2024-01-15",
+            "price": "4200.00",
+            "method": "linear",
+            "years": 3
+        },
+        {
+            "code": "I10",
+            "label": "Mobilier de bureau",
+            "account": "218400",
+            "depreciation_account": "281840",
+            "acquired_on": "2020-01-01",
+            "in_service_on": "2020-01-01",
+            "price": "5600.00",
+            "method": "linear",
+            "years": 10
+        },
+        {
+            "code": "I11",
+            "label": "Toupie (totalement amortie, toujours en service)",
+            "account": "215400",
+            "depreciation_account": "281540",
+            "acquired_on": "2014-05-12",
+            "in_service_on": "2014-05-12",
+            "price": "9800.00",
+            "method": "linear",
+            "years": 10
+        },
+        {
+            "code": "I12",
+            "label": "Dépôt de garantie du bail (SCI Vasseur Immobilier)",
+            "account": "275100",
+            "acquired_on": "2022-01-01",
+            "in_service_on": "2022-01-01",
+            "price": "6400.00",
+            "method": "none"
+        }
+    ],
+    "loans": [
+        {
+            "code": "E0001",
+            "label": "Emprunt Banque Populaire 2023 (fourgon, plaqueuse)",
+            "account": "164100",
+            "bank": "512200",
+            "capital": "40000.00",
+            "rate": "4.10",
+            "months": 60,
+            "mode": "annuity",
+            "released_on": "2023-06-30",
+            "first_due_on": "2023-07-31"
+        }
+    ],
+    "stock": [
+        {
+            "article": "MP001",
+            "quantity": "2.85",
+            "unit_cost": "1132.40"
+        },
+        {
+            "article": "MP002",
+            "quantity": "1.90",
+            "unit_cost": "1180.00"
+        },
+        {
+            "article": "MP003",
+            "quantity": "2.40",
+            "unit_cost": "1228.75"
+        },
+        {
+            "article": "MP004",
+            "quantity": "420",
+            "unit_cost": "14.62"
+        },
+        {
+            "article": "MP005",
+            "quantity": "260",
+            "unit_cost": "7.90"
+        },
+        {
+            "article": "MP006",
+            "quantity": "1.60",
+            "unit_cost": "520.00"
+        },
+        {
+            "article": "MP007",
+            "quantity": "1.20",
+            "unit_cost": "780.00"
+        },
+        {
+            "article": "MP008",
+            "quantity": "0.95",
+            "unit_cost": "890.00"
+        },
+        {
+            "article": "MP009",
+            "quantity": "24",
+            "unit_cost": "64.50"
+        },
+        {
+            "article": "MP010",
+            "quantity": "36",
+            "unit_cost": "38.90"
+        },
+        {
+            "article": "MP011",
+            "quantity": "18",
+            "unit_cost": "46.20"
+        },
+        {
+            "article": "MP012",
+            "quantity": "14",
+            "unit_cost": "132.00"
+        },
+        {
+            "article": "MP013",
+            "quantity": "6",
+            "unit_cost": "186.00"
+        },
+        {
+            "article": "MP014",
+            "quantity": "14.30",
+            "unit_cost": "60.80"
+        },
+        {
+            "article": "MP014",
+            "quantity": "24.20",
+            "unit_cost": "62.00"
+        },
+        {
+            "article": "MP015",
+            "quantity": "9.20",
+            "unit_cost": "98.00"
+        },
+        {
+            "article": "MP016",
+            "quantity": "2.40",
+            "unit_cost": "115.00"
+        },
+        {
+            "article": "MP016",
+            "quantity": "4.00",
+            "unit_cost": "118.00"
+        },
+        {
+            "article": "MP017",
+            "quantity": "42",
+            "unit_cost": "47.90"
+        },
+        {
+            "article": "MP018",
+            "quantity": "55",
+            "unit_cost": "18.40"
+        },
+        {
+            "article": "MP019",
+            "quantity": "480",
+            "unit_cost": "3.10"
+        },
+        {
+            "article": "MP020",
+            "quantity": "260",
+            "unit_cost": "4.60"
+        },
+        {
+            "article": "MP021",
+            "quantity": "9",
+            "unit_cost": "112.00"
+        },
+        {
+            "article": "MP022",
+            "quantity": "14",
+            "unit_cost": "38.00"
+        },
+        {
+            "article": "MP023",
+            "quantity": "70",
+            "unit_cost": "9.80"
+        },
+        {
+            "article": "MP024",
+            "quantity": "40",
+            "unit_cost": "24.50"
+        },
+        {
+            "article": "MP025",
+            "quantity": "900",
+            "unit_cost": "0.62"
+        },
+        {
+            "article": "MP026",
+            "quantity": "95",
+            "unit_cost": "8.90"
+        },
+        {
+            "article": "MP027",
+            "quantity": "22",
+            "unit_cost": "21.00"
+        },
+        {
+            "article": "MP028",
+            "quantity": "36",
+            "unit_cost": "16.20"
+        },
+        {
+            "article": "MC001",
+            "quantity": "48",
+            "unit_cost": "9.40"
+        },
+        {
+            "article": "MC002",
+            "quantity": "30",
+            "unit_cost": "14.80"
+        },
+        {
+            "article": "MC003",
+            "quantity": "12",
+            "unit_cost": "36.00"
+        },
+        {
+            "article": "MC004",
+            "quantity": "85",
+            "unit_cost": "17.50"
+        },
+        {
+            "article": "MC005",
+            "quantity": "40",
+            "unit_cost": "21.90"
+        },
+        {
+            "article": "MC006",
+            "quantity": "60",
+            "unit_cost": "15.60"
+        },
+        {
+            "article": "MC007",
+            "quantity": "96",
+            "unit_cost": "3.40"
+        }
+    ],
+    "open_invoices": [
+        {
+            "third_party": "C0003",
+            "number": "FV-2025-0268",
+            "date": "2025-11-28",
+            "due": "2026-01-14",
+            "amount": "17520.00"
+        },
+        {
+            "third_party": "C0008",
+            "number": "FV-2025-0281",
+            "date": "2025-12-12",
+            "due": "2026-01-11",
+            "amount": "4620.00"
+        },
+        {
+            "third_party": "C0017",
+            "number": "FV-2025-0274",
+            "date": "2025-12-05",
+            "due": "2026-02-14",
+            "amount": "11040.00"
+        },
+        {
+            "third_party": "C0017",
+            "number": "FV-2025-0290",
+            "date": "2025-12-19",
+            "due": "2026-02-14",
+            "amount": "7380.00"
+        },
+        {
+            "third_party": "C0022",
+            "number": "FV-2025-0284",
+            "date": "2025-12-15",
+            "due": "2026-01-14",
+            "amount": "6576.00"
+        },
+        {
+            "third_party": "C0036",
+            "number": "FV-2025-0262",
+            "date": "2025-11-20",
+            "due": "2026-01-19",
+            "amount": "10680.00"
+        },
+        {
+            "third_party": "C0042",
+            "number": "FV-2025-0255",
+            "date": "2025-11-14",
+            "due": "2025-12-31",
+            "amount": "4920.00"
+        },
+        {
+            "third_party": "C0042",
+            "number": "FV-2025-0279",
+            "date": "2025-12-10",
+            "due": "2026-01-31",
+            "amount": "8808.00"
+        },
+        {
+            "third_party": "C0050",
+            "number": "FV-2025-0286",
+            "date": "2025-12-17",
+            "due": "2026-01-16",
+            "amount": "4356.00"
+        },
+        {
+            "third_party": "C0063",
+            "number": "FV-2025-0277",
+            "date": "2025-12-08",
+            "due": "2026-01-07",
+            "amount": "7224.00"
+        },
+        {
+            "third_party": "C0064",
+            "number": "FV-2025-0292",
+            "date": "2025-12-22",
+            "due": "2026-02-14",
+            "amount": "13656.00"
+        },
+        {
+            "third_party": "C0040",
+            "number": "FV-2025-0270",
+            "date": "2025-12-01",
+            "due": "2026-01-30",
+            "amount": "5850.00"
+        },
+        {
+            "third_party": "C0059",
+            "number": "FV-2025-0289",
+            "date": "2025-12-18",
+            "due": "2026-01-17",
+            "amount": "2688.00"
+        },
+        {
+            "third_party": "F0001",
+            "number": "FA-2512-0431",
+            "date": "2025-12-04",
+            "due": "2026-01-03",
+            "amount": "7878.00"
+        },
+        {
+            "third_party": "F0001",
+            "number": "FA-2512-0448",
+            "date": "2025-12-17",
+            "due": "2026-01-16",
+            "amount": "4704.00"
+        },
+        {
+            "third_party": "F0002",
+            "number": "F25-1187",
+            "date": "2025-12-11",
+            "due": "2026-01-31",
+            "amount": "2215.80"
+        },
+        {
+            "third_party": "F0003",
+            "number": "PRL-25-08812",
+            "date": "2025-12-02",
+            "due": "2026-02-14",
+            "amount": "5174.88"
+        },
+        {
+            "third_party": "F0004",
+            "number": "FM-2025-1420",
+            "date": "2025-12-09",
+            "due": "2026-01-31",
+            "amount": "3583.20"
+        },
+        {
+            "third_party": "F0005",
+            "number": "VLP-25-0977",
+            "date": "2025-12-15",
+            "due": "2026-01-14",
+            "amount": "975.12"
+        },
+        {
+            "third_party": "F0008",
+            "number": "OPL-125566",
+            "date": "2025-12-19",
+            "due": "2026-01-31",
+            "amount": "761.76"
+        },
+        {
+            "third_party": "F0014",
+            "number": "TC-25-1312",
+            "date": "2025-12-22",
+            "due": "2026-01-31",
+            "amount": "504.00"
+        },
+        {
+            "third_party": "F0017",
+            "number": "TF-2025-212",
+            "date": "2025-12-12",
+            "due": "2026-01-31",
+            "amount": "1176.00"
+        },
+        {
+            "third_party": "F0016",
+            "number": "BFM-25-3321",
+            "date": "2025-12-16",
+            "due": "2026-01-15",
+            "amount": "223.68"
+        }
+    ],
+    "subscriptions": [
+        {
+            "label": "Loyer de l’atelier",
+            "supplier": "F0009",
+            "account": "613200",
+            "amount": "3200.00",
+            "rate": "20",
+            "day": 1,
+            "first_month": "2026-01",
+            "occurrences": 12,
+            "pattern": "LOY-{AAAA}-{MM}"
+        },
+        {
+            "label": "Crédit-bail du chariot élévateur",
+            "supplier": "F0018",
+            "account": "612200",
+            "amount": "412.00",
+            "rate": "20",
+            "day": 5,
+            "first_month": "2026-01",
+            "occurrences": 32,
+            "pattern": "LBE-{AAAA}-{MM}"
+        }
+    ],
+    "opening": {
+        "lines": [
+            {
+                "account": "101300",
+                "label": "Capital souscrit - appelé, versé",
+                "credit": "80000.00"
+            },
+            {
+                "account": "106100",
+                "label": "Réserve légale",
+                "credit": "8000.00"
+            },
+            {
+                "account": "106800",
+                "label": "Autres réserves",
+                "credit": "91500.00"
+            },
+            {
+                "account": "110000",
+                "label": "Report à nouveau - solde créditeur",
+                "credit": "3870.35"
+            },
+            {
+                "account": "145000",
+                "label": "Amortissements dérogatoires",
+                "credit": "592.84"
+            },
+            {
+                "account": "416000",
+                "label": "Clients douteux ou litigieux",
+                "debit": "6840.00"
+            },
+            {
+                "account": "491000",
+                "label": "Dépréciations des comptes de clients",
+                "credit": "2850.00"
+            },
+            {
+                "account": "419100",
+                "label": "Clients - avances et acomptes reçus sur commandes",
+                "credit": "2862.00"
+            },
+            {
+                "account": "408100",
+                "label": "Fournisseurs - factures non parvenues",
+                "credit": "1860.00"
+            },
+            {
+                "account": "445860",
+                "label": "TVA sur factures non parvenues",
+                "debit": "310.00"
+            },
+            {
+                "account": "428200",
+                "label": "Dettes provisionnées pour congés à payer",
+                "credit": "18420.00"
+            },
+            {
+                "account": "438200",
+                "label": "Charges sociales sur congés à payer",
+                "credit": "7920.00"
+            },
+            {
+                "account": "445510",
+                "label": "TVA à décaisser",
+                "credit": "10614.00"
+            },
+            {
+                "account": "444000",
+                "label": "État - impôt sur les bénéfices",
+                "credit": "725.00"
+            },
+            {
+                "account": "486000",
+                "label": "Charges constatées d'avance",
+                "debit": "10350.00"
+            },
+            {
+                "account": "455100",
+                "label": "Associés - comptes courants (principal)",
+                "credit": "15000.00"
+            },
+            {
+                "account": "512100",
+                "label": "Crédit Coopératif",
+                "debit": "8216.45"
+            },
+            {
+                "account": "512200",
+                "label": "Banque Populaire",
+                "debit": "36932.78"
+            }
+        ],
+        "balancing_account": "110000"
+    }
+}

@@ -8,6 +8,8 @@ use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Repository\Regulatory\RegulatoryValueRepository;
 use App\Service\Accounting\Chart\ReferenceCharts;
 use App\Service\Payroll\Plan\PayrollPlanFile;
+use App\Service\Regulatory\RegulatoryReader;
+use App\Service\Regulatory\RegulatorySnapshot;
 use App\Service\Shared\Referential\Referential;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Yaml\Yaml;
@@ -15,8 +17,8 @@ use Symfony\Component\Yaml\Yaml;
 /**
  * Builds BuildReferences from what Peyra has installed, read by the same readers as the screens: the reference charts
  * (the accounts a dossier receives, padded to six digits), the millésimes of regulatory values, the collective
- * agreements and their levels, the référentiel's activities, the standard plan de paie, and the telephone ranges the
- * ARCEP reserves for fiction (`config/build/fiction.yaml`).
+ * agreements and their levels, the référentiel's activities, the standard plan de paie, the telephone ranges the
+ * ARCEP reserves for fiction (`config/build/fiction.yaml`), and the regulatory values of a day, read once per day.
  */
 final readonly class BuildReferencesReader
 {
@@ -25,6 +27,7 @@ final readonly class BuildReferencesReader
         private RegulatoryValueRepository $regulatoryValues,
         private CollectiveAgreementRepository $agreements,
         private Referential $referential,
+        private RegulatoryReader $regulatory,
         #[Autowire('%kernel.project_dir%/fixtures/payroll/standard-plan.yaml')]
         private string $payrollPlan,
         #[Autowire('%kernel.project_dir%/config/build/fiction.yaml')]
@@ -55,7 +58,12 @@ final readonly class BuildReferencesReader
             $items[] = $item['draft']->code;
         }
 
-        return new BuildReferences($charts, $this->regulatoryValues->installedMillesimes(), $agreements, $activities, $items, self::phoneRoots($this->fiction));
+        $snapshots = [];
+        $regulatoryAt = function (\DateTimeImmutable $day) use (&$snapshots): RegulatorySnapshot {
+            return $snapshots[$day->format('Y-m-d')] ??= $this->regulatory->at($day);
+        };
+
+        return new BuildReferences($charts, $this->regulatoryValues->installedMillesimes(), $agreements, $activities, $items, self::phoneRoots($this->fiction), $regulatoryAt);
     }
 
     /**
