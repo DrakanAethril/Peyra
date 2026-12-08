@@ -15,6 +15,7 @@ use App\Service\Assets\Depreciation\DepreciationPlan;
 use App\Service\Assets\Depreciation\ExerciseWindows;
 use App\Service\Assets\Depreciation\PlanInput;
 use App\Service\Assets\FixedAssetValues;
+use App\Service\Closing\Inventory\LoanDates;
 use App\Service\Document\Generator\InvoiceCalculator;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Format\BuildFault;
@@ -718,13 +719,13 @@ final class BuildAccountingRules
         }
         $schedule = new LoanSchedule(LoanMode::tryFrom($loan->optionalText('mode') ?? '') ?? LoanMode::Annuity, $capital, BigRational::of($loan->decimal('rate'))->dividedBy(12), $loan->int('months'));
         $owed = $capital;
-        $due = $loan->date('first_due_on');
+        $first = $loan->date('first_due_on');
         foreach ($schedule->rows as $row) {
-            if ($due >= $day) {
+            // LoanDates keeps the end of the month: due on 31/07, then 31/08, 30/09…, never drifting to the 1st.
+            if (LoanDates::after($first, $row->period - 1) >= $day) {
                 break;
             }
             $owed = $row->closing;
-            $due = $due->modify('+1 month');
         }
 
         return $owed;

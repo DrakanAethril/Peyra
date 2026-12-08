@@ -1,0 +1,1539 @@
+{
+    "format": "peyra-dossier/1",
+    "chunk": "societe",
+    "notes": "Corpus de recette « vasseur-janvier » : le janvier 2026 de la Menuiserie Vasseur (données préparées du 2026-11-27) réécrit au format peyra-dossier/1. Tout est fictif : les SIREN commencent par 999 et échouent au contrôle de Luhn, l’IBAN a la clé 00.",
+    "company": {
+        "denomination": "Menuiserie Vasseur",
+        "legal_form": "sarl",
+        "capital": "80000.00",
+        "siren": "999412736",
+        "nic": "00018",
+        "naf_code": "16.23Z",
+        "activity": "Fabrication de menuiseries bois sur mesure (fenêtres, portes, volets, escaliers, agencements) dans son atelier de Montbrison ; pose chez les particuliers et sur les chantiers des professionnels du bâtiment (Loire, Haute-Loire, Rhône).",
+        "street": "ZA des Plaines",
+        "street2": "18 rue des Charpentiers",
+        "postal_code": "42600",
+        "city": "Montbrison",
+        "rcs_city": "Saint-Étienne",
+        "iban": "FR0016807000143021900000112",
+        "vat_regime": "real_normal_monthly",
+        "profit_tax_regime": "is_real_normal"
+    },
+    "library": {
+        "title": "Vasseur, janvier 2026",
+        "description": "Menuiserie de Montbrison, une douzaine de salariés, TVA au réel normal mensuel, IS. L’exercice 2026 s’ouvre sur ses à-nouveaux ; janvier est saisi : achats, ventes, une livraison intracommunautaire, un service canadien autoliquidé, les règlements des deux banques.",
+        "level": "first",
+        "processes": [
+            "P1",
+            "P2"
+        ]
+    },
+    "exercises": [
+        {
+            "code": "2025",
+            "start": "2025-01-01",
+            "end": "2025-12-31",
+            "closed": true
+        },
+        {
+            "code": "2026",
+            "start": "2026-01-01",
+            "end": "2026-12-31",
+            "closed": false
+        }
+    ],
+    "dossier_date": "2026-01-31",
+    "chart": [
+        {
+            "number": "164100",
+            "label": "Emprunt Banque Populaire 2023 (fourgon, plaqueuse)"
+        },
+        {
+            "number": "164200",
+            "label": "Emprunt Banque Populaire 2026 (centre d'usinage)"
+        },
+        {
+            "number": "281540",
+            "label": "Amortissements du matériel industriel"
+        },
+        {
+            "number": "281810",
+            "label": "Amortissements des agencements"
+        },
+        {
+            "number": "281820",
+            "label": "Amortissements du matériel de transport"
+        },
+        {
+            "number": "281830",
+            "label": "Amortissements du matériel informatique"
+        },
+        {
+            "number": "281840",
+            "label": "Amortissements du mobilier"
+        },
+        {
+            "number": "310000",
+            "label": "Matières premières et fournitures"
+        },
+        {
+            "number": "437100",
+            "label": "Retraite complémentaire"
+        },
+        {
+            "number": "437200",
+            "label": "Complémentaire santé"
+        },
+        {
+            "number": "437300",
+            "label": "Prévoyance"
+        },
+        {
+            "number": "512200",
+            "label": "Banque Populaire"
+        },
+        {
+            "number": "530000",
+            "label": "Caisse"
+        },
+        {
+            "number": "580000",
+            "label": "Virements internes"
+        },
+        {
+            "number": "601300",
+            "label": "Achats de vitrages"
+        },
+        {
+            "number": "601400",
+            "label": "Achats de quincaillerie"
+        },
+        {
+            "number": "606110",
+            "label": "Carburants"
+        }
+    ],
+    "journals": [
+        {
+            "code": "ACH",
+            "label": "Achats",
+            "type": "purchases"
+        },
+        {
+            "code": "VTE",
+            "label": "Ventes",
+            "type": "sales"
+        },
+        {
+            "code": "BQ1",
+            "label": "Crédit Coopératif",
+            "type": "bank",
+            "counterpart": "512100"
+        },
+        {
+            "code": "BQ2",
+            "label": "Banque Populaire",
+            "type": "bank",
+            "counterpart": "512200"
+        },
+        {
+            "code": "CAI",
+            "label": "Caisse",
+            "type": "cash",
+            "counterpart": "530000"
+        },
+        {
+            "code": "OD",
+            "label": "Opérations diverses",
+            "type": "general"
+        },
+        {
+            "code": "AN",
+            "label": "À-nouveaux",
+            "type": "opening"
+        }
+    ],
+    "banks": [
+        {
+            "account": "512100",
+            "journal": "BQ1"
+        },
+        {
+            "account": "512200",
+            "journal": "BQ2",
+            "iban": "FR0016807000143021900000112"
+        }
+    ],
+    "third_parties": [
+        {
+            "code": "C0003",
+            "kind": "customer",
+            "name": "Bâtir Loire Habitat",
+            "account": "411000",
+            "auxiliary": "411BATI",
+            "siren": "999104332",
+            "street": "12 boulevard Fictif",
+            "postal_code": "42000",
+            "city": "Saint-Étienne",
+            "country": "FR",
+            "terms": {
+                "kind": "end_of_month_net",
+                "days": 45
+            },
+            "method": "transfer",
+            "note": "Promoteur de logements neufs ; commandes de fenêtres et portes posées par ses entreprises (fourniture seule, 20 %)."
+        },
+        {
+            "code": "C0008",
+            "kind": "customer",
+            "name": "Atelier Dumas EURL",
+            "account": "411000",
+            "auxiliary": "411DUMA",
+            "siren": "999181960",
+            "street": "4 rue des Artisans",
+            "postal_code": "42110",
+            "city": "Feurs",
+            "country": "FR",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Agenceur ; règle la FV-2026-0231 (4 320,00) le 03/11/2026."
+        },
+        {
+            "code": "C0011",
+            "kind": "customer",
+            "name": "Charpente Bayle et Fils",
+            "account": "411000",
+            "auxiliary": "411BAYL",
+            "siren": "999013389",
+            "street": "La Croix du Bois",
+            "postal_code": "42130",
+            "city": "Boën-sur-Lignon",
+            "country": "FR",
+            "terms": {
+                "kind": "net_end_of_month",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Charpentier ; achète escaliers et habillages."
+        },
+        {
+            "code": "C0014",
+            "kind": "customer",
+            "name": "Atelier d'architecture Tissot",
+            "account": "411000",
+            "auxiliary": "411TISS",
+            "siren": "999083863",
+            "street": "9 place du Marché",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "country": "FR",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Agencement de ses propres bureaux en 2026 (mars)."
+        },
+        {
+            "code": "C0017",
+            "kind": "customer",
+            "name": "Constructions Peyrard",
+            "account": "411000",
+            "auxiliary": "411PEYR",
+            "siren": "999794026",
+            "street": "Zone de la Gare",
+            "postal_code": "42330",
+            "city": "Saint-Galmier",
+            "country": "FR",
+            "terms": {
+                "kind": "end_of_month_net",
+                "days": 45
+            },
+            "method": "transfer",
+            "note": "Entreprise générale du bâtiment."
+        },
+        {
+            "code": "C0019",
+            "kind": "customer",
+            "name": "Girard, Jean et Anne",
+            "individual": true,
+            "account": "411000",
+            "auxiliary": "411GIRA",
+            "street": "5 impasse des Noyers",
+            "postal_code": "42600",
+            "city": "Champdieu",
+            "country": "FR",
+            "terms": {
+                "kind": "immediate"
+            },
+            "method": "cheque",
+            "note": "Escalier chêne commandé en décembre 2025 (acompte 2 862,00 reçu le 15/12/2025), livré en janvier 2026."
+        },
+        {
+            "code": "C0022",
+            "kind": "customer",
+            "name": "Hôtel-restaurant Le Vieux Forez",
+            "account": "411000",
+            "auxiliary": "411VIEU",
+            "siren": "999542351",
+            "street": "2 rue de la Halle",
+            "postal_code": "42380",
+            "city": "Saint-Bonnet-le-Château",
+            "country": "FR",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Portes coupe-feu bois et agencement de salle."
+        },
+        {
+            "code": "C0026",
+            "kind": "customer",
+            "name": "Rambaud, Sophie",
+            "individual": true,
+            "account": "411000",
+            "auxiliary": "411RAMB",
+            "street": "14 rue des Lilas",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "country": "FR",
+            "terms": {
+                "kind": "immediate"
+            },
+            "method": "cheque",
+            "note": "Remplacement de fenêtres dans une maison de 1975 (attestation de travaux fournie)."
+        },
+        {
+            "code": "C0029",
+            "kind": "customer",
+            "name": "Gîtes de la Haute Vallée",
+            "account": "411000",
+            "auxiliary": "411GITE",
+            "siren": "999161559",
+            "street": "Le Bourg",
+            "postal_code": "42920",
+            "city": "Chalmazel-Jeansagnière",
+            "country": "FR",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Volets et portes de chalets."
+        },
+        {
+            "code": "C0031",
+            "kind": "customer",
+            "name": "Bâti-Confort Forézien",
+            "account": "411000",
+            "auxiliary": "411BACO",
+            "siren": "999407816",
+            "street": "8 avenue Fictive",
+            "postal_code": "42110",
+            "city": "Feurs",
+            "country": "FR",
+            "terms": {
+                "kind": "net_end_of_month",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "CLIENT DOUTEUX depuis octobre 2025 (redressement judiciaire) : créance 6 840,00 TTC en 416BACO, dépréciée à 50 % du HT (2 850,00). Liquidation judiciaire prononcée en septembre 2026 : créance irrécouvrable (voir operations-2026.md)."
+        },
+        {
+            "code": "C0034",
+            "kind": "customer",
+            "name": "Moulin, Patrick",
+            "individual": true,
+            "account": "411000",
+            "auxiliary": "411MOUL",
+            "street": "3 chemin de la Côte",
+            "postal_code": "42610",
+            "city": "Saint-Romain-le-Puy",
+            "country": "FR",
+            "terms": {
+                "kind": "immediate"
+            },
+            "method": "cheque",
+            "note": "Porte d'entrée chêne posée."
+        },
+        {
+            "code": "C0036",
+            "kind": "customer",
+            "name": "Promotion Gier-Pilat",
+            "account": "411000",
+            "auxiliary": "411GIER",
+            "siren": "999184959",
+            "street": "21 quai Fictif",
+            "postal_code": "42800",
+            "city": "Rive-de-Gier",
+            "country": "FR",
+            "terms": {
+                "kind": "net",
+                "days": 60
+            },
+            "method": "transfer",
+            "note": "Programme de 14 logements, livraisons échelonnées d'avril à juillet 2026."
+        },
+        {
+            "code": "C0038",
+            "kind": "customer",
+            "name": "Faure-Delorme Rénovation",
+            "account": "411000",
+            "auxiliary": "411FDRE",
+            "siren": "999310341",
+            "street": "30 rue Fictive",
+            "postal_code": "42300",
+            "city": "Roanne",
+            "country": "FR",
+            "terms": {
+                "kind": "net_end_of_month",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Rénovateur. Sans lien avec la Quincaillerie Faure (homonymie à faire remarquer)."
+        },
+        {
+            "code": "C0040",
+            "kind": "customer",
+            "name": "Legno Design",
+            "account": "411000",
+            "auxiliary": "411LEGN",
+            "vat": "IT99999999999",
+            "street": "Via Fittizia 12",
+            "postal_code": "10121",
+            "city": "Torino",
+            "country": "IT",
+            "terms": {
+                "kind": "net",
+                "days": 60
+            },
+            "method": "transfer",
+            "note": "Client italien : portes intérieures chêne massif. Numéro de TVA IT fictif, contrôle VIES simulé."
+        },
+        {
+            "code": "C0042",
+            "kind": "customer",
+            "name": "Agencements Rivoire SAS",
+            "account": "411000",
+            "auxiliary": "411RIVO",
+            "siren": "999316475",
+            "street": "47 rue Fictive",
+            "postal_code": "69007",
+            "city": "Lyon",
+            "country": "FR",
+            "terms": {
+                "kind": "net_end_of_month",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Procédure de sauvegarde ouverte le 08/12/2026 : client douteux à l'inventaire 2026."
+        },
+        {
+            "code": "C0045",
+            "kind": "customer",
+            "name": "Chalets Muller",
+            "vat": "CHE999999999TVA",
+            "account": "411000",
+            "auxiliary": "411MULL",
+            "street": "Route Fictive 8",
+            "postal_code": "1630",
+            "city": "Bulle",
+            "country": "CH",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Client suisse : escaliers et habillages livrés départ atelier (septembre 2026)."
+        },
+        {
+            "code": "C0047",
+            "kind": "customer",
+            "name": "Morin, Hélène",
+            "individual": true,
+            "account": "411000",
+            "auxiliary": "411MORI",
+            "street": "11 allée des Peupliers",
+            "postal_code": "42450",
+            "city": "Sury-le-Comtal",
+            "country": "FR",
+            "terms": {
+                "kind": "immediate"
+            },
+            "method": "cheque",
+            "note": "Volets battants et porte-fenêtre."
+        },
+        {
+            "code": "C0050",
+            "kind": "customer",
+            "name": "SCI du Pré Vert",
+            "account": "411000",
+            "auxiliary": "411PREV",
+            "siren": "999255341",
+            "street": "2 route de Saint-Étienne",
+            "postal_code": "42210",
+            "city": "Montrond-les-Bains",
+            "country": "FR",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Logements locatifs de plus de deux ans : pose à 10 %."
+        },
+        {
+            "code": "C0052",
+            "kind": "customer",
+            "name": "Bâtisseurs du Lyonnais (chantier Résidence Les Tilleuls)",
+            "account": "411000",
+            "auxiliary": "411TILL",
+            "siren": "999928327",
+            "street": "6 cours Fictif",
+            "postal_code": "69003",
+            "city": "Lyon",
+            "country": "FR",
+            "terms": {
+                "kind": "end_of_month_net",
+                "days": 45
+            },
+            "method": "transfer",
+            "note": "Grand chantier de 32 fenêtres et 32 portes intérieures, facturé en décembre 2026 (dont une facture à établir au 31/12)."
+        },
+        {
+            "code": "C0055",
+            "kind": "customer",
+            "name": "EHPAD Les Glycines",
+            "account": "411000",
+            "auxiliary": "411GLYC",
+            "siren": "999648350",
+            "street": "15 rue Fictive",
+            "postal_code": "42330",
+            "city": "Saint-Galmier",
+            "country": "FR",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Mains courantes et portes."
+        },
+        {
+            "code": "C0057",
+            "kind": "customer",
+            "name": "Delaye, Marc",
+            "individual": true,
+            "account": "411000",
+            "auxiliary": "411DELA",
+            "street": "22 rue Fictive",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "country": "FR",
+            "terms": {
+                "kind": "immediate"
+            },
+            "method": "cheque",
+            "note": "Remplacement de 6 fenêtres en mars 2026 ; attestation du client conservée."
+        },
+        {
+            "code": "C0059",
+            "kind": "customer",
+            "name": "Boulangerie Thevenon",
+            "account": "411000",
+            "auxiliary": "411THEV",
+            "siren": "999305641",
+            "street": "1 place Fictive",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "country": "FR",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Agencement de boutique (comptoir, étagères)."
+        },
+        {
+            "code": "C0061",
+            "kind": "customer",
+            "name": "Vial, Christine",
+            "individual": true,
+            "account": "411000",
+            "auxiliary": "411VIAL",
+            "street": "9 rue Fictive",
+            "postal_code": "42600",
+            "city": "Écotay-l'Olme",
+            "country": "FR",
+            "terms": {
+                "kind": "immediate"
+            },
+            "method": "cheque",
+            "note": "Placard et porte intérieure posés."
+        },
+        {
+            "code": "C0063",
+            "kind": "customer",
+            "name": "Mairie de Saint-Just",
+            "account": "411000",
+            "auxiliary": "411SJUS",
+            "siren": "999395376",
+            "street": "Hôtel de ville, place Fictive",
+            "postal_code": "42560",
+            "city": "Saint-Just-en-Forez (commune fictive)",
+            "country": "FR",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Acheteur public : facture déposée sur la plateforme publique (simulée)."
+        },
+        {
+            "code": "C0064",
+            "kind": "customer",
+            "name": "Maisons Forez Tradition",
+            "account": "411000",
+            "auxiliary": "411MFTR",
+            "siren": "999724238",
+            "street": "Rue Fictive",
+            "postal_code": "42160",
+            "city": "Andrézieux-Bouthéon",
+            "country": "FR",
+            "terms": {
+                "kind": "end_of_month_net",
+                "days": 45
+            },
+            "method": "transfer",
+            "note": "Constructeur de maisons individuelles : fenêtres et portes en fourniture seule."
+        },
+        {
+            "code": "C0065",
+            "kind": "customer",
+            "name": "Clients divers (comptant)",
+            "individual": true,
+            "account": "411000",
+            "auxiliary": "411DIVE",
+            "country": "FR",
+            "terms": {
+                "kind": "immediate"
+            },
+            "method": "cheque",
+            "note": "Petites ventes au comptoir de l'atelier (chutes, réparations)."
+        },
+        {
+            "code": "F0001",
+            "kind": "supplier",
+            "name": "Scierie du Haut-Forez",
+            "account": "401000",
+            "auxiliary": "401SCIE",
+            "siren": "999512900",
+            "street": "ZA des Granges",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "country": "FR",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Bois massif (chêne avivé, sapin, mélèze). Facture FA-2611-0457 du 12/11/2026 (3 248,40), réglée par le chèque 7702219 du 28/11."
+        },
+        {
+            "code": "F0002",
+            "kind": "supplier",
+            "name": "Quincaillerie Faure",
+            "account": "401000",
+            "auxiliary": "401FAUR",
+            "siren": "999849696",
+            "street": "11 rue Fictive",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "country": "FR",
+            "terms": {
+                "kind": "net_end_of_month",
+                "days": 30
+            },
+            "method": "cheque",
+            "note": "Quincaillerie de menuiserie. Chèque 7702214 du 06/11/2026 (1 260,00)."
+        },
+        {
+            "code": "F0003",
+            "kind": "supplier",
+            "name": "Panneaux Rhône-Loire",
+            "account": "401000",
+            "auxiliary": "401PANR",
+            "siren": "999532871",
+            "street": "Zone Fictive",
+            "postal_code": "42400",
+            "city": "Saint-Chamond",
+            "country": "FR",
+            "terms": {
+                "kind": "end_of_month_net",
+                "days": 45
+            },
+            "method": "transfer",
+            "note": "Panneaux (contreplaqué, MDF, médium hydrofuge, lamellé-collé)."
+        },
+        {
+            "code": "F0004",
+            "kind": "supplier",
+            "name": "Miroiterie Stéphanoise",
+            "account": "401000",
+            "auxiliary": "401MIRO",
+            "siren": "999012269",
+            "street": "5 rue Fictive",
+            "postal_code": "42000",
+            "city": "Saint-Étienne",
+            "country": "FR",
+            "terms": {
+                "kind": "net_end_of_month",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Vitrages isolants sur mesure (suivis en PEPS)."
+        },
+        {
+            "code": "F0005",
+            "kind": "supplier",
+            "name": "Vernis et Lasures du Pilat",
+            "account": "401000",
+            "auxiliary": "401VERN",
+            "siren": "999480184",
+            "street": "Route Fictive",
+            "postal_code": "42410",
+            "city": "Pélussin",
+            "country": "FR",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Produits de finition."
+        },
+        {
+            "code": "F0006",
+            "kind": "supplier",
+            "name": "Hartmann Beschläge",
+            "account": "401000",
+            "auxiliary": "401HART",
+            "vat": "DE999999999",
+            "street": "Fiktivstraße 4",
+            "postal_code": "70173",
+            "city": "Stuttgart",
+            "country": "DE",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Ferrures oscillo-battantes. Numéro de TVA DE fictif. Premier achat le 09/02/2026."
+        },
+        {
+            "code": "F0007",
+            "kind": "supplier",
+            "name": "CadWood Software",
+            "vat": "CA999999999RT",
+            "account": "401000",
+            "auxiliary": "401CADW",
+            "street": "100 rue Fictive",
+            "postal_code": "H2X1Y4",
+            "city": "Montréal",
+            "country": "CA",
+            "terms": {
+                "kind": "immediate"
+            },
+            "method": "card",
+            "note": "Abonnement au logiciel de conception, 89,00 € HT par mois facturés par trimestre en janvier, avril, juillet et octobre (267,00 HT, sans TVA)."
+        },
+        {
+            "code": "F0008",
+            "kind": "supplier",
+            "name": "Outils Pro Loire",
+            "account": "401000",
+            "auxiliary": "401OUTI",
+            "siren": "999514627",
+            "street": "Zone Fictive",
+            "postal_code": "42160",
+            "city": "Andrézieux-Bouthéon",
+            "country": "FR",
+            "terms": {
+                "kind": "net_end_of_month",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Consommables, abrasifs, petit outillage, EPI."
+        },
+        {
+            "code": "F0009",
+            "kind": "supplier",
+            "name": "SCI Vasseur Immobilier",
+            "account": "401000",
+            "auxiliary": "401SCIV",
+            "siren": "999048281",
+            "street": "ZA des Plaines",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "country": "FR",
+            "terms": {
+                "kind": "immediate"
+            },
+            "method": "direct_debit",
+            "note": "Bailleur de l'atelier, société de la famille Vasseur : loyer 3 200,00 HT + TVA 640,00 = 3 840,00 par mois. Dépôt de garantie 6 400,00 (compte 275100)."
+        },
+        {
+            "code": "F0010",
+            "kind": "supplier",
+            "name": "Électricité Loire Énergies",
+            "account": "401000",
+            "auxiliary": "401ELEC",
+            "siren": "999489325",
+            "street": "Rue Fictive",
+            "postal_code": "42000",
+            "city": "Saint-Étienne",
+            "country": "FR",
+            "terms": {
+                "kind": "day_of_next_month",
+                "day": 20
+            },
+            "method": "direct_debit",
+            "note": "Électricité de l'atelier : facture mensuelle reçue vers le 8 du mois suivant (facture non parvenue à chaque clôture)."
+        },
+        {
+            "code": "F0011",
+            "kind": "supplier",
+            "name": "Forez Télécom",
+            "account": "401000",
+            "auxiliary": "401TELE",
+            "siren": "999039117",
+            "street": "Rue Fictive",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "country": "FR",
+            "terms": {
+                "kind": "immediate"
+            },
+            "method": "direct_debit",
+            "note": "Téléphonie et accès internet : 98,00 HT par mois."
+        },
+        {
+            "code": "F0012",
+            "kind": "supplier",
+            "name": "Mutuelle Assurances du Bâtiment Forez",
+            "account": "401000",
+            "auxiliary": "401ASSU",
+            "siren": "999182278",
+            "street": "Rue Fictive",
+            "postal_code": "42000",
+            "city": "Saint-Étienne",
+            "country": "FR",
+            "terms": {
+                "kind": "immediate"
+            },
+            "method": "direct_debit",
+            "note": "Responsabilité civile et décennale, multirisque atelier : 13 800,00 par an du 01/10/2025 au 30/09/2026, puis 14 280,00 du 01/10/2026 au 30/09/2027 (charge constatée d'avance à chaque clôture)."
+        },
+        {
+            "code": "F0013",
+            "kind": "supplier",
+            "name": "Cabinet Delorme et Associés",
+            "account": "401000",
+            "auxiliary": "401DELO",
+            "siren": "999248963",
+            "street": "Rue Fictive",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "country": "FR",
+            "terms": {
+                "kind": "day_of_next_month",
+                "day": 10
+            },
+            "method": "direct_debit",
+            "note": "Expert-comptable : 800,00 HT par mois, bilan 2 400,00 HT en avril."
+        },
+        {
+            "code": "F0014",
+            "kind": "supplier",
+            "name": "Transports Chabanne",
+            "account": "401000",
+            "auxiliary": "401CHAB",
+            "siren": "999834657",
+            "street": "Zone Fictive",
+            "postal_code": "42110",
+            "city": "Feurs",
+            "country": "FR",
+            "terms": {
+                "kind": "net_end_of_month",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Transport des livraisons lointaines (Lyon, Italie, Suisse)."
+        },
+        {
+            "code": "F0015",
+            "kind": "supplier",
+            "name": "Garage du Vizézy",
+            "account": "401000",
+            "auxiliary": "401GARA",
+            "siren": "999871331",
+            "street": "Route Fictive",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "country": "FR",
+            "terms": {
+                "kind": "immediate"
+            },
+            "method": "cheque",
+            "note": "Entretien des deux fourgons."
+        },
+        {
+            "code": "F0016",
+            "kind": "supplier",
+            "name": "Bureau Fournitures Montbrison",
+            "account": "401000",
+            "auxiliary": "401BURO",
+            "siren": "999301031",
+            "street": "Rue Fictive",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "country": "FR",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Fournitures de bureau."
+        },
+        {
+            "code": "F0017",
+            "kind": "supplier",
+            "name": "Thermolaquage Forézien",
+            "account": "401000",
+            "auxiliary": "401THER",
+            "siren": "999051834",
+            "street": "Zone Fictive",
+            "postal_code": "42600",
+            "city": "Savigneux",
+            "country": "FR",
+            "terms": {
+                "kind": "net_end_of_month",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Sous-traitance : laquage des pièces aluminium (rejets d'eau, couvre-joints)."
+        },
+        {
+            "code": "F0018",
+            "kind": "supplier",
+            "name": "Loire Bail Équipement",
+            "account": "401000",
+            "auxiliary": "401LBAI",
+            "siren": "999738299",
+            "street": "Rue Fictive",
+            "postal_code": "42000",
+            "city": "Saint-Étienne",
+            "country": "FR",
+            "terms": {
+                "kind": "day_of_next_month",
+                "day": 5
+            },
+            "method": "direct_debit"
+        },
+        {
+            "code": "F0019",
+            "kind": "supplier",
+            "name": "Machines Bois Industrie",
+            "account": "404000",
+            "auxiliary": "404MBIN",
+            "siren": "999737631",
+            "street": "Rue Fictive",
+            "postal_code": "69800",
+            "city": "Saint-Priest",
+            "country": "FR",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer",
+            "note": "Fournisseur d'immobilisations : centre d'usinage à commande numérique, mars 2026."
+        },
+        {
+            "code": "F0020",
+            "kind": "supplier",
+            "name": "Aspiration Technique Rhône",
+            "account": "404000",
+            "auxiliary": "404ASPI",
+            "siren": "999165667",
+            "street": "Rue Fictive",
+            "postal_code": "69120",
+            "city": "Vaulx-en-Velin",
+            "country": "FR",
+            "terms": {
+                "kind": "net",
+                "days": 30
+            },
+            "method": "transfer"
+        }
+    ],
+    "articles": [
+        {
+            "code": "MP001",
+            "designation": "Chêne avivé 27 mm",
+            "unit": "m³",
+            "purchase_price": "1150.00",
+            "rate": "20",
+            "stock": true,
+            "minimum": "0.50",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP002",
+            "designation": "Chêne avivé 41 mm",
+            "unit": "m³",
+            "purchase_price": "1180.00",
+            "rate": "20",
+            "stock": true,
+            "minimum": "0.50",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP003",
+            "designation": "Chêne avivé 54 mm",
+            "unit": "m³",
+            "purchase_price": "1240.00",
+            "rate": "20",
+            "stock": true,
+            "minimum": "0.50",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP004",
+            "designation": "Carrelet chêne lamellé-collé 3 plis 68 × 86",
+            "unit": "m",
+            "purchase_price": "14.80",
+            "rate": "20",
+            "stock": true,
+            "minimum": "50",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP005",
+            "designation": "Carrelet pin lamellé-collé 68 × 86",
+            "unit": "m",
+            "purchase_price": "7.90",
+            "rate": "20",
+            "stock": true,
+            "minimum": "50",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP006",
+            "designation": "Sapin du Nord raboté 27 mm",
+            "unit": "m³",
+            "purchase_price": "520.00",
+            "rate": "20",
+            "stock": true,
+            "minimum": "0.50",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP007",
+            "designation": "Mélèze avivé 27 mm",
+            "unit": "m³",
+            "purchase_price": "780.00",
+            "rate": "20",
+            "stock": true,
+            "minimum": "0.50",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP008",
+            "designation": "Hêtre étuvé 41 mm",
+            "unit": "m³",
+            "purchase_price": "890.00",
+            "rate": "20",
+            "stock": true,
+            "minimum": "0.50",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP009",
+            "designation": "Contreplaqué okoumé 18 mm, 250 × 122",
+            "unit": "plaque",
+            "purchase_price": "64.50",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP010",
+            "designation": "MDF 19 mm, 280 × 207",
+            "unit": "plaque",
+            "purchase_price": "38.90",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP011",
+            "designation": "Médium hydrofuge 19 mm, 280 × 207",
+            "unit": "plaque",
+            "purchase_price": "46.20",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP012",
+            "designation": "Panneau 3 plis chêne 19 mm, 250 × 125",
+            "unit": "plaque",
+            "purchase_price": "132.00",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP013",
+            "designation": "Panneau à âme isolante pour porte d'entrée, 68 mm",
+            "unit": "pièce",
+            "purchase_price": "186.00",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP014",
+            "designation": "Double vitrage 4/16/4 argon, faible émissivité",
+            "unit": "m²",
+            "purchase_price": "62.00",
+            "rate": "20",
+            "stock": true,
+            "method": "fifo",
+            "minimum": "5"
+        },
+        {
+            "code": "MP015",
+            "designation": "Triple vitrage 4/12/4/12/4 argon",
+            "unit": "m²",
+            "purchase_price": "98.00",
+            "rate": "20",
+            "stock": true,
+            "method": "fifo",
+            "minimum": "5"
+        },
+        {
+            "code": "MP016",
+            "designation": "Vitrage feuilleté retardateur 44.2/16/4",
+            "unit": "m²",
+            "purchase_price": "118.00",
+            "rate": "20",
+            "stock": true,
+            "method": "fifo",
+            "minimum": "5"
+        },
+        {
+            "code": "MP017",
+            "designation": "Ferrure oscillo-battante complète (Hartmann)",
+            "unit": "jeu",
+            "purchase_price": "48.50",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP018",
+            "designation": "Crémone à levier de fenêtre",
+            "unit": "pièce",
+            "purchase_price": "18.40",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP019",
+            "designation": "Paumelle de fenêtre 140 mm",
+            "unit": "pièce",
+            "purchase_price": "3.10",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP020",
+            "designation": "Paumelle de porte 140 mm",
+            "unit": "pièce",
+            "purchase_price": "4.60",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP021",
+            "designation": "Serrure 3 points pour porte d'entrée",
+            "unit": "pièce",
+            "purchase_price": "112.00",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP022",
+            "designation": "Cylindre européen de sécurité 30 × 40",
+            "unit": "pièce",
+            "purchase_price": "38.00",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP023",
+            "designation": "Poignée de fenêtre laiton",
+            "unit": "pièce",
+            "purchase_price": "9.80",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP024",
+            "designation": "Ensemble de poignées de porte",
+            "unit": "jeu",
+            "purchase_price": "24.50",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP025",
+            "designation": "Joint d'étanchéité de fenêtre",
+            "unit": "m",
+            "purchase_price": "0.62",
+            "rate": "20",
+            "stock": true,
+            "minimum": "50",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP026",
+            "designation": "Rejet d'eau aluminium laqué",
+            "unit": "m",
+            "purchase_price": "8.90",
+            "rate": "20",
+            "stock": true,
+            "minimum": "50",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP027",
+            "designation": "Seuil aluminium à rupture de pont thermique",
+            "unit": "m",
+            "purchase_price": "21.00",
+            "rate": "20",
+            "stock": true,
+            "minimum": "50",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MP028",
+            "designation": "Gonds et pentures de volet (jeu de deux)",
+            "unit": "jeu",
+            "purchase_price": "16.20",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MC001",
+            "designation": "Colle polyuréthane D4",
+            "unit": "kg",
+            "purchase_price": "9.40",
+            "rate": "20",
+            "stock": true,
+            "minimum": "10",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MC002",
+            "designation": "Vis inox 5 × 60 (boîte de 200)",
+            "unit": "boîte",
+            "purchase_price": "14.80",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MC003",
+            "designation": "Abrasif grain 120 (rouleau de 50 m)",
+            "unit": "rouleau",
+            "purchase_price": "36.00",
+            "rate": "20",
+            "stock": true,
+            "minimum": "3",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MC004",
+            "designation": "Lasure chêne clair, phase aqueuse",
+            "unit": "l",
+            "purchase_price": "17.50",
+            "rate": "20",
+            "stock": true,
+            "minimum": "10",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MC005",
+            "designation": "Vernis escalier polyuréthane",
+            "unit": "l",
+            "purchase_price": "21.90",
+            "rate": "20",
+            "stock": true,
+            "minimum": "10",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MC006",
+            "designation": "Peinture microporeuse blanc RAL 9016",
+            "unit": "l",
+            "purchase_price": "15.60",
+            "rate": "20",
+            "stock": true,
+            "minimum": "10",
+            "method": "weighted_average"
+        },
+        {
+            "code": "MC007",
+            "designation": "Mastic acrylique (cartouche)",
+            "unit": "pièce",
+            "purchase_price": "3.40",
+            "rate": "20",
+            "stock": true,
+            "minimum": "5",
+            "method": "weighted_average"
+        },
+        {
+            "code": "PF001",
+            "designation": "Fenêtre chêne 2 vantaux 125 × 135, double vitrage",
+            "unit": "pièce",
+            "price": "1380.00",
+            "rate": "20",
+            "account": "701000",
+            "stock": false
+        },
+        {
+            "code": "PF002",
+            "designation": "Fenêtre chêne 1 vantail 60 × 95, double vitrage",
+            "unit": "pièce",
+            "price": "690.00",
+            "rate": "20",
+            "account": "701000",
+            "stock": false
+        },
+        {
+            "code": "PF003",
+            "designation": "Porte-fenêtre chêne 2 vantaux 140 × 215",
+            "unit": "pièce",
+            "price": "2150.00",
+            "rate": "20",
+            "account": "701000",
+            "stock": false
+        },
+        {
+            "code": "PF004",
+            "designation": "Fenêtre pin lasuré 2 vantaux 100 × 125",
+            "unit": "pièce",
+            "price": "760.00",
+            "rate": "20",
+            "account": "701000",
+            "stock": false
+        },
+        {
+            "code": "PF005",
+            "designation": "Porte d'entrée chêne vitrée 90 × 215",
+            "unit": "pièce",
+            "price": "2980.00",
+            "rate": "20",
+            "account": "701000",
+            "stock": false
+        },
+        {
+            "code": "PF006",
+            "designation": "Bloc-porte intérieur chêne massif 83 × 204",
+            "unit": "pièce",
+            "price": "640.00",
+            "rate": "20",
+            "account": "701000",
+            "stock": false
+        },
+        {
+            "code": "PF007",
+            "designation": "Bloc-porte intérieur médium à peindre 73 × 204",
+            "unit": "pièce",
+            "price": "285.00",
+            "rate": "20",
+            "account": "701000",
+            "stock": false
+        },
+        {
+            "code": "PF008",
+            "designation": "Paire de volets battants mélèze 125 × 135",
+            "unit": "paire",
+            "price": "620.00",
+            "rate": "20",
+            "account": "701000",
+            "stock": false
+        },
+        {
+            "code": "PF009",
+            "designation": "Escalier chêne quart tournant, 14 marches",
+            "unit": "pièce",
+            "price": "7950.00",
+            "rate": "20",
+            "account": "701000",
+            "stock": false
+        },
+        {
+            "code": "PF010",
+            "designation": "Escalier droit hêtre, 13 marches",
+            "unit": "pièce",
+            "price": "4200.00",
+            "rate": "20",
+            "account": "701000",
+            "stock": false
+        },
+        {
+            "code": "PF011",
+            "designation": "Placard sur mesure, façades chêne",
+            "unit": "m linéaire",
+            "price": "590.00",
+            "rate": "20",
+            "account": "701000",
+            "stock": false
+        },
+        {
+            "code": "PF012",
+            "designation": "Garde-corps et habillage chêne",
+            "unit": "m linéaire",
+            "price": "340.00",
+            "rate": "20",
+            "account": "701000",
+            "stock": false
+        },
+        {
+            "code": "PF013",
+            "designation": "Comptoir d'agencement chêne",
+            "unit": "m linéaire",
+            "price": "1150.00",
+            "rate": "20",
+            "account": "701000",
+            "stock": false
+        },
+        {
+            "code": "PF014",
+            "designation": "Bloc-porte coupe-feu EI30 bois 93 × 204",
+            "unit": "pièce",
+            "price": "1090.00",
+            "rate": "20",
+            "account": "701000",
+            "stock": false
+        },
+        {
+            "code": "SV001",
+            "designation": "Pose d'une fenêtre ou porte-fenêtre en rénovation, dépose comprise",
+            "unit": "pièce",
+            "price": "240.00",
+            "rate": "20",
+            "account": "704000",
+            "stock": false
+        },
+        {
+            "code": "SV002",
+            "designation": "Pose d'une porte d'entrée",
+            "unit": "pièce",
+            "price": "380.00",
+            "rate": "20",
+            "account": "704000",
+            "stock": false
+        },
+        {
+            "code": "SV003",
+            "designation": "Pose d'un escalier",
+            "unit": "forfait",
+            "price": "1150.00",
+            "rate": "20",
+            "account": "704000",
+            "stock": false
+        },
+        {
+            "code": "SV004",
+            "designation": "Pose d'un bloc-porte intérieur",
+            "unit": "pièce",
+            "price": "120.00",
+            "rate": "20",
+            "account": "704000",
+            "stock": false
+        },
+        {
+            "code": "SV005",
+            "designation": "Pose d'agencement",
+            "unit": "heure",
+            "price": "52.00",
+            "rate": "20",
+            "account": "704000",
+            "stock": false
+        },
+        {
+            "code": "SV006",
+            "designation": "Métré et étude technique",
+            "unit": "forfait",
+            "price": "180.00",
+            "rate": "20",
+            "account": "706000",
+            "stock": false
+        },
+        {
+            "code": "SV007",
+            "designation": "Dépose et évacuation de menuiseries anciennes (hors pose)",
+            "unit": "pièce",
+            "price": "65.00",
+            "rate": "20",
+            "account": "704000",
+            "stock": false
+        },
+        {
+            "code": "DV001",
+            "designation": "Port et emballage facturés",
+            "unit": "forfait",
+            "price": "85.00",
+            "rate": "20",
+            "account": "708500",
+            "stock": false
+        },
+        {
+            "code": "DV002",
+            "designation": "Chutes de bois et bois de chauffage (vente au comptoir)",
+            "unit": "lot",
+            "price": "25.00",
+            "rate": "20",
+            "account": "708800",
+            "stock": false
+        }
+    ]
+}

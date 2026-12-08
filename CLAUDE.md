@@ -1848,6 +1848,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `BuildFault`: shape, then `BuildOrderRules`, `BuildIndex` (codes claimed, `ref.duplicate`), `BuildReferenceRules`,
   `BuildFictionRules` (`FictionalIdentifiers`; ARCEP ranges in `config/build/fiction.yaml`). A new refusal code needs
   its line in the catalogue's « Refus » and its case in `BuildValidatorTest::refusals()`.
+- **`BuildAccountingRules`** (10.4a, family 5) replays the accepted chunks, then checks the current one through the
+  screens' doors played at blank on an in-memory dossier (`BuildRehearsal`, never persisted) and Peyra's pure
+  calculations (`InvoiceCalculator`, `SalesComputation`, `DepreciationPlan`, `LoanSchedule`); it returns the
+  `BuildPreview` an accepted chunk carries. `tests/Fixtures/Build/vasseur-janvier/` is Vasseur's January in the format
+  (`BuildVasseurJanuaryTest`); `fixtures/demo/` stays untouched.
 
 ## Cross-cutting building blocks (built at step 0.6a)
 
