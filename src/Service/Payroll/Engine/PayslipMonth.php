@@ -7,6 +7,7 @@ namespace App\Service\Payroll\Engine;
 use App\Enum\Payroll\PayslipUnit;
 use App\Service\Payroll\Agreement\SickPayMonth;
 use App\Service\Shared\FrenchFormat;
+use App\Service\Shared\Portal\WorkingDays;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 
@@ -22,8 +23,8 @@ use Brick\Math\RoundingMode;
  *   that gave rise to no payment at all, over the calendar days of the month, rounded to the cent. A day
  *   partly worked, paid leave or a sick day the employer pays any part of keeps its day.
  * - **Real hours** (AbsenceMethod::RealHours, 2026-12-08): the hours the employee would have worked in the
- *   whole month, its working days - Monday to Friday, public holidays included, as the sick pay counts them
- *   (SickPayMonth) - times a day's hours.
+ *   whole month, its working days - Monday to Friday, less the public holidays, every one of them taken as a day
+ *   off (WorkingDays, the user's decision of 2026-12-08) - times a day's hours.
  */
 final readonly class PayslipMonth
 {
@@ -73,23 +74,28 @@ final readonly class PayslipMonth
     }
 
     /**
-     * The hours of the whole month for a contract of these monthly hours: its working days, Monday to Friday, public
-     * holidays included (the files carry no working pattern), times a day's hours (SickPayMonth::dailyHours(): 151,67 h
-     * make 7,00 h a day).
+     * The hours of the whole month for a contract of these monthly hours: its working days, Monday to Friday less the
+     * public holidays that fall on them (a public holiday worked is entered on its own rubrique, 1150), times a day's
+     * hours (SickPayMonth::dailyHours(): 151,67 h make 7,00 h a day).
      *
-     * @return array{days: int, daily: BigDecimal, hours: BigDecimal}
+     * @return array{days: int, holidays: int, daily: BigDecimal, hours: BigDecimal}
      */
     public function realHours(BigDecimal $monthlyHours): array
     {
-        $days = 0;
+        $days = $holidays = 0;
         for ($day = $this->first; $day <= $this->last; $day = $day->modify('+1 day')) {
-            if ((int) $day->format('N') <= 5) {
+            if ((int) $day->format('N') > 5) {
+                continue;
+            }
+            if (WorkingDays::isWorking($day)) {
                 ++$days;
+            } else {
+                ++$holidays;
             }
         }
         $daily = SickPayMonth::dailyHours($monthlyHours);
 
-        return ['days' => $days, 'daily' => $daily, 'hours' => $daily->multipliedBy($days)];
+        return ['days' => $days, 'holidays' => $holidays, 'daily' => $daily, 'hours' => $daily->multipliedBy($days)];
     }
 
     /** The days the ceiling is counted on: the employment period's, less the whole days paid nothing. */
