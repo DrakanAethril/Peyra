@@ -269,9 +269,10 @@ final readonly class Distributions
      * Withdraws the distribution (a teacher's gesture, never automatic): every dossier it made is
      * deleted with its restore points (their trails stay), then the distribution. The title is
      * typed to confirm (design-ux.md § 6.2). Answers the sentence that refuses, or null once done.
-     * An exam's distribution is never withdrawn once its first start was given (lot 6, step 6.1c).
+     * An exam's distribution is never withdrawn once its first start was given (lot 6, step 6.1c), but by the
+     * release reset of step 9A.P (`ExamLocks::liftedForReleaseReset()`, the actor the command's name).
      */
-    public function withdraw(Distribution $distribution, string $typed, User $by): ?string
+    public function withdraw(Distribution $distribution, string $typed, User|string $by): ?string
     {
         $refusal = $this->exams->distributionRefusal($distribution);
         if (null !== $refusal) {

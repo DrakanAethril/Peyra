@@ -41,6 +41,7 @@ use App\Entity\Mission\SageDepositBatch;
 use App\Entity\Mission\SageMissionCorrespondence;
 use App\Entity\Payroll\CollectiveAgreement;
 use App\Entity\Regulatory\RegulatoryValue;
+use App\Entity\Shared\ReleaseTask;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -93,6 +94,8 @@ final class DossierOwnedEntitiesTest extends KernelTestCase
         // An exam session, its candidates, suspensions, extensions and journal (lot 6, step 6.1a): above
         // the dossiers like the distribution it made; a copy never carries them.
         ExamSession::class, ExamCandidate::class, ExamSuspension::class, ExamExtension::class, ExamEvent::class,
+        // A task a release runs once at its first start (step 9A.P): the installation's, not a dossier's.
+        ReleaseTask::class,
     ];
 
     public function testEveryEntityIsDossierOwnedOrNamedGlobal(): void

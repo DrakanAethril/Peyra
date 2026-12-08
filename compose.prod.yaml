@@ -57,6 +57,10 @@ services:
       # The directory's CA certificate (LDAPS): `certs/ldap-ca.pem` next to this file, never in
       # git; LDAP_TLS_CA_CERT_PATH=/etc/peyra/certs/ldap-ca.pem. An absent folder mounts empty.
       - ./certs:/etc/peyra/certs:ro
+    # The first start after a deploy may run a release task in the entrypoint before Caddy starts (step 9A.P:
+    # a minute or two): its checks do not count until then, so `up --wait` does not call it unhealthy.
+    healthcheck:
+      start_period: 10m
     logging:
       driver: json-file
       options:

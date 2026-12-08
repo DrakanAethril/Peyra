@@ -93,6 +93,14 @@ final class ProductionConfigurationTest extends TestCase
         self::assertStringContainsString('doctrine:migrations:migrate', $entrypoint);
         self::assertStringNotContainsString('database:create', $entrypoint, 'The production user has rights on its own base only.');
         self::assertStringNotContainsString('--all-or-nothing', $entrypoint, 'It refuses non-transactional migrations.');
+
+        // The release reset (step 9A.P): after the migrations, in production only, and never what stops the start.
+        $migrate = strpos($entrypoint, 'doctrine:migrations:migrate');
+        $reset = strpos($entrypoint, 'app:release:reset-dossiers');
+        self::assertIsInt($reset);
+        self::assertGreaterThan($migrate, $reset);
+        self::assertStringContainsString("if [ \"\$APP_ENV\" = 'prod' ]; then\n\t\t\tphp -d memory_limit=1G bin/console app:release:reset-dossiers --no-interaction \\\n\t\t\t\t|| echo ", $entrypoint);
+        self::assertSame('10m', self::at($php, 'healthcheck', 'start_period'), 'Its checks wait for the release task.');
     }
 
     public function testNoMigrationPretendsToBeTransactionalOnMariaDb(): void
