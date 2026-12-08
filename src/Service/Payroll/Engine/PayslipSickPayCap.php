@@ -147,7 +147,7 @@ final class PayslipSickPayCap
 
         return new PayslipInput(
             $input->employee,
-            new PayslipVariables($quantities, $amounts, $variables->rates, $variables->paidLeave, $variables->unpaidDays, $variables->compensatoryLeave, $variables->severance),
+            new PayslipVariables($quantities, $amounts, $variables->rates, $variables->paidLeave, $variables->unpaidDays, $variables->compensatoryLeave, $variables->severance, absenceMethod: $variables->absenceMethod),
             $input->regulatory,
             $input->plan,
             $input->establishment,

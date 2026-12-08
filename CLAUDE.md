@@ -1560,6 +1560,15 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   thirds, `social.sick_pay.employer_complement` › `second_period_rate`, written 66,666667 % so that the hourly rate at four
   decimals is exactly two thirds); hours and daily allowances are entered per period, the engine reads neither seniority nor
   waiting days. Code that reads « the » sick pay reads every rubrique of that base (`PayslipPresence::isSickPay()`).
+- **The method of the absences** (the user's decision of 2026-12-08, `AbsenceMethod`): every payslip names the hourly rate
+  an hour of absence (an absence rubrique, 1300 the paid leave taken, 1210) comes off at **and** the salary kept for it is
+  paid at (1310's maintien, 1220/1225/1226) - `real_hours`, salary ÷ the month's working days Monday to Friday, public
+  holidays included, × a day's hours (`PayslipMonth::realHours()`, `SickPayMonth::dailyHours()`), or `average_hours`, the
+  contract's hourly rate. The card's list (under « Jours entiers d’absence sans aucun versement ») starts a new payslip on
+  `real_hours`; **elements stored without `absenceMethod` are read as `average_hours`** (`AbsenceMethod::BEFORE_THE_CHOICE`),
+  and so is anything built in code without one (`PayslipVariables`, `PayslipElements`, the demonstration's payslips), so no
+  earlier payslip ever calculates differently. The compensatory leave (1320), the days outside the contract and the notice stay
+  as they were. The payslip prints its method faintly at its foot, on screen and on paper (`AbsenceMethod::watermark()`).
 - **The payslip of the month** (step 4.4a, `src/Service/Payroll/Payslip/`): `MonthlyPayslip` keeps the elements
   entered (JSON, `PayslipElements`) and the state, **never the lines**: the screen asks the engine at every
   reading. `PayslipBook` is the one door (month paid, employees of the month, engine input on the month's last

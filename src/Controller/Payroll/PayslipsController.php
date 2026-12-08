@@ -9,6 +9,7 @@ use App\Entity\Identity\User;
 use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\MonthlyPayslip;
 use App\Enum\Dossier\DossierKind;
+use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\PayslipStatus;
 use App\Enum\Payroll\SickPayOrigin;
 use App\Security\Voter\DossierRightVoter;
@@ -131,7 +132,8 @@ final class PayslipsController extends AbstractController
         $fields = PayslipElementFields::of($plan, $last);
         $takesPaidLeave = PayslipElementFields::takesPaidLeave($plan);
         $payslip = $book->payslipOf($employee, $month);
-        $elements = PayslipElements::fromArray($payslip?->getElements() ?? []);
+        // A payslip not yet calculated starts on the default method of the absences; a stored one keeps its own.
+        $elements = null === $payslip ? new PayslipElements(absenceMethod: AbsenceMethod::DEFAULT) : PayslipElements::fromArray($payslip->getElements());
         $adjustments = PayslipAdjustments::fromArray($payslip?->getAdjustments() ?? []);
         $current = null === $payslip ? ['payslip' => null, 'refusal' => null] : $book->resultOf($payslip);
         $typed = $this->typed($fields, $elements);
@@ -209,6 +211,9 @@ final class PayslipsController extends AbstractController
             'takes_paid_leave' => $takesPaidLeave,
             'last_entries' => $last,
             'typed' => $typed,
+            'absence_methods' => AbsenceMethod::options(),
+            // The method the payslip shown was calculated with, printed faintly at its foot.
+            'absence_method' => null === $payslip ? null : $elements->absenceMethod,
             'cells' => $cells,
             'errors' => $errors,
             'has_establishment' => $book->hasEstablishment($dossier),
@@ -451,6 +456,7 @@ final class PayslipsController extends AbstractController
         $typed['severance.agreed'] = null === $severance?->agreed ? '' : PayslipElements::french($severance->agreed->toDecimal());
         $typed['severance.previousYearGross'] = null === $severance?->previousYearGross ? '' : PayslipElements::french($severance->previousYearGross->toDecimal());
         $typed['unpaidDays'] = 0 === $elements->unpaidDays ? '' : (string) $elements->unpaidDays;
+        $typed['absenceMethod'] = $elements->absenceMethod->value;
         $typed['sickLeave.from'] = $elements->sickLeave?->from->format('Y-m-d') ?? '';
         $typed['sickLeave.to'] = $elements->sickLeave?->to->format('Y-m-d') ?? '';
 
@@ -483,6 +489,7 @@ final class PayslipsController extends AbstractController
             $typed['severance.'.$part] = $severance[$part] ?? '';
         }
         $typed['unpaidDays'] = PostValue::trimmed($request, 'unpaidDays');
+        $typed['absenceMethod'] = PostValue::trimmed($request, 'absenceMethod');
         $sickLeave = PostValue::stringsByKey($request, 'sickLeave');
         $typed['sickLeave.from'] = trim($sickLeave['from'] ?? '');
         $typed['sickLeave.to'] = trim($sickLeave['to'] ?? '');

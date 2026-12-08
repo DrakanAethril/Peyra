@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Engine;
 
+use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\AgreementClauseType;
 use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
@@ -31,8 +32,9 @@ use Brick\Math\RoundingMode;
  * - the salary of the contract, mensualised: its monthly hours at the hourly rate, the amount being
  *   the salary itself (an hourly rate rounded to four decimals would miss it by a few cents);
  * - hours entered (overtime, complementary hours, an absence) at the hourly rate, raised by the
- *   premium the rubrique names; an absence is taken off at the hourly rate of the contract (the
- *   method retained, DECISIONS 4.3a). The hourly rate of overtime and complementary hours counts the
+ *   premium the rubrique names; an absence is taken off at the rate of the method the payslip names
+ *   (AbsenceMethod, 2026-12-08: the month's real hourly rate, or the contract's, DECISIONS 4.3a, which every
+ *   payslip made before used), and so are the paid leave taken and the sick leave. The hourly rate of overtime and complementary hours counts the
  *   month's benefits in kind (the rubriques marked so): (salary + benefits) ÷ monthly hours, then
  *   the premium - the base of the premium includes them (Code du travail L3121-36, circulaire DRT
  *   94-4 du 21 avril 1994);
@@ -246,7 +248,7 @@ final class PayslipCalculator
                 if (PayrollRateSource::Agreement === $spec->employeeRate->getSource()) {
                     return self::publicHolidayRow($spec, $input, $hours);
                 }
-                $rate = self::hourlyRate($spec, $input, $inKind);
+                $rate = PayslipPresence::isAbsence($spec) ? self::absenceRate($input) : self::hourlyRate($spec, $input, $inKind);
 
                 return self::times($spec, $hours, PayslipUnit::Hours, 'Heures saisies dans les éléments du mois.', $rate['rate'], PayslipUnit::EurosPerHour, $rate['origin'], $rate['source']);
 
@@ -285,7 +287,7 @@ final class PayslipCalculator
                 if (null === $leave || $leave->hours->isZero()) {
                     return null;
                 }
-                $rate = self::hourlyRate($spec, $input, $inKind);
+                $rate = PayrollRateSource::HourlyRate === $spec->employeeRate->getSource() ? self::absenceRate($input) : self::hourlyRate($spec, $input, $inKind);
 
                 return self::times($spec, $leave->hours, PayslipUnit::Hours, 'Heures de congés payés prises dans le mois.', $rate['rate'], PayslipUnit::EurosPerHour, $rate['origin'], $rate['source']);
 
@@ -314,13 +316,15 @@ final class PayslipCalculator
     }
 
     /**
-     * The pay of the paid leave taken: the better of the salary kept - the hours at the hourly rate
-     * of the contract, what they take off the salary - and the tenth of the reference period's gross
-     * pay for the days taken out of the days acquired.
+     * The pay of the paid leave taken: the better of the salary kept - the hours at the rate of the payslip's
+     * absences (absenceRate()), what they take off the salary - and the tenth of the reference period's gross
+     * pay for the days taken out of the days acquired. The compensatory indemnity (`$month`) takes nothing off
+     * the salary: its hours stay at the contract's hourly rate.
      */
     private static function paidLeavePay(PayrollItemSpec $spec, PayslipInput $input, PaidLeave $leave, ?Money $month = null): PayslipRow
     {
-        $hourly = $input->employee->hourlyRate();
+        $absence = null === $month ? self::absenceRate($input) : ['rate' => $input->employee->hourlyRate(), 'origin' => self::contractRateOrigin($input->employee)];
+        $hourly = $absence['rate'];
         $kept = PayslipUnit::EurosPerHour->times($leave->hours, $hourly);
         $tenth = self::percent($spec, $input) ?? throw new \LogicException(\sprintf('Rubrique %s : la règle du dixième n’a pas de taux.', $spec->code));
         // The compensatory indemnity's reference adds the last month's gross pay to the months before it.
@@ -352,7 +356,7 @@ final class PayslipCalculator
         return self::row($spec, $leave->hours, PayslipUnit::Hours, $hourly, PayslipUnit::EurosPerHour, Money::euros($kept), new PayslipExplanation(
             self::formula($leave->hours, PayslipUnit::Hours, $hourly, PayslipUnit::EurosPerHour, $kept),
             null === $month ? 'Heures de congés payés prises dans le mois : le salaire qu’elles auraient payé est maintenu.' : 'Heures que représentent les jours de congés acquis et non pris : le salaire qu’elles auraient payé.',
-            self::contractRateOrigin($input->employee),
+            $absence['origin'],
             $tenth['source'],
             $notes,
         ));
@@ -625,14 +629,15 @@ final class PayslipCalculator
 
     /**
      * The sick pay the employer adds (L1226-1, D1226-1 of the code du travail): the hours whose salary
-     * is kept, at the contract's hourly rate times the item's rate (90 % for the first period, two thirds
+     * is kept, at the rate of the payslip's absences (absenceRate()) times the item's rate (90 % for the first period, two thirds
      * for the next, four decimals), less the daily allowances of the social security for those days, entered
      * beside the hours - never below zero. Each period is its own rubrique on this base (1220, 1225). The
      * hours are the user's: who has a right to it, from which day and for how long is read on the stop, not here.
      */
     private static function sickPayRow(PayrollItemSpec $spec, PayslipInput $input, BigDecimal $hours): PayslipRow
     {
-        $hourly = $input->employee->hourlyRate();
+        $absence = self::absenceRate($input);
+        $hourly = $absence['rate'];
         $share = PayrollRateSource::Agreement === $spec->employeeRate->getSource()
             ? self::agreementSickPayShare($spec, $input)
             : (self::percent($spec, $input) ?? throw new \LogicException(\sprintf('Rubrique %s : le maintien de salaire n’a pas de taux.', $spec->code)));
@@ -649,7 +654,7 @@ final class PayslipCalculator
         return self::row($spec, $hours, PayslipUnit::Hours, $rate, PayslipUnit::EurosPerHour, $amount, new PayslipExplanation(
             \sprintf('%s, moins %s d’indemnités journalières = %s', self::formula($hours, PayslipUnit::Hours, $rate, PayslipUnit::EurosPerHour, $kept), FrenchFormat::amountInEuros($allowances), FrenchFormat::amountInEuros($amount)),
             'Heures d’absence dont le salaire est maintenu, saisies dans les éléments du mois, et indemnités journalières brutes de la sécurité sociale pour ces jours (relevé de la caisse).',
-            \sprintf('%s × %s = %s. %s', self::contractRateOrigin($input->employee), PayslipUnit::Percent->format($share['rate']), PayslipUnit::EurosPerHour->format($rate), $share['origin']),
+            \sprintf('%s × %s = %s. %s', $absence['origin'], PayslipUnit::Percent->format($share['rate']), PayslipUnit::EurosPerHour->format($rate), $share['origin']),
             $share['source'],
             $notes,
         ));
@@ -714,6 +719,25 @@ final class PayslipCalculator
             })(),
             default => throw new \LogicException(\sprintf('Rubrique %s : « %s » ne donne pas un taux horaire.', $spec->code, $side->getSource()->label())),
         };
+    }
+
+    /**
+     * The hourly rate an hour of absence comes off at, and the salary kept for an absence is paid at, by the method the
+     * payslip names (AbsenceMethod): the contract's hourly rate (salary ÷ monthly hours), or the month's real one
+     * (salary ÷ the hours of its working days, PayslipMonth::realHours()), four decimals both.
+     *
+     * @return array{rate: BigDecimal, origin: string, source: null}
+     */
+    private static function absenceRate(PayslipInput $input): array
+    {
+        $employee = $input->employee;
+        if (AbsenceMethod::AverageHours === $input->variables->absenceMethod) {
+            return ['rate' => $employee->hourlyRate(), 'origin' => self::contractRateOrigin($employee), 'source' => null];
+        }
+        $real = PayslipMonth::of($input)->realHours($employee->monthlyHours);
+        $rate = $employee->baseSalary->toDecimal()->dividedBy($real['hours'], 4, RoundingMode::HalfUp);
+
+        return ['rate' => $rate, 'origin' => \sprintf('Taux horaire réel du mois : %s ÷ %s (%d jours ouvrés × %s, jours fériés compris) = %s', FrenchFormat::amountInEuros($employee->baseSalary), PayslipUnit::Hours->format($real['hours']), $real['days'], PayslipUnit::Hours->format($real['daily']), PayslipUnit::EurosPerHour->format($rate)), 'source' => null];
     }
 
     /**

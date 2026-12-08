@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Payslip;
 
+use App\Enum\Payroll\AbsenceMethod;
 use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Engine\Severance;
@@ -15,8 +16,10 @@ use Brick\Math\BigDecimal;
  * numbers, amounts and percents by code of rubrique, the paid leave taken, the whole days of absence
  * without any pay - and on the last payslip of a contract (step 4.4c) the paid leave acquired and not
  * taken and what a dismissal's or a conventional termination's indemnity is calculated on; the sick leave of the
- * « Absences » card (step 9A.9a). Built by PayslipElementsRules from what was typed, or read back from the column;
- * handed to the engine as PayslipVariables.
+ * « Absences » card (step 9A.9a); the method of the absences chosen under the days without pay (2026-12-08). Built by
+ * PayslipElementsRules from what was typed, or read back from the column; handed to the engine as PayslipVariables.
+ * A column written before the choice existed names no method and is read with the one it was calculated with
+ * (AbsenceMethod::BEFORE_THE_CHOICE): no earlier payslip changes.
  */
 final readonly class PayslipElements
 {
@@ -34,6 +37,7 @@ final readonly class PayslipElements
         public ?PaidLeave $compensatoryLeave = null,
         public ?Severance $severance = null,
         public ?SickLeave $sickLeave = null,
+        public AbsenceMethod $absenceMethod = AbsenceMethod::BEFORE_THE_CHOICE,
     ) {
     }
 
@@ -51,6 +55,7 @@ final readonly class PayslipElements
             $last->compensatoryLeave ? $this->compensatoryLeave : null,
             $last->severance && null !== $this->severance ? new Severance($this->severance->referenceSalary, $last->agreed ? $this->severance->agreed : null, $this->severance->previousYearGross) : null,
             $this->sickLeave?->from,
+            $this->absenceMethod,
         );
     }
 
@@ -65,7 +70,7 @@ final readonly class PayslipElements
     {
         $quantities = array_diff_key($this->quantities, array_flip($codes));
 
-        return new self($hours + $quantities, $this->amounts, $this->rates, $this->paidLeave, $this->unpaidDays, $this->compensatoryLeave, $this->severance, $this->sickLeave);
+        return new self($hours + $quantities, $this->amounts, $this->rates, $this->paidLeave, $this->unpaidDays, $this->compensatoryLeave, $this->severance, $this->sickLeave, $this->absenceMethod);
     }
 
     /** @return array<string, mixed> what the JSON column keeps: decimals as text, amounts in cents */
@@ -84,6 +89,7 @@ final readonly class PayslipElements
                 'previousYearGross' => $this->severance->previousYearGross?->cents,
             ],
             'sickLeave' => $this->sickLeave?->toArray(),
+            'absenceMethod' => $this->absenceMethod->value,
         ];
     }
 
@@ -110,6 +116,7 @@ final readonly class PayslipElements
         $severance = $stored['severance'] ?? null;
         $cents = static fn (mixed $value): ?Money => \is_int($value) ? Money::cents($value) : null;
         $reference = \is_array($severance) ? $cents($severance['referenceSalary'] ?? null) : null;
+        $method = $stored['absenceMethod'] ?? null;
 
         return new self(
             $decimals($stored['quantities'] ?? null),
@@ -120,6 +127,7 @@ final readonly class PayslipElements
             self::leaveFromArray($stored['compensatoryLeave'] ?? null),
             null === $reference || !$reference->isPositive() ? null : new Severance($reference, $cents($severance['agreed'] ?? null), $cents($severance['previousYearGross'] ?? null)),
             SickLeave::fromArray($stored['sickLeave'] ?? null),
+            (\is_string($method) ? AbsenceMethod::tryFrom($method) : null) ?? AbsenceMethod::BEFORE_THE_CHOICE,
         );
     }
 

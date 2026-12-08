@@ -54,6 +54,8 @@ final class SickPayScreensTest extends WebTestCase
 
         $form = $crawler->filter('#payslip-elements')->form();
         $form['amount[1221]'] = '214,90';
+        // The monthly hours, chosen in the list (2026-12-08): on the month's real hours the net cap takes the whole maintien.
+        $form['absenceMethod'] = 'average_hours';
         $values = $form->getPhpValues();
         $client->request('POST', $payslip, $values + ['propose' => '1']);
         self::assertResponseStatusCodeSame(422);

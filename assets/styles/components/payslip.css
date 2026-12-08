@@ -107,4 +107,25 @@
         max-height: 360px;
         overflow: auto;
     }
+
+    /* The method of the absences: its label over a list as wide as the card. */
+    .px-payslip__method-field {
+        display: grid;
+        gap: var(--px-space-4);
+
+        & .px-select {
+            width: 100%;
+        }
+    }
+
+    /* The method of the absences, faintly at the foot of the payslip (AbsenceMethod::watermark()). */
+    .px-payslip__watermark {
+        margin: 0;
+        padding: var(--px-space-8) var(--px-space-12);
+        color: var(--px-text-muted);
+        font-size: var(--px-fs-11);
+        font-style: italic;
+        letter-spacing: .04em;
+        text-align: center;
+    }
 }
