@@ -54,8 +54,11 @@ final class DemoPayrollMissionFileTest extends TestCase
         $shipped = DemoPayrollMissionFile::read($root.'/fixtures/demo/payroll_missions.yaml')->missions;
         self::assertSame(['october', 'hire'], array_column($shipped, 'key'), 'M4-A et M4-B (étape 9A.15), une distribution chacune.');
         self::assertSame(['2026-10-31', '2026-06-30'], array_map(static fn (array $mission): string => $mission['date']->format('Y-m-d'), $shipped));
-        // M4-A: the conditions of September, the six months before it (Yanis Chabert's exit among them), then October alone as the answer.
-        self::assertSame(['terms', 'terms', 'payroll_month', 'payroll_month', 'payroll_month', 'payroll_month', 'payroll_month', 'exit', 'payroll_month'], array_column($shipped[0]['setup'], 'kind'));
+        // M4-A: the conditions of May, June and September (the minima of 3222, the SMIC and the apprentice's share of it,
+        // review 9A.R1), the six months before it (Yanis Chabert's exit among them), then October alone as the answer.
+        self::assertSame(['terms', 'terms', 'terms', 'terms', 'terms', 'terms', 'terms', 'terms', 'payroll_month', 'payroll_month', 'payroll_month', 'payroll_month', 'payroll_month', 'exit', 'payroll_month'], array_column($shipped[0]['setup'], 'kind'));
+        // M4-B: the conditions of May and June, April, Lucie Perrin's exit and May.
+        self::assertSame(['terms', 'terms', 'terms', 'terms', 'terms', 'payroll_month', 'exit', 'payroll_month'], array_column($shipped[1]['setup'], 'kind'));
         self::assertSame(['payroll_month'], array_column($shipped[0]['answer'], 'kind'));
         self::assertSame(['S009'], $shipped[0]['answer'][0]['propose'], 'Le maintien de Damien Fournier est proposé.');
         self::assertSame(['hire', 'payroll_month'], array_column($shipped[1]['answer'], 'kind'));

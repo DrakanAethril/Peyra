@@ -45,6 +45,12 @@ missions:
       - { key: bulletins, title: "Établir les dix bulletins", instruction: "Calculez et validez chaque bulletin ; contrôlez ceux de Mehdi Benali (réduction salariale, déduction patronale) et de Damien Fournier (absence, maintien, plafond au net).", check: declared }
       - { key: paie, title: "Clore le mois et passer l’écriture", instruction: "Journal de paie, écriture de paie au brouillard.", check: declared }
     setup:
+      - terms: {number: S006, from: '2026-05-01', salary: '1828.00'}
+      - terms: {number: S009, from: '2026-05-01', salary: '1824.00'}
+      - terms: {number: S006, from: '2026-06-01', salary: '1867.02'}
+      - terms: {number: S009, from: '2026-06-01', salary: '1867.02'}
+      - terms: {number: S004, from: '2026-06-01', salary: '802.82'}
+      - terms: {number: S004, from: '2026-09-01', salary: '952.18'}
       - terms: {number: S006, from: '2026-09-01', salary: '1872.00'}
       - terms: {number: S009, from: '2026-09-01', salary: '1868.00'}
       - payroll_month:
@@ -102,6 +108,11 @@ missions:
       - { key: embauche, title: "Embaucher Élodie Masson", instruction: "Fiche salariée, niveau de la convention, période d’essai, déclaration préalable à l’embauche, registre du personnel.", check: declared }
       - { key: paie, title: "Établir la paie de juin", instruction: "Premier bulletin d’Élodie Masson au prorata, mois clos, écriture de paie passée.", check: declared }
     setup:
+      - terms: {number: S006, from: '2026-05-01', salary: '1828.00'}
+      - terms: {number: S009, from: '2026-05-01', salary: '1824.00'}
+      - terms: {number: S006, from: '2026-06-01', salary: '1867.02'}
+      - terms: {number: S009, from: '2026-06-01', salary: '1867.02'}
+      - terms: {number: S004, from: '2026-06-01', salary: '802.82'}
       - payroll_month: {month: '2026-04', elements: *april}
       - exit: {number: S010, reason: resignation, notified_on: '2026-04-15', exit_on: '2026-05-31'}
       - payroll_month:
