@@ -11,7 +11,6 @@ use App\Entity\Dossier\RestorePoint;
 use App\Entity\Exam\ExamCandidate;
 use App\Entity\Exam\ExamSession;
 use App\Entity\Mission\Mission;
-use App\Entity\Mission\MissionAnswerKey;
 use App\Entity\Mission\MissionAssessment;
 use App\Entity\Mission\MissionAssignment;
 use App\Entity\Mission\SageDeposit;
@@ -99,7 +98,6 @@ final readonly class ReleaseDossierReset
             'Candidats d’épreuve' => $this->count('SELECT COUNT(c.id) FROM '.ExamCandidate::class.' c'),
             'Modèles de démonstration remplacés' => \count($demoTemplates),
             'Missions gardées sur ces modèles (sans modèle ensuite)' => $demoMissions,
-            'Corrigés gardés de ces missions' => 0 === $demoMissions ? 0 : $this->count('SELECT COUNT(k.id) FROM '.MissionAnswerKey::class.' k JOIN k.mission m WHERE m.template IN (:templates)', ['templates' => $demoTemplates]),
         ];
     }
 
