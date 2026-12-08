@@ -8,6 +8,7 @@ use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
+use App\Entity\Mission\MissionAssignment;
 use App\Entity\Payroll\Employee;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
@@ -139,14 +140,20 @@ final readonly class DemoPayrollMissions
             if (null !== $this->assignmentRepository->findOneFor($mission, $distribution)) {
                 continue;
             }
-            $this->distributions->moveDate($distribution, $row['date'], $teacher, $now, static fn (): bool => true);
-            foreach ([] === $row['setup'] ? [] : $dossiers as [$dossier]) {
-                $this->context->within($dossier, function () use ($dossier, $row, $teacher): void {
-                    $this->gestures($dossier, $row['setup'], $teacher);
-                    $this->entityManager->flush();
-                });
-            }
-            $assignment = $this->assignments->give($mission, $distribution, $now->modify('+'.$row['dueDays'].' days'), $teacher, $now);
+            // The date moved, the setup and the mission given in one transaction (review 9A.R1): the setup is no idempotent
+            // gesture, and a run cut short after it left every dossier months ahead, the mission not given - the next run
+            // played the setup again and was refused (« Le mois de paie ouvert est 2026-10 »). The plays come after.
+            $assignment = $this->entityManager->wrapInTransaction(function () use ($distribution, $mission, $row, $dossiers, $teacher, $now): MissionAssignment {
+                $this->distributions->moveDate($distribution, $row['date'], $teacher, $now, static fn (): bool => true);
+                foreach ([] === $row['setup'] ? [] : $dossiers as [$dossier]) {
+                    $this->context->within($dossier, function () use ($dossier, $row, $teacher): void {
+                        $this->gestures($dossier, $row['setup'], $teacher);
+                        $this->entityManager->flush();
+                    });
+                }
+
+                return $this->assignments->give($mission, $distribution, $now->modify('+'.$row['dueDays'].' days'), $teacher, $now);
+            });
             $this->currentMission->reset();
             foreach ($played ? $row['plays'] : [] as $play) {
                 if (!isset($dossiers[$play['rank']])) {

@@ -118,6 +118,23 @@ final class PieceComparatorTest extends TestCase
         ], self::gaps(PieceComparator::compare($expected, $pieces)));
     }
 
+    /**
+     * Review 9A.R1: a payroll mission played on the first template, whose five invoices of April wait « à traiter » with
+     * the errors of lot 2's mission slipped into them - the answer key leaves them open, so they count for nothing.
+     */
+    public function testAPieceTheAnswerKeyLeavesOpenIsOutsideTheMission(): void
+    {
+        $error = self::error('vat.0.rate', 'vat_rate', 'reading', '10', '10', []);
+        $open = self::piece(id: 1, number: 'F26-0118', state: 'to_process', errors: [$error], faults: ['missing_mention'], anomalies: [['other', 'post_with_reserve']]);
+
+        $result = PieceComparator::compare([['number' => 'F26-0118', 'duplicate' => false, 'state' => 'to_process']], [$open]);
+        self::assertSame([], self::findings($result));
+        self::assertSame([], self::gaps($result));
+        self::assertSame(0, $result->toFind());
+        // Posted by the answer key: the same pièce is the mission's, its error and its fault reported by the anomaly.
+        self::assertSame(['reported', 'reported'], self::outcomes(PieceComparator::compare([['number' => 'F26-0118', 'duplicate' => false, 'state' => 'posted']], [$open])));
+    }
+
     public function testTheCountOfErrorsToFind(): void
     {
         $error = self::error('vat.0.rate', 'vat_rate', 'reading', '10', '20', []);

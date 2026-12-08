@@ -26,6 +26,8 @@ use App\Enum\Mission\SpotOutcome;
  * - **What became of it** against the answer key's pièces (same number read as EntryComparator
  *   reads a pièce, same arrival): set aside when posted was expected, posted when set aside was
  *   expected, still open when it was to be processed.
+ * - **A pièce the answer key leaves open** (to process, in progress) is outside the mission: no finding,
+ *   no gap (review 9A.R1).
  *
  * @phpstan-type CheckedError array{target: string, nature: string, place: string, wrong: string, reading: ?string, wrongNets: array<string, int>}
  * @phpstan-type CheckedAnomaly array{nature: string, outcome: string}
@@ -62,6 +64,13 @@ final class PieceComparator
         $findings = [];
         $gaps = [];
         foreach ($pieces as $piece) {
+            $arrival = self::arrivalKey($piece['number'], $piece['duplicate']);
+            $state = null === ($expectedStates[$arrival] ?? null) ? null : array_shift($expectedStates[$arrival]);
+            // A pièce the answer key left to process is no work of the mission (a payroll mission played on a template
+            // whose invoices wait for another one, review 9A.R1): nothing of it is counted, its slipped errors included.
+            if (null !== $state && \in_array($state, self::OPEN, true)) {
+                continue;
+            }
             $reported = [] !== $piece['anomalies'];
             foreach ($piece['errors'] as $error) {
                 $outcome = self::corrected($error, $piece['posted']) ? SpotOutcome::Corrected : ($reported ? SpotOutcome::Reported : SpotOutcome::Missed);
@@ -75,8 +84,6 @@ final class PieceComparator
                 $findings[] = new PieceFinding($piece['id'], $piece['number'], PieceFinding::DUPLICATE, null, null, $spotted ? SpotOutcome::Reported : SpotOutcome::Missed);
             }
 
-            $arrival = self::arrivalKey($piece['number'], $piece['duplicate']);
-            $state = null === ($expectedStates[$arrival] ?? null) ? null : array_shift($expectedStates[$arrival]);
             $type = match (true) {
                 null === $state => null,
                 'posted' === $state && 'discarded' === $piece['state'] => PieceGapType::DiscardedWrongly,
