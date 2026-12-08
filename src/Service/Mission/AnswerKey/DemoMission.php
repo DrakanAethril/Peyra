@@ -28,19 +28,19 @@ use App\Service\Dossier\Distribution\Distributions;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\DossierDates;
 use App\Service\Dossier\Restore\RestoreRunner;
+use App\Service\Dossier\Source\DossierSource;
 use App\Service\Mission\MissionAssignments;
 use App\Service\Mission\MissionSheet;
 use App\Service\Mission\Play\MissionPlay;
 use App\Service\Mission\Play\StudentMissions;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * The mission of lot 2 given to the demonstration's distributions in development (review 2.12b,
- * `fixtures/demo/mission.yaml`), so that the live follow-up and the compared correction show on
+ * the source's `mission`), so that the live follow-up and the compared correction show on
  * data: created in the name of the class's first teacher through the mission's own door, played in
- * the answer key's dossier - the right entry of every pièce of April, the doublon set aside - and
- * recorded, the distribution's dossiers moved to the mission's date, then given; and three
+ * the answer key's dossier - the right entry of every pièce of April, the doublon set aside (AnswerGestures) -
+ * and recorded, the distribution's dossiers moved to the mission's date, then given; and three
  * students made to play it - the first well and handing in, the second taking every proposal as it
  * comes and handing in, the third halfway. It lives beside AnswerKeys because it reads the right
  * entry of each pièce to play it (AnswerKeyStaysHomeTest); called by app:dev:dossiers only, through
@@ -67,8 +67,8 @@ final readonly class DemoMission
         private MissionPlay $play,
         private RestoreRunner $restoreRunner,
         private AnswerKeyStatus $status,
-        #[Autowire('%kernel.project_dir%/fixtures/demo/mission.yaml')]
-        private string $path,
+        private AnswerGestures $gestures,
+        private DossierSource $source,
     ) {
     }
 
@@ -78,7 +78,7 @@ final readonly class DemoMission
      */
     public function give(Distribution $distribution, bool $played, \DateTimeImmutable $now): Mission
     {
-        $file = DemoMissionFile::read($this->path);
+        $file = $this->file();
         $teacher = $distribution->getAuthor() ?? throw new \LogicException('A distribution of the demonstration has its author.');
         $mission = $this->missionOf($distribution->getTemplate() ?? throw new \LogicException('The distribution keeps its template.'), $teacher, $file, $now);
         if (null !== $this->assignmentRepository->findOneFor($mission, $distribution)) {
@@ -110,6 +110,11 @@ final readonly class DemoMission
         return $mission;
     }
 
+    private function file(): DemoMissionFile
+    {
+        return DemoMissionFile::fromArray($this->source->part('mission'), $this->source->origin('mission'));
+    }
+
     /** Whether the distribution already plays a mission. */
     public function isGiven(Distribution $distribution): bool
     {
@@ -132,15 +137,7 @@ final readonly class DemoMission
         $copy = $this->answerKeys->play($mission, $teacher, $now);
         $this->dates->move($copy, $file->date, $teacher, $now);
         $this->entityManager->flush();
-        $this->context->within($copy, function () use ($copy, $teacher): void {
-            foreach ($this->missionPieces($copy) as $document) {
-                if ($this->isSecondArrival($document)) {
-                    $this->reject($document, $teacher);
-                } else {
-                    $this->post($document, $this->preparation->answerKey($document)->proposal, $teacher);
-                }
-            }
-        });
+        $this->context->within($copy, fn () => $this->gestures->processPieces($this->missionPieces($copy), $teacher));
         $this->answerKeys->record($mission, $teacher, $now);
 
         return $mission;
@@ -159,8 +156,8 @@ final readonly class DemoMission
                 if (2 === $rank && $index >= 2) {
                     break;
                 }
-                if (0 === $rank && $this->isSecondArrival($document)) {
-                    $this->reject($document, $student);
+                if (0 === $rank && null !== $document->getDuplicateOf()) {
+                    $this->gestures->setAside($document, $student);
                     continue;
                 }
                 if (0 === $rank && [] !== array_filter($this->preparation->answerKey($document)->errors, static fn (SlippedError $error): bool => SlippedErrors::isReadingTarget($error->target))) {
@@ -168,7 +165,7 @@ final readonly class DemoMission
                     $this->entityManager->flush();
                 }
                 $proposal = 0 === $rank ? $this->preparation->answerKey($document)->proposal : PieceProposal::fromArray($document->getProposal() ?? []);
-                $this->post($document, $proposal, $student);
+                $this->gestures->post($document, $proposal, $student);
             }
             if (0 === $rank) {
                 foreach ($this->assignmentRepository->findCurrentFor($dossier)?->getMission()->getTasks() ?? [] as $task) {
@@ -187,29 +184,10 @@ final readonly class DemoMission
      */
     private function missionPieces(Dossier $dossier): array
     {
-        $numbers = array_map(static fn (array $piece): string => $piece['order']->number, DemoMissionFile::read($this->path)->pieces);
+        $numbers = array_map(static fn (array $piece): string => $piece['order']->number, $this->file()->pieces);
         $pieces = array_values(array_filter($this->documents->findByDossier($dossier), static fn (Document $document): bool => \in_array($document->getNumber(), $numbers, true)));
         usort($pieces, static fn (Document $a, Document $b): int => [$a->getReceivedOn(), $a->getId()] <=> [$b->getReceivedOn(), $b->getId()]);
 
         return $pieces;
-    }
-
-    private function isSecondArrival(Document $document): bool
-    {
-        return null !== $document->getDuplicateOf();
-    }
-
-    private function reject(Document $document, User $actor): void
-    {
-        $this->processing->reportAnomaly($document, new PieceAnomaly(AnomalyNature::Duplicate, 'Même facture que celle arrivée la veille.', AnomalyOutcome::Reject, $document->getDossier()->getDossierDate()), $actor);
-        $this->entityManager->flush();
-    }
-
-    private function post(Document $document, ?PieceProposal $entry, User $actor): void
-    {
-        $check = null === $entry ? null : $this->processing->post($document, $entry, $actor);
-        if (null === $check || !$check->posted) {
-            throw new \LogicException(\sprintf('La pièce %s ne s’enregistre pas : %s', (string) $document->getNumber(), implode(' ', $check->errors ?? ['aucune écriture proposée.'])));
-        }
     }
 }

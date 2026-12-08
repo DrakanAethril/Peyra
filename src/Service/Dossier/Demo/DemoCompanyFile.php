@@ -31,9 +31,14 @@ final readonly class DemoCompanyFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
         if (!\is_array($data)) {
-            throw new \InvalidArgumentException($path.' : un dictionnaire est attendu.');
+            throw new \InvalidArgumentException($origin.' : un dictionnaire est attendu.');
         }
         $company = self::map($data, 'company');
         $vatNumber = self::string($company, 'vat_number', true);

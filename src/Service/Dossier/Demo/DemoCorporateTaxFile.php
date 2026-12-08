@@ -23,9 +23,14 @@ final readonly class DemoCorporateTaxFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
         if (!\is_array($data) || !\is_string($data['exercise'] ?? null) || !\is_int($data['reference_tax'] ?? null) || !\is_int($data['carried_forward'] ?? null) || !\is_bool($data['sme_capital'] ?? null)) {
-            throw new \InvalidArgumentException($path.' : « exercise » (texte), « reference_tax » et « carried_forward » (euros entiers), « sme_capital » (oui ou non) sont attendus.');
+            throw new \InvalidArgumentException($origin.' : « exercise » (texte), « reference_tax » et « carried_forward » (euros entiers), « sme_capital » (oui ou non) sont attendus.');
         }
 
         return new self($data['exercise'], $data['reference_tax'], $data['carried_forward'], $data['sme_capital']);

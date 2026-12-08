@@ -70,6 +70,7 @@ use App\Service\Document\Generator\InvoiceGenerator;
 use App\Service\Document\Preparation\PiecePreparation;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Exercises;
+use App\Service\Dossier\Source\DossierSource;
 use App\Service\Finance\Analysis\FinancialAnalyses;
 use App\Service\Finance\Investment\InvestmentStudies;
 use App\Service\Inventory\ArticleSheet;
@@ -94,23 +95,18 @@ use App\Service\Tax\Vat\VatSettlements;
 use App\Service\ThirdParty\ThirdPartyRules;
 use App\Service\ThirdParty\ThirdPartySheet;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * The demonstration dossier, Menuiserie Vasseur SARL (plan README § 11), built from
- * `fixtures/demo/`: installed once as a template of the common library (app:demo:install, in
- * development and in production alike: it is the first template the référents get), which
- * app:dev:dossiers distributes to the development classes. Grows with each step.
+ * The demonstration dossier (plan README § 11), built from its source (DossierSource, step 10.1: as a service, the
+ * folder DirectorySource reads): installed once as a template of the common library (app:demo:install, in
+ * development and in production alike: it is the first template the référents get), which app:dev:dossiers
+ * distributes to the development classes. Its denomination and its titles in the library are its source's
+ * (`company`, `year`). Grows with each step.
  *
  * @phpstan-import-type Numbering from DemoSalesFile
  */
 final readonly class DemoInstaller
 {
-    public const string DENOMINATION = 'Menuiserie Vasseur';
-
-    /** The second template's title in the library (fixtures/demo/year.yaml): the whole exercise 2026 (review 3.9). */
-    public const string YEAR_TITLE = 'Vasseur, exercice 2026';
-
     /**
      * Entries drafted, entries validated between two clearings of the entity manager: a flush
      * looks at every entity it manages, and a quarter of entries drafted one flush at a time over
@@ -177,8 +173,7 @@ final readonly class DemoInstaller
         private VatReturns $vatReturns,
         private VatFilings $vatFilings,
         private DemoEInvoicing $eInvoicing,
-        #[Autowire('%kernel.project_dir%/fixtures/demo')]
-        private string $directory,
+        private DossierSource $source,
     ) {
     }
 
@@ -196,8 +191,8 @@ final readonly class DemoInstaller
     }
 
     /**
-     * The second template, « Vasseur, exercice 2026 » (review 3.9 of lot 3): the first quarter's dossier carried
-     * to 31/12/2026, before the inventory work; null when it is already installed.
+     * The second template, the whole exercise (review 3.9 of lot 3, `year`): the first quarter's dossier carried
+     * to the end of its exercise, before the inventory work; null when it is already installed.
      */
     public function installYearTemplate(string $actor, \DateTimeImmutable $at): ?Dossier
     {
@@ -208,7 +203,7 @@ final readonly class DemoInstaller
         return $this->build($actor, $at, true);
     }
 
-    /** The first quarter's template (the common library's Menuiserie Vasseur under company.yaml's title). */
+    /** The first quarter's template (the common library's dossier of the source's company, under its title). */
     public function findTemplate(): ?Dossier
     {
         return $this->findCommon(false);
@@ -228,17 +223,19 @@ final readonly class DemoInstaller
      */
     public function findInstalled(): array
     {
-        $titles = [$this->quarterTitle(), self::YEAR_TITLE];
+        $denomination = $this->companyFile()->company->getDenomination();
+        $titles = [$this->companyFile()->library['title'], $this->yearTitle()];
 
-        return array_values(array_filter($this->dossiers->findCommonTemplates(), static fn (Dossier $template): bool => self::DENOMINATION === $template->getCompany()->getDenomination() && \in_array($template->getLibraryTitle(), $titles, true)));
+        return array_values(array_filter($this->dossiers->findCommonTemplates(), static fn (Dossier $template): bool => $denomination === $template->getCompany()->getDenomination() && \in_array($template->getLibraryTitle(), $titles, true)));
     }
 
-    /** The common library's Menuiserie Vasseur bearing the template's title in the library (company.yaml, or the year's). */
+    /** The common library's dossier of the source's company bearing the template's title in the library (`company`, or `year`'s). */
     private function findCommon(bool $year): ?Dossier
     {
-        $title = $year ? self::YEAR_TITLE : $this->quarterTitle();
+        $company = $this->companyFile();
+        $title = $year ? $this->yearTitle() : $company->library['title'];
         foreach ($this->dossiers->findCommonTemplates() as $template) {
-            if (self::DENOMINATION === $template->getCompany()->getDenomination() && $title === $template->getLibraryTitle()) {
+            if ($company->company->getDenomination() === $template->getCompany()->getDenomination() && $title === $template->getLibraryTitle()) {
                 return $template;
             }
         }
@@ -246,39 +243,54 @@ final readonly class DemoInstaller
         return null;
     }
 
-    private function quarterTitle(): string
+    private function companyFile(): DemoCompanyFile
     {
-        return DemoCompanyFile::read($this->directory.'/company.yaml')->library['title'];
+        return DemoCompanyFile::fromArray(...$this->part('company'));
+    }
+
+    private function yearTitle(): string
+    {
+        return DemoYearFile::fromArray(...$this->part('year'))->library['title'];
+    }
+
+    /**
+     * A part of the source as its reader's fromArray() takes it: parsed, then named.
+     *
+     * @return array{mixed, string}
+     */
+    private function part(string $name): array
+    {
+        return [$this->source->part($name), $this->source->origin($name)];
     }
 
     private function build(string $actor, \DateTimeImmutable $at, bool $year = false): Dossier
     {
-        $file = DemoCompanyFile::read($this->directory.'/company.yaml');
-        $chartFile = DemoChartFile::read($this->directory);
-        $thirdPartyFile = DemoThirdPartyFile::read($this->directory.'/third_parties.yaml');
-        $entryFile = DemoEntryFile::read($this->directory.'/entries.yaml');
-        $previousExerciseFile = DemoEntryFile::read($this->directory.'/exercise_2025.yaml');
-        $templateFile = TemplateFile::read($this->directory.'/templates.yaml');
-        $fixedAssetFile = DemoFixedAssetFile::read($this->directory.'/fixed_assets.yaml');
-        $subscriptionFile = DemoSubscriptionFile::read($this->directory.'/subscriptions.yaml');
-        $letteringFile = DemoLetteringFile::read($this->directory.'/letterings.yaml');
-        $payrollFile = DemoPayrollFile::read($this->directory.'/payroll.yaml');
-        $employeeFile = DemoEmployeeFile::read($this->directory.'/employees.yaml');
-        $hiringFile = DemoHiringFile::read($this->directory.'/hiring.yaml');
-        $salesFile = DemoSalesFile::read($this->directory.'/sales.yaml');
-        $stockFile = DemoStockFile::read($this->directory.'/stock.yaml');
-        $bankFile = DemoBankFile::read($this->directory.'/bank.yaml');
-        $payslipFile = DemoPayslipFile::read($this->directory.'/payslips.yaml');
-        $analyticsFile = DemoAnalyticsFile::read($this->directory.'/analytics.yaml');
-        $budgetFile = DemoBudgetFile::read($this->directory.'/budgets.yaml');
-        $financialFile = DemoFinancialAnalysisFile::read($this->directory.'/financial_analysis.yaml');
-        $investmentFile = DemoInvestmentFile::read($this->directory.'/investments.yaml');
-        $inventoryFile = DemoInventoryFile::read($this->directory.'/inventory.yaml');
-        $corporateTaxFile = DemoCorporateTaxFile::read($this->directory.'/corporate_tax.yaml');
-        $documentFile = DemoDocumentFile::read($this->directory.'/documents.yaml');
-        $dayToDayFile = DemoDayToDayFile::read($this->directory.'/day_to_day.yaml');
-        $missionFile = DemoMissionFile::read($this->directory.'/mission.yaml');
-        $sqlQueryFile = DemoSqlQueryFile::read($this->directory.'/sql_queries.yaml');
+        $file = DemoCompanyFile::fromArray(...$this->part('company'));
+        $chartFile = DemoChartFile::fromArray(...$this->part('accounts'), ...$this->part('journals'));
+        $thirdPartyFile = DemoThirdPartyFile::fromArray(...$this->part('third_parties'));
+        $entryFile = DemoEntryFile::fromArray(...$this->part('entries'));
+        $previousExerciseFile = DemoEntryFile::fromArray(...$this->part('exercise_2025'));
+        $templateFile = TemplateFile::fromArray(...$this->part('templates'));
+        $fixedAssetFile = DemoFixedAssetFile::fromArray(...$this->part('fixed_assets'));
+        $subscriptionFile = DemoSubscriptionFile::fromArray(...$this->part('subscriptions'));
+        $letteringFile = DemoLetteringFile::fromArray(...$this->part('letterings'));
+        $payrollFile = DemoPayrollFile::fromArray(...$this->part('payroll'));
+        $employeeFile = DemoEmployeeFile::fromArray(...$this->part('employees'));
+        $hiringFile = DemoHiringFile::fromArray(...$this->part('hiring'));
+        $salesFile = DemoSalesFile::fromArray(...$this->part('sales'));
+        $stockFile = DemoStockFile::fromArray(...$this->part('stock'));
+        $bankFile = DemoBankFile::fromArray(...$this->part('bank'));
+        $payslipFile = DemoPayslipFile::fromArray(...$this->part('payslips'));
+        $analyticsFile = DemoAnalyticsFile::fromArray(...$this->part('analytics'));
+        $budgetFile = DemoBudgetFile::fromArray(...$this->part('budgets'));
+        $financialFile = DemoFinancialAnalysisFile::fromArray(...$this->part('financial_analysis'));
+        $investmentFile = DemoInvestmentFile::fromArray(...$this->part('investments'));
+        $inventoryFile = DemoInventoryFile::fromArray(...$this->part('inventory'));
+        $corporateTaxFile = DemoCorporateTaxFile::fromArray(...$this->part('corporate_tax'));
+        $documentFile = DemoDocumentFile::fromArray(...$this->part('documents'));
+        $dayToDayFile = DemoDayToDayFile::fromArray(...$this->part('day_to_day'));
+        $missionFile = DemoMissionFile::fromArray(...$this->part('mission'));
+        $sqlQueryFile = DemoSqlQueryFile::fromArray(...$this->part('sql_queries'));
         $dossier = new Dossier(DossierKind::Template, $file->company, $file->dossierDate, null, null, $at, null);
         $dossier->describeInLibrary($file->library['title'], $file->library['description'], $file->library['level'], $file->library['processes']);
         $this->entityManager->persist($dossier);
@@ -324,7 +336,7 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installSubscriptions($dossier, $subscriptionFile, $actor, $at));
         $this->context->within($dossier, fn () => $this->installLetterings($dossier, $letteringFile, $actor));
         // The year's template numbers its invoices on from the last one its entries carry (year_2026.yaml).
-        $numbering = $year ? self::lastNumbers(DemoEntryFile::read($this->directory.'/year_2026.yaml'), $salesFile->numbering) : $salesFile->numbering;
+        $numbering = $year ? self::lastNumbers(DemoEntryFile::fromArray(...$this->part('year_2026')), $salesFile->numbering) : $salesFile->numbering;
         $this->context->within($dossier, fn () => $this->installSales($dossier, $salesFile, $actor, $numbering));
         $this->context->within($dossier, fn () => $this->installStock($dossier, $stockFile, $actor));
         if (!$year) {
@@ -375,10 +387,10 @@ final readonly class DemoInstaller
      */
     private function extendToYearEnd(int $dossierId, DemoLetteringFile $letterings, string $actor, \DateTimeImmutable $at): Dossier
     {
-        $file = DemoYearFile::read($this->directory.'/year.yaml');
-        $entryFile = DemoEntryFile::read($this->directory.'/year_2026.yaml');
-        $payslipFile = DemoPayslipFile::read($this->directory.'/payslips_2026.yaml');
-        $bankFile = DemoBankFile::read($this->directory.'/bank_2026.yaml');
+        $file = DemoYearFile::fromArray(...$this->part('year'));
+        $entryFile = DemoEntryFile::fromArray(...$this->part('year_2026'));
+        $payslipFile = DemoPayslipFile::fromArray(...$this->part('payslips_2026'));
+        $bankFile = DemoBankFile::fromArray(...$this->part('bank_2026'));
         $dossier = $this->fresh($dossierId);
         $dossier->moveDate($file->dossierDate, $at);
         $dossier->describeInLibrary($file->library['title'], $file->library['description'], $file->library['level'], $file->library['processes']);
@@ -411,9 +423,9 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor, false));
         $this->context->within($dossier, fn () => $this->fileVatReturns($dossier, $actor, $at));
         // The platform last (step 6.3k): its pièces are posted to entries that exist now, its invoices adopted from them.
-        $this->context->within($dossier, fn () => $this->installDocuments($dossier, DemoDocumentFile::read($this->directory.'/einvoicing.yaml'), $actor));
-        $this->context->within($dossier, fn () => $this->installOpenPieces($dossier, DemoDocumentFile::read($this->directory.'/einvoicing.yaml', 'open_pieces'), $actor));
-        $this->context->within($dossier, fn () => $this->eInvoicing->install($dossier, DemoEInvoicingFile::read($this->directory.'/einvoicing.yaml'), $entryFile, $actor, $at));
+        $this->context->within($dossier, fn () => $this->installDocuments($dossier, DemoDocumentFile::fromArray(...$this->part('einvoicing')), $actor));
+        $this->context->within($dossier, fn () => $this->installOpenPieces($dossier, DemoDocumentFile::fromArray(...$this->part('einvoicing'), key: 'open_pieces'), $actor));
+        $this->context->within($dossier, fn () => $this->eInvoicing->install($dossier, DemoEInvoicingFile::fromArray(...$this->part('einvoicing')), $entryFile, $actor, $at));
         $dossier = $this->fresh($dossierId);
 
         return $dossier;

@@ -16,6 +16,7 @@ use App\Repository\Mission\MissionRepository;
 use App\Service\Dossier\Demo\DemoMissionFile;
 use App\Service\Dossier\Distribution\Distributions;
 use App\Service\Dossier\DossierDates;
+use App\Service\Dossier\Source\DossierSource;
 use App\Service\Mission\MissionAssignments;
 use App\Service\Mission\MissionSheet;
 use App\Service\Mission\Sage\SageAnswerKeyImport;
@@ -73,8 +74,7 @@ final readonly class DemoSageMission
         private SageDepositQueue $queue,
         private SageDepositRunner $runner,
         private SageCorrespondences $correspondences,
-        #[Autowire('%kernel.project_dir%/fixtures/demo/mission.yaml')]
-        private string $path,
+        private DossierSource $source,
         #[Autowire('%kernel.project_dir%/tests/Fixtures/Sage')]
         private string $exports,
     ) {
@@ -86,7 +86,7 @@ final readonly class DemoSageMission
         if ($this->isGiven($distribution)) {
             return;
         }
-        $file = DemoMissionFile::read($this->path);
+        $file = DemoMissionFile::fromArray($this->source->part('mission'), $this->source->origin('mission'));
         $teacher = $distribution->getAuthor() ?? throw new \LogicException('A distribution of the demonstration has its author.');
         $mission = $this->missionOf($distribution->getTemplate() ?? throw new \LogicException('The distribution keeps its template.'), $teacher, $file, $now);
         $this->distributions->moveDate($distribution, $file->date, $teacher, $now, static fn (): bool => true);

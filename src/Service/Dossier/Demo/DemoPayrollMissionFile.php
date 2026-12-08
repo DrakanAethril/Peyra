@@ -71,10 +71,15 @@ final readonly class DemoPayrollMissionFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
         $list = \is_array($data) ? ($data['missions'] ?? null) : null;
         if (!\is_array($list) || !array_is_list($list)) {
-            throw new \InvalidArgumentException($path.' : une liste « missions » est attendue.');
+            throw new \InvalidArgumentException($origin.' : une liste « missions » est attendue.');
         }
         $missions = [];
         foreach ($list as $index => $row) {

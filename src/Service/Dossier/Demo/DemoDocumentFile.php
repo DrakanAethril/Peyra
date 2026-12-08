@@ -22,10 +22,15 @@ final readonly class DemoDocumentFile
     /** @param string $key the list the file keeps its pièces under: `pieces`, or `open_pieces` (einvoicing.yaml: left « à traiter ») */
     public static function read(string $path, string $key = 'pieces'): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path, $key);
+    }
+
+    /** The part already parsed (a file's YAML); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin, string $key = 'pieces'): self
+    {
         $list = \is_array($data) ? ($data[$key] ?? ('pieces' === $key ? null : [])) : null;
         if (!\is_array($list) || !array_is_list($list)) {
-            throw new \InvalidArgumentException($path.' : une liste « '.$key.' » est attendue.');
+            throw new \InvalidArgumentException($origin.' : une liste « '.$key.' » est attendue.');
         }
         $orders = [];
         foreach ($list as $index => $piece) {

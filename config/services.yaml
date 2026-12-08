@@ -46,6 +46,10 @@ services:
     # Gotenberg converts every document again (the suite keeps its own, when@test).
     App\Service\Shared\Pdf\PdfMemo: '@App\Service\Shared\Pdf\NoPdfMemo'
 
+    # The demonstration's source (step 10.1): what DemoInstaller and the demonstration's missions read, the folder
+    # DirectorySource names.
+    App\Service\Dossier\Source\DossierSource: '@App\Service\Dossier\Source\DirectorySource'
+
     # The behaviour of the modules is the mission's the dossier plays (step 2.9a), Propose without one.
     App\Service\Accounting\Gateway\AccountingBehaviours: '@App\Service\Mission\MissionBehaviours'
 

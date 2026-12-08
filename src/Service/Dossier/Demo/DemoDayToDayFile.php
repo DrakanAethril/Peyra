@@ -28,9 +28,14 @@ final readonly class DemoDayToDayFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
         if (!\is_array($data) || !\is_array($data['payments'] ?? null) || !\is_array($data['stock_counts'] ?? null)) {
-            throw new \InvalidArgumentException($path.' : les listes « payments » et « stock_counts » sont attendues.');
+            throw new \InvalidArgumentException($origin.' : les listes « payments » et « stock_counts » sont attendues.');
         }
         $payments = [];
         foreach ($data['payments'] as $index => $row) {

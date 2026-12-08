@@ -26,9 +26,14 @@ final readonly class DemoBankFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
         if (!\is_array($data) || !\is_array($data['rules'] ?? null) || !\is_array($data['statements'] ?? null)) {
-            throw new \InvalidArgumentException($path.' : des listes « rules » et « statements » sont attendues.');
+            throw new \InvalidArgumentException($origin.' : des listes « rules » et « statements » sont attendues.');
         }
         $text = static function (mixed $value, string $where): string {
             if (!\is_string($value) || '' === trim($value)) {

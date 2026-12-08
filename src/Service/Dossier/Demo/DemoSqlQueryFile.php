@@ -19,12 +19,17 @@ final readonly class DemoSqlQueryFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
-        $rows = \is_array($data) && \is_array($data['queries'] ?? null) ? $data['queries'] : throw new \InvalidArgumentException($path.' : « queries » est attendu.');
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
+        $rows = \is_array($data) && \is_array($data['queries'] ?? null) ? $data['queries'] : throw new \InvalidArgumentException($origin.' : « queries » est attendu.');
         $queries = [];
         foreach ($rows as $index => $row) {
             if (!\is_array($row) || !\is_string($row['title'] ?? null) || !\is_string($row['sql'] ?? null) || '' === trim($row['sql'])) {
-                throw new \InvalidArgumentException($path.' : queries['.$index.'] : title et sql sont attendus.');
+                throw new \InvalidArgumentException($origin.' : queries['.$index.'] : title et sql sont attendus.');
             }
             $queries[] = ['title' => $row['title'], 'sql' => $row['sql']];
         }

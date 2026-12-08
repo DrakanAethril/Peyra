@@ -20,11 +20,16 @@ final readonly class DemoInvestmentFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
-        $rows = \is_array($data) && \is_array($data['studies'] ?? null) ? $data['studies'] : throw new \InvalidArgumentException($path.' : « studies » est attendu.');
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
+        $rows = \is_array($data) && \is_array($data['studies'] ?? null) ? $data['studies'] : throw new \InvalidArgumentException($origin.' : « studies » est attendu.');
         $studies = [];
         foreach ($rows as $index => $row) {
-            $at = $path.' : studies['.$index.']';
+            $at = $origin.' : studies['.$index.']';
             if (!\is_array($row) || !\is_string($row['label'] ?? null) || !\is_array($row['project'] ?? null) || !\is_array($row['financing'] ?? null)) {
                 throw new \InvalidArgumentException($at.' : label, project et financing sont attendus.');
             }

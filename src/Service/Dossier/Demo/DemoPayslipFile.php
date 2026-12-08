@@ -33,14 +33,19 @@ final readonly class DemoPayslipFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
         $list = \is_array($data) ? ($data['months'] ?? null) : null;
         if (!\is_array($list) || !array_is_list($list)) {
-            throw new \InvalidArgumentException($path.' : une liste « months » est attendue.');
+            throw new \InvalidArgumentException($origin.' : une liste « months » est attendue.');
         }
         $months = [];
         foreach ($list as $index => $entry) {
-            $where = \sprintf('%s : months[%d]', $path, $index);
+            $where = \sprintf('%s : months[%d]', $origin, $index);
             $month = \is_array($entry) && \is_string($entry['month'] ?? null) ? DateValue::parse($entry['month'].'-01') : null;
             if (!\is_array($entry) || null === $month) {
                 throw new \InvalidArgumentException($where.' : un mois « month » (« 2026-01 ») est attendu.');

@@ -20,6 +20,7 @@ use App\Service\Banking\Reconciliation\Pointings;
 use App\Service\Dossier\Demo\DemoExamFile;
 use App\Service\Dossier\Distribution\DistributionRunner;
 use App\Service\Dossier\DossierContext;
+use App\Service\Dossier\Source\DossierSource;
 use App\Service\Exam\ExamCandidates;
 use App\Service\Exam\ExamChoices;
 use App\Service\Exam\ExamLocks;
@@ -32,13 +33,12 @@ use App\Service\Shared\Assistance\StudentAssistance;
 use App\Service\SqlLab\SqlDatabaseFile;
 use App\Service\SqlLab\SqlQueries;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * The two mock exams of lot 6 the second-year class sits in development (step 6.5a,
  * `fixtures/demo/exams.yaml`): each subject a mission created in the name of the class's first teacher
  * through the mission's own door, its answer key played in the answer key's copy - the statement lines
- * the books lack entered through « Générer l'écriture », DemoYearMissions' gestures, the queries joined
+ * the books lack entered through « Générer l'écriture », AnswerGestures' gestures, the queries joined
  * to their tasks - and recorded; then the session prepared through ExamSessions on every enrolled
  * student, the extra time read from the fiche (written there first, through StudentAssistance). An exam
  * the file says started was given its start that long ago, in real time, and played since through the
@@ -59,7 +59,7 @@ final readonly class DemoExams
         private AnswerKeys $answerKeys,
         private AnswerKeyStatus $status,
         private DossierContext $context,
-        private DemoYearMissions $yearMissions,
+        private AnswerGestures $gestures,
         private Pointings $pointings,
         private BankStatementRepository $statements,
         private SqlQueries $sqlQueries,
@@ -75,8 +75,7 @@ final readonly class DemoExams
         private ExamLocks $locks,
         private DistributionCopyRepository $copies,
         private DistributionRunner $runner,
-        #[Autowire('%kernel.project_dir%/fixtures/demo/exams.yaml')]
-        private string $path,
+        private DossierSource $source,
     ) {
     }
 
@@ -96,7 +95,7 @@ final readonly class DemoExams
      */
     public function install(SchoolClass $class, User $teacher, array $templates, \DateTimeImmutable $now): array
     {
-        $file = DemoExamFile::read($this->path);
+        $file = DemoExamFile::fromArray($this->source->part('exams'), $this->source->origin('exams'));
         $classId = (int) $class->getId();
         $teacherId = (int) $teacher->getId();
         $said = [];
@@ -154,7 +153,7 @@ final readonly class DemoExams
             foreach ($row['bank'] as $line) {
                 $this->generate($copy, $line['label'], $line['account'], $line['vatRate'], $line['text'], $teacher);
             }
-            $this->yearMissions->gestures($copy, $row['gestures'], $teacher, $now);
+            $this->gestures->play($copy, $row['gestures'], $teacher, $now, $this->source->origin('exams'));
             $this->saveQueries($copy, $mission, $row, $row['queries'], [], $teacher, 'corrigé');
             $this->entityManager->flush();
         });
