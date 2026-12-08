@@ -168,7 +168,7 @@ final class BuildReferenceRules
             case BuildOperationKind::Settlement:
                 $third = $operation->text('third_party');
                 $this->thirdParty($third, $at.'.third_party');
-                $this->bank($operation->text('bank'), $at.'.bank');
+                $this->treasury($operation->text('bank'), $at.'.bank');
                 foreach ($operation->texts('invoices') as $j => $invoice) {
                     if (!$this->isInvoiceOf($third, $invoice)) {
                         throw self::invoice($at.'.invoices['.$j.']', \sprintf('« %s » n’est ni un achat ni la `ref` d’une vente du tiers %s, ni une de ses factures ouvertes.', $invoice, $third), 'Un règlement désigne le numéro d’un achat du fournisseur, la `ref` d’une vente au client, ou le numéro d’une facture ouverte de l’ouverture.');

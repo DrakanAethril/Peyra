@@ -5,29 +5,40 @@ declare(strict_types=1);
 namespace App\Tests\Service\Dossier\Build\Validation;
 
 use App\Enum\Dossier\BuildRefusalCode;
+use App\Service\Document\Generator\InvoiceCalculator;
+use App\Service\Document\Generator\InvoiceLine;
+use App\Service\Document\Generator\InvoiceOperation;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Format\BuildDocumentReader;
+use App\Service\Dossier\Build\Validation\BuildPreview;
 use App\Service\Dossier\Build\Validation\BuildReferences;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
 use App\Service\Dossier\Build\Validation\BuildRefusal;
 use App\Service\Dossier\Build\Validation\BuildValidator;
+use App\Service\Regulatory\RegulatorySnapshot;
+use App\Service\Shared\Money;
+use App\Tests\Service\Tax\Vat\VatFixture;
+use Brick\Math\BigDecimal;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The validator's families 2 to 4 (conception § 17.4.2, step 10.3), on primitives: the corpus `mini` is accepted chunk
- * by chunk, and each refusal code of the order, the perimeter, the references and the fictitious identifiers comes
- * from one change to one of its chunks, at the path of that change.
+ * The validator's families 2 to 5 (conception § 17.4.2, steps 10.3 and 10.4a), on primitives: the corpus `mini` is
+ * accepted chunk by chunk, each refusal code of the order, the perimeter, the references, the fictitious identifiers and
+ * the accounting coherence comes from one change to one of its chunks, at the path of that change, and the preview gives
+ * what the calculations of Peyra give.
  */
 final class BuildValidatorTest extends TestCase
 {
+    use VatFixture;
+
     private const string MINI = __DIR__.'/../../../../Fixtures/Build/mini/';
 
     /** The corpus in the order of a construction. */
     private const array ORDER = ['societe', 'ouverture', 'scenario', 'operations-2026-01', 'paie-2026-01', 'operations-2026-02', 'paie-2026-02', 'missions'];
 
     /** The reference chart of the tests: the accounts `mini` names, padded to six digits, and a few others. */
-    private const array ACCOUNTS = ['101300', '106100', '110000', '215400', '281540', '401000', '411000', '445660', '512000', '601000', '607000', '627000', '641100', '681120', '701000'];
+    private const array ACCOUNTS = ['101300', '106100', '110000', '215400', '281540', '401000', '411000', '445660', '512000', '530000', '601000', '607000', '627000', '641100', '681120', '701000'];
 
     public function testTheMiniCorpusIsAcceptedChunkByChunk(): void
     {
@@ -38,6 +49,41 @@ final class BuildValidatorTest extends TestCase
             self::assertNull($result->refusal);
             $accepted[] = $result->document ?? throw new \LogicException('Accepted.');
         }
+    }
+
+    public function testThePreviewOfTheOpening(): void
+    {
+        $preview = self::preview('ouverture')->toArray();
+
+        self::assertSame([
+            ['account' => '215400', 'label' => 'Immobilisation IM001', 'debit' => '24000.00', 'credit' => '0.00'],
+            ['account' => '281540', 'label' => 'Amortissements IM001', 'debit' => '0.00', 'credit' => '6800.00'],
+            ['account' => '3', 'label' => 'Stocks', 'debit' => '185.00', 'credit' => '0.00'],
+            ['account' => '411000', 'label' => 'Facture F25-0042', 'debit' => '480.00', 'credit' => '0.00'],
+            ['account' => '120000', 'label' => 'Résultat de l’exercice précédent', 'debit' => '0.00', 'credit' => '13600.00'],
+        ], $preview['derived']);
+        // 18 500 + 150 - 11 000 on the lines, 24 000 - 6 800 + 185 + 480 - 13 600 derived: 11 915 carried to the credit.
+        self::assertSame(['account' => '110000', 'debit' => '0.00', 'credit' => '11915.00'], $preview['balancing']);
+    }
+
+    public function testThePreviewOfTheOperations(): void
+    {
+        $preview = self::preview('operations-2026-01');
+
+        // The totals of InvoiceCalculator and SalesComputation: 40 × 18,50 at 5,5 %, 300 × 2,40 at 5,5 %.
+        $purchase = InvoiceCalculator::print(new InvoiceOperation('F0001', 'MV-26-0004', new \DateTimeImmutable('2026-01-06'), null, null, [
+            new InvoiceLine('Farine T65, sac de 25 kg', BigDecimal::of('40'), Money::euros('18.50'), BigDecimal::of('5.5')),
+        ], null, []), null);
+        self::assertSame([
+            ['path' => 'operations[0]', 'kind' => 'purchase', 'third_party' => 'F0001', 'number' => 'MV-26-0004', 'excluding_tax' => (string) $purchase->totalExcludingTax->toDecimal(), 'vat' => (string) $purchase->totalVat->toDecimal(), 'including_tax' => (string) $purchase->totalIncludingTax->toDecimal()],
+            ['path' => 'operations[1]', 'kind' => 'sale', 'third_party' => 'C0001', 'number' => 'V-JAN-1', 'excluding_tax' => '720.00', 'vat' => '39.60', 'including_tax' => '759.60'],
+        ], $preview->toArray()['pieces']);
+        self::assertSame('780.70', (string) $purchase->totalIncludingTax->toDecimal());
+        // The bank: 18 500 + 480 received - 12 of fees; the till untouched.
+        self::assertSame([
+            ['month' => '2026-01', 'account' => '512100', 'balance' => '18968.00'],
+            ['month' => '2026-01', 'account' => '530000', 'balance' => '150.00'],
+        ], $preview->toArray()['cash']);
     }
 
     public function testTheMonthsComeInEitherOrder(): void
@@ -109,6 +155,41 @@ final class BuildValidatorTest extends TestCase
         yield 'fiction.email' => [BuildRefusalCode::Email, 'societe', static fn (array $d): array => self::set($d, ['third_parties', 0, 'email'], 'compta@cafe-des-arts.fr'), 'third_parties[0].email'];
         yield 'fiction.phone' => [BuildRefusalCode::Phone, 'societe', static fn (array $d): array => self::set($d, ['third_parties', 0, 'phone'], '04 77 00 00 31'), 'third_parties[0].phone'];
         yield 'fiction.body' => [BuildRefusalCode::Body, 'ouverture', static fn (array $d): array => self::set($d, ['payroll', 'bodies', 0, 'name'], 'Urssaf Loire'), 'payroll.bodies[0].name'];
+
+        $entry = static fn (array $lines): array => ['kind' => 'entry', 'date' => '2026-01-31', 'journal' => 'OD', 'document' => 'OD-01', 'label' => 'Écriture', 'lines' => $lines];
+        $subscription = ['label' => 'Location du pétrin', 'supplier' => 'F0001', 'account' => '607000', 'amount' => '120.00', 'rate' => '20', 'day' => 5, 'first_month' => '2026-01', 'occurrences' => 12, 'pattern' => 'LOC-{AAAA}-{MM}'];
+        yield 'accounting.balancing_account' => [BuildRefusalCode::BalancingAccount, 'ouverture', static fn (array $d): array => self::set($d, ['opening', 'balancing_account'], '101300'), 'opening.balancing_account'];
+        yield 'accounting.account_class' => [BuildRefusalCode::AccountClass, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 0, 'lines', 0, 'account'], '701000'), 'operations[0].lines[0].account'];
+        yield 'accounting.entry_unbalanced' => [BuildRefusalCode::EntryUnbalanced, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], $entry([['account' => '627000', 'debit' => '10.00'], ['account' => '512100', 'credit' => '9.00']])), 'operations[4].lines'];
+        yield 'accounting.entry_computed' => [BuildRefusalCode::EntryComputed, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], $entry([['account' => '401000', 'debit' => '10.00'], ['account' => '512100', 'credit' => '10.00']])), 'operations[4].lines[0].account'];
+        yield 'vat.rate_unknown' => [BuildRefusalCode::VatRateUnknown, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 0, 'lines', 0, 'rate'], '19.6'), 'operations[0].lines[0].rate'];
+        yield 'vat.category' => [BuildRefusalCode::VatCategory, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 0, 'vat_category'], 'intracommunity'), 'operations[0].vat_category'];
+        yield 'accounting.invoice_settled' => [BuildRefusalCode::InvoiceSettled, 'operations-2026-02', static fn (array $d): array => self::set(self::set($d, ['operations', 2, 'third_party'], 'C0001'), ['operations', 2, 'invoices'], ['F25-0042']), 'operations[2].invoices[0]'];
+        yield 'accounting.beyond_due' => [BuildRefusalCode::BeyondDue, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 2, 'amount'], '500.00'), 'operations[2].amount'];
+        yield 'accounting.stock_negative' => [BuildRefusalCode::StockNegative, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], [
+            'kind' => 'purchase_credit', 'date' => '2026-01-20', 'supplier' => 'F0001', 'number' => 'AV-26-0001', 'credits' => 'MV-26-0004',
+            'lines' => [['article' => 'FARINE', 'quantity' => '11', 'price' => '18.50', 'rate' => '5.5']],
+        ]), 'operations[4].lines[0].quantity'];
+        yield 'accounting.cash_negative' => [BuildRefusalCode::CashNegative, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], ['kind' => 'transfer', 'date' => '2026-01-20', 'from' => '530000', 'to' => '512100', 'amount' => '200.00']), 'operations[4].amount'];
+        yield 'accounting.asset_not_in_service' => [BuildRefusalCode::AssetNotInService, 'operations-2026-01', static function (array $d): array {
+            $disposal = ['kind' => 'asset_disposal', 'date' => '2026-01-20', 'asset' => 'IM001', 'price' => '100.00'];
+
+            return self::set(self::set($d, ['operations', 4], $disposal), ['operations', 5], $disposal);
+        }, 'operations[5].asset'];
+        yield 'accounting.after_exercise' => [BuildRefusalCode::AfterExercise, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], [
+            'kind' => 'loan', 'date' => '2026-01-20', 'code' => 'E01', 'label' => 'Prêt du pétrin', 'bank' => '512100', 'capital' => '10000.00', 'rate' => '3.5', 'months' => 60, 'first_due_on' => '2027-02-20',
+        ]), 'operations[4].first_due_on'];
+        yield 'accounting.allocation' => [BuildRefusalCode::Allocation, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], ['kind' => 'allocation', 'date' => '2026-01-20', 'dividends' => '50000.00']), 'operations[4]'];
+        yield 'door.third_party' => [BuildRefusalCode::DoorThirdParty, 'societe', static fn (array $d): array => self::set($d, ['third_parties', 0, 'account'], '601000'), 'third_parties[0].account'];
+        yield 'door.article' => [BuildRefusalCode::DoorArticle, 'societe', static fn (array $d): array => self::set($d, ['articles', 0, 'account'], '601000'), 'articles[0].account'];
+        yield 'door.fixed_asset' => [BuildRefusalCode::DoorFixedAsset, 'ouverture', static fn (array $d): array => self::set($d, ['fixed_assets', 0, 'in_service_on'], '2023-02-01'), 'fixed_assets[0].in_service_on'];
+        yield 'door.subscription' => [BuildRefusalCode::DoorSubscription, 'ouverture', static fn (array $d): array => self::set($d, ['subscriptions'], [['pattern' => 'LOC-PETRIN'] + $subscription]), 'subscriptions[0].pattern'];
+        yield 'door.invoice' => [BuildRefusalCode::DoorInvoice, 'operations-2026-01', static function (array $d): array {
+            $line = $d['operations'][0]['lines'][0];
+            unset($line['designation']);
+
+            return self::set($d, ['operations', 0, 'lines', 0], $line);
+        }, 'operations[0].lines[0].designation'];
     }
 
     /**
@@ -132,7 +213,7 @@ final class BuildValidatorTest extends TestCase
         self::assertNotSame('', $refusal->fix);
     }
 
-    public function testEveryCodeOfFamiliesTwoToFourHasItsCase(): void
+    public function testEveryCodeOfFamiliesTwoToFiveHasItsCase(): void
     {
         $codes = array_values(array_filter(array_map(static fn (BuildRefusalCode $code): string => $code->value, BuildRefusalCode::cases()), static fn (string $code): bool => !str_starts_with($code, 'shape.')));
 
@@ -176,6 +257,14 @@ final class BuildValidatorTest extends TestCase
         self::assertSame('morceau', BuildRefusal::label(42));
     }
 
+    private static function preview(string $file): BuildPreview
+    {
+        $accepted = self::accepted(\array_slice(self::ORDER, 0, (int) array_search($file, self::ORDER, true)));
+        $result = (new BuildValidator())->validate(self::text($file), self::references()->withConstruction($accepted, \count($accepted)));
+
+        return $result->preview ?? throw new \LogicException($file.' : '.json_encode($result->refusal?->toArray(), \JSON_UNESCAPED_UNICODE));
+    }
+
     private static function references(): BuildReferences
     {
         return new BuildReferences(
@@ -185,7 +274,17 @@ final class BuildValidatorTest extends TestCase
             ['A1.1', 'A1.2'],
             ['1000', '3000'],
             BuildReferencesReader::phoneRoots(__DIR__.'/../../../../../config/build/fiction.yaml'),
+            self::regulatoryAt(...),
         );
+    }
+
+    /** The regulatory values of the repository's millésimes, read once per day. */
+    private static function regulatoryAt(\DateTimeImmutable $day): RegulatorySnapshot
+    {
+        /** @var array<string, RegulatorySnapshot> $snapshots */
+        static $snapshots = [];
+
+        return $snapshots[$day->format('Y-m-d')] ??= self::regulatoryOn($day->format('Y-m-d'));
     }
 
     /**

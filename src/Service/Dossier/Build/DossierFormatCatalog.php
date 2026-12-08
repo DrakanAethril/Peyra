@@ -912,6 +912,37 @@ final class DossierFormatCatalog
         - `fiction.phone` : un téléphone hors des tranches que l’Arcep réserve à la fiction.
         - `fiction.body` : un organisme social qui n’est pas nommé « (simulée) » ou « (fictive) ».
 
+        Cohérence comptable :
+        - `accounting.balancing_account` : un compte d’équilibrage autre que 110000, 119000 ou une banque du dossier.
+        - `accounting.account_class` : un compte de la mauvaise classe pour la nature : un achat ou un abonnement hors
+          de la classe 6, une immobilisation hors de la classe 2, des recettes de caisse hors de la classe 7, un compte
+          de résultat N-1 hors des classes 6 et 7.
+        - `accounting.entry_unbalanced` : une écriture diverse déséquilibrée, ou une ligne sans débit ni crédit (ou
+          avec les deux).
+        - `accounting.entry_computed` : une écriture diverse sur un compte que Peyra calcule (partie « Ce que Peyra
+          calcule ») ; passe par sa nature d’opération ou son geste.
+        - `vat.rate_unknown` : un taux de TVA qui n’est pas en vigueur à la date ; le refus donne les taux permis, et
+          "0" pour une ligne sans TVA.
+        - `vat.category` : une TVA qui ne va pas avec la catégorie : un fournisseur étranger sans `vat_category`,
+          `intracommunity` hors de l’Union, `import` depuis l’Union, une catégorie au taux 0 (la TVA autoliquidée se
+          calcule au taux français), une vente à un client étranger avec de la TVA.
+        - `accounting.invoice_settled` : un règlement ou une créance irrécouvrable sur une facture déjà soldée.
+        - `accounting.beyond_due` : un règlement partiel, ou un avoir, au-delà de ce qui reste dû.
+        - `accounting.stock_negative` : le stock d’un article suivi passerait sous zéro.
+        - `accounting.cash_negative` : une caisse passerait sous zéro.
+        - `accounting.asset_not_in_service` : la cession d’une immobilisation pas encore en service, ou déjà cédée.
+        - `accounting.after_exercise` : la première échéance d’un emprunt ou le premier mois d’un abonnement après la
+          fin de l’exercice.
+        - `accounting.allocation` : une affectation au-delà du résultat de l’exercice précédent et du report à nouveau.
+
+        Portes de Peyra, jouées à blanc ; le message est celui de l’écran :
+        - `door.third_party` : la fiche du tiers, refusée comme l’écran des tiers la refuserait.
+        - `door.article` : la fiche de l’article, refusée comme l’écran des articles la refuserait.
+        - `door.fixed_asset` : la fiche de l’immobilisation, refusée comme l’écran des immobilisations la refuserait.
+        - `door.subscription` : l’abonnement, refusé comme sa fiche le refuserait.
+        - `door.invoice` : la pièce d’achat ou la ligne de vente, refusée comme le générateur de pièces la refuserait
+          (désignation, quantité, prix, taux).
+
         L’exemple ci-dessous est un refus, tel que le connecteur le rend.
         MD;
 

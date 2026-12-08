@@ -13,6 +13,9 @@
     "fixed_assets": [
         {"code": "IM001", "label": "Four à sole", "account": "215400", "acquired_on": "2023-03-01", "in_service_on": "2023-03-01", "price": "24000.00", "method": "linear", "years": 10, "supplier": "F0001"}
     ],
+    "stock": [
+        {"article": "FARINE", "quantity": "10", "unit_cost": "18.50"}
+    ],
     "open_invoices": [
         {"third_party": "C0001", "number": "F25-0042", "date": "2025-12-15", "due": "2026-01-14", "amount": "480.00"}
     ],
@@ -44,7 +47,8 @@
         "lines": [
             {"account": "101300", "label": "Capital", "credit": "10000.00"},
             {"account": "106100", "label": "Réserve légale", "credit": "1000.00"},
-            {"account": "512100", "label": "Banque Lumen", "debit": "18500.00"}
+            {"account": "512100", "label": "Banque Lumen", "debit": "18500.00"},
+            {"account": "530000", "label": "Caisse", "debit": "150.00"}
         ],
         "balancing_account": "110000"
     }

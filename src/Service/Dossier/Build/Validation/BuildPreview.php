@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Dossier\Build\Validation;
+
+use App\Service\Shared\Money;
+
+/**
+ * What Peyra will compute from an accepted chunk, shown before it is sent (conception § 17.4.1), read by the same
+ * calculations as the doors: the opening's derived accounts and the amount carried to the balancing account, the
+ * totals of each pièce, and the provisional cash at the end of each month of the chunk.
+ *
+ * The cash is provisional: it adds up the treasury lines of the chunk's operations, not what Peyra writes itself on the
+ * scenario's days (VAT, salaries and contributions, loan installments, subscriptions, corporate tax, dividends).
+ */
+final readonly class BuildPreview
+{
+    /**
+     * @param list<array{account: string, label: string, debit: Money, credit: Money}>                                       $derived the opening's derived accounts
+     * @param ?array{account: string, debit: Money, credit: Money}                                                           $balancing what Peyra carries to the balancing account
+     * @param list<array{path: string, kind: string, thirdParty: string, number: string, excludingTax: Money, vat: Money, includingTax: Money}> $pieces
+     * @param list<array{month: string, account: string, balance: Money}>                                                   $cash
+     */
+    public function __construct(
+        public array $derived = [],
+        public ?array $balancing = null,
+        public array $pieces = [],
+        public array $cash = [],
+    ) {
+    }
+
+    /** The derived account's balance, debit positive, or null when the opening derives nothing there. */
+    public function derivedBalance(string $account): ?Money
+    {
+        $balance = null;
+        foreach ($this->derived as $line) {
+            if ($line['account'] === $account) {
+                $balance = ($balance ?? Money::zero())->plus($line['debit'])->minus($line['credit']);
+            }
+        }
+
+        return $balance;
+    }
+
+    /**
+     * The preview as the connector hands it: amounts as texts, « 1234.50 ».
+     *
+     * @return array{derived: list<array{account: string, label: string, debit: string, credit: string}>, balancing: ?array{account: string, debit: string, credit: string}, pieces: list<array{path: string, kind: string, third_party: string, number: string, excluding_tax: string, vat: string, including_tax: string}>, cash: list<array{month: string, account: string, balance: string}>}
+     */
+    public function toArray(): array
+    {
+        return [
+            'derived' => array_map(static fn (array $line): array => ['account' => $line['account'], 'label' => $line['label'], 'debit' => self::text($line['debit']), 'credit' => self::text($line['credit'])], $this->derived),
+            'balancing' => null === $this->balancing ? null : ['account' => $this->balancing['account'], 'debit' => self::text($this->balancing['debit']), 'credit' => self::text($this->balancing['credit'])],
+            'pieces' => array_map(static fn (array $piece): array => [
+                'path' => $piece['path'],
+                'kind' => $piece['kind'],
+                'third_party' => $piece['thirdParty'],
+                'number' => $piece['number'],
+                'excluding_tax' => self::text($piece['excludingTax']),
+                'vat' => self::text($piece['vat']),
+                'including_tax' => self::text($piece['includingTax']),
+            ], $this->pieces),
+            'cash' => array_map(static fn (array $row): array => ['month' => $row['month'], 'account' => $row['account'], 'balance' => self::text($row['balance'])], $this->cash),
+        ];
+    }
+
+    private static function text(Money $amount): string
+    {
+        return (string) $amount->toDecimal();
+    }
+}
