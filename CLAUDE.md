@@ -1835,6 +1835,15 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   teacher space searches the help (`HelpSearch`, `/teacher/help-search`); « Premiers pas » on the home is read from
   facts (`FirstSteps`), the only thing stored being `User::$firstStepsHiddenAt`.
 
+## Dossiers built with Claude: the format (lot 10, from step 10.2)
+
+- **`peyra-dossier/1`** is JSON only, one chunk per document (conception § 17.3). `BuildFormat` is its single
+  declaration (`FormatNode`, an optional key ends with `?`); `FormatReader` reads against it and throws the first
+  `BuildShapeError` with its path; `BuildDocumentReader` returns typed chunks through the `Demo*File` readers.
+- **`DossierFormatCatalog`** (French prompt text, heredocs) is held to `BuildFormat::paths()` both ways by
+  `DossierFormatCatalogTest`: a key added to the format needs its line « - `chemin` (type[, facultatif]) : … ».
+  Its examples and `tests/Fixtures/Build/mini/` are read by the tests.
+
 ## Cross-cutting building blocks (built at step 0.6a)
 
 Reach for these rather than re-implement them; each has its test.
