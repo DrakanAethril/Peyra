@@ -23,6 +23,13 @@ on:
   schedule:
     - cron: '30 2 * * *'
 
+# The dev stack's Xdebug (compose.override.yaml, `develop` by default) left off: CI debugs nothing, and its
+# develop mode made every PHP process about four times slower - the suite went from 20 to past 45 minutes
+# as the payroll missions of step 9A.15 played months of payslips (review 9A.R1). Compose reads it when the
+# stack starts, so every `exec` below runs without it.
+env:
+  XDEBUG_MODE: 'off'
+
 permissions:
   contents: read
   # Read by « Release commit », which asks whether the parent commit's runs were green.

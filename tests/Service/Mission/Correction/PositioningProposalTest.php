@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Service\Mission\Correction;
 
 use App\Enum\Mission\PositioningLevel;
+use App\Service\Mission\Correction\DossierComparison;
+use App\Service\Mission\Correction\EntryComparison;
+use App\Service\Mission\Correction\PayrollComparison;
+use App\Service\Mission\Correction\PieceComparison;
 use App\Service\Mission\Correction\PositioningProposal;
 use PHPUnit\Framework\TestCase;
 
@@ -29,5 +33,21 @@ final class PositioningProposalTest extends TestCase
     public function testNothingToJudgeProposesNothing(): void
     {
         self::assertNull(PositioningProposal::propose(0, 0, 0, 0, 2, 0));
+    }
+
+    /**
+     * Review 9A.R1: the payroll compared (level, trial period, notice, indemnity of an employee the answer key changed)
+     * weighs on the activities of P4, each point one thing to do more.
+     */
+    public function testThePayrollWeighsOnTheProposal(): void
+    {
+        // The payroll entry missing (0 of 1), the four points of the hire right: 4 / 5 = 0,8.
+        $missing = new DossierComparison(new EntryComparison([], [], 1), new PieceComparison([], []), true, []);
+        self::assertSame(PositioningLevel::NotAcquired, PositioningProposal::of($missing));
+        self::assertSame(PositioningLevel::Acquired, PositioningProposal::withPayroll($missing, new PayrollComparison([], 4, 4)));
+        // No entry expected, one point of two right: 1 / 2.
+        $none = new DossierComparison(new EntryComparison([], [], 0), new PieceComparison([], []), true, []);
+        self::assertNull(PositioningProposal::of($none));
+        self::assertSame(PositioningLevel::Acquiring, PositioningProposal::withPayroll($none, new PayrollComparison([], 2, 1)));
     }
 }

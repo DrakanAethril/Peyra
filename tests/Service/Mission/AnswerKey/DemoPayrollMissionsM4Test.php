@@ -17,6 +17,7 @@ use App\Enum\Dossier\DossierKind;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\ClassLevel;
 use App\Enum\Identity\EntryBasis;
+use App\Enum\Mission\PositioningLevel;
 use App\Enum\Payroll\ExitReason;
 use App\Repository\Mission\MissionAnswerKeyRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
@@ -89,7 +90,11 @@ final class DemoPayrollMissionsM4Test extends KernelTestCase
         self::assertSame([], $done->comparison->entries->extraEntries());
         self::assertSame(1, $done->comparison->entries->expectedCount);
         self::assertSame(1, $done->comparison->entries->conformingCount());
-        self::assertSame([], array_values(array_filter(array_column($done->gaps, 'text'), static fn (string $text): bool => !str_contains($text, 'non repéré'))));
+        // Review 9A.R1: the five invoices of April the template leaves « à traiter » (lot 2's mission) are no work of this
+        // one - their slipped errors are neither gaps nor errors to find, and the copy handed in is proposed Maîtrisé.
+        self::assertSame([], $done->gaps);
+        self::assertSame(0, $done->comparison->pieces->toFind());
+        self::assertSame(PositioningLevel::Mastered, $done->proposalFor('A4.2'));
         // The student under way closed the month and did not pass its entry, nor hand in.
         self::assertFalse($under->comparison?->submitted);
         self::assertSame(0, $under->comparison->entries->conformingCount());
@@ -145,6 +150,8 @@ final class DemoPayrollMissionsM4Test extends KernelTestCase
         self::assertNotNull($done->payroll);
         self::assertSame([2, 2], [$done->payroll->expectedCount, $done->payroll->conformingCount], 'Le niveau et l’essai d’Élodie Masson.');
         self::assertSame([], $done->payroll->gaps);
+        // Review 9A.R1: the hiring weighs on the activities of P4 with the entry - all right, Maîtrisé.
+        self::assertSame(PositioningLevel::Mastered, $done->proposalFor('A4.1'));
         // The student under way hired her and did not close June: the entry is missing, the hiring is right.
         self::assertFalse($under->comparison?->submitted);
         self::assertSame([2, 2], [$under->payroll?->expectedCount, $under->payroll?->conformingCount]);

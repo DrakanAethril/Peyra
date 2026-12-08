@@ -1,9 +1,9 @@
 # Tests
 
 ```console
-docker compose exec -e APP_ENV=test php bin/phpunit
-docker compose exec -e APP_ENV=test php bin/phpunit --filter NoClockReadingTest
-docker compose exec -e APP_ENV=test php vendor/bin/paratest --processes=4   # the whole suite, in parallel
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/phpunit
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/phpunit --filter NoClockReadingTest
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php vendor/bin/paratest --processes=4   # the whole suite, in parallel
 ```
 
 The tree mirrors `src/` (`tests/Controller/Shared/` tests `src/Controller/Shared/`…), plus:
@@ -57,8 +57,8 @@ docker compose exec database sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e
 Then create it and bring it to the schema, the first time and after every new migration:
 
 ```console
-docker compose exec -e APP_ENV=test php bin/console doctrine:database:create --if-not-exists
-docker compose exec -e APP_ENV=test php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/console doctrine:database:create --if-not-exists
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 ```
 
 `--allow-no-migration` only matters until the first migration exists.
@@ -71,8 +71,8 @@ Some forty tests work on the demonstration (Menuiserie Vasseur, both templates).
 find it and skip that. So, after the migrations:
 
 ```console
-docker compose exec -e APP_ENV=test php bin/console app:regulatory:sync --no-interaction
-docker compose exec -e APP_ENV=test php bin/console app:demo:install --no-interaction
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/console app:regulatory:sync --no-interaction
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/console app:demo:install --no-interaction
 ```
 
 Without it the suite still passes, only slower: each of those tests installs the demonstration
@@ -105,9 +105,9 @@ change is the whole upgrade). Warm the test cache first, or the processes all co
 into the same directory at once:
 
 ```console
-docker compose exec -e APP_ENV=test php bin/console app:test:parallel-databases --processes=4
-docker compose exec -e APP_ENV=test php bin/console cache:warmup
-docker compose exec -e APP_ENV=test php vendor/bin/paratest --processes=4
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/console app:test:parallel-databases --processes=4
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/console cache:warmup
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php vendor/bin/paratest --processes=4
 ```
 
 Tests are handed out to the processes by file. A helper class shared by several test files needs a

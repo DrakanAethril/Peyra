@@ -281,7 +281,8 @@ final readonly class PayslipBook
                 return $refusal;
             }
         }
-        $payslip->validate(PayslipSnapshot::toArray($result['payslip'], $this->yearToDate($employee, $month)), $on ?? $dossier->getDossierDate());
+        $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
+        $payslip->validate(PayslipSnapshot::toArray($result['payslip'], $this->yearToDate($employee, $month), null === $agreement ? null : \sprintf('%s (IDCC %s)', $agreement->getTitle(), $agreement->getIdcc())), $on ?? $dossier->getDossierDate());
         $this->auditTrail->inDossier($dossier, AuditAction::PayslipValidated, $actor, \sprintf('Bulletin de %s validé (%s) : net à payer %s', $employee->getFullName(), FrenchFormat::period($month), FrenchFormat::amountInEuros($result['payslip']->totals->netPay)), ['employee' => $employee->getRegistrationNumber(), 'month' => $month->format('Y-m')]);
 
         return null;

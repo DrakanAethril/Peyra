@@ -49,3 +49,6 @@
 /infra/terraform/crash.log
 /infra/terraform/crash.*.log
 ###< peyra/terraform ###
+
+# Python bytecode of the reference scripts (tests/**/reference/*.py), never committed (review 9A.R1).
+__pycache__/

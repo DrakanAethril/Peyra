@@ -5,7 +5,8 @@
  # (PayslipPrintLines), the items not subject and the deductions, then four cases - net social, net
  # before tax, the tax withheld (its base and rate), the net paid -, the year to date and the
  # employer's cost, the mentions, and faintly at the foot the method of the absences the payslip was
- # calculated with (AbsenceMethod). Read from the frozen payslip alone; a payslip sent once prints as a
+ # calculated with (AbsenceMethod). Read from the frozen payslip alone, its collective agreement included (review
+ # 9A.R1); a payslip sent once prints as a
  # duplicata.
  #}
 {% extends 'doc/_document.html.twig' %}
@@ -33,7 +34,7 @@
                 <p class="px-doc__party-name">{{ company.name }}</p>
                 <p>{{ company.street }}{% if company.street2 %}, {{ company.street2 }}{% endif %}, {{ company.postalCode }} {{ company.city }}</p>
                 <p>SIRET {{ company.siret }}{% if company.nafCode %} · APE {{ company.nafCode }}{% endif %}</p>
-                <p>Cotisations versées à l’Urssaf · convention collective : aucune</p>
+                <p>Cotisations versées à l’Urssaf · convention collective : {{ agreement ?? 'aucune' }}</p>
             </div>
             <div>
                 <p class="px-doc__party-name">{{ employee.fullName }}</p>

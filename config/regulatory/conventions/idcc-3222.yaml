@@ -210,7 +210,7 @@ entries:
       by_category:
         workers:
           carence_days: 3            # « à partir du 4e jour habituellement travaillé » (hors AT/MP, trajet = maladie)
-          carence_counted_in: worked_days   # du lundi au vendredi ; relu au contrôle 9A.16 (08/12/2026), compté jusque-là en jours calendaires
+          carence_counted_in: worked_days   # du lundi au vendredi hors jours fériés (revue 9A.R1) ; relu au contrôle 9A.16 (08/12/2026), compté jusque-là en jours calendaires
           bands:
             - {from_years: 1, to_years: 5, periods: [{days: 45, rate: 100.00}, {days: 45, rate: 75.00}]}
             - {from_years: 5, to_years: null, periods: [{days: 90, rate: 100.00}, {days: 60, rate: 75.00}]}

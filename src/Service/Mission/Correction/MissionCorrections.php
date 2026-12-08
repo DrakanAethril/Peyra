@@ -60,6 +60,8 @@ final readonly class MissionCorrections
         $assessments = $this->assessments->findByAssignment($assignment);
         // The activities the electronic invoicing weighs on (step 6.3j2): those of P1 and P3 the mission aims at.
         $einvoicingActivities = array_values(array_filter($assignment->getMission()->getActivities(), fn (string $code): bool => \in_array($this->referential->activity($code)?->process, [BtsProcess::P1, BtsProcess::P3], true)));
+        // The activities the payroll compared weighs on (review 9A.R1): those of P4 the mission aims at.
+        $payrollActivities = array_values(array_filter($assignment->getMission()->getActivities(), fn (string $code): bool => BtsProcess::P4 === $this->referential->activity($code)?->process));
         $copies = [];
         foreach ($this->board->read($assignment, $now)->rows as $row) {
             $comparison = $this->corrections->compare($assignment, $row->dossier);
@@ -76,6 +78,12 @@ final readonly class MissionCorrections
             if (null !== $comparison && null !== $einvoicing) {
                 $level = PositioningProposal::withEInvoicing($comparison, $einvoicing);
                 foreach ($einvoicingActivities as $code) {
+                    $proposals[$code] = $level;
+                }
+            }
+            if (null !== $comparison && null !== $payroll) {
+                $level = PositioningProposal::withPayroll($comparison, $payroll);
+                foreach ($payrollActivities as $code) {
                     $proposals[$code] = $level;
                 }
             }

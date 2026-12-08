@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Agreement;
 
+use App\Service\Shared\Portal\WorkingDays;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 
 /**
  * What a proposal pays in one month, in hours (step 9A.9a): the rights are calendar days (AgreementSickPay), the salary
  * kept is the hours the employee would have worked on them. A day's hours are the contract's weekly hours over five
- * days, the week being the month's hours × 12 ÷ 52 (151,67 h → 35,00 h → 7,00 h), on Monday to Friday - the files
- * carry no working pattern, public holidays included. The absence (1210) is every working day of the arrest in the month.
+ * days, the week being the month's hours × 12 ÷ 52 (151,67 h → 35,00 h → 7,00 h), on Monday to Friday less the public
+ * holidays, all taken as days off (WorkingDays; the files carry no working pattern) - the days the month's real hours
+ * count (PayslipMonth::realHours(), review 9A.R1), so that a whole month off takes the whole salary. The absence (1210)
+ * is every working day of the arrest in the month.
  * Pure: no database, no clock.
  */
 final readonly class SickPayMonth
@@ -103,6 +106,6 @@ final readonly class SickPayMonth
 
     private static function isWorkingDay(\DateTimeImmutable $day): bool
     {
-        return (int) $day->format('N') <= 5;
+        return WorkingDays::isWorking($day);
     }
 }
