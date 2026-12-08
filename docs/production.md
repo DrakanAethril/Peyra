@@ -435,7 +435,8 @@ import`). `peyra.tfplan` peut être supprimé après l'`apply`.
 6. Installer le dossier de démonstration, Menuiserie Vasseur SARL, premier dossier modèle de la
    bibliothèque commune (une seule fois : la commande ne remplace jamais un modèle installé, et
    `deploy-prod.sh` ne la lance pas, pour qu'un modèle qu'un administrateur a supprimé ne revienne
-   pas) :
+   pas ; sur une base neuve, la remise à zéro de décembre 2026 l'a déjà installé au premier démarrage,
+   voir « Mise à jour ») :
 
    ```console
    dc exec php bin/console app:demo:install
@@ -457,6 +458,30 @@ cache, redémarre (les sessions survivent : elles sont sur un volume), joue les 
 installe les millésimes réglementaires du dépôt (`app:regulatory:sync`, ci-dessous) et vérifie
 `/health`. Avant une mise à jour qui porte des migrations, faites une sauvegarde de la
 base (ci-dessous) : on ne revient pas en arrière sur une migration jouée.
+
+### La remise à zéro de décembre 2026 (une seule fois)
+
+Décision de l'utilisateur du 2026-12-08 : Peyra était encore à l'essai sur les dossiers. Au premier
+démarrage de `php` après le déploiement qui la porte, son point d'entrée lance, **juste après les
+migrations et en production seulement** (`APP_ENV=prod` ; jamais en développement, en test ni en CI),
+`app:release:reset-dossiers` : toutes les distributions sont retirées, épreuves commencées comprises,
+avec leurs dossiers d'étudiant et de groupe, leurs points de restauration, leurs dépôts Sage, les
+missions données, leur suivi et leurs corrections ; puis les deux modèles Menuiserie Vasseur de la
+bibliothèque commune sont supprimés et réinstallés comme par `app:demo:install` (ils portent ainsi la
+convention 3222). Restent : les comptes, les classes, les années, les modèles des enseignants, leurs
+missions et leurs corrigés (une mission jouée sur l'ancien Vasseur reste, « sur un dossier modèle
+supprimé »), et le journal d'audit. Rien n'est à lancer à la main.
+
+Elle prend une à deux minutes avant que Caddy ne démarre : le contrôle de santé de `php` ne compte
+qu'après dix minutes (`start_period` de `compose.prod.yaml`), `up --wait` attend donc sans échouer.
+Faite, elle s'inscrit dans la table `release_task` et ne fait plus rien aux démarrages suivants. Un
+échec est journalisé au niveau `error` (`dc logs php`) et **n'empêche pas le site de démarrer** ; le
+démarrage suivant (`dc restart php`, ou le prochain `./deploy-prod.sh`) la reprend là où elle s'est
+arrêtée. Pour savoir où elle en est :
+
+```console
+dc exec php bin/console app:release:reset-dossiers --dry-run   # « déjà faite », ou ce qu'elle effacerait
+```
 
 ### Les millésimes réglementaires
 

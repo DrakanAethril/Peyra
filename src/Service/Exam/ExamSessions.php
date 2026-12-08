@@ -69,6 +69,7 @@ final readonly class ExamSessions
         private ExamSettlements $settlements,
         private DossierCopier $copier,
         private DossierEraser $eraser,
+        private ExamLocks $examLocks,
     ) {
     }
 
@@ -544,11 +545,12 @@ final readonly class ExamSessions
     /**
      * Deletes the session before any start (its author's gesture, the title typed): its distribution is
      * withdrawn - its dossiers deleted -, its journal goes with it, the audit trail keeps a line. Answers
-     * the sentence that refuses, or null once done.
+     * the sentence that refuses, or null once done. Inside the release reset (step 9A.P) a session that started
+     * goes too (`ExamLocks::liftedForReleaseReset()`); the actor is then the command's name.
      */
-    public function delete(ExamSession $session, string $typed, User $by): ?string
+    public function delete(ExamSession $session, string $typed, User|string $by): ?string
     {
-        if ($this->hasStarted($session)) {
+        if (!$this->examLocks->isLifted() && $this->hasStarted($session)) {
             return 'L’épreuve a commencé : elle ne se supprime plus, ni ses dossiers, ni son journal.';
         }
         if (trim($typed) !== $session->getTitle()) {
@@ -563,7 +565,14 @@ final readonly class ExamSessions
             $this->entityManager->detach($event);
         }
         foreach ($this->candidates->findBySession($session) as $candidate) {
+            // A session that started (the release reset alone deletes one) holds extensions and suspensions too.
+            foreach ($candidate->getExtensions() as $extension) {
+                $this->entityManager->detach($extension);
+            }
             $this->entityManager->detach($candidate);
+        }
+        foreach ($this->suspensions->findBy(['session' => $session]) as $suspension) {
+            $this->entityManager->detach($suspension);
         }
         $this->entityManager->detach($session->getAssignment());
         $this->entityManager->detach($session);

@@ -208,7 +208,7 @@ final readonly class DemoInstaller
         return $this->build($actor, $at, true);
     }
 
-    /** The first quarter's template (the common library's Menuiserie Vasseur that is not the year's). */
+    /** The first quarter's template (the common library's Menuiserie Vasseur under company.yaml's title). */
     public function findTemplate(): ?Dossier
     {
         return $this->findCommon(false);
@@ -219,15 +219,36 @@ final readonly class DemoInstaller
         return $this->findCommon(true);
     }
 
+    /**
+     * Every template of the common library this installer made: both, and one an installation that stopped left
+     * half made (it bears the first quarter's title until the year is complete) - the release reset of step 9A.P
+     * deletes them all before it installs both again.
+     *
+     * @return list<Dossier>
+     */
+    public function findInstalled(): array
+    {
+        $titles = [$this->quarterTitle(), self::YEAR_TITLE];
+
+        return array_values(array_filter($this->dossiers->findCommonTemplates(), static fn (Dossier $template): bool => self::DENOMINATION === $template->getCompany()->getDenomination() && \in_array($template->getLibraryTitle(), $titles, true)));
+    }
+
+    /** The common library's Menuiserie Vasseur bearing the template's title in the library (company.yaml, or the year's). */
     private function findCommon(bool $year): ?Dossier
     {
+        $title = $year ? self::YEAR_TITLE : $this->quarterTitle();
         foreach ($this->dossiers->findCommonTemplates() as $template) {
-            if (self::DENOMINATION === $template->getCompany()->getDenomination() && (self::YEAR_TITLE === $template->getLibraryTitle()) === $year) {
+            if (self::DENOMINATION === $template->getCompany()->getDenomination() && $title === $template->getLibraryTitle()) {
                 return $template;
             }
         }
 
         return null;
+    }
+
+    private function quarterTitle(): string
+    {
+        return DemoCompanyFile::read($this->directory.'/company.yaml')->library['title'];
     }
 
     private function build(string $actor, \DateTimeImmutable $at, bool $year = false): Dossier
