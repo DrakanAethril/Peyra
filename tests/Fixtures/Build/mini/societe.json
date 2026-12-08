@@ -22,7 +22,7 @@
         "title": "Lumen, janvier et février 2026",
         "description": "Boulangerie de deux salariés, TVA au réel normal mensuel, IS. Deux mois saisis, une mission sur les achats de février.",
         "level": "first",
-        "processes": ["P1", "P2"]
+        "processes": ["P1"]
     },
     "exercises": [
         {"code": "2025", "start": "2025-01-01", "end": "2025-12-31", "closed": true},
