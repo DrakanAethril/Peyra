@@ -1853,6 +1853,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   calculations (`InvoiceCalculator`, `SalesComputation`, `DepreciationPlan`, `LoanSchedule`); it returns the
   `BuildPreview` an accepted chunk carries. `tests/Fixtures/Build/vasseur-janvier/` is Vasseur's January in the format
   (`BuildVasseurJanuaryTest`); `fixtures/demo/` stays untouched.
+- **`BuildPayrollRules`** (10.4b, family 6) replays the payroll in memory through the static halves of the payroll's
+  doors (`EmployeeSheet::checkOf/hire/apply`, `PayslipBook::compute/controlsOf`, `SickPayProposals::proposeOf`,
+  `PayrollPlanInstaller::standardFor`; the services call them too): its opening debts (431/437/4421 of the last month
+  before the exercise) join the opening's derived lines, its nets the preview. **`BuildMissionRules`** (family 7)
+  rebuilds a pièce's answer key to check slipped errors with `SlippedErrors::refusal()`. Neither runs SQL.
 
 ## Cross-cutting building blocks (built at step 0.6a)
 

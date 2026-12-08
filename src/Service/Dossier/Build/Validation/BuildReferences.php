@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Service\Dossier\Build\Validation;
 
+use App\Entity\Payroll\CollectiveAgreement;
+use App\Enum\Payroll\PayrollBodyKind;
 use App\Service\Dossier\Build\Format\BuildDocument;
+use App\Service\Payroll\Plan\PayrollItemDraft;
 use App\Service\Regulatory\RegulatorySnapshot;
 
 /**
@@ -12,8 +15,9 @@ use App\Service\Regulatory\RegulatorySnapshot;
  * (the accounts a dossier receives, padded to six digits, by date of effect), the millésimes of regulatory values
  * installed, the collective agreements of the catalogue with their levels, the activities of the référentiel, the
  * rubriques of the standard plan de paie, the roots of the telephone numbers reserved for fiction, the regulatory values
- * in force on a day (`regulatoryAt`, RegulatoryReader::at(): the VAT rates, the declining coefficients) - and the state
- * of the construction: the chunks accepted (not rewound), in their order, and how many chunks it has received in all.
+ * in force on a day (`regulatoryAt`, RegulatoryReader::at(): the VAT rates, the declining coefficients, the agreements'
+ * clauses), the standard plan de paie as its file reads (`payrollPlan`) and the agreements themselves (`collectiveAgreements`,
+ * by IDCC) the payroll's engine reads (family 6) - and the state of the construction: the chunks accepted (not rewound), in their order, and how many chunks it has received in all.
  * BuildReferencesReader builds it from the database and the files; a test builds it by hand.
  */
 final readonly class BuildReferences
@@ -27,6 +31,8 @@ final readonly class BuildReferences
      * @param list<string>                                                   $phoneRoots six digits each, « 019900 »
      * @param \Closure(\DateTimeImmutable): RegulatorySnapshot               $regulatoryAt
      * @param list<BuildDocument>                                            $accepted
+     * @param ?array{bodies: array<string, string>, items: list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}>} $payrollPlan PayrollPlanFile::readStandard()
+     * @param array<array-key, CollectiveAgreement>                          $collectiveAgreements by IDCC
      */
     public function __construct(
         public array $charts,
@@ -38,6 +44,8 @@ final readonly class BuildReferences
         public \Closure $regulatoryAt,
         public array $accepted = [],
         public int $received = 0,
+        public ?array $payrollPlan = null,
+        public array $collectiveAgreements = [],
     ) {
     }
 
@@ -48,7 +56,7 @@ final readonly class BuildReferences
      */
     public function withConstruction(array $accepted, int $received): self
     {
-        return new self($this->charts, $this->millesimes, $this->agreements, $this->activities, $this->payrollItems, $this->phoneRoots, $this->regulatoryAt, $accepted, $received);
+        return new self($this->charts, $this->millesimes, $this->agreements, $this->activities, $this->payrollItems, $this->phoneRoots, $this->regulatoryAt, $accepted, $received, $this->payrollPlan, $this->collectiveAgreements);
     }
 
     /**

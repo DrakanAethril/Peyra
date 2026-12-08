@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Employee;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
+use App\Entity\Payroll\CollectiveAgreement;
 use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\EmploymentTerms;
 use App\Enum\Audit\AuditAction;
@@ -21,6 +22,7 @@ use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Payroll\Exit\ExitRules;
 use App\Service\Payroll\Payslip\ValidatedPayslipLocks;
 use App\Service\Regulatory\RegulatoryReader;
+use App\Service\Regulatory\RegulatorySnapshot;
 use App\Service\Shared\FrenchFormat;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -70,23 +72,41 @@ final readonly class EmployeeSheet
      */
     public function check(EmployeeDraft $draft, Dossier $dossier, ?Employee $employee = null, bool $hiringFields = false, bool $agreementFaults = true): ?EmployeeFields
     {
-        $first = null === $employee ? null : $employee->getTerms()[0];
-        if (null === $employee || ($first?->getEffectiveFrom()->format('Y-m-d') === $draft->termsFrom)) {
-            // The first terms: they start on the day of hire, wherever it moves.
-            $draft->termsFrom = $draft->hiredOn;
-        }
-        $fields = EmployeeRules::check(
+        $establishment = $this->establishments->findOfDossier($dossier);
+
+        return self::checkOf(
             $draft,
-            $this->establishments->findOfDossier($dossier)?->getMonthlyHours(),
+            $employee,
+            $establishment?->getMonthlyHours(),
+            $establishment?->getAgreement(),
+            $this->regulatory->at(...),
             function (string $number) use ($dossier, $employee): ?string {
                 $holder = $this->employees->findOneByNumber($dossier, $number);
 
                 return null === $holder || $holder === $employee ? null : $holder->getFullName();
             },
             $hiringFields,
-            $this->establishments->findOfDossier($dossier)?->getAgreement(),
+            $agreementFaults,
         );
-        if (null !== $fields && $agreementFaults && null !== ($fault = $this->trialPeriodFault($dossier, $fields->agreementLevel, $fields->trialPeriod, $fields->contractType, $fields->hiredOn))) {
+    }
+
+    /**
+     * check() on what it reads from the dossier, given (the validator of a dossier built with Claude plays it on employees
+     * in memory, step 10.4b): the establishment's collective hours and agreement, the regulatory values of a day, and who
+     * already holds a registration number (its name, null when nobody else does).
+     *
+     * @param \Closure(\DateTimeImmutable): RegulatorySnapshot $regulatoryAt
+     * @param callable(string): ?string                       $numberHolder
+     */
+    public static function checkOf(EmployeeDraft $draft, ?Employee $employee, ?string $collectiveHours, ?CollectiveAgreement $agreement, \Closure $regulatoryAt, callable $numberHolder, bool $hiringFields = false, bool $agreementFaults = true): ?EmployeeFields
+    {
+        $first = null === $employee ? null : $employee->getTerms()[0];
+        if (null === $employee || ($first?->getEffectiveFrom()->format('Y-m-d') === $draft->termsFrom)) {
+            // The first terms: they start on the day of hire, wherever it moves.
+            $draft->termsFrom = $draft->hiredOn;
+        }
+        $fields = EmployeeRules::check($draft, $collectiveHours, $numberHolder, $hiringFields, $agreement);
+        if (null !== $fields && $agreementFaults && null !== ($fault = self::trialPeriodFaultOf($agreement, $regulatoryAt, $fields->agreementLevel, $fields->trialPeriod, $fields->contractType, $fields->hiredOn))) {
             $draft->errors['trialPeriod'] = $fault;
 
             return null;
@@ -102,7 +122,7 @@ final readonly class EmployeeSheet
             }
         }
 
-        return $this->keepsTheExit($draft, $employee, $fields) ? $fields : null;
+        return self::keepsTheExit($draft, $employee, $fields) ? $fields : null;
     }
 
     /**
@@ -111,12 +131,17 @@ final readonly class EmployeeSheet
      */
     private function trialPeriodFault(Dossier $dossier, ?string $level, ?string $trialPeriod, ContractType $contractType, \DateTimeImmutable $hiredOn): ?string
     {
-        $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
+        return self::trialPeriodFaultOf($this->establishments->findOfDossier($dossier)?->getAgreement(), $this->regulatory->at(...), $level, $trialPeriod, $contractType, $hiredOn);
+    }
+
+    /** @param \Closure(\DateTimeImmutable): RegulatorySnapshot $regulatoryAt */
+    private static function trialPeriodFaultOf(?CollectiveAgreement $agreement, \Closure $regulatoryAt, ?string $level, ?string $trialPeriod, ContractType $contractType, \DateTimeImmutable $hiredOn): ?string
+    {
         $category = null === $agreement ? null : AgreementLevelChoices::categoryOf($agreement, $level);
         if (null === $agreement || null === $category || null === $trialPeriod || ContractType::Permanent !== $contractType) {
             return null;
         }
-        $clause = AgreementTerms::at($agreement, $this->regulatory->at($hiredOn))->trialPeriod();
+        $clause = AgreementTerms::at($agreement, $regulatoryAt($hiredOn))->trialPeriod();
 
         return null === $clause ? null : AgreementTrialPeriod::fault($clause, $category->code, $category->label, $trialPeriod, $hiredOn);
     }
@@ -153,7 +178,7 @@ final readonly class EmployeeSheet
     }
 
     /** An exit recorded (step 4.2c) must still hold with the contract as changed: ExitRules read again over it. */
-    private function keepsTheExit(EmployeeDraft $draft, Employee $employee, EmployeeFields $fields): bool
+    private static function keepsTheExit(EmployeeDraft $draft, Employee $employee, EmployeeFields $fields): bool
     {
         $exitOn = $employee->getExitOn();
         if (null === $exitOn) {
@@ -177,10 +202,9 @@ final readonly class EmployeeSheet
 
     public function create(Dossier $dossier, EmployeeFields $fields, User|string $by): Employee
     {
-        $employee = new Employee($dossier, $fields->registrationNumber, $fields->lastName, $fields->firstName, $fields->sex, $fields->birthDate, $fields->contractType, $fields->hiredOn);
-        self::write($employee, $fields);
+        $employee = self::hire($dossier, $fields);
         $this->entityManager->persist($employee);
-        $this->entityManager->persist(new EmploymentTerms($employee, $fields->hiredOn, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel));
+        $this->entityManager->persist($employee->getTerms()[0]);
         $this->auditTrail->inDossier(
             $dossier,
             AuditAction::EmployeeCreated,
@@ -192,27 +216,25 @@ final readonly class EmployeeSheet
         return $employee;
     }
 
+    /** The employee these fields make, with their first terms, in memory: create() persists them. */
+    public static function hire(Dossier $dossier, EmployeeFields $fields): Employee
+    {
+        $employee = new Employee($dossier, $fields->registrationNumber, $fields->lastName, $fields->firstName, $fields->sex, $fields->birthDate, $fields->contractType, $fields->hiredOn);
+        self::write($employee, $fields);
+        new EmploymentTerms($employee, $fields->hiredOn, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel);
+
+        return $employee;
+    }
+
     /** False when nothing changed (nothing is written). */
     public function update(Employee $employee, EmployeeFields $fields, User|string $by): bool
     {
         $before = self::snapshot($employee);
-        $first = $employee->getTerms()[0];
-        $movedHire = $fields->hiredOn != $employee->getHiredOn();
-        self::write($employee, $fields);
-        if ($movedHire) {
-            $first->startOn($fields->hiredOn);
+        [$created, $termsNote] = self::apply($employee, $fields);
+        if (null !== $created) {
+            $this->entityManager->persist($created);
         }
         $changed = array_keys(array_diff_assoc(self::snapshot($employee), $before));
-
-        $terms = $employee->termsStartingOn($fields->termsFrom);
-        $termsNote = null;
-        if (null === $terms) {
-            $this->entityManager->persist(new EmploymentTerms($employee, $fields->termsFrom, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel));
-            $termsNote = \sprintf('nouvelles conditions à compter du %s', FrenchFormat::date($fields->termsFrom));
-        } elseif (self::termsDiffer($terms, $fields)) {
-            $terms->describe($fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel);
-            $termsNote = \sprintf('conditions du %s corrigées', FrenchFormat::date($fields->termsFrom));
-        }
         if ([] === $changed && null === $termsNote) {
             return false;
         }
@@ -225,6 +247,35 @@ final readonly class EmployeeSheet
         );
 
         return true;
+    }
+
+    /**
+     * These fields written on the employee in memory: the civil status and the contract, the day of hire moving the first
+     * terms, and the terms of that day corrected or a new row started there (to persist: update() does).
+     *
+     * @return array{0: ?EmploymentTerms, 1: ?string} the terms created, and what happened to the terms, in French
+     */
+    public static function apply(Employee $employee, EmployeeFields $fields): array
+    {
+        $first = $employee->getTerms()[0];
+        $movedHire = $fields->hiredOn != $employee->getHiredOn();
+        self::write($employee, $fields);
+        if ($movedHire) {
+            $first->startOn($fields->hiredOn);
+        }
+        $terms = $employee->termsStartingOn($fields->termsFrom);
+        if (null === $terms) {
+            $created = new EmploymentTerms($employee, $fields->termsFrom, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel);
+
+            return [$created, \sprintf('nouvelles conditions à compter du %s', FrenchFormat::date($fields->termsFrom))];
+        }
+        if (self::termsDiffer($terms, $fields)) {
+            $terms->describe($fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel);
+
+            return [null, \sprintf('conditions du %s corrigées', FrenchFormat::date($fields->termsFrom))];
+        }
+
+        return [null, null];
     }
 
     /** Why these terms may not be deleted, or null when they may: the first ones start the contract, and a validated payslip keeps those it read (step 4.4c). */

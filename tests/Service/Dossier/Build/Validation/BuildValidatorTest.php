@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Service\Dossier\Build\Validation;
 
 use App\Enum\Dossier\BuildRefusalCode;
+use App\Enum\Payroll\ContractType;
+use App\Enum\Payroll\PayrollBodyKind;
 use App\Service\Document\Generator\InvoiceCalculator;
 use App\Service\Document\Generator\InvoiceLine;
 use App\Service\Document\Generator\InvoiceOperation;
@@ -15,8 +17,17 @@ use App\Service\Dossier\Build\Validation\BuildReferences;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
 use App\Service\Dossier\Build\Validation\BuildRefusal;
 use App\Service\Dossier\Build\Validation\BuildValidator;
+use App\Service\Payroll\Engine\PayslipCalculator;
+use App\Service\Payroll\Engine\PayslipEmployee;
+use App\Service\Payroll\Engine\PayslipEstablishment;
+use App\Service\Payroll\Engine\PayslipInput;
+use App\Service\Payroll\Engine\PayslipVariables;
+use App\Service\Payroll\Engine\PayslipYearToDate;
+use App\Service\Payroll\Plan\PayrollItemDraft;
+use App\Service\Payroll\Plan\PayrollPlanFile;
 use App\Service\Regulatory\RegulatorySnapshot;
 use App\Service\Shared\Money;
+use App\Tests\Service\Payroll\Engine\StandardPlanFixture;
 use App\Tests\Service\Tax\Vat\VatFixture;
 use Brick\Math\BigDecimal;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -30,7 +41,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class BuildValidatorTest extends TestCase
 {
-    use VatFixture;
+    use StandardPlanFixture, VatFixture {
+        VatFixture::regulatoryOn insteadof StandardPlanFixture;
+    }
 
     private const string MINI = __DIR__.'/../../../../Fixtures/Build/mini/';
 
@@ -61,9 +74,36 @@ final class BuildValidatorTest extends TestCase
             ['account' => '3', 'label' => 'Stocks', 'debit' => '185.00', 'credit' => '0.00'],
             ['account' => '411000', 'label' => 'Facture F25-0042', 'debit' => '480.00', 'credit' => '0.00'],
             ['account' => '120000', 'label' => 'Résultat de l’exercice précédent', 'debit' => '0.00', 'credit' => '13600.00'],
+            ['account' => '431000', 'label' => 'Paie de décembre 2025', 'debit' => '0.00', 'credit' => '952.04'],
+            ['account' => '437100', 'label' => 'Paie de décembre 2025', 'debit' => '0.00', 'credit' => '204.49'],
+            ['account' => '442100', 'label' => 'Paie de décembre 2025', 'debit' => '0.00', 'credit' => '57.73'],
         ], $preview['derived']);
-        // 18 500 + 150 - 11 000 on the lines, 24 000 - 6 800 + 185 + 480 - 13 600 derived: 11 915 carried to the credit.
-        self::assertSame(['account' => '110000', 'debit' => '0.00', 'credit' => '11915.00'], $preview['balancing']);
+        // 18 500 + 150 - 11 000 on the lines, 24 000 - 6 800 + 185 + 480 - 13 600 derived, less the social debts of
+        // December 952,04 + 204,49 + 57,73 = 1 214,26: 11 915,00 - 1 214,26 = 10 700,74 carried to the credit.
+        self::assertSame(['account' => '110000', 'debit' => '0.00', 'credit' => '10700.74'], $preview['balancing']);
+    }
+
+    /**
+     * The payroll of the opening played by the payroll's engine itself: the December 2025 payslips of S001 and S002
+     * computed directly (PayslipCalculator, the standard plan without agreement, `mini`'s establishment), whose nets the
+     * preview shows and whose contributions and withholding the opening owes at 31/12 - 431 and 437 the contributions of
+     * both sides, 4421 the withholding (December's salaries are paid in December, 421 owes nothing).
+     */
+    public function testTheOpeningOwesTheContributionsOfItsLastMonthOfPay(): void
+    {
+        $preview = self::preview('ouverture');
+        $input = static fn (PayslipEmployee $employee): PayslipInput => new PayslipInput($employee, new PayslipVariables(), self::regulatoryOn('2025-12-31'), self::standardPlan(), new PayslipEstablishment('2', '1.5', null, '151.67'), PayslipYearToDate::none());
+        $marc = PayslipCalculator::calculate($input(new PayslipEmployee('Marc Fournil', false, ContractType::Permanent, '151.67', Money::euros('2200.00'), BigDecimal::of('3.2'), new \DateTimeImmutable('2019-09-02'))));
+        $lea = PayslipCalculator::calculate($input(new PayslipEmployee('Léa Comptoir', false, ContractType::Permanent, '104', Money::euros('1250.00'), BigDecimal::of('0'), new \DateTimeImmutable('2024-02-01'))));
+
+        self::assertSame([
+            ['path' => 'payroll_months[0].elements.S001', 'month' => '2025-12', 'number' => 'S001', 'name' => 'Marc Fournil', 'gross' => '2200.00', 'net_pay' => (string) $marc->totals->netPay->toDecimal()],
+            ['path' => 'payroll_months[0].elements.S002', 'month' => '2025-12', 'number' => 'S002', 'name' => 'Léa Comptoir', 'gross' => '1250.00', 'net_pay' => (string) $lea->totals->netPay->toDecimal()],
+        ], $preview->toArray()['payslips']);
+        $contributions = Money::sum([$marc->totals->employeeContributions, $marc->totals->employerContributions, $lea->totals->employeeContributions, $lea->totals->employerContributions]);
+        self::assertSame((string) $contributions->toDecimal(), (string) ($preview->derivedBalance('431000') ?? Money::zero())->plus($preview->derivedBalance('437100') ?? Money::zero())->negated()->toDecimal());
+        self::assertSame((string) $marc->totals->withholdingTax->plus($lea->totals->withholdingTax)->toDecimal(), (string) $preview->derivedBalance('442100')?->negated()->toDecimal());
+        self::assertNull($preview->derivedBalance('421000'));
     }
 
     public function testThePreviewOfTheOperations(): void
@@ -190,17 +230,46 @@ final class BuildValidatorTest extends TestCase
 
             return self::set($d, ['operations', 0, 'lines', 0], $line);
         }, 'operations[0].lines[0].designation'];
+
+        yield 'payroll.settings' => [BuildRefusalCode::PayrollSettings, 'ouverture', static fn (array $d): array => self::set($d, ['payroll', 'establishment', 'monthly_hours'], '400'), 'payroll.establishment.monthly_hours'];
+        yield 'payroll.employee' => [BuildRefusalCode::PayrollEmployee, 'ouverture', static fn (array $d): array => self::set($d, ['employees', 1, 'terms', 0, 'hours'], '200'), 'employees[1].terms[0].hours'];
+        yield 'payroll.exit' => [BuildRefusalCode::PayrollExit, 'paie-2026-02', static fn (array $d): array => self::set($d, ['exits'], [['number' => 'S002', 'reason' => 'fixed_term_end', 'exit_on' => '2026-02-27']]), 'exits[0].reason'];
+        // S002 left on 31/01/2026: February pays her no day.
+        yield 'payroll.not_employed' => [BuildRefusalCode::NotEmployed, 'paie-2026-02', static function (array $d): array {
+            unset($d['terms']);
+
+            return $d;
+        }, 'months[0].elements.S002', null, null, ['paie-2026-01' => static fn (array $d): array => self::set($d, ['exits'], [['number' => 'S002', 'reason' => 'resignation', 'notified_on' => '2026-01-05', 'exit_on' => '2026-01-31']])]];
+        yield 'payroll.card' => [BuildRefusalCode::PayrollCard, 'paie-2026-01', static fn (array $d): array => self::set($d, ['months', 0, 'elements', 'S002', 'quantity'], ['1000' => '4']), 'months[0].elements.S002.quantity.1000'];
+        // 30 days of unpaid absence in a February of 28: the card's rule (0 to 31) lets it through, the engine does not.
+        yield 'payroll.calculation' => [BuildRefusalCode::PayrollCalculation, 'paie-2026-02', static fn (array $d): array => self::set($d, ['months', 0, 'elements', 'S001', 'unpaid_days'], '30'), 'months[0].elements.S001'];
+        // 900,00 € for 104 hours: 8,65 € an hour, under the SMIC of February 2026.
+        yield 'payroll.controls' => [BuildRefusalCode::PayrollControls, 'paie-2026-02', static fn (array $d): array => self::set($d, ['terms', 0, 'salary'], '900.00'), 'months[0].elements.S002'];
+        yield 'payroll.intended_fault' => [BuildRefusalCode::PayrollIntendedFault, 'paie-2026-01', static fn (array $d): array => self::set($d, ['months', 0, 'elements', 'S001', 'intended_fault'], 'mars'), 'months[0].elements.S001.intended_fault'];
+
+        $mission = static fn (array $d, array $path, mixed $value): array => self::set($d, ['missions', 0, ...$path], $value);
+        yield 'mission.date' => [BuildRefusalCode::MissionDate, 'missions', static fn (array $d): array => $mission($d, ['date'], '2026-02-27'), 'missions[0].date'];
+        yield 'mission.piece_date' => [BuildRefusalCode::MissionPieceDate, 'missions', static fn (array $d): array => $mission($d, ['pieces', 1, 'date'], '2026-02-20'), 'missions[0].pieces[1].date'];
+        yield 'mission.task_duplicate' => [BuildRefusalCode::TaskDuplicate, 'missions', static fn (array $d): array => $mission($d, ['tasks', 1, 'key'], 'enregistrement'), 'missions[0].tasks[1].key'];
+        yield 'mission.gesture' => [BuildRefusalCode::MissionGesture, 'missions', static fn (array $d): array => $mission($d, ['answer'], [['gesture' => 'close'], ...$d['missions'][0]['answer']]), 'missions[0].answer[0]'];
+        // The right account of the expense line is the answer's, 601100: an error must differ from it.
+        yield 'mission.error_target' => [BuildRefusalCode::ErrorTarget, 'missions', static fn (array $d): array => $mission($d, ['pieces', 0, 'errors', 0, 'wrong'], '601100'), 'missions[0].pieces[0].errors[0]'];
+        yield 'mission.marker' => [BuildRefusalCode::Marker, 'missions', static fn (array $d): array => $mission($d, ['statement'], 'Réglez la facture {{achat:F0001:MV-26-9999:ttc}}.'), 'missions[0].statement'];
+        yield 'mission.query' => [BuildRefusalCode::MissionQuery, 'missions', static fn (array $d): array => $mission($d, ['tasks', 2], ['key' => 'requete', 'title' => 'Interroger la base', 'instruction' => 'Listez les factures du mois.', 'check' => 'query']), 'missions[0].tasks[2]'];
+        // A card of February left wrong (under the SMIC) for a mission no chunk `missions` carries.
+        yield 'mission.intended_fault' => [BuildRefusalCode::IntendedFaultUnknown, 'missions', $same, 'missions', null, null, ['paie-2026-02' => static fn (array $d): array => self::set(self::set($d, ['terms', 0, 'salary'], '900.00'), ['months', 0, 'elements', 'S002', 'intended_fault'], 'smic')]];
     }
 
     /**
      * @param \Closure(array<array-key, mixed>): array<array-key, mixed> $change
-     * @param ?list<string>                                                $before the chunks accepted, by default those before it
+     * @param ?list<string>                                                $before  the chunks accepted, by default those before it
+     * @param array<string, \Closure(array<array-key, mixed>): array<array-key, mixed>> $changed an accepted chunk changed, by its file
      */
     #[DataProvider('refusals')]
-    public function testEachCodeIsRefused(BuildRefusalCode $code, string $file, \Closure $change, string $path, ?array $before = null, ?int $received = null): void
+    public function testEachCodeIsRefused(BuildRefusalCode $code, string $file, \Closure $change, string $path, ?array $before = null, ?int $received = null, array $changed = []): void
     {
         $before ??= \array_slice(self::ORDER, 0, (int) array_search($file, self::ORDER, true));
-        $accepted = self::accepted($before);
+        $accepted = array_map(static fn (string $chunk): BuildDocument => isset($changed[$chunk]) ? BuildDocumentReader::fromData($changed[$chunk](self::data($chunk))) : BuildDocumentReader::read(self::text($chunk)), $before);
         $document = $change(self::data($file));
 
         $result = (new BuildValidator())->validate($document, self::references()->withConstruction($accepted, $received ?? \count($accepted)));
@@ -213,7 +282,7 @@ final class BuildValidatorTest extends TestCase
         self::assertNotSame('', $refusal->fix);
     }
 
-    public function testEveryCodeOfFamiliesTwoToFiveHasItsCase(): void
+    public function testEveryCodeOfFamiliesTwoToSevenHasItsCase(): void
     {
         $codes = array_values(array_filter(array_map(static fn (BuildRefusalCode $code): string => $code->value, BuildRefusalCode::cases()), static fn (string $code): bool => !str_starts_with($code, 'shape.')));
 
@@ -275,7 +344,17 @@ final class BuildValidatorTest extends TestCase
             ['1000', '3000'],
             BuildReferencesReader::phoneRoots(__DIR__.'/../../../../../config/build/fiction.yaml'),
             self::regulatoryAt(...),
+            payrollPlan: self::plan(),
         );
+    }
+
+    /** @return array{bodies: array<string, string>, items: list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}>} the standard plan de paie, read once */
+    private static function plan(): array
+    {
+        /** @var ?array{bodies: array<string, string>, items: list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}>} $plan */
+        static $plan = null;
+
+        return $plan ??= PayrollPlanFile::readStandard(__DIR__.'/../../../../../fixtures/payroll/standard-plan.yaml');
     }
 
     /** The regulatory values of the repository's millésimes, read once per day. */

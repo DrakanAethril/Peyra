@@ -3,30 +3,31 @@
     "chunk": "missions",
     "missions": [
         {
-            "key": "fevrier",
-            "title": "Fin février, les factures de la minoterie",
-            "statement": "Nous sommes le 28/02/2026. Deux factures de la Minoterie du Val (fictive) attendent dans la boîte de réception ; l'une est arrivée deux fois. Contrôlez chaque pièce, écartez le doublon, puis enregistrez la facture.",
-            "date": "2026-02-28",
+            "key": "mars",
+            "title": "Début mars, les factures de la minoterie",
+            "statement": "Nous sommes le 06/03/2026. Deux factures de la Minoterie du Val (fictive) attendent dans la boîte de réception, dont la {{achat:F0001:MV-26-0031:ttc}} € arrivée deux fois. Contrôlez chaque pièce, écartez le doublon, puis enregistrez les factures.",
+            "date": "2026-03-06",
             "due_days": 7,
             "level": "warnings",
             "behaviour": "propose",
             "modules": ["documents", "purchases", "accounting"],
             "activities": ["A1.2"],
             "tasks": [
-                {"key": "enregistrement", "title": "Enregistrer la facture", "instruction": "Validez ou corrigez l'écriture proposée, puis enregistrez-la.", "check": "pieces"},
+                {"key": "enregistrement", "title": "Enregistrer les factures", "instruction": "Validez ou corrigez chaque écriture proposée, puis enregistrez-la.", "check": "pieces"},
                 {"key": "doublon", "title": "Écarter le doublon", "instruction": "Écartez la pièce arrivée deux fois avec l'anomalie « Doublon ».", "check": "declared"}
             ],
             "pieces": [
-                {"supplier": "F0001", "number": "MV-26-0031", "date": "2026-02-24", "due": "2026-03-31",
+                {"supplier": "F0001", "number": "MV-26-0031", "date": "2026-03-02", "due": "2026-03-31", "faults": ["duplicate"],
                  "lines": [{"designation": "Farine T65, sac de 25 kg", "unit": "sac", "quantity": "12.5", "price": "19.24", "rate": "5.5"}],
                  "errors": [{"target": "line.0.account", "place": "proposal", "wrong": "607000"}]},
-                {"supplier": "F0001", "number": "MV-26-0031", "date": "2026-02-24", "faults": ["duplicate"],
-                 "lines": [{"designation": "Farine T65, sac de 25 kg", "unit": "sac", "quantity": "12.5", "price": "19.24", "rate": "5.5"}]}
+                {"supplier": "F0001", "number": "MV-26-0034", "date": "2026-03-05", "due": "2026-04-30",
+                 "lines": [{"designation": "Farine de seigle, sac de 25 kg", "unit": "sac", "quantity": "4", "price": "23.10", "rate": "5.5"}]}
             ],
             "answer": [
                 {"gesture": "process_pieces", "pieces": [
                     {"supplier": "F0001", "number": "MV-26-0031", "accounts": ["601100"]},
-                    {"supplier": "F0001", "number": "MV-26-0031", "set_aside": true}
+                    {"supplier": "F0001", "number": "MV-26-0031", "set_aside": true},
+                    {"supplier": "F0001", "number": "MV-26-0034", "accounts": ["601100"]}
                 ]}
             ]
         }

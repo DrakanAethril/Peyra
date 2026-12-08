@@ -18,7 +18,8 @@ use Symfony\Component\Yaml\Yaml;
  * Builds BuildReferences from what Peyra has installed, read by the same readers as the screens: the reference charts
  * (the accounts a dossier receives, padded to six digits), the millésimes of regulatory values, the collective
  * agreements and their levels, the référentiel's activities, the standard plan de paie, the telephone ranges the
- * ARCEP reserves for fiction (`config/build/fiction.yaml`), and the regulatory values of a day, read once per day.
+ * ARCEP reserves for fiction (`config/build/fiction.yaml`), and the regulatory values of a day, read once per day. The
+ * agreements are entities read from the database, never written: the payroll's engine reads them as they are.
  */
 final readonly class BuildReferencesReader
 {
@@ -46,15 +47,18 @@ final readonly class BuildReferencesReader
             $charts[] = ['from' => $chart->appliesFrom, 'accounts' => $accounts];
         }
         $agreements = [];
+        $collectiveAgreements = [];
         foreach ($this->agreements->findAllByIdcc() as $agreement) {
             $agreements[$agreement->getIdcc()] = $agreement->getLevelCodes();
+            $collectiveAgreements[$agreement->getIdcc()] = $agreement;
         }
         $activities = [];
         foreach ($this->referential->activities() as $activity) {
             $activities[] = $activity->code;
         }
+        $plan = PayrollPlanFile::readStandard($this->payrollPlan);
         $items = [];
-        foreach (PayrollPlanFile::readStandard($this->payrollPlan)['items'] as $item) {
+        foreach ($plan['items'] as $item) {
             $items[] = $item['draft']->code;
         }
 
@@ -63,7 +67,7 @@ final readonly class BuildReferencesReader
             return $snapshots[$day->format('Y-m-d')] ??= $this->regulatory->at($day);
         };
 
-        return new BuildReferences($charts, $this->regulatoryValues->installedMillesimes(), $agreements, $activities, $items, self::phoneRoots($this->fiction), $regulatoryAt);
+        return new BuildReferences($charts, $this->regulatoryValues->installedMillesimes(), $agreements, $activities, $items, self::phoneRoots($this->fiction), $regulatoryAt, payrollPlan: $plan, collectiveAgreements: $collectiveAgreements);
     }
 
     /**

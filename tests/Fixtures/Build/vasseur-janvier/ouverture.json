@@ -609,6 +609,359 @@
             "pattern": "LBE-{AAAA}-{MM}"
         }
     ],
+    "payroll": {
+        "agreement": "3222",
+        "establishment": {
+            "headcount": "8.69",
+            "work_accident_rate": "2.1",
+            "monthly_hours": "151.67"
+        },
+        "bodies": [
+            {
+                "kind": "urssaf",
+                "name": "Urssaf Rhône-Alpes (simulée)",
+                "reference": "FICTIF-URSSAF-0142"
+            },
+            {
+                "kind": "retirement",
+                "name": "Caisse de retraite Loire-Forez (fictive)",
+                "reference": "FICTIF-RC-0142",
+                "account": "437100"
+            },
+            {
+                "kind": "provident",
+                "name": "Prévoyance Forez Mutuelle (fictive)",
+                "reference": "FICTIF-PREV-0142",
+                "account": "437300"
+            },
+            {
+                "kind": "health",
+                "name": "Mutuelle des Monts du Forez (fictive)",
+                "reference": "FICTIF-SANTE-0142",
+                "account": "437200"
+            }
+        ]
+    },
+    "employees": [
+        {
+            "number": "S001",
+            "last_name": "Vasseur",
+            "first_name": "Paul",
+            "sex": "M",
+            "birth_date": "1988-02-11",
+            "nir": "188024214705200",
+            "street": "3 rue du Moulin",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "withholding_rate": "9.9",
+            "contract": {
+                "type": "permanent",
+                "hired_on": "2012-09-03"
+            },
+            "terms": [
+                {
+                    "from": "2012-09-03",
+                    "job": "Chef d’atelier",
+                    "classification": "Cadre, position interne C1",
+                    "status": "executive",
+                    "time": "full_time",
+                    "salary": "4650.00"
+                }
+            ]
+        },
+        {
+            "number": "S002",
+            "last_name": "Bonnet",
+            "first_name": "Claire",
+            "sex": "F",
+            "birth_date": "1979-06-30",
+            "nir": "279064221803100",
+            "street": "26 rue Fictive",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "withholding_rate": "4.1",
+            "contract": {
+                "type": "permanent",
+                "hired_on": "2010-01-04"
+            },
+            "terms": [
+                {
+                    "from": "2010-01-04",
+                    "job": "Assistante de gestion",
+                    "classification": "Employée administrative qualifiée (ETAM), niveau interne E3",
+                    "status": "non_executive",
+                    "time": "full_time",
+                    "salary": "2350.00"
+                }
+            ]
+        },
+        {
+            "number": "S003",
+            "last_name": "Lefèvre",
+            "first_name": "Thomas",
+            "sex": "M",
+            "birth_date": "1994-04-17",
+            "nir": "194044214711800",
+            "street": "4 allée Fictive",
+            "postal_code": "42600",
+            "city": "Savigneux",
+            "withholding_rate": "3.5",
+            "contract": {
+                "type": "permanent",
+                "hired_on": "2022-12-01"
+            },
+            "terms": [
+                {
+                    "from": "2022-12-01",
+                    "job": "Menuisier poseur",
+                    "classification": "Ouvrier qualifié, niveau interne O3",
+                    "status": "non_executive",
+                    "time": "full_time",
+                    "salary": "2400.00"
+                }
+            ]
+        },
+        {
+            "number": "S004",
+            "last_name": "Marchand",
+            "first_name": "Hugo",
+            "sex": "M",
+            "birth_date": "2008-03-12",
+            "nir": "108034220706400",
+            "street": "15 rue Fictive",
+            "postal_code": "42610",
+            "city": "Saint-Romain-le-Puy",
+            "withholding_rate": "0",
+            "contract": {
+                "type": "apprenticeship",
+                "hired_on": "2025-09-01",
+                "ends_on": "2027-08-31",
+                "diploma": "CAP menuisier fabricant",
+                "training_centre": "CFA du bâtiment de la Loire (fictif)"
+            },
+            "terms": [
+                {
+                    "from": "2025-09-01",
+                    "job": "Apprenti menuisier fabricant",
+                    "classification": "Apprenti",
+                    "status": "non_executive",
+                    "time": "full_time",
+                    "salary": "486.49"
+                }
+            ]
+        },
+        {
+            "number": "S005",
+            "last_name": "Roche",
+            "first_name": "Julien",
+            "sex": "M",
+            "birth_date": "1990-09-05",
+            "nir": "190094214723300",
+            "street": "2 impasse Fictive",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "withholding_rate": "2.9",
+            "contract": {
+                "type": "permanent",
+                "hired_on": "2015-03-02"
+            },
+            "terms": [
+                {
+                    "from": "2015-03-02",
+                    "job": "Menuisier d’atelier qualifié",
+                    "classification": "Ouvrier hautement qualifié, niveau interne O4",
+                    "status": "non_executive",
+                    "time": "full_time",
+                    "salary": "2250.00"
+                }
+            ]
+        },
+        {
+            "number": "S006",
+            "last_name": "Brun",
+            "first_name": "Kevin",
+            "sex": "M",
+            "birth_date": "1999-11-20",
+            "nir": "199114214730900",
+            "street": "30 rue Fictive",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "withholding_rate": "0",
+            "contract": {
+                "type": "permanent",
+                "hired_on": "2024-03-04"
+            },
+            "terms": [
+                {
+                    "from": "2024-03-04",
+                    "job": "Menuisier d’atelier",
+                    "classification": "Ouvrier, niveau interne O2",
+                    "status": "non_executive",
+                    "time": "full_time",
+                    "salary": "1801.80"
+                }
+            ]
+        },
+        {
+            "number": "S007",
+            "last_name": "Gauthier",
+            "first_name": "Sandrine",
+            "sex": "F",
+            "birth_date": "1972-01-08",
+            "nir": "272014214707700",
+            "street": "8 rue Fictive",
+            "postal_code": "42600",
+            "city": "Champdieu",
+            "withholding_rate": "1.3",
+            "contract": {
+                "type": "permanent",
+                "hired_on": "2018-05-14"
+            },
+            "terms": [
+                {
+                    "from": "2018-05-14",
+                    "job": "Secrétaire commerciale",
+                    "classification": "Employée, niveau interne E2",
+                    "status": "non_executive",
+                    "time": "part_time",
+                    "hours": "104",
+                    "salary": "1476.80"
+                }
+            ]
+        },
+        {
+            "number": "S008",
+            "last_name": "Benali",
+            "first_name": "Mehdi",
+            "sex": "M",
+            "birth_date": "1992-07-25",
+            "nir": "192076912314500",
+            "street": "12 rue Fictive",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "withholding_rate": "5.3",
+            "contract": {
+                "type": "permanent",
+                "hired_on": "2019-04-01"
+            },
+            "terms": [
+                {
+                    "from": "2019-04-01",
+                    "job": "Menuisier poseur",
+                    "classification": "Ouvrier qualifié, niveau interne O3",
+                    "status": "non_executive",
+                    "time": "full_time",
+                    "salary": "2150.00"
+                }
+            ]
+        },
+        {
+            "number": "S009",
+            "last_name": "Fournier",
+            "first_name": "Damien",
+            "sex": "M",
+            "birth_date": "1985-12-03",
+            "nir": "185124214728800",
+            "street": "5 chemin Fictif",
+            "postal_code": "42600",
+            "city": "Lézigneux",
+            "withholding_rate": "0.5",
+            "contract": {
+                "type": "permanent",
+                "hired_on": "2021-10-11"
+            },
+            "terms": [
+                {
+                    "from": "2021-10-11",
+                    "job": "Aide-menuisier",
+                    "classification": "Ouvrier, niveau interne O1",
+                    "status": "non_executive",
+                    "time": "full_time",
+                    "salary": "1801.80"
+                }
+            ]
+        },
+        {
+            "number": "S010",
+            "last_name": "Perrin",
+            "first_name": "Lucie",
+            "sex": "F",
+            "birth_date": "1996-02-14",
+            "nir": "296024214741000",
+            "street": "17 rue Fictive",
+            "postal_code": "42600",
+            "city": "Montbrison",
+            "withholding_rate": "6",
+            "contract": {
+                "type": "permanent",
+                "hired_on": "2020-09-01"
+            },
+            "terms": [
+                {
+                    "from": "2020-09-01",
+                    "job": "Dessinatrice-métreuse (bureau d’études)",
+                    "classification": "Technicienne, niveau interne T2",
+                    "status": "non_executive",
+                    "time": "full_time",
+                    "salary": "2600.00"
+                }
+            ]
+        }
+    ],
+    "payroll_months": [
+        {
+            "month": "2025-12",
+            "elements": {
+                "S001": {
+                    "amount": {
+                        "1400": "322.50"
+                    }
+                },
+                "S002": {
+                    "rate": {
+                        "1010": "10"
+                    }
+                },
+                "S003": {
+                    "quantity": {
+                        "3000": "16"
+                    },
+                    "rate": {
+                        "1010": "3"
+                    }
+                },
+                "S004": {},
+                "S005": {
+                    "rate": {
+                        "1010": "10"
+                    }
+                },
+                "S007": {
+                    "rate": {
+                        "1010": "7"
+                    }
+                },
+                "S008": {
+                    "quantity": {
+                        "3000": "15"
+                    },
+                    "rate": {
+                        "1010": "6"
+                    }
+                },
+                "S009": {
+                    "rate": {
+                        "1010": "4"
+                    }
+                },
+                "S010": {
+                    "rate": {
+                        "1010": "5"
+                    }
+                }
+            }
+        }
+    ],
     "opening": {
         "lines": [
             {

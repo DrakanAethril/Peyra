@@ -25,6 +25,7 @@ use App\Service\Assets\FixedAssetValues;
 use App\Service\Document\Generator\InvoiceOperation;
 use App\Service\Document\Generator\InvoiceOrder;
 use App\Service\Document\Generator\InvoiceRules;
+use App\Service\Document\Processing\PieceParty;
 use App\Service\Dossier\Build\Format\BuildFault;
 use App\Service\Dossier\Build\Format\BuildRecord;
 use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
@@ -117,6 +118,14 @@ final class BuildRehearsal
         }
 
         return $thirdParty;
+    }
+
+    /** A third party of the dossier as a pièce's proposal names it (its account or auxiliary code, its name), null without an account. */
+    public function partyOf(string $code): ?PieceParty
+    {
+        $thirdParty = $this->thirdParties[$code] ?? null;
+
+        return null === $thirdParty ? null : PieceParty::of($thirdParty);
     }
 
     public function checkArticle(ArticleDraft $draft, string $path): ArticleFields
