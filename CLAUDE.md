@@ -83,12 +83,13 @@ docker compose exec php composer cs-check          # coding standard (cs-fix app
 docker compose exec php bin/console cache:warmup   # PHPStan reads the compiled dev container
 docker compose exec php composer phpstan           # static analysis, level 5 + checkExplicitMixed
 docker compose exec php bin/console lint:yaml config && docker compose exec php bin/console lint:twig templates && docker compose exec php bin/console lint:container
-docker compose exec -e APP_ENV=test php bin/phpunit                  # the suite, in one process
-docker compose exec -e APP_ENV=test php bin/phpunit --filter <Test>
-docker compose exec -e APP_ENV=test php vendor/bin/paratest --processes=4   # in parallel; setup: tests/README.md
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/phpunit                  # the suite, in one process
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/phpunit --filter <Test>
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php vendor/bin/paratest --processes=4   # in parallel; setup: tests/README.md
 ```
 
-Run the suite both ways before pushing, as CI does: ParaTest gives every test file its own
+`XDEBUG_MODE=off`: the dev stack's Xdebug (`develop`) makes PHP about four times slower, a payroll test of a
+minute takes four (review 9A.R1); CI turns it off for the whole job. Run the suite both ways before pushing, as CI does: ParaTest gives every test file its own
 process, so a test that leaks global state (an environment variable unset, a static) only breaks
 the files after it under `bin/phpunit`.
 
@@ -1945,7 +1946,7 @@ Reach for these rather than re-implement them; each has its test.
   adds them later. Tests' `StandardPlanFixture` gives the plan without them (`withAgreement: true` to have them).
   **Sick pay, day by day** (step 9A.8): `AgreementSickPay::propose()` (pure) runs the law (`LegalSickPayTerms`, from
   `social.sick_pay.legal_durations` and the employer complement's rates) and the clause side by side over the arrest's
-  calendar days - each its own waiting (calendar days, or the days usually worked, Monday to Friday, when the category says
+  calendar days - each its own waiting (calendar days, or the days usually worked, Monday to Friday less the public holidays (`WorkingDays`), when the category says
   `carence_counted_in: worked_days`: 3222's workers, step 9A.16), seniority on the first day, periods and `SickPayCounters` (days already paid over
   twelve months, per regime and period) - and retains the higher rate of each day (the law on a tie); `runs()` groups
   the days for the payslip, `consumed()` says what each regime used.
@@ -1953,7 +1954,7 @@ Reach for these rather than re-implement them; each has its test.
   « Proposer le maintien » (never at level 0) fills the hours of the `sick_pay` rubriques - the law's 1220/1225, the
   agreement's 1221/1226 (source `agreement`, key `sick_pay`, path `first_period`/`second_period`) - through
   `SickPayProposals`: counters **replayed** from the arrests of the validated payslips (`SickPayHistory`, nothing
-  stored), calendar rights turned into hours on Monday to Friday (`SickPayMonth`); the IJSS stay entered by hand.
+  stored), calendar rights turned into hours on Monday to Friday less the public holidays, the days the real hours count (`SickPayMonth`); the IJSS stay entered by hand.
   **Capped at the net** (step 9A.9b, `PayslipSickPayCap`, inside `PayslipCalculator::calculate()`): under a `sick_pay` clause
   of base `gross`, net before tax + IJSS net (`social.sick_pay.ijss_levies`) never exceeds the net before tax of the month
   without the arrest (hours of absence and sick pay removed); the excess comes off 1221/1226 only, to the cent, by halving
