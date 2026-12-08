@@ -42,6 +42,12 @@ final readonly class CorrectionCopy
         return \array_key_exists($code, $this->proposals) ? $this->proposals[$code] : $this->proposal;
     }
 
+    /** The level the list of copies shows: the lowest of the general proposal and of each activity's (review 9A.R2). */
+    public function listedProposal(): ?PositioningLevel
+    {
+        return PositioningProposal::lowest([$this->proposal, ...array_values($this->proposals)]);
+    }
+
     public function gapCount(): int
     {
         return \count($this->gaps);

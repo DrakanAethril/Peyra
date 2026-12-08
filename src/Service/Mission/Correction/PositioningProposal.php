@@ -67,6 +67,24 @@ final class PositioningProposal
         );
     }
 
+    /**
+     * The one level a list of copies shows when the proposal differs by activity (review 9A.R2): the lowest of them, the
+     * cautious reading; null when no activity is proposed one.
+     *
+     * @param iterable<?PositioningLevel> $levels
+     */
+    public static function lowest(iterable $levels): ?PositioningLevel
+    {
+        $lowest = null;
+        foreach ($levels as $level) {
+            if (null !== $level && (null === $lowest || $level->value < $lowest->value)) {
+                $lowest = $level;
+            }
+        }
+
+        return $lowest;
+    }
+
     public static function of(DossierComparison $comparison): ?PositioningLevel
     {
         return self::propose(

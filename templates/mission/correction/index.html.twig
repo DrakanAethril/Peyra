@@ -98,7 +98,7 @@
                             <td class="px-u-num">{% if comparison %}{{ comparison.entries.conformingCount }} / {{ comparison.entries.expectedCount }}{% else %}—{% endif %}</td>
                             <td class="px-u-num">{% if comparison and comparison.pieces.toFind > 0 %}{{ comparison.pieces.spotted }} / {{ comparison.pieces.toFind }}{% else %}—{% endif %}</td>
                             <td class="px-u-num">{{ comparison ? one.gapCount + (query_gaps[one.dossier.id] ?? 0) : '—' }}</td>
-                            <td>{% if one.proposal %}<twig:Px:Badge :of="one.proposal"/>{% else %}<span class="px-u-muted">—</span>{% endif %}</td>
+                            <td>{% if one.listedProposal %}<twig:Px:Badge :of="one.listedProposal"/>{% else %}<span class="px-u-muted">—</span>{% endif %}</td>
                             <td>{% if one.assessment %}<twig:Px:Badge tone="success">Positionnée</twig:Px:Badge>{% else %}<span class="px-u-muted">À faire</span>{% endif %}</td>
                             {% if sage %}<td class="px-u-nowrap">{% include 'mission/sage/_deposit_state.html.twig' with {deposit: sage.deposits[one.dossier.id] ?? null, copy: one.dossier} only %}</td>{% endif %}
                             <td class="px-u-right px-u-nowrap">{% if sage and sage.may %}<a class="px-link" href="{{ path('app_mission_sage', {dossier: one.dossier.id}) }}">Déposer pour l’étudiant</a> · {% endif %}<a class="px-link" href="{{ path('app_mission_correction_copy', {id: assignment.id, copy: one.dossier.id}) }}">Corriger</a></td>

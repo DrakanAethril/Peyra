@@ -109,6 +109,10 @@
     }
 
     /* The method of the absences: its label over a list as wide as the card. */
+    .px-payslip__method > td {
+        padding-block: var(--px-space-12);
+    }
+
     .px-payslip__method-field {
         display: grid;
         gap: var(--px-space-4);
