@@ -98,6 +98,8 @@ final class AgreementTermsTest extends TestCase
         self::assertNotNull($sick);
         self::assertSame(12, $sick->seniorityMonths);
         self::assertSame(3, $sick->byCategory['workers']['carenceDays']);
+        self::assertTrue($sick->byCategory['workers']['carenceWorkedDays'], 'Art. 35 : « 4e jour habituellement travaillé ».');
+        self::assertFalse($sick->byCategory['executives']['carenceWorkedDays']);
         self::assertSame(150, $sick->byCategory['workers']['capDays12Months']);
         self::assertNull($sick->byCategory['executives']['capDays12Months']);
         $fiveYears = $sick->byCategory['workers']['bands'][1];

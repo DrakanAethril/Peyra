@@ -1536,7 +1536,9 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   the employer's health and provident shares (R844-1 II, since 2024); net taxable adds the employer's
   **health** share only. A gross rubrique `benefit_in_kind` is taken back off the net by 4000.
   Reference payslips: `tests/Service/Payroll/Engine/reference/bulletins_4_3c.py`, a decimal script
-  that never reads the repository - extend it, never copy an expected amount from the engine.
+  that never reads the repository - extend it, never copy an expected amount from the engine. Under an agreement:
+  `reference/revue_conventions.py` (section 3222, step 9A.16, its own values with their address), checked by
+  `IndependentAgreementRecalculationTest`.
 - **An incomplete month** (step 4.3d, `PayslipMonth`, `PayslipPresence`): the month is the payslip's
   day's; `PayslipEmployee` carries the hiring and last days, `PayslipVariables::$unpaidDays` the whole
   days paid nothing. The ceiling is prorated on calendar days, the SMIC of reference corrected by salary
@@ -1943,7 +1945,8 @@ Reach for these rather than re-implement them; each has its test.
   adds them later. Tests' `StandardPlanFixture` gives the plan without them (`withAgreement: true` to have them).
   **Sick pay, day by day** (step 9A.8): `AgreementSickPay::propose()` (pure) runs the law (`LegalSickPayTerms`, from
   `social.sick_pay.legal_durations` and the employer complement's rates) and the clause side by side over the arrest's
-  calendar days - each its own waiting, seniority on the first day, periods and `SickPayCounters` (days already paid over
+  calendar days - each its own waiting (calendar days, or the days usually worked, Monday to Friday, when the category says
+  `carence_counted_in: worked_days`: 3222's workers, step 9A.16), seniority on the first day, periods and `SickPayCounters` (days already paid over
   twelve months, per regime and period) - and retains the higher rate of each day (the law on a tie); `runs()` groups
   the days for the payslip, `consumed()` says what each regime used.
   **The « Absences » card** (step 9A.9a): the arrest's dates are elements of the month (`PayslipElements::$sickLeave`);

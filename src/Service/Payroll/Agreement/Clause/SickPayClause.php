@@ -7,12 +7,14 @@ namespace App\Service\Payroll\Agreement\Clause;
 use Brick\Math\BigDecimal;
 
 /**
- * `sick_pay` (3222): base `gross` over twelve rolling months; per category, a waiting period, an
- * optional cap of days over twelve months, and bands of seniority each giving its periods.
+ * `sick_pay` (3222): base `gross` over twelve rolling months; per category, a waiting period - calendar days, or
+ * the days usually worked when the clause says so (`carence_counted_in: worked_days`: 3222's art. 35, « à partir du
+ * 4e jour habituellement travaillé », step 9A.16) -, an optional cap of days over twelve months, and bands of
+ * seniority each giving its periods.
  *
  * @phpstan-type SickPayPeriod array{days: int, rate: BigDecimal}
  * @phpstan-type SickPayBand array{fromYears: int, toYears: int|null, periods: list<SickPayPeriod>}
- * @phpstan-type SickPayCategory array{carenceDays: int, capDays12Months: int|null, bands: list<SickPayBand>}
+ * @phpstan-type SickPayCategory array{carenceDays: int, carenceWorkedDays: bool, capDays12Months: int|null, bands: list<SickPayBand>}
  */
 final readonly class SickPayClause
 {
@@ -21,6 +23,9 @@ final readonly class SickPayClause
      * their rate is the clause's for the employee's category and band.
      */
     public const array PERIOD_PATHS = ['first_period' => 1, 'second_period' => 2];
+
+    /** How the waiting days are counted: calendar days (the default when the clause says nothing), or days usually worked. */
+    public const array CARENCE_COUNTS = ['calendar_days', 'worked_days'];
 
     /**
      * @param list<string>                   $deduct     « ijss », « provident »
@@ -71,6 +76,7 @@ final readonly class SickPayClause
             $terms = ClauseValue::map($node);
             $byCategory[$category] = [
                 'carenceDays' => ClauseValue::integer($terms['carence_days']),
+                'carenceWorkedDays' => 'worked_days' === ($terms['carence_counted_in'] ?? 'calendar_days'),
                 'capDays12Months' => isset($terms['cap_days_12_months']) ? ClauseValue::integer($terms['cap_days_12_months']) : null,
                 'bands' => array_map(static function (mixed $band): array {
                     $band = ClauseValue::map($band);

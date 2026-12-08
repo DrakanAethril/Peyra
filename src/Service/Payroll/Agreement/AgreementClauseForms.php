@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Payroll\Agreement;
 
 use App\Enum\Payroll\AgreementClauseType;
+use App\Service\Payroll\Agreement\Clause\SickPayClause;
 use App\Service\Regulatory\RegulatoryTree;
 use Brick\Math\BigDecimal;
 
@@ -188,11 +189,14 @@ final class AgreementClauseForms
         }
         foreach ($this->byCategory($fields['by_category'], 'value.by_category', complete: false) as $category => $node) {
             $path = 'value.by_category.'.$category;
-            $terms = $this->map($node, $path, ['carence_days', 'bands'], ['cap_days_12_months']);
+            $terms = $this->map($node, $path, ['carence_days', 'bands'], ['carence_counted_in', 'cap_days_12_months']);
             if (null === $terms) {
                 continue;
             }
             $this->integer($terms['carence_days'], $path.'.carence_days');
+            if (\array_key_exists('carence_counted_in', $terms)) {
+                $this->form($terms['carence_counted_in'], $path.'.carence_counted_in', SickPayClause::CARENCE_COUNTS);
+            }
             if (\array_key_exists('cap_days_12_months', $terms)) {
                 $this->integer($terms['cap_days_12_months'], $path.'.cap_days_12_months', positive: true);
             }

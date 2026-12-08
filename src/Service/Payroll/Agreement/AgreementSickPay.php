@@ -13,8 +13,9 @@ use Brick\Math\BigDecimal;
  * over the calendar days of one arrest - the law's (L1226-1, D1226-1 to D1226-4) and the agreement's clause
  * `sick_pay` for the employee's category - each with its own waiting days counted from the arrest's first day, its
  * seniority read on that first day (whole months from the hire), its periods and its counters; **the higher rate
- * of the day is retained**, the law on a tie. Days are calendar days (neither the law nor the clauses of 3222 say
- * otherwise). A regime consumes its periods in order on each day it pays, whether retained or not; the counters
+ * of the day is retained**, the law on a tie. Days are calendar days; the law's waiting days too (D1226-3), a clause's
+ * unless it counts them in days usually worked - Monday to Friday, as SickPayMonth reads them (3222's workers:
+ * « à partir du 4e jour habituellement travaillé », found by the independent check of step 9A.16). A regime consumes its periods in order on each day it pays, whether retained or not; the counters
  * are the days already indemnified over the twelve months before the arrest, the agreement's within its cap of
  * days over twelve months. Pure: no database, no clock.
  */
@@ -44,6 +45,7 @@ final class AgreementSickPay
         $legalDays = self::schedule(
             SickPayOrigin::Legal,
             $legal->waitingDays,
+            false,
             $legalSchedule,
             $counters->legal,
             null,
@@ -58,6 +60,7 @@ final class AgreementSickPay
         $agreementDays = self::schedule(
             SickPayOrigin::Agreement,
             null === $terms ? 0 : $terms['carenceDays'],
+            $terms['carenceWorkedDays'] ?? false,
             $agreementSchedule,
             $counters->agreement,
             $terms['capDays12Months'] ?? null,
@@ -91,15 +94,16 @@ final class AgreementSickPay
     }
 
     /**
-     * One regime over the arrest: nothing on its waiting days, then each day the first period with days left
-     * (its length less its counter), within the cap of days over twelve months.
+     * One regime over the arrest: nothing on its waiting days (only Monday to Friday count when they are days
+     * worked), then each day the first period with days left (its length less its counter), within the cap of days
+     * over twelve months.
      *
      * @param list<array{0: int, 1: BigDecimal}> $periods  days and rate of each period; empty: the regime pays nothing
      * @param list<int>                          $counters days already indemnified in each period
      *
      * @return list<array{0: \DateTimeImmutable, 1: ?SickPayRight}>
      */
-    private static function schedule(SickPayOrigin $origin, int $waitingDays, array $periods, array $counters, ?int $cap, \DateTimeImmutable $firstDay, \DateTimeImmutable $lastDay): array
+    private static function schedule(SickPayOrigin $origin, int $waitingDays, bool $waitingWorkedDays, array $periods, array $counters, ?int $cap, \DateTimeImmutable $firstDay, \DateTimeImmutable $lastDay): array
     {
         $left = [];
         foreach ($periods as $index => [$days]) {
@@ -108,9 +112,10 @@ final class AgreementSickPay
         $capLeft = null === $cap ? null : max(0, $cap - array_sum($counters));
 
         $schedule = [];
-        for ($day = $firstDay, $rank = 1; $day <= $lastDay; $day = $day->modify('+1 day'), ++$rank) {
+        $waited = 0;
+        for ($day = $firstDay; $day <= $lastDay; $day = $day->modify('+1 day')) {
             $right = null;
-            if ($rank > $waitingDays && (null === $capLeft || $capLeft > 0)) {
+            if ($waited >= $waitingDays && (null === $capLeft || $capLeft > 0)) {
                 foreach ($periods as $index => [, $rate]) {
                     if ($left[$index] > 0) {
                         --$left[$index];
@@ -121,6 +126,9 @@ final class AgreementSickPay
                         break;
                     }
                 }
+            }
+            if (!$waitingWorkedDays || (int) $day->format('N') <= 5) {
+                ++$waited;
             }
             $schedule[] = [$day, $right];
         }
