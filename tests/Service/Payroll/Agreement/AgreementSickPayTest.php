@@ -26,7 +26,8 @@ use PHPUnit\Framework\TestCase;
  * read on code.travail.gouv.fr on 7 December 2026. The agreement: art. 35 (ouvriers, employés: from the 4th day,
  * 45 days at 100 % and 45 at 75 % from 1 to 5 years, 90 and 60 from 5 years, 150 days over twelve months),
  * 35 bis (TAM: the same without waiting) and 36 (cadres: 3 months at 100 % then 3 at 50 %, one month more each per
- * 5 years, 6 at most; a month is 30 days) of the text of 19 January 2017. Calendar days. Every date below is
+ * 5 years, 6 at most; a month is 30 days) of the text of 19 January 2017. Calendar days, but for the workers' waiting
+ * (days usually worked, Monday to Friday, step 9A.16). Every date below is
  * counted by hand from the arrest's first day.
  */
 final class AgreementSickPayTest extends TestCase
@@ -51,6 +52,21 @@ final class AgreementSickPayTest extends TestCase
         self::assertSame(['0.9', '1'], [(string) $nineteenth->legal?->rate->strippedOfTrailingZeros(), (string) $nineteenth->agreement?->rate->strippedOfTrailingZeros()]);
         self::assertSame(SickPayOrigin::Agreement, $nineteenth->retained?->origin);
         self::assertSame([[3, 0], [7, 0]], [$proposal->consumed(SickPayOrigin::Legal), $proposal->consumed(SickPayOrigin::Agreement)]);
+    }
+
+    public function testTheWorkersWaitingCountsTheDaysUsuallyWorked(): void
+    {
+        // Art. 35, « à partir du 4e jour habituellement travaillé » (Légifrance, read on 08/12/2026; the independent
+        // check of step 9A.16): an arrest from Thursday 05/02/2026 waits on Thursday 5, Friday 6 and Monday 9 - the
+        // weekend counts for nothing -, then 100 % from Tuesday 10 (seven years of seniority); the law waits seven
+        // calendar days and pays 90 % from the 12th.
+        $proposal = $this->propose('workers', '2019-04-01', '2026-02-05', '2026-02-13');
+
+        self::assertSame([['agreement', 1, '1', '2026-02-10', '2026-02-13', 4]], $this->runs($proposal));
+        foreach (['2026-02-07', '2026-02-08', '2026-02-09'] as $waiting) {
+            self::assertNull($this->day($proposal, $waiting)->agreement, $waiting.' is still waiting.');
+        }
+        self::assertSame('2026-02-12', $this->firstLegalDay($proposal));
     }
 
     public function testAWorkerOfOneToFiveYears(): void

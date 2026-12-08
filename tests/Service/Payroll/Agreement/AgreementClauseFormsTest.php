@@ -168,6 +168,7 @@ final class AgreementClauseFormsTest extends TestCase
         yield 'sick: seniority months' => ['sick_pay', ['seniority_months'], '-1', 'value.seniority_months : un nombre entier attendu'];
         yield 'sick: unknown category' => ['sick_pay', ['by_category', 'apprentices'], ['carence_days' => '0'], 'value.by_category.apprentices : catégorie inconnue de la convention'];
         yield 'sick: carence lifted, a form of 2216' => ['sick_pay', ['by_category', 'workers', 'no_carence_when'], ['hospitalisation'], 'value.by_category.workers.no_carence_when : champ inconnu'];
+        yield 'sick: carence counted in an unknown way' => ['sick_pay', ['by_category', 'workers', 'carence_counted_in'], 'hours', 'value.by_category.workers.carence_counted_in : forme pas encore construite « hours »'];
         yield 'sick: carence days' => ['sick_pay', ['by_category', 'workers', 'carence_days'], 'trois', 'value.by_category.workers.carence_days : un nombre entier attendu'];
         yield 'sick: cap' => ['sick_pay', ['by_category', 'workers', 'cap_days_12_months'], '0', 'value.by_category.workers.cap_days_12_months : un nombre entier positif'];
         yield 'sick: bands not contiguous' => ['sick_pay', ['by_category', 'workers', 'bands', 1, 'from_years'], '6', 'value.by_category.workers.bands.1.from_years : une tranche commence où finit la précédente'];

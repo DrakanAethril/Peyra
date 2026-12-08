@@ -210,6 +210,7 @@ entries:
       by_category:
         workers:
           carence_days: 3            # « à partir du 4e jour habituellement travaillé » (hors AT/MP, trajet = maladie)
+          carence_counted_in: worked_days   # du lundi au vendredi ; relu au contrôle 9A.16 (08/12/2026), compté jusque-là en jours calendaires
           bands:
             - {from_years: 1, to_years: 5, periods: [{days: 45, rate: 100.00}, {days: 45, rate: 75.00}]}
             - {from_years: 5, to_years: null, periods: [{days: 90, rate: 100.00}, {days: 60, rate: 75.00}]}
@@ -230,7 +231,7 @@ entries:
     unit: structure
     effective_from: 2017-01-19
     source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALISCTA000035512352?idConteneur=KALICONT000038723112
-    consulted_on: 2026-12-05
+    consulted_on: 2026-12-08
     verified: true
     note: >-
       Art. 35 (ouvriers, employés), 35 bis (TAM), 36 (cadres : 3 mois à 100 % puis 3 mois à 50 %, chaque période allongée d'un

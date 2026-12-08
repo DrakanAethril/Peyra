@@ -3,7 +3,7 @@
 <p>Complément de l’employeur après {{ clause.seniorityMonths }} mois d’ancienneté, calculé sur le {{ m.word(clause.base) }}, sous déduction des {{ clause.deduct|map(w => m.word(w))|join(' et des ') }} ; périodes comptées sur {{ clause.rollingMonths }} mois glissants.</p>
 {% for category, rules in clause.byCategory %}
     <h3 class="px-u-title">{{ sheet.categoryLabel(category) }}</h3>
-    <p>{{ rules.carenceDays > 0 ? 'Carence de ' ~ rules.carenceDays ~ ' jours.' : 'Sans carence.' }}{% if rules.capDays12Months %} Plafond de {{ rules.capDays12Months }} jours sur douze mois.{% endif %}</p>
+    <p>{{ rules.carenceDays > 0 ? 'Carence de ' ~ rules.carenceDays ~ (rules.carenceWorkedDays ? ' jours habituellement travaillés.' : ' jours.') : 'Sans carence.' }}{% if rules.capDays12Months %} Plafond de {{ rules.capDays12Months }} jours sur douze mois.{% endif %}</p>
     <twig:Px:Table caption="Maintien de salaire, {{ sheet.categoryLabel(category) }}" density="compact">
         <thead><tr><th scope="col">Ancienneté</th><th scope="col">Périodes</th></tr></thead>
         <tbody>
