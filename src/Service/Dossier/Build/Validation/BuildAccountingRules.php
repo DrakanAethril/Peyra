@@ -22,6 +22,7 @@ use App\Service\Dossier\Build\Format\BuildFault;
 use App\Service\Dossier\Build\Format\BuildRecord;
 use App\Service\Dossier\Build\Format\Chunk\BuildOperation;
 use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
+use App\Service\Dossier\Build\Format\Chunk\MissionsChunk;
 use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
 use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
 use App\Service\Dossier\Build\Format\ComputedByPeyra;
@@ -55,7 +56,9 @@ use Brick\Math\RoundingMode;
  * - a disposal of a fixed asset in service; a loan's first installment and a subscription's first month in the
  *   exercise or before;
  * - an allocation within the distributable profit (the result of N-1 and the retained earnings);
- * - the doors of the screens played at blank (BuildRehearsal).
+ * - the doors of the screens played at blank (BuildRehearsal), the missions' pièces included.
+ *
+ * The opening's social debts are derived by the payroll (BuildPayrollRules) and handed in.
  */
 final class BuildAccountingRules
 {
@@ -66,6 +69,8 @@ final class BuildAccountingRules
     private bool $current = false;
 
     private ?BuildRehearsal $rehearsal = null;
+    /** @var list<array{account: string, label: string, credit: Money}> */
+    private array $openingDebts = [];
     private ?\DateTimeImmutable $openStart = null;
     private ?\DateTimeImmutable $openEnd = null;
     /** @var array<array-key, array{kind: ThirdPartyKind, country: string, collective: string}> */
@@ -103,10 +108,15 @@ final class BuildAccountingRules
         $this->retained = Money::zero();
     }
 
-    /** The chunk's first fault of family 5 (thrown), or the preview of what Peyra will compute from it. */
-    public static function check(BuildDocument $document, BuildIndex $index, BuildReferences $references): BuildPreview
+    /**
+     * The chunk's first fault of family 5 (thrown), or the preview of what Peyra will compute from it.
+     *
+     * @param list<array{account: string, label: string, credit: Money}> $openingDebts the social debts the payroll derives (BuildPayrollRules)
+     */
+    public static function check(BuildDocument $document, BuildIndex $index, BuildReferences $references, array $openingDebts = []): BuildPreview
     {
         $rules = new self($references);
+        $rules->openingDebts = $openingDebts;
         foreach ($references->accepted as $accepted) {
             try {
                 $rules->play($accepted, $index);
@@ -129,6 +139,30 @@ final class BuildAccountingRules
             $this->opening($chunk, $document->record, $this->rehearsal);
         } elseif ($chunk instanceof OperationsChunk && null !== $this->rehearsal) {
             $this->operations($chunk, $document->record, $this->rehearsal);
+        } elseif ($chunk instanceof MissionsChunk && null !== $this->rehearsal) {
+            $this->missions($document->record, $this->rehearsal);
+        }
+    }
+
+    /**
+     * The pièces of the missions, purchases that arrive when the teacher moves the date on (conception § 17.3.5): each
+     * through the generator's door at blank, each rate in force on its day; previewed with their totals.
+     */
+    private function missions(BuildRecord $record, BuildRehearsal $rehearsal): void
+    {
+        foreach ($record->records('missions') as $i => $mission) {
+            foreach ($mission->records('pieces') as $j => $piece) {
+                $at = 'missions['.$i.'].pieces['.$j.']';
+                $date = $piece->date('date');
+                foreach ($piece->records('lines') as $k => $line) {
+                    $this->rate($line->decimal('rate'), $date, $at.'.lines['.$k.'].rate');
+                }
+                $invoice = $rehearsal->checkInvoice($piece, $date, false, $this->articles, $at);
+                if ($this->current) {
+                    $printed = InvoiceCalculator::print($invoice, $invoice->dueDate);
+                    $this->pieces[] = ['path' => $at, 'kind' => 'mission_piece', 'thirdParty' => $piece->text('supplier'), 'number' => $piece->text('number'), 'excludingTax' => $printed->totalExcludingTax, 'vat' => $printed->totalVat, 'includingTax' => $printed->totalIncludingTax];
+                }
+            }
         }
     }
 
@@ -248,6 +282,9 @@ final class BuildAccountingRules
         }
 
         $add($result->isNegative() ? '129000' : '120000', 'Résultat de l’exercice précédent', $result->negated());
+        foreach ($this->openingDebts as $debt) {
+            $add($debt['account'], $debt['label'], $debt['credit']->negated());
+        }
 
         $total = Money::zero();
         foreach ($derived as $line) {

@@ -11,24 +11,30 @@ use App\Service\Dossier\Build\Validation\BuildPreview;
 use App\Service\Dossier\Build\Validation\BuildReferences;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
 use App\Service\Dossier\Build\Validation\BuildValidator;
+use App\Service\Payroll\Plan\PayrollPlanFile;
 use App\Service\Regulatory\RegulatorySnapshot;
 use App\Service\Shared\Money;
-use App\Tests\Service\Tax\Vat\VatFixture;
+use App\Service\Shared\Referential\Referential;
+use App\Tests\Service\Payroll\Engine\AgreementFixture;
+use App\Tests\Service\Payroll\Engine\StandardPlanFixture;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The January of Menuiserie Vasseur (plan/donnees/demo, operations-2026.md § 2) written again in `peyra-dossier/1`
- * (step 10.4a): a third party's SIREN in 999, no French VAT number, the finished goods out of the stock, the payroll left
- * to 10.4b. Each chunk is accepted against the reference charts Peyra ships, and the preview of the opening gives the
- * accumulated depreciation of the opening balance at 31/12/2025 from the fiches alone.
+ * (steps 10.4a and 10.4b): a third party's SIREN in 999, no French VAT number, the finished goods out of the stock, the
+ * payroll of December 2025 and January 2026 under IDCC 3222 (without the dossier's own complementary health, which the
+ * format does not carry), and the April mission of mission.yaml moved to early February. Each chunk is accepted against
+ * the reference charts Peyra ships, and the preview of the opening gives the accumulated depreciation of the opening
+ * balance at 31/12/2025 from the fiches alone and the social debts of December from the payroll's engine.
  */
 final class BuildVasseurJanuaryTest extends TestCase
 {
-    use VatFixture;
+    use AgreementFixture;
+    use StandardPlanFixture;
 
     private const string CORPUS = __DIR__.'/../../../../Fixtures/Build/vasseur-janvier/';
 
-    private const array ORDER = ['societe', 'ouverture', 'scenario', 'operations-2026-01'];
+    private const array ORDER = ['societe', 'ouverture', 'scenario', 'operations-2026-01', 'paie-2026-01', 'missions'];
 
     public function testEachChunkIsAccepted(): void
     {
@@ -60,9 +66,34 @@ final class BuildVasseurJanuaryTest extends TestCase
         self::assertSame('-33841.67', (string) $preview->derivedBalance('281820')?->toDecimal());
         // E0001 released on 30/06/2023, due on the last day of each month from 31/07/2023: thirty installments paid.
         self::assertSame('-21022.29', (string) $preview->derivedBalance('164100')?->toDecimal());
-        // What the format cannot derive yet is carried: work in progress 11 940,00 and finished goods 7 847,80 (no
-        // production operation), less their impairment 1 150,00, less the social debts of December 12 217,97 (10.4b).
-        self::assertSame(['account' => '110000', 'debit' => '6419.83', 'credit' => '0.00'], $preview->toArray()['balancing']);
+        // What the format cannot derive is carried: work in progress 11 940,00 and finished goods 7 847,80 (no
+        // production operation), less their impairment 1 150,00 - 18 637,80 - less the complementary health of December,
+        // 504,00 (437200: the format has no rubrique of the dossier's own); the social debts of December are derived.
+        self::assertSame(['account' => '110000', 'debit' => '18083.25', 'credit' => '0.00'], $preview->toArray()['balancing']);
+    }
+
+    /**
+     * The payroll of December 2025 replayed by the payroll's engine: the gross of the ten payslips is ouverture-2026.yaml's
+     * (23 255,84), and the social debts at 31/12 are the engine's. ouverture-2026.yaml's (8 756,92, 2 014,58, 58,88,
+     * 883,59: 11 713,97) come from a script it says is to be replaced by the engine (`verified: false`), which also counted
+     * the health contribution: its employer half enters the CSG base and the taxable net, which the engine here does not
+     * see. 6 419,83 + 11 663,42 = 18 083,25 is the balancing above.
+     */
+    public function testTheOpeningOwesTheSocialDebtsOfDecember(): void
+    {
+        $preview = self::preview('ouverture');
+
+        $gross = Money::zero();
+        foreach ($preview->payslips as $payslip) {
+            $gross = $gross->plus($payslip['gross']);
+        }
+        self::assertSame('23255.84', (string) $gross->toDecimal());
+        self::assertCount(10, $preview->payslips);
+        self::assertSame('-8711.55', (string) $preview->derivedBalance('431000')?->toDecimal());
+        self::assertSame('-2014.60', (string) $preview->derivedBalance('437100')?->toDecimal());
+        self::assertSame('-58.88', (string) $preview->derivedBalance('437300')?->toDecimal());
+        self::assertSame('-878.39', (string) $preview->derivedBalance('442100')?->toDecimal());
+        self::assertNull($preview->derivedBalance('437200'));
     }
 
     public function testThePiecesOfJanuary(): void
@@ -101,14 +132,19 @@ final class BuildVasseurJanuaryTest extends TestCase
             $charts[] = ['from' => $chart->appliesFrom, 'accounts' => array_map(static fn ($account): string => str_pad($account->number, 6, '0'), $chart->copiedAccounts())];
         }
 
+        $agreement = self::agreement();
+        $plan = PayrollPlanFile::readStandard(__DIR__.'/../../../../../fixtures/payroll/standard-plan.yaml');
+
         return new BuildReferences(
             $charts,
             [2025, 2026],
-            [],
-            [],
-            [],
+            ['3222' => $agreement->getLevelCodes()],
+            array_map(static fn ($activity): string => $activity->code, (new Referential(__DIR__.'/../../../../../config/referential/bts-cg.yaml'))->activities()),
+            array_map(static fn (array $item): string => $item['draft']->code, $plan['items']),
             BuildReferencesReader::phoneRoots(__DIR__.'/../../../../../config/build/fiction.yaml'),
             self::regulatoryAt(...),
+            payrollPlan: $plan,
+            collectiveAgreements: ['3222' => $agreement],
         );
     }
 
@@ -117,7 +153,7 @@ final class BuildVasseurJanuaryTest extends TestCase
         /** @var array<string, RegulatorySnapshot> $snapshots */
         static $snapshots = [];
 
-        return $snapshots[$day->format('Y-m-d')] ??= self::regulatoryOn($day->format('Y-m-d'));
+        return $snapshots[$day->format('Y-m-d')] ??= self::withAgreement($day->format('Y-m-d'));
     }
 
     private static function text(string $file): string

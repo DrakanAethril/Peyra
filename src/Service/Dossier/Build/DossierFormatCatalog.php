@@ -943,6 +943,35 @@ final class DossierFormatCatalog
         - `door.invoice` : la pièce d’achat ou la ligne de vente, refusée comme le générateur de pièces la refuserait
           (désignation, quantité, prix, taux).
 
+        Paie, rejouée par le moteur de paie de Peyra :
+        - `payroll.settings` : l’établissement, refusé comme l’écran des paramètres de paie le refuserait.
+        - `payroll.employee` : la fiche du salarié ou ses conditions, refusées comme la fiche le refuserait (une période
+          d’essai au-delà de celle de la convention comprise).
+        - `payroll.exit` : la sortie, refusée comme l’onglet « Fin de contrat » la refuserait, ou datée avant un mois de
+          paie déjà fait.
+        - `payroll.not_employed` : une carte pour un salarié que son contrat ne couvre aucun jour du mois.
+        - `payroll.card` : la carte « Éléments du mois » refusée : un champ que la carte n’offre pas pour cette rubrique,
+          une valeur hors de ses bornes, un maintien proposé sans arrêt.
+        - `payroll.calculation` : le bulletin ne se calcule pas ; le message est celui du moteur de paie.
+        - `payroll.controls` : Peyra refuserait de valider le bulletin (SMIC, minimum conventionnel) ; un écart voulu par
+          une mission se déclare sur la carte (`intended_fault`).
+        - `payroll.intended_fault` : une carte déclare un écart voulu, mais le bulletin passe les contrôles.
+
+        Missions :
+        - `mission.date` : une mission datée avant la date du modèle.
+        - `mission.piece_date` : une pièce de mission datée au plus tard le jour du modèle, ou après sa mission.
+        - `mission.task_duplicate` : deux tâches d’une mission sous la même clé.
+        - `mission.gesture` : un geste hors de sa place : `vat` en franchise en base, `close` ailleurs qu’en dernier du
+          corrigé, un geste de paie sans paie, un `payroll_month` qui n’est pas le mois qui suit le dernier mois fait.
+        - `mission.error_target` : une erreur que « Glisser une erreur » refuserait sur la pièce : une cible qu’elle n’a
+          pas, une valeur fausse égale à la juste, un compte hors du plan. L’écriture proposée porte la charge sur le
+          premier compte du corrigé pour cette pièce.
+        - `mission.marker` : un marqueur non fermé, hors de la liste, ou qui ne désigne rien de la construction.
+        - `mission.query` : une requête du corrigé sous une clé qui n’est pas une tâche `query`, ou une tâche `query`
+          sans requête. La requête elle-même s’exécute à l’installation, sur la base pédagogique du dossier.
+        - `mission.intended_fault` : un `intended_fault` de la paie qui ne nomme aucune mission de la construction ; il
+          nomme une mission du premier morceau `missions`.
+
         L’exemple ci-dessous est un refus, tel que le connecteur le rend.
         MD;
 

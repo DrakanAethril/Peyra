@@ -46,7 +46,7 @@
     ],
     "third_parties": [
         {"code": "C0001", "kind": "customer", "name": "Café des Arts (fictif)", "street": "9 place Imaginaire", "postal_code": "42600", "city": "Montbrison", "email": "compta@cafe-des-arts.example", "terms": {"kind": "net", "days": 30}, "method": "transfer"},
-        {"code": "F0001", "kind": "supplier", "name": "Minoterie du Val (fictive)", "street": "1 chemin du Moulin", "postal_code": "42110", "city": "Feurs", "email": "factures@minoterie-du-val.example", "terms": {"kind": "net_end_of_month", "days": 30}, "method": "transfer"}
+        {"code": "F0001", "kind": "supplier", "name": "Minoterie du Val (fictive)", "account": "401000", "auxiliary": "401MINO", "street": "1 chemin du Moulin", "postal_code": "42110", "city": "Feurs", "email": "factures@minoterie-du-val.example", "terms": {"kind": "net_end_of_month", "days": 30}, "method": "transfer"}
     ],
     "articles": [
         {"code": "PAIN", "designation": "Pain de campagne", "unit": "pièce", "price": "2.40", "rate": "5.5", "account": "701000", "stock": false},

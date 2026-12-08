@@ -172,7 +172,7 @@ final class BuildDocumentReaderTest extends TestCase
 
         $mission = BuildDocumentReader::mission($document['missions'][0]);
 
-        self::assertSame('fevrier', $mission->sheet->text('key'));
+        self::assertSame('mars', $mission->sheet->text('key'));
     }
 
     private function chunk(string $file): BuildDocument

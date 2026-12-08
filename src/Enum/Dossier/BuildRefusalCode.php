@@ -9,7 +9,8 @@ namespace App\Enum\Dossier;
  * DossierFormatCatalog (a test holds them together), by family in the order BuildValidator plays them: the shape
  * (`shape.*`, the document reader), the order and the perimeter (`order.*`, `scope.*`), the references (`ref.*`) and
  * the fictitious identifiers (`fiction.*`), the accounting coherence (`accounting.*`, `vat.*`, and `door.*` when a door of
- * the screens, played at blank, refuses). Step 10.4b adds payroll and missions.
+ * the screens, played at blank, refuses), the payroll (`payroll.*`, played by the engine in memory) and the missions
+ * (`mission.*`).
  */
 enum BuildRefusalCode: string
 {
@@ -100,4 +101,22 @@ enum BuildRefusalCode: string
     case DoorFixedAsset = 'door.fixed_asset';
     case DoorSubscription = 'door.subscription';
     case DoorInvoice = 'door.invoice';
+
+    case PayrollSettings = 'payroll.settings';
+    case PayrollEmployee = 'payroll.employee';
+    case PayrollExit = 'payroll.exit';
+    case NotEmployed = 'payroll.not_employed';
+    case PayrollCard = 'payroll.card';
+    case PayrollCalculation = 'payroll.calculation';
+    case PayrollControls = 'payroll.controls';
+    case PayrollIntendedFault = 'payroll.intended_fault';
+
+    case MissionDate = 'mission.date';
+    case MissionPieceDate = 'mission.piece_date';
+    case TaskDuplicate = 'mission.task_duplicate';
+    case MissionGesture = 'mission.gesture';
+    case ErrorTarget = 'mission.error_target';
+    case Marker = 'mission.marker';
+    case MissionQuery = 'mission.query';
+    case IntendedFaultUnknown = 'mission.intended_fault';
 }

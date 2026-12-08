@@ -1,0 +1,44 @@
+{
+    "format": "peyra-dossier/1",
+    "chunk": "missions",
+    "missions": [
+        {
+            "key": "fev-pieces",
+            "title": "Début février, de la pièce à l’écriture",
+            "statement": "Nous sommes le 06/02/2026. Les factures d’achat des premiers jours de février arrivent dans la boîte de réception, dont celle de la Miroiterie Stéphanoise ({{achat:F0004:FM-2026-0158:ttc}} €). Contrôlez chacune avant de l’enregistrer : mentions, calculs, fournisseur, compte proposé. Une pièce peut arriver deux fois, une lecture peut être fausse, une écriture proposée peut se tromper de compte : signalez ce qui ne va pas, corrigez, puis enregistrez.",
+            "date": "2026-02-06",
+            "due_days": 7,
+            "level": "warnings",
+            "behaviour": "propose",
+            "modules": ["documents", "purchases", "accounting"],
+            "activities": ["A1.2", "A1.5"],
+            "tasks": [
+                {"key": "controle", "title": "Contrôler les pièces de février", "instruction": "Mentions obligatoires, calculs de TVA, fournisseur : comparez chaque pièce à ses données lues.", "check": "declared"},
+                {"key": "enregistrement", "title": "Enregistrer les factures", "instruction": "Validez ou corrigez l’écriture proposée de chaque pièce, puis enregistrez-la (F10).", "check": "pieces"},
+                {"key": "anomalies", "title": "Signaler les anomalies", "instruction": "Écartez la pièce arrivée deux fois, avec l’anomalie « Doublon » et un commentaire.", "check": "declared"}
+            ],
+            "pieces": [
+                {"supplier": "F0002", "number": "F26-0118", "date": "2026-02-02",
+                 "lines": [
+                     {"designation": "Crémone à levier", "quantity": "10", "price": "18.40", "rate": "20"},
+                     {"designation": "Paumelle de fenêtre 140 mm", "quantity": "80", "price": "3.10", "rate": "20"},
+                     {"designation": "Poignée de fenêtre laiton", "quantity": "20", "price": "9.80", "rate": "20"}
+                 ],
+                 "errors": [{"target": "line.0.account", "place": "proposal", "wrong": "607000"}]},
+                {"supplier": "F0011", "number": "FT-2602-31022", "date": "2026-02-03", "faults": ["duplicate"],
+                 "lines": [{"designation": "Téléphonie et internet, février 2026", "quantity": "1", "price": "98.00", "rate": "20"}]},
+                {"supplier": "F0004", "number": "FM-2026-0158", "date": "2026-02-04", "due": "2026-03-31",
+                 "lines": [{"designation": "Double vitrage 4/16/4 argon, m²", "quantity": "12.6", "price": "63.50", "rate": "20"}],
+                 "errors": [{"target": "vat.0.rate", "place": "both", "wrong": "10"}]}
+            ],
+            "answer": [
+                {"gesture": "process_pieces", "pieces": [
+                    {"supplier": "F0002", "number": "F26-0118", "accounts": ["601400"]},
+                    {"supplier": "F0011", "number": "FT-2602-31022", "accounts": ["626000"]},
+                    {"supplier": "F0011", "number": "FT-2602-31022", "set_aside": true},
+                    {"supplier": "F0004", "number": "FM-2026-0158", "accounts": ["601300"]}
+                ]}
+            ]
+        }
+    ]
+}
