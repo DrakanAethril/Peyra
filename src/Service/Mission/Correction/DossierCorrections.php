@@ -86,7 +86,7 @@ final readonly class DossierCorrections
 
         return new DossierComparison(
             EntryComparator::compare(self::expected($answerKey), $submitted, $answerKey->getEquivalentAccounts(), $answerKey->getDateWindowDays()),
-            PieceComparator::compare(array_map(static fn (array $piece): array => ['number' => $piece['number'], 'duplicate' => $piece['duplicate'], 'state' => $piece['state']], $answerKey->getPieces()), $pieces),
+            PieceComparator::compare(array_map(static fn (array $piece): array => ['number' => $piece['number'], 'duplicate' => $piece['duplicate'], 'state' => $piece['state']], $answerKey->getPieces()), $pieces, array_column(self::expected($answerKey), 'document')),
             $source !== $dossier,
             $submitted,
         );

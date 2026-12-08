@@ -133,6 +133,9 @@ final class PieceComparatorTest extends TestCase
         self::assertSame(0, $result->toFind());
         // Posted by the answer key: the same pièce is the mission's, its error and its fault reported by the anomaly.
         self::assertSame(['reported', 'reported'], self::outcomes(PieceComparator::compare([['number' => 'F26-0118', 'duplicate' => false, 'state' => 'posted']], [$open])));
+
+        // Left open but entered by hand in the answer key (its entry carries the number): the mission's too.
+        self::assertSame(['reported', 'reported'], self::outcomes(PieceComparator::compare([['number' => 'F26-0118', 'duplicate' => false, 'state' => 'to_process']], [$open], ['f26 0118'])));
     }
 
     public function testTheCountOfErrorsToFind(): void
