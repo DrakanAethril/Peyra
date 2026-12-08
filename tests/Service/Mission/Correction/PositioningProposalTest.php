@@ -50,4 +50,12 @@ final class PositioningProposalTest extends TestCase
         self::assertNull(PositioningProposal::of($none));
         self::assertSame(PositioningLevel::Acquiring, PositioningProposal::withPayroll($none, new PayrollComparison([], 2, 1)));
     }
+
+    /** Review 9A.R2: the list of copies shows the lowest level when the proposal differs by activity. */
+    public function testTheListShowsTheLowestLevel(): void
+    {
+        self::assertSame(PositioningLevel::Acquiring, PositioningProposal::lowest([PositioningLevel::Mastered, null, PositioningLevel::Acquiring]));
+        self::assertSame(PositioningLevel::Mastered, PositioningProposal::lowest([PositioningLevel::Mastered]));
+        self::assertNull(PositioningProposal::lowest([null]));
+    }
 }
