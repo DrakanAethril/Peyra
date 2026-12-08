@@ -3,7 +3,7 @@
     "chunk": "operations",
     "period": {"from": "2026-01-01", "to": "2026-01-31"},
     "operations": [
-        {"kind": "purchase", "date": "2026-01-06", "supplier": "F0001", "number": "MV-26-0004", "due": "2026-02-28",
+        {"kind": "purchase", "date": "2026-01-06", "supplier": "F0001", "number": "MV-26-0004", "due": "2026-02-28", "paper": true,
          "lines": [{"designation": "Farine T65, sac de 25 kg", "account": "601100", "quantity": "40", "price": "18.50", "rate": "5.5"}]},
         {"kind": "sale", "date": "2026-01-09", "ref": "V-JAN-1", "customer": "C0001",
          "lines": [{"article": "PAIN", "quantity": "300"}]},

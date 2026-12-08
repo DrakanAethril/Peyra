@@ -1859,6 +1859,12 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `PayrollPlanInstaller::standardFor`; the services call them too): its opening debts (431/437/4421 of the last month
   before the exercise) join the opening's derived lines, its nets the preview. **`BuildMissionRules`** (family 7)
   rebuilds a pièce's answer key to check slipped errors with `SlippedErrors::refusal()`. Neither runs SQL.
+- **`DossierPlausibility`** (10.5, pure, `Build/Plausibility/`) never refuses: it signals (`look` / `info`, stable codes
+  `scenario.*`, `cash.*`, `ratio.*`, `delay.*`, `calendar.*`, `stock.*`, `opening.*`, `missions.*`, thresholds as
+  constants) on `PlausibilityFacts`, which `PlausibilityFacts::from()` reads off the accepted chunks **each with its
+  preview** (`list<[BuildDocument, BuildPreview]>`: a preview holds one chunk's pièces, so pairs, not a merge) and
+  recomputes nothing the preview gives. The cash is the preview's provisional one until `withLedger()` hands the
+  ledger's month-end balances and result (10.8); only then is it compared to the targets.
 
 ## Cross-cutting building blocks (built at step 0.6a)
 
