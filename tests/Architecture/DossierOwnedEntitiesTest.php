@@ -6,6 +6,12 @@ namespace App\Tests\Architecture;
 
 use App\Entity\Accounting\FecImportJob;
 use App\Entity\Audit\AuditEvent;
+use App\Entity\Connector\ConnectorPassword;
+use App\Entity\Connector\ConnectorSettings;
+use App\Entity\Connector\OAuthAuthorizationCode;
+use App\Entity\Connector\OAuthClient;
+use App\Entity\Connector\OAuthGrant;
+use App\Entity\Connector\OAuthToken;
 use App\Entity\Document\PieceDispatch;
 use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\DistributionCopy;
@@ -91,6 +97,10 @@ final class DossierOwnedEntitiesTest extends KernelTestCase
         // A construction « Avec Claude » and the chunks it received (lot 10, step 10.6): a teacher's gesture on the
         // library like a FEC import; a return to a step point never takes them back, a copy never carries them.
         DossierBuild::class, DossierBuildChunk::class,
+        // The Claude connector (lot 10, step 10.11): its OAuth clients, a teacher's connections, codes
+        // and tokens, the connector password and the setting - a teacher's account, never a dossier's.
+        OAuthClient::class, OAuthGrant::class, OAuthAuthorizationCode::class, OAuthToken::class,
+        ConnectorPassword::class, ConnectorSettings::class,
         // A Sage export deposited for a copy, and a correspondence imposed for a mission (lot 8, step
         // 8.3): above the dossiers like the mission's progress; the deposit's own dossier holds its rows.
         SageDeposit::class, SageMissionCorrespondence::class,

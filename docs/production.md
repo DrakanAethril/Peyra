@@ -617,6 +617,7 @@ un dossier, un compte ou une inscription.
 | `app:sage-deposits:advance` | chaque minute | fabrique les dépôts Sage laissés en attente (la copie de l'étudiant recopiée en lecture seule, les écritures de l'export validées) ; un dépôt qui échoue le dit sur sa ligne, il n'est jamais relancé tout seul ; un dépôt remplacé par le suivant perd son dossier, sa ligne et son fichier restent |
 | `app:dossier-build:advance` | chaque minute | installe les morceaux des constructions « Avec Claude » qu'une requête a laissés, un à la fois, après un point d'étape ; un morceau qui échoue ramène le modèle à ce point et le dit, il n'est jamais relancé tout seul |
 | `app:exam:settle` | chaque minute | écrit la fin des candidats d'une épreuve dont le temps est écoulé et qu'aucune page n'a encore écrite (journal de l'épreuve, mission rendue, piste d'audit) ; le dossier est figé à l'échéance qu'elle passe ou non |
+| `app:connector:purge` | chaque jour à 4 h 17 | supprime les codes et jetons du connecteur Claude expirés depuis plus de 30 jours, et les clients enregistrés que personne n'a jamais autorisés ; garde chaque connexion (« Connexions à Claude »), ne touche à aucun dossier |
 
 Elles ne trouvent presque toujours rien à faire : ce sont des filets, pas le travail courant (les
 écrans font le leur dans la requête). Ce qu'il faut savoir :

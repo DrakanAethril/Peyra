@@ -24,6 +24,11 @@ enum LoginOutcome: string implements HasBadge
     /** The directory did not answer. */
     case DirectoryUnavailable = 'directory_unavailable';
 
+    /** The Claude connector's password (« Connexions à Claude »): chosen, changed, removed. */
+    case ConnectorPasswordSet = 'connector_password_set';
+    case ConnectorPasswordChanged = 'connector_password_changed';
+    case ConnectorPasswordRemoved = 'connector_password_removed';
+
     public static function ofRefusal(EntryRefusal $refusal): self
     {
         return match ($refusal) {
@@ -41,6 +46,9 @@ enum LoginOutcome: string implements HasBadge
             self::RefusedTeacherNotAuthorized => 'Refusée : enseignant non autorisé',
             self::Throttled => 'Bloquée : trop de tentatives',
             self::DirectoryUnavailable => 'Annuaire injoignable',
+            self::ConnectorPasswordSet => 'Mot de passe du connecteur choisi',
+            self::ConnectorPasswordChanged => 'Mot de passe du connecteur changé',
+            self::ConnectorPasswordRemoved => 'Mot de passe du connecteur retiré',
         };
     }
 
@@ -51,12 +59,19 @@ enum LoginOutcome: string implements HasBadge
             self::BadCredentials, self::DirectoryUnavailable => BadgeTone::Neutral,
             self::RefusedNotInProgramme, self::RefusedTeacherNotAuthorized => BadgeTone::Warning,
             self::Throttled => BadgeTone::Danger,
+            self::ConnectorPasswordSet, self::ConnectorPasswordChanged, self::ConnectorPasswordRemoved => BadgeTone::Info,
         };
     }
 
     /** The filter of the journal's list this outcome falls under. */
     public function isRefusal(): bool
     {
-        return self::Success !== $this;
+        return \in_array($this, self::refusals(), true);
+    }
+
+    /** @return list<self> the attempts that did not let anybody in (« Refusées ») */
+    public static function refusals(): array
+    {
+        return [self::BadCredentials, self::RefusedNotInProgramme, self::RefusedTeacherNotAuthorized, self::Throttled, self::DirectoryUnavailable];
     }
 }

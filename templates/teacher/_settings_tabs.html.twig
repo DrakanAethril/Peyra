@@ -13,6 +13,7 @@
         {label: 'Administrateurs', href: path('app_admin_administrators'), current: settings_tab == 'administrators'},
         {label: 'Journal des connexions', href: path('app_admin_logins'), current: settings_tab == 'logins'},
         {label: 'Journal d’administration', href: path('app_admin_journal'), current: settings_tab == 'journal'},
+        {label: 'Connecteur Claude', href: path('app_admin_connector'), current: settings_tab == 'connector'},
     ]) %}
 {% endif %}
 <twig:Px:ModuleTabs label="Paramètres" :tabs="settings_tabs"/>

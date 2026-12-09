@@ -1,0 +1,15 @@
+{#
+ # The consent screen when the request names no known client, or a return address the client did
+ # not register: nothing is sent anywhere (an unverified address would make the screen an open
+ # redirector), the error is shown here.
+ #}
+{% extends 'layout/public.html.twig' %}
+
+{% block title %}Demande d’autorisation invalide · Peyra{% endblock %}
+
+{% block card %}
+    <div class="px-public__body">
+        <h1 class="px-public__title">Demande d’autorisation invalide</h1>
+        <p>Cette demande ne vient pas d’un client connu de Peyra, ou demande à renvoyer vers une adresse qu’il n’a pas déclarée. Recommencez l’ajout du connecteur depuis Claude.</p>
+    </div>
+{% endblock %}

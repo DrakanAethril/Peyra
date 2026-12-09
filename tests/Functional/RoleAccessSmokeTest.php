@@ -159,6 +159,14 @@ final class RoleAccessSmokeTest extends WebTestCase
         yield 'Nouveau dossier modèle depuis un FEC' => ['/teacher/library/new/fec', $teachers];
         yield 'Pièces › Générateur' => ['/teacher/documents/generator', $teachers];
         yield 'Pièces › Générateur › Relevés' => ['/teacher/documents/statements', $teachers];
+        // The Claude connector (step 10.11): delivered « administrateurs seulement », so « Connexions à
+        // Claude » does not exist for a teacher who is no administrator; discovery and the consent
+        // screen are public (an unknown client is shown a 400, never sent anywhere).
+        yield 'Connexions à Claude' => ['/teacher/connector', $admins];
+        yield 'Connecteur Claude (administration)' => ['/teacher/admin/connector', $admins];
+        yield 'Découverte OAuth (serveur)' => ['/.well-known/oauth-authorization-server', $public];
+        yield 'Découverte OAuth (ressource)' => ['/.well-known/oauth-protected-resource/mcp', $public];
+        yield 'Consentement, client inconnu' => ['/oauth/authorize?client_id=inconnu', ['student' => 400, 'teacher' => 400, 'admin' => 400, 'refused' => 400]];
     }
 
     /** The sheet of a regulatory value and « Nouvelle valeur datée », on a value written for the test. */

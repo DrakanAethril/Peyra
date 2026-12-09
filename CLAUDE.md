@@ -97,8 +97,8 @@ the files after it under `bin/phpunit`.
 the other track share: a full disk stops MariaDB mid-test (« server has gone away »). `var/log/*.log`
 are the usual culprits; empty them (`: > var/log/test.log` inside the container) rather than prune.
 
-Application commands (`src/Command/`). **Six are scheduled** (`app:restore-points:advance`,
-`app:distribution:advance`, `app:fec-import:advance`, `app:sage-deposits:advance`, `app:dossier-build:advance` and `app:exam:settle`, every minute): `App\Scheduler\PeyraSchedule` holds the list, and
+Application commands (`src/Command/`). **Seven are scheduled** (`app:restore-points:advance`,
+`app:distribution:advance`, `app:fec-import:advance`, `app:sage-deposits:advance`, `app:dossier-build:advance` and `app:exam:settle`, every minute; `app:connector:purge`, daily): `App\Scheduler\PeyraSchedule` holds the list, and
 `PeyraScheduleTest` pins it, so adding a task is a decision the test makes visible.
 
 | Command | Role |
@@ -116,6 +116,7 @@ Application commands (`src/Command/`). **Six are scheduled** (`app:restore-point
 | `app:dossier-build:advance` | **Scheduled every minute.** Installs the chunks of the constructions « Avec Claude » a request left (`DossierBuildRunner`); a chunk that fails takes its template back to its step point, never retried on its own. Then runs the automatic checks of the constructions « Contrôle en cours » (`DossierBuildChecking`, step 10.10a) |
 | `app:sage-deposits:advance` | **Scheduled every minute.** Makes the Sage deposits a request left waiting (lot 8: the copy copied into a read-only `DossierKind::SageDeposit`, the export's entries written validated by `FecDepositWriter`), each under its own lock and its copy's; deletes nothing but the dossier a later deposit replaces |
 | `app:exam:settle` | **Scheduled every minute.** Writes the ends of the exam candidates whose time is over and nobody's request wrote (journal « temps écoulé », mission handed in, dossier's trail): the dossiers are frozen at the deadline whether it runs or not (step 6.1b) |
+| `app:connector:purge` | **Scheduled daily (04:17).** The Claude connector's retention: OAuth codes and tokens expired for 30 days, clients nobody consented to after 30 days. Keeps every connection (`OAuthGrant`); the one scheduled deletion `PeyraScheduleTest` names, and it touches no dossier, account or enrolment |
 | `app:restore-points:advance` | **Scheduled every minute.** Finishes the restore points still in preparation and the returns still running that a request left (a worker restarted); usually finds nothing. Takes each dossier's lock |
 | `app:test:parallel-databases` | **Test only.** Copies the migrated `peyra_test` into `peyra_test1`… for ParaTest (tests/README.md) |
 
@@ -355,7 +356,8 @@ never by discipline.
 ## Authentication and access
 
 LDAP as in Formatool: bind as the service account, search `(uid=…)`, find-or-create the local
-`User`, then bind again as the person's own DN. No password is ever stored. Peyra never writes to
+`User`, then bind again as the person's own DN. No directory password is ever stored (the Claude connector's own
+password is the one hash Peyra keeps, step 10.11). Peyra never writes to
 the directory. Built at step 0.4; the pieces:
 
 - **`App\Service\Identity\Directory`** is the directory, read-only: `LdapDirectory` everywhere
@@ -1917,6 +1919,22 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   carries neither `societe` nor `ouverture`, its scenario a `dossier_date` (moved by `DossierDates::move`). What the
   template left at its date (brouillard, VAT not in `vat_left`) is done in the first month added; an unreconciled
   statement stays so (`unreconciled_from` at most its end). The loans of a template never built are not prolonged.
+
+## Claude connector: OAuth and access (lot 10, step 10.11)
+
+- Domain **`Connector`** (`src/{Entity,Repository,Service,Controller,Command}/Connector/`). `Service/Connector/OAuth/` is
+  Formatool's `src/OAuth/` recopied, the time an argument (`NoClockReadingTest`): discovery, open registration
+  (`oauth_register`), PKCE S256, code 60 s, access 1 h, refresh 60 days rotating, a replayed code or refresh token
+  revokes the grant. Firewall `oauth_public` (no security) before `main`; `/oauth/authorize` is `PUBLIC_ACCESS`.
+- **The consent identifies by login + connector password, never the session** (it prefills the login).
+  `ConnectorPasswords` is the one door: hasher `connector` (Peyra's only stored password), `StrongPassword`, never the
+  directory password - bound against `Directory` when chosen and at every authorisation, a silent directory refuses;
+  changing or removing it revokes every grant; set/changed/removed go to the sign-in journal (`LoginOutcome`).
+- **`ConnectorSetting`** (Administration › Connecteur Claude: fermé / administrateurs seulement - delivered - / tous
+  les enseignants) stands for Formatool's feature switch; `opensTo()` is asked at consent, by « Connexions à Claude »
+  (`/teacher/connector`, 404 otherwise and under « en tant que ») and the avatar menu (`connector_open_to_me()`).
+  Step 10.12's MCP authenticator must ask it at every call.
+- The consent page lets its form end on the client's origin (`ContentSecurityPolicyListener::FORM_ACTION_ATTRIBUTE`).
 
 ## Cross-cutting building blocks (built at step 0.6a)
 

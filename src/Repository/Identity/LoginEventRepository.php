@@ -48,7 +48,7 @@ final class LoginEventRepository extends ServiceEntityRepository
     {
         $builder = $this->createQueryBuilder('e');
         if (true === $refused) {
-            $builder->andWhere('e.outcome <> :success')->setParameter('success', LoginOutcome::Success);
+            $builder->andWhere('e.outcome IN (:refusals)')->setParameter('refusals', array_map(static fn (LoginOutcome $o): string => $o->value, LoginOutcome::refusals()));
         } elseif (false === $refused) {
             $builder->andWhere('e.outcome = :success')->setParameter('success', LoginOutcome::Success);
         }
