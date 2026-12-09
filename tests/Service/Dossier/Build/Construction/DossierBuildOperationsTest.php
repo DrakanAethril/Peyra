@@ -251,7 +251,7 @@ final class DossierBuildOperationsTest extends KernelTestCase
     /**
      * Vasseur's January rewritten as a construction gives, before assembly, the purchase and sales entries of
      * fixtures/demo/entries.yaml: accounts, amounts and third parties, the sales' numbers apart. The rent and the lease
-     * are the subscriptions' (the opening's), not operations.
+     * are the subscriptions' (the opening's), generated before the chunk's operations.
      */
     public function testVasseursJanuaryIsVasseursPurchasesAndSales(): void
     {
@@ -275,7 +275,7 @@ final class DossierBuildOperationsTest extends KernelTestCase
         $vasseur = self::vasseur();
         $purchases = static fn (array $entries): array => array_column($entries, 1, 0);
         self::assertSame($purchases($vasseur['ACH']), $purchases($ours['ACH']));
-        self::assertCount(14, $ours['ACH']);
+        self::assertCount(16, $ours['ACH']);
 
         // The sales, by their customer's line (the numbers apart): the same but for the revenue account Peyra's sales
         // posting chooses - each line on its article's account, a credit note on the same -, where Vasseur's books put a
@@ -433,7 +433,7 @@ final class DossierBuildOperationsTest extends KernelTestCase
         foreach ($file['entries'] as $entry) {
             \assert(\is_array($entry) && \is_array($entry['lines']));
             $journal = self::text($entry['journal']);
-            if (self::text($entry['date']) >= '2026-02-01' || !isset($entries[$journal]) || \in_array($entry['document'], ['LOY-2026-01', 'LBE-2026-01'], true)) {
+            if (self::text($entry['date']) >= '2026-02-01' || !isset($entries[$journal])) {
                 continue;
             }
             $lines = [];

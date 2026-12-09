@@ -16,6 +16,7 @@ use App\Service\Accounting\Chart\AccountSheet;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Accounting\Journal\JournalDraft;
 use App\Service\Accounting\Journal\JournalSheet;
+use App\Service\Accounting\Subscription\SubscriptionRun;
 use App\Service\Accounting\Template\StandardTemplates;
 use App\Service\Analytics\AnalyticStructure;
 use App\Service\Dossier\Build\Format\BuildDocument;
@@ -46,7 +47,7 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * `ouverture` (step 10.6b): DossierBuildOpening.
  *
- * `operations` (step 10.7): DossierBuildOperations, with the sales' numbers the chunks installed before gave their `ref`;
+ * `operations` (step 10.7): the subscriptions generated up to its end, then DossierBuildOperations, with the sales' numbers the chunks installed before gave their `ref`;
  * what it numbered and the pièces it leaves to the print pass are kept on the chunk.
  */
 final readonly class DossierBuildInstaller
@@ -68,6 +69,7 @@ final readonly class DossierBuildInstaller
         private DossierBuildOpening $opening,
         private DossierBuildOperations $operations,
         private DossierBuildChunkRepository $chunks,
+        private SubscriptionRun $subscriptions,
     ) {
     }
 
@@ -95,7 +97,15 @@ final readonly class DossierBuildInstaller
         foreach ($this->chunks->findInstalled($received->getBuild()) as $installed) {
             $refs += $installed->getRefs();
         }
-        $installed = $this->context->within($template, fn (): array => $this->operations->install($template, $chunk, $preview, $by, $refs));
+        $installed = $this->context->within($template, function () use ($template, $chunk, $preview, $by, $refs, $now): array {
+            // The subscriptions' occurrences up to the chunk's end first: a settlement of the chunk may name one.
+            $outcome = $this->subscriptions->generate($template, $chunk->to, $by, $now);
+            if ([] !== $outcome->faults) {
+                throw DossierBuildInstallFailed::door('Les abonnements', $outcome->faults);
+            }
+
+            return $this->operations->install($template, $chunk, $preview, $by, $refs);
+        });
         $received->recordInstallation($installed['refs'], $installed['prints'], $now);
     }
 

@@ -315,7 +315,8 @@ final class DossierFormatCatalog
         - `subscriptions[].day` (entier) : le jour du mois, 1 à 31 (31 : le dernier jour).
         - `subscriptions[].first_month` (mois) : le premier mois généré.
         - `subscriptions[].occurrences` (entier) : le nombre d’appels.
-        - `subscriptions[].pattern` (texte) : le numéro de pièce, avec `{AAAA}`, `{MM}`, `{N}` (`"LOY-{AAAA}-{MM}"`).
+        - `subscriptions[].pattern` (texte) : le numéro de pièce, avec `{AAAA}`, `{MM}`, `{N}` (`"LOY-{AAAA}-{MM}"`) ;
+          chaque échéance s’écrit au brouillard avec les opérations de son mois, et un `settlement` la règle.
         - `payroll` (objet, facultatif) : les paramètres de paie, si le dossier a des salariés.
         - `payroll.agreement` (code, facultatif) : l’IDCC de la convention collective (`"3222"`), du catalogue de
           Peyra.
@@ -700,7 +701,8 @@ final class DossierFormatCatalog
         - `settlement` (objet) : un règlement reçu ou versé ; Peyra calcule le montant, l’imputation des acomptes,
           l’escompte, le lettrage et la ligne du relevé.
         - `settlement.third_party` (code) : le tiers.
-        - `settlement.invoices` (liste) : les factures réglées : numéros d’achat, `ref` de vente, factures ouvertes.
+        - `settlement.invoices` (liste) : les factures réglées : numéros d’achat, `ref` de vente, factures ouvertes,
+          échéances d’abonnement (`"LOY-2026-01"`, générées avant les opérations du mois).
         - `settlement.advances` (booléen, facultatif) : `true` impute d’abord les acomptes du tiers (419100, 409100),
           jusqu’à ce qui reste dû ; sans `bank`, le règlement n’est que cette imputation.
         - `settlement.bank` (compte, facultatif) : la banque ou la caisse ; seule une imputation s’en passe.

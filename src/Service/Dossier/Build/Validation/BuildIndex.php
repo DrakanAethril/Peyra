@@ -7,6 +7,7 @@ namespace App\Service\Dossier\Build\Validation;
 use App\Enum\Dossier\BuildChunkKind;
 use App\Enum\Dossier\BuildOperationKind;
 use App\Enum\Dossier\BuildRefusalCode;
+use App\Service\Accounting\Subscription\SubscriptionSchedule;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Format\BuildFault;
 use App\Service\Dossier\Build\Format\BuildRecord;
@@ -66,6 +67,8 @@ final class BuildIndex
     public array $purchases = [];
     /** @var array<array-key, true> « third party|number » of every invoice open at the opening */
     public array $openInvoices = [];
+    /** @var array<string, true> the invoices the subscriptions generate, « supplier|document » */
+    public array $subscriptionInvoices = [];
     /** @var array<array-key, true> */
     public array $missions = [];
 
@@ -189,6 +192,11 @@ final class BuildIndex
         }
         foreach ($record->records('employees') as $i => $employee) {
             self::claim($this->employees, $employee->text('number'), true, 'employees['.$i.'].number', 'salarié');
+        }
+        foreach ($record->records('subscriptions') as $subscription) {
+            foreach (SubscriptionSchedule::occurrences($subscription->date('first_month'), $subscription->int('day'), $subscription->int('occurrences'), $subscription->text('pattern')) as $occurrence) {
+                $this->subscriptionInvoices[$subscription->text('supplier').'|'.$occurrence['document']] = true;
+            }
         }
     }
 

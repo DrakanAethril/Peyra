@@ -67,9 +67,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * dossier's own rubriques), the employees, each month of pay before the dossier - its payslips recorded and validated on
  * the month's last day, the month closed, never posted: its social debts are in the opening balance (DECISIONS 10.4b) -,
  * the fixed assets, the opening stock (an entry on the opening day for each line), the subscriptions (an entry template
- * each, called by a subscription that writes to « saisie en attente »), then the entry of the à-nouveaux, into the brouillard - validated
- * with its month at assembly (§ 17.5.2, step 10.8) -: the lines given, the derived accounts (an open invoice on its third
- * party with its due date) and the balancing line.
+ * each, called by a subscription that writes into the brouillard, generated with each chunk `operations`), then the
+ * entry of the à-nouveaux, into the brouillard - validated with its month at assembly (§ 17.5.2, step 10.8) -: the
+ * lines given, the derived accounts (an open invoice on its third party with its due date) and the balancing line.
  *
  * The income statement of N-1 is not posted: its result is in the opening balance (120 or 129).
  *
@@ -269,7 +269,7 @@ final readonly class DossierBuildOpening
             $call->firstMonth = $subscription->date('first_month')->format('Y-m-01');
             $call->occurrences = (string) $subscription->int('occurrences');
             $call->pattern = $subscription->text('pattern');
-            $call->target = SubscriptionTarget::Pending->value;
+            $call->target = SubscriptionTarget::Draft->value;
             $called = $this->subscriptionSheet->check($call, $template) ?? throw DossierBuildInstallFailed::door('L’abonnement « '.$label.' »', $call->errors);
             $this->subscriptionSheet->create($template, $called, $by);
             $this->entityManager->flush();

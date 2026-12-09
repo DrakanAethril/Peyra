@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Service\Dossier\Build\Validation;
 
 use App\Enum\Accounting\JournalType;
+use App\Enum\Accounting\TemplateBase;
 use App\Enum\Assets\DepreciationMethod;
 use App\Enum\Dossier\BuildOperationKind;
 use App\Enum\Dossier\BuildRefusalCode;
 use App\Enum\ThirdParty\ThirdPartyKind;
+use App\Service\Accounting\Subscription\SubscriptionSchedule;
+use App\Service\Accounting\Template\TemplateComputation;
 use App\Service\Accounting\Template\VatRate;
 use App\Service\Assets\Depreciation\DecliningCoefficients;
 use App\Service\Assets\Depreciation\DepreciationPlan;
@@ -100,6 +103,8 @@ final class BuildAccountingRules
     private array $dues = [];
     /** @var array<array-key, list<array{amount: Money, rate: ?string}>> each third party's advances not imputed yet, oldest first */
     private array $advances = [];
+    /** @var list<array{supplier: string, first: \DateTimeImmutable, day: int, count: int, pattern: string, gross: Money, rate: string, registered: int}> */
+    private array $subscriptions = [];
     private bool $allocated = false;
     /** @var array<array-key, array{inService: \DateTimeImmutable, disposed: bool}> */
     private array $assets = [];
@@ -327,6 +332,8 @@ final class BuildAccountingRules
             $this->accountClass($subscription->text('account'), ['6'], $at.'.account', 'Un abonnement est une charge : son compte est de classe 6.');
             $this->rate($subscription->decimal('rate'), $subscription->date('first_month'), $at.'.rate');
             $this->afterExercise($subscription->date('first_month'), $at.'.first_month', 'Le premier mois de l’abonnement');
+            $rate = VatRate::canonical($subscription->decimal('rate'));
+            $this->subscriptions[] = ['supplier' => $subscription->text('supplier'), 'first' => $subscription->date('first_month'), 'day' => $subscription->int('day'), 'count' => $subscription->int('occurrences'), 'pattern' => $subscription->text('pattern'), 'gross' => TemplateComputation::split(TemplateBase::Net, $subscription->money('amount'), BigDecimal::of($rate))['gross'], 'rate' => $rate, 'registered' => 0];
         }
 
         $add($result->isNegative() ? '129000' : '120000', 'Résultat de l’exercice précédent', $result->negated());
@@ -389,6 +396,7 @@ final class BuildAccountingRules
 
     private function operations(OperationsChunk $chunk, BuildRecord $record, BuildRehearsal $rehearsal): void
     {
+        $this->subscriptionDues($chunk->to);
         $operations = $chunk->operations;
         $order = array_keys($operations);
         usort($order, static fn (int $a, int $b): int => [$operations[$a]->date, $a] <=> [$operations[$b]->date, $b]);
@@ -405,6 +413,21 @@ final class BuildAccountingRules
         while ($month <= $chunk->to->modify('last day of this month')) {
             $this->closeMonth($month);
             $month = $month->modify('first day of next month')->modify('last day of this month');
+        }
+    }
+
+    /**
+     * The occurrences of the subscriptions up to the chunk's end, generated before its operations at installation: each a
+     * supplier's invoice due under the document its pattern gives (« LOY-2026-01 »), which a settlement names.
+     */
+    private function subscriptionDues(\DateTimeImmutable $until): void
+    {
+        foreach ($this->subscriptions as $i => $subscription) {
+            foreach (SubscriptionSchedule::dueUntil($subscription['first'], $subscription['day'], $subscription['count'], $subscription['registered'], $until) as $rank) {
+                $date = SubscriptionSchedule::dateOf($subscription['first'], $subscription['day'], $rank);
+                $this->dues[$subscription['supplier'].'|'.SubscriptionSchedule::documentOf($subscription['pattern'], $date, $rank)] = ['due' => $subscription['gross'], 'receivable' => false, 'rates' => [$subscription['rate']]];
+                $this->subscriptions[$i]['registered'] = $rank;
+            }
         }
     }
 
