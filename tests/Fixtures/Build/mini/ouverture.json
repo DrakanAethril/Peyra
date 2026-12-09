@@ -47,7 +47,7 @@
         "lines": [
             {"account": "101300", "label": "Capital", "credit": "10000.00"},
             {"account": "106100", "label": "Réserve légale", "credit": "1000.00"},
-            {"account": "512100", "label": "Banque Lumen", "debit": "18500.00"},
+            {"account": "512110", "label": "Banque Lumen", "debit": "18500.00"},
             {"account": "530000", "label": "Caisse", "debit": "150.00"}
         ],
         "balancing_account": "110000"

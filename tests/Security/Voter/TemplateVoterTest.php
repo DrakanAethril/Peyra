@@ -7,6 +7,7 @@ namespace App\Tests\Security\Voter;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierShare;
 use App\Entity\Identity\User;
+use App\Enum\Dossier\DossierBuildState;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\EntryBasis;
@@ -70,6 +71,19 @@ final class TemplateVoterTest extends KernelTestCase
 
         self::assertSame([false, false, true, true], $this->votes($teacher, $common));
         self::assertSame([false, true, true, true], $this->votes($administrator, $common));
+    }
+
+    public function testATemplateUnderConstructionIsNeitherSharedDuplicatedNorDistributed(): void
+    {
+        $durand = $this->account(AccountKind::Teacher, 'durand');
+        $template = $this->savedDossier(DossierKind::Template, $durand);
+        foreach ([DossierBuildState::Building, DossierBuildState::Checking, DossierBuildState::ToCorrect, DossierBuildState::ToReview] as $state) {
+            $template->enterBuild($state);
+            self::assertSame([false, true, false, false], $this->votes($durand, $template), $state->value);
+        }
+
+        $template->enterBuild(DossierBuildState::Published);
+        self::assertSame([true, true, true, true], $this->votes($durand, $template), 'Publié, c’est un modèle comme les autres.');
     }
 
     public function testNothingButATemplateAndNobodyButATeacher(): void

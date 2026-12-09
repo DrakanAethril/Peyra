@@ -106,6 +106,10 @@ when@test:
         App\Service\Mission\AnswerKey\DemoPayrollMissions:
             public: true
 
+        # The construction's door, which the connector's tools call (step 10.13): kept for its tests (step 10.6a).
+        App\Service\Dossier\Build\Construction\DossierBuilds:
+            public: true
+
         # The sign-in limiters' counters (config/packages/framework.yaml, when@test).
         test.rate_limiter_storage:
             class: Symfony\Component\RateLimiter\Storage\InMemoryStorage

@@ -6,6 +6,7 @@ namespace App\Entity\Dossier;
 
 use App\Entity\Identity\SchoolYear;
 use App\Entity\Identity\User;
+use App\Enum\Dossier\DossierBuildState;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Dossier\TemplateLevel;
 use App\Enum\Shared\BtsProcess;
@@ -104,6 +105,14 @@ class Dossier
      */
     #[ORM\Column]
     private bool $importing = false;
+
+    /**
+     * A template a construction « Avec Claude » makes (conception § 17.5.1, step 10.6): where it stands, until it is
+     * published (null then, and on every other dossier). Never shared, duplicated nor distributed while it has one
+     * (TemplateVoter); read only while built or checked (DossierRouteListener).
+     */
+    #[ORM\Column(length: 16, nullable: true, enumType: DossierBuildState::class)]
+    private ?DossierBuildState $buildState = null;
 
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $libraryTitle = null;
@@ -268,6 +277,26 @@ class Dossier
     public function markImported(): void
     {
         $this->importing = false;
+    }
+
+    public function getBuildState(): ?DossierBuildState
+    {
+        return $this->buildState;
+    }
+
+    /** Whether Peyra alone writes in it: a construction installs or checks it. */
+    public function isBuildReadOnly(): bool
+    {
+        return true === $this->buildState?->isReadOnly();
+    }
+
+    /** Its construction's state, null once published (DossierBuild keeps it in step). */
+    public function enterBuild(?DossierBuildState $state): void
+    {
+        if (null !== $state && DossierKind::Template !== $this->kind) {
+            throw new \LogicException('A construction makes a template.');
+        }
+        $this->buildState = DossierBuildState::Published === $state ? null : $state;
     }
 
     /** The card's title, or the company's name when it has none. */

@@ -30,19 +30,20 @@
     ],
     "dossier_date": "2026-02-28",
     "chart": [
-        {"number": "512100", "label": "Banque Lumen (fictive)"},
-        {"number": "601100", "label": "Achats de farines"}
+        {"number": "512110", "label": "Banque Lumen (fictive)"},
+        {"number": "601100", "label": "Achats de farines"},
+        {"number": "530000", "label": "Caisse"}
     ],
     "journals": [
         {"code": "ACH", "label": "Achats", "type": "purchases"},
         {"code": "VTE", "label": "Ventes", "type": "sales"},
-        {"code": "BQ1", "label": "Banque Lumen", "type": "bank", "counterpart": "512100"},
+        {"code": "BQ1", "label": "Banque Lumen", "type": "bank", "counterpart": "512110"},
         {"code": "OD", "label": "Opérations diverses", "type": "general"},
         {"code": "AN", "label": "À-nouveaux", "type": "opening"},
         {"code": "CA", "label": "Caisse", "type": "cash", "counterpart": "530000"}
     ],
     "banks": [
-        {"account": "512100", "journal": "BQ1", "iban": "FR0012345000010000000000099"}
+        {"account": "512110", "journal": "BQ1", "iban": "FR0012345000010000000000099"}
     ],
     "third_parties": [
         {"code": "C0001", "kind": "customer", "name": "Café des Arts (fictif)", "street": "9 place Imaginaire", "postal_code": "42600", "city": "Montbrison", "email": "compta@cafe-des-arts.example", "terms": {"kind": "net", "days": 30}, "method": "transfer"},

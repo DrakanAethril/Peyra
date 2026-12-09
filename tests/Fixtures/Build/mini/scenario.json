@@ -10,10 +10,10 @@
         {"date": "2026-02-10", "label": "Hausse de 4 % des prix de la farine"}
     ],
     "settings": {
-        "vat": {"bank": "512100", "day": 20},
-        "salaries": {"bank": "512100", "day": 28},
-        "contributions": {"bank": "512100", "day": 15},
-        "corporate_tax": {"bank": "512100"},
+        "vat": {"bank": "512110", "day": 20},
+        "salaries": {"bank": "512110", "day": 28},
+        "contributions": {"bank": "512110", "day": 15},
+        "corporate_tax": {"bank": "512110"},
         "clearing_days": 2
     },
     "end_state": {

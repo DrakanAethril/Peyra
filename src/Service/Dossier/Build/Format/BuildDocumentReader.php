@@ -130,7 +130,7 @@ final class BuildDocumentReader
             self::guarded('company', static fn (): DemoCompanyFile => DemoCompanyFile::fromArray(['company' => $company] + array_intersect_key($raw, array_flip(['exercises', 'dossier_date', 'library'])), 'societe')),
             self::guarded('journals', static fn (): DemoChartFile => DemoChartFile::fromArray(['accounts' => $raw['chart'] ?? []], 'societe', ['journals' => $raw['journals'] ?? []], 'societe')),
             $record->records('banks'),
-            null === $analytics ? null : self::guarded('analytics', static fn (): DemoAnalyticsFile => DemoAnalyticsFile::fromArray(['axes' => [], 'keys' => [], 'accounts' => [], 'movements' => []] + $analytics->raw(), 'societe')),
+            null === $analytics ? null : self::guarded('analytics', static fn (): DemoAnalyticsFile => DemoAnalyticsFile::fromArray($analytics->raw() + ['axes' => [], 'keys' => [], 'accounts' => [], 'movements' => []], 'societe')),
             self::guarded('third_parties', static fn (): DemoThirdPartyFile => DemoThirdPartyFile::fromArray(['third_parties' => $raw['third_parties'] ?? []], 'societe')),
             self::guarded('articles', static fn (): array => DemoSalesFile::fromArray(['articles' => $raw['articles'] ?? [], 'numbering' => [], 'documents' => []], 'societe')->articles),
         );

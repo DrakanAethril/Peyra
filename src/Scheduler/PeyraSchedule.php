@@ -38,6 +38,8 @@ final class PeyraSchedule implements ScheduleProviderInterface
             ->add(RecurringMessage::every('1 minute', new RunCommandMessage('app:fec-import:advance')))
             // The Sage deposits a request left waiting (lot 8, step 8.3): usually nothing.
             ->add(RecurringMessage::every('1 minute', new RunCommandMessage('app:sage-deposits:advance')))
+            // The chunks of a construction « Avec Claude » a request left installing (lot 10, step 10.6): usually nothing.
+            ->add(RecurringMessage::every('1 minute', new RunCommandMessage('app:dossier-build:advance')))
             // The exam candidates' ends nobody's request wrote yet (lot 6, step 6.1b): the dossiers are frozen anyway.
             ->add(RecurringMessage::every('1 minute', new RunCommandMessage('app:exam:settle')));
     }

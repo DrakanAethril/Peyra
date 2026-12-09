@@ -162,7 +162,7 @@ final class PlausibilityCorpusTest extends TestCase
 
     private static function miniReferences(): BuildReferences
     {
-        $accounts = ['101300', '106100', '110000', '215400', '281540', '401000', '411000', '445660', '512000', '530000', '601000', '607000', '627000', '641100', '681120', '701000'];
+        $accounts = ['101300', '106100', '110000', '215400', '281540', '401000', '411000', '445660', '512000', '601000', '607000', '627000', '641100', '681120', '701000'];
 
         return new BuildReferences(
             [['from' => new \DateTimeImmutable('2026-01-01'), 'accounts' => $accounts], ['from' => null, 'accounts' => $accounts]],

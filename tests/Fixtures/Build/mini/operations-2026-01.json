@@ -7,7 +7,7 @@
          "lines": [{"designation": "Farine T65, sac de 25 kg", "account": "601100", "quantity": "40", "price": "18.50", "rate": "5.5"}]},
         {"kind": "sale", "date": "2026-01-09", "ref": "V-JAN-1", "customer": "C0001",
          "lines": [{"article": "PAIN", "quantity": "300"}]},
-        {"kind": "settlement", "date": "2026-01-14", "third_party": "C0001", "invoices": ["F25-0042"], "bank": "512100", "method": "transfer"},
-        {"kind": "bank", "date": "2026-01-31", "bank": "512100", "label": "Frais de tenue de compte", "account": "627000", "amount": "-12.00"}
+        {"kind": "settlement", "date": "2026-01-14", "third_party": "C0001", "invoices": ["F25-0042"], "bank": "512110", "method": "transfer"},
+        {"kind": "bank", "date": "2026-01-31", "bank": "512110", "label": "Frais de tenue de compte", "account": "627000", "amount": "-12.00"}
     ]
 }

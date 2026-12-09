@@ -21,6 +21,9 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  * - DUPLICATE: whoever reads it may make their own copy of it.
  * - DISTRIBUTE: whoever reads it may hand it out to students (step 1.8c, DistributionVoter then).
  *
+ * A template a construction « Avec Claude » makes (it carries a build state, step 10.6) is neither shared, duplicated nor
+ * distributed until it is published; its author deletes it.
+ *
  * Anything else than a template: refused, read as a 404.
  *
  * @extends Voter<string, Dossier>
@@ -45,6 +48,9 @@ final class TemplateVoter extends Voter
     {
         $user = $token->getUser();
         if (!$user instanceof User || !$user->isTeacher() || !$subject->isTemplate()) {
+            return false;
+        }
+        if (null !== $subject->getBuildState() && self::DELETE !== $attribute) {
             return false;
         }
         $author = $subject->getOwner();

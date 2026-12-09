@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repository\Dossier;
+
+use App\Entity\Dossier\Dossier;
+use App\Entity\Dossier\DossierBuild;
+use App\Entity\Identity\User;
+use App\Enum\Dossier\DossierBuildChunkState;
+use App\Enum\Dossier\DossierBuildState;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+
+/** @extends ServiceEntityRepository<DossierBuild> */
+final class DossierBuildRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, DossierBuild::class);
+    }
+
+    /** How many of the teacher's constructions are « en construction » (the quota of three, conception § 17.7.7). */
+    public function countBuilding(User $author): int
+    {
+        return (int) $this->createQueryBuilder('b')
+            ->select('COUNT(b.id)')
+            ->andWhere('b.author = :author')
+            ->andWhere('b.state = :state')
+            ->setParameter('author', $author)
+            ->setParameter('state', DossierBuildState::Building->value)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function findOneByTemplate(Dossier $template): ?DossierBuild
+    {
+        return $this->findOneBy(['template' => $template]);
+    }
+
+    /** @return list<int> the constructions with a chunk still being installed, the oldest first */
+    public function findInstallingIds(): array
+    {
+        /** @var list<int|string> $ids */
+        $ids = $this->getEntityManager()->createQuery('SELECT DISTINCT IDENTITY(c.build) AS build FROM App\Entity\Dossier\DossierBuildChunk c WHERE c.state = :state ORDER BY build')
+            ->setParameter('state', DossierBuildChunkState::Installing->value)
+            ->getSingleColumnResult();
+
+        return array_map(intval(...), $ids);
+    }
+}
