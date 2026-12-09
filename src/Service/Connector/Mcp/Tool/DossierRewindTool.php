@@ -9,8 +9,8 @@ use App\Enum\Connector\ConnectorQuota;
 use App\Repository\Dossier\DossierBuildChunkRepository;
 use App\Repository\Dossier\DossierBuildRepository;
 use App\Service\Connector\Mcp\McpBuildCalls;
+use App\Service\Connector\Mcp\McpDestructiveTool;
 use App\Service\Connector\Mcp\McpQuotas;
-use App\Service\Connector\Mcp\McpTool;
 use App\Service\Connector\Mcp\McpToolCall;
 use App\Service\Connector\Mcp\McpToolResult;
 use App\Service\Dossier\Build\Construction\DossierBuildRefused;
@@ -19,9 +19,9 @@ use App\Service\Dossier\Build\Construction\DossierBuilds;
 /**
  * `dossier_rewind` (conception § 17.5.5, § 17.7.4): « Revenir avant un morceau » of a construction still « en
  * construction », through DossierBuilds::rewind() - the template returned to the chunk's step point, the chunks from it on
- * marked « revenu ». Counted in the quota `dossier_build_write`; the instructions ask for the teacher's agreement first.
+ * marked « revenu ». A destructive tool (McpDestructiveTool: it takes installed chunks out of the template). Counted in the quota `dossier_build_write`; the instructions ask for the teacher's agreement first.
  */
-final readonly class DossierRewindTool implements McpTool
+final readonly class DossierRewindTool implements McpDestructiveTool
 {
     public function __construct(
         private McpBuildCalls $calls,

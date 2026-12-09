@@ -100,7 +100,8 @@ final class McpServerTest extends WebTestCase
             self::assertSame('object', $tool->string('inputSchema.type'));
             // A writing tool is marked so: claude.ai asks the teacher before calling it (conception § 17.7.6).
             self::assertSame(!\in_array($tool->string('name'), $writing, true), $tool->bool('annotations.readOnlyHint'), $tool->string('name'));
-            self::assertFalse($tool->bool('annotations.destructiveHint'));
+            // Only the return before a chunk takes installed work out of a template: it is marked destructive.
+            self::assertSame('dossier_rewind' === $tool->string('name'), $tool->bool('annotations.destructiveHint'), $tool->string('name'));
         }
 
         self::assertSame('creer_dossier', $this->rpc('prompts/list')->string('result.prompts.0.name'));

@@ -157,6 +157,8 @@ final class RoleAccessSmokeTest extends WebTestCase
         yield 'Nouveau dossier modèle' => ['/teacher/library/new', $teachers];
         yield 'Nouveau dossier modèle vide' => ['/teacher/library/new/empty', $teachers];
         yield 'Nouveau dossier modèle depuis un FEC' => ['/teacher/library/new/fec', $teachers];
+        // « Avec Claude » (step 10.14) creates nothing: it says how to add the connector, or that it is closed.
+        yield 'Nouveau dossier modèle avec Claude' => ['/teacher/library/new/claude', $teachers];
         yield 'Pièces › Générateur' => ['/teacher/documents/generator', $teachers];
         yield 'Pièces › Générateur › Relevés' => ['/teacher/documents/statements', $teachers];
         // The Claude connector (step 10.11): delivered « administrateurs seulement », so « Connexions à

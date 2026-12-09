@@ -99,7 +99,7 @@ final readonly class TemplateListTool implements McpTool
                 continue;
             }
             $template = $build->getTemplate();
-            $rows[] = $this->line($template->getId(), $template->getLibraryTitle(), $template->getName(), $template->getDossierDate(), $build->getState(), $build->getId(), $this->links->template($template));
+            $rows[] = $this->line($template->getId(), $template->getLibraryTitle(), $template->getName(), $template->getDossierDate(), $build->getState(), $build->getId(), $this->links->build($build));
         }
 
         return $rows;
@@ -111,7 +111,7 @@ final readonly class TemplateListTool implements McpTool
         $template = $card->template;
         $build = $this->builds->findOneByTemplate($template);
 
-        return $this->line($template->getId(), $template->getLibraryTitle(), $template->getName(), $template->getDossierDate(), $build?->getState(), $build?->getId(), $this->links->template($template));
+        return $this->line($template->getId(), $template->getLibraryTitle(), $template->getName(), $template->getDossierDate(), $build?->getState(), $build?->getId(), null === $build || null === $template->getBuildState() ? $this->links->template($template) : $this->links->build($build));
     }
 
     /** @return array<string, mixed> */

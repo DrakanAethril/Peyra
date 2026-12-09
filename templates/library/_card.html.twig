@@ -6,6 +6,7 @@
 {% set template = template_card.template %}
 <twig:Px:Card title="{{ template.libraryTitle }}" class="px-templatecard">
     <twig:block name="actions">
+        {% if template.buildState %}<twig:Px:Badge :of="template.buildState"/>{% endif %}
         {% if template_card.shelf.value == 'common' %}<twig:Px:Badge tone="warning" label="Fourni"/>{% elseif template_card.shelf.value == 'shared' %}<twig:Px:Badge tone="info" label="{{ template_card.sharedForChange ? 'Partagé · modification' : 'Partagé · lecture' }}"/>{% endif %}
     </twig:block>
     <dl class="px-facts">
@@ -19,7 +20,11 @@
     {% if template.libraryDescription %}<p class="px-templatecard__text">{{ template.libraryDescription|length > 160 ? template.libraryDescription|slice(0, 159)|trim ~ '…' : template.libraryDescription }}</p>{% endif %}
     <twig:block name="foot">
         <twig:Px:Button variant="secondary" size="sm" href="{{ path('app_library_template', {dossier: template.id}) }}" icon="info">Fiche</twig:Px:Button>
-        <twig:Px:Button variant="secondary" size="sm" href="{{ path('app_library_distribute', {dossier: template.id}) }}" icon="send">Distribuer</twig:Px:Button>
+        {% if template_card.build and template.buildState %}
+            <twig:Px:Button variant="secondary" size="sm" href="{{ path('app_library_build', {id: template_card.build.id}) }}" icon="plug">Construction</twig:Px:Button>
+        {% else %}
+            <twig:Px:Button variant="secondary" size="sm" href="{{ path('app_library_distribute', {dossier: template.id}) }}" icon="send">Distribuer</twig:Px:Button>
+        {% endif %}
         <twig:Px:Button variant="primary" size="sm" href="{{ path('app_dossier_dashboard', {dossier: template.id}) }}" icon="folder-open">Ouvrir</twig:Px:Button>
     </twig:block>
 </twig:Px:Card>

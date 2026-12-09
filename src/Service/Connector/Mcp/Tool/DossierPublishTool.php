@@ -73,7 +73,7 @@ final readonly class DossierPublishTool implements McpTool
     public function call(McpToolCall $call): McpToolResult
     {
         $build = $this->calls->build($call);
-        $link = $this->links->template($build->getTemplate());
+        $link = $this->links->build($build);
         if ($call->arguments->bool('dryRun')) {
             $recap = $this->builds->publication($build);
 

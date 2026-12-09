@@ -72,7 +72,7 @@ final readonly class DossierFinishTool implements McpTool
         return McpToolResult::data([
             'state' => $build->getState()->value,
             'stateLabel' => $build->getState()->label(),
-            'link' => $this->links->template($build->getTemplate()),
+            'link' => $this->links->build($build),
             'then' => 'Le contrôle automatique tourne en arrière-plan : lis son résultat avec `dossier_get` (vue `check`). Donne le lien à l’enseignant pour qu’il relise le dossier.',
         ]);
     }

@@ -20,6 +20,7 @@
     ]">
         <twig:block name="badge"> <twig:Px:Badge tone="{{ card.shelf.value == 'common' ? 'warning' : (card.shelf.value == 'shared' ? 'info' : 'neutral') }}" label="{{ card.shelf.value == 'common' ? 'Fourni' : (card.shelf.value == 'shared' ? (card.sharedForChange ? 'Partagé · modification' : 'Partagé · lecture') : 'Mon modèle') }}"/></twig:block>
         <twig:block name="actions">
+            {% if card.build %}<twig:Px:Button variant="secondary" href="{{ path('app_library_build', {id: card.build.id}) }}" icon="plug">{{ dossier.buildState ? 'Suivre la construction' : 'Construction avec Claude' }}</twig:Px:Button>{% endif %}
             {% if is_granted('TEMPLATE_DELETE', dossier) %}<twig:Px:Button variant="quiet" href="{{ path('app_library_delete', {dossier: dossier.id}) }}" icon="trash-2">Supprimer</twig:Px:Button>{% endif %}
             <twig:Px:Button type="submit" icon="copy" form="template-duplicate">Dupliquer</twig:Px:Button>
             <twig:Px:Button href="{{ path('app_library_distribute', {dossier: dossier.id}) }}" icon="send">Distribuer</twig:Px:Button>
@@ -75,6 +76,7 @@
                     <dt>Écritures</dt><dd>{{ contents.validated }} validées · {{ contents.drafts }} au brouillard</dd>
                     <dt>Modèles d’écriture</dt><dd>{{ contents.entryTemplates }} modèles · {{ contents.subscriptions }} abonnements</dd>
                     <dt>Utilisations</dt><dd>{{ card.copies > 0 ? card.copies ~ (card.copies > 1 ? ' dossiers distribués' : ' dossier distribué') : 'jamais distribué' }}</dd>
+                    {% if card.build %}<dt>Construction</dt><dd>Créé avec Claude le {{ card.build.createdAt|date('d/m/Y') }}{% if dossier.buildState %} · {{ dossier.buildState.label }}{% endif %}</dd>{% endif %}
                     {% if dossier.sourceTemplate %}<dt>Origine</dt><dd>copie de « {{ dossier.sourceTemplate.libraryTitle }} »</dd>{% endif %}
                 </dl>
             </twig:Px:Card>

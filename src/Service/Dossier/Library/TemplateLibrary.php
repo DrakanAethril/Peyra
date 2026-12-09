@@ -7,6 +7,7 @@ namespace App\Service\Dossier\Library;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Enum\Dossier\TemplateShelf;
+use App\Repository\Dossier\DossierBuildRepository;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Dossier\DossierShareRepository;
 use App\Repository\Dossier\ExerciseRepository;
@@ -24,6 +25,7 @@ final readonly class TemplateLibrary
         private DossierRepository $dossiers,
         private DossierShareRepository $shares,
         private ExerciseRepository $exercises,
+        private DossierBuildRepository $builds,
         private DossierContext $context,
     ) {
     }
@@ -49,6 +51,7 @@ final readonly class TemplateLibrary
         $exercises = $this->context->across($all, fn (): array => $this->exercises->findCurrentOf($all));
         $copies = $this->dossiers->countCopiesOf($all);
         $shareCounts = $this->shares->countByDossier($mine);
+        $builds = $this->builds->findByTemplates($mine);
 
         $card = static fn (Dossier $template, TemplateShelf $shelf): TemplateCard => new TemplateCard(
             $template,
@@ -57,6 +60,7 @@ final readonly class TemplateLibrary
             $copies[(int) $template->getId()] ?? 0,
             $shareCounts[(int) $template->getId()] ?? 0,
             $forChange[(int) $template->getId()] ?? false,
+            $builds[(int) $template->getId()] ?? null,
         );
 
         return [

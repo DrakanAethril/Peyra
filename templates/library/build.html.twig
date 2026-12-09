@@ -1,0 +1,254 @@
+{#
+ # The page of a construction « Avec Claude » (App\Controller\Library\BuildController, conception § 17.6): its state,
+ # the chunks Claude sent and the refusals Peyra noted, what Peyra computed month by month, the plausibility report, the
+ # automatic check, and the gestures of its author - « Ouvrir le dossier », « Terminer et contrôler », « Relancer le
+ # contrôle », « Publier », « Abandonner », « Revenir avant ce morceau ». The frame asks again every two seconds while
+ # a chunk installs, pièces print or the check runs. No file to deposit, nothing to copy: Claude sends, the page follows.
+ #}
+{% extends 'library/_layout.html.twig' %}
+
+{% set library_tab = 'templates' %}
+{% set library_title = template.libraryTitle ~ ' · construction' %}
+{% set page_url = path('app_library_build', {id: build.id}) %}
+{% set state = build.state %}
+{% set token = csrf_token('library-build-' ~ build.id) %}
+{% set kinds = {person: 'Personne', company: 'Entreprise', address: 'Adresse'} %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="{{ template.libraryTitle }}" :trail="[
+        {label: 'Bibliothèque', href: path('app_library')},
+        {label: 'Dossiers modèles', href: path('app_library')},
+        {label: template.libraryTitle, href: path('app_library_template', {dossier: template.id})},
+        {label: 'Construction avec Claude', href: page_url},
+    ]">
+        <twig:block name="actions">
+            {% if state.value == 'published' %}
+                <twig:Px:Button href="{{ path('app_library_template', {dossier: template.id}) }}" icon="info">Fiche du modèle</twig:Px:Button>
+            {% endif %}
+            <twig:Px:Button href="{{ path('app_dossier_dashboard', {dossier: template.id}) }}" icon="folder-open" variant="{{ state.value == 'published' ? 'primary' : 'secondary' }}">Ouvrir le dossier</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <turbo-frame id="build-progress" target="_top" class="px-stack">
+        <div hidden data-controller="live-frame" data-live-frame-frame-value="build-progress" data-live-frame-events-value="{{ []|json_encode }}" data-live-frame-poll-value="{{ view.pending ? 2000 : 0 }}"></div>
+
+        <p class="px-cluster"><twig:Px:Badge :of="state"/> <span class="px-u-muted">Commencée le {{ build.createdAt|date('d/m/Y') }}{% if build.base %} · prolonge un modèle publié{% endif %}</span></p>
+
+        {% if error %}<twig:Px:Alert tone="danger" title="Rien n’est fait">{{ error }}</twig:Px:Alert>{% endif %}
+
+        {% if state.value == 'building' %}
+            {% if view.installing %}
+                <twig:Px:Alert tone="info" title="Un morceau s’installe">Peyra écrit le morceau reçu dans le modèle ; cette page se met à jour toute seule. Vous pouvez la quitter : l’installation continue.</twig:Px:Alert>
+            {% elseif view.pending %}
+                <twig:Px:Alert tone="info" title="Les pièces s’impriment">Peyra imprime les pièces du dernier morceau ; le morceau suivant peut déjà être envoyé.</twig:Px:Alert>
+            {% else %}
+                <twig:Px:Alert tone="info" title="Claude construit ce dossier">Chaque morceau qu’il envoie est vérifié, puis installé par Peyra. Le modèle se lit déjà (« Ouvrir le dossier ») ; il ne s’écrit qu’une fois la construction terminée.</twig:Px:Alert>
+            {% endif %}
+        {% elseif state.value == 'checking' %}
+            <twig:Px:Alert tone="info" title="Contrôle automatique en cours">Peyra joue la clôture dans une copie qu’il n’écrit pas : rien ne reste dans le dossier. Le résultat apparaît ici, à la prochaine minute au plus tard.</twig:Px:Alert>
+        {% elseif state.value == 'to_correct' %}
+            <twig:Px:Alert tone="danger" title="Le contrôle a trouvé des écarts">Corrigez-les dans le dossier (« Ouvrir le dossier »), puis « Relancer le contrôle » ; ou demandez à Claude de le faire.</twig:Px:Alert>
+        {% elseif state.value == 'to_review' %}
+            <twig:Px:Alert tone="warning" title="À relire avant de publier">Le contrôle est vert. Relisez le dossier, ses pièces et ses corrigés, puis publiez-le ci-dessous.</twig:Px:Alert>
+        {% else %}
+            <twig:Px:Alert tone="success" title="Modèle publié">Ce modèle est un modèle ordinaire : il se distribue, se partage et se duplique depuis la bibliothèque. Les points d’étape de la construction ont été supprimés.</twig:Px:Alert>
+        {% endif %}
+
+        {% if state.value == 'building' and not view.pending or state.value in ['to_correct', 'to_review'] %}
+            <div class="px-cluster">
+                {% if state.value == 'building' %}
+                    <form method="post" action="{{ path('app_library_build_finish', {id: build.id}) }}">
+                        <twig:Px:Button type="submit" variant="primary" icon="check" name="_token" value="{{ token }}">Terminer et contrôler</twig:Px:Button>
+                    </form>
+                {% else %}
+                    <form method="post" action="{{ path('app_library_build_recheck', {id: build.id}) }}">
+                        <twig:Px:Button type="submit" icon="rotate-cw" name="_token" value="{{ token }}" variant="{{ state.value == 'to_correct' ? 'primary' : 'secondary' }}">Relancer le contrôle</twig:Px:Button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if view.awaited is not empty %}
+            <twig:Px:Card title="Ce que Peyra attend ensuite" meta="dans l’ordre">
+                <ul class="px-recap">
+                    {% for step in view.awaited %}<li><span class="px-u-code">{{ step.chunk }}</span> · {{ step.text }}</li>{% endfor %}
+                </ul>
+            </twig:Px:Card>
+        {% endif %}
+
+        <twig:Px:Card title="Morceaux" meta="{{ view.rows|length }} {{ view.rows|length > 1 ? 'reçus' : 'reçu' }}" :flush="true">
+            {% if view.rows is empty %}
+                <twig:Px:Empty title="Aucun morceau" text="Claude n’a encore rien envoyé."/>
+            {% else %}
+                <twig:Px:Table caption="Morceaux de la construction">
+                    <thead>
+                        <tr>
+                            <th scope="col">Rang</th>
+                            <th scope="col">Morceau</th>
+                            <th scope="col">Période</th>
+                            <th scope="col">Origine</th>
+                            <th scope="col">Reçu le</th>
+                            <th scope="col">État</th>
+                            <th scope="col">Notes du modèle</th>
+                            <th scope="col"><span class="px-u-sr-only">Action</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in view.rows %}
+                            {% set chunk = row.chunk %}
+                            <tr>
+                                <td class="px-u-num">{{ chunk.rank }}</td>
+                                <td class="px-u-nowrap"><span class="px-u-code">{{ chunk.kind.value }}</span> · {{ chunk.kind.label }}</td>
+                                <td class="px-u-nowrap">{% if chunk.periodFrom %}{{ chunk.periodFrom|date('m/Y') }}{% if chunk.periodTo and chunk.periodTo|date('Y-m') != chunk.periodFrom|date('Y-m') %} à {{ chunk.periodTo|date('m/Y') }}{% endif %}{% else %}—{% endif %}</td>
+                                <td class="px-u-nowrap">{{ row.origin }}</td>
+                                <td class="px-u-nowrap">{{ chunk.receivedAt|date('d/m/Y H:i') }}</td>
+                                <td>
+                                    <twig:Px:Badge :of="chunk.state"/>
+                                    {% if chunk.failure %}<br><small class="px-u-muted">{{ chunk.failure }}</small>{% endif %}
+                                    {% if chunk.printing and chunk.state.value == 'installed' %}<br><small class="px-u-muted">Pièces en cours d’impression</small>{% endif %}
+                                </td>
+                                <td>{{ row.notes ?? '—' }}</td>
+                                <td class="px-u-right">
+                                    {% if row.canRewind %}
+                                        <form method="post" action="{{ path('app_library_build_rewind', {id: build.id, rank: chunk.rank}) }}">
+                                            <input type="hidden" name="_token" value="{{ token }}">
+                                            <twig:Px:ConfirmButton label="Revenir avant ce morceau" confirmLabel="Confirmer le retour" size="sm"/>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            {% endif %}
+        </twig:Px:Card>
+
+        {% if refusalCount > 0 %}
+            <twig:Px:Card title="Refus notés" meta="{{ refusalCount }} {{ refusalCount > 1 ? 'morceaux refusés' : 'morceau refusé' }}{{ refusalCount > refusals|length ? ' · les ' ~ refusals|length ~ ' derniers' : '' }}" :flush="true">
+                <twig:Px:Table caption="Morceaux que Peyra a refusés">
+                    <thead>
+                        <tr>
+                            <th scope="col">Quand</th>
+                            <th scope="col">Morceau</th>
+                            <th scope="col">Chemin</th>
+                            <th scope="col">Code</th>
+                            <th scope="col">Origine</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for refusal in refusals %}
+                            <tr>
+                                <td class="px-u-nowrap">{{ refusal.at|date('d/m/Y H:i') }}</td>
+                                <td><span class="px-u-code">{{ refusal.chunk }}</span></td>
+                                <td><span class="px-u-code">{{ refusal.path }}</span></td>
+                                <td><span class="px-u-code">{{ refusal.code }}</span></td>
+                                <td>{{ refusal.connection ? 'Claude, connexion n° ' ~ refusal.connection : 'À l’écran' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            </twig:Px:Card>
+        {% endif %}
+
+        {% if view.figures and view.months is not empty %}
+            <twig:Px:Card title="Ce que Peyra a calculé" meta="mois par mois, ce que Claude lit aussi" :flush="true">
+                <twig:Px:Table caption="Chiffres calculés par mois">
+                    <thead>
+                        <tr>
+                            <th scope="col">Mois</th>
+                            <th scope="col" class="px-u-right">Chiffre d’affaires HT</th>
+                            <th scope="col" class="px-u-right">Achats HT</th>
+                            <th scope="col" class="px-u-right">TVA nette</th>
+                            <th scope="col" class="px-u-right">Paie brute</th>
+                            <th scope="col" class="px-u-right">Trésorerie en fin de mois</th>
+                            <th scope="col">État</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for month in view.months %}
+                            <tr>
+                                <td class="px-u-nowrap">{{ (month.month ~ '-01')|date('m/Y') }}</td>
+                                <td class="px-u-num">{{ (month.revenue|amount) ?: '—' }}{% if month.target %}<br><small class="px-u-muted">cible {{ month.target.revenue|amount }}</small>{% endif %}</td>
+                                <td class="px-u-num">{{ (month.purchases|amount) ?: '—' }}{% if month.target %}<br><small class="px-u-muted">cible {{ month.target.purchases|amount }}</small>{% endif %}</td>
+                                <td class="px-u-num">{{ (month.vat|amount) ?: '—' }}</td>
+                                <td class="px-u-num">{{ (month.grossPay|amount) ?: '—' }}{% if month.target and month.target.payroll %}<br><small class="px-u-muted">cible {{ month.target.payroll|amount }}</small>{% endif %}</td>
+                                <td class="px-u-num">{% for account, balance in month.cash %}<span class="px-u-code">{{ account }}</span> {{ balance|amount }}{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</td>
+                                <td>{{ month.assembled ? 'Assemblé' : 'Opérations reçues' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+                <twig:block name="foot">
+                    {% if view.provisionalResult is not null %}
+                        <span class="px-u-muted">Résultat provisoire de l’exercice : <b class="px-u-num">{{ view.provisionalResult|amount_eur }}</b>{% if view.resultTarget is not null %} · cible du scénario <span class="px-u-num">{{ view.resultTarget|amount_eur }}</span>{% endif %}. La trésorerie ne devient définitive qu’une fois les mois assemblés.</span>
+                    {% endif %}
+                </twig:block>
+            </twig:Px:Card>
+        {% elseif view.pending and state.value == 'building' %}
+            <twig:Px:Card title="Ce que Peyra a calculé"><p class="px-u-muted">Les chiffres reviennent dès que le morceau est installé.</p></twig:Px:Card>
+        {% endif %}
+
+        {% if report and view.figures %}
+            <twig:Px:Card title="Rapport de vraisemblance" meta="Peyra signale, il ne refuse rien">
+                {% if report.signals is empty %}
+                    <p class="px-u-muted">Aucun signal : les chiffres calculés tiennent dans les fourchettes du scénario.</p>
+                {% else %}
+                    <ul class="px-recap">
+                        {% for signal in report.signals %}
+                            <li><twig:Px:Badge tone="{{ signal.level == 'look' ? 'warning' : 'info' }}" label="{{ signal.level == 'look' ? 'À regarder' : 'Information' }}"/> {{ signal.message }}{% if signal.month %} <small class="px-u-muted">({{ (signal.month ~ '-01')|date('m/Y') }})</small>{% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                {% if report.names is not empty %}
+                    <h3>Noms à relire</h3>
+                    <p class="px-u-muted">Personnes, entreprises et adresses du dossier : à relire pour vérifier qu’aucune n’est réelle.</p>
+                    <dl class="px-facts">
+                        {% for name in report.names|slice(0, 40) %}<dt>{{ kinds[name.kind] ?? name.kind }}</dt><dd>{{ name.value }}</dd>{% endfor %}
+                    </dl>
+                    {% if report.names|length > 40 %}<p class="px-u-muted">Et {{ report.names|length - 40 }} autres.</p>{% endif %}
+                {% endif %}
+            </twig:Px:Card>
+        {% endif %}
+
+        {% if check %}
+            <twig:Px:Card title="Contrôle automatique" meta="joué le {{ check.checkedAt|date('d/m/Y H:i') }}">
+                <twig:Px:Checks :items="check.lines|map(line => {state: line.green ? 'passed' : 'blocking', text: line.label, hint: line.faults is not empty ? line.faults|join(' · ') : line.note})"/>
+            </twig:Px:Card>
+        {% endif %}
+
+        {% if publication and publication.publishable %}
+            <twig:Px:Card title="Publier" meta="le modèle rejoint la bibliothèque">
+                <form method="post" action="{{ path('app_library_build_publish', {id: build.id}) }}" id="build-publish" class="px-stack">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <dl class="px-facts">
+                        <dt>Société</dt><dd>{{ publication.company }}</dd>
+                        <dt>Tiers</dt><dd>{{ publication.thirdParties|slice(0, 12)|join(' · ') ?: '—' }}{% if publication.thirdParties|length > 12 %} · et {{ publication.thirdParties|length - 12 }} autres{% endif %}</dd>
+                        <dt>Salariés</dt><dd>{{ publication.employees|join(' · ') ?: '—' }}</dd>
+                    </dl>
+                    <twig:Px:CheckGroup legend="Votre attestation" name="attest" :options="[
+                        {value: 'reviewed', label: constant('App\\Service\\Dossier\\Build\\Construction\\BuildPublication::REVIEWED')},
+                        {value: 'noRealData', label: constant('App\\Service\\Dossier\\Build\\Construction\\BuildPublication::NO_REAL_DATA')},
+                    ]"/>
+                    <div><twig:Px:Button type="submit" variant="primary" icon="send">Publier</twig:Px:Button></div>
+                </form>
+            </twig:Px:Card>
+        {% endif %}
+
+        {% if state.value != 'published' and not view.installing %}
+            <twig:Px:Card title="Abandonner" meta="sans retour possible">
+                <form method="post" action="{{ path('app_library_build_abandon', {id: build.id}) }}" id="build-abandon" class="px-stack" novalidate>
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <p>Le modèle « {{ template.libraryTitle }} », ses morceaux, ses points d’étape et les missions que la construction a créées sont supprimés. Les documents que Claude a envoyés ne sont gardés nulle part.</p>
+                    <twig:Px:Field id="build-title" label="Tapez « {{ template.libraryTitle }} » pour abandonner la construction" :required="true">
+                        <twig:Px:Input id="build-title" name="title" :required="true" autocomplete="off" spellcheck="false"/>
+                    </twig:Px:Field>
+                    <div><twig:Px:Button type="submit" variant="danger" icon="trash-2">Abandonner la construction</twig:Px:Button></div>
+                </form>
+            </twig:Px:Card>
+        {% endif %}
+    </turbo-frame>
+{% endblock %}
+
+{% block facts %}<span>Construction · <b>{{ state.label }}</b></span><span>Date du dossier · <b>{{ template.dossierDate|date_fr }}</b></span>{% endblock %}

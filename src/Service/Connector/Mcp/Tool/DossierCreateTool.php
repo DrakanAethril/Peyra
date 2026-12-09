@@ -118,7 +118,7 @@ final readonly class DossierCreateTool implements McpTool
             'stateLabel' => $build->getState()->label(),
             'next' => $next->value,
             'then' => $then,
-            'link' => $this->links->template($template),
+            'link' => $this->links->build($build),
         ];
     }
 }

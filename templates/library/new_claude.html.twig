@@ -1,0 +1,75 @@
+{#
+ # Bibliothèque › Nouveau dossier modèle › Avec Claude (conception § 17.6, step 10.14): nothing is created here. For a
+ # teacher the Claude connector is open to: how to add it to their claude.ai - the connector's password first, then its
+ # address - and a first sentence to say; for one it is closed to: one sentence saying so, and no address. Claude then
+ # builds the dossier through the connector, and its page is the construction's (App\Controller\Library\BuildController).
+ #}
+{% extends 'library/_layout.html.twig' %}
+
+{% set library_tab = 'templates' %}
+{% set library_title = 'Nouveau dossier modèle' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Nouveau dossier modèle" :trail="[
+        {label: 'Bibliothèque', href: path('app_library')},
+        {label: 'Dossiers modèles', href: path('app_library')},
+        {label: 'Nouveau dossier modèle', href: path('app_library_new')},
+        {label: 'Avec Claude', href: path('app_library_new_claude')},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button variant="quiet" href="{{ path('app_library_new') }}">Retour</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    <twig:Px:Stepper label="Étapes du nouveau dossier modèle" :steps="[
+        {label: 'Départ', href: path('app_library_new'), state: 'done'},
+        {label: 'Avec Claude', href: path('app_library_new_claude'), state: 'current'},
+    ]"/>
+
+    {% if not open %}
+        <twig:Px:Alert tone="info" title="Le connecteur Claude n’est pas ouvert à votre compte">
+            Peyra ne peut pas construire de dossier avec Claude pour vous pour l’instant : un administrateur ouvre le connecteur dans Paramètres › Administration › Connecteur Claude. En attendant, partez d’un dossier vide, d’une copie ou d’un FEC.
+        </twig:Px:Alert>
+        <p><twig:Px:Button variant="secondary" href="{{ path('app_library_new') }}" icon="chevron-left">Choisir un autre départ</twig:Px:Button></p>
+    {% else %}
+        <twig:Px:Alert tone="info" title="Claude construit, Peyra installe">
+            Vous ajoutez Peyra à votre propre claude.ai, comme un connecteur ; Claude invente l’entreprise, ses tiers, ses opérations et ses missions, et Peyra calcule tout le reste. Rien ne se copie et rien ne se dépose ici : vous suivez la construction sur sa page, dans « Mes dossiers modèles ».
+        </twig:Px:Alert>
+
+        <div class="px-split">
+            <div class="px-stack">
+                <twig:Px:Card title="1. Choisir le mot de passe du connecteur" meta="{{ has_password ? 'déjà choisi' : 'à faire d’abord' }}">
+                    <p>Claude ne reçoit jamais votre mot de passe de l’établissement. Quand vous ajoutez le connecteur, Peyra vous demande votre identifiant et un <b>mot de passe propre au connecteur</b>, que vous choisissez dans « Connexions à Claude » (il ne peut pas être celui de l’établissement).</p>
+                    <twig:block name="foot"><twig:Px:Button variant="{{ has_password ? 'secondary' : 'primary' }}" href="{{ path('app_connector_connections') }}" icon="plug">{{ has_password ? 'Mes connexions à Claude' : 'Choisir le mot de passe' }}</twig:Px:Button></twig:block>
+                </twig:Px:Card>
+
+                <twig:Px:Card title="2. Ajouter le connecteur à claude.ai" meta="Paramètres › Connecteurs">
+                    <p>Dans claude.ai, ouvrez les connecteurs, ajoutez un <b>connecteur personnalisé</b> et donnez-lui cette adresse :</p>
+                    <p><span class="px-u-code" id="connector-address">{{ address }}</span></p>
+                    <p class="px-u-muted">Claude vous renvoie vers Peyra : saisissez votre identifiant et le mot de passe du connecteur, puis autorisez. La connexion apparaît dans « Connexions à Claude », où vous pouvez la révoquer.</p>
+                </twig:Px:Card>
+
+                <twig:Px:Card title="3. Demander votre dossier">
+                    <p>Dans une conversation où le connecteur est activé, dites par exemple :</p>
+                    <p><b>« Avec Peyra, crée un dossier de société pour le BTS CG : une boulangerie de quartier, trois salariés, au réel normal, de janvier à mars, avec deux missions de révision. Propose-moi d’abord l’histoire de l’entreprise. »</b></p>
+                    <p class="px-u-muted">Claude lit le format, vous propose le récit, puis envoie le dossier morceau par morceau ; un morceau que Peyra refuse est corrigé par Claude lui-même. À la fin, il vous donne le lien de la construction.</p>
+                </twig:Px:Card>
+            </div>
+
+            <div class="px-stack">
+                <twig:Px:Card title="Ensuite">
+                    <ul class="px-recap">
+                        <li>La construction apparaît dans « Mes dossiers modèles » avec son état (<b>En construction</b>, <b>Contrôle en cours</b>, <b>À corriger</b>, <b>À relire</b>) ; sa page montre les morceaux reçus et ce que Peyra a calculé.</li>
+                        <li>Vous relisez le dossier, ses pièces et ses corrigés, puis vous le <b>publiez</b> : c’est alors un modèle ordinaire, qui se distribue et se partage.</li>
+                        <li>Un modèle publié se <b>prolonge</b> : demandez à Claude de le prolonger de quelques mois, il part d’une copie.</li>
+                    </ul>
+                    <twig:block name="foot"><twig:Px:Button variant="quiet" href="{{ path('app_help') }}" icon="circle-help">Lire l’aide</twig:Px:Button></twig:block>
+                </twig:Px:Card>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block facts %}<span>Étape · <b>2 sur 2</b></span>{% endblock %}

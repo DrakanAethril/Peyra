@@ -20,6 +20,7 @@ use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\LedgerReader;
 use App\Service\Connector\Mcp\McpToolException;
+use App\Service\Dossier\Build\Construction\BuildMonthVat;
 use App\Service\Dossier\Build\Construction\DossierBuildHistory;
 use App\Service\Dossier\Build\Construction\DossierBuilds;
 use App\Service\Dossier\Build\Validation\BuildIndex;
@@ -56,6 +57,7 @@ final readonly class McpBuildViews
         private MissionRepository $missions,
         private AnswerKeyStatus $answerKeys,
         private McpLinks $links,
+        private BuildMonthVat $vat,
     ) {
     }
 
@@ -124,7 +126,7 @@ final readonly class McpBuildViews
             'monthsAssembled' => array_values(array_unique($assembled)),
             'installing' => null === $installing ? null : ['rank' => $installing, 'retryAfterSeconds' => DossierBuilds::BUSY_SECONDS],
             'awaited' => $awaited,
-            'link' => $this->links->template($template),
+            'link' => $this->links->build($build),
         ];
     }
 
@@ -160,20 +162,8 @@ final readonly class McpBuildViews
         $from = new \DateTimeImmutable($month.'-01');
         $to = $from->modify('last day of this month');
         if (\in_array($month, $this->assembledMonths($build), true) && $to <= $template->getDossierDate()) {
-            $vat = $this->context->within($template, function () use ($template, $from, $to): array {
-                $collected = Money::zero();
-                $deductible = Money::zero();
-                foreach ($this->ledger->trialBalance($template, $from, $to, EntryScope::WithDrafts) as $row) {
-                    $number = $row->account->getNumber();
-                    if (str_starts_with($number, '4457')) {
-                        $collected = $collected->plus($row->totals->credit)->minus($row->totals->debit);
-                    } elseif (str_starts_with($number, '4456')) {
-                        $deductible = $deductible->plus($row->totals->debit)->minus($row->totals->credit);
-                    }
-                }
-
-                return ['collected' => McpAmount::text($collected), 'deductible' => McpAmount::text($deductible)];
-            });
+            $figures = $this->vat->of($template, $from, $to);
+            $vat = ['collected' => McpAmount::text($figures['collected']), 'deductible' => McpAmount::text($figures['deductible'])];
         }
 
         return [

@@ -12,6 +12,8 @@ use App\Service\Accounting\Chart\ReferenceCharts;
 use App\Service\Accounting\Fec\Import\FecImport;
 use App\Service\Accounting\Fec\Import\FecImportDraft;
 use App\Service\Accounting\Fec\Import\FecImportQueue;
+use App\Service\Connector\ConnectorPasswords;
+use App\Service\Connector\ConnectorSetting;
 use App\Service\Dossier\Library\EmptyTemplateDraft;
 use App\Service\Dossier\Library\TemplateCard;
 use App\Service\Dossier\Library\TemplateDuplicator;
@@ -27,12 +29,14 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
  * Bibliothèque › Nouveau dossier modèle (design-ux.md § 3.3, gabarit E): first the start - an
  * empty dossier, or a copy of a template the teacher reads -, then, for an empty one, the company,
- * its first exercise and its plan; or, from a FEC, the same fields and the file (step 1.9b).
+ * its first exercise and its plan; or, from a FEC, the same fields and the file (step 1.9b); or « Avec Claude », which
+ * creates nothing: it says how to add the connector, and Claude builds (step 10.14).
  */
 final class NewTemplateController extends AbstractController
 {
@@ -131,6 +135,23 @@ final class NewTemplateController extends AbstractController
             'import' => $draft,
             'accept' => $policy->accept(),
         ], new Response(status: $status));
+    }
+
+    /**
+     * « Avec Claude » (conception § 17.6): no form, nothing created. For a teacher the connector is open to, the way to
+     * add it to their claude.ai - the password of the connector first, then its address, then a first sentence to say -;
+     * for one it is closed to, one sentence saying so, and no address.
+     */
+    #[Route('/teacher/library/new/claude', name: 'app_library_new_claude', methods: ['GET'])]
+    public function withClaude(ConnectorSetting $setting, ConnectorPasswords $passwords, #[CurrentUser] User $me): Response
+    {
+        $open = $me->isTeacher() && !$this->isGranted('IS_IMPERSONATOR') && $setting->opensTo($me);
+
+        return $this->render('library/new_claude.html.twig', [
+            'open' => $open,
+            'has_password' => $open && null !== $passwords->find($me),
+            'address' => $open ? $this->generateUrl('app_mcp', [], UrlGeneratorInterface::ABSOLUTE_URL) : null,
+        ]);
     }
 
     /** A FEC is a text file: « .txt » as the article names it, « .csv » as some tools save it. */
