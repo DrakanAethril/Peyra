@@ -22,7 +22,7 @@ use Doctrine\ORM\Mapping as ORM;
  * dossier's date each arrives on -, with its statement, its ordered tasks, the activities of the
  * référentiel it aims at, the modules it opens and its two settings (design-ux.md § 3.4). Given to a
  * distribution of its template (MissionAssignment), it sets them for that distribution's dossiers.
- * Written by MissionSheet alone.
+ * Written by MissionSheet alone, but for the document of a built mission (MissionBuilder).
  */
 #[ORM\Entity(repositoryClass: MissionRepository::class)]
 #[ORM\Table(name: 'mission')]
@@ -93,6 +93,17 @@ class Mission
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
+
+    /**
+     * A mission written in `peyra-dossier/1` (lot 10, step 10.16a): its object as the document wrote it (`document`, read
+     * again by BuildDocumentReader::mission()) and its tasks' keys turned into the mission's (`taskKeys`) - what the gift
+     * plays in each dossier (its date, its `setup`) and the due date it proposes (`due_days`). Null for a mission written
+     * at the screen.
+     *
+     * @var array{document: array<array-key, mixed>, taskKeys: array<string, string>}|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $built = null;
 
     /** @param list<MissionModule> $modules */
     public function __construct(Dossier $template, User $author, string $title, array $modules, AssistanceLevel $level, AccountingBehaviour $behaviour, \DateTimeImmutable $at)
@@ -265,5 +276,28 @@ class Mission
         $this->assistanceLevel = $level;
         $this->behaviour = $behaviour;
         $this->guidedEntryOpen = $guidedEntryOpen;
+    }
+
+    /**
+     * @param array<array-key, mixed> $document
+     * @param array<string, string>   $taskKeys
+     */
+    public function keepBuilt(array $document, array $taskKeys): void
+    {
+        $this->built = ['document' => $document, 'taskKeys' => $taskKeys];
+    }
+
+    /** @return array{document: array<array-key, mixed>, taskKeys: array<string, string>}|null */
+    public function getBuilt(): ?array
+    {
+        return $this->built;
+    }
+
+    /** The days a built mission gives to hand it in (`due_days`), null for a mission written at the screen. */
+    public function getBuiltDueDays(): ?int
+    {
+        $days = $this->built['document']['due_days'] ?? null;
+
+        return \is_int($days) ? $days : null;
     }
 }

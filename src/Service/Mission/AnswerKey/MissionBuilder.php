@@ -31,7 +31,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * 1. its pièces, generated in the template (InvoiceGenerator) and arriving on their date - a doublon's second arrival the
  *    day after, never after the mission's date -, then prepared as « Préparer la pièce » does: the lines of the right
  *    entry on the accounts the answer files them to (`process_pieces`), then the errors slipped in, in their order;
- * 2. the mission itself (MissionSheet), given to nobody;
+ * 2. the mission itself (MissionSheet), given to nobody, its document kept (Mission::keepBuilt()) for the gift;
  * 3. its answer key replayed: the copy (AnswerKeys::play()) moved to the mission's date, the `setup` played and made the
  *    starting state (AnswerKeys::rebase()), the markers of its texts resolved there (MissionMarkers), the `answer`
  *    played (AnswerGestures::playBuilt()) and « Enregistrer comme corrigé » (AnswerKeys::record()).
@@ -81,6 +81,8 @@ final readonly class MissionBuilder
         foreach ($mission->getTasks() as $rank => $task) {
             $keys[isset($rows[$rank]) ? $rows[$rank]->text('key') : ''] = $task['key'];
         }
+        // Kept for the gift (step 10.16a): MissionSetups plays its date and its setup in each dossier it is given to.
+        $mission->keepBuilt($sheet->raw(), $keys);
 
         $copy = $this->answerKeys->play($mission, $author, $now);
         $this->dates->move($copy, $date, $author, $now);
