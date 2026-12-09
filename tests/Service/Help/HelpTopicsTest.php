@@ -56,5 +56,7 @@ final class HelpTopicsTest extends KernelTestCase
         self::assertSame('distribuer', HelpTopics::slugFor('app_library_distribute'));
         self::assertSame('faire-passer-une-epreuve', HelpTopics::slugFor('app_exam_live'));
         self::assertSame('faire-passer-une-epreuve', HelpTopics::slugFor('app_teacher_class_exams'));
+        self::assertSame('creer-un-dossier-avec-claude', HelpTopics::slugFor('app_library_new_claude'));
+        self::assertSame('creer-un-dossier-avec-claude', HelpTopics::slugFor('app_library_build'));
     }
 }

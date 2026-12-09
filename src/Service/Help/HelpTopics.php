@@ -36,6 +36,11 @@ final class HelpTopics
         'app_library_fec_import' => 'premier-dossier-modele',
         'app_library_template' => 'premier-dossier-modele',
 
+        'app_library_new_claude' => 'creer-un-dossier-avec-claude',
+        'app_library_build' => 'creer-un-dossier-avec-claude',
+        'app_connector_connections' => 'creer-un-dossier-avec-claude',
+        'app_admin_connector' => 'creer-un-dossier-avec-claude',
+
         'app_generator' => 'pieces-et-erreurs',
         'app_generator_dossier' => 'pieces-et-erreurs',
 
