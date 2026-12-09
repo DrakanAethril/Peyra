@@ -51,7 +51,7 @@ final class BuildValidatorTest extends TestCase
     private const array ORDER = ['societe', 'ouverture', 'scenario', 'operations-2026-01', 'paie-2026-01', 'operations-2026-02', 'paie-2026-02', 'missions'];
 
     /** The reference chart of the tests: the accounts `mini` names, padded to six digits, and a few others. */
-    private const array ACCOUNTS = ['101300', '106100', '110000', '215400', '281540', '401000', '411000', '445660', '512000', '601000', '607000', '627000', '641100', '681120', '701000'];
+    private const array ACCOUNTS = ['101300', '106100', '110000', '215400', '281540', '401000', '411000', '419000', '445660', '512000', '601000', '607000', '627000', '641100', '681120', '701000'];
 
     public function testTheMiniCorpusIsAcceptedChunkByChunk(): void
     {
@@ -71,8 +71,8 @@ final class BuildValidatorTest extends TestCase
         self::assertSame([
             ['account' => '215400', 'label' => 'Immobilisation IM001', 'debit' => '24000.00', 'credit' => '0.00'],
             ['account' => '281540', 'label' => 'Amortissements IM001', 'debit' => '0.00', 'credit' => '6800.00'],
-            ['account' => '3', 'label' => 'Stocks', 'debit' => '185.00', 'credit' => '0.00'],
-            ['account' => '411000', 'label' => 'Facture F25-0042', 'debit' => '480.00', 'credit' => '0.00'],
+            ['account' => '310000', 'label' => 'Stock d’ouverture', 'debit' => '185.00', 'credit' => '0.00'],
+            ['account' => '411000', 'label' => 'F25-0042 du 15/12/2025', 'debit' => '480.00', 'credit' => '0.00'],
             ['account' => '120000', 'label' => 'Résultat de l’exercice précédent', 'debit' => '0.00', 'credit' => '13600.00'],
             ['account' => '431000', 'label' => 'Paie de décembre 2025', 'debit' => '0.00', 'credit' => '952.04'],
             ['account' => '437100', 'label' => 'Paie de décembre 2025', 'debit' => '0.00', 'credit' => '204.49'],
@@ -224,6 +224,9 @@ final class BuildValidatorTest extends TestCase
         yield 'door.article' => [BuildRefusalCode::DoorArticle, 'societe', static fn (array $d): array => self::set($d, ['articles', 0, 'account'], '601000'), 'articles[0].account'];
         yield 'door.fixed_asset' => [BuildRefusalCode::DoorFixedAsset, 'ouverture', static fn (array $d): array => self::set($d, ['fixed_assets', 0, 'in_service_on'], '2023-02-01'), 'fixed_assets[0].in_service_on'];
         yield 'door.subscription' => [BuildRefusalCode::DoorSubscription, 'ouverture', static fn (array $d): array => self::set($d, ['subscriptions'], [['pattern' => 'LOC-PETRIN'] + $subscription]), 'subscriptions[0].pattern'];
+        // A stock line for an article whose stock is not followed; a line on 401000 (a collective) without its supplier.
+        yield 'door.stock' => [BuildRefusalCode::DoorStock, 'ouverture', static fn (array $d): array => self::set($d, ['stock', 0, 'article'], 'PAIN'), 'stock[0].article'];
+        yield 'door.opening' => [BuildRefusalCode::DoorOpening, 'ouverture', static fn (array $d): array => self::set($d, ['opening', 'lines', 4], ['account' => '419000', 'credit' => '100.00']), 'opening.lines[4].third_party'];
         yield 'door.invoice' => [BuildRefusalCode::DoorInvoice, 'operations-2026-01', static function (array $d): array {
             $line = $d['operations'][0]['lines'][0];
             unset($line['designation']);

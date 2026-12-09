@@ -21,11 +21,13 @@ final class ComputedByPeyra
     ];
 
     /**
-     * Roots of the accounts the opening derives (§ 17.3.3): fixed assets and their depreciation from the fiches, stocks
-     * and their impairment from the opening stock, the collectives from the open invoices, the loans from their
-     * schedule, the result of N-1 from its income statement, the social debts from December's payslips.
+     * Roots of the accounts the opening derives (§ 17.3.3): fixed assets and their depreciation from the fiches, the
+     * stocks of articles bought (31, 32, 37) and their impairment from the opening stock, the collectives from the open
+     * invoices, the loans from their schedule, the result of N-1 from its income statement, the social debts from
+     * December's payslips. The work in progress and the products (33, 34, 35) are given: Peyra has no production to
+     * derive them from.
      */
-    public const array OPENING_ROOTS = ['20', '21', '28', '29', '3', '401', '404', '411', '164', '120', '129', '421', '431', '437', '4421'];
+    public const array OPENING_ROOTS = ['20', '21', '28', '29', '31', '32', '37', '39', '401', '404', '411', '164', '120', '129', '421', '431', '437', '4421'];
 
     /**
      * Roots of the accounts an `entry` may not touch (§ 17.2): each has its door, which computes what goes there - fixed

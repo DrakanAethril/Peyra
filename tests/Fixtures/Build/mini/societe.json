@@ -32,7 +32,9 @@
     "chart": [
         {"number": "512110", "label": "Banque Lumen (fictive)"},
         {"number": "601100", "label": "Achats de farines"},
-        {"number": "530000", "label": "Caisse"}
+        {"number": "530000", "label": "Caisse"},
+        {"number": "437100", "label": "Retraite complémentaire"},
+        {"number": "310000", "label": "Matières premières"}
     ],
     "journals": [
         {"code": "ACH", "label": "Achats", "type": "purchases"},
@@ -46,7 +48,7 @@
         {"account": "512110", "journal": "BQ1", "iban": "FR0012345000010000000000099"}
     ],
     "third_parties": [
-        {"code": "C0001", "kind": "customer", "name": "Café des Arts (fictif)", "street": "9 place Imaginaire", "postal_code": "42600", "city": "Montbrison", "email": "compta@cafe-des-arts.example", "terms": {"kind": "net", "days": 30}, "method": "transfer"},
+        {"code": "C0001", "kind": "customer", "name": "Café des Arts (fictif)", "account": "411000", "street": "9 place Imaginaire", "postal_code": "42600", "city": "Montbrison", "email": "compta@cafe-des-arts.example", "terms": {"kind": "net", "days": 30}, "method": "transfer"},
         {"code": "F0001", "kind": "supplier", "name": "Minoterie du Val (fictive)", "account": "401000", "auxiliary": "401MINO", "street": "1 chemin du Moulin", "postal_code": "42110", "city": "Feurs", "email": "factures@minoterie-du-val.example", "terms": {"kind": "net_end_of_month", "days": 30}, "method": "transfer"}
     ],
     "articles": [

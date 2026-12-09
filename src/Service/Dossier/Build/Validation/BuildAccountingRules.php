@@ -15,6 +15,7 @@ use App\Service\Assets\Depreciation\DepreciationPlan;
 use App\Service\Assets\Depreciation\ExerciseWindows;
 use App\Service\Assets\Depreciation\PlanInput;
 use App\Service\Assets\FixedAssetValues;
+use App\Service\Closing\Inventory\Assistant\StocksAssistant;
 use App\Service\Closing\Inventory\LoanDates;
 use App\Service\Document\Generator\InvoiceCalculator;
 use App\Service\Dossier\Build\Format\BuildDocument;
@@ -63,6 +64,8 @@ use Brick\Math\RoundingMode;
 final class BuildAccountingRules
 {
     private const array BALANCING = ['110000', '119000'];
+    /** The stock account of an opening stock's line that names none (`stock[].account`). */
+    public const string STOCK_ACCOUNT = '310000';
     private const array VAT_RATES = ['normal', 'intermediate', 'reduced', 'super_reduced'];
 
     private BuildReferences $references;
@@ -92,7 +95,7 @@ final class BuildAccountingRules
     private Money $result;
     private Money $retained;
 
-    /** @var list<array{account: string, label: string, debit: Money, credit: Money}> */
+    /** @var list<array{account: string, label: string, debit: Money, credit: Money, thirdParty?: string, due?: ?\DateTimeImmutable}> */
     private array $derived = [];
     /** @var ?array{account: string, debit: Money, credit: Money} */
     private ?array $balancing = null;
@@ -227,11 +230,16 @@ final class BuildAccountingRules
         $this->result = $result;
 
         $derived = [];
-        $add = static function (string $account, string $label, Money $balance) use (&$derived): void {
+        $add = static function (string $account, string $label, Money $balance, ?string $thirdParty = null, ?\DateTimeImmutable $due = null) use (&$derived): void {
             if ($balance->isZero()) {
                 return;
             }
-            $derived[] = ['account' => $account, 'label' => $label, 'debit' => $balance->isPositive() ? $balance : Money::zero(), 'credit' => $balance->isNegative() ? $balance->negated() : Money::zero()];
+            $line = ['account' => $account, 'label' => $label, 'debit' => $balance->isPositive() ? $balance : Money::zero(), 'credit' => $balance->isNegative() ? $balance->negated() : Money::zero()];
+            if (null !== $thirdParty) {
+                $line['thirdParty'] = $thirdParty;
+                $line['due'] = $due;
+            }
+            $derived[] = $line;
         };
 
         foreach ($chunk->fixedAssets->drafts as $i => $draft) {
@@ -250,27 +258,52 @@ final class BuildAccountingRules
             $this->afterExercise($loan->date('first_due_on'), 'loans['.$i.'].first_due_on', 'La première échéance de l’emprunt');
         }
 
-        $stock = Money::zero();
-        $impairment = Money::zero();
-        foreach ($chunk->stock as $line) {
+        /** @var array<string, Money> $stocks by stock account */
+        $stocks = [];
+        /** @var array<string, Money> $impairments by impairment account */
+        $impairments = [];
+        $tracked = fn (string $code): ?bool => isset($this->articles[$code]) ? $this->articles[$code]['tracked'] : null;
+        foreach ($chunk->stock as $i => $line) {
+            $at = 'stock['.$i.']';
+            $account = $line->optionalText('account') ?? self::STOCK_ACCOUNT;
+            if (!\in_array(substr($account, 0, 2), ['31', '32', '37'], true)) {
+                $this->fault(BuildRefusalCode::AccountClass, $at.'.account', \sprintf('Le compte %s n’est pas un stock d’articles achetés (31, 32 ou 37).', $account), 'Un stock d’ouverture va en 31 (matières), 32 (approvisionnements) ou 37 (marchandises) ; les en-cours et les produits (33, 34, 35) se donnent sur une ligne de `opening.lines`.');
+            }
+            if (null === $rehearsal->account($account)) {
+                $this->fault(BuildRefusalCode::AccountUnknown, $at.'.account', \sprintf('Le compte de stock %s n’est pas dans le plan.', $account), 'Nomme un compte de stock du plan (`account`), ou ajoute-le à `chart` du morceau `societe`.');
+            }
+            if (null !== $this->openStart) {
+                $rehearsal->checkStockEntry($line, $this->openStart, $tracked, $at);
+            }
             $value = $line->money('unit_cost')->times($line->decimal('quantity'), RoundingMode::HalfUp);
-            $stock = $stock->plus($value);
+            $stocks[$account] = ($stocks[$account] ?? Money::zero())->plus($value);
             $rate = $line->optionalDecimal('impairment_rate');
             if (null !== $rate) {
-                $impairment = $impairment->plus($value->times($rate->dividedBy(100, 6), RoundingMode::HalfUp));
+                $depreciation = StocksAssistant::depreciationAccountOf($account);
+                if (null === $rehearsal->account($depreciation)) {
+                    $this->fault(BuildRefusalCode::AccountUnknown, $at.'.impairment_rate', \sprintf('La dépréciation du compte %s va au compte %s, qui n’est pas dans le plan.', $account, $depreciation), \sprintf('Ajoute %s à `chart` du morceau `societe`, ou range le stock sur un compte de stock dont la dépréciation existe.', $depreciation));
+                }
+                $impairments[$depreciation] = ($impairments[$depreciation] ?? Money::zero())->plus($value->times($rate->dividedBy(100, 6), RoundingMode::HalfUp));
             }
             if (isset($this->stock[$line->text('article')])) {
                 $this->stock[$line->text('article')] = $this->stock[$line->text('article')]->plus($line->decimal('quantity'));
             }
         }
-        $add('3', 'Stocks', $stock);
-        $add('39', 'Dépréciations des stocks', $impairment->negated());
+        ksort($stocks, \SORT_STRING);
+        ksort($impairments, \SORT_STRING);
+        foreach ($stocks as $account => $value) {
+            $add((string) $account, 'Stock d’ouverture', $value);
+        }
+        foreach ($impairments as $account => $value) {
+            $add((string) $account, 'Dépréciation du stock d’ouverture', $value->negated());
+        }
 
-        foreach ($chunk->openInvoices as $invoice) {
+        foreach ($chunk->openInvoices as $i => $invoice) {
             $third = $this->thirdParties[$invoice->text('third_party')] ?? null;
+            $rehearsal->checkOpeningLine($third['collective'] ?? '411000', $invoice->text('third_party'), 'open_invoices['.$i.'].third_party');
             $receivable = ThirdPartyKind::Customer === ($third['kind'] ?? null);
             $this->dues[$invoice->text('third_party').'|'.$invoice->text('number')] = ['due' => $invoice->money('amount'), 'receivable' => $receivable];
-            $add($third['collective'] ?? ($receivable ? '411000' : '401000'), 'Facture '.$invoice->text('number'), $receivable ? $invoice->money('amount') : $invoice->money('amount')->negated());
+            $add($third['collective'] ?? ($receivable ? '411000' : '401000'), \sprintf('%s du %s', $invoice->text('number'), $invoice->date('date')->format('d/m/Y')), $receivable ? $invoice->money('amount') : $invoice->money('amount')->negated(), $invoice->text('third_party'), $invoice->date('due'));
         }
 
         foreach ($chunk->subscriptions as $i => $subscription) {
@@ -290,7 +323,8 @@ final class BuildAccountingRules
         foreach ($derived as $line) {
             $total = $total->plus($line['debit'])->minus($line['credit']);
         }
-        foreach ($opening->records('lines') as $line) {
+        foreach ($opening->records('lines') as $i => $line) {
+            $rehearsal->checkOpeningLine($line->text('account'), $line->optionalText('third_party'), 'opening.lines['.$i.'].third_party');
             $balance = ($line->optionalMoney('debit') ?? Money::zero())->minus($line->optionalMoney('credit') ?? Money::zero());
             $total = $total->plus($balance);
             $account = $line->text('account');

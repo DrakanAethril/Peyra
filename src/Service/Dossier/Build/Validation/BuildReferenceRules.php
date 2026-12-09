@@ -76,6 +76,7 @@ final class BuildReferenceRules
         }
         foreach ($record->records('stock') as $i => $line) {
             $this->article($line->text('article'), 'stock['.$i.'].article');
+            $this->optionalAccount($line->optionalText('account'), 'stock['.$i.'].account');
         }
         foreach ($record->records('open_invoices') as $i => $invoice) {
             $this->thirdParty($invoice->text('third_party'), 'open_invoices['.$i.'].third_party');
@@ -83,12 +84,14 @@ final class BuildReferenceRules
         foreach ($record->records('subscriptions') as $i => $subscription) {
             $this->thirdParty($subscription->text('supplier'), 'subscriptions['.$i.'].supplier');
             $this->account($subscription->text('account'), 'subscriptions['.$i.'].account');
+            $this->journalOfType('purchases', 'subscriptions['.$i.']', 'Un abonnement s’installe avec son modèle d’écriture, dans le journal des achats');
         }
         foreach ($record->optionalRecord('payroll')?->records('bodies') ?? [] as $i => $body) {
             $account = $body->optionalText('account');
             if (null !== $account && !str_starts_with($account, '437')) {
                 throw new BuildFault(BuildRefusalCode::AccountUnknown, 'payroll.bodies['.$i.'].account', \sprintf('Le compte %s n’est pas un sous-compte de 437, « Autres organismes sociaux ».', $account), 'Écris un sous-compte de 437 (`"437100"`), ou omets le compte : Peyra en ouvre un.');
             }
+            $this->optionalAccount($account, 'payroll.bodies['.$i.'].account');
         }
         $employees = $this->index->employees;
         foreach ($record->records('employees') as $i => $employee) {
@@ -98,8 +101,10 @@ final class BuildReferenceRules
             $this->payrollMonth($month, 'payroll_months['.$i.']', $employees);
         }
         $opening = $record->record('opening');
+        $this->journalOfType('opening', 'opening', 'La balance d’ouverture s’installe en écriture d’à-nouveaux');
         foreach ($opening->records('lines') as $i => $line) {
             $this->account($line->text('account'), 'opening.lines['.$i.'].account');
+            $this->optionalThirdParty($line->optionalText('third_party'), 'opening.lines['.$i.'].third_party');
         }
         $this->account($opening->text('balancing_account'), 'opening.balancing_account');
     }
@@ -413,6 +418,14 @@ final class BuildReferenceRules
     {
         if (!isset($this->index->journals[$code])) {
             throw new BuildFault(BuildRefusalCode::JournalUnknown, $path, \sprintf('Aucun journal « %s » dans la société.', $code), 'Désigne un journal de `journals`, par son code.');
+        }
+    }
+
+    /** A journal of that type in the company, which the installation writes in. */
+    private function journalOfType(string $type, string $path, string $what): void
+    {
+        if (!\in_array($type, $this->index->journals, true)) {
+            throw new BuildFault(BuildRefusalCode::JournalUnknown, $path, \sprintf('%s : la société n’a pas de journal de type « %s ».', $what, $type), \sprintf('Ajoute un journal de type `%s` à `journals` du morceau `societe` (dossier_rewind pour y revenir).', $type));
         }
     }
 

@@ -12,7 +12,6 @@ use App\Enum\Dossier\RestorationState;
 use App\Enum\Dossier\RestorePointOrigin;
 use App\Repository\Dossier\DossierBuildChunkRepository;
 use App\Service\Audit\AuditTrail;
-use App\Service\Dossier\Build\Format\BuildDocumentReader;
 use App\Service\Dossier\Restore\Restorations;
 use App\Service\Dossier\Restore\RestorePoints;
 use App\Service\Dossier\Restore\RestoreRunner;
@@ -123,7 +122,8 @@ final readonly class DossierBuildRunner
         $chunkId = (int) $chunk->getId();
         $level = $this->connection->getTransactionNestingLevel();
         try {
-            $this->installer->install($build->getTemplate(), BuildDocumentReader::read($chunk->getJson()), $build->getAuthor());
+            $validation = $this->history->installable($build, $chunk);
+            $this->installer->install($build->getTemplate(), $validation->document ?? throw new \LogicException('An installable chunk is read.'), $validation->preview ?? throw new \LogicException('An installable chunk is previewed.'), $build->getAuthor());
             $chunk->markInstalled($now);
             $this->manager()->flush();
             $build->report($this->history->report($build)->toArray());

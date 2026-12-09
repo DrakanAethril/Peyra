@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Dossier\Build\Construction;
 
 use App\Entity\Dossier\DossierBuild;
+use App\Entity\Dossier\DossierBuildChunk;
 use App\Repository\Dossier\DossierBuildChunkRepository;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Plausibility\DossierPlausibility;
@@ -13,6 +14,7 @@ use App\Service\Dossier\Build\Plausibility\PlausibilityReport;
 use App\Service\Dossier\Build\Validation\BuildPreview;
 use App\Service\Dossier\Build\Validation\BuildReferences;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
+use App\Service\Dossier\Build\Validation\BuildValidation;
 use App\Service\Dossier\Build\Validation\BuildValidator;
 
 /**
@@ -54,6 +56,23 @@ final readonly class DossierBuildHistory
         }
 
         return $pairs;
+    }
+
+    /**
+     * The chunk being installed, validated again against the chunks installed before it: the document the installation
+     * writes and the preview whose derived accounts and balancing it reads (nothing computed twice).
+     *
+     * @throws DossierBuildInstallFailed when it no longer passes (a reference changed since it was received)
+     */
+    public function installable(DossierBuild $build, DossierBuildChunk $chunk): BuildValidation
+    {
+        $documents = array_map(static fn (array $pair): BuildDocument => $pair[0], $this->pairs($build));
+        $validation = $this->validator->validate($chunk->getJson(), $this->references->read()->withConstruction($documents, \count($documents)));
+        if (!$validation->isAccepted() || null === $validation->document || null === $validation->preview) {
+            throw new DossierBuildInstallFailed(\sprintf('Le morceau n° %d ne passe plus le validateur : %s', $chunk->getRank(), null === $validation->refusal ? '' : $validation->refusal->message));
+        }
+
+        return $validation;
     }
 
     public function report(DossierBuild $build): PlausibilityReport

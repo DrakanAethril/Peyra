@@ -66,10 +66,14 @@ final class BuildVasseurJanuaryTest extends TestCase
         self::assertSame('-33841.67', (string) $preview->derivedBalance('281820')?->toDecimal());
         // E0001 released on 30/06/2023, due on the last day of each month from 31/07/2023: thirty installments paid.
         self::assertSame('-21022.29', (string) $preview->derivedBalance('164100')?->toDecimal());
-        // What the format cannot derive is carried: work in progress 11 940,00 and finished goods 7 847,80 (no
-        // production operation), less their impairment 1 150,00 - 18 637,80 - less the complementary health of December,
-        // 504,00 (437200: the format has no rubrique of the dossier's own); the social debts of December are derived.
-        self::assertSame(['account' => '110000', 'debit' => '18083.25', 'credit' => '0.00'], $preview->toArray()['balancing']);
+        // The stocks by account (310000, 321000) and their impairment (391000), work in progress and finished goods given:
+        // ouverture-2026.yaml's. What is carried is the payroll's difference alone: the social debts of December are the
+        // engine's (11 663,42), ouverture-2026.yaml's 11 713,97 and its complementary health 504,00 (437200: the format
+        // has no rubrique of the dossier's own) - 554,55 to the credit.
+        self::assertSame('41352.18', (string) $preview->derivedBalance('310000')?->toDecimal());
+        self::assertSame('4953.10', (string) $preview->derivedBalance('321000')?->toDecimal());
+        self::assertSame('-1150.00', (string) $preview->derivedBalance('391000')?->toDecimal());
+        self::assertSame(['account' => '110000', 'debit' => '0.00', 'credit' => '554.55'], $preview->toArray()['balancing']);
     }
 
     /**
@@ -77,7 +81,7 @@ final class BuildVasseurJanuaryTest extends TestCase
      * (23 255,84), and the social debts at 31/12 are the engine's. ouverture-2026.yaml's (8 756,92, 2 014,58, 58,88,
      * 883,59: 11 713,97) come from a script it says is to be replaced by the engine (`verified: false`), which also counted
      * the health contribution: its employer half enters the CSG base and the taxable net, which the engine here does not
-     * see. 6 419,83 + 11 663,42 = 18 083,25 is the balancing above.
+     * see. 11 713,97 + 504,00 - 11 663,42 = 554,55 is the balancing above.
      */
     public function testTheOpeningOwesTheSocialDebtsOfDecember(): void
     {
