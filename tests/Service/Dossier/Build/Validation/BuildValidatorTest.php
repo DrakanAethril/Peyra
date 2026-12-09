@@ -16,6 +16,7 @@ use App\Service\Dossier\Build\Validation\BuildPreview;
 use App\Service\Dossier\Build\Validation\BuildReferences;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
 use App\Service\Dossier\Build\Validation\BuildRefusal;
+use App\Service\Dossier\Build\Validation\BuildValidation;
 use App\Service\Dossier\Build\Validation\BuildValidator;
 use App\Service\Payroll\Engine\PayslipCalculator;
 use App\Service\Payroll\Engine\PayslipEmployee;
@@ -51,7 +52,7 @@ final class BuildValidatorTest extends TestCase
     private const array ORDER = ['societe', 'ouverture', 'scenario', 'operations-2026-01', 'paie-2026-01', 'operations-2026-02', 'paie-2026-02', 'missions'];
 
     /** The reference chart of the tests: the accounts `mini` names, padded to six digits, and a few others. */
-    private const array ACCOUNTS = ['101300', '106100', '110000', '215400', '281540', '401000', '411000', '419000', '445660', '512000', '601000', '607000', '627000', '641100', '681120', '701000'];
+    private const array ACCOUNTS = ['101300', '106100', '110000', '215400', '281540', '401000', '411000', '419000', '437200', '445660', '512000', '601000', '607000', '627000', '641100', '681120', '701000'];
 
     public function testTheMiniCorpusIsAcceptedChunkByChunk(): void
     {
@@ -150,6 +151,25 @@ final class BuildValidatorTest extends TestCase
 
         $refused = (new BuildValidator())->validate(self::set(self::data('ouverture'), ['opening', 'lines', 0, 'rate'], '20'), self::references()->withConstruction(self::accepted(['societe']), 1));
         self::assertSame([BuildRefusalCode::VatCategory, 'opening.lines[0].rate'], [$refused->refusal?->code, $refused->refusal?->path]);
+    }
+
+    /** The dossier's own rubriques join the plan once checked like their fiche: a code the standard plan holds is refused. */
+    public function testTheDossiersOwnRubriques(): void
+    {
+        $item = ['code' => '2010', 'label' => 'Complémentaire santé', 'kind' => 'contribution', 'base' => 'flat', 'employee' => ['source' => 'amount', 'value' => '20.00'], 'employer' => ['source' => 'amount', 'value' => '20.00'], 'body' => 'health', 'line' => 'complementary_health'];
+        $accepted = self::accepted(['societe']);
+        $opening = self::set(self::data('ouverture'), ['payroll', 'bodies', 2], ['kind' => 'health', 'name' => 'Mutuelle du Forez (fictive)', 'reference' => 'FICTIF-SANTE-0001', 'account' => '437200']);
+        $validate = static fn (array $items): BuildValidation => (new BuildValidator())->validate(self::set($opening, ['payroll', 'items'], $items), self::references()->withConstruction($accepted, 1));
+
+        // 20,00 withheld from each of the two payslips of December, 20,00 more from the employer: 80,00 owed to the body.
+        $result = $validate([$item]);
+        $preview = $result->preview ?? throw new \LogicException((string) json_encode($result->refusal?->toArray(), \JSON_UNESCAPED_UNICODE));
+        self::assertSame('-80.00', (string) $preview->derivedBalance('437200')?->toDecimal());
+        self::assertNull(self::preview('ouverture')->derivedBalance('437200'));
+
+        $standard = self::plan()['items'][0]['draft']->code;
+        $refused = $validate([['code' => $standard] + $item])->refusal;
+        self::assertSame([BuildRefusalCode::PayrollSettings, 'payroll.items[0].code'], [$refused?->code, $refused?->path]);
     }
 
     public function testTheMonthsComeInEitherOrder(): void

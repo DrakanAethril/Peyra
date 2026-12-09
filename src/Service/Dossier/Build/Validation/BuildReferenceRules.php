@@ -499,8 +499,8 @@ final class BuildReferenceRules
 
     private function rubrique(string $code, string $path): void
     {
-        if (!\in_array($code, $this->references->payrollItems, true)) {
-            throw new BuildFault(BuildRefusalCode::PayrollItemUnknown, $path, \sprintf('« %s » n’est pas une rubrique du plan de paie standard.', $code), 'Écris le code d’une rubrique du plan (reference_get, `payroll_items`).');
+        if (!\in_array($code, $this->references->payrollItems, true) && !isset($this->index->payrollItems[$code])) {
+            throw new BuildFault(BuildRefusalCode::PayrollItemUnknown, $path, \sprintf('« %s » n’est pas une rubrique du plan de paie standard ni du dossier.', $code), 'Écris le code d’une rubrique du plan (reference_get, `payroll_items`) ou de `payroll.items`.');
         }
     }
 

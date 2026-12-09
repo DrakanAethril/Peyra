@@ -63,11 +63,11 @@ use Doctrine\ORM\EntityManagerInterface;
  * (PayslipBook), and the opening balance is written from the preview the validator computed - the derived accounts and
  * what it carries to the balancing account - beside the lines the document gives.
  *
- * In order: the payroll's settings (establishment, bodies, the standard plan with the agreement's rubriques), the
- * employees, each month of pay before the dossier - its payslips recorded and validated on the month's last day, the
- * month closed, never posted: its social debts are in the opening balance (DECISIONS 10.4b) -, the fixed assets, the
- * opening stock (an entry on the opening day for each line), the subscriptions (an entry template each, called by a
- * subscription that writes to « saisie en attente »), then the entry of the à-nouveaux, into the brouillard - validated
+ * In order: the payroll's settings (establishment, bodies, the standard plan with the agreement's rubriques, the
+ * dossier's own rubriques), the employees, each month of pay before the dossier - its payslips recorded and validated on
+ * the month's last day, the month closed, never posted: its social debts are in the opening balance (DECISIONS 10.4b) -,
+ * the fixed assets, the opening stock (an entry on the opening day for each line), the subscriptions (an entry template
+ * each, called by a subscription that writes to « saisie en attente »), then the entry of the à-nouveaux, into the brouillard - validated
  * with its month at assembly (§ 17.5.2, step 10.8) -: the lines given, the derived accounts (an open invoice on its third
  * party with its due date) and the balancing line.
  *
@@ -131,6 +131,11 @@ final readonly class DossierBuildOpening
         }
         $this->entityManager->flush();
         $this->payrollPlan->installStandard($template, $by);
+        try {
+            $this->payrollPlan->install($template, $file->items, [], 'Les rubriques du dossier');
+        } catch (\InvalidArgumentException $refused) {
+            throw DossierBuildInstallFailed::door('Le plan de paie', [$refused->getMessage()]);
+        }
         $this->entityManager->flush();
 
         foreach ($chunk->employees->employees as $drafts) {

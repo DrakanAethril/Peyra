@@ -68,20 +68,20 @@ final class BuildVasseurJanuaryTest extends TestCase
         self::assertSame('-21022.29', (string) $preview->derivedBalance('164100')?->toDecimal());
         // The stocks by account (310000, 321000) and their impairment (391000), work in progress and finished goods given:
         // ouverture-2026.yaml's. What is carried is the payroll's difference alone: the social debts of December are the
-        // engine's (11 663,42), ouverture-2026.yaml's 11 713,97 and its complementary health 504,00 (437200: the format
-        // has no rubrique of the dossier's own) - 554,55 to the credit.
+        // engine's (12 191,27 with the complementary health, the dossier's rubrique 2010), ouverture-2026.yaml's
+        // 12 217,97 - 26,70 to the credit.
         self::assertSame('41352.18', (string) $preview->derivedBalance('310000')?->toDecimal());
         self::assertSame('4953.10', (string) $preview->derivedBalance('321000')?->toDecimal());
         self::assertSame('-1150.00', (string) $preview->derivedBalance('391000')?->toDecimal());
-        self::assertSame(['account' => '110000', 'debit' => '0.00', 'credit' => '554.55'], $preview->toArray()['balancing']);
+        self::assertSame(['account' => '110000', 'debit' => '0.00', 'credit' => '26.70'], $preview->toArray()['balancing']);
     }
 
     /**
-     * The payroll of December 2025 replayed by the payroll's engine: the gross of the ten payslips is ouverture-2026.yaml's
-     * (23 255,84), and the social debts at 31/12 are the engine's. ouverture-2026.yaml's (8 756,92, 2 014,58, 58,88,
-     * 883,59: 11 713,97) come from a script it says is to be replaced by the engine (`verified: false`), which also counted
-     * the health contribution: its employer half enters the CSG base and the taxable net, which the engine here does not
-     * see. 11 713,97 + 504,00 - 11 663,42 = 554,55 is the balancing above.
+     * The payroll of December 2025 replayed by the payroll's engine, with the dossier's own rubrique 2010 (the
+     * complementary health, S004 exempted as in fixtures/demo/payslips.yaml): the gross of the ten payslips is
+     * ouverture-2026.yaml's (23 255,84), and the social debts at 31/12 are the engine's. ouverture-2026.yaml's (8 756,92,
+     * 2 014,58, 504,00, 58,88, 883,59: 12 217,97) come from a script it says is to be replaced by the engine
+     * (`verified: false`): 12 217,97 - 12 191,27 = 26,70 is the balancing above.
      */
     public function testTheOpeningOwesTheSocialDebtsOfDecember(): void
     {
@@ -93,11 +93,11 @@ final class BuildVasseurJanuaryTest extends TestCase
         }
         self::assertSame('23255.84', (string) $gross->toDecimal());
         self::assertCount(10, $preview->payslips);
-        self::assertSame('-8711.55', (string) $preview->derivedBalance('431000')?->toDecimal());
+        self::assertSame('-8736.03', (string) $preview->derivedBalance('431000')?->toDecimal());
         self::assertSame('-2014.60', (string) $preview->derivedBalance('437100')?->toDecimal());
         self::assertSame('-58.88', (string) $preview->derivedBalance('437300')?->toDecimal());
-        self::assertSame('-878.39', (string) $preview->derivedBalance('442100')?->toDecimal());
-        self::assertNull($preview->derivedBalance('437200'));
+        self::assertSame('-877.76', (string) $preview->derivedBalance('442100')?->toDecimal());
+        self::assertSame('-504.00', (string) $preview->derivedBalance('437200')?->toDecimal());
     }
 
     public function testThePiecesOfJanuary(): void

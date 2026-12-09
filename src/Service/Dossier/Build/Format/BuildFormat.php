@@ -21,7 +21,15 @@ use App\Enum\Mission\MissionModule;
 use App\Enum\Payroll\ContractType;
 use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
+use App\Enum\Payroll\HeadcountCondition;
+use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollBodyKind;
+use App\Enum\Payroll\PayrollCeiling;
+use App\Enum\Payroll\PayrollItemKind;
+use App\Enum\Payroll\PayrollRateSource;
+use App\Enum\Payroll\PayrollStatusCondition;
+use App\Enum\Payroll\PayslipLine;
+use App\Enum\Payroll\SalaryCondition;
 use App\Enum\Payroll\Sex;
 use App\Enum\Payroll\WorkingTime;
 use App\Enum\Shared\BtsProcess;
@@ -368,6 +376,7 @@ final class BuildFormat
                     'reference' => FormatNode::text(40),
                     'account?' => FormatNode::account(),
                 ]), 8),
+                'items?' => FormatNode::list(self::payrollItem(), 30),
             ]),
             'employees?' => FormatNode::list(self::employee(), 40),
             'payroll_months?' => FormatNode::list(self::payrollMonth(), 12),
@@ -518,6 +527,36 @@ final class BuildFormat
     }
 
     /** A month of pay: the « Éléments du mois » card of each payslip, by registration number. */
+    /** A rubrique of the dossier's own, beside the standard plan: the shape of `fixtures/demo/payroll.yaml`'s items. */
+    private static function payrollItem(): FormatNode
+    {
+        $side = FormatNode::object([
+            'source' => FormatNode::choice(PayrollRateSource::class),
+            'key?' => FormatNode::text(80),
+            'path?' => FormatNode::text(40),
+            'value?' => FormatNode::quantity(),
+        ]);
+
+        return FormatNode::object([
+            'code' => FormatNode::code(4),
+            'label' => FormatNode::text(80),
+            'kind' => FormatNode::choice(PayrollItemKind::class),
+            'order?' => FormatNode::integer(1, 9999),
+            'subtracts?' => FormatNode::boolean(),
+            'benefit_in_kind?' => FormatNode::boolean(),
+            'base' => FormatNode::choice(PayrollBase::class),
+            'ceiling?' => FormatNode::choice(PayrollCeiling::class),
+            'employee?' => $side,
+            'employer?' => $side,
+            'status?' => FormatNode::choice(PayrollStatusCondition::class),
+            'headcount?' => FormatNode::choice(HeadcountCondition::class),
+            'salary?' => FormatNode::choice(SalaryCondition::class),
+            'body?' => FormatNode::choice(PayrollBodyKind::class),
+            'line?' => FormatNode::choice(PayslipLine::class),
+            'account?' => FormatNode::account(),
+        ]);
+    }
+
     private static function payrollMonth(): FormatNode
     {
         return FormatNode::object([

@@ -33,6 +33,8 @@ final class BuildIndex
     public ?\DateTimeImmutable $dossierDate = null;
     public bool $hasPayroll = false;
     public ?string $agreement = null;
+    /** @var array<string, true> the dossier's own rubriques (`payroll.items`), by code */
+    public array $payrollItems = [];
     public ?\DateTimeImmutable $operationsTo = null;
     public ?\DateTimeImmutable $payrollTo = null;
 
@@ -173,6 +175,9 @@ final class BuildIndex
         $payroll = $record->optionalRecord('payroll');
         $this->hasPayroll = null !== $payroll;
         $this->agreement = $payroll?->optionalText('agreement');
+        foreach ($payroll?->records('items') ?? [] as $item) {
+            $this->payrollItems[$item->text('code')] = true;
+        }
         foreach ($record->records('fixed_assets') as $i => $asset) {
             self::claim($this->assets, $asset->text('code'), true, 'fixed_assets['.$i.'].code', 'immobilisation');
         }

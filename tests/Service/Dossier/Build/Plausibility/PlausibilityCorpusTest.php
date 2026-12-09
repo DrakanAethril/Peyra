@@ -120,7 +120,7 @@ final class PlausibilityCorpusTest extends TestCase
         $report = DossierPlausibility::report(PlausibilityFacts::from(self::steps('vasseur-janvier', self::VASSEUR, true)));
 
         // The figures hold the scenario's targets of January (no gap), no overdraft; what remains is the corpus's own. The
-        // balancing (554,55 to the credit of 110000, the payroll's difference) is neither of the wrong sign nor a large share.
+        // balancing (26,70 to the credit of 110000, the payroll's difference) is neither of the wrong sign nor a large share.
         self::assertSame(['calendar.holiday', 'calendar.no_printed_piece', 'stock.no_movement', 'missions.process_unworked'], $report->codes());
         self::assertStringContainsString('jeudi 1er janvier 2026', $report->signals[0]->message);
         self::assertStringContainsString('35 articles suivis', $report->signals[2]->message);

@@ -84,9 +84,9 @@ final class DossierBuildOpeningTest extends KernelTestCase
 
     /**
      * Vasseur's opening rewritten as a construction is AN-2026-001 of fixtures/demo/entries.yaml, 459 260,31 on each side:
-     * the same balance account by account but for the social debts of December, which are the payroll engine's (and
-     * without the complementary health, 437200, a rubrique of the dossier's own the format does not carry), their
-     * difference carried to 110000 (BuildVasseurJanuaryTest).
+     * the same balance account by account but for the social debts of December, which are the payroll engine's (the
+     * complementary health, 437200, through the dossier's own rubrique 2010), their difference carried to 110000
+     * (BuildVasseurJanuaryTest).
      */
     public function testVasseursOpeningIsVasseursBalance(): void
     {
@@ -108,7 +108,7 @@ final class DossierBuildOpeningTest extends KernelTestCase
             }
         }
         sort($gaps);
-        self::assertSame(['110000 -554.55', '431000 45.37', '437100 -0.02', '437200 504.00', '442100 5.20'], $gaps);
+        self::assertSame(['110000 -26.70', '431000 20.89', '437100 -0.02', '442100 5.83'], $gaps);
 
         $this->within($template, function () use ($template): void {
             self::assertCount(10, self::getContainer()->get(EmployeeRepository::class)->findByDossier($template));

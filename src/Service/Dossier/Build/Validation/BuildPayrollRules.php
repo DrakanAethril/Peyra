@@ -179,6 +179,34 @@ final class BuildPayrollRules
             }
             $this->plan[] = PayrollItemRules::check($item['draft'], $body) ?? throw new \LogicException('The standard rubrique '.$item['draft']->code.' passes its rules.');
         }
+        // The dossier's own rubriques, each checked as its fiche would check it, beside the standard plan.
+        $codes = array_map(static fn (PayrollItemSpec $spec): string => $spec->code, $this->plan);
+        foreach ($file->items as $i => $item) {
+            $at = 'payroll.items['.$i.']';
+            $draft = clone $item['draft'];
+            $body = null;
+            if (null !== $item['body']) {
+                foreach ($this->bodies as $candidate) {
+                    if ($candidate->getKind() === $item['body']) {
+                        $body = $candidate;
+                        break;
+                    }
+                }
+                if (null === $body) {
+                    $this->fault(BuildRefusalCode::PayrollSettings, $at.'.body', \sprintf('Le dossier n’a aucun organisme « %s ».', $item['body']->label()), 'Déclare cet organisme dans `payroll.bodies`.');
+                }
+            }
+            if (\in_array($draft->code, $codes, true)) {
+                $this->fault(BuildRefusalCode::PayrollSettings, $at.'.code', \sprintf('La rubrique %s est déjà au plan de paie.', $draft->code), 'Donne un code libre : le plan standard et la convention en occupent déjà.');
+            }
+            $spec = PayrollItemRules::check($draft, $body);
+            if (null === $spec) {
+                $field = (string) array_key_first($draft->errors);
+                $this->fault(BuildRefusalCode::PayrollSettings, $at.'.'.('sortOrder' === $field ? 'order' : (string) preg_replace('/^(employee|employer)_/', '$1.', self::snake($field))), $draft->errors[$field] ?? 'La rubrique est refusée.', 'Corrige la rubrique comme sa fiche le demanderait.');
+            }
+            $codes[] = $spec->code;
+            $this->plan[] = $spec;
+        }
 
         foreach ($chunk->employees->employees as $i => $drafts) {
             $this->hire($drafts, 'employees['.$i.']', $dossier);

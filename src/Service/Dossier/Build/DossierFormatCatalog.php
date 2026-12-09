@@ -330,6 +330,46 @@ final class DossierFormatCatalog
         - `payroll.bodies[].name` (texte) : le nom, « (simulée) » ou « (fictive) ».
         - `payroll.bodies[].reference` (texte) : la référence d’adhérent.
         - `payroll.bodies[].account` (compte, facultatif) : le sous-compte de 437.
+        - `payroll.items` (liste, facultatif) : les rubriques propres au dossier, à côté du plan standard et des clauses
+          de la convention (une complémentaire santé, une prime) ; chacune vérifiée comme la fiche de la rubrique.
+        - `payroll.items[].code` (code) : quatre chiffres (`"2010"`), absent du plan standard.
+        - `payroll.items[].label` (texte) : le libellé du bulletin.
+        - `payroll.items[].kind` (choix) : `gross`, `contribution`, `not_subject` ou `deduction`.
+        - `payroll.items[].order` (entier, facultatif) : le rang sur le bulletin, le code sinon.
+        - `payroll.items[].subtracts` (booléen, facultatif) : la rubrique se retranche.
+        - `payroll.items[].benefit_in_kind` (booléen, facultatif) : un avantage en nature.
+        - `payroll.items[].base` (choix) : l’assiette : `contract_hours`, `entered_hours`, `entered_count`,
+          `entered_amount`, `paid_leave_hours`, `paid_leave_pay`, `base_salary`, `gross`, `csg_base`, `monthly_ceiling`,
+          `flat`, `overtime_pay`, `overtime_hours`, `provident_employer`, `benefits_in_kind`, `net_taxable`,
+          `entry_exit_days`, `sick_pay`, `fixed_term_end`, `leave_compensation`, `dismissal`, `conventional_break`,
+          `severance_csg`, `conventional_exempt`, `notice_pay`, `mandatory_retirement`, `severance_subject`,
+          `retirement_departure`, `fixed_term_damages`, `agreement_seniority` ou `holiday_bonus`.
+        - `payroll.items[].ceiling` (choix, facultatif) : `none`, `tranche_1`, `tranche_2`, `tranches_1_2`, `four_ceilings`.
+        - `payroll.items[].employee` (objet, facultatif) : la part salariale.
+        - `payroll.items[].employee.source` (choix) : la source du taux : `none`, `regulatory`, `fixed`, `amount`,
+          `work_accident`, `mobility`, `hourly_rate`, `hourly_rate_premium`, `entered`, `withholding_rate`,
+          `general_reduction` ou `agreement`.
+        - `payroll.items[].employee.key` (texte, facultatif) : la clé réglementaire d’un taux `regulatory`.
+        - `payroll.items[].employee.path` (texte, facultatif) : le chemin dans cette clé.
+        - `payroll.items[].employee.value` (quantité, facultatif) : le taux en % (`fixed`) ou le montant (`amount`).
+        - `payroll.items[].employer` (objet, facultatif) : la part patronale, comme `employee`.
+        - `payroll.items[].employer.source` (choix) : la source du taux, comme `employee.source` : `none`, `regulatory`,
+          `fixed`, `amount`, `work_accident`, `mobility`, `hourly_rate`, `hourly_rate_premium`, `entered`,
+          `withholding_rate`, `general_reduction` ou `agreement`.
+        - `payroll.items[].employer.key` (texte, facultatif) : la clé réglementaire.
+        - `payroll.items[].employer.path` (texte, facultatif) : le chemin dans cette clé.
+        - `payroll.items[].employer.value` (quantité, facultatif) : le taux ou le montant.
+        - `payroll.items[].status` (choix, facultatif) : `all`, `non_executive` ou `executive`.
+        - `payroll.items[].headcount` (choix, facultatif) : la condition d’effectif : `all`, `below_11`, `from_11`,
+          `below_20`, `from_20`, `below_50` ou `from_50`.
+        - `payroll.items[].salary` (choix, facultatif) : `always` ou `above_ceiling`.
+        - `payroll.items[].body` (choix, facultatif) : l’organisme d’une cotisation, un type de `payroll.bodies` :
+          `urssaf`, `retirement`, `provident` ou `health`.
+        - `payroll.items[].line` (choix, facultatif) : la ligne du bulletin d’une cotisation : `social_security_health`,
+          `complementary_provident`, `complementary_health`, `work_accident`, `social_security_capped`,
+          `social_security_uncapped`, `complementary_tranche_1`, `complementary_tranche_2`, `family`, `unemployment`,
+          `apec`, `other_employer_contributions`, `csg_deductible`, `csg_crds_non_deductible` ou `reductions`.
+        - `payroll.items[].account` (compte, facultatif) : son compte dans l’écriture de paie, celui par défaut sinon.
         - `employees` (liste, facultatif) : les salariés présents à l’ouverture, chacun de forme `salarie`.
         - `payroll_months` (liste, facultatif) : les mois de paie de l’exercice précédent, au moins décembre, chacun de
           forme `mois_de_paie` (partie « paie ») : Peyra en tire l’historique, les cumuls et les dettes sociales.
