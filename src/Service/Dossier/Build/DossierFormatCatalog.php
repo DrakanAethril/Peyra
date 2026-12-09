@@ -1042,7 +1042,8 @@ final class DossierFormatCatalog
         - `mission.error_target` : une erreur que « Glisser une erreur » refuserait sur la pièce : une cible qu’elle n’a
           pas, une valeur fausse égale à la juste, un compte hors du plan. L’écriture proposée porte la charge sur le
           premier compte du corrigé pour cette pièce.
-        - `mission.marker` : un marqueur non fermé, hors de la liste, ou qui ne désigne rien de la construction.
+        - `mission.marker` : un marqueur non fermé, hors de la liste, ou qui ne désigne rien de la construction - une TVA à
+          payer d’un mois que le scénario laisse à faire (`end_state.vat_left`) comprise.
         - `mission.query` : une requête du corrigé sous une clé qui n’est pas une tâche `query`, une tâche `query`
           sans requête, ou une requête que la base pédagogique du modèle n’exécute pas (essayée à la réception du
           morceau ; ses tables : compte, journal, tiers, ecriture, ligne_ecriture, facture…).

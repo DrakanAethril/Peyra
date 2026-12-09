@@ -12,6 +12,7 @@ use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Document\SlipPlace;
 use App\Enum\Dossier\BuildGestureKind;
+use App\Service\Accounting\Closing\ClosingRefused;
 use App\Service\Document\Documents;
 use App\Service\Document\Generator\InvoiceGenerator;
 use App\Service\Document\Preparation\PiecePreparation;
@@ -59,7 +60,7 @@ final readonly class MissionBuilder
      * @param callable(Mission): void $created told of the mission once it exists, before its answer key is played - so
      *                                        that a caller can undo it should what follows fail
      *
-     * @throws \InvalidArgumentException|MissionRefused
+     * @throws \InvalidArgumentException|MissionRefused|ClosingRefused an answer whose closing the books refuse
      */
     public function install(Dossier $template, BuildMission $written, MissionMarkerFacts $facts, User $author, \DateTimeImmutable $now, string $origin, callable $created): Mission
     {

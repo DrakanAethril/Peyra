@@ -48,4 +48,19 @@ final class DossierBuildRepository extends ServiceEntityRepository
 
         return array_map(intval(...), $ids);
     }
+
+    /** @return list<int> the constructions whose automatic check is asked, the oldest first */
+    public function findCheckingIds(): array
+    {
+        /** @var list<int|string> $ids */
+        $ids = $this->createQueryBuilder('b')
+            ->select('b.id')
+            ->andWhere('b.state = :state')
+            ->setParameter('state', DossierBuildState::Checking->value)
+            ->orderBy('b.id', 'ASC')
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        return array_map(intval(...), $ids);
+    }
 }

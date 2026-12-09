@@ -201,7 +201,7 @@ final class DossierBuildsTest extends KernelTestCase
         $tester = new CommandTester((new Application(self::$kernel))->find('app:dossier-build:advance'));
         self::assertSame(0, $tester->execute([]));
 
-        self::assertStringContainsString('1 construction(s) traitée(s).', $tester->getDisplay());
+        self::assertStringContainsString('1 construction(s) traitée(s), 0 contrôle(s) fait(s).', $tester->getDisplay());
         self::assertSame(DossierBuildChunkState::Installed, $this->chunks($build)[0]->getState());
     }
 

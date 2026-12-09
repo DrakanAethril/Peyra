@@ -109,6 +109,44 @@ class DossierBuild
         return $this->lastCheck;
     }
 
+    /** « Terminer et contrôler », or « Relancer le contrôle »: the check runs; the template is read only meanwhile. */
+    public function startChecking(): void
+    {
+        if (!\in_array($this->state, [DossierBuildState::Building, DossierBuildState::ToCorrect, DossierBuildState::ToReview], true)) {
+            throw new \LogicException('A construction is checked while built, or to correct, or to review.');
+        }
+        $this->move(DossierBuildState::Checking);
+    }
+
+    /**
+     * The check's result kept: « À relire » when green, « À corriger » otherwise.
+     *
+     * @param array<array-key, mixed> $check
+     */
+    public function checked(array $check, bool $green): void
+    {
+        if (DossierBuildState::Checking !== $this->state) {
+            throw new \LogicException('A check ends a construction being checked.');
+        }
+        $this->lastCheck = $check;
+        $this->move($green ? DossierBuildState::ToReview : DossierBuildState::ToCorrect);
+    }
+
+    /** Published: its template becomes an ordinary one (distributable, shareable, duplicable). */
+    public function publish(): void
+    {
+        if (DossierBuildState::ToReview !== $this->state) {
+            throw new \LogicException('A construction is published once its check is green.');
+        }
+        $this->move(DossierBuildState::Published);
+    }
+
+    private function move(DossierBuildState $state): void
+    {
+        $this->state = $state;
+        $this->template->enterBuild($state);
+    }
+
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;

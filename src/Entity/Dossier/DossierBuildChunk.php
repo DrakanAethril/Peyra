@@ -233,6 +233,23 @@ class DossierBuildChunk
         return $this->failedAt;
     }
 
+    /** Its step point about to be deleted: the construction published (step 10.10). */
+    public function forgetStepPoint(): void
+    {
+        $this->stepPoint = null;
+    }
+
+    /**
+     * The template went back before this chunk, or before an earlier one (conception § 17.5.5): its document stays in the
+     * construction's history, nothing of it is in the template any more, and its step point is gone.
+     */
+    public function markRewound(): void
+    {
+        $this->state = DossierBuildChunkState::Rewound;
+        $this->printRequestedAt = null;
+        $this->stepPoint = null;
+    }
+
     /**
      * What the installation wrote that a later chunk names, and the pièces left to the print pass.
      *

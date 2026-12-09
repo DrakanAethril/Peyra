@@ -173,16 +173,19 @@ final class DossierBuildMissionsTest extends KernelTestCase
     }
 
     /**
-     * A mission whose installation fails - the VAT of February cited, a return the scenario leaves undone - takes the
-     * chunk back to its step point: the mission installed before it is deleted with its answer key's copy, its pièces
+     * A mission whose installation fails - its answer closes the exercise on 28 February, which Closings refuses (the
+     * validator reads no books) - takes the chunk back to its step point: the mission installed before it is deleted with its answer key's copy, its pièces
      * leave the template.
      */
     public function testAMissionThatFailsLeavesNothingBehind(): void
     {
         $build = $this->mini();
         $failing = self::sql();
-        $failing['key'] = 'tva-fev';
-        $failing['statement'] = 'La TVA de février à payer : {{tva:2026-02:a_payer}} €.';
+        $failing['key'] = 'cloture';
+        $answer = $failing['answer'];
+        \assert(\is_array($answer));
+        $answer[] = ['gesture' => 'close'];
+        $failing['answer'] = $answer;
         $missions = json_decode($this->json('missions'), true, flags: \JSON_THROW_ON_ERROR);
         \assert(\is_array($missions) && \is_array($missions['missions']));
         $missions['missions'][] = $failing;
@@ -192,7 +195,7 @@ final class DossierBuildMissionsTest extends KernelTestCase
 
         $failed = $this->chunks($build)[$chunk->getRank() - 1];
         self::assertSame(DossierBuildChunkState::Failed, $failed->getState());
-        self::assertStringContainsString('{{tva:2026-02:a_payer}}', (string) $failed->getFailure());
+        self::assertStringContainsString('Le modèle est revenu à son point d’étape.', (string) $failed->getFailure());
         self::assertSame([], $failed->getMissions());
         self::assertSame([], $this->entityManager->getRepository(Mission::class)->findBy(['author' => $this->teacher]));
         self::assertSame([], $this->entityManager->getRepository(Dossier::class)->findBy(['kind' => DossierKind::AnswerKey, 'owner' => $this->teacher]));

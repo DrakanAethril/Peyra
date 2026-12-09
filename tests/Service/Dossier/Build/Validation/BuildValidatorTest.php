@@ -308,6 +308,8 @@ final class BuildValidatorTest extends TestCase
         // The right account of the expense line is the answer's, 601100: an error must differ from it.
         yield 'mission.error_target' => [BuildRefusalCode::ErrorTarget, 'missions', static fn (array $d): array => $mission($d, ['pieces', 0, 'errors', 0, 'wrong'], '601100'), 'missions[0].pieces[0].errors[0]'];
         yield 'mission.marker' => [BuildRefusalCode::Marker, 'missions', static fn (array $d): array => $mission($d, ['statement'], 'Réglez la facture {{achat:F0001:MV-26-9999:ttc}}.'), 'missions[0].statement'];
+        // February's return is left to the student (`end_state.vat_left`): no VAT to pay is read there.
+        yield 'mission.marker (TVA laissée à faire)' => [BuildRefusalCode::Marker, 'missions', static fn (array $d): array => $mission($d, ['statement'], 'La TVA de février à payer : {{tva:2026-02:a_payer}} €.'), 'missions[0].statement'];
         yield 'mission.query' => [BuildRefusalCode::MissionQuery, 'missions', static fn (array $d): array => $mission($d, ['tasks', 2], ['key' => 'requete', 'title' => 'Interroger la base', 'instruction' => 'Listez les factures du mois.', 'check' => 'query']), 'missions[0].tasks[2]'];
         // A card of February left wrong (under the SMIC) for a mission no chunk `missions` carries.
         yield 'mission.intended_fault' => [BuildRefusalCode::IntendedFaultUnknown, 'missions', $same, 'missions', null, null, ['paie-2026-02' => static fn (array $d): array => self::set(self::set($d, ['terms', 0, 'salary'], '900.00'), ['months', 0, 'elements', 'S002', 'intended_fault'], 'smic')]];
@@ -339,7 +341,10 @@ final class BuildValidatorTest extends TestCase
     {
         $codes = array_values(array_filter(array_map(static fn (BuildRefusalCode $code): string => $code->value, BuildRefusalCode::cases()), static fn (string $code): bool => !str_starts_with($code, 'shape.')));
 
-        self::assertEqualsCanonicalizing($codes, array_keys(iterator_to_array(self::refusals())));
+        // A second case of a code is named « code (what it shows) ».
+        $cases = array_values(array_unique(array_map(static fn (string $case): string => (string) preg_replace('/ \(.+\)$/', '', $case), array_keys(iterator_to_array(self::refusals())))));
+
+        self::assertEqualsCanonicalizing($codes, $cases);
     }
 
     public function testARefusalNamesItsChunkAndWritesNothing(): void

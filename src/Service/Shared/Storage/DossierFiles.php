@@ -22,6 +22,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  * Files are deleted with their dossier only (`deleteAll()`), by a person's gesture - a template or
  * a dossier deleted, a dossier taken back to a restore point: nothing is ever deleted
  * automatically (CLAUDE.md).
+ *
+ * While a dossier is rehearsed (StorageGate closed, step 10.10), every write and every deletion is refused.
  */
 final readonly class DossierFiles
 {
@@ -31,6 +33,7 @@ final readonly class DossierFiles
     public function __construct(
         #[Target('documents.storage')]
         private FilesystemOperator $storage,
+        private StorageGate $gate = new StorageGate(),
     ) {
     }
 
@@ -51,6 +54,7 @@ final readonly class DossierFiles
      */
     public function storeUpload(int $dossierId, string $category, UploadedFile $file, UploadPolicy $policy): string
     {
+        $this->gate->expectOpen();
         $policy->check($file);
         $extension = strtolower(pathinfo($file->getClientOriginalName(), \PATHINFO_EXTENSION));
         $key = $this->newKey($dossierId, $category, $extension);
@@ -71,6 +75,7 @@ final readonly class DossierFiles
     /** Stores bytes the application produced (a generated PDF, an export) and answers their key. */
     public function storeContents(int $dossierId, string $category, string $extension, string $contents): string
     {
+        $this->gate->expectOpen();
         $key = $this->newKey($dossierId, $category, $extension);
         $this->storage->write($key, $contents);
 
@@ -107,6 +112,7 @@ final readonly class DossierFiles
      */
     public function copyAll(int $fromDossierId, int $toDossierId): array
     {
+        $this->gate->expectOpen();
         $from = self::prefix($fromDossierId);
         $to = self::prefix($toDossierId);
         if ($from === $to) {
@@ -153,6 +159,7 @@ final readonly class DossierFiles
      */
     public function deleteKeys(int $dossierId, array $keys): void
     {
+        $this->gate->expectOpen();
         foreach ($keys as $key) {
             $this->storage->delete($this->owned($dossierId, $key));
         }
@@ -164,6 +171,7 @@ final readonly class DossierFiles
      */
     public function deleteAll(int $dossierId): int
     {
+        $this->gate->expectOpen();
         $prefix = rtrim(self::prefix($dossierId), '/');
         $count = 0;
         foreach ($this->storage->listContents($prefix, true) as $item) {

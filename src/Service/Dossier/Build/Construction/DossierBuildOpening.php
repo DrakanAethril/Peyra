@@ -15,6 +15,7 @@ use App\Enum\Accounting\TemplateBase;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\JournalRepository;
 use App\Repository\Dossier\ExerciseRepository;
+use App\Repository\Dossier\PeriodRepository;
 use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Chart\AccountNumber;
@@ -81,6 +82,7 @@ final readonly class DossierBuildOpening
         private ExerciseRepository $exercises,
         private Ledger $ledger,
         private CorporateTaxReturns $corporateTax,
+        private PeriodRepository $periods,
     ) {
     }
 
@@ -97,6 +99,25 @@ final readonly class DossierBuildOpening
         $this->subscriptions($template, $chunk, $by);
         $this->balance($template, $chunk, $preview, $start, $by);
         $this->referenceTax($template, $preview, $by);
+        $this->closePrevious($template, $start);
+    }
+
+    /**
+     * The exercise before the open one, closed with its months once the opening is in (the format says it is: « l’exercice
+     * précédent clos »), as DemoInstaller closes Vasseur's 2025: a year the template never ran. Left open, it would refuse
+     * the closing of the open one (« closez d’abord l’exercice 2025 ») - the automatic check found it (step 10.10).
+     */
+    private function closePrevious(Dossier $template, \DateTimeImmutable $start): void
+    {
+        foreach ($this->exercises->findByDossier($template) as $exercise) {
+            if ($exercise->getEndsOn() < $start && !$exercise->isClosed()) {
+                $exercise->close();
+                foreach ($this->periods->findByExercise($exercise) as $period) {
+                    $period->close();
+                }
+            }
+        }
+        $this->entityManager->flush();
     }
 
     /** The corporate tax of N-1 the validator computed, typed as the reference of N's instalments (as corporate_tax.yaml types Vasseur's). */
