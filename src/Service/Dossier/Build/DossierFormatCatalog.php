@@ -21,13 +21,8 @@ final class DossierFormatCatalog
     /** The part's title, its text and its example, as `format_guide` hands it over. */
     public static function part(CatalogPart $part): string
     {
-        $text = '## '.self::title($part)."\n\n".trim(self::text($part))."\n";
-        $example = self::example($part);
-        if (null !== $example) {
-            $text .= "\nExemple :\n\n```json\n".trim($example)."\n```\n";
-        }
-
-        return $text;
+        return '## '.self::title($part)."\n\n".trim(self::text($part))."\n"
+            ."\nExemple :\n\n```json\n".trim(self::example($part))."\n```\n";
     }
 
     /** Every part, in the order of CatalogPart: `format_guide` with `part: all`. */
@@ -54,8 +49,8 @@ final class DossierFormatCatalog
         };
     }
 
-    /** The part's example, a JSON document; none for « Classes » until step 10.15 writes its content. */
-    public static function example(CatalogPart $part): ?string
+    /** The part's example, a JSON document. */
+    public static function example(CatalogPart $part): string
     {
         return match ($part) {
             CatalogPart::Principles => self::PRINCIPLES_EXAMPLE,
@@ -69,7 +64,7 @@ final class DossierFormatCatalog
             CatalogPart::Gestures => self::GESTURES_EXAMPLE,
             CatalogPart::Computed => self::COMPUTED_EXAMPLE,
             CatalogPart::Refusals => self::REFUSALS_EXAMPLE,
-            CatalogPart::Classes => null,
+            CatalogPart::Classes => self::CLASSES_EXAMPLE,
         };
     }
 
@@ -1067,13 +1062,58 @@ final class DossierFormatCatalog
         MD;
 
     private const string CLASSES = <<<'MD'
-        Ce que le connecteur lit des classes de l’enseignant (`class_get`, `class_progress`). Le contenu de cette
-        partie vient avec ces outils (étape 10.15) ; sa place et son plan sont fixés :
+        Ce que le connecteur lit des classes de l’enseignant : `class_list` (les classes de l’année, ses distributions,
+        les missions données), `class_get` (les étudiants et les groupes), `class_activity` (des chiffres, sans nom) et
+        `class_progress` (chaque copie, par étudiant ou par groupe). L’enseignant ne lit que ses propres distributions ;
+        les épreuves n’y figurent jamais. Rien n’est écrit : aucun positionnement n’est décidé, aucune correction publiée
+        par le connecteur. Les noms des étudiants ne sortent que par `class_get` et `class_progress` : ils servent à parler
+        de la classe avec l’enseignant, jamais à les recopier ailleurs. Le contenu d’un dossier d’étudiant (écritures,
+        pièces, états, requêtes) ne sort jamais.
 
-        1. les états d’une copie de dossier et d’une mission rendue ;
-        2. ce que veulent dire « bloquée » et « en retard » ;
-        3. la forme d’un écart entre la copie d’un étudiant et le corrigé.
+        1. Les états d’une copie et d’une mission.
+        - `copy` : l’état de la copie du dossier modèle pour l’étudiant ou le groupe : `waiting` (en attente), `copying`
+          (en copie), `ready` (prête, l’étudiant y travaille), `failed` (en échec : l’écran Distribution la relance).
+        - `state` : où la copie en est sur la mission donnée, comme le suivi en direct le montre : `not_started` (aucune
+          activité sur la mission), `in_progress`, `blocked`, `submitted` (rendue : l’étudiant a rendu la mission). Une
+          copie qui n’est pas prête n’a pas d’état (`null`).
+        - `tasks` : les tâches faites sur le nombre de tâches de la mission ; avec `studentId`, chaque tâche est `done`,
+          `current` (celle en cours) ou `todo`.
+        - `decided` : les niveaux de positionnement que l’enseignant a déjà décidés, par activité (`null` tant qu’il n’a
+          rien décidé) ; ils se décident sur l’écran de correction, jamais par le connecteur.
+
+        2. « Bloquée » et « en retard ».
+        - « Bloquée » (`blocked`, `blockedMinutes`) : plus de 20 minutes d’activité sans progression sur la tâche en
+          cours ; une pause de plus de 20 minutes remet le compte à zéro. Une copie rendue n’est jamais bloquée.
+        - « En retard » (`late`) : rendue après l’échéance de la mission (`dueAt`), ou pas encore rendue alors que
+          l’échéance est passée. Une échéance ne ferme rien : l’étudiant peut toujours rendre.
+
+        3. La forme d’un écart.
+        - Un écart est une différence entre la copie et le corrigé de la mission, dite en une phrase, comme l’écran de
+          correction la dit (« Compte 607000 au lieu de 601000 sur la facture F-0012 »). Il n’y a d’écarts que si la
+          mission a un corrigé (`hasAnswerKey`) et que la copie a été comparée.
+        - `gaps.byActivity` : le nombre d’écarts qui pèsent sur chaque activité visée par la mission : ceux des écritures
+          et des pièces sur toutes, ceux de la facturation électronique sur les activités des processus P1 et P3, ceux de
+          la paie sur celles du processus P4.
+        - `class_activity` donne les écarts les plus fréquents de la classe (`frequentGaps` : la phrase et le nombre de
+          copies) ; `class_progress` avec `studentId` donne ceux d’une copie (`gapList`).
+
+        L’exemple ci-dessous est une ligne de `class_progress`.
         MD;
+
+    private const string CLASSES_EXAMPLE = <<<'JSON'
+        {
+          "student": { "studentId": 214, "name": "Inès Martin" },
+          "copy": "ready",
+          "state": "blocked",
+          "blockedMinutes": 26,
+          "submittedAt": null,
+          "late": false,
+          "tasks": { "done": 2, "total": 5 },
+          "lastActiveAt": "2026-12-08T10:42:00+01:00",
+          "gaps": { "total": 3, "byActivity": { "A1.2": 3, "A4.1": 2 } },
+          "decided": null
+        }
+        JSON;
 
     private const string PRINCIPLES_EXAMPLE = <<<'JSON'
         {

@@ -6,8 +6,10 @@ namespace App\Repository\Audit;
 
 use App\Entity\Audit\AuditEvent;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Audit\AuditActorRole;
 use App\Service\Audit\DossierTrailCriteria;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -59,6 +61,38 @@ final class AuditEventRepository extends ServiceEntityRepository
             ->setParameter('restore', [AuditAction::DossierOpened, AuditAction::RestorePointPosed, AuditAction::RestorePointFailed, AuditAction::RestorePointDeleted, AuditAction::DossierRestored, AuditAction::DossierRestorationFailed])
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * How many students left a line in these dossiers' trails, day by day of real time (`from` included, `to`
+     * excluded): the trail of their gestures and openings, counted, never read.
+     *
+     * @param list<int> $dossierIds
+     *
+     * @return array<string, int> by day « 2026-12-09 »
+     */
+    public function countStudentsByDay(array $dossierIds, \DateTimeImmutable $from, \DateTimeImmutable $to): array
+    {
+        if ([] === $dossierIds) {
+            return [];
+        }
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            'SELECT DATE(occurred_at) AS day, COUNT(DISTINCT actor_id) AS students FROM audit_event'
+            .' WHERE dossier_id IN (:dossiers) AND actor_role = :student AND occurred_at >= :from AND occurred_at < :to'
+            .' GROUP BY DATE(occurred_at)',
+            ['dossiers' => $dossierIds, 'student' => AuditActorRole::Student->value, 'from' => $from->format('Y-m-d H:i:s'), 'to' => $to->format('Y-m-d H:i:s')],
+            ['dossiers' => ArrayParameterType::INTEGER],
+        );
+        $days = [];
+        foreach ($rows as $row) {
+            $day = $row['day'] ?? null;
+            $students = $row['students'] ?? null;
+            if (\is_string($day) && is_numeric($students)) {
+                $days[$day] = (int) $students;
+            }
+        }
+
+        return $days;
     }
 
     /** @return list<AuditAction> the gestures the dossier's trail holds, in the enum's order */
