@@ -31,6 +31,10 @@ use Symfony\Component\Lock\LockFactory;
  * the template back to that point (Restorations), marks the chunk « en échec » with the error's sentence and logs it at
  * error level - the validator played the doors at blank, so a failure is a fault of Peyra. A pass found begun and never
  * finished (a worker killed) goes back to the point first, and the chunk is installed again from there.
+ *
+ * With no chunk being installed, a pass prints the pièces an installed chunk asked for (DossierBuildPrinting, step 10.7):
+ * the print pass follows the installation and never holds the next chunk back. A template taken back to a step point
+ * asks its installed chunks to look at their pièces again.
  */
 final readonly class DossierBuildRunner
 {
@@ -46,6 +50,7 @@ final readonly class DossierBuildRunner
         private Connection $connection,
         private DossierBuildChunkRepository $chunks,
         private DossierBuildInstaller $installer,
+        private DossierBuildPrinting $printing,
         private DossierBuildHistory $history,
         private RestorePoints $points,
         private RestoreRunner $restoreRunner,
@@ -73,8 +78,13 @@ final readonly class DossierBuildRunner
         try {
             $build = $this->manager()->find(DossierBuild::class, $buildId);
             $chunk = null === $build ? null : $this->chunks->findInstalling($build);
-            if (null === $build || null === $chunk) {
+            if (null === $build) {
                 return false;
+            }
+            if (null === $chunk) {
+                $printing = $this->chunks->findPrinting($build);
+
+                return null !== $printing && $this->print($build, $printing);
             }
             $point = $chunk->getStepPoint();
             if (null === $point) {
@@ -123,12 +133,14 @@ final readonly class DossierBuildRunner
         $level = $this->connection->getTransactionNestingLevel();
         try {
             $validation = $this->history->installable($build, $chunk);
-            $this->installer->install($build->getTemplate(), $validation->document ?? throw new \LogicException('An installable chunk is read.'), $validation->preview ?? throw new \LogicException('An installable chunk is previewed.'), $build->getAuthor());
+            $this->installer->install($build->getTemplate(), $validation->document ?? throw new \LogicException('An installable chunk is read.'), $validation->preview ?? throw new \LogicException('An installable chunk is previewed.'), $build->getAuthor(), $chunk, $now);
             $chunk->markInstalled($now);
             $this->manager()->flush();
             $build->report($this->history->report($build)->toArray());
             $this->auditTrail->inDossier($build->getTemplate(), AuditAction::BuildChunkInstalled, $build->getAuthor(), \sprintf('Morceau n° %d (%s) installé', $chunk->getRank(), $chunk->getKind()->label()), ['build' => $build->getId(), 'rank' => $chunk->getRank()]);
             $this->manager()->flush();
+
+            return $chunk->isPrinting(); // Its pièces next.
         } catch (\Throwable $exception) {
             $this->logger->error('Construction {build}, chunk {rank} not installed: {message}', ['build' => $build->getId(), 'rank' => $chunk->getRank(), 'message' => $exception->getMessage(), 'exception' => $exception]);
             $this->recover($level);
@@ -139,6 +151,23 @@ final readonly class DossierBuildRunner
         }
 
         return false;
+    }
+
+    /**
+     * Prints a few pièces of the chunk; true when some are left. A failure (Gotenberg away) is logged and left for the
+     * next pass: nothing printed is lost, and the chunk stays « à imprimer ».
+     */
+    private function print(DossierBuild $build, DossierBuildChunk $chunk): bool
+    {
+        $level = $this->connection->getTransactionNestingLevel();
+        try {
+            return $this->printing->pass($chunk);
+        } catch (\Throwable $exception) {
+            $this->logger->error('Construction {build}, chunk {rank}: its pièces were not printed: {message}', ['build' => $build->getId(), 'rank' => $chunk->getRank(), 'message' => $exception->getMessage(), 'exception' => $exception]);
+            $this->recover($level);
+
+            return false;
+        }
     }
 
     /** Takes the template back to the chunk's step point; false when the return could not be made. */
@@ -153,10 +182,19 @@ final readonly class DossierBuildRunner
             return false;
         }
         $restorationId = (int) $restoration->getId();
+        $buildId = (int) $chunk->getBuild()->getId();
         $this->restoreRunner->restore($restorationId, $now);
         $done = $this->manager()->find(DossierRestoration::class, $restorationId);
+        if (RestorationState::Done !== $done?->getState()) {
+            return false;
+        }
+        $build = $this->manager()->find(DossierBuild::class, $buildId) ?? throw new \LogicException('The construction outlives its return.');
+        foreach ($this->chunks->findInstalled($build) as $installed) {
+            $installed->requestPrintsAgain($now);
+        }
+        $this->manager()->flush();
 
-        return RestorationState::Done === $done?->getState();
+        return true;
     }
 
     private function fail(int $chunkId, string $sentence, \DateTimeImmutable $now): void

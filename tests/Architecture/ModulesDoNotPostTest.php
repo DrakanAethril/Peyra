@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 final class ModulesDoNotPostTest extends TestCase
 {
     /** Where the Ledger may be named, relative to src/ (a directory ends with a slash). */
-    private const array ALLOWED = ['Service/Accounting/', 'Controller/Accounting/', 'Service/Dossier/Demo/DemoInstaller.php', 'Service/Dossier/Build/Construction/DossierBuildOpening.php'];
+    private const array ALLOWED = ['Service/Accounting/', 'Controller/Accounting/', 'Service/Dossier/Demo/DemoInstaller.php', 'Service/Dossier/Build/Construction/DossierBuildOpening.php', 'Service/Dossier/Build/Construction/DossierBuildOperations.php'];
 
     public function testOnlyTheAccountingNamesTheLedger(): void
     {

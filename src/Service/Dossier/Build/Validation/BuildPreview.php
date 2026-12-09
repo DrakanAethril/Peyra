@@ -10,7 +10,8 @@ use App\Service\Shared\Money;
  * What Peyra will compute from an accepted chunk, shown before it is sent (conception § 17.4.1), read by the same
  * calculations as the doors: the opening's derived accounts and the amount carried to the balancing account, the
  * totals of each pièce, the provisional cash at the end of each month of the chunk, and the gross and net to pay of each
- * payslip the chunk's payroll computes (the payroll engine's own calculation, BuildPayrollRules). The opening's derived
+ * payslip the chunk's payroll computes (the payroll engine's own calculation, BuildPayrollRules), and the amount each
+ * settlement pays (what is left due on its invoices, or the partial amount given; step 10.7). The opening's derived
  * accounts include the social debts of the last month of pay before the open exercise (431, 437, 4421).
  *
  * The cash is provisional: it adds up the treasury lines of the chunk's operations, not what Peyra writes itself on the
@@ -24,6 +25,7 @@ final readonly class BuildPreview
      * @param list<array{path: string, kind: string, thirdParty: string, number: string, excludingTax: Money, vat: Money, includingTax: Money}> $pieces
      * @param list<array{month: string, account: string, balance: Money}>                                                   $cash
      * @param list<array{path: string, month: string, number: string, name: string, gross: Money, netPay: Money}>           $payslips
+     * @param list<array{path: string, amount: Money}>                                                                      $settlements
      */
     public function __construct(
         public array $derived = [],
@@ -31,13 +33,26 @@ final readonly class BuildPreview
         public array $pieces = [],
         public array $cash = [],
         public array $payslips = [],
+        public array $settlements = [],
     ) {
     }
 
     /** @param list<array{path: string, month: string, number: string, name: string, gross: Money, netPay: Money}> $payslips */
     public function withPayslips(array $payslips): self
     {
-        return new self($this->derived, $this->balancing, $this->pieces, $this->cash, $payslips);
+        return new self($this->derived, $this->balancing, $this->pieces, $this->cash, $payslips, $this->settlements);
+    }
+
+    /** What the settlement at that path pays, as Peyra computed it; null when the chunk has no settlement there. */
+    public function settlementAt(string $path): ?Money
+    {
+        foreach ($this->settlements as $settlement) {
+            if ($settlement['path'] === $path) {
+                return $settlement['amount'];
+            }
+        }
+
+        return null;
     }
 
     /** The derived account's balance, debit positive, or null when the opening derives nothing there. */
@@ -69,7 +84,7 @@ final readonly class BuildPreview
     /**
      * The preview as the connector hands it: amounts as texts, « 1234.50 ».
      *
-     * @return array{derived: list<array{account: string, label: string, debit: string, credit: string}>, balancing: ?array{account: string, debit: string, credit: string}, pieces: list<array{path: string, kind: string, third_party: string, number: string, excluding_tax: string, vat: string, including_tax: string}>, cash: list<array{month: string, account: string, balance: string}>, payslips: list<array{path: string, month: string, number: string, name: string, gross: string, net_pay: string}>}
+     * @return array{derived: list<array{account: string, label: string, debit: string, credit: string}>, balancing: ?array{account: string, debit: string, credit: string}, pieces: list<array{path: string, kind: string, third_party: string, number: string, excluding_tax: string, vat: string, including_tax: string}>, cash: list<array{month: string, account: string, balance: string}>, payslips: list<array{path: string, month: string, number: string, name: string, gross: string, net_pay: string}>, settlements: list<array{path: string, amount: string}>}
      */
     public function toArray(): array
     {
@@ -87,6 +102,7 @@ final readonly class BuildPreview
             ], $this->pieces),
             'cash' => array_map(static fn (array $row): array => ['month' => $row['month'], 'account' => $row['account'], 'balance' => self::text($row['balance'])], $this->cash),
             'payslips' => array_map(static fn (array $slip): array => ['path' => $slip['path'], 'month' => $slip['month'], 'number' => $slip['number'], 'name' => $slip['name'], 'gross' => self::text($slip['gross']), 'net_pay' => self::text($slip['netPay'])], $this->payslips),
+            'settlements' => array_map(static fn (array $row): array => ['path' => $row['path'], 'amount' => self::text($row['amount'])], $this->settlements),
         ];
     }
 

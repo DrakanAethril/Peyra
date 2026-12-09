@@ -38,11 +38,11 @@ final class DossierBuildRepository extends ServiceEntityRepository
         return $this->findOneBy(['template' => $template]);
     }
 
-    /** @return list<int> the constructions with a chunk still being installed, the oldest first */
+    /** @return list<int> the constructions with a chunk still being installed, or pièces still to print, the oldest first */
     public function findInstallingIds(): array
     {
         /** @var list<int|string> $ids */
-        $ids = $this->getEntityManager()->createQuery('SELECT DISTINCT IDENTITY(c.build) AS build FROM App\Entity\Dossier\DossierBuildChunk c WHERE c.state = :state ORDER BY build')
+        $ids = $this->getEntityManager()->createQuery('SELECT DISTINCT IDENTITY(c.build) AS build FROM App\Entity\Dossier\DossierBuildChunk c WHERE c.state = :state OR c.printRequestedAt IS NOT NULL ORDER BY build')
             ->setParameter('state', DossierBuildChunkState::Installing->value)
             ->getSingleColumnResult();
 

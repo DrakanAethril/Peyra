@@ -240,6 +240,28 @@ final class BuildRehearsal
      */
     public function checkInvoice(BuildRecord $operation, \DateTimeImmutable $date, bool $credit, array $articles, string $path): InvoiceOperation
     {
+        $order = self::invoiceOrder($operation, $date, $credit, $articles);
+        $isSupplier = fn (string $code): bool => ThirdPartyKind::Supplier === ($this->thirdParties[$code] ?? null)?->getKind();
+        $invoice = InvoiceRules::check($order, $isSupplier);
+        if (null === $invoice) {
+            $errors = [];
+            foreach ($order->errors as $field => $error) {
+                $errors['orderReference' === $field && $credit ? 'credits' : (string) preg_replace('/^line\.(\d+)\./', 'lines.$1.', $field)] = $error;
+            }
+            throw self::refused(BuildRefusalCode::DoorInvoice, $path, $errors, 'Corrige la pièce comme le générateur de pièces le demanderait : fournisseur, numéro, date, lignes (désignation, quantité, prix, taux).');
+        }
+
+        return $invoice;
+    }
+
+    /**
+     * The order the generator of pièces reads a purchase from - the validator's rehearsal and the installation
+     * (DossierBuildOperations) alike. A line without a designation or a unit takes its article's.
+     *
+     * @param array<array-key, array{designation: string, unit: string}> $articles by code
+     */
+    public static function invoiceOrder(BuildRecord $operation, \DateTimeImmutable $date, bool $credit, array $articles): InvoiceOrder
+    {
         $order = new InvoiceOrder();
         $order->kind = $credit ? DocumentType::CreditNote->value : '';
         $order->supplier = $operation->text('supplier');
@@ -259,17 +281,8 @@ final class BuildRehearsal
                 'rate' => (string) $line->decimal('rate'),
             ];
         }
-        $isSupplier = fn (string $code): bool => ThirdPartyKind::Supplier === ($this->thirdParties[$code] ?? null)?->getKind();
-        $invoice = InvoiceRules::check($order, $isSupplier);
-        if (null === $invoice) {
-            $errors = [];
-            foreach ($order->errors as $field => $error) {
-                $errors['orderReference' === $field && $credit ? 'credits' : (string) preg_replace('/^line\.(\d+)\./', 'lines.$1.', $field)] = $error;
-            }
-            throw self::refused(BuildRefusalCode::DoorInvoice, $path, $errors, 'Corrige la pièce comme le générateur de pièces le demanderait : fournisseur, numéro, date, lignes (désignation, quantité, prix, taux).');
-        }
 
-        return $invoice;
+        return $order;
     }
 
     /** @param array<array-key, string> $errors by the door's field */

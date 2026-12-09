@@ -103,6 +103,8 @@ final class BuildAccountingRules
     private array $pieces = [];
     /** @var list<array{month: string, account: string, balance: Money}> */
     private array $cash = [];
+    /** @var list<array{path: string, amount: Money}> */
+    private array $settlements = [];
 
     private function __construct(BuildReferences $references)
     {
@@ -130,7 +132,7 @@ final class BuildAccountingRules
         $rules->current = true;
         $rules->play($document, $index);
 
-        return new BuildPreview($rules->derived, $rules->balancing, $rules->pieces, $rules->cash);
+        return new BuildPreview($rules->derived, $rules->balancing, $rules->pieces, $rules->cash, settlements: $rules->settlements);
     }
 
     private function play(BuildDocument $document, BuildIndex $index): void
@@ -607,6 +609,9 @@ final class BuildAccountingRules
             $left = $left->minus($part);
         }
         $this->move($facts->text('bank'), $receivable ? $paid : $paid->negated(), $at.'.bank');
+        if ($this->current) {
+            $this->settlements[] = ['path' => $at, 'amount' => $paid];
+        }
     }
 
     private function allocation(BuildRecord $facts, string $at): void

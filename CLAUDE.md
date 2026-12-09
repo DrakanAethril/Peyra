@@ -1876,6 +1876,13 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `checking` are read only (`DossierVoter` EDIT refused, `DossierRouteListener` 404 to writes), and until published
   `TemplateVoter` refuses SHARE, DUPLICATE, DISTRIBUTE. `DossierBuildHistory` replays the installed chunks through the
   validator for the (chunk, preview) pairs and the report kept on the construction.
+- **A month's operations** (10.7a, `DossierBuildOperations`): one door per nature - purchases through
+  `InvoiceGenerator::prepare()` + `AccountingGateway`, sales through `SalesDocuments` + `SalesPosting`, settlements
+  through `Payments::record()` for the amount the validator computed (`BuildPreview::$settlements`), bank lines
+  through `BankLineEntry`, transfers via 580000, entries through `Ledger`; stock through `StockMovements`. Nothing is
+  computed here. The chunk keeps the `ref`s it numbered (`DossierBuildChunk::$installation`); the `paper` pièces are
+  printed afterwards by `DossierBuildPrinting`, five a pass, never while a chunk installs. The natures of 10.7b
+  (assets, cash sales, advances…) still throw.
 
 ## Cross-cutting building blocks (built at step 0.6a)
 

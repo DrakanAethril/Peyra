@@ -570,7 +570,7 @@ final class DossierFormatCatalog
         - `purchase.lines` (liste) : les lignes.
         - `purchase.lines[].designation` (texte, facultatif) : la désignation, sinon celle de l’article.
         - `purchase.lines[].article` (code, facultatif) : l’article acheté.
-        - `purchase.lines[].account` (compte, facultatif) : le compte de charge, si pas d’article.
+        - `purchase.lines[].account` (compte) : le compte de charge, article acheté ou non.
         - `purchase.lines[].unit` (texte, facultatif) : l’unité.
         - `purchase.lines[].quantity` (quantité) : la quantité.
         - `purchase.lines[].price` (montant signé) : le prix unitaire HT ; négatif pour une remise.
@@ -587,7 +587,7 @@ final class DossierFormatCatalog
         - `purchase_credit.lines` (liste) : les lignes créditées.
         - `purchase_credit.lines[].designation` (texte, facultatif) : la désignation.
         - `purchase_credit.lines[].article` (code, facultatif) : l’article.
-        - `purchase_credit.lines[].account` (compte, facultatif) : le compte de charge.
+        - `purchase_credit.lines[].account` (compte) : le compte de charge.
         - `purchase_credit.lines[].unit` (texte, facultatif) : l’unité.
         - `purchase_credit.lines[].quantity` (quantité) : la quantité.
         - `purchase_credit.lines[].price` (montant signé) : le prix unitaire HT.
@@ -605,7 +605,7 @@ final class DossierFormatCatalog
         - `asset.lines` (liste) : les lignes.
         - `asset.lines[].designation` (texte, facultatif) : la désignation.
         - `asset.lines[].article` (code, facultatif) : l’article.
-        - `asset.lines[].account` (compte, facultatif) : le compte d’immobilisation.
+        - `asset.lines[].account` (compte) : le compte d’immobilisation.
         - `asset.lines[].unit` (texte, facultatif) : l’unité.
         - `asset.lines[].quantity` (quantité) : la quantité.
         - `asset.lines[].price` (montant signé) : le prix unitaire HT.
@@ -1113,7 +1113,7 @@ final class DossierFormatCatalog
           "period": { "from": "2026-01-01", "to": "2026-01-31" },
           "operations": [
             { "kind": "purchase", "supplier": "F0001", "number": "ML-2601-0042", "date": "2026-01-06", "paper": true,
-              "lines": [ { "article": "FAR65", "quantity": "1200", "price": "0.62", "rate": "5.5" },
+              "lines": [ { "article": "FAR65", "account": "601000", "quantity": "1200", "price": "0.62", "rate": "5.5" },
                          { "designation": "Livraison", "account": "624100", "quantity": "1", "price": "35.00", "rate": "20" } ] },
             { "kind": "sale", "ref": "V-0107", "customer": "C0001", "date": "2026-01-07",
               "lines": [ { "article": "PAIN-CAMP", "quantity": "180" } ] },
@@ -1238,7 +1238,7 @@ final class DossierFormatCatalog
           "period": { "from": "2026-01-01", "to": "2026-01-31" },
           "operations": [
             { "kind": "purchase", "supplier": "F0001", "number": "ML-2601-0042", "date": "2026-01-06",
-              "lines": [ { "article": "FAR65", "quantity": "1200", "price": "0.62", "rate": "5.5" } ],
+              "lines": [ { "article": "FAR65", "account": "601000", "quantity": "1200", "price": "0.62", "rate": "5.5" } ],
               "total_ttc": "784.92" }
           ]
         }

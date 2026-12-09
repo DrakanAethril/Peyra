@@ -36,6 +36,20 @@ final class DossierBuildChunkRepository extends ServiceEntityRepository
         return $this->findOneBy(['build' => $build, 'state' => DossierBuildChunkState::Installing], ['rank' => 'ASC']);
     }
 
+    /** The first installed chunk whose pièces wait for the print pass, if any. */
+    public function findPrinting(DossierBuild $build): ?DossierBuildChunk
+    {
+        $chunk = $this->createQueryBuilder('c')
+            ->andWhere('c.build = :build')->setParameter('build', $build)
+            ->andWhere('c.state = :state')->setParameter('state', DossierBuildChunkState::Installed)
+            ->andWhere('c.printRequestedAt IS NOT NULL')
+            ->orderBy('c.rank', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()->getOneOrNullResult();
+
+        return $chunk instanceof DossierBuildChunk ? $chunk : null;
+    }
+
     public function countReceived(DossierBuild $build): int
     {
         return $this->count(['build' => $build]);

@@ -85,6 +85,19 @@ class DossierBuildChunk
     #[ORM\Column(length: 500, nullable: true)]
     private ?string $failure = null;
 
+    /**
+     * What its installation leaves for the chunks after it (step 10.7): the sales' numbers by `ref`, which a settlement
+     * or a credit note of a later chunk names; and how many pièces it prints.
+     *
+     * @var ?array{refs: array<string, string>, prints: int}
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $installation = null;
+
+    /** Set while its pièces wait for the print pass (conception § 17.5.2, « l'impression attend »). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $printRequestedAt = null;
+
     /** @param array<array-key, mixed> $preview */
     public function __construct(DossierBuild $build, int $rank, BuildChunkKind $kind, ?\DateTimeImmutable $periodFrom, ?\DateTimeImmutable $periodTo, string $json, array $preview, ?int $connectionId, \DateTimeImmutable $receivedAt)
     {
@@ -217,5 +230,45 @@ class DossierBuildChunk
     public function getFailedAt(): ?\DateTimeImmutable
     {
         return $this->failedAt;
+    }
+
+    /**
+     * What the installation wrote that a later chunk names, and the pièces left to the print pass.
+     *
+     * @param array<string, string> $refs the sales' numbers by `ref`
+     */
+    public function recordInstallation(array $refs, int $prints, \DateTimeImmutable $at): void
+    {
+        $this->installation = ['refs' => $refs, 'prints' => $prints];
+        $this->printRequestedAt = $prints > 0 ? $at : null;
+    }
+
+    /** @return array<string, string> the sales' numbers by `ref` */
+    public function getRefs(): array
+    {
+        return $this->installation['refs'] ?? [];
+    }
+
+    public function isPrinting(): bool
+    {
+        return null !== $this->printRequestedAt;
+    }
+
+    public function getPrintRequestedAt(): ?\DateTimeImmutable
+    {
+        return $this->printRequestedAt;
+    }
+
+    public function markPrinted(): void
+    {
+        $this->printRequestedAt = null;
+    }
+
+    /** The template went back to a step point: what this chunk printed may be gone, the print pass looks again. */
+    public function requestPrintsAgain(\DateTimeImmutable $at): void
+    {
+        if (($this->installation['prints'] ?? 0) > 0) {
+            $this->printRequestedAt = $at;
+        }
     }
 }

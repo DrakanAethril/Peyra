@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Service\Dossier\Build\Construction;
 
 use App\Entity\Dossier\Dossier;
+use App\Entity\Dossier\DossierBuildChunk;
 use App\Entity\Identity\User;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Analytics\AnalyticAxisRepository;
+use App\Repository\Dossier\DossierBuildChunkRepository;
 use App\Service\Accounting\Chart\AccountDraft;
 use App\Service\Accounting\Chart\AccountNumber;
 use App\Service\Accounting\Chart\AccountSheet;
@@ -18,6 +20,8 @@ use App\Service\Analytics\AnalyticStructure;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
 use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
+use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
+use App\Service\Dossier\Build\Format\Chunk\ScenarioChunk;
 use App\Service\Dossier\Build\Validation\BuildPreview;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Exercises;
@@ -40,6 +44,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * plausibility report reads.
  *
  * `ouverture` (step 10.6b): DossierBuildOpening.
+ *
+ * `operations` (step 10.7): DossierBuildOperations, with the sales' numbers the chunks installed before gave their `ref`;
+ * what it numbered and the pièces it leaves to the print pass are kept on the chunk.
  */
 final readonly class DossierBuildInstaller
 {
@@ -57,6 +64,8 @@ final readonly class DossierBuildInstaller
         private AnalyticAxisRepository $analyticAxes,
         private AssistanceLevels $assistanceLevels,
         private DossierBuildOpening $opening,
+        private DossierBuildOperations $operations,
+        private DossierBuildChunkRepository $chunks,
     ) {
     }
 
@@ -65,14 +74,27 @@ final readonly class DossierBuildInstaller
      *
      * @throws DossierBuildInstallFailed
      */
-    public function install(Dossier $template, BuildDocument $document, BuildPreview $preview, User $by): void
+    public function install(Dossier $template, BuildDocument $document, BuildPreview $preview, User $by, DossierBuildChunk $received, \DateTimeImmutable $now): void
     {
         $chunk = $document->chunk;
         match (true) {
             $chunk instanceof CompanyChunk => $this->context->within($template, fn () => $this->company($template, $chunk, $by)),
             $chunk instanceof OpeningChunk => $this->context->within($template, fn () => $this->opening->install($template, $chunk, $preview, $by)),
+            // The scenario writes nothing into the template yet: the assembly of each month reads it (step 10.8).
+            $chunk instanceof ScenarioChunk => null,
+            $chunk instanceof OperationsChunk => $this->operations($template, $chunk, $preview, $by, $received, $now),
             default => throw new \LogicException(\sprintf('A chunk « %s » is not installed yet.', $document->kind->value)),
         };
+    }
+
+    private function operations(Dossier $template, OperationsChunk $chunk, BuildPreview $preview, User $by, DossierBuildChunk $received, \DateTimeImmutable $now): void
+    {
+        $refs = [];
+        foreach ($this->chunks->findInstalled($received->getBuild()) as $installed) {
+            $refs += $installed->getRefs();
+        }
+        $installed = $this->context->within($template, fn (): array => $this->operations->install($template, $chunk, $preview, $by, $refs));
+        $received->recordInstallation($installed['refs'], $installed['prints'], $now);
     }
 
     private function company(Dossier $template, CompanyChunk $chunk, User $by): void
