@@ -30,6 +30,8 @@ use App\Service\Dossier\Build\Format\Chunk\MissionsChunk;
 use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
 use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
 use App\Service\Dossier\Build\Format\Chunk\PayrollChunk;
+use App\Service\Dossier\Build\Plausibility\DossierPlausibility;
+use App\Service\Dossier\Build\Plausibility\PlausibilityFacts;
 use App\Service\Dossier\Build\Validation\BuildBase;
 use App\Service\Dossier\Build\Validation\BuildIndex;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
@@ -57,7 +59,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * dossier's date falls in, the plan of its reference chart (TemplateFactory::open()) -, its construction in the state
  * « En construction » and the chunk n° 1, to install.
  *
- * Add (step 10.6b): the next chunk, validated against those installed, refused « occupé » while one installs. The queries
+ * Add (step 10.6b): the next chunk, validated against those installed, refused « occupé » while one installs; a refused
+ * chunk is noted on the construction (step 10.13: code, path, chunk, never the document). The queries
  * of a chunk `missions` (step 10.9) are run there on the template's pedagogical base - the validator reads no base -: one
  * SQLite refuses is refused `mission.query`, before anything is kept.
  *
@@ -218,14 +221,14 @@ final readonly class DossierBuilds
         }
         $validation = $this->validator->validate($document, $this->history->references($build));
         if (!$validation->isAccepted()) {
-            return $validation->refusal ?? throw new \LogicException('A refused chunk says why.');
+            return $this->noted($build, $validation->refusal ?? throw new \LogicException('A refused chunk says why.'), $connectionId, $now);
         }
         $read = $validation->document ?? throw new \LogicException('An accepted chunk is read.');
         $preview = $validation->preview ?? throw new \LogicException('An accepted chunk is previewed.');
         if ($read->chunk instanceof MissionsChunk) {
             $refused = $this->unrunnable($build, $read->chunk, BuildRefusal::label($document));
             if (null !== $refused) {
-                return $refused;
+                return $this->noted($build, $refused, $connectionId, $now);
             }
         }
         $json = self::json($document);
@@ -246,6 +249,33 @@ final readonly class DossierBuilds
         $this->queue->add($build);
 
         return $chunk;
+    }
+
+    /**
+     * A chunk tried and not kept (`dossier_validate`, `dossier_add` in `dryRun`): against the construction's installed
+     * chunks, or against nothing for a chunk `societe`; a chunk `missions` has its queries run on the template's base as
+     * `add()` does. Its refusal, or what Peyra would compute and the report the construction would have with it. Nothing
+     * is written, and a refusal here is not noted.
+     *
+     * @param mixed $document the JSON text received, or its decoded data
+     */
+    public function trial(?DossierBuild $build, mixed $document): BuildTrial|BuildRefusal
+    {
+        $validation = $this->validator->validate($document, null === $build ? $this->references->read() : $this->history->references($build));
+        if (!$validation->isAccepted()) {
+            return $validation->refusal ?? throw new \LogicException('A refused chunk says why.');
+        }
+        $read = $validation->document ?? throw new \LogicException('An accepted chunk is read.');
+        $preview = $validation->preview ?? throw new \LogicException('An accepted chunk is previewed.');
+        if (null !== $build && $read->chunk instanceof MissionsChunk) {
+            $refused = $this->unrunnable($build, $read->chunk, BuildRefusal::label($document));
+            if (null !== $refused) {
+                return $refused;
+            }
+        }
+        $report = null === $build ? DossierPlausibility::report(PlausibilityFacts::from([[$read, $preview]])) : $this->history->reportWith($build, $read, $preview);
+
+        return new BuildTrial($read, $preview, $report);
     }
 
     /**
@@ -431,6 +461,15 @@ final readonly class DossierBuilds
         $this->expectAuthor($author, $build);
 
         return $this->rewind->before($build, $rank, $author, $connectionId, $now);
+    }
+
+    /** A refusal kept on the construction (code, path, chunk - never the document), then answered. */
+    private function noted(DossierBuild $build, BuildRefusal $refusal, ?int $connectionId, \DateTimeImmutable $now): BuildRefusal
+    {
+        $build->noteRefusal($refusal->chunk, $refusal->path, $refusal->code->value, $connectionId, $now);
+        $this->entityManager->flush();
+
+        return $refusal;
     }
 
     private function expectAuthor(User $author, DossierBuild $build): void

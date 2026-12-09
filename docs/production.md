@@ -243,6 +243,16 @@ server {
         chunked_transfer_encoding on;
     }
 
+    # Le connecteur Claude : un message JSON-RPC par requête POST, sans flux tenu ouvert. Un morceau de
+    # dossier fait 1 Mo de JSON au plus ; 2 Mo laissent la place de l'enveloppe, et rien de plus.
+    location = /mcp {
+        proxy_pass http://IP_MACHINE_PEYRA:8080;
+        proxy_set_header Connection "";
+        client_max_body_size 2m;
+        # « Revenir avant un morceau » rejoue un point d'étape pendant la requête.
+        proxy_read_timeout 120s;
+    }
+
     location / {
         proxy_pass http://IP_MACHINE_PEYRA:8080;
         proxy_set_header Connection "";
@@ -272,6 +282,13 @@ Ce qui compte dans ce bloc :
   ceux d'une année entière (482 Ko chacun), bien sous les 64 Mo de nginx ; la fabrication des 35 dépôts
   prend une vingtaine de secondes, en tâche de fond. Une classe dont les exports dépasseraient 64 Mo
   (un fichier en compte 10 Mo au plus) se dépose en deux envois, le premier confirmé avant le second.
+- **Le connecteur Claude** (`location = /mcp`) a son propre plafond, **2 Mo** : le validateur refuse
+  un morceau de plus de 1 Mo de JSON, et le connecteur ne reçoit jamais de fichier. Ce bloc n'ouvre rien
+  de plus : l'autorisation (`/oauth/…`) et les métadonnées (`/.well-known/oauth-…`) passent par
+  `location /` comme le reste de l'application, et claude.ai appelle depuis ses propres adresses
+  (`160.79.104.0/21`), en entrée seulement - Peyra n'appelle jamais Anthropic. Les quotas (écritures,
+  validations, écritures sur les classes, par enseignant et par heure) sont ceux de Peyra, pas de
+  nginx : un refus de quota est une réponse JSON lisible par le modèle, jamais une page 429.
 - **HSTS** est envoyé par Peyra lui-même (`compose.prod.yaml`) ; nginx n'a pas à l'ajouter.
 
 ## Le compartiment S3 (Terraform)

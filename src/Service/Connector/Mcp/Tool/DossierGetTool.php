@@ -16,7 +16,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
  * `dossier_get`: what Peyra computed on a construction of the teacher's - the chunks, a month's figures, a balance, the
- * third parties, a piece, the employees, a payslip, the missions, the report, the check. Read through
+ * third parties, a piece, the employees, a payslip, the missions, the report, the check, the refusals noted. Read through
  * DossierBuildVoter (the author's alone, administrators included): a construction that is not theirs is « introuvable ».
  */
 final readonly class DossierGetTool implements McpTool
@@ -40,7 +40,7 @@ final readonly class DossierGetTool implements McpTool
 
     public function description(): string
     {
-        return 'Lit ce que Peyra a calculé d’une construction de dossier modèle (la tienne, par `buildId`). Vue `summary` (état, morceaux, mois assemblés, ce qui est attendu ensuite, lien) à appeler pendant l’installation et pour reprendre une construction ; `month` (chiffres d’un mois : CA, achats, TVA, paie, trésorerie, résultat provisoire, cibles ; `month` « AAAA-MM »), `balance` (balance à `date`, `account` = racine ou compte), `third_parties` (soldes et échéances ouvertes à `date`), `invoice` (une pièce ou une vente, `number`), `employees`, `payslip` (`number` = matricule, `month`), `missions` (missions du modèle, sans leur corrigé), `report` (rapport de vraisemblance, noms à relire), `check` (contrôle automatique). Aucun nom d’étudiant ni contenu de dossier d’étudiant n’est lu.';
+        return 'Lit ce que Peyra a calculé d’une construction de dossier modèle (la tienne, par `buildId`). Vue `summary` (état, morceaux, mois assemblés, ce qui est attendu ensuite, lien) à appeler pendant l’installation et pour reprendre une construction ; `month` (chiffres d’un mois : CA, achats, TVA, paie, trésorerie, résultat provisoire, cibles ; `month` « AAAA-MM »), `balance` (balance à `date`, `account` = racine ou compte), `third_parties` (soldes et échéances ouvertes à `date`), `invoice` (une pièce ou une vente, `number`), `employees`, `payslip` (`number` = matricule, `month`), `missions` (missions du modèle, sans leur corrigé), `report` (rapport de vraisemblance, noms à relire), `check` (contrôle automatique), `refusals` (les refus de `dossier_add` notés sur la construction : quand, quel morceau, chemin et code, du plus récent au plus ancien, et leur compte par code). Aucun nom d’étudiant ni contenu de dossier d’étudiant n’est lu.';
     }
 
     public function inputSchema(): array
