@@ -331,6 +331,7 @@ final class BuildFormat
             'loans?' => FormatNode::list(self::loan(), 10),
             'stock?' => FormatNode::list(FormatNode::object([
                 'article' => FormatNode::code(),
+                'account?' => FormatNode::account(),
                 'quantity' => FormatNode::quantity(),
                 'unit_cost' => FormatNode::amount(),
                 'impairment_rate?' => FormatNode::rate(),
@@ -371,7 +372,14 @@ final class BuildFormat
             'employees?' => FormatNode::list(self::employee(), 40),
             'payroll_months?' => FormatNode::list(self::payrollMonth(), 12),
             'opening' => FormatNode::object([
-                'lines' => FormatNode::list($line(ComputedByPeyra::OPENING_ROOTS), 300),
+                'lines' => FormatNode::list(FormatNode::object([
+                    'account' => FormatNode::account(ComputedByPeyra::OPENING_ROOTS),
+                    'third_party?' => FormatNode::code(),
+                    'label?' => FormatNode::text(120),
+                    'debit?' => FormatNode::amount(),
+                    'credit?' => FormatNode::amount(),
+                    'due?' => FormatNode::date(),
+                ]), 300),
                 'balancing_account' => FormatNode::account(),
             ]),
         ];

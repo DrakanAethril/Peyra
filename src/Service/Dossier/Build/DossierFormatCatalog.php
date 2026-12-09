@@ -294,9 +294,11 @@ final class DossierFormatCatalog
         - `loans[].insurance` (montant, facultatif) : l’assurance mensuelle.
         - `stock` (liste, facultatif) : le stock d’ouverture des articles suivis.
         - `stock[].article` (code) : l’article.
+        - `stock[].account` (compte, facultatif) : le compte de stock, en 31, 32 ou 37 ; `310000` par défaut.
         - `stock[].quantity` (quantité) : la quantité.
         - `stock[].unit_cost` (montant) : le coût unitaire.
-        - `stock[].impairment_rate` (taux, facultatif) : la dépréciation.
+        - `stock[].impairment_rate` (taux, facultatif) : la dépréciation, en pourcentage de la ligne (quatre décimales
+          au plus) ; Peyra la porte au 39 du compte de stock (391000 pour 310000).
         - `open_invoices` (liste, facultatif) : les factures non réglées à l’ouverture, clients et fournisseurs.
         - `open_invoices[].third_party` (code) : le tiers.
         - `open_invoices[].number` (texte) : le numéro de la facture.
@@ -334,10 +336,12 @@ final class DossierFormatCatalog
         - `opening` (objet) : la balance d’ouverture.
         - `opening.lines` (liste) : une ligne par compte **non dérivé** (capitaux, réserves, banques, TVA, dettes et
           créances diverses) ; une ligne sur un compte dérivé est refusée.
-        - `opening.lines[].account` (compte) : le compte.
+        - `opening.lines[].account` (compte) : le compte ; les en-cours et les produits (33, 34, 35) s’y donnent.
+        - `opening.lines[].third_party` (code, facultatif) : le tiers, exigé sur un compte collectif (416, 419).
         - `opening.lines[].label` (texte, facultatif) : le libellé.
         - `opening.lines[].debit` (montant, facultatif) : le solde débiteur.
         - `opening.lines[].credit` (montant, facultatif) : le solde créditeur.
+        - `opening.lines[].due` (date, facultatif) : l’échéance d’une créance ou d’une dette.
         - `opening.balancing_account` (compte) : le compte d’équilibrage, `110000` (ou `119000`) ou une banque du
           dossier ; Peyra y porte la différence et la dit.
 
@@ -942,6 +946,10 @@ final class DossierFormatCatalog
         - `door.subscription` : l’abonnement, refusé comme sa fiche le refuserait.
         - `door.invoice` : la pièce d’achat ou la ligne de vente, refusée comme le générateur de pièces la refuserait
           (désignation, quantité, prix, taux).
+        - `door.stock` : une ligne du stock d’ouverture, refusée comme l’écran des mouvements de stock la refuserait
+          (un article dont le stock n’est pas suivi, par exemple).
+        - `door.opening` : une ligne de la balance d’ouverture, refusée comme la saisie de l’écriture d’à-nouveaux la
+          refuserait (un compte collectif sans tiers, un tiers qui ne va pas avec le compte).
 
         Paie, rejouée par le moteur de paie de Peyra :
         - `payroll.settings` : l’établissement, refusé comme l’écran des paramètres de paie le refuserait.

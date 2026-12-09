@@ -8,11 +8,15 @@ use App\Entity\Dossier\DossierBuild;
 use App\Entity\Dossier\DossierBuildChunk;
 use App\Entity\Identity\User;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Dossier\DossierBuildState;
+use App\Repository\Dossier\DossierBuildChunkRepository;
 use App\Repository\Dossier\DossierBuildRepository;
 use App\Service\Accounting\Chart\ReferenceCharts;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
+use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
+use App\Service\Dossier\Build\Format\Chunk\PayrollChunk;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
 use App\Service\Dossier\Build\Validation\BuildRefusal;
 use App\Service\Dossier\Build\Validation\BuildValidator;
@@ -30,11 +34,16 @@ use Doctrine\ORM\EntityManagerInterface;
  * the template - its company with the intra-Community VAT number Peyra computes from the SIREN, the exercise the
  * dossier's date falls in, the plan of its reference chart (TemplateFactory::open()) -, its construction in the state
  * « En construction » and the chunk n° 1, to install.
+ *
+ * Add (step 10.6b): the next chunk, validated against those installed, refused « occupé » while one installs.
  */
 final readonly class DossierBuilds
 {
     /** Constructions « en construction » a teacher holds at once (conception § 17.7.7). */
     public const int BUILDING_LIMIT = 3;
+
+    /** What « occupé » asks to wait: a chunk installs in the passes that follow the answer, twelve seconds at most. */
+    public const int BUSY_SECONDS = 15;
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -45,6 +54,8 @@ final readonly class DossierBuilds
         private ReferenceCharts $charts,
         private AuditTrail $auditTrail,
         private DossierBuildQueue $queue,
+        private DossierBuildChunkRepository $chunks,
+        private DossierBuildHistory $history,
     ) {
     }
 
@@ -89,6 +100,55 @@ final readonly class DossierBuilds
         $this->queue->add($build);
 
         return $build;
+    }
+
+    /**
+     * The next chunk of a construction « en construction », or its refusal (nothing written): validated against the
+     * chunks installed - the history replayed (DossierBuildHistory) -, then kept with its rank, its period and its preview,
+     * to install. One chunk installs at a time: one sent while the previous one installs is answered « occupé » and
+     * counts for nothing.
+     *
+     * @param mixed    $document     the JSON text received, or its decoded data
+     * @param int|null $connectionId the connector's connection that sent it
+     *
+     * @throws DossierBuildRefused when the construction is no longer « en construction », or busy installing a chunk
+     */
+    public function add(User $author, DossierBuild $build, mixed $document, ?int $connectionId, \DateTimeImmutable $now): DossierBuildChunk|BuildRefusal
+    {
+        if ($build->getAuthor() !== $author) {
+            throw new \LogicException('A construction is its author’s alone (DossierBuildVoter).');
+        }
+        if (DossierBuildState::Building !== $build->getState()) {
+            throw new DossierBuildRefused(\sprintf('La construction est « %s » : elle ne reçoit plus de morceau.', $build->getState()->label()));
+        }
+        $installing = $this->chunks->findInstalling($build);
+        if (null !== $installing) {
+            throw new DossierBuildRefused(\sprintf('Le morceau n° %d (%s) est en cours d’installation : renvoie celui-ci dans un moment.', $installing->getRank(), $installing->getKind()->label()), self::BUSY_SECONDS);
+        }
+        $validation = $this->validator->validate($document, $this->history->references($build));
+        if (!$validation->isAccepted()) {
+            return $validation->refusal ?? throw new \LogicException('A refused chunk says why.');
+        }
+        $read = $validation->document ?? throw new \LogicException('An accepted chunk is read.');
+        $preview = $validation->preview ?? throw new \LogicException('An accepted chunk is previewed.');
+        $json = self::json($document);
+        [$from, $to] = match (true) {
+            $read->chunk instanceof OperationsChunk, $read->chunk instanceof PayrollChunk => [$read->chunk->from, $read->chunk->to],
+            default => [null, null],
+        };
+        $chunk = $this->entityManager->wrapInTransaction(function () use ($build, $read, $from, $to, $json, $preview, $author, $connectionId, $now): DossierBuildChunk {
+            $rank = $this->chunks->countReceived($build) + 1;
+            $chunk = new DossierBuildChunk($build, $rank, $read->kind, $from, $to, $json, $preview->toArray(), $connectionId, $now);
+            $this->entityManager->persist($chunk);
+            $this->entityManager->flush();
+            $this->received($build, $read, $rank, $author, $connectionId);
+            $this->entityManager->flush();
+
+            return $chunk;
+        });
+        $this->queue->add($build);
+
+        return $chunk;
     }
 
     /** « Morceau n° 1 (Société) reçu via Claude, connexion n° 12 ». */

@@ -274,7 +274,8 @@
         {
             "article": "MP008",
             "quantity": "0.95",
-            "unit_cost": "890.00"
+            "unit_cost": "890.00",
+            "impairment_rate": "49.6747"
         },
         {
             "article": "MP009",
@@ -299,7 +300,8 @@
         {
             "article": "MP013",
             "quantity": "6",
-            "unit_cost": "186.00"
+            "unit_cost": "186.00",
+            "impairment_rate": "53.0466"
         },
         {
             "article": "MP014",
@@ -319,7 +321,8 @@
         {
             "article": "MP016",
             "quantity": "2.40",
-            "unit_cost": "115.00"
+            "unit_cost": "115.00",
+            "impairment_rate": "50"
         },
         {
             "article": "MP016",
@@ -388,36 +391,43 @@
         },
         {
             "article": "MC001",
+            "account": "321000",
             "quantity": "48",
             "unit_cost": "9.40"
         },
         {
             "article": "MC002",
+            "account": "321000",
             "quantity": "30",
             "unit_cost": "14.80"
         },
         {
             "article": "MC003",
+            "account": "321000",
             "quantity": "12",
             "unit_cost": "36.00"
         },
         {
             "article": "MC004",
+            "account": "321000",
             "quantity": "85",
             "unit_cost": "17.50"
         },
         {
             "article": "MC005",
+            "account": "321000",
             "quantity": "40",
             "unit_cost": "21.90"
         },
         {
             "article": "MC006",
+            "account": "321000",
             "quantity": "60",
             "unit_cost": "15.60"
         },
         {
             "article": "MC007",
+            "account": "321000",
             "quantity": "96",
             "unit_cost": "3.40"
         }
@@ -990,9 +1000,21 @@
                 "credit": "592.84"
             },
             {
+                "account": "331000",
+                "label": "Produits en cours",
+                "debit": "11940.00"
+            },
+            {
+                "account": "355000",
+                "label": "Produits finis",
+                "debit": "7847.80"
+            },
+            {
                 "account": "416000",
+                "third_party": "C0031",
                 "label": "Clients douteux ou litigieux",
-                "debit": "6840.00"
+                "debit": "6840.00",
+                "due": "2025-09-30"
             },
             {
                 "account": "491000",
@@ -1001,6 +1023,7 @@
             },
             {
                 "account": "419100",
+                "third_party": "C0019",
                 "label": "Clients - avances et acomptes reçus sur commandes",
                 "credit": "2862.00"
             },

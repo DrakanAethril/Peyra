@@ -101,6 +101,8 @@ enum BuildRefusalCode: string
     case DoorFixedAsset = 'door.fixed_asset';
     case DoorSubscription = 'door.subscription';
     case DoorInvoice = 'door.invoice';
+    case DoorStock = 'door.stock';
+    case DoorOpening = 'door.opening';
 
     case PayrollSettings = 'payroll.settings';
     case PayrollEmployee = 'payroll.employee';

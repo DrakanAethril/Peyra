@@ -15,8 +15,10 @@ use App\Enum\Accounting\SubscriptionTarget;
 use App\Enum\Document\DocumentType;
 use App\Enum\Dossier\BuildRefusalCode;
 use App\Enum\Dossier\DossierKind;
+use App\Enum\Inventory\StockMovementKind;
 use App\Enum\ThirdParty\ThirdPartyKind;
 use App\Service\Accounting\Chart\AccountNumber;
+use App\Service\Accounting\Ledger\EntryRules;
 use App\Service\Accounting\Subscription\SubscriptionDraft;
 use App\Service\Accounting\Subscription\SubscriptionRules;
 use App\Service\Assets\FixedAssetDraft;
@@ -32,6 +34,8 @@ use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
 use App\Service\Inventory\ArticleDraft;
 use App\Service\Inventory\ArticleFields;
 use App\Service\Inventory\ArticleRules;
+use App\Service\Inventory\Stock\StockMovementDraft;
+use App\Service\Inventory\Stock\StockMovementRules;
 use App\Service\ThirdParty\ThirdPartyDraft;
 use App\Service\ThirdParty\ThirdPartyRules;
 use App\Service\ThirdParty\ThirdPartySheet;
@@ -50,7 +54,7 @@ final class BuildRehearsal
         'termKind' => 'terms.kind', 'termDays' => 'terms.days', 'termDay' => 'terms.day',
         'salePrice' => 'price', 'vatRate' => 'rate', 'revenueAccount' => 'account', 'stockTracked' => 'stock', 'valuationMethod' => 'method', 'minimumStock' => 'minimum',
         'firstMonth' => 'first_month', 'thirdParty' => 'supplier',
-        'dueDate' => 'due', 'orderReference' => 'order',
+        'dueDate' => 'due', 'orderReference' => 'order', 'unitCost' => 'unit_cost',
     ];
 
     private Dossier $dossier;
@@ -182,6 +186,49 @@ final class BuildRehearsal
         );
         if (null === $fields) {
             throw self::refused(BuildRefusalCode::DoorSubscription, $path, $draft->errors, 'Corrige cet abonnement comme la fiche le demanderait (format_guide, `subscriptions`).');
+        }
+    }
+
+    /**
+     * A line of the opening stock, recorded as the stock movements' screen records an entry on the opening day.
+     *
+     * @param callable(string): ?bool $tracked whether the article of that code follows its stock, null when there is no such article
+     */
+    public function checkStockEntry(BuildRecord $line, \DateTimeImmutable $day, callable $tracked, string $path): void
+    {
+        $draft = self::stockEntry($line, $day);
+        if (null === StockMovementRules::check($draft, $tracked, $this->dossier->getDossierDate())) {
+            throw self::refused(BuildRefusalCode::DoorStock, $path, $draft->errors, 'Le stock d’ouverture ne porte que des articles suivis en stock (`stock: true`), à quantité et coût positifs.');
+        }
+    }
+
+    /** The entry of an opening stock's line, as the installation records it (StockMovements). */
+    public static function stockEntry(BuildRecord $line, \DateTimeImmutable $day): StockMovementDraft
+    {
+        $draft = new StockMovementDraft();
+        $draft->kind = StockMovementKind::Entry->value;
+        $draft->article = $line->text('article');
+        $draft->date = $day->format('Y-m-d');
+        $draft->quantity = (string) $line->decimal('quantity');
+        $draft->unitCost = (string) $line->money('unit_cost')->toDecimal();
+        $draft->label = 'Stock d’ouverture';
+
+        return $draft;
+    }
+
+    /**
+     * A line of the opening balance as the entry of the à-nouveaux would take it: a collective account names its third
+     * party, a third party goes with its account (EntryRules::thirdPartyFault()).
+     */
+    public function checkOpeningLine(string $number, ?string $code, string $path): void
+    {
+        $account = $this->account($number);
+        if (null === $account) {
+            return;
+        }
+        $fault = EntryRules::thirdPartyFault($account, null === $code ? null : $this->thirdParty($code), null !== $code);
+        if (null !== $fault) {
+            throw new BuildFault(BuildRefusalCode::DoorOpening, $path, $fault, 'Nomme le tiers (`third_party`) d’une ligne sur un compte collectif ; un compte général ne prend que le tiers tenu sur lui ; le tiers d’une facture ouverte est tenu sur un compte (`account` de sa fiche).');
         }
     }
 

@@ -19,7 +19,7 @@ use App\Service\Shared\Money;
 final readonly class BuildPreview
 {
     /**
-     * @param list<array{account: string, label: string, debit: Money, credit: Money}>                                       $derived the opening's derived accounts
+     * @param list<array{account: string, label: string, debit: Money, credit: Money, thirdParty?: string, due?: ?\DateTimeImmutable}> $derived the opening's derived accounts, an open invoice's with its third party and due date
      * @param ?array{account: string, debit: Money, credit: Money}                                                           $balancing what Peyra carries to the balancing account
      * @param list<array{path: string, kind: string, thirdParty: string, number: string, excludingTax: Money, vat: Money, includingTax: Money}> $pieces
      * @param list<array{month: string, account: string, balance: Money}>                                                   $cash
@@ -47,6 +47,19 @@ final readonly class BuildPreview
         foreach ($this->derived as $line) {
             if ($line['account'] === $account) {
                 $balance = ($balance ?? Money::zero())->plus($line['debit'])->minus($line['credit']);
+            }
+        }
+
+        return $balance;
+    }
+
+    /** The balance of the derived accounts under that root, debit positive (« 3 »: the stocks and their impairment). */
+    public function derivedUnder(string $root): Money
+    {
+        $balance = Money::zero();
+        foreach ($this->derived as $line) {
+            if (str_starts_with($line['account'], $root)) {
+                $balance = $balance->plus($line['debit'])->minus($line['credit']);
             }
         }
 

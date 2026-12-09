@@ -17,6 +17,8 @@ use App\Service\Accounting\Journal\JournalSheet;
 use App\Service\Analytics\AnalyticStructure;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
+use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
+use App\Service\Dossier\Build\Validation\BuildPreview;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Exercises;
 use App\Service\Dossier\Library\TemplateCardDraft;
@@ -36,6 +38,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * third parties (ThirdPartySheet), its articles (ArticleSheet) and its analytic structure (AnalyticStructure). Its banks
  * are an account and a journal already installed; their IBAN and authorised overdraft stay in the document, which the
  * plausibility report reads.
+ *
+ * `ouverture` (step 10.6b): DossierBuildOpening.
  */
 final readonly class DossierBuildInstaller
 {
@@ -52,17 +56,23 @@ final readonly class DossierBuildInstaller
         private AnalyticStructure $analyticStructure,
         private AnalyticAxisRepository $analyticAxes,
         private AssistanceLevels $assistanceLevels,
+        private DossierBuildOpening $opening,
     ) {
     }
 
-    /** @throws DossierBuildInstallFailed */
-    public function install(Dossier $template, BuildDocument $document, User $by): void
+    /**
+     * @param BuildPreview $preview what the validator computed of the chunk, against the chunks installed before it
+     *
+     * @throws DossierBuildInstallFailed
+     */
+    public function install(Dossier $template, BuildDocument $document, BuildPreview $preview, User $by): void
     {
         $chunk = $document->chunk;
-        if (!$chunk instanceof CompanyChunk) {
-            throw new \LogicException(\sprintf('A chunk « %s » is not installed yet.', $document->kind->value));
-        }
-        $this->context->within($template, fn () => $this->company($template, $chunk, $by));
+        match (true) {
+            $chunk instanceof CompanyChunk => $this->context->within($template, fn () => $this->company($template, $chunk, $by)),
+            $chunk instanceof OpeningChunk => $this->context->within($template, fn () => $this->opening->install($template, $chunk, $preview, $by)),
+            default => throw new \LogicException(\sprintf('A chunk « %s » is not installed yet.', $document->kind->value)),
+        };
     }
 
     private function company(Dossier $template, CompanyChunk $chunk, User $by): void

@@ -143,7 +143,7 @@ final class PlausibilityReading
             $this->issued[$invoice->text('third_party').'|'.$invoice->text('number')] = ['date' => $invoice->date('date'), 'due' => $invoice->date('due')];
         }
         $this->hires($record->records('employees'), 'employees');
-        $stock = ($preview->derivedBalance('3') ?? Money::zero())->plus($preview->derivedBalance('39') ?? Money::zero());
+        $stock = $preview->derivedUnder('3');
         $this->openingStock = $stock;
         $this->balancing = $preview->balancing;
         $debits = Money::zero();
