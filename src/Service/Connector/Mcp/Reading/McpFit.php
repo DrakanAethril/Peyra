@@ -19,10 +19,11 @@ final class McpFit
     /**
      * @param array<string, mixed> $data   the answer
      * @param list<string>         $within the keys of the lists that may be cut, inside $data[$key]
+     * @param string               $rest   where the rest is read
      *
      * @return array<string, mixed>
      */
-    public static function cut(array $data, string $key, array $within): array
+    public static function cut(array $data, string $key, array $within, string $rest = 'lis le reste avec `dossier_get`'): array
     {
         $part = $data[$key] ?? null;
         if (!\is_array($part)) {
@@ -48,7 +49,7 @@ final class McpFit
         $truncated = [];
         foreach ($totals as $list => $total) {
             $kept = \is_array($part[$list] ?? null) ? \count($part[$list]) : 0;
-            $truncated[$list] = \sprintf('%d sur %d : lis le reste avec `dossier_get`', $kept, $total);
+            $truncated[$list] = \sprintf('%d sur %d : %s', $kept, $total, $rest);
         }
         if ([] !== $truncated) {
             $data['truncated'] = $truncated;
