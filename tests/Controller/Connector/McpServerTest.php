@@ -178,6 +178,9 @@ final class McpServerTest extends WebTestCase
         self::assertMatchesRegularExpression('/^\d+\.\d{2}$/', $month->string('revenue'));
         self::assertGreaterThan(0, $month->count('cashAtMonthEnd'));
         self::assertMatchesRegularExpression('/^-?\d+\.\d{2}$/', $month->string('vat.collected'));
+        // January's return is liquidated (only February's is left): its VAT still reads, the liquidation left out (recette 10.17).
+        self::assertNotSame('0.00', $month->string('vat.collected'));
+        self::assertNotSame('0.00', $month->string('vat.deductible'));
         self::assertTrue($this->toolFails('dossier_get', ['buildId' => $id, 'view' => 'month']));
 
         $balance = $this->tool('dossier_get', ['buildId' => $id, 'view' => 'balance', 'date' => '2026-01-31']);

@@ -161,7 +161,10 @@ final class FormatReader
     private static function code(FormatNode $node, mixed $value, string $path): string
     {
         if (!\is_string($value) || 1 !== preg_match(self::CODE, $value) || \strlen($value) > $node->max) {
-            throw new BuildShapeError(BuildRefusalCode::CodeFormat, $path, \sprintf('%s n’est pas un code.', self::shown($value)), \sprintf('Un code s’écrit entre guillemets, en lettres sans accent, chiffres, « - », « _ » ou « . », %d caractères au plus (« C0003 », « MP001 », « S001 »).', $node->max));
+            $message = \is_string($value) && 1 === preg_match(self::CODE, $value)
+                ? \sprintf('%s a %d caractères : ce code en prend %d au plus.', self::shown($value), \strlen($value), $node->max)
+                : \sprintf('%s n’est pas un code.', self::shown($value));
+            throw new BuildShapeError(BuildRefusalCode::CodeFormat, $path, $message, \sprintf('Un code s’écrit entre guillemets, en lettres sans accent, chiffres, « - », « _ » ou « . », %d caractères au plus (« C0003 », « MP001 », « S001 »).', $node->max));
         }
 
         return $value;

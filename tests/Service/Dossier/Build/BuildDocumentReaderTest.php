@@ -110,6 +110,18 @@ final class BuildDocumentReaderTest extends TestCase
         self::assertSame('operations[0].lines[0].price', $error->path);
     }
 
+    /** A well-written code too long says its limit (recette 10.17: « avril-achats » refused as « not a code »). */
+    public function testACodeTooLongSaysItsLimit(): void
+    {
+        $error = $this->refusal($this->changed('missions.json', static function (array &$document): void {
+            $document['missions'][0]['key'] = 'avril-achats';
+        }));
+
+        self::assertSame(BuildRefusalCode::CodeFormat, $error->refusal);
+        self::assertSame('missions[0].key', $error->path);
+        self::assertStringContainsString('a 12 caractères : ce code en prend 10 au plus', $error->getMessage());
+    }
+
     public function testATotalIsComputedByPeyra(): void
     {
         $error = $this->refusal($this->changed('operations-2026-01.json', static function (array &$document): void {

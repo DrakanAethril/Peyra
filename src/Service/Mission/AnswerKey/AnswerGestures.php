@@ -210,6 +210,9 @@ final readonly class AnswerGestures
                 $this->setAside($document, $actor);
                 continue;
             }
+            // An error slipped into the reading is corrected in the fields, as the student does: else the answer key's own
+            // copy shows it missed and the construction's check stays red (recette 10.17).
+            $this->preparation->correctReading($document);
             $proposal = $this->preparation->answerKey($document)->proposal;
             $accounts = $row->texts('accounts');
             if (null !== $proposal && [] !== $accounts) {
@@ -217,6 +220,9 @@ final readonly class AnswerGestures
                 foreach ($accounts as $l => $account) {
                     $line = $lines[$l] ?? null;
                     if (null !== $line && $line->account !== $account) {
+                        if (self::lineFamily($line->account) !== self::lineFamily($account)) {
+                            throw new \InvalidArgumentException(\sprintf('%s : process_pieces : la pièce %s (rang %d) : la ligne %d de l’écriture proposée est sur %s, « %s » n’y va pas. `accounts` suit les lignes de l’écriture proposée (une ligne de charge par compte, les lignes de la facture d’un même compte réunies, puis la TVA, puis le tiers), pas les lignes de la facture.', $where, $number, $k, $l + 1, $line->account, $account));
+                        }
                         $lines[$l] = new GridLine($account, '', $line->label, $line->debit, $line->credit, $line->due, $line->analytic);
                     }
                 }
@@ -224,6 +230,19 @@ final readonly class AnswerGestures
             }
             $this->post($document, $proposal, $actor);
         }
+    }
+
+    /**
+     * What a line of an entry is for, as `accounts` may change it: the VAT (44…), the third party (40…, 41… or an
+     * auxiliary code), or the rest (the charge, the fixed asset…) - an account is corrected within its family only.
+     */
+    private static function lineFamily(string $account): string
+    {
+        return match (true) {
+            str_starts_with($account, '44') => 'vat',
+            1 !== preg_match('/^\d/', $account), str_starts_with($account, '40'), str_starts_with($account, '41') => 'party',
+            default => 'other',
+        };
     }
 
     /**
@@ -321,7 +340,15 @@ final readonly class AnswerGestures
         $bench = $this->vatReturns->workbench($dossier, $period);
         $this->fail($origin, 'vat', $this->vatReturns->record($dossier, $bench, $bench->computation->values, true, false, $actor));
         $bench = $this->vatReturns->workbench($dossier, $period);
-        $liquidation = ($this->vatSettlements->liquidation($dossier, $bench) ?? throw new \LogicException('The prepared return proposes its liquidation.'))->entry ?? throw new \LogicException('The prepared return proposes its liquidation.');
+        $proposal = $this->vatSettlements->liquidation($dossier, $bench);
+        $liquidation = $proposal?->entry;
+        if (null === $liquidation) {
+            // A month with nothing to liquidate (often: the mission dated in the month after the one it means) is the
+            // answer's fault, said in a sentence the model can act on - never « une erreur de Peyra ».
+            $this->fail($origin, 'vat', [$proposal->fault ?? 'Aucune écriture de liquidation n’est proposée.', \sprintf('Le geste déclare la CA3 du mois de la date de la mission (%s) : pour la TVA d’un mois, datez la mission du dernier jour de ce mois.', mb_strtolower($period->label()))]);
+
+            return;
+        }
         $check = $this->vatSettlements->record($dossier, $liquidation, $actor);
         $this->fail($origin, 'vat', $check->posted ? [] : $check->errors);
         $this->entityManager->flush();

@@ -104,7 +104,7 @@ final class BuildRehearsal
     /** The third party as ThirdPartyRules reads it, kept for the doors that name it. */
     public function addThirdParty(ThirdPartyDraft $draft, string $path): ThirdParty
     {
-        $draft = clone $draft;
+        $draft = self::withDefaultCollective($draft);
         $fields = ThirdPartyRules::check(
             $draft,
             $this->account(...),
@@ -122,6 +122,21 @@ final class BuildRehearsal
         }
 
         return $thirdParty;
+    }
+
+    /**
+     * A copy of the draft, the catalogue's default collective (411000, 401000) taken for a code auxiliaire given without
+     * `account` - refused before, the model reading the default as already in place (recette 10.17). The rehearsal and
+     * the installation both read it.
+     */
+    public static function withDefaultCollective(ThirdPartyDraft $draft): ThirdPartyDraft
+    {
+        $draft = clone $draft;
+        if ('' === trim($draft->account) && '' !== trim($draft->auxiliaryCode)) {
+            $draft->account = ThirdPartyKind::tryFrom($draft->kind)?->defaultAccountNumber() ?? '';
+        }
+
+        return $draft;
     }
 
     /** A third party of the dossier as a pièce's proposal names it (its account or auxiliary code, its name), null without an account. */
