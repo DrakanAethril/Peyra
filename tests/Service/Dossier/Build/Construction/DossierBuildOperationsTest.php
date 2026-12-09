@@ -178,7 +178,7 @@ final class DossierBuildOperationsTest extends KernelTestCase
                 'lines' => [['designation' => 'Pétrin spirale', 'account' => '215400', 'quantity' => '1', 'price' => '3000.00', 'rate' => '20']],
                 'asset' => ['code' => 'IM002', 'label' => 'Pétrin spirale', 'account' => '215400', 'in_service_on' => '2026-02-02', 'method' => 'linear', 'years' => 5]],
             ['kind' => 'cash_sales', 'date' => '2026-02-03', 'method' => 'cash', 'account' => '701000', 'takings' => [['rate' => '5.5', 'amount' => '211.00'], ['rate' => '20', 'amount' => '60.00']]],
-            ['kind' => 'advance', 'date' => '2026-02-04', 'third_party' => 'C0001', 'amount' => '120.00', 'bank' => '512110', 'nature' => 'services'],
+            ['kind' => 'advance', 'date' => '2026-02-04', 'third_party' => 'C0001', 'amount' => '120.00', 'bank' => '512110', 'nature' => 'goods'],
             ['kind' => 'sale', 'date' => '2026-02-05', 'ref' => 'V-FEV-A', 'customer' => 'C0001', 'lines' => [['article' => 'PAIN', 'quantity' => '100']]],
             ['kind' => 'settlement', 'date' => '2026-02-06', 'third_party' => 'C0001', 'invoices' => ['V-FEV-A'], 'advances' => true],
             ['kind' => 'settlement', 'date' => '2026-02-07', 'third_party' => 'C0001', 'invoices' => ['V-JAN-1'], 'bank' => '512110', 'method' => 'transfer', 'discount' => '2'],
@@ -207,7 +207,8 @@ final class DossierBuildOperationsTest extends KernelTestCase
             // The day's takings in the till, each rate split.
             self::assertSame([['701000', '', '0.00', '200.00', ''], ['445710', '', '0.00', '11.00', ''], ['701000', '', '0.00', '50.00', ''], ['445710', '', '0.00', '10.00', ''], ['530000', '', '271.00', '0.00', '']], self::lines($this->entry($template, 'Z-260203')));
 
-            // The advance on a service, its VAT at the normal rate; then imputed on the sale, its VAT given back.
+            // The advance on goods, its VAT at the normal rate like a service's (CGI art. 269-2-a); then imputed on the sale, its
+            // VAT given back.
             self::assertSame([['419100', 'C0001', '0.00', '100.00', ''], ['445710', '', '0.00', '20.00', ''], ['512110', '', '120.00', '0.00', '']], self::lines($this->entry($template, 'BQ1-260204')));
             self::assertSame([['419100', 'C0001', '100.00', '0.00', ''], ['445710', '', '20.00', '0.00', ''], ['411000', 'C0001', '0.00', '120.00', '']], self::lines($this->in($template, 'OD', $sale)));
 

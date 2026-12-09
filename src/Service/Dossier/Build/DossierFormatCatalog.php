@@ -342,6 +342,8 @@ final class DossierFormatCatalog
         - `opening.lines[].debit` (montant, facultatif) : le solde débiteur.
         - `opening.lines[].credit` (montant, facultatif) : le solde créditeur.
         - `opening.lines[].due` (date, facultatif) : l’échéance d’une créance ou d’une dette.
+        - `opening.lines[].rate` (taux, facultatif) : sur un acompte (419100, 409100), le taux de la TVA déjà déclarée ;
+          le solde est alors hors taxe et l’imputation reverse cette TVA. Sans taux, l’acompte s’impute sans TVA.
         - `opening.balancing_account` (compte) : le compte d’équilibrage, `110000` (ou `119000`) ou une banque du
           dossier ; Peyra y porte la différence et la dit.
 
@@ -668,12 +670,13 @@ final class DossierFormatCatalog
         - `settlement.discount` (taux, facultatif) : l’escompte en %, sur une facture de la construction à un seul
           taux, réglée en une fois.
         - `settlement.cleared_on` (date, facultatif) : le passage en banque.
-        - `advance` (objet) : un acompte reçu (419100) ou versé (409100) ; Peyra calcule la TVA d’une prestation.
+        - `advance` (objet) : un acompte reçu (419100) ou versé (409100) ; Peyra calcule sa TVA, exigible à
+          l’encaissement pour une livraison de biens comme pour une prestation.
         - `advance.third_party` (code) : le tiers.
         - `advance.amount` (montant) : le montant TTC.
         - `advance.bank` (compte) : la banque.
-        - `advance.nature` (choix) : `goods` (sans TVA) ou `services`.
-        - `advance.rate` (taux, facultatif) : le taux de TVA d’une prestation, le taux normal sinon.
+        - `advance.nature` (choix) : `goods` ou `services`.
+        - `advance.rate` (taux, facultatif) : le taux de TVA de l’opération, le taux normal sinon.
         - `bank` (objet) : une ligne du relevé sans pièce (frais, agios, intérêts).
         - `bank.bank` (compte) : la banque.
         - `bank.label` (texte) : le libellé du relevé.
@@ -942,8 +945,7 @@ final class DossierFormatCatalog
           unique de la facture.
         - `vat.category` : une TVA qui ne va pas avec la catégorie : un fournisseur étranger sans `vat_category`,
           `intracommunity` hors de l’Union, `import` depuis l’Union, une catégorie au taux 0 (la TVA autoliquidée se
-          calcule au taux français), une vente à un client étranger avec de la TVA, une catégorie sur une immobilisation,
-          un taux sur un acompte de biens.
+          calcule au taux français), une vente à un client étranger avec de la TVA, une catégorie sur une immobilisation.
         - `accounting.invoice_settled` : un règlement ou une créance irrécouvrable sur une facture déjà soldée.
         - `accounting.beyond_due` : un règlement partiel, ou un avoir, au-delà de ce qui reste dû.
         - `accounting.stock_negative` : le stock d’un article suivi passerait sous zéro.

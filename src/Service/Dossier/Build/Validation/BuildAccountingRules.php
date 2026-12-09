@@ -350,11 +350,21 @@ final class BuildAccountingRules
                 $this->retained = $this->retained->minus($balance);
             }
             $third = $line->optionalText('third_party');
-            if (null !== $third && \in_array($account, [self::CUSTOMER_ADVANCES, self::SUPPLIER_ADVANCES], true)) {
-                // An advance received is a credit on 419100, an advance paid a debit on 409100: without VAT, as the opening gives them.
+            $given = $line->optionalDecimal('rate');
+            $advanceLine = null !== $third && \in_array($account, [self::CUSTOMER_ADVANCES, self::SUPPLIER_ADVANCES], true);
+            if (null !== $given) {
+                if (!$advanceLine) {
+                    $this->fault(BuildRefusalCode::VatCategory, 'opening.lines['.$i.'].rate', 'Seul un acompte de l’ouverture (419100, 409100) porte un taux de TVA.', 'Retire `rate` de cette ligne.');
+                } elseif (null !== $this->openStart) {
+                    $this->rate($given, $this->openStart, 'opening.lines['.$i.'].rate');
+                }
+            }
+            if ($advanceLine) {
+                // An advance received is a credit on 419100, an advance paid a debit on 409100, HT when its VAT was declared
+                // (`rate`, given back at its imputation), whole otherwise.
                 $advance = self::CUSTOMER_ADVANCES === $account ? $balance->negated() : $balance;
                 if ($advance->isPositive()) {
-                    $this->advances[$third][] = ['amount' => $advance, 'rate' => null];
+                    $this->advances[(string) $third][] = ['amount' => null === $given ? $advance : $advance->plus($advance->times(BigDecimal::of(VatRate::canonical($given))->dividedBy(100, 4), RoundingMode::HalfUp)), 'rate' => null === $given ? null : VatRate::canonical($given)];
                 }
             }
         }
@@ -701,23 +711,21 @@ final class BuildAccountingRules
         }
     }
 
-    /** An advance received or paid: its VAT for services (the rate given, the normal rate otherwise), none for goods. */
+    /**
+     * An advance received or paid: its VAT at the rate given, the normal rate otherwise - goods and services alike, as the
+     * sales screen holds it (CGI art. 269-2-a, DECISIONS 2.3b); `nature` only names the operation.
+     */
     private function advance(BuildRecord $facts, \DateTimeImmutable $date, string $at): void
     {
         $third = $facts->text('third_party');
         $customer = ThirdPartyKind::Customer === ($this->thirdParties[$third]['kind'] ?? null);
-        $rate = null;
-        if ('services' === $facts->text('nature')) {
-            $given = $facts->optionalDecimal('rate');
-            $rate = null === $given ? $this->normalRateAt($date) : VatRate::canonical($given);
-            if (null !== $given) {
-                $this->rate($given, $date, $at.'.rate');
-            }
-            if (null === $rate) {
-                $this->fault(BuildRefusalCode::VatRateUnknown, $at.'.rate', \sprintf('Peyra n’a pas le taux normal de TVA au %s.', $date->format('d/m/Y')), 'Donne le taux de la prestation (`rate`).');
-            }
-        } elseif (null !== $facts->optionalDecimal('rate')) {
-            $this->fault(BuildRefusalCode::VatCategory, $at.'.rate', 'Un acompte sur une livraison de biens s’écrit sans TVA.', 'Retire `rate`, ou écris `"nature": "services"`.');
+        $given = $facts->optionalDecimal('rate');
+        $rate = null === $given ? $this->normalRateAt($date) : VatRate::canonical($given);
+        if (null !== $given) {
+            $this->rate($given, $date, $at.'.rate');
+        }
+        if (null === $rate) {
+            $this->fault(BuildRefusalCode::VatRateUnknown, $at.'.rate', \sprintf('Peyra n’a pas le taux normal de TVA au %s.', $date->format('d/m/Y')), 'Donne le taux de l’opération (`rate`).');
         }
         $amount = $facts->money('amount');
         $this->move($facts->text('bank'), $customer ? $amount : $amount->negated(), $at.'.amount');

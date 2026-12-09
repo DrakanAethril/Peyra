@@ -379,6 +379,7 @@ final class BuildFormat
                     'debit?' => FormatNode::amount(),
                     'credit?' => FormatNode::amount(),
                     'due?' => FormatNode::date(),
+                    'rate?' => FormatNode::rate(),
                 ]), 300),
                 'balancing_account' => FormatNode::account(),
             ]),

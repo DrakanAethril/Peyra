@@ -126,6 +126,32 @@ final class BuildValidatorTest extends TestCase
         ], $preview->toArray()['cash']);
     }
 
+    /**
+     * An advance, received in the month or carried by the opening with the VAT it declared, carries its VAT at its
+     * imputation, goods and services alike (CGI art. 269-2-a); a rate on another opening line is refused.
+     */
+    public function testAnAdvanceCarriesItsVat(): void
+    {
+        $opening = self::set(self::data('ouverture'), ['opening', 'lines', 4], ['account' => '419100', 'third_party' => 'C0001', 'label' => 'Acompte', 'credit' => '100.00', 'rate' => '20']);
+        $accepted = [...self::accepted(['societe']), BuildDocumentReader::fromData($opening), ...self::accepted(['scenario'])];
+        $operations = self::set(self::data('operations-2026-01'), ['operations'], [
+            ['kind' => 'advance', 'date' => '2026-01-05', 'third_party' => 'C0001', 'amount' => '60.00', 'bank' => '512110', 'nature' => 'goods'],
+            ['kind' => 'sale', 'date' => '2026-01-09', 'ref' => 'V-JAN-1', 'customer' => 'C0001', 'lines' => [['article' => 'PAIN', 'quantity' => '300']]],
+            ['kind' => 'settlement', 'date' => '2026-01-14', 'third_party' => 'C0001', 'invoices' => ['V-JAN-1'], 'advances' => true, 'bank' => '512110', 'method' => 'transfer'],
+        ]);
+
+        $preview = (new BuildValidator())->validate($operations, self::references()->withConstruction($accepted, 3))->preview ?? throw new \LogicException('Accepted.');
+
+        $row = static fn (array $row): array => [(string) $row['amount']->toDecimal(), $row['rate']];
+        self::assertSame([['60.00', '20']], array_map($row, $preview->amountsAt('operations[0]', 'advance')));
+        // The opening's 100,00 HT is 120,00 with its VAT, imputed first, then the month's 60,00; 759,60 - 180,00 paid.
+        self::assertSame([['120.00', '20'], ['60.00', '20']], array_map($row, $preview->amountsAt('operations[2]', 'imputed')));
+        self::assertSame('579.60', (string) $preview->settlementAt('operations[2]')?->toDecimal());
+
+        $refused = (new BuildValidator())->validate(self::set(self::data('ouverture'), ['opening', 'lines', 0, 'rate'], '20'), self::references()->withConstruction(self::accepted(['societe']), 1));
+        self::assertSame([BuildRefusalCode::VatCategory, 'opening.lines[0].rate'], [$refused->refusal?->code, $refused->refusal?->path]);
+    }
+
     public function testTheMonthsComeInEitherOrder(): void
     {
         $accepted = self::accepted(['societe', 'ouverture', 'scenario', 'operations-2026-01', 'operations-2026-02', 'paie-2026-01']);
