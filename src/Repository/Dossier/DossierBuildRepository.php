@@ -38,6 +38,26 @@ final class DossierBuildRepository extends ServiceEntityRepository
         return $this->findOneBy(['template' => $template]);
     }
 
+    /**
+     * The constructions of those templates, by template id (the library's badge and link: one query for every card).
+     *
+     * @param list<Dossier> $templates
+     *
+     * @return array<int, DossierBuild>
+     */
+    public function findByTemplates(array $templates): array
+    {
+        if ([] === $templates) {
+            return [];
+        }
+        $found = [];
+        foreach ($this->findBy(['template' => $templates]) as $build) {
+            $found[(int) $build->getTemplate()->getId()] = $build;
+        }
+
+        return $found;
+    }
+
     /** @return list<int> the constructions with a chunk still being installed, or pièces still to print, the oldest first */
     public function findInstallingIds(): array
     {

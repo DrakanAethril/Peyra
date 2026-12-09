@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Enum\Dossier;
 
+use App\Enum\Shared\BadgeTone;
+use App\Enum\Shared\HasBadge;
+
 /**
  * Where a construction « Avec Claude » stands (conception § 17.5.1), carried by its template (Dossier::$buildState) until
  * it is published: chunks received and installed, the automatic check running, a check that found faults, a check that
@@ -11,7 +14,7 @@ namespace App\Enum\Dossier;
  * correct or to review, its author works in it like in any template. Until published, it is neither shared, duplicated
  * nor distributed (TemplateVoter).
  */
-enum DossierBuildState: string
+enum DossierBuildState: string implements HasBadge
 {
     case Building = 'building';
     case Checking = 'checking';
@@ -27,6 +30,16 @@ enum DossierBuildState: string
             self::ToCorrect => 'À corriger',
             self::ToReview => 'À relire',
             self::Published => 'Publiée',
+        };
+    }
+
+    public function badgeTone(): BadgeTone
+    {
+        return match ($this) {
+            self::Building, self::Checking => BadgeTone::Info,
+            self::ToCorrect => BadgeTone::Danger,
+            self::ToReview => BadgeTone::Warning,
+            self::Published => BadgeTone::Success,
         };
     }
 

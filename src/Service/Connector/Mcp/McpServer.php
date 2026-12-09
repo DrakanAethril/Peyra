@@ -122,8 +122,9 @@ final class McpServer
             'annotations' => [
                 'title' => $tool->title(),
                 'readOnlyHint' => $tool->isReadOnly(),
-                // Nothing in this connector deletes or overwrites what a teacher wrote (conception § 17.7.2).
-                'destructiveHint' => false,
+                // Only a return before a chunk takes installed work out of a template; nothing deletes a template, a
+                // construction, a distribution or a mission (conception § 17.7.2).
+                'destructiveHint' => $tool instanceof McpDestructiveTool,
                 'idempotentHint' => $tool->isReadOnly(),
                 'openWorldHint' => false,
             ],

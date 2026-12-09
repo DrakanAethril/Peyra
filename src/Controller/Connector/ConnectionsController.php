@@ -110,6 +110,7 @@ final class ConnectionsController extends AbstractController
         return $this->render('connector/connections.html.twig', [
             'password' => $passwords->find($me),
             'connections' => $connections->live($clock->now(), $me),
+            'address' => $this->generateUrl('app_mcp', [], UrlGeneratorInterface::ABSOLUTE_URL),
             'error' => $error,
         ], new Response(status: $status));
     }

@@ -12,6 +12,14 @@
 {% endblock %}
 
 {% block page %}
+    <twig:Px:Card title="Adresse du connecteur" meta="à donner à claude.ai ou à Claude Code">
+        <div class="px-stack">
+            <p>Dans claude.ai, ajoutez un connecteur personnalisé à cette adresse :</p>
+            <p><span class="px-u-code" id="connector-address">{{ address }}</span></p>
+            <p class="px-u-muted">Claude vous demande alors votre identifiant et le mot de passe du connecteur ci-dessous. Pour construire un dossier, partez de Bibliothèque › Nouveau dossier modèle › « Avec Claude ».</p>
+        </div>
+    </twig:Px:Card>
+
     <twig:Px:Card title="Mot de passe du connecteur" meta="{{ password ? 'choisi le ' ~ password.createdAt|date('d/m/Y') ~ (password.changedAt != password.createdAt ? ', changé le ' ~ password.changedAt|date('d/m/Y') : '') ~ (password.lastUsedAt ? ', dernier usage le ' ~ password.lastUsedAt|date('d/m/Y') : '') : 'pas encore choisi' }}">
         <div class="px-stack">
             <p>Claude ne reçoit jamais votre mot de passe de l’établissement. Quand vous l’ajoutez comme connecteur dans claude.ai ou Claude Code, Peyra vous demande votre identifiant et <b>ce mot de passe-ci</b>, propre au connecteur. Le changer ou le retirer ferme toutes vos connexions à Claude.</p>
