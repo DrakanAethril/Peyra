@@ -29,10 +29,12 @@ use App\Service\Dossier\Build\Validation\BuildRefusal;
 use App\Service\Dossier\Copy\CopyPlan;
 use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\DossierContext;
+use App\Service\Shared\Storage\StorageGate;
 use App\Tests\Support\CanonicalDossierExport;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Lock\LockFactory;
 
 /**
  * The end of a construction (lot 10, step 10.10, conception § 17.5.5 to § 17.5.7): « Terminer et contrôler » - what it
@@ -142,6 +144,32 @@ final class DossierBuildFinishTest extends KernelTestCase
         }
     }
 
+    /**
+     * A check that stops on an error of Peyra's - here a rehearsal asked while another runs - is one red line, logged:
+     * the construction goes « À corriger », and app:dossier-build:advance no longer runs it every minute (step 10.R1).
+     */
+    public function testACheckThatStopsIsRedAndNotRunAgain(): void
+    {
+        $build = $this->mini();
+        $this->builds()->finish($this->teacher(), $this->build($build), null, new \DateTimeImmutable(self::AT));
+        $this->print($build);
+        $gate = self::getContainer()->get(StorageGate::class);
+        $gate->close();
+        try {
+            self::assertTrue(self::getContainer()->get(DossierBuildChecking::class)->run((int) $build->getId(), new \DateTimeImmutable(self::AT)));
+        } finally {
+            $gate->open();
+        }
+
+        $checked = $this->build($build);
+        self::assertSame(DossierBuildState::ToCorrect, $checked->getState());
+        $lines = \is_array($checked->getLastCheck()['lines'] ?? null) ? $checked->getLastCheck()['lines'] : [];
+        self::assertCount(1, $lines);
+        self::assertSame(['code' => 'CHECK', 'label' => 'Contrôle automatique', 'green' => false, 'faults' => ['Le contrôle s’est arrêté sur une erreur de Peyra : A rehearsal does not run inside another one.'], 'note' => 'Relancez le contrôle ; si l’erreur revient, signalez-la.'], $lines[0] ?? null);
+        self::assertFalse($this->template($build)->isBuildReadOnly());
+        self::assertFalse(self::getContainer()->get(DossierBuildChecking::class)->run((int) $build->getId(), new \DateTimeImmutable(self::AT)), 'Une construction « À corriger » n’est plus contrôlée seule.');
+    }
+
     /** A return before February's operations gives January's balance back; the chunks after are « revenus ». */
     public function testARewindBeforeTheSecondMonthGivesTheFirstMonthBack(): void
     {
@@ -199,6 +227,10 @@ final class DossierBuildFinishTest extends KernelTestCase
         $title = $template->getLibraryTitle();
         self::assertSame(\sprintf('Tapez « %s » exactement pour abandonner cette construction.', $title), $this->builds()->abandon($this->teacher(), $this->build($build), 'autre chose'));
         $templateId = $template->getId();
+        $held = self::getContainer()->get(LockFactory::class)->createLock(DossierBuildRunner::lockName((int) $build->getId()));
+        self::assertTrue($held->acquire());
+        self::assertSame('La construction est occupée (un morceau s’installe ou s’imprime, ou le contrôle tourne) : abandonnez dans un moment.', $this->builds()->abandon($this->teacher(), $this->build($build), $title), 'Une passe, une impression ou un contrôle en cours n’est jamais effacé sous lui.');
+        $held->release();
         self::assertNull($this->builds()->abandon($this->teacher(), $this->build($build), $title));
         $this->entityManager->clear();
         self::assertNull($this->entityManager->find(Dossier::class, $templateId));

@@ -15,7 +15,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 /**
  * Runs passes of the constructions a request gave a chunk to, or looked at, once its answer has left
  * (kernel.terminate), for twelve seconds at most (WorkBudget), like the FEC imports (conception § 17.5.2):
- * app:dossier-build:advance, every minute, takes up what is left.
+ * app:dossier-build:advance, every minute, takes up what is left - and alone takes back a chunk whose pass died.
  */
 final readonly class DossierBuildWorkListener
 {
@@ -31,7 +31,7 @@ final readonly class DossierBuildWorkListener
     {
         $budget = WorkBudget::startingNow($this->clock);
         foreach ($this->queue->take() as $id) {
-            while ($budget->allowsMore() && $this->runner->pass($id, $this->clock->now())) {
+            while ($budget->allowsMore() && $this->runner->pass($id, $this->clock->now(), afterAnswer: true)) {
             }
         }
     }

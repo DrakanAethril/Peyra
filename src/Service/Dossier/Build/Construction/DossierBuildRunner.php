@@ -69,9 +69,11 @@ final readonly class DossierBuildRunner
 
     /**
      * One pass; true when it ran and passes are left - callers loop on it, reading the time again before each one,
-     * until the chunk is installed or failed, or the construction is held by the other side.
+     * until the chunk is installed or failed, or the construction is held by the other side. After a request's answer
+     * ($afterAnswer), a chunk whose pass died is left to app:dossier-build:advance: the death may be the request's own
+     * time limit, which the same chunk would meet again at each answer, a return to the point each time (step 10.R1).
      */
-    public function pass(int $buildId, \DateTimeImmutable $now): bool
+    public function pass(int $buildId, \DateTimeImmutable $now, bool $afterAnswer = false): bool
     {
         $lock = $this->locks->createLock(self::lockName($buildId), 600.0);
         if (!$lock->acquire()) {
@@ -107,6 +109,9 @@ final readonly class DossierBuildRunner
             }
             if (null !== $chunk->getInstallStartedAt()) {
                 // A pass that began writing this chunk died: back to the point, then installed again from there.
+                if ($afterAnswer) {
+                    return false;
+                }
                 $chunkId = (int) $chunk->getId();
                 $back = $this->back($chunk, $now);
                 $chunk = $this->manager()->find(DossierBuildChunk::class, $chunkId) ?? throw new \LogicException('The chunk outlives its return.');

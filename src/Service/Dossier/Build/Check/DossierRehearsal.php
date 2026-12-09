@@ -59,7 +59,8 @@ final readonly class DossierRehearsal
                 $this->registry->resetManager();
             }
             if ($escaped) {
-                // Never caught by the check: a write that outlived its rehearsal is a fault of Peyra, not of the template.
+                // Never caught by the check's lines: a write that outlived its rehearsal is a fault of Peyra, not of the template -
+                // DossierBuildChecking logs it and keeps it as a red line, so it is not committed again every minute.
                 throw new \LogicException('A door committed the rehearsal’s transaction: what it wrote stays.');
             }
         }
