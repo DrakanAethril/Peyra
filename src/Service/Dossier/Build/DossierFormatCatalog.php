@@ -113,6 +113,12 @@ final class DossierFormatCatalog
         facultatif. Un morceau est refusé **entier** à sa première erreur, sans rien écrire : corrige-le et renvoie-le
         en entier.
 
+        **Prolonger un modèle** : la construction part de la copie d’un modèle publié, à sa date ; sa société et son
+        ouverture sont celles du modèle (ni `societe` ni `ouverture`). Elle attend `scenario`, avec `dossier_date`, la
+        date où elle arrive dans le même exercice, puis chaque mois après la date du modèle, enfin `missions`. Ce que
+        le modèle laisse à faire à sa date (brouillard, TVA d’un mois) est fait au premier mois ajouté ; un relevé
+        qu’il laisse à rapprocher le reste.
+
         Règles d’écriture :
         - **Montants** en texte, euros, point décimal, deux décimales : `"1234.50"`. Jamais un nombre JSON (`1234.5`
           est refusé). Un montant signé admet un « - » devant : `"-12.00"`.
@@ -427,6 +433,8 @@ final class DossierFormatCatalog
         morceaux suivants contre elles dans le rapport de vraisemblance. `settings` dit quand et par quelle banque
         Peyra paie ce qu’il écrit lui-même (TVA, salaires, cotisations, IS).
 
+        - `dossier_date` (date, facultatif) : pour prolonger un modèle seulement, et alors obligatoire : la date où
+          il arrive, après la sienne et dans son exercice ; cibles et événements décrivent les mois ajoutés.
         - `story` (texte) : le récit, 4 000 caractères au plus.
         - `targets` (liste) : une cible par mois.
         - `targets[].month` (mois) : le mois.
@@ -926,23 +934,28 @@ final class DossierFormatCatalog
         - `shape.period_too_long` : une période de plus de trois mois.
 
         Ordre et périmètre :
-        - `order.out_of_order` : ce morceau n’est pas attendu maintenant ; le refus dit ce que Peyra attend.
+        - `order.out_of_order` : ce morceau n’est pas attendu maintenant ; le refus dit ce que Peyra attend. Une
+          prolongation ne reçoit ni `societe` ni `ouverture` : ce sont celles du modèle.
         - `order.no_payroll` : un morceau `paie`, ou des salariés, sans `payroll` dans l’ouverture.
         - `order.exercises` : un seul exercice ouvert, l’exercice clos finit la veille, chacun dure d’un à 24 mois.
-        - `order.dossier_date` : la date du dossier est hors de l’exercice ouvert.
+        - `order.dossier_date` : la date du dossier est hors de l’exercice ouvert ; le `dossier_date` d’un scénario
+          manque à une prolongation, ne suit pas la date du modèle, dépasse l’exercice, ou est donné hors prolongation.
         - `order.period_start` : la période ne suit pas la précédente de sa nature, ou ne commence pas l’exercice.
         - `order.period_reversed` : la période finit avant de commencer ; l’échéance d’un avis d’impôt précède l’avis.
         - `order.period_end` : la période finit au milieu d’un mois (ou, pour `operations`, ailleurs qu’à la date du
           dossier).
         - `order.beyond_dossier_date` : une période ou un état de fin au-delà de la date du dossier ; la paie va au
           dernier mois fini.
-        - `order.outside_period` : une opération, une embauche, des conditions ou une sortie hors de la période.
+        - `order.outside_period` : une opération, une embauche, des conditions ou une sortie hors de la période ; une
+          cible ou un événement du scénario d’une prolongation avant la date du modèle.
         - `order.outside_exercise` : un objectif ou un événement du scénario hors de l’exercice ouvert.
         - `order.opening_date` : l’ouverture porte un fait daté du premier jour de l’exercice ou après.
         - `order.payroll_months` : les mois de `months` ne sont pas ceux de la période, ou décembre N-1 manque à
           l’ouverture d’un dossier qui a des salariés.
         - `order.unbooked_reconciled` : une ligne de banque `"booked": false` avant `end_state.unreconciled_from` (ou
-          sans lui) : le relevé serait rapproché sans l’écriture que l’étudiant doit saisir.
+          sans lui) : le relevé serait rapproché sans l’écriture que l’étudiant doit saisir ; ou, dans une
+          prolongation, un `end_state.unreconciled_from` absent ou postérieur à la fin du relevé que le modèle laisse
+          à rapprocher.
         - `scope.legal_form` : une entreprise individuelle ou une association ; seules les sociétés à l’IS.
         - `scope.tax_regime` : un régime d’imposition autre que `is_real_normal`.
         - `scope.vat_regime` : le régime simplifié de TVA.

@@ -26,8 +26,10 @@ use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
 use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
 use App\Service\Dossier\Build\Format\Chunk\PayrollChunk;
 use App\Service\Dossier\Build\Format\Chunk\ScenarioChunk;
+use App\Service\Dossier\Build\Validation\BuildBase;
 use App\Service\Dossier\Build\Validation\BuildPreview;
 use App\Service\Dossier\DossierContext;
+use App\Service\Dossier\DossierDates;
 use App\Service\Dossier\Exercises;
 use App\Service\Dossier\Library\TemplateCardDraft;
 use App\Service\Dossier\Library\TemplateCards;
@@ -48,6 +50,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * plausibility report reads.
  *
  * `ouverture` (step 10.6b): DossierBuildOpening.
+ *
+ * `scenario`: nothing, but in a prolongation (step 10.10b) the template's date moved to the one it arrives at.
  *
  * `operations` (step 10.7): the subscriptions generated up to its end, then DossierBuildOperations, with the sales' numbers the chunks installed before gave their `ref`;
  * what it numbered and the pièces it leaves to the print pass are kept on the chunk.
@@ -81,6 +85,7 @@ final readonly class DossierBuildInstaller
         private DossierBuildAssembly $assembly,
         private DossierBuildHistory $history,
         private DossierBuildMissions $missions,
+        private DossierDates $dates,
     ) {
     }
 
@@ -95,8 +100,7 @@ final readonly class DossierBuildInstaller
         match (true) {
             $chunk instanceof CompanyChunk => $this->context->within($template, fn () => $this->company($template, $chunk, $by)),
             $chunk instanceof OpeningChunk => $this->context->within($template, fn () => $this->opening->install($template, $chunk, $preview, $by)),
-            // The scenario writes nothing into the template yet: the assembly of each month reads it (step 10.8).
-            $chunk instanceof ScenarioChunk => null,
+            $chunk instanceof ScenarioChunk => $this->scenario($template, $chunk, $by, $now),
             $chunk instanceof OperationsChunk => $this->operations($template, $chunk, $preview, $by, $received, $now),
             $chunk instanceof PayrollChunk => $this->context->within($template, fn () => $this->payroll->install($template, $chunk, $by)),
             $chunk instanceof MissionsChunk => $this->missions->install($template, $chunk, $by, $received, $now),
@@ -115,8 +119,25 @@ final readonly class DossierBuildInstaller
         foreach ($this->chunks->findInstalled($build) as $installed) {
             $assembled = [...$assembled, ...$installed->getAssembled()];
         }
-        $months = $this->context->within($template, fn (): array => $this->assembly->assemble($template, $documents, $assembled, $by, $now));
+        $base = $build->getBase();
+        $months = $this->context->within($template, fn (): array => $this->assembly->assemble($template, $documents, $assembled, $by, $now, null === $base ? null : BuildBase::fromArray($base)));
         $received->recordAssembled($months);
+    }
+
+    /**
+     * The scenario writes nothing into the template: the assembly of each month reads it (step 10.8). A prolongation's
+     * moves the template's date to the one it arrives at (`dossier_date`, step 10.10b), through the date's own door.
+     */
+    private function scenario(Dossier $template, ScenarioChunk $chunk, User $by, \DateTimeImmutable $now): void
+    {
+        $date = $chunk->scenario->optionalDate('dossier_date');
+        if (null === $date) {
+            return;
+        }
+        $this->context->within($template, function () use ($template, $date, $by, $now): void {
+            $this->dates->move($template, $date, $by, $now);
+            $this->entityManager->flush();
+        });
     }
 
     private function operations(Dossier $template, OperationsChunk $chunk, BuildPreview $preview, User $by, DossierBuildChunk $received, \DateTimeImmutable $now): void

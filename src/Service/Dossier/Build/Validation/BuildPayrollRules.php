@@ -10,6 +10,7 @@ use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\PayrollBody;
 use App\Enum\Dossier\BuildRefusalCode;
 use App\Enum\Dossier\DossierKind;
+use App\Enum\Payroll\PayrollBodyKind;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Format\BuildFault;
 use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
@@ -19,6 +20,7 @@ use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Employee\EmployeeSheet;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Engine\PayslipEstablishment;
+use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Payroll\Exit\ExitRules;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElementFields;
@@ -27,9 +29,11 @@ use App\Service\Payroll\Payslip\PayslipSnapshot;
 use App\Service\Payroll\Payslip\SickLeave;
 use App\Service\Payroll\Payslip\SickPayProposals;
 use App\Service\Payroll\Payslip\ValidatedPayslipLocks;
+use App\Service\Payroll\Plan\PayrollItemDraft;
 use App\Service\Payroll\Plan\PayrollItemRules;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
+use App\Service\Payroll\Settings\PayrollEstablishmentDraft;
 use App\Service\Payroll\Settings\PayrollEstablishmentRules;
 use App\Service\Payroll\Statement\PayrollChart;
 use App\Service\Payroll\Statement\PayrollEntries;
@@ -112,6 +116,13 @@ final class BuildPayrollRules
     public static function check(BuildDocument $document, BuildReferences $references): BuildPayroll
     {
         $rules = new self($references);
+        if (null !== $references->base) {
+            try {
+                $rules->prolong($references->base);
+            } catch (BuildFault) {
+                // Checked whole when the construction was created (prolongation()): what it leaves is read up to there.
+            }
+        }
         foreach ($references->accepted as $accepted) {
             try {
                 $rules->play($accepted->chunk);
@@ -128,6 +139,34 @@ final class BuildPayrollRules
         }
 
         return new BuildPayroll($fault, $rules->openingDebts, $rules->payslips, $rules->nets);
+    }
+
+    /**
+     * The payroll of the copy a prolonged construction starts from: its settings and own rubriques, its employees as
+     * their fiches would take them, their exits, and the figures of the payslips validated (the year to date).
+     *
+     * @throws BuildFault at the first fiche that refuses (the copy cannot be prolonged)
+     */
+    public static function prolongation(BuildBase $base, BuildReferences $references): void
+    {
+        (new self($references))->prolong($base);
+    }
+
+    private function prolong(BuildBase $base): void
+    {
+        $this->play($base->company->chunk);
+        $dossier = $this->dossier ?? throw new \LogicException('A base has its company.');
+        if (null === $base->payroll) {
+            return;
+        }
+        $this->settings($base->payroll['establishment'], $base->payroll['bodies'], $base->payroll['items'], $dossier);
+        foreach ($base->employees as $i => $drafts) {
+            $this->hire($drafts, 'employees['.$i.']', $dossier);
+        }
+        foreach ($base->exits as $i => $exit) {
+            $this->leave($exit['number'], $exit['draft'], 'exits['.$i.']');
+        }
+        $this->validated = $base->payslips;
     }
 
     private function play(object $chunk): void
@@ -149,7 +188,31 @@ final class BuildPayrollRules
     private function opening(OpeningChunk $chunk, Dossier $dossier): void
     {
         $file = $chunk->payroll ?? throw new \LogicException('A payroll.');
-        $draft = $file->establishment;
+        $this->settings($file->establishment, $file->bodies, $file->items, $dossier);
+
+        foreach ($chunk->employees->employees as $i => $drafts) {
+            $this->hire($drafts, 'employees['.$i.']', $dossier);
+        }
+        $last = null;
+        foreach ($chunk->payrollMonths as $i => $month) {
+            $statements = $this->month($month, 'payroll_months['.$i.']', $chunk->intendedFaults);
+            if (null === $last || $statements->month > $last->month) {
+                $last = $statements;
+            }
+        }
+        if (null !== $last && null !== $this->openStart && $last->month < $this->openStart) {
+            $this->debts($last);
+        }
+    }
+
+    /**
+     * The establishment, the bodies, the standard plan and the dossier's own rubriques, each checked as its screen would.
+     *
+     * @param list<array{kind: PayrollBodyKind, name: string, reference: string, account: ?string}> $bodies
+     * @param list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}>                          $items
+     */
+    private function settings(PayrollEstablishmentDraft $draft, array $bodies, array $items, Dossier $dossier): void
+    {
         $fields = PayrollEstablishmentRules::check($draft, array_map('strval', array_keys($this->references->collectiveAgreements)));
         if (null === $fields) {
             $field = (string) array_key_first($draft->errors);
@@ -160,7 +223,7 @@ final class BuildPayrollRules
         $this->collectiveHours = $fields->monthlyHours;
 
         $standard = $this->references->payrollPlan ?? throw new \LogicException('The standard plan de paie in the references.');
-        foreach ($file->bodies as $body) {
+        foreach ($bodies as $body) {
             $this->bodies[] = new PayrollBody($dossier, $body['kind'], $body['name'], $body['reference'], $body['account']);
         }
         foreach (PayrollPlanInstaller::standardFor($standard['items'], array_values($this->agreement?->getClauses() ?? [])) as $item) {
@@ -181,7 +244,7 @@ final class BuildPayrollRules
         }
         // The dossier's own rubriques, each checked as its fiche would check it, beside the standard plan.
         $codes = array_map(static fn (PayrollItemSpec $spec): string => $spec->code, $this->plan);
-        foreach ($file->items as $i => $item) {
+        foreach ($items as $i => $item) {
             $at = 'payroll.items['.$i.']';
             $draft = clone $item['draft'];
             $body = null;
@@ -207,20 +270,6 @@ final class BuildPayrollRules
             $codes[] = $spec->code;
             $this->plan[] = $spec;
         }
-
-        foreach ($chunk->employees->employees as $i => $drafts) {
-            $this->hire($drafts, 'employees['.$i.']', $dossier);
-        }
-        $last = null;
-        foreach ($chunk->payrollMonths as $i => $month) {
-            $statements = $this->month($month, 'payroll_months['.$i.']', $chunk->intendedFaults);
-            if (null === $last || $statements->month > $last->month) {
-                $last = $statements;
-            }
-        }
-        if (null !== $last && null !== $this->openStart && $last->month < $this->openStart) {
-            $this->debts($last);
-        }
     }
 
     private function payroll(PayrollChunk $chunk, Dossier $dossier): void
@@ -243,25 +292,30 @@ final class BuildPayrollRules
             EmployeeSheet::apply($employee, $fields);
         }
         foreach ($chunk->exits as $i => $row) {
-            $at = 'exits['.$i.']';
-            $employee = $this->employee($row['number']);
-            $draft = clone $row['draft'];
-            $terms = $employee->getTerms();
-            $latest = $terms[array_key_last($terms) ?? throw new \LogicException('An employee has terms.')];
-            $fields = ExitRules::check($draft, $employee->getContractType(), $employee->getHiredOn(), $employee->getContractEndsOn(), $latest->getEffectiveFrom());
-            if (null === $fields) {
-                $field = (string) array_key_first($draft->errors);
-                $this->fault(BuildRefusalCode::PayrollExit, $at.(isset(self::EXIT_FIELDS[$field]) ? '.'.self::EXIT_FIELDS[$field] : ''), $draft->errors[$field] ?? 'Cette sortie est refusée.', 'Corrige la sortie comme l’onglet « Fin de contrat » le demanderait.');
-            }
-            $locked = ValidatedPayslipLocks::exitChange($employee->getExitOn(), $fields->exitOn, array_map(static fn (array $payslip): \DateTimeImmutable => $payslip['month'], $this->validated[$row['number']] ?? []));
-            if (null !== $locked) {
-                $this->fault(BuildRefusalCode::PayrollExit, $at.'.exit_on', $locked, 'Une sortie suit les mois de paie déjà faits : date-la après le dernier bulletin du salarié.');
-            }
-            $employee->leave($fields->reason, $fields->notifiedOn, $fields->exitOn, $fields->ground, $fields->noticeWaivedFrom, $fields->pensionEntitled);
+            $this->leave($row['number'], $row['draft'], 'exits['.$i.']');
         }
         foreach ($chunk->months as $i => $month) {
             $this->month($month, 'months['.$i.']', $chunk->intendedFaults);
         }
+    }
+
+    /** An employee's exit, as the tab « Fin de contrat » checks it, after the months of pay already done. */
+    private function leave(string $number, ExitDraft $typed, string $at): void
+    {
+        $employee = $this->employee($number);
+        $draft = clone $typed;
+        $terms = $employee->getTerms();
+        $latest = $terms[array_key_last($terms) ?? throw new \LogicException('An employee has terms.')];
+        $fields = ExitRules::check($draft, $employee->getContractType(), $employee->getHiredOn(), $employee->getContractEndsOn(), $latest->getEffectiveFrom());
+        if (null === $fields) {
+            $field = (string) array_key_first($draft->errors);
+            $this->fault(BuildRefusalCode::PayrollExit, $at.(isset(self::EXIT_FIELDS[$field]) ? '.'.self::EXIT_FIELDS[$field] : ''), $draft->errors[$field] ?? 'Cette sortie est refusée.', 'Corrige la sortie comme l’onglet « Fin de contrat » le demanderait.');
+        }
+        $locked = ValidatedPayslipLocks::exitChange($employee->getExitOn(), $fields->exitOn, array_map(static fn (array $payslip): \DateTimeImmutable => $payslip['month'], $this->validated[$number] ?? []));
+        if (null !== $locked) {
+            $this->fault(BuildRefusalCode::PayrollExit, $at.'.exit_on', $locked, 'Une sortie suit les mois de paie déjà faits : date-la après le dernier bulletin du salarié.');
+        }
+        $employee->leave($fields->reason, $fields->notifiedOn, $fields->exitOn, $fields->ground, $fields->noticeWaivedFrom, $fields->pensionEntitled);
     }
 
     /**

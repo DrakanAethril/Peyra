@@ -16,6 +16,7 @@ use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Plausibility\DossierPlausibility;
 use App\Service\Dossier\Build\Plausibility\PlausibilityFacts;
 use App\Service\Dossier\Build\Plausibility\PlausibilityReport;
+use App\Service\Dossier\Build\Validation\BuildBase;
 use App\Service\Dossier\Build\Validation\BuildPreview;
 use App\Service\Dossier\Build\Validation\BuildReferences;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
@@ -49,13 +50,21 @@ final readonly class DossierBuildHistory
     {
         $documents = array_map(static fn (array $pair): BuildDocument => $pair[0], $this->pairs($build));
 
-        return $this->references->read()->withConstruction($documents, $this->chunks->countReceived($build));
+        return $this->snapshot($build)->withConstruction($documents, $this->chunks->countReceived($build));
+    }
+
+    /** The references of a construction before any of its chunks: with the copy it prolongs, if it prolongs one. */
+    public function snapshot(DossierBuild $build): BuildReferences
+    {
+        $base = $build->getBase();
+
+        return $this->references->read()->withBase(null === $base ? null : BuildBase::fromArray($base));
     }
 
     /** @return list<array{0: BuildDocument, 1: BuildPreview}> its installed chunks and their previews, by rank */
     public function pairs(DossierBuild $build): array
     {
-        $base = $this->references->read();
+        $base = $this->snapshot($build);
         $pairs = [];
         $accepted = [];
         foreach ($this->chunks->findInstalled($build) as $chunk) {
@@ -79,7 +88,7 @@ final readonly class DossierBuildHistory
     public function installable(DossierBuild $build, DossierBuildChunk $chunk): BuildValidation
     {
         $documents = array_map(static fn (array $pair): BuildDocument => $pair[0], $this->pairs($build));
-        $validation = $this->validator->validate($chunk->getJson(), $this->references->read()->withConstruction($documents, \count($documents)));
+        $validation = $this->validator->validate($chunk->getJson(), $this->snapshot($build)->withConstruction($documents, \count($documents)));
         if (!$validation->isAccepted() || null === $validation->document || null === $validation->preview) {
             throw new DossierBuildInstallFailed(\sprintf('Le morceau n° %d ne passe plus le validateur : %s', $chunk->getRank(), null === $validation->refusal ? '' : $validation->refusal->message));
         }
@@ -89,7 +98,13 @@ final readonly class DossierBuildHistory
 
     public function report(DossierBuild $build): PlausibilityReport
     {
-        $facts = PlausibilityFacts::from($this->pairs($build));
+        $pairs = $this->pairs($build);
+        $base = $build->getBase();
+        if (null !== $base) {
+            // A prolongation's company is its copy's: its names, its third parties and its date are read from there.
+            array_unshift($pairs, [BuildBase::fromArray($base)->company, new BuildPreview()]);
+        }
+        $facts = PlausibilityFacts::from($pairs);
         $months = [];
         foreach ($this->chunks->findInstalled($build) as $chunk) {
             $months = [...$months, ...$chunk->getAssembled()];

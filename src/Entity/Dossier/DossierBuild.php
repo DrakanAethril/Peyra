@@ -54,7 +54,17 @@ class DossierBuild
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
-    public function __construct(User $author, Dossier $template, int $formatVersion, \DateTimeImmutable $createdAt)
+    /**
+     * The copy a prolonged construction starts from (BuildBase::toArray()), read once at its creation (step 10.10b);
+     * null for a construction started from a chunk `societe`.
+     *
+     * @var ?array<string, mixed>
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $base = null;
+
+    /** @param ?array<string, mixed> $base */
+    public function __construct(User $author, Dossier $template, int $formatVersion, \DateTimeImmutable $createdAt, ?array $base = null)
     {
         if (!$template->isTemplate() || $template->getOwner() !== $author || !$author->isTeacher()) {
             throw new \LogicException('A construction makes a template of its teacher’s own.');
@@ -63,7 +73,14 @@ class DossierBuild
         $this->template = $template;
         $this->formatVersion = $formatVersion;
         $this->createdAt = $createdAt;
+        $this->base = $base;
         $template->enterBuild(DossierBuildState::Building);
+    }
+
+    /** @return ?array<string, mixed> */
+    public function getBase(): ?array
+    {
+        return $this->base;
     }
 
     public function getId(): ?int

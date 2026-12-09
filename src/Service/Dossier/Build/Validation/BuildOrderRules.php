@@ -48,9 +48,34 @@ final class BuildOrderRules
         };
     }
 
+    /**
+     * Whether a copy can be prolonged (conception § 17.5.7): its company in the perimeter of v1, as a chunk `societe`
+     * would be; its agreement of the catalogue; its date the end of a month, before the end of its exercise.
+     *
+     * @throws BuildFault the first reason it cannot
+     */
+    public static function prolongation(BuildBase $base, BuildReferences $references): void
+    {
+        self::company($base->company->record, $references);
+        $agreement = $base->payroll['agreement'] ?? null;
+        if (null !== $agreement && !isset($references->agreements[$agreement])) {
+            throw new BuildFault(BuildRefusalCode::Agreement, 'payroll.agreement', \sprintf('La convention collective %s du modèle n’est pas au catalogue de Peyra.', $agreement), 'Prolonge un modèle sans convention, ou dont la convention est au catalogue.');
+        }
+        [, $end] = $base->exercise();
+        if ($base->date >= $end) {
+            throw new BuildFault(BuildRefusalCode::DossierDate, 'dossier_date', \sprintf('Le modèle est au %s, la fin de son exercice : il n’y a plus rien à prolonger.', self::day($base->date)), 'Ouvrir l’exercice suivant est un geste de mission (clôture), hors de la prolongation.');
+        }
+        if ($base->date != $base->date->modify('last day of this month')) {
+            throw new BuildFault(BuildRefusalCode::DossierDate, 'dossier_date', \sprintf('Le modèle est au %s, au milieu d’un mois : une prolongation part de la fin d’un mois.', self::day($base->date)), 'Avance la date du modèle à la fin du mois (en la complétant), puis prolonge-le.');
+        }
+    }
+
     /** The nature this point of the construction waits for; anything else is refused with what Peyra expects. */
     private static function expected(BuildChunkKind $kind, BuildIndex $index): void
     {
+        if (null !== $index->base && \in_array($kind, [BuildChunkKind::Company, BuildChunkKind::Opening], true)) {
+            throw new BuildFault(BuildRefusalCode::OutOfOrder, 'chunk', \sprintf('Cette construction prolonge un modèle : sa société et son ouverture sont celles du modèle, à sa date du %s. Un morceau `%s` n’y est pas reçu.', self::day($index->base->date), $kind->value), 'Envoie le morceau `scenario` de la période ajoutée (avec `dossier_date`), puis les mois qui suivent la date du modèle, enfin `missions`.');
+        }
         $allowed = [];
         if (!$index->has(BuildChunkKind::Company)) {
             $allowed[BuildChunkKind::Company->value] = 'le morceau `societe`, qui crée la construction';
@@ -183,7 +208,36 @@ final class BuildOrderRules
     {
         $start = self::start($index);
         $end = $index->openEnd ?? $start;
-        $date = $index->dossierDate ?? $start;
+        $given = $record->optionalDate('dossier_date');
+        $base = $index->base;
+        if (null === $base && null !== $given) {
+            throw new BuildFault(BuildRefusalCode::DossierDate, 'dossier_date', 'La date du dossier est celle du morceau `societe` : le scénario n’en donne une que pour prolonger un modèle.', 'Retire `dossier_date` du scénario.');
+        }
+        if (null !== $base) {
+            if (null === $given) {
+                throw new BuildFault(BuildRefusalCode::DossierDate, 'dossier_date', \sprintf('Le scénario d’une prolongation donne la date où le modèle arrive : `dossier_date` manque (le modèle est au %s).', self::day($base->date)), \sprintf('Donne `dossier_date`, après le %s et au plus tard le %s, fin de l’exercice.', self::day($base->date), self::day($end)));
+            }
+            if ($given <= $base->date || $given > $end) {
+                throw new BuildFault(BuildRefusalCode::DossierDate, 'dossier_date', \sprintf('La prolongation va du %s, date du modèle, à la fin de l’exercice, le %s : le %s est hors de cette période.', self::day($base->date), self::day($end), self::day($given)), 'Choisis une date après celle du modèle ; ouvrir l’exercice suivant n’est pas une prolongation.');
+            }
+            // The scenario describes the period added: its targets and events come after the template's date.
+            foreach ($record->records('targets') as $i => $target) {
+                if ($target->date('month') <= $base->date) {
+                    throw new BuildFault(BuildRefusalCode::OutsidePeriod, 'targets['.$i.'].month', \sprintf('Le mois %s est déjà dans le modèle prolongé, qui va jusqu’au %s.', $target->date('month')->format('Y-m'), self::day($base->date)), 'Ne vise que les mois que la prolongation ajoute.');
+                }
+            }
+            foreach ($record->records('events') as $i => $event) {
+                if ($event->date('date') <= $base->date) {
+                    throw new BuildFault(BuildRefusalCode::OutsidePeriod, 'events['.$i.'].date', \sprintf('Le %s est déjà dans le modèle prolongé, qui va jusqu’au %s.', self::day($event->date('date')), self::day($base->date)), 'Ne raconte que la période que la prolongation ajoute.');
+                }
+            }
+            // A statement the template leaves to reconcile stays so: the prolongation reconciles nothing before it.
+            $unreconciled = $record->optionalRecord('end_state')?->optionalDate('unreconciled_from');
+            if (null !== $base->openStatementEnd && (null === $unreconciled || $unreconciled > $base->openStatementEnd)) {
+                throw new BuildFault(BuildRefusalCode::UnbookedReconciled, 'end_state.unreconciled_from', \sprintf('Le modèle laisse à rapprocher son relevé qui finit le %s : la prolongation le laisse ainsi, et ne rapproche pas les relevés qui suivent.', self::day($base->openStatementEnd)), \sprintf('Donne `end_state.unreconciled_from` au plus tard le %s.', self::day($base->openStatementEnd)));
+            }
+        }
+        $date = $given ?? $index->dossierDate ?? $start;
         $inside = static function (\DateTimeImmutable $day, string $path, bool $month) use ($start, $end): void {
             $first = $month ? $start->modify('first day of this month') : $start;
             if ($day < $first || $day > $end) {

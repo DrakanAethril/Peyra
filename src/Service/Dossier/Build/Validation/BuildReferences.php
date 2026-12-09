@@ -33,6 +33,7 @@ final readonly class BuildReferences
      * @param list<BuildDocument>                                            $accepted
      * @param ?array{bodies: array<string, string>, items: list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}>} $payrollPlan PayrollPlanFile::readStandard()
      * @param array<array-key, CollectiveAgreement>                          $collectiveAgreements by IDCC
+     * @param ?BuildBase                                                     $base       the copy a prolonged construction starts from
      */
     public function __construct(
         public array $charts,
@@ -46,6 +47,7 @@ final readonly class BuildReferences
         public int $received = 0,
         public ?array $payrollPlan = null,
         public array $collectiveAgreements = [],
+        public ?BuildBase $base = null,
     ) {
     }
 
@@ -56,7 +58,13 @@ final readonly class BuildReferences
      */
     public function withConstruction(array $accepted, int $received): self
     {
-        return new self($this->charts, $this->millesimes, $this->agreements, $this->activities, $this->payrollItems, $this->phoneRoots, $this->regulatoryAt, $accepted, $received, $this->payrollPlan, $this->collectiveAgreements);
+        return new self($this->charts, $this->millesimes, $this->agreements, $this->activities, $this->payrollItems, $this->phoneRoots, $this->regulatoryAt, $accepted, $received, $this->payrollPlan, $this->collectiveAgreements, $this->base);
+    }
+
+    /** The same snapshot for a construction that prolongs a copy (conception § 17.5.7). */
+    public function withBase(?BuildBase $base): self
+    {
+        return new self($this->charts, $this->millesimes, $this->agreements, $this->activities, $this->payrollItems, $this->phoneRoots, $this->regulatoryAt, $this->accepted, $this->received, $this->payrollPlan, $this->collectiveAgreements, $base);
     }
 
     /**

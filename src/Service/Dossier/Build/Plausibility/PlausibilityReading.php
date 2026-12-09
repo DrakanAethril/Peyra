@@ -156,6 +156,8 @@ final class PlausibilityReading
 
     private function scenario(BuildRecord $record): void
     {
+        // A prolongation's scenario moves the date of the copy it starts from.
+        $this->dossierDate = $record->optionalDate('dossier_date') ?? $this->dossierDate;
         foreach ($record->records('targets') as $target) {
             $cash = [];
             foreach ($target->records('cash') as $line) {

@@ -64,7 +64,9 @@ final class BuildMissionRules
         if (!$document->chunk instanceof MissionsChunk) {
             return;
         }
-        $company = null;
+        // A prolonged construction's company is its copy's (BuildBase).
+        $company = $references->base?->company->chunk;
+        $company = $company instanceof CompanyChunk ? $company : null;
         $intended = [];
         $vatLeft = [];
         foreach ($references->accepted as $accepted) {

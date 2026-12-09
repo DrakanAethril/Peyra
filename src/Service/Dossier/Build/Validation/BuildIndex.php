@@ -76,6 +76,8 @@ final class BuildIndex
 
     public int $operationCount = 0;
     public int $printed = 0;
+    /** The copy a prolonged construction starts from (conception § 17.5.7), whose company and opening stand for its own. */
+    public ?BuildBase $base = null;
 
     /**
      * The index of the chunks a construction accepted.
@@ -85,6 +87,9 @@ final class BuildIndex
     public static function of(array $accepted, BuildReferences $references): self
     {
         $index = new self();
+        if (null !== $references->base) {
+            $index->prolong($references->base, $references);
+        }
         foreach ($accepted as $document) {
             $index->absorb($document, $references);
         }
@@ -124,12 +129,60 @@ final class BuildIndex
         match ($document->kind) {
             BuildChunkKind::Company => $this->company($record, $references),
             BuildChunkKind::Opening => $this->opening($record),
-            BuildChunkKind::Scenario => $this->unreconciledFrom = $record->optionalRecord('end_state')?->optionalDate('unreconciled_from'),
+            BuildChunkKind::Scenario => $this->scenario($record),
             BuildChunkKind::Operations => $this->operations($record),
             BuildChunkKind::Payroll => $this->payroll($record),
             BuildChunkKind::Missions => $this->missions($record),
         };
         $this->kinds[] = $document->kind;
+    }
+
+    /**
+     * What the copy declares, as if its company and its opening had been received: its codes claimed, its months done
+     * up to its date, which the scenario then moves (`dossier_date`).
+     */
+    private function prolong(BuildBase $base, BuildReferences $references): void
+    {
+        $this->base = $base;
+        $this->company($base->company->record, $references);
+        $this->kinds = [BuildChunkKind::Company, BuildChunkKind::Opening];
+        $this->dossierDate = $base->date;
+        $this->operationsTo = $base->date;
+        $this->payrollTo = $base->payrollTo;
+        $this->hasPayroll = $base->hasPayroll();
+        $this->agreement = $base->payroll['agreement'] ?? null;
+        foreach ($base->payroll['items'] ?? [] as $item) {
+            $this->payrollItems[$item['draft']->code] = true;
+        }
+        foreach ($base->employees as $drafts) {
+            $this->employees[($drafts[0] ?? throw new \LogicException('An employee has a hire.'))->registrationNumber] = true;
+        }
+        foreach ($base->assets as $code => $asset) {
+            $this->assets[$code] = true;
+        }
+        foreach ($base->loans as $loan) {
+            $this->loans[$loan->text('code')] = true;
+        }
+        foreach ($base->dues as $key => $due) {
+            $this->openInvoices[$key] = true;
+        }
+        foreach ($base->purchases as $key) {
+            $this->purchases[$key] = true;
+        }
+        foreach ($base->subscriptions as $subscription) {
+            foreach (SubscriptionSchedule::occurrences($subscription['first'], $subscription['day'], $subscription['count'], $subscription['pattern']) as $occurrence) {
+                $this->subscriptionInvoices[$subscription['supplier'].'|'.$occurrence['document']] = true;
+            }
+        }
+    }
+
+    /** The scenario's end state; in a prolongation, the date it moves the dossier to. */
+    private function scenario(BuildRecord $record): void
+    {
+        $this->unreconciledFrom = $record->optionalRecord('end_state')?->optionalDate('unreconciled_from');
+        if (null !== $this->base) {
+            $this->dossierDate = $record->optionalDate('dossier_date') ?? $this->dossierDate;
+        }
     }
 
     private function company(BuildRecord $record, BuildReferences $references): void
