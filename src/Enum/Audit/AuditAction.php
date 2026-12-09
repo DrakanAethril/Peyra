@@ -170,6 +170,9 @@ enum AuditAction: string
     /** A construction abandoned: its template deleted with it. */
     case BuildAbandoned = 'build.abandoned';
 
+    /** A construction started from a copy of a template, which it prolongs (conception § 17.5.7, step 10.10b). */
+    case BuildProlonged = 'build.prolonged';
+
     /** A template handed out to students of a class (step 1.8c); each dossier made is a DossierCreated of its own. */
     case DistributionLaunched = 'distribution.launched';
 
@@ -533,6 +536,7 @@ enum AuditAction: string
             self::BuildPublished => 'Construction publiée',
             self::BuildRewound => 'Construction revenue avant un morceau',
             self::BuildAbandoned => 'Construction abandonnée',
+            self::BuildProlonged => 'Construction commencée par le prolongement d’un modèle',
             self::DossierRestorationFailed => 'Retour à un point en échec',
             self::DistributionLaunched => 'Modèle distribué',
             self::DistributionCopyFailed => 'Copie d’une distribution en échec',

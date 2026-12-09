@@ -404,6 +404,7 @@ final class BuildFormat
         ]);
 
         return [
+            'dossier_date?' => FormatNode::date(),
             'story' => FormatNode::text(4000),
             'targets' => FormatNode::list(FormatNode::object([
                 'month' => FormatNode::month(),
@@ -445,7 +446,8 @@ final class BuildFormat
         return FormatNode::object(['from' => FormatNode::date(), 'to' => FormatNode::date()]);
     }
 
-    private static function loan(): FormatNode
+    /** A loan of the opening, as a prolonged construction's base keeps it (BuildBase). */
+    public static function loan(): FormatNode
     {
         return FormatNode::object([
             'code' => FormatNode::code(10),

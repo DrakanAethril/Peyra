@@ -42,4 +42,23 @@ final class BuildValidator
 
         return BuildValidation::accepted($read, $preview);
     }
+
+    /**
+     * Whether the copy a construction would prolong (`$references->base`) can be: the perimeter, then its codes, its
+     * company's doors at blank and its payroll's fiches, as each family plays it. Null when it can.
+     */
+    public function prolongation(BuildReferences $references): ?BuildRefusal
+    {
+        $base = $references->base ?? throw new \LogicException('A base to prolong.');
+        try {
+            BuildOrderRules::prolongation($base, $references);
+            $index = BuildIndex::of([], $references);
+            BuildAccountingRules::prolongation($base, $index, $references);
+            BuildPayrollRules::prolongation($base, $references);
+        } catch (BuildFault $fault) {
+            return BuildRefusal::of($fault, 'le modèle prolongé');
+        }
+
+        return null;
+    }
 }

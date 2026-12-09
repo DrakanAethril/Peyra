@@ -47,6 +47,7 @@ use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
 use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
 use App\Service\Dossier\Build\Format\Chunk\PayrollChunk;
 use App\Service\Dossier\Build\Format\Chunk\ScenarioChunk;
+use App\Service\Dossier\Build\Validation\BuildBase;
 use App\Service\Finance\Investment\LoanMode;
 use App\Service\Finance\Investment\LoanSchedule;
 use App\Service\Payroll\Declaration\SocialSchedule;
@@ -100,6 +101,11 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * The dossier's date follows the days played (the doors date their gestures with it), and is put back. Nothing here
  * computes an amount: each comes from a door or from a fact of the chunks. Runs inside the template's context.
+ *
+ * A prolongation (step 10.10b) assembles the months after its copy's date only: the copy's loans and N-1's corporate
+ * tax still owed are its base's (BuildBase); its first month first finishes what the copy left at its date - the
+ * brouillard validated, the VAT returns of its periods prepared, unless the scenario leaves them (`vat_left`), then filed
+ * and paid with those of the month before -; a statement the copy leaves to reconcile stays so (BuildOrderRules).
  */
 final readonly class DossierBuildAssembly
 {
@@ -135,16 +141,20 @@ final readonly class DossierBuildAssembly
      *
      * @param list<BuildDocument> $documents the installed chunks and the one just installed, in rank order
      * @param list<string>        $assembled the months already assembled (« 2026-01 »)
+     * @param ?BuildBase          $base      the copy a prolongation starts from, whose months are done
      *
      * @return list<string> the months assembled now
      */
-    public function assemble(Dossier $template, array $documents, array $assembled, User $by, \DateTimeImmutable $now): array
+    public function assemble(Dossier $template, array $documents, array $assembled, User $by, \DateTimeImmutable $now, ?BuildBase $base = null): array
     {
         $opening = null;
         $scenario = null;
         $operationsTo = null;
         $payrollTo = null;
         $loans = [];
+        foreach ($base->loans ?? [] as $loan) {
+            $loans[] = [$loan, $loan->date('released_on')];
+        }
         $clearedOn = [];
         $unbooked = [];
         foreach ($documents as $document) {
@@ -176,8 +186,20 @@ final readonly class DossierBuildAssembly
         }
         $date = $template->getDossierDate();
         $exercise = $this->exercises->findAt($template, $date);
-        if (null === $opening || null === $scenario || null === $operationsTo || null === $exercise) {
+        if ((null === $opening && null === $base) || null === $scenario || null === $operationsTo || null === $exercise) {
             return [];
+        }
+        $hasPayroll = null === $base ? null !== $opening->payroll : $base->hasPayroll();
+        // What the opening leaves to pay: the VAT due (445510) and N-1's corporate tax (444000); a copy's tax owed.
+        $openingVat = Money::zero();
+        $taxOwed = $base->corporateTaxOwed ?? Money::zero();
+        foreach (null === $opening ? [] : $opening->opening->records('lines') as $line) {
+            $amount = ($line->optionalMoney('credit') ?? Money::zero())->minus($line->optionalMoney('debit') ?? Money::zero());
+            if (VatSettlement::DUE === $line->text('account')) {
+                $openingVat = $openingVat->plus($amount);
+            } elseif (CorporateTaxReturns::STATE_ACCOUNT === $line->text('account')) {
+                $taxOwed = $taxOwed->plus($amount);
+            }
         }
         // The payroll a month waits for: up to the dossier's date when it ends a month, else to the month before.
         $payrollEnd = $date == $date->modify('last day of this month') ? $date : $date->modify('last day of previous month');
@@ -185,16 +207,17 @@ final readonly class DossierBuildAssembly
         $done = [];
         try {
             for ($month = $exercise->getStartsOn()->modify('first day of this month'); $month <= $date; $month = $month->modify('first day of next month')) {
-                if (\in_array($month->format('Y-m'), $assembled, true)) {
+                if (\in_array($month->format('Y-m'), $assembled, true) || (null !== $base && $month <= $base->date)) {
                     continue;
                 }
                 $monthEnd = $month->modify('last day of this month');
                 $end = min($monthEnd, $date);
-                $paid = null === $opening->payroll || $monthEnd > $payrollEnd || (null !== $payrollTo && $payrollTo >= $monthEnd);
+                $paid = !$hasPayroll || $monthEnd > $payrollEnd || (null !== $payrollTo && $payrollTo >= $monthEnd);
                 if ($operationsTo < $end || !$paid) {
                     break;
                 }
-                $this->month($template, $month, $end, $exercise->getStartsOn(), $opening, $scenario, $loans, $clearedOn, $unbooked, $by, $now);
+                $catchUp = null !== $base && $month->modify('-1 day') == $base->date;
+                $this->month($template, $month, $end, $exercise->getStartsOn(), $openingVat, $taxOwed, $catchUp, $scenario, $loans, $clearedOn, $unbooked, $by, $now);
                 $done[] = $month->format('Y-m');
             }
         } finally {
@@ -211,13 +234,24 @@ final readonly class DossierBuildAssembly
      * @param list<array{0: BuildRecord, 1: \DateTimeImmutable}>                   $loans     each loan and the day it was released
      * @param array<string, \DateTimeImmutable>                                    $clearedOn the day a settlement passes the bank (a cheque received: is remitted), by « {third party}|{reference} »
      * @param list<array{0: \DateTimeImmutable, 1: string, 2: string, 3: Money}> $unbooked  the bank lines left to the statement: day, bank, label, amount
+     * @param bool                                                                 $catchUp   the first month of a prolongation, which first finishes what its copy left
      */
-    private function month(Dossier $template, \DateTimeImmutable $month, \DateTimeImmutable $end, \DateTimeImmutable $start, OpeningChunk $opening, ScenarioChunk $scenario, array $loans, array $clearedOn, array $unbooked, User $by, \DateTimeImmutable $now): void
+    private function month(Dossier $template, \DateTimeImmutable $month, \DateTimeImmutable $end, \DateTimeImmutable $start, Money $openingVat, Money $taxOwed, bool $catchUp, ScenarioChunk $scenario, array $loans, array $clearedOn, array $unbooked, User $by, \DateTimeImmutable $now): void
     {
         $what = 'L’assemblage de '.FrenchFormat::ofPeriod($month);
         $settings = $scenario->settings();
         $endState = $scenario->endState();
+        $brouillardFrom = $endState?->optionalDate('brouillard_from');
+        $vatLeft = $endState?->raw()['vat_left'] ?? [];
+        $vatLeft = array_values(array_filter(\is_array($vatLeft) ? $vatLeft : [], 'is_string'));
         $this->moveTo($template, $end, $now);
+        if ($catchUp) {
+            // What the copy left at its date: its brouillard, then the VAT returns of its periods the scenario does not leave.
+            $before = $month->modify('-1 day');
+            $this->validate($template, $before, $brouillardFrom, $what, $by);
+            $this->vat($template, $before, $by, $vatLeft);
+            $this->validate($template, $before, $brouillardFrom, $what, $by);
+        }
 
         $outcome = $this->subscriptions->generate($template, $end, $by, $now);
         if ([] !== $outcome->faults) {
@@ -228,15 +262,13 @@ final readonly class DossierBuildAssembly
         }
         $this->deposits($template, $end, $clearedOn, $settings->optionalInt('clearing_days') ?? 0, $what, $by);
         $this->payroll($template, $month, $end, $settings, $by);
-        $this->previousVat($template, $month, $end, $start, $opening, $settings, $by, $now);
+        $this->previousVat($template, $month, $end, $start, $openingVat, $catchUp, $settings, $by, $now);
         $taxBank = $settings->optionalRecord('corporate_tax')?->text('bank');
-        $this->previousTax($template, $month, $end, $start, $opening, $taxBank, $by);
+        $this->previousTax($template, $month, $end, $start, $taxOwed, $taxBank, $by);
         $this->instalments($template, $month, $end, $taxBank, $by, $now);
 
-        $brouillardFrom = $endState?->optionalDate('brouillard_from');
         $this->validate($template, $end, $brouillardFrom, $what, $by);
-        $vatLeft = $endState?->raw()['vat_left'] ?? [];
-        if ($end == $month->modify('last day of this month') && !\in_array($month->format('Y-m'), \is_array($vatLeft) ? $vatLeft : [], true)) {
+        if ($end == $month->modify('last day of this month') && !\in_array($month->format('Y-m'), $vatLeft, true)) {
             $this->vat($template, $end, $by);
             $this->validate($template, $end, $brouillardFrom, $what, $by);
         }
@@ -245,14 +277,8 @@ final readonly class DossierBuildAssembly
     }
 
     /** N-1's corporate tax still owed at the opening (444000), paid on its legal day: N-1's balance, IS-{N-1}-SOLDE. */
-    private function previousTax(Dossier $template, \DateTimeImmutable $month, \DateTimeImmutable $end, \DateTimeImmutable $start, OpeningChunk $opening, ?string $bank, User $by): void
+    private function previousTax(Dossier $template, \DateTimeImmutable $month, \DateTimeImmutable $end, \DateTimeImmutable $start, Money $owed, ?string $bank, User $by): void
     {
-        $owed = Money::zero();
-        foreach ($opening->opening->records('lines') as $line) {
-            if (CorporateTaxReturns::STATE_ACCOUNT === $line->text('account')) {
-                $owed = $owed->plus($line->optionalMoney('credit') ?? Money::zero())->minus($line->optionalMoney('debit') ?? Money::zero());
-            }
-        }
         $closed = $start->modify('-1 day');
         if (!$owed->isPositive()) {
             return;
@@ -501,21 +527,17 @@ final readonly class DossierBuildAssembly
 
     /**
      * The VAT of the period ending the month before, paid on the VAT's day of this month, then filed and paid on the
-     * portal; for the exercise's first month, the opening's VAT due (445510), which the previous exercise declared.
+     * portal; for the exercise's first month, the opening's VAT due (445510), which the previous exercise declared. The
+     * first month of a prolongation (`catchUp`) also files and pays the periods its copy left before, on that day or on
+     * the month's first when theirs has passed.
      */
-    private function previousVat(Dossier $template, \DateTimeImmutable $month, \DateTimeImmutable $end, \DateTimeImmutable $start, OpeningChunk $opening, BuildRecord $settings, User $by, \DateTimeImmutable $now): void
+    private function previousVat(Dossier $template, \DateTimeImmutable $month, \DateTimeImmutable $end, \DateTimeImmutable $start, Money $due, bool $catchUp, BuildRecord $settings, User $by, \DateTimeImmutable $now): void
     {
         $vat = $settings->optionalRecord('vat');
         $bank = $vat?->text('bank');
         $before = $month->modify('-1 day');
         if ($month == $start->modify('first day of this month')) {
             $period = new VatPeriod($before->modify('first day of this month'), $before);
-            $due = Money::zero();
-            foreach ($opening->opening->records('lines') as $line) {
-                if (VatSettlement::DUE === $line->text('account')) {
-                    $due = $due->plus($line->optionalMoney('credit') ?? Money::zero())->minus($line->optionalMoney('debit') ?? Money::zero());
-                }
-            }
             $day = null === $vat ? $this->vatFilings->dueOn($period) : self::day($month, $vat->int('day'));
             $document = VatSettlements::document($period);
             if (!$due->isPositive() || $day > $end || [] !== $this->entries->findByDocumentReference($template, $document)) {
@@ -534,12 +556,13 @@ final readonly class DossierBuildAssembly
 
         foreach ($this->vatReturns->periods($template) as $row) {
             $period = $row['period'];
-            if ($period->end != $before || VatReturnState::Prepared !== $row['state']) {
+            if (($catchUp ? $period->end > $before : $period->end != $before) || VatReturnState::Prepared !== $row['state']) {
                 continue;
             }
             $day = null === $vat ? $this->vatFilings->dueOn($period) : self::day($month, $vat->int('day'));
+            $day = max($day, $month);
             if ($day > $end) {
-                return;
+                continue;
             }
             $what = 'La TVA '.mb_strtolower($period->label());
             $this->moveTo($template, $day, $now);
@@ -564,17 +587,21 @@ final readonly class DossierBuildAssembly
             }
             $this->entityManager->flush();
             $this->moveTo($template, $end, $now);
-
-            return;
         }
     }
 
-    /** The return of the period ending with the month prepared as the books give it, its liquidation into the brouillard. */
-    private function vat(Dossier $template, \DateTimeImmutable $end, User $by): void
+    /**
+     * The return of the period ending with the month prepared as the books give it, its liquidation into the brouillard;
+     * with `$left` (a prolongation's first month), every period ending by then but those the scenario leaves.
+     *
+     * @param ?list<string> $left the months of `vat_left`
+     */
+    private function vat(Dossier $template, \DateTimeImmutable $end, User $by, ?array $left = null): void
     {
         foreach ($this->vatReturns->periods($template) as $row) {
             $period = $row['period'];
-            if ($period->end != $end || VatReturnState::ToPrepare !== $row['state']) {
+            $out = null === $left ? $period->end != $end : ($period->end > $end || \in_array($period->start->format('Y-m'), $left, true));
+            if ($out || VatReturnState::ToPrepare !== $row['state']) {
                 continue;
             }
             $what = 'La TVA '.mb_strtolower($period->label());

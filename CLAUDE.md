@@ -1911,7 +1911,12 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   unit of work cleared): never write a check line that commits or calls a service opening its own transaction
   outside it. `publish()` (green check + the two `BuildPublication` attestations, step points deleted) is the one
   door for the screen and `dossier_publish`; `abandon()` (typed title) and `rewind()` (`DossierBuildRewind`, back to a
-  chunk's step point, the chunks after « Revenus ») complete it. Prolonging is 10.10b.
+  chunk's step point, the chunks after « Revenus ») complete it.
+- **Prolonging** (10.10b, `DossierBuilds::continueFrom()`): a published template is read first (`BuildBaseReader` →
+  `BuildBase`, kept as JSON in `DossierBuild::$base`), validated, then copied (`TemplateDuplicator`); the document
+  carries neither `societe` nor `ouverture`, its scenario a `dossier_date` (moved by `DossierDates::move`). What the
+  template left at its date (brouillard, VAT not in `vat_left`) is done in the first month added; an unreconciled
+  statement stays so (`unreconciled_from` at most its end). The loans of a template never built are not prolonged.
 
 ## Cross-cutting building blocks (built at step 0.6a)
 

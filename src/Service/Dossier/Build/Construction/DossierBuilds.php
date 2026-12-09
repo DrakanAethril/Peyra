@@ -23,11 +23,14 @@ use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Chart\ReferenceCharts;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Build\Format\BuildDocument;
+use App\Service\Dossier\Build\Format\BuildFault;
+use App\Service\Dossier\Build\Format\BuildFormat;
 use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
 use App\Service\Dossier\Build\Format\Chunk\MissionsChunk;
 use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
 use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
 use App\Service\Dossier\Build\Format\Chunk\PayrollChunk;
+use App\Service\Dossier\Build\Validation\BuildBase;
 use App\Service\Dossier\Build\Validation\BuildIndex;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
 use App\Service\Dossier\Build\Validation\BuildRefusal;
@@ -35,6 +38,7 @@ use App\Service\Dossier\Build\Validation\BuildValidator;
 use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\IntraCommunityVatNumber;
+use App\Service\Dossier\Library\TemplateDuplicator;
 use App\Service\Dossier\Library\TemplateFactory;
 use App\Service\Dossier\Library\TemplateStart;
 use App\Service\Dossier\Restore\RestorePoints;
@@ -90,7 +94,60 @@ final readonly class DossierBuilds
         private MissionEraser $missionEraser,
         private ThirdPartyRepository $thirdParties,
         private EmployeeRepository $employees,
+        private TemplateDuplicator $duplicator,
+        private BuildBaseReader $bases,
     ) {
+    }
+
+    /**
+     * « Prolonger » (`continueFrom`, conception § 17.5.7): a construction made from a copy of a template the teacher may
+     * duplicate - the caller asks TemplateVoter::DUPLICATE, as for « Dupliquer » -, Vasseur included. The copy is read
+     * once into the construction's base (BuildBase), which stands for its chunks `societe` and `ouverture`; the
+     * construction then waits for `scenario` (with the date it moves to), the months after the template's date, then
+     * `missions`. Nothing is written when the copy cannot be prolonged.
+     *
+     * @throws DossierBuildRefused when the teacher already holds three constructions « en construction », or with the
+     *                             reason the template cannot be prolonged
+     */
+    public function continueFrom(User $author, Dossier $source, string $title, ?int $connectionId, \DateTimeImmutable $now): DossierBuild
+    {
+        if (!$author->isTeacher() || !$source->isTemplate()) {
+            throw new \LogicException('A teacher prolongs a template.');
+        }
+        if (null !== $source->getBuildState()) {
+            throw new DossierBuildRefused('Ce modèle est encore en construction : il se prolonge une fois publié.');
+        }
+        if ($this->builds->countBuilding($author) >= self::BUILDING_LIMIT) {
+            throw new DossierBuildRefused(\sprintf('Vous avez déjà %d constructions en cours : terminez-en ou abandonnez-en une avant d’en commencer une autre.', self::BUILDING_LIMIT));
+        }
+        $title = trim($title);
+        if ('' === $title) {
+            throw new DossierBuildRefused('Donnez un titre au modèle prolongé : il est un modèle nouveau, la copie de « '.$source->getLibraryTitle().' ».');
+        }
+
+        // The template read and judged first: the copy (and its files) is made only for a template that prolongs.
+        $references = $this->references->read();
+        $raw = $this->bases->read($source, $references);
+        try {
+            $base = BuildBase::fromArray($raw);
+        } catch (BuildFault $fault) {
+            throw new DossierBuildRefused(\sprintf('Ce modèle ne se prolonge pas : %s (%s)', rtrim($fault->getMessage(), '.'), '' === $fault->path ? 'société' : $fault->path).'.');
+        }
+        $refusal = $this->validator->prolongation($references->withBase($base));
+        if (null !== $refusal) {
+            throw new DossierBuildRefused('Ce modèle ne se prolonge pas : '.$refusal->message.' '.$refusal->fix);
+        }
+
+        return $this->entityManager->wrapInTransaction(function () use ($author, $source, $title, $connectionId, $now, $raw, $base): DossierBuild {
+            $copy = $this->duplicator->duplicate($source, $author, $now, $title);
+            $build = new DossierBuild($author, $copy, BuildFormat::VERSION, $now, $raw);
+            $this->entityManager->persist($build);
+            $this->entityManager->flush();
+            $this->auditTrail->inDossier($copy, AuditAction::BuildProlonged, $author, \sprintf('Construction commencée %s : prolongement de « %s », au %s', self::via($connectionId), $source->getLibraryTitle(), $base->date->format('d/m/Y')), ['build' => $build->getId(), 'source' => $source->getId(), 'connection' => $connectionId]);
+            $this->entityManager->flush();
+
+            return $build;
+        });
     }
 
     /**

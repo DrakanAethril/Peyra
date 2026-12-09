@@ -14,6 +14,7 @@ use App\Service\Accounting\Closing\ClosingRefused;
 use App\Service\Dossier\Build\Format\Chunk\MissionsChunk;
 use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
 use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
+use App\Service\Dossier\Build\Validation\BuildBase;
 use App\Service\Mission\AnswerKey\MissionBuilder;
 use App\Service\Mission\AnswerKey\MissionMarkerFacts;
 use App\Service\Mission\MissionEraser;
@@ -87,6 +88,11 @@ final readonly class DossierBuildMissions
         }
         $purchases = [];
         $loans = [];
+        $base = $received->getBuild()->getBase();
+        // A prolongation's copy keeps the loans of the constructions it comes from.
+        foreach (null === $base ? [] : BuildBase::fromArray($base)->loans as $loan) {
+            $loans[$loan->text('code')] = ['schedule' => DossierBuildAssembly::schedule($loan), 'first' => $loan->date('first_due_on'), 'released' => $loan->date('released_on')];
+        }
         foreach ($this->history->pairs($received->getBuild()) as [$document, $preview]) {
             foreach ($preview->pieces as $piece) {
                 if (\in_array($piece['kind'], [BuildOperationKind::Purchase->value, BuildOperationKind::PurchaseCredit->value, BuildOperationKind::Asset->value], true)) {

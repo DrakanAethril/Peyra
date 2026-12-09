@@ -145,6 +145,13 @@ final class BuildAccountingRules
     {
         $rules = new self($references);
         $rules->openingDebts = $openingDebts;
+        if (null !== $references->base) {
+            try {
+                $rules->prolong($references->base, $index);
+            } catch (BuildFault) {
+                // Checked whole when the construction was created (prolongation()): what it leaves is read up to there.
+            }
+        }
         foreach ($references->accepted as $accepted) {
             try {
                 $rules->play($accepted, $index);
@@ -156,6 +163,45 @@ final class BuildAccountingRules
         $rules->play($document, $index);
 
         return new BuildPreview($rules->derived, $rules->balancing, $rules->pieces, $rules->cash, settlements: $rules->settlements, amounts: $rules->amounts);
+    }
+
+    /**
+     * The copy a prolonged construction starts from, played as its company and taken where its opening and its months
+     * left it: the treasury, the stock, the dues, the advances, the subscriptions, the fixed assets, the result.
+     *
+     * @throws BuildFault at the first door of its company that refuses (the copy cannot be prolonged)
+     */
+    public static function prolongation(BuildBase $base, BuildIndex $index, BuildReferences $references): void
+    {
+        (new self($references))->prolong($base, $index);
+    }
+
+    private function prolong(BuildBase $base, BuildIndex $index): void
+    {
+        $chunk = $base->company->chunk;
+        if (!$chunk instanceof CompanyChunk) {
+            throw new \LogicException('A base has its company.');
+        }
+        $this->company($chunk, $base->company->record, $index);
+        foreach ($base->treasury as $account => $balance) {
+            if (isset($this->treasury[$account])) {
+                $this->treasury[$account] = $balance;
+            }
+        }
+        foreach ($base->stock as $article => $quantity) {
+            if (isset($this->stock[$article])) {
+                $this->stock[$article] = $quantity;
+            }
+        }
+        foreach ($base->dues as $key => $due) {
+            $this->dues[$key] = ['due' => $due['due'], 'receivable' => $due['receivable'], 'rates' => null];
+        }
+        $this->advances = $base->advances;
+        $this->subscriptions = $base->subscriptions;
+        $this->assets = $base->assets;
+        $this->result = $base->result;
+        $this->retained = $base->retained;
+        $this->allocated = $base->allocated;
     }
 
     private function play(BuildDocument $document, BuildIndex $index): void
