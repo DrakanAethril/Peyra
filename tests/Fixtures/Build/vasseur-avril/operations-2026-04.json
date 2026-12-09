@@ -1,0 +1,13 @@
+{
+    "format": "peyra-dossier/1",
+    "chunk": "operations",
+    "period": {"from": "2026-04-01", "to": "2026-04-30"},
+    "operations": [
+        {"kind": "purchase", "date": "2026-04-03", "supplier": "F0001", "number": "FA-2604-0201", "due": "2026-05-31",
+         "lines": [{"designation": "Chêne massif, avivés", "account": "601000", "quantity": "1", "price": "900.00", "rate": "20"}]},
+        {"kind": "sale", "date": "2026-04-14", "ref": "V-AVR-1", "customer": "C0003", "paper": true,
+         "lines": [{"article": "PF001", "quantity": "1"}]},
+        {"kind": "settlement", "date": "2026-04-10", "third_party": "F0001", "invoices": ["FA-2603-0127"], "bank": "512100", "method": "transfer"},
+        {"kind": "settlement", "date": "2026-04-16", "third_party": "C0019", "invoices": ["FV-2026-0001"], "bank": "512100", "method": "transfer"}
+    ]
+}
