@@ -46,10 +46,11 @@ final class BuildDocumentReaderTest extends TestCase
 
         self::assertSame(BuildChunkKind::Scenario, $this->chunk('scenario.json')->kind);
 
-        foreach (['operations-2026-01.json', 'operations-2026-02.json'] as $file) {
+        $kinds = [BuildOperationKind::Purchase, BuildOperationKind::Sale, BuildOperationKind::Settlement, BuildOperationKind::Bank];
+        foreach (['operations-2026-01.json' => $kinds, 'operations-2026-02.json' => [...$kinds, BuildOperationKind::Bank]] as $file => $expected) {
             $operations = $this->chunk($file)->chunk;
             self::assertInstanceOf(OperationsChunk::class, $operations);
-            self::assertSame([BuildOperationKind::Purchase, BuildOperationKind::Sale, BuildOperationKind::Settlement, BuildOperationKind::Bank], array_map(static fn ($operation) => $operation->kind, $operations->operations));
+            self::assertSame($expected, array_map(static fn ($operation) => $operation->kind, $operations->operations));
         }
 
         $january = $this->chunk('paie-2026-01.json')->chunk;

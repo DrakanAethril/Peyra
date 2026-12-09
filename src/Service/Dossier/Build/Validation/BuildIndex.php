@@ -38,6 +38,8 @@ final class BuildIndex
     public array $payrollItems = [];
     public ?\DateTimeImmutable $operationsTo = null;
     public ?\DateTimeImmutable $payrollTo = null;
+    /** The scenario's `end_state.unreconciled_from`: the statements reconciled before that day */
+    public ?\DateTimeImmutable $unreconciledFrom = null;
 
     /** @var array<array-key, true> the accounts of the dossier: its reference chart's and those `chart` adds */
     public array $accounts = [];
@@ -122,7 +124,7 @@ final class BuildIndex
         match ($document->kind) {
             BuildChunkKind::Company => $this->company($record, $references),
             BuildChunkKind::Opening => $this->opening($record),
-            BuildChunkKind::Scenario => null,
+            BuildChunkKind::Scenario => $this->unreconciledFrom = $record->optionalRecord('end_state')?->optionalDate('unreconciled_from'),
             BuildChunkKind::Operations => $this->operations($record),
             BuildChunkKind::Payroll => $this->payroll($record),
             BuildChunkKind::Missions => $this->missions($record),

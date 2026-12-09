@@ -17,21 +17,30 @@ use App\Enum\ThirdParty\PaymentMethod;
 use App\Repository\Accounting\EntryLineRepository;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\JournalRepository;
+use App\Repository\Banking\BankStatementRepository;
 use App\Repository\Banking\PaymentRepository;
 use App\Repository\Dossier\ExerciseRepository;
+use App\Service\Accounting\Entry\GridLine;
 use App\Service\Accounting\Gateway\AccountingGateway;
 use App\Service\Accounting\Gateway\EntryProposal;
 use App\Service\Accounting\Ledger\EntryDraft;
 use App\Service\Accounting\Ledger\EntryLineDraft;
 use App\Service\Accounting\Ledger\EntryRefused;
+use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\Ledger;
+use App\Service\Accounting\Ledger\LedgerReader;
 use App\Service\Accounting\Lettering\Lettering;
 use App\Service\Accounting\Lettering\LetteringRefused;
 use App\Service\Accounting\Subscription\SubscriptionRun;
 use App\Service\Banking\BankingRefused;
 use App\Service\Banking\Payment\Payments;
+use App\Service\Banking\Reconciliation\Pointings;
+use App\Service\Banking\Statement\BankStatements;
+use App\Service\Banking\Statement\StatementCsv;
+use App\Service\Banking\Statement\StatementGenerator;
 use App\Service\Closing\Inventory\Assistant\LoansAssistant;
 use App\Service\Closing\Inventory\LoanDates;
+use App\Service\Document\Processing\PieceProposal;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Format\BuildRecord;
 use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
@@ -45,9 +54,13 @@ use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Statement\PayrollEntries;
 use App\Service\Payroll\Statement\PayrollPosting;
 use App\Service\Payroll\Statement\PayrollStatementsReader;
+use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 use App\Service\Shared\Portal\PortalFault;
+use App\Service\Tax\Corporate\CorporateTaxReturns;
+use App\Service\Tax\Corporate\CorporateTaxRules;
+use App\Service\Tax\Corporate\CorporateTaxSchedule;
 use App\Service\Tax\Portal\VatFilings;
 use App\Service\Tax\Vat\VatPeriod;
 use App\Service\Tax\Vat\VatReturns;
@@ -70,11 +83,18 @@ use Doctrine\ORM\EntityManagerInterface;
  *    (PayrollPosting::payments(), PayrollEntries::payment());
  * 4. the previous period's VAT, prepared at its end, paid on the VAT's day (VatSettlement::payment()), filed and paid
  *    on the simulated portal (VatFilings) - the opening's 445510 for the exercise's first month;
- * 5. the brouillard validated to the month's end by date, journal by journal (Ledger::validate()), but what
+ * 5. the corporate tax (step 10.8b): N's instalments on their legal days (CorporateTaxReturns' slips, on the reference
+ *    tax the opening typed), and N-1's balance - the opening's 444000 - on its own, in the bank of `settings.corporate_tax`;
+ * 6. the brouillard validated to the month's end by date, journal by journal (Ledger::validate()), but what
  *    `end_state.brouillard_from` leaves;
- * 6. the month's VAT, when a period ends with it and `end_state.vat_left` does not name it: prepared, its liquidation
+ * 7. the month's VAT, when a period ends with it and `end_state.vat_left` does not name it: prepared, its liquidation
  *    passed and validated;
- * 7. the settled invoices lettered (Lettering::letter()): per third party, the lines a payment allocates, a pièce shares
+ * 8. each bank's statement of the month (step 10.8b), made from the books (BankStatements::import()): every entry on the
+ *    bank on the day the bank passes it - a settlement's `cleared_on`, else its day plus `clearing_days`, any other
+ *    entry on its own day; a movement passed after the month waits for the next statement, one passed after the
+ *    dossier's date is left aside - and the `bank` lines `booked: false`; pointed under one letter before
+ *    `end_state.unreconciled_from` and validated when it ends before it (Pointings);
+ * 9. the settled invoices lettered (Lettering::letter()): per third party, the lines a payment allocates, a pièce shares
  *    (an imputation, an escompte, a bad debt name the invoice) or an opening invoice is named by (« {number} du … »),
  *    each group that balances; then whatever is left of the third party, when it balances.
  *
@@ -101,6 +121,12 @@ final readonly class DossierBuildAssembly
         private VatSettlements $vatSettlements,
         private VatFilings $vatFilings,
         private Payments $bankPayments,
+        private LedgerReader $ledgerReader,
+        private BankStatements $bankStatements,
+        private BankStatementRepository $statementRepository,
+        private Pointings $pointings,
+        private CorporateTaxReturns $corporateTax,
+        private RegulatoryReader $regulatory,
     ) {
     }
 
@@ -120,6 +146,7 @@ final readonly class DossierBuildAssembly
         $payrollTo = null;
         $loans = [];
         $clearedOn = [];
+        $unbooked = [];
         foreach ($documents as $document) {
             $chunk = $document->chunk;
             if ($chunk instanceof OpeningChunk) {
@@ -136,8 +163,11 @@ final readonly class DossierBuildAssembly
                         $loans[] = [$operation->facts, $operation->date];
                     }
                     $cleared = $operation->facts->optionalDate('cleared_on');
-                    if (BuildOperationKind::Settlement === $operation->kind && null !== $cleared && PaymentMethod::Cheque->value === $operation->facts->text('method')) {
-                        $clearedOn[$operation->facts->text('third_party').'|'.DossierBuildOperations::paymentReference(PaymentMethod::Cheque, $operation->facts->texts('invoices')[0])] = $cleared;
+                    if (BuildOperationKind::Settlement === $operation->kind && null !== $cleared) {
+                        $clearedOn[$operation->facts->text('third_party').'|'.DossierBuildOperations::paymentReference(PaymentMethod::from($operation->facts->text('method')), $operation->facts->texts('invoices')[0])] = $cleared;
+                    }
+                    if (BuildOperationKind::Bank === $operation->kind && $operation->facts->has('booked') && !$operation->facts->bool('booked')) {
+                        $unbooked[] = [$operation->date, $operation->facts->text('bank'), $operation->facts->text('label'), $operation->facts->money('amount')];
                     }
                 }
             } elseif ($chunk instanceof PayrollChunk) {
@@ -164,7 +194,7 @@ final readonly class DossierBuildAssembly
                 if ($operationsTo < $end || !$paid) {
                     break;
                 }
-                $this->month($template, $month, $end, $exercise->getStartsOn(), $opening, $scenario, $loans, $clearedOn, $by, $now);
+                $this->month($template, $month, $end, $exercise->getStartsOn(), $opening, $scenario, $loans, $clearedOn, $unbooked, $by, $now);
                 $done[] = $month->format('Y-m');
             }
         } finally {
@@ -178,10 +208,11 @@ final readonly class DossierBuildAssembly
     }
 
     /**
-     * @param list<array{0: BuildRecord, 1: \DateTimeImmutable}> $loans     each loan and the day it was released
-     * @param array<string, \DateTimeImmutable>                  $clearedOn the day a settlement's cheque is remitted, by « {third party}|{reference} »
+     * @param list<array{0: BuildRecord, 1: \DateTimeImmutable}>                   $loans     each loan and the day it was released
+     * @param array<string, \DateTimeImmutable>                                    $clearedOn the day a settlement passes the bank (a cheque received: is remitted), by « {third party}|{reference} »
+     * @param list<array{0: \DateTimeImmutable, 1: string, 2: string, 3: Money}> $unbooked  the bank lines left to the statement: day, bank, label, amount
      */
-    private function month(Dossier $template, \DateTimeImmutable $month, \DateTimeImmutable $end, \DateTimeImmutable $start, OpeningChunk $opening, ScenarioChunk $scenario, array $loans, array $clearedOn, User $by, \DateTimeImmutable $now): void
+    private function month(Dossier $template, \DateTimeImmutable $month, \DateTimeImmutable $end, \DateTimeImmutable $start, OpeningChunk $opening, ScenarioChunk $scenario, array $loans, array $clearedOn, array $unbooked, User $by, \DateTimeImmutable $now): void
     {
         $what = 'L’assemblage de '.FrenchFormat::ofPeriod($month);
         $settings = $scenario->settings();
@@ -198,6 +229,9 @@ final readonly class DossierBuildAssembly
         $this->deposits($template, $end, $clearedOn, $settings->optionalInt('clearing_days') ?? 0, $what, $by);
         $this->payroll($template, $month, $end, $settings, $by);
         $this->previousVat($template, $month, $end, $start, $opening, $settings, $by, $now);
+        $taxBank = $settings->optionalRecord('corporate_tax')?->text('bank');
+        $this->previousTax($template, $month, $end, $start, $opening, $taxBank, $by);
+        $this->instalments($template, $month, $end, $taxBank, $by, $now);
 
         $brouillardFrom = $endState?->optionalDate('brouillard_from');
         $this->validate($template, $end, $brouillardFrom, $what, $by);
@@ -206,7 +240,144 @@ final readonly class DossierBuildAssembly
             $this->vat($template, $end, $by);
             $this->validate($template, $end, $brouillardFrom, $what, $by);
         }
+        $this->statements($template, $month, $end, $start, $clearedOn, $settings->optionalInt('clearing_days') ?? 0, $unbooked, $endState?->optionalDate('unreconciled_from'), $what, $by);
         $this->letter($template, $what, $by);
+    }
+
+    /** N-1's corporate tax still owed at the opening (444000), paid on its legal day: N-1's balance, IS-{N-1}-SOLDE. */
+    private function previousTax(Dossier $template, \DateTimeImmutable $month, \DateTimeImmutable $end, \DateTimeImmutable $start, OpeningChunk $opening, ?string $bank, User $by): void
+    {
+        $owed = Money::zero();
+        foreach ($opening->opening->records('lines') as $line) {
+            if (CorporateTaxReturns::STATE_ACCOUNT === $line->text('account')) {
+                $owed = $owed->plus($line->optionalMoney('credit') ?? Money::zero())->minus($line->optionalMoney('debit') ?? Money::zero());
+            }
+        }
+        $closed = $start->modify('-1 day');
+        if (!$owed->isPositive()) {
+            return;
+        }
+        $day = CorporateTaxSchedule::balanceDueOn(CorporateTaxRules::of($this->regulatory->at($closed)), $closed);
+        $previous = $this->exercises->findAt($template, $closed);
+        $code = $previous?->getCode() ?? $closed->format('Y');
+        $document = null === $previous ? 'IS-'.$code.'-SOLDE' : CorporateTaxReturns::balanceDocument($previous);
+        if ($day < $month || $day > $end || [] !== $this->entries->findByDocumentReference($template, $document)) {
+            return;
+        }
+        $label = 'Solde de l’IS de l’exercice '.$code.' (2572)';
+        $journal = $this->bankJournal($template, $bank, 'Le solde de l’IS '.$code);
+        $this->write($template, AccountingModule::Tax, new EntryDraft($journal->getCode(), $day, $document, $label, [
+            EntryLineDraft::debit(CorporateTaxReturns::STATE_ACCOUNT, $owed, $label),
+            EntryLineDraft::credit(self::bankAccount($journal), $owed, $label),
+        ]), 'Le solde de l’IS '.$code, $by);
+    }
+
+    /** N's instalments falling in the month, each on its legal day for the amount its slip gives (CorporateTaxReturns). */
+    private function instalments(Dossier $template, \DateTimeImmutable $month, \DateTimeImmutable $end, ?string $bank, User $by, \DateTimeImmutable $now): void
+    {
+        // The exercise of the month (CorporateTaxReturns::exercise() is the one to close, N-1 until its balance is due).
+        $exercise = $this->exercises->findAt($template, $end);
+        $bench = null === $exercise ? null : $this->corporateTax->workbench($template, $exercise, true);
+        if (null === $bench) {
+            return;
+        }
+        foreach ($this->corporateTax->slips($template, $bench, true) as $slip) {
+            if (null === $slip->rank || $slip->dueOn < $month || $slip->dueOn > $end || [] !== $slip->written['standing'] || null === $slip->amount || $slip->amount <= 0) {
+                continue;
+            }
+            $what = 'L’acompte d’IS '.$slip->document;
+            $this->moveTo($template, $slip->dueOn, $now);
+            $journal = $this->bankJournal($template, $bank, $what);
+            $cents = $slip->amount * 100;
+            $check = $this->corporateTax->check($template, new PieceProposal($journal->getCode(), $slip->dueOn->format('Y-m-d'), $slip->document, $slip->label().' ('.$slip->form().')', [
+                new GridLine(CorporateTaxReturns::STATE_ACCOUNT, '', '', $cents),
+                new GridLine(self::bankAccount($journal), '', '', 0, $cents),
+            ]));
+            if (!$check->isWritable() || null === $check->grid) {
+                throw DossierBuildInstallFailed::door($what, $check->errors);
+            }
+            $this->write($template, AccountingModule::Tax, $check->grid->draft, $what, $by);
+            $this->moveTo($template, $end, $now);
+        }
+    }
+
+    /**
+     * Each bank's statement of the month, from its first day to `end`, made from the books: imported, pointed before
+     * `unreconciled_from` under one letter, validated when it ends before it.
+     *
+     * @param array<string, \DateTimeImmutable>                                    $clearedOn
+     * @param list<array{0: \DateTimeImmutable, 1: string, 2: string, 3: Money}> $unbooked
+     */
+    private function statements(Dossier $template, \DateTimeImmutable $month, \DateTimeImmutable $end, \DateTimeImmutable $start, array $clearedOn, int $clearingDays, array $unbooked, ?\DateTimeImmutable $unreconciledFrom, string $what, User $by): void
+    {
+        foreach ($this->journals->findByType($template, JournalType::Bank) as $journal) {
+            $account = $journal->getCounterpartAccount();
+            $last = $this->statementRepository->findLast($journal);
+            if (null === $account || (null !== $last && $last->getEndsOn() >= $month)) {
+                continue;
+            }
+            // The day a settlement passes the bank; any other entry passes on its own day.
+            $passes = [];
+            foreach ($this->payments->findBy(['journal' => $journal]) as $payment) {
+                $entry = $payment->getEntry();
+                if (null !== $entry) {
+                    $passes[(int) $entry->getId()] = $clearedOn[$payment->getThirdParty()->getCode().'|'.$payment->getReference()] ?? $payment->getPaidOn()->modify('+'.$clearingDays.' days');
+                }
+            }
+            $entries = [];
+            $amounts = [];
+            foreach ($this->ledgerReader->movements($account, $start, $end, EntryScope::WithDrafts) as $movement) {
+                $entry = $movement->line->getEntry();
+                if (self::isOpening($entry)) {
+                    continue;
+                }
+                $id = (int) $entry->getId();
+                $entries[$id] = $entry;
+                $amounts[$id] = ($amounts[$id] ?? Money::zero())->plus($movement->line->getDebit())->minus($movement->line->getCredit());
+            }
+            /** @var list<array{0: array{date: \DateTimeImmutable, label: string, amount: Money}, 1: ?int}> $rows */
+            $rows = [];
+            foreach ($entries as $id => $entry) {
+                $day = $passes[$id] ?? $entry->getEntryDate();
+                if ($day >= $month && $day <= $end && !$amounts[$id]->isZero()) {
+                    $rows[] = [['date' => $day, 'label' => StatementGenerator::bankWording($entry->getLabel()), 'amount' => $amounts[$id]], $id];
+                }
+            }
+            foreach ($unbooked as [$day, $bank, $label, $amount]) {
+                if ($bank === $account->getNumber() && $day >= $month && $day <= $end) {
+                    $rows[] = [['date' => $day, 'label' => StatementGenerator::bankWording($label), 'amount' => $amount], null];
+                }
+            }
+            if ([] === $rows) {
+                continue;
+            }
+            usort($rows, static fn (array $one, array $other): int => $one[0]['date'] <=> $other[0]['date']);
+            $where = $what.' (relevé '.$journal->getCode().')';
+            try {
+                $statement = $this->bankStatements->import($journal, null === $last ? 1 : $last->getNumber() + 1, $month, $end, $last?->getClosingBalance() ?? $this->bankStatements->booksBefore($journal, $month), StatementCsv::write(array_map(static fn (array $row): array => $row[0], $rows)), \sprintf('releve-%s-%s.csv', mb_strtolower($journal->getCode()), $month->format('Y-m')), $by);
+                $lineIds = [];
+                $entryIds = [];
+                foreach ($statement->getLines() as $position => $line) {
+                    [$row, $id] = $rows[$position];
+                    if (null !== $id && (null === $unreconciledFrom || $row['date'] < $unreconciledFrom)) {
+                        $lineIds[] = (int) $line->getId();
+                        $entryIds[] = $id;
+                    }
+                }
+                if ([] !== $lineIds) {
+                    $this->pointings->point($statement, $lineIds, $entryIds, $by);
+                }
+                if (null === $unreconciledFrom || $end < $unreconciledFrom) {
+                    $signal = $this->pointings->validate($statement, $by);
+                    if (null !== $signal) {
+                        throw DossierBuildInstallFailed::door($where, [$signal]);
+                    }
+                }
+            } catch (BankingRefused $refused) {
+                throw DossierBuildInstallFailed::door($where, [] === $refused->errors ? [$refused->getMessage()] : array_values($refused->errors));
+            }
+            $this->entityManager->flush();
+        }
     }
 
     /** The installments of a loan falling in the month: capital and interest (and insurance) against the loan's bank. */
@@ -408,7 +579,8 @@ final readonly class DossierBuildAssembly
             }
             $bench = $this->vatReturns->workbench($template, $period);
             $liquidation = $this->vatSettlements->liquidation($template, $bench);
-            if (null !== $liquidation?->fault) {
+            // A return that moves no tax account (a credit carried as it came) has nothing to liquidate: no entry, no gap.
+            if (null !== $liquidation?->fault && !(null === $liquidation->entry && 0 === $liquidation->rounding)) {
                 throw DossierBuildInstallFailed::door($what.' (liquidation)', [$liquidation->fault]);
             }
             if (null !== $liquidation?->entry) {

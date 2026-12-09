@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace App\Service\Dossier\Build\Construction;
 
+use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierBuild;
 use App\Entity\Dossier\DossierBuildChunk;
+use App\Enum\Accounting\JournalType;
+use App\Repository\Accounting\JournalRepository;
 use App\Repository\Dossier\DossierBuildChunkRepository;
+use App\Service\Accounting\Ledger\EntryScope;
+use App\Service\Accounting\Ledger\LedgerReader;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Plausibility\DossierPlausibility;
 use App\Service\Dossier\Build\Plausibility\PlausibilityFacts;
@@ -16,12 +21,16 @@ use App\Service\Dossier\Build\Validation\BuildReferences;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
 use App\Service\Dossier\Build\Validation\BuildValidation;
 use App\Service\Dossier\Build\Validation\BuildValidator;
+use App\Service\Dossier\DossierContext;
+use App\Service\Shared\Money;
 
 /**
  * What a construction installed, read again from the documents it keeps: each installed chunk replayed through the
  * validator against those before it, in rank order - the pairs (chunk, preview) the plausibility report reads
  * (DossierPlausibility, step 10.5), and the snapshot the next chunk is validated against. A chunk that no longer passes
- * (a reference changed since) is a fault of Peyra, never silently dropped.
+ * (a reference changed since) is a fault of Peyra, never silently dropped. Once months are assembled, the report reads
+ * the template's ledger for them (step 10.8b): each bank's and till's balance at each assembled month's end, and the
+ * provisional result to the last one.
  */
 final readonly class DossierBuildHistory
 {
@@ -29,6 +38,9 @@ final readonly class DossierBuildHistory
         private DossierBuildChunkRepository $chunks,
         private BuildReferencesReader $references,
         private BuildValidator $validator,
+        private DossierContext $context,
+        private LedgerReader $ledger,
+        private JournalRepository $journals,
     ) {
     }
 
@@ -77,6 +89,49 @@ final readonly class DossierBuildHistory
 
     public function report(DossierBuild $build): PlausibilityReport
     {
-        return DossierPlausibility::report(PlausibilityFacts::from($this->pairs($build)));
+        $facts = PlausibilityFacts::from($this->pairs($build));
+        $months = [];
+        foreach ($this->chunks->findInstalled($build) as $chunk) {
+            $months = [...$months, ...$chunk->getAssembled()];
+        }
+        if ([] !== $months) {
+            $template = $build->getTemplate();
+            $facts = $this->context->within($template, fn (): PlausibilityFacts => $this->withLedger($template, $facts, $months));
+        }
+
+        return DossierPlausibility::report($facts);
+    }
+
+    /** @param list<string> $months the months assembled (« 2026-01 ») */
+    private function withLedger(Dossier $template, PlausibilityFacts $facts, array $months): PlausibilityFacts
+    {
+        sort($months);
+        $accounts = [];
+        foreach ([...$this->journals->findByType($template, JournalType::Bank), ...$this->journals->findByType($template, JournalType::Cash)] as $journal) {
+            $account = $journal->getCounterpartAccount();
+            if (null !== $account) {
+                $accounts[$account->getNumber()] = $account;
+            }
+        }
+        $cash = [];
+        $last = null;
+        foreach ($months as $month) {
+            $last = min((new \DateTimeImmutable($month.'-01'))->modify('last day of this month'), $template->getDossierDate());
+            $start = $this->ledger->exerciseStart($template, $last);
+            foreach ($accounts as $number => $account) {
+                $cash[$month][$number] = $this->ledger->accountBalance($account, $start, $last, EntryScope::WithDrafts)->balance();
+            }
+        }
+        $result = null;
+        if (null !== $last) {
+            $result = Money::zero();
+            foreach ($this->ledger->trialBalance($template, $this->ledger->exerciseStart($template, $last), $last, EntryScope::WithDrafts) as $row) {
+                if (\in_array($row->account->getNumber()[0], ['6', '7'], true)) {
+                    $result = $result->minus($row->totals->balance());
+                }
+            }
+        }
+
+        return $facts->withLedger($cash, $result);
     }
 }

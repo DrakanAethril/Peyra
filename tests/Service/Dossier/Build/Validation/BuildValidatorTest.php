@@ -204,6 +204,7 @@ final class BuildValidatorTest extends TestCase
         yield 'order.outside_exercise' => [BuildRefusalCode::OutsideExercise, 'scenario', static fn (array $d): array => self::set($d, ['events', 0, 'date'], '2027-03-01'), 'events[0].date'];
         yield 'order.opening_date' => [BuildRefusalCode::OpeningDate, 'ouverture', static fn (array $d): array => self::set($d, ['open_invoices', 0, 'date'], '2026-01-02'), 'open_invoices[0].date'];
         yield 'order.payroll_months' => [BuildRefusalCode::PayrollMonths, 'paie-2026-01', static fn (array $d): array => self::set($d, ['months', 0, 'month'], '2026-02'), 'months'];
+        yield 'order.unbooked_reconciled' => [BuildRefusalCode::UnbookedReconciled, 'operations-2026-02', static fn (array $d): array => self::set(self::set($d, ['operations', 3, 'booked'], false), ['operations', 3, 'date'], '2026-02-13'), 'operations[3].booked'];
 
         yield 'scope.legal_form' => [BuildRefusalCode::LegalForm, 'societe', static fn (array $d): array => self::set($d, ['company', 'legal_form'], 'ei'), 'company.legal_form'];
         yield 'scope.tax_regime' => [BuildRefusalCode::TaxRegime, 'societe', static fn (array $d): array => self::set($d, ['company', 'profit_tax_regime'], 'is_real_simplified'), 'company.profit_tax_regime'];

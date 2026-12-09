@@ -39,6 +39,9 @@ use App\Service\Sales\SalesComputation;
 use App\Service\Sales\SalesLine;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
+use App\Service\Tax\Corporate\CorporateTaxCalculator;
+use App\Service\Tax\Corporate\CorporateTaxRounding;
+use App\Service\Tax\Corporate\CorporateTaxRules;
 use App\Service\Tax\Vat\VatBooks;
 use Brick\Math\BigDecimal;
 use Brick\Math\BigRational;
@@ -82,6 +85,8 @@ final class BuildAccountingRules
     /** @var list<array{account: string, label: string, credit: Money}> */
     private array $openingDebts = [];
     private ?\DateTimeImmutable $openStart = null;
+    /** @var list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}> the closed exercises, start and end */
+    private array $closed = [];
     private ?\DateTimeImmutable $openEnd = null;
     /** @var array<array-key, array{kind: ThirdPartyKind, country: string, collective: string}> */
     private array $thirdParties = [];
@@ -195,6 +200,8 @@ final class BuildAccountingRules
             if (!$exercise['closed']) {
                 $this->openStart = $exercise['start'];
                 $this->openEnd = $exercise['end'];
+            } else {
+                $this->closed[] = [$exercise['start'], $exercise['end']];
             }
         }
         $rehearsal = new BuildRehearsal($chunk, $index->accounts);
@@ -248,6 +255,7 @@ final class BuildAccountingRules
             $result = $result->plus($line->optionalMoney('credit') ?? Money::zero())->minus($line->optionalMoney('debit') ?? Money::zero());
         }
         $this->result = $result;
+        $this->previousTax($chunk);
 
         $derived = [];
         $add = static function (string $account, string $label, Money $balance, ?string $thirdParty = null, ?\DateTimeImmutable $due = null) use (&$derived): void {
@@ -818,6 +826,36 @@ final class BuildAccountingRules
     }
 
     /** An amount of the preview (BuildPreview::$amounts), for the chunk under validation only. */
+    /**
+     * The corporate tax of N-1 on its `taxable_result` (CorporateTaxCalculator, the SMEs' rate - the build's companies
+     * hold their capital), the reference of N's instalments (step 10.8b); none without a taxable result.
+     */
+    private function previousTax(OpeningChunk $chunk): void
+    {
+        $taxable = $chunk->previousExercise->optionalMoney('taxable_result');
+        if (null === $taxable || null === $this->openStart) {
+            return;
+        }
+        $end = $this->openStart->modify('-1 day');
+        $start = $this->openStart->modify('-1 year');
+        foreach ($this->closed as [$closedStart, $closedEnd]) {
+            $start = $closedEnd == $end ? $closedStart : $start;
+        }
+        $turnover = Money::zero();
+        foreach ($chunk->previousExercise->records('income_statement') as $line) {
+            if (str_starts_with($line->text('account'), '70')) {
+                $turnover = $turnover->plus($line->optionalMoney('credit') ?? Money::zero())->minus($line->optionalMoney('debit') ?? Money::zero());
+            }
+        }
+        try {
+            $rules = CorporateTaxRules::of(($this->references->regulatoryAt)($end));
+        } catch (MissingRegulatoryValue) {
+            return;
+        }
+        $tax = CorporateTaxCalculator::compute($rules, CorporateTaxRounding::euros($taxable->cents), CorporateTaxCalculator::months($start, $end), CorporateTaxRounding::euros($turnover->cents), true);
+        $this->amount('previous_exercise.taxable_result', 'corporate_tax', Money::cents($tax->tax * 100), null, null);
+    }
+
     private function amount(string $path, string $name, Money $amount, ?string $rate, ?string $account): void
     {
         if ($this->current) {

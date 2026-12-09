@@ -41,6 +41,7 @@ use App\Service\Payroll\Settings\PayrollBodySheet;
 use App\Service\Payroll\Settings\PayrollEstablishmentRules;
 use App\Service\Payroll\Settings\PayrollEstablishmentSheet;
 use App\Service\Shared\Money;
+use App\Service\Tax\Corporate\CorporateTaxReturns;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -58,7 +59,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * entry of the à-nouveaux, into the brouillard - validated with its month at assembly (§ 17.5.2, step 10.8) -: the
  * lines given, the derived accounts (an open invoice on its third party with its due date) and the balancing line.
  *
- * The income statement of N-1 is not posted: its result is in the opening balance (120 or 129).
+ * The income statement of N-1 is not posted: its result is in the opening balance (120 or 129). Its corporate tax, which
+ * the validator computes on `taxable_result`, is typed as the reference of N's instalments (CorporateTaxReturns).
  */
 final readonly class DossierBuildOpening
 {
@@ -78,6 +80,7 @@ final readonly class DossierBuildOpening
         private SubscriptionSheet $subscriptionSheet,
         private ExerciseRepository $exercises,
         private Ledger $ledger,
+        private CorporateTaxReturns $corporateTax,
     ) {
     }
 
@@ -93,6 +96,23 @@ final readonly class DossierBuildOpening
         $this->stock($template, $chunk, $start, $by);
         $this->subscriptions($template, $chunk, $by);
         $this->balance($template, $chunk, $preview, $start, $by);
+        $this->referenceTax($template, $preview, $by);
+    }
+
+    /** The corporate tax of N-1 the validator computed, typed as the reference of N's instalments (as corporate_tax.yaml types Vasseur's). */
+    private function referenceTax(Dossier $template, BuildPreview $preview, User $by): void
+    {
+        $tax = $preview->amountsAt('previous_exercise.taxable_result', 'corporate_tax')[0]['amount'] ?? null;
+        $exercise = $this->exercises->findAt($template, $template->getDossierDate());
+        if (null === $tax || null === $exercise) {
+            return;
+        }
+        $bench = $this->corporateTax->workbench($template, $exercise, true) ?? throw DossierBuildInstallFailed::door('L’impôt de référence', ['l’exercice n’a pas d’états financiers.']);
+        $errors = $this->corporateTax->save($template, $bench, [], [], ['reference_tax' => (string) intdiv($tax->cents, 100), 'sme_capital' => '1'], $by);
+        if ([] !== $errors) {
+            throw DossierBuildInstallFailed::door('L’impôt de référence', array_values($errors));
+        }
+        $this->entityManager->flush();
     }
 
     private function payroll(Dossier $template, OpeningChunk $chunk, User $by): void
