@@ -54,4 +54,10 @@ final readonly class McpLinks
     {
         return $this->urls->generate('app_mission', ['id' => $mission->getId()], UrlGeneratorInterface::ABSOLUTE_URL);
     }
+
+    /** Mission › Corrigé, where the teacher reviews a key Peyra played from Claude's gestures. */
+    public function reviewTab(Mission $mission): string
+    {
+        return $this->urls->generate('app_mission_answer_key', ['id' => $mission->getId()], UrlGeneratorInterface::ABSOLUTE_URL);
+    }
 }

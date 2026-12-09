@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace App\Service\Mission\AnswerKey;
 
+use App\Entity\Document\Document;
 use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
 use App\Enum\Dossier\DistributionCopyState;
+use App\Repository\Document\DocumentRepository;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Service\Accounting\Closing\ClosingRefused;
+use App\Service\Document\Documents;
 use App\Service\Dossier\Build\Format\BuildDocumentReader;
 use App\Service\Dossier\Build\Format\Chunk\BuildMission;
 use App\Service\Dossier\Distribution\Distributions;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\DossierDates;
+use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Mission\MissionRefused;
+use App\Service\Shared\Storage\DossierFiles;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -25,7 +30,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * date, its `setup` played (MissionBuilder) - so a student's dossier must start from the same state. At the gift, the
  * distribution's ready dossiers are carried to the mission's date by « Avancer la date des dossiers »
  * (Distributions::moveDate(), the screen's door, its history written), then the setup is played in each through the
- * doors of the screens (AnswerGestures::playBuilt()), as the demonstration's payroll missions do. The automatic check
+ * doors of the screens (AnswerGestures::playBuilt()), as the demonstration's payroll missions do; a dossier copied
+ * before the mission's pièces were generated (`mission_create`, step 10.16b) receives them first (carry()). The automatic check
  * of a construction rehearses the same on the template (rehearse()).
  *
  * A mission written at the screen has no document: nothing is played. Beside AnswerKeys because it plays a mission's
@@ -40,6 +46,10 @@ final readonly class MissionSetups
         private DossierDates $dates,
         private DossierContext $context,
         private AnswerGestures $gestures,
+        private DocumentRepository $documents,
+        private Documents $documentDoor,
+        private DossierFiles $files,
+        private EInvoicePlatform $platform,
     ) {
     }
 
@@ -79,13 +89,22 @@ final readonly class MissionSetups
             return;
         }
         $this->distributions->moveDate($distribution, $written->sheet->date('date'), $actor, $now, static fn (): bool => true);
-        if ([] === $written->setup) {
-            return;
-        }
+        $template = $mission->getTemplate();
+        // Read in the template's context, their third parties and files with them: a dossier's context reads none of them.
+        $pieces = null === $template ? [] : $this->context->within($template, fn (): array => array_map(
+            fn (Document $piece): array => ['piece' => $piece, 'signature' => self::signature($piece), 'bytes' => $this->files->read((int) $template->getId(), $piece->getFileKey())],
+            array_values(array_filter(array_map(fn (int $id): ?Document => $this->documents->findOneInDossier($template, $id), $mission->getBuiltPieces()))),
+        ));
         $taskKeys = $mission->getBuilt()['taskKeys'] ?? [];
         foreach ($this->copies->findByDistribution($distribution) as $copy) {
             $dossier = $copy->getDossier();
             if (null === $dossier || DistributionCopyState::Ready !== $copy->getState()) {
+                continue;
+            }
+            if (null !== $template && [] !== $pieces) {
+                $this->context->within($dossier, fn () => $this->carry($pieces, $dossier, $actor, $now));
+            }
+            if ([] === $written->setup) {
                 continue;
             }
             try {
@@ -96,6 +115,50 @@ final readonly class MissionSetups
             }
         }
         $this->entityManager->flush();
+    }
+
+    /**
+     * The pièces the mission generated in its template (`mission_create`, step 10.16b), sent to a dossier copied before
+     * they were - one copied after holds them, arriving on their date: each pièce the dossier does not hold yet, as
+     * « Envoyer une pièce » sends it (Documents::sentCopy()), a doublon's second arrival marked as such. Read in the
+     * dossier's context; flushes.
+     *
+     * @param list<array{piece: Document, signature: string, bytes: string}> $pieces the template's, first arrivals
+     *                                                                           before their doublons
+     */
+    private function carry(array $pieces, Dossier $dossier, User $actor, \DateTimeImmutable $now): void
+    {
+        $held = [];
+        foreach ($this->documents->findAllInDossier($dossier) as $one) {
+            $held[self::signature($one)][] = $one;
+        }
+        $carried = [];
+        $written = [];
+        try {
+            foreach ($pieces as ['piece' => $piece, 'signature' => $signature, 'bytes' => $bytes]) {
+                $same = isset($held[$signature]) ? array_shift($held[$signature]) : null;
+                if (null === $same) {
+                    $same = $this->documentDoor->sentCopy($piece, $bytes, $dossier, $actor);
+                    $written[] = $same->getFileKey();
+                    $first = $piece->getDuplicateOf();
+                    if (null !== $first && isset($carried[(int) $first->getId()])) {
+                        $same->markDuplicateOf($carried[(int) $first->getId()]);
+                    }
+                }
+                $carried[(int) $piece->getId()] = $same;
+            }
+            $this->entityManager->flush();
+            $this->platform->receiveDue($dossier, $now); // a Factur-X arrives through the platform (step 6.3f)
+        } catch (\Throwable $exception) {
+            $this->files->deleteKeys((int) $dossier->getId(), $written);
+            throw $exception;
+        }
+    }
+
+    /** What tells a pièce from another, a doublon's two arrivals alike: its nature, number, third party and total. */
+    private static function signature(Document $one): string
+    {
+        return implode('|', [$one->getType()->value, $one->getNumber() ?? $one->getFileName(), $one->getThirdParty()?->getCode() ?? '', $one->getTotalIncludingTax()?->cents]);
     }
 
     /**

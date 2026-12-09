@@ -234,6 +234,7 @@ final class MissionController extends AbstractController
             'given' => $given,
             'handed' => $this->handed($given, $copies, $progresses),
             'answer_key_recorded' => $answerKeys->isRecorded($mission),
+            'answer_key_refusal' => $answerKeys->giftRefusal($mission),
             'distribution_options' => array_map(static fn (Distribution $one): array => ['value' => (string) $one->getId(), 'label' => $one->getTitle().' · '.$one->getSchoolClass()->getName()], $open),
             'form' => $form,
             'errors' => $errors,

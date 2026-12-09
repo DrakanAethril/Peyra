@@ -27,7 +27,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
  * tolérances) »): « Jouer la mission en mode corrigé » - the teacher's copy of the template -, then
  * « Enregistrer comme corrigé » reads it; the recorded entries and pièces are shown with the
  * tolerances, saved by F10 (equivalent accounts, date window, optional lines). The mission's author
- * alone (MissionVoter): a 404 for anybody else, students included - the answer key never leaves.
+ * alone (MissionVoter): a 404 for anybody else, students included - the answer key never leaves. An answer key Peyra
+ * played from Claude's gestures (step 10.16b) says so, and waits for « J'ai relu le corrigé ».
  */
 #[Route('/teacher/library/missions/{id}/answer-key', requirements: ['id' => '\d+'])]
 final class MissionAnswerKeyController extends AbstractController
@@ -123,6 +124,25 @@ final class MissionAnswerKeyController extends AbstractController
             $answerKey = $doors->record($mission, $me, $clock->now());
             $count = \count($answerKey->getEntries());
             $this->addFlash('status', \sprintf('Corrigé enregistré : %d écriture%s attendue%s.', $count, $count > 1 ? 's' : '', $count > 1 ? 's' : ''));
+        } catch (MissionRefused $refused) {
+            $this->addFlash('status', $refused->getMessage());
+        }
+
+        return $this->redirectToRoute('app_mission_answer_key', ['id' => $id], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * « J'ai relu le corrigé » (conception § 17.13.2, step 10.16b): the author read again the answer key Peyra recorded
+     * from Claude's gestures; the mission may then be given.
+     */
+    #[Route('/review', name: 'app_mission_answer_key_review', methods: ['POST'])]
+    public function review(int $id, Request $request, MissionRepository $missions, AnswerKeys $doors, ClockInterface $clock, #[CurrentUser] User $me): Response
+    {
+        $mission = $this->mission($id, $missions);
+        $this->refuseBadToken($mission, $request);
+        try {
+            $doors->review($mission, $me, $clock->now());
+            $this->addFlash('status', 'Corrigé relu : la mission peut être donnée.');
         } catch (MissionRefused $refused) {
             $this->addFlash('status', $refused->getMessage());
         }

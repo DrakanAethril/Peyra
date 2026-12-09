@@ -113,6 +113,18 @@ class MissionAnswerKey
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?User $recordedBy = null;
 
+    /**
+     * « J'ai relu le corrigé » (conception § 17.13.2, step 10.16b): an answer key recorded by Peyra from Claude's gestures
+     * waits for its author's review before the mission is given; one the teacher recorded at the screen is reviewed by
+     * that very gesture. Recording again from gestures clears it.
+     */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $reviewedAt = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?User $reviewedBy = null;
+
     /** @var list<list<string>> */
     #[ORM\Column(type: Types::JSON)]
     private array $equivalentAccounts = [];
@@ -252,7 +264,7 @@ class MissionAnswerKey
      * @param Facts                 $einvoicing
      * @param list<EmployeeFact>    $payroll
      */
-    public function record(array $entries, array $pieces, array $queries, array $einvoicing, array $payroll, User $by, \DateTimeImmutable $at): void
+    public function record(array $entries, array $pieces, array $queries, array $einvoicing, array $payroll, User $by, \DateTimeImmutable $at, bool $reviewed = true): void
     {
         $this->entries = $entries;
         $this->pieces = $pieces;
@@ -261,6 +273,30 @@ class MissionAnswerKey
         $this->payroll = $payroll;
         $this->recordedBy = $by;
         $this->recordedAt = $at;
+        $this->reviewedAt = $reviewed ? $at : null;
+        $this->reviewedBy = $reviewed ? $by : null;
+    }
+
+    public function review(User $by, \DateTimeImmutable $at): void
+    {
+        $this->reviewedBy = $by;
+        $this->reviewedAt = $at;
+    }
+
+    /** Recorded by Peyra from Claude's gestures and not yet read again by its author. */
+    public function awaitsReview(): bool
+    {
+        return null !== $this->recordedAt && null === $this->reviewedAt;
+    }
+
+    public function getReviewedAt(): ?\DateTimeImmutable
+    {
+        return $this->reviewedAt;
+    }
+
+    public function getReviewedBy(): ?User
+    {
+        return $this->reviewedBy;
     }
 
     /**

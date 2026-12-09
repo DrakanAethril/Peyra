@@ -94,8 +94,8 @@ final class McpServerTest extends WebTestCase
     public function testTheListOfToolsAndThePrompt(): void
     {
         $tools = $this->rpc('tools/list')->list('result.tools');
-        self::assertSame(['class_activity', 'class_get', 'class_list', 'class_progress', 'distribution_create', 'dossier_add', 'dossier_create', 'dossier_finish', 'dossier_get', 'dossier_publish', 'dossier_rewind', 'dossier_validate', 'format_guide', 'mission_assign', 'mission_get', 'mission_list', 'reference_get', 'template_list', 'whoami'], array_map(static fn (JsonTree $tool): string => $tool->string('name'), $tools));
-        $writing = ['distribution_create', 'dossier_add', 'dossier_create', 'dossier_finish', 'dossier_publish', 'dossier_rewind', 'mission_assign'];
+        self::assertSame(['class_activity', 'class_get', 'class_list', 'class_progress', 'distribution_create', 'dossier_add', 'dossier_create', 'dossier_finish', 'dossier_get', 'dossier_publish', 'dossier_rewind', 'dossier_validate', 'format_guide', 'mission_assign', 'mission_create', 'mission_get', 'mission_list', 'mission_update', 'reference_get', 'template_list', 'whoami'], array_map(static fn (JsonTree $tool): string => $tool->string('name'), $tools));
+        $writing = ['distribution_create', 'dossier_add', 'dossier_create', 'dossier_finish', 'dossier_publish', 'dossier_rewind', 'mission_assign', 'mission_create', 'mission_update'];
         foreach ($tools as $tool) {
             self::assertSame('object', $tool->string('inputSchema.type'));
             // A writing tool is marked so: claude.ai asks the teacher before calling it (conception § 17.7.6).
@@ -112,12 +112,13 @@ final class McpServerTest extends WebTestCase
     }
 
     /**
-     * Every tool the instructions and the prompt name is served - but `mission_create`, which comes with step 10.16b and
-     * is named here with its step: this list fails as soon as it exists, to be emptied then.
+     * Every tool the instructions and the prompt name is served - but those a later step builds, named here with their
+     * step: this list fails as soon as one exists, to be emptied then.
      */
     public function testEveryToolTheInstructionsNameExists(): void
     {
-        $pending = ['mission_create' => '10.16b'];
+        /** @var array<string, string> $pending */
+        $pending = [];
         $served = array_map(static fn (JsonTree $tool): string => $tool->string('name'), $this->rpc('tools/list')->list('result.tools'));
         $texts = $this->rpc('initialize')->string('result.instructions')."\n".$this->rpc('prompts/get', ['name' => 'creer_dossier'])->string('result.messages.0.content.text');
         preg_match_all('/`((?:dossier|template|reference|format|class|distribution|mission)_[a-z_]+|whoami)`/', $texts, $named);

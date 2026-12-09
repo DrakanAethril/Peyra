@@ -69,7 +69,7 @@ final class McpMissionToolsTest extends WebTestCase
             $states[$row->int('missionId')] = $row->string('answerKey');
         }
         ksort($states);
-        self::assertSame([$recorded => 'recorded', $draft => 'none'], $states);
+        self::assertSame([$recorded => 'reviewed', $draft => 'none'], $states);
         $mission = $this->tool('mission_get', ['missionId' => $recorded]);
         self::assertSame('Mars', $mission->string('mission.title'));
         self::assertSame(1, $mission->int('answerKey.entries'));

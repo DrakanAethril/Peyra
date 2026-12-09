@@ -11,8 +11,6 @@ use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Dossier\BuildChunkKind;
-use App\Enum\Dossier\BuildGestureKind;
-use App\Enum\Dossier\BuildRefusalCode;
 use App\Enum\Dossier\DossierBuildState;
 use App\Enum\Dossier\RestorePointOrigin;
 use App\Repository\Dossier\DossierBuildChunkRepository;
@@ -44,9 +42,8 @@ use App\Service\Dossier\Library\TemplateDuplicator;
 use App\Service\Dossier\Library\TemplateFactory;
 use App\Service\Dossier\Library\TemplateStart;
 use App\Service\Dossier\Restore\RestorePoints;
+use App\Service\Mission\AnswerKey\BuiltMissions;
 use App\Service\Mission\MissionEraser;
-use App\Service\SqlLab\SqlDatabaseFile;
-use App\Service\SqlLab\SqlQueryFailed;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -89,7 +86,6 @@ final readonly class DossierBuilds
         private DossierBuildChunkRepository $chunks,
         private DossierBuildHistory $history,
         private DossierContext $context,
-        private SqlDatabaseFile $databases,
         private DossierBuildRewind $rewind,
         private RestorePointRepository $restorePoints,
         private RestorePoints $points,
@@ -99,6 +95,8 @@ final readonly class DossierBuilds
         private EmployeeRepository $employees,
         private TemplateDuplicator $duplicator,
         private BuildBaseReader $bases,
+        private BuildMissionQueries $queries,
+        private BuiltMissions $builtMissions,
     ) {
     }
 
@@ -226,7 +224,7 @@ final readonly class DossierBuilds
         $read = $validation->document ?? throw new \LogicException('An accepted chunk is read.');
         $preview = $validation->preview ?? throw new \LogicException('An accepted chunk is previewed.');
         if ($read->chunk instanceof MissionsChunk) {
-            $refused = $this->unrunnable($build, $read->chunk, BuildRefusal::label($document));
+            $refused = $this->queries->unrunnable($build->getTemplate(), $read->chunk, BuildRefusal::label($document));
             if (null !== $refused) {
                 return $this->noted($build, $refused, $connectionId, $now);
             }
@@ -268,7 +266,7 @@ final readonly class DossierBuilds
         $read = $validation->document ?? throw new \LogicException('An accepted chunk is read.');
         $preview = $validation->preview ?? throw new \LogicException('An accepted chunk is previewed.');
         if (null !== $build && $read->chunk instanceof MissionsChunk) {
-            $refused = $this->unrunnable($build, $read->chunk, BuildRefusal::label($document));
+            $refused = $this->queries->unrunnable($build->getTemplate(), $read->chunk, BuildRefusal::label($document));
             if (null !== $refused) {
                 return $refused;
             }
@@ -367,11 +365,12 @@ final readonly class DossierBuilds
 
     /**
      * « Publier » (conception § 17.5.7): a green check and both answers of the teacher's attestation; the template becomes
-     * an ordinary one, its step points deleted (the trail says so). The same door for the screen and the connector.
+     * an ordinary one, its step points deleted (the trail says so). The same door for the screen and the connector. The
+     * attestation reads « ses corrigés » too: the answer keys its missions recorded wait for no other review (step 10.16b).
      *
      * @throws DossierBuildRefused naming what is missing
      */
-    public function publish(User $author, DossierBuild $build, bool $reviewed, bool $noRealData, ?int $connectionId): void
+    public function publish(User $author, DossierBuild $build, bool $reviewed, bool $noRealData, ?int $connectionId, \DateTimeImmutable $now): void
     {
         $this->expectAuthor($author, $build);
         $missing = [];
@@ -393,6 +392,9 @@ final readonly class DossierBuilds
             $chunk->forgetStepPoint();
         }
         $build->publish();
+        foreach ($this->chunks->findByBuild($build) as $chunk) {
+            $this->builtMissions->reviewPublished($chunk->getMissions(), $author, $now);
+        }
         $this->auditTrail->inDossier($template, AuditAction::BuildPublished, $author, \sprintf(
             'Construction publiée %s, attestation de l’enseignant : « %s », « %s » ; %d %s supprimés',
             self::via($connectionId),
@@ -482,41 +484,6 @@ final readonly class DossierBuilds
     private static function via(?int $connectionId): string
     {
         return null === $connectionId ? 'à l’écran' : 'via Claude, connexion n° '.$connectionId;
-    }
-
-    /** The first query of the missions' answer keys the template's pedagogical base does not run, refused; else null. */
-    private function unrunnable(DossierBuild $build, MissionsChunk $chunk, string $label): ?BuildRefusal
-    {
-        $queries = [];
-        foreach ($chunk->missions as $i => $mission) {
-            foreach (['setup' => $mission->setup, 'answer' => $mission->answer] as $part => $gestures) {
-                foreach ($gestures as $j => $gesture) {
-                    if (BuildGestureKind::Queries === $gesture->kind) {
-                        foreach ($gesture->data->table('queries') as $task => $sql) {
-                            $queries[\sprintf('missions[%d].%s[%d].queries.%s', $i, $part, $j, $task)] = \is_string($sql) ? $sql : '';
-                        }
-                    }
-                }
-            }
-        }
-        if ([] === $queries) {
-            return null;
-        }
-        $template = $build->getTemplate();
-        $path = $this->context->within($template, fn (): string => $this->databases->write($template));
-        try {
-            foreach ($queries as $at => $sql) {
-                try {
-                    SqlDatabaseFile::run($path, $sql);
-                } catch (SqlQueryFailed $failed) {
-                    return new BuildRefusal($label, $at, BuildRefusalCode::MissionQuery, 'La requête ne s’exécute pas sur la base pédagogique du modèle : '.$failed->getMessage(), 'Écris la requête sur les tables de la base pédagogique (compte, journal, tiers, ecriture, ligne_ecriture, facture…), essaie-la dans l’outil SQL du modèle, puis renvoie le morceau entier.');
-                }
-            }
-        } finally {
-            @unlink($path);
-        }
-
-        return null;
     }
 
     /** « Morceau n° 1 (Société) reçu via Claude, connexion n° 12 ». */

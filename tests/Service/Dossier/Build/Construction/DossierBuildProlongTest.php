@@ -148,7 +148,7 @@ final class DossierBuildProlongTest extends KernelTestCase
         $this->builds()->finish($this->teacher(), $this->build($build), 12, new \DateTimeImmutable(self::AT));
         $this->advance($build);
         self::getContainer()->get(DossierBuildChecking::class)->run((int) $build->getId(), new \DateTimeImmutable(self::AT));
-        $this->builds()->publish($this->teacher(), $this->build($build), true, true, 12);
+        $this->builds()->publish($this->teacher(), $this->build($build), true, true, 12, new \DateTimeImmutable(self::AT));
 
         return $this->template($build);
     }

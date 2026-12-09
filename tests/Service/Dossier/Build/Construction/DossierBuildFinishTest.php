@@ -87,13 +87,13 @@ final class DossierBuildFinishTest extends KernelTestCase
         self::assertSame('Boulangerie Lumen SARL', $recap->company);
         self::assertContains('S001 Marc Fournil', $recap->employees);
         try {
-            $this->builds()->publish($this->teacher(), $this->build($build), true, false, 12);
+            $this->builds()->publish($this->teacher(), $this->build($build), true, false, 12, new \DateTimeImmutable(self::AT));
             self::fail('Publier sans la seconde attestation est refusé.');
         } catch (DossierBuildRefused $refused) {
             self::assertStringContainsString(BuildPublication::NO_REAL_DATA, $refused->getMessage());
         }
 
-        $this->builds()->publish($this->teacher(), $this->build($build), true, true, 12);
+        $this->builds()->publish($this->teacher(), $this->build($build), true, true, 12, new \DateTimeImmutable(self::AT));
         self::assertSame(DossierBuildState::Published, $this->build($build)->getState());
         $template = $this->template($build);
         self::assertNull($template->getBuildState(), 'Le modèle publié est un modèle ordinaire.');
@@ -135,7 +135,7 @@ final class DossierBuildFinishTest extends KernelTestCase
         self::assertSame('', $lines[DossierBuildCheck::BANK] ?? null);
 
         try {
-            $this->builds()->publish($this->teacher(), $this->build($build), true, true, null);
+            $this->builds()->publish($this->teacher(), $this->build($build), true, true, null, new \DateTimeImmutable(self::AT));
             self::fail('Un contrôle rouge ne se publie pas.');
         } catch (DossierBuildRefused $refused) {
             self::assertStringContainsString('un contrôle vert (la construction est « À corriger »)', $refused->getMessage());

@@ -7,6 +7,7 @@ namespace App\Repository\Mission;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
+use App\Enum\Mission\BuiltMissionPlay;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -33,5 +34,17 @@ final class MissionRepository extends ServiceEntityRepository
     public function findByTemplate(Dossier $template): array
     {
         return $this->findBy(['template' => $template], ['createdAt' => 'DESC', 'id' => 'DESC']);
+    }
+
+    /** @return list<int> the missions whose answer key waits to be played from Claude's gestures, the oldest first */
+    public function findWaitingPlayIds(): array
+    {
+        /** @var list<int|string> $ids */
+        $ids = $this->createQueryBuilder('m')->select('m.id')
+            ->andWhere('m.builtPlay = :waiting')->setParameter('waiting', BuiltMissionPlay::Waiting)
+            ->orderBy('m.id', 'ASC')
+            ->getQuery()->getSingleColumnResult();
+
+        return array_map(intval(...), $ids);
     }
 }

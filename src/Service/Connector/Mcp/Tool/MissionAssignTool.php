@@ -22,7 +22,7 @@ use App\Service\Mission\MissionRefused;
  * `mission_assign` (conception § 17.13.2, step 10.16a): « Donner la mission » to one of the teacher's distributions,
  * through the screen's own door (MissionAssignments::give()) - a built mission carries the dossiers to its date and plays
  * its `setup` there first. With `dryRun`, the récapitulatif and nothing written. Only a mission whose answer key is
- * recorded is given this way (§ 17.13.2: « Une mission ne se donne qu'avec un corrigé relu »). Counted in the class
+ * recorded and reviewed is given this way (§ 17.13.2: « Une mission ne se donne qu'avec un corrigé relu »). Counted in the class
  * quota.
  */
 final readonly class MissionAssignTool implements McpTool
@@ -49,7 +49,7 @@ final readonly class MissionAssignTool implements McpTool
 
     public function description(): string
     {
-        return 'Donne une mission de l’enseignant (`missionId`, `mission_list`) à une de ses distributions du même modèle (`distributionId`, `class_list`) : ses réglages valent dès lors pour les dossiers de la distribution, qui la remplace comme mission courante. `dueAt` : l’échéance, « AAAA-MM-JJ » (à 18:00) ou « AAAA-MM-JJTHH:MM » ; une mission construite propose la sienne (`due_days`). Une mission construite avance les dossiers à sa date et y joue sa mise en place (`setup`) : elle se donne quand toutes les copies de la distribution sont prêtes. Seule une mission dont le corrigé est enregistré se donne ainsi. Appelle d’abord `dryRun: true` : montre le récapitulatif (`sentence`) à l’enseignant et attends son accord explicite. Compté dans le quota des écritures sur les classes.';
+        return 'Donne une mission de l’enseignant (`missionId`, `mission_list`) à une de ses distributions du même modèle (`distributionId`, `class_list`) : ses réglages valent dès lors pour les dossiers de la distribution, qui la remplace comme mission courante. `dueAt` : l’échéance, « AAAA-MM-JJ » (à 18:00) ou « AAAA-MM-JJTHH:MM » ; une mission construite propose la sienne (`due_days`). Une mission construite avance les dossiers à sa date et y joue sa mise en place (`setup`) : elle se donne quand toutes les copies de la distribution sont prêtes. Seule une mission dont le corrigé est enregistré et relu se donne ainsi : un corrigé joué par Peyra depuis les gestes de `mission_create` se relit dans Peyra (« J’ai relu le corrigé ») ; donne le lien à l’enseignant. Appelle d’abord `dryRun: true` : montre le récapitulatif (`sentence`) à l’enseignant et attends son accord explicite. Compté dans le quota des écritures sur les classes.';
     }
 
     public function inputSchema(): array
@@ -76,8 +76,9 @@ final readonly class MissionAssignTool implements McpTool
         $mission = $this->missions->mission($call->requiredId('missionId'));
         $distribution = $this->classes->distribution($call->requiredId('distributionId'));
         $dueAt = $this->dueAt($call) ?? $this->missions->proposedDue($mission, $call->now) ?? throw new McpToolException('L’argument « dueAt » est obligatoire : l’échéance, « AAAA-MM-JJ » ou « AAAA-MM-JJTHH:MM ».');
-        if (!$this->answerKeys->isRecorded($mission)) {
-            throw McpToolException::withData('Le corrigé de cette mission n’est pas enregistré : elle ne se donne pas par le connecteur. L’enseignant le joue et l’enregistre dans Peyra (onglet Corrigé de la mission).', ['refused' => ['code' => 'mission.answer_key', 'message' => 'Corrigé non enregistré.'], 'link' => $this->links->mission($mission), 'written' => 'rien']);
+        $unready = $this->answerKeys->giftRefusal($mission) ?? ($this->answerKeys->isRecorded($mission) ? null : 'Le corrigé de cette mission n’est pas enregistré : elle ne se donne pas par le connecteur. L’enseignant le joue et l’enregistre dans Peyra (onglet Corrigé de la mission).');
+        if (null !== $unready) {
+            throw McpToolException::withData($unready, ['refused' => ['code' => $this->answerKeys->awaitsReview($mission) ? 'mission.review' : 'mission.answer_key', 'message' => $unready], 'link' => $this->links->reviewTab($mission), 'written' => 'rien']);
         }
         if ($call->arguments->bool('dryRun')) {
             $faults = $this->assignments->refusals($mission, $distribution, $dueAt, $call->now);

@@ -12,6 +12,7 @@ use App\Enum\Audit\AuditAction;
 use App\Repository\Exam\ExamSessionRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Service\Audit\AuditTrail;
+use App\Service\Mission\AnswerKey\AnswerKeyStatus;
 use App\Service\Mission\AnswerKey\MissionSetups;
 use App\Service\Mission\Correction\MissionStarts;
 use Doctrine\DBAL\Connection;
@@ -25,7 +26,8 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * A mission written in `peyra-dossier/1` (step 10.16a) first carries the distribution's dossiers to its date and plays
  * its `setup` in each (MissionSetups), in one transaction with the gift: its answer key starts from that state, so do
- * the students. Refused while a dossier of the distribution is still being copied.
+ * the students. Refused while a dossier of the distribution is still being copied, and - for a mission created through
+ * the connector, or built by a construction not yet published - until its answer key is played and reviewed (step 10.16b).
  */
 final readonly class MissionAssignments
 {
@@ -37,12 +39,13 @@ final readonly class MissionAssignments
         private MissionStarts $starts,
         private ExamSessionRepository $exams,
         private MissionSetups $setups,
+        private AnswerKeyStatus $keyStatus,
         private Connection $connection,
     ) {
     }
 
     /**
-     * What stops the gift, by field (`distribution`, `dueAt`); empty when it may be made. The connector's récapitulatif
+     * What stops the gift, by field (`distribution`, `dueAt`, `review`); empty when it may be made. The connector's récapitulatif
      * reads it too.
      *
      * @return array<string, string>
@@ -61,6 +64,11 @@ final readonly class MissionAssignments
             $errors['distribution'] = 'La mission est déjà donnée à cette distribution.';
         } elseif (null !== $refusal = $this->setups->refusal($mission, $distribution)) {
             $errors['distribution'] = $refusal;
+        }
+        // An answer key Claude's gestures recorded is given once its author read it again (step 10.16b).
+        $review = $this->keyStatus->giftRefusal($mission);
+        if (null !== $review) {
+            $errors['review'] = $review;
         }
         if (null === $dueAt) {
             $errors['dueAt'] = 'Indiquez la date de rendu.';
