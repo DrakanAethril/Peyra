@@ -257,6 +257,23 @@ final readonly class Documents
     }
 
     /**
+     * A pièce the generator made in a template for a mission Claude wrote, taken back when `mission_update` replaces that
+     * mission before it was ever given (BuiltMissions, step 10.16b): only a generated pièce nobody processed. Its
+     * e-invoice goes with it (cascade); its file is the caller's to delete once the removal is written - the key is
+     * answered. The caller flushes.
+     */
+    public function withdrawGenerated(Document $piece, User $actor, string $why): string
+    {
+        if (null === $piece->getGeneration() || !$piece->getState()->isOpen()) {
+            throw new \LogicException(\sprintf('Pièce n° %d : seule une pièce générée et encore à traiter se retire.', $piece->getId() ?? 0));
+        }
+        $this->entityManager->remove($piece);
+        $this->trail->inDossier($piece->getDossier(), AuditAction::DocumentWithdrawn, $actor, \sprintf('Pièce %s retirée : %s', $piece->getNumber() ?? $piece->getFileName(), $why), ['document' => $piece->getId()]);
+
+        return $piece->getFileKey();
+    }
+
+    /**
      * Checks the read data and writes them; false (the reading's errors set) when refused.
      */
     public function saveReading(Document $document, DocumentReading $reading, User $actor): bool

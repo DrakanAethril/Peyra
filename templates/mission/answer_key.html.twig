@@ -11,7 +11,20 @@
 
 {% block mission_page %}
     <div class="px-stack">
-        <twig:Px:Card title="Dossier du corrigé" meta="{{ recorded ? 'Enregistré le ' ~ answer_key.recordedAt|date('d/m/Y à H:i') : 'Pas encore enregistré' }}">
+        {% if mission.builtPlay and mission.builtPlay.value == 'waiting' %}
+            <twig:Px:Alert tone="info" title="Corrigé en cours de jeu">Peyra joue les gestes du corrigé que Claude a écrits, en tâche de fond : cette page montrera le corrigé enregistré dans quelques instants.</twig:Px:Alert>
+        {% elseif mission.builtPlay and mission.builtPlay.value == 'failed' %}
+            <twig:Px:Alert tone="danger" title="Le jeu du corrigé s’est arrêté">{% for line in mission.builtFailure %}{{ line }}{% if not loop.last %} {% endif %}{% endfor %} Rien n’en a été gardé : Claude peut renvoyer la mission corrigée (mission_update).</twig:Px:Alert>
+        {% elseif recorded and answer_key.awaitsReview %}
+            <twig:Px:Card title="Corrigé enregistré par Claude, à relire" meta="Enregistré le {{ answer_key.recordedAt|date('d/m/Y à H:i') }}">
+                <p>Peyra a joué ce corrigé à partir des gestes écrits par Claude. Relisez les écritures et les pièces attendues ci-dessous, ouvrez au besoin le dossier du corrigé, puis confirmez : la mission ne se donne qu’une fois son corrigé relu.</p>
+                <form method="post" action="{{ path('app_mission_answer_key_review', {id: mission.id}) }}" class="px-cluster">
+                    <input type="hidden" name="_token" value="{{ csrf_token('mission-' ~ mission.id) }}">
+                    <twig:Px:Button type="submit" variant="primary" icon="check">J’ai relu le corrigé</twig:Px:Button>
+                </form>
+            </twig:Px:Card>
+        {% endif %}
+        <twig:Px:Card title="Dossier du corrigé" meta="{{ recorded ? 'Enregistré le ' ~ answer_key.recordedAt|date('d/m/Y à H:i') ~ (answer_key.reviewedAt ? ' · relu le ' ~ answer_key.reviewedAt|date('d/m/Y à H:i') : ' · à relire') : 'Pas encore enregistré' }}">
             {% if errors.answerKey is defined %}<twig:Px:Alert tone="danger">{{ errors.answerKey }}</twig:Px:Alert>{% endif %}
             {% if mission.template is null and copy is null %}
                 <p class="px-u-muted">Le dossier modèle de cette mission a été supprimé : il n’y a plus où la jouer.</p>

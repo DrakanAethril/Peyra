@@ -288,6 +288,9 @@ enum AuditAction: string
 
     case DocumentDuplicateWithdrawn = 'document.duplicate_withdrawn';
 
+    /** A pièce generated for a mission Claude wrote, taken back when `mission_update` replaces it (step 10.16b). */
+    case DocumentWithdrawn = 'document.withdrawn';
+
     /** An article created, changed or deleted (step 2.3). */
     case ArticleCreated = 'inventory.article_created';
 
@@ -358,6 +361,7 @@ enum AuditAction: string
 
     /** A mission's answer key recorded from the teacher's copy (step 2.9b). */
     case MissionAnswerKeyRecorded = 'mission.answer_key_recorded';
+    case MissionAnswerKeyReviewed = 'mission.answer_key_reviewed';
 
     /** A task ticked or reopened by the student, a mission handed in (step 2.9b). */
     case MissionTaskDeclared = 'mission.task_declared';
@@ -582,6 +586,7 @@ enum AuditAction: string
             self::DocumentProposalFixed => 'Écriture juste d’une pièce corrigée',
             self::DocumentDuplicateAdded => 'Doublon glissé',
             self::DocumentDuplicateWithdrawn => 'Doublon retiré',
+            self::DocumentWithdrawn => 'Pièce de mission retirée',
             self::ArticleCreated => 'Article créé',
             self::ArticleChanged => 'Article modifié',
             self::ArticleDeleted => 'Article supprimé',
@@ -614,6 +619,7 @@ enum AuditAction: string
             self::MissionChanged => 'Mission modifiée',
             self::MissionGiven => 'Mission donnée',
             self::MissionAnswerKeyRecorded => 'Corrigé de mission enregistré',
+            self::MissionAnswerKeyReviewed => 'Corrigé de mission relu',
             self::MissionTaskDeclared => 'Tâche de mission cochée ou rouverte',
             self::MissionSubmitted => 'Mission rendue',
             self::MissionCommentPosted => 'Commentaire de l’enseignant',

@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Service\Mission\AnswerKey;
 
 use App\Entity\Mission\Mission;
+use App\Enum\Mission\BuiltMissionPlay;
 use App\Repository\Mission\MissionAnswerKeyRepository;
 use App\Service\Shared\Money;
 
 /**
  * A mission's answer key as the connector's `mission_get` reads it (conception § 17.13.1, step 10.16a), for the mission's
- * author alone (the caller asks MissionVoter::EDIT): where it stands (`none`, `in_progress`, `recorded`), and once
- * recorded what the Corrigé tab shows - each pièce with the state it was left in and the entry expected for it, the
+ * author alone (the caller asks MissionVoter::EDIT): where it stands (`playing` or `failed` while Peyra plays the gestures of a
+ * mission `mission_create` wrote, `none`, `in_progress`, `to_review` - recorded by Peyra, waiting for « J'ai relu le
+ * corrigé » -, `reviewed`), and once recorded what the Corrigé tab shows - each pièce with the state it was left in and the entry expected for it, the
  * entries no pièce carries, the tolerances. Amounts as texts of euros. Never a student's dossier.
  */
 final readonly class AnswerKeySummary
@@ -26,6 +28,12 @@ final readonly class AnswerKeySummary
     /** @return array<string, mixed> */
     public function of(Mission $mission): array
     {
+        if (BuiltMissionPlay::Waiting === $mission->getBuiltPlay()) {
+            return ['state' => 'playing', 'stateLabel' => 'Peyra joue le corrigé à partir des gestes (`answer`) ; relis `mission_get` dans un moment'];
+        }
+        if (BuiltMissionPlay::Failed === $mission->getBuiltPlay()) {
+            return ['state' => 'failed', 'stateLabel' => 'Le jeu du corrigé s’est arrêté sur un refus : corrige la mission (`mission_update`)', 'errors' => $mission->getBuiltFailure()];
+        }
         $answerKey = $this->answerKeys->findOneByMission($mission);
         if (null === $answerKey) {
             return ['state' => 'none', 'stateLabel' => 'Pas de corrigé'];
@@ -70,9 +78,10 @@ final readonly class AnswerKeySummary
         }
 
         return [
-            'state' => 'recorded',
-            'stateLabel' => 'Corrigé enregistré',
+            'state' => $answerKey->awaitsReview() ? 'to_review' : 'reviewed',
+            'stateLabel' => $answerKey->awaitsReview() ? 'Corrigé enregistré par Peyra à partir des gestes de Claude, à relire par l’enseignant dans Peyra (« J’ai relu le corrigé ») avant le don' : 'Corrigé enregistré et relu',
             'recordedAt' => $answerKey->getRecordedAt()?->format(\DATE_ATOM),
+            'reviewedAt' => $answerKey->getReviewedAt()?->format(\DATE_ATOM),
             'entries' => \count($entries),
             'pieces' => $pieces,
             'otherEntries' => \array_slice($others, 0, self::ENTRIES),

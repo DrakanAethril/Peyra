@@ -31,7 +31,7 @@ final readonly class MissionListTool implements McpTool
 
     public function description(): string
     {
-        return 'Liste les missions de l’enseignant (`missionId`, titre, modèle) ; `templateId` restreint à celles d’un modèle. Chacune dit l’état de son corrigé (`none` : aucun, `in_progress` : commencé, `recorded` : enregistré), si elle a été construite au format (`built`) et les distributions où elle est donnée. Le détail se lit par `mission_get`.';
+        return 'Liste les missions de l’enseignant (`missionId`, titre, modèle) ; `templateId` restreint à celles d’un modèle. Chacune dit l’état de son corrigé (`playing` : Peyra le joue, `failed` : son jeu a été refusé, `none` : aucun, `in_progress` : commencé, `to_review` : enregistré par Peyra, à relire par l’enseignant, `reviewed` : enregistré et relu), si elle a été construite au format (`built`) et les distributions où elle est donnée. Le détail se lit par `mission_get`.';
     }
 
     public function inputSchema(): array

@@ -30,6 +30,8 @@ use App\Service\Dossier\Build\Construction\DossierBuildRunner;
 use App\Service\Dossier\Build\Construction\DossierBuilds;
 use App\Service\Dossier\Build\Validation\BuildRefusal;
 use App\Service\Dossier\DossierContext;
+use App\Service\Mission\AnswerKey\AnswerKeys;
+use App\Service\Mission\AnswerKey\AnswerKeyStatus;
 use App\Service\Mission\Correction\DossierCorrections;
 use App\Service\Mission\Correction\PayrollCorrections;
 use App\Service\Mission\Correction\SqlCorrections;
@@ -250,6 +252,9 @@ final class DossierBuildMissionsTest extends KernelTestCase
         $distribution = new Distribution($template, $this->teacher, $this->schoolClass, DistributionMode::Individual, $template->getDossierDate(), $at);
         $this->entityManager->persist($distribution);
         $this->entityManager->flush();
+        // A construction not yet published: its missions' answer keys wait for their author's review (step 10.16b).
+        self::assertTrue(self::getContainer()->get(AnswerKeyStatus::class)->awaitsReview($mission));
+        self::getContainer()->get(AnswerKeys::class)->review($mission, $this->teacher, $at);
         $assignment = self::getContainer()->get(MissionAssignments::class)->give($mission, $distribution, $at->modify('+1 week'), $this->teacher, $at);
         $copy = self::getContainer()->get(MissionAnswerKeyRepository::class)->findOneByMission($mission)?->getDossier() ?? throw new \LogicException('The answer key’s copy.');
 

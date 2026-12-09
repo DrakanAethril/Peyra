@@ -88,13 +88,13 @@ final class BuildController extends AbstractController
     }
 
     #[Route('/publish', name: 'app_library_build_publish', methods: ['POST'])]
-    public function publish(#[MapEntity] DossierBuild $build, Request $request, DossierBuilds $builds, BuildProgress $progress, DossierBuildQueue $queue, #[CurrentUser] User $me): Response
+    public function publish(#[MapEntity] DossierBuild $build, Request $request, DossierBuilds $builds, BuildProgress $progress, DossierBuildQueue $queue, ClockInterface $clock, #[CurrentUser] User $me): Response
     {
         $this->guard($build, DossierBuildVoter::CHANGE);
         $this->token($build, $request);
         $attested = array_map(\strval(...), $request->request->all('attest'));
         try {
-            $builds->publish($me, $build, \in_array('reviewed', $attested, true), \in_array('noRealData', $attested, true), null);
+            $builds->publish($me, $build, \in_array('reviewed', $attested, true), \in_array('noRealData', $attested, true), null, $clock->now());
         } catch (DossierBuildRefused $refused) {
             return $this->page($build, $progress, $builds, $queue, $refused->getMessage());
         }

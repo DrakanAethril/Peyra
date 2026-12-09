@@ -85,7 +85,7 @@ final class BuiltMissionGiftTest extends KernelTestCase
         self::assertSame([], $lines[DossierBuildCheck::MISSIONS] ?? null, json_encode($check, \JSON_UNESCAPED_UNICODE | \JSON_PRETTY_PRINT) ?: '');
         self::assertSame(DossierBuildState::ToReview, $this->build($build)->getState(), json_encode($check, \JSON_UNESCAPED_UNICODE | \JSON_PRETTY_PRINT) ?: '');
         self::assertEquals($date, $this->template($build)->getDossierDate());
-        $this->builds()->publish($this->teacher(), $this->build($build), true, true, 12);
+        $this->builds()->publish($this->teacher(), $this->build($build), true, true, 12, new \DateTimeImmutable(self::AT));
 
         // The gift: each dossier at the mission's date, the setup's entry there, the answer key's starting state.
         $distribution = $this->distribute($this->template($build));

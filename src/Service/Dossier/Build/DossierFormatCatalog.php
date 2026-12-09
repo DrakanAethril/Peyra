@@ -550,7 +550,10 @@ final class DossierFormatCatalog
         qui n’est jamais écrit mais joué** (`answer`, des gestes de la partie « Gestes du corrigé »). La même forme sert
         dans un morceau `missions`, à la fin d’une construction, et **hors d’une construction**, pour ajouter une
         mission à un modèle existant (`mission_create` prend un élément de `missions`). Un énoncé ne recopie jamais
-        un montant que Peyra calcule.
+        un montant que Peyra calcule. Hors d’une construction, la mission se vérifie contre le modèle tel qu’il est (sa
+        date, son plan, ses tiers, sa paie, ses emprunts), sa clé est unique parmi les missions au format du modèle, ses
+        refus pointent `mission` (`mission.pieces[0].date`), et le marqueur `vente`, qui lit les `ref` d’une
+        construction, n’y sert pas.
 
         - `missions` (liste, douze au plus) : les missions, chacune de forme `mission`.
         - `mission` (objet) : une mission.
