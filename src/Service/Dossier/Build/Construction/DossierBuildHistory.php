@@ -98,6 +98,12 @@ final readonly class DossierBuildHistory
 
     public function report(DossierBuild $build): PlausibilityReport
     {
+        return DossierPlausibility::report($this->facts($build));
+    }
+
+    /** The figures the plausibility report reads (and `dossier_get` hands out): the chunks' previews, then the ledger's. */
+    public function facts(DossierBuild $build): PlausibilityFacts
+    {
         $pairs = $this->pairs($build);
         $base = $build->getBase();
         if (null !== $base) {
@@ -114,7 +120,7 @@ final readonly class DossierBuildHistory
             $facts = $this->context->within($template, fn (): PlausibilityFacts => $this->withLedger($template, $facts, $months));
         }
 
-        return DossierPlausibility::report($facts);
+        return $facts;
     }
 
     /** @param list<string> $months the months assembled (« 2026-01 ») */

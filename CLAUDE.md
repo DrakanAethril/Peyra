@@ -2192,3 +2192,9 @@ Peyra is **AGPL-3.0-or-later**, copyright Sébastien Tharaud (`LICENSE`, `NOTICE
   visible source-code link working, pointing at <https://github.com/DrakanAethril/Peyra>.
 - Institution Beaupeyrat's names, logos and emblems are excluded from the licence; any file carrying
   them is listed in `NOTICE`. Peyra's own logo (the seal) does not reuse the institution's emblem.
+
+## Claude connector: the MCP server (lot 10, step 10.12)
+
+- `POST /mcp` (`App\Controller\Connector\McpController`), JSON-RPC 2.0, **stateless**: one message per request, no session, no SSE (GET and DELETE answer 405). Its own `mcp` firewall turns the access token into the real `User` (`McpAccessTokenAuthenticator`); no token answers 401 with `WWW-Authenticate: … resource_metadata=…`, and a closed connector or a withdrawn entry rule answers 401 `invalid_token` without revoking the grant.
+- `src/Service/Connector/Mcp/`: `McpServer`, `McpToolRegistry`, tools tagged `peyra.mcp_tool` (`Tool/`), prompts tagged `peyra.mcp_prompt` (`Prompt/`), `McpInstructions`. A tool is thin: same voters and services as the screens, `now` passed in (no clock reading). **Every answer is capped at 30 Ko** (`McpToolResult::LIMIT`); a tool pages or truncates rather than exceeds it. Texts sent to the model are French. No student names cross (a test scans the answers).
+- `format_guide` serves `DossierFormatCatalog` part by part, rendered byte for byte (`CatalogServedTest`).

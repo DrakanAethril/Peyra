@@ -70,12 +70,14 @@ final class BuildOrderRules
         }
     }
 
-    /** The nature this point of the construction waits for; anything else is refused with what Peyra expects. */
-    private static function expected(BuildChunkKind $kind, BuildIndex $index): void
+    /**
+     * What a construction waits for at this point, by nature of chunk: the sentence that says it (what a refusal
+     * « out of order » reads, and what `dossier_get` tells the model). Empty when nothing more is received.
+     *
+     * @return array<string, string>
+     */
+    public static function awaited(BuildIndex $index): array
     {
-        if (null !== $index->base && \in_array($kind, [BuildChunkKind::Company, BuildChunkKind::Opening], true)) {
-            throw new BuildFault(BuildRefusalCode::OutOfOrder, 'chunk', \sprintf('Cette construction prolonge un modèle : sa société et son ouverture sont celles du modèle, à sa date du %s. Un morceau `%s` n’y est pas reçu.', self::day($index->base->date), $kind->value), 'Envoie le morceau `scenario` de la période ajoutée (avec `dossier_date`), puis les mois qui suivent la date du modèle, enfin `missions`.');
-        }
         $allowed = [];
         if (!$index->has(BuildChunkKind::Company)) {
             $allowed[BuildChunkKind::Company->value] = 'le morceau `societe`, qui crée la construction';
@@ -94,6 +96,17 @@ final class BuildOrderRules
         } else {
             $allowed[BuildChunkKind::Missions->value] = 'le morceau `missions` (facultatif), ou dossier_finish';
         }
+
+        return $allowed;
+    }
+
+    /** The nature this point of the construction waits for; anything else is refused with what Peyra expects. */
+    private static function expected(BuildChunkKind $kind, BuildIndex $index): void
+    {
+        if (null !== $index->base && \in_array($kind, [BuildChunkKind::Company, BuildChunkKind::Opening], true)) {
+            throw new BuildFault(BuildRefusalCode::OutOfOrder, 'chunk', \sprintf('Cette construction prolonge un modèle : sa société et son ouverture sont celles du modèle, à sa date du %s. Un morceau `%s` n’y est pas reçu.', self::day($index->base->date), $kind->value), 'Envoie le morceau `scenario` de la période ajoutée (avec `dossier_date`), puis les mois qui suivent la date du modèle, enfin `missions`.');
+        }
+        $allowed = self::awaited($index);
         if (isset($allowed[$kind->value])) {
             return;
         }

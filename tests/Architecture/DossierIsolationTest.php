@@ -49,10 +49,11 @@ final class DossierIsolationTest extends WebTestCase
     private const string DEVELOPMENT = '#^/_(dev|design|error)(/|$)#';
 
     /**
-     * The OAuth protocol of the Claude connector (step 10.11): discovery, registration, token and the
-     * public consent screen, which refuses a student itself (ConnectorOAuthFlowTest).
+     * The Claude connector (steps 10.11 and 10.12): the OAuth protocol - discovery, registration, token and the
+     * public consent screen, which refuses a student itself (ConnectorOAuthFlowTest) - and its endpoint `/mcp`, whose
+     * firewall opens to an OAuth access token alone and refuses a student's session with a 401 (McpServerTest).
      */
-    private const string OAUTH = '#^/(oauth/|\\.well-known/oauth-)#';
+    private const string OAUTH = '#^/(oauth/|\\.well-known/oauth-|mcp$)#';
 
     /** The student's own space outside a dossier: their list and their aide-mémoire. */
     private const array STUDENT = ['/dossiers', '/dossiers/aide-memoire'];
