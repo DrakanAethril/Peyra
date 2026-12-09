@@ -1889,6 +1889,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `BuildPreview::$amounts`, which the validator alone computes. An advance is imputed by `settlement.advances` (an OD
   419/409 → 411/401 under the invoice's number). `dividends_paid` is refused (`accounting.not_computed`): Peyra has
   neither the withholding nor the social levies.
+- **The month's assembly** (10.8a, `DossierBuildAssembly`, after each `operations` or `paie` - `DossierBuildPayroll`):
+  a month assembles when both its chunks are in; Peyra writes what the calendar owes through the screens' doors
+  (subscriptions, `ECH-` installments, cheque slips, `VIRSAL-`/`COT-`/`PAS-`, VAT paid, filed and paid on the portal),
+  validates the brouillard by date, prepares and liquidates the month's VAT, letters, and keeps the months on the chunk
+  (`getAssembled()`). It moves the dossier's date to the days played and puts it back. Statements and corporate tax: 10.8b.
 
 ## Cross-cutting building blocks (built at step 0.6a)
 
