@@ -12,7 +12,9 @@ use App\Enum\Audit\AuditAction;
 use App\Repository\Exam\ExamSessionRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Service\Audit\AuditTrail;
+use App\Service\Mission\AnswerKey\MissionSetups;
 use App\Service\Mission\Correction\MissionStarts;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -20,6 +22,10 @@ use Doctrine\ORM\EntityManagerInterface;
  * template, due back at a real date after now - from then on its settings are the distribution's
  * dossiers' (CurrentMission). Once per distribution; a later mission given to it takes over. Each
  * ready dossier keeps where it stood (MissionStarts), what its correction compares from.
+ *
+ * A mission written in `peyra-dossier/1` (step 10.16a) first carries the distribution's dossiers to its date and plays
+ * its `setup` in each (MissionSetups), in one transaction with the gift: its answer key starts from that state, so do
+ * the students. Refused while a dossier of the distribution is still being copied.
  */
 final readonly class MissionAssignments
 {
@@ -30,10 +36,18 @@ final readonly class MissionAssignments
         private CurrentMission $current,
         private MissionStarts $starts,
         private ExamSessionRepository $exams,
+        private MissionSetups $setups,
+        private Connection $connection,
     ) {
     }
 
-    public function give(Mission $mission, ?Distribution $distribution, ?\DateTimeImmutable $dueAt, User $actor, \DateTimeImmutable $now): MissionAssignment
+    /**
+     * What stops the gift, by field (`distribution`, `dueAt`); empty when it may be made. The connector's récapitulatif
+     * reads it too.
+     *
+     * @return array<string, string>
+     */
+    public function refusals(Mission $mission, ?Distribution $distribution, ?\DateTimeImmutable $dueAt, \DateTimeImmutable $now): array
     {
         $errors = [];
         if (null === $distribution) {
@@ -45,24 +59,58 @@ final readonly class MissionAssignments
             $errors['distribution'] = 'Cette distribution est celle d’une épreuve.';
         } elseif (null !== $this->assignments->findOneFor($mission, $distribution)) {
             $errors['distribution'] = 'La mission est déjà donnée à cette distribution.';
+        } elseif (null !== $refusal = $this->setups->refusal($mission, $distribution)) {
+            $errors['distribution'] = $refusal;
         }
         if (null === $dueAt) {
             $errors['dueAt'] = 'Indiquez la date de rendu.';
         } elseif ($dueAt <= $now) {
             $errors['dueAt'] = 'La date de rendu est à venir.';
         }
+
+        return $errors;
+    }
+
+    /** @param string $via how the gift came, for the audit trail (« via Claude, connexion n° 12 »); empty at the screen */
+    public function give(Mission $mission, ?Distribution $distribution, ?\DateTimeImmutable $dueAt, User $actor, \DateTimeImmutable $now, string $via = ''): MissionAssignment
+    {
+        $errors = $this->refusals($mission, $distribution, $dueAt, $now);
         if ([] !== $errors || null === $distribution || null === $dueAt) {
             throw MissionRefused::of($errors);
         }
+        if (null === $mission->getBuilt()) {
+            return $this->record($mission, $distribution, $dueAt, $actor, $now, $via);
+        }
+        // Not wrapInTransaction(): it closes the entity manager on a refusal, and the screen draws the form again.
+        $this->connection->beginTransaction();
+        try {
+            $this->setups->play($mission, $distribution, $actor, $now);
+            $assignment = $this->record($mission, $distribution, $dueAt, $actor, $now, $via);
+            $this->connection->commit();
+
+            return $assignment;
+        } catch (\Throwable $failure) {
+            $this->connection->rollBack();
+            // What the manager holds was written by the rolled back transaction: no later flush may write it again.
+            $this->entityManager->clear();
+            $this->current->reset();
+
+            throw $failure;
+        }
+    }
+
+    private function record(Mission $mission, Distribution $distribution, \DateTimeImmutable $dueAt, User $actor, \DateTimeImmutable $now, string $via): MissionAssignment
+    {
         $assignment = new MissionAssignment($mission, $distribution, $actor, $now, $dueAt);
         $this->entityManager->persist($assignment);
         $this->starts->take($assignment, $now);
         $this->auditTrail->record(AuditAction::MissionGiven, $actor, 'mission', (string) $mission->getId(), \sprintf(
-            'Mission « %s » donnée à « %s » (%s), à rendre le %s',
+            'Mission « %s » donnée à « %s » (%s), à rendre le %s%s',
             $mission->getTitle(),
             $distribution->getTitle(),
             $distribution->getSchoolClass()->getName(),
             $dueAt->format('d/m/Y H:i'),
+            '' === $via ? '' : ', '.$via,
         ), ['distribution' => $distribution->getId()]);
         $this->entityManager->flush();
         $this->current->reset();

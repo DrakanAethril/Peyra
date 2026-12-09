@@ -51,6 +51,10 @@ final class AnswerKeyStaysHomeTest extends TestCase
         'src/Service/Mission/Correction/',
         // « Importer le corrigé depuis Sage » (step 8.8): the mission author's own door, writing into the key's dossier.
         'src/Service/Mission/Sage/SageAnswerKeyImport.php',
+        // The connector's `mission_get` (step 10.16a, § 17.13.1): the mission's author reads its answer key as the Corrigé
+        // tab shows it (AnswerKeySummary, behind MissionVoter::EDIT) - deliberately, and never a student's dossier.
+        'src/Service/Connector/Mcp/Reading/McpMissions.php',
+        'src/Service/Connector/Mcp/Tool/MissionGetTool.php',
     ];
 
     private const string NAMES = '/\b(getAnswerKey|keepAnswerKey|answerKey|getDuplicateOf|markDuplicateOf|duplicateOf|getGeneration|generatedFrom|MissionAnswerKey|MissionAnswerKeyRepository|AnswerKeys|AnswerKeyReading|getEInvoicing|getEInvoicingBaseline|getPayroll|getPayrollBaseline)\b|\.generation\b|\banswer_key\./';

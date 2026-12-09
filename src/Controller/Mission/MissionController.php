@@ -195,7 +195,9 @@ final class MissionController extends AbstractController
         $given = $assignments->findByMission($mission);
         $taken = array_map(static fn (MissionAssignment $one): ?int => $one->getDistribution()->getId(), $given);
         $open = array_values(array_filter($distributions->findByAuthor($me), fn (Distribution $one): bool => null !== $mission->getTemplate() && $one->getTemplate() === $mission->getTemplate() && !\in_array($one->getId(), $taken, true) && $this->isGranted(DistributionVoter::MANAGE, $one)));
-        $form = ['distribution' => '', 'dueOn' => null, 'dueTime' => '18:00'];
+        // A built mission proposes its `due_days` (step 10.16a).
+        $days = $mission->getBuiltDueDays();
+        $form = ['distribution' => '', 'dueOn' => null === $days ? null : $now->modify('+'.$days.' days')->setTime(0, 0), 'dueTime' => '18:00'];
         $errors = [];
         $status = Response::HTTP_OK;
         if ($request->isMethod('POST')) {

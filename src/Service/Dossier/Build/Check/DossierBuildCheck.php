@@ -32,7 +32,6 @@ use App\Service\Assets\FixedAssetPostings;
 use App\Service\Banking\Reconciliation\ReconciliationBoard;
 use App\Service\Closing\Statements\FinancialStatementsReader;
 use App\Service\Dossier\Build\Construction\DossierBuildHistory;
-use App\Service\Dossier\Build\Format\Chunk\MissionsChunk;
 use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
 use App\Service\Dossier\Build\Format\Chunk\PayrollChunk;
 use App\Service\Dossier\Build\Format\Chunk\ScenarioChunk;
@@ -128,6 +127,7 @@ final readonly class DossierBuildCheck
 
         $lines = $this->rehearsal->within(function () use ($facts, $templateId, $authorId, $now): array {
             $lines = [];
+            // « Missions » rehearses each gift in a nested transaction it rolls back: « Clôture » finds the template as it was.
             foreach ([self::ENTRIES, self::VAT, self::PAYROLL, self::BANK, self::ASSETS, self::MISSIONS, self::CLOSING, self::FEC, self::STATEMENTS] as $code) {
                 $lines[] = $this->line($code, $templateId, function (Dossier $template, Exercise $exercise) use ($code, $facts, $authorId, $now): array {
                     return match ($code) {
@@ -136,7 +136,7 @@ final readonly class DossierBuildCheck
                         self::PAYROLL => $this->payrollFaults($template, $exercise, $facts),
                         self::BANK => $this->bankFaults($template, $facts),
                         self::ASSETS => $this->assetFaults($template, $exercise),
-                        self::MISSIONS => [] === $facts->missions ? [[], 'Aucune mission.'] : [$this->missions->faults($template, $facts->missions, $facts->setups), null],
+                        self::MISSIONS => [] === $facts->missions ? [[], 'Aucune mission.'] : [$this->missions->faults((int) $template->getId(), $facts->missions, $authorId, $now), null],
                         self::CLOSING => [$this->closingFaults($template, $exercise, $authorId, $now), null],
                         self::FEC => [$this->fecFaults($template, $exercise), null],
                         self::STATEMENTS => $this->statementFaults($template),
@@ -183,7 +183,6 @@ final readonly class DossierBuildCheck
         $unreconciledFrom = null;
         $vatLeft = [];
         $intended = [];
-        $setups = [];
         foreach ($this->history->pairs($build) as [$document]) {
             $chunk = $document->chunk;
             if ($chunk instanceof ScenarioChunk) {
@@ -198,10 +197,6 @@ final readonly class DossierBuildCheck
                         $intended[$month.'|'.$number] = $key;
                     }
                 }
-            } elseif ($chunk instanceof MissionsChunk) {
-                foreach ($chunk->missions as $mission) {
-                    $setups[$mission->sheet->text('key')] = [] !== $mission->setup;
-                }
             }
         }
         $missions = [];
@@ -209,7 +204,7 @@ final readonly class DossierBuildCheck
             $missions += $installed->getMissions();
         }
 
-        return new BuildCheckFacts($brouillardFrom, $vatLeft, $unreconciledFrom, $intended, $missions, $setups);
+        return new BuildCheckFacts($brouillardFrom, $vatLeft, $unreconciledFrom, $intended, $missions);
     }
 
     /** @return list<string> */
