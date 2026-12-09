@@ -8,6 +8,7 @@
         {"kind": "sale", "date": "2026-02-12", "ref": "V-FEV-1", "customer": "C0001", "paper": true,
          "lines": [{"article": "PAIN", "quantity": "280"}]},
         {"kind": "settlement", "date": "2026-02-27", "third_party": "F0001", "invoices": ["MV-26-0004"], "bank": "512110", "method": "transfer"},
-        {"kind": "bank", "date": "2026-02-28", "bank": "512110", "label": "Frais de tenue de compte", "account": "627000", "amount": "-12.00"}
+        {"kind": "bank", "date": "2026-02-28", "bank": "512110", "label": "Frais de tenue de compte", "account": "627000", "amount": "-12.00"},
+        {"kind": "bank", "date": "2026-02-26", "bank": "512110", "label": "Commission d’intervention", "account": "627000", "amount": "-8.00", "booked": false}
     ]
 }

@@ -52,6 +52,7 @@ enum BuildRefusalCode: string
     case OutsideExercise = 'order.outside_exercise';
     case OpeningDate = 'order.opening_date';
     case PayrollMonths = 'order.payroll_months';
+    case UnbookedReconciled = 'order.unbooked_reconciled';
 
     case LegalForm = 'scope.legal_form';
     case TaxRegime = 'scope.tax_regime';

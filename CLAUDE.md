@@ -1893,7 +1893,12 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   a month assembles when both its chunks are in; Peyra writes what the calendar owes through the screens' doors
   (subscriptions, `ECH-` installments, cheque slips, `VIRSAL-`/`COT-`/`PAS-`, VAT paid, filed and paid on the portal),
   validates the brouillard by date, prepares and liquidates the month's VAT, letters, and keeps the months on the chunk
-  (`getAssembled()`). It moves the dossier's date to the days played and puts it back. Statements and corporate tax: 10.8b.
+  (`getAssembled()`). It moves the dossier's date to the days played and puts it back. Since 10.8b it also pays N's IS
+  instalments (reference = N-1's tax the validator computes on `taxable_result`, typed at the opening) and the opening's
+  444000 as N-1's balance, and makes each bank's monthly statement from the entries (bank day: `cleared_on`, else
+  `clearing_days` for a settlement), pointed before `end_state.unreconciled_from` and validated when it ends before
+  it; a `booked: false` line before that day is refused (`order.unbooked_reconciled`). The plausibility report then
+  reads cash and provisional result from the ledger (`DossierBuildHistory::report()`, `withLedger()`).
 
 ## Cross-cutting building blocks (built at step 0.6a)
 

@@ -17,6 +17,8 @@
         "clearing_days": 2
     },
     "end_state": {
-        "brouillard_from": "2026-02-20"
+        "brouillard_from": "2026-02-20",
+        "vat_left": ["2026-02"],
+        "unreconciled_from": "2026-02-16"
     }
 }

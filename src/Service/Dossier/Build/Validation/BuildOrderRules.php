@@ -224,6 +224,10 @@ final class BuildOrderRules
         [$from, $to] = self::period($record, $index, $index->operationsTo, false);
         foreach ($record->records('operations') as $i => $operation) {
             self::within($operation->date('date'), $from, $to, 'operations['.$i.'].date');
+            // A line left to the statement has no entry to point: the statements are reconciled only before it.
+            if ('bank' === $operation->text('kind') && $operation->has('booked') && !$operation->bool('booked') && (null === $index->unreconciledFrom || $operation->date('date') < $index->unreconciledFrom)) {
+                throw new BuildFault(BuildRefusalCode::UnbookedReconciled, 'operations['.$i.'].booked', \sprintf('La ligne de banque du %s reste au relevé, à saisir par l’étudiant, mais le relevé est rapproché %s.', self::day($operation->date('date')), null === $index->unreconciledFrom ? 'jusqu’à la date du dossier' : 'jusqu’au '.self::day($index->unreconciledFrom->modify('-1 day'))), 'Donne `end_state.unreconciled_from` (scénario) au plus tard à la date de cette ligne, ou retire `"booked": false`.');
+            }
         }
         $count = $index->operationCount + \count($record->records('operations'));
         if ($count > self::MAX_OPERATIONS) {

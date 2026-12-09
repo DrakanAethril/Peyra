@@ -725,7 +725,8 @@ final class DossierFormatCatalog
         - `bank.account` (compte) : la contrepartie (`627000`, `661600`, `768000`).
         - `bank.amount` (montant signé) : vu du relevé, positif pour un encaissement, négatif pour un décaissement.
         - `bank.rate` (taux, facultatif) : le taux de TVA, s’il y en a.
-        - `bank.booked` (booléen, facultatif) : `false` laisse la ligne au relevé seulement, à saisir par l’étudiant.
+        - `bank.booked` (booléen, facultatif) : `false` laisse la ligne au relevé seulement, à saisir par l’étudiant ;
+          elle tombe le jour de `end_state.unreconciled_from` ou après.
         - `transfer` (objet) : un virement interne, par 580.
         - `transfer.from` (compte) : la banque ou caisse débitée.
         - `transfer.to` (compte) : la banque ou caisse créditée.
@@ -938,6 +939,8 @@ final class DossierFormatCatalog
         - `order.opening_date` : l’ouverture porte un fait daté du premier jour de l’exercice ou après.
         - `order.payroll_months` : les mois de `months` ne sont pas ceux de la période, ou décembre N-1 manque à
           l’ouverture d’un dossier qui a des salariés.
+        - `order.unbooked_reconciled` : une ligne de banque `"booked": false` avant `end_state.unreconciled_from` (ou
+          sans lui) : le relevé serait rapproché sans l’écriture que l’étudiant doit saisir.
         - `scope.legal_form` : une entreprise individuelle ou une association ; seules les sociétés à l’IS.
         - `scope.tax_regime` : un régime d’imposition autre que `is_real_normal`.
         - `scope.vat_regime` : le régime simplifié de TVA.
@@ -1183,7 +1186,7 @@ final class DossierFormatCatalog
             { "kind": "settlement", "third_party": "F0001", "invoices": ["ML-2512-0388"], "date": "2026-01-17",
               "bank": "512100", "method": "transfer" },
             { "kind": "bank", "bank": "512100", "date": "2026-01-31", "label": "Frais de tenue de compte",
-              "account": "627800", "amount": "-18.00", "booked": false }
+              "account": "627800", "amount": "-18.00" }
           ]
         }
         JSON;
