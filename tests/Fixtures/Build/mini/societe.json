@@ -1,0 +1,58 @@
+{
+    "format": "peyra-dossier/1",
+    "chunk": "societe",
+    "notes": "Corpus de recette « mini » : une boulangerie fictive, deux salariés, janvier et février 2026, une mission. Tout est fictif : le SIREN 999 300 125 échoue au contrôle de Luhn, l'IBAN a la clé 00.",
+    "company": {
+        "denomination": "Boulangerie Lumen",
+        "legal_form": "sarl",
+        "capital": "10000.00",
+        "siren": "999300125",
+        "nic": "00017",
+        "naf_code": "10.71C",
+        "activity": "Boulangerie-pâtisserie artisanale : pains, viennoiseries, vente au comptoir et livraison aux cafés du quartier.",
+        "street": "4 rue Fictive",
+        "postal_code": "42600",
+        "city": "Montbrison",
+        "rcs_city": "Saint-Étienne",
+        "iban": "FR0012345000010000000000099",
+        "vat_regime": "real_normal_monthly",
+        "profit_tax_regime": "is_real_normal"
+    },
+    "library": {
+        "title": "Lumen, janvier et février 2026",
+        "description": "Boulangerie de deux salariés, TVA au réel normal mensuel, IS. Deux mois saisis, une mission sur les achats de février.",
+        "level": "first",
+        "processes": ["P1"]
+    },
+    "exercises": [
+        {"code": "2025", "start": "2025-01-01", "end": "2025-12-31", "closed": true},
+        {"code": "2026", "start": "2026-01-01", "end": "2026-12-31", "closed": false}
+    ],
+    "dossier_date": "2026-02-28",
+    "chart": [
+        {"number": "512110", "label": "Banque Lumen (fictive)"},
+        {"number": "601100", "label": "Achats de farines"},
+        {"number": "530000", "label": "Caisse"},
+        {"number": "437100", "label": "Retraite complémentaire"},
+        {"number": "310000", "label": "Matières premières"}
+    ],
+    "journals": [
+        {"code": "ACH", "label": "Achats", "type": "purchases"},
+        {"code": "VTE", "label": "Ventes", "type": "sales"},
+        {"code": "BQ1", "label": "Banque Lumen", "type": "bank", "counterpart": "512110"},
+        {"code": "OD", "label": "Opérations diverses", "type": "general"},
+        {"code": "AN", "label": "À-nouveaux", "type": "opening"},
+        {"code": "CA", "label": "Caisse", "type": "cash", "counterpart": "530000"}
+    ],
+    "banks": [
+        {"account": "512110", "journal": "BQ1", "iban": "FR0012345000010000000000099"}
+    ],
+    "third_parties": [
+        {"code": "C0001", "kind": "customer", "name": "Café des Arts (fictif)", "account": "411000", "street": "9 place Imaginaire", "postal_code": "42600", "city": "Montbrison", "email": "compta@cafe-des-arts.example", "terms": {"kind": "net", "days": 30}, "method": "transfer"},
+        {"code": "F0001", "kind": "supplier", "name": "Minoterie du Val (fictive)", "account": "401000", "auxiliary": "401MINO", "street": "1 chemin du Moulin", "postal_code": "42110", "city": "Feurs", "email": "factures@minoterie-du-val.example", "terms": {"kind": "net_end_of_month", "days": 30}, "method": "transfer"}
+    ],
+    "articles": [
+        {"code": "PAIN", "designation": "Pain de campagne", "unit": "pièce", "price": "2.40", "rate": "5.5", "account": "701000", "stock": false},
+        {"code": "FARINE", "designation": "Farine T65, sac de 25 kg", "unit": "sac", "purchase_price": "18.50", "rate": "5.5", "stock": true, "method": "weighted_average"}
+    ]
+}

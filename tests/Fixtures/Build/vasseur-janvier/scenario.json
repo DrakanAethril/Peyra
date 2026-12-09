@@ -1,0 +1,19 @@
+{
+    "format": "peyra-dossier/1",
+    "chunk": "scenario",
+    "story": "La Menuiserie Vasseur fabrique des fenêtres, des portes et des escaliers en bois dans son atelier de Montbrison et les pose chez les particuliers. Janvier ouvre l’exercice sur les à-nouveaux : les extournes de 2025, le règlement des factures de décembre, une livraison d’escalier soldée à la livraison, une commande de portes livrée à Turin et l’abonnement d’un logiciel canadien autoliquidé.",
+    "targets": [
+        {"month": "2026-01", "revenue": "80300.00", "purchases": "14100.00", "payroll": "23300.00"}
+    ],
+    "events": [
+        {"date": "2026-01-06", "label": "Livraison de l’escalier des Girard, soldé par chèque à la livraison"},
+        {"date": "2026-01-15", "label": "Livraison intracommunautaire de douze blocs-portes à Legno Design (Turin)"}
+    ],
+    "settings": {
+        "vat": {"bank": "512200", "day": 19},
+        "salaries": {"bank": "512200", "day": 30},
+        "contributions": {"bank": "512200", "day": 15},
+        "corporate_tax": {"bank": "512200"},
+        "clearing_days": 0
+    }
+}

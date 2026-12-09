@@ -1,0 +1,18 @@
+{
+    "format": "peyra-dossier/1",
+    "chunk": "scenario",
+    "notes": "Prolongement de Menuiserie Vasseur (modèle au 31/03/2026) d'un mois : avril 2026.",
+    "dossier_date": "2026-04-30",
+    "story": "En avril, la menuiserie livre une fenêtre à Bâtir Loire Habitat, rachète du bois à la Scierie du Haut-Forez et règle sa facture de mars ; les Girard paient leur facture de janvier.",
+    "targets": [
+        {"month": "2026-04", "revenue": "1380.00", "purchases": "900.00"}
+    ],
+    "settings": {
+        "vat": {"bank": "512100", "day": 19},
+        "corporate_tax": {"bank": "512100"},
+        "clearing_days": 1
+    },
+    "end_state": {
+        "unreconciled_from": "2026-03-31"
+    }
+}

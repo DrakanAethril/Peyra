@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Accounting\AssistanceLevel;
+use App\Enum\Mission\BuiltMissionPlay;
 use App\Enum\Mission\MissionModule;
 use App\Enum\Mission\MissionTaskCheck;
 use App\Enum\Mission\MissionTool;
@@ -22,7 +23,7 @@ use Doctrine\ORM\Mapping as ORM;
  * dossier's date each arrives on -, with its statement, its ordered tasks, the activities of the
  * référentiel it aims at, the modules it opens and its two settings (design-ux.md § 3.4). Given to a
  * distribution of its template (MissionAssignment), it sets them for that distribution's dossiers.
- * Written by MissionSheet alone.
+ * Written by MissionSheet alone, but for the document of a built mission (MissionBuilder).
  */
 #[ORM\Entity(repositoryClass: MissionRepository::class)]
 #[ORM\Table(name: 'mission')]
@@ -93,6 +94,25 @@ class Mission
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
+
+    /**
+     * A mission written in `peyra-dossier/1` (lot 10, step 10.16a): its object as the document wrote it (`document`, read
+     * again by BuildDocumentReader::mission()) and its tasks' keys turned into the mission's (`taskKeys`) - what the gift
+     * plays in each dossier (its date, its `setup`) and the due date it proposes (`due_days`). Null for a mission written
+     * at the screen.
+     *
+     * Since step 10.16b it also keeps the pièces its building generated in the template (`pieces`, their ids, copied at
+     * the gift into the dossiers that lack them) and, for a mission created through the connector, the sentences its
+     * last play of the answer key stopped on (`failure`).
+     *
+     * @var array{document: array<array-key, mixed>, taskKeys: array<string, string>, pieces?: list<int>, failure?: list<string>}|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $built = null;
+
+    /** A mission created through the connector whose answer key Peyra has to play, or failed to (step 10.16b). */
+    #[ORM\Column(length: 16, nullable: true, enumType: BuiltMissionPlay::class)]
+    private ?BuiltMissionPlay $builtPlay = null;
 
     /** @param list<MissionModule> $modules */
     public function __construct(Dossier $template, User $author, string $title, array $modules, AssistanceLevel $level, AccountingBehaviour $behaviour, \DateTimeImmutable $at)
@@ -265,5 +285,78 @@ class Mission
         $this->assistanceLevel = $level;
         $this->behaviour = $behaviour;
         $this->guidedEntryOpen = $guidedEntryOpen;
+    }
+
+    /**
+     * @param array<array-key, mixed> $document
+     * @param array<string, string>   $taskKeys
+     * @param list<int>               $pieces   the pièces generated in the template
+     */
+    public function keepBuilt(array $document, array $taskKeys, array $pieces = []): void
+    {
+        $this->built = ['document' => $document, 'taskKeys' => $taskKeys, 'pieces' => $pieces];
+    }
+
+    /** @return array{document: array<array-key, mixed>, taskKeys: array<string, string>, pieces?: list<int>, failure?: list<string>}|null */
+    public function getBuilt(): ?array
+    {
+        return $this->built;
+    }
+
+    /**
+     * The pièces its building generated in the template, by id.
+     *
+     * @return list<int>
+     */
+    public function getBuiltPieces(): array
+    {
+        return $this->built['pieces'] ?? [];
+    }
+
+    public function getBuiltPlay(): ?BuiltMissionPlay
+    {
+        return $this->builtPlay;
+    }
+
+    /**
+     * What its last play of the answer key stopped on (step 10.16b), empty otherwise.
+     *
+     * @return list<string>
+     */
+    public function getBuiltFailure(): array
+    {
+        return $this->built['failure'] ?? [];
+    }
+
+    /**
+     * A mission created or replaced through the connector (step 10.16b): its document kept, its answer key to be played
+     * in the background. Its tasks' keys and pièces come with the play.
+     *
+     * @param array<array-key, mixed> $document
+     */
+    public function awaitPlay(array $document): void
+    {
+        $this->built = ['document' => $document, 'taskKeys' => [], 'pieces' => []];
+        $this->builtPlay = BuiltMissionPlay::Waiting;
+    }
+
+    public function played(): void
+    {
+        $this->builtPlay = null;
+    }
+
+    /** @param list<string> $failure */
+    public function playFailed(array $failure): void
+    {
+        $this->built = ['document' => $this->built['document'] ?? [], 'taskKeys' => [], 'pieces' => [], 'failure' => $failure];
+        $this->builtPlay = BuiltMissionPlay::Failed;
+    }
+
+    /** The days a built mission gives to hand it in (`due_days`), null for a mission written at the screen. */
+    public function getBuiltDueDays(): ?int
+    {
+        $days = $this->built['document']['due_days'] ?? null;
+
+        return \is_int($days) ? $days : null;
     }
 }

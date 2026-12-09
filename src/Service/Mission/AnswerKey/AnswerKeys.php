@@ -121,9 +121,13 @@ final readonly class AnswerKeys
      * simulated platform since it was made (step 6.3j2), the employees it changed (step 9A.12). Recording again
      * replaces the record; the optional lines of the entries that did not move stay optional.
      *
+     * Recorded by the teacher at the screen, it is reviewed by that very gesture; recorded by Peyra from gestures it did
+     * not write (`$reviewed` false: a mission created through the connector, step 10.16b), it waits for « J'ai relu le
+     * corrigé » before the mission is given.
+     *
      * @throws MissionRefused
      */
-    public function record(Mission $mission, User $teacher, \DateTimeImmutable $now): MissionAnswerKey
+    public function record(Mission $mission, User $teacher, \DateTimeImmutable $now, bool $reviewed = true): MissionAnswerKey
     {
         $answerKey = $this->answerKeys->findOneByMission($mission);
         $copy = $answerKey?->getDossier();
@@ -136,11 +140,28 @@ final readonly class AnswerKeys
 
             return [$expected, $this->pieces($copy, $expected), $this->queries($mission), EInvoicingFacts::outside($this->einvoicing->of($copy), $answerKey->getEInvoicingBaseline()), null === ($before = $answerKey->getPayrollBaseline()) ? [] : EmployeeFacts::outside($this->employees->of($copy), $before)];
         });
-        $answerKey->record($entries, $pieces, $queries, $einvoicing, $employees, $teacher, $now);
-        $this->auditTrail->record(AuditAction::MissionAnswerKeyRecorded, $teacher, 'mission', (string) $mission->getId(), \sprintf('Corrigé de la mission « %s » enregistré : %d écriture%s, %d pièce%s', $mission->getTitle(), \count($entries), \count($entries) > 1 ? 's' : '', \count($pieces), \count($pieces) > 1 ? 's' : ''));
+        $answerKey->record($entries, $pieces, $queries, $einvoicing, $employees, $teacher, $now, $reviewed);
+        $this->auditTrail->record(AuditAction::MissionAnswerKeyRecorded, $teacher, 'mission', (string) $mission->getId(), \sprintf('Corrigé de la mission « %s » enregistré%s : %d écriture%s, %d pièce%s', $mission->getTitle(), $reviewed ? '' : ' par Peyra depuis les gestes de Claude, à relire', \count($entries), \count($entries) > 1 ? 's' : '', \count($pieces), \count($pieces) > 1 ? 's' : ''));
         $this->entityManager->flush();
 
         return $answerKey;
+    }
+
+    /**
+     * « J'ai relu le corrigé » (conception § 17.13.2, step 10.16b): the mission's author read again the answer key Peyra
+     * recorded from Claude's gestures; the mission may then be given. A gesture of the screen alone.
+     *
+     * @throws MissionRefused
+     */
+    public function review(Mission $mission, User $teacher, \DateTimeImmutable $now): void
+    {
+        $answerKey = $this->answerKeys->findOneByMission($mission);
+        if (null === $answerKey || !$answerKey->awaitsReview()) {
+            throw MissionRefused::of(['answerKey' => 'Ce corrigé n’attend pas de relecture.']);
+        }
+        $answerKey->review($teacher, $now);
+        $this->auditTrail->record(AuditAction::MissionAnswerKeyReviewed, $teacher, 'mission', (string) $mission->getId(), \sprintf('Corrigé de la mission « %s » relu', $mission->getTitle()));
+        $this->entityManager->flush();
     }
 
     /**

@@ -46,6 +46,10 @@ services:
     # Gotenberg converts every document again (the suite keeps its own, when@test).
     App\Service\Shared\Pdf\PdfMemo: '@App\Service\Shared\Pdf\NoPdfMemo'
 
+    # The demonstration's source (step 10.1): what DemoInstaller and the demonstration's missions read, the folder
+    # DirectorySource names.
+    App\Service\Dossier\Source\DossierSource: '@App\Service\Dossier\Source\DirectorySource'
+
     # The behaviour of the modules is the mission's the dossier plays (step 2.9a), Propose without one.
     App\Service\Accounting\Gateway\AccountingBehaviours: '@App\Service\Mission\MissionBehaviours'
 
@@ -100,6 +104,10 @@ when@test:
 
         # The payroll missions' installer (step 9A.14), which app:dev:dossiers calls once the file holds M4-A and M4-B (9A.15).
         App\Service\Mission\AnswerKey\DemoPayrollMissions:
+            public: true
+
+        # The construction's door, which the connector's tools call (step 10.13): kept for its tests (step 10.6a).
+        App\Service\Dossier\Build\Construction\DossierBuilds:
             public: true
 
         # The sign-in limiters' counters (config/packages/framework.yaml, when@test).

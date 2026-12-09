@@ -1,0 +1,24 @@
+{
+    "format": "peyra-dossier/1",
+    "chunk": "scenario",
+    "story": "La Boulangerie Lumen vend au comptoir et livre deux cafés du quartier. Janvier est calme ; en février, la Minoterie du Val augmente ses prix et la boulangerie paie ses fournisseurs à trente jours fin de mois.",
+    "targets": [
+        {"month": "2026-01", "revenue": "720.00", "purchases": "740.00", "payroll": "3450.00"},
+        {"month": "2026-02", "revenue": "672.00", "purchases": "810.00", "payroll": "3450.00"}
+    ],
+    "events": [
+        {"date": "2026-02-10", "label": "Hausse de 4 % des prix de la farine"}
+    ],
+    "settings": {
+        "vat": {"bank": "512110", "day": 20},
+        "salaries": {"bank": "512110", "day": 28},
+        "contributions": {"bank": "512110", "day": 15},
+        "corporate_tax": {"bank": "512110"},
+        "clearing_days": 2
+    },
+    "end_state": {
+        "brouillard_from": "2026-02-20",
+        "vat_left": ["2026-02"],
+        "unreconciled_from": "2026-02-16"
+    }
+}

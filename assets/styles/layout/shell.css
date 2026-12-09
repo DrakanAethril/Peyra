@@ -436,15 +436,13 @@
         padding: 0 var(--px-space-8);
         background: var(--px-surface);
         border-block-end: 1px solid var(--px-border);
-        overflow-x: auto;
-        scrollbar-width: none;
-
-        &::-webkit-scrollbar {
-            display: none;
-        }
+        /* A bar too long for the window wraps onto a second row: a hidden scroll cut the last
+           section off (Administration › Connecteur Claude, step 10.R2). */
+        flex-wrap: wrap;
     }
 
     .px-moduletabs__tab {
+        min-height: var(--px-worktabs-h);
         display: inline-flex;
         align-items: center;
         gap: var(--px-space-6);

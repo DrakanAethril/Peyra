@@ -23,6 +23,7 @@ use App\Service\Payroll\Agreement\SickPayProposal;
 use App\Service\Payroll\Agreement\SickPayRight;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Regulatory\RegulatoryReader;
+use App\Service\Regulatory\RegulatorySnapshot;
 use Brick\Math\BigDecimal;
 
 /**
@@ -50,17 +51,40 @@ final readonly class SickPayProposals
      */
     public function propose(Employee $employee, \DateTimeImmutable $month, SickLeave $leave): array
     {
-        $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
         $past = [];
         foreach ($this->payslips->findValidatedBetween($employee, $employee->getHiredOn()->modify('first day of this month'), $month) as $payslip) {
             $stored = PayslipElements::fromArray($payslip->getElements())->sickLeave;
-            if (null !== $stored && $stored->from < $leave->from) {
-                [$legal, $clause, $category] = $this->regimes($employee, $agreement, $payslip->getMonth(), $stored->from);
-                $past[] = new PastSickLeave($stored->from, $stored->to, $payslip->getMonth(), $legal, $clause, $category);
+            if (null !== $stored) {
+                $past[] = ['month' => $payslip->getMonth(), 'leave' => $stored];
             }
         }
-        [$legal, $clause, $category] = $this->regimes($employee, $agreement, $month, $leave->from);
-        $counters = SickPayHistory::counters($past, $employee->getHiredOn(), $leave->from, $legal->rollingMonths, $clause?->rollingMonths);
+
+        return self::proposeOf($employee, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $month, $leave, $past, $this->regulatory->at(...));
+    }
+
+    /**
+     * propose() on what it reads from the dossier, given (the validator of a dossier built with Claude proposes for
+     * employees in memory, step 10.4b): the agreement, the arrests of the employee's validated payslips with their month,
+     * and the regulatory values of a day.
+     *
+     * @param list<array{month: \DateTimeImmutable, leave: SickLeave}> $past
+     * @param \Closure(\DateTimeImmutable): RegulatorySnapshot         $regulatoryAt
+     *
+     * @return array{proposal: SickPayProposal, month: SickPayMonth, counters: SickPayCounters}
+     *
+     * @throws \LogicException when a value the proposal reads is missing
+     */
+    public static function proposeOf(Employee $employee, ?CollectiveAgreement $agreement, \DateTimeImmutable $month, SickLeave $leave, array $past, \Closure $regulatoryAt): array
+    {
+        $earlier = [];
+        foreach ($past as $row) {
+            if ($row['leave']->from < $leave->from) {
+                [$legal, $clause, $category] = self::regimes($employee, $agreement, $row['month'], $row['leave']->from, $regulatoryAt);
+                $earlier[] = new PastSickLeave($row['leave']->from, $row['leave']->to, $row['month'], $legal, $clause, $category);
+            }
+        }
+        [$legal, $clause, $category] = self::regimes($employee, $agreement, $month, $leave->from, $regulatoryAt);
+        $counters = SickPayHistory::counters($earlier, $employee->getHiredOn(), $leave->from, $legal->rollingMonths, $clause?->rollingMonths);
         $proposal = AgreementSickPay::propose($legal, $clause, $category, $employee->getHiredOn(), $leave->from, $leave->to, $counters);
 
         return ['proposal' => $proposal, 'month' => SickPayMonth::of($proposal, $month, $employee->termsAt(PayslipBook::payDay($month))->getMonthlyHours()), 'counters' => $counters];
@@ -119,11 +143,13 @@ final readonly class SickPayProposals
      * The two regimes as the payslip of that month read them: the law's terms on its pay day, the agreement's clause in
      * force that day, and the category of the employee's level on the arrest's first day.
      *
+     * @param \Closure(\DateTimeImmutable): RegulatorySnapshot $regulatoryAt
+     *
      * @return array{0: LegalSickPayTerms, 1: ?SickPayClause, 2: ?string}
      */
-    private function regimes(Employee $employee, ?CollectiveAgreement $agreement, \DateTimeImmutable $month, \DateTimeImmutable $firstDay): array
+    private static function regimes(Employee $employee, ?CollectiveAgreement $agreement, \DateTimeImmutable $month, \DateTimeImmutable $firstDay, \Closure $regulatoryAt): array
     {
-        $snapshot = $this->regulatory->at(PayslipBook::payDay($month));
+        $snapshot = $regulatoryAt(PayslipBook::payDay($month));
         if (null === $agreement) {
             return [LegalSickPayTerms::at($snapshot), null, null];
         }

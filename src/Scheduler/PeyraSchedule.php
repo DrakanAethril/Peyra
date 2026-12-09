@@ -14,7 +14,7 @@ use Symfony\Contracts\Cache\CacheInterface;
 /**
  * Every recurring task of Peyra, in one place, consumed by the `worker` service
  * (`messenger:consume scheduler_default`). Nothing scheduled ever deletes a dossier, an account or
- * an enrolment.
+ * an enrolment; the one purge, the Claude connector's, deletes expired OAuth secrets only.
  */
 #[AsSchedule('default')]
 final class PeyraSchedule implements ScheduleProviderInterface
@@ -38,7 +38,12 @@ final class PeyraSchedule implements ScheduleProviderInterface
             ->add(RecurringMessage::every('1 minute', new RunCommandMessage('app:fec-import:advance')))
             // The Sage deposits a request left waiting (lot 8, step 8.3): usually nothing.
             ->add(RecurringMessage::every('1 minute', new RunCommandMessage('app:sage-deposits:advance')))
+            // The chunks of a construction « Avec Claude » a request left installing (lot 10, step 10.6): usually nothing.
+            ->add(RecurringMessage::every('1 minute', new RunCommandMessage('app:dossier-build:advance')))
             // The exam candidates' ends nobody's request wrote yet (lot 6, step 6.1b): the dossiers are frozen anyway.
-            ->add(RecurringMessage::every('1 minute', new RunCommandMessage('app:exam:settle')));
+            ->add(RecurringMessage::every('1 minute', new RunCommandMessage('app:exam:settle')))
+            // The Claude connector's codes and tokens expired for 30 days, and the clients nobody
+            // consented to (lot 10, step 10.11): no dossier, no account, no enrolment.
+            ->add(RecurringMessage::every('1 day', new RunCommandMessage('app:connector:purge'), from: new \DateTimeImmutable('04:17', new \DateTimeZone('Europe/Paris'))));
     }
 }

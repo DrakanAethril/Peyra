@@ -21,23 +21,28 @@ final readonly class DemoInventoryFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
         if (!\is_array($data) || !\is_string($data['exercise'] ?? null) || !\is_array($data['works'] ?? null)) {
-            throw new \InvalidArgumentException($path.' : « exercise » et « works » sont attendus.');
+            throw new \InvalidArgumentException($origin.' : « exercise » et « works » sont attendus.');
         }
         $works = [];
         foreach ($data['works'] as $kind => $lines) {
             if (null === InventoryWorkKind::tryFrom((string) $kind) || !\is_array($lines)) {
-                throw new \InvalidArgumentException(\sprintf('%s : « %s » n’est pas un cycle de l’inventaire.', $path, (string) $kind));
+                throw new \InvalidArgumentException(\sprintf('%s : « %s » n’est pas un cycle de l’inventaire.', $origin, (string) $kind));
             }
             foreach ($lines as $index => $line) {
                 if (!\is_array($line)) {
-                    throw new \InvalidArgumentException(\sprintf('%s : works.%s[%s] : une ligne est attendue.', $path, (string) $kind, (string) $index));
+                    throw new \InvalidArgumentException(\sprintf('%s : works.%s[%s] : une ligne est attendue.', $origin, (string) $kind, (string) $index));
                 }
                 $values = [];
                 foreach ($line as $key => $value) {
                     if (!\is_string($value) && !\is_int($value)) {
-                        throw new \InvalidArgumentException(\sprintf('%s : works.%s[%s].%s : un texte est attendu.', $path, (string) $kind, (string) $index, (string) $key));
+                        throw new \InvalidArgumentException(\sprintf('%s : works.%s[%s].%s : un texte est attendu.', $origin, (string) $kind, (string) $index, (string) $key));
                     }
                     $values['third_party' === $key ? 'thirdParty' : (string) $key] = (string) $value;
                 }

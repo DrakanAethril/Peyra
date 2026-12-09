@@ -1,0 +1,13 @@
+{
+    "format": "peyra-dossier/1",
+    "chunk": "operations",
+    "period": {"from": "2026-03-01", "to": "2026-03-31"},
+    "operations": [
+        {"kind": "purchase", "date": "2026-03-05", "supplier": "F0001", "number": "MV-26-0031", "due": "2026-04-30",
+         "lines": [{"designation": "Farine T65, sac de 25 kg", "account": "601100", "quantity": "40", "price": "19.24", "rate": "5.5"}]},
+        {"kind": "sale", "date": "2026-03-12", "ref": "V-MAR-1", "customer": "C0001", "paper": true,
+         "lines": [{"article": "PAIN", "quantity": "290"}]},
+        {"kind": "settlement", "date": "2026-03-30", "third_party": "F0001", "invoices": ["MV-26-0019"], "bank": "512110", "method": "transfer"},
+        {"kind": "bank", "date": "2026-03-31", "bank": "512110", "label": "Frais de tenue de compte", "account": "627000", "amount": "-12.00"}
+    ]
+}

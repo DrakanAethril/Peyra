@@ -32,6 +32,9 @@
             {% elseif me.teacher %}
                 <a class="px-menu__item" role="menuitem" href="{{ path('app_teacher_memo') }}"><twig:ux:icon name="keyboard" aria-hidden="true"/>Aide-mémoire de l’étudiant</a>
             {% endif %}
+            {% if me.teacher and connector_open_to_me() %}
+                <a class="px-menu__item" role="menuitem" href="{{ path('app_connector_connections') }}"><twig:ux:icon name="plug" aria-hidden="true"/>Connexions à Claude</a>
+            {% endif %}
             {% if me.teacher and not is_granted('IS_IMPERSONATOR') %}
                 <a class="px-menu__item" role="menuitem" href="{{ path('app_impersonate') }}"><twig:ux:icon name="eye" aria-hidden="true"/>Se connecter en tant que…</a>
             {% endif %}

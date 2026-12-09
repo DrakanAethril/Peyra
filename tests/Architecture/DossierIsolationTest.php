@@ -29,7 +29,7 @@ use Symfony\Component\Routing\RouterInterface;
  * - every route carrying `{dossier}`, with every method it accepts, asked on another student's
  *   dossier by a student of the same class and by a teacher who does not teach it: 404, and
  *   nothing written (the dossier is refused before any controller runs);
- * - every other route is in a closed list: public, development, the student's own space, or the
+ * - every other route is in a closed list: public, development, the connector's OAuth protocol, the student's own space, or the
  *   teacher's space - which a student is refused, route by route, method by method;
  * - every DossierOwned entity: a row of one dossier is not found from another dossier's context,
  *   by its id or by a query - the filter, not the controllers, holds the isolation.
@@ -47,6 +47,13 @@ final class DossierIsolationTest extends WebTestCase
 
     /** The development and test routes (absent in production: ProductionRoutesTest). */
     private const string DEVELOPMENT = '#^/_(dev|design|error)(/|$)#';
+
+    /**
+     * The Claude connector (steps 10.11 and 10.12): the OAuth protocol - discovery, registration, token and the
+     * public consent screen, which refuses a student itself (ConnectorOAuthFlowTest) - and its endpoint `/mcp`, whose
+     * firewall opens to an OAuth access token alone and refuses a student's session with a 401 (McpServerTest).
+     */
+    private const string OAUTH = '#^/(oauth/|\\.well-known/oauth-|mcp$)#';
 
     /** The student's own space outside a dossier: their list and their aide-mémoire. */
     private const array STUDENT = ['/dossiers', '/dossiers/aide-memoire'];
@@ -84,7 +91,7 @@ final class DossierIsolationTest extends WebTestCase
         $teacherRoutes = 0;
         foreach ($this->routes($client) as $name => $route) {
             $path = $route->getPath();
-            if (str_contains($path, '{dossier}') || 1 === preg_match(self::DEVELOPMENT, $path) || \in_array($path, [...self::PUBLIC, ...self::STUDENT], true)) {
+            if (str_contains($path, '{dossier}') || 1 === preg_match(self::DEVELOPMENT, $path) || 1 === preg_match(self::OAUTH, $path) || \in_array($path, [...self::PUBLIC, ...self::STUDENT], true)) {
                 continue;
             }
             if (!str_starts_with($path, '/teacher/') && '/teacher' !== $path) {

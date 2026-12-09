@@ -27,6 +27,12 @@ final class StocksAssistant implements InventoryAssistant
 {
     private const array VARIATION = ['1' => '603100', '2' => '603200', '3' => '713300', '4' => '713400', '5' => '713500', '7' => '603700'];
 
+    /** The impairment account of a stock account: 39 and the stock account's second digit on (391000 for 310000). */
+    public static function depreciationAccountOf(string $account): string
+    {
+        return substr('39'.substr($account, 1), 0, \strlen($account));
+    }
+
     public const string DOTATION = '681730';
     public const string REPRISE = '781730';
 
@@ -111,7 +117,7 @@ final class StocksAssistant implements InventoryAssistant
             $initial = $context->opening($account);
             $entry->debit($variation, $initial)->credit($account, $initial);
             $entry->debit($account, $values['final'])->credit($variation, $values['final']);
-            $depreciation = $context->account(substr('39'.substr($account, 1), 0, \strlen($account)));
+            $depreciation = $context->account(self::depreciationAccountOf($account));
             $impairments[$depreciation] = ($impairments[$depreciation] ?? Money::zero())->plus($values['impairment']);
             $rows[] = [$account, $initial, $values['final'], $values['final']->minus($initial), $variation, null, null];
             $totals['initial'] = $totals['initial']->plus($initial);

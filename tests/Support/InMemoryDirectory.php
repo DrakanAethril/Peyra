@@ -22,6 +22,9 @@ final class InMemoryDirectory implements Directory
 
     private bool $down = false;
 
+    /** @var array<string, string> by lower-case login: a directory password other than PASSWORD */
+    private array $passwords = [];
+
     public function __construct()
     {
         foreach ([
@@ -68,6 +71,12 @@ final class InMemoryDirectory implements Directory
         $this->add($to, $person->displayName, $person->groups, $person->stableId);
     }
 
+    /** The person changes their directory password (the Claude connector's tests need a strong one). */
+    public function setPassword(string $login, #[\SensitiveParameter] string $password): void
+    {
+        $this->passwords[mb_strtolower($login)] = $password;
+    }
+
     public function takeDown(): void
     {
         $this->down = true;
@@ -102,6 +111,6 @@ final class InMemoryDirectory implements Directory
             throw new DirectoryUnavailable('The test directory is down.');
         }
 
-        return self::PASSWORD === $password;
+        return ($this->passwords[mb_strtolower($person->login)] ?? self::PASSWORD) === $password;
     }
 }

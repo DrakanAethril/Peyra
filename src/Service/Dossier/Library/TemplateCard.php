@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Dossier\Library;
 
 use App\Entity\Dossier\Dossier;
+use App\Entity\Dossier\DossierBuild;
 use App\Entity\Dossier\Exercise;
 use App\Enum\Dossier\TemplateShelf;
 use App\Service\Accounting\Chart\AccountSearch;
@@ -12,7 +13,8 @@ use App\Service\Accounting\Chart\AccountSearch;
 /**
  * A template as the library shows it to one teacher: where it sits for them, the exercise of its
  * date, how many students' and groups' dossiers were made from it, how many colleagues it is
- * shared with (their own), and whether their share lets them change it (shared with them).
+ * shared with (their own), whether their share lets them change it (shared with them), and the construction
+ * « Avec Claude » that makes it while it is not published (step 10.14).
  */
 final readonly class TemplateCard
 {
@@ -23,6 +25,7 @@ final readonly class TemplateCard
         public int $copies,
         public int $shares,
         public bool $sharedForChange,
+        public ?DossierBuild $build = null,
     ) {
     }
 

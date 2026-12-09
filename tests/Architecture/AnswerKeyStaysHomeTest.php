@@ -51,6 +51,10 @@ final class AnswerKeyStaysHomeTest extends TestCase
         'src/Service/Mission/Correction/',
         // « Importer le corrigé depuis Sage » (step 8.8): the mission author's own door, writing into the key's dossier.
         'src/Service/Mission/Sage/SageAnswerKeyImport.php',
+        // The connector's `mission_get` (step 10.16a, § 17.13.1): the mission's author reads its answer key as the Corrigé
+        // tab shows it (AnswerKeySummary, behind MissionVoter::EDIT) - deliberately, and never a student's dossier.
+        'src/Service/Connector/Mcp/Reading/McpMissions.php',
+        'src/Service/Connector/Mcp/Tool/MissionGetTool.php',
     ];
 
     private const string NAMES = '/\b(getAnswerKey|keepAnswerKey|answerKey|getDuplicateOf|markDuplicateOf|duplicateOf|getGeneration|generatedFrom|MissionAnswerKey|MissionAnswerKeyRepository|AnswerKeys|AnswerKeyReading|getEInvoicing|getEInvoicingBaseline|getPayroll|getPayrollBaseline)\b|\.generation\b|\banswer_key\./';
@@ -86,6 +90,9 @@ final class AnswerKeyStaysHomeTest extends TestCase
         'src/Controller/Mission/MissionCorrectionController.php',
         // The live follow-up's « Où la classe bute » and conforming entries (maquette 6, review 2.12b): the same teacher.
         'src/Controller/Mission/MissionFollowController.php',
+        // The connector's class follow-up (step 10.15, § 17.13.1): the same teacher's gaps and decided levels, for the
+        // author of the distribution alone - deliberately, and nothing else of the answer key.
+        'src/Service/Connector/Mcp/Reading/McpClasses.php',
     ];
 
     private const string CORRECTION_NAMES = '/\b(DossierCorrections|MissionCorrections|CorrectionBoard|CorrectionCopy|EntryDiff|DossierComparison|EInvoicingCorrections|EInvoicingComparator|EInvoicingComparison|PayrollCorrections|PayrollComparator|PayrollComparison)\b/';

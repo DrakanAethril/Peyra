@@ -46,11 +46,16 @@ final readonly class DemoExamFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
         $list = \is_array($data) ? ($data['exams'] ?? null) : null;
         $presence = \is_array($data) ? ($data['presence_seconds'] ?? null) : null;
         if (!\is_array($list) || !array_is_list($list) || !\is_int($presence) || $presence < 30 || $presence > 85) {
-            throw new \InvalidArgumentException($path.' : une liste « exams » et « presence_seconds » (de 30 à 85 : une page relue toutes les 30 secondes, absente après 90) sont attendus.');
+            throw new \InvalidArgumentException($origin.' : une liste « exams » et « presence_seconds » (de 30 à 85 : une page relue toutes les 30 secondes, absente après 90) sont attendus.');
         }
         $exams = [];
         $keys = [];

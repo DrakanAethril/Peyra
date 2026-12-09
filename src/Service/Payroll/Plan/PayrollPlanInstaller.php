@@ -55,16 +55,28 @@ final readonly class PayrollPlanInstaller
             throw new \LogicException('The plan de paie is not empty.');
         }
         $plan = PayrollPlanFile::readStandard($this->path);
-        $clauses = $this->agreementClauses($dossier);
-        $items = array_values(array_filter($plan['items'], static function (array $item) use ($clauses): bool {
-            $clause = self::clauseOf($item['draft']);
-
-            return !self::isConventional($item['draft']) || (null !== $clause && \in_array($clause, $clauses, true));
-        }));
+        $items = self::standardFor($plan['items'], $this->agreementClauses($dossier));
         $count = $this->install($dossier, $items, $plan['bodies'], 'standard-plan.yaml');
         $this->auditTrail->inDossier($dossier, AuditAction::PayrollPlanInstalled, $by, \sprintf('Plan de paie standard installé (%d rubriques)', $count), ['dossier' => $dossier->getId(), 'items' => $count]);
 
         return $count;
+    }
+
+    /**
+     * The standard plan's items a dossier receives: every item, its conventional ones only for a clause its agreement carries.
+     *
+     * @param list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}> $items
+     * @param list<AgreementClauseType>                                   $clauses the clauses of the dossier's agreement, none without one
+     *
+     * @return list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}>
+     */
+    public static function standardFor(array $items, array $clauses): array
+    {
+        return array_values(array_filter($items, static function (array $item) use ($clauses): bool {
+            $clause = self::clauseOf($item['draft']);
+
+            return !self::isConventional($item['draft']) || (null !== $clause && \in_array($clause, $clauses, true));
+        }));
     }
 
     /**

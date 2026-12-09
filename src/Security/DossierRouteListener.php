@@ -26,7 +26,7 @@ use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 /**
  * Opens the dossier of a route's `{dossier}` (README of the plan, § 8): the dossier is loaded,
  * DossierVoter::VIEW decides - a refusal is the 404 of a page that is not there; a Sage deposit,
- * which nobody changes, answers only a reading (GET, HEAD) - and only then is its context entered, so every DossierOwned read of the request is narrowed to it. The controller
+ * which nobody changes, and a template a construction installs or checks answer only a reading (GET, HEAD) - and only then is its context entered, so every DossierOwned read of the request is narrowed to it. The controller
  * receives the Dossier as its `dossier` argument.
  *
  * A student's visit is noted (« dernier passage »); when the date moved since their last one, the
@@ -76,6 +76,10 @@ final readonly class DossierRouteListener
         // answers on it, whatever each controller checks.
         if (DossierKind::SageDeposit === $dossier->getKind() && !$request->isMethodSafe()) {
             throw new NotFoundHttpException('A Sage deposit is read only.');
+        }
+        // Nor into a template a construction « Avec Claude » installs or checks (step 10.6): Peyra alone writes in it.
+        if ($dossier->isBuildReadOnly() && !$request->isMethodSafe()) {
+            throw new NotFoundHttpException('A template under construction is read only.');
         }
         $this->context->enter($dossier);
         $request->attributes->set('dossier', $dossier);

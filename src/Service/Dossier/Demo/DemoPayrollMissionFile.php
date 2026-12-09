@@ -71,10 +71,15 @@ final readonly class DemoPayrollMissionFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
         $list = \is_array($data) ? ($data['missions'] ?? null) : null;
         if (!\is_array($list) || !array_is_list($list)) {
-            throw new \InvalidArgumentException($path.' : une liste « missions » est attendue.');
+            throw new \InvalidArgumentException($origin.' : une liste « missions » est attendue.');
         }
         $missions = [];
         foreach ($list as $index => $row) {
@@ -135,15 +140,27 @@ final readonly class DemoPayrollMissionFile
             if (!\is_array($gesture) || !\in_array($kind, self::GESTURES, true)) {
                 throw new \InvalidArgumentException($at.' : un geste parmi '.implode(', ', self::GESTURES).' est attendu, seul dans son dictionnaire.');
             }
-            $gestures[] = match ($kind) {
-                'hire' => ['kind' => 'hire', 'drafts' => DemoEmployeeFile::drafts($gesture['hire'], $at.'.hire')],
-                'terms' => self::terms($gesture['terms'], $at.'.terms'),
-                'exit' => self::exit($gesture['exit'], $at.'.exit'),
-                default => self::month($gesture['payroll_month'], $behaviour, $at.'.payroll_month'),
-            };
+            $gestures[] = self::gesture($kind, $gesture[$kind], $behaviour, $at.'.'.$kind);
         }
 
         return $gestures;
+    }
+
+    /**
+     * One payroll gesture's data, its kind one of GESTURES (also a construction's, conception § 17.3.5: a chunk `paie`'s
+     * hires, terms, exits and months, and a mission's gestures of `peyra-dossier/1`). A fault of shape names `$where`.
+     *
+     * @return PayrollGesture
+     */
+    public static function gesture(string $kind, mixed $values, AccountingBehaviour $behaviour, string $where): array
+    {
+        return match ($kind) {
+            'hire' => ['kind' => 'hire', 'drafts' => DemoEmployeeFile::drafts($values, $where)],
+            'terms' => self::terms($values, $where),
+            'exit' => self::exit($values, $where),
+            'payroll_month' => self::month($values, $behaviour, $where),
+            default => throw new \InvalidArgumentException($where.' : un geste parmi '.implode(', ', self::GESTURES).' est attendu.'),
+        };
     }
 
     /** @return PayrollTerms */

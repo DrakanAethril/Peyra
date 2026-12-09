@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository\Document;
 
+use App\Entity\Accounting\Entry;
 use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
 use App\Entity\EInvoicing\EInvoice;
@@ -148,6 +149,12 @@ final class DocumentRepository extends ServiceEntityRepository
             ->andWhere('d.duplicateOf IS NULL')
             ->orderBy('d.receivedOn', 'ASC')->addOrderBy('d.id', 'ASC')
             ->getQuery()->getResult();
+    }
+
+    /** The pièce posted to that entry, if any: the one a construction's print pass made for it (step 10.7). */
+    public function findOneByEntry(Entry $entry): ?Document
+    {
+        return $this->findOneBy(['entry' => $entry], ['id' => 'ASC']);
     }
 
     /** @return list<Document> every pièce of the dossier, arrived or not (in its context) */

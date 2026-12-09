@@ -65,7 +65,9 @@
             </twig:Px:Card>
         {% endfor %}
         <twig:Px:Card title="Donner la mission">
-            {% if not answer_key_recorded %}<twig:Px:Alert tone="warning">Sans corrigé, la correction comparée ne proposera rien.</twig:Px:Alert>{% endif %}
+            {% if answer_key_refusal %}<twig:Px:Alert tone="warning">{{ answer_key_refusal }} <a class="px-link" href="{{ path('app_mission_answer_key', {id: mission.id}) }}">Corrigé</a></twig:Px:Alert>
+            {% elseif not answer_key_recorded %}<twig:Px:Alert tone="warning">Sans corrigé, la correction comparée ne proposera rien.</twig:Px:Alert>{% endif %}
+            {% if errors.review is defined and errors.review != answer_key_refusal %}<twig:Px:Alert tone="danger">{{ errors.review }}</twig:Px:Alert>{% endif %}
             {% if distribution_options is empty %}
                 <p class="px-u-muted">Aucune de vos distributions de {{ mission.template ? mission.template.libraryTitle : 'son dossier modèle' }} n’attend cette mission. {% if mission.template %}<a class="px-link" href="{{ path('app_library_distribute', {dossier: mission.template.id}) }}">Distribuer le dossier modèle</a>{% endif %}</p>
             {% else %}

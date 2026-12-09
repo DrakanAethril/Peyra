@@ -54,4 +54,10 @@ final class ContentSecurityPolicyListenerTest extends WebTestCase
         self::assertStringContainsString("connect-src 'self' https://hub.example:8443;", ContentSecurityPolicyListener::policy([], 'https://hub.example:8443'));
         self::assertStringContainsString("connect-src 'self';", ContentSecurityPolicyListener::policy([], null));
     }
+
+    public function testAFormEndsOnTheOneOriginItsPageNames(): void
+    {
+        self::assertStringContainsString("form-action 'self';", ContentSecurityPolicyListener::policy([], null));
+        self::assertStringContainsString("form-action 'self' http://127.0.0.1:53682;", ContentSecurityPolicyListener::policy([], null, 'http://127.0.0.1:53682'));
+    }
 }

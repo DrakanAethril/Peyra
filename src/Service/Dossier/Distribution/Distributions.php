@@ -82,22 +82,22 @@ final readonly class Distributions
      *
      * @throws DistributionRefused
      */
-    public function launch(DistributionPlan $plan, User $by, \DateTimeImmutable $now, ?string $launchKey = null): Distribution
+    public function launch(DistributionPlan $plan, User $by, \DateTimeImmutable $now, ?string $launchKey = null, string $via = ''): Distribution
     {
         if (null === $launchKey) {
-            return $this->create($plan, $by, $now, null);
+            return $this->create($plan, $by, $now, null, $via);
         }
         $lock = $this->locks->createLock('distribution-launch-'.$launchKey);
         $lock->acquire(true);
         try {
-            return $this->distributions->findOneBy(['launchKey' => $launchKey]) ?? $this->create($plan, $by, $now, $launchKey);
+            return $this->distributions->findOneBy(['launchKey' => $launchKey]) ?? $this->create($plan, $by, $now, $launchKey, $via);
         } finally {
             $lock->release();
         }
     }
 
     /** @throws DistributionRefused */
-    private function create(DistributionPlan $plan, User $by, \DateTimeImmutable $now, ?string $launchKey): Distribution
+    private function create(DistributionPlan $plan, User $by, \DateTimeImmutable $now, ?string $launchKey, string $via): Distribution
     {
         if (!$plan->isValid()) {
             throw new DistributionRefused(array_values($plan->faults)[0]);
@@ -118,9 +118,10 @@ final readonly class Distributions
         }
         $this->entityManager->flush();
         $this->auditTrail->record(AuditAction::DistributionLaunched, $by, 'distribution', (string) $distribution->getId(), \sprintf(
-            '« %s » distribué en %s : %s',
+            '« %s » distribué en %s%s : %s',
             $distribution->getTitle(),
             $plan->schoolClass->getLabel(),
+            '' === $via ? '' : ' ('.$via.')',
             mb_lcfirst($plan->sentence()),
         ), [
             'template' => $plan->template->getId(),

@@ -1,0 +1,65 @@
+{#
+ # The Claude connector's consent screen (App\Controller\Connector\OAuthAuthorizeController,
+ # conception § 17.7.1 and § 17.7.8). It identifies by the Peyra login and the connector password -
+ # never the establishment password, which is why it is public and does not go through /login. The
+ # session only prefills the login. The form posts the whole authorisation request back: the
+ # controller checks it again rather than trusting these hidden fields. `data-turbo="false"`
+ # because both answers redirect to the client's own site, which Turbo's fetch cannot follow.
+ #}
+{% extends 'layout/public.html.twig' %}
+
+{% block title %}Autoriser Claude · Peyra{% endblock %}
+
+{% block card_class %}px-public__card--wide{% endblock %}
+
+{% block card %}
+    <div class="px-public__body">
+        <h1 class="px-public__title">Autoriser {{ client.clientName }} à utiliser Peyra</h1>
+
+        {% if blocked %}
+            <twig:Px:Alert tone="danger" id="connector-refusal">{{ blocked }}</twig:Px:Alert>
+        {% else %}
+            <p>Claude agira en votre nom, avec vos droits d’enseignant :</p>
+            <ul class="px-public__list">
+                <li>lire le catalogue des dossiers et vos propres dossiers ;</li>
+                <li>construire avec vous un dossier, que vous relirez avant de le publier ;</li>
+                <li>lire, à votre demande, le nom et l’avancement des étudiants de vos classes : ces informations partent alors chez Anthropic, dans votre conversation.</li>
+            </ul>
+            <p class="px-public__note">Vous pourrez fermer cette connexion à tout moment dans « Connexions à Claude ».</p>
+
+            {% if error %}
+                <twig:Px:Alert tone="danger" id="connector-error">{{ error }}</twig:Px:Alert>
+            {% endif %}
+
+            <form method="post" action="{{ path('app_oauth_authorize') }}" class="px-public__body" data-turbo="false">
+                <input type="hidden" name="_token" value="{{ csrf_token('oauth_authorize') }}">
+                {% for name, value in authorization %}
+                    <input type="hidden" name="{{ name }}" value="{{ value }}">
+                {% endfor %}
+
+                {% if needsPassword %}
+                    <twig:Px:Alert tone="info" id="connector-needs-password">Pour autoriser Claude, choisissez d’abord le mot de passe du connecteur : vous reviendrez ensuite ici.</twig:Px:Alert>
+                    <div class="px-public__actions">
+                        <twig:Px:Button href="{{ path('app_connector_connections') }}" variant="primary" size="lg" :block="true">Choisir mon mot de passe du connecteur</twig:Px:Button>
+                    </div>
+                {% else %}
+                    <twig:Px:Field id="login" label="Identifiant Peyra">
+                        <twig:Px:Input id="login" name="login" value="{{ login }}" size="lg" :required="true" autocomplete="username" autocapitalize="none" spellcheck="false" :autofocus="login is empty"/>
+                    </twig:Px:Field>
+                    {# autocomplete="off": a browser would otherwise offer the establishment password it
+                       saved for this site and this login - the one this field must never get. #}
+                    <twig:Px:Field id="connector_password" label="Mot de passe du connecteur" hint="Celui que vous avez choisi dans « Connexions à Claude », jamais celui de l’établissement.">
+                        <twig:Px:Input id="connector_password" name="connector_password" type="password" size="lg" :required="true" hint="true" autocomplete="off" :autofocus="login is not empty"/>
+                    </twig:Px:Field>
+                    <p class="px-public__note">Après votre accord, Peyra renverra vers <span class="px-u-code">{{ redirectHost }}</span>.</p>
+                    <div class="px-public__actions">
+                        <twig:Px:Button type="submit" name="decision" value="allow" variant="primary" size="lg" :block="true">Autoriser</twig:Px:Button>
+                    </div>
+                {% endif %}
+                <div class="px-public__actions">
+                    <twig:Px:Button type="submit" name="decision" value="deny" variant="secondary" size="lg" :block="true" formnovalidate>Refuser</twig:Px:Button>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

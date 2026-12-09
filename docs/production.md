@@ -243,6 +243,16 @@ server {
         chunked_transfer_encoding on;
     }
 
+    # Le connecteur Claude : un message JSON-RPC par requête POST, sans flux tenu ouvert. Un morceau de
+    # dossier fait 1 Mo de JSON au plus ; 2 Mo laissent la place de l'enveloppe, et rien de plus.
+    location = /mcp {
+        proxy_pass http://IP_MACHINE_PEYRA:8080;
+        proxy_set_header Connection "";
+        client_max_body_size 2m;
+        # « Revenir avant un morceau » rejoue un point d'étape pendant la requête.
+        proxy_read_timeout 120s;
+    }
+
     location / {
         proxy_pass http://IP_MACHINE_PEYRA:8080;
         proxy_set_header Connection "";
@@ -272,6 +282,13 @@ Ce qui compte dans ce bloc :
   ceux d'une année entière (482 Ko chacun), bien sous les 64 Mo de nginx ; la fabrication des 35 dépôts
   prend une vingtaine de secondes, en tâche de fond. Une classe dont les exports dépasseraient 64 Mo
   (un fichier en compte 10 Mo au plus) se dépose en deux envois, le premier confirmé avant le second.
+- **Le connecteur Claude** (`location = /mcp`) a son propre plafond, **2 Mo** : le validateur refuse
+  un morceau de plus de 1 Mo de JSON, et le connecteur ne reçoit jamais de fichier. Ce bloc n'ouvre rien
+  de plus : l'autorisation (`/oauth/…`) et les métadonnées (`/.well-known/oauth-…`) passent par
+  `location /` comme le reste de l'application, et claude.ai appelle depuis ses propres adresses
+  (`160.79.104.0/21`), en entrée seulement - Peyra n'appelle jamais Anthropic. Les quotas (écritures,
+  validations, écritures sur les classes, par enseignant et par heure) sont ceux de Peyra, pas de
+  nginx : un refus de quota est une réponse JSON lisible par le modèle, jamais une page 429.
 - **HSTS** est envoyé par Peyra lui-même (`compose.prod.yaml`) ; nginx n'a pas à l'ajouter.
 
 ## Le compartiment S3 (Terraform)
@@ -483,6 +500,22 @@ arrêtée. Pour savoir où elle en est :
 dc exec php bin/console app:release:reset-dossiers --dry-run   # « déjà faite », ou ce qu'elle effacerait
 ```
 
+### La suppression des missions orphelines (une seule fois)
+
+Décision de l'utilisateur du 2026-12-08 : les missions restées « sur un dossier modèle supprimé » (celles
+jouées sur l'ancien Menuiserie Vasseur, que la remise à zéro a gardées) sont supprimées avec leurs
+corrigés. Par le même mécanisme, juste **après** `app:release:reset-dossiers` et en production
+seulement, le point d'entrée lance `app:release:delete-orphan-missions` : toute mission dont le dossier
+modèle n'existe plus (ou n'est plus un modèle) part, avec son corrigé et le dossier où l'enseignant l'a
+joué. Aucune autre mission n'est touchée, ni un modèle, ni une classe ; une mission orpheline encore
+donnée à une distribution, ou sujet d'une épreuve, est gardée (le travail des étudiants dessus reste).
+Faite, elle s'inscrit dans `release_task` avec la liste des missions supprimées ou gardées ; un échec
+est journalisé au niveau `error` sans empêcher le démarrage, et le démarrage suivant la reprend.
+
+```console
+dc exec php bin/console app:release:delete-orphan-missions --dry-run   # « déjà faite », ou chaque mission orpheline et son sort
+```
+
 ### Les millésimes réglementaires
 
 Les taux, plafonds, seuils et barèmes que les calculs lisent à la date du dossier sont versionnés
@@ -599,7 +632,9 @@ un dossier, un compte ou une inscription.
 | `app:distribution:advance` | chaque minute | fait les dossiers d'une distribution laissés en attente, un par passage, puis sert les pièces envoyées à une classe encore en attente |
 | `app:fec-import:advance` | chaque minute | reprend les passes d'un import de FEC qu'une requête a laissées ; un import dont une passe échoue s'arrête, il n'est jamais relancé tout seul |
 | `app:sage-deposits:advance` | chaque minute | fabrique les dépôts Sage laissés en attente (la copie de l'étudiant recopiée en lecture seule, les écritures de l'export validées) ; un dépôt qui échoue le dit sur sa ligne, il n'est jamais relancé tout seul ; un dépôt remplacé par le suivant perd son dossier, sa ligne et son fichier restent |
+| `app:dossier-build:advance` | chaque minute | installe les morceaux des constructions « Avec Claude » qu'une requête a laissés, un à la fois, après un point d'étape ; un morceau qui échoue ramène le modèle à ce point et le dit, il n'est jamais relancé tout seul |
 | `app:exam:settle` | chaque minute | écrit la fin des candidats d'une épreuve dont le temps est écoulé et qu'aucune page n'a encore écrite (journal de l'épreuve, mission rendue, piste d'audit) ; le dossier est figé à l'échéance qu'elle passe ou non |
+| `app:connector:purge` | chaque jour à 4 h 17 | supprime les codes et jetons du connecteur Claude expirés depuis plus de 30 jours, et les clients enregistrés que personne n'a jamais autorisés ; garde chaque connexion (« Connexions à Claude »), ne touche à aucun dossier |
 
 Elles ne trouvent presque toujours rien à faire : ce sont des filets, pas le travail courant (les
 écrans font le leur dans la requête). Ce qu'il faut savoir :

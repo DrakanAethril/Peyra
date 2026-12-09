@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Payslip;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
+use App\Entity\Payroll\CollectiveAgreement;
 use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\MonthlyPayslip;
 use App\Entity\Payroll\PayrollItem;
@@ -170,19 +171,38 @@ final readonly class PayslipBook
         if (null === $establishment) {
             return ['payslip' => null, 'refusal' => 'L’établissement n’est pas renseigné : Paie et social › Paramètres de paie › Établissement.'];
         }
+        try {
+            $regulatory = $this->regulatory->at(self::payDay($month));
+            $yearToDate = $this->yearToDate($employee, $month);
+        } catch (\InvalidArgumentException|\LogicException $error) {
+            return ['payslip' => null, 'refusal' => $error->getMessage()];
+        }
+
+        return self::compute($employee, $month, $elements, $plan, $adjustments ?? PayslipAdjustments::none(), PayslipEstablishment::of($establishment), $establishment->getAgreement(), $regulatory, $yearToDate);
+    }
+
+    /**
+     * calculate() on what it reads from the dossier, given: the establishment, its collective agreement, the regulatory
+     * values of the payslip's day and the employee's year to date (the validator of a dossier built with Claude calculates
+     * the payslips of employees in memory, step 10.4b).
+     *
+     * @param list<PayrollItemSpec> $plan
+     *
+     * @return array{payslip: ?Payslip, refusal: ?string}
+     */
+    public static function compute(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, array $plan, PayslipAdjustments $adjustments, PayslipEstablishment $establishment, ?CollectiveAgreement $agreement, RegulatorySnapshot $regulatory, PayslipYearToDate $yearToDate): array
+    {
         $day = self::payDay($month);
         try {
-            $regulatory = $this->regulatory->at($day);
-            $agreement = $establishment->getAgreement();
             $level = null === $agreement ? null : $employee->termsAt($day)->getAgreementLevel();
             $input = new PayslipInput(
                 PayslipEmployee::at($employee, $day),
                 $elements->toVariables(self::lastEntries($employee, $month, $plan)),
                 $regulatory,
                 $plan,
-                PayslipEstablishment::of($establishment),
-                $this->yearToDate($employee, $month),
-                $adjustments ?? PayslipAdjustments::none(),
+                $establishment,
+                $yearToDate,
+                $adjustments,
                 null === $agreement ? null : AgreementTerms::at($agreement, $regulatory),
                 $level,
                 null === $agreement || null === $level ? null : $agreement->getLevel($level)?->category,
@@ -219,20 +239,39 @@ final readonly class PayslipBook
      */
     public function controls(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, Payslip $payslip, PayslipEntryCheck $check): PayslipControls
     {
+        return self::controlsOf($employee, $month, $elements, $payslip, $check->gaps(), $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->at(self::payDay($month)));
+    }
+
+    /**
+     * The « Contrôles » card of a validated payslip, read again on what it froze (the automatic check of a construction,
+     * step 10.10): its fiche, its elements and the values of its day; null before its validation.
+     */
+    public function standingControls(MonthlyPayslip $payslip): ?PayslipControls
+    {
+        $frozen = $payslip->getFrozen();
+        if (null === $frozen) {
+            return null;
+        }
+        $employee = $payslip->getEmployee();
+
+        return self::controlsOf($employee, $payslip->getMonth(), PayslipElements::fromArray($payslip->getElements()), PayslipSnapshot::fromArray($frozen), 0, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->at(self::payDay($payslip->getMonth())));
+    }
+
+    /** controls() on the dossier's agreement and the regulatory values of the payslip's day, given. */
+    public static function controlsOf(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, Payslip $payslip, int $gaps, ?CollectiveAgreement $agreement, RegulatorySnapshot $regulatory): PayslipControls
+    {
         $day = self::payDay($month);
-        $regulatory = $this->regulatory->at($day);
         $at = PayslipEmployee::at($employee, $day);
-        $agreementMinimum = $this->agreementMinimum($employee, $day, $regulatory, $at->monthlyHours);
+        $agreementMinimum = self::agreementMinimum($employee, $agreement, $day, $regulatory, $at->monthlyHours);
         $apprenticeMinimum = $at->isApprentice() ? PayslipControls::apprenticeMinimum($regulatory, $employee->getBirthDate(), $employee->getHiredOn(), $day, $agreementMinimum?->fullTime) : null;
         $ceiling = new PayslipMonth($day, $at->hiredOn, $at->leavesOn, $elements->unpaidDays)->ceiling($regulatory->decimal('social.pmss'));
 
-        return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprenticeMinimum, $payslip->gross, $ceiling, $payslip->generalReduction, $check->gaps(), $at->isApprentice() ? null : $agreementMinimum);
+        return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprenticeMinimum, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum);
     }
 
     /** The minimum of the employee's level in the dossier's agreement on that day, null without an agreement, a level or a grid in force. */
-    private function agreementMinimum(Employee $employee, \DateTimeImmutable $day, RegulatorySnapshot $regulatory, BigDecimal $monthlyHours): ?AgreementMinimum
+    private static function agreementMinimum(Employee $employee, ?CollectiveAgreement $agreement, \DateTimeImmutable $day, RegulatorySnapshot $regulatory, BigDecimal $monthlyHours): ?AgreementMinimum
     {
-        $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
         $level = $employee->termsAt($day)->getAgreementLevel();
         if (null === $agreement || null === $level) {
             return null;

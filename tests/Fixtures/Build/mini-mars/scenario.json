@@ -1,0 +1,20 @@
+{
+    "format": "peyra-dossier/1",
+    "chunk": "scenario",
+    "notes": "Prolongement du corpus « mini » d'un mois : mars 2026.",
+    "dossier_date": "2026-03-31",
+    "story": "En mars, la Boulangerie Lumen règle la Minoterie du Val pour la farine de février et continue de livrer les cafés du quartier.",
+    "targets": [
+        {"month": "2026-03", "revenue": "700.00", "purchases": "780.00", "payroll": "3450.00"}
+    ],
+    "settings": {
+        "vat": {"bank": "512110", "day": 20},
+        "salaries": {"bank": "512110", "day": 28},
+        "contributions": {"bank": "512110", "day": 15},
+        "corporate_tax": {"bank": "512110"},
+        "clearing_days": 2
+    },
+    "end_state": {
+        "unreconciled_from": "2026-02-16"
+    }
+}

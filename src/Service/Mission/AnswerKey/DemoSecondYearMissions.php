@@ -17,6 +17,7 @@ use App\Service\Dossier\Demo\DemoCostStudies;
 use App\Service\Dossier\Demo\DemoSecondYearMissionFile;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Restore\RestoreRunner;
+use App\Service\Dossier\Source\DossierSource;
 use App\Service\Mission\CurrentMission;
 use App\Service\Mission\MissionAssignments;
 use App\Service\Mission\MissionSheet;
@@ -25,7 +26,6 @@ use App\Service\Mission\Play\StudentMissions;
 use App\Service\SqlLab\SqlDatabaseFile;
 use App\Service\SqlLab\SqlQueries;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * The two missions of lot 5 given to the second-year class's distribution in development (review
@@ -62,8 +62,7 @@ final readonly class DemoSecondYearMissions
         private MissionPlay $play,
         private RestoreRunner $restoreRunner,
         private CurrentMission $currentMission,
-        #[Autowire('%kernel.project_dir%/fixtures/demo/second_year_missions.yaml')]
-        private string $path,
+        private DossierSource $source,
     ) {
     }
 
@@ -86,7 +85,7 @@ final readonly class DemoSecondYearMissions
         usort($dossiers, static fn (array $a, array $b): int => strcmp($a[1]->getSortName(), $b[1]->getSortName()));
 
         $given = [];
-        foreach (DemoSecondYearMissionFile::read($this->path)->missions as $index => $row) {
+        foreach (DemoSecondYearMissionFile::fromArray($this->source->part('second_year_missions'), $this->source->origin('second_year_missions'))->missions as $index => $row) {
             $mission = $this->missionOf($template, $teacher, $row, $index, $now);
             $given[] = $mission;
             if (null !== $this->assignmentRepository->findOneFor($mission, $distribution)) {
@@ -109,7 +108,7 @@ final readonly class DemoSecondYearMissions
     /** Whether the distribution plays the file's missions already. */
     public function isGiven(Distribution $distribution): bool
     {
-        $titles = array_map(static fn (array $row): string => $row['title'], DemoSecondYearMissionFile::read($this->path)->missions);
+        $titles = array_map(static fn (array $row): string => $row['title'], DemoSecondYearMissionFile::fromArray($this->source->part('second_year_missions'), $this->source->origin('second_year_missions'))->missions);
         foreach ($this->assignmentRepository->findBy(['distribution' => $distribution]) as $assignment) {
             if (\in_array($assignment->getMission()->getTitle(), $titles, true)) {
                 return true;

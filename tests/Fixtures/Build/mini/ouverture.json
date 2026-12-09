@@ -1,0 +1,55 @@
+{
+    "format": "peyra-dossier/1",
+    "chunk": "ouverture",
+    "previous_exercise": {
+        "income_statement": [
+            {"account": "601100", "debit": "42000.00"},
+            {"account": "641100", "debit": "38000.00"},
+            {"account": "681120", "debit": "2400.00"},
+            {"account": "701000", "credit": "96000.00"}
+        ],
+        "taxable_result": "13600.00"
+    },
+    "fixed_assets": [
+        {"code": "IM001", "label": "Four à sole", "account": "215400", "acquired_on": "2023-03-01", "in_service_on": "2023-03-01", "price": "24000.00", "method": "linear", "years": 10, "supplier": "F0001"}
+    ],
+    "stock": [
+        {"article": "FARINE", "quantity": "10", "unit_cost": "18.50"}
+    ],
+    "open_invoices": [
+        {"third_party": "C0001", "number": "F25-0042", "date": "2025-12-15", "due": "2026-01-14", "amount": "480.00"}
+    ],
+    "payroll": {
+        "establishment": {"headcount": "2", "work_accident_rate": "1.5", "monthly_hours": "151.67"},
+        "bodies": [
+            {"kind": "urssaf", "name": "Urssaf Loire (simulée)", "reference": "FICTIF-URSSAF-0001"},
+            {"kind": "retirement", "name": "Caisse de retraite du Forez (fictive)", "reference": "FICTIF-RC-0001", "account": "437100"}
+        ]
+    },
+    "employees": [
+        {
+            "number": "S001", "last_name": "Fournil", "first_name": "Marc", "sex": "M", "birth_date": "1985-04-12",
+            "nir": "185044218700100", "street": "2 rue Fictive", "postal_code": "42600", "city": "Montbrison", "withholding_rate": "3.2",
+            "contract": {"type": "permanent", "hired_on": "2019-09-02"},
+            "terms": [{"from": "2019-09-02", "job": "Boulanger", "status": "non_executive", "time": "full_time", "salary": "2200.00"}]
+        },
+        {
+            "number": "S002", "last_name": "Comptoir", "first_name": "Léa", "sex": "F", "birth_date": "1998-11-03",
+            "nir": "298114221800200", "street": "7 rue Imaginaire", "postal_code": "42600", "city": "Montbrison", "withholding_rate": "0",
+            "contract": {"type": "permanent", "hired_on": "2024-02-01"},
+            "terms": [{"from": "2024-02-01", "job": "Vendeuse", "status": "non_executive", "time": "part_time", "hours": "104", "salary": "1250.00"}]
+        }
+    ],
+    "payroll_months": [
+        {"month": "2025-12", "elements": {"S001": {}, "S002": {}}}
+    ],
+    "opening": {
+        "lines": [
+            {"account": "101300", "label": "Capital", "credit": "10000.00"},
+            {"account": "106100", "label": "Réserve légale", "credit": "1000.00"},
+            {"account": "512110", "label": "Banque Lumen", "debit": "18500.00"},
+            {"account": "530000", "label": "Caisse", "debit": "150.00"}
+        ],
+        "balancing_account": "110000"
+    }
+}

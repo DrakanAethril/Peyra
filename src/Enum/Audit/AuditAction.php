@@ -146,6 +146,33 @@ enum AuditAction: string
     /** A return to a restore point that stopped: the dossier stayed as it was. */
     case DossierRestorationFailed = 'restore.dossier_restoration_failed';
 
+    /** A chunk of a construction « Avec Claude » received and accepted (conception § 17.5.1, step 10.6). */
+    case BuildChunkReceived = 'build.chunk_received';
+
+    /** A chunk of a construction installed into its template. */
+    case BuildChunkInstalled = 'build.chunk_installed';
+
+    /** A chunk whose installation failed: the template went back to the chunk's step point. */
+    case BuildChunkFailed = 'build.chunk_failed';
+
+    /** A construction's automatic check asked (« Terminer et contrôler », « Relancer le contrôle »; step 10.10). */
+    case BuildCheckRequested = 'build.check_requested';
+
+    /** A construction's automatic check ended, green or red. */
+    case BuildChecked = 'build.checked';
+
+    /** A construction published with its author's attestation: its template is an ordinary one. */
+    case BuildPublished = 'build.published';
+
+    /** A construction taken back before one of its chunks (conception § 17.5.5). */
+    case BuildRewound = 'build.rewound';
+
+    /** A construction abandoned: its template deleted with it. */
+    case BuildAbandoned = 'build.abandoned';
+
+    /** A construction started from a copy of a template, which it prolongs (conception § 17.5.7, step 10.10b). */
+    case BuildProlonged = 'build.prolonged';
+
     /** A template handed out to students of a class (step 1.8c); each dossier made is a DossierCreated of its own. */
     case DistributionLaunched = 'distribution.launched';
 
@@ -261,6 +288,9 @@ enum AuditAction: string
 
     case DocumentDuplicateWithdrawn = 'document.duplicate_withdrawn';
 
+    /** A pièce generated for a mission Claude wrote, taken back when `mission_update` replaces it (step 10.16b). */
+    case DocumentWithdrawn = 'document.withdrawn';
+
     /** An article created, changed or deleted (step 2.3). */
     case ArticleCreated = 'inventory.article_created';
 
@@ -331,6 +361,7 @@ enum AuditAction: string
 
     /** A mission's answer key recorded from the teacher's copy (step 2.9b). */
     case MissionAnswerKeyRecorded = 'mission.answer_key_recorded';
+    case MissionAnswerKeyReviewed = 'mission.answer_key_reviewed';
 
     /** A task ticked or reopened by the student, a mission handed in (step 2.9b). */
     case MissionTaskDeclared = 'mission.task_declared';
@@ -501,6 +532,15 @@ enum AuditAction: string
             self::RestorePointFailed => 'Point de restauration en échec',
             self::RestorePointDeleted => 'Point de restauration supprimé',
             self::DossierRestored => 'Retour à un point de restauration',
+            self::BuildChunkReceived => 'Morceau de construction reçu',
+            self::BuildChunkInstalled => 'Morceau de construction installé',
+            self::BuildChunkFailed => 'Morceau de construction en échec',
+            self::BuildCheckRequested => 'Contrôle de la construction demandé',
+            self::BuildChecked => 'Contrôle de la construction fait',
+            self::BuildPublished => 'Construction publiée',
+            self::BuildRewound => 'Construction revenue avant un morceau',
+            self::BuildAbandoned => 'Construction abandonnée',
+            self::BuildProlonged => 'Construction commencée par le prolongement d’un modèle',
             self::DossierRestorationFailed => 'Retour à un point en échec',
             self::DistributionLaunched => 'Modèle distribué',
             self::DistributionCopyFailed => 'Copie d’une distribution en échec',
@@ -546,6 +586,7 @@ enum AuditAction: string
             self::DocumentProposalFixed => 'Écriture juste d’une pièce corrigée',
             self::DocumentDuplicateAdded => 'Doublon glissé',
             self::DocumentDuplicateWithdrawn => 'Doublon retiré',
+            self::DocumentWithdrawn => 'Pièce de mission retirée',
             self::ArticleCreated => 'Article créé',
             self::ArticleChanged => 'Article modifié',
             self::ArticleDeleted => 'Article supprimé',
@@ -578,6 +619,7 @@ enum AuditAction: string
             self::MissionChanged => 'Mission modifiée',
             self::MissionGiven => 'Mission donnée',
             self::MissionAnswerKeyRecorded => 'Corrigé de mission enregistré',
+            self::MissionAnswerKeyReviewed => 'Corrigé de mission relu',
             self::MissionTaskDeclared => 'Tâche de mission cochée ou rouverte',
             self::MissionSubmitted => 'Mission rendue',
             self::MissionCommentPosted => 'Commentaire de l’enseignant',

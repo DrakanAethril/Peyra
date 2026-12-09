@@ -1,0 +1,11 @@
+{
+    "format": "peyra-dossier/1",
+    "chunk": "paie",
+    "period": {"from": "2026-02-01", "to": "2026-02-28"},
+    "terms": [
+        {"number": "S002", "from": "2026-02-01", "salary": "1290.00"}
+    ],
+    "months": [
+        {"month": "2026-02", "elements": {"S001": {}, "S002": {}}}
+    ]
+}

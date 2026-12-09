@@ -11,13 +11,14 @@ use PHPUnit\Framework\TestCase;
  * purchases, inventory, bank, fixed assets, payroll, VAT and the year-end work hand an
  * EntryProposal to AccountingGateway, which applies the mission's behaviour. Only the accounting
  * itself reaches the Ledger: its services (the gateway among them), its screens (the journals'
- * grid, step 1.4) and the demonstration's installer. A file anywhere else that names the Ledger
+ * grid, step 1.4), the demonstration's installer and its counterpart for a template built by
+ * Claude, which drafts the opening entry and validates each month's brouillard at assembly. A file anywhere else that names the Ledger
  * fails this test.
  */
 final class ModulesDoNotPostTest extends TestCase
 {
     /** Where the Ledger may be named, relative to src/ (a directory ends with a slash). */
-    private const array ALLOWED = ['Service/Accounting/', 'Controller/Accounting/', 'Service/Dossier/Demo/DemoInstaller.php'];
+    private const array ALLOWED = ['Service/Accounting/', 'Controller/Accounting/', 'Service/Dossier/Demo/DemoInstaller.php', 'Service/Dossier/Build/Construction/DossierBuildOpening.php', 'Service/Dossier/Build/Construction/DossierBuildOperations.php', 'Service/Dossier/Build/Construction/DossierBuildAssembly.php'];
 
     public function testOnlyTheAccountingNamesTheLedger(): void
     {

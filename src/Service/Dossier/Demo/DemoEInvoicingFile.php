@@ -37,34 +37,39 @@ final readonly class DemoEInvoicingFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
         if (!\is_array($data) || !\is_array($data['settings'] ?? null) || !\is_array($data['answers'] ?? null) || !array_is_list($data['answers'])) {
-            throw new \InvalidArgumentException($path.' : « settings », « deposit_until » et « answers » sont attendus.');
+            throw new \InvalidArgumentException($origin.' : « settings », « deposit_until » et « answers » sont attendus.');
         }
         $settings = $data['settings'];
         $exceptions = [];
         foreach (\is_array($data['exceptions'] ?? null) ? $data['exceptions'] : [] as $number => $steps) {
             if (!\is_array($steps) || !array_is_list($steps)) {
-                throw new \InvalidArgumentException($path.' : exceptions.'.$number.' : une liste est attendue.');
+                throw new \InvalidArgumentException($origin.' : exceptions.'.$number.' : une liste est attendue.');
             }
-            $exceptions[(string) $number] = array_map(static fn (mixed $step): array => self::answer($step, $path, 'exceptions.'.$number), $steps);
+            $exceptions[(string) $number] = array_map(static fn (mixed $step): array => self::answer($step, $origin, 'exceptions.'.$number), $steps);
         }
         $late = [];
         foreach (\is_array($data['late'] ?? null) ? $data['late'] : [] as $day => $days) {
             if (!\is_int($days) || $days < 1) {
-                throw new \InvalidArgumentException($path.' : late.'.$day.' : un nombre de jours entier est attendu.');
+                throw new \InvalidArgumentException($origin.' : late.'.$day.' : un nombre de jours entier est attendu.');
             }
-            $late[self::day((string) $day, $path, 'late')->format('Y-m-d')] = $days;
+            $late[self::day((string) $day, $origin, 'late')->format('Y-m-d')] = $days;
         }
 
         return new self(
-            self::day($settings['issuing_from'] ?? null, $path, 'settings.issuing_from'),
-            self::day($settings['ereporting_from'] ?? null, $path, 'settings.ereporting_from'),
-            self::text($settings['platform_name'] ?? null, $path, 'settings.platform_name'),
-            self::text($settings['platform_number'] ?? null, $path, 'settings.platform_number'),
-            self::day($data['deposit_until'] ?? null, $path, 'deposit_until'),
-            self::day($data['ereporting_until'] ?? null, $path, 'ereporting_until'),
-            array_map(static fn (mixed $step): array => self::answer($step, $path, 'answers'), $data['answers']),
+            self::day($settings['issuing_from'] ?? null, $origin, 'settings.issuing_from'),
+            self::day($settings['ereporting_from'] ?? null, $origin, 'settings.ereporting_from'),
+            self::text($settings['platform_name'] ?? null, $origin, 'settings.platform_name'),
+            self::text($settings['platform_number'] ?? null, $origin, 'settings.platform_number'),
+            self::day($data['deposit_until'] ?? null, $origin, 'deposit_until'),
+            self::day($data['ereporting_until'] ?? null, $origin, 'ereporting_until'),
+            array_map(static fn (mixed $step): array => self::answer($step, $origin, 'answers'), $data['answers']),
             $exceptions,
             $late,
         );

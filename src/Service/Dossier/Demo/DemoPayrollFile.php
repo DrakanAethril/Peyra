@@ -27,7 +27,12 @@ final readonly class DemoPayrollFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
         if (!\is_array($data) || !\is_array($data['establishment'] ?? null) || !\is_array($data['bodies'] ?? null) || !\is_array($data['items'] ?? null)) {
             throw new \InvalidArgumentException('payroll.yaml : « establishment », « bodies » et « items » sont attendus.');
         }

@@ -21,12 +21,17 @@ final readonly class DemoFinancialAnalysisFile
 
     public static function read(string $path): self
     {
-        $data = Yaml::parseFile($path);
-        $typed = \is_array($data) && \is_array($data['retreatments'] ?? null) ? $data['retreatments'] : throw new \InvalidArgumentException($path.' : « retreatments » est attendu.');
+        return self::fromArray(Yaml::parseFile($path), $path);
+    }
+
+    /** The part already parsed (a file's YAML, a chunk's JSON); `$origin` names it in a fault (a file's path). */
+    public static function fromArray(mixed $data, string $origin): self
+    {
+        $typed = \is_array($data) && \is_array($data['retreatments'] ?? null) ? $data['retreatments'] : throw new \InvalidArgumentException($origin.' : « retreatments » est attendu.');
         $retreatments = [];
         foreach ($typed as $field => $euros) {
             if (!\in_array($field, FinancialAnalysis::FIELDS, true) || !\is_string($euros) || 1 !== preg_match('/^\d{1,13}\.\d{2}$/', $euros)) {
-                throw new \InvalidArgumentException(\sprintf('%s : retreatments.%s : un montant en euros, « 875.00 », est attendu.', $path, \is_string($field) ? $field : '?'));
+                throw new \InvalidArgumentException(\sprintf('%s : retreatments.%s : un montant en euros, « 875.00 », est attendu.', $origin, \is_string($field) ? $field : '?'));
             }
             $retreatments[$field] = (string) Money::euros($euros)->jsonSerialize();
         }

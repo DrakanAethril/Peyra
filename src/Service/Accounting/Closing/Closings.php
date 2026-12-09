@@ -145,9 +145,37 @@ final readonly class Closings
         $dossier = $this->entityManager->find(Dossier::class, $dossier->getId()) ?? throw new \LogicException('The dossier exists.');
         $exercise = $this->entityManager->find(Exercise::class, $exercise->getId()) ?? throw new \LogicException('The exercise exists.');
 
+        [$validated, $next, $nextOpened, $opening] = $this->closeRows($dossier, $exercise, $actor, $assistance);
+
+        return new ExerciseClosingOutcome($validated, $point, $next, $nextOpened, $opening, $this->postReversals($dossier, $next, $actor));
+    }
+
+    /**
+     * The closing of an exercise without its restore point, for a rehearsal alone (DossierRehearsal, step 10.10): the
+     * automatic check of a construction plays it in a transaction always rolled back, where the point's copy - files
+     * written - cannot be made. Never a person's gesture: a closed exercise is reopened only by a point posed before.
+     *
+     * @throws ClosingRefused
+     */
+    public function rehearse(Dossier $dossier, Exercise $exercise, User $actor, Assistance $assistance): void
+    {
+        $this->refuseIfBlocked(ClosingChecks::of($this->readings->exerciseFacts($dossier, $exercise), $assistance));
+        $this->closeRows($dossier, $exercise, $actor, $assistance);
+    }
+
+    /**
+     * The closing's rows, in one transaction under a lock on the exercise: the brouillard validated, the next exercise
+     * opened when it does not exist, the à-nouveaux written and validated, the exercise and its periods closed.
+     *
+     * @return array{int, Exercise, bool, ?\App\Entity\Accounting\Entry}
+     *
+     * @throws ClosingRefused
+     */
+    private function closeRows(Dossier $dossier, Exercise $exercise, User $actor, Assistance $assistance): array
+    {
         $opened = null;
         try {
-            [$validated, $next, $nextOpened, $opening] = $this->transactional(function () use ($dossier, $exercise, $actor, $assistance, &$opened): array {
+            return $this->transactional(function () use ($dossier, $exercise, $actor, $assistance, &$opened): array {
                 $this->entityManager->refresh($exercise, LockMode::PESSIMISTIC_WRITE);
                 $this->refuseIfBlocked(ClosingChecks::of($this->readings->exerciseFacts($dossier, $exercise), $assistance));
                 $drafts = $this->entries->findDraftsInExercise($exercise);
@@ -203,8 +231,6 @@ final readonly class Closings
             }
             throw $failure;
         }
-
-        return new ExerciseClosingOutcome($validated, $point, $next, $nextOpened, $opening, $this->postReversals($dossier, $next, $actor));
     }
 
     /** The reversals of the inventory work at the next exercise's opening: true passed, false left to the student, null none to pass. */

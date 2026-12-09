@@ -100,6 +100,9 @@ final class ProductionConfigurationTest extends TestCase
         self::assertIsInt($reset);
         self::assertGreaterThan($migrate, $reset);
         self::assertStringContainsString("if [ \"\$APP_ENV\" = 'prod' ]; then\n\t\t\tphp -d memory_limit=1G bin/console app:release:reset-dossiers --no-interaction \\\n\t\t\t\t|| echo ", $entrypoint);
+        // The orphan missions' deletion (step 10.P): after the reset, which leaves them, in the same block.
+        self::assertStringContainsString("démarre, elle reprendra au prochain démarrage.'\n\t\t\tphp -d memory_limit=1G bin/console app:release:delete-orphan-missions --no-interaction \\\n\t\t\t\t|| echo ", $entrypoint);
+        self::assertGreaterThan($reset, strpos($entrypoint, 'app:release:delete-orphan-missions'));
         self::assertSame('10m', self::at($php, 'healthcheck', 'start_period'), 'Its checks wait for the release task.');
     }
 

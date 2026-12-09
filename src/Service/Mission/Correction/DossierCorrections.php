@@ -6,6 +6,7 @@ namespace App\Service\Mission\Correction;
 
 use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
+use App\Entity\Mission\Mission;
 use App\Entity\Mission\MissionAnswerKey;
 use App\Entity\Mission\MissionAssignment;
 use App\Repository\Document\DocumentRepository;
@@ -77,8 +78,33 @@ final readonly class DossierCorrections
         // What the student added since the mission was given (its « départ de mission »), against what
         // the teacher added to the answer key's copy since its start; a dossier given no start (copied
         // after the mission was given) started from the template, as the answer key did.
+        return $this->compareSource($answerKey, $source, $baseline, $start?->getHandledPieces() ?? [], $source !== $dossier);
+    }
+
+    /**
+     * The answer key's own dossier compared with its answer key, as a student's that played it would be: from the
+     * answer key's starting state. What the automatic check of a construction reads (step 10.10): no gap is expected.
+     * Null while the mission has no recorded answer key or no copy of it.
+     */
+    public function compareAnswerKey(Mission $mission): ?DossierComparison
+    {
+        $answerKey = $this->answerKeys->findOneByMission($mission);
+        $copy = $answerKey?->getDossier();
+        if (null === $answerKey || null === $copy || !$answerKey->isRecorded() || $mission->isOnSage()) {
+            return null;
+        }
+
+        return $this->compareSource($answerKey, $copy, $answerKey->getBaseline(), [], false);
+    }
+
+    /**
+     * @param list<string> $baseline
+     * @param list<string> $handledPieces
+     */
+    private function compareSource(MissionAnswerKey $answerKey, Dossier $source, array $baseline, array $handledPieces, bool $submittedPoint): DossierComparison
+    {
         $submitted = self::outsideBaseline($this->rows->byId($source), $baseline);
-        $handled = array_fill_keys($start?->getHandledPieces() ?? [], true);
+        $handled = array_fill_keys($handledPieces, true);
         $pieces = array_values(array_filter(
             $this->context->within($source, fn (): array => $this->pieces($source, $submitted)),
             static fn (array $piece): bool => !isset($handled[PieceComparator::arrivalKey($piece['number'], $piece['duplicate'])]),
@@ -87,7 +113,7 @@ final readonly class DossierCorrections
         return new DossierComparison(
             EntryComparator::compare(self::expected($answerKey), $submitted, $answerKey->getEquivalentAccounts(), $answerKey->getDateWindowDays()),
             PieceComparator::compare(array_map(static fn (array $piece): array => ['number' => $piece['number'], 'duplicate' => $piece['duplicate'], 'state' => $piece['state']], $answerKey->getPieces()), $pieces, array_column(self::expected($answerKey), 'document')),
-            $source !== $dossier,
+            $submittedPoint,
             $submitted,
         );
     }
