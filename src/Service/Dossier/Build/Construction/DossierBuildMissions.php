@@ -10,6 +10,7 @@ use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
 use App\Enum\Dossier\BuildOperationKind;
 use App\Repository\Dossier\DossierBuildChunkRepository;
+use App\Service\Accounting\Closing\ClosingRefused;
 use App\Service\Dossier\Build\Format\Chunk\MissionsChunk;
 use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
 use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
@@ -55,6 +56,8 @@ final readonly class DossierBuildMissions
                 throw DossierBuildInstallFailed::door($what, [$refused->getMessage()]);
             } catch (MissionRefused $refused) {
                 throw DossierBuildInstallFailed::door($what, [] === $refused->errors ? [$refused->getMessage()] : array_values($refused->errors));
+            } catch (ClosingRefused $refused) {
+                throw DossierBuildInstallFailed::door($what, $refused->reasons);
             }
         }
     }

@@ -242,6 +242,21 @@ final readonly class PayslipBook
         return self::controlsOf($employee, $month, $elements, $payslip, $check->gaps(), $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->at(self::payDay($month)));
     }
 
+    /**
+     * The « Contrôles » card of a validated payslip, read again on what it froze (the automatic check of a construction,
+     * step 10.10): its fiche, its elements and the values of its day; null before its validation.
+     */
+    public function standingControls(MonthlyPayslip $payslip): ?PayslipControls
+    {
+        $frozen = $payslip->getFrozen();
+        if (null === $frozen) {
+            return null;
+        }
+        $employee = $payslip->getEmployee();
+
+        return self::controlsOf($employee, $payslip->getMonth(), PayslipElements::fromArray($payslip->getElements()), PayslipSnapshot::fromArray($frozen), 0, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->at(self::payDay($payslip->getMonth())));
+    }
+
     /** controls() on the dossier's agreement and the regulatory values of the payslip's day, given. */
     public static function controlsOf(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, Payslip $payslip, int $gaps, ?CollectiveAgreement $agreement, RegulatorySnapshot $regulatory): PayslipControls
     {

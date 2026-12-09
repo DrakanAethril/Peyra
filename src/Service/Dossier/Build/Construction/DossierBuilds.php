@@ -4,29 +4,41 @@ declare(strict_types=1);
 
 namespace App\Service\Dossier\Build\Construction;
 
+use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierBuild;
 use App\Entity\Dossier\DossierBuildChunk;
 use App\Entity\Identity\User;
+use App\Entity\Mission\Mission;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Dossier\BuildChunkKind;
 use App\Enum\Dossier\BuildGestureKind;
 use App\Enum\Dossier\BuildRefusalCode;
 use App\Enum\Dossier\DossierBuildState;
+use App\Enum\Dossier\RestorePointOrigin;
 use App\Repository\Dossier\DossierBuildChunkRepository;
 use App\Repository\Dossier\DossierBuildRepository;
+use App\Repository\Dossier\RestorePointRepository;
+use App\Repository\Payroll\EmployeeRepository;
+use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Chart\ReferenceCharts;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
 use App\Service\Dossier\Build\Format\Chunk\MissionsChunk;
+use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
 use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
 use App\Service\Dossier\Build\Format\Chunk\PayrollChunk;
+use App\Service\Dossier\Build\Validation\BuildIndex;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
 use App\Service\Dossier\Build\Validation\BuildRefusal;
 use App\Service\Dossier\Build\Validation\BuildValidator;
+use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\IntraCommunityVatNumber;
 use App\Service\Dossier\Library\TemplateFactory;
 use App\Service\Dossier\Library\TemplateStart;
+use App\Service\Dossier\Restore\RestorePoints;
+use App\Service\Mission\MissionEraser;
 use App\Service\SqlLab\SqlDatabaseFile;
 use App\Service\SqlLab\SqlQueryFailed;
 use Doctrine\ORM\EntityManagerInterface;
@@ -44,6 +56,11 @@ use Doctrine\ORM\EntityManagerInterface;
  * Add (step 10.6b): the next chunk, validated against those installed, refused « occupé » while one installs. The queries
  * of a chunk `missions` (step 10.9) are run there on the template's pedagogical base - the validator reads no base -: one
  * SQLite refuses is refused `mission.query`, before anything is kept.
+ *
+ * Then (step 10.10): « Terminer et contrôler » - the chunks the check needs, the intended faults' missions -, « Relancer
+ * le contrôle », the check itself left to app:dossier-build:advance (DossierBuildChecking); « Publier », with the
+ * teacher's attestation, on the screen or through the connector, after the same recap (publication()); « Abandonner »,
+ * the title typed; « Revenir avant un morceau » (DossierBuildRewind).
  */
 final readonly class DossierBuilds
 {
@@ -66,6 +83,13 @@ final readonly class DossierBuilds
         private DossierBuildHistory $history,
         private DossierContext $context,
         private SqlDatabaseFile $databases,
+        private DossierBuildRewind $rewind,
+        private RestorePointRepository $restorePoints,
+        private RestorePoints $points,
+        private DossierEraser $eraser,
+        private MissionEraser $missionEraser,
+        private ThirdPartyRepository $thirdParties,
+        private EmployeeRepository $employees,
     ) {
     }
 
@@ -165,6 +189,203 @@ final readonly class DossierBuilds
         $this->queue->add($build);
 
         return $chunk;
+    }
+
+    /**
+     * « Terminer et contrôler » (conception § 17.5.6): the chunks `societe`, `ouverture`, `scenario` and every month up to
+     * the dossier's date installed, and a chunk `missions` when the payroll declared a fault a mission makes find; the
+     * construction is then « Contrôle en cours » - its template read only -, the check run by the scheduled command once
+     * its pièces are printed.
+     *
+     * @throws DossierBuildRefused with what is missing
+     */
+    public function finish(User $author, DossierBuild $build, ?int $connectionId, \DateTimeImmutable $now): void
+    {
+        $this->expectAuthor($author, $build);
+        if (DossierBuildState::Building !== $build->getState()) {
+            throw new DossierBuildRefused(\sprintf('La construction est « %s » : elle est déjà terminée%s.', $build->getState()->label(), \in_array($build->getState(), [DossierBuildState::ToCorrect, DossierBuildState::ToReview], true) ? ' ; « Relancer le contrôle » le rejoue' : ''));
+        }
+        $installing = $this->chunks->findInstalling($build);
+        if (null !== $installing) {
+            throw new DossierBuildRefused(\sprintf('Le morceau n° %d (%s) est en cours d’installation : termine dans un moment.', $installing->getRank(), $installing->getKind()->label()), self::BUSY_SECONDS);
+        }
+        $documents = array_map(static fn (array $pair): BuildDocument => $pair[0], $this->history->pairs($build));
+        $index = BuildIndex::of($documents, $this->history->references($build));
+        $missing = [];
+        foreach ([BuildChunkKind::Company, BuildChunkKind::Opening, BuildChunkKind::Scenario] as $kind) {
+            if (!$index->has($kind)) {
+                $missing[] = 'le morceau `'.$kind->value.'`';
+            }
+        }
+        if ([] === $missing && !$index->monthsDone()) {
+            $missing[] = \sprintf('les mois jusqu’à la date du dossier (%s), opérations%s', null === $index->dossierDate ? '' : $index->dossierDate->format('d/m/Y'), $index->hasPayroll ? ' et paie' : '');
+        }
+        if ([] !== $missing) {
+            throw new DossierBuildRefused('La construction n’est pas complète : il manque '.implode(', ', $missing).'.');
+        }
+        if (!$index->has(BuildChunkKind::Missions)) {
+            foreach ($documents as $document) {
+                $chunk = $document->chunk;
+                if (($chunk instanceof OpeningChunk || $chunk instanceof PayrollChunk) && [] !== $chunk->intendedFaults) {
+                    throw new DossierBuildRefused('La paie déclare un écart voulu (`intended_fault`) qu’une mission doit faire trouver, et la construction n’a pas de morceau `missions` : envoie-le, ou reviens au mois de paie pour retirer l’écart.');
+                }
+            }
+        }
+        $build->startChecking();
+        $this->auditTrail->inDossier($build->getTemplate(), AuditAction::BuildCheckRequested, $author, 'Construction terminée, contrôle automatique demandé '.self::via($connectionId), ['build' => $build->getId(), 'connection' => $connectionId]);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * « Relancer le contrôle » after a correction by hand: a construction « À corriger » or « À relire » is checked again.
+     *
+     * @throws DossierBuildRefused
+     */
+    public function recheck(User $author, DossierBuild $build, ?int $connectionId): void
+    {
+        $this->expectAuthor($author, $build);
+        if (!\in_array($build->getState(), [DossierBuildState::ToCorrect, DossierBuildState::ToReview], true)) {
+            throw new DossierBuildRefused(\sprintf('La construction est « %s » : le contrôle se relance une fois qu’il a rendu son résultat.', $build->getState()->label()));
+        }
+        $build->startChecking();
+        $this->auditTrail->inDossier($build->getTemplate(), AuditAction::BuildCheckRequested, $author, 'Contrôle automatique relancé '.self::via($connectionId), ['build' => $build->getId(), 'connection' => $connectionId]);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * What « Publier » shows before the teacher attests (the screen, and `dossier_publish` in `dryRun`): the check, the
+     * plausibility report, and the names written in the template - the company, its third parties, its employees - to
+     * read again for anything real.
+     */
+    public function publication(DossierBuild $build): BuildPublication
+    {
+        $template = $build->getTemplate();
+        [$parties, $employees] = $this->context->within($template, fn (): array => [
+            array_map(static fn ($party): string => $party->getCode().' '.$party->getName(), $this->thirdParties->findByDossier($template)),
+            array_map(static fn ($employee): string => $employee->getRegistrationNumber().' '.$employee->getFullName(), $this->employees->findByDossier($template)),
+        ]);
+
+        return new BuildPublication(
+            (int) $template->getId(),
+            $template->getLibraryTitle(),
+            $build->getState(),
+            $build->getLastCheck(),
+            $build->getLastReport(),
+            $template->getCompany()->getName(),
+            $parties,
+            $employees,
+            DossierBuildState::ToReview === $build->getState(),
+        );
+    }
+
+    /**
+     * « Publier » (conception § 17.5.7): a green check and both answers of the teacher's attestation; the template becomes
+     * an ordinary one, its step points deleted (the trail says so). The same door for the screen and the connector.
+     *
+     * @throws DossierBuildRefused naming what is missing
+     */
+    public function publish(User $author, DossierBuild $build, bool $reviewed, bool $noRealData, ?int $connectionId): void
+    {
+        $this->expectAuthor($author, $build);
+        $missing = [];
+        if (DossierBuildState::ToReview !== $build->getState()) {
+            $missing[] = \sprintf('un contrôle vert (la construction est « %s »)', $build->getState()->label());
+        }
+        if (!$reviewed) {
+            $missing[] = 'l’attestation « '.BuildPublication::REVIEWED.' »';
+        }
+        if (!$noRealData) {
+            $missing[] = 'l’attestation « '.BuildPublication::NO_REAL_DATA.' »';
+        }
+        if ([] !== $missing) {
+            throw new DossierBuildRefused('La publication demande '.implode(', ', $missing).'.');
+        }
+        $template = $build->getTemplate();
+        $points = $this->restorePoints->findBy(['dossier' => $template, 'origin' => RestorePointOrigin::BuildStep]);
+        foreach ($this->chunks->findByBuild($build) as $chunk) {
+            $chunk->forgetStepPoint();
+        }
+        $build->publish();
+        $this->auditTrail->inDossier($template, AuditAction::BuildPublished, $author, \sprintf(
+            'Construction publiée %s, attestation de l’enseignant : « %s », « %s » ; %d %s supprimés',
+            self::via($connectionId),
+            BuildPublication::REVIEWED,
+            BuildPublication::NO_REAL_DATA,
+            \count($points),
+            \count($points) > 1 ? 'points d’étape' : 'point d’étape',
+        ), ['build' => $build->getId(), 'connection' => $connectionId, 'points' => \count($points)]);
+        $this->entityManager->flush();
+        foreach ($points as $point) {
+            $this->points->delete($point, $author);
+        }
+    }
+
+    /**
+     * « Abandonner » (conception § 17.5.7): the title typed, the template and its construction deleted
+     * (DossierEraser), the missions it created with their answer key's copies. Null once done, else the sentence that
+     * refuses.
+     */
+    public function abandon(User $author, DossierBuild $build, string $typedTitle): ?string
+    {
+        $this->expectAuthor($author, $build);
+        $template = $build->getTemplate();
+        if (DossierBuildState::Published === $build->getState()) {
+            return 'La construction est publiée : son modèle se supprime depuis la bibliothèque, comme tout modèle.';
+        }
+        if (trim($typedTitle) !== $template->getLibraryTitle()) {
+            return \sprintf('Tapez « %s » exactement pour abandonner cette construction.', $template->getLibraryTitle());
+        }
+        if (null !== $this->chunks->findInstalling($build)) {
+            return 'Un morceau est en cours d’installation : abandonnez dans un moment.';
+        }
+        $templateId = (int) $template->getId();
+        $buildId = (int) $build->getId();
+        $title = $template->getLibraryTitle();
+        $missions = [];
+        foreach ($this->chunks->findByBuild($build) as $chunk) {
+            $missions = [...$missions, ...array_values($chunk->getMissions())];
+        }
+        foreach ($missions as $missionId) {
+            $mission = $this->entityManager->find(Mission::class, $missionId);
+            if (null !== $mission) {
+                $this->missionEraser->delete($mission); // clears the unit of work
+            }
+        }
+        // The line outlives the dossier it speaks of: it is kept on the construction, never in the dossier's trail.
+        $author = $this->entityManager->find(User::class, $author->getId()) ?? throw new \LogicException('The author outlives the abandon.');
+        $this->auditTrail->record(AuditAction::BuildAbandoned, $author, 'dossier_build', (string) $buildId, \sprintf('Construction « %s » abandonnée : le modèle est supprimé', $title), ['template' => $templateId]);
+        $this->entityManager->flush();
+        $this->entityManager->clear(); // the chunks hold the step points the eraser removes first
+        $template = $this->entityManager->find(Dossier::class, $templateId) ?? throw new \LogicException('The template is there.');
+        $this->eraser->deleteDossier($template);
+
+        return null;
+    }
+
+    /**
+     * « Revenir avant un morceau » (conception § 17.5.5).
+     *
+     * @return int how many chunks went back
+     *
+     * @throws DossierBuildRefused
+     */
+    public function rewind(User $author, DossierBuild $build, int $rank, ?int $connectionId, \DateTimeImmutable $now): int
+    {
+        $this->expectAuthor($author, $build);
+
+        return $this->rewind->before($build, $rank, $author, $connectionId, $now);
+    }
+
+    private function expectAuthor(User $author, DossierBuild $build): void
+    {
+        if ($build->getAuthor() !== $author) {
+            throw new \LogicException('A construction is its author’s alone (DossierBuildVoter).');
+        }
+    }
+
+    private static function via(?int $connectionId): string
+    {
+        return null === $connectionId ? 'à l’écran' : 'via Claude, connexion n° '.$connectionId;
     }
 
     /** The first query of the missions' answer keys the template's pedagogical base does not run, refused; else null. */

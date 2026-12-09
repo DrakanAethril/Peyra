@@ -155,6 +155,21 @@ enum AuditAction: string
     /** A chunk whose installation failed: the template went back to the chunk's step point. */
     case BuildChunkFailed = 'build.chunk_failed';
 
+    /** A construction's automatic check asked (« Terminer et contrôler », « Relancer le contrôle »; step 10.10). */
+    case BuildCheckRequested = 'build.check_requested';
+
+    /** A construction's automatic check ended, green or red. */
+    case BuildChecked = 'build.checked';
+
+    /** A construction published with its author's attestation: its template is an ordinary one. */
+    case BuildPublished = 'build.published';
+
+    /** A construction taken back before one of its chunks (conception § 17.5.5). */
+    case BuildRewound = 'build.rewound';
+
+    /** A construction abandoned: its template deleted with it. */
+    case BuildAbandoned = 'build.abandoned';
+
     /** A template handed out to students of a class (step 1.8c); each dossier made is a DossierCreated of its own. */
     case DistributionLaunched = 'distribution.launched';
 
@@ -513,6 +528,11 @@ enum AuditAction: string
             self::BuildChunkReceived => 'Morceau de construction reçu',
             self::BuildChunkInstalled => 'Morceau de construction installé',
             self::BuildChunkFailed => 'Morceau de construction en échec',
+            self::BuildCheckRequested => 'Contrôle de la construction demandé',
+            self::BuildChecked => 'Contrôle de la construction fait',
+            self::BuildPublished => 'Construction publiée',
+            self::BuildRewound => 'Construction revenue avant un morceau',
+            self::BuildAbandoned => 'Construction abandonnée',
             self::DossierRestorationFailed => 'Retour à un point en échec',
             self::DistributionLaunched => 'Modèle distribué',
             self::DistributionCopyFailed => 'Copie d’une distribution en échec',

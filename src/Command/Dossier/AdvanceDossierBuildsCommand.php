@@ -6,6 +6,7 @@ namespace App\Command\Dossier;
 
 use App\Command\Shared\SharedLockableTrait;
 use App\Repository\Dossier\DossierBuildRepository;
+use App\Service\Dossier\Build\Construction\DossierBuildChecking;
 use App\Service\Dossier\Build\Construction\DossierBuildRunner;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -20,7 +21,8 @@ use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetterInterface;
  * Installs the chunks of the constructions « Avec Claude » still waiting - those a request could not finish after its
  * answer (a worker restarted, a container stopped) -, the oldest construction first. Scheduled every minute
  * (App\Scheduler\PeyraSchedule); usually it finds nothing. Each pass takes the construction's lock, so a request running
- * it at the same moment is never doubled.
+ * it at the same moment is never doubled. Then it runs the automatic checks their authors asked for (DossierBuildChecking):
+ * nothing else runs them.
  */
 #[AsCommand(name: 'app:dossier-build:advance', description: 'Poursuit l’installation des morceaux des constructions « Avec Claude »')]
 final class AdvanceDossierBuildsCommand extends Command
@@ -30,6 +32,7 @@ final class AdvanceDossierBuildsCommand extends Command
     public function __construct(
         private readonly DossierBuildRepository $builds,
         private readonly DossierBuildRunner $runner,
+        private readonly DossierBuildChecking $checking,
         private readonly ClockInterface $clock,
         #[Autowire(service: 'services_resetter')]
         private readonly ServicesResetterInterface $resetter,
@@ -52,7 +55,13 @@ final class AdvanceDossierBuildsCommand extends Command
             }
             $this->resetter->reset();
         }
-        $io->writeln(\sprintf('%d construction(s) traitée(s).', \count($ids)));
+        // The automatic checks asked (step 10.10), here only: a rehearsed closing does not fit in a request's end.
+        $checked = 0;
+        foreach ($this->builds->findCheckingIds() as $id) {
+            $checked += $this->checking->run($id, $this->clock->now()) ? 1 : 0;
+            $this->resetter->reset();
+        }
+        $io->writeln(\sprintf('%d construction(s) traitée(s), %d contrôle(s) fait(s).', \count($ids), $checked));
 
         return Command::SUCCESS;
     }

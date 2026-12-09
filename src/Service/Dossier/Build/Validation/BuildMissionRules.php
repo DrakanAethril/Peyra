@@ -23,6 +23,7 @@ use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
 use App\Service\Dossier\Build\Format\Chunk\MissionsChunk;
 use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
 use App\Service\Dossier\Build\Format\Chunk\PayrollChunk;
+use App\Service\Dossier\Build\Format\Chunk\ScenarioChunk;
 use App\Service\Shared\DateValue;
 
 /**
@@ -31,7 +32,8 @@ use App\Service\Shared\DateValue;
  * their prerequisites hold - `vat` on a real VAT regime, `close` last of the answer, the payroll gestures on a dossier that
  * has a payroll and each `payroll_month` on the month to pay next; the errors slipped on values the pièce has, as « Glisser
  * une erreur » takes them (SlippedErrors::refusal() on the pièce's answer key: what the generator prints and the entry
- * Peyra proposes, its expense line on the answer's account); the markers of its texts closed and resolved; a `queries`
+ * Peyra proposes, its expense line on the answer's account); the markers of its texts closed and resolved - a VAT to pay
+ * never on a month the scenario leaves undone (`end_state.vat_left`); a `queries`
  * gesture naming the `query` tasks, each with its query. Every `intended_fault` the payroll declared names a mission of
  * the construction. Pure.
  *
@@ -52,7 +54,8 @@ final class BuildMissionRules
 
     private const array PAYROLL_GESTURES = ['hire', 'terms', 'exit', 'payroll_month'];
 
-    private function __construct(private readonly BuildIndex $index, private readonly BuildPayroll $payroll, private readonly BuildRehearsal $rehearsal, private readonly bool $franchise)
+    /** @param list<string> $vatLeft the months whose return the scenario leaves to the student, « 2026-02 » */
+    private function __construct(private readonly BuildIndex $index, private readonly BuildPayroll $payroll, private readonly BuildRehearsal $rehearsal, private readonly bool $franchise, private readonly array $vatLeft)
     {
     }
 
@@ -63,9 +66,14 @@ final class BuildMissionRules
         }
         $company = null;
         $intended = [];
+        $vatLeft = [];
         foreach ($references->accepted as $accepted) {
             $chunk = $accepted->chunk;
-            if ($chunk instanceof CompanyChunk) {
+            if ($chunk instanceof ScenarioChunk) {
+                // A list of months has no getter of its own: its raw texts are read, the shape having checked each one.
+                $left = $chunk->endState()?->raw()['vat_left'] ?? [];
+                $vatLeft = array_values(array_filter(\is_array($left) ? $left : [], 'is_string'));
+            } elseif ($chunk instanceof CompanyChunk) {
                 $company = $chunk;
             } elseif ($chunk instanceof OpeningChunk || $chunk instanceof PayrollChunk) {
                 $intended[] = $chunk->intendedFaults;
@@ -78,7 +86,7 @@ final class BuildMissionRules
         foreach ($company->thirdParties->drafts as $i => $draft) {
             $rehearsal->addThirdParty($draft, 'third_parties['.$i.']');
         }
-        $rules = new self($index, $payroll, $rehearsal, VatRegime::Franchise === $company->company->company->getVatRegime());
+        $rules = new self($index, $payroll, $rehearsal, VatRegime::Franchise === $company->company->company->getVatRegime(), $vatLeft);
 
         foreach ($document->record->records('missions') as $i => $mission) {
             $rules->mission($mission, 'missions['.$i.']');
@@ -284,6 +292,7 @@ final class BuildMissionRules
                 2 !== \count($parts) || 'a_payer' !== $parts[1] || 1 !== preg_match('/^\d{4}-\d{2}$/', $parts[0]) => 'la forme est `{{tva:<AAAA-MM>:a_payer}}`.',
                 $this->franchise => 'la société est en franchise en base : elle ne déclare pas de TVA.',
                 null === $index->openStart || null === $index->operationsTo || $parts[0] < $index->openStart->format('Y-m') || $parts[0] > $index->operationsTo->format('Y-m') => \sprintf('le mois %s n’est pas un mois saisi de l’exercice.', $parts[0]),
+                \in_array($parts[0], $this->vatLeft, true) => \sprintf('la déclaration de %s est laissée à faire par le scénario (`end_state.vat_left`) : aucune TVA à payer ne s’y lit.', $parts[0]),
                 default => null,
             },
             'emprunt' => match (true) {
