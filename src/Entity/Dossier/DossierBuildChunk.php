@@ -95,6 +95,10 @@ class DossierBuildChunk
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $installation = null;
 
+    /** How many print passes in a row failed (Gotenberg away, a pièce it cannot render); null once none did (step 10.R2). */
+    #[ORM\Column(nullable: true)]
+    private ?int $printFailures = null;
+
     /** Set while its pièces wait for the print pass (conception § 17.5.2, « l'impression attend »). */
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $printRequestedAt = null;
@@ -320,6 +324,23 @@ class DossierBuildChunk
     public function markPrinted(): void
     {
         $this->printRequestedAt = null;
+        $this->printFailures = null;
+    }
+
+    public function notePrintFailure(): void
+    {
+        $this->printFailures = ($this->printFailures ?? 0) + 1;
+    }
+
+    /** A pass that printed something: the failures before it were passing ones. */
+    public function notePrintProgress(): void
+    {
+        $this->printFailures = null;
+    }
+
+    public function getPrintFailures(): int
+    {
+        return $this->printFailures ?? 0;
     }
 
     /** The template went back to a step point: what this chunk printed may be gone, the print pass looks again. */

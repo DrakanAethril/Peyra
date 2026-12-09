@@ -6,6 +6,7 @@ namespace App\Tests\Controller\Library;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierBuild;
+use App\Entity\Dossier\DossierBuildChunk;
 use App\Enum\Connector\ConnectorAccess;
 use App\Service\Connector\ConnectorSetting;
 use App\Service\Dossier\Build\Construction\BuildPublication;
@@ -187,6 +188,41 @@ final class BuildPageTest extends WebTestCase
         // The tools hand out the page's address.
         self::assertStringEndsWith('/teacher/library/builds/'.$buildId, $this->tool('dossier_get', ['buildId' => $buildId])->string('link'));
         self::assertStringEndsWith('/teacher/library/builds/'.$buildId, $this->tool('template_list', ['shelf' => 'building'])->string('rows.0.link'));
+    }
+
+    public function testARepeatedPrintFailureIsSaidOnThePageAndByTheTool(): void
+    {
+        $buildId = $this->tool('dossier_create', ['document' => $this->json('societe')])->int('buildId');
+        $this->settle($buildId);
+        $chunk = $this->entityManager()->getRepository(DossierBuildChunk::class)->findOneBy(['build' => $this->build($buildId)]) ?? throw new \LogicException('The first chunk.');
+        (new \ReflectionProperty($chunk, 'printRequestedAt'))->setValue($chunk, new \DateTimeImmutable(self::AT));
+        $chunk->notePrintFailure();
+        $this->entityManager()->flush();
+
+        $this->client->request('GET', '/teacher/library/builds/'.$buildId);
+        self::assertSelectorTextContains('main table', 'Pièces en cours d’impression');
+        self::assertSelectorTextNotContains('main table', 'Impression en échec');
+
+        $this->entityManager()->clear();
+        $chunk = $this->entityManager()->find(DossierBuildChunk::class, $chunk->getId()) ?? throw new \LogicException('The chunk.');
+        // The empty print pass after the first answer marked the chunk printed: ask again, a second failure on top.
+        (new \ReflectionProperty($chunk, 'printRequestedAt'))->setValue($chunk, new \DateTimeImmutable(self::AT));
+        $chunk->notePrintFailure();
+        $chunk->notePrintFailure();
+        $this->entityManager()->flush();
+        $this->client->request('GET', '/teacher/library/builds/'.$buildId);
+        self::assertSelectorTextContains('main table', 'Impression en échec');
+        self::assertSelectorTextContains('main table', '2 essais');
+        $this->entityManager()->clear();
+        $chunk = $this->entityManager()->find(DossierBuildChunk::class, $chunk->getId()) ?? throw new \LogicException('The chunk.');
+        (new \ReflectionProperty($chunk, 'printRequestedAt'))->setValue($chunk, new \DateTimeImmutable(self::AT));
+        $chunk->notePrintFailure();
+        $chunk->notePrintFailure();
+        $this->entityManager()->flush();
+        self::assertSame(2, $this->tool('dossier_get', ['buildId' => $buildId])->int('chunks.0.printFailures'));
+
+        $chunk->notePrintProgress();
+        self::assertSame(0, $chunk->getPrintFailures());
     }
 
     public function testTheDepartureWithClaudeSaysTheRightThingToAnOpenAndToAClosedTeacher(): void

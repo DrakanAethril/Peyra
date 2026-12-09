@@ -131,11 +131,14 @@
 /* The Claude connector's consent screen (connector/authorize.html.twig). */
 @layer px.layout {
     .px-public__list {
-        display: grid;
-        gap: var(--px-space-6);
         margin: 0;
         padding-left: var(--px-space-16);
         color: var(--px-text);
+        list-style: disc; /* a grid would drop the markers, and the consent's three powers read as one paragraph */
+
+        & li + li {
+            margin-top: var(--px-space-6);
+        }
     }
 
     .px-public__actions {

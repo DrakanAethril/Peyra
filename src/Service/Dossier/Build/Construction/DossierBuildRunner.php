@@ -168,12 +168,31 @@ final readonly class DossierBuildRunner
     {
         $level = $this->connection->getTransactionNestingLevel();
         try {
-            return $this->printing->pass($chunk);
+            $left = $this->printing->pass($chunk);
+            if ($chunk->getPrintFailures() > 0) {
+                $chunk->notePrintProgress();
+                $this->manager()->flush();
+            }
+
+            return $left;
         } catch (\Throwable $exception) {
             $this->logger->error('Construction {build}, chunk {rank}: its pièces were not printed: {message}', ['build' => $build->getId(), 'rank' => $chunk->getRank(), 'message' => $exception->getMessage(), 'exception' => $exception]);
             $this->recover($level);
+            $this->notePrintFailure((int) $chunk->getId());
 
             return false;
+        }
+    }
+
+    /** Counts the failed pass on the chunk, so that the page of the construction can say it (step 10.R2). */
+    private function notePrintFailure(int $chunkId): void
+    {
+        try {
+            $chunk = $this->manager()->find(DossierBuildChunk::class, $chunkId);
+            $chunk?->notePrintFailure();
+            $this->manager()->flush();
+        } catch (\Throwable $exception) {
+            $this->logger->warning('Chunk {chunk}: a print failure could not be noted: {message}', ['chunk' => $chunkId, 'message' => $exception->getMessage()]);
         }
     }
 

@@ -8,7 +8,10 @@
 {% block title %}Connexions à Claude · Peyra{% endblock %}
 
 {% block page_head %}
-    <twig:Px:PageHead title="Connexions à Claude"/>
+    <twig:Px:PageHead title="Connexions à Claude" :trail="[
+        {label: 'Bibliothèque', href: path('app_library')},
+        {label: 'Connexions à Claude', href: path('app_connector_connections')},
+    ]"/>
 {% endblock %}
 
 {% block page %}
