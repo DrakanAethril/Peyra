@@ -94,7 +94,7 @@ final class McpServerTest extends WebTestCase
     public function testTheListOfToolsAndThePrompt(): void
     {
         $tools = $this->rpc('tools/list')->list('result.tools');
-        self::assertSame(['dossier_add', 'dossier_create', 'dossier_finish', 'dossier_get', 'dossier_publish', 'dossier_rewind', 'dossier_validate', 'format_guide', 'reference_get', 'template_list', 'whoami'], array_map(static fn (JsonTree $tool): string => $tool->string('name'), $tools));
+        self::assertSame(['class_activity', 'class_get', 'class_list', 'class_progress', 'dossier_add', 'dossier_create', 'dossier_finish', 'dossier_get', 'dossier_publish', 'dossier_rewind', 'dossier_validate', 'format_guide', 'reference_get', 'template_list', 'whoami'], array_map(static fn (JsonTree $tool): string => $tool->string('name'), $tools));
         $writing = ['dossier_add', 'dossier_create', 'dossier_finish', 'dossier_publish', 'dossier_rewind'];
         foreach ($tools as $tool) {
             self::assertSame('object', $tool->string('inputSchema.type'));
@@ -117,7 +117,7 @@ final class McpServerTest extends WebTestCase
      */
     public function testEveryToolTheInstructionsNameExists(): void
     {
-        $pending = ['class_activity' => '10.15', 'class_get' => '10.15', 'class_progress' => '10.15', 'distribution_create' => '10.16', 'mission_assign' => '10.16', 'mission_create' => '10.16'];
+        $pending = ['distribution_create' => '10.16', 'mission_assign' => '10.16', 'mission_create' => '10.16'];
         $served = array_map(static fn (JsonTree $tool): string => $tool->string('name'), $this->rpc('tools/list')->list('result.tools'));
         $texts = $this->rpc('initialize')->string('result.instructions')."\n".$this->rpc('prompts/get', ['name' => 'creer_dossier'])->string('result.messages.0.content.text');
         preg_match_all('/`((?:dossier|template|reference|format|class|distribution|mission)_[a-z_]+|whoami)`/', $texts, $named);
@@ -306,6 +306,8 @@ final class McpServerTest extends WebTestCase
             $answers[] = $this->text($this->call('reference_get', ['what' => $what, 'date' => '2026-02-14']));
         }
         $answers[] = $this->text($this->call('format_guide', ['part' => 'classes']));
+        // The class tools (step 10.15) are swept on a class at work by McpClassToolsTest.
+        $answers[] = $this->text($this->call('class_list'));
         $answers[] = $this->rpc('prompts/get', ['name' => 'creer_dossier'])->string('result.messages.0.content.text');
         $answers[] = $this->rpc('initialize')->string('result.instructions');
         $everything = implode("\n", $answers);

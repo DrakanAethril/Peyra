@@ -111,7 +111,10 @@ final class DossierFormatCatalogTest extends TestCase
         self::assertIsString($refusal['refused']['code']);
         self::assertNotNull(BuildRefusalCode::tryFrom($refusal['refused']['code']));
 
-        self::assertNull(DossierFormatCatalog::example(CatalogPart::Classes));
+        // « Classes » shows a line of `class_progress`, keyed as McpClasses writes it.
+        $line = json_decode(self::example(CatalogPart::Classes), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($line);
+        self::assertSame(['student', 'copy', 'state', 'blockedMinutes', 'submittedAt', 'late', 'tasks', 'lastActiveAt', 'gaps', 'decided'], array_keys($line));
     }
 
     public function testAllIsEveryPartInOrder(): void
@@ -148,9 +151,6 @@ final class DossierFormatCatalogTest extends TestCase
 
     private static function example(CatalogPart $part): string
     {
-        $example = DossierFormatCatalog::example($part);
-        self::assertNotNull($example);
-
-        return $example;
+        return DossierFormatCatalog::example($part);
     }
 }

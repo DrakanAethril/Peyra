@@ -6,6 +6,8 @@ namespace App\Service\Connector\Mcp\Reading;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierBuild;
+use App\Entity\Identity\SchoolClass;
+use App\Entity\Mission\MissionAssignment;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /** The addresses the connector gives the teacher, absolute: the model hands them over as they are. */
@@ -25,5 +27,17 @@ final readonly class McpLinks
     public function build(DossierBuild $build): string
     {
         return $this->urls->generate('app_library_build', ['id' => $build->getId()], UrlGeneratorInterface::ABSOLUTE_URL);
+    }
+
+    /** The class's page in Classes (step 10.15). */
+    public function schoolClass(SchoolClass $class): string
+    {
+        return $this->urls->generate('app_teacher_class', ['id' => $class->getId()], UrlGeneratorInterface::ABSOLUTE_URL);
+    }
+
+    /** The live follow-up of a mission given (step 10.15): where the teacher sees each copy and corrects. */
+    public function follow(MissionAssignment $assignment): string
+    {
+        return $this->urls->generate('app_mission_follow', ['id' => $assignment->getId()], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 }
