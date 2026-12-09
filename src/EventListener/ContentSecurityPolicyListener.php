@@ -18,9 +18,17 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * `style` attributes (a few templates set a width); frames, forms, images and fonts stay on the
  * origin; the Mercure hub is added when it lives elsewhere. Another listener's own header is left
  * as it is.
+ *
+ * One page posts a form that ends elsewhere: the Claude connector's consent screen, whose answer is
+ * a redirect to the client (claude.ai, or the loopback of Claude Code) - and browsers hold a
+ * redirect after a POST to `form-action` too. That page names the one origin it sends to in the
+ * request attribute FORM_ACTION_ATTRIBUTE, and only that origin is added.
  */
 final readonly class ContentSecurityPolicyListener
 {
+    /** A request attribute: the origin (scheme://host[:port]) the page's form may also end on. */
+    public const string FORM_ACTION_ATTRIBUTE = '_csp_form_action';
+
     public function __construct(
         #[Autowire(env: 'default::MERCURE_PUBLIC_URL')]
         private ?string $hubUrl = null,
@@ -38,13 +46,15 @@ final readonly class ContentSecurityPolicyListener
         if (false === $content) {
             return;
         }
-        $response->headers->set('Content-Security-Policy', self::policy(self::inlineScriptHashes($content), self::origin($this->hubUrl)));
+        $formTarget = $event->getRequest()->attributes->get(self::FORM_ACTION_ATTRIBUTE);
+        $formAction = self::origin(\is_string($formTarget) ? $formTarget : null);
+        $response->headers->set('Content-Security-Policy', self::policy(self::inlineScriptHashes($content), self::origin($this->hubUrl), $formAction));
     }
 
     /**
      * @param list<string> $hashes 'sha256-…' sources
      */
-    public static function policy(array $hashes, ?string $hubOrigin): string
+    public static function policy(array $hashes, ?string $hubOrigin, ?string $formActionOrigin = null): string
     {
         $connect = null === $hubOrigin ? "'self'" : "'self' ".$hubOrigin;
 
@@ -57,7 +67,7 @@ final readonly class ContentSecurityPolicyListener
             'connect-src '.$connect,
             "frame-src 'self'",
             "frame-ancestors 'self'",
-            "form-action 'self'",
+            "form-action 'self'".(null === $formActionOrigin ? '' : ' '.$formActionOrigin),
             "base-uri 'self'",
             "object-src 'none'",
         ]);

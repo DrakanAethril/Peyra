@@ -1,6 +1,10 @@
 security:
-    # No password is ever stored (CLAUDE.md, « Authentication and access »): the directory checks
-    # it, and no hasher is declared.
+    # The establishment password is never stored (CLAUDE.md, « Authentication and access »): the
+    # directory checks it. The one hasher is the Claude connector's: the password a teacher chooses
+    # for it in « Connexions à Claude » (App\Service\Connector\ConnectorPasswords), which opens the
+    # connector's consent screen and nothing else.
+    password_hashers:
+        connector: 'auto'
 
     providers:
         # Reloads the account by its id at each request and asks the entry rule again: a teacher
@@ -12,6 +16,12 @@ security:
         dev:
             # Dev tools and static assets.
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        # The connector's OAuth endpoints a client calls with no session: discovery (RFC 8414 / 9728),
+        # registration and the token exchange. The consent screen (/oauth/authorize) stays on `main`
+        # so that a teacher signed in finds their login prefilled.
+        oauth_public:
+            pattern: ^/(\.well-known/oauth-|oauth/(token|register)$)
             security: false
         main:
             lazy: true
@@ -36,6 +46,8 @@ security:
     # Only the first matching rule applies. Every PUBLIC_ACCESS rule precedes the catch-all.
     access_control:
         - { path: ^/(login|about|changelog|health)$, roles: PUBLIC_ACCESS }
+        # The connector's consent screen identifies by the connector password, never by the session.
+        - { path: ^/oauth/authorize$, roles: PUBLIC_ACCESS }
         # Development and test only: the routes do not exist in production.
         - { path: ^/_design(/|$), roles: PUBLIC_ACCESS }
         - { path: ^/_dev/, roles: PUBLIC_ACCESS }
@@ -43,3 +55,13 @@ security:
         - { path: ^/teacher(/|$), roles: ROLE_TEACHER }
         - { path: ^/dossiers(/|$), roles: ROLE_STUDENT }
         - { path: ^/, roles: ROLE_USER }
+
+when@test:
+    security:
+        password_hashers:
+            # The lowest costs argon accepts: a hash per test, not per second.
+            connector:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10

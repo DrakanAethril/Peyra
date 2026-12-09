@@ -1,0 +1,73 @@
+{#
+ # « Connexions à Claude » (App\Controller\Connector\ConnectionsController, conception § 17.7.8): the
+ # connector password - choose, change, remove - and the teacher's live connections with
+ # « Révoquer ». The password is never shown nor written anywhere but its hash.
+ #}
+{% extends 'teacher/_layout.html.twig' %}
+
+{% block title %}Connexions à Claude · Peyra{% endblock %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Connexions à Claude"/>
+{% endblock %}
+
+{% block page %}
+    <twig:Px:Card title="Mot de passe du connecteur" meta="{{ password ? 'choisi le ' ~ password.createdAt|date('d/m/Y') ~ (password.changedAt != password.createdAt ? ', changé le ' ~ password.changedAt|date('d/m/Y') : '') ~ (password.lastUsedAt ? ', dernier usage le ' ~ password.lastUsedAt|date('d/m/Y') : '') : 'pas encore choisi' }}">
+        <div class="px-stack">
+            <p>Claude ne reçoit jamais votre mot de passe de l’établissement. Quand vous l’ajoutez comme connecteur dans claude.ai ou Claude Code, Peyra vous demande votre identifiant et <b>ce mot de passe-ci</b>, propre au connecteur. Le changer ou le retirer ferme toutes vos connexions à Claude.</p>
+            <form method="post" action="{{ path('app_connector_password') }}" class="px-stack" data-turbo="false">
+                <input type="hidden" name="_token" value="{{ csrf_token('connector-password') }}">
+                <input type="text" name="username" value="{{ app.user.login }}" autocomplete="username" hidden>
+                <twig:Px:Field id="password" label="{{ password ? 'Nouveau mot de passe du connecteur' : 'Mot de passe du connecteur' }}" :required="true" hint="{{ constant('App\\Service\\Connector\\StrongPassword::RULE') }}" :error="error">
+                    <twig:Px:Input id="password" name="password" type="password" :required="true" hint="true" :error="error is not null" autocomplete="new-password" :autofocus="error is not null"/>
+                </twig:Px:Field>
+                <twig:Px:Field id="password_confirmation" label="Le même, une seconde fois" :required="true">
+                    <twig:Px:Input id="password_confirmation" name="password_confirmation" type="password" :required="true" autocomplete="new-password"/>
+                </twig:Px:Field>
+                <div>
+                    <twig:Px:Button type="submit" variant="primary" icon="save">{{ password ? 'Changer le mot de passe' : 'Choisir ce mot de passe' }}</twig:Px:Button>
+                </div>
+            </form>
+            {% if password %}
+                <form method="post" action="{{ path('app_connector_password_remove') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('connector-password-remove') }}">
+                    <twig:Px:ConfirmButton label="Retirer le mot de passe" confirmLabel="Confirmer : fermer mes connexions" size="sm"/>
+                </form>
+            {% endif %}
+        </div>
+    </twig:Px:Card>
+
+    <twig:Px:Card title="Mes connexions" meta="{{ connections|length }} {{ connections|length > 1 ? 'connexions actives' : 'connexion active' }}" :flush="true">
+        {% if connections is empty %}
+            <twig:Px:Empty title="Aucune connexion active" text="Une connexion apparaît ici quand vous autorisez Claude depuis claude.ai ou Claude Code."/>
+        {% else %}
+            <twig:Px:Table caption="Mes connexions à Claude">
+                <thead>
+                    <tr>
+                        <th scope="col">Client</th>
+                        <th scope="col">Autorisée le</th>
+                        <th scope="col">Dernier usage</th>
+                        <th scope="col"><span class="px-u-sr-only">Action</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for grant in connections %}
+                        <tr>
+                            <td>{{ grant.client.clientName }}</td>
+                            <td>{{ grant.createdAt|date('d/m/Y H:i') }}</td>
+                            <td>{{ grant.lastUsedAt ? grant.lastUsedAt|date('d/m/Y H:i') : '—' }}</td>
+                            <td class="px-u-right">
+                                <form method="post" action="{{ path('app_connector_revoke', {id: grant.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('connector-revoke-' ~ grant.id) }}">
+                                    <twig:Px:ConfirmButton label="Révoquer" confirmLabel="Confirmer la révocation" size="sm"/>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+    </twig:Px:Card>
+{% endblock %}
+
+{% block status %}{% for message in app.flashes('status') %}<span>{{ message }}</span>{% else %}<span>Connexions actives · <b>{{ connections|length }}</b></span>{% endfor %}{% endblock %}

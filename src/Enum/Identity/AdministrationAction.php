@@ -30,6 +30,8 @@ enum AdministrationAction: string
     case TestStudentsCreated = 'test_students_created';
     case ImpersonationStarted = 'impersonation_started';
     case ImpersonationEnded = 'impersonation_ended';
+    case ConnectorAccessChanged = 'connector_access_changed';
+    case ConnectorConnectionRevoked = 'connector_connection_revoked';
 
     public function label(): string
     {
@@ -57,6 +59,8 @@ enum AdministrationAction: string
             self::TestStudentsCreated => 'Étudiants de test créés',
             self::ImpersonationStarted => 'Connexion en tant que',
             self::ImpersonationEnded => 'Retour à son compte',
+            self::ConnectorAccessChanged => 'Connecteur Claude : réglage changé',
+            self::ConnectorConnectionRevoked => 'Connexion à Claude révoquée',
         };
     }
 }

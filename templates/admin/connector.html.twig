@@ -1,0 +1,69 @@
+{#
+ # Administration › Connecteur Claude (conception § 17.7.1): who may use the connector - three
+ # positions, « administrateurs seulement » at delivery - and every connection still alive, with
+ # « Révoquer ». Closing the connector stops the connections in place without revoking them.
+ #}
+{% extends 'admin/_layout.html.twig' %}
+
+{% set admin_tab = 'connector' %}
+{% set admin_title = 'Connecteur Claude' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Connecteur Claude" :trail="[
+        {label: 'Paramètres', href: path('app_admin_teachers')},
+        {label: 'Administration', href: path('app_admin_teachers')},
+    ]"/>
+{% endblock %}
+
+{% block page %}
+    {% set options = [] %}
+    {% for position in positions %}
+        {% set options = options|merge([{value: position.value, label: position.label ~ ' — ' ~ position.description, checked: position == access}]) %}
+    {% endfor %}
+    <twig:Px:Card title="Qui peut utiliser le connecteur" meta="{{ row ? 'changé le ' ~ row.changedAt|date('d/m/Y à H:i') ~ ' par ' ~ row.changedBy.displayName : 'réglage de livraison' }}">
+        <form method="post" action="{{ path('app_admin_connector_access') }}" class="px-stack">
+            <input type="hidden" name="_token" value="{{ csrf_token('admin-connector-access') }}">
+            <twig:Px:CheckGroup legend="Connecteur Claude" name="access" type="radio" :options="options" :error="error"/>
+            <p class="px-u-muted">Chaque enseignant autorise Claude lui-même, avec un mot de passe du connecteur qu’il choisit dans « Connexions à Claude » ; Peyra n’appelle jamais Claude de lui-même.</p>
+            <div>
+                <twig:Px:Button type="submit" variant="primary" icon="save">Enregistrer</twig:Px:Button>
+            </div>
+        </form>
+    </twig:Px:Card>
+
+    <twig:Px:Card title="Connexions actives" meta="{{ connections|length }} {{ connections|length > 1 ? 'connexions' : 'connexion' }}" :flush="true">
+        {% if connections is empty %}
+            <twig:Px:Empty title="Aucune connexion active" text="Une connexion apparaît ici quand un enseignant autorise Claude depuis claude.ai ou Claude Code."/>
+        {% else %}
+            <twig:Px:Table caption="Connexions actives au connecteur Claude">
+                <thead>
+                    <tr>
+                        <th scope="col">Enseignant</th>
+                        <th scope="col">Client</th>
+                        <th scope="col">Autorisée le</th>
+                        <th scope="col">Dernier usage</th>
+                        <th scope="col"><span class="px-u-sr-only">Action</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for grant in connections %}
+                        <tr>
+                            <td>{{ grant.user.displayName }} <span class="px-u-code px-u-muted">{{ grant.user.login }}</span></td>
+                            <td>{{ grant.client.clientName }}</td>
+                            <td>{{ grant.createdAt|date('d/m/Y H:i') }}</td>
+                            <td>{{ grant.lastUsedAt ? grant.lastUsedAt|date('d/m/Y H:i') : '—' }}</td>
+                            <td class="px-u-right">
+                                <form method="post" action="{{ path('app_admin_connector_revoke', {id: grant.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('admin-connector-revoke-' ~ grant.id) }}">
+                                    <twig:Px:ConfirmButton label="Révoquer" confirmLabel="Confirmer la révocation" size="sm"/>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+    </twig:Px:Card>
+{% endblock %}
+
+{% block facts %}<span>Connecteur · <b>{{ access.label }}</b></span><span>Connexions actives · <b>{{ connections|length }}</b></span>{% endblock %}

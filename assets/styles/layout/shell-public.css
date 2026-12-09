@@ -127,3 +127,19 @@
         }
     }
 }
+
+/* The Claude connector's consent screen (connector/authorize.html.twig). */
+@layer px.layout {
+    .px-public__list {
+        display: grid;
+        gap: var(--px-space-6);
+        margin: 0;
+        padding-left: var(--px-space-16);
+        color: var(--px-text);
+    }
+
+    .px-public__actions {
+        display: grid;
+        gap: var(--px-space-8);
+    }
+}
