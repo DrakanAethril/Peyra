@@ -208,7 +208,7 @@ final class BuildValidatorTest extends TestCase
         yield 'accounting.beyond_due' => [BuildRefusalCode::BeyondDue, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 2, 'amount'], '500.00'), 'operations[2].amount'];
         yield 'accounting.stock_negative' => [BuildRefusalCode::StockNegative, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], [
             'kind' => 'purchase_credit', 'date' => '2026-01-20', 'supplier' => 'F0001', 'number' => 'AV-26-0001', 'credits' => 'MV-26-0004',
-            'lines' => [['article' => 'FARINE', 'quantity' => '11', 'price' => '18.50', 'rate' => '5.5']],
+            'lines' => [['article' => 'FARINE', 'account' => '601100', 'quantity' => '11', 'price' => '18.50', 'rate' => '5.5']],
         ]), 'operations[4].lines[0].quantity'];
         yield 'accounting.cash_negative' => [BuildRefusalCode::CashNegative, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], ['kind' => 'transfer', 'date' => '2026-01-20', 'from' => '530000', 'to' => '512110', 'amount' => '200.00']), 'operations[4].amount'];
         yield 'accounting.asset_not_in_service' => [BuildRefusalCode::AssetNotInService, 'operations-2026-01', static function (array $d): array {

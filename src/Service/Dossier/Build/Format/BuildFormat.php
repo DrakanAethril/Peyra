@@ -560,7 +560,7 @@ final class BuildFormat
         $purchaseLine = FormatNode::object([
             'designation?' => FormatNode::text(120),
             'article?' => FormatNode::code(),
-            'account?' => FormatNode::account(),
+            'account' => FormatNode::account(),
             'unit?' => FormatNode::text(10),
             'quantity' => FormatNode::quantity(),
             'price' => FormatNode::signedAmount(),
