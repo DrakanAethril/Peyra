@@ -650,6 +650,18 @@
                 "reference": "FICTIF-SANTE-0142",
                 "account": "437200"
             }
+        ],
+        "items": [
+            {
+                "code": "2010",
+                "label": "Complémentaire santé",
+                "kind": "contribution",
+                "base": "flat",
+                "employee": { "source": "amount", "value": "28.00" },
+                "employer": { "source": "amount", "value": "28.00" },
+                "body": "health",
+                "line": "complementary_health"
+            }
         ]
     },
     "employees": [
@@ -940,7 +952,7 @@
                         "1010": "3"
                     }
                 },
-                "S004": {},
+                "S004": { "removed": ["2010"] },
                 "S005": {
                     "rate": {
                         "1010": "10"

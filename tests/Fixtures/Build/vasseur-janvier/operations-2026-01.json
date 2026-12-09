@@ -12,11 +12,13 @@
         {"kind": "purchase", "date": "2026-01-02", "supplier": "F0007", "number": "CW-INV-260102", "vat_category": "reverse_charge",
          "lines": [{"designation": "Abonnement au logiciel de conception, janvier à mars", "account": "651100", "unit": "mois", "quantity": "3", "price": "89.00", "rate": "20"}]},
         {"kind": "settlement", "date": "2026-01-02", "third_party": "F0007", "invoices": ["CW-INV-260102"], "bank": "512200", "method": "card"},
+        {"kind": "settlement", "date": "2026-01-02", "third_party": "F0009", "invoices": ["LOY-2026-01"], "bank": "512200", "method": "direct_debit"},
         {"kind": "purchase", "date": "2026-01-03", "supplier": "F0011", "number": "FT-2601-30418",
          "lines": [{"designation": "Téléphonie et internet, janvier", "account": "626000", "quantity": "1", "price": "98.00", "rate": "20"}]},
         {"kind": "purchase", "date": "2026-01-05", "supplier": "F0013", "number": "DEL-2026-0004",
          "lines": [{"designation": "Honoraires de tenue et de conseil, janvier", "account": "622600", "quantity": "1", "price": "800.00", "rate": "20"}]},
         {"kind": "settlement", "date": "2026-01-05", "third_party": "F0001", "invoices": ["FA-2512-0431"], "bank": "512200", "method": "transfer"},
+        {"kind": "settlement", "date": "2026-01-05", "third_party": "F0018", "invoices": ["LBE-2026-01"], "bank": "512200", "method": "direct_debit"},
         {"kind": "sale", "date": "2026-01-06", "ref": "FV01", "customer": "C0019", "lines": [{"article": "PF009", "quantity": "1"}]},
         {"kind": "settlement", "date": "2026-01-06", "third_party": "C0019", "invoices": ["FV01"], "advances": true},
         {"kind": "purchase", "date": "2026-01-07", "supplier": "F0010", "number": "ELE-2512-77412",
@@ -118,6 +120,7 @@
         {"kind": "settlement", "date": "2026-01-30", "third_party": "F0008", "invoices": ["OPL-125566"], "bank": "512200", "method": "transfer"},
         {"kind": "settlement", "date": "2026-01-30", "third_party": "F0014", "invoices": ["TC-25-1312"], "bank": "512200", "method": "transfer"},
         {"kind": "settlement", "date": "2026-01-30", "third_party": "F0017", "invoices": ["TF-2025-212"], "bank": "512200", "method": "transfer"},
+        {"kind": "bank", "date": "2026-01-30", "bank": "512200", "label": "Rémunération du gérant", "account": "644000", "amount": "-3200.00"},
         {"kind": "bank", "date": "2026-01-31", "bank": "512200", "label": "Frais de tenue de compte", "account": "627800", "amount": "-32.00"},
         {"kind": "bank", "date": "2026-01-31", "bank": "512100", "label": "Frais de tenue de compte", "account": "627800", "amount": "-24.00"}
     ]

@@ -315,7 +315,8 @@ final class DossierFormatCatalog
         - `subscriptions[].day` (entier) : le jour du mois, 1 à 31 (31 : le dernier jour).
         - `subscriptions[].first_month` (mois) : le premier mois généré.
         - `subscriptions[].occurrences` (entier) : le nombre d’appels.
-        - `subscriptions[].pattern` (texte) : le numéro de pièce, avec `{AAAA}`, `{MM}`, `{N}` (`"LOY-{AAAA}-{MM}"`).
+        - `subscriptions[].pattern` (texte) : le numéro de pièce, avec `{AAAA}`, `{MM}`, `{N}` (`"LOY-{AAAA}-{MM}"`) ;
+          chaque échéance s’écrit au brouillard avec les opérations de son mois, et un `settlement` la règle.
         - `payroll` (objet, facultatif) : les paramètres de paie, si le dossier a des salariés.
         - `payroll.agreement` (code, facultatif) : l’IDCC de la convention collective (`"3222"`), du catalogue de
           Peyra.
@@ -330,6 +331,46 @@ final class DossierFormatCatalog
         - `payroll.bodies[].name` (texte) : le nom, « (simulée) » ou « (fictive) ».
         - `payroll.bodies[].reference` (texte) : la référence d’adhérent.
         - `payroll.bodies[].account` (compte, facultatif) : le sous-compte de 437.
+        - `payroll.items` (liste, facultatif) : les rubriques propres au dossier, à côté du plan standard et des clauses
+          de la convention (une complémentaire santé, une prime) ; chacune vérifiée comme la fiche de la rubrique.
+        - `payroll.items[].code` (code) : quatre chiffres (`"2010"`), absent du plan standard.
+        - `payroll.items[].label` (texte) : le libellé du bulletin.
+        - `payroll.items[].kind` (choix) : `gross`, `contribution`, `not_subject` ou `deduction`.
+        - `payroll.items[].order` (entier, facultatif) : le rang sur le bulletin, le code sinon.
+        - `payroll.items[].subtracts` (booléen, facultatif) : la rubrique se retranche.
+        - `payroll.items[].benefit_in_kind` (booléen, facultatif) : un avantage en nature.
+        - `payroll.items[].base` (choix) : l’assiette : `contract_hours`, `entered_hours`, `entered_count`,
+          `entered_amount`, `paid_leave_hours`, `paid_leave_pay`, `base_salary`, `gross`, `csg_base`, `monthly_ceiling`,
+          `flat`, `overtime_pay`, `overtime_hours`, `provident_employer`, `benefits_in_kind`, `net_taxable`,
+          `entry_exit_days`, `sick_pay`, `fixed_term_end`, `leave_compensation`, `dismissal`, `conventional_break`,
+          `severance_csg`, `conventional_exempt`, `notice_pay`, `mandatory_retirement`, `severance_subject`,
+          `retirement_departure`, `fixed_term_damages`, `agreement_seniority` ou `holiday_bonus`.
+        - `payroll.items[].ceiling` (choix, facultatif) : `none`, `tranche_1`, `tranche_2`, `tranches_1_2`, `four_ceilings`.
+        - `payroll.items[].employee` (objet, facultatif) : la part salariale.
+        - `payroll.items[].employee.source` (choix) : la source du taux : `none`, `regulatory`, `fixed`, `amount`,
+          `work_accident`, `mobility`, `hourly_rate`, `hourly_rate_premium`, `entered`, `withholding_rate`,
+          `general_reduction` ou `agreement`.
+        - `payroll.items[].employee.key` (texte, facultatif) : la clé réglementaire d’un taux `regulatory`.
+        - `payroll.items[].employee.path` (texte, facultatif) : le chemin dans cette clé.
+        - `payroll.items[].employee.value` (quantité, facultatif) : le taux en % (`fixed`) ou le montant (`amount`).
+        - `payroll.items[].employer` (objet, facultatif) : la part patronale, comme `employee`.
+        - `payroll.items[].employer.source` (choix) : la source du taux, comme `employee.source` : `none`, `regulatory`,
+          `fixed`, `amount`, `work_accident`, `mobility`, `hourly_rate`, `hourly_rate_premium`, `entered`,
+          `withholding_rate`, `general_reduction` ou `agreement`.
+        - `payroll.items[].employer.key` (texte, facultatif) : la clé réglementaire.
+        - `payroll.items[].employer.path` (texte, facultatif) : le chemin dans cette clé.
+        - `payroll.items[].employer.value` (quantité, facultatif) : le taux ou le montant.
+        - `payroll.items[].status` (choix, facultatif) : `all`, `non_executive` ou `executive`.
+        - `payroll.items[].headcount` (choix, facultatif) : la condition d’effectif : `all`, `below_11`, `from_11`,
+          `below_20`, `from_20`, `below_50` ou `from_50`.
+        - `payroll.items[].salary` (choix, facultatif) : `always` ou `above_ceiling`.
+        - `payroll.items[].body` (choix, facultatif) : l’organisme d’une cotisation, un type de `payroll.bodies` :
+          `urssaf`, `retirement`, `provident` ou `health`.
+        - `payroll.items[].line` (choix, facultatif) : la ligne du bulletin d’une cotisation : `social_security_health`,
+          `complementary_provident`, `complementary_health`, `work_accident`, `social_security_capped`,
+          `social_security_uncapped`, `complementary_tranche_1`, `complementary_tranche_2`, `family`, `unemployment`,
+          `apec`, `other_employer_contributions`, `csg_deductible`, `csg_crds_non_deductible` ou `reductions`.
+        - `payroll.items[].account` (compte, facultatif) : son compte dans l’écriture de paie, celui par défaut sinon.
         - `employees` (liste, facultatif) : les salariés présents à l’ouverture, chacun de forme `salarie`.
         - `payroll_months` (liste, facultatif) : les mois de paie de l’exercice précédent, au moins décembre, chacun de
           forme `mois_de_paie` (partie « paie ») : Peyra en tire l’historique, les cumuls et les dettes sociales.
@@ -342,6 +383,8 @@ final class DossierFormatCatalog
         - `opening.lines[].debit` (montant, facultatif) : le solde débiteur.
         - `opening.lines[].credit` (montant, facultatif) : le solde créditeur.
         - `opening.lines[].due` (date, facultatif) : l’échéance d’une créance ou d’une dette.
+        - `opening.lines[].rate` (taux, facultatif) : sur un acompte (419100, 409100), le taux de la TVA déjà déclarée ;
+          le solde est alors hors taxe et l’imputation reverse cette TVA. Sans taux, l’acompte s’impute sans TVA.
         - `opening.balancing_account` (compte) : le compte d’équilibrage, `110000` (ou `119000`) ou une banque du
           dossier ; Peyra y porte la différence et la dit.
 
@@ -658,7 +701,8 @@ final class DossierFormatCatalog
         - `settlement` (objet) : un règlement reçu ou versé ; Peyra calcule le montant, l’imputation des acomptes,
           l’escompte, le lettrage et la ligne du relevé.
         - `settlement.third_party` (code) : le tiers.
-        - `settlement.invoices` (liste) : les factures réglées : numéros d’achat, `ref` de vente, factures ouvertes.
+        - `settlement.invoices` (liste) : les factures réglées : numéros d’achat, `ref` de vente, factures ouvertes,
+          échéances d’abonnement (`"LOY-2026-01"`, générées avant les opérations du mois).
         - `settlement.advances` (booléen, facultatif) : `true` impute d’abord les acomptes du tiers (419100, 409100),
           jusqu’à ce qui reste dû ; sans `bank`, le règlement n’est que cette imputation.
         - `settlement.bank` (compte, facultatif) : la banque ou la caisse ; seule une imputation s’en passe.
@@ -668,12 +712,13 @@ final class DossierFormatCatalog
         - `settlement.discount` (taux, facultatif) : l’escompte en %, sur une facture de la construction à un seul
           taux, réglée en une fois.
         - `settlement.cleared_on` (date, facultatif) : le passage en banque.
-        - `advance` (objet) : un acompte reçu (419100) ou versé (409100) ; Peyra calcule la TVA d’une prestation.
+        - `advance` (objet) : un acompte reçu (419100) ou versé (409100) ; Peyra calcule sa TVA, exigible à
+          l’encaissement pour une livraison de biens comme pour une prestation.
         - `advance.third_party` (code) : le tiers.
         - `advance.amount` (montant) : le montant TTC.
         - `advance.bank` (compte) : la banque.
-        - `advance.nature` (choix) : `goods` (sans TVA) ou `services`.
-        - `advance.rate` (taux, facultatif) : le taux de TVA d’une prestation, le taux normal sinon.
+        - `advance.nature` (choix) : `goods` ou `services`.
+        - `advance.rate` (taux, facultatif) : le taux de TVA de l’opération, le taux normal sinon.
         - `bank` (objet) : une ligne du relevé sans pièce (frais, agios, intérêts).
         - `bank.bank` (compte) : la banque.
         - `bank.label` (texte) : le libellé du relevé.
@@ -942,8 +987,7 @@ final class DossierFormatCatalog
           unique de la facture.
         - `vat.category` : une TVA qui ne va pas avec la catégorie : un fournisseur étranger sans `vat_category`,
           `intracommunity` hors de l’Union, `import` depuis l’Union, une catégorie au taux 0 (la TVA autoliquidée se
-          calcule au taux français), une vente à un client étranger avec de la TVA, une catégorie sur une immobilisation,
-          un taux sur un acompte de biens.
+          calcule au taux français), une vente à un client étranger avec de la TVA, une catégorie sur une immobilisation.
         - `accounting.invoice_settled` : un règlement ou une créance irrécouvrable sur une facture déjà soldée.
         - `accounting.beyond_due` : un règlement partiel, ou un avoir, au-delà de ce qui reste dû.
         - `accounting.stock_negative` : le stock d’un article suivi passerait sous zéro.

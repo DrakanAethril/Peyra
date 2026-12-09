@@ -16,12 +16,14 @@ use App\Service\Accounting\Chart\AccountSheet;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Accounting\Journal\JournalDraft;
 use App\Service\Accounting\Journal\JournalSheet;
+use App\Service\Accounting\Subscription\SubscriptionRun;
 use App\Service\Accounting\Template\StandardTemplates;
 use App\Service\Analytics\AnalyticStructure;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
 use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
 use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
+use App\Service\Dossier\Build\Format\Chunk\PayrollChunk;
 use App\Service\Dossier\Build\Format\Chunk\ScenarioChunk;
 use App\Service\Dossier\Build\Validation\BuildPreview;
 use App\Service\Dossier\DossierContext;
@@ -46,8 +48,11 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * `ouverture` (step 10.6b): DossierBuildOpening.
  *
- * `operations` (step 10.7): DossierBuildOperations, with the sales' numbers the chunks installed before gave their `ref`;
+ * `operations` (step 10.7): the subscriptions generated up to its end, then DossierBuildOperations, with the sales' numbers the chunks installed before gave their `ref`;
  * what it numbered and the pièces it leaves to the print pass are kept on the chunk.
+ *
+ * `paie` (step 10.8a): DossierBuildPayroll. After an `operations` or a `paie`, the months it completes are assembled
+ * (DossierBuildAssembly) and kept on the chunk.
  */
 final readonly class DossierBuildInstaller
 {
@@ -68,6 +73,10 @@ final readonly class DossierBuildInstaller
         private DossierBuildOpening $opening,
         private DossierBuildOperations $operations,
         private DossierBuildChunkRepository $chunks,
+        private SubscriptionRun $subscriptions,
+        private DossierBuildPayroll $payroll,
+        private DossierBuildAssembly $assembly,
+        private DossierBuildHistory $history,
     ) {
     }
 
@@ -85,8 +94,25 @@ final readonly class DossierBuildInstaller
             // The scenario writes nothing into the template yet: the assembly of each month reads it (step 10.8).
             $chunk instanceof ScenarioChunk => null,
             $chunk instanceof OperationsChunk => $this->operations($template, $chunk, $preview, $by, $received, $now),
+            $chunk instanceof PayrollChunk => $this->context->within($template, fn () => $this->payroll->install($template, $chunk, $by)),
             default => throw new \LogicException(\sprintf('A chunk « %s » is not installed yet.', $document->kind->value)),
         };
+        if ($chunk instanceof OperationsChunk || $chunk instanceof PayrollChunk) {
+            $this->assemble($template, $document, $by, $received, $now);
+        }
+    }
+
+    /** The months this chunk completes, assembled (DossierBuildAssembly) and kept on it. */
+    private function assemble(Dossier $template, BuildDocument $document, User $by, DossierBuildChunk $received, \DateTimeImmutable $now): void
+    {
+        $build = $received->getBuild();
+        $documents = [...array_map(static fn (array $pair): BuildDocument => $pair[0], $this->history->pairs($build)), $document];
+        $assembled = [];
+        foreach ($this->chunks->findInstalled($build) as $installed) {
+            $assembled = [...$assembled, ...$installed->getAssembled()];
+        }
+        $months = $this->context->within($template, fn (): array => $this->assembly->assemble($template, $documents, $assembled, $by, $now));
+        $received->recordAssembled($months);
     }
 
     private function operations(Dossier $template, OperationsChunk $chunk, BuildPreview $preview, User $by, DossierBuildChunk $received, \DateTimeImmutable $now): void
@@ -95,7 +121,15 @@ final readonly class DossierBuildInstaller
         foreach ($this->chunks->findInstalled($received->getBuild()) as $installed) {
             $refs += $installed->getRefs();
         }
-        $installed = $this->context->within($template, fn (): array => $this->operations->install($template, $chunk, $preview, $by, $refs));
+        $installed = $this->context->within($template, function () use ($template, $chunk, $preview, $by, $refs, $now): array {
+            // The subscriptions' occurrences up to the chunk's end first: a settlement of the chunk may name one.
+            $outcome = $this->subscriptions->generate($template, $chunk->to, $by, $now);
+            if ([] !== $outcome->faults) {
+                throw DossierBuildInstallFailed::door('Les abonnements', $outcome->faults);
+            }
+
+            return $this->operations->install($template, $chunk, $preview, $by, $refs);
+        });
         $received->recordInstallation($installed['refs'], $installed['prints'], $now);
     }
 

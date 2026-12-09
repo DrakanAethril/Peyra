@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Service\Dossier\Build\Validation;
 
 use App\Enum\Accounting\JournalType;
+use App\Enum\Accounting\TemplateBase;
 use App\Enum\Assets\DepreciationMethod;
 use App\Enum\Dossier\BuildOperationKind;
 use App\Enum\Dossier\BuildRefusalCode;
 use App\Enum\ThirdParty\ThirdPartyKind;
+use App\Service\Accounting\Subscription\SubscriptionSchedule;
+use App\Service\Accounting\Template\TemplateComputation;
 use App\Service\Accounting\Template\VatRate;
 use App\Service\Assets\Depreciation\DecliningCoefficients;
 use App\Service\Assets\Depreciation\DepreciationPlan;
@@ -100,6 +103,8 @@ final class BuildAccountingRules
     private array $dues = [];
     /** @var array<array-key, list<array{amount: Money, rate: ?string}>> each third party's advances not imputed yet, oldest first */
     private array $advances = [];
+    /** @var list<array{supplier: string, first: \DateTimeImmutable, day: int, count: int, pattern: string, gross: Money, rate: string, registered: int}> */
+    private array $subscriptions = [];
     private bool $allocated = false;
     /** @var array<array-key, array{inService: \DateTimeImmutable, disposed: bool}> */
     private array $assets = [];
@@ -327,6 +332,8 @@ final class BuildAccountingRules
             $this->accountClass($subscription->text('account'), ['6'], $at.'.account', 'Un abonnement est une charge : son compte est de classe 6.');
             $this->rate($subscription->decimal('rate'), $subscription->date('first_month'), $at.'.rate');
             $this->afterExercise($subscription->date('first_month'), $at.'.first_month', 'Le premier mois de l’abonnement');
+            $rate = VatRate::canonical($subscription->decimal('rate'));
+            $this->subscriptions[] = ['supplier' => $subscription->text('supplier'), 'first' => $subscription->date('first_month'), 'day' => $subscription->int('day'), 'count' => $subscription->int('occurrences'), 'pattern' => $subscription->text('pattern'), 'gross' => TemplateComputation::split(TemplateBase::Net, $subscription->money('amount'), BigDecimal::of($rate))['gross'], 'rate' => $rate, 'registered' => 0];
         }
 
         $add($result->isNegative() ? '129000' : '120000', 'Résultat de l’exercice précédent', $result->negated());
@@ -350,11 +357,21 @@ final class BuildAccountingRules
                 $this->retained = $this->retained->minus($balance);
             }
             $third = $line->optionalText('third_party');
-            if (null !== $third && \in_array($account, [self::CUSTOMER_ADVANCES, self::SUPPLIER_ADVANCES], true)) {
-                // An advance received is a credit on 419100, an advance paid a debit on 409100: without VAT, as the opening gives them.
+            $given = $line->optionalDecimal('rate');
+            $advanceLine = null !== $third && \in_array($account, [self::CUSTOMER_ADVANCES, self::SUPPLIER_ADVANCES], true);
+            if (null !== $given) {
+                if (!$advanceLine) {
+                    $this->fault(BuildRefusalCode::VatCategory, 'opening.lines['.$i.'].rate', 'Seul un acompte de l’ouverture (419100, 409100) porte un taux de TVA.', 'Retire `rate` de cette ligne.');
+                } elseif (null !== $this->openStart) {
+                    $this->rate($given, $this->openStart, 'opening.lines['.$i.'].rate');
+                }
+            }
+            if ($advanceLine) {
+                // An advance received is a credit on 419100, an advance paid a debit on 409100, HT when its VAT was declared
+                // (`rate`, given back at its imputation), whole otherwise.
                 $advance = self::CUSTOMER_ADVANCES === $account ? $balance->negated() : $balance;
                 if ($advance->isPositive()) {
-                    $this->advances[$third][] = ['amount' => $advance, 'rate' => null];
+                    $this->advances[(string) $third][] = ['amount' => null === $given ? $advance : $advance->plus($advance->times(BigDecimal::of(VatRate::canonical($given))->dividedBy(100, 4), RoundingMode::HalfUp)), 'rate' => null === $given ? null : VatRate::canonical($given)];
                 }
             }
         }
@@ -379,6 +396,7 @@ final class BuildAccountingRules
 
     private function operations(OperationsChunk $chunk, BuildRecord $record, BuildRehearsal $rehearsal): void
     {
+        $this->subscriptionDues($chunk->to);
         $operations = $chunk->operations;
         $order = array_keys($operations);
         usort($order, static fn (int $a, int $b): int => [$operations[$a]->date, $a] <=> [$operations[$b]->date, $b]);
@@ -395,6 +413,21 @@ final class BuildAccountingRules
         while ($month <= $chunk->to->modify('last day of this month')) {
             $this->closeMonth($month);
             $month = $month->modify('first day of next month')->modify('last day of this month');
+        }
+    }
+
+    /**
+     * The occurrences of the subscriptions up to the chunk's end, generated before its operations at installation: each a
+     * supplier's invoice due under the document its pattern gives (« LOY-2026-01 »), which a settlement names.
+     */
+    private function subscriptionDues(\DateTimeImmutable $until): void
+    {
+        foreach ($this->subscriptions as $i => $subscription) {
+            foreach (SubscriptionSchedule::dueUntil($subscription['first'], $subscription['day'], $subscription['count'], $subscription['registered'], $until) as $rank) {
+                $date = SubscriptionSchedule::dateOf($subscription['first'], $subscription['day'], $rank);
+                $this->dues[$subscription['supplier'].'|'.SubscriptionSchedule::documentOf($subscription['pattern'], $date, $rank)] = ['due' => $subscription['gross'], 'receivable' => false, 'rates' => [$subscription['rate']]];
+                $this->subscriptions[$i]['registered'] = $rank;
+            }
         }
     }
 
@@ -701,23 +734,21 @@ final class BuildAccountingRules
         }
     }
 
-    /** An advance received or paid: its VAT for services (the rate given, the normal rate otherwise), none for goods. */
+    /**
+     * An advance received or paid: its VAT at the rate given, the normal rate otherwise - goods and services alike, as the
+     * sales screen holds it (CGI art. 269-2-a, DECISIONS 2.3b); `nature` only names the operation.
+     */
     private function advance(BuildRecord $facts, \DateTimeImmutable $date, string $at): void
     {
         $third = $facts->text('third_party');
         $customer = ThirdPartyKind::Customer === ($this->thirdParties[$third]['kind'] ?? null);
-        $rate = null;
-        if ('services' === $facts->text('nature')) {
-            $given = $facts->optionalDecimal('rate');
-            $rate = null === $given ? $this->normalRateAt($date) : VatRate::canonical($given);
-            if (null !== $given) {
-                $this->rate($given, $date, $at.'.rate');
-            }
-            if (null === $rate) {
-                $this->fault(BuildRefusalCode::VatRateUnknown, $at.'.rate', \sprintf('Peyra n’a pas le taux normal de TVA au %s.', $date->format('d/m/Y')), 'Donne le taux de la prestation (`rate`).');
-            }
-        } elseif (null !== $facts->optionalDecimal('rate')) {
-            $this->fault(BuildRefusalCode::VatCategory, $at.'.rate', 'Un acompte sur une livraison de biens s’écrit sans TVA.', 'Retire `rate`, ou écris `"nature": "services"`.');
+        $given = $facts->optionalDecimal('rate');
+        $rate = null === $given ? $this->normalRateAt($date) : VatRate::canonical($given);
+        if (null !== $given) {
+            $this->rate($given, $date, $at.'.rate');
+        }
+        if (null === $rate) {
+            $this->fault(BuildRefusalCode::VatRateUnknown, $at.'.rate', \sprintf('Peyra n’a pas le taux normal de TVA au %s.', $date->format('d/m/Y')), 'Donne le taux de l’opération (`rate`).');
         }
         $amount = $facts->money('amount');
         $this->move($facts->text('bank'), $customer ? $amount : $amount->negated(), $at.'.amount');

@@ -16,6 +16,7 @@ use App\Service\Dossier\Build\Validation\BuildPreview;
 use App\Service\Dossier\Build\Validation\BuildReferences;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
 use App\Service\Dossier\Build\Validation\BuildRefusal;
+use App\Service\Dossier\Build\Validation\BuildValidation;
 use App\Service\Dossier\Build\Validation\BuildValidator;
 use App\Service\Payroll\Engine\PayslipCalculator;
 use App\Service\Payroll\Engine\PayslipEmployee;
@@ -51,7 +52,7 @@ final class BuildValidatorTest extends TestCase
     private const array ORDER = ['societe', 'ouverture', 'scenario', 'operations-2026-01', 'paie-2026-01', 'operations-2026-02', 'paie-2026-02', 'missions'];
 
     /** The reference chart of the tests: the accounts `mini` names, padded to six digits, and a few others. */
-    private const array ACCOUNTS = ['101300', '106100', '110000', '215400', '281540', '401000', '411000', '419000', '445660', '512000', '601000', '607000', '627000', '641100', '681120', '701000'];
+    private const array ACCOUNTS = ['101300', '106100', '110000', '215400', '281540', '401000', '411000', '419000', '437200', '445660', '512000', '601000', '607000', '627000', '641100', '681120', '701000'];
 
     public function testTheMiniCorpusIsAcceptedChunkByChunk(): void
     {
@@ -124,6 +125,51 @@ final class BuildValidatorTest extends TestCase
             ['month' => '2026-01', 'account' => '512110', 'balance' => '18968.00'],
             ['month' => '2026-01', 'account' => '530000', 'balance' => '150.00'],
         ], $preview->toArray()['cash']);
+    }
+
+    /**
+     * An advance, received in the month or carried by the opening with the VAT it declared, carries its VAT at its
+     * imputation, goods and services alike (CGI art. 269-2-a); a rate on another opening line is refused.
+     */
+    public function testAnAdvanceCarriesItsVat(): void
+    {
+        $opening = self::set(self::data('ouverture'), ['opening', 'lines', 4], ['account' => '419100', 'third_party' => 'C0001', 'label' => 'Acompte', 'credit' => '100.00', 'rate' => '20']);
+        $accepted = [...self::accepted(['societe']), BuildDocumentReader::fromData($opening), ...self::accepted(['scenario'])];
+        $operations = self::set(self::data('operations-2026-01'), ['operations'], [
+            ['kind' => 'advance', 'date' => '2026-01-05', 'third_party' => 'C0001', 'amount' => '60.00', 'bank' => '512110', 'nature' => 'goods'],
+            ['kind' => 'sale', 'date' => '2026-01-09', 'ref' => 'V-JAN-1', 'customer' => 'C0001', 'lines' => [['article' => 'PAIN', 'quantity' => '300']]],
+            ['kind' => 'settlement', 'date' => '2026-01-14', 'third_party' => 'C0001', 'invoices' => ['V-JAN-1'], 'advances' => true, 'bank' => '512110', 'method' => 'transfer'],
+        ]);
+
+        $preview = (new BuildValidator())->validate($operations, self::references()->withConstruction($accepted, 3))->preview ?? throw new \LogicException('Accepted.');
+
+        $row = static fn (array $row): array => [(string) $row['amount']->toDecimal(), $row['rate']];
+        self::assertSame([['60.00', '20']], array_map($row, $preview->amountsAt('operations[0]', 'advance')));
+        // The opening's 100,00 HT is 120,00 with its VAT, imputed first, then the month's 60,00; 759,60 - 180,00 paid.
+        self::assertSame([['120.00', '20'], ['60.00', '20']], array_map($row, $preview->amountsAt('operations[2]', 'imputed')));
+        self::assertSame('579.60', (string) $preview->settlementAt('operations[2]')?->toDecimal());
+
+        $refused = (new BuildValidator())->validate(self::set(self::data('ouverture'), ['opening', 'lines', 0, 'rate'], '20'), self::references()->withConstruction(self::accepted(['societe']), 1));
+        self::assertSame([BuildRefusalCode::VatCategory, 'opening.lines[0].rate'], [$refused->refusal?->code, $refused->refusal?->path]);
+    }
+
+    /** The dossier's own rubriques join the plan once checked like their fiche: a code the standard plan holds is refused. */
+    public function testTheDossiersOwnRubriques(): void
+    {
+        $item = ['code' => '2010', 'label' => 'Complémentaire santé', 'kind' => 'contribution', 'base' => 'flat', 'employee' => ['source' => 'amount', 'value' => '20.00'], 'employer' => ['source' => 'amount', 'value' => '20.00'], 'body' => 'health', 'line' => 'complementary_health'];
+        $accepted = self::accepted(['societe']);
+        $opening = self::set(self::data('ouverture'), ['payroll', 'bodies', 2], ['kind' => 'health', 'name' => 'Mutuelle du Forez (fictive)', 'reference' => 'FICTIF-SANTE-0001', 'account' => '437200']);
+        $validate = static fn (array $items): BuildValidation => (new BuildValidator())->validate(self::set($opening, ['payroll', 'items'], $items), self::references()->withConstruction($accepted, 1));
+
+        // 20,00 withheld from each of the two payslips of December, 20,00 more from the employer: 80,00 owed to the body.
+        $result = $validate([$item]);
+        $preview = $result->preview ?? throw new \LogicException((string) json_encode($result->refusal?->toArray(), \JSON_UNESCAPED_UNICODE));
+        self::assertSame('-80.00', (string) $preview->derivedBalance('437200')?->toDecimal());
+        self::assertNull(self::preview('ouverture')->derivedBalance('437200'));
+
+        $standard = self::plan()['items'][0]['draft']->code;
+        $refused = $validate([['code' => $standard] + $item])->refusal;
+        self::assertSame([BuildRefusalCode::PayrollSettings, 'payroll.items[0].code'], [$refused?->code, $refused?->path]);
     }
 
     public function testTheMonthsComeInEitherOrder(): void

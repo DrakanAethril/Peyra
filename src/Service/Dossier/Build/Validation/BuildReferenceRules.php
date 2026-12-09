@@ -179,7 +179,7 @@ final class BuildReferenceRules
                 }
                 foreach ($operation->texts('invoices') as $j => $invoice) {
                     if (!$this->isInvoiceOf($third, $invoice)) {
-                        throw self::invoice($at.'.invoices['.$j.']', \sprintf('« %s » n’est ni un achat ni la `ref` d’une vente du tiers %s, ni une de ses factures ouvertes.', $invoice, $third), 'Un règlement désigne le numéro d’un achat du fournisseur, la `ref` d’une vente au client, ou le numéro d’une facture ouverte de l’ouverture.');
+                        throw self::invoice($at.'.invoices['.$j.']', \sprintf('« %s » n’est ni un achat ni la `ref` d’une vente du tiers %s, ni une de ses factures ouvertes ou d’abonnement.', $invoice, $third), 'Un règlement désigne le numéro d’un achat du fournisseur, la `ref` d’une vente au client, le numéro d’une facture ouverte de l’ouverture ou celui d’une échéance d’abonnement (`pattern`).');
                     }
                 }
                 break;
@@ -389,6 +389,7 @@ final class BuildReferenceRules
 
         return isset($this->index->purchases[$thirdParty.'|'.$invoice])
             || isset($this->index->openInvoices[$thirdParty.'|'.$invoice])
+            || isset($this->index->subscriptionInvoices[$thirdParty.'|'.$invoice])
             || (null !== $ref && $ref['thirdParty'] === $thirdParty && \in_array($ref['kind'], [BuildOperationKind::Sale->value, BuildOperationKind::SaleCredit->value], true));
     }
 
@@ -499,8 +500,8 @@ final class BuildReferenceRules
 
     private function rubrique(string $code, string $path): void
     {
-        if (!\in_array($code, $this->references->payrollItems, true)) {
-            throw new BuildFault(BuildRefusalCode::PayrollItemUnknown, $path, \sprintf('« %s » n’est pas une rubrique du plan de paie standard.', $code), 'Écris le code d’une rubrique du plan (reference_get, `payroll_items`).');
+        if (!\in_array($code, $this->references->payrollItems, true) && !isset($this->index->payrollItems[$code])) {
+            throw new BuildFault(BuildRefusalCode::PayrollItemUnknown, $path, \sprintf('« %s » n’est pas une rubrique du plan de paie standard ni du dossier.', $code), 'Écris le code d’une rubrique du plan (reference_get, `payroll_items`) ou de `payroll.items`.');
         }
     }
 

@@ -87,9 +87,9 @@ class DossierBuildChunk
 
     /**
      * What its installation leaves for the chunks after it (step 10.7): the sales' numbers by `ref`, which a settlement
-     * or a credit note of a later chunk names; and how many pièces it prints.
+     * or a credit note of a later chunk names; how many pièces it prints; the months its installation assembled (10.8a).
      *
-     * @var ?array{refs: array<string, string>, prints: int}
+     * @var ?array{refs: array<string, string>, prints: int, assembled?: list<string>}
      */
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $installation = null;
@@ -241,6 +241,24 @@ class DossierBuildChunk
     {
         $this->installation = ['refs' => $refs, 'prints' => $prints];
         $this->printRequestedAt = $prints > 0 ? $at : null;
+    }
+
+    /**
+     * The months its installation assembled (« 2026-01 »): a month is assembled once, by the chunk that completed it.
+     *
+     * @param list<string> $months
+     */
+    public function recordAssembled(array $months): void
+    {
+        if ([] !== $months) {
+            $this->installation = ['refs' => $this->installation['refs'] ?? [], 'prints' => $this->installation['prints'] ?? 0, 'assembled' => $months];
+        }
+    }
+
+    /** @return list<string> */
+    public function getAssembled(): array
+    {
+        return $this->installation['assembled'] ?? [];
     }
 
     /** @return array<string, string> the sales' numbers by `ref` */
