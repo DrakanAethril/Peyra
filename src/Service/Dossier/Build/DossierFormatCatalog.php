@@ -601,11 +601,12 @@ final class DossierFormatCatalog
         - `asset.number` (texte) : le numéro.
         - `asset.due` (date, facultatif) : l’échéance.
         - `asset.order` (texte, facultatif) : la référence de commande.
-        - `asset.vat_category` (choix, facultatif) : `intracommunity`, `reverse_charge` ou `import`.
+        - `asset.vat_category` (choix, facultatif) : `intracommunity`, `reverse_charge` ou `import`, toujours refusée
+          (`vat.category`) : une immobilisation construite s’achète avec sa TVA déductible.
         - `asset.lines` (liste) : les lignes.
         - `asset.lines[].designation` (texte, facultatif) : la désignation.
         - `asset.lines[].article` (code, facultatif) : l’article.
-        - `asset.lines[].account` (compte) : le compte d’immobilisation.
+        - `asset.lines[].account` (compte) : le compte d’immobilisation, celui de la fiche (`asset.asset.account`).
         - `asset.lines[].unit` (texte, facultatif) : l’unité.
         - `asset.lines[].quantity` (quantité) : la quantité.
         - `asset.lines[].price` (montant signé) : le prix unitaire HT.
@@ -646,28 +647,33 @@ final class DossierFormatCatalog
         - `sale_credit.lines[].discount` (taux, facultatif) : la remise en %.
         - `sale_credit.lines[].rate` (taux, facultatif) : le taux de TVA.
         - `sale_credit.paper` (booléen, facultatif) : produire le PDF de l’avoir.
-        - `cash_sales` (objet) : les ventes de caisse d’un jour (le ticket Z).
-        - `cash_sales.method` (choix) : `cash` ou `card`.
+        - `cash_sales` (objet) : les ventes de caisse d’un jour (le ticket Z) ; Peyra calcule HT et TVA par taux.
+        - `cash_sales.method` (choix) : `cash` (la première caisse) ou `card` (la première banque).
         - `cash_sales.account` (compte) : le compte de produit.
         - `cash_sales.takings` (liste) : les recettes par taux.
         - `cash_sales.takings[].rate` (taux) : le taux de TVA.
         - `cash_sales.takings[].amount` (montant) : la recette **TTC** à ce taux.
 
         Trésorerie :
-        - `settlement` (objet) : un règlement reçu ou versé ; Peyra calcule le montant, le lettrage et la ligne du
-          relevé.
+        - `settlement` (objet) : un règlement reçu ou versé ; Peyra calcule le montant, l’imputation des acomptes,
+          l’escompte, le lettrage et la ligne du relevé.
         - `settlement.third_party` (code) : le tiers.
         - `settlement.invoices` (liste) : les factures réglées : numéros d’achat, `ref` de vente, factures ouvertes.
-        - `settlement.bank` (compte) : la banque ou la caisse.
-        - `settlement.method` (choix) : `transfer`, `cheque`, `card`, `direct_debit`, `cash` ou `bill`.
+        - `settlement.advances` (booléen, facultatif) : `true` impute d’abord les acomptes du tiers (419100, 409100),
+          jusqu’à ce qui reste dû ; sans `bank`, le règlement n’est que cette imputation.
+        - `settlement.bank` (compte, facultatif) : la banque ou la caisse ; seule une imputation s’en passe.
+        - `settlement.method` (choix, facultatif) : `transfer`, `cheque`, `card`, `direct_debit`, `cash` ou `bill`,
+          avec `bank`.
         - `settlement.amount` (montant, facultatif) : **seulement** pour un règlement partiel.
-        - `settlement.discount` (taux, facultatif) : l’escompte en %.
+        - `settlement.discount` (taux, facultatif) : l’escompte en %, sur une facture de la construction à un seul
+          taux, réglée en une fois.
         - `settlement.cleared_on` (date, facultatif) : le passage en banque.
-        - `advance` (objet) : un acompte reçu ou versé.
+        - `advance` (objet) : un acompte reçu (419100) ou versé (409100) ; Peyra calcule la TVA d’une prestation.
         - `advance.third_party` (code) : le tiers.
         - `advance.amount` (montant) : le montant TTC.
         - `advance.bank` (compte) : la banque.
-        - `advance.nature` (choix) : `goods` ou `services`.
+        - `advance.nature` (choix) : `goods` (sans TVA) ou `services`.
+        - `advance.rate` (taux, facultatif) : le taux de TVA d’une prestation, le taux normal sinon.
         - `bank` (objet) : une ligne du relevé sans pièce (frais, agios, intérêts).
         - `bank.bank` (compte) : la banque.
         - `bank.label` (texte) : le libellé du relevé.
@@ -685,7 +691,8 @@ final class DossierFormatCatalog
         - `asset_disposal.asset` (code) : l’immobilisation.
         - `asset_disposal.price` (montant) : le prix HT.
         - `asset_disposal.buyer` (code, facultatif) : l’acheteur.
-        - `loan` (objet) : un emprunt débloqué à la date de l’opération ; Peyra calcule le tableau et chaque échéance.
+        - `loan` (objet) : un emprunt débloqué à la date de l’opération ; Peyra écrit le déblocage, calcule le tableau
+          et chaque échéance.
         - `loan.code` (code) : `E02`.
         - `loan.label` (texte) : le libellé.
         - `loan.account` (compte, facultatif) : le compte d’emprunt.
@@ -696,28 +703,32 @@ final class DossierFormatCatalog
         - `loan.mode` (choix, facultatif) : `annuity` ou `constant`.
         - `loan.first_due_on` (date) : la première échéance.
         - `loan.insurance` (montant, facultatif) : l’assurance mensuelle.
-        - `capital` (objet) : une augmentation de capital.
+        - `capital` (objet) : une augmentation de capital, par les modèles CAPSOUS, CAPLIBN et CAPVERS.
         - `capital.amount` (montant) : le montant souscrit.
         - `capital.paid_up` (montant, facultatif) : la part libérée, tout sinon.
         - `capital.bank` (compte) : la banque.
-        - `allocation` (objet) : l’affectation du résultat par l’assemblée.
+        - `allocation` (objet) : l’affectation du résultat de l’exercice précédent par l’assemblée, une fois, par le
+          modèle AFFRES (une perte : AFFPERTE, au report à nouveau).
         - `allocation.dividends` (montant, facultatif) : les dividendes.
         - `allocation.legal_reserve` (montant, facultatif) : la réserve légale.
         - `allocation.other_reserves` (montant, facultatif) : les autres réserves.
-        - `allocation.retained_earnings` (montant signé, facultatif) : le report à nouveau.
-        - `dividends_paid` (objet) : le versement des dividendes ; Peyra calcule le net et les prélèvements.
+        - `allocation.retained_earnings` (montant signé, facultatif) : le report à nouveau ; le reste du résultat
+          sinon.
+        - `dividends_paid` (objet) : le versement des dividendes ; **refusé** tant que Peyra ne calcule pas les
+          prélèvements à la source (`accounting.not_computed`).
         - `dividends_paid.bank` (compte) : la banque.
         - `bad_debt` (objet) : une créance irrécouvrable ; Peyra calcule HT et TVA reversée.
-        - `bad_debt.invoice` (texte) : la `ref` ou le numéro de la facture.
-        - `tax_notice` (objet) : un avis d’impôt (CFE, taxe foncière), et son paiement.
+        - `bad_debt.invoice` (texte) : la `ref` de la vente ou le numéro de la facture ouverte.
+        - `bad_debt.rate` (taux, facultatif) : le taux de TVA d’une facture ouverte de l’ouverture.
+        - `tax_notice` (objet) : un avis d’impôt (CFE, taxe foncière), et son paiement à l’échéance.
         - `tax_notice.tax` (choix) : `cfe`, `property_tax` ou `other`.
         - `tax_notice.label` (texte) : le libellé.
-        - `tax_notice.due` (date) : l’échéance.
+        - `tax_notice.due` (date) : l’échéance, le jour du paiement.
         - `tax_notice.amount` (montant) : le montant de l’avis.
         - `tax_notice.bank` (compte) : la banque qui paie.
-        - `stock_count` (objet) : un inventaire physique ; Peyra calcule les écarts.
+        - `stock_count` (objet) : un inventaire physique du dépôt principal ; Peyra calcule les écarts.
         - `stock_count.counts` (liste) : les quantités comptées.
-        - `stock_count.counts[].article` (code) : l’article.
+        - `stock_count.counts[].article` (code) : un article suivi en stock.
         - `stock_count.counts[].quantity` (quantité) : la quantité comptée.
         - `entry` (objet) : une écriture diverse, pour ce qu’aucune autre nature ne fait ; écrite telle quelle,
           équilibrée, refusée sur un compte que Peyra calcule.
@@ -846,7 +857,7 @@ final class DossierFormatCatalog
         - `shape.format_unknown` : `format` n’est pas `peyra-dossier/…`.
         - `shape.version_unknown` : une version du format que Peyra ne connaît pas ; écris la version courante.
         - `shape.chunk_unknown` : `chunk` n’est pas une nature de morceau.
-        - `shape.missing_key` : une clé obligatoire manque.
+        - `shape.missing_key` : une clé obligatoire manque (un règlement sans `bank` ou `method`, hors imputation).
         - `shape.unknown_key` : une clé que le format ne connaît pas ; le refus nomme la plus proche.
         - `shape.computed_key` : une clé qui porte ce que Peyra calcule (« Peyra calcule ce montant ») ; retire-la.
         - `shape.computed_account` : une ligne d’ouverture sur un compte que les fiches dérivent ; retire-la.
@@ -872,7 +883,7 @@ final class DossierFormatCatalog
         - `order.exercises` : un seul exercice ouvert, l’exercice clos finit la veille, chacun dure d’un à 24 mois.
         - `order.dossier_date` : la date du dossier est hors de l’exercice ouvert.
         - `order.period_start` : la période ne suit pas la précédente de sa nature, ou ne commence pas l’exercice.
-        - `order.period_reversed` : la période finit avant de commencer.
+        - `order.period_reversed` : la période finit avant de commencer ; l’échéance d’un avis d’impôt précède l’avis.
         - `order.period_end` : la période finit au milieu d’un mois (ou, pour `operations`, ailleurs qu’à la date du
           dossier).
         - `order.beyond_dossier_date` : une période ou un état de fin au-delà de la date du dossier ; la paie va au
@@ -895,7 +906,8 @@ final class DossierFormatCatalog
           banque, salarié, immobilisation, emprunt, mission, `ref`, numéro d’achat d’un même fournisseur).
         - `ref.account_unknown` : un compte ni dans le plan de référence ni dans `chart` ; un organisme hors de 437.
         - `ref.journal_unknown` : un journal absent de `journals`.
-        - `ref.bank_unknown` : un compte qui n’est pas celui d’une banque de `banks` (ou d’une caisse).
+        - `ref.bank_unknown` : un compte qui n’est pas celui d’une banque de `banks` (ou d’une caisse) ; des recettes
+          de caisse sans caisse ni banque où entrer.
         - `ref.third_party_unknown` : un tiers absent de `third_parties`.
         - `ref.article_unknown` : un article absent de `articles`.
         - `ref.employee_unknown` : un matricule qu’aucun salarié ne porte.
@@ -919,25 +931,32 @@ final class DossierFormatCatalog
         Cohérence comptable :
         - `accounting.balancing_account` : un compte d’équilibrage autre que 110000, 119000 ou une banque du dossier.
         - `accounting.account_class` : un compte de la mauvaise classe pour la nature : un achat ou un abonnement hors
-          de la classe 6, une immobilisation hors de la classe 2, des recettes de caisse hors de la classe 7, un compte
-          de résultat N-1 hors des classes 6 et 7.
+          de la classe 6, une immobilisation hors de la classe 2 ou hors du compte de sa fiche, des recettes de caisse
+          hors de la classe 7, un compte de résultat N-1 hors des classes 6 et 7.
         - `accounting.entry_unbalanced` : une écriture diverse déséquilibrée, ou une ligne sans débit ni crédit (ou
           avec les deux).
         - `accounting.entry_computed` : une écriture diverse sur un compte que Peyra calcule (partie « Ce que Peyra
           calcule ») ; passe par sa nature d’opération ou son geste.
         - `vat.rate_unknown` : un taux de TVA qui n’est pas en vigueur à la date ; le refus donne les taux permis, et
-          "0" pour une ligne sans TVA.
+          "0" pour une ligne sans TVA ; un escompte ou une créance irrécouvrable dont Peyra ne connaît pas le taux
+          unique de la facture.
         - `vat.category` : une TVA qui ne va pas avec la catégorie : un fournisseur étranger sans `vat_category`,
           `intracommunity` hors de l’Union, `import` depuis l’Union, une catégorie au taux 0 (la TVA autoliquidée se
-          calcule au taux français), une vente à un client étranger avec de la TVA.
+          calcule au taux français), une vente à un client étranger avec de la TVA, une catégorie sur une immobilisation,
+          un taux sur un acompte de biens.
         - `accounting.invoice_settled` : un règlement ou une créance irrécouvrable sur une facture déjà soldée.
         - `accounting.beyond_due` : un règlement partiel, ou un avoir, au-delà de ce qui reste dû.
         - `accounting.stock_negative` : le stock d’un article suivi passerait sous zéro.
         - `accounting.cash_negative` : une caisse passerait sous zéro.
         - `accounting.asset_not_in_service` : la cession d’une immobilisation pas encore en service, ou déjà cédée.
-        - `accounting.after_exercise` : la première échéance d’un emprunt ou le premier mois d’un abonnement après la
-          fin de l’exercice.
-        - `accounting.allocation` : une affectation au-delà du résultat de l’exercice précédent et du report à nouveau.
+        - `accounting.after_exercise` : la première échéance d’un emprunt, le premier mois d’un abonnement ou
+          l’échéance d’un avis d’impôt après la fin de l’exercice.
+        - `accounting.allocation` : une affectation au-delà du résultat de l’exercice précédent et du report à nouveau,
+          des parts qui ne font pas le résultat, une perte distribuée ou mise en réserve, une seconde affectation.
+        - `accounting.discount` : un escompte avec un montant partiel ou une imputation d’acomptes.
+        - `accounting.no_advance` : une imputation (`advances`) pour un tiers qui n’a aucun acompte.
+        - `accounting.not_computed` : une nature dont Peyra n’a pas encore le calcul : `dividends_paid` (prélèvements à
+          la source des dividendes).
 
         Portes de Peyra, jouées à blanc ; le message est celui de l’écran :
         - `door.third_party` : la fiche du tiers, refusée comme l’écran des tiers la refuserait.
@@ -947,7 +966,7 @@ final class DossierFormatCatalog
         - `door.invoice` : la pièce d’achat ou la ligne de vente, refusée comme le générateur de pièces la refuserait
           (désignation, quantité, prix, taux).
         - `door.stock` : une ligne du stock d’ouverture, refusée comme l’écran des mouvements de stock la refuserait
-          (un article dont le stock n’est pas suivi, par exemple).
+          (un article dont le stock n’est pas suivi, par exemple) ; un inventaire qui compte un article non suivi.
         - `door.opening` : une ligne de la balance d’ouverture, refusée comme la saisie de l’écriture d’à-nouveaux la
           refuserait (un compte collectif sans tiers, un tiers qui ne va pas avec le compte).
 

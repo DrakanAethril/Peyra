@@ -31,11 +31,7 @@ final class BankLineEntry
     public static function lines(Money $amount, string $bankAccount, string $account, string $thirdParty, ?string $vatRate, string $label): array
     {
         $whole = $amount->abs();
-        $vat = Money::zero();
-        if (null !== $vatRate && !BigDecimal::of($vatRate)->isZero()) {
-            $base = BigDecimal::of($whole->cents)->multipliedBy(100)->dividedBy(BigDecimal::of(100)->plus($vatRate), 0, RoundingMode::HalfUp);
-            $vat = $whole->minus(Money::cents($base->toInt()));
-        }
+        $vat = self::vatIn($whole, $vatRate);
         $net = $whole->minus($vat);
         $out = $amount->isNegative();
         $lines = [$out ? EntryLineDraft::debit($account, $net, $label, $thirdParty) : EntryLineDraft::credit($account, $net, $label, $thirdParty)];
@@ -45,5 +41,16 @@ final class BankLineEntry
         $lines[] = $out ? EntryLineDraft::credit($bankAccount, $whole, $label) : EntryLineDraft::debit($bankAccount, $whole, $label);
 
         return $lines;
+    }
+
+    /** The VAT within an amount including tax: the rest once the amount excluding tax is rounded half up to the cent. */
+    public static function vatIn(Money $whole, ?string $vatRate): Money
+    {
+        if (null === $vatRate || BigDecimal::of($vatRate)->isZero()) {
+            return Money::zero();
+        }
+        $base = BigDecimal::of($whole->cents)->multipliedBy(100)->dividedBy(BigDecimal::of(100)->plus($vatRate), 0, RoundingMode::HalfUp);
+
+        return $whole->minus(Money::cents($base->toInt()));
     }
 }

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Service\Dossier\Build\Construction;
 
 use App\Entity\Accounting\Entry;
+use App\Entity\Assets\FixedAsset;
 use App\Entity\Banking\Payment;
 use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\DossierBuild;
 use App\Entity\Dossier\DossierBuildChunk;
 use App\Entity\Identity\User;
+use App\Entity\Inventory\StockCount;
 use App\Entity\Inventory\StockMovement;
 use App\Entity\Sales\SalesDocument;
 use App\Enum\Accounting\EntryOrigin;
@@ -163,6 +165,89 @@ final class DossierBuildOperationsTest extends KernelTestCase
     }
 
     /**
+     * One chunk with every nature of step 10.7b, each through its door: a fixed asset bought (fiche, entry, pièce), a
+     * day's takings, an advance and its imputation, a cash discount, a bad debt, a disposal, a loan's release, a capital,
+     * the allocation of the result, a tax notice and its payment, an inventory.
+     */
+    public function testEachNatureOfStep107bGoesThroughItsDoor(): void
+    {
+        $build = $this->scenario('mini');
+        $this->add($build, $this->json('mini', 'operations-2026-01'));
+        $this->add($build, (string) json_encode(['format' => 'peyra-dossier/1', 'chunk' => 'operations', 'period' => ['from' => '2026-02-01', 'to' => '2026-02-28'], 'operations' => [
+            ['kind' => 'asset', 'date' => '2026-02-02', 'supplier' => 'F0001', 'number' => 'MV-26-0020', 'paper' => true,
+                'lines' => [['designation' => 'Pétrin spirale', 'account' => '215400', 'quantity' => '1', 'price' => '3000.00', 'rate' => '20']],
+                'asset' => ['code' => 'IM002', 'label' => 'Pétrin spirale', 'account' => '215400', 'in_service_on' => '2026-02-02', 'method' => 'linear', 'years' => 5]],
+            ['kind' => 'cash_sales', 'date' => '2026-02-03', 'method' => 'cash', 'account' => '701000', 'takings' => [['rate' => '5.5', 'amount' => '211.00'], ['rate' => '20', 'amount' => '60.00']]],
+            ['kind' => 'advance', 'date' => '2026-02-04', 'third_party' => 'C0001', 'amount' => '120.00', 'bank' => '512110', 'nature' => 'services'],
+            ['kind' => 'sale', 'date' => '2026-02-05', 'ref' => 'V-FEV-A', 'customer' => 'C0001', 'lines' => [['article' => 'PAIN', 'quantity' => '100']]],
+            ['kind' => 'settlement', 'date' => '2026-02-06', 'third_party' => 'C0001', 'invoices' => ['V-FEV-A'], 'advances' => true],
+            ['kind' => 'settlement', 'date' => '2026-02-07', 'third_party' => 'C0001', 'invoices' => ['V-JAN-1'], 'bank' => '512110', 'method' => 'transfer', 'discount' => '2'],
+            ['kind' => 'bad_debt', 'date' => '2026-02-10', 'invoice' => 'V-FEV-A'],
+            ['kind' => 'asset_disposal', 'date' => '2026-02-12', 'asset' => 'IM001', 'price' => '5000.00'],
+            ['kind' => 'loan', 'date' => '2026-02-13', 'code' => 'E02', 'label' => 'Prêt du pétrin', 'bank' => '512110', 'capital' => '10000.00', 'rate' => '3.5', 'months' => 60, 'first_due_on' => '2026-03-13'],
+            ['kind' => 'capital', 'date' => '2026-02-14', 'amount' => '5000.00', 'paid_up' => '2500.00', 'bank' => '512110'],
+            ['kind' => 'allocation', 'date' => '2026-02-16', 'legal_reserve' => '600.00', 'dividends' => '5000.00'],
+            ['kind' => 'tax_notice', 'date' => '2026-02-18', 'tax' => 'cfe', 'label' => 'CFE 2026', 'due' => '2026-02-25', 'amount' => '312.00', 'bank' => '512110'],
+            ['kind' => 'stock_count', 'date' => '2026-02-27', 'counts' => [['article' => 'FARINE', 'quantity' => '6']]],
+        ]], \JSON_THROW_ON_ERROR));
+
+        self::assertSame(DossierBuildChunkState::Installed, $this->chunks($build)[4]->getState(), (string) $this->chunks($build)[4]->getFailure());
+        $template = $this->template($build);
+        $sale = $this->chunks($build)[4]->getRefs()['V-FEV-A'];
+        $january = $this->chunks($build)[3]->getRefs()['V-JAN-1'];
+        $this->within($template, function () use ($template, $sale, $january): void {
+            // The fixed asset: its fiche at the invoice's HT and VAT, its acquisition entry (VAT on 44562), its pièce printed.
+            $asset = $this->entityManager->getRepository(FixedAsset::class)->findOneBy(['dossier' => $template, 'code' => 'IM002']);
+            self::assertNotNull($asset);
+            self::assertSame(['3000.00', '600.00', '2026-02-02'], [(string) $asset->getCost()->toDecimal(), (string) $asset->getVat()->toDecimal(), $asset->getInServiceOn()->format('Y-m-d')]);
+            $acquisition = $this->entry($template, 'MV-26-0020');
+            self::assertSame([['215400', '', '3000.00', '0.00', ''], ['445620', '', '600.00', '0.00', ''], ['401000', 'F0001', '0.00', '3600.00', '2026-03-31']], self::lines($acquisition));
+            self::assertNotNull($this->entityManager->getRepository(Document::class)->findOneBy(['dossier' => $template, 'entry' => $acquisition]), 'La pièce `paper` de l’immobilisation est imprimée.');
+
+            // The day's takings in the till, each rate split.
+            self::assertSame([['701000', '', '0.00', '200.00', ''], ['445710', '', '0.00', '11.00', ''], ['701000', '', '0.00', '50.00', ''], ['445710', '', '0.00', '10.00', ''], ['530000', '', '271.00', '0.00', '']], self::lines($this->entry($template, 'Z-260203')));
+
+            // The advance on a service, its VAT at the normal rate; then imputed on the sale, its VAT given back.
+            self::assertSame([['419100', 'C0001', '0.00', '100.00', ''], ['445710', '', '0.00', '20.00', ''], ['512110', '', '120.00', '0.00', '']], self::lines($this->entry($template, 'BQ1-260204')));
+            self::assertSame([['419100', 'C0001', '100.00', '0.00', ''], ['445710', '', '20.00', '0.00', ''], ['411000', 'C0001', '0.00', '120.00', '']], self::lines($this->in($template, 'OD', $sale)));
+
+            // The cash discount of 2 % on January's sale: the payment less the discount, the discount at the sale's rate.
+            $payment = $this->entityManager->getRepository(Payment::class)->findOneBy(['dossier' => $template, 'reference' => 'VIR-V-JAN-1']);
+            self::assertSame('744.41', (string) $payment?->getAmount()->toDecimal());
+            self::assertSame([['665000', '', '14.40', '0.00', ''], ['445710', '', '0.79', '0.00', ''], ['411000', 'C0001', '0.00', '15.19', '']], self::lines($this->entry($template, 'ESC-'.$january)));
+
+            // The bad debt: what the imputation left due, 253,20 - 120,00, its VAT given back.
+            self::assertSame([['654000', '', '126.26', '0.00', ''], ['445710', '', '6.94', '0.00', ''], ['411000', 'C0001', '0.00', '133.20', '']], self::lines($this->entry($template, 'IRR-'.$sale)));
+
+            // The disposal of the oven: the door's entry (the dotation up to the day, the asset out, the price).
+            $disposal = self::summed(array_map(static fn (array $line): array => \array_slice($line, 0, 4), self::lines($this->entry($template, 'CES-IM001'))));
+            self::assertSame(['215400||-24000.00', '281500||6800.00', '462000||5000.00', '657000||16920.00', '681120||280.00', '757000||-5000.00'], $disposal);
+
+            // The loan's release; the capital through CAPSOUS, CAPLIBN and CAPVERS; the allocation through AFFRES.
+            self::assertSame([['512110', '', '10000.00', '0.00', ''], ['164000', '', '0.00', '10000.00', '']], self::lines($this->entry($template, 'EMP-E02')));
+            self::assertSame([
+                ['OD', [['456100', '', '5000.00', '0.00', ''], ['101100', '', '0.00', '5000.00', '']]],
+                ['BQ1', [['456100', '', '0.00', '2500.00', ''], ['512110', '', '2500.00', '0.00', '']]],
+                ['OD', [['101100', '', '2500.00', '0.00', ''], ['101300', '', '0.00', '2500.00', '']]],
+            ], array_map(static fn (Entry $entry): array => [$entry->getJournal()->getCode(), self::lines($entry)], $this->entityManager->getRepository(Entry::class)->findBy(['dossier' => $template, 'document' => 'CAP-260214'], ['id' => 'ASC'])));
+            self::assertSame([['120000', '', '13600.00', '0.00', ''], ['106100', '', '0.00', '600.00', ''], ['457000', '', '0.00', '5000.00', ''], ['110000', '', '0.00', '8000.00', '']], self::lines($this->entry($template, 'AGO-2026-02-16')));
+
+            // The tax notice, then its payment on its due date.
+            self::assertSame([
+                ['2026-02-18', [['635110', '', '312.00', '0.00', ''], ['447000', '', '0.00', '312.00', '']]],
+                ['2026-02-25', [['447000', '', '312.00', '0.00', ''], ['512110', '', '0.00', '312.00', '']]],
+            ], array_map(static fn (Entry $entry): array => [$entry->getEntryDate()->format('Y-m-d'), self::lines($entry)], $this->entityManager->getRepository(Entry::class)->findBy(['dossier' => $template, 'document' => 'CFE-2026'], ['id' => 'ASC'])));
+
+            // The inventory, validated: 6 bags counted where 10 were left, the gap adjusted.
+            $count = $this->entityManager->getRepository(StockCount::class)->findOneBy(['dossier' => $template]);
+            self::assertNotNull($count);
+            self::assertFalse($count->isDraft());
+            $adjusted = array_values(array_filter($this->entityManager->getRepository(StockMovement::class)->findBy(['dossier' => $template], ['id' => 'ASC']), static fn (StockMovement $move): bool => StockMovementKind::Adjustment === $move->getKind()));
+            self::assertSame(['-4'], array_map(static fn (StockMovement $move): string => (string) $move->getQuantity()->strippedOfTrailingZeros(), $adjusted));
+        });
+    }
+
+    /**
      * Vasseur's January rewritten as a construction gives, before assembly, the purchase and sales entries of
      * fixtures/demo/entries.yaml: accounts, amounts and third parties, the sales' numbers apart. The rent and the lease
      * are the subscriptions' (the opening's), not operations.
@@ -218,6 +303,16 @@ final class DossierBuildOperationsTest extends KernelTestCase
             '411000|C0034|3696.00' => [['704000||-3360.00'], ['701000||-2980.00', '704000||-380.00']],
             '411000|C0050|2389.20' => [['704000||-2172.00'], ['701000||-1860.00', '704000||-312.00']],
         ], $gaps);
+
+        // The Girards' advance of the opening imputed on their invoice as Vasseur does it (OD under the invoice's number),
+        // then their cheque for the rest: 9 540,00 - 2 862,00.
+        $girard = $this->chunks($build)[3]->getRefs()['FV01'];
+        [$imputation, $cheque] = $this->within($template, fn (): array => [
+            self::lines($this->in($template, 'OD', $girard)),
+            (string) $this->entityManager->getRepository(Payment::class)->findOneBy(['dossier' => $template, 'reference' => 'CHQ-FV01'])?->getAmount()->toDecimal(),
+        ]);
+        self::assertSame([['419100', 'C0019', '2862.00', '0.00', ''], ['411000', 'C0019', '0.00', '2862.00', '']], $imputation);
+        self::assertSame('6678.00', $cheque);
     }
 
     /** A construction of the corpus with its chunks `societe`, `ouverture` and `scenario` installed. */
@@ -271,6 +366,17 @@ final class DossierBuildOperationsTest extends KernelTestCase
     private function json(string $corpus, string $chunk): string
     {
         return (string) file_get_contents(\dirname(__DIR__, 4).'/Fixtures/Build/'.$corpus.'/'.$chunk.'.json');
+    }
+
+    private function in(Dossier $template, string $journal, string $document): Entry
+    {
+        foreach ($this->entityManager->getRepository(Entry::class)->findBy(['dossier' => $template, 'document' => $document]) as $entry) {
+            if ($entry->getJournal()->getCode() === $journal) {
+                return $entry;
+            }
+        }
+
+        throw new \LogicException('No entry '.$document.' in '.$journal.'.');
     }
 
     private function entry(Dossier $template, string $document): Entry
