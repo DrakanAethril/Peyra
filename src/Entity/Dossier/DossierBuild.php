@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity\Dossier;
+
+use App\Entity\Identity\User;
+use App\Enum\Dossier\DossierBuildState;
+use App\Repository\Dossier\DossierBuildRepository;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+
+/**
+ * A construction « Avec Claude » (conception § 17.5.1, lot 10 step 10.6): a teacher's template made of the chunks of
+ * `peyra-dossier/1` the connector sends, one after the other. Its author, the template it makes - which carries its
+ * state until it is published -, the format's version, its state, its last plausibility report and its last check.
+ * Global, like a FEC import: a teacher's gesture on the library, never a dossier's content; DossierBuildVoter gives it to
+ * its author alone. DossierBuilds is its only door.
+ */
+#[ORM\Entity(repositoryClass: DossierBuildRepository::class)]
+#[ORM\Table(name: 'dossier_build')]
+#[ORM\Index(name: 'idx_dossier_build_state', columns: ['state'])]
+class DossierBuild
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false)]
+    private User $author;
+
+    /** The template it makes; the construction goes with it when it is deleted. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private Dossier $template;
+
+    /** The `peyra-dossier/N` its chunks are written in. */
+    #[ORM\Column]
+    private int $formatVersion;
+
+    #[ORM\Column(length: 16, enumType: DossierBuildState::class)]
+    private DossierBuildState $state = DossierBuildState::Building;
+
+    /** The plausibility report of its installed chunks (PlausibilityReport::toArray()), read again after each one. */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $lastReport = null;
+
+    /** The automatic check's last result (step 10.10). */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $lastCheck = null;
+
+    #[ORM\Column]
+    private \DateTimeImmutable $createdAt;
+
+    public function __construct(User $author, Dossier $template, int $formatVersion, \DateTimeImmutable $createdAt)
+    {
+        if (!$template->isTemplate() || $template->getOwner() !== $author || !$author->isTeacher()) {
+            throw new \LogicException('A construction makes a template of its teacher’s own.');
+        }
+        $this->author = $author;
+        $this->template = $template;
+        $this->formatVersion = $formatVersion;
+        $this->createdAt = $createdAt;
+        $template->enterBuild(DossierBuildState::Building);
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getAuthor(): User
+    {
+        return $this->author;
+    }
+
+    public function getTemplate(): Dossier
+    {
+        return $this->template;
+    }
+
+    public function getFormatVersion(): int
+    {
+        return $this->formatVersion;
+    }
+
+    public function getState(): DossierBuildState
+    {
+        return $this->state;
+    }
+
+    /** @return array<array-key, mixed>|null */
+    public function getLastReport(): ?array
+    {
+        return $this->lastReport;
+    }
+
+    /** @param array<array-key, mixed> $report */
+    public function report(array $report): void
+    {
+        $this->lastReport = $report;
+    }
+
+    /** @return array<array-key, mixed>|null */
+    public function getLastCheck(): ?array
+    {
+        return $this->lastCheck;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+}

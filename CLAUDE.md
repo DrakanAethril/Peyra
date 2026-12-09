@@ -97,8 +97,8 @@ the files after it under `bin/phpunit`.
 the other track share: a full disk stops MariaDB mid-test (« server has gone away »). `var/log/*.log`
 are the usual culprits; empty them (`: > var/log/test.log` inside the container) rather than prune.
 
-Application commands (`src/Command/`). **Five are scheduled** (`app:restore-points:advance`,
-`app:distribution:advance`, `app:fec-import:advance`, `app:sage-deposits:advance` and `app:exam:settle`, every minute): `App\Scheduler\PeyraSchedule` holds the list, and
+Application commands (`src/Command/`). **Six are scheduled** (`app:restore-points:advance`,
+`app:distribution:advance`, `app:fec-import:advance`, `app:sage-deposits:advance`, `app:dossier-build:advance` and `app:exam:settle`, every minute): `App\Scheduler\PeyraSchedule` holds the list, and
 `PeyraScheduleTest` pins it, so adding a task is a decision the test makes visible.
 
 | Command | Role |
@@ -113,6 +113,7 @@ Application commands (`src/Command/`). **Five are scheduled** (`app:restore-poin
 | `app:dev:dossiers` | **Development and test only.** Distributes Menuiserie Vasseur (the common library's template, installed first if missing) to each class of the current year - every student who holds no copy of it yet; the distribution's author is the class's first teacher by name, a class without one is left out (a distribution always has its author: its follow-up is theirs) -, then as one shared dossier to `ines.morel` (Comptable fournisseurs), `theo.garnier` (Comptable clients) and `chloe.fabre` (Chef comptable) when enrolled in one class; the copies are made at once. Each distribution is then given the mission of `fixtures/demo/mission.yaml` (`DemoMission`, in `Service/Mission/AnswerKey/` because it reads the right entries): its teacher's mission, the answer key played and recorded, the dossiers moved to 10/04/2026; in a class, the first three students by name play it (the first well and hands in, the second takes every proposal and hands in, the third halfway) - the follow-up and the correction show on data. A second-year class also receives the year's template with the two missions of lot 3 (`year_missions.yaml`, `DemoYearMissions`: « TVA du mois », « Travaux d'inventaire et clôture », answers as gestures through the screens' doors). A second-year class gets instead the two missions of lot 5 (`fixtures/demo/second_year_missions.yaml`, `DemoSecondYearMissions`, review 5.8): the SQL one, then the costs (the latest given decides the modules open); MissionSheet gives tasks keys of its own, so the file's are read by the tasks' order. A first-year class also receives the template a second time, « Vasseur sur Sage » (launch key `demo-sage-<class>`), with « Avril sur Sage » (`DemoSageMission`, step 8.9): its answer key imported from `tests/Fixtures/Sage`'s right export, the first student deposits it, the teacher deposits the one with errors for the second through the batch, `SCIEHF` decided as F0001 then reimported. A second-year class then sits the two mock exams of lot 6 (`fixtures/demo/exams.yaml`, `DemoExamFile`, `DemoExams`, step 6.5a): each subject a mission of the class's first teacher with its answer key played and recorded, then prepared through `ExamSessions` (prepare key `DemoExams::prepareKey()`, so a second run prepares nothing): « Épreuve blanche E42 » started three hours before, in real time, and finished - the candidates' pages answered every 80 s, Camille Dufour at + 33 % from her fiche, Nathan Mercier silent six minutes then five minutes given back, the first by name hands in, the others reach their deadline, the ends settled -, « Épreuve blanche E5 » prepared and waiting for its start; an exam's distribution is never given the lot's missions. Sign the students in first: their first sign-in places them |
 | `app:distribution:advance` | **Scheduled every minute.** Makes the dossiers of the distributions a request left waiting (a worker restarted), one copy per pass under its own lock, then serves the pièces sent to a class (step 2.10, `PieceDispatchRunner`) still pending; usually finds nothing |
 | `app:fec-import:advance` | **Scheduled every minute.** Runs the passes of the FEC imports a request left (the page's 12 s budget, a worker restarted); a pass that fails stops its import, never retried on its own |
+| `app:dossier-build:advance` | **Scheduled every minute.** Installs the chunks of the constructions « Avec Claude » a request left (`DossierBuildRunner`); a chunk that fails takes its template back to its step point, never retried on its own |
 | `app:sage-deposits:advance` | **Scheduled every minute.** Makes the Sage deposits a request left waiting (lot 8: the copy copied into a read-only `DossierKind::SageDeposit`, the export's entries written validated by `FecDepositWriter`), each under its own lock and its copy's; deletes nothing but the dossier a later deposit replaces |
 | `app:exam:settle` | **Scheduled every minute.** Writes the ends of the exam candidates whose time is over and nobody's request wrote (journal « temps écoulé », mission handed in, dossier's trail): the dossiers are frozen at the deadline whether it runs or not (step 6.1b) |
 | `app:restore-points:advance` | **Scheduled every minute.** Finishes the restore points still in preparation and the returns still running that a request left (a worker restarted); usually finds nothing. Takes each dossier's lock |
@@ -1865,6 +1866,16 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   preview** (`list<[BuildDocument, BuildPreview]>`: a preview holds one chunk's pièces, so pairs, not a merge) and
   recomputes nothing the preview gives. The cash is the preview's provisional one until `withLedger()` hands the
   ledger's month-end balances and result (10.8); only then is it compared to the targets.
+- **The construction** (10.6, `Build/Construction/`): `DossierBuild` / `DossierBuildChunk` (global, the document kept
+  gzip + base64 with its SHA-256 and its preview), `DossierBuilds` the only door (create from `societe`: the template
+  opened by `TemplateFactory::open()`, VAT number from `IntraCommunityVatNumber`, three « en construction » per
+  teacher). `DossierBuildRunner` installs one chunk at a time under `dossier-build-{id}`: a first pass poses the step
+  point (`RestorePointOrigin::BuildStep`, outside the limit), the next installs through the doors
+  (`DossierBuildInstaller`, in the author's name, no transaction of its own); a failure or a pass found begun and
+  unfinished goes back to the point (`Restorations`). `Dossier::$buildState` (null once published): `building` and
+  `checking` are read only (`DossierVoter` EDIT refused, `DossierRouteListener` 404 to writes), and until published
+  `TemplateVoter` refuses SHARE, DUPLICATE, DISTRIBUTE. `DossierBuildHistory` replays the installed chunks through the
+  validator for the (chunk, preview) pairs and the report kept on the construction.
 
 ## Cross-cutting building blocks (built at step 0.6a)
 

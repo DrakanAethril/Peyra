@@ -35,6 +35,9 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  *   nor works in it - teachers included -, but the candidate while their time runs (ExamTime::
  *   acceptsWrite()); the screens are then drawn read only, as for a Sage deposit.
  *
+ * - a template a construction « Avec Claude » installs or checks (step 10.6): read (VIEW) by its author, changed by
+ *   nobody until the construction hands it back - Peyra alone writes in it;
+ *
  * VIEW opens it, EDIT works in it, SET_DATE moves its date - a teacher's gesture, never a
  * student's. A refusal reads as a 404 (App\Security\DossierRouteListener).
  *
@@ -97,6 +100,9 @@ final class DossierVoter extends Voter
     {
         // A template a FEC is still being written into is nobody's to open (step 1.10b).
         if (!$user->isTeacher() || $template->isImporting()) {
+            return false;
+        }
+        if ($template->isBuildReadOnly() && self::VIEW !== $attribute) {
             return false;
         }
         $author = $template->getOwner();

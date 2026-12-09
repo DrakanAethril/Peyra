@@ -58,6 +58,12 @@ final class Company
     ) {
     }
 
+    /** The same company with its intra-Community VAT number. */
+    public function withVatNumber(?string $vatNumber): self
+    {
+        return new self($this->denomination, $this->legalForm, $this->capital, $this->siret, $vatNumber, $this->nafCode, $this->activity, $this->street, $this->street2, $this->postalCode, $this->city, $this->vatRegime, $this->profitTaxRegime, $this->rcsCity, $this->iban);
+    }
+
     public function getDenomination(): string
     {
         return $this->denomination;

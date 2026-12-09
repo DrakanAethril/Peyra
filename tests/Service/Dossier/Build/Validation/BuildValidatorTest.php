@@ -51,7 +51,7 @@ final class BuildValidatorTest extends TestCase
     private const array ORDER = ['societe', 'ouverture', 'scenario', 'operations-2026-01', 'paie-2026-01', 'operations-2026-02', 'paie-2026-02', 'missions'];
 
     /** The reference chart of the tests: the accounts `mini` names, padded to six digits, and a few others. */
-    private const array ACCOUNTS = ['101300', '106100', '110000', '215400', '281540', '401000', '411000', '445660', '512000', '530000', '601000', '607000', '627000', '641100', '681120', '701000'];
+    private const array ACCOUNTS = ['101300', '106100', '110000', '215400', '281540', '401000', '411000', '445660', '512000', '601000', '607000', '627000', '641100', '681120', '701000'];
 
     public function testTheMiniCorpusIsAcceptedChunkByChunk(): void
     {
@@ -121,7 +121,7 @@ final class BuildValidatorTest extends TestCase
         self::assertSame('780.70', (string) $purchase->totalIncludingTax->toDecimal());
         // The bank: 18 500 + 480 received - 12 of fees; the till untouched.
         self::assertSame([
-            ['month' => '2026-01', 'account' => '512100', 'balance' => '18968.00'],
+            ['month' => '2026-01', 'account' => '512110', 'balance' => '18968.00'],
             ['month' => '2026-01', 'account' => '530000', 'balance' => '150.00'],
         ], $preview->toArray()['cash']);
     }
@@ -200,8 +200,8 @@ final class BuildValidatorTest extends TestCase
         $subscription = ['label' => 'Location du pétrin', 'supplier' => 'F0001', 'account' => '607000', 'amount' => '120.00', 'rate' => '20', 'day' => 5, 'first_month' => '2026-01', 'occurrences' => 12, 'pattern' => 'LOC-{AAAA}-{MM}'];
         yield 'accounting.balancing_account' => [BuildRefusalCode::BalancingAccount, 'ouverture', static fn (array $d): array => self::set($d, ['opening', 'balancing_account'], '101300'), 'opening.balancing_account'];
         yield 'accounting.account_class' => [BuildRefusalCode::AccountClass, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 0, 'lines', 0, 'account'], '701000'), 'operations[0].lines[0].account'];
-        yield 'accounting.entry_unbalanced' => [BuildRefusalCode::EntryUnbalanced, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], $entry([['account' => '627000', 'debit' => '10.00'], ['account' => '512100', 'credit' => '9.00']])), 'operations[4].lines'];
-        yield 'accounting.entry_computed' => [BuildRefusalCode::EntryComputed, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], $entry([['account' => '401000', 'debit' => '10.00'], ['account' => '512100', 'credit' => '10.00']])), 'operations[4].lines[0].account'];
+        yield 'accounting.entry_unbalanced' => [BuildRefusalCode::EntryUnbalanced, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], $entry([['account' => '627000', 'debit' => '10.00'], ['account' => '512110', 'credit' => '9.00']])), 'operations[4].lines'];
+        yield 'accounting.entry_computed' => [BuildRefusalCode::EntryComputed, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], $entry([['account' => '401000', 'debit' => '10.00'], ['account' => '512110', 'credit' => '10.00']])), 'operations[4].lines[0].account'];
         yield 'vat.rate_unknown' => [BuildRefusalCode::VatRateUnknown, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 0, 'lines', 0, 'rate'], '19.6'), 'operations[0].lines[0].rate'];
         yield 'vat.category' => [BuildRefusalCode::VatCategory, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 0, 'vat_category'], 'intracommunity'), 'operations[0].vat_category'];
         yield 'accounting.invoice_settled' => [BuildRefusalCode::InvoiceSettled, 'operations-2026-02', static fn (array $d): array => self::set(self::set($d, ['operations', 2, 'third_party'], 'C0001'), ['operations', 2, 'invoices'], ['F25-0042']), 'operations[2].invoices[0]'];
@@ -210,14 +210,14 @@ final class BuildValidatorTest extends TestCase
             'kind' => 'purchase_credit', 'date' => '2026-01-20', 'supplier' => 'F0001', 'number' => 'AV-26-0001', 'credits' => 'MV-26-0004',
             'lines' => [['article' => 'FARINE', 'quantity' => '11', 'price' => '18.50', 'rate' => '5.5']],
         ]), 'operations[4].lines[0].quantity'];
-        yield 'accounting.cash_negative' => [BuildRefusalCode::CashNegative, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], ['kind' => 'transfer', 'date' => '2026-01-20', 'from' => '530000', 'to' => '512100', 'amount' => '200.00']), 'operations[4].amount'];
+        yield 'accounting.cash_negative' => [BuildRefusalCode::CashNegative, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], ['kind' => 'transfer', 'date' => '2026-01-20', 'from' => '530000', 'to' => '512110', 'amount' => '200.00']), 'operations[4].amount'];
         yield 'accounting.asset_not_in_service' => [BuildRefusalCode::AssetNotInService, 'operations-2026-01', static function (array $d): array {
             $disposal = ['kind' => 'asset_disposal', 'date' => '2026-01-20', 'asset' => 'IM001', 'price' => '100.00'];
 
             return self::set(self::set($d, ['operations', 4], $disposal), ['operations', 5], $disposal);
         }, 'operations[5].asset'];
         yield 'accounting.after_exercise' => [BuildRefusalCode::AfterExercise, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], [
-            'kind' => 'loan', 'date' => '2026-01-20', 'code' => 'E01', 'label' => 'Prêt du pétrin', 'bank' => '512100', 'capital' => '10000.00', 'rate' => '3.5', 'months' => 60, 'first_due_on' => '2027-02-20',
+            'kind' => 'loan', 'date' => '2026-01-20', 'code' => 'E01', 'label' => 'Prêt du pétrin', 'bank' => '512110', 'capital' => '10000.00', 'rate' => '3.5', 'months' => 60, 'first_due_on' => '2027-02-20',
         ]), 'operations[4].first_due_on'];
         yield 'accounting.allocation' => [BuildRefusalCode::Allocation, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], ['kind' => 'allocation', 'date' => '2026-01-20', 'dividends' => '50000.00']), 'operations[4]'];
         yield 'door.third_party' => [BuildRefusalCode::DoorThirdParty, 'societe', static fn (array $d): array => self::set($d, ['third_parties', 0, 'account'], '601000'), 'third_parties[0].account'];

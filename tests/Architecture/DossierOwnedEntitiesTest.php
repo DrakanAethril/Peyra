@@ -10,6 +10,8 @@ use App\Entity\Document\PieceDispatch;
 use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\DistributionCopy;
 use App\Entity\Dossier\Dossier;
+use App\Entity\Dossier\DossierBuild;
+use App\Entity\Dossier\DossierBuildChunk;
 use App\Entity\Dossier\DossierMember;
 use App\Entity\Dossier\DossierOwned;
 use App\Entity\Dossier\DossierRestoration;
@@ -86,6 +88,9 @@ final class DossierOwnedEntitiesTest extends KernelTestCase
         MissionComment::class, PieceDispatch::class,
         // A FEC being written into a new template (step 1.10b): a teacher's gesture on the library.
         FecImportJob::class,
+        // A construction « Avec Claude » and the chunks it received (lot 10, step 10.6): a teacher's gesture on the
+        // library like a FEC import; a return to a step point never takes them back, a copy never carries them.
+        DossierBuild::class, DossierBuildChunk::class,
         // A Sage export deposited for a copy, and a correspondence imposed for a mission (lot 8, step
         // 8.3): above the dossiers like the mission's progress; the deposit's own dossier holds its rows.
         SageDeposit::class, SageMissionCorrespondence::class,

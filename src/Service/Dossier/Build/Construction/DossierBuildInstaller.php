@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Dossier\Build\Construction;
+
+use App\Entity\Dossier\Dossier;
+use App\Entity\Identity\User;
+use App\Repository\Accounting\AccountRepository;
+use App\Repository\Analytics\AnalyticAxisRepository;
+use App\Service\Accounting\Chart\AccountDraft;
+use App\Service\Accounting\Chart\AccountNumber;
+use App\Service\Accounting\Chart\AccountSheet;
+use App\Service\Accounting\Entry\AssistanceLevels;
+use App\Service\Accounting\Journal\JournalDraft;
+use App\Service\Accounting\Journal\JournalSheet;
+use App\Service\Analytics\AnalyticStructure;
+use App\Service\Dossier\Build\Format\BuildDocument;
+use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
+use App\Service\Dossier\DossierContext;
+use App\Service\Dossier\Exercises;
+use App\Service\Dossier\Library\TemplateCardDraft;
+use App\Service\Dossier\Library\TemplateCards;
+use App\Service\Inventory\ArticleSheet;
+use App\Service\ThirdParty\ThirdPartySheet;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * Installs an accepted chunk into the template of its construction, in its author's name, through the doors of the
+ * screens - never an entity written by hand (conception § 17.5.2). The validator played those doors at blank: a door
+ * that refuses here is a fault of Peyra, thrown as DossierBuildInstallFailed, and the runner takes the template back
+ * to the chunk's step point. Nothing here computes an amount.
+ *
+ * `societe` (step 10.6a): the library card (TemplateCards), the exercises besides the current one - opened with the
+ * template (TemplateFactory::open()) -, the accounts it adds or renames (AccountSheet), its journals (JournalSheet), its
+ * third parties (ThirdPartySheet), its articles (ArticleSheet) and its analytic structure (AnalyticStructure). Its banks
+ * are an account and a journal already installed; their IBAN and authorised overdraft stay in the document, which the
+ * plausibility report reads.
+ */
+final readonly class DossierBuildInstaller
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private DossierContext $context,
+        private TemplateCards $cards,
+        private Exercises $exercises,
+        private AccountRepository $accounts,
+        private AccountSheet $accountSheet,
+        private JournalSheet $journalSheet,
+        private ThirdPartySheet $thirdPartySheet,
+        private ArticleSheet $articleSheet,
+        private AnalyticStructure $analyticStructure,
+        private AnalyticAxisRepository $analyticAxes,
+        private AssistanceLevels $assistanceLevels,
+    ) {
+    }
+
+    /** @throws DossierBuildInstallFailed */
+    public function install(Dossier $template, BuildDocument $document, User $by): void
+    {
+        $chunk = $document->chunk;
+        if (!$chunk instanceof CompanyChunk) {
+            throw new \LogicException(\sprintf('A chunk « %s » is not installed yet.', $document->kind->value));
+        }
+        $this->context->within($template, fn () => $this->company($template, $chunk, $by));
+    }
+
+    private function company(Dossier $template, CompanyChunk $chunk, User $by): void
+    {
+        $card = new TemplateCardDraft();
+        $card->title = $chunk->company->library['title'];
+        $card->description = $chunk->company->library['description'];
+        $card->level = $chunk->company->library['level']->value;
+        $card->processes = array_map(static fn ($process): string => $process->value, $chunk->company->library['processes']);
+        if (!$this->cards->check($card)) {
+            throw DossierBuildInstallFailed::door('La fiche du modèle', $card->errors);
+        }
+        $this->cards->save($template, $card, $by);
+
+        foreach ($chunk->company->exercises as $exercise) {
+            if ($exercise['start'] <= $template->getDossierDate() && $template->getDossierDate() <= $exercise['end']) {
+                continue;
+            }
+            try {
+                $this->exercises->open($template, $exercise['code'], $exercise['start'], $exercise['end']);
+            } catch (\InvalidArgumentException $exception) {
+                throw DossierBuildInstallFailed::door('L’exercice '.$exercise['code'], [$exception->getMessage()]);
+            }
+        }
+        $this->entityManager->flush();
+
+        foreach ($chunk->chart->accounts as $entry) {
+            $account = $this->accounts->findOneByNumber($template, $entry['number']);
+            $draft = null === $account ? new AccountDraft() : AccountDraft::of($account);
+            if (null === $account) {
+                $draft->number = $entry['number'];
+                $draft->lettrable = AccountNumber::isLettrableByDefault($entry['number']);
+                $draft->collective = AccountNumber::isCollectiveByDefault($entry['number']);
+            }
+            $draft->label = $entry['label'];
+            if (!$this->accountSheet->check($draft, $template, $account)) {
+                throw DossierBuildInstallFailed::door('Le compte '.$entry['number'], $draft->errors);
+            }
+            null === $account ? $this->accountSheet->create($template, $draft, $by) : $this->accountSheet->update($account, $draft, $by);
+            $this->entityManager->flush();
+        }
+
+        foreach ($chunk->chart->journals as $entry) {
+            $draft = new JournalDraft();
+            $draft->code = $entry['code'];
+            $draft->label = $entry['label'];
+            $draft->type = $entry['type']->value;
+            $draft->counterpart = $entry['counterpart'] ?? '';
+            $fields = $this->journalSheet->check($draft, $template) ?? throw DossierBuildInstallFailed::door('Le journal '.$entry['code'], $draft->errors);
+            $this->journalSheet->create($template, $draft, $fields, $by);
+            $this->entityManager->flush();
+        }
+
+        foreach ($chunk->thirdParties->drafts as $draft) {
+            $draft = clone $draft;
+            $fields = $this->thirdPartySheet->check($draft, $template) ?? throw DossierBuildInstallFailed::door('Le tiers '.$draft->code, $draft->errors);
+            $this->thirdPartySheet->create($template, $draft, $fields, $by);
+            $this->entityManager->flush();
+        }
+
+        foreach ($chunk->articles as $draft) {
+            $draft = clone $draft;
+            $fields = $this->articleSheet->check($draft, $template) ?? throw DossierBuildInstallFailed::door('L’article '.$draft->code, $draft->errors);
+            $this->articleSheet->create($template, $fields, $by);
+            $this->entityManager->flush();
+        }
+
+        if (null !== $chunk->analytics) {
+            $this->analytics($template, $chunk, $by);
+        }
+    }
+
+    private function analytics(Dossier $template, CompanyChunk $chunk, User $by): void
+    {
+        $analytics = $chunk->analytics ?? throw new \LogicException('An analytic structure.');
+        $fail = static fn (string $what, array $errors) => [] === $errors ? null : throw DossierBuildInstallFailed::door($what, $errors);
+        $level = $this->assistanceLevels->for($template);
+        foreach ($analytics->axes as $axis) {
+            $fail('L’axe '.$axis['code'], $this->analyticStructure->createAxis($template, $axis['code'], $axis['label'], $by));
+            $created = $this->analyticAxes->findOneBy(['dossier' => $template, 'code' => $axis['code']]) ?? throw new \LogicException('The axis was created.');
+            foreach ($axis['sections'] as $section) {
+                $fail('La section '.$section['code'], $this->analyticStructure->createSection($created, $section['code'], $section['label'], $by));
+            }
+        }
+        foreach ($analytics->keys as $key) {
+            $fail('La clé '.$key['code'], $this->analyticStructure->saveKey($template, null, $key['code'], $key['label'], $key['spec'], $level, $by)['errors']);
+        }
+        foreach ($analytics->accounts as $setting) {
+            $account = $this->accounts->findOneByNumber($template, $setting['account']) ?? throw DossierBuildInstallFailed::door('La ventilation du compte '.$setting['account'], ['le compte n’est pas dans le plan.']);
+            $fail('La ventilation du compte '.$setting['account'], $this->analyticStructure->saveAccountSetting($account, $setting['spec'], $setting['nonIncorporable'], $level, $by)['errors']);
+        }
+    }
+}

@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Command\Dossier;
+
+use App\Command\Shared\SharedLockableTrait;
+use App\Repository\Dossier\DossierBuildRepository;
+use App\Service\Dossier\Build\Construction\DossierBuildRunner;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetterInterface;
+
+/**
+ * Installs the chunks of the constructions « Avec Claude » still waiting - those a request could not finish after its
+ * answer (a worker restarted, a container stopped) -, the oldest construction first. Scheduled every minute
+ * (App\Scheduler\PeyraSchedule); usually it finds nothing. Each pass takes the construction's lock, so a request running
+ * it at the same moment is never doubled.
+ */
+#[AsCommand(name: 'app:dossier-build:advance', description: 'Poursuit l’installation des morceaux des constructions « Avec Claude »')]
+final class AdvanceDossierBuildsCommand extends Command
+{
+    use SharedLockableTrait;
+
+    public function __construct(
+        private readonly DossierBuildRepository $builds,
+        private readonly DossierBuildRunner $runner,
+        private readonly ClockInterface $clock,
+        #[Autowire(service: 'services_resetter')]
+        private readonly ServicesResetterInterface $resetter,
+    ) {
+        parent::__construct();
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $io = new SymfonyStyle($input, $output);
+        if (!$this->lock()) {
+            $io->note('Une autre exécution est en cours.');
+
+            return Command::SUCCESS;
+        }
+        $ids = $this->builds->findInstallingIds();
+        foreach ($ids as $id) {
+            while ($this->runner->pass($id, $this->clock->now())) {
+                $this->resetter->reset();
+            }
+            $this->resetter->reset();
+        }
+        $io->writeln(\sprintf('%d construction(s) traitée(s).', \count($ids)));
+
+        return Command::SUCCESS;
+    }
+}

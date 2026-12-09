@@ -85,17 +85,17 @@ final class DossierPlausibilityTest extends TestCase
 
     public function testTheCashIsComparedToItsTargetOnceTheLedgerGivesIt(): void
     {
-        $targets = ['2026-01' => ['revenue' => self::m('0'), 'purchases' => self::m('0'), 'payroll' => null, 'cash' => ['512100' => self::m('10000')]]];
-        $provisional = new PlausibilityFacts(coveredMonths: ['2026-01'], targets: $targets, cash: ['2026-01' => ['512100' => self::m('8500')]]);
+        $targets = ['2026-01' => ['revenue' => self::m('0'), 'purchases' => self::m('0'), 'payroll' => null, 'cash' => ['512110' => self::m('10000')]]];
+        $provisional = new PlausibilityFacts(coveredMonths: ['2026-01'], targets: $targets, cash: ['2026-01' => ['512110' => self::m('8500')]]);
 
         $report = DossierPlausibility::report($provisional);
 
         self::assertSame(['scenario.cash_provisional'], $report->codes());
         self::assertSame(PlausibilityLevel::Info, $report->signals[0]->level);
 
-        $final = $provisional->withLedger(['2026-01' => ['512100' => self::m('8500')]], null);
+        $final = $provisional->withLedger(['2026-01' => ['512110' => self::m('8500')]], null);
         self::assertSame(['scenario.cash_gap'], DossierPlausibility::report($final)->codes());
-        self::assertSame([], DossierPlausibility::report($provisional->withLedger(['2026-01' => ['512100' => self::m('9100')]], null))->signals);
+        self::assertSame([], DossierPlausibility::report($provisional->withLedger(['2026-01' => ['512110' => self::m('9100')]], null))->signals);
     }
 
     public function testTheProvisionalResultIsComparedToTheTargetAtFifteenPercent(): void
@@ -110,13 +110,13 @@ final class DossierPlausibilityTest extends TestCase
 
     public function testACashBelowTheAuthorisedOverdraftIsPointedAt(): void
     {
-        $facts = new PlausibilityFacts(overdrafts: ['512100' => self::m('5000')], cash: ['2026-02' => ['512100' => self::m('-5200'), '512200' => self::m('-9000')], '2026-03' => ['512100' => self::m('-4900')]]);
+        $facts = new PlausibilityFacts(overdrafts: ['512110' => self::m('5000')], cash: ['2026-02' => ['512110' => self::m('-5200'), '512200' => self::m('-9000')], '2026-03' => ['512110' => self::m('-4900')]]);
 
         $signals = DossierPlausibility::report($facts)->ofCode('cash.overdraft');
 
         self::assertCount(1, $signals, 'a bank with no overdraft named is not judged, a balance above the limit is fine');
         self::assertSame('2026-02', $signals[0]->month);
-        self::assertStringContainsString('512100', $signals[0]->message);
+        self::assertStringContainsString('512110', $signals[0]->message);
         self::assertStringContainsString(FrenchFormat::amountInEuros(self::m('5000')), $signals[0]->message);
     }
 
@@ -259,8 +259,8 @@ final class DossierPlausibilityTest extends TestCase
         yield 'debit of 6 000 on 110000: both' => ['110000', '6000.00', '0.00', ['opening.balancing_share', 'opening.balancing_sign']];
         yield 'credit of 100 on 119000: wrong side' => ['119000', '0.00', '100.00', ['opening.balancing_sign']];
         yield 'debit of 100 on 119000: fine' => ['119000', '100.00', '0.00', []];
-        yield 'credit of 100 on a bank: wrong side' => ['512100', '0.00', '100.00', ['opening.balancing_sign']];
-        yield 'debit of 100 on a bank: fine' => ['512100', '100.00', '0.00', []];
+        yield 'credit of 100 on a bank: wrong side' => ['512110', '0.00', '100.00', ['opening.balancing_sign']];
+        yield 'debit of 100 on a bank: fine' => ['512110', '100.00', '0.00', []];
     }
 
     /** @param list<string> $codes */

@@ -19,6 +19,7 @@ use App\Entity\Mission\SageDeposit;
 use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Dossier\DistributionMode;
+use App\Enum\Dossier\DossierBuildState;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\ClassLevel;
@@ -154,6 +155,30 @@ final class DossierVoterTest extends KernelTestCase
         self::assertSame([true, true, true], $this->votes($editor, $template));
         self::assertSame([false, false, false], $this->votes($stranger, $template));
         self::assertSame([false, false, false], $this->votes($student, $template));
+    }
+
+    public function testATemplateUnderConstructionIsReadByItsAuthorAndWrittenByPeyraAlone(): void
+    {
+        $author = $this->account(AccountKind::Teacher, 'author');
+        $stranger = $this->account(AccountKind::Teacher, 'stranger');
+        $template = $this->dossier(DossierKind::Template, $author);
+        $expected = [
+            DossierBuildState::Building->value => [true, false, false],
+            DossierBuildState::Checking->value => [true, false, false],
+            DossierBuildState::ToCorrect->value => [true, true, true],
+            DossierBuildState::ToReview->value => [true, true, true],
+        ];
+
+        $seen = [];
+        foreach (array_keys($expected) as $state) {
+            $template->enterBuild(DossierBuildState::from($state));
+            $seen[$state] = $this->votes($author, $template);
+            self::assertSame([false, false, false], $this->votes($stranger, $template), $state);
+        }
+        self::assertSame($expected, $seen, 'En construction et pendant le contrôle, Peyra seul écrit ; à corriger et à relire, l’auteur travaille.');
+        $template->enterBuild(DossierBuildState::Published);
+        self::assertNull($template->getBuildState());
+        self::assertSame([true, true, true], $this->votes($author, $template));
     }
 
     public function testTheCommonLibraryIsReadByEveryTeacherAndChangedByTheAdministrators(): void

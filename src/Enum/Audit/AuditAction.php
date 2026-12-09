@@ -146,6 +146,15 @@ enum AuditAction: string
     /** A return to a restore point that stopped: the dossier stayed as it was. */
     case DossierRestorationFailed = 'restore.dossier_restoration_failed';
 
+    /** A chunk of a construction « Avec Claude » received and accepted (conception § 17.5.1, step 10.6). */
+    case BuildChunkReceived = 'build.chunk_received';
+
+    /** A chunk of a construction installed into its template. */
+    case BuildChunkInstalled = 'build.chunk_installed';
+
+    /** A chunk whose installation failed: the template went back to the chunk's step point. */
+    case BuildChunkFailed = 'build.chunk_failed';
+
     /** A template handed out to students of a class (step 1.8c); each dossier made is a DossierCreated of its own. */
     case DistributionLaunched = 'distribution.launched';
 
@@ -501,6 +510,9 @@ enum AuditAction: string
             self::RestorePointFailed => 'Point de restauration en échec',
             self::RestorePointDeleted => 'Point de restauration supprimé',
             self::DossierRestored => 'Retour à un point de restauration',
+            self::BuildChunkReceived => 'Morceau de construction reçu',
+            self::BuildChunkInstalled => 'Morceau de construction installé',
+            self::BuildChunkFailed => 'Morceau de construction en échec',
             self::DossierRestorationFailed => 'Retour à un point en échec',
             self::DistributionLaunched => 'Modèle distribué',
             self::DistributionCopyFailed => 'Copie d’une distribution en échec',
