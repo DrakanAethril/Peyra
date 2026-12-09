@@ -285,8 +285,9 @@ final class BuildReferenceRules
                     $supplier = $piece->text('supplier');
                     $this->thirdParty($supplier, $at.'.pieces['.$k.'].supplier');
                     $key = $supplier.'|'.$piece->text('number');
-                    if (!isset($pieces[$key]) && !isset($this->index->purchases[$key])) {
-                        throw self::invoice($at.'.pieces['.$k.'].number', \sprintf('Aucune pièce « %s » du fournisseur %s, ni dans la mission ni dans les achats.', $piece->text('number'), $supplier), 'Désigne une pièce de la mission (`pieces`) ou un achat de la construction, par son fournisseur et son numéro.');
+                    // A purchase of the construction is posted by its operation: only the mission's pièces are left to process.
+                    if (!isset($pieces[$key])) {
+                        throw self::invoice($at.'.pieces['.$k.'].number', \sprintf('Aucune pièce « %s » du fournisseur %s dans la mission%s.', $piece->text('number'), $supplier, isset($this->index->purchases[$key]) ? ' : cet achat de la construction est déjà enregistré par son opération' : ''), 'Désigne une pièce de la mission (`pieces`), par son fournisseur et son numéro.');
                     }
                     foreach ($piece->texts('accounts') as $l => $account) {
                         $this->account($account, $at.'.pieces['.$k.'].accounts['.$l.']');

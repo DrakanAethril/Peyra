@@ -380,13 +380,19 @@ final readonly class DossierBuildAssembly
         }
     }
 
+    /** A loan's table, one row a month (its rate a year's): what its installments and a `{{emprunt:…}}` marker read. */
+    public static function schedule(BuildRecord $loan): LoanSchedule
+    {
+        return new LoanSchedule(LoanMode::tryFrom($loan->optionalText('mode') ?? '') ?? LoanMode::Annuity, $loan->money('capital'), BigRational::of($loan->decimal('rate'))->dividedBy(12), $loan->int('months'));
+    }
+
     /** The installments of a loan falling in the month: capital and interest (and insurance) against the loan's bank. */
     private function installments(Dossier $template, BuildRecord $loan, \DateTimeImmutable $released, \DateTimeImmutable $month, \DateTimeImmutable $end, User $by): void
     {
         $code = $loan->text('code');
         $what = 'L’échéance de l’emprunt '.$code;
         $months = $loan->int('months');
-        $schedule = new LoanSchedule(LoanMode::tryFrom($loan->optionalText('mode') ?? '') ?? LoanMode::Annuity, $loan->money('capital'), BigRational::of($loan->decimal('rate'))->dividedBy(12), $months);
+        $schedule = self::schedule($loan);
         $first = $loan->date('first_due_on');
         $insurance = $loan->optionalMoney('insurance');
         foreach ($schedule->rows as $row) {

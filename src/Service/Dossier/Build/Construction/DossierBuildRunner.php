@@ -29,7 +29,8 @@ use Symfony\Component\Lock\LockFactory;
  * All or nothing: a chunk's first pass poses its step point (RestorePoint `BuildStep`, outside the limit of ten) and
  * makes its copy; the next one installs the chunk in its author's name (DossierBuildInstaller). A pass that fails takes
  * the template back to that point (Restorations), marks the chunk « en échec » with the error's sentence and logs it at
- * error level - the validator played the doors at blank, so a failure is a fault of Peyra. A pass found begun and never
+ * error level - the validator played the doors at blank, so a failure is a fault of Peyra; the missions it created, outside
+ * the template, are deleted after that return (DossierBuildMissions::undo()). A pass found begun and never
  * finished (a worker killed) goes back to the point first, and the chunk is installed again from there.
  *
  * With no chunk being installed, a pass prints the pièces an installed chunk asked for (DossierBuildPrinting, step 10.7):
@@ -57,6 +58,7 @@ final readonly class DossierBuildRunner
         private Restorations $restorations,
         private AuditTrail $auditTrail,
         private LoggerInterface $logger,
+        private DossierBuildMissions $missions,
     ) {
     }
 
@@ -174,6 +176,7 @@ final readonly class DossierBuildRunner
     private function back(DossierBuildChunk $chunk, \DateTimeImmutable $now): bool
     {
         $point = $chunk->getStepPoint() ?? throw new \LogicException('A chunk being installed has its step point.');
+        $chunkId = (int) $chunk->getId();
         try {
             $restoration = $this->restorations->returnTo($point, false, $chunk->getBuild()->getAuthor(), $now);
         } catch (\Throwable $exception) {
@@ -188,6 +191,8 @@ final readonly class DossierBuildRunner
         if (RestorationState::Done !== $done?->getState()) {
             return false;
         }
+        // The missions the chunk created live outside the template: deleted with their answer key's copy.
+        $this->missions->undo($chunkId);
         $build = $this->manager()->find(DossierBuild::class, $buildId) ?? throw new \LogicException('The construction outlives its return.');
         foreach ($this->chunks->findInstalled($build) as $installed) {
             $installed->requestPrintsAgain($now);

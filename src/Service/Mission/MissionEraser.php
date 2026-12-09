@@ -18,8 +18,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * distribution's dossiers: it is refused, its gifts going only with their distribution (`Distributions::withdraw()`,
  * an exam's subject with its exam, `ExamSessions::delete()`).
  *
- * Only the release task of step 10.P calls it: no screen deletes a mission (the user asked for the orphans'
- * deletion alone). It clears the unit of work: entities loaded before are detached afterwards.
+ * Only the release task of step 10.P calls it, and a construction taken back before its chunk `missions`
+ * (DossierBuildMissions::undo(), step 10.9): no screen deletes a mission (the user asked for the orphans' deletion
+ * alone). It clears the unit of work: entities loaded before are detached afterwards.
  */
 final readonly class MissionEraser
 {
