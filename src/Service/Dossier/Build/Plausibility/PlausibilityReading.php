@@ -15,8 +15,6 @@ use App\Service\Dossier\Build\Format\Chunk\MissionsChunk;
 use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
 use App\Service\Dossier\Build\Validation\BuildPreview;
 use App\Service\Shared\Money;
-use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
 
 /**
  * Reads PlausibilityFacts off the chunks of a construction and the previews their validation answered. It sums what
@@ -222,7 +220,7 @@ final class PlausibilityReading
                     }
                     break;
                 case BuildOperationKind::CashSales:
-                    $this->add($this->revenue, $month, self::takingsExcludingTax($facts));
+                    $this->add($this->revenue, $month, $piece['excludingTax'] ?? Money::zero());
                     break;
                 case BuildOperationKind::StockCount:
                     foreach ($facts->records('counts') as $count) {
@@ -380,18 +378,6 @@ final class PlausibilityReading
         } catch (\InvalidArgumentException|\ValueError) {
             return PaymentTerms::default();
         }
-    }
-
-    /** The excluding-tax total of a till's takings, each amount including tax at its rate (a rate of 0 leaves it whole). */
-    public static function takingsExcludingTax(BuildRecord $operation): Money
-    {
-        $total = Money::zero();
-        foreach ($operation->records('takings') as $taking) {
-            $excluding = $taking->money('amount')->toDecimal()->multipliedBy(100)->dividedBy(BigDecimal::of(100)->plus($taking->decimal('rate')), 2, RoundingMode::HalfUp);
-            $total = $total->plus(Money::euros($excluding));
-        }
-
-        return $total;
     }
 
     /** True when the setup or the answer of a mission processes pièces, or one of its tasks checks them. */

@@ -16,7 +16,7 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * The print pass of a construction (conception § 17.5.2, « l'impression attend »): the pièces its installed chunks ask
- * for (`paper: true` on a purchase or a supplier's credit note) printed by the generator of pièces in their supplier's
+ * for (`paper: true` on a purchase, a supplier's credit note or a fixed asset's invoice) printed by the generator of pièces in their supplier's
  * look, arriving on their own date, posted to the entry the installation wrote - what DemoInstaller does for Vasseur's
  * January. It runs when no chunk is being installed (DossierBuildRunner), a few pièces a pass, so that it never holds the
  * next chunk back; a pièce already posted to its entry is not printed again, which is what lets the pass start over after
@@ -50,7 +50,7 @@ final readonly class DossierBuildPrinting
         $left = $this->context->within($template, function () use ($template, $operations, $build): bool {
             $printed = 0;
             foreach ($operations as $operation) {
-                if (!\in_array($operation->kind, [BuildOperationKind::Purchase, BuildOperationKind::PurchaseCredit], true) || !$operation->facts->bool('paper')) {
+                if (!\in_array($operation->kind, [BuildOperationKind::Purchase, BuildOperationKind::PurchaseCredit, BuildOperationKind::Asset], true) || !$operation->facts->bool('paper')) {
                     continue;
                 }
                 $entry = $this->operations->purchaseEntryOf($template, $operation)

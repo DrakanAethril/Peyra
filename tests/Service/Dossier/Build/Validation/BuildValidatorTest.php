@@ -220,6 +220,9 @@ final class BuildValidatorTest extends TestCase
             'kind' => 'loan', 'date' => '2026-01-20', 'code' => 'E01', 'label' => 'Prêt du pétrin', 'bank' => '512110', 'capital' => '10000.00', 'rate' => '3.5', 'months' => 60, 'first_due_on' => '2027-02-20',
         ]), 'operations[4].first_due_on'];
         yield 'accounting.allocation' => [BuildRefusalCode::Allocation, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], ['kind' => 'allocation', 'date' => '2026-01-20', 'dividends' => '50000.00']), 'operations[4]'];
+        yield 'accounting.discount' => [BuildRefusalCode::Discount, 'operations-2026-01', static fn (array $d): array => self::set(self::set($d, ['operations', 2, 'amount'], '100.00'), ['operations', 2, 'discount'], '2'), 'operations[2].discount'];
+        yield 'accounting.no_advance' => [BuildRefusalCode::NoAdvance, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 2, 'advances'], true), 'operations[2].advances'];
+        yield 'accounting.not_computed' => [BuildRefusalCode::NotComputed, 'operations-2026-01', static fn (array $d): array => self::set($d, ['operations', 4], ['kind' => 'dividends_paid', 'date' => '2026-01-20', 'bank' => '512110']), 'operations[4]'];
         yield 'door.third_party' => [BuildRefusalCode::DoorThirdParty, 'societe', static fn (array $d): array => self::set($d, ['third_parties', 0, 'account'], '601000'), 'third_parties[0].account'];
         yield 'door.article' => [BuildRefusalCode::DoorArticle, 'societe', static fn (array $d): array => self::set($d, ['articles', 0, 'account'], '601000'), 'articles[0].account'];
         yield 'door.fixed_asset' => [BuildRefusalCode::DoorFixedAsset, 'ouverture', static fn (array $d): array => self::set($d, ['fixed_assets', 0, 'in_service_on'], '2023-02-01'), 'fixed_assets[0].in_service_on'];

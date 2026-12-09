@@ -1881,8 +1881,14 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   through `Payments::record()` for the amount the validator computed (`BuildPreview::$settlements`), bank lines
   through `BankLineEntry`, transfers via 580000, entries through `Ledger`; stock through `StockMovements`. Nothing is
   computed here. The chunk keeps the `ref`s it numbered (`DossierBuildChunk::$installation`); the `paper` pièces are
-  printed afterwards by `DossierBuildPrinting`, five a pass, never while a chunk installs. The natures of 10.7b
-  (assets, cash sales, advances…) still throw.
+  printed afterwards by `DossierBuildPrinting`, five a pass, never while a chunk installs. 10.7b adds the rest:
+  assets through `FixedAssetSheet` + `FixedAssetPostings` (posted explicitly: a template has no mission, so the
+  gateway proposes), disposals through `FixedAssetDisposals`, capital and allocation through the standard templates
+  (`TemplateCall`; `StandardTemplates` installed at `societe`), tax notices, stock counts through `StockCounts`, and
+  every other amount (takings, advances, imputations, discounts, bad debts, allocation parts) read from
+  `BuildPreview::$amounts`, which the validator alone computes. An advance is imputed by `settlement.advances` (an OD
+  419/409 → 411/401 under the invoice's number). `dividends_paid` is refused (`accounting.not_computed`): Peyra has
+  neither the withholding nor the social levies.
 
 ## Cross-cutting building blocks (built at step 0.6a)
 

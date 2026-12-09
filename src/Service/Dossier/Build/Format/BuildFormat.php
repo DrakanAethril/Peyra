@@ -634,8 +634,9 @@ final class BuildFormat
             BuildOperationKind::Settlement->value => FormatNode::object([
                 'third_party' => FormatNode::code(),
                 'invoices' => FormatNode::list(FormatNode::text(40), 50),
-                'bank' => FormatNode::account(),
-                'method' => FormatNode::choice(PaymentMethod::class),
+                'advances?' => FormatNode::boolean(),
+                'bank?' => FormatNode::account(),
+                'method?' => FormatNode::choice(PaymentMethod::class),
                 'amount?' => FormatNode::amount(),
                 'discount?' => FormatNode::rate(),
                 'cleared_on?' => FormatNode::date(),
@@ -645,6 +646,7 @@ final class BuildFormat
                 'amount' => FormatNode::amount(),
                 'bank' => FormatNode::account(),
                 'nature' => FormatNode::choice(['goods', 'services']),
+                'rate?' => FormatNode::rate(),
             ]),
             BuildOperationKind::Bank->value => FormatNode::object([
                 'bank' => FormatNode::account(),
@@ -681,6 +683,7 @@ final class BuildFormat
             ]),
             BuildOperationKind::BadDebt->value => FormatNode::object([
                 'invoice' => FormatNode::text(40),
+                'rate?' => FormatNode::rate(),
             ]),
             BuildOperationKind::TaxNotice->value => FormatNode::object([
                 'tax' => FormatNode::choice(['cfe', 'property_tax', 'other']),

@@ -15,6 +15,7 @@ use App\Service\Assets\Depreciation\DepreciationPlan;
 use App\Service\Assets\Depreciation\ExerciseWindows;
 use App\Service\Assets\Depreciation\PlanInput;
 use App\Service\Assets\FixedAssetValues;
+use App\Service\Banking\Reconciliation\BankLineEntry;
 use App\Service\Closing\Inventory\Assistant\StocksAssistant;
 use App\Service\Closing\Inventory\LoanDates;
 use App\Service\Document\Generator\InvoiceCalculator;
@@ -66,6 +67,9 @@ final class BuildAccountingRules
     private const array BALANCING = ['110000', '119000'];
     /** The stock account of an opening stock's line that names none (`stock[].account`). */
     public const string STOCK_ACCOUNT = '310000';
+    /** Advances received from customers, paid to suppliers (§ 17.3.4, `advance`). */
+    public const string CUSTOMER_ADVANCES = '419100';
+    public const string SUPPLIER_ADVANCES = '409100';
     private const array VAT_RATES = ['normal', 'intermediate', 'reduced', 'super_reduced'];
 
     private BuildReferences $references;
@@ -88,8 +92,15 @@ final class BuildAccountingRules
     private array $treasury = [];
     /** @var array<array-key, BigDecimal> the articles followed in stock */
     private array $stock = [];
-    /** @var array<array-key, array{due: Money, receivable: bool}> what is left to settle, by « third party|number » or `ref` */
+    /**
+     * @var array<array-key, array{due: Money, receivable: bool, rates: ?list<string>}> what is left to settle, by « third
+     *                                                                                    party|number » or `ref`, with the
+     *                                                                                    invoice's VAT rates when Peyra knows them
+     */
     private array $dues = [];
+    /** @var array<array-key, list<array{amount: Money, rate: ?string}>> each third party's advances not imputed yet, oldest first */
+    private array $advances = [];
+    private bool $allocated = false;
     /** @var array<array-key, array{inService: \DateTimeImmutable, disposed: bool}> */
     private array $assets = [];
     private Money $result;
@@ -105,6 +116,8 @@ final class BuildAccountingRules
     private array $cash = [];
     /** @var list<array{path: string, amount: Money}> */
     private array $settlements = [];
+    /** @var list<array{path: string, name: string, amount: Money, rate: ?string, account: ?string}> */
+    private array $amounts = [];
 
     private function __construct(BuildReferences $references)
     {
@@ -132,7 +145,7 @@ final class BuildAccountingRules
         $rules->current = true;
         $rules->play($document, $index);
 
-        return new BuildPreview($rules->derived, $rules->balancing, $rules->pieces, $rules->cash, settlements: $rules->settlements);
+        return new BuildPreview($rules->derived, $rules->balancing, $rules->pieces, $rules->cash, settlements: $rules->settlements, amounts: $rules->amounts);
     }
 
     private function play(BuildDocument $document, BuildIndex $index): void
@@ -304,7 +317,7 @@ final class BuildAccountingRules
             $third = $this->thirdParties[$invoice->text('third_party')] ?? null;
             $rehearsal->checkOpeningLine($third['collective'] ?? '411000', $invoice->text('third_party'), 'open_invoices['.$i.'].third_party');
             $receivable = ThirdPartyKind::Customer === ($third['kind'] ?? null);
-            $this->dues[$invoice->text('third_party').'|'.$invoice->text('number')] = ['due' => $invoice->money('amount'), 'receivable' => $receivable];
+            $this->dues[$invoice->text('third_party').'|'.$invoice->text('number')] = ['due' => $invoice->money('amount'), 'receivable' => $receivable, 'rates' => null];
             $add($third['collective'] ?? ($receivable ? '411000' : '401000'), \sprintf('%s du %s', $invoice->text('number'), $invoice->date('date')->format('d/m/Y')), $receivable ? $invoice->money('amount') : $invoice->money('amount')->negated(), $invoice->text('third_party'), $invoice->date('due'));
         }
 
@@ -335,6 +348,14 @@ final class BuildAccountingRules
             }
             if (\in_array($account, self::BALANCING, true)) {
                 $this->retained = $this->retained->minus($balance);
+            }
+            $third = $line->optionalText('third_party');
+            if (null !== $third && \in_array($account, [self::CUSTOMER_ADVANCES, self::SUPPLIER_ADVANCES], true)) {
+                // An advance received is a credit on 419100, an advance paid a debit on 409100: without VAT, as the opening gives them.
+                $advance = self::CUSTOMER_ADVANCES === $account ? $balance->negated() : $balance;
+                if ($advance->isPositive()) {
+                    $this->advances[$third][] = ['amount' => $advance, 'rate' => null];
+                }
             }
         }
         $carried = $total->negated();
@@ -402,23 +423,13 @@ final class BuildAccountingRules
                 $this->sale($operation, $at);
                 break;
             case BuildOperationKind::CashSales:
-                $this->accountClass($facts->text('account'), ['7'], $at.'.account', 'Les recettes de caisse vont à un compte de produit, de classe 7.');
-                $total = Money::zero();
-                foreach ($facts->records('takings') as $j => $taking) {
-                    $this->rate($taking->decimal('rate'), $date, $at.'.takings['.$j.'].rate');
-                    $total = $total->plus($taking->money('amount'));
-                }
-                $till = array_key_first($this->tills);
-                if ('cash' === $facts->text('method') && null !== $till) {
-                    $this->move((string) $till, $total, $at.'.takings');
-                }
+                $this->cashSales($facts, $date, $at);
                 break;
             case BuildOperationKind::Settlement:
                 $this->settlement($facts, $at);
                 break;
             case BuildOperationKind::Advance:
-                $customer = ThirdPartyKind::Customer === ($this->thirdParties[$facts->text('third_party')]['kind'] ?? null);
-                $this->move($facts->text('bank'), $customer ? $facts->money('amount') : $facts->money('amount')->negated(), $at.'.amount');
+                $this->advance($facts, $date, $at);
                 break;
             case BuildOperationKind::Bank:
                 $rate = $facts->optionalDecimal('rate');
@@ -449,27 +460,30 @@ final class BuildAccountingRules
                 $this->allocation($facts, $at);
                 break;
             case BuildOperationKind::BadDebt:
-                $key = $this->dueKey(null, $facts->text('invoice'));
-                if (null === $key || !$this->dues[$key]['due']->isPositive()) {
-                    $this->fault(BuildRefusalCode::InvoiceSettled, $at.'.invoice', \sprintf('La facture « %s » est déjà soldée.', $facts->text('invoice')), 'Une créance irrécouvrable porte sur une facture dont il reste un montant dû.');
-                }
-                $this->dues[$key]['due'] = Money::zero();
+                $this->badDebt($facts, $at);
                 break;
             case BuildOperationKind::TaxNotice:
+                if ($facts->date('due') < $date) {
+                    $this->fault(BuildRefusalCode::PeriodReversed, $at.'.due', \sprintf('L’échéance (%s) précède l’avis (%s).', $facts->date('due')->format('d/m/Y'), $date->format('d/m/Y')), 'Date l’opération du jour de l’avis et `due` de son échéance, au plus tôt ce jour-là.');
+                }
+                $this->afterExercise($facts->date('due'), $at.'.due', 'L’échéance de l’avis');
                 $this->move($facts->text('bank'), $facts->money('amount')->negated(), $at.'.amount');
                 break;
             case BuildOperationKind::StockCount:
-                foreach ($facts->records('counts') as $count) {
-                    if (isset($this->stock[$count->text('article')])) {
-                        $this->stock[$count->text('article')] = $count->decimal('quantity');
+                foreach ($facts->records('counts') as $j => $count) {
+                    $article = $count->text('article');
+                    if (!isset($this->stock[$article])) {
+                        $this->fault(BuildRefusalCode::DoorStock, $at.'.counts['.$j.'].article', \sprintf('L’article %s n’est pas suivi en stock : un inventaire ne le compte pas.', $article), 'Ne compte que les articles suivis en stock (`stock_tracked` de leur fiche).');
                     }
+                    $this->stock[$article] = $count->decimal('quantity');
                 }
                 break;
             case BuildOperationKind::Entry:
                 $this->entry($facts, $at);
                 break;
             case BuildOperationKind::DividendsPaid:
-                break;
+                // Always refused; last, since fault() never returns.
+                $this->fault(BuildRefusalCode::NotComputed, $at, 'Peyra ne calcule pas encore le versement des dividendes : les prélèvements à la source (prélèvement forfaitaire non libératoire, prélèvements sociaux) n’ont pas de valeur réglementaire dans Peyra, et les associés ne sont pas dans le format.', 'Retire cette opération ; les dividendes votés restent dus au 457000.');
         }
     }
 
@@ -491,10 +505,16 @@ final class BuildAccountingRules
             $this->fault(BuildRefusalCode::VatCategory, $at.'.vat_category', \sprintf('Une importation vient de hors de l’Union ; le fournisseur %s est en %s.', $supplier, $country), 'Garde `import` aux fournisseurs hors de l’Union européenne.');
         }
         $class = BuildOperationKind::Asset === $kind ? '2' : '6';
+        if (BuildOperationKind::Asset === $kind && null !== $category) {
+            $this->fault(BuildRefusalCode::VatCategory, $at.'.vat_category', 'L’acquisition d’une immobilisation s’écrit avec sa TVA déductible française : Peyra n’y autoliquide rien.', 'Retire `vat_category` ; une immobilisation venue de l’étranger s’achète par une opération `purchase` et une écriture.');
+        }
         foreach ($facts->records('lines') as $j => $line) {
             $account = $line->optionalText('account');
             if (null !== $account) {
                 $this->accountClass($account, [$class], $at.'.lines['.$j.'].account', '2' === $class ? 'L’achat d’une immobilisation va à un compte de classe 2.' : 'Un achat va à un compte de charge, de classe 6 ; une immobilisation est une opération `asset`.');
+                if (BuildOperationKind::Asset === $kind && $account !== $facts->record('asset')->text('account')) {
+                    $this->fault(BuildRefusalCode::AccountClass, $at.'.lines['.$j.'].account', \sprintf('La ligne va au compte %s, la fiche au compte %s : Peyra porte le coût entier au compte de la fiche.', $account, $facts->record('asset')->text('account')), 'Écris le compte de la fiche (`asset.account`) sur chaque ligne.');
+                }
             }
             $rate = $line->decimal('rate');
             $this->rate($rate, $operation->date, $at.'.lines['.$j.'].rate');
@@ -522,7 +542,7 @@ final class BuildAccountingRules
             }
             $this->dues[$key]['due'] = $left;
         } else {
-            $this->dues[$supplier.'|'.$facts->text('number')] = ['due' => $total, 'receivable' => false];
+            $this->dues[$supplier.'|'.$facts->text('number')] = ['due' => $total, 'receivable' => false, 'rates' => null === $category ? array_values(array_unique(array_map(static fn ($vat): string => $vat->rate, $printed->vatLines))) : null];
         }
         if (BuildOperationKind::Asset === $kind) {
             $asset = $facts->record('asset');
@@ -574,7 +594,7 @@ final class BuildAccountingRules
             }
             $this->dues[$key]['due'] = $left;
         } elseif (null !== $operation->ref) {
-            $this->dues[$operation->ref] = ['due' => $totals->includingTax, 'receivable' => true];
+            $this->dues[$operation->ref] = ['due' => $totals->includingTax, 'receivable' => true, 'rates' => array_values(array_unique(array_map(static fn (SalesLine $line): string => $line->rate, $lines)))];
         }
         if ($this->current) {
             $this->pieces[] = ['path' => $at, 'kind' => $operation->kind->value, 'thirdParty' => $customer, 'number' => $operation->ref ?? '', 'excludingTax' => $totals->excludingTax, 'vat' => $totals->vat, 'includingTax' => $totals->includingTax];
@@ -587,6 +607,7 @@ final class BuildAccountingRules
         $total = Money::zero();
         $keys = [];
         $receivable = ThirdPartyKind::Customer === ($this->thirdParties[$third]['kind'] ?? null);
+        $rates = [];
         foreach ($facts->texts('invoices') as $j => $invoice) {
             $key = $this->dueKey($third, $invoice);
             if (null === $key || !$this->dues[$key]['due']->isPositive()) {
@@ -595,37 +616,191 @@ final class BuildAccountingRules
             $keys[] = $key;
             $total = $total->plus($this->dues[$key]['due']);
             $receivable = $this->dues[$key]['receivable'];
+            $rates = null === $rates || null === $this->dues[$key]['rates'] ? null : [...$rates, ...$this->dues[$key]['rates']];
+        }
+        $advances = $facts->has('advances') && $facts->bool('advances');
+        $bank = $facts->optionalText('bank');
+        if ((null === $bank) !== (null === $facts->optionalText('method')) || (null === $bank && !$advances)) {
+            $this->fault(BuildRefusalCode::MissingKey, $at.(null === $bank ? '.bank' : '.method'), 'Un règlement par la banque ou la caisse donne `bank` et `method` ; seule une imputation d’acomptes (`advances`) s’en passe.', 'Donne la banque ou la caisse (`bank`) et le moyen (`method`).');
         }
         $amount = $facts->optionalMoney('amount');
-        if (null !== $amount && $amount->compareTo($total) > 0) {
-            $this->fault(BuildRefusalCode::BeyondDue, $at.'.amount', \sprintf('Le règlement de %s dépasse ce qui reste dû sur ses factures, %s.', FrenchFormat::amountInEuros($amount), FrenchFormat::amountInEuros($total)), 'Un règlement partiel est inférieur au reste dû ; pour solder, retire `amount` : Peyra le calcule.');
-        }
         $discount = $facts->optionalDecimal('discount');
-        $paid = $amount ?? (null === $discount ? $total : $total->minus($total->times($discount->dividedBy(100, 6), RoundingMode::HalfUp)));
-        $left = $amount ?? $total;
+        if (null !== $discount && (null !== $amount || $advances)) {
+            $this->fault(BuildRefusalCode::Discount, $at.'.discount', 'Un escompte se calcule sur ce qui reste dû, réglé en une fois : ni avec un montant partiel, ni avec une imputation d’acomptes.', 'Retire `amount` (ou `advances`), ou l’escompte.');
+        }
+
+        // The advances imputed first: what the third party advanced, up to what is due, the oldest first.
+        $imputed = Money::zero();
+        if ($advances) {
+            $left = $total;
+            $kept = [];
+            foreach ($this->advances[$third] ?? [] as $advance) {
+                $part = $left->compareTo($advance['amount']) < 0 ? $left : $advance['amount'];
+                if ($part->isPositive()) {
+                    $imputed = $imputed->plus($part);
+                    $left = $left->minus($part);
+                    $this->amount($at, 'imputed', $part, $advance['rate'], $receivable ? self::CUSTOMER_ADVANCES : self::SUPPLIER_ADVANCES);
+                }
+                if ($advance['amount']->compareTo($part) > 0) {
+                    $kept[] = ['amount' => $advance['amount']->minus($part), 'rate' => $advance['rate']];
+                }
+            }
+            if ($imputed->isZero()) {
+                $this->fault(BuildRefusalCode::NoAdvance, $at.'.advances', \sprintf('Le tiers %s n’a aucun acompte à imputer.', $third), 'Retire `advances` : seuls les acomptes reçus ou versés (opération `advance`, ou 419100 / 409100 de l’ouverture) s’imputent.');
+            }
+            $this->advances[$third] = $kept;
+        }
+
+        $rest = $total->minus($imputed);
+        if (null !== $amount && $amount->compareTo($rest) > 0) {
+            $this->fault(BuildRefusalCode::BeyondDue, $at.'.amount', \sprintf('Le règlement de %s dépasse ce qui reste dû sur ses factures, %s.', FrenchFormat::amountInEuros($amount), FrenchFormat::amountInEuros($rest)), 'Un règlement partiel est inférieur au reste dû ; pour solder, retire `amount` : Peyra le calcule.');
+        }
+        $paid = null === $bank ? Money::zero() : ($amount ?? $rest);
+        if (null !== $discount) {
+            $rate = null !== $rates && 1 === \count(array_unique($rates)) ? $rates[0] : null;
+            if (null === $rate) {
+                $this->fault(BuildRefusalCode::VatRateUnknown, $at.'.discount', 'Un escompte se ventile au taux de TVA de la facture : Peyra ne le connaît que pour une facture de la construction à un seul taux.', 'Retire l’escompte, ou règle à part chaque facture à un seul taux.');
+            }
+            $paid = $rest->minus($rest->times($discount->dividedBy(100, 6), RoundingMode::HalfUp));
+            $this->amount($at, 'discount', $rest->minus($paid), $rate, null);
+        }
+        $left = null === $bank ? $imputed : $imputed->plus($amount ?? $rest);
         foreach ($keys as $key) {
             $part = $left->compareTo($this->dues[$key]['due']) < 0 ? $left : $this->dues[$key]['due'];
             $this->dues[$key]['due'] = $this->dues[$key]['due']->minus($part);
             $left = $left->minus($part);
         }
-        $this->move($facts->text('bank'), $receivable ? $paid : $paid->negated(), $at.'.bank');
-        if ($this->current) {
-            $this->settlements[] = ['path' => $at, 'amount' => $paid];
+        if (null !== $bank) {
+            $this->move($bank, $receivable ? $paid : $paid->negated(), $at.'.bank');
+            if ($this->current && $paid->isPositive()) {
+                $this->settlements[] = ['path' => $at, 'amount' => $paid];
+            }
         }
     }
 
+    /** A day's takings (the Z ticket): in the first till, or by card in the first bank; their totals are a pièce of the preview. */
+    private function cashSales(BuildRecord $facts, \DateTimeImmutable $date, string $at): void
+    {
+        $this->accountClass($facts->text('account'), ['7'], $at.'.account', 'Les recettes de caisse vont à un compte de produit, de classe 7.');
+        $total = Money::zero();
+        $vat = Money::zero();
+        foreach ($facts->records('takings') as $j => $taking) {
+            $this->rate($taking->decimal('rate'), $date, $at.'.takings['.$j.'].rate');
+            $total = $total->plus($taking->money('amount'));
+            $vat = $vat->plus(BankLineEntry::vatIn($taking->money('amount'), VatRate::canonical($taking->decimal('rate'))));
+        }
+        $cash = 'cash' === $facts->text('method');
+        $treasury = $cash ? array_key_first($this->tills) : array_key_first($this->banks);
+        if (null === $treasury) {
+            $this->fault(BuildRefusalCode::BankUnknown, $at.'.method', $cash ? 'Le dossier n’a pas de caisse : des recettes en espèces y entrent.' : 'Le dossier n’a pas de banque : des recettes par carte y entrent.', $cash ? 'Ouvre une caisse (un journal de caisse sur un compte 53) dans le morceau `societe`, ou écris `"method": "card"`.' : 'Ouvre une banque dans le morceau `societe`.');
+        }
+        $this->move((string) $treasury, $total, $at.'.takings');
+        $this->amount($at, 'takings', $total, null, (string) $treasury);
+        if ($this->current) {
+            $this->pieces[] = ['path' => $at, 'kind' => BuildOperationKind::CashSales->value, 'thirdParty' => '', 'number' => '', 'excludingTax' => $total->minus($vat), 'vat' => $vat, 'includingTax' => $total];
+        }
+    }
+
+    /** An advance received or paid: its VAT for services (the rate given, the normal rate otherwise), none for goods. */
+    private function advance(BuildRecord $facts, \DateTimeImmutable $date, string $at): void
+    {
+        $third = $facts->text('third_party');
+        $customer = ThirdPartyKind::Customer === ($this->thirdParties[$third]['kind'] ?? null);
+        $rate = null;
+        if ('services' === $facts->text('nature')) {
+            $given = $facts->optionalDecimal('rate');
+            $rate = null === $given ? $this->normalRateAt($date) : VatRate::canonical($given);
+            if (null !== $given) {
+                $this->rate($given, $date, $at.'.rate');
+            }
+            if (null === $rate) {
+                $this->fault(BuildRefusalCode::VatRateUnknown, $at.'.rate', \sprintf('Peyra n’a pas le taux normal de TVA au %s.', $date->format('d/m/Y')), 'Donne le taux de la prestation (`rate`).');
+            }
+        } elseif (null !== $facts->optionalDecimal('rate')) {
+            $this->fault(BuildRefusalCode::VatCategory, $at.'.rate', 'Un acompte sur une livraison de biens s’écrit sans TVA.', 'Retire `rate`, ou écris `"nature": "services"`.');
+        }
+        $amount = $facts->money('amount');
+        $this->move($facts->text('bank'), $customer ? $amount : $amount->negated(), $at.'.amount');
+        $this->advances[$third][] = ['amount' => $amount, 'rate' => $rate];
+        $this->amount($at, 'advance', $amount, $rate, $customer ? self::CUSTOMER_ADVANCES : self::SUPPLIER_ADVANCES);
+    }
+
+    /** A bad debt: what is left due on a customer's invoice, at its rate (the invoice's single rate, or `rate` for one of the opening). */
+    private function badDebt(BuildRecord $facts, string $at): void
+    {
+        $key = $this->dueKey(null, $facts->text('invoice'));
+        if (null === $key || !$this->dues[$key]['due']->isPositive() || !$this->dues[$key]['receivable']) {
+            $this->fault(BuildRefusalCode::InvoiceSettled, $at.'.invoice', \sprintf('La facture « %s » est déjà soldée.', $facts->text('invoice')), 'Une créance irrécouvrable porte sur une facture de vente dont il reste un montant dû.');
+        }
+        $given = $facts->optionalDecimal('rate');
+        $rates = $this->dues[$key]['rates'];
+        $rate = null !== $given ? VatRate::canonical($given) : (null !== $rates && 1 === \count($rates) ? $rates[0] : null);
+        if (null === $rate || (null !== $given && null !== $rates && [$rate] !== $rates)) {
+            $this->fault(BuildRefusalCode::VatRateUnknown, $at.'.rate', null === $rates ? 'Peyra ne connaît pas le taux de TVA d’une facture de l’ouverture.' : 'La TVA reversée se ventile au taux de la facture : Peyra le prend d’une vente à un seul taux.', null === $rates ? 'Donne le taux de la facture (`rate`).' : 'Retire `rate` : il est celui de la vente.');
+        }
+        $this->amount($at, 'written_off', $this->dues[$key]['due'], $rate, null);
+        $this->dues[$key]['due'] = Money::zero();
+    }
+
+    /**
+     * The allocation of the previous exercise's result, once: the parts given, the rest to the retained earnings (or the
+     * retained earnings given, the parts and it then adding up to the result); a loss goes to the retained earnings whole.
+     */
     private function allocation(BuildRecord $facts, string $at): void
     {
-        $retained = $facts->optionalMoney('retained_earnings') ?? Money::zero();
-        $allocated = Money::sum([
-            $facts->optionalMoney('dividends') ?? Money::zero(),
-            $facts->optionalMoney('legal_reserve') ?? Money::zero(),
-            $facts->optionalMoney('other_reserves') ?? Money::zero(),
-            $retained->isPositive() ? $retained : Money::zero(),
-        ]);
-        $distributable = $this->result->plus($this->retained);
+        $result = $this->result;
+        $parts = [
+            '106100' => $facts->optionalMoney('legal_reserve') ?? Money::zero(),
+            '106800' => $facts->optionalMoney('other_reserves') ?? Money::zero(),
+            '457000' => $facts->optionalMoney('dividends') ?? Money::zero(),
+        ];
+        $shared = Money::sum(array_values($parts));
+        $retained = $facts->optionalMoney('retained_earnings') ?? $result->minus($shared);
+        if ($this->allocated) {
+            $this->fault(BuildRefusalCode::Allocation, $at, 'Le résultat de l’exercice précédent est déjà affecté.', 'Une assemblée affecte le résultat une fois : retire cette opération.');
+        }
+        if ($result->isZero()) {
+            $this->fault(BuildRefusalCode::Allocation, $at, 'Le résultat de l’exercice précédent est nul : il n’y a rien à affecter.', 'Retire cette opération.');
+        }
+        if (!$shared->plus($retained)->equals($result)) {
+            $this->fault(BuildRefusalCode::Allocation, $at, \sprintf('L’affectation répartit %s ; le résultat à affecter est de %s.', FrenchFormat::amountInEuros($shared->plus($retained)), FrenchFormat::amountInEuros($result)), 'Retire `retained_earnings` : Peyra porte le reste au report à nouveau.');
+        }
+        if ($result->isNegative() && !$shared->isZero()) {
+            $this->fault(BuildRefusalCode::Allocation, $at, 'Une perte va au report à nouveau : cette opération ne distribue rien et ne dote aucune réserve.', 'Retire `dividends`, `legal_reserve` et `other_reserves`.');
+        }
+        $allocated = $shared->plus($retained->isPositive() ? $retained : Money::zero());
+        $distributable = $result->plus($this->retained);
         if ($allocated->compareTo($distributable) > 0) {
-            $this->fault(BuildRefusalCode::Allocation, $at, \sprintf('L’affectation répartit %s ; le bénéfice distribuable est de %s (résultat %s, report à nouveau %s).', FrenchFormat::amountInEuros($allocated), FrenchFormat::amountInEuros($distributable), FrenchFormat::amountInEuros($this->result), FrenchFormat::amountInEuros($this->retained)), 'Affecte au plus le résultat de l’exercice précédent et le report à nouveau.');
+            $this->fault(BuildRefusalCode::Allocation, $at, \sprintf('L’affectation répartit %s ; le bénéfice distribuable est de %s (résultat %s, report à nouveau %s).', FrenchFormat::amountInEuros($allocated), FrenchFormat::amountInEuros($distributable), FrenchFormat::amountInEuros($result), FrenchFormat::amountInEuros($this->retained)), 'Affecte au plus le résultat de l’exercice précédent et le report à nouveau.');
+        }
+        $this->allocated = true;
+        $this->retained = $this->retained->plus($retained);
+        $this->amount($at, 'result', $result, null, $result->isNegative() ? '129000' : '120000');
+        foreach ($parts as $account => $part) {
+            if (!$part->isZero()) {
+                $this->amount($at, 'part', $part, null, (string) $account);
+            }
+        }
+        if (!$retained->isZero()) {
+            $this->amount($at, 'retained_earnings', $retained, null, $retained->isNegative() && $result->isNegative() ? '119000' : '110000');
+        }
+    }
+
+    /** An amount of the preview (BuildPreview::$amounts), for the chunk under validation only. */
+    private function amount(string $path, string $name, Money $amount, ?string $rate, ?string $account): void
+    {
+        if ($this->current) {
+            $this->amounts[] = ['path' => $path, 'name' => $name, 'amount' => $amount, 'rate' => $rate, 'account' => $account];
+        }
+    }
+
+    /** The normal VAT rate on that day (`fiscal.vat.rates`), or null when Peyra does not have it. */
+    private function normalRateAt(\DateTimeImmutable $day): ?string
+    {
+        try {
+            return VatRate::canonical(($this->references->regulatoryAt)($day)->decimal('fiscal.vat.rates', 'normal'));
+        } catch (MissingRegulatoryValue) {
+            return null;
         }
     }
 

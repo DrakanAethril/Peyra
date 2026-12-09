@@ -96,6 +96,9 @@ enum BuildRefusalCode: string
     case AssetNotInService = 'accounting.asset_not_in_service';
     case AfterExercise = 'accounting.after_exercise';
     case Allocation = 'accounting.allocation';
+    case Discount = 'accounting.discount';
+    case NoAdvance = 'accounting.no_advance';
+    case NotComputed = 'accounting.not_computed';
     case DoorThirdParty = 'door.third_party';
     case DoorArticle = 'door.article';
     case DoorFixedAsset = 'door.fixed_asset';

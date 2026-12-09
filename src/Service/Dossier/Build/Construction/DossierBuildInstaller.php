@@ -16,6 +16,7 @@ use App\Service\Accounting\Chart\AccountSheet;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Accounting\Journal\JournalDraft;
 use App\Service\Accounting\Journal\JournalSheet;
+use App\Service\Accounting\Template\StandardTemplates;
 use App\Service\Analytics\AnalyticStructure;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
@@ -38,8 +39,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * to the chunk's step point. Nothing here computes an amount.
  *
  * `societe` (step 10.6a): the library card (TemplateCards), the exercises besides the current one - opened with the
- * template (TemplateFactory::open()) -, the accounts it adds or renames (AccountSheet), its journals (JournalSheet), its
- * third parties (ThirdPartySheet), its articles (ArticleSheet) and its analytic structure (AnalyticStructure). Its banks
+ * template (TemplateFactory::open()) -, the accounts it adds or renames (AccountSheet), its journals (JournalSheet), the
+ * standard entry templates every dossier receives (StandardTemplates, step 10.7b), its third parties (ThirdPartySheet), its articles (ArticleSheet) and its analytic structure (AnalyticStructure). Its banks
  * are an account and a journal already installed; their IBAN and authorised overdraft stay in the document, which the
  * plausibility report reads.
  *
@@ -63,6 +64,7 @@ final readonly class DossierBuildInstaller
         private AnalyticStructure $analyticStructure,
         private AnalyticAxisRepository $analyticAxes,
         private AssistanceLevels $assistanceLevels,
+        private StandardTemplates $standardTemplates,
         private DossierBuildOpening $opening,
         private DossierBuildOperations $operations,
         private DossierBuildChunkRepository $chunks,
@@ -146,6 +148,12 @@ final readonly class DossierBuildInstaller
             $fields = $this->journalSheet->check($draft, $template) ?? throw DossierBuildInstallFailed::door('Le journal '.$entry['code'], $draft->errors);
             $this->journalSheet->create($template, $draft, $fields, $by);
             $this->entityManager->flush();
+        }
+        // The entry templates every dossier receives (constitution, capital, allocation of the result), once its journals are there.
+        try {
+            $this->standardTemplates->install($template, $by);
+        } catch (\LogicException $missing) {
+            throw DossierBuildInstallFailed::door('Les modèles d’écriture standard', [$missing->getMessage()]);
         }
 
         foreach ($chunk->thirdParties->drafts as $draft) {
