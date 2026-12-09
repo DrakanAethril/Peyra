@@ -202,6 +202,9 @@ final class BuildPageTest extends WebTestCase
         self::assertSelectorTextContains('#connector-address', 'http://localhost/mcp');
         self::assertSelectorTextContains('main', 'connecteur personnalisé');
         self::assertSelectorExists('main a[href="/teacher/connector"]');
+        self::assertSelectorExists('main a[href="/teacher/help/creer-un-dossier-avec-claude"]');
+        $this->client->request('GET', '/teacher/help/creer-un-dossier-avec-claude');
+        self::assertResponseIsSuccessful();
 
         // Closed to a teacher who is not an administrator under the delivery setting: said, and no address.
         self::ensureKernelShutdown();
