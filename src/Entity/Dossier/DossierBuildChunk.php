@@ -87,9 +87,10 @@ class DossierBuildChunk
 
     /**
      * What its installation leaves for the chunks after it (step 10.7): the sales' numbers by `ref`, which a settlement
-     * or a credit note of a later chunk names; how many pièces it prints; the months its installation assembled (10.8a).
+     * or a credit note of a later chunk names; how many pièces it prints; the months its installation assembled (10.8a);
+     * the missions it created, by their key (10.9) - outside the template, so that a return before it deletes them.
      *
-     * @var ?array{refs: array<string, string>, prints: int, assembled?: list<string>}
+     * @var ?array{refs: array<string, string>, prints: int, assembled?: list<string>, missions?: array<string, int>}
      */
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $installation = null;
@@ -259,6 +260,28 @@ class DossierBuildChunk
     public function getAssembled(): array
     {
         return $this->installation['assembled'] ?? [];
+    }
+
+    /** A mission of the chunk created (step 10.9), kept as soon as it exists. */
+    public function recordMission(string $key, int $missionId): void
+    {
+        $installation = $this->installation ?? ['refs' => [], 'prints' => 0];
+        $installation['missions'] = [...$installation['missions'] ?? [], $key => $missionId];
+        $this->installation = $installation;
+    }
+
+    /** @return array<string, int> the missions it created, by their key */
+    public function getMissions(): array
+    {
+        return $this->installation['missions'] ?? [];
+    }
+
+    /** Its missions were deleted: the template went back before it. */
+    public function forgetMissions(): void
+    {
+        if (null !== $this->installation) {
+            unset($this->installation['missions']);
+        }
     }
 
     /** @return array<string, string> the sales' numbers by `ref` */

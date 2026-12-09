@@ -5,7 +5,7 @@
         {
             "key": "mars",
             "title": "Début mars, les factures de la minoterie",
-            "statement": "Nous sommes le 06/03/2026. Deux factures de la Minoterie du Val (fictive) attendent dans la boîte de réception, dont la {{achat:F0001:MV-26-0031:ttc}} € arrivée deux fois. Contrôlez chaque pièce, écartez le doublon, puis enregistrez les factures.",
+            "statement": "Nous sommes le 06/03/2026. Deux factures de la Minoterie du Val (fictive) attendent dans la boîte de réception, dont la MV-26-0031 ({{achat:F0001:MV-26-0031:ttc}} € TTC), arrivée deux fois. Contrôlez chaque pièce, écartez le doublon, puis enregistrez les factures.",
             "date": "2026-03-06",
             "due_days": 7,
             "level": "warnings",

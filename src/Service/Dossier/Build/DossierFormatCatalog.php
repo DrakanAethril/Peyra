@@ -798,10 +798,11 @@ final class DossierFormatCatalog
         - `geste.gesture` (choix) : `process_pieces`, `vat`, `dotations`, `inventory`, `corporate_tax`, `validate`,
           `close`, `hire`, `terms`, `exit`, `payroll_month`, `cost_study` ou `queries`.
         - `process_pieces` (objet) : traiter chaque pièce de la mission.
-        - `process_pieces.pieces` (liste) : les pièces, dans l’ordre.
+        - `process_pieces.pieces` (liste) : les pièces de la mission, dans l’ordre (un doublon : deux lignes).
         - `process_pieces.pieces[].supplier` (code) : le fournisseur.
         - `process_pieces.pieces[].number` (texte) : le numéro.
-        - `process_pieces.pieces[].accounts` (liste, facultatif) : le bon compte de chaque ligne.
+        - `process_pieces.pieces[].accounts` (liste, facultatif) : le bon compte de chaque ligne de l’écriture
+          proposée, dans son ordre (la charge d’abord).
         - `process_pieces.pieces[].set_aside` (booléen, facultatif) : écarter la pièce (doublon).
         - `vat` (objet) : préparer la CA3 du mois et passer sa liquidation ; aucune donnée.
         - `dotations` (objet) : passer les dotations de l’exercice ; aucune donnée.
@@ -886,7 +887,8 @@ final class DossierFormatCatalog
         Pour citer dans un énoncé un montant que Peyra calcule, utilise un marqueur, remplacé à l’installation :
         `{{achat:<fournisseur>:<numéro>:ht|tva|ttc}}`, `{{vente:<ref>:numero|ht|tva|ttc}}`,
         `{{solde:<compte>[:<auxiliaire>]:<date>}}`, `{{net:<matricule>:<AAAA-MM>}}`, `{{tva:<AAAA-MM>:a_payer}}`,
-        `{{emprunt:<code>:capital_restant:<date>}}`.
+        `{{emprunt:<code>:capital_restant:<date>}}`. Il devient le montant au format français (« 1 234,56 ») : un solde
+        sans son signe, la TVA à payer en euros entiers comme la CA3.
 
         L’exemple ci-dessous est refusé (`shape.computed_key`) : `total_ttc` est un total que Peyra calcule.
         MD;
@@ -1041,8 +1043,9 @@ final class DossierFormatCatalog
           pas, une valeur fausse égale à la juste, un compte hors du plan. L’écriture proposée porte la charge sur le
           premier compte du corrigé pour cette pièce.
         - `mission.marker` : un marqueur non fermé, hors de la liste, ou qui ne désigne rien de la construction.
-        - `mission.query` : une requête du corrigé sous une clé qui n’est pas une tâche `query`, ou une tâche `query`
-          sans requête. La requête elle-même s’exécute à l’installation, sur la base pédagogique du dossier.
+        - `mission.query` : une requête du corrigé sous une clé qui n’est pas une tâche `query`, une tâche `query`
+          sans requête, ou une requête que la base pédagogique du modèle n’exécute pas (essayée à la réception du
+          morceau ; ses tables : compte, journal, tiers, ecriture, ligne_ecriture, facture…).
         - `mission.intended_fault` : un `intended_fault` de la paie qui ne nomme aucune mission de la construction ; il
           nomme une mission du premier morceau `missions`.
 
@@ -1229,11 +1232,9 @@ final class DossierFormatCatalog
                 { "key": "doublon", "title": "Écarter le doublon", "instruction": "Écartez la pièce arrivée deux fois.", "check": "declared" }
               ],
               "pieces": [
-                { "supplier": "F0001", "number": "ML-2604-0118", "date": "2026-04-03", "due": "2026-05-03",
+                { "supplier": "F0001", "number": "ML-2604-0118", "date": "2026-04-03", "due": "2026-05-03", "faults": ["duplicate"],
                   "lines": [ { "designation": "Farine T65, sac de 25 kg", "unit": "sac", "quantity": "40", "price": "15.50", "rate": "5.5" } ],
-                  "errors": [ { "target": "line.0.account", "place": "proposal", "wrong": "607000" } ] },
-                { "supplier": "F0001", "number": "ML-2604-0118", "date": "2026-04-03", "faults": ["duplicate"],
-                  "lines": [ { "designation": "Farine T65, sac de 25 kg", "unit": "sac", "quantity": "40", "price": "15.50", "rate": "5.5" } ] }
+                  "errors": [ { "target": "line.0.account", "place": "proposal", "wrong": "607000" } ] }
               ],
               "answer": [
                 { "gesture": "process_pieces", "pieces": [
@@ -1290,7 +1291,7 @@ final class DossierFormatCatalog
             { "gesture": "dotations" },
             { "gesture": "vat" },
             { "gesture": "corporate_tax" },
-            { "gesture": "queries", "queries": { "requete": "SELECT customer, SUM(amount) FROM sales GROUP BY customer" } },
+            { "gesture": "queries", "queries": { "requete": "SELECT t.nom, SUM(f.total_ht) AS ventes FROM facture f JOIN tiers t ON t.id = f.tiers_id GROUP BY t.nom ORDER BY ventes DESC" } },
             { "gesture": "validate" },
             { "gesture": "close" }
           ]

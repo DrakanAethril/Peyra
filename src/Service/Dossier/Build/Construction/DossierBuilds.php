@@ -8,6 +8,8 @@ use App\Entity\Dossier\DossierBuild;
 use App\Entity\Dossier\DossierBuildChunk;
 use App\Entity\Identity\User;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Dossier\BuildGestureKind;
+use App\Enum\Dossier\BuildRefusalCode;
 use App\Enum\Dossier\DossierBuildState;
 use App\Repository\Dossier\DossierBuildChunkRepository;
 use App\Repository\Dossier\DossierBuildRepository;
@@ -15,14 +17,18 @@ use App\Service\Accounting\Chart\ReferenceCharts;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
+use App\Service\Dossier\Build\Format\Chunk\MissionsChunk;
 use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
 use App\Service\Dossier\Build\Format\Chunk\PayrollChunk;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
 use App\Service\Dossier\Build\Validation\BuildRefusal;
 use App\Service\Dossier\Build\Validation\BuildValidator;
+use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\IntraCommunityVatNumber;
 use App\Service\Dossier\Library\TemplateFactory;
 use App\Service\Dossier\Library\TemplateStart;
+use App\Service\SqlLab\SqlDatabaseFile;
+use App\Service\SqlLab\SqlQueryFailed;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -35,7 +41,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * dossier's date falls in, the plan of its reference chart (TemplateFactory::open()) -, its construction in the state
  * « En construction » and the chunk n° 1, to install.
  *
- * Add (step 10.6b): the next chunk, validated against those installed, refused « occupé » while one installs.
+ * Add (step 10.6b): the next chunk, validated against those installed, refused « occupé » while one installs. The queries
+ * of a chunk `missions` (step 10.9) are run there on the template's pedagogical base - the validator reads no base -: one
+ * SQLite refuses is refused `mission.query`, before anything is kept.
  */
 final readonly class DossierBuilds
 {
@@ -56,6 +64,8 @@ final readonly class DossierBuilds
         private DossierBuildQueue $queue,
         private DossierBuildChunkRepository $chunks,
         private DossierBuildHistory $history,
+        private DossierContext $context,
+        private SqlDatabaseFile $databases,
     ) {
     }
 
@@ -131,6 +141,12 @@ final readonly class DossierBuilds
         }
         $read = $validation->document ?? throw new \LogicException('An accepted chunk is read.');
         $preview = $validation->preview ?? throw new \LogicException('An accepted chunk is previewed.');
+        if ($read->chunk instanceof MissionsChunk) {
+            $refused = $this->unrunnable($build, $read->chunk, BuildRefusal::label($document));
+            if (null !== $refused) {
+                return $refused;
+            }
+        }
         $json = self::json($document);
         [$from, $to] = match (true) {
             $read->chunk instanceof OperationsChunk, $read->chunk instanceof PayrollChunk => [$read->chunk->from, $read->chunk->to],
@@ -149,6 +165,41 @@ final readonly class DossierBuilds
         $this->queue->add($build);
 
         return $chunk;
+    }
+
+    /** The first query of the missions' answer keys the template's pedagogical base does not run, refused; else null. */
+    private function unrunnable(DossierBuild $build, MissionsChunk $chunk, string $label): ?BuildRefusal
+    {
+        $queries = [];
+        foreach ($chunk->missions as $i => $mission) {
+            foreach (['setup' => $mission->setup, 'answer' => $mission->answer] as $part => $gestures) {
+                foreach ($gestures as $j => $gesture) {
+                    if (BuildGestureKind::Queries === $gesture->kind) {
+                        foreach ($gesture->data->table('queries') as $task => $sql) {
+                            $queries[\sprintf('missions[%d].%s[%d].queries.%s', $i, $part, $j, $task)] = \is_string($sql) ? $sql : '';
+                        }
+                    }
+                }
+            }
+        }
+        if ([] === $queries) {
+            return null;
+        }
+        $template = $build->getTemplate();
+        $path = $this->context->within($template, fn (): string => $this->databases->write($template));
+        try {
+            foreach ($queries as $at => $sql) {
+                try {
+                    SqlDatabaseFile::run($path, $sql);
+                } catch (SqlQueryFailed $failed) {
+                    return new BuildRefusal($label, $at, BuildRefusalCode::MissionQuery, 'La requête ne s’exécute pas sur la base pédagogique du modèle : '.$failed->getMessage(), 'Écris la requête sur les tables de la base pédagogique (compte, journal, tiers, ecriture, ligne_ecriture, facture…), essaie-la dans l’outil SQL du modèle, puis renvoie le morceau entier.');
+                }
+            }
+        } finally {
+            @unlink($path);
+        }
+
+        return null;
     }
 
     /** « Morceau n° 1 (Société) reçu via Claude, connexion n° 12 ». */

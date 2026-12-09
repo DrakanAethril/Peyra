@@ -8,22 +8,30 @@ use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\Exercise;
 use App\Entity\Identity\User;
+use App\Entity\Mission\Mission;
 use App\Entity\Payroll\Employee;
 use App\Enum\Closing\InventoryWorkKind;
 use App\Enum\Closing\InventoryWorkState;
 use App\Enum\Document\AnomalyNature;
 use App\Enum\Document\AnomalyOutcome;
+use App\Enum\Dossier\BuildGestureKind;
 use App\Repository\Accounting\EntryRepository;
+use App\Repository\Document\DocumentRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Service\Accounting\Closing\Closings;
 use App\Service\Accounting\Consultation\Brouillard;
 use App\Service\Accounting\Entry\AssistanceLevels;
+use App\Service\Accounting\Entry\GridLine;
 use App\Service\Assets\FixedAssetPostings;
+use App\Service\Closing\Inventory\InventoryFieldType;
 use App\Service\Closing\Inventory\InventoryWorks;
 use App\Service\Document\PieceAnomaly;
 use App\Service\Document\Preparation\PiecePreparation;
 use App\Service\Document\Processing\PieceProcessing;
 use App\Service\Document\Processing\PieceProposal;
+use App\Service\Dossier\Build\Format\BuildRecord;
+use App\Service\Dossier\Build\Format\Chunk\BuildGesture;
+use App\Service\Dossier\Demo\DemoCostStudies;
 use App\Service\Dossier\Demo\DemoPayrollMissionFile;
 use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Employee\EmployeeSheet;
@@ -40,7 +48,11 @@ use App\Service\Payroll\Statement\PayrollEntries;
 use App\Service\Payroll\Statement\PayrollPosting;
 use App\Service\Payroll\Statement\PayrollStatementsReader;
 use App\Service\Shared\Assistance\Assistance;
+use App\Service\Shared\Money;
 use App\Service\Shared\Portal\PortalFault;
+use App\Service\SqlLab\SqlDatabaseFile;
+use App\Service\SqlLab\SqlQueries;
+use App\Service\SqlLab\SqlQueryFailed;
 use App\Service\Tax\Corporate\CorporateTaxReturns;
 use App\Service\Tax\Corporate\CorporateTaxWorkbench;
 use App\Service\Tax\Portal\VatFilings;
@@ -56,7 +68,10 @@ use Doctrine\ORM\EntityManagerInterface;
  * « Fin de contrat » (EmployeeExits), the « Éléments du mois » card read by its own rules then « Calculer » and « Valider »
  * (PayslipBook), « Clore le mois » and « Passer l'écriture au brouillard » (PayrollPosting) - written as
  * DemoPayrollMissionFile reads them; and a mission's pièces processed as their answer key says (PieceProcessing). Played
- * by the demonstration's missions and exams; a construction's missions will play them too.
+ * by the demonstration's missions and exams, and - as `peyra-dossier/1` writes them (playBuilt(), step 10.9) - by a
+ * construction's missions: `process_pieces` (each row's pièce, its lines on the answer's accounts, or set aside), the
+ * inventory's hypotheses typed into their assistants before its entries are posted, a cost study (DemoCostStudies) and
+ * the queries of the `query` tasks (SqlQueries, on the dossier's pedagogical base).
  *
  * @phpstan-import-type PayrollGesture from DemoPayrollMissionFile
  * @phpstan-import-type PayrollMonth from DemoPayrollMissionFile
@@ -85,7 +100,38 @@ final readonly class AnswerGestures
         private SickPayProposals $sickPay,
         private PiecePreparation $preparation,
         private PieceProcessing $processing,
+        private DocumentRepository $documents,
+        private DemoCostStudies $costStudies,
+        private SqlQueries $sqlQueries,
+        private SqlDatabaseFile $databases,
     ) {
+    }
+
+    /**
+     * A mission's gestures as `peyra-dossier/1` writes them (conception § 17.3.5, step 10.9), in their order, inside the
+     * dossier's context; each refusal thrown with `$origin` and the gesture. `$taskKeys` turns the document's task keys
+     * into the mission's (MissionSheet gives each task a key of its own: they are read by the tasks' order).
+     *
+     * @param list<BuildGesture>    $gestures
+     * @param array<string, string> $taskKeys
+     */
+    public function playBuilt(Dossier $dossier, Mission $mission, array $gestures, array $taskKeys, User $actor, \DateTimeImmutable $now, string $origin): void
+    {
+        foreach ($gestures as $i => $gesture) {
+            $where = $origin.'['.$i.']';
+            match ($gesture->kind) {
+                BuildGestureKind::ProcessPieces => $this->processRows($dossier, $gesture->data->records('pieces'), $actor, $where),
+                BuildGestureKind::Hire, BuildGestureKind::Terms, BuildGestureKind::Exit, BuildGestureKind::PayrollMonth => $this->play($dossier, [$gesture->payroll ?? throw new \LogicException('A payroll gesture is read.')], $actor, $now, $where),
+                BuildGestureKind::Inventory => $this->hypotheses($dossier, $gesture->data, $actor, $where),
+                BuildGestureKind::CostStudy => $this->costStudies->write($dossier, $gesture->costStudy ?? throw new \LogicException('A cost study is read.'), $actor, $where.' : cost_study'),
+                BuildGestureKind::Queries => $this->queries($dossier, $mission, $gesture->data->table('queries'), $taskKeys, $actor, $where),
+                default => null,
+            };
+            if (\in_array($gesture->kind, [BuildGestureKind::Vat, BuildGestureKind::Dotations, BuildGestureKind::Inventory, BuildGestureKind::CorporateTax, BuildGestureKind::Validate, BuildGestureKind::Close], true)) {
+                $this->play($dossier, [$gesture->kind->value], $actor, $now, $where);
+            }
+            $this->entityManager->flush();
+        }
     }
 
     /**
@@ -134,6 +180,121 @@ final readonly class AnswerGestures
             } else {
                 $this->post($document, $this->preparation->answerKey($document)->proposal, $actor);
             }
+        }
+    }
+
+    /**
+     * `process_pieces`: each row takes the next arrived pièce of its supplier and number - a doublon's second arrival for
+     * a row that sets aside, the first otherwise -, set aside or posted with its answer key's entry, each line on the
+     * account the row gives it.
+     *
+     * @param list<BuildRecord> $rows
+     */
+    private function processRows(Dossier $dossier, array $rows, User $actor, string $where): void
+    {
+        $arrived = array_reverse($this->documents->findByDossier($dossier));
+        $taken = [];
+        foreach ($rows as $k => $row) {
+            $supplier = $row->text('supplier');
+            $number = $row->text('number');
+            $aside = $row->has('set_aside') && $row->bool('set_aside');
+            $document = null;
+            foreach ([$aside, !$aside] as $duplicate) {
+                $document ??= array_find($arrived, static fn (Document $candidate): bool => !isset($taken[spl_object_id($candidate)]) && $supplier === $candidate->getThirdParty()?->getCode() && $number === $candidate->getNumber() && $duplicate === (null !== $candidate->getDuplicateOf()));
+            }
+            if (null === $document) {
+                throw new \InvalidArgumentException(\sprintf('%s : process_pieces : la pièce %s du fournisseur %s n’est pas arrivée (rang %d).', $where, $number, $supplier, $k));
+            }
+            $taken[spl_object_id($document)] = true;
+            if ($aside) {
+                $this->setAside($document, $actor);
+                continue;
+            }
+            $proposal = $this->preparation->answerKey($document)->proposal;
+            $accounts = $row->texts('accounts');
+            if (null !== $proposal && [] !== $accounts) {
+                $lines = $proposal->lines;
+                foreach ($accounts as $l => $account) {
+                    $line = $lines[$l] ?? null;
+                    if (null !== $line && $line->account !== $account) {
+                        $lines[$l] = new GridLine($account, '', $line->label, $line->debit, $line->credit, $line->due, $line->analytic);
+                    }
+                }
+                $proposal = new PieceProposal($proposal->journal, $proposal->date, $proposal->document, $proposal->label, $lines, $proposal->basis);
+            }
+            $this->post($document, $proposal, $actor);
+        }
+    }
+
+    /**
+     * The inventory's hypotheses of a gesture `inventory`, typed into each cycle's assistant as its form posts them (the
+     * amounts in cents by the cycle's own columns), before its entries are posted.
+     */
+    private function hypotheses(Dossier $dossier, BuildRecord $data, User $actor, string $where): void
+    {
+        $works = [];
+        foreach (['accruals' => InventoryWorkKind::Accruals, 'stocks' => InventoryWorkKind::Stocks, 'receivables' => InventoryWorkKind::Receivables] as $key => $kind) {
+            if ($data->has($key)) {
+                $works[] = [$kind, $data->records($key)];
+            }
+        }
+        if ([] === $works) {
+            return;
+        }
+        $exercise = $this->inventory->exercise($dossier) ?? throw new \LogicException('An exercise to inventory.');
+        foreach ($works as [$kind, $lines]) {
+            $fields = $this->inventory->assistant($kind)->fields($this->inventory->context($dossier, $exercise, $kind));
+            $posted = [];
+            foreach ($lines as $line) {
+                $typed = [];
+                foreach ($line->raw() as $name => $value) {
+                    $typed['third_party' === $name ? 'thirdParty' : (string) $name] = \is_scalar($value) ? (string) $value : '';
+                }
+                foreach ($fields as $field) {
+                    if (isset($typed[$field->key]) && \in_array($field->type, [InventoryFieldType::Amount, InventoryFieldType::Hundredths], true)) {
+                        $typed[$field->key] = (string) Money::euros($typed[$field->key])->cents;
+                    }
+                }
+                $posted[] = $typed;
+            }
+            $saved = $this->inventory->save($dossier, $exercise, $kind, $posted, $actor);
+            if ([] !== $saved['errors']) {
+                throw new \InvalidArgumentException(\sprintf('%s : inventory : %s : %s', $where, $kind->value, json_encode($saved['errors'], \JSON_UNESCAPED_UNICODE)));
+            }
+            $this->entityManager->flush();
+        }
+    }
+
+    /**
+     * `queries`: each query run on the dossier's pedagogical base, saved with its result and joined to its task, as the SQL
+     * tool saves it; one SQLite refuses is a refusal.
+     *
+     * @param array<array-key, mixed> $queries by the document's task key
+     * @param array<string, string>   $taskKeys
+     */
+    private function queries(Dossier $dossier, Mission $mission, array $queries, array $taskKeys, User $actor, string $where): void
+    {
+        $titles = [];
+        foreach ($mission->getTasks() as $task) {
+            $titles[$task['key']] = $task['title'];
+        }
+        $path = $this->databases->write($dossier);
+        try {
+            foreach ($queries as $task => $text) {
+                $key = $taskKeys[(string) $task] ?? throw new \LogicException('No task '.$task.'.');
+                $sql = \is_string($text) ? $text : '';
+                try {
+                    $result = SqlDatabaseFile::run($path, $sql);
+                } catch (SqlQueryFailed $failed) {
+                    throw new \InvalidArgumentException(\sprintf('%s : queries : la requête de la tâche « %s » : %s', $where, $task, $failed->getMessage()), previous: $failed);
+                }
+                $saved = $this->sqlQueries->save($dossier, null, mb_substr($titles[$key] ?? (string) $task, 0, 120), $sql, $result->toArray(), $key, $actor);
+                if ([] !== $saved['errors']) {
+                    throw new \InvalidArgumentException(\sprintf('%s : queries : la requête de la tâche « %s » : %s', $where, $task, implode(' ', $saved['errors'])));
+                }
+            }
+        } finally {
+            @unlink($path);
         }
     }
 

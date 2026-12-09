@@ -21,6 +21,7 @@ use App\Service\Accounting\Template\StandardTemplates;
 use App\Service\Analytics\AnalyticStructure;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Format\Chunk\CompanyChunk;
+use App\Service\Dossier\Build\Format\Chunk\MissionsChunk;
 use App\Service\Dossier\Build\Format\Chunk\OpeningChunk;
 use App\Service\Dossier\Build\Format\Chunk\OperationsChunk;
 use App\Service\Dossier\Build\Format\Chunk\PayrollChunk;
@@ -53,6 +54,8 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * `paie` (step 10.8a): DossierBuildPayroll. After an `operations` or a `paie`, the months it completes are assembled
  * (DossierBuildAssembly) and kept on the chunk.
+ *
+ * `missions` (step 10.9): DossierBuildMissions, each mission and its answer key replayed.
  */
 final readonly class DossierBuildInstaller
 {
@@ -77,6 +80,7 @@ final readonly class DossierBuildInstaller
         private DossierBuildPayroll $payroll,
         private DossierBuildAssembly $assembly,
         private DossierBuildHistory $history,
+        private DossierBuildMissions $missions,
     ) {
     }
 
@@ -95,7 +99,7 @@ final readonly class DossierBuildInstaller
             $chunk instanceof ScenarioChunk => null,
             $chunk instanceof OperationsChunk => $this->operations($template, $chunk, $preview, $by, $received, $now),
             $chunk instanceof PayrollChunk => $this->context->within($template, fn () => $this->payroll->install($template, $chunk, $by)),
-            default => throw new \LogicException(\sprintf('A chunk « %s » is not installed yet.', $document->kind->value)),
+            $chunk instanceof MissionsChunk => $this->missions->install($template, $chunk, $by, $received, $now),
         };
         if ($chunk instanceof OperationsChunk || $chunk instanceof PayrollChunk) {
             $this->assemble($template, $document, $by, $received, $now);

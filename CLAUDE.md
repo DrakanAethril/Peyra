@@ -1899,6 +1899,12 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `clearing_days` for a settlement), pointed before `end_state.unreconciled_from` and validated when it ends before
   it; a `booked: false` line before that day is refused (`order.unbooked_reconciled`). The plausibility report then
   reads cash and provisional result from the ledger (`DossierBuildHistory::report()`, `withLedger()`).
+- **The missions** (10.9, `DossierBuildMissions` → `Mission/AnswerKey/MissionBuilder`, reusable by `mission_create`):
+  pièces generated in the template and prepared (answer's accounts by `fixAccount`, then the errors slipped), the
+  mission (`MissionSheet`, given to nobody), the answer key replayed (`AnswerGestures::playBuilt()`, setup then
+  `rebase()`), markers resolved in the copy after its setup (`MissionMarkers`), recorded. Queries are run on the
+  template's base at reception (`mission.query`). The missions are kept on the chunk (`getMissions()`): outside the
+  template, a return to its step point deletes them (`DossierBuildMissions::undo()`, `MissionEraser`).
 
 ## Cross-cutting building blocks (built at step 0.6a)
 
