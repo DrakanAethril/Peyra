@@ -144,6 +144,7 @@ final readonly class McpBuildViews
             'receivedAt' => $chunk->getReceivedAt()->format(\DATE_ATOM),
             'installedAt' => $chunk->getInstalledAt()?->format(\DATE_ATOM),
             'failure' => $chunk->getFailure(),
+            'printFailures' => $chunk->getPrintFailures(),
         ];
     }
 

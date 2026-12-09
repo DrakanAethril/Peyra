@@ -107,7 +107,13 @@
                                 <td>
                                     <twig:Px:Badge :of="chunk.state"/>
                                     {% if chunk.failure %}<br><small class="px-u-muted">{{ chunk.failure }}</small>{% endif %}
-                                    {% if chunk.printing and chunk.state.value == 'installed' %}<br><small class="px-u-muted">Pièces en cours d’impression</small>{% endif %}
+                                    {% if chunk.printing and chunk.state.value == 'installed' %}
+                                        {% if chunk.printFailures >= 2 %}
+                                            <br><twig:Px:Badge tone="danger" label="Impression en échec"/> <small class="px-u-muted">{{ chunk.printFailures }} essais : Peyra réessaie chaque minute ; si cela dure, prévenez l’administrateur.</small>
+                                        {% else %}
+                                            <br><small class="px-u-muted">Pièces en cours d’impression</small>
+                                        {% endif %}
+                                    {% endif %}
                                 </td>
                                 <td>{{ row.notes ?? '—' }}</td>
                                 <td class="px-u-right">
