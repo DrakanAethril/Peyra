@@ -47,6 +47,9 @@ final readonly class McpToolResult
 
     public static function error(McpToolException $exception): self
     {
+        if (null !== $exception->data) {
+            return new self([['type' => 'text', 'text' => json_encode($exception->data, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR)]], $exception->data, true);
+        }
         $text = $exception->getMessage();
         if ([] !== $exception->details) {
             $text .= "\n- ".implode("\n- ", $exception->details);

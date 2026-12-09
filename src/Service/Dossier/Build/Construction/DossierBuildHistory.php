@@ -101,10 +101,20 @@ final readonly class DossierBuildHistory
         return DossierPlausibility::report($this->facts($build));
     }
 
-    /** The figures the plausibility report reads (and `dossier_get` hands out): the chunks' previews, then the ledger's. */
-    public function facts(DossierBuild $build): PlausibilityFacts
+    /** The report the construction would have with that chunk added - what `dossier_validate` answers, nothing kept. */
+    public function reportWith(DossierBuild $build, BuildDocument $document, BuildPreview $preview): PlausibilityReport
     {
-        $pairs = $this->pairs($build);
+        return DossierPlausibility::report($this->facts($build, [[$document, $preview]]));
+    }
+
+    /**
+     * The figures the plausibility report reads (and `dossier_get` hands out): the chunks' previews, then the ledger's.
+     *
+     * @param list<array{0: BuildDocument, 1: BuildPreview}> $more a chunk validated and not kept, read after the others
+     */
+    public function facts(DossierBuild $build, array $more = []): PlausibilityFacts
+    {
+        $pairs = [...$this->pairs($build), ...$more];
         $base = $build->getBase();
         if (null !== $base) {
             // A prolongation's company is its copy's: its names, its third parties and its date are read from there.

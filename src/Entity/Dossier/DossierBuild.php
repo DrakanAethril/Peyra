@@ -22,6 +22,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_dossier_build_state', columns: ['state'])]
 class DossierBuild
 {
+    /** The refusals a construction keeps, the most recent. */
+    public const int REFUSALS_KEPT = 500;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -62,6 +65,15 @@ class DossierBuild
      */
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $base = null;
+
+    /**
+     * The chunks `dossier_add` refused, oldest first (conception § 17.4.3): when, the chunk, the path, the code, the
+     * connection - never the document nor its values. What shows which part of the catalogue the model reads badly.
+     *
+     * @var ?list<array{at: string, chunk: string, path: string, code: string, connection: ?int}>
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $refusals = null;
 
     /** @param ?array<string, mixed> $base */
     public function __construct(User $author, Dossier $template, int $formatVersion, \DateTimeImmutable $createdAt, ?array $base = null)
@@ -162,6 +174,22 @@ class DossierBuild
     {
         $this->state = $state;
         $this->template->enterBuild($state);
+    }
+
+    /**
+     * A refusal of `dossier_add` noted (the view `refusals` of `dossier_get`): it writes nothing else and takes no place
+     * among the construction's chunks. The last REFUSALS_KEPT are kept.
+     */
+    public function noteRefusal(string $chunk, string $path, string $code, ?int $connectionId, \DateTimeImmutable $at): void
+    {
+        $refusals = [...$this->getRefusals(), ['at' => $at->format('Y-m-d H:i:s'), 'chunk' => $chunk, 'path' => $path, 'code' => $code, 'connection' => $connectionId]];
+        $this->refusals = \array_slice($refusals, -self::REFUSALS_KEPT);
+    }
+
+    /** @return list<array{at: string, chunk: string, path: string, code: string, connection: ?int}> */
+    public function getRefusals(): array
+    {
+        return $this->refusals ?? [];
     }
 
     public function getCreatedAt(): \DateTimeImmutable

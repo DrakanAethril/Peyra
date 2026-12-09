@@ -41,7 +41,7 @@ use App\Service\ThirdParty\Schedule\DueSchedule;
 final readonly class McpBuildViews
 {
     /** The views `dossier_get` serves. */
-    public const array VIEWS = ['summary', 'month', 'balance', 'third_parties', 'invoice', 'employees', 'payslip', 'missions', 'report', 'check'];
+    public const array VIEWS = ['summary', 'month', 'balance', 'third_parties', 'invoice', 'employees', 'payslip', 'missions', 'report', 'check', 'refusals'];
 
     public function __construct(
         private DossierBuildChunkRepository $chunks,
@@ -81,6 +81,7 @@ final readonly class McpBuildViews
             'missions' => $this->context->within($template, fn (): array => $this->missions($template)),
             'report' => ['report' => $this->history->report($build)->toArray()],
             'check' => ['state' => $build->getState()->value, 'check' => $build->getLastCheck()],
+            'refusals' => $this->refusals($build, $asked['page']),
             default => throw new McpToolException(\sprintf('Vue inconnue « %s » : %s.', $view, implode(', ', self::VIEWS))),
         };
     }
@@ -296,6 +297,21 @@ final readonly class McpBuildViews
         }
 
         return ['number' => $number, 'pieces' => $pieces, 'sale' => $sale];
+    }
+
+    /**
+     * The refusals of `dossier_add` noted on the construction, the most recent first: when, which chunk, the path and
+     * the code - never the document nor the message -, and how many per code.
+     *
+     * @return array<string, mixed>
+     */
+    private function refusals(DossierBuild $build, int $page): array
+    {
+        $rows = array_reverse($build->getRefusals());
+        $byCode = array_count_values(array_column($rows, 'code'));
+        arsort($byCode);
+
+        return ['byCode' => $byCode, ...McpPage::of($rows, $page)];
     }
 
     /** @return array<string, mixed> */

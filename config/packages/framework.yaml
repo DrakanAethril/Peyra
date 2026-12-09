@@ -52,6 +52,20 @@ framework:
             policy: sliding_window
             limit: 20
             interval: '1 hour'
+        # The Claude connector's quotas per teacher (conception § 17.7.7, App\Service\Connector\Mcp\McpQuotas),
+        # keyed "user:<id>": writes on constructions, validations of chunks, writes on the classes.
+        dossier_build_write:
+            policy: sliding_window
+            limit: 60
+            interval: '1 hour'
+        dossier_build_validate:
+            policy: sliding_window
+            limit: 120
+            interval: '1 hour'
+        connector_class_write:
+            policy: sliding_window
+            limit: 30
+            interval: '1 hour'
 
     #esi: true
     #fragments: true
@@ -72,6 +86,12 @@ when@test:
             connector_sign_in:
                 storage_service: test.rate_limiter_storage
             oauth_register:
+                storage_service: test.rate_limiter_storage
+            dossier_build_write:
+                storage_service: test.rate_limiter_storage
+            dossier_build_validate:
+                storage_service: test.rate_limiter_storage
+            connector_class_write:
                 storage_service: test.rate_limiter_storage
 
 when@prod:
