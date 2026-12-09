@@ -23,6 +23,17 @@ security:
         oauth_public:
             pattern: ^/(\.well-known/oauth-|oauth/(token|register)$)
             security: false
+        # The Claude connector's endpoint (conception § 17.7.1): stateless, the OAuth access token is the whole of the
+        # identity (McpAccessTokenAuthenticator), which also answers « no token » with a 401 and its WWW-Authenticate.
+        # Security is on: the token becomes its teacher, so every Voter answers for them unchanged. There is no
+        # `mcp_upload`: a chunk is a JSON argument.
+        mcp:
+            pattern: ^/mcp$
+            stateless: true
+            provider: peyra_users
+            entry_point: App\Security\McpAccessTokenAuthenticator
+            custom_authenticators:
+                - App\Security\McpAccessTokenAuthenticator
         main:
             lazy: true
             provider: peyra_users
@@ -48,6 +59,9 @@ security:
         - { path: ^/(login|about|changelog|health)$, roles: PUBLIC_ACCESS }
         # The connector's consent screen identifies by the connector password, never by the session.
         - { path: ^/oauth/authorize$, roles: PUBLIC_ACCESS }
+        # The connector's endpoint: the `mcp` firewall has already made the token its teacher; an anonymous call is
+        # answered by that firewall's entry point (401 + WWW-Authenticate). Listed for the reader.
+        - { path: ^/mcp$, roles: ROLE_USER }
         # Development and test only: the routes do not exist in production.
         - { path: ^/_design(/|$), roles: PUBLIC_ACCESS }
         - { path: ^/_dev/, roles: PUBLIC_ACCESS }
