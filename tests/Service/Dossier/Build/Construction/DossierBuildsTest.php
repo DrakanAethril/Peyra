@@ -185,6 +185,8 @@ final class DossierBuildsTest extends KernelTestCase
             $this->entityManager->flush();
         });
 
+        self::assertFalse($runner->pass((int) $build->getId(), new \DateTimeImmutable(self::AT), afterAnswer: true), 'Après une réponse, la reprise est laissée à la commande planifiée.');
+        self::assertContains('BQ1', $this->journalCodes($this->template($build)));
         self::assertTrue($runner->pass((int) $build->getId(), new \DateTimeImmutable(self::AT)), 'Retour au point, puis une nouvelle passe.');
         self::assertNotContains('BQ1', $this->journalCodes($this->template($build)));
         $this->advance($build);

@@ -388,14 +388,21 @@ final readonly class DossierBuildCheck
         }
         if ($tracked) {
             $articles = Money::sum(array_map(static fn ($line): Money => $line->position->value, $this->stock->state($template, $start)));
-            $books = Money::zero();
+            // Work in progress (33, 34) is never an article - Peyra has no production. Finished goods (35) are articles in
+            // a template that keeps them so (the demonstration), opening lines in a construction (DECISIONS 10.6b): no
+            // article names its account, so the stock squares with 31, 32 and 37, or with 35 too (step 10.R1).
+            $merchandise = Money::zero();
+            $finished = Money::zero();
             foreach ($byNumber as $number => $balance) {
-                if (str_starts_with((string) $number, '3') && !str_starts_with((string) $number, '39')) {
-                    $books = $books->plus($balance);
+                if (1 === preg_match('/^3[127]/', (string) $number)) {
+                    $merchandise = $merchandise->plus($balance);
+                } elseif (str_starts_with((string) $number, '35')) {
+                    $finished = $finished->plus($balance);
                 }
             }
-            if ($articles->cents !== $books->cents) {
-                $faults[] = \sprintf('Au %s, le stock des articles vaut %s et les comptes de stock %s.', FrenchFormat::date($start), FrenchFormat::amount($articles), FrenchFormat::amount($books));
+            $books = $merchandise->plus($finished);
+            if ($articles->cents !== $merchandise->cents && $articles->cents !== $books->cents) {
+                $faults[] = \sprintf('Au %s, le stock des articles vaut %s et les comptes de stock %s.', FrenchFormat::date($start), FrenchFormat::amount($articles), FrenchFormat::amount($finished->isZero() ? $merchandise : $books));
             }
         }
 

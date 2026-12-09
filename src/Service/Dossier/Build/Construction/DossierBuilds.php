@@ -45,6 +45,7 @@ use App\Service\Dossier\Restore\RestorePoints;
 use App\Service\Mission\AnswerKey\BuiltMissions;
 use App\Service\Mission\MissionEraser;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Lock\LockFactory;
 
 /**
  * The only door of a construction « Avec Claude » (conception § 17.5.1): each gesture validated in the request - pure,
@@ -97,6 +98,7 @@ final readonly class DossierBuilds
         private BuildBaseReader $bases,
         private BuildMissionQueries $queries,
         private BuiltMissions $builtMissions,
+        private LockFactory $locks,
     ) {
     }
 
@@ -424,31 +426,44 @@ final readonly class DossierBuilds
         if (trim($typedTitle) !== $template->getLibraryTitle()) {
             return \sprintf('Tapez « %s » exactement pour abandonner cette construction.', $template->getLibraryTitle());
         }
-        if (null !== $this->chunks->findInstalling($build)) {
-            return 'Un morceau est en cours d’installation : abandonnez dans un moment.';
+        // Under the construction's lock, like the return: a pass, a print or a check running now is never erased under it.
+        $lock = $this->locks->createLock(DossierBuildRunner::lockName((int) $build->getId()), 900.0);
+        if (!$lock->acquire()) {
+            return 'La construction est occupée (un morceau s’installe ou s’imprime, ou le contrôle tourne) : abandonnez dans un moment.';
         }
-        $templateId = (int) $template->getId();
-        $buildId = (int) $build->getId();
-        $title = $template->getLibraryTitle();
-        $missions = [];
-        foreach ($this->chunks->findByBuild($build) as $chunk) {
-            $missions = [...$missions, ...array_values($chunk->getMissions())];
-        }
-        foreach ($missions as $missionId) {
-            $mission = $this->entityManager->find(Mission::class, $missionId);
-            if (null !== $mission) {
-                $this->missionEraser->delete($mission); // clears the unit of work
+        try {
+            $this->entityManager->refresh($build);
+            if (DossierBuildState::Published === $build->getState()) {
+                return 'La construction est publiée : son modèle se supprime depuis la bibliothèque, comme tout modèle.';
             }
-        }
-        // The line outlives the dossier it speaks of: it is kept on the construction, never in the dossier's trail.
-        $author = $this->entityManager->find(User::class, $author->getId()) ?? throw new \LogicException('The author outlives the abandon.');
-        $this->auditTrail->record(AuditAction::BuildAbandoned, $author, 'dossier_build', (string) $buildId, \sprintf('Construction « %s » abandonnée : le modèle est supprimé', $title), ['template' => $templateId]);
-        $this->entityManager->flush();
-        $this->entityManager->clear(); // the chunks hold the step points the eraser removes first
-        $template = $this->entityManager->find(Dossier::class, $templateId) ?? throw new \LogicException('The template is there.');
-        $this->eraser->deleteDossier($template);
+            if (null !== $this->chunks->findInstalling($build)) {
+                return 'Un morceau est en cours d’installation : abandonnez dans un moment.';
+            }
+            $templateId = (int) $template->getId();
+            $buildId = (int) $build->getId();
+            $title = $template->getLibraryTitle();
+            $missions = [];
+            foreach ($this->chunks->findByBuild($build) as $chunk) {
+                $missions = [...$missions, ...array_values($chunk->getMissions())];
+            }
+            foreach ($missions as $missionId) {
+                $mission = $this->entityManager->find(Mission::class, $missionId);
+                if (null !== $mission) {
+                    $this->missionEraser->delete($mission); // clears the unit of work
+                }
+            }
+            // The line outlives the dossier it speaks of: it is kept on the construction, never in the dossier's trail.
+            $author = $this->entityManager->find(User::class, $author->getId()) ?? throw new \LogicException('The author outlives the abandon.');
+            $this->auditTrail->record(AuditAction::BuildAbandoned, $author, 'dossier_build', (string) $buildId, \sprintf('Construction « %s » abandonnée : le modèle est supprimé', $title), ['template' => $templateId]);
+            $this->entityManager->flush();
+            $this->entityManager->clear(); // the chunks hold the step points the eraser removes first
+            $template = $this->entityManager->find(Dossier::class, $templateId) ?? throw new \LogicException('The template is there.');
+            $this->eraser->deleteDossier($template);
 
-        return null;
+            return null;
+        } finally {
+            $lock->release();
+        }
     }
 
     /**

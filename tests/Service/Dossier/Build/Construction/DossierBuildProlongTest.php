@@ -119,15 +119,15 @@ final class DossierBuildProlongTest extends KernelTestCase
         $this->builds()->finish($this->teacher(), $this->build($build), null, new \DateTimeImmutable(self::AT));
         $this->advance($build);
         self::getContainer()->get(DossierBuildChecking::class)->run((int) $build->getId(), new \DateTimeImmutable(self::AT));
-        // What the check finds red is the demonstration's own (A-VERIFIER 10.10b): no statement on BQ2, an opening stock
-        // that its accounts do not give; the month the prolongation added is green.
+        // What the check finds red is the demonstration's own (A-VERIFIER 10.10b): no statement on BQ2; the month the
+        // prolongation added is green. Its work in progress (331000, 11 940,00) is no article: no fault (10.R1).
         $red = [];
         foreach (\is_array($this->build($build)->getLastCheck()['lines'] ?? null) ? $this->build($build)->getLastCheck()['lines'] : [] as $line) {
             if (\is_array($line) && false === ($line['green'] ?? null)) {
                 $red[] = \is_string($line['code'] ?? null) ? $line['code'] : '';
             }
         }
-        self::assertSame([DossierBuildCheck::BANK, DossierBuildCheck::ASSETS], $red);
+        self::assertSame([DossierBuildCheck::BANK], $red);
     }
 
     /** `mini` built, checked and published: a template one prolongs. */

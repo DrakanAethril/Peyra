@@ -110,7 +110,7 @@ final readonly class DossierPublishTool implements McpTool
             'title' => $title,
             'state' => DossierBuildState::Published->value,
             'link' => $link,
-            'then' => 'Le modèle est publié : il est dans la bibliothèque de l’enseignant, prêt à être distribué depuis Peyra.',
+            'then' => 'Le modèle est publié : il est dans la bibliothèque de l’enseignant, prêt à être distribué - dans Peyra, ou par `distribution_create` (`dryRun` d’abord) si l’enseignant le demande.',
         ]);
     }
 }
