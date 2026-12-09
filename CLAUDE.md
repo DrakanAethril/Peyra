@@ -2068,6 +2068,9 @@ Reach for these rather than re-implement them; each has its test.
 - **`AppendOnly`** (`App\Entity\Shared\AppendOnly`) marks a row never changed nor deleted;
   `App\Doctrine\AppendOnlyGuard` refuses the whole flush that tries. The sign-in and administration
   journals, the regulatory values and the audit trail carry it.
+  `App\Doctrine\RemovedProxyLoader` loads a proxy before it is removed: ORM 3.8 keeps a removed proxy's
+  « partially loaded » mark under its object id, and the next new entity given that id was updated whole
+  (an audit line refused). `detach()` keeps the same leak: clear the manager rather than detach a proxy.
 - **The audit trail** (`AuditEvent`, written by `App\Service\Audit\AuditTrail::record()` alone,
   which stamps the real time itself - `src/Service/Audit/` is the one business place that reads the
   clock): who (an account, or a command's name), what (`AuditAction`, one case per gesture), on what
