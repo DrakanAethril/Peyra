@@ -123,7 +123,8 @@ final class DossierFormatCatalog
           `30`, `true`.
         - **Comptes** : le numéro du plan comptable en texte, six à huit chiffres (`"512100"`).
         - **Codes** stables que tu choisis (tiers `C0001`, article `PAIN`, salarié `S001`, immobilisation `IM001`,
-          emprunt `E01`, mission `fevrier`) : lettres, chiffres, « - », « _ » et « . ». Toute opération peut porter
+          emprunt `E01`, mission `fevrier`) : lettres, chiffres, « - », « _ » et « . », courts (dix caractères au plus
+          pour la plupart, clés de mission et de tâche comprises ; un refus dit la limite). Toute opération peut porter
           une **référence** `ref`, unique dans la construction : c’est par elle qu’un règlement ou un avoir désigne
           une vente, dont Peyra donne le numéro.
         - **Clés anglaises, valeurs françaises** : libellés, énoncés et notes sont en français.
@@ -146,7 +147,9 @@ final class DossierFormatCatalog
     private const string COMPANY = <<<'MD'
         La société, sa fiche de bibliothèque, ses exercices, ses comptes ajoutés, ses journaux, ses banques, son
         analytique, ses tiers et ses articles. Le plan comptable de référence est déjà là : `chart` n’ajoute que les
-        comptes propres au dossier.
+        comptes propres au dossier. Ce plan ne garde que les comptes de trois chiffres et plus : les comptes de deux
+        chiffres sans subdivision - 31 et 37 (stocks), 53 (caisse) - n’y sont pas ; ajoute-les à `chart` (`310000`,
+        `370000`, `530000`) avant de les nommer. Le 580000 s’ouvre de lui-même au premier virement interne.
 
         - `company` (objet) : la société.
         - `company.denomination` (texte) : la raison sociale.
@@ -212,7 +215,8 @@ final class DossierFormatCatalog
         - `third_parties[].code` (code) : `C0001` pour un client, `F0001` pour un fournisseur.
         - `third_parties[].kind` (choix) : `customer`, `supplier` ou `other`.
         - `third_parties[].name` (texte) : le nom.
-        - `third_parties[].account` (compte, facultatif) : le collectif, `411000` ou `401000` par défaut.
+        - `third_parties[].account` (compte, facultatif) : le collectif, `411000` ou `401000` par défaut (un
+          `auxiliary` s’y range).
         - `third_parties[].auxiliary` (code, facultatif) : le compte auxiliaire.
         - `third_parties[].individual` (booléen, facultatif) : un particulier.
         - `third_parties[].siren` (code, facultatif) : son SIREN, fictif comme celui de la société.
@@ -295,7 +299,8 @@ final class DossierFormatCatalog
         - `loans[].insurance` (montant, facultatif) : l’assurance mensuelle.
         - `stock` (liste, facultatif) : le stock d’ouverture des articles suivis.
         - `stock[].article` (code) : l’article.
-        - `stock[].account` (compte, facultatif) : le compte de stock, en 31, 32 ou 37 ; `310000` par défaut.
+        - `stock[].account` (compte, facultatif) : le compte de stock, en 31, 32 ou 37 ; `310000` par défaut (31 et
+          37 s’ajoutent à `chart` du morceau `societe`).
         - `stock[].quantity` (quantité) : la quantité.
         - `stock[].unit_cost` (montant) : le coût unitaire.
         - `stock[].impairment_rate` (taux, facultatif) : la dépréciation, en pourcentage de la ligne (quatre décimales
@@ -500,7 +505,8 @@ final class DossierFormatCatalog
 
         Une carte d’éléments, `carte` :
         - `carte` (objet) : les éléments d’un bulletin.
-        - `carte.quantity` (table, facultatif) : les quantités par rubrique du plan de paie (`{"3000": "4"}`).
+        - `carte.quantity` (table, facultatif) : les quantités par rubrique du plan de paie (`{"1100": "4"}` : quatre
+          heures supplémentaires à 25 % ; `{"3000": "2"}` : deux indemnités de repas).
         - `carte.amount` (table, facultatif) : les montants par rubrique, signés.
         - `carte.rate` (table, facultatif) : les taux par rubrique.
         - `carte.paid_leave` (objet, facultatif) : les congés payés pris.
@@ -808,9 +814,14 @@ final class DossierFormatCatalog
         - `process_pieces.pieces[].supplier` (code) : le fournisseur.
         - `process_pieces.pieces[].number` (texte) : le numéro.
         - `process_pieces.pieces[].accounts` (liste, facultatif) : le bon compte de chaque ligne de l’écriture
-          proposée, dans son ordre (la charge d’abord).
+          proposée, dans son ordre - pas des lignes de la facture : l’écriture réunit les lignes d’un même compte de
+          charge, puis porte la TVA et le tiers ; `["607000"]` corrige la seule ligne de charge, une ligne de TVA ou
+          de tiers ne prend qu’un compte de sa famille. Une erreur glissée dans la lecture (`reading`) se corrige
+          d’elle-même.
         - `process_pieces.pieces[].set_aside` (booléen, facultatif) : écarter la pièce (doublon).
-        - `vat` (objet) : préparer la CA3 du mois et passer sa liquidation ; aucune donnée.
+        - `vat` (objet) : préparer la CA3 du mois de la date de la mission et passer sa liquidation ; aucune donnée.
+          Pour la TVA de mars, la mission est datée du 31 mars. La déclaration ne lit que les écritures validées :
+          si le mois en laisse au brouillard, fais précéder `vat` de `validate`.
         - `dotations` (objet) : passer les dotations de l’exercice ; aucune donnée.
         - `inventory` (objet) : passer les travaux d’inventaire.
         - `inventory.accruals` (liste, facultatif) : les régularisations.
@@ -1122,7 +1133,7 @@ final class DossierFormatCatalog
         {
           "format": "peyra-dossier/1",
           "chunk": "paie",
-          "notes": "Mois sans variable pour les deux salariés ; heures supplémentaires de mars supposées à 4 h.",
+          "notes": "Mois sans variable pour S001 ; quatre repas en déplacement pour S002 en mars.",
           "period": { "from": "2026-03-01", "to": "2026-03-31" },
           "months": [
             { "month": "2026-03", "elements": { "S001": {}, "S002": { "quantity": { "3000": "4" } } } }

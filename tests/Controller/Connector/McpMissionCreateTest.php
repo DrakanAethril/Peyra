@@ -94,9 +94,27 @@ final class McpMissionCreateTest extends WebTestCase
         self::assertSame('to_review', $this->tool('mission_get', ['missionId' => $missionId])->string('answerKey.state'));
         self::assertTrue($this->toolFails('mission_create', ['templateId' => $templateId, 'document' => $this->mars(), 'dryRun' => true]), 'Une clé nomme une mission du modèle.');
 
+        // A `vat` dated in a month with nothing to liquidate (the recette 10.17 dated March's return in April): `failed`
+        // with what to do, never « une erreur de Peyra ».
+        $vat = ['key' => 'tva', 'title' => 'La TVA de mars', 'statement' => 'Préparez la CA3 et passez sa liquidation.', 'date' => '2026-03-05', 'due_days' => 7, 'level' => 'warnings', 'behaviour' => 'propose', 'modules' => ['accounting', 'tax'], 'activities' => ['A3.2'], 'tasks' => [['key' => 'liquidation', 'title' => 'Liquider la TVA', 'instruction' => 'Passez la liquidation.', 'check' => 'drafts']], 'answer' => [['gesture' => 'vat']]];
+        $vatId = $this->tool('mission_create', ['templateId' => $templateId, 'document' => $vat])->int('missionId');
+        $failed = $this->tool('mission_get', ['missionId' => $vatId]);
+        self::assertSame('failed', $failed->string('answerKey.state'));
+        self::assertStringContainsString('datez la mission du dernier jour de ce mois', $failed->string('answerKey.errors.0'));
+
+        // `accounts` read as the invoice's lines (recette 10.17: the VAT line put on a charge account): refused, said.
+        $lines = $this->mars();
+        $lines['key'] = 'mars2';
+        $lines['answer'][0]['pieces'][2]['accounts'] = ['601100', '601100'];
+        $failed = $this->tool('mission_get', ['missionId' => $this->tool('mission_create', ['templateId' => $templateId, 'document' => $lines])->int('missionId')]);
+        self::assertSame('failed', $failed->string('answerKey.state'));
+        self::assertStringContainsString('la ligne 2 de l’écriture proposée est sur 445660, « 601100 » n’y va pas', $failed->string('answerKey.errors.0'));
+
         // Replaced before any gift: the pièces of the first play taken back, the answer key played again.
         $changed = $this->mars();
         $changed['title'] = 'Les factures de la minoterie, début mars';
+        // A rate misread on the second invoice (recette 10.17): the answer key corrects the fields, as the student does.
+        $changed['pieces'][1]['errors'] = [['target' => 'vat.0.rate', 'place' => 'reading', 'wrong' => '10']];
         self::assertSame('playing', $this->tool('mission_update', ['missionId' => $missionId, 'document' => $changed])->string('state'));
         $mission = $this->tool('mission_get', ['missionId' => $missionId]);
         self::assertSame('to_review', $mission->string('answerKey.state'));
@@ -141,6 +159,8 @@ final class McpMissionCreateTest extends WebTestCase
         self::assertSame([], $comparison->entries->gaps);
         self::assertSame(2, $comparison->entries->conformingCount());
         self::assertSame([], $comparison->pieces->gaps);
+        self::assertSame($comparison->pieces->toFind(), $comparison->pieces->spotted(), 'Les erreurs glissées, la lecture comprise, sont repérées par le corrigé.');
+        self::assertTrue($comparison->isClean());
 
         // Given now: no longer replaced through the connector; an exam's distribution is not the connector's.
         $refused = $this->call('mission_update', ['missionId' => $missionId, 'document' => $changed, 'dryRun' => true]);

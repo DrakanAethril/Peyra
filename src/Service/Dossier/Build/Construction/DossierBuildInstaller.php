@@ -28,6 +28,7 @@ use App\Service\Dossier\Build\Format\Chunk\PayrollChunk;
 use App\Service\Dossier\Build\Format\Chunk\ScenarioChunk;
 use App\Service\Dossier\Build\Validation\BuildBase;
 use App\Service\Dossier\Build\Validation\BuildPreview;
+use App\Service\Dossier\Build\Validation\BuildRehearsal;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\DossierDates;
 use App\Service\Dossier\Exercises;
@@ -216,7 +217,7 @@ final readonly class DossierBuildInstaller
         }
 
         foreach ($chunk->thirdParties->drafts as $draft) {
-            $draft = clone $draft;
+            $draft = BuildRehearsal::withDefaultCollective($draft);
             $fields = $this->thirdPartySheet->check($draft, $template) ?? throw DossierBuildInstallFailed::door('Le tiers '.$draft->code, $draft->errors);
             $this->thirdPartySheet->create($template, $draft, $fields, $by);
             $this->entityManager->flush();

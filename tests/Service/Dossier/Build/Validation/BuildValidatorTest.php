@@ -65,6 +65,24 @@ final class BuildValidatorTest extends TestCase
         }
     }
 
+    /** A code auxiliaire given without `account` sits on the catalogue's default collective (recette 10.17: it was refused). */
+    public function testAnAuxiliaryWithoutAccountTakesTheDefaultCollective(): void
+    {
+        $societe = self::data('societe');
+        $thirdParties = $societe['third_parties'] ?? null;
+        self::assertIsArray($thirdParties);
+        $supplier = $thirdParties[1] ?? null;
+        self::assertIsArray($supplier);
+        self::assertSame('401MINO', $supplier['auxiliary'] ?? null);
+        unset($supplier['account']);
+        $thirdParties[1] = $supplier;
+        $societe['third_parties'] = $thirdParties;
+
+        $result = (new BuildValidator())->validate($societe, self::references()->withConstruction([], 0));
+
+        self::assertTrue($result->isAccepted(), json_encode($result->refusal?->toArray(), \JSON_UNESCAPED_UNICODE) ?: '');
+    }
+
     public function testThePreviewOfTheOpening(): void
     {
         $preview = self::preview('ouverture')->toArray();

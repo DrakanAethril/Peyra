@@ -77,6 +77,33 @@ final readonly class PiecePreparation
         return new AnswerKey(PieceReading::of($document), null === $proposal ? null : PieceProposal::fromArray($proposal));
     }
 
+    /**
+     * The right read data written back where an error slipped into the reading, as the student corrects the fields
+     * before posting (a built mission's answer key, recette 10.17): the proposal and the kept answer key untouched.
+     * The caller flushes.
+     */
+    public function correctReading(Document $document): void
+    {
+        $key = $this->answerKey($document);
+        if ([] === array_filter($key->errors, static fn (SlippedError $error): bool => $error->place->touchesReading())) {
+            return;
+        }
+        $parties = $this->lookups($document->getDossier())['parties'];
+        $reading = $key->reading;
+        $document->read(
+            DocumentType::tryFrom($reading->type) ?? $document->getType(),
+            null === $reading->thirdParty ? null : ($parties[$reading->thirdParty] ?? null),
+            $reading->number,
+            self::date($reading->date),
+            self::date($reading->dueDate),
+            $reading->orderReference,
+            $reading->vatLines,
+            $reading->totalExcludingTax,
+            $reading->totalVat,
+            $reading->totalIncludingTax,
+        );
+    }
+
     /** « Glisser une erreur »: null once slipped, else why not. */
     public function slip(Document $document, string $target, SlipPlace $place, string $wrong, User|string $actor): ?string
     {

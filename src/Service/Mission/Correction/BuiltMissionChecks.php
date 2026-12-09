@@ -64,7 +64,7 @@ final readonly class BuiltMissionChecks
             $comparison = $this->corrections->compareAnswerKey($mission);
             if (null !== $comparison && (!$comparison->isClean() || [] !== $comparison->entries->extraEntries())) {
                 $gaps = \count($comparison->entries->gaps) + \count($comparison->entries->extraEntries()) + \count($comparison->pieces->gaps);
-                $faults[] = \sprintf('Corrigé contre lui-même, le dossier du corrigé de la mission « %s » montre %s.', $key, 0 === $gaps ? 'une pièce piégée non repérée' : $gaps.' '.($gaps > 1 ? 'écarts' : 'écart'));
+                $faults[] = \sprintf('Corrigé contre lui-même, le dossier du corrigé de la mission « %s » montre %s.', $key, 0 === $gaps ? self::missed($comparison->pieces) : $gaps.' '.($gaps > 1 ? 'écarts' : 'écart'));
             }
             $baseline = $answerKey->getBaseline();
             [$fingerprints, $refusal] = $this->asGiven($templateId, $id, $actorId, $now);
@@ -79,6 +79,26 @@ final readonly class BuiltMissionChecks
         }
 
         return $faults;
+    }
+
+    /**
+     * The pièces whose trap the answer key's own dossier leaves unspotted, named with what was to find (recette 10.17:
+     * « une pièce piégée non repérée » named none, and the model could only guess).
+     */
+    public static function missed(PieceComparison $pieces): string
+    {
+        $named = [];
+        foreach ($pieces->findings as $finding) {
+            if (!$finding->outcome->isSpotted()) {
+                $named[] = \sprintf('%s (%s)', $finding->number, match ($finding->kind) {
+                    PieceFinding::SLIP => 'erreur glissée '.($finding->target ?? ''),
+                    PieceFinding::DUPLICATE => 'doublon non écarté',
+                    default => 'défaut '.($finding->target ?? ''),
+                });
+            }
+        }
+
+        return [] === $named ? 'une pièce piégée non repérée' : 'une pièce piégée non repérée : '.implode(', ', $named);
     }
 
     /**
