@@ -13,6 +13,43 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.09'
+      date: '2026-12-09'
+      summary: 'Un enseignant peut désormais construire un dossier modèle avec Claude, depuis son propre claude.ai, et suivre ou faire travailler ses classes de la même façon. Le connecteur est ouvert aux administrateurs seulement pour commencer.'
+      entries:
+        - type: nouveaute
+          title: 'Créer un dossier avec Claude'
+          detail: 'depuis « Nouveau dossier modèle › Avec Claude » : Claude écrit la société, son ouverture, ses mois et ses missions ; Peyra vérifie chaque morceau, l’installe, puis contrôle l’ensemble avant que l’enseignant relise et publie.'
+        - type: nouveaute
+          title: 'Page de la construction'
+          detail: 'l’avancement morceau par morceau, le contrôle automatique, et les gestes de l’auteur : terminer, relancer, revenir avant un morceau, publier, abandonner.'
+        - type: nouveaute
+          title: 'Prolonger un modèle publié'
+          detail: 'une construction peut repartir d’une copie d’un modèle déjà publié pour lui ajouter des mois.'
+        - type: nouveaute
+          title: 'Connexions à Claude'
+          detail: 'chaque enseignant choisit un mot de passe propre au connecteur, différent de celui de l’établissement, et voit ou ferme ses connexions ; l’administration décide à qui le connecteur est ouvert.'
+        - type: nouveaute
+          title: 'Suivre et faire travailler ses classes avec Claude'
+          detail: 'avancement d’une classe sur un dossier, activité, distribution d’un modèle publié, missions créées et données après un récapitulatif et l’accord de l’enseignant.'
+        - type: nouveaute
+          title: 'J’ai relu le corrigé'
+          detail: 'une mission créée avec Claude ne peut être donnée qu’après la relecture de son corrigé à l’écran.'
+        - type: modification
+          title: 'Mise en place des missions'
+          detail: 'une mission donnée met en place son état de départ dans chaque dossier d’étudiant, et propose une échéance.'
+        - type: nouveaute
+          title: 'Deux articles d’aide'
+          detail: '« Créer un dossier avec Claude » et « Suivre ses classes avec Claude ».'
+        - type: autre
+          title: 'Missions de l’ancienne démonstration'
+          detail: 'les missions restées sur l’ancien dossier de démonstration, qui ne pouvaient plus être jouées, sont retirées.'
+        - type: fix
+          title: 'Capital restant dû d’un emprunt'
+          detail: 'les échéances d’un emprunt remboursé en fin de mois ne sont plus décalées.'
+        - type: interne
+          title: 'Lot 10'
+          detail: 'format des dossiers, validateur, construction en tâche de fond, connecteur et ses quotas, revues et recette.'
     - version: '2026.12.08'
       date: '2026-12-08'
       summary: 'La paie suit désormais une convention collective, celle de la menuiserie (IDCC 3222) : minima, primes, maintien de salaire, essai, préavis et indemnités. Chaque bulletin choisit aussi sa méthode de retenue pour absence.'
