@@ -101,7 +101,7 @@ final readonly class DossierPublishTool implements McpTool
         try {
             $this->builds->publish($call->user, $build, $attest->bool('reviewed'), $attest->bool('noRealData'), McpBuildCalls::connection($call), $call->now);
         } catch (DossierBuildRefused $refused) {
-            throw McpBuildCalls::refusedBy($refused);
+            return $this->calls->answerRefused($build, $refused);
         }
 
         return McpToolResult::data([

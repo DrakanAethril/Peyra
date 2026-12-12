@@ -68,7 +68,10 @@ final readonly class DossierRewindTool implements McpDestructiveTool
     {
         $build = $this->calls->build($call);
         $rank = $call->requiredId('beforeChunk');
-        $this->calls->notBusy($build);
+        $busy = $this->calls->busy($build);
+        if (null !== $busy) {
+            return $busy;
+        }
         $this->quotas->take($call->user, ConnectorQuota::BuildWrite, $call->now);
         $buildId = (int) $build->getId();
         $ranks = [];
@@ -80,7 +83,7 @@ final readonly class DossierRewindTool implements McpDestructiveTool
         try {
             $count = $this->builds->rewind($call->user, $build, $rank, McpBuildCalls::connection($call), $call->now);
         } catch (DossierBuildRefused $refused) {
-            throw McpBuildCalls::refusedBy($refused);
+            return $this->calls->answerRefused($build, $refused);
         }
         // The return clears the unit of work: the construction is read again.
         $build = $this->buildRepository->find($buildId);

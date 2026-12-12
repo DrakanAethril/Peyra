@@ -188,7 +188,7 @@
                 </twig:Px:Table>
                 <twig:block name="foot">
                     {% if view.provisionalResult is not null %}
-                        <span class="px-u-muted">Résultat provisoire de l’exercice : <b class="px-u-num">{{ view.provisionalResult|amount_eur }}</b>{% if view.resultTarget is not null %} · cible du scénario <span class="px-u-num">{{ view.resultTarget|amount_eur }}</span>{% endif %}. La trésorerie ne devient définitive qu’une fois les mois assemblés.</span>
+                        <span class="px-u-muted">Résultat provisoire de l’exercice : <b class="px-u-num">{{ view.provisionalResult|amount_eur }}</b>{% if view.stockCorrected %}, corrigé de la variation de stock{% elseif view.stockUnknown is not null %}, sans la variation de stock{% endif %}{% if view.resultTarget is not null %} · cible du scénario <span class="px-u-num">{{ view.resultTarget|amount_eur }}</span>{% if view.resultMonths is not null and view.exerciseMonths is not null and view.resultMonths < view.exerciseMonths %} sur l’exercice, soit <span class="px-u-num">{{ view.resultTargetToDate|amount_eur }}</span> pour {{ view.resultMonths }} mois construit{{ view.resultMonths > 1 ? 's' }}{% endif %}{% endif %}. La trésorerie ne devient définitive qu’une fois les mois assemblés.</span>
                     {% endif %}
                 </twig:block>
             </twig:Px:Card>

@@ -34,7 +34,7 @@ final readonly class BuildProgress
     }
 
     /**
-     * @return array{rows: list<Row>, pending: bool, installing: bool, awaited: list<array{chunk: string, text: string}>, months: list<Month>, provisionalResult: ?Money, resultTarget: ?Money, cashIsFinal: bool, figures: bool}
+     * @return array{rows: list<Row>, pending: bool, installing: bool, awaited: list<array{chunk: string, text: string}>, months: list<Month>, provisionalResult: ?Money, stockCorrected: bool, stockUnknown: ?string, resultTarget: ?Money, resultTargetToDate: ?Money, resultMonths: ?int, exerciseMonths: ?int, cashIsFinal: bool, figures: bool}
      */
     public function of(DossierBuild $build): array
     {
@@ -54,7 +54,7 @@ final readonly class BuildProgress
             ];
         }
         $pending = $installing || DossierBuildState::Checking === $build->getState() || null !== $this->chunks->findPrinting($build);
-        $view = ['rows' => $rows, 'pending' => $pending, 'installing' => $installing, 'awaited' => [], 'months' => [], 'provisionalResult' => null, 'resultTarget' => null, 'cashIsFinal' => false, 'figures' => !$pending];
+        $view = ['rows' => $rows, 'pending' => $pending, 'installing' => $installing, 'awaited' => [], 'months' => [], 'provisionalResult' => null, 'stockCorrected' => false, 'stockUnknown' => null, 'resultTarget' => null, 'resultTargetToDate' => null, 'resultMonths' => null, 'exerciseMonths' => null, 'cashIsFinal' => false, 'figures' => !$pending];
         if ($pending) {
             return $view;
         }
@@ -93,8 +93,15 @@ final readonly class BuildProgress
                 'target' => null === $target ? null : ['revenue' => $target['revenue'], 'purchases' => $target['purchases'], 'payroll' => $target['payroll']],
             ];
         }
-        $view['provisionalResult'] = $facts->provisionalResult;
+        // Corrected by the variation of stock when Peyra knows it, as the report reads it (step 10.Q); as the ledger says otherwise.
+        $corrected = $facts->resultToDate();
+        $view['provisionalResult'] = $corrected ?? $facts->provisionalResult;
+        $view['stockCorrected'] = null !== $corrected && null !== $facts->provisionalResult && !$corrected->equals($facts->provisionalResult);
+        $view['stockUnknown'] = null === $facts->provisionalResult ? null : $facts->stockUnknown();
         $view['resultTarget'] = $facts->resultTarget;
+        $view['resultTargetToDate'] = $facts->resultTargetToDate();
+        $view['resultMonths'] = $facts->resultMonths;
+        $view['exerciseMonths'] = $facts->exerciseMonths;
         $view['cashIsFinal'] = $facts->cashIsFinal;
 
         return $view;

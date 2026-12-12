@@ -7,6 +7,7 @@ namespace App\Tests\Service\Dossier\Build\Plausibility;
 use App\Enum\Dossier\PlausibilityLevel;
 use App\Service\Dossier\Build\Plausibility\DossierPlausibility;
 use App\Service\Dossier\Build\Plausibility\PlausibilityFacts;
+use App\Service\Dossier\Build\Plausibility\PlausibilityStock;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
@@ -108,6 +109,73 @@ final class DossierPlausibilityTest extends TestCase
         self::assertSame([], DossierPlausibility::report(new PlausibilityFacts(resultTarget: $target))->codes());
     }
 
+    public function testTheResultTargetIsBroughtBackToTheMonthsBuilt(): void
+    {
+        $facts = new PlausibilityFacts(resultTarget: self::m('40000'));
+
+        // Three months of a twelve-month exercise: 10 000,00 aimed, 9 000,00 is within 15 %.
+        self::assertSame([], DossierPlausibility::report($facts->withLedger([], self::m('9000'), null, 3, 12))->codes());
+        $report = DossierPlausibility::report($facts->withLedger([], self::m('4000'), null, 3, 12));
+        self::assertSame(['scenario.result_gap'], $report->codes());
+        self::assertStringContainsString(FrenchFormat::amountInEuros(self::m('40000')).' sur l’exercice de 12 mois, soit '.FrenchFormat::amountInEuros(self::m('10000')).' pour 3 mois construits', $report->signals[0]->message);
+
+        // An exercise of eighteen months: 40 000,00 x 3 / 18 = 6 666,67.
+        self::assertSame(self::m('6666.67')->cents, $facts->withLedger([], self::m('4000'), null, 3, 18)->resultTargetToDate()?->cents);
+        self::assertSame([], DossierPlausibility::report($facts->withLedger([], self::m('6500'), null, 3, 18))->codes());
+
+        // The whole exercise built: the target itself, and the plain sentence.
+        $whole = DossierPlausibility::report($facts->withLedger([], self::m('20000'), null, 12, 12));
+        self::assertStringContainsString('pour une cible de '.FrenchFormat::amountInEuros(self::m('40000')), $whole->signals[0]->message);
+    }
+
+    public function testTheResultAndTheMarkUpAreCorrectedByTheVariationOfStock(): void
+    {
+        $facts = new PlausibilityFacts(
+            revenue: ['2026-01' => self::m('10000')],
+            purchases: ['2026-01' => self::m('8000')],
+            coveredMonths: ['2026-01'],
+            resultTarget: self::m('3000'),
+            expectedRatios: [['ratio' => 'gross_margin_rate', 'min' => BigDecimal::of('30'), 'max' => BigDecimal::of('45')]],
+            openingStock: self::m('1000'),
+        );
+        // Opening 1 000, closing 3 000: the cost of the goods sold is 8 000 + 1 000 - 3 000 = 6 000, a mark-up of 40 %,
+        // and the raw result of 1 000 becomes 3 000 once the variation of 2 000 is counted.
+        $counted = $facts->withLedger([], self::m('1000'), new PlausibilityStock(self::m('1000'), self::m('1000'), self::m('3000'), '2026-01', false, true), 1, 1);
+
+        self::assertSame(self::m('6000')->cents, $counted->costOfGoodsSold(self::m('8000'))?->cents);
+        self::assertSame(self::m('3000')->cents, $counted->resultToDate()?->cents);
+        self::assertSame([], DossierPlausibility::report($counted)->codes());
+
+        // A ledger that books the variation (603) already holds it in the result.
+        $booked = $facts->withLedger([], self::m('3000'), new PlausibilityStock(self::m('1000'), self::m('1000'), self::m('3000'), '2026-01', true, true), 1, 1);
+        self::assertSame(self::m('3000')->cents, $booked->resultToDate()?->cents);
+    }
+
+    public function testAStockWithoutClosingInventoryIsSaidRatherThanMeasured(): void
+    {
+        $facts = new PlausibilityFacts(
+            revenue: ['2026-01' => self::m('10000')],
+            purchases: ['2026-01' => self::m('8000')],
+            coveredMonths: ['2026-01'],
+            resultTarget: self::m('3000'),
+            expectedRatios: [['ratio' => 'gross_margin_rate', 'min' => BigDecimal::of('30'), 'max' => BigDecimal::of('45')]],
+            openingStock: self::m('1000'),
+        );
+
+        // Before the ledger: the variation is unknown, the mark-up is not measured on purchases alone, and it is said.
+        $preview = DossierPlausibility::report($facts);
+        self::assertSame(['stock.variation_unknown'], $preview->codes());
+        self::assertStringContainsString('Le taux de marque n', $preview->signals[0]->message);
+        self::assertStringContainsString('une fois le mois assemblé', $preview->signals[0]->message);
+
+        $report = DossierPlausibility::report($facts->withLedger([], self::m('1000'), new PlausibilityStock(self::m('1000'), self::m('1000'), null, '2026-01', false, true), 1, 1));
+        self::assertSame(['stock.variation_unknown'], $report->codes());
+        self::assertSame(PlausibilityLevel::Info, $report->signals[0]->level);
+        self::assertStringContainsString('Le taux de marque et le résultat provisoire ne sont pas comparés au scénario', $report->signals[0]->message);
+        self::assertStringContainsString('`stock_count`', $report->signals[0]->message);
+        self::assertStringContainsString('janvier 2026', $report->signals[0]->message);
+    }
+
     public function testACashBelowTheAuthorisedOverdraftIsPointedAt(): void
     {
         $facts = new PlausibilityFacts(overdrafts: ['512110' => self::m('5000')], cash: ['2026-02' => ['512110' => self::m('-5200'), '512200' => self::m('-9000')], '2026-03' => ['512110' => self::m('-4900')]]);
@@ -140,6 +208,8 @@ final class DossierPlausibilityTest extends TestCase
             supplierDelays: [['days' => 45, 'terms' => 45], ['days' => 50, 'terms' => 45]],
             openingStock: self::m('1800'),
             coveredDays: 59,
+            // An inventory of February finds the stock the opening gave: no variation (step 10.Q).
+            stock: new PlausibilityStock(self::m('1800'), self::m('1800'), self::m('1800'), '2026-02', false, true),
         );
 
         $signals = DossierPlausibility::report($facts)->ofCode('ratio.out_of_range');
@@ -270,6 +340,18 @@ final class DossierPlausibilityTest extends TestCase
         $facts = new PlausibilityFacts(balancing: ['account' => $account, 'debit' => self::m($debit), 'credit' => self::m($credit)], openingTotal: self::m('90000'));
 
         self::assertSame($codes, DossierPlausibility::report($facts)->codes());
+    }
+
+    /** A carry-forward past 5 % may be wanted (a past result left unallocated, recette 10.17): the signal asks, it does not judge. */
+    public function testAShareOfTheBalancingAsksWhetherTheCarryForwardIsWanted(): void
+    {
+        $facts = new PlausibilityFacts(balancing: ['account' => '110000', 'debit' => self::m('0'), 'credit' => self::m('6506.93')], openingTotal: self::m('90000'));
+
+        $signal = DossierPlausibility::report($facts)->ofCode('opening.balancing_share')[0];
+
+        self::assertSame(PlausibilityLevel::Look, $signal->level);
+        self::assertStringContainsString('vérifie que ce report à nouveau est voulu', $signal->message);
+        self::assertStringNotContainsString('n’équilibrent pas', $signal->message);
     }
 
     public function testAnOpeningThatBalancesOnItsOwnSaysNothing(): void

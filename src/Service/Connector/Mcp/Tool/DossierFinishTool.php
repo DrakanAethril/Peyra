@@ -61,12 +61,15 @@ final readonly class DossierFinishTool implements McpTool
     public function call(McpToolCall $call): McpToolResult
     {
         $build = $this->calls->build($call);
-        $this->calls->notBusy($build);
+        $busy = $this->calls->busy($build);
+        if (null !== $busy) {
+            return $busy;
+        }
         $this->quotas->take($call->user, ConnectorQuota::BuildWrite, $call->now);
         try {
             $this->builds->finish($call->user, $build, McpBuildCalls::connection($call), $call->now);
         } catch (DossierBuildRefused $refused) {
-            throw McpBuildCalls::refusedBy($refused);
+            return $this->calls->answerRefused($build, $refused);
         }
 
         return McpToolResult::data([

@@ -185,7 +185,11 @@ final class DossierBuildAssemblyTest extends KernelTestCase
         $signals = array_map(static fn (string $message): string => str_replace(["\u{202F}", "\u{00A0}"], ' ', $message), array_column($this->build($build)->getLastReport()['signals'] ?? [], 'message', 'code'));
         self::assertArrayNotHasKey('scenario.cash_provisional', $signals);
         self::assertStringContainsString('15 038,87 €, pour une cible de 12 000,00 €', $signals['scenario.cash_gap'] ?? '');
-        self::assertStringStartsWith('Résultat provisoire : ', $signals['scenario.result_gap'] ?? '');
+        // `mini` opens with a stock of flour and counts none at the end of February: its result is not compared on
+        // purchases alone, the report says why (step 10.Q).
+        self::assertArrayNotHasKey('scenario.result_gap', $signals);
+        self::assertStringStartsWith('Le résultat provisoire n’est pas comparé au scénario : ', $signals['stock.variation_unknown'] ?? '');
+        self::assertStringContainsString('aucun inventaire (`stock_count`) n’est déclaré en février 2026', $signals['stock.variation_unknown'] ?? '');
     }
 
     /**
