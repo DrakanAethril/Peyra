@@ -34,6 +34,7 @@ final readonly class DossierCreateTool implements McpTool
         private DossierRepository $dossiers,
         private AuthorizationCheckerInterface $authorization,
         private McpLinks $links,
+        private McpBuildCalls $calls,
     ) {
     }
 
@@ -85,7 +86,7 @@ final readonly class DossierCreateTool implements McpTool
             try {
                 $build = $this->builds->continueFrom($call->user, $source, $title, McpBuildCalls::connection($call), $call->now);
             } catch (DossierBuildRefused $refused) {
-                throw McpBuildCalls::refusedBy($refused);
+                return $this->calls->answerRefused(null, $refused);
             }
 
             return McpToolResult::data($this->answer($build, BuildChunkKind::Scenario, 'Le modèle est copié ; envoie le morceau `scenario` de la période ajoutée (avec `dossier_date`).'));
@@ -96,7 +97,7 @@ final readonly class DossierCreateTool implements McpTool
         try {
             $build = $this->builds->create($call->user, $document, McpBuildCalls::connection($call), $call->now);
         } catch (DossierBuildRefused $refused) {
-            throw McpBuildCalls::refusedBy($refused);
+            return $this->calls->answerRefused(null, $refused);
         }
         if (!$build instanceof DossierBuild) {
             throw McpBuildCalls::refused($build);

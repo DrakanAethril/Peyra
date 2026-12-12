@@ -147,9 +147,9 @@ final class DossierFormatCatalog
     private const string COMPANY = <<<'MD'
         La société, sa fiche de bibliothèque, ses exercices, ses comptes ajoutés, ses journaux, ses banques, son
         analytique, ses tiers et ses articles. Le plan comptable de référence est déjà là : `chart` n’ajoute que les
-        comptes propres au dossier. Ce plan ne garde que les comptes de trois chiffres et plus : les comptes de deux
-        chiffres sans subdivision - 31 et 37 (stocks), 53 (caisse) - n’y sont pas ; ajoute-les à `chart` (`310000`,
-        `370000`, `530000`) avant de les nommer. Le 580000 s’ouvre de lui-même au premier virement interne.
+        comptes propres au dossier. Ce plan garde les comptes de trois chiffres et plus, et quatre comptes de deux
+        chiffres sans subdivision : `310000` et `370000` (stocks), `530000` (caisse) et `580000` (virements internes) ;
+        ne les ajoute pas à `chart` (les y nommer ne fait que changer leur intitulé).
 
         - `company` (objet) : la société.
         - `company.denomination` (texte) : la raison sociale.
@@ -299,8 +299,8 @@ final class DossierFormatCatalog
         - `loans[].insurance` (montant, facultatif) : l’assurance mensuelle.
         - `stock` (liste, facultatif) : le stock d’ouverture des articles suivis.
         - `stock[].article` (code) : l’article.
-        - `stock[].account` (compte, facultatif) : le compte de stock, en 31, 32 ou 37 ; `310000` par défaut (31 et
-          37 s’ajoutent à `chart` du morceau `societe`).
+        - `stock[].account` (compte, facultatif) : le compte de stock, en 31, 32 ou 37 ; `310000` par défaut
+          (`310000` et `370000` sont au plan de référence).
         - `stock[].quantity` (quantité) : la quantité.
         - `stock[].unit_cost` (montant) : le coût unitaire.
         - `stock[].impairment_rate` (taux, facultatif) : la dépréciation, en pourcentage de la ligne (quatre décimales
@@ -449,10 +449,15 @@ final class DossierFormatCatalog
         - `events[].label` (texte) : ce qui arrive.
         - `expected_ratios` (liste, facultatif) : les fourchettes que tu attends.
         - `expected_ratios[].ratio` (choix) : `gross_margin_rate`, `payroll_share`, `purchases_share`,
-          `customer_days`, `supplier_days` ou `stock_days`.
+          `customer_days`, `supplier_days` ou `stock_days`. Le taux de marque (`gross_margin_rate`) se mesure sur le
+          coût d’achat des marchandises vendues : achats + stock initial - stock final. Quand le dossier porte un
+          stock, déclare un inventaire (`stock_count`) dans le dernier mois construit : sans lui, Peyra ne connaît pas
+          le stock final et ne compare ni ce taux ni le résultat.
         - `expected_ratios[].min` (quantité) : le bas de la fourchette.
         - `expected_ratios[].max` (quantité) : le haut.
-        - `result_target` (montant signé, facultatif) : le résultat visé de l’exercice.
+        - `result_target` (montant signé, facultatif) : le résultat visé de l’exercice entier. Peyra le ramène aux
+          mois construits (cible × mois construits / mois de l’exercice : 10 000,00 pour 3 mois d’un exercice de 12
+          visant 40 000,00) et le compare au résultat provisoire, corrigé de la variation de stock.
         - `settings` (objet) : les jours de paiement.
         - `settings.vat` (objet, facultatif) : le paiement de la TVA.
         - `settings.vat.bank` (compte) : la banque.
@@ -820,8 +825,9 @@ final class DossierFormatCatalog
           d’elle-même.
         - `process_pieces.pieces[].set_aside` (booléen, facultatif) : écarter la pièce (doublon).
         - `vat` (objet) : préparer la CA3 du mois de la date de la mission et passer sa liquidation ; aucune donnée.
-          Pour la TVA de mars, la mission est datée du 31 mars. La déclaration ne lit que les écritures validées :
-          si le mois en laisse au brouillard, fais précéder `vat` de `validate`.
+          Pour la TVA de mars, la mission est datée du 31 mars. Comme l’écran, le geste est refusé tant qu’une
+          écriture du mois reste au brouillard (celles de `end_state`, de `setup`, des gestes d’avant) : fais
+          précéder `vat` de `validate`, ou place `vat` avant les gestes qui écrivent dans le mois.
         - `dotations` (objet) : passer les dotations de l’exercice ; aucune donnée.
         - `inventory` (objet) : passer les travaux d’inventaire.
         - `inventory.accruals` (liste, facultatif) : les régularisations.
@@ -1352,12 +1358,12 @@ final class DossierFormatCatalog
                      { "key": "requete", "title": "Ventes par client", "instruction": "Écrivez la requête des ventes par client.", "check": "query" } ],
           "setup": [ { "gesture": "payroll_month", "month": "2026-11", "elements": { "S001": {} } } ],
           "answer": [
+            { "gesture": "vat" },
             { "gesture": "inventory",
               "accruals": [ { "nature": "cca", "label": "Assurance 2027", "account": "616000", "amount": "420.00",
                               "from": "2026-07-01", "to": "2027-06-30" } ],
               "stocks": [ { "account": "310000", "final": "612.40" } ] },
             { "gesture": "dotations" },
-            { "gesture": "vat" },
             { "gesture": "corporate_tax" },
             { "gesture": "queries", "queries": { "requete": "SELECT t.nom, SUM(f.total_ht) AS ventes FROM facture f JOIN tiers t ON t.id = f.tiers_id GROUP BY t.nom ORDER BY ventes DESC" } },
             { "gesture": "validate" },

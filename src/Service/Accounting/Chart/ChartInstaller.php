@@ -16,7 +16,8 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Gives a dossier its plan of accounts (lot 1: « un dossier en reçoit une copie qu'il peut
- * étendre »): every account of three digits and more of a reference chart, padded to six digits,
+ * étendre »): every account of three digits and more of a reference chart, and its four two-digit
+ * accounts booked on as they stand (ReferenceChart::DIRECT_TWO_DIGITS), padded to six digits,
  * lettrable and collective by their defaults; the chart's code is kept on the dossier. Only into an
  * empty plan - a plan already there is the dossier's own. Enters the dossier's context for its
  * reading; the caller flushes.

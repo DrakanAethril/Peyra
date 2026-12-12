@@ -78,7 +78,7 @@ final readonly class McpReferences
         $chart = $this->charts->forExerciseStartingOn($start);
         $rows = [];
         foreach ($chart->copiedAccounts() as $account) {
-            if ('' === $filter || str_starts_with($account->number, $filter)) {
+            if ('' === $filter || str_starts_with($account->dossierNumber(), $filter)) {
                 $rows[] = ['account' => $account->dossierNumber(), 'label' => $account->label];
             }
         }
