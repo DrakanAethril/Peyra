@@ -83,6 +83,35 @@ final class BuildValidatorTest extends TestCase
         self::assertTrue($result->isAccepted(), json_encode($result->refusal?->toArray(), \JSON_UNESCAPED_UNICODE) ?: '');
     }
 
+    /**
+     * 310000, 370000, 530000 and 580000 are in the reference copy since step 10.Q: a `chart` that still names them (as
+     * `mini` does) renames them and is not refused, but naming one twice, or naming another reference account, is.
+     */
+    public function testTheFourTwoDigitAccountsOfTheReferenceMayStillBeNamedOnce(): void
+    {
+        $references = new BuildReferences(
+            [['from' => null, 'accounts' => [...self::ACCOUNTS, '310000', '370000', '530000', '580000']]],
+            [2025, 2026],
+            ['3222' => ['N1', 'N2']],
+            ['A1.1', 'A1.2'],
+            ['1000', '3000'],
+            BuildReferencesReader::phoneRoots(__DIR__.'/../../../../../config/build/fiction.yaml'),
+            self::regulatoryAt(...),
+            payrollPlan: self::plan(),
+        );
+        $societe = self::data('societe');
+        $accepted = (new BuildValidator())->validate($societe, $references->withConstruction([], 0));
+        self::assertTrue($accepted->isAccepted(), json_encode($accepted->refusal?->toArray(), \JSON_UNESCAPED_UNICODE) ?: '');
+
+        $chart = $societe['chart'] ?? null;
+        self::assertIsArray($chart);
+        foreach ([['number' => '530000', 'label' => 'Caisse bis'], ['number' => '601000', 'label' => 'Achats']] as $added) {
+            $result = (new BuildValidator())->validate(self::set($societe, ['chart'], [...$chart, $added]), $references->withConstruction([], 0));
+            self::assertSame(BuildRefusalCode::Duplicate, $result->refusal?->code, $added['number']);
+            self::assertSame('chart['.\count($chart).'].number', $result->refusal->path);
+        }
+    }
+
     public function testThePreviewOfTheOpening(): void
     {
         $preview = self::preview('ouverture')->toArray();

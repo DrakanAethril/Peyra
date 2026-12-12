@@ -184,7 +184,12 @@ final readonly class McpBuildViews
                 'cash' => array_map(static fn (Money $amount): string => McpAmount::text($amount), $target['cash']),
             ],
             'provisionalResult' => $money($facts->provisionalResult),
+            'resultToDate' => $money($facts->resultToDate()),
+            'stockUnknown' => null === $facts->provisionalResult ? null : $facts->stockUnknown(),
             'resultTarget' => $money($facts->resultTarget),
+            'resultTargetToDate' => $money($facts->resultTargetToDate()),
+            'resultMonths' => $facts->resultMonths,
+            'exerciseMonths' => $facts->exerciseMonths,
         ];
     }
 

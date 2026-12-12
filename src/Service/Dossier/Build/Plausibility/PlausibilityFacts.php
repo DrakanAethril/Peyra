@@ -6,8 +6,10 @@ namespace App\Service\Dossier\Build\Plausibility;
 
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Validation\BuildPreview;
+use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 
 /**
  * The figures the plausibility report reads, in primitives (conception § 17.4.4): the totals Peyra computed (the
@@ -18,6 +20,11 @@ use Brick\Math\BigDecimal;
  *
  * Cash is the preview's provisional one (the treasury lines of the operations, before what Peyra writes itself on
  * the scenario's days) until `withLedger()` hands the figures read from the ledger once the months are assembled.
+ *
+ * Step 10.Q (the user's decisions of 2026-12-12, recette 10.17): the scenario's `result_target` is the exercise's,
+ * brought back to the months the provisional result covers (`resultTargetToDate()`); the gross margin and the
+ * provisional result take the variation of stock into account (`costOfGoodsSold()`, `resultToDate()`), and are not
+ * measured when the dossier holds a stock whose closing value nothing makes known (`stockUnknown()`).
  *
  * @phpstan-type Target array{revenue: Money, purchases: Money, payroll: ?Money, cash: array<array-key, Money>}
  * @phpstan-type Ratio array{ratio: string, min: BigDecimal, max: BigDecimal}
@@ -47,6 +54,7 @@ final readonly class PlausibilityFacts
      * @param ?list<string>                       $missionProcesses null when no chunk `missions` was accepted
      * @param list<array{path: string, text: string}> $statements the texts a mission shows the student
      * @param list<Name>                          $names
+     * @param list<string>                        $countedMonths the months a `stock_count` of the operations is dated in
      */
     public function __construct(
         public array $revenue = [],
@@ -76,6 +84,10 @@ final readonly class PlausibilityFacts
         public ?array $missionProcesses = null,
         public array $statements = [],
         public array $names = [],
+        public array $countedMonths = [],
+        public ?PlausibilityStock $stock = null,
+        public ?int $resultMonths = null,
+        public ?int $exerciseMonths = null,
     ) {
     }
 
@@ -85,14 +97,100 @@ final readonly class PlausibilityFacts
      *
      * @param array<string, array<array-key, Money>> $cash
      */
-    public function withLedger(array $cash, ?Money $result): self
+    public function withLedger(array $cash, ?Money $result, ?PlausibilityStock $stock = null, ?int $resultMonths = null, ?int $exerciseMonths = null): self
     {
         $with = get_object_vars($this);
         $with['cash'] = $cash;
         $with['cashIsFinal'] = true;
         $with['provisionalResult'] = $result;
+        $with['stock'] = $stock;
+        $with['resultMonths'] = $resultMonths;
+        $with['exerciseMonths'] = $exerciseMonths;
 
         return new self(...$with);
+    }
+
+    /**
+     * The scenario's `result_target` brought back to the months the provisional result covers: target x months built /
+     * months of the exercise (an exercise need not have twelve), rounded half up to the cent; the target itself while
+     * the ledger is not read.
+     */
+    public function resultTargetToDate(): ?Money
+    {
+        if (null === $this->resultTarget || null === $this->resultMonths || null === $this->exerciseMonths || $this->exerciseMonths <= 0 || $this->resultMonths >= $this->exerciseMonths) {
+            return $this->resultTarget;
+        }
+
+        return Money::cents(BigDecimal::of($this->resultTarget->cents)->multipliedBy($this->resultMonths)->dividedBy($this->exerciseMonths, 0, RoundingMode::HalfUp)->toInt());
+    }
+
+    /** True when the dossier holds a stock, so that purchases alone are not the cost of the goods sold. */
+    public function holdsStock(): bool
+    {
+        if (null !== $this->stock) {
+            return $this->stock->held;
+        }
+
+        return true === $this->openingStock?->isPositive() || [] !== array_intersect($this->trackedArticles, $this->movedArticles);
+    }
+
+    /**
+     * Why the variation of stock is unknown, in French, or null when it is known (or there is no stock): before the
+     * ledger is read, and when no inventory of the last month gives the closing stock.
+     */
+    public function stockUnknown(): ?string
+    {
+        if (!$this->holdsStock()) {
+            return null;
+        }
+        $last = [] === $this->coveredMonths ? null : $this->coveredMonths[\count($this->coveredMonths) - 1];
+        if (null === $this->stock || (null !== $last && $last !== $this->stock->closingMonth)) {
+            return 'le dossier porte un stock, dont la variation ne se lit qu’une fois le mois assemblé';
+        }
+        if (null === $this->stock->closing) {
+            return \sprintf('le dossier porte un stock, et aucun inventaire (`stock_count`) n’est déclaré en %s pour en donner le stock final : ajoute-en un à la fin du mois pour que Peyra tienne compte de la variation de stock', FrenchFormat::period(new \DateTimeImmutable($this->stock->closingMonth.'-01')));
+        }
+
+        return null;
+    }
+
+    /**
+     * The cost of the goods sold over the months the operations cover: the purchases, plus the stock before them, less
+     * the stock at their end; the purchases alone without stock; null when the stock makes it unknowable (stockUnknown()).
+     */
+    public function costOfGoodsSold(Money $purchases): ?Money
+    {
+        if (!$this->holdsStock()) {
+            return $purchases;
+        }
+        $last = [] === $this->coveredMonths ? null : $this->coveredMonths[\count($this->coveredMonths) - 1];
+        if (null === $this->stock || null === $this->stock->closing || $last !== $this->stock->closingMonth) {
+            return null;
+        }
+
+        return $purchases->plus($this->stock->windowOpening)->minus($this->stock->closing);
+    }
+
+    /**
+     * The provisional result corrected by the variation of stock (closing - opening of the exercise), unless the ledger
+     * already books it; null when the stock makes it unknowable, or before the ledger is read.
+     */
+    public function resultToDate(): ?Money
+    {
+        if (null === $this->provisionalResult || !$this->holdsStock()) {
+            return $this->provisionalResult;
+        }
+        if (null === $this->stock) {
+            return null;
+        }
+        if ($this->stock->booked) {
+            return $this->provisionalResult;
+        }
+        if (null === $this->stock->closing) {
+            return null;
+        }
+
+        return $this->provisionalResult->plus($this->stock->closing)->minus($this->stock->exerciseOpening);
     }
 
     /**

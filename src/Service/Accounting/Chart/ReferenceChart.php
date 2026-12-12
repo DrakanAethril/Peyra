@@ -8,10 +8,18 @@ namespace App\Service\Accounting\Chart;
  * A reference chart of accounts (« PCG 2026 »), read from `fixtures/pcg/` by ReferenceCharts: the
  * ANC's list, its source, and the exercises it applies to. A dossier's plan is a copy of the
  * accounts of three digits and more (padded to six), which the dossier then extends; the
- * one- and two-digit levels stay headings (« 60 · Achats »).
+ * one- and two-digit levels stay headings (« 60 · Achats »), except the four two-digit accounts
+ * a dossier books on as they stand (DIRECT_TWO_DIGITS, step 10.Q).
  */
 final readonly class ReferenceChart
 {
+    /**
+     * The two-digit accounts every dossier receives as accounts (310000, 370000, 530000, 580000; the user's decision of
+     * 2026-12-12, recette 10.17): the PCG 2025 and 2026 subdivide neither the stocks of raw materials and of goods, the
+     * till nor the internal transfers, so a dossier books on them as they stand.
+     */
+    public const array DIRECT_TWO_DIGITS = ['31', '37', '53', '58'];
+
     /** @var array<string, ReferenceAccount> by number */
     private array $byNumber;
 
@@ -36,6 +44,18 @@ final readonly class ReferenceChart
             $byNumber[$account->number] = $account;
         }
         $this->byNumber = $byNumber;
+    }
+
+    /** Whether a dossier's number is one of DIRECT_TWO_DIGITS as a dossier receives it (« 530000 »). */
+    public static function isDirectTwoDigit(string $dossierNumber): bool
+    {
+        foreach (self::DIRECT_TWO_DIGITS as $number) {
+            if (str_pad($number, AccountNumber::COPIED_LENGTH, '0') === $dossierNumber) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function find(string $number): ?ReferenceAccount
@@ -78,10 +98,10 @@ final readonly class ReferenceChart
         return $this->classLabels;
     }
 
-    /** @return list<ReferenceAccount> what a dossier receives: the accounts of three digits and more */
+    /** @return list<ReferenceAccount> what a dossier receives: the accounts of three digits and more, and DIRECT_TWO_DIGITS */
     public function copiedAccounts(): array
     {
-        return array_values(array_filter($this->accounts, static fn (ReferenceAccount $account): bool => \strlen($account->number) >= 3));
+        return array_values(array_filter($this->accounts, static fn (ReferenceAccount $account): bool => \strlen($account->number) >= 3 || \in_array($account->number, self::DIRECT_TWO_DIGITS, true)));
     }
 
     /** Whether it may apply to an exercise starting that day (ReferenceCharts takes the latest that does). */

@@ -10,12 +10,14 @@ use App\Entity\Dossier\DossierBuildChunk;
 use App\Enum\Accounting\JournalType;
 use App\Repository\Accounting\JournalRepository;
 use App\Repository\Dossier\DossierBuildChunkRepository;
+use App\Repository\Dossier\ExerciseRepository;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\LedgerReader;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Plausibility\DossierPlausibility;
 use App\Service\Dossier\Build\Plausibility\PlausibilityFacts;
 use App\Service\Dossier\Build\Plausibility\PlausibilityReport;
+use App\Service\Dossier\Build\Plausibility\PlausibilityStock;
 use App\Service\Dossier\Build\Validation\BuildBase;
 use App\Service\Dossier\Build\Validation\BuildPreview;
 use App\Service\Dossier\Build\Validation\BuildReferences;
@@ -23,6 +25,8 @@ use App\Service\Dossier\Build\Validation\BuildReferencesReader;
 use App\Service\Dossier\Build\Validation\BuildValidation;
 use App\Service\Dossier\Build\Validation\BuildValidator;
 use App\Service\Dossier\DossierContext;
+use App\Service\Inventory\Stock\StockLine;
+use App\Service\Inventory\Stock\StockReader;
 use App\Service\Shared\Money;
 
 /**
@@ -31,7 +35,8 @@ use App\Service\Shared\Money;
  * (DossierPlausibility, step 10.5), and the snapshot the next chunk is validated against. A chunk that no longer passes
  * (a reference changed since) is a fault of Peyra, never silently dropped. Once months are assembled, the report reads
  * the template's ledger for them (step 10.8b): each bank's and till's balance at each assembled month's end, and the
- * provisional result to the last one.
+ * provisional result to the last one - with, since step 10.Q, the months it covers out of the exercise's and the stock
+ * it is corrected by (PlausibilityStock).
  */
 final readonly class DossierBuildHistory
 {
@@ -42,6 +47,8 @@ final readonly class DossierBuildHistory
         private DossierContext $context,
         private LedgerReader $ledger,
         private JournalRepository $journals,
+        private ExerciseRepository $exercises,
+        private StockReader $stock,
     ) {
     }
 
@@ -153,16 +160,68 @@ final readonly class DossierBuildHistory
                 $cash[$month][$number] = $this->ledger->accountBalance($account, $start, $last, EntryScope::WithDrafts)->balance();
             }
         }
-        $result = null;
-        if (null !== $last) {
-            $result = Money::zero();
-            foreach ($this->ledger->trialBalance($template, $this->ledger->exerciseStart($template, $last), $last, EntryScope::WithDrafts) as $row) {
-                if (\in_array($row->account->getNumber()[0], ['6', '7'], true)) {
-                    $result = $result->minus($row->totals->balance());
-                }
+        if (null === $last) {
+            return $facts->withLedger($cash, null);
+        }
+        $exercise = $this->exercises->findAt($template, $last);
+        $start = $exercise?->getStartsOn() ?? $this->ledger->exerciseStart($template, $last);
+        $result = Money::zero();
+        $booked = false;
+        $closingInLedger = Money::zero();
+        foreach ($this->ledger->trialBalance($template, $start, $last, EntryScope::WithDrafts) as $row) {
+            $number = $row->account->getNumber();
+            if (\in_array($number[0], ['6', '7'], true)) {
+                $result = $result->minus($row->totals->balance());
+            }
+            $booked = $booked || (str_starts_with($number, '603') && !$row->totals->balance()->isZero());
+            if (self::isStock($number)) {
+                $closingInLedger = $closingInLedger->plus($row->totals->balance());
             }
         }
+        if (null === $exercise || null === $start) {
+            return $facts->withLedger($cash, $result);
+        }
 
-        return $facts->withLedger($cash, $result);
+        return $facts->withLedger($cash, $result, $this->stockOf($template, $facts, $start, $last, $booked ? $closingInLedger : null), self::monthsBetween($start, $last), self::monthsBetween($start, $exercise->getEndsOn()));
+    }
+
+    /**
+     * The stock the report corrects its figures with (step 10.Q): the à-nouveaux of the stock accounts, the Stocks
+     * module's value before the months covered and at the last day - the latter kept only when an inventory of that
+     * month (`stock_count`) counted it, or when the ledger books the variation (`$booked`, its stock accounts then).
+     */
+    private function stockOf(Dossier $template, PlausibilityFacts $facts, \DateTimeImmutable $start, \DateTimeImmutable $last, ?Money $booked): PlausibilityStock
+    {
+        $opening = Money::zero();
+        foreach ($this->ledger->trialBalance($template, $start, $start, EntryScope::WithDrafts) as $row) {
+            if (self::isStock($row->account->getNumber())) {
+                $opening = $opening->plus($row->totals->balance());
+            }
+        }
+        $first = [] === $facts->coveredMonths ? null : new \DateTimeImmutable($facts->coveredMonths[0].'-01');
+        // The opening's stock enters on the exercise's first day: a window that starts with the exercise starts with it.
+        $window = null === $first || $first <= $start ? $opening : $this->stockValue($template, $first->modify('-1 day'));
+        $atLast = $this->stockValue($template, $last);
+        $month = $last->format('Y-m');
+        $closing = $booked ?? (\in_array($month, $facts->countedMonths, true) ? $atLast : null);
+
+        return new PlausibilityStock($opening, $window, $closing, $month, null !== $booked, $opening->isPositive() || $window->isPositive() || $atLast->isPositive());
+    }
+
+    private function stockValue(Dossier $template, \DateTimeImmutable $at): Money
+    {
+        return Money::sum(array_map(static fn (StockLine $line): Money => $line->position->value, $this->stock->state($template, $at)));
+    }
+
+    /** A stock account: class 3, its impairments (39) apart. */
+    private static function isStock(string $number): bool
+    {
+        return '3' === $number[0] && !str_starts_with($number, '39');
+    }
+
+    /** The calendar months from one day's to another's, both counted (« 2026-01-01 » to « 2026-03-31 »: 3). */
+    private static function monthsBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): int
+    {
+        return ((int) $to->format('Y') - (int) $from->format('Y')) * 12 + (int) $to->format('n') - (int) $from->format('n') + 1;
     }
 }

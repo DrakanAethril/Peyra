@@ -83,6 +83,12 @@ final class ReferenceChartsTest extends TestCase
         $numbers = array_map(static fn (ReferenceAccount $a): string => $a->dossierNumber(), $copied);
         self::assertContains('601000', $numbers);
         self::assertContains('445660', $numbers);
+        // Four two-digit accounts a dossier posts to directly come too (step 10.Q), none of the others.
+        foreach (['310000', '370000', '530000', '580000'] as $direct) {
+            self::assertContains($direct, $numbers);
+        }
+        self::assertNotContains('600000', $numbers);
+        self::assertNotContains('320000', $numbers);
         self::assertCount(\count($numbers), array_unique($numbers), 'Deux comptes ne tombent jamais sur le même numéro.');
         foreach ($numbers as $number) {
             self::assertSame(6, \strlen($number));

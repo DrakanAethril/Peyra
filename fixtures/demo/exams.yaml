@@ -31,7 +31,7 @@ exams:
       statement: |-
         Menuiserie Vasseur SARL, le 31/03/2026. Épreuve blanche de type E42, deux heures, sans aide de l’outil : aucune écriture ne vous est proposée et aucune tâche ne se coche seule. Vous présenterez votre travail à l’oral, sur votre dossier.
         1. Rapprochez le relevé de mars du Crédit Coopératif (Trésorerie › Rapprochement) : passez les écritures que la banque a enregistrées et la comptabilité pas encore, et expliquez ce qui reste en suspens.
-        2. Préparez la CA3 de mars (Fiscalité › TVA) et passez l’écriture de liquidation : le mois se solde par un crédit de TVA, dites pourquoi.
+        2. Validez les écritures de mars restées au brouillard, puis préparez la CA3 de mars (Fiscalité › TVA) et passez l’écriture de liquidation : le mois se solde par un crédit de TVA, dites pourquoi.
         3. Contrôlez le bulletin de mars de Mehdi Benali, qui a fait huit heures supplémentaires : base, majoration, cotisations.
         4. Dans le Requêteur SQL, listez les factures fournisseurs non lettrées dont l’échéance est passée au 31/03/2026 (fournisseur, pièce, échéance, montant, retard en jours, du plus grand retard au plus petit) ; enregistrez la requête en la joignant à sa tâche et exportez son résultat.
       level: warnings
@@ -40,13 +40,13 @@ exams:
       activities: [A1.5, A1.6, A3.2, A4.3, A7.1, A7.2]
       tasks:
         - { key: rapprochement, title: "Rapprochement de mars", instruction: "Relevé n° 3 du Crédit Coopératif : écritures manquantes, état de rapprochement.", check: declared }
-        - { key: tva, title: "CA3 de mars", instruction: "Déclaration de mars et écriture de liquidation (crédit de TVA).", check: declared }
+        - { key: tva, title: "CA3 de mars", instruction: "Brouillard de mars validé, déclaration de mars et écriture de liquidation (crédit de TVA).", check: declared }
         - { key: bulletin, title: "Bulletin de Mehdi Benali", instruction: "Contrôle du bulletin de mars : heures supplémentaires, cotisations, net.", check: declared }
         - { key: fournisseurs, title: "Factures fournisseurs échues", instruction: "La requête des factures fournisseurs non lettrées échues au 31/03/2026, jointe à sa tâche et exportée.", check: query }
       answer:
         bank:
           - { label: "COMMISSION D INTERVENTION", account: '627800', text: "Commission d’intervention du 23/03" }
-        gestures: [vat]
+        gestures: [validate, vat]
         queries:
           fournisseurs: |-
             SELECT t.nom AS fournisseur, e.piece, l.echeance, l.credit AS montant,

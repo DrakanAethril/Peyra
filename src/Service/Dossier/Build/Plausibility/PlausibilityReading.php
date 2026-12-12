@@ -74,6 +74,8 @@ final class PlausibilityReading
     /** @var list<Name> */
     private array $names = [];
     private ?\DateTimeImmutable $dossierDate = null;
+    /** @var list<string> */
+    private array $counted = [];
 
     /** @var array<string, array{customer: bool, terms: PaymentTerms}> */
     private array $thirdParties = [];
@@ -225,6 +227,9 @@ final class PlausibilityReading
                     $this->add($this->revenue, $month, $piece['excludingTax'] ?? Money::zero());
                     break;
                 case BuildOperationKind::StockCount:
+                    if (!\in_array($month, $this->counted, true)) {
+                        $this->counted[] = $month;
+                    }
                     foreach ($facts->records('counts') as $count) {
                         $this->moved[$count->text('article')] = true;
                     }
@@ -346,6 +351,7 @@ final class PlausibilityReading
             missionProcesses: $this->missionProcesses,
             statements: $this->statements,
             names: $this->names,
+            countedMonths: $this->counted,
         );
     }
 

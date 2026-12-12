@@ -23,7 +23,7 @@ final class DossierPlausibility
 {
     /** A month's revenue, purchases, payroll or cash further than this share of its target is pointed at. */
     public const int MONTH_GAP_PERCENT = 10;
-    /** The provisional result of the exercise further than this share of the scenario's `result_target`. */
+    /** The provisional result further than this share of the scenario's `result_target` brought back to the months built. */
     public const int RESULT_GAP_PERCENT = 15;
     /** An average settlement delay beyond this multiple (in tenths: 15 = one and a half times) of the terms. */
     public const int DELAY_TENTHS = 15;
@@ -83,9 +83,29 @@ final class DossierPlausibility
                 }
             }
         }
-        if (null !== $facts->resultTarget && null !== $facts->provisionalResult) {
-            $this->gap('scenario.result_gap', null, 'Résultat provisoire', $facts->provisionalResult, $facts->resultTarget, self::RESULT_GAP_PERCENT);
+        $result = $facts->resultToDate();
+        $target = $facts->resultTargetToDate();
+        if (null !== $facts->resultTarget && null !== $result && null !== $target) {
+            $this->resultGap($result, $facts->resultTarget, $target);
         }
+    }
+
+    /**
+     * The provisional result against the scenario's target brought back to the months it covers (step 10.Q): « 40 000 €
+     * sur l'exercice, soit 10 000 € pour 3 mois construits ».
+     */
+    private function resultGap(Money $result, Money $exerciseTarget, Money $target): void
+    {
+        $facts = $this->facts;
+        if ($result->minus($target)->abs()->cents * 100 <= self::RESULT_GAP_PERCENT * $target->abs()->cents) {
+            return;
+        }
+        $what = 'Résultat provisoire'.($facts->holdsStock() ? ', corrigé de la variation de stock' : '');
+        $months = $facts->resultMonths;
+        $aimed = null === $months || null === $facts->exerciseMonths || $months >= $facts->exerciseMonths
+            ? \sprintf('pour une cible de %s', FrenchFormat::amountInEuros($target))
+            : \sprintf('pour une cible ramenée aux mois construits : %s sur l’exercice de %d mois, soit %s pour %d mois construit%s', FrenchFormat::amountInEuros($exerciseTarget), $facts->exerciseMonths, FrenchFormat::amountInEuros($target), $months, $months > 1 ? 's' : '');
+        $this->signal('scenario.result_gap', PlausibilityLevel::Look, \sprintf('%s : %s, %s (écart de plus de %d %%).', $what, FrenchFormat::amountInEuros($result), $aimed, self::RESULT_GAP_PERCENT));
     }
 
     /** Points at an actual figure further than `$percent` % of its target (a zero target tolerates only zero). */
@@ -131,7 +151,11 @@ final class DossierPlausibility
         if ($revenue->isPositive()) {
             $measured['purchases_share'] = self::share($purchases, $revenue);
             $measured['payroll_share'] = self::share($payroll, $revenue);
-            $measured['gross_margin_rate'] = self::share($revenue->minus($purchases), $revenue);
+            // Corrected by the variation of stock (step 10.Q); not measured when the stock makes it unknowable.
+            $cost = $facts->costOfGoodsSold($purchases);
+            if (null !== $cost) {
+                $measured['gross_margin_rate'] = self::share($revenue->minus($cost), $revenue);
+            }
         }
         if ([] !== $facts->customerDelays) {
             $measured['customer_days'] = self::mean($facts->customerDelays, 'days');
@@ -141,6 +165,17 @@ final class DossierPlausibility
         }
         if (null !== $facts->openingStock && $purchases->isPositive() && $facts->coveredDays > 0) {
             $measured['stock_days'] = $facts->openingStock->toDecimal()->multipliedBy($facts->coveredDays)->dividedBy($purchases->toDecimal(), 1, RoundingMode::HalfUp);
+        }
+        $unknown = $facts->stockUnknown();
+        $hidden = [];
+        if (null !== $unknown && $revenue->isPositive() && \in_array('gross_margin_rate', array_column($facts->expectedRatios, 'ratio'), true)) {
+            $hidden[] = 'le taux de marque';
+        }
+        if (null !== $unknown && null !== $facts->resultTarget && null !== $facts->provisionalResult) {
+            $hidden[] = 'le résultat provisoire';
+        }
+        if (null !== $unknown && [] !== $hidden) {
+            $this->signal('stock.variation_unknown', PlausibilityLevel::Info, \sprintf('%s %s au scénario : %s.', ucfirst(implode(' et ', $hidden)), \count($hidden) > 1 ? 'ne sont pas comparés' : 'n’est pas comparé', $unknown));
         }
         foreach ($facts->expectedRatios as $range) {
             $value = $measured[$range['ratio']] ?? null;
@@ -226,7 +261,8 @@ final class DossierPlausibility
         $side = $balancing['debit']->isPositive() ? 'au débit' : 'au crédit';
         $total = $facts->openingTotal;
         if (null !== $total && $carried->cents * 100 > self::BALANCING_PERCENT * $total->cents) {
-            $this->signal('opening.balancing_share', PlausibilityLevel::Look, \sprintf('Peyra porte %s %s de %s, plus de %d %% du total de la balance d’ouverture (%s) : les comptes donnés n’équilibrent pas le bilan.', $side, $account, FrenchFormat::amountInEuros($carried), self::BALANCING_PERCENT, FrenchFormat::amountInEuros($total)), null, 'opening.balancing_account');
+            // A result of the past exercise left unallocated is a legitimate carry-forward (recette 10.17): a signal, worded as a question.
+            $this->signal('opening.balancing_share', PlausibilityLevel::Look, \sprintf('Peyra porte %s %s de %s, plus de %d %% du total de la balance d’ouverture (%s) : vérifie que ce report à nouveau est voulu (un résultat antérieur non affecté, par exemple) et non un compte oublié dans la balance.', $side, $account, FrenchFormat::amountInEuros($carried), self::BALANCING_PERCENT, FrenchFormat::amountInEuros($total)), null, 'opening.balancing_account');
         }
         $contrary = ('110000' === $account && $balancing['debit']->isPositive())
             || ('119000' === $account && $balancing['credit']->isPositive())

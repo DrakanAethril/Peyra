@@ -338,6 +338,12 @@ final readonly class AnswerGestures
     {
         $period = $this->vatReturns->period($dossier, $dossier->getDossierDate()->modify('first day of this month')) ?? throw new \LogicException('The month is a period of VAT.');
         $bench = $this->vatReturns->workbench($dossier, $period);
+        // As the screen refuses to prepare a return over entries still in the brouillard (step 10.Q, the user's decision
+        // of 2026-12-12): the return would leave them out without a word.
+        $drafts = \count($bench->reading->drafts);
+        if ($drafts > 0) {
+            $this->fail($origin, 'vat', [VatReturns::draftsSentence($drafts, $period), 'Dans le corrigé, joue le geste `validate` avant `vat`.']);
+        }
         $this->fail($origin, 'vat', $this->vatReturns->record($dossier, $bench, $bench->computation->values, true, false, $actor));
         $bench = $this->vatReturns->workbench($dossier, $period);
         $proposal = $this->vatSettlements->liquidation($dossier, $bench);

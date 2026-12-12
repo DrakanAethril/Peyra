@@ -16,8 +16,8 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 /**
  * What the construction's writing tools share, and nothing more: the construction asked for, read through
  * DossierBuildVoter (another's is « introuvable »); the document as the text DossierBuilds measures (1 Mo); the « occupé »
- * answer (conception § 17.7.4), asked before a quota is taken so that it counts for nothing; and the refusals of
- * DossierBuilds turned into the objects the model reads (§ 17.4.3).
+ * answer (conception § 17.7.4), a plain result asked before a quota is taken so that it counts for nothing; and the
+ * refusals of DossierBuilds turned into the objects the model reads (§ 17.4.3).
  */
 final readonly class McpBuildCalls
 {
@@ -58,16 +58,18 @@ final readonly class McpBuildCalls
         throw new McpToolException('L’argument « document » est obligatoire : le morceau, un objet JSON au format de `format_guide`.');
     }
 
-    /** @throws McpToolException `{busy: true, retryAfterSeconds}` while a chunk of the construction installs */
-    public function notBusy(DossierBuild $build): void
+    /**
+     * The « occupé » answer while a chunk of the construction installs, null otherwise: a plain result, never `isError`
+     * (step 10.Q - a waiting state, not a failure), asked before any quota is taken so that it counts for nothing.
+     */
+    public function busy(DossierBuild $build): ?McpToolResult
     {
         $installing = $this->chunks->findInstalling($build);
         if (null === $installing) {
-            return;
+            return null;
         }
-        $message = \sprintf('Occupé : le morceau n° %d (%s) est en cours d’installation. Réessaie dans %d secondes ; rien n’a été écrit ni compté.', $installing->getRank(), $installing->getKind()->label(), DossierBuilds::BUSY_SECONDS);
 
-        throw McpToolException::withData($message, ['busy' => true, 'installing' => $installing->getRank(), 'retryAfterSeconds' => DossierBuilds::BUSY_SECONDS, 'message' => $message, 'written' => 'rien']);
+        return self::busyAnswer(\sprintf('Occupé : le morceau n° %d (%s) est en cours d’installation. Réessaie dans %d secondes ; rien n’a été écrit ni compté.', $installing->getRank(), $installing->getKind()->label(), DossierBuilds::BUSY_SECONDS), $installing->getRank(), DossierBuilds::BUSY_SECONDS);
     }
 
     public static function refused(BuildRefusal $refusal): McpToolException
@@ -75,14 +77,24 @@ final readonly class McpBuildCalls
         return McpToolException::withData($refusal->message, $refusal->toArray());
     }
 
-    /** A gesture DossierBuilds refused before writing: busy (with its seconds), or the reason in French. */
-    public static function refusedBy(DossierBuildRefused $refused): McpToolException
+    /**
+     * A gesture DossierBuilds refused before writing: busy, answered as a plain result with its seconds (a chunk began
+     * to install between the question and the gesture), or the reason in French, thrown as a refusal.
+     *
+     * @throws McpToolException when it is not « occupé »
+     */
+    public function answerRefused(?DossierBuild $build, DossierBuildRefused $refused): McpToolResult
     {
         if (null !== $refused->retryAfterSeconds) {
-            return McpToolException::withData($refused->getMessage(), ['busy' => true, 'retryAfterSeconds' => $refused->retryAfterSeconds, 'message' => $refused->getMessage(), 'written' => 'rien']);
+            return self::busyAnswer($refused->getMessage(), null === $build ? null : $this->chunks->findInstalling($build)?->getRank(), $refused->retryAfterSeconds);
         }
 
-        return McpToolException::withData($refused->getMessage(), ['refused' => ['code' => 'construction', 'message' => $refused->getMessage()], 'written' => 'rien']);
+        throw McpToolException::withData($refused->getMessage(), ['refused' => ['code' => 'construction', 'message' => $refused->getMessage()], 'written' => 'rien']);
+    }
+
+    private static function busyAnswer(string $message, ?int $installing, int $seconds): McpToolResult
+    {
+        return McpToolResult::data(['busy' => true, 'installing' => $installing, 'retryAfterSeconds' => $seconds, 'message' => $message, 'written' => 'rien']);
     }
 
     /** The connection the call came through, written in the trail (« via Claude, connexion n° 12 »). */

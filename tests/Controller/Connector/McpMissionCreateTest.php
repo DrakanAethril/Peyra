@@ -102,6 +102,14 @@ final class McpMissionCreateTest extends WebTestCase
         self::assertSame('failed', $failed->string('answerKey.state'));
         self::assertStringContainsString('datez la mission du dernier jour de ce mois', $failed->string('answerKey.errors.0'));
 
+        // A `vat` over a month whose entries are still in the brouillard (`mini` leaves them from 20/02): refused, the
+        // return would leave them out (step 10.Q) - the answer plays `validate` first.
+        $drafts = ['key' => 'tva-fev', 'title' => 'La TVA de février', 'date' => '2026-02-28'] + $vat;
+        $failed = $this->tool('mission_get', ['missionId' => $this->tool('mission_create', ['templateId' => $templateId, 'document' => $drafts])->int('missionId')]);
+        self::assertSame('failed', $failed->string('answerKey.state'));
+        self::assertStringContainsString('brouillard', $failed->string('answerKey.errors.0'));
+        self::assertStringContainsString('joue le geste `validate` avant `vat`', $failed->string('answerKey.errors.0'));
+
         // `accounts` read as the invoice's lines (recette 10.17: the VAT line put on a charge account): refused, said.
         $lines = $this->mars();
         $lines['key'] = 'mars2';

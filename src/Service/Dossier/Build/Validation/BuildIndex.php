@@ -7,6 +7,7 @@ namespace App\Service\Dossier\Build\Validation;
 use App\Enum\Dossier\BuildChunkKind;
 use App\Enum\Dossier\BuildOperationKind;
 use App\Enum\Dossier\BuildRefusalCode;
+use App\Service\Accounting\Chart\ReferenceChart;
 use App\Service\Accounting\Subscription\SubscriptionSchedule;
 use App\Service\Dossier\Build\Format\BuildDocument;
 use App\Service\Dossier\Build\Format\BuildFault;
@@ -197,7 +198,10 @@ final class BuildIndex
         $this->accounts = null === $this->openStart ? [] : $references->accountsFor($this->openStart);
         foreach ($record->records('chart') as $i => $account) {
             $number = $account->text('number');
-            if (isset($this->accounts[$number])) {
+            // 310000, 370000, 530000 and 580000 came to the reference copy at step 10.Q: a `chart` written before still
+            // names them, and is read as renaming them (the installation changes an account already there).
+            $renamed = !isset($this->added[$number]) && ReferenceChart::isDirectTwoDigit($number);
+            if (isset($this->accounts[$number]) && !$renamed) {
                 throw self::duplicate('chart['.$i.'].number', \sprintf('Le compte %s est déjà dans le plan de référence ou dans `chart`.', $number), 'N’ajoute à `chart` que les comptes que le plan de référence n’a pas (reference_get, `chart`).');
             }
             $this->accounts[$number] = true;

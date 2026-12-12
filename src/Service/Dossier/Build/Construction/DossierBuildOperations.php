@@ -90,8 +90,8 @@ use Doctrine\ORM\EntityManagerInterface;
  *   till's journal, allocated to the invoices it names - their lettering comes with the assembly, once validated.
  * - `bank`: the entry a statement line asks for (BankLineEntry), unless `booked` is false - the statement of step 10.8
  *   then carries it alone.
- * - `transfer`: two entries through 580000, one in each journal - the account opened in the plan (AccountSheet) when the
- *   reference chart, which stops at 58, did not give it.
+ * - `transfer`: two entries through 580000, one in each journal - in the reference copy since step 10.Q, still opened
+ *   in the plan (AccountSheet) for a template made before it.
  * - `entry`: the Ledger, as typed.
  *
  * Step 10.7b, the other natures; where an amount depends on what the chunks before left, it is the validator's

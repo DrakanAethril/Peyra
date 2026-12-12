@@ -212,7 +212,19 @@ final class DevDossiersCommandTest extends KernelTestCase
         $answerKeys = $container->get(MissionAnswerKeyRepository::class);
         $key42 = $answerKeys->findOneByMission($e42->getMission());
         self::assertTrue($key42?->isRecorded());
-        self::assertCount(2, $key42->getEntries(), 'The bank’s commission and the liquidation of March’s VAT.');
+        // Step 10.Q: `vat` waits for March's brouillard, so the answer validates its ten entries first (12 = 1 + 10 + 1).
+        self::assertCount(12, $key42->getEntries(), 'The bank’s commission, the ten entries of March validated, the liquidation of March’s VAT.');
+        // The return then counts March's whole VAT: a credit of 9 864 € (9 864,38 in the books, the CA3 in whole euros),
+        // where `[vat]` alone counted the validated entries only (10 888,78) before 10.Q.
+        $credit = [];
+        foreach ($key42->getEntries() as $entry) {
+            foreach ($entry['lines'] as $line) {
+                if ('445670' === $line['account']) {
+                    $credit[] = $line['debit'];
+                }
+            }
+        }
+        self::assertSame([986400], $credit);
         self::assertCount(1, $key42->getQueries());
         self::assertSame([0, 1], [\count($answerKeys->findOneByMission($e5->getMission())?->getEntries() ?? []), \count($answerKeys->findOneByMission($e5->getMission())?->getQueries() ?? [])]);
 

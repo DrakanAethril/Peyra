@@ -163,7 +163,7 @@ final class McpWritingToolsTest extends WebTestCase
         }
     }
 
-    /** A chunk sent while the previous one installs is « occupé », with its seconds, and counts in no quota. */
+    /** A chunk sent while the previous one installs is « occupé », with its seconds, a plain result (10.Q), counted in no quota. */
     public function testABusyConstructionAnswersOccupiedAndCountsForNothing(): void
     {
         $buildId = $this->tool('dossier_create', ['document' => $this->json('societe')])->int('buildId');
@@ -176,9 +176,12 @@ final class McpWritingToolsTest extends WebTestCase
 
         foreach (['dossier_add' => ['document' => $this->json('scenario')], 'dossier_finish' => [], 'dossier_rewind' => ['beforeChunk' => 2]] as $tool => $arguments) {
             $busy = $this->call($tool, ['buildId' => $buildId, ...$arguments]);
-            self::assertTrue($busy->bool('isError'), $tool);
+            self::assertFalse($busy->bool('isError'), $tool.' : « occupé » est une attente, pas un échec (10.Q).');
             self::assertTrue($busy->bool('structuredContent.busy'), $tool);
             self::assertSame(DossierBuilds::BUSY_SECONDS, $busy->int('structuredContent.retryAfterSeconds'));
+            self::assertSame($chunk->getRank(), $busy->int('structuredContent.installing'), $tool);
+            self::assertSame('rien', $busy->string('structuredContent.written'), $tool);
+            self::assertStringStartsWith('Occupé', $busy->string('structuredContent.message'), $tool);
         }
         self::assertSame($before, $this->tool('whoami')->int('quotas.dossier_build_write.remaining'));
         self::assertSame(0, $this->tool('dossier_get', ['buildId' => $buildId, 'view' => 'refusals'])->int('total'));

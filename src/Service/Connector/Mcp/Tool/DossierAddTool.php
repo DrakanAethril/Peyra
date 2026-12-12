@@ -19,8 +19,8 @@ use App\Service\Dossier\Build\Construction\DossierBuilds;
 /**
  * `dossier_add` (conception § 17.7.4): the next chunk of a construction, through DossierBuilds::add() - validated against
  * the history, kept, installed in the background. Its refusal is noted on the construction (the view `refusals`). One
- * chunk installs at a time: the next one is answered « occupé » before any quota is taken (§ 17.7.7). With `dryRun`, it
- * is `dossier_validate` on that construction.
+ * chunk installs at a time: the next one is answered « occupé » - a plain result, not `isError` - before any quota is
+ * taken (§ 17.7.7). With `dryRun`, it is `dossier_validate` on that construction.
  */
 final readonly class DossierAddTool implements McpTool
 {
@@ -43,7 +43,7 @@ final readonly class DossierAddTool implements McpTool
 
     public function description(): string
     {
-        return 'Envoie le morceau suivant d’une construction (`ouverture`, `scenario`, chaque mois `operations` et `paie`, enfin `missions`). Peyra le vérifie contre les morceaux installés, le garde et l’installe en arrière-plan : rend `{chunk: {rank, kind, period}, state: "installing", retryAfterSeconds}`. Un refus nomme le premier défaut (chemin, code, message, correction) ; rien n’est écrit : corrige et renvoie le morceau entier. Pendant qu’un morceau s’installe, le suivant est répondu `{busy: true, retryAfterSeconds}` sans être compté. Avec `dryRun: true`, rien n’est écrit : c’est `dossier_validate`. Compté dans le quota des écritures (des validations en `dryRun`).';
+        return 'Envoie le morceau suivant d’une construction (`ouverture`, `scenario`, chaque mois `operations` et `paie`, enfin `missions`). Peyra le vérifie contre les morceaux installés, le garde et l’installe en arrière-plan : rend `{chunk: {rank, kind, period}, state: "installing", retryAfterSeconds}`. Un refus nomme le premier défaut (chemin, code, message, correction) ; rien n’est écrit : corrige et renvoie le morceau entier. Pendant qu’un morceau s’installe, le suivant est répondu `{busy: true, retryAfterSeconds}` : ce n’est pas un échec, rien n’est écrit ni compté ; renvoie-le après ce délai. Avec `dryRun: true`, rien n’est écrit : c’est `dossier_validate`. Compté dans le quota des écritures (des validations en `dryRun`).';
     }
 
     public function inputSchema(): array
@@ -80,12 +80,15 @@ final readonly class DossierAddTool implements McpTool
 
         $build = $this->calls->build($call);
         $document = McpBuildCalls::document($call);
-        $this->calls->notBusy($build);
+        $busy = $this->calls->busy($build);
+        if (null !== $busy) {
+            return $busy;
+        }
         $this->quotas->take($call->user, ConnectorQuota::BuildWrite, $call->now);
         try {
             $chunk = $this->builds->add($call->user, $build, $document, McpBuildCalls::connection($call), $call->now);
         } catch (DossierBuildRefused $refused) {
-            throw McpBuildCalls::refusedBy($refused);
+            return $this->calls->answerRefused($build, $refused);
         }
         if (!$chunk instanceof DossierBuildChunk) {
             throw McpBuildCalls::refused($chunk);
