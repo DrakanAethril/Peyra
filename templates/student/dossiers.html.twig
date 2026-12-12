@@ -3,7 +3,9 @@
  # dossiers by school year, the most recent first - a card each, with its exercise, its date and the
  # last visit; « Ouvrir » leads to its dashboard. Empty until a teacher distributes one. An exam dossier
  # carries « Épreuve » and where the candidate's time stands; a candidacy whose copy is not made yet is a
- # card « en préparation » (lot 6, step 6.1b).
+ # card « en préparation » (lot 6, step 6.1b). Any other dossier that plays a mission names it - rank and
+ # title, due date (« en retard ») or hand-in - and offers « Ma correction » once it is published
+ # (DossierMissionCards), so the student knows what is asked without opening every dossier.
  #}
 {% extends 'student/_layout.html.twig' %}
 
@@ -43,14 +45,26 @@
                 {% for row in group.rows %}
                     {% set dossier_row = row.dossier %}
                     {% set exam_time = exam_times[dossier_row.id] ?? null %}
+                    {% set mission = missions[dossier_row.id] ?? null %}
                     <twig:Px:Card title="{{ dossier_row.hasOwnLibraryTitle ? dossier_row.libraryTitle : dossier_row.name }}" meta="{{ row.exercise ? 'Exercice ' ~ row.exercise.code : 'Hors exercice' }}">
                         <twig:block name="actions">{% if exam_time %}<twig:Px:Badge tone="{{ exam_time.running ? 'info' : 'neutral' }}">Épreuve · {{ exam_time.waiting ? 'en attente du signal' : (exam_time.finished ? 'terminée' : (exam_time.suspended ? 'suspendue' : 'en cours')) }}</twig:Px:Badge>{% elseif dossier_row.kind.value != 'student' %}<twig:Px:Badge :of="dossier_row.kind"/>{% endif %}</twig:block>
                         <dl class="px-facts">
                             <dt>Date du dossier</dt><dd>{{ dossier_row.dossierDate|date_chip }}</dd>
+                            {% if mission %}
+                                <dt>Mission en cours</dt><dd>Mission {{ mission.rank }} · {{ mission.title }}</dd>
+                                {% if mission.submittedAt %}
+                                    <dt>{{ mission.onSage ? 'Export Sage' : 'Rendue' }}</dt><dd>{{ mission.onSage ? 'déposé le' : 'le' }} {{ mission.submittedAt|date('d/m/Y') }} à {{ mission.submittedAt|clock }}</dd>
+                                {% else %}
+                                    <dt>À rendre</dt><dd>le {{ mission.dueAt|date('d/m/Y') }} à {{ mission.dueAt|clock }}{% if mission.late %} <twig:Px:Badge tone="danger">en retard</twig:Px:Badge>{% endif %}</dd>
+                                {% endif %}
+                            {% endif %}
                             <dt>Activité</dt><dd>{% set activity = dossier_row.company.activity %}{{ activity|length > 90 ? activity|slice(0, 89)|trim ~ '…' : activity }}</dd>
                             <dt>Dernier passage</dt><dd>{{ dossier_row.lastVisitedAt ? 'le ' ~ dossier_row.lastVisitedAt|date('d/m/Y') ~ ' à ' ~ dossier_row.lastVisitedAt|clock : 'jamais ouvert' }}</dd>
                         </dl>
-                        <twig:block name="foot"><twig:Px:Button variant="primary" size="sm" href="{{ path('app_dossier_dashboard', {dossier: dossier_row.id}) }}" icon="folder-open">Ouvrir</twig:Px:Button></twig:block>
+                        <twig:block name="foot">
+                            <twig:Px:Button variant="primary" size="sm" href="{{ path('app_dossier_dashboard', {dossier: dossier_row.id}) }}" icon="folder-open">Ouvrir</twig:Px:Button>
+                            {% if mission and mission.correctionPublished %}<twig:Px:Button variant="secondary" size="sm" href="{{ path('app_mission_correction_received', {dossier: dossier_row.id, assignment: mission.assignment.id}) }}" icon="graduation-cap">Ma correction</twig:Px:Button>{% endif %}
+                        </twig:block>
                     </twig:Px:Card>
                 {% endfor %}
             </div>
