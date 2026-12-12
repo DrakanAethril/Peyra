@@ -13,6 +13,28 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.12'
+      date: '2026-12-12'
+      summary: 'Sur « Mes dossiers », chaque carte dit désormais quelle mission le dossier joue, quand la rendre et si sa correction est publiée. La construction d’un dossier avec Claude lit plus justement le résultat, la marge et la TVA.'
+      entries:
+        - type: nouveaute
+          title: 'La mission en cours sur les cartes de « Mes dossiers »'
+          detail: 'le numéro et le titre de la mission, sa date à rendre (« en retard » une fois passée) ou la date du rendu, et un bouton « Ma correction » dès qu’elle est publiée. L’étudiant sait ce qui l’attend sans ouvrir chaque dossier.'
+        - type: modification
+          title: 'Construction avec Claude : résultat et taux de marque'
+          detail: 'l’objectif de résultat se rapporte aux mois construits, et le taux de marque comme le résultat provisoire tiennent compte de la variation de stock ; sans stock final connu, le rapport le dit au lieu d’afficher un taux faux.'
+        - type: modification
+          title: 'Construction avec Claude : report à nouveau de l’ouverture'
+          detail: 'un report à nouveau qui équilibre le bilan d’ouverture est signalé, pour que l’enseignant vérifie qu’il est voulu.'
+        - type: fix
+          title: 'TVA d’un corrigé'
+          detail: 'la déclaration d’un corrigé n’est plus préparée tant qu’une écriture du mois reste au brouillard ; l’épreuve blanche E42 de la démonstration compte de nouveau toutes ses écritures.'
+        - type: nouveaute
+          title: 'Plan de référence'
+          detail: 'les comptes 310000, 370000, 530000 et 580000 sont proposés dans les nouveaux dossiers.'
+        - type: interne
+          title: 'Recette du lot 10'
+          detail: 'réponse du connecteur quand une construction est occupée.'
     - version: '2026.12.09'
       date: '2026-12-09'
       summary: 'Un enseignant peut désormais construire un dossier modèle avec Claude, depuis son propre claude.ai, et suivre ou faire travailler ses classes de la même façon. Le connecteur est ouvert aux administrateurs seulement pour commencer.'
