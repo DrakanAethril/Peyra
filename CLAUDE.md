@@ -1378,6 +1378,10 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   A case brings its own file (`fixtures/cases/<slug>/payroll_missions.yaml`, step 9B.8), read by `app:dev:dossiers`
   through the case's installer (`DemoPayrollMissions::from()`); two optional keys: `class_level: second` (default first)
   and a card's `forced: {code: {base, rate, amount}}`, a line of the payslip forced by hand.
+- **Year missions of a case** (step 9B.9): `fixtures/cases/<slug>/year_missions.yaml` and `second_year_missions.yaml`,
+  read by `app:dev:dossiers` through `DemoYearMissions::from()` / `DemoSecondYearMissions::from()`, one distribution each.
+  A row may name its `template` (`first`, the à-nouveaux, or `year`), its `class_level`, a `setup` of gestures played
+  like a payroll mission's, and an answer gesture `liquidation` (a typed VAT liquidation entry, euros in text).
 
 ## Exam mode (from step 6.1a)
 

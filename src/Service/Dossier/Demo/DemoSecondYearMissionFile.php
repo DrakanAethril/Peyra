@@ -6,6 +6,7 @@ namespace App\Service\Dossier\Demo;
 
 use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Accounting\AssistanceLevel;
+use App\Enum\Identity\ClassLevel;
 use App\Enum\Mission\MissionModule;
 use App\Enum\Mission\MissionTaskCheck;
 use Symfony\Component\Yaml\Yaml;
@@ -13,13 +14,17 @@ use Symfony\Component\Yaml\Yaml;
 /**
  * `fixtures/demo/second_year_missions.yaml` read and checked for its shape (review 5.8): the two
  * missions of lot 5 the second-year class plays in development, each with its answer - a cost study
- * written in the answer key's copy, or the query of each query task - and its students' plays.
+ * written in the answer key's copy, or the query of each query task - and its students' plays. A case's mission says
+ * which template it is given on (`template`, the first quarter's by default), to which year's classes (`class_level`,
+ * the second by default) and what `setup` gestures every dossier gets before it is given (step 9B.9, as
+ * DemoYearMissionFile reads them).
  *
  * @phpstan-import-type DemoCostStudy from DemoAnalyticsFile
  * @phpstan-import-type TaskRow from DemoMissionFile
+ * @phpstan-import-type LiquidationGesture from DemoYearMissionFile
  *
  * @phpstan-type DemoPlay array{rank: int, study: bool, declare: list<string>, queries: array<string, string>, submit: bool}
- * @phpstan-type DemoSecondYearMission array{title: string, statement: string, dueDays: int, level: AssistanceLevel, behaviour: AccountingBehaviour, modules: list<MissionModule>, activities: list<string>, tasks: list<TaskRow>, costStudy: ?DemoCostStudy, queries: array<string, string>, plays: list<DemoPlay>}
+ * @phpstan-type DemoSecondYearMission array{title: string, statement: string, dueDays: int, level: AssistanceLevel, behaviour: AccountingBehaviour, modules: list<MissionModule>, activities: list<string>, tasks: list<TaskRow>, template: string, classLevel: ClassLevel, setup: list<string|LiquidationGesture>, costStudy: ?DemoCostStudy, queries: array<string, string>, plays: list<DemoPlay>}
  */
 final readonly class DemoSecondYearMissionFile
 {
@@ -93,7 +98,9 @@ final readonly class DemoSecondYearMissionFile
             }
             $missions[] = [
                 'title' => self::text($row['title']), 'statement' => self::text($row['statement'] ?? null), 'dueDays' => $dueDays, 'level' => $level, 'behaviour' => $behaviour,
-                'modules' => $modules, 'activities' => self::texts($row['activities'] ?? null), 'tasks' => $tasks, 'costStudy' => $study, 'queries' => $queries, 'plays' => $plays,
+                'modules' => $modules, 'activities' => self::texts($row['activities'] ?? null), 'tasks' => $tasks,
+                'template' => DemoYearMissionFile::template($row['template'] ?? 'first', $where), 'classLevel' => DemoYearMissionFile::classLevel($row['class_level'] ?? 'second', $where),
+                'setup' => DemoYearMissionFile::gestures($row['setup'] ?? null, $where.'.setup'), 'costStudy' => $study, 'queries' => $queries, 'plays' => $plays,
             ];
         }
 

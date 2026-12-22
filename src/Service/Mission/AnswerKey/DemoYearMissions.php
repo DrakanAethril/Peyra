@@ -8,6 +8,7 @@ use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
+use App\Entity\Mission\MissionAssignment;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Repository\Mission\MissionProgressRepository;
@@ -29,8 +30,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * latest given being the one its dossiers play. Each is created in the name of the distribution's author
  * through the mission's own door, its answer key played in the answer key's copy by the gestures the file
  * names (AnswerGestures) and recorded, then given; its first students play their gestures the same way, tick
- * the declared tasks and hand in. Beside AnswerKeys because it plays
- * answer keys (AnswerKeyStaysHomeTest); called by app:dev:dossiers only.
+ * the declared tasks and hand in. A mission's `setup` is played in the answer key's copy (whose
+ * starting state it then moves to) and in every dossier before it is given, so that neither counts it (step 9B.9).
+ * Beside AnswerKeys because it plays answer keys (AnswerKeyStaysHomeTest); called by app:dev:dossiers only.
  *
  * @phpstan-import-type DemoYearMission from DemoYearMissionFile
  */
@@ -59,13 +61,20 @@ final readonly class DemoYearMissions
     ) {
     }
 
+    /** The same door on another source's `year_missions` (a case of `fixtures/cases/`, step 9B.9). */
+    public function from(DossierSource $source): self
+    {
+        return clone($this, ['source' => $source]);
+    }
+
     /**
      * Gives each mission of the file to the distribution, in order (one already given is skipped);
-     * `$played` asks for its students' plays. Answers the missions.
+     * `$played` asks for its students' plays; `$only` keeps the one mission of that title (a case's missions each have
+     * their own distribution). Answers the missions.
      *
      * @return list<Mission>
      */
-    public function give(Distribution $distribution, bool $played, \DateTimeImmutable $now): array
+    public function give(Distribution $distribution, bool $played, \DateTimeImmutable $now, ?string $only = null): array
     {
         $teacher = $distribution->getAuthor() ?? throw new \LogicException('A distribution of the demonstration has its author.');
         $template = $distribution->getTemplate() ?? throw new \LogicException('The distribution keeps its template.');
@@ -78,14 +87,24 @@ final readonly class DemoYearMissions
         usort($dossiers, static fn (array $a, array $b): int => strcmp($a[1]->getSortName(), $b[1]->getSortName()));
 
         $given = [];
-        $rows = $this->file()->missions;
+        $rows = array_values(array_filter($this->file()->missions, static fn (array $row): bool => null === $only || $row['title'] === $only));
         foreach ($rows as $index => $row) {
             $mission = $this->missionOf($template, $teacher, $row, $now);
             $given[] = $mission;
             if (null !== $this->assignmentRepository->findOneFor($mission, $distribution)) {
                 continue;
             }
-            $assignment = $this->assignments->give($mission, $distribution, $now->modify('+'.$row['dueDays'].' days'), $teacher, $now);
+            // The setup and the mission given in one transaction (review 9A.R1): a setup is no idempotent gesture.
+            $assignment = $this->entityManager->wrapInTransaction(function () use ($distribution, $mission, $row, $dossiers, $teacher, $now): MissionAssignment {
+                foreach ([] === $row['setup'] ? [] : $dossiers as [$dossier]) {
+                    $this->context->within($dossier, function () use ($dossier, $row, $teacher, $now): void {
+                        $this->gestures->play($dossier, $row['setup'], $teacher, $now, $this->source->origin(self::PART));
+                        $this->entityManager->flush();
+                    });
+                }
+
+                return $this->assignments->give($mission, $distribution, $now->modify('+'.$row['dueDays'].' days'), $teacher, $now);
+            });
             $this->currentMission->reset();
             // Only the latest mission given is played by the dossiers: the plays are the last one's.
             foreach ($played && $index === \count($rows) - 1 ? $row['plays'] : [] as $play) {
@@ -114,7 +133,8 @@ final readonly class DemoYearMissions
         return $given;
     }
 
-    private function file(): DemoYearMissionFile
+    /** The source's file, its `year_missions`. */
+    public function file(): DemoYearMissionFile
     {
         return DemoYearMissionFile::fromArray($this->source->part(self::PART), $this->source->origin(self::PART));
     }
@@ -150,6 +170,10 @@ final readonly class DemoYearMissions
         $this->sheet->aimAt($mission, $row['activities'], $teacher);
         $this->sheet->settle($mission, $row['level'], $row['behaviour'], false, $teacher);
         $copy = $this->answerKeys->play($mission, $teacher, $now);
+        if ([] !== $row['setup']) {
+            $this->context->within($copy, fn () => $this->gestures->play($copy, $row['setup'], $teacher, $now, $this->source->origin(self::PART)));
+            $this->answerKeys->rebase($mission);
+        }
         $this->context->within($copy, fn () => $this->gestures->play($copy, $row['answer'], $teacher, $now, $this->source->origin(self::PART)));
         $this->answerKeys->record($mission, $teacher, $now);
 
