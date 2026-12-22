@@ -23,7 +23,7 @@ use App\Service\Shared\Money;
  * - **invoices received**: by number and seller, the buyer's answer the answer key gave - missing, another one, or
  *   a refusal on another motive (a gap told, the teacher decides);
  * - **e-reporting**: period by period (the latest accepted transmission of each), not filed, filed after its
- *   deadline, then line by line - a line of the same key with another amount; a line moved to another day or put
+ *   deadline where the answer key met it, then line by line - a line of the same key with another amount; a line moved to another day or put
  *   in another category with the same amounts; a line missing, a line in excess.
  *
  * @phpstan-import-type Facts from EInvoicingFacts
@@ -161,7 +161,8 @@ final class EInvoicingComparator
                 $gaps[] = new EInvoicingGap(EInvoicingGapType::PeriodNotFiled, $unit, $subject, null, 'échéance le '.self::day($period['dueOn']));
                 continue;
             }
-            if ($mine['filedOn'] > $mine['dueOn']) {
+            // A deadline already passed when the answer key files (the mission's own date) is held against nobody.
+            if ($mine['filedOn'] > $mine['dueOn'] && $period['filedOn'] <= $period['dueOn']) {
                 $gaps[] = new EInvoicingGap(EInvoicingGapType::PeriodLate, $unit, $subject, null, self::day($mine['dueOn']), self::day($mine['filedOn']));
             }
             $lines = [];

@@ -1,0 +1,66 @@
+# Expertise Trois Rivières SARL - the two missions of the electronic invoicing (step 9B.9b), on the case's year
+# template, « Expertise Trois Rivières, exercice 2026 » (31/12/2026), from the platform's history (einvoicing.yaml).
+# Same gestures, tasks and shape as fixtures/demo/einvoicing_missions.yaml, the statements rewritten for a firm of
+# chartered accountants; format: DemoEInvoicingMissionFile, gestures described there.
+#
+# Read on the template as installed: two invoices of December to deposit (FV-2026-0342, Tissages de la Côte
+# Roannaise, and FV-2026-0343, Hôtel du Parc), one already refused and not cancelled (FV-2026-0341); seven receipts
+# of professional customers from 21 to 28/12 not declared (12 270,00 € TTC); December's two decades of e-reporting
+# to transmit. December's payment data is not due before the month ends (11/01/2027). Four invoices received.
+
+invoice:
+  customer: C0114
+  designation: "Modification statutaire : transfert du siège social"
+  article: JURMOD
+  unit: forfait
+  quantity: '1'
+  price: '650,00'
+  rate: '20'
+  journal: BQ1
+  method: transfer
+
+missions:
+  - key: issue
+    title: "Émettre et suivre ses factures électroniques"
+    statement: |-
+      Nous sommes le 31/12/2026. Le cabinet Expertise Trois Rivières émet ses factures d’honoraires sur la plateforme agréée depuis le 01/09/2026, mais deux factures de décembre n’y sont pas encore.
+      1. Dans Pièces › Factures électroniques › Émises, déposez sur la plateforme les factures de décembre que le dossier n’a pas encore déposées. Seules celles d’un client professionnel assujetti à la TVA et établi en France y passent : les honoraires facturés aux associations non assujetties (Roanne Basket Club, Aide à Domicile du Roannais) se déclarent par l’e-reporting.
+      2. Lisez les statuts que vos clients renvoient. Une facture refusée ne se corrige pas : annulez-la par un avoir d’annulation (interne, il n’est jamais transmis). Deux factures sont à annuler, celle qu’un client a refusée début décembre et l’une de celles que vous venez de déposer.
+      3. L’Atelier d’architecture Pralong vous confie le transfert de son siège social, au forfait de 650,00 € HT. Établissez la facture avec la TVA sur les encaissements, validez-la et déposez-la. Le client vous règle 780,00 € par virement ce jour sur le Crédit Mutuel : enregistrez le règlement (Trésorerie › Règlements).
+      4. Le cabinet paie la TVA sur les encaissements : chaque règlement d’une facture déposée se déclare sur la facture, au statut « Encaissée ». Sept règlements de clients professionnels, reçus du 21 au 28/12 pour 12 270,00 € TTC, ne sont pas encore déclarés. Déclarez-les, ainsi que celui de l’Atelier Pralong.
+    due_days: 7
+    level: warnings
+    behaviour: post
+    modules: [accounting, documents, sales]
+    activities: [A1.2, A1.3]
+    tasks:
+      - { key: deposer, title: "Déposer les factures de décembre", instruction: "Toutes les factures à un client professionnel assujetti établi en France sont déposées sur la plateforme.", check: einvoice_deposited }
+      - { key: annuler, title: "Annuler les factures refusées", instruction: "Chaque facture refusée a son avoir d’annulation validé.", check: einvoice_cancelled }
+      - { key: encaisser, title: "Déclarer les encaissements", instruction: "Facture de transfert de siège déposée et règlement enregistré ; statut « Encaissée » transmis pour elle et pour les sept règlements du 21 au 28/12.", check: einvoice_collected }
+    responses:
+      - { key: r7870001, customer: '', status: 204, delay: 0 }
+      - { key: r7870002, customer: C0118, status: 210, delay: 0, reason: PU_ERR, comment: "Le forfait facturé ne correspond pas à celui de la lettre de mission." }
+    answer: [deposit, customer_answers, cancel, on_receipts, collect]
+    plays:
+      - { rank: 0, gestures: [deposit, cancel, on_receipts, collect], declare: [], submit: true }
+      - { rank: 1, gestures: [deposit], declare: [], submit: true }
+
+  - key: receive
+    title: "Recevoir des factures électroniques et transmettre l’e-reporting"
+    statement: |-
+      Nous sommes le 31/12/2026. La plateforme agréée a mis à la disposition du cabinet Expertise Trois Rivières quatre factures de fournisseurs en Factur-X : trois de novembre, déjà comptabilisées, et une de décembre.
+      1. Dans Pièces › Factures électroniques › Reçues, ouvrez chacune : lisez les données de son XML, contrôlez-les (l’acheteur est-il bien le cabinet ?), puis approuvez la facture ou refusez-la en donnant le motif.
+      2. Dans Pièces › Factures électroniques › E-reporting, transmettez sans attendre (leur échéance est passée) les décades de décembre terminées qui comptent des opérations à déclarer (les honoraires facturés aux associations non assujetties à la TVA) ; une décade sans opération ne demande rien.
+      3. Le cabinet paie la TVA sur les encaissements : ses encaissements font aussi partie de l’e-reporting, en données de paiement, mois par mois. Ceux de décembre ne se transmettent qu’une fois le mois terminé, au plus tard le 11/01/2027 : il n’y a rien à en transmettre aujourd’hui.
+    due_days: 7
+    level: warnings
+    behaviour: propose
+    modules: [accounting, documents, sales]
+    activities: [A1.5, A3.2]
+    tasks:
+      - { key: repondre, title: "Répondre aux factures reçues", instruction: "Chaque facture reçue porte votre réponse : approuvée, ou refusée avec son motif.", check: einvoice_answered }
+      - { key: ereporting, title: "Transmettre l’e-reporting de décembre", instruction: "Les décades de décembre terminées qui ont des opérations sont transmises et acceptées.", check: ereporting_filed }
+    answer: [answer_received, ereporting]
+    plays:
+      - { rank: 0, gestures: [answer_received, ereporting], declare: [], submit: true }
+      - { rank: 1, gestures: [approve_received, ereporting_first], declare: [], submit: true }
