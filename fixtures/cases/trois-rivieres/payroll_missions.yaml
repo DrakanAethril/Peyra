@@ -1,0 +1,172 @@
+# Expertise Trois Rivières SARL - the payroll missions M1 « Paie d’avril : saison fiscale et arrêt maladie » (first
+# year) and M2 « Départ à la retraite et embauche » (second year), IDCC 787 (step 9B.8; the case's missions.md). Both are
+# given on the first template (31/03/2026): a dossier's date never goes back, so M2's months of April to August are its
+# `setup`. Format: App\Service\Dossier\Demo\DemoPayrollMissionFile (as fixtures/demo/payroll_missions.yaml).
+#
+# Léa Chirat (T11), apprentice, is dispensed from the health scheme: rubrique 2010 is taken off her payslip each month,
+# as payslips.yaml and payslips_2026.yaml do.
+
+missions:
+  - key: april
+    class_level: first
+    title: "Paie d’avril : saison fiscale et arrêt maladie"
+    statement: |-
+      Nous sommes le 30/04/2026. Vous tenez la paie du cabinet Expertise Trois Rivières, soumis à la convention collective des cabinets d’experts-comptables et de commissaires aux comptes (IDCC 787). Les paies de janvier à mars sont établies et closes ; il reste celle d’avril, onze bulletins. Le cabinet travaille 35 heures par semaine, soit 7 heures par jour du lundi au vendredi ; le lundi 06/04 est férié.
+
+      Thomas Rivollier (T06), heures faites au-delà de 35 heures :
+      - semaine du 30/03 : 4 heures ;
+      - semaine du 06/04 : aucune ;
+      - semaine du 13/04 : 6 heures ;
+      - semaine du 20/04 : 6 heures.
+      La convention (art. 8.2.3.2) majore de 10 % les heures de la 36e à la 39e heure d’une même semaine ; au-delà, le taux légal s’applique (25 % jusqu’à la 43e heure, 50 % ensuite). Elle remplace ces heures par un repos, sauf accord écrit avec le salarié : Thomas Rivollier a signé l’accord qui permet de les payer.
+
+      Patrick Desgranges (T07) est en arrêt maladie du 07/04 au 24/04 inclus (avis d’arrêt du 07/04). La caisse primaire lui verse directement ses indemnités journalières, 41,95 € brut par jour ; son attestation indique 629,25 € brut pour le mois d’avril.
+
+      Léa Chirat (T11), apprentie, est dispensée de la complémentaire santé (justificatif au dossier) : retirez la ligne de son bulletin.
+
+      Saisissez les variables du mois ; déterminez, entre la garantie de ressources de l’article 7.3 de la convention et le maintien de salaire légal, ce qui s’applique à Patrick Desgranges, et dites pourquoi. Établissez les onze bulletins, contrôlez ceux de Thomas Rivollier et de Patrick Desgranges ligne à ligne, vérifiez que Julien Chassaing (T03, coefficient 385) et Kevin Lafay (T10, coefficient 170) sont au moins au minimum conventionnel depuis la nouvelle valeur du point du 01/03, puis clôturez le mois et passez l’écriture de paie.
+    date: '2026-04-30'
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.2, A4.3]
+    tasks:
+      - { key: variables, title: "Saisir les variables du mois", instruction: "Heures supplémentaires de Thomas Rivollier, réparties semaine par semaine ; arrêt de Patrick Desgranges (heures d’absence, maintien, indemnités journalières) ; complémentaire santé de Léa Chirat retirée.", check: declared }
+      - { key: bulletins, title: "Établir les onze bulletins", instruction: "Calculez et validez chaque bulletin ; contrôlez ceux de Thomas Rivollier et de Patrick Desgranges ligne à ligne.", check: declared }
+      - { key: minimum, title: "Contrôler le minimum conventionnel", instruction: "Julien Chassaing et Kevin Lafay, après la valeur du point du 01/03 : la carte « Contrôles » de leur bulletin.", check: declared }
+      - { key: paie, title: "Clore le mois et passer l’écriture", instruction: "Journal de paie, écriture de paie au brouillard.", check: declared }
+    answer: &april
+      - payroll_month:
+          month: '2026-04'
+          elements: &april_elements
+            T06: {quantity: {'1101': '12', '1100': '4'}}
+            T07: {quantity: {'1210': '98'}, amount: {'1221': '629.25'}, sick_leave: {from: '2026-04-07', to: '2026-04-24'}}
+            T11: {removed: ['2010']}
+          propose: [T07]
+    plays:
+      # Handed in, with the mistake the case expects: the legal sick pay applied where the agreement's is better.
+      - rank: 0
+        gestures:
+          - payroll_month:
+              month: '2026-04'
+              elements:
+                T06: {quantity: {'1101': '12', '1100': '4'}}
+                T07: {quantity: {'1210': '98', '1220': '63'}, amount: {'1220': '461.45'}, sick_leave: {from: '2026-04-07', to: '2026-04-24'}}
+                T11: {removed: ['2010']}
+        declare: [variables, bulletins, minimum, paie]
+        submit: true
+      # Under way: Thomas Rivollier's hours typed, the sick leave not, no entry.
+      - rank: 1
+        gestures:
+          - payroll_month:
+              month: '2026-04'
+              elements:
+                T06: {quantity: {'1101': '12', '1100': '4'}}
+                T11: {removed: ['2010']}
+              post: false
+        declare: [minimum]
+        submit: false
+
+  - key: retirement
+    class_level: second
+    title: "Départ à la retraite et embauche"
+    statement: |-
+      Nous sommes le 30/09/2026. Expertise Trois Rivières applique la convention collective des cabinets d’experts-comptables et de commissaires aux comptes (IDCC 787). Les paies d’avril à août sont établies et closes, dont celle de fin de contrat de Kevin Lafay (CDD terminé le 30/06). Il reste celle de septembre.
+
+      Monique Large (T08) a remis en main propre, le 30/06/2026, la lettre suivante : « Je vous informe de ma décision de partir à la retraite. Mon contrat prendra fin le 30 septembre 2026. » Contrôlez le préavis au regard de l’article 6.2.4.1 de la convention, enregistrez la fin de son contrat, puis établissez son dernier bulletin :
+      - l’indemnité de départ volontaire à la retraite : comparez celle de la convention et celle de la loi ; le salaire de référence se calcule à partir de ses bulletins (le plus favorable des moyennes des douze et des trois derniers mois ; avant le dossier, de septembre à novembre 2025, son brut était de 2 259,79 € par mois) ;
+      - ses congés payés acquis et non pris depuis le 01/06 : 10 jours ouvrables, soit 58,33 heures ; le brut de la période de référence avant septembre se lit sur ses bulletins de juin à août.
+
+      Inès Bouchet est embauchée en CDI à temps plein à compter du 01/09/2026 à 9 h, pour remplacer Monique Large au pôle juridique : « Collaboratrice juridique (cadre) », cadre, coefficient 330 de la convention, 2 950,00 € brut par mois pour 151,67 heures. Née le 21/01/1996 à Roanne (42), numéro de sécurité sociale 296014227125600, 37 rue Fictive, 42300 Roanne. Son contrat prévoit la période d’essai que la convention fixe pour sa catégorie, sans renouvellement : écrivez sa seule durée (« n mois »). Aucun taux de prélèvement à la source n’est encore transmis. Elle prend le matricule T12. La déclaration préalable à l’embauche a été déposée le 26/08/2026 ; la visite d’information et de prévention reste à planifier.
+
+      Léa Chirat (T11), apprentie, est dispensée de la complémentaire santé : retirez la ligne de son bulletin. Vérifiez sur les bulletins du mois la prime d’ancienneté de Camille Ferrandon (T04) et la rémunération de Léa Chirat, qui entre en deuxième année d’apprentissage (ses conditions au 01/09 sont déjà enregistrées).
+
+      Établissez la paie de septembre, clôturez le mois et passez l’écriture de paie.
+    date: '2026-09-30'
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.1, A4.2, A4.3]
+    tasks:
+      - { key: depart, title: "Enregistrer le départ de Monique Large", instruction: "Préavis contrôlé, fin de contrat enregistrée (date de la lettre, dernier jour), documents de fin de contrat et solde de tout compte préparés.", check: declared }
+      - { key: embauche, title: "Embaucher Inès Bouchet", instruction: "Fiche salariée, coefficient de la convention, période d’essai, contrôle du salaire au minimum, déclaration préalable à l’embauche, visite à planifier.", check: declared }
+      - { key: paie, title: "Établir la paie de septembre", instruction: "Dernier bulletin de Monique Large, premier bulletin d’Inès Bouchet, mois clos, écriture de paie passée.", check: declared }
+    setup:
+      - payroll_month:
+          month: '2026-04'
+          elements: *april_elements
+          propose: [T07]
+      - payroll_month:
+          month: '2026-05'
+          elements:
+            T06: {quantity: {'1101': '4', '1100': '4'}}
+            T07: {quantity: {'1101': '4', '1100': '2'}}
+            T11: {removed: ['2010']}
+      - terms: {number: T10, from: '2026-06-01', salary: '1867.02'}
+      - terms: {number: T11, from: '2026-06-01', salary: '802.82'}
+      - exit: {number: T10, reason: fixed_term_end, exit_on: '2026-06-30'}
+      - payroll_month:
+          month: '2026-06'
+          elements:
+            T10: {amount: {'1500': '8923.75'}, compensatory_leave: {hours: '87.50', days_taken: '15', days_acquired: '15', reference_gross: '8923.75'}}
+            T11: {removed: ['2010']}
+      - payroll_month:
+          month: '2026-07'
+          elements:
+            T03: {paid_leave: {hours: '140.00', days_taken: '24', days_acquired: '30', reference_gross: '40132.59'}}
+            T05: {paid_leave: {hours: '112.00', days_taken: '24', days_acquired: '30', reference_gross: '24905.18'}}
+            T06: {paid_leave: {hours: '140.00', days_taken: '24', days_acquired: '30', reference_gross: '27187.64'}}
+            T08: {paid_leave: {hours: '42.00', days_taken: '7', days_acquired: '30', reference_gross: '27131.40'}}
+            T09: {paid_leave: {hours: '96.00', days_taken: '24', days_acquired: '30', reference_gross: '16216.33'}}
+            T11: {removed: ['2010']}
+      - payroll_month:
+          month: '2026-08'
+          elements:
+            T01: {paid_leave: {hours: '140.00', days_taken: '23', days_acquired: '30', reference_gross: '52662.96'}}
+            T02: {paid_leave: {hours: '140.00', days_taken: '23', days_acquired: '30', reference_gross: '47843.76'}}
+            T04: {paid_leave: {hours: '140.00', days_taken: '23', days_acquired: '30', reference_gross: '35400.00'}}
+            T07: {paid_leave: {hours: '140.00', days_taken: '23', days_acquired: '30', reference_gross: '33109.91'}}
+            T08: {paid_leave: {hours: '140.00', days_taken: '23', days_acquired: '30', reference_gross: '27131.40'}}
+            T11: {removed: ['2010'], paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '23', reference_gross: '7018.58'}}
+      - terms: {number: T11, from: '2026-09-01', salary: '952.18'}
+    answer:
+      - exit: &retirement {number: T08, reason: retirement, notified_on: '2026-06-30', exit_on: '2026-09-30'}
+      - hire: &bouchet
+          number: T12
+          last_name: Bouchet
+          first_name: Inès
+          sex: F
+          birth_date: '1996-01-21'
+          birth_place: Roanne (42)
+          nir: '296014227125600'
+          street: 37 rue Fictive
+          postal_code: '42300'
+          city: Roanne
+          contract: {type: permanent, hired_on: '2026-09-01', hire_time: '09:00', trial: 3 mois}
+          terms:
+            - {from: '2026-09-01', job: "Collaboratrice juridique (cadre)", level: '330', status: executive, time: full_time, salary: '2950.00'}
+      - payroll_month:
+          month: '2026-09'
+          elements:
+            T08: &last_payslip {compensatory_leave: {hours: '58.33', days_taken: '10', days_acquired: '10', reference_gross: '6933.70'}, severance: {reference_salary: '2311.23'}}
+            T11: {removed: ['2010']}
+    plays:
+      # Handed in, with the mistake the case expects: the legal indemnity (1,5 month of 2 311,23) forced on the line.
+      - rank: 0
+        gestures:
+          - exit: *retirement
+          - hire: *bouchet
+          - payroll_month:
+              month: '2026-09'
+              elements:
+                T08: {compensatory_leave: {hours: '58.33', days_taken: '10', days_acquired: '10', reference_gross: '6933.70'}, severance: {reference_salary: '2311.23'}, forced: {'1520': {amount: '3466.85'}}}
+                T11: {removed: ['2010']}
+        declare: [depart, embauche, paie]
+        submit: true
+      # Under way: the hiring entered, the last payslip not established.
+      - rank: 1
+        gestures: [{hire: *bouchet}]
+        declare: [embauche]
+        submit: false

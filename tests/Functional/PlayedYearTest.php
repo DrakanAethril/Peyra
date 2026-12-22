@@ -7,6 +7,7 @@ namespace App\Tests\Functional;
 use App\Entity\Identity\SchoolClass;
 use App\Entity\Identity\SchoolYear;
 use App\Enum\Identity\EnrolmentOrigin;
+use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Dossier\DistributionRepository;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Exam\ExamCandidateRepository;
@@ -130,8 +131,9 @@ final class PlayedYearTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextContains('.px-statusbar', 'Correction publiée');
         $this->as($client, 'lucas.bernard');
-        $lucas = $container->get(DossierRepository::class)->findForStudent($this->account($client, 'lucas.bernard') ?? throw new \LogicException('Signed in.'));
-        $client->request('GET', '/d/'.$lucas[0]->getId().'/mission/'.$assignment->getId().'/correction');
+        // His copy of the mission's distribution: since step 9B.8 he also holds the other case's dossier.
+        $copy = $container->get(DistributionCopyRepository::class)->findOneBy(['distribution' => $assignment->getDistribution()->getId(), 'student' => $this->account($client, 'lucas.bernard')?->getId()]);
+        $client->request('GET', '/d/'.$copy?->getDossier()?->getId().'/mission/'.$assignment->getId().'/correction');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'Positionnement');
 
