@@ -8,7 +8,7 @@ missions:
     template: first
     class_level: first
     statement: |-
-      Nous sommes le 31/03/2026. Vous préparez la déclaration de TVA de mars du cabinet Expertise Trois Rivières, au réel normal mensuel. Le cabinet n’a pas opté pour les débits : la TVA de ses honoraires est exigible à l’encaissement (445800 en attente, 445710 une fois payée), et toutes ses factures sont à 20 %. La TVA sur les achats est déductible à la date de la facture (option des fournisseurs). Les CA3 de janvier et de février sont déposées et payées.
+      Nous sommes le 31/03/2026. Vous préparez la déclaration de TVA de mars du cabinet Expertise Trois Rivières, au réel normal mensuel. Le cabinet n’a pas opté pour les débits : la TVA de ses honoraires est exigible à l’encaissement (445800 en attente, 445710 une fois payée), et toutes ses factures sont à 20 %. La TVA sur les achats est déductible à la date de la facture (option des fournisseurs). La TVA de janvier et de février est liquidée et payée ; leurs déclarations ont été déposées avant l’arrivée du dossier dans Peyra : l’écran les laisse « À préparer », il n’y a rien à y faire.
 
       Les règlements de mars sont enregistrés et le brouillard est validé. Parmi les encaissements : la remise des prélèvements SEPA du 10/03, des virements de clients, et la provision de 600,00 € reçue le 18/03 de Restaurant Le Quai Gourmand sur son bilan 2025. Certaines factures comprennent des débours, avancés pour le compte du client et remboursés sans TVA.
 
