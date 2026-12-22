@@ -156,6 +156,8 @@ final class TroisRivieresYearTest extends KernelTestCase
             self::assertSame(['8845.32', '6590.99'], $this->grossAndNet('T08', '2026-09-01'));
             self::assertSame(['4133.09', '2877.81'], $this->grossAndNet('T10', '2026-06-01'));
 
+            $this->checkTheIndependentPayslips();
+
             // The banks at 31/12: the case targets 133 147,07 and 9 369,61 (the gaps are in its LISEZ-MOI).
             self::assertSame(13_032_727, $this->balance('512100'));
             self::assertSame(923_661, $this->balance('512200'));
@@ -166,6 +168,40 @@ final class TroisRivieresYearTest extends KernelTestCase
         });
 
         $this->closeTheYear();
+    }
+
+    /**
+     * Fifteen payslips recalculated by a script written for the check (step 9B.10), which reads neither the engine nor
+     * the prepared data: `tests/Service/Payroll/Engine/reference/revue_conventions.py`, section IDCC 787. Gross, employee
+     * and employer contributions, net social, net taxable, tax, net paid, employer's cost: to the cent.
+     */
+    private function checkTheIndependentPayslips(): void
+    {
+        $expected = [
+            ['T01', '2025-12-01', ['4395.87', '986.38', '1941.60', '3409.49', '3569.11', '374.76', '3034.73', '6337.47']],
+            ['T01', '2026-03-01', ['4398.66', '988.01', '1897.53', '3410.65', '3570.39', '374.89', '3035.76', '6296.19']],
+            ['T02', '2026-03-01', ['4014.43', '903.86', '1694.23', '3110.57', '3259.30', '267.26', '2843.31', '5708.66']],
+            ['T03', '2026-07-01', ['3574.56', '808.54', '1450.62', '2766.02', '2901.94', '185.72', '2580.30', '5025.18']],
+            ['T04', '2026-08-01', ['2950.00', '673.22', '1058.34', '2276.78', '2394.53', '110.15', '2166.63', '4008.34']],
+            ['T05', '2026-12-01', ['2136.42', '493.30', '662.54', '1643.12', '1736.26', '36.46', '1606.66', '2798.96']],
+            ['T06', '2026-04-01', ['2464.00', '533.87', '501.40', '1930.13', '1787.88', '53.64', '1876.49', '2965.40']],
+            ['T07', '2026-04-01', ['1688.00', '396.90', '590.14', '1291.10', '1371.39', '69.94', '1221.16', '2278.14']],
+            ['T07', '2026-08-01', ['2829.05', '642.21', '928.13', '2186.84', '2299.84', '117.29', '2069.55', '3757.18']],
+            ['T08', '2026-08-01', ['2344.50', '538.03', '573.70', '1806.47', '1905.57', '81.94', '1724.53', '2918.20']],
+            ['T08', '2026-09-01', ['8845.32', '1945.23', '5262.63', '6900.09', '7188.43', '309.10', '6590.99', '14107.95']],
+            ['T09', '2026-07-01', ['1462.41', '348.41', '285.32', '1114.00', '1187.82', '0.00', '1114.00', '1747.73']],
+            ['T10', '2026-06-01', ['4133.09', '922.55', '2239.98', '3210.54', '3360.92', '332.73', '2877.81', '6373.07']],
+            ['T11', '2026-09-01', ['952.18', '10.16', '36.21', '942.02', '0.00', '0.00', '942.02', '988.39']],
+            ['T12', '2026-09-01', ['2950.00', '673.22', '1058.33', '2276.78', '2394.53', '126.91', '2149.87', '4008.33']],
+        ];
+        foreach ($expected as [$number, $month, $figures]) {
+            $payslip = $this->frozen($number, $month);
+            $totals = $payslip->totals;
+            self::assertSame($figures, array_map(
+                static fn (Money $amount): string => (string) $amount->toDecimal(),
+                [$payslip->gross, $totals->employeeContributions, $totals->employerContributions, $totals->netSocial, $totals->netTaxable, $totals->withholdingTax, $totals->netPay, $totals->employerCost],
+            ), $number.' '.$month);
+        }
     }
 
     /**

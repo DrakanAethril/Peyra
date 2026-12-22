@@ -44,7 +44,7 @@ missions:
     modules: [accounting, payroll, steering]
     activities: [A5.2, A5.5, A7.2, A7.3]
     tasks:
-      - { key: personnes, title: "Coût horaire de chaque personne", instruction: "Les onze salariés productifs ou non et les deux gérants : coût annuel, heures, coût horaire.", check: declared }
+      - { key: personnes, title: "Coût horaire de chaque personne", instruction: "Les douze salariés de l’année, productifs ou non, et les deux gérants : coût annuel, heures, coût horaire.", check: declared }
       - { key: complet, title: "Coût horaire complet de production", instruction: "Écrivez la requête SQL qui donne en une ligne et une colonne le coût horaire complet de 2026, en euros arrondis au centime (tables `ligne_ecriture` et `ecriture` ; heures productives du cabinet à calculer), et joignez-la à cette tâche.", check: query }
       - { key: poles, title: "Résultat des pôles", instruction: "Honoraires, heures, charges directes, charges indirectes et résultat de chacun des quatre pôles.", check: declared }
       - { key: clients, title: "Cinq premiers clients", instruction: "Requête SQL : code, nom et honoraires HT facturés en 2026 des cinq premiers clients, du plus grand au plus petit. Une facture est une écriture qui porte une ligne 706 et la ligne 411000 du client ; la table `facture` n’en contient que depuis septembre.", check: query }
