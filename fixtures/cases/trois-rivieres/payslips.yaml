@@ -8,7 +8,11 @@
 # d'ancienneté de la convention (1015) vient seule, d'après la date d'entrée.
 # Les heures supplémentaires de la saison fiscale commencent en février. Elles se comptent par semaine : 10 % de la
 # 36e à la 39e heure (convention, art. 8.2.3.2), 25 % au-delà.
+# Une heure d'absence se retient au taux de l'horaire réel du mois (`absence_method`), la méthode que la plateforme
+# propose : aucune absence avant avril, seule la mention au pied du bulletin la dit ici.
 # Format : App\Service\Dossier\Demo\DemoPayslipFile.
+
+absence_method: real_hours
 
 months:
   - month: '2025-12'

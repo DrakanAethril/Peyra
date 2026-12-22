@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Dossier\Demo;
 
+use App\Enum\Payroll\AbsenceMethod;
 use App\Service\Payroll\Engine\Severance;
 use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\SickLeave;
@@ -28,6 +29,9 @@ use Symfony\Component\Yaml\Yaml;
  * {reference_salary} by registration number; `propose` (the employees whose sick pay hours « Proposer le maintien » fills)
  * and `withholding` (the rates of withholding tax the fiche receives before the month is calculated) by month.
  *
+ * `absence_method`, beside `months`, names the hourly rate every payslip of the file values an absence at (step 9B.6b,
+ * AbsenceMethod); left out, the one every payslip used before the choice existed.
+ *
  * @phpstan-type LeaveSpec array{hours: string, daysTaken: string, daysAcquired: string, grossBefore: Money}
  * @phpstan-type LeftLeaveSpec array{hours: string, daysTaken: string, daysAcquired: string, grossBefore: Money, since: \DateTimeImmutable}
  */
@@ -36,7 +40,7 @@ final readonly class DemoPayslipFile
     /**
      * @param list<array{month: \DateTimeImmutable, elements: array<string, PayslipElements>, removed: array<string, list<string>>, leave: array<string, LeaveSpec>, sickLeaves: array<string, SickLeave>, leftLeaves: array<string, LeftLeaveSpec>, severances: array<string, Severance>, propose: list<string>, withholding: array<string, string>, post: bool, salariesPaidOn: ?\DateTimeImmutable, contributionsPaidOn: ?\DateTimeImmutable, contributionsOnly: bool}> $months
      */
-    private function __construct(public array $months)
+    private function __construct(public array $months, public AbsenceMethod $absenceMethod)
     {
     }
 
@@ -52,6 +56,8 @@ final readonly class DemoPayslipFile
         if (!\is_array($list) || !array_is_list($list)) {
             throw new \InvalidArgumentException($origin.' : une liste « months » est attendue.');
         }
+        $method = $data['absence_method'] ?? AbsenceMethod::BEFORE_THE_CHOICE->value;
+        $method = (\is_string($method) ? AbsenceMethod::tryFrom($method) : null) ?? throw new \InvalidArgumentException($origin.' : absence_method : « real_hours » ou « average_hours » est attendu.');
         $months = [];
         foreach ($list as $index => $entry) {
             $where = \sprintf('%s : months[%d]', $origin, $index);
@@ -136,7 +142,7 @@ final readonly class DemoPayslipFile
             ];
         }
 
-        return new self($months);
+        return new self($months, $method);
     }
 
     /** @param array<array-key, mixed> $fields */
