@@ -111,7 +111,7 @@ final readonly class DossierEraser
 
     /**
      * The files a copy wrote under a dossier whose rows were rolled back (a distribution's copy that
-     * stopped, step 1.8c): its row never came to be, its files go.
+     * stopped, step 1.8c; a template whose installation failed, step 9B.P): its row never came to be, its files go.
      */
     public function deleteFilesOf(int $dossierId): void
     {

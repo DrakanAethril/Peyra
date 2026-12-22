@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Command\Dossier;
+
+use App\Command\Shared\SharedLockableTrait;
+use App\Service\Dossier\Release\ReleaseCaseInstall;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
+
+/**
+ * The company cases installed in the common library, once each (step 9B.P, ReleaseCaseInstall). The production
+ * container's entrypoint runs it beside the site, which does not wait for it, at every start - never in development,
+ * test or CI; every case done, it does nothing. A failure is logged at error level and leaves the task to be done.
+ */
+#[AsCommand(name: 'app:release:install-cases', description: 'Installe les cas d’entreprise livrés dans la bibliothèque commune (une seule fois chacun, sans toucher à l’existant)')]
+final class ReleaseInstallCasesCommand extends Command
+{
+    use SharedLockableTrait;
+
+    public function __construct(private readonly ReleaseCaseInstall $install, private readonly ClockInterface $clock, private readonly LoggerInterface $logger)
+    {
+        parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this->addOption('dry-run', null, InputOption::VALUE_NONE, 'Nommer les cas qui restent à installer, sans rien écrire');
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $io = new SymfonyStyle($input, $output);
+        $pending = $this->install->pending();
+        if ([] === $pending) {
+            $io->note('Chaque cas d’entreprise a déjà été installé : rien n’est fait.');
+
+            return Command::SUCCESS;
+        }
+        if ((bool) $input->getOption('dry-run')) {
+            $io->listing($pending);
+            $io->note('Essai à blanc : rien n’a été écrit.');
+
+            return Command::SUCCESS;
+        }
+        if (!$this->lock()) {
+            $io->warning('Une autre installation des cas est en cours.');
+
+            return Command::SUCCESS;
+        }
+
+        try {
+            $done = $this->install->run($this->clock->now());
+        } catch (\Throwable $error) {
+            $this->logger->error('L’installation des cas d’entreprise a échoué ; elle reste à faire.', ['exception' => $error]);
+            $io->error('Installation des cas interrompue : '.$error->getMessage());
+
+            return Command::FAILURE;
+        }
+        foreach ($done as $slug => $lines) {
+            $io->success(['Cas '.$slug, ...$lines]);
+        }
+
+        return Command::SUCCESS;
+    }
+}
