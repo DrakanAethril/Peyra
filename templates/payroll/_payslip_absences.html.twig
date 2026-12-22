@@ -43,6 +43,7 @@
                     {% endfor %}
                 </tbody>
             </twig:Px:Table>
+            {% if sick_pay_verdict and sick_pay.netGuarantee %}<p>{{ sick_pay_verdict }}</p>{% endif %}
             <p><small class="px-u-muted">Absence du mois : {{ sick_pay.absenceDays }} jour{{ sick_pay.absenceDays > 1 ? 's' : '' }} ouvré{{ sick_pay.absenceDays > 1 ? 's' : '' }}, {{ sick_pay.absenceHours|hours }} à {{ sick_pay.dailyHours|hours }} par jour, à saisir sur la rubrique d’absence maladie. Ancienneté au premier jour : {{ (sick_pay.seniorityMonths // 12) }} an{{ sick_pay.seniorityMonths >= 24 ? 's' : '' }} et {{ sick_pay.seniorityMonths % 12 }} mois. Jours déjà indemnisés sur les douze mois précédents (bulletins validés) : légal {{ sick_pay.counters.legal is empty ? 0 : sick_pay.counters.legal|join(' + ') }}, conventionnel {{ sick_pay.calendarYear ? 'depuis le 1er janvier ' }}{{ sick_pay.counters.agreement is empty ? 0 : sick_pay.counters.agreement|join(' + ') }}.</small></p>
         {% endif %}
     {% endif %}

@@ -8,6 +8,7 @@ use App\Enum\Payroll\AbsenceMethod;
 use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Engine\Severance;
+use App\Service\Payroll\Engine\SickPayFloor;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
 
@@ -42,7 +43,7 @@ final readonly class PayslipElements
     }
 
     /** The engine's input; what only a last payslip takes is left out when the month is not the contract's last (`$last`). */
-    public function toVariables(?LastPayslipEntries $last = null): PayslipVariables
+    public function toVariables(?LastPayslipEntries $last = null, ?SickPayFloor $legalSickPay = null): PayslipVariables
     {
         $last ??= LastPayslipEntries::none();
 
@@ -56,6 +57,7 @@ final readonly class PayslipElements
             $last->severance && null !== $this->severance ? new Severance($this->severance->referenceSalary, $last->agreed ? $this->severance->agreed : null, $this->severance->previousYearGross) : null,
             $this->sickLeave?->from,
             $this->absenceMethod,
+            $legalSickPay,
         );
     }
 

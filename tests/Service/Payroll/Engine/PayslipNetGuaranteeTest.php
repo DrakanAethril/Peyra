@@ -12,8 +12,10 @@ use App\Service\Payroll\Engine\PayslipCalculator;
 use App\Service\Payroll\Engine\PayslipEmployee;
 use App\Service\Payroll\Engine\PayslipForcing;
 use App\Service\Payroll\Engine\PayslipInput;
+use App\Service\Payroll\Engine\PayslipNetGuarantee;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Engine\PayslipYearToDate;
+use App\Service\Payroll\Engine\SickPayFloor;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
 use PHPUnit\Framework\TestCase;
@@ -36,7 +38,7 @@ final class PayslipNetGuaranteeTest extends TestCase
         // 07-24/04/2026: 98 h absent, the waiting days 7 to 9 (21 h) unpaid, 77 h guaranteed; IJSS 15 × 41,95 = 629,25, net of
         // 39,01 and 3,15: 587,09. The month with 21 h of absence alone nets 1 906,74: 1 319,65 to reach, by 603,70 gross -
         // 100 % of the gross less the gross IJSS would have paid 716,10.
-        $payslip = $this->payslip('2026-04-30', ['1210' => '98', '1221' => '77'], ['1221' => '629.25'], '2026-04-07');
+        $payslip = $this->payslip('2026-04-30', ['1210' => '98', '1221' => '77'], ['1221' => '629.25'], '2026-04-07', floor: new SickPayFloor(15, [['rate' => BigDecimal::of('0.9'), 'hours' => BigDecimal::of('63'), 'days' => 11]]));
 
         $kept = $payslip->row('1221');
         self::assertNotNull($kept);
@@ -46,6 +48,7 @@ final class PayslipNetGuaranteeTest extends TestCase
         foreach (['1 906,74 €', '587,09 €', '1 319,65 €', '603,70 €'] as $amount) {
             self::assertStringContainsString($amount, $formula);
         }
+        self::assertSame('Retenu : la garantie du net, 603,70 € ; le maintien légal des mêmes jours donnerait 529,22 €.', self::plain((string) PayslipNetGuarantee::verdict($payslip, self::demoPlan(true))));
         self::assertStringContainsString('39,01 €', self::plain(implode(' ', $kept->explanation->notes)));
         self::assertSame(['-1712.27', '164.43'], [$this->amount($payslip->row('1210')?->employeeAmount), $this->amount($payslip->row('1015')?->employeeAmount)]);
         self::assertSame(['1705.86', '386.21', '577.21', '1319.65', '1397.07', '1319.65', '71.25', '1248.40', '2283.07'], $this->figures($payslip));
@@ -74,11 +77,32 @@ final class PayslipNetGuaranteeTest extends TestCase
     public function testAMonthTheLawTakesOver(): void
     {
         // Arrest from 07/04 to 22/05/2026: the guarantee ends on its 30th day, 06/05 (21 h, IJSS 251,70); the law pays 90 %
-        // from the 7th (70 h × 15,7249 = 1 100,74, less 671,20 = 429,54), left as it is and out of what is guaranteed.
-        $payslip = $this->payslip('2026-05-31', ['1210' => '91', '1220' => '70', '1221' => '21'], ['1220' => '671.20', '1221' => '251.70'], '2026-04-07');
+        // from the 7th (70 h × 15,7249 = 1 100,74, less 671,20 = 429,54), left as it is and out of what is guaranteed. From
+        // the 4th to the 6th the net asks for 70,25, the law for 21 h × 15,7249 = 330,22 less 251,70 = 78,52: the law's.
+        $payslip = $this->may(new SickPayFloor(6, [['rate' => BigDecimal::of('0.9'), 'hours' => BigDecimal::of('21'), 'days' => 6]]));
 
-        self::assertSame(['429.54', '70.25'], [$this->amount($payslip->row('1220')?->employeeAmount), $this->amount($payslip->row('1221')?->employeeAmount)]);
-        self::assertSame(['1724.26', '390.05', '582.43', '1334.21', '1412.15', '1334.21', '72.02', '1262.19', '2306.69'], $this->figures($payslip));
+        $kept = $payslip->row('1221');
+        self::assertSame(['429.54', '78.52'], [$this->amount($payslip->row('1220')?->employeeAmount), $this->amount($kept?->employeeAmount)]);
+        self::assertSame('social.sick_pay.employer_complement', $kept?->explanation->source?->key);
+        self::assertSame('Retenu : le maintien légal, 78,52 €, plus élevé que la garantie du net (70,25 €) ; la loi est un minimum.', self::plain((string) PayslipNetGuarantee::verdict($payslip, self::demoPlan(true))));
+        self::assertSame(['1732.53', '391.77', '584.95', '1340.76', '1418.94', '1340.76', '72.37', '1268.39', '2317.48'], $this->figures($payslip));
+
+        // Without the arrest's dates the days the law pays are unknown: the guarantee alone.
+        self::assertSame('70.25', $this->amount($this->may(null)->row('1221')?->employeeAmount));
+    }
+
+    public function testTheFloorSharesTheAllowancesByCalendarDays(): void
+    {
+        // Ten days guaranteed: the law pays none of the first two, 90 % of four (14 h), two thirds of four (28 h), 40,00 a day.
+        // 14 × 15,7249 = 220,15 − 160,00 = 60,15; 28 × 11,6481 = 326,15 − 160,00 = 166,15.
+        $floor = new SickPayFloor(10, [
+            ['rate' => BigDecimal::of('0.9'), 'hours' => BigDecimal::of('14'), 'days' => 4],
+            ['rate' => BigDecimal::of('0.66666667'), 'hours' => BigDecimal::of('28'), 'days' => 4],
+        ]);
+
+        self::assertSame('226.30', $this->amount($floor->pays(BigDecimal::of('17.4721'), BigDecimal::of('56'), Money::euros('400.00'))['amount']));
+        // On no more hours than the payslip carries, each period never below zero.
+        self::assertSame('60.15', $this->amount($floor->pays(BigDecimal::of('17.4721'), BigDecimal::of('14'), Money::euros('400.00'))['amount']));
     }
 
     public function testALineForcedByHandStaysAsWritten(): void
@@ -96,11 +120,16 @@ final class PayslipNetGuaranteeTest extends TestCase
         self::assertSame('529.22', $this->amount($payslip->row('1220')?->employeeAmount));
     }
 
+    private function may(?SickPayFloor $floor): Payslip
+    {
+        return $this->payslip('2026-05-31', ['1210' => '91', '1220' => '70', '1221' => '21'], ['1220' => '671.20', '1221' => '251.70'], '2026-04-07', floor: $floor);
+    }
+
     /**
      * @param array<array-key, string> $hours
      * @param array<array-key, string> $allowances
      */
-    private function payslip(string $day, array $hours, array $allowances, string $arrest, PayslipAdjustments $adjustments = new PayslipAdjustments()): Payslip
+    private function payslip(string $day, array $hours, array $allowances, string $arrest, PayslipAdjustments $adjustments = new PayslipAdjustments(), ?SickPayFloor $floor = null): Payslip
     {
         $employee = new PayslipEmployee('Patrick Desgranges', false, ContractType::Permanent, '151.67', Money::euros('2650.00'), BigDecimal::of('5.1'), new \DateTimeImmutable('2010-02-01'));
         $snapshot = self::withAgreement($day, '0787');
@@ -108,6 +137,7 @@ final class PayslipNetGuaranteeTest extends TestCase
             quantities: array_map(BigDecimal::of(...), $hours),
             amounts: array_map(static fn (string $amount): Money => Money::euros($amount), $allowances),
             sickLeaveFrom: new \DateTimeImmutable($arrest),
+            legalSickPay: $floor,
         );
 
         return PayslipCalculator::calculate(new PayslipInput($employee, $variables, $snapshot, self::demoPlan(true), self::establishment(), PayslipYearToDate::none(), $adjustments, AgreementTerms::at(self::agreement('0787'), $snapshot), '280', 'employees'));

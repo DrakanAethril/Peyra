@@ -21,6 +21,7 @@ use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\SickLeave;
+use App\Service\Payroll\Payslip\SickPayProposals;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
 use App\Service\Regulatory\RegulatorySync;
 use App\Tests\Support\BuildsSchool;
@@ -49,6 +50,7 @@ final class SickPayNetGuaranteeScreensTest extends WebTestCase
         $payslip = $this->url($dossier, '/payroll/payslips/T07');
         $crawler = $client->request('GET', $payslip);
         $form = $crawler->filter('#payslip-elements')->form();
+        $form['quantity[1210]'] = '119';
         $form['amount[1221]'] = '587,30';
         $form['absenceMethod'] = 'average_hours';
         $values = $form->getPhpValues();
@@ -64,6 +66,42 @@ final class SickPayNetGuaranteeScreensTest extends WebTestCase
         self::assertStringContainsString('26/03 – 31/03', $card);
         self::assertStringContainsString('légal 12, conventionnel depuis le 1er janvier 16', $card);
         self::assertStringContainsString('Net garanti', $crawler->filter('main')->html());
+        self::assertStringContainsString('Retenu : la garantie du net', $card);
+    }
+
+    public function testTheLawIsTheFloorAndTheCountersStayTheSame(): void
+    {
+        // 800,00 of allowances for the 14 days: the law pays ten of them (16-25/03, 8 working days, 56 h) - 56 × 15,7249 =
+        // 880,59, less 800,00 × 10 ÷ 14 = 571,43 = 309,16, more than the net asks for.
+        [$client, $dossier] = $this->school(AssistanceLevel::Guided);
+        $payslip = $this->url($dossier, '/payroll/payslips/T07');
+        $values = $client->request('GET', $payslip)->filter('#payslip-elements')->form()->getPhpValues();
+        \assert(\is_array($values['amount'] ?? null) && \is_array($values['quantity'] ?? null));
+        $values['quantity']['1210'] = '119';
+        $values['amount']['1221'] = '800,00';
+        $values['absenceMethod'] = 'average_hours';
+        $values['sickLeave'] = ['from' => '2026-03-09', 'to' => '2026-03-31'];
+        $client->request('POST', $payslip, $values + ['propose' => '1']);
+        $crawler = $client->followRedirect();
+        self::assertStringContainsString('309,16', $crawler->filter('tr[data-code="1221"]')->text());
+        $card = $crawler->filter('.px-card')->reduce(static fn ($card): bool => str_contains($card->filter('.px-card__head')->text(''), 'Absences'))->text();
+        self::assertStringContainsString('Retenu : le maintien légal', $card);
+        self::assertStringContainsString('la loi est un minimum', $card);
+
+        // Validated, March counts its 14 guaranteed days (16 + 14 = the year's 30) and the law's 16 (12 + 16), as if the
+        // guarantee had been paid: nothing left for the agreement in May.
+        $container = $client->getContainer();
+        $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier): void {
+            $book = $container->get(PayslipBook::class);
+            [$desgranges] = $book->employeesOf($dossier, new \DateTimeImmutable('2026-03-01'));
+            $march = $book->payslipOf($desgranges, new \DateTimeImmutable('2026-03-01'));
+            \assert(null !== $march);
+            self::assertNull($book->validate($march, 'test'));
+            $container->get(EntityManagerInterface::class)->flush();
+            $may = $container->get(SickPayProposals::class)->propose($desgranges, new \DateTimeImmutable('2026-05-01'), new SickLeave(new \DateTimeImmutable('2026-05-04'), new \DateTimeImmutable('2026-05-15')));
+            self::assertSame([[28], [30]], [$may['counters']->legal, $may['counters']->agreement]);
+            self::assertSame(['legal'], array_values(array_unique(array_map(static fn ($run): string => $run->right->origin->value, $may['proposal']->runs()))));
+        });
     }
 
     /** @return array{KernelBrowser, Dossier} the client signed in as ines.morel, her dossier */

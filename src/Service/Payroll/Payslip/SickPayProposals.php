@@ -21,9 +21,11 @@ use App\Service\Payroll\Agreement\SickPayHistory;
 use App\Service\Payroll\Agreement\SickPayMonth;
 use App\Service\Payroll\Agreement\SickPayProposal;
 use App\Service\Payroll\Agreement\SickPayRight;
+use App\Service\Payroll\Engine\SickPayFloor;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Regulatory\RegulatorySnapshot;
+use App\Service\Shared\Portal\WorkingDays;
 use Brick\Math\BigDecimal;
 
 /**
@@ -52,13 +54,7 @@ final readonly class SickPayProposals
      */
     public function propose(Employee $employee, \DateTimeImmutable $month, SickLeave $leave): array
     {
-        $past = [];
-        foreach ($this->payslips->findValidatedBetween($employee, $employee->getHiredOn()->modify('first day of this month'), $month) as $payslip) {
-            $stored = PayslipElements::fromArray($payslip->getElements())->sickLeave;
-            if (null !== $stored) {
-                $past[] = ['month' => $payslip->getMonth(), 'leave' => $stored];
-            }
-        }
+        $past = self::pastArrests($this->payslips, $employee, $month);
 
         return self::proposeOf($employee, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $month, $leave, $past, $this->regulatory->at(...));
     }
@@ -89,6 +85,56 @@ final readonly class SickPayProposals
         $proposal = AgreementSickPay::propose($legal, $clause, $category, $employee->getHiredOn(), $leave->from, $leave->to, $counters);
 
         return ['proposal' => $proposal, 'month' => SickPayMonth::of($proposal, $month, $employee->termsAt(PayslipBook::payDay($month))->getMonthlyHours()), 'counters' => $counters, 'clause' => $clause];
+    }
+
+    /**
+     * What the law pays on the month's days a guarantee of the net pays, the floor of that guarantee (step 9B.4); null
+     * without an arrest or such a clause on the payslip's day - nothing more is then read -, or without a guaranteed day.
+     *
+     * @param \Closure(): list<array{month: \DateTimeImmutable, leave: SickLeave}> $past         the arrests of the employee's validated payslips
+     * @param \Closure(\DateTimeImmutable): RegulatorySnapshot                      $regulatoryAt
+     */
+    public static function legalFloor(Employee $employee, ?CollectiveAgreement $agreement, \DateTimeImmutable $month, ?SickLeave $leave, \Closure $past, \Closure $regulatoryAt): ?SickPayFloor
+    {
+        if (null === $leave || null === $agreement || true !== AgreementTerms::at($agreement, $regulatoryAt(PayslipBook::payDay($month)))->sickPay()?->guaranteesNet()) {
+            return null;
+        }
+        $daily = SickPayMonth::dailyHours($employee->termsAt(PayslipBook::payDay($month))->getMonthlyHours());
+        $guaranteed = 0;
+        $periods = [];
+        foreach (self::proposeOf($employee, $agreement, $month, $leave, $past(), $regulatoryAt)['proposal']->days as $day) {
+            if (SickPayOrigin::Agreement !== $day->retained?->origin || $day->day->format('Y-m') !== $month->format('Y-m')) {
+                continue;
+            }
+            ++$guaranteed;
+            if (null !== $day->legal) {
+                $periods[$day->legal->period] ??= ['rate' => $day->legal->rate, 'hours' => BigDecimal::zero(), 'days' => 0];
+                ++$periods[$day->legal->period]['days'];
+                if (WorkingDays::isWorking($day->day)) {
+                    $periods[$day->legal->period]['hours'] = $periods[$day->legal->period]['hours']->plus($daily);
+                }
+            }
+        }
+
+        return 0 === $guaranteed ? null : new SickPayFloor($guaranteed, array_values($periods));
+    }
+
+    /**
+     * The arrests the employee's validated payslips before that month carried.
+     *
+     * @return list<array{month: \DateTimeImmutable, leave: SickLeave}>
+     */
+    public static function pastArrests(MonthlyPayslipRepository $payslips, Employee $employee, \DateTimeImmutable $month): array
+    {
+        $past = [];
+        foreach ($payslips->findValidatedBetween($employee, $employee->getHiredOn()->modify('first day of this month'), $month) as $payslip) {
+            $stored = PayslipElements::fromArray($payslip->getElements())->sickLeave;
+            if (null !== $stored) {
+                $past[] = ['month' => $payslip->getMonth(), 'leave' => $stored];
+            }
+        }
+
+        return $past;
     }
 
     /**
