@@ -16,7 +16,9 @@ use Brick\Math\RoundingMode;
  *
  * - A liquidation entry (a line on 4455 or 44567) is no operation: left out.
  * - VAT on receipts (445800) becomes due when a payment moves it to 445710: its base is the tax over
- *   the rate of the invoices settled.
+ *   the rate of the invoices settled; when the receipt was typed as a plain entry, no invoice says it and the
+ *   rate is the one what the customer paid reads at (step 9B.5). A provision received (4191, no product) reads
+ *   its rate on the advance itself.
  * - A sale (accounts 70) with no VAT is an intra-community supply or an export by its customer's
  *   country, else it is set apart; collected VAT whose base or rate does not read is set apart too, and
  *   declared once the entry is corrected. Deductible VAT is always counted, its rate shown when it reads.
@@ -122,8 +124,9 @@ final class VatEntryReading
             if ([] !== $pending && [] === self::baseLines($entry, ['7'], true)) {
                 // VAT on receipts made due by a payment: 445800 → 445710.
                 $tax = self::sum($collected);
-                if (1 === \count(array_unique($entry->transferRates)) && isset($rates[$entry->transferRates[0]])) {
-                    $rate = $entry->transferRates[0];
+                $known = array_values(array_unique($entry->transferRates));
+                $rate = [] === $known ? self::receiptRate($entry, $tax, $rates) : (1 === \count($known) ? $known[0] : null);
+                if (null !== $rate && isset($rates[$rate])) {
                     $base = BigDecimal::of($tax)->dividedBy($rates[$rate], 0, RoundingMode::HalfUp)->toInt();
                     $items[] = self::item($entry, VatOperation::DomesticSale, $rate, $base, $tax, [], $collected);
                 } else {
@@ -131,6 +134,10 @@ final class VatEntryReading
                 }
             } else {
                 $saleBase = self::baseLines($entry, [] === $deductible ? ['6', '7'] : ['7'], true);
+                if ([] === $saleBase) {
+                    // A provision received from a customer: its VAT is due at once, on the advance.
+                    $saleBase = array_map(static fn (VatLineFact $line): VatLineFact => new VatLineFact($line->account, $line->credit, $line->debit, $line->country), self::linesOn($entry, static fn (string $a): bool => str_starts_with($a, '4191')));
+                }
                 [$found, $missing] = self::split($entry, VatOperation::DomesticSale, $collected, $saleBase, true, $rates);
                 if (null !== $missing && [] !== ($products = self::baseLines($entry, ['7'], true)) && \count($products) < \count($saleBase)) {
                     // A sale of a fixed asset carries its charges beside its price (the dotation's complement, the book
@@ -161,6 +168,27 @@ final class VatEntryReading
         }
 
         return [$items, $apart];
+    }
+
+    /**
+     * The rate of a receipt typed without its invoice: the tax made due against what the customers' accounts were
+     * settled for, taxes included (a rejected payment reads the same way, negative). When disbursements were
+     * paid with the fees, no rate matches the whole: the only one whose base and tax fit within what was
+     * paid, else none - two would fit, nobody knows.
+     *
+     * @param array<string, BigDecimal> $rates
+     */
+    private static function receiptRate(VatEntryFact $entry, int $tax, array $rates): ?string
+    {
+        $settled = self::linesOn($entry, static fn (string $a): bool => str_starts_with($a, '411') || str_starts_with($a, '416'));
+        $paid = self::sum($settled);
+        $exact = self::rateOf($paid - $tax, $tax, \count($settled), $rates);
+        if (null !== $exact || ($paid < 0) !== ($tax < 0)) {
+            return $exact;
+        }
+        $fitting = array_filter($rates, static fn (BigDecimal $rate): bool => $rate->isPositive() && BigDecimal::of(abs($tax))->dividedBy($rate, 0, RoundingMode::HalfUp)->toInt() + abs($tax) <= abs($paid));
+
+        return 1 === \count($fitting) ? (string) array_key_first($fitting) : null;
     }
 
     /**

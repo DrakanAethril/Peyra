@@ -39,6 +39,12 @@ final class PaymentRulesTest extends TestCase
         // Three thirds of 100,00 TTC with 16,67 of VAT: 5,56 + 5,56 + the rest 5,55.
         self::assertSame(556, PaymentRules::vatTransfer(Money::cents(1_667), Money::cents(10_000), Money::zero(), Money::zero(), Money::cents(3_333))->cents);
         self::assertSame(555, PaymentRules::vatTransfer(Money::cents(1_667), Money::cents(10_000), Money::cents(6_666), Money::cents(1_112), Money::cents(3_334))->cents);
+        // Disbursements outside VAT count in the invoice's total: 2 345,65 of which 360,00 of VAT and 185,65 of
+        // disbursements. Settled at once it moves all of its VAT; 1 145,65 first moves 175,83 (a proportion of the total,
+        // not of the fees alone), and the rest the last 184,17.
+        self::assertSame(36_000, PaymentRules::vatTransfer(Money::cents(36_000), Money::cents(234_565), Money::zero(), Money::zero(), Money::cents(234_565))->cents);
+        self::assertSame(17_583, PaymentRules::vatTransfer(Money::cents(36_000), Money::cents(234_565), Money::zero(), Money::zero(), Money::cents(114_565))->cents);
+        self::assertSame(18_417, PaymentRules::vatTransfer(Money::cents(36_000), Money::cents(234_565), Money::cents(114_565), Money::cents(17_583), Money::cents(120_000))->cents);
         // An invoice under VAT on debits has nothing pending.
         self::assertSame(0, PaymentRules::vatTransfer(Money::zero(), Money::cents(120_000), Money::zero(), Money::zero(), Money::cents(48_000))->cents);
     }
