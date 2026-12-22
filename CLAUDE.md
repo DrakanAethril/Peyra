@@ -1375,6 +1375,9 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   mission's `setup` (gestures, plus `terms` and the month's `propose: [S009]` = « Proposer le maintien ») is played in the
   answer key's copy, then `AnswerKeys::rebase()` makes it the starting state, and in every dossier before the mission is
   given (`MissionStart`): the months before the mission are no part of its answer nor of what is compared.
+  A case brings its own file (`fixtures/cases/<slug>/payroll_missions.yaml`, step 9B.8), read by `app:dev:dossiers`
+  through the case's installer (`DemoPayrollMissions::from()`); two optional keys: `class_level: second` (default first)
+  and a card's `forced: {code: {base, rate, amount}}`, a line of the payslip forced by hand.
 
 ## Exam mode (from step 6.1a)
 

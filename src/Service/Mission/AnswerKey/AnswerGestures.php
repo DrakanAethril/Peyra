@@ -506,7 +506,7 @@ final readonly class AnswerGestures
         $plan = $this->book->plan($dossier);
         $employees = $this->book->employeesOf($dossier, $month);
         $paid = array_map(static fn ($employee): string => $employee->getRegistrationNumber(), $employees);
-        $strangers = array_diff(array_keys($gesture['typed'] + $gesture['removed']), $paid);
+        $strangers = array_diff(array_keys($gesture['typed'] + $gesture['removed'] + $gesture['forced']), $paid);
         if ([] !== $strangers) {
             throw $this->refused($origin, $where, ['elements' => 'Ce mois ne paie pas '.implode(', ', $strangers).'.']);
         }
@@ -529,11 +529,12 @@ final readonly class AnswerGestures
             if (\in_array($number, $gesture['propose'], true)) {
                 $elements = $this->proposed($employee, $month, $elements, $plan, $origin, $where.' '.$number);
             }
-            $calculation = $this->book->calculate($employee, $month, $elements, $plan, new PayslipAdjustments($gesture['removed'][$number] ?? []));
+            $adjustments = new PayslipAdjustments($gesture['removed'][$number] ?? [], forced: $gesture['forced'][$number] ?? []);
+            $calculation = $this->book->calculate($employee, $month, $elements, $plan, $adjustments);
             if (null !== $calculation['refusal']) {
                 throw $this->refused($origin, $where.' '.$number, ['calculation' => $calculation['refusal']]);
             }
-            $payslip = $this->book->record($employee, $month, $elements, new PayslipAdjustments($gesture['removed'][$number] ?? []));
+            $payslip = $this->book->record($employee, $month, $elements, $adjustments);
             $this->entityManager->flush();
             $refusal = $this->book->validate($payslip, $actor, $assistance);
             if (null !== $refusal) {

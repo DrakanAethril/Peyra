@@ -6,9 +6,11 @@ namespace App\Service\Dossier\Demo;
 
 use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Accounting\AssistanceLevel;
+use App\Enum\Identity\ClassLevel;
 use App\Enum\Mission\MissionModule;
 use App\Enum\Mission\MissionTaskCheck;
 use App\Service\Payroll\Employee\EmployeeDraft;
+use App\Service\Payroll\Engine\PayslipForcing;
 use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Shared\DateValue;
 use App\Service\Shared\Money;
@@ -27,11 +29,13 @@ use Symfony\Component\Yaml\Yaml;
  *   `exit_on`, `ground`, `notice_waived_from`, `pension_entitled`);
  * - `payroll_month`: the month of pay open (`month`, checked), the « Éléments du mois » card of each payslip as typed,
  *   by registration number (`quantity`, `amount`, `rate` by rubrique; `paid_leave`, `compensatory_leave`, `severance`,
- *   `unpaid_days`, `sick_leave`; `removed`: the rubriques taken off by hand), every payslip of the month calculated and
+ *   `unpaid_days`, `sick_leave`; `removed`: the rubriques taken off by hand; `forced`: a line forced by hand, by rubrique,
+ *   `{base, rate, amount}` as the line prints them - a student's mistake, step 9B.8), every payslip of the month calculated and
  *   validated, the month closed, and its entry passed unless `post: false`; `propose`: the registration numbers whose
  *   « Proposer le maintien » is pressed on the « Absences » card after the card is typed (step 9A.15).
  *
- * A mission may carry a `key` (what DemoPayrollMissions::give() is asked for, one distribution each) and a `setup`:
+ * A mission may carry a `class_level` (`first`, the default, or `second`: the classes app:dev:dossiers gives it to),
+ * a `key` (what DemoPayrollMissions::give() is asked for, one distribution each) and a `setup`:
  * gestures played before it is given - in its answer key's copy, rebased, and in every dossier of its distribution - so
  * that what the mission is about starts where its statement says (the months of pay before the one it is about).
  *
@@ -42,10 +46,10 @@ use Symfony\Component\Yaml\Yaml;
  * @phpstan-type PayrollHire array{kind: 'hire', drafts: list<EmployeeDraft>}
  * @phpstan-type PayrollTerms array{kind: 'terms', number: string, from: \DateTimeImmutable, salary: Money, level: ?string}
  * @phpstan-type PayrollExit array{kind: 'exit', number: string, draft: ExitDraft}
- * @phpstan-type PayrollMonth array{kind: 'payroll_month', month: \DateTimeImmutable, typed: array<string, array<string, string>>, removed: array<string, list<string>>, propose: list<string>, post: bool}
+ * @phpstan-type PayrollMonth array{kind: 'payroll_month', month: \DateTimeImmutable, typed: array<string, array<string, string>>, removed: array<string, list<string>>, forced: array<string, array<string, PayslipForcing>>, propose: list<string>, post: bool}
  * @phpstan-type PayrollGesture PayrollHire|PayrollTerms|PayrollExit|PayrollMonth
  * @phpstan-type DemoPayrollPlay array{rank: int, gestures: list<PayrollGesture>, declare: list<string>, submit: bool}
- * @phpstan-type DemoPayrollMission array{key: string, title: string, statement: string, date: \DateTimeImmutable, dueDays: int, level: AssistanceLevel, behaviour: AccountingBehaviour, modules: list<MissionModule>, activities: list<string>, tasks: list<TaskRow>, setup: list<PayrollGesture>, answer: list<PayrollGesture>, plays: list<DemoPayrollPlay>}
+ * @phpstan-type DemoPayrollMission array{key: string, classLevel: ClassLevel, title: string, statement: string, date: \DateTimeImmutable, dueDays: int, level: AssistanceLevel, behaviour: AccountingBehaviour, modules: list<MissionModule>, activities: list<string>, tasks: list<TaskRow>, setup: list<PayrollGesture>, answer: list<PayrollGesture>, plays: list<DemoPayrollPlay>}
  */
 final readonly class DemoPayrollMissionFile
 {
@@ -94,6 +98,11 @@ final readonly class DemoPayrollMissionFile
                 throw new \InvalidArgumentException($where.' : un titre, un niveau, un comportement et un délai de rendu en jours sont attendus.');
             }
             $date = DateValue::parse(self::text($row['date'] ?? null)) ?? throw new \InvalidArgumentException($where.'.date : la date du dossier de la mission (« 2026-04-30 ») est attendue.');
+            $classLevel = match (self::text($row['class_level'] ?? 'first')) {
+                'first' => ClassLevel::First,
+                'second' => ClassLevel::Second,
+                default => throw new \InvalidArgumentException($where.'.class_level : « first » ou « second » est attendu.'),
+            };
             $modules = [];
             foreach (self::texts($row['modules'] ?? null) as $module) {
                 $modules[] = MissionModule::tryFrom($module) ?? throw new \InvalidArgumentException($where.'.modules : module inconnu : '.$module);
@@ -119,7 +128,7 @@ final readonly class DemoPayrollMissionFile
                 $plays[] = ['rank' => $rank, 'gestures' => self::gestures($play['gestures'] ?? null, $behaviour, $where.'.plays['.$i.'].gestures'), 'declare' => $declare, 'submit' => true === ($play['submit'] ?? false)];
             }
             $missions[] = [
-                'key' => self::text($row['key'] ?? null), 'title' => self::text($row['title']), 'statement' => self::text($row['statement'] ?? null), 'date' => $date, 'dueDays' => $dueDays, 'level' => $level, 'behaviour' => $behaviour,
+                'key' => self::text($row['key'] ?? null), 'classLevel' => $classLevel, 'title' => self::text($row['title']), 'statement' => self::text($row['statement'] ?? null), 'date' => $date, 'dueDays' => $dueDays, 'level' => $level, 'behaviour' => $behaviour,
                 'modules' => $modules, 'activities' => self::texts($row['activities'] ?? null), 'tasks' => $tasks, 'setup' => self::gestures($row['setup'] ?? [], $behaviour, $where.'.setup'), 'answer' => self::gestures($row['answer'] ?? null, $behaviour, $where.'.answer'), 'plays' => $plays,
             ];
         }
@@ -229,6 +238,7 @@ final readonly class DemoPayrollMissionFile
         }
         $typed = [];
         $removed = [];
+        $forced = [];
         foreach ($byEmployee as $number => $card) {
             $at = $where.'.elements.'.$number;
             if (!\is_array($card)) {
@@ -250,13 +260,38 @@ final readonly class DemoPayrollMissionFile
                     $typed[(string) $number]['unpaidDays'] = $value;
                 } elseif ('removed' === $key && \is_array($value) && array_is_list($value) && [] === array_filter($value, static fn (mixed $code): bool => !\is_string($code))) {
                     $removed[(string) $number] = array_values(array_filter($value, 'is_string'));
+                } elseif ('forced' === $key) {
+                    $forced[(string) $number] = self::forced($value, $at.'.'.$key);
                 } else {
                     throw new \InvalidArgumentException($at.'.'.$key.' : clé inconnue ou valeur mal formée.');
                 }
             }
         }
 
-        return ['kind' => 'payroll_month', 'month' => $month, 'typed' => $typed, 'removed' => $removed, 'propose' => array_values(array_filter($propose, 'is_string')), 'post' => $post];
+        return ['kind' => 'payroll_month', 'month' => $month, 'typed' => $typed, 'removed' => $removed, 'forced' => $forced, 'propose' => array_values(array_filter($propose, 'is_string')), 'post' => $post];
+    }
+
+    /**
+     * Lines forced by hand on a payslip, by rubrique code.
+     *
+     * @return array<string, PayslipForcing>
+     */
+    private static function forced(mixed $values, string $where): array
+    {
+        $fields = ['base' => 'base', 'rate' => 'employeeRate', 'amount' => 'employeeAmount'];
+        $forced = [];
+        foreach (\is_array($values) ? $values : throw new \InvalidArgumentException($where.' : une table par rubrique est attendue.') as $code => $line) {
+            $data = [];
+            foreach (self::map($line, $where.'.'.$code) as $key => $text) {
+                if (!isset($fields[$key]) || 1 !== preg_match('/^\d+(\.\d+)?$/', $text)) {
+                    throw new \InvalidArgumentException($where.'.'.$code.'.'.$key.' : « base », « rate » ou « amount », un nombre sans signe, est attendu.');
+                }
+                $data[$fields[$key]] = $text;
+            }
+            $forced[(string) $code] = PayslipForcing::fromArray($data);
+        }
+
+        return $forced;
     }
 
     /** @return array<string, string> a table of texts, as typed in the card */
