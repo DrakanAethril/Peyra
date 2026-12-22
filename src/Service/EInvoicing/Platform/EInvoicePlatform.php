@@ -351,7 +351,7 @@ final readonly class EInvoicePlatform
      *
      * @param array<array-key, Money> $collected VAT rate (« 20 », « 5.5 ») => amount collected
      */
-    public function collect(EInvoice $einvoice, \DateTimeImmutable $paidOn, array $collected, User $by): ?PortalFault
+    public function collect(EInvoice $einvoice, \DateTimeImmutable $paidOn, array $collected, User|string $by): ?PortalFault
     {
         $document = $einvoice->getSalesDocument() ?? throw new \LogicException('A collection is declared on an invoice the dossier issued.');
         if ($paidOn > $einvoice->getDossier()->getDossierDate()) {
