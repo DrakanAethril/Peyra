@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Payroll\Agreement;
 
 use App\Enum\Payroll\AgreementClauseType;
+use App\Service\Payroll\Agreement\Clause\OvertimeBandsClause;
 use App\Service\Payroll\Agreement\Clause\SickPayClause;
 use App\Service\Regulatory\RegulatoryTree;
 use Brick\Math\BigDecimal;
@@ -215,17 +216,40 @@ final class AgreementClauseForms
         $this->form($fields['paid_with'], 'value.paid_with', ['leave_taken']);
     }
 
-    /** `bands: legal`: the Code du travail's premiums, with a floor when the convention sets one; nothing changes on the payslip. */
+    /**
+     * `bands: legal`: the Code du travail's premiums, with a floor when the convention sets one; nothing changes on the
+     * payslip. Or the convention's own bands (787): one after the other from the 36th hour, the last one possibly open.
+     */
     private function overtimeBands(mixed $value): void
     {
-        $fields = $this->map($value, 'value', ['collective_weekly_hours', 'bands'], ['minimum_rate']);
+        $fields = $this->map($value, 'value', ['collective_weekly_hours', 'bands'], ['minimum_rate', 'payment']);
         if (null === $fields) {
             return;
         }
         if (!\is_string($fields['bands'])) {
-            $this->problems[] = 'value.bands : forme pas encore construite (des tranches de majoration).';
+            $next = OvertimeBandsClause::FIRST_HOUR;
+            foreach ($this->list($fields['bands'], 'value.bands') ?? [] as $i => $node) {
+                $path = 'value.bands['.$i.']';
+                $band = $this->map($node, $path, ['from_hour', 'to_hour', 'rate']);
+                if (null === $band) {
+                    return;
+                }
+                $from = $this->integer($band['from_hour'], $path.'.from_hour', positive: true);
+                $to = null === $band['to_hour'] ? null : $this->integer($band['to_hour'], $path.'.to_hour', positive: true);
+                $this->percent($band['rate'], $path.'.rate');
+                if (null !== $from && $from !== $next) {
+                    $this->problems[] = 0 === $next ? $path.'.from_hour : la tranche précédente est sans fin.' : \sprintf('%s.from_hour : %d attendue, les tranches se suivent depuis la 36e heure.', $path, $next);
+                }
+                if (null !== $from && null !== $to && $to < $from) {
+                    $this->problems[] = $path.'.to_hour : la dernière heure suit la première.';
+                }
+                $next = null === $to ? 0 : $to + 1;
+            }
         } else {
-            $this->form($fields['bands'], 'value.bands', ['legal']);
+            $this->form($fields['bands'], 'value.bands', [OvertimeBandsClause::LEGAL]);
+        }
+        if (\array_key_exists('payment', $fields)) {
+            $this->form($fields['payment'], 'value.payment', ['written_agreement']);
         }
         $this->number($fields['collective_weekly_hours'], 'value.collective_weekly_hours', positive: true);
         if (\array_key_exists('minimum_rate', $fields)) {

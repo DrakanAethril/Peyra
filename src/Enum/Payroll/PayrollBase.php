@@ -119,18 +119,20 @@ enum PayrollBase: string
     }
 
     /**
-     * The clause of the collective agreement a conventional base reads (its rate's key), null for any other base. Hours
-     * entered read the premium of a public holiday worked (step 9A.7), when their rate is a clause's; sick pay, the rate
-     * of a period of the conventional maintenance (step 9A.9a).
+     * The clauses of the collective agreement a conventional base may read (its rate's key), none for any other base. Hours
+     * entered read, when their rate is a clause's, the premium of a public holiday worked (step 9A.7) or of a band of
+     * overtime (step 9B.5b); sick pay, the rate of a period of the conventional maintenance (step 9A.9a).
+     *
+     * @return list<AgreementClauseType>
      */
-    public function agreementClause(): ?AgreementClauseType
+    public function agreementClauses(): array
     {
         return match ($this) {
-            self::AgreementSeniority => AgreementClauseType::SeniorityBonus,
-            self::HolidayBonus => AgreementClauseType::HolidayBonus,
-            self::EnteredHours => AgreementClauseType::PublicHolidays,
-            self::SickPay => AgreementClauseType::SickPay,
-            default => null,
+            self::AgreementSeniority => [AgreementClauseType::SeniorityBonus],
+            self::HolidayBonus => [AgreementClauseType::HolidayBonus],
+            self::EnteredHours => [AgreementClauseType::PublicHolidays, AgreementClauseType::OvertimeBands],
+            self::SickPay => [AgreementClauseType::SickPay],
+            default => [],
         };
     }
 

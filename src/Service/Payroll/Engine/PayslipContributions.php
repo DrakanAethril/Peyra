@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Payroll\Engine;
 
 use App\Entity\Payroll\PayrollRate;
+use App\Enum\Payroll\AgreementClauseType;
 use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollCeiling;
 use App\Enum\Payroll\PayrollItemKind;
@@ -115,6 +116,9 @@ final class PayslipContributions
         foreach ($input->plan as $spec) {
             if (PayrollItemKind::Gross === $spec->kind && PayrollRateSource::HourlyRateWithPremium === $spec->employeeRate->getSource()) {
                 $kinds[$spec->code] = $spec->employeeRate->getReferenceKey();
+            } elseif (PayrollItemKind::Gross === $spec->kind && PayrollRateSource::Agreement === $spec->employeeRate->getSource() && AgreementClauseType::OvertimeBands->value === $spec->employeeRate->getReferenceKey()) {
+                // A band of the convention's own (step 9B.5b): overtime like the law's, at another premium.
+                $kinds[$spec->code] = self::OVERTIME_PREMIUM;
             }
         }
         foreach ($grossRows as $row) {

@@ -183,13 +183,15 @@ final class PayrollItemRules
             $path = (string) $draft->{$side.'Path'};
             if (PayrollRateSource::Agreement === $source) {
                 $clause = AgreementClauseType::tryFrom($key);
-                $expected = $base->agreementClause();
+                $expected = $base->agreementClauses();
                 if (null === $clause) {
                     $draft->errors[$side.'Key'] = '' === $key ? 'Indiquez la clause de la convention (seniority_bonus).' : 'La clé d’une clause de convention est son type (seniority_bonus).';
-                } elseif (null !== $expected && $expected !== $clause) {
-                    $draft->errors[$side.'Key'] = \sprintf('Une rubrique sur « %s » lit la clause %s.', mb_strtolower($base->label()), $expected->value);
+                } elseif ([] !== $expected && !\in_array($clause, $expected, true)) {
+                    $draft->errors[$side.'Key'] = \sprintf('Une rubrique sur « %s » lit la clause %s.', mb_strtolower($base->label()), implode(' ou ', array_map(static fn (AgreementClauseType $type): string => $type->value, $expected)));
                 } elseif (PayrollBase::SickPay === $base && null === SickPayClause::periodOfPath($path)) {
                     $draft->errors[$side.'Path'] = \sprintf('Un maintien conventionnel nomme sa période : %s.', implode(' ou ', array_keys(SickPayClause::PERIOD_PATHS)));
+                } elseif (AgreementClauseType::OvertimeBands === $clause && 1 !== preg_match('/^from_\d{2}$/', $path)) {
+                    $draft->errors[$side.'Path'] = 'Une majoration d’heures supplémentaires nomme sa tranche par sa première heure : from_36.';
                 }
             } elseif (1 !== preg_match(self::KEY, $key)) {
                 $draft->errors[$side.'Key'] = '' === $key ? 'Indiquez la clé de la valeur réglementaire (social.contrib.health).' : 'Une clé de valeur sociale s’écrit social.nom (social.contrib.health).';

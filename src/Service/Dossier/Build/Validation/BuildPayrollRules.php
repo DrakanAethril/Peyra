@@ -226,7 +226,7 @@ final class BuildPayrollRules
         foreach ($bodies as $body) {
             $this->bodies[] = new PayrollBody($dossier, $body['kind'], $body['name'], $body['reference'], $body['account']);
         }
-        foreach (PayrollPlanInstaller::standardFor($standard['items'], array_values($this->agreement?->getClauses() ?? [])) as $item) {
+        foreach (PayrollPlanInstaller::standardFor($standard['items'], $this->agreement, $this->references->regulatoryAt, $dossier->getDossierDate()) as $item) {
             $body = null;
             if (null !== $item['body']) {
                 foreach ($this->bodies as $candidate) {
@@ -401,7 +401,7 @@ final class BuildPayrollRules
                 if ([] !== $filled['missing']) {
                     $this->fault(BuildRefusalCode::PayrollCard, $here.'.sick_leave', 'Le plan de paie n’a pas de rubrique pour une période du maintien.', 'Le maintien se propose sur les rubriques du plan standard : retire le matricule de `propose`.');
                 }
-                $elements = $elements->withSickPayHours($filled['codes'], $filled['hours']);
+                $elements = $elements->withProposedHours($filled['codes'], $filled['hours']);
             }
             $before = [];
             foreach ($this->validated[$number] ?? [] as $earlier) {

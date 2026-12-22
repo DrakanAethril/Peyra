@@ -511,7 +511,8 @@ final class DossierFormatCatalog
         Une carte d’éléments, `carte` :
         - `carte` (objet) : les éléments d’un bulletin.
         - `carte.quantity` (table, facultatif) : les quantités par rubrique du plan de paie (`{"1100": "4"}` : quatre
-          heures supplémentaires à 25 % ; `{"3000": "2"}` : deux indemnités de repas).
+          heures supplémentaires à 25 %, `1101` les heures à 10 % de la convention 787 ; `{"3000": "2"}` : deux
+          indemnités de repas).
         - `carte.amount` (table, facultatif) : les montants par rubrique, signés.
         - `carte.rate` (table, facultatif) : les taux par rubrique.
         - `carte.paid_leave` (objet, facultatif) : les congés payés pris.

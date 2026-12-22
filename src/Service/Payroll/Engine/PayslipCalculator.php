@@ -252,7 +252,11 @@ final class PayslipCalculator
                 if (null === $hours) {
                     return null;
                 }
-                if (PayrollRateSource::Agreement === $spec->employeeRate->getSource()) {
+                $conventional = PayrollRateSource::Agreement === $spec->employeeRate->getSource();
+                if ($conventional && AgreementClauseType::OvertimeBands->value === $spec->employeeRate->getReferenceKey()) {
+                    return self::agreementOvertimeRow($spec, $input, $hours, $inKind);
+                }
+                if ($conventional) {
                     return self::publicHolidayRow($spec, $input, $hours);
                 }
                 $rate = PayslipPresence::isAbsence($spec) ? self::absenceRate($input) : self::hourlyRate($spec, $input, $inKind);
@@ -535,6 +539,38 @@ final class PayslipCalculator
             'Heures travaillées un jour férié, saisies dans les éléments du mois.',
             \sprintf('%s × %s (majoration de la convention collective, IDCC %s) = %s.', self::contractRateOrigin($input->employee), PayslipUnit::Percent->format($percent), $input->agreement->idcc, PayslipUnit::EurosPerHour->format($rate)),
             PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::PublicHolidays), null),
+            $notes,
+        ));
+    }
+
+    /**
+     * The overtime of a band of the convention's own (step 9B.5b, clause `overtime_bands`): the hours entered at the hourly
+     * rate that counts the month's benefits in kind, raised by the band's premium - the legal overtime's formula with
+     * another premium. None without the band.
+     */
+    private static function agreementOvertimeRow(PayrollItemSpec $spec, PayslipInput $input, BigDecimal $hours, Money $inKind): ?PayslipRow
+    {
+        $path = $spec->employeeRate->getReferencePath();
+        $clause = $input->agreement?->overtimeBands();
+        $premium = $clause?->rateOf($path);
+        if (null === $input->agreement || null === $clause || null === $premium) {
+            return null;
+        }
+        $percent = $premium->multipliedBy(100)->strippedOfTrailingZeros();
+        [$hourly, $origin] = self::premiumBase($input->employee, $inKind);
+        $rate = $hourly->multipliedBy($premium->plus(1))->toScale(4, RoundingMode::HalfUp);
+        $amount = PayslipUnit::EurosPerHour->times($hours, $rate);
+        ['from' => $from, 'to' => $to] = $clause->own[(string) $path];
+        $notes = [null === $to ? \sprintf('Heures de chaque semaine à partir de la %de.', $from) : \sprintf('Heures de la %de à la %de de chaque semaine ; au-delà, le taux légal.', $from, $to)];
+        if ($clause->paidOnWrittenAgreement) {
+            $notes[] = 'La convention les remplace par un repos, sauf accord écrit entre l’employeur et le salarié : elles sont payées ici au titre de cet accord.';
+        }
+
+        return self::row($spec, $hours, PayslipUnit::Hours, $rate, PayslipUnit::EurosPerHour, Money::euros($amount), new PayslipExplanation(
+            self::formula($hours, PayslipUnit::Hours, $rate, PayslipUnit::EurosPerHour, $amount),
+            'Heures saisies dans les éléments du mois.',
+            \sprintf('%s majoré de %s : %s × (1 + %s) = %s. Majoration de la convention collective, IDCC %s.', $origin, PayslipUnit::Percent->format($percent), PayslipUnit::EurosPerHour->format($hourly), PayslipUnit::Percent->format($percent), PayslipUnit::EurosPerHour->format($rate), $input->agreement->idcc),
+            PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::OvertimeBands), $path),
             $notes,
         ));
     }

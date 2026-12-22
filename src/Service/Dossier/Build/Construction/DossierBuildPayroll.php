@@ -180,6 +180,6 @@ final readonly class DossierBuildPayroll
         }
         $filled = SickPayProposals::hoursByCode($proposal['month'], $plan);
 
-        return $elements->withSickPayHours($filled['codes'], $filled['hours']);
+        return $elements->withProposedHours($filled['codes'], $filled['hours']);
     }
 }

@@ -42,6 +42,7 @@ final readonly class PayslipControls
      * @param int    $gaps              the cells forced by hand that differ from the tool's calculation (PayslipEntryCheck::gaps())
      * @param ?AgreementMinimum $agreementMinimum the conventional minimum of the employee's level, null without an agreement, a level or for an apprentice
      * @param ?AgreementAnnualMinimum $annualMinimum the year's check of an annual conventional minimum, null but on the last payslip of the year or of the contract
+     * @param array{fault: bool, text: string}|null $overtime the check of the month's overtime against the convention's bands (AgreementOvertime::control(), step 9B.5b), null without
      */
     public static function of(
         BigDecimal $hourlyRate,
@@ -54,6 +55,7 @@ final readonly class PayslipControls
         int $gaps,
         ?AgreementMinimum $agreementMinimum = null,
         ?AgreementAnnualMinimum $annualMinimum = null,
+        ?array $overtime = null,
     ): self {
         $items = [];
         if (null !== $apprenticeMinimum) {
@@ -79,6 +81,9 @@ final readonly class PayslipControls
             $items[] = $annualMinimum->isMet()
                 ? ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base %s (%s) au moins égal au minimum conventionnel annuel du niveau %s (%s)', $period, FrenchFormat::amountInEuros($annualMinimum->baseSalary), $annualMinimum->level, FrenchFormat::amountInEuros($annualMinimum->minimum))]
                 : ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base %s de %s sous le minimum conventionnel annuel du niveau %s (%s) : il manque %s', $period, FrenchFormat::amountInEuros($annualMinimum->baseSalary), $annualMinimum->level, FrenchFormat::amountInEuros($annualMinimum->minimum), FrenchFormat::amountInEuros($annualMinimum->minimum->minus($annualMinimum->baseSalary)))];
+        }
+        if (null !== $overtime) {
+            $items[] = ['tone' => $overtime['fault'] ? self::FAULT : self::PASSED, 'text' => $overtime['text']];
         }
         $over = $gross->toDecimal()->minus($ceiling);
         $items[] = $over->isPositive()

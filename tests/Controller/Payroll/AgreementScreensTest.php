@@ -116,6 +116,8 @@ final class AgreementScreensTest extends WebTestCase
         self::assertStringContainsString('Sans plafond.', $clause('dismissal_indemnity'));
         self::assertStringContainsString('1/2 mois de salaire, plus 1/10 mois par année complète dès la 6e, sur le dernier salaire mensuel brut, prime d’ancienneté comprise', $clause('retirement_indemnity'));
         self::assertStringContainsString('à vérifier', $clause('overtime_bands'), 'Art. 8.2.3.2 to confirm.');
+        self::assertStringContainsString('10 % de la 36e à la 39e heure (taux de la convention), puis le taux du Code du travail', $clause('overtime_bands'));
+        self::assertStringContainsString('repos de remplacement. Un accord écrit', $clause('overtime_bands'));
     }
 
     private function text(\Symfony\Component\DomCrawler\Crawler $node): string

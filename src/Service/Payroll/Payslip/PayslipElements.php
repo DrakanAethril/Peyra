@@ -62,13 +62,13 @@ final readonly class PayslipElements
     }
 
     /**
-     * The same elements with the hours of the sick pay rubriques replaced by a proposal's (step 9A.9a): every code named
-     * loses what was entered, then takes the hours given; the IJSS entered beside them stay.
+     * The same elements with the hours of some rubriques replaced by a proposal's (the sick pay's, step 9A.9a; overtime's,
+     * step 9B.5b): every code named loses what was entered, then takes the hours given; the IJSS entered beside them stay.
      *
-     * @param list<string>              $codes the plan's sick pay rubriques
+     * @param list<string>              $codes the plan's rubriques the proposal decides
      * @param array<string, BigDecimal> $hours by code
      */
-    public function withSickPayHours(array $codes, array $hours): self
+    public function withProposedHours(array $codes, array $hours): self
     {
         $quantities = array_diff_key($this->quantities, array_flip($codes));
 
