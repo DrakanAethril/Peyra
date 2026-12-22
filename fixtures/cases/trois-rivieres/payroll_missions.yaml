@@ -161,7 +161,7 @@ missions:
           - payroll_month:
               month: '2026-09'
               elements:
-                T08: {compensatory_leave: {hours: '58.33', days_taken: '10', days_acquired: '10', reference_gross: '6933.70'}, severance: {reference_salary: '2311.23'}, forced: {'1520': {amount: '3466.85'}}}
+                T08: {compensatory_leave: {hours: '58.33', days_taken: '10', days_acquired: '10', reference_gross: '6933.70'}, severance: {reference_salary: '2311.23'}, forced: {'1520': {base: '2311.23', rate: '1.5'}}}
                 T11: {removed: ['2010']}
         declare: [depart, embauche, paie]
         submit: true

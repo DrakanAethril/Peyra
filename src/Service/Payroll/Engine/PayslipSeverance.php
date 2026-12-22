@@ -66,6 +66,8 @@ final readonly class PayslipSeverance
      * @param list<string> $notes
      * @param Money        $floor     the legal or conventional amount: the higher of the two under an agreement
      * @param ?string      $clauseKey the agreement's clause when its amount is the higher
+     * @param ?Money       $salary    a voluntary retirement's: the monthly salary the months multiply (step 9B.10b)
+     * @param ?BigDecimal  $months    the months, null when four decimals do not write them
      */
     private function __construct(
         public PayrollBase $base,
@@ -78,6 +80,8 @@ final readonly class PayslipSeverance
         public array $notes,
         public Money $floor,
         public ?string $clauseKey = null,
+        public ?Money $salary = null,
+        public ?BigDecimal $months = null,
     ) {
     }
 
@@ -232,6 +236,7 @@ final readonly class PayslipSeverance
             : \sprintf('Indemnité légale de départ à la retraite : %s × %s mois = %s (ancienneté du %s au lendemain du %s : %d ans ; %s mois de salaire à partir de %d ans).', FrenchFormat::amountInEuros($severance->referenceSalary), FrenchFormat::number($months), FrenchFormat::amountInEuros($legal), FrenchFormat::date($hired), FrenchFormat::date($last), $years, FrenchFormat::number($months), $from);
         $amount = $legal;
         $clauseKey = null;
+        $salary = $severance->referenceSalary;
         $clause = $input->agreement?->retirementIndemnity();
         [$reference, $base] = true === $clause?->isOnLastSalary() ? self::lastMonthlySalary($input) : [$severance->referenceSalary, ''];
         $agreement = null === $input->agreement || null === $clause ? null : AgreementSeverance::departure($clause, $input->agreement->idcc, $years, $reference, $base);
@@ -240,6 +245,8 @@ final readonly class PayslipSeverance
             $text .= ' '.$agreement['text'].' '.AgreementSeverance::choice($wins, $legal, $agreement['amount']);
             if ($wins) {
                 $amount = $agreement['amount'];
+                $salary = $reference;
+                $months = self::written($agreement['months']);
                 $clauseKey = $input->agreement->key(AgreementClauseType::RetirementIndemnity);
             }
         }
@@ -251,7 +258,15 @@ final readonly class PayslipSeverance
             'Impôt sur le revenu : imposable en totalité (départ volontaire hors plan de sauvegarde de l’emploi).',
             'Cotisations sociales : soumise en totalité, elle entre dans le brut.',
             \sprintf('CSG et CRDS, sans abattement : sur l’indemnité entière, %s.', FrenchFormat::amountInEuros($amount)),
-        ], $amount, $clauseKey);
+        ], $amount, $clauseKey, $salary, $months);
+    }
+
+    /** A number of months as a payslip line's rate writes it, null when it takes more than four decimals (a third). */
+    private static function written(BigRational $months): ?BigDecimal
+    {
+        $written = $months->toScale(4, RoundingMode::Down)->strippedOfTrailingZeros();
+
+        return $months->isEqualTo($written) ? $written : null;
     }
 
     /**

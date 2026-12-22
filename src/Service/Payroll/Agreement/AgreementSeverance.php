@@ -135,7 +135,7 @@ final class AgreementSeverance
      *
      * @param string $base what the salary is made of, when it is not the reference salary of the law
      *
-     * @return ?array{amount: Money, text: string}
+     * @return ?array{amount: Money, months: BigRational, text: string}
      */
     public static function departure(RetirementIndemnityClause $clause, string $idcc, int $completedYears, Money $reference, string $base = ''): ?array
     {
@@ -145,7 +145,7 @@ final class AgreementSeverance
         }
         $amount = self::amount($reference, $months['months']);
 
-        return ['amount' => $amount, 'text' => \sprintf(
+        return ['amount' => $amount, 'months' => $months['months'], 'text' => \sprintf(
             'Indemnité conventionnelle de départ à la retraite (IDCC %s) : %s × %s mois = %s (%d ans d’ancienneté ; %s%s).',
             $idcc,
             FrenchFormat::amountInEuros($reference),

@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Engine;
 
 use App\Entity\Payroll\PayrollRate;
 use App\Enum\Payroll\AgreementClauseType;
+use App\Enum\Payroll\ContractType;
 use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollCeiling;
 use App\Enum\Payroll\PayrollItemKind;
@@ -42,7 +43,9 @@ use Brick\Math\RoundingMode;
  *   is the year's bracket - the year's gross pay between multiples of the year's ceilings - less the
  *   year's before this payslip, so a month may carry a ceiling left unused or give a tranche 2 back
  *   (a negative base); the contribution due above the ceiling looks at the year; the general reduction
- *   is the year's less what was made.
+ *   is the year's less what was made; a contribution due above the ceiling (the CET) stands on the whole pay of
+ *   the year once it exceeds the year's ceilings, less what it was charged on already (step 9B.10b): the month the
+ *   total passes them takes the earlier months too, the month it falls back gives them back;
  *
  * - **an apprentice** (step 4.3e, PayslipApprentice): the part of the salary the law exempts comes off the
  *   employee's base of every rubrique whose employee rate the law sets and whose bracket starts at the first
@@ -182,7 +185,7 @@ final class PayslipContributions
         return $adjustments->adds($spec->code) || (
             $spec->status->holds($this->input->employee->executive)
             && $spec->headcount->holds($this->input->establishment->headcount)
-            && (SalaryCondition::Always === $spec->salary || $this->aboveCeiling())
+            && (SalaryCondition::Always === $spec->salary || $this->aboveCeiling() || $this->givesBack($spec))
         );
     }
 
@@ -195,6 +198,15 @@ final class PayslipContributions
         }
 
         return $before->gross->toDecimal()->plus($this->gross)->isGreaterThan($before->ceiling->toDecimal()->plus($this->ceiling));
+    }
+
+    /**
+     * A contribution due above the ceilings, charged earlier in the year, whose year fell under them: it is given
+     * back (step 9B.10b). Nothing is given back when what was charged is not known.
+     */
+    private function givesBack(PayrollItemSpec $spec): bool
+    {
+        return PayrollBase::Gross === $spec->base && !($this->input->yearToDate->chargedOn($spec->code)?->isZero() ?? true);
     }
 
     private static function phase(PayrollItemSpec $spec): int
@@ -291,7 +303,7 @@ final class PayslipContributions
         $euros = PayslipUnit::Euros;
 
         return match ($spec->base) {
-            PayrollBase::Gross => $this->bracket($spec->ceiling),
+            PayrollBase::Gross => $this->regularisesWholeYear($spec) ? $this->wholeYear($spec) : $this->bracket($spec->ceiling),
             PayrollBase::MonthlyCeiling => ['value' => $this->ceiling, 'unit' => $euros, 'origin' => 'Plafond de la sécurité sociale du mois : '.$this->ceilingText.'.'],
             PayrollBase::Flat => null,
             PayrollBase::CsgBase => $this->csgBase(),
@@ -312,6 +324,11 @@ final class PayslipContributions
                 $value = null === $severance || !\in_array($severance->base, [PayrollBase::ConventionalBreak, PayrollBase::MandatoryRetirement], true) ? BigDecimal::zero() : $severance->socialExempt->toDecimal();
 
                 return ['value' => $value, 'unit' => $euros, 'origin' => 'Part de l’indemnité de rupture conventionnelle ou de mise à la retraite exclue de l’assiette des cotisations sociales : '.$euros->format($value).'.'];
+            })(),
+            PayrollBase::FixedTermGross => (function () use ($euros): array {
+                $value = ContractType::FixedTerm === $this->input->employee->contractType ? $this->gross : BigDecimal::zero();
+
+                return ['value' => $value, 'unit' => $euros, 'origin' => 'Salaire brut du mois d’un titulaire de contrat à durée déterminée : '.$euros->format($value).'. À retirer du bulletin d’un salarié que la loi en dispense : contrat saisonnier, contrat aidé (contrat d’accompagnement dans l’emploi), contrat de professionnalisation.'];
             })(),
             PayrollBase::OvertimeHours => ['value' => $this->overtimeHours, 'unit' => PayslipUnit::Hours, 'origin' => 'Heures supplémentaires du mois (les heures complémentaires n’y ouvrent pas droit) : '.PayslipUnit::Hours->format($this->overtimeHours).'.'],
             default => throw new \LogicException(\sprintf('Rubrique %s : une cotisation ne repose pas sur « %s ».', $spec->code, $spec->base->label())),
@@ -369,6 +386,56 @@ final class PayslipContributions
             $euros->format($ceilingBefore),
             $euros->format($partBefore),
             $euros->format($yearPart->minus($partBefore)),
+            $this->ceilingText,
+        )];
+    }
+
+    /**
+     * A contribution on the gross pay due only when the salary exceeds the ceiling (the CET), once there is a year
+     * so far. Added by hand on a payslip it does not apply to, it keeps the month's base.
+     */
+    private function regularisesWholeYear(PayrollItemSpec $spec): bool
+    {
+        return SalaryCondition::AboveCeiling === $spec->salary && !$this->input->yearToDate->isEmpty() && ($this->aboveCeiling() || $this->givesBack($spec));
+    }
+
+    /**
+     * Its base (step 9B.10b): what is due on the year's pay from the first euro - the bracket of the whole year while the
+     * year's pay exceeds the year's ceilings, nothing otherwise -, less the base it was charged on by the earlier
+     * payslips. The month the total passes the ceilings takes the earlier months too; the month it falls back under
+     * them gives everything back. When the caller does not know what was charged: what was due before this month.
+     *
+     * @return array{value: BigDecimal, unit: PayslipUnit, origin: string}
+     */
+    private function wholeYear(PayrollItemSpec $spec): array
+    {
+        $euros = PayslipUnit::Euros;
+        [$from, $to] = PayrollCeiling::None === $spec->ceiling ? [BigDecimal::zero(), null] : [
+            $this->input->regulatory->decimal('social.ceiling_brackets', $spec->ceiling->value, 'from'),
+            $this->input->regulatory->decimal('social.ceiling_brackets', $spec->ceiling->value, 'to'),
+        ];
+        $due = static fn (BigDecimal $gross, BigDecimal $ceiling): BigDecimal => match (true) {
+            !$gross->isGreaterThan($ceiling) => BigDecimal::zero(),
+            null === $to => $gross,
+            default => self::part($gross, $ceiling, $from, $to),
+        };
+        $before = $this->input->yearToDate;
+        $grossBefore = $before->gross->toDecimal();
+        $ceilingBefore = $before->ceiling->toDecimal();
+        $yearGross = $grossBefore->plus($this->gross);
+        $yearCeiling = $ceilingBefore->plus($this->ceiling);
+        $yearDue = $due($yearGross, $yearCeiling);
+        $charged = $before->chargedOn($spec->code) ?? $due($grossBefore, $ceilingBefore);
+        $value = $yearDue->minus($charged);
+
+        return ['value' => $value, 'unit' => $euros, 'origin' => \sprintf(
+            'Due sur toute la rémunération de l’année quand elle dépasse les plafonds de l’année, régularisée chaque mois : le brut de l’année (%s) %s les plafonds de l’année (%s), %s dus sur l’année, moins %s déjà retenus les mois précédents = %s (%s).',
+            $euros->format($yearGross),
+            $this->aboveCeiling() ? 'dépasse' : 'ne dépasse plus',
+            $euros->format($yearCeiling),
+            $euros->format($yearDue),
+            $euros->format($charged),
+            $euros->format($value),
             $this->ceilingText,
         )];
     }

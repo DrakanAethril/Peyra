@@ -632,10 +632,13 @@ final class PayslipCalculator
             ? \sprintf('%s − %s exonérés = %s soumis à cotisations', FrenchFormat::amountInEuros($severance->amount), FrenchFormat::amountInEuros($severance->socialExempt), FrenchFormat::amountInEuros($amount))
             : $severance->base->label().' : '.FrenchFormat::amountInEuros($amount);
 
-        return self::row($spec, null, null, null, null, $amount, new PayslipExplanation(
+        // A voluntary retirement is months of a salary: its line has a base and a rate one may force (step 9B.10b).
+        $salary = null === $severance->months ? null : $severance->salary?->toDecimal();
+
+        return self::row($spec, $salary, null === $salary ? null : PayslipUnit::Euros, null === $salary ? null : $severance->months, null === $salary ? null : PayslipUnit::Count, $amount, new PayslipExplanation(
             $formula,
             $severance->legalText,
-            'Sans taux : soumise aux cotisations comme un salaire ; la CSG et la CRDS sans abattement, sur leur rubrique.',
+            (null === $salary ? 'Sans taux' : 'Taux : le nombre de mois de salaire').' : soumise aux cotisations comme un salaire ; la CSG et la CRDS sans abattement, sur leur rubrique.',
             $severance->sourceIn($input),
             $severance->notes,
         ));

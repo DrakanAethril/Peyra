@@ -11,12 +11,15 @@ use App\Entity\EInvoicing\EInvoicingSettings;
 use App\Entity\EInvoicing\EReportingFiling;
 use App\Entity\Sales\SalesDocument;
 use App\Enum\EInvoicing\EInvoiceDirection;
+use App\Enum\EInvoicing\EReportingKind;
+use App\Enum\EInvoicing\EReportingPeriodState;
 use App\Enum\EInvoicing\EReportingStatus;
 use App\Enum\Mission\MissionTaskCheck;
 use App\Enum\Sales\SalesDocumentState;
 use App\Enum\Sales\SalesDocumentType;
 use App\Repository\Banking\PaymentRepository;
 use App\Service\EInvoicing\EInvoicingSettingsSheet;
+use App\Service\EInvoicing\EReporting\EReportingFilings;
 use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Shared\Money;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,7 +28,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * The e-invoicing tasks a mission's dossier ticks (lot 6, step 6.3j1), for one dossier or a class's at once
  * (MissionDetections, inside a context across them): the facts read in a fixed number of grouped queries - the
  * invoicing documents and the invoices on the platform with their statuses, the cancellations, the payments
- * allocated, the e-reporting filings -, decided by the pure EInvoicingTaskRules.
+ * allocated, the e-reporting filings -, decided by the pure EInvoicingTaskRules. The e-reporting task alone reads the
+ * calendar of each dossier that filed one, a fixed number of queries for each (step 9B.10b).
  */
 final readonly class EInvoicingDetections
 {
@@ -35,6 +39,7 @@ final readonly class EInvoicingDetections
         private EntityManagerInterface $entityManager,
         private PaymentRepository $payments,
         private EInvoicingSettingsSheet $settings,
+        private EReportingFilings $eReporting,
     ) {
     }
 
@@ -85,7 +90,7 @@ final readonly class EInvoicingDetections
                     MissionTaskCheck::EInvoiceCancelled => EInvoicingTaskRules::cancelled($issued[$id] ?? []),
                     MissionTaskCheck::EInvoiceCollected => EInvoicingTaskRules::collected($issued[$id] ?? []),
                     MissionTaskCheck::EInvoiceAnswered => EInvoicingTaskRules::answered($received[$id] ?? []),
-                    MissionTaskCheck::EReportingFiled => EInvoicingTaskRules::filed($filings[$id] ?? []),
+                    MissionTaskCheck::EReportingFiled => EInvoicingTaskRules::filed($filings[$id] ?? [], isset($filings[$id]) && $this->awaitsAFiling($dossiers[$id])),
                     default => false,
                 };
             }
@@ -247,6 +252,20 @@ final readonly class EInvoicingDetections
         }
 
         return $sums;
+    }
+
+    /** A period of the dossier's e-reporting, transactions or payments, is over with operations and not transmitted. */
+    private function awaitsAFiling(Dossier $dossier): bool
+    {
+        foreach (EReportingKind::cases() as $kind) {
+            foreach ($this->eReporting->calendar($dossier, $kind) as $row) {
+                if (\in_array($row['state'], [EReportingPeriodState::ToFile, EReportingPeriodState::Late], true)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

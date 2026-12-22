@@ -75,12 +75,14 @@ final class EInvoicingTaskRules
     }
 
     /**
-     * An e-reporting was filed and accepted (300), and every period a filing was rejected for (301) was filed
-     * again and accepted.
+     * An e-reporting was filed and accepted (300), every period a filing was rejected for (301) was filed again and
+     * accepted, and no period over at the dossier's date still waits with operations to transmit (step 9B.10b): the
+     * transmissions a copy inherits from its template do not do the work of the mission.
      *
      * @param list<array{period: string, accepted: bool}> $filings `period` names the kind and the period's start
+     * @param bool                                        $awaiting a period with operations is over and not transmitted
      */
-    public static function filed(array $filings): bool
+    public static function filed(array $filings, bool $awaiting): bool
     {
         $accepted = [];
         foreach ($filings as $one) {
@@ -94,6 +96,6 @@ final class EInvoicingTaskRules
             }
         }
 
-        return [] !== $accepted;
+        return [] !== $accepted && !$awaiting;
     }
 }

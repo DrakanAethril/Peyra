@@ -12,6 +12,7 @@ use App\Service\Payroll\Engine\PayslipInput;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Engine\PayslipYearToDate;
 use App\Service\Shared\Money;
+use Brick\Math\BigDecimal;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -113,9 +114,94 @@ final class PayslipYearToDateTest extends TestCase
         self::assertSame('0.00', (string) $payslip->yearToDate->generalReduction->toDecimal());
     }
 
-    private function payslip(string $day, string $salary, PayslipYearToDate $yearToDate): Payslip
+    /**
+     * The CET is due on the whole pay of the year up to eight ceilings once the year's pay exceeds the year's ceilings
+     * (ANI du 17 novembre 2017, art. 37; step 9B.10b): the month the total passes them takes the earlier months too.
+     * T02 of the Trois Rivières case in August 2026: 28 027,81 earned over seven ceilings (28 035,00), then 4 015,78.
+     */
+    public function testTheCetCatchesUpTheYearWhenTheCeilingsAreExceeded(): void
     {
-        $employee = new PayslipEmployee('Salarié', false, ContractType::Permanent, '151.67', Money::euros($salary), null);
+        $payslip = $this->payslip('2026-08-31', '4015.78', new PayslipYearToDate(
+            gross: Money::euros('28027.81'),
+            ceiling: Money::euros('28035.00'),
+            smic: Money::euros('12761.21'),
+            charged: ['2200' => BigDecimal::of('28027.81')],
+        ));
+
+        // 32 043,59 > 32 040,00: 32 043,59 × 0,14 % = 44,861 → 44,86 ; × 0,21 % = 67,2915 → 67,29.
+        $this->assertBase($payslip, '2340', '32043.59', '44.86', '67.29');
+        self::assertStringContainsString('dépasse les plafonds', $payslip->row('2340')->explanation->base ?? '');
+    }
+
+    /** Above the ceilings since January: the month's pay alone, and nothing more to catch up. */
+    public function testTheCetOfAYearAlwaysAboveIsTheMonthsAlone(): void
+    {
+        $payslip = $this->payslip('2026-02-28', '5000.00', new PayslipYearToDate(
+            gross: Money::euros('6000.00'),
+            ceiling: Money::euros('4005.00'),
+            smic: Money::euros('1823.03'),
+            charged: ['2340' => BigDecimal::of('6000.00')],
+        ));
+
+        // 5 000,00 × 0,14 % = 7,00 ; × 0,21 % = 10,50.
+        $this->assertBase($payslip, '2340', '5000.00', '7.00', '10.50');
+    }
+
+    /**
+     * 3 000,00 a month and a premium of 3 000,00 in January: 6 000,00 then 3 000,00 stay above, March brings the year to
+     * 12 000,00 under 12 015,00 and gives everything back; a fourth month, still under, moves nothing.
+     */
+    public function testTheCetIsGivenBackWhenTheYearFallsUnderTheCeilings(): void
+    {
+        $year = static fn (string $gross, string $ceiling, string $charged): PayslipYearToDate => new PayslipYearToDate(
+            gross: Money::euros($gross),
+            ceiling: Money::euros($ceiling),
+            smic: Money::euros('3646.06'),
+            charged: ['2340' => BigDecimal::of($charged)],
+        );
+
+        $march = $this->payslip('2026-03-31', '3000.00', $year('9000.00', '8010.00', '9000.00'));
+        // − 9 000,00 × 0,14 % = − 12,60 ; × 0,21 % = − 18,90.
+        $this->assertBase($march, '2340', '-9000.00', '-12.60', '-18.90');
+        self::assertStringContainsString('ne dépasse plus', $march->row('2340')->explanation->base ?? '');
+        self::assertNull($this->payslip('2026-04-30', '3000.00', $year('12000.00', '12015.00', '0.00'))->row('2340'));
+    }
+
+    /** What earlier payslips really charged counts: a payslip validated before the correction is caught up by the next. */
+    public function testTheCetReadsWhatWasReallyCharged(): void
+    {
+        $payslip = $this->payslip('2026-09-30', '4015.78', new PayslipYearToDate(
+            gross: Money::euros('32043.59'),
+            ceiling: Money::euros('32040.00'),
+            smic: Money::euros('14584.24'),
+            charged: ['2340' => BigDecimal::of('4015.78')],
+        ));
+
+        // 36 059,37 due less 4 015,78 charged in August = 32 043,59.
+        $this->assertBase($payslip, '2340', '32043.59', '44.86', '67.29');
+    }
+
+    /**
+     * A contract ending on 15 September: the month's ceiling is 4 005,00 × 15 ÷ 30 = 2 002,50, the year's 34 042,50.
+     * 31 000,00 before (under 32 040,00) and 4 000,00 with the last month: 35 000,00 are above, the CET is on the whole.
+     */
+    public function testTheCetOfAContractEndingReadsTheProratedCeilings(): void
+    {
+        $payslip = $this->payslip('2026-09-15', '8000.00', new PayslipYearToDate(
+            gross: Money::euros('31000.00'),
+            ceiling: Money::euros('32040.00'),
+            smic: Money::euros('14584.24'),
+            charged: [],
+        ), '2026-09-15');
+
+        self::assertSame('4000.00', (string) $payslip->gross->toDecimal());
+        // 35 000,00 × 0,14 % = 49,00 ; × 0,21 % = 73,50.
+        $this->assertBase($payslip, '2340', '35000.00', '49.00', '73.50');
+    }
+
+    private function payslip(string $day, string $salary, PayslipYearToDate $yearToDate, ?string $leavesOn = null): Payslip
+    {
+        $employee = new PayslipEmployee('Salarié', false, ContractType::Permanent, '151.67', Money::euros($salary), null, leavesOn: null === $leavesOn ? null : new \DateTimeImmutable($leavesOn));
 
         return PayslipCalculator::calculate(new PayslipInput($employee, PayslipVariables::none(), self::regulatoryOn($day), self::demoPlan(), self::establishment(), $yearToDate));
     }

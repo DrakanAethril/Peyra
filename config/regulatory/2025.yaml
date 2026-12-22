@@ -276,6 +276,16 @@ entries:
     consulted_on: 2026-11-27
     verified: false
     note: Lu en version 2026 ; taux légaux inchangés depuis 2019 à notre connaissance.
+  - key: social.contrib.cpf_cdd
+    label: Contribution au compte personnel de formation des CDD (CPF-CDD)
+    value: {base: brut_total, employer_rate: 1.00}
+    unit: percent
+    effective_from: 2025-01-01
+    source_url: https://entreprendre.service-public.gouv.fr/vosdroits/F22570
+    consulted_on: 2026-12-22
+    verified: false
+    note: >-
+      Lu en version 2026 (page vérifiée le 21/01/2026) ; même taux et mêmes exclusions qu'en 2026.
   - key: social.contrib.apprenticeship_tax
     label: Taxe d'apprentissage
     value: {principal_part: 0.59, balance_part: 0.09, total: 0.68}

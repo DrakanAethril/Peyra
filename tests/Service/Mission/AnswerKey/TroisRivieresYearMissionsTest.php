@@ -102,7 +102,7 @@ final class TroisRivieresYearMissionsTest extends KernelTestCase
 
         // The answer key's queries on a student's books: the full hourly cost, the five first clients.
         $expected = self::results($assignment, $dossiers[1]);
-        self::assertSame([['69.69']], $expected[0]);
+        self::assertSame([['69.71']], $expected[0]);
         self::assertSame(['C0900', 'C0117', 'C0118', 'C0124', 'C0106'], array_column($expected[1], 0));
         self::assertSame(['759510', '48890', '35990', '27600', '21240'], array_column($expected[1], 2));
 
@@ -133,6 +133,13 @@ final class TroisRivieresYearMissionsTest extends KernelTestCase
             [$distribution, $dossiers] = self::distribute($template, $teacher, ClassLevel::Second, $row['key']);
             $mission = $missions->give($distribution, $row['key'], true, $at) ?? throw new \LogicException('Given.');
             self::assertNull($missions->give($distribution, $row['key'], true, $at), 'Given once.');
+
+            // Nothing is ticked before the student has done anything: what the template already transmitted, answered or
+            // deposited is not the mission's work (step 9B.10b).
+            $assignment = $container->get(MissionAssignmentRepository::class)->findOneFor($mission, $distribution) ?? throw new \LogicException('Given.');
+            $untouched = self::reread($dossiers[2]);
+            $tasks = $container->get(DossierContext::class)->within($untouched, static fn (): array => $container->get(MissionPlay::class)->tasks($assignment, $untouched, null));
+            self::assertNotContains(true, array_column($tasks, 'done'), $row['key'].' : aucune tâche faite à l’ouverture.');
 
             // The answer, gesture by gesture, in the untouched copy: the platform itself answers for the customers.
             $copy = self::reread($dossiers[2]);

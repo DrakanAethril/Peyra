@@ -547,7 +547,7 @@ final readonly class BuildBaseReader
             if (null === $frozen || $payslip->getMonth() > $date) {
                 continue;
             }
-            $payslips[$payslip->getEmployee()->getRegistrationNumber()][] = ['month' => $payslip->getMonth()->format('Y-m'), 'figures' => PayslipSnapshot::monthFigures($frozen)];
+            $payslips[$payslip->getEmployee()->getRegistrationNumber()][] = ['month' => $payslip->getMonth()->format('Y-m'), 'figures' => PayslipSnapshot::monthFigures($frozen), 'charged' => array_map(strval(...), PayslipSnapshot::chargedBases($frozen))];
             $end = $payslip->getMonth()->modify('last day of this month');
             if ($end <= $date && (null === $last || $end > $last)) {
                 $last = $end;

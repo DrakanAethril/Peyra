@@ -498,10 +498,10 @@ CASES.append(payslip('Apprenti de 22 ans', day, floor, {'1000': floor}, apprenti
 # Même règle que ci-dessus : ni le moteur, ni config/, ni les fixtures, ni bulletins_787.py ne sont lus. Les faits du
 # cas (salaires, dates, heures, congés) sont recopiés des données préparées ; les montants sont tous recalculés, mois
 # après mois, avec les cumuls de l'année (plafond, réduction générale). Vérification :
-# TroisRivieresYearTest::checkTheIndependentPayslips(). Sur 137 bulletins, 131 sont identiques au centime ; cinq ont un
-# centime de différence sur le net imposable seul (arrondi de la part exonérée des heures supplémentaires) ; T02 en août
-# 2026 diffère : ici la CET est rattrapée sur les tranches de l'année dès que le cumul dépasse le plafond, le moteur ne
-# la prend que sur celles du mois (A-VERIFIER, 9B.10).
+# TroisRivieresYearTest::checkTheIndependentPayslips(). Sur 137 bulletins, 132 sont identiques au centime ; cinq ont un
+# centime de différence sur le net imposable seul (arrondi de la part exonérée des heures supplémentaires). La CET est due
+# sur les tranches de toute l'année dès que le cumul dépasse le plafond (T02 en août 2026) : le moteur la rattrape depuis
+# l'étape 9B.10b.
 #
 # Convention collective nationale des cabinets d'experts-comptables et de commissaires aux comptes du 9 décembre 1974 :
 # - minimum annuel (art. 5.1.1) : 164 x valeur de base + (coefficient - 164) x valeur hiérarchique ; 127,83 et 77,60
@@ -518,6 +518,7 @@ CASES.append(payslip('Apprenti de 22 ans', day, floor, {'1000': floor}, apprenti
 # Contrat du cabinet : santé 31,00 de chaque côté (apprentie dispensée), prévoyance 0,60 % de chaque côté, 1,50 % de la
 # tranche 1 pour les cadres (employeur) ; 11,4 salariés : formation 1 %, versement mobilité 0,80 %, forfait social 8 %,
 # déduction de 1,50 par heure supplémentaire ; accident du travail 0,90 %.
+# CDD (T10) : 1 % du brut au compte personnel de formation (L6331-6 du code du travail), à la charge de l'employeur.
 # Fin de CDD : 10 % du brut total ; congés non pris au dixième du même brut, indemnité de fin de contrat comprise.
 CABINET_POINT = [(date(2024, 1, 1), D('127.83'), D('77.60'), D('46454')), (date(2026, 3, 1), D('131.54'), D('79.85'), D('47801'))]
 # Taux neutre (BOFIP, métropole) : grille de janvier à avril 2026, puis du 1er mai 2026 ; les tranches utiles au cas.
@@ -582,7 +583,7 @@ def month_end(month):
     return first.replace(day=days_in_month(first))
 
 
-def cabinet_figures(day, gross, ytd, smic, executive, apprentice=False, health=D('31.00'), overtime=D(0), supplementary=0, rupture=D(0), present=None):
+def cabinet_figures(day, gross, ytd, smic, executive, apprentice=False, health=D('31.00'), overtime=D(0), supplementary=0, rupture=D(0), present=None, fixed_term=False):
     """Cotisations et nets d'un brut, avec les cumuls de l'année avant lui (gross, ceiling, smic, reduction, t1, t2, cet)."""
     y = YEAR[day.year]
     month_days = days_in_month(day)
@@ -609,6 +610,8 @@ def cabinet_figures(day, gross, ytd, smic, executive, apprentice=False, health=D
     cet = cet_base - ytd['cet']
     ee += [part(t2, D('8.64')), part(t2, D('1.08')), part(cet, D('0.14'))]
     er += [part(t2, D('12.95')), part(t2, D('1.62')), part(cet, D('0.21'))]
+    if fixed_term:   # contribution au compte personnel de formation des titulaires de CDD
+        er.append(part(gross, D('1.00')))
     if executive:
         ee.append(part(gross, D('0.024')))
         er.append(part(gross, D('0.036')))
@@ -737,7 +740,7 @@ def cabinet_payroll():
                 lines['1320'] = max(extra['kept'], extra['tenth'])
                 rupture = lines['1520'] = max(extra['legal'], extra['agreement'])
             gross = sum(lines.values(), D(0))
-            f = cabinet_figures(day, gross, ytd, smic, executive, apprentice, D(0) if apprentice else D('31.00'), overtime, 0 if '1120' in lines else supplementary, rupture, present)
+            f = cabinet_figures(day, gross, ytd, smic, executive, apprentice, D(0) if apprentice else D('31.00'), overtime, 0 if '1120' in lines else supplementary, rupture, present, number == 'T10')
             ytd = f['ytd']
             taxable = D(0) if apprentice else f['net_taxable']
             sent = '5.8' if number == 'T12' and month >= '2026-11' else rate
