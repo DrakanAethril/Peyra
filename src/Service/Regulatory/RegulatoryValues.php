@@ -106,7 +106,7 @@ final readonly class RegulatoryValues
         if (null === $agreement || null === $clause) {
             return null;
         }
-        $problems = AgreementClauseForms::problems($clause, $tree, $agreement->getCategoryCodes(), $agreement->getLevelCodes());
+        $problems = AgreementClauseForms::problems($clause, $tree, $agreement->getCategoryCodes(), $agreement->getLevelCodes(), $agreement->getLevelCodesWithoutCoefficient());
 
         return [] === $problems ? null : $problems;
     }

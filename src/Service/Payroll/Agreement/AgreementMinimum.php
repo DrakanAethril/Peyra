@@ -10,8 +10,8 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 
 /**
- * The conventional minimum of a level on a pay day (conception § 16.3), form `monthly_amount` (3222): the
- * level's monthly minimum for the clause's reference hours, prorated on the monthly hours of the contract and
+ * The conventional minimum of a level on a pay day (conception § 16.3): the level's monthly minimum - the amount of
+ * the form `monthly_amount` (3222), the twelfth of the annual one of `annual_points` (787) - for the clause's reference hours, prorated on the monthly hours of the contract and
  * rounded to the cent, to be compared with the base salary (`compared_with: [base_salary]`, the only element
  * the form accepts). A minimum whose hourly rate, rounded to the cent as the SMIC control reads the
  * salary's, is under the SMIC is said: the SMIC applies, and the SMIC control of the card is the one that
@@ -36,10 +36,15 @@ final readonly class AgreementMinimum
         if (null === $fullTime) {
             return null;
         }
-        $amount = $fullTime->toDecimal()->multipliedBy($monthlyHours)->dividedBy($clause->referenceHours, 2, RoundingMode::HalfUp);
         $hourly = $fullTime->toDecimal()->dividedBy($clause->referenceHours, 2, RoundingMode::HalfUp);
 
-        return new self($level, $fullTime, Money::euros($amount), $hourly->isLessThan($smicHourly));
+        return new self($level, $fullTime, self::prorated($clause, $fullTime, $monthlyHours), $hourly->isLessThan($smicHourly));
+    }
+
+    /** A full-time minimum on the hours of a contract, to the cent. */
+    public static function prorated(MinimumWageClause $clause, Money $fullTime, BigDecimal $monthlyHours): Money
+    {
+        return Money::euros($fullTime->toDecimal()->multipliedBy($monthlyHours)->dividedBy($clause->referenceHours, 2, RoundingMode::HalfUp));
     }
 
     public function isMetBy(Money $baseSalary): bool

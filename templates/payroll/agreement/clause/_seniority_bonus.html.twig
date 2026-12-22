@@ -1,4 +1,20 @@
-{# grid_by_level: the monthly amount of the last threshold of years reached, per level. #}
+{#
+ # grid_by_level: the monthly amount of the last threshold of years reached, per level. point_multiple: so many times
+ # the point (the minimum's base value on the day) a year, the same for every level.
+ #}
+{% import 'payroll/agreement/_words.html.twig' as m %}
+{% if clause.form == 'point_multiple' %}
+{% set point = sheet.terms.minimumWage ? sheet.terms.minimumWage.baseValue : null %}
+<p>Prime annuelle égale à un multiple de la valeur de base{% if point %} ({{ point|amount }} €){% endif %}, la même à tous les niveaux, versée par douzièmes, pour {{ clause.referenceHours|hours }}, au prorata des heures du contrat ; elle s’ajoute au salaire minimum. Elle n’est pas réduite pendant {{ clause.keptDuring|map(w => m.word(w))|join(' ni ') }}.</p>
+<twig:Px:Table caption="Prime d’ancienneté" density="compact">
+    <thead><tr><th scope="col">Ancienneté</th><th scope="col" class="px-u-right">Valeurs de base par an</th></tr></thead>
+    <tbody>
+        {% for years in clause.thresholdsYears %}
+            <tr><td>{{ years }} ans et plus</td><td class="px-u-num">{{ clause.multiples[loop.index0] }}</td></tr>
+        {% endfor %}
+    </tbody>
+</twig:Px:Table>
+{% else %}
 <p>Montant mensuel du dernier seuil d’ancienneté atteint ({{ clause.thresholdsYears|join(', ') }} ans), pour {{ clause.referenceHours|hours }}, au prorata des heures du contrat. Une prime d’entreprise plus forte en tient lieu : seul le complément est dû.</p>
 <twig:Px:Table caption="Prime d’ancienneté par niveau" density="compact">
     <thead>
@@ -16,3 +32,4 @@
         {% endfor %}
     </tbody>
 </twig:Px:Table>
+{% endif %}

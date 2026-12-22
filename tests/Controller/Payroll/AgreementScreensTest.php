@@ -92,21 +92,46 @@ final class AgreementScreensTest extends WebTestCase
         self::assertResponseHeaderSame('Content-Type', 'application/pdf');
     }
 
+    public function testTheFicheOf787ShowsItsForms(): void
+    {
+        [$client, $dossier] = $this->school();
+        $this->attachAgreement($client, $dossier, '0787', '450');
+
+        $client->request('GET', $this->url($dossier, '/payroll/agreement'));
+        self::assertResponseIsSuccessful();
+        self::assertCount(9, $client->getCrawler()->filter('[id^="clause-"]'));
+        $clause = fn (string $type): string => $this->text($client->getCrawler()->filter('#clause-'.$type));
+        // Accord n° 48, in force on 15/03/2026: 450 at 44 409,66 a year, 3 700,81 a month.
+        self::assertStringContainsString('valeur de base (131,54 €)', $clause('minimum_wage'));
+        self::assertStringContainsString('44 409,66 3 700,81', $clause('minimum_wage'));
+        self::assertStringContainsString('47 801,00 3 983,42', $clause('minimum_wage'));
+        self::assertStringContainsString('six jours ouvrables', $clause('seniority_bonus'));
+        self::assertStringContainsString('15 ans et plus15', $clause('seniority_bonus'));
+        self::assertStringContainsString('Toutes les catégories', $clause('sick_pay'));
+        self::assertStringContainsString('l’année civile', $clause('sick_pay'));
+        self::assertStringContainsString('La carence compte dans les jours de la période.', $clause('sick_pay'));
+        self::assertStringContainsString('80 % du salaire brut dès le 31e jour', $clause('provident'));
+        self::assertStringContainsString('jusqu’au coefficient 329', $clause('trial_period'));
+        self::assertStringContainsString('Sans plafond.', $clause('dismissal_indemnity'));
+        self::assertStringContainsString('1/2 mois de salaire, plus 1/10 mois par année complète dès la 6e', $clause('retirement_indemnity'));
+        self::assertStringContainsString('à vérifier', $clause('overtime_bands'), 'Art. 8.2.3.2 to confirm.');
+    }
+
     private function text(\Symfony\Component\DomCrawler\Crawler $node): string
     {
         return (string) preg_replace('/[\s\x{a0}\x{202f}]+/u', ' ', $node->text());
     }
 
-    private function attachAgreement(KernelBrowser $client, Dossier $dossier): void
+    private function attachAgreement(KernelBrowser $client, Dossier $dossier, string $idcc = '3222', string $level = 'N3E2'): void
     {
         $container = $client->getContainer();
         $container->get(EntityManagerInterface::class)->clear();
-        $container->get(DossierContext::class)->within($dossier, function () use ($container, $dossier): void {
-            $agreement = $container->get(CollectiveAgreementRepository::class)->findOneByIdcc('3222') ?? throw new \LogicException('Installed by the sync.');
+        $container->get(DossierContext::class)->within($dossier, function () use ($container, $dossier, $idcc, $level): void {
+            $agreement = $container->get(CollectiveAgreementRepository::class)->findOneByIdcc($idcc) ?? throw new \LogicException('Installed by the sync.');
             $container->get(PayrollEstablishmentRepository::class)->findOfDossier($dossier)?->applyAgreement($agreement);
             $employee = $container->get(EmployeeRepository::class)->findOneByNumber($dossier, 'S010') ?? throw new \LogicException('S010');
             $terms = $employee->getTerms()[0];
-            $terms->describe($terms->getJobTitle(), $terms->getClassification(), $terms->isExecutive(), $terms->getWorkingTime(), $terms->getMonthlyHours(), $terms->getBaseSalary(), 'N3E2');
+            $terms->describe($terms->getJobTitle(), $terms->getClassification(), $terms->isExecutive(), $terms->getWorkingTime(), $terms->getMonthlyHours(), $terms->getBaseSalary(), $level);
             $container->get(EntityManagerInterface::class)->flush();
         });
     }

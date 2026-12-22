@@ -7,12 +7,18 @@ namespace App\Service\Payroll\Agreement\Clause;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
 
-/** `seniority_bonus`, form `grid_by_level` (3222): a monthly amount per level and per threshold of years, for the reference hours. */
+/**
+ * `seniority_bonus`, for the reference hours: form `grid_by_level` (3222), a monthly amount per level and per threshold
+ * of years; form `point_multiple` (787), so many times the point (the minimum's base value on the pay day) a year, the same
+ * for every level, paid by twelfths - its effect on the payslip comes at step 9B.3.
+ */
 final readonly class SeniorityBonusClause
 {
     /**
      * @param list<int>                  $thresholdsYears increasing
-     * @param array<string, list<Money>> $amounts         by level code, one per threshold; a level absent has no bonus
+     * @param array<string, list<Money>> $amounts         by level code, one per threshold; a level absent has no bonus; empty for `point_multiple`
+     * @param list<int>                  $multiples       of the point, one per threshold; empty for `grid_by_level`
+     * @param list<string>               $keptDuring      the absences that do not reduce it
      */
     public function __construct(
         public string $form,
@@ -21,6 +27,8 @@ final readonly class SeniorityBonusClause
         public string $partTime,
         public string $mode,
         public array $amounts,
+        public array $multiples = [],
+        public array $keptDuring = [],
     ) {
     }
 
@@ -34,7 +42,9 @@ final readonly class SeniorityBonusClause
             ClauseValue::decimal($fields['reference_hours']),
             ClauseValue::text($fields['part_time']),
             ClauseValue::text($fields['mode']),
-            array_map(static fn (mixed $row): array => array_map(ClauseValue::money(...), ClauseValue::list($row)), ClauseValue::map($fields['amounts'])),
+            array_map(static fn (mixed $row): array => array_map(ClauseValue::money(...), ClauseValue::list($row)), ClauseValue::map($fields['amounts'] ?? [])),
+            array_map(ClauseValue::integer(...), ClauseValue::list($fields['multiples'] ?? [])),
+            ClauseValue::texts($fields['kept_during'] ?? []),
         );
     }
 }

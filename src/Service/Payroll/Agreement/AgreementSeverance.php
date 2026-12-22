@@ -54,7 +54,7 @@ final class AgreementSeverance
             $bands[] = ['monthsPerYear' => $band['monthsPerYear'], 'seniorityMonths' => $within];
         }
 
-        return ['months' => $total->isGreaterThan($clause->capMonths) ? $clause->capMonths : $total, 'uncapped' => $total, 'bands' => $bands];
+        return ['months' => null !== $clause->capMonths && $total->isGreaterThan($clause->capMonths) ? $clause->capMonths : $total, 'uncapped' => $total, 'bands' => $bands];
     }
 
     /**
@@ -103,7 +103,7 @@ final class AgreementSeverance
         }
         $amount = self::amount($reference, $months['months']);
         $terms = implode(' + ', array_map(static fn (array $band): string => \sprintf('%s × %d mois', self::fraction($band['monthsPerYear']), $band['seniorityMonths']), $months['bands']));
-        $cap = $months['uncapped']->isGreaterThan($clause->capMonths)
+        $cap = null !== $clause->capMonths && $months['uncapped']->isGreaterThan($clause->capMonths)
             ? \sprintf(' = %s mois, plafonnés à %s mois : %s × %s', self::months($months['uncapped']), self::months($clause->capMonths), FrenchFormat::amountInEuros($reference), self::months($clause->capMonths))
             : '';
         $scale = implode(', ', array_map(static fn (array $band): string => null === $band['toYears']
@@ -111,7 +111,7 @@ final class AgreementSeverance
             : \sprintf('%s de %d à %d ans', self::fraction($band['monthsPerYear']), $band['fromYears'], $band['toYears']), $clause->bands));
 
         return ['amount' => $amount, 'text' => \sprintf(
-            'Indemnité conventionnelle de licenciement (IDCC %s) : %s × (%s) ÷ 12%s = %s (au moins %d mois d’ancienneté à la notification ; mois de salaire par année : %s, les mois complets au prorata ; au plus %s mois ; salaire de référence : celui de l’indemnité légale).',
+            'Indemnité conventionnelle de licenciement (IDCC %s) : %s × (%s) ÷ 12%s = %s (au moins %d mois d’ancienneté à la notification ; mois de salaire par année : %s, les mois complets au prorata%s ; salaire de référence : celui de l’indemnité légale).',
             $idcc,
             FrenchFormat::amountInEuros($reference),
             $terms,
@@ -119,7 +119,7 @@ final class AgreementSeverance
             FrenchFormat::amountInEuros($amount),
             $clause->seniorityMonths,
             $scale,
-            self::months($clause->capMonths),
+            null === $clause->capMonths ? '' : \sprintf(' ; au plus %s mois', self::months($clause->capMonths)),
         )];
     }
 

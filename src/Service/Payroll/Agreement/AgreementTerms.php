@@ -45,12 +45,12 @@ final readonly class AgreementTerms
                 continue;
             }
             $tree = $snapshot->value($key)->getTree();
-            $problems = AgreementClauseForms::problems($type, $tree, $agreement->getCategoryCodes(), $agreement->getLevelCodes());
+            $problems = AgreementClauseForms::problems($type, $tree, $agreement->getCategoryCodes(), $agreement->getLevelCodes(), $agreement->getLevelCodesWithoutCoefficient());
             if ([] !== $problems) {
                 throw new MissingRegulatoryValue(\sprintf('Clause « %s » in force on %s does not hold its form: %s', $key, $snapshot->day->format('Y-m-d'), implode(' ; ', $problems)));
             }
             $clauses[$type->value] = match ($type) {
-                AgreementClauseType::MinimumWage => MinimumWageClause::read($tree),
+                AgreementClauseType::MinimumWage => MinimumWageClause::read($tree, $agreement->getLevels()),
                 AgreementClauseType::SeniorityBonus => SeniorityBonusClause::read($tree),
                 AgreementClauseType::HolidayBonus => HolidayBonusClause::read($tree),
                 AgreementClauseType::OvertimeBands => OvertimeBandsClause::read($tree),

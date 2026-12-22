@@ -98,14 +98,14 @@ final class AgreementFileTest extends TestCase
         $problems = $this->refused(self::HEADER."\nentries:\n".<<<'YAML'
               - key: agreement.idcc_3222.minimum_wage
                 clause: minimum_wage
-                label: Minimum annuel
-                value: {form: annual_points, base_points: 164}
+                label: Minimum horaire
+                value: {form: hourly_rate, reference_hours: 151.67}
                 unit: EUR/an
                 effective_from: 2026-03-01
                 verified: false
             YAML);
 
-        self::assertSame(['entrée 1 (agreement.idcc_3222.minimum_wage) : value.form : forme pas encore construite « annual_points ».'], $problems);
+        self::assertSame(['entrée 1 (agreement.idcc_3222.minimum_wage) : value.form : forme pas encore construite « hourly_rate ».'], $problems);
     }
 
     public function testATypeNotBuiltYetRefusesTheFile(): void

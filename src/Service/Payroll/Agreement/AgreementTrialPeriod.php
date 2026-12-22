@@ -22,7 +22,7 @@ final class AgreementTrialPeriod
             return null;
         }
 
-        return $terms['months'].' mois'.($terms['renewalMonths'] > 0 ? \sprintf(', renouvelable une fois (%d mois au plus)', $terms['renewalMonths']) : ', non renouvelable');
+        return $terms['months'].' mois'.(isset($terms['untilCoefficient']) ? \sprintf(' jusqu’au coefficient %d', $terms['untilCoefficient']) : '').($terms['renewalMonths'] > 0 ? \sprintf(', renouvelable une fois (%d mois au plus)', $terms['renewalMonths']) : ', non renouvelable');
     }
 
     /** The months of the renewal the contract may state, null when the category has none or is unknown. */

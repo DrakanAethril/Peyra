@@ -1,10 +1,11 @@
 {# Per category: waiting days, then bands of seniority with their periods at a rate of the pay. #}
 {% import 'payroll/agreement/_words.html.twig' as m %}
-<p>Complément de l’employeur après {{ clause.seniorityMonths }} mois d’ancienneté, calculé sur le {{ m.word(clause.base) }}, sous déduction des {{ clause.deduct|map(w => m.word(w))|join(' et des ') }} ; périodes comptées sur {{ clause.rollingMonths }} mois glissants.</p>
+<p>Complément de l’employeur après {{ clause.seniorityMonths }} mois d’ancienneté, calculé sur le {{ m.word(clause.base) }}, sous déduction des {{ clause.deduct|map(w => m.word(w))|join(' et des ') }} ; périodes comptées sur {{ clause.rollingMonths ? clause.rollingMonths ~ ' mois glissants' : 'l’année civile' }}.{% if clause.providentTakesOverOnDay %} La prévoyance prend le relais au {{ clause.providentTakesOverOnDay }}e jour d’arrêt.{% endif %}</p>
 {% for category, rules in clause.byCategory %}
-    <h3 class="px-u-title">{{ sheet.categoryLabel(category) }}</h3>
-    <p>{{ rules.carenceDays > 0 ? 'Carence de ' ~ rules.carenceDays ~ (rules.carenceWorkedDays ? ' jours habituellement travaillés.' : ' jours.') : 'Sans carence.' }}{% if rules.capDays12Months %} Plafond de {{ rules.capDays12Months }} jours sur douze mois.{% endif %}</p>
-    <twig:Px:Table caption="Maintien de salaire, {{ sheet.categoryLabel(category) }}" density="compact">
+    {% set category_label = category == 'all' ? 'Toutes les catégories' : sheet.categoryLabel(category) %}
+    <h3 class="px-u-title">{{ category_label }}</h3>
+    <p>{{ rules.carenceDays > 0 ? 'Carence de ' ~ rules.carenceDays ~ (rules.carenceWorkedDays ? ' jours habituellement travaillés.' : ' jours.') : 'Sans carence.' }}{% if rules.carenceIncluded %} La carence compte dans les jours de la période.{% endif %}{% if rules.capDays12Months %} Plafond de {{ rules.capDays12Months }} jours sur {{ clause.rollingMonths ? 'douze mois' : 'l’année civile' }}.{% endif %}</p>
+    <twig:Px:Table caption="Maintien de salaire, {{ category_label }}" density="compact">
         <thead><tr><th scope="col">Ancienneté</th><th scope="col">Périodes</th></tr></thead>
         <tbody>
             {% for band in rules.bands %}

@@ -25,11 +25,12 @@ final class AgreementValuesTest extends WebTestCase
         $crawler = $client->request('GET', '/teacher/regulatory?year=2026&domain=agreement');
         self::assertResponseIsSuccessful();
         $chips = $crawler->filter('.px-filters a')->each(static fn ($a): string => trim(preg_replace('/\s+/u', ' ', $a->text()) ?? ''));
-        self::assertContains('Conventions collectives · 13', $chips);
+        self::assertContains('Conventions collectives · 23', $chips);
         self::assertContains('IDCC 3222 · Menuiseries, charpentes et constructions industrialisées · 13', $chips);
-        // In 2026: the three grids of minimum wages (1 March 2025, 1 May 2026, 1 September 2026) and ten other clauses.
-        self::assertCount(13, $crawler->filter('tbody tr'));
+        // In 2026: the three grids of minimum wages (1 March 2025, 1 May 2026, 1 September 2026) and ten other clauses, and 787's ten.
+        self::assertCount(23, $crawler->filter('tbody tr'), '13 of 3222, 10 of 787 (two accords of the point, eight other clauses).');
         self::assertStringContainsString('agreement.idcc_3222.', $crawler->filter('tbody')->text());
+        self::assertStringContainsString('agreement.idcc_0787.', $crawler->filter('tbody')->text());
 
         $crawler = $client->request('GET', '/teacher/regulatory?year=2026&domain=agreement&idcc=3222&q=minima');
         self::assertCount(3, $crawler->filter('tbody tr'));

@@ -198,6 +198,12 @@ class CollectiveAgreement
         return array_column($this->levels, 'code');
     }
 
+    /** @return list<string> the levels of the grid that have no coefficient (787's indice 40) */
+    public function getLevelCodesWithoutCoefficient(): array
+    {
+        return array_values(array_map(static fn (array $row): string => $row['code'], array_filter($this->levels, static fn (array $row): bool => null === $row['coefficient'])));
+    }
+
     public function getLevel(string $code): ?AgreementLevel
     {
         foreach ($this->getLevels() as $level) {

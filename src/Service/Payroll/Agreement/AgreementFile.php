@@ -78,7 +78,8 @@ final class AgreementFile
         $categoryCodes = array_map(static fn (AgreementCategory $category): string => $category->code, $categories);
         $levels = self::levels($document['levels'] ?? null, $categoryCodes, $problems);
         $levelCodes = array_map(static fn (AgreementLevel $level): string => $level->code, $levels);
-        $entries = self::entries($document['entries'] ?? null, $idcc, $categoryCodes, $levelCodes, $problems);
+        $withoutCoefficient = array_values(array_map(static fn (AgreementLevel $level): string => $level->code, array_filter($levels, static fn (AgreementLevel $level): bool => null === $level->coefficient)));
+        $entries = self::entries($document['entries'] ?? null, $idcc, $categoryCodes, $levelCodes, $withoutCoefficient, $problems);
 
         if ([] !== $problems || null === $idcc || null === $title || null === $shortTitle || null === $scope || null === $legifrance || null === $consultedOn || !\is_bool($scopeVerified)) {
             throw new InvalidRegulatoryFile($fileName, [] !== $problems ? $problems : ['en-tête incomplet.']);
@@ -194,11 +195,12 @@ final class AgreementFile
     /**
      * @param list<string> $categories
      * @param list<string> $levels
+     * @param list<string> $withoutCoefficient
      * @param list<string> $problems
      *
      * @return list<AgreementFileEntry>
      */
-    private static function entries(mixed $node, ?string $idcc, array $categories, array $levels, array &$problems): array
+    private static function entries(mixed $node, ?string $idcc, array $categories, array $levels, array $withoutCoefficient, array &$problems): array
     {
         if (!\is_array($node) || [] === $node || !array_is_list($node)) {
             $problems[] = '« entries » : une liste non vide.';
@@ -232,7 +234,7 @@ final class AgreementFile
             } elseif (null === $clause) {
                 $entryProblems[] = \sprintf('« clause » : type pas encore construit « %s ».', $clauseName);
             } elseif (null !== $entry) {
-                foreach (AgreementClauseForms::problems($clause, $entry->tree, $categories, $levels) as $problem) {
+                foreach (AgreementClauseForms::problems($clause, $entry->tree, $categories, $levels, $withoutCoefficient) as $problem) {
                     $entryProblems[] = $problem;
                 }
             }
