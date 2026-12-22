@@ -6,7 +6,10 @@ namespace App\Tests\Command\Dossier;
 
 use App\Command\Dossier\DemoInstallCommand;
 use App\Entity\Dossier\Dossier;
+use App\Entity\Identity\User;
 use App\Enum\Dossier\TemplateLevel;
+use App\Enum\Identity\AccountKind;
+use App\Enum\Identity\EntryBasis;
 use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Tax\VatReturnState;
 use App\Repository\Accounting\AccountRepository;
@@ -22,6 +25,7 @@ use App\Service\Closing\Statements\FinancialStatementsReader;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Source\DossierCases;
+use App\Service\Mission\AnswerKey\AnswerGestures;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Payslip\PayslipBook;
@@ -30,7 +34,10 @@ use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
 use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Money;
+use App\Service\Tax\Corporate\CorporateTaxReturns;
+use App\Service\Tax\Liasse\Liasses;
 use App\Service\Tax\Vat\VatReturns;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Command\Command;
@@ -38,8 +45,9 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * The second template of the case `fixtures/cases/trois-rivieres/` (step 9B.6): April to December 2026 in the books at
- * 31/12, before the inventory. The bank balances and the payroll amounts are the engine's; their gaps to the prepared
- * figures are explained in the case's LISEZ-MOI.
+ * 31/12, before the inventory; then (step 9B.7) its inventory, depreciation and corporate tax passed through the
+ * screens' doors, and the result of 2026. The bank balances and the payroll amounts are the engine's; their gaps to the
+ * prepared figures are explained in the case's LISEZ-MOI.
  */
 final class TroisRivieresYearTest extends KernelTestCase
 {
@@ -145,6 +153,58 @@ final class TroisRivieresYearTest extends KernelTestCase
             $statements = $container->get(BankStatementRepository::class)->findBy([]);
             self::assertCount(24, $statements);
             self::assertSame([], array_filter($statements, static fn ($statement): bool => !$statement->isReconciled()));
+        });
+
+        $this->closeTheYear();
+    }
+
+    /**
+     * The year-end of 2026 (step 9B.7). Expected by hand from the case's files, never read from the engine.
+     *
+     * Paid leave: the period ended on 31/05 is all taken, so 17,5 days acquired since 01/06 (10 for T12, hired on 01/09)
+     * at December's salary and seniority bonus ÷ 26, rounded employee by employee: 4 398,66, 4 014,43, 3 345,77,
+     * 2 982,89, 2 089,23, 2 200,00, 2 814,43, 1 365,10, 952,18 and, for T12, 2 950,00 = 17 397,97; charges 45,8 % = 7 968,27.
+     *
+     * Result before tax: the prepared 91 991,45, plus T07's April kept at the net by the engine (salaries -130,45, their
+     * charges -105,44 and taxes -3,25), less the card fee of March (9,50), plus 2,87 of accrued interest the engine counts
+     * on 20 days and not 21: 92 223,96. Tax on 92 224: 15 % x 42 500 + 25 % x 49 724 = 18 806 (prepared: 18 747,86).
+     */
+    private function closeTheYear(): void
+    {
+        $container = self::getContainer();
+        $teacher = new User('uid:cabinet', 'prof.cabinet', 'Prof Cabinet', AccountKind::Teacher, EntryBasis::TeacherGroup, ['teacher', 'cg-2'], new \DateTimeImmutable('2026-12-22 08:00'));
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $entityManager->persist($teacher);
+        $entityManager->flush();
+        $container->get(DossierContext::class)->within($this->dossier, function () use ($teacher): void {
+            $container = self::getContainer();
+            $container->get(AnswerGestures::class)->play($this->dossier, ['dotations', 'inventory', 'corporate_tax', 'validate'], $teacher, new \DateTimeImmutable('2026-12-22 10:10'), 'inventaire du cas');
+
+            self::assertSame(-1_739_797, $this->balance('428200'));
+            self::assertSame(-796_827, $this->balance('438200'));
+            // Fees of 2027 billed in advance, the maintenance of the GED paid for a year, the work in progress.
+            self::assertSame(-1_300_000, $this->balance('487000'));
+            self::assertSame(279_000, $this->balance('486000'));
+            self::assertSame(3_423_600, $this->balance('345000'));
+            // Lapalisse Fret was written off in September: nothing doubtful is left.
+            self::assertSame([0, 0, 0], [$this->balance('416000'), $this->balance('491000'), $this->balance('681740')]);
+            self::assertSame(2_983_000, $this->balance('681110') + $this->balance('681120'));
+
+            $reading = $container->get(FinancialStatementsReader::class)->read($this->dossier, EntryScope::Validated);
+            self::assertTrue($reading->report()->isBalanced(), 'Le bilan s’équilibre après inventaire.');
+            self::assertSame(7_341_796, $reading->report()->netResult()->amount->cents);
+
+            $corporate = $container->get(CorporateTaxReturns::class);
+            // A new request reads the books again: the tax's workbench is memoised within one.
+            $corporate->reset();
+            $exercise = $corporate->exercise($this->dossier) ?? throw new \LogicException('2026');
+            $tax = $corporate->workbench($this->dossier, $exercise, false) ?? throw new \LogicException('2026');
+            self::assertSame([92_224, 18_806], [$tax->result->value('XN'), $tax->tax->tax]);
+            self::assertSame([], $tax->gaps(), 'La 2058-A reprend les livres, l’impôt passé.');
+            $liasse = $container->get(Liasses::class)->workbench($this->dossier, $exercise, true, true) ?? throw new \LogicException('The liasse of 2026.');
+            foreach ($liasse->checks as $check) {
+                self::assertTrue($check->holds(), $check->rule->label.' : '.$check->gap());
+            }
         });
     }
 

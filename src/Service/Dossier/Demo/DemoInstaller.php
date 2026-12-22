@@ -335,6 +335,9 @@ final readonly class DemoInstaller
         $financialFile = DemoFinancialAnalysisFile::fromArray(...$this->part('financial_analysis'));
         $investmentFile = DemoInvestmentFile::fromArray(...$this->part('investments'));
         $inventoryFile = DemoInventoryFile::fromArray(...$this->part('inventory'));
+        if ($year) {
+            $inventoryFile = $inventoryFile->with(DemoYearFile::fromArray(...$this->part('year'))->inventory);
+        }
         $corporateTaxFile = DemoCorporateTaxFile::fromArray(...$this->part('corporate_tax'));
         $documentFile = DemoDocumentFile::fromArray(...$this->part('documents'));
         $dayToDayFile = DemoDayToDayFile::fromArray(...$this->part('day_to_day'));

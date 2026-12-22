@@ -24,6 +24,9 @@ use Symfony\Component\Yaml\Yaml;
  * first quarter's files and the payroll missions': `hires` (employees.yaml's rows) with their DPAE `hiring`
  * (hiring.yaml's), `exits` (« Fin de contrat », the mission's `exit`), `fixed_assets` (fixed_assets.yaml's rows bought
  * in the year) and `disposals` (`{code, kind, on, price, vat, buyer}`: the way out of an asset already on the register).
+ *
+ * Step 9B.7: `inventory`, optional, is the cycles of inventory.yaml this template states otherwise, the year having
+ * settled what the first quarter still estimated (an empty list: nothing left to inventory in that cycle).
  */
 final readonly class DemoYearFile
 {
@@ -33,6 +36,7 @@ final readonly class DemoYearFile
      * @param list<array{number: string, from: \DateTimeImmutable, salary: Money, level: ?string}>                                                    $terms
      * @param list<array{number: string, draft: ExitDraft}>                                                                                          $exits
      * @param array<string, DisposalDraft>                                                                                                           $disposals by asset code
+     * @param array<string, list<array<string, string>>>                                                                                             $inventory by cycle
      */
     private function __construct(
         public \DateTimeImmutable $dossierDate,
@@ -44,6 +48,7 @@ final readonly class DemoYearFile
         public array $exits = [],
         public ?DemoFixedAssetFile $fixedAssets = null,
         public array $disposals = [],
+        public array $inventory = [],
     ) {
     }
 
@@ -117,6 +122,7 @@ final readonly class DemoYearFile
             $exits,
             isset($data['fixed_assets']) ? DemoFixedAssetFile::fromArray(['fixed_assets' => $data['fixed_assets']], $origin) : null,
             $disposals,
+            isset($data['inventory']) ? DemoInventoryFile::fromArray(['exercise' => '', 'works' => $data['inventory']], $origin)->works : [],
         );
     }
 }

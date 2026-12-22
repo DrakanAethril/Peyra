@@ -70,3 +70,8 @@ allocation:
     '106800': '30000.00'
     '457000': '36000.00'
     '110000': '7205.00'
+
+# The inventory of this template: Transports Lapalisse Fret was written off in September (year_2026.yaml), no doubtful
+# debtor is left - the line of inventory.yaml is the first quarter's estimate.
+inventory:
+  receivables: []
