@@ -1,0 +1,27 @@
+employees:
+  - number: S001
+    last_name: Copeau
+    first_name: Marc
+    sex: M
+    birth_date: '1985-04-12'
+    nir: '185044218700100'
+    street: 2 rue Fictive
+    postal_code: '42110'
+    city: Feurs
+    withholding_rate: '3.2'
+    contract: {type: permanent, hired_on: '2024-02-01'}
+    terms:
+      - {from: '2024-02-01', job: Menuisier, level: N3E2, status: non_executive, time: full_time, salary: '2000.00'}
+  - number: S002
+    last_name: Rabot
+    first_name: Léa
+    sex: F
+    birth_date: '1998-11-03'
+    nir: '298114221800200'
+    street: 7 rue Imaginaire
+    postal_code: '42110'
+    city: Feurs
+    withholding_rate: '0'
+    contract: {type: permanent, hired_on: '2025-03-03'}
+    terms:
+      - {from: '2025-03-03', job: Aide-menuisière, level: N1, status: non_executive, time: part_time, hours: '104', salary: '1300.00'}

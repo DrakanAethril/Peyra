@@ -1,0 +1,5 @@
+# Its first exercise: no tax of reference, no deficit.
+exercise: '2026'
+reference_tax: 0
+carried_forward: 0
+sme_capital: true

@@ -13,7 +13,8 @@ use Symfony\Component\Yaml\Yaml;
 /**
  * `fixtures/demo/payroll.yaml` read and checked for its shape (step 4.1): the establishment as a
  * PayrollEstablishmentDraft (its collective agreement included, step 9A.13), the collecting bodies, and the
- * dossier's own rubriques (read by PayrollPlanFile) - each checked later by the rules of its fiche.
+ * dossier's own rubriques (read by PayrollPlanFile) - each checked later by the rules of its fiche -, and the bank
+ * journal the salaries and the contributions go out by (`bank`; a construction names none).
  */
 final readonly class DemoPayrollFile
 {
@@ -21,7 +22,7 @@ final readonly class DemoPayrollFile
      * @param list<array{kind: PayrollBodyKind, name: string, reference: string, account: ?string}> $bodies
      * @param list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}>         $items
      */
-    private function __construct(public PayrollEstablishmentDraft $establishment, public array $bodies, public array $items)
+    private function __construct(public PayrollEstablishmentDraft $establishment, public array $bodies, public array $items, public string $bank)
     {
     }
 
@@ -53,6 +54,10 @@ final readonly class DemoPayrollFile
             throw new \InvalidArgumentException('payroll.yaml : agreement : un IDCC entre guillemets est attendu (« \'3222\' »).');
         }
         $establishment->agreement = $agreement ?? '';
+        $bank = $data['bank'] ?? '';
+        if (!\is_string($bank)) {
+            throw new \InvalidArgumentException('payroll.yaml : bank : le code d’un journal de banque est attendu.');
+        }
         $bodies = [];
         foreach ($data['bodies'] as $index => $body) {
             $kind = \is_array($body) ? PayrollBodyKind::tryFrom(\is_string($body['kind'] ?? null) ? $body['kind'] : '') : null;
@@ -68,6 +73,6 @@ final readonly class DemoPayrollFile
             $bodies[] = ['kind' => $kind, 'name' => $name, 'reference' => $reference, 'account' => $account];
         }
 
-        return new self($establishment, $bodies, PayrollPlanFile::items($data['items'], 'payroll.yaml'));
+        return new self($establishment, $bodies, PayrollPlanFile::items($data['items'], 'payroll.yaml'), $bank);
     }
 }

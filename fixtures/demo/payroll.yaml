@@ -19,6 +19,9 @@ establishment:
   mobility_rate: null            # moins de 11 salariés : pas de versement mobilité
   monthly_hours: '151.67'        # 35 heures par semaine
 
+# Le journal de banque d'où partent les salaires et les cotisations (Banque Populaire).
+bank: BQ2
+
 bodies:
   - {kind: urssaf, name: Urssaf Rhône-Alpes (simulée), reference: FICTIF-URSSAF-0142}
   - {kind: retirement, name: Caisse de retraite Loire-Forez (fictive), reference: FICTIF-RC-0142, account: '437100'}
