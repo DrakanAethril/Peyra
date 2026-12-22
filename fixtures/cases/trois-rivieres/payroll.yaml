@@ -1,0 +1,32 @@
+# Expertise Trois Rivières SARL - paramètres de paie. Tout est fictif : les organismes, leurs références, le
+# taux d'accident du travail et le versement mobilité de l'agglomération.
+# Le dossier reçoit le plan de paie standard (fixtures/payroll/standard-plan.yaml), versé à ces organismes, puis ses
+# rubriques propres ci-dessous. Format : App\Service\Dossier\Demo\DemoPayrollFile.
+
+# La convention des cabinets d'experts-comptables et de commissaires aux comptes (IDCC 787) : minimum annuel
+# par points, prime d'ancienneté (rubrique 1015), garantie maladie. Il faut `app:regulatory:sync` avant
+# l'installation : il installe la convention.
+# Heures supplémentaires : payées au taux légal, 25 %. L'article 8.2.3.2 donne 10 % de la 36e à la 39e heure.
+agreement: '0787'
+
+establishment:
+  headcount: '11.4'              # effectif moyen annuel 2025 : au-dessus de 11, versement mobilité et formation à 1 %
+  work_accident_rate: '0.9'      # taux notifié fictif
+  mobility_rate: '0.8'           # taux fictif de l'agglomération
+  monthly_hours: '151.67'        # 35 heures par semaine
+
+# Le journal de banque d'où partent les salaires et les cotisations (Crédit Mutuel).
+bank: BQ1
+
+bodies:
+  - {kind: urssaf, name: Urssaf Auvergne (simulée), reference: FICTIF-URSSAF-0787}
+  - {kind: retirement, name: Caisse de retraite Loire-Lignon (fictive), reference: FICTIF-RC-0787, account: '437100'}
+  - {kind: provident, name: Prévoyance des Cabinets Rhône-Loire (fictive), reference: FICTIF-PREV-0787, account: '437300'}
+  - {kind: health, name: Mutuelle Roannaise des Cabinets (fictive), reference: FICTIF-SANTE-0787, account: '437200'}
+
+items:
+  # Complémentaire santé du contrat du cabinet : forfait de 62,00 € par mois, moitié chacun.
+  - {code: '2010', label: Complémentaire santé, kind: contribution, base: flat, employee: {source: amount, value: '31.00'}, employer: {source: amount, value: '31.00'}, body: health, line: complementary_health}
+  # Prévoyance du cabinet (art. 7.4 de la convention), tous les salariés : 0,60 % chacun sur les deux tranches.
+  - {code: '2062', label: Prévoyance du cabinet tranche 1, kind: contribution, base: gross, ceiling: tranche_1, employee: {source: fixed, value: '0.6'}, employer: {source: fixed, value: '0.6'}, body: provident, line: complementary_provident}
+  - {code: '2064', label: Prévoyance du cabinet tranche 2, kind: contribution, base: gross, ceiling: tranche_2, employee: {source: fixed, value: '0.6'}, employer: {source: fixed, value: '0.6'}, body: provident, line: complementary_provident}

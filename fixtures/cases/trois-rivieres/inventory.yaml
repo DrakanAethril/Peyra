@@ -1,0 +1,22 @@
+# Expertise Trois Rivières SARL - the hypotheses of the inventory work of 2026 (Immobilisations et clôture ›
+# Travaux d'inventaire), as the form posts them; their entries are proposed once the dossier's date reaches
+# 31/12/2026. The firm's own subjects: the services in progress (balance-sheet assignments begun: 634 hours at
+# 54,00), the fees of 2027 invoiced in advance to the two associations, the maintenance of the document
+# management software paid for a year. The doubtful debtor is estimated as it stands at 31/03/2026: Transports
+# Lapalisse Fret, in receivership, written down by half of its amount without VAT.
+# Amounts and percentages in euros (« 3720.00 », « 50.00 »), days ISO.
+exercise: '2026'
+works:
+  accruals:
+    - { nature: cca, label: "Maintenance de la GED 01/10/2026 - 30/09/2027", account: '615600', amount: '3720.00', from: '2026-10-01', to: '2027-09-30' }
+    - { nature: pca, label: "Honoraires 2027 facturés d'avance aux deux associations", account: '706100', amount: '13000.00', from: '2026-12-31', to: '2027-12-30' }
+    - { nature: fnp, label: "Électricité de décembre", account: '606100', amount: '540.00', vat: '108.00' }
+    - { nature: cap, label: "Congés payés acquis au 31/12", account: '641200', amount: '17974.26', counterpart: '428200' }
+    - { nature: cap, label: "Charges sociales sur congés payés", account: '645100', amount: '8232.21', counterpart: '438200' }
+  stocks:
+    - { account: '345000', final: '34236.00' }
+  receivables:
+    - { third_party: C0127, status: doubtful, amount: '4932.00', rate: '20', loss: '50.00' }
+  loans:
+    - { label: "E0001 Caisse d'Épargne 2024 (agencement des bureaux)", account: '164100', capital: '60000.00', rate: '3.90', start: '2024-02-29', months: '1', periods: '84', mode: annuity }
+    - { label: "E0002 Caisse d'Épargne 2026 (logiciel et serveur)", account: '164200', capital: '35000.00', rate: '3.20', start: '2026-07-10', months: '1', periods: '60', mode: annuity }

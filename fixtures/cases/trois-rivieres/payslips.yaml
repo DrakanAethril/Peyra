@@ -1,0 +1,39 @@
+# Expertise Trois Rivières SARL - la paie de décembre 2025 à mars 2026, calculée et validée par le moteur à
+# l'installation. Décembre 2025 n'écrit rien (ses dettes sont dans la balance d'ouverture) ; les trois mois de
+# 2026 écrivent leur écriture de paie, le virement des salaires et les cotisations.
+#
+# Éléments par matricule : `quantities` (heures : 1120 complémentaires, 1100 supplémentaires) et `removed`, les
+# rubriques retirées à la main : Léa Chirat, apprentie, est dispensée de la complémentaire santé. La prime
+# d'ancienneté de la convention (1015) vient seule, d'après la date d'entrée.
+# Les heures supplémentaires de la saison fiscale commencent en février.
+# Format : App\Service\Dossier\Demo\DemoPayslipFile.
+
+months:
+  - month: '2025-12'
+    elements:
+      T11: {removed: ['2010']}
+
+  - month: '2026-01'
+    elements:
+      T05: {quantities: {'1120': '8'}}
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-01-30'
+    contributions_paid_on: '2026-02-15'
+
+  - month: '2026-02'
+    elements:
+      T06: {quantities: {'1100': '10'}}
+      T07: {quantities: {'1100': '8'}}
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-02-27'
+    contributions_paid_on: '2026-03-15'
+
+  - month: '2026-03'
+    elements:
+      T06: {quantities: {'1100': '14'}}
+      T07: {quantities: {'1100': '12'}}
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-03-31'
