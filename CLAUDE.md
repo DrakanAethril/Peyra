@@ -1819,6 +1819,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   holds is `EInvoicePlatform::recordCustomerAnswer()` (emitter buyer, no author), never a teacher's status. The file's
   `deposit_until` / `ereporting_until` leave December to the missions; the refused invoice awaits its internal credit note
   (it would move the books). Chalets Muller and CadWood carry an identifier now: without it the e-reporting says REJ_SEMAN.
+  A firm on VAT on receipts (9B.7b, `fixtures/cases/trois-rivieres/einvoicing.yaml`) adds four optional parts: `summaries`,
+  `non_taxable`, `receipts` (bank entries made payments by `Payments::adopt()`, nothing posted), `collect_until` (212).
 - **The two missions of the demonstration** (6.3k2, `fixtures/demo/einvoicing_missions.yaml`, `DemoEInvoicingMissions`,
   `app:dev:dossiers`): M6-C « Émettre et suivre » and M6-D « Recevoir et transmettre l'e-reporting », each given to the second-year
   classes by a distribution of its own (launch key `demo-einvoicing-<key>-<class>`), their corrigés and two students' copies made

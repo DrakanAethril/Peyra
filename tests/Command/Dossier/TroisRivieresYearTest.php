@@ -5,12 +5,18 @@ declare(strict_types=1);
 namespace App\Tests\Command\Dossier;
 
 use App\Command\Dossier\DemoInstallCommand;
+use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
+use App\Entity\EInvoicing\EReportingFiling;
 use App\Entity\Identity\User;
+use App\Entity\Sales\SalesDocument;
 use App\Enum\Dossier\TemplateLevel;
+use App\Enum\EInvoicing\EReportingKind;
+use App\Enum\EInvoicing\LifecycleStatus;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\EntryBasis;
 use App\Enum\Payroll\AbsenceMethod;
+use App\Enum\Sales\SalesDocumentType;
 use App\Enum\Tax\VatReturnState;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\EntryRepository;
@@ -25,6 +31,9 @@ use App\Service\Closing\Statements\FinancialStatementsReader;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Source\DossierCases;
+use App\Service\EInvoicing\EReporting\EReportingFilings;
+use App\Service\EInvoicing\Platform\EInvoicePlatform;
+use App\Service\EInvoicing\Platform\IssuedEInvoices;
 use App\Service\Mission\AnswerKey\AnswerGestures;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
@@ -153,9 +162,101 @@ final class TroisRivieresYearTest extends KernelTestCase
             $statements = $container->get(BankStatementRepository::class)->findBy([]);
             self::assertCount(24, $statements);
             self::assertSame([], array_filter($statements, static fn ($statement): bool => !$statement->isReconciled()));
+            $this->checkTheElectronicInvoicing();
         });
 
         $this->closeTheYear();
+    }
+
+    /**
+     * September to December on the simulated platform (step 9B.7b, `einvoicing.yaml`), written by hand from the file and
+     * the entries: FV-2026-0238 to 0345 less the four groups of small files (C0900) are 104 invoices, six of them to
+     * the two associations outside VAT; the 98 others are deposited but for FV-2026-0342 and 0343.
+     */
+    private function checkTheElectronicInvoicing(): void
+    {
+        $container = self::getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $platform = $container->get(EInvoicePlatform::class);
+
+        $invoices = array_values(array_filter(
+            $entityManager->getRepository(SalesDocument::class)->findBy(['dossier' => $this->dossier, 'type' => SalesDocumentType::Invoice]),
+            static fn (SalesDocument $document): bool => $document->getDate()->format('Y-m-d') >= '2026-09-01',
+        ));
+        self::assertCount(104, $invoices);
+        $statuses = [];
+        $toDeposit = [];
+        foreach ($invoices as $invoice) {
+            $number = (string) $invoice->getNumber();
+            // The entry's own amounts, its VAT due on receipt.
+            $owed = $vat = Money::zero();
+            foreach ($invoice->getEntry()?->getLines() ?? [] as $line) {
+                $owed = str_starts_with($line->getAccount()->getNumber(), '411') ? $owed->plus($line->getDebit()) : $owed;
+                $vat = '445800' === $line->getAccount()->getNumber() ? $vat->plus($line->getCredit()) : $vat;
+            }
+            $totals = $invoice->getTotals();
+            self::assertTrue($vat->isPositive(), $number);
+            self::assertSame([$owed->cents, $vat->cents], [$totals->includingTax->cents, Money::sum(array_map(static fn ($line): Money => $line->vat, $totals->vatLines))->cents], $number);
+            self::assertTrue($invoice->isVatOnReceipts(), $number);
+            self::assertFalse($invoice->getDebitsOption() ?? false, $number);
+            self::assertSame('services', $invoice->getOperationCategory()?->value, $number);
+            $einvoice = $platform->ofSalesDocument($invoice);
+            if (null === $einvoice) {
+                $toDeposit[$number] = $invoice->getCustomer()->isIndividual();
+                continue;
+            }
+            $latest = $platform->latestOf($einvoice)?->getCode()->value;
+            $statuses[$latest] = ($statuses[$latest] ?? 0) + 1;
+        }
+        ksort($toDeposit);
+        self::assertSame(['FV-2026-0259' => true, 'FV-2026-0286' => true, 'FV-2026-0312' => true, 'FV-2026-0338' => true, 'FV-2026-0342' => false, 'FV-2026-0343' => false, 'FV-2026-0344' => true, 'FV-2026-0345' => true], $toDeposit);
+        // Collected: the 51 direct debits of September to November, the 17 of December, 15 transfers up to 26/11. Left at
+        // 205: the seven paid from 21/12; at 204: 0333, 0334, 0335 and 0337.
+        ksort($statuses);
+        self::assertSame([204 => 4, 205 => 7, 207 => 1, 210 => 1, 212 => 83], $statuses);
+        $disputed = $platform->issued($this->dossier, 'FV-2026-0336') ?? throw new \LogicException('0336');
+        self::assertSame(LifecycleStatus::Disputed, $platform->latestOf($disputed)?->getCode());
+        $refused = $platform->issued($this->dossier, 'FV-2026-0341') ?? throw new \LogicException('0341');
+        self::assertSame('MONTANT_ERR', $platform->latestOf($refused)?->getReasonCode());
+        self::assertTrue($platform->awaitsCancellation($refused), 'Son avoir interne reste à établir.');
+
+        // What is left to declare « Encaissée »: the seven receipts of 21 to 28/12 from professionals.
+        $left = [];
+        foreach ($container->get(IssuedEInvoices::class)->rows($this->dossier) as $row) {
+            if (null !== $row->toDeclare) {
+                $left[$row->einvoice->getNumber()] = $row->toDeclare->cents;
+            }
+        }
+        ksort($left);
+        self::assertSame(['FV-2026-0307' => 296_400, 'FV-2026-0308' => 230_400, 'FV-2026-0309' => 92_400, 'FV-2026-0310' => 114_000, 'FV-2026-0311' => 37_800, 'FV-2026-0315' => 192_000, 'FV-2026-0316' => 264_000], $left);
+
+        // The association's subscription, transactions of its three decades then its payments of October and November;
+        // the decade of 01/10 six days late. December's two decades wait, and its payments.
+        $filed = array_map(
+            static fn (EReportingFiling $filing): array => [$filing->getKind()->value, $filing->getPeriodStart()->format('m-d'), $filing->isDeposited(), $filing->getFiledOn() > $filing->getDueOn()],
+            $entityManager->getRepository(EReportingFiling::class)->findBy(['dossier' => $this->dossier], ['kind' => 'ASC', 'periodStart' => 'ASC']),
+        );
+        self::assertSame([['payments', '10-01', true, false], ['payments', '11-01', true, false], ['transactions', '09-01', true, false], ['transactions', '10-01', true, true], ['transactions', '11-01', true, false]], $filed);
+        $filings = $container->get(EReportingFilings::class);
+        $waiting = [];
+        foreach (EReportingKind::cases() as $kind) {
+            foreach ($filings->calendar($this->dossier, $kind) as $row) {
+                if (null === $row['deposited'] && !$filings->content($this->dossier, $row['period'], [], $kind)->isEmpty()) {
+                    $waiting[] = $kind->value.' '.$row['period']->start->format('m-d');
+                }
+            }
+        }
+        self::assertSame(['transactions 12-11', 'transactions 12-01', 'payments 12-01'], $waiting);
+
+        // Three invoices of November received in Factur-X, posted; one of December, for another company, posted nowhere.
+        $pieces = [];
+        foreach ($entityManager->getRepository(Document::class)->findBy(['dossier' => $this->dossier], ['documentDate' => 'ASC', 'id' => 'ASC']) as $piece) {
+            if (null !== $piece->getEinvoiceXml()) {
+                $pieces[(string) ($piece->getNumber() ?? '')] = $piece->getEntry()?->getDocument();
+            }
+        }
+        self::assertCount(4, $pieces);
+        self::assertSame(['CP-2611-0019' => 'CP-2611-0019', 'RIS-2026-0274' => 'RIS-2026-0274', 'BPR-26-0903' => 'BPR-26-0903'], array_filter($pieces));
     }
 
     /**
