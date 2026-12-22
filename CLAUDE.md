@@ -2069,7 +2069,8 @@ Reach for these rather than re-implement them; each has its test.
   category and the level; the cahier technique's rubric numbers are still not written (A-VERIFIER).
   A **conventional rubrique** is one whose rate has `PayrollRateSource::Agreement` (key = the clause type, its base
   names the clause, `PayrollBase::agreementClause()`): 1015, the seniority bonus by grid (`AgreementSeniority`, pure;
-  mode `minimum` against 1010); 1150, the public holiday worked (hours entered × hourly rate × the clause's premium,
+  mode `minimum` against 1010), or in points (787, `AgreementSeniorityBonus`: due whole beside 1010, kept through six unpaid
+  working days, then reduced like the salary); 1150, the public holiday worked (hours entered × hourly rate × the clause's premium,
   non-cumulation with overtime stated in a note, never computed); 1350, the holiday bonus (`PayrollBase::HolidayBonus`:
   the clause's rate on the payslip's 1310, as paid). A base with `isOutsideLeaveTenth()` is left out of every tenth -
   the compensatory leave's month (1320) and the provision (`PaidLeaveProvisions`). They are in `standard-plan.yaml` but installed only with an agreement carrying its
@@ -2097,7 +2098,8 @@ Reach for these rather than re-implement them; each has its test.
   on a tie; resignation: the agreement's alone; none for a misconduct). A proposal, never a stored value.
   **Indemnities** (step 9A.11): `AgreementSeverance` (pure) gives the agreement's dismissal (bands, cap, right at the
   notification, amount at the notice's end, the reference salary entered for the law's), voluntary retirement (last
-  threshold) and mise à la retraite (`legal_dismissal`); `PayslipSeverance` pays the higher, the law's on a tie, and
+  threshold, or base plus so much a year on the last monthly salary: 787) and
+  mise à la retraite (`legal_dismissal`); `PayslipSeverance` pays the higher, the law's on a tie, and
   that amount is its `floor` - what a dismissal pays, the least a conventional termination or a mise à la retraite may
   agree, and the « montant conventionnel » of every exemption limit; the explanation shows both and cites the clause
   when it wins (`sourceIn()`).

@@ -5,7 +5,7 @@
 {% import 'payroll/agreement/_words.html.twig' as m %}
 {% if clause.form == 'point_multiple' %}
 {% set point = sheet.terms.minimumWage ? sheet.terms.minimumWage.baseValue : null %}
-<p>Prime annuelle égale à un multiple de la valeur de base{% if point %} ({{ point|amount }} €){% endif %}, la même à tous les niveaux, versée par douzièmes, pour {{ clause.referenceHours|hours }}, au prorata des heures du contrat ; elle s’ajoute au salaire minimum. Elle n’est pas réduite pendant {{ clause.keptDuring|map(w => m.word(w))|join(' ni ') }}.</p>
+<p>Prime annuelle égale à un multiple de la valeur de base{% if point %} ({{ point|amount }} €){% endif %}, la même à tous les niveaux, versée par douzièmes, pour {{ clause.referenceHours|hours }}, au prorata des heures du contrat ; elle s’ajoute au salaire minimum. Elle n’est pas réduite pendant {{ clause.keptDuring|map(w => m.word(w))|join(' ni ') }} ; au-delà, elle est réduite comme le salaire.</p>
 <twig:Px:Table caption="Prime d’ancienneté" density="compact">
     <thead><tr><th scope="col">Ancienneté</th><th scope="col" class="px-u-right">Valeurs de base par an</th></tr></thead>
     <tbody>

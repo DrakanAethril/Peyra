@@ -106,6 +106,7 @@ final class AgreementScreensTest extends WebTestCase
         self::assertStringContainsString('44 409,66 3 700,81', $clause('minimum_wage'));
         self::assertStringContainsString('47 801,00 3 983,42', $clause('minimum_wage'));
         self::assertStringContainsString('six jours ouvrables', $clause('seniority_bonus'));
+        self::assertStringContainsString('au-delà, elle est réduite comme le salaire', $clause('seniority_bonus'));
         self::assertStringContainsString('15 ans et plus15', $clause('seniority_bonus'));
         self::assertStringContainsString('Toutes les catégories', $clause('sick_pay'));
         self::assertStringContainsString('l’année civile', $clause('sick_pay'));
@@ -113,7 +114,7 @@ final class AgreementScreensTest extends WebTestCase
         self::assertStringContainsString('80 % du salaire brut dès le 31e jour', $clause('provident'));
         self::assertStringContainsString('jusqu’au coefficient 329', $clause('trial_period'));
         self::assertStringContainsString('Sans plafond.', $clause('dismissal_indemnity'));
-        self::assertStringContainsString('1/2 mois de salaire, plus 1/10 mois par année complète dès la 6e', $clause('retirement_indemnity'));
+        self::assertStringContainsString('1/2 mois de salaire, plus 1/10 mois par année complète dès la 6e, sur le dernier salaire mensuel brut, prime d’ancienneté comprise', $clause('retirement_indemnity'));
         self::assertStringContainsString('à vérifier', $clause('overtime_bands'), 'Art. 8.2.3.2 to confirm.');
     }
 
