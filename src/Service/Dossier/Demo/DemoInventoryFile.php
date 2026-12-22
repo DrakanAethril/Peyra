@@ -35,6 +35,7 @@ final readonly class DemoInventoryFile
             if (null === InventoryWorkKind::tryFrom((string) $kind) || !\is_array($lines)) {
                 throw new \InvalidArgumentException(\sprintf('%s : « %s » n’est pas un cycle de l’inventaire.', $origin, (string) $kind));
             }
+            $works[(string) $kind] = [];
             foreach ($lines as $index => $line) {
                 if (!\is_array($line)) {
                     throw new \InvalidArgumentException(\sprintf('%s : works.%s[%s] : une ligne est attendue.', $origin, (string) $kind, (string) $index));
@@ -51,5 +52,15 @@ final readonly class DemoInventoryFile
         }
 
         return new self($data['exercise'], $works);
+    }
+
+    /**
+     * These hypotheses with some cycles written anew (year.yaml's `inventory`): a cycle given empty is not installed.
+     *
+     * @param array<string, list<array<string, string>>> $cycles
+     */
+    public function with(array $cycles): self
+    {
+        return new self($this->exercise, array_filter([...$this->works, ...$cycles]));
     }
 }

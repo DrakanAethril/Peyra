@@ -3,16 +3,20 @@
 # 31/12/2026. The firm's own subjects: the services in progress (balance-sheet assignments begun: 634 hours at
 # 54,00), the fees of 2027 invoiced in advance to the two associations, the maintenance of the document
 # management software paid for a year. The doubtful debtor is estimated as it stands at 31/03/2026: Transports
-# Lapalisse Fret, in receivership, written down by half of its amount without VAT.
+# Lapalisse Fret, in receivership, written down by half of its amount without VAT (the year's template drops the line:
+# year.yaml).
+# The paid leave: every day of the period ended on 31/05 is taken by December (salaries.yaml), so the provision carries
+# the days acquired since 01/06 alone - 17,5 working days (10 for T12, hired on 01/09) at December's salary and
+# seniority bonus ÷ 26, then the employer's contributions before the general reduction, 45,8 % of December's gross.
 # Amounts and percentages in euros (« 3720.00 », « 50.00 »), days ISO.
 exercise: '2026'
 works:
   accruals:
     - { nature: cca, label: "Maintenance de la GED 01/10/2026 - 30/09/2027", account: '615600', amount: '3720.00', from: '2026-10-01', to: '2027-09-30' }
-    - { nature: pca, label: "Honoraires 2027 facturés d'avance aux deux associations", account: '706100', amount: '13000.00', from: '2026-12-31', to: '2027-12-30' }
+    - { nature: pca, label: "Honoraires 2027 facturés d'avance aux deux associations", account: '706100', amount: '13000.00' }
     - { nature: fnp, label: "Électricité de décembre", account: '606100', amount: '540.00', vat: '108.00' }
-    - { nature: cap, label: "Congés payés acquis au 31/12", account: '641200', amount: '17974.26', counterpart: '428200' }
-    - { nature: cap, label: "Charges sociales sur congés payés", account: '645100', amount: '8232.21', counterpart: '438200' }
+    - { nature: cap, label: "Congés payés acquis au 31/12", account: '641200', amount: '17397.97', counterpart: '428200' }
+    - { nature: cap, label: "Charges sociales sur congés payés", account: '645100', amount: '7968.27', counterpart: '438200' }
   stocks:
     - { account: '345000', final: '34236.00' }
   receivables:
