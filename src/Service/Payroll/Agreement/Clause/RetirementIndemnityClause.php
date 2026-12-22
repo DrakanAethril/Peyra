@@ -9,11 +9,13 @@ use Brick\Math\BigRational;
 /**
  * `retirement_indemnity`: a voluntary departure in months of salary, exact fractions - by thresholds of years, the
  * last one reached (3222), or a base and so much for each complete year from the `departurePerYearFrom`-th
- * (`base_plus_per_year`, 787; its effect on the payslip comes at step 9B.3) -, a mandatory retirement by the form named; `rule` says how it
+ * (`base_plus_per_year`, 787, on the last monthly salary) -, a mandatory retirement by the form named; `rule` says how it
  * meets the law's.
  */
 final readonly class RetirementIndemnityClause
 {
+    public const string BASE_PLUS_PER_YEAR = 'base_plus_per_year';
+
     /** @param list<array{years: int, months: BigRational}> $departureThresholds increasing; empty for `base_plus_per_year` */
     public function __construct(
         public string $rule,
@@ -25,6 +27,15 @@ final readonly class RetirementIndemnityClause
         public ?BigRational $departurePerYearMonths = null,
         public ?int $departurePerYearFrom = null,
     ) {
+    }
+
+    /**
+     * 787, art. 6.2.4.1: the departure stands on « le dernier montant brut du salaire mensuel y compris la prime
+     * d'ancienneté », not on the reference salary of the law (the better of twelve and three months), entered.
+     */
+    public function isOnLastSalary(): bool
+    {
+        return self::BASE_PLUS_PER_YEAR === $this->departureForm;
     }
 
     public static function read(mixed $value): self

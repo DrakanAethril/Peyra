@@ -418,7 +418,7 @@ final class PayslipCalculator
      * seniority on the payslip's day, prorated on a part-time contract's hours; in mode `minimum`, only what the
      * company's own bonus (1010, as this payslip pays it) leaves to complete - « Complément de prime d’ancienneté
      * conventionnelle » - and nothing when it covers it. None without an agreement, a level, a day of hire, or a
-     * threshold reached.
+     * threshold reached. The form in points (787) has its own line: AgreementSeniorityBonus.
      *
      * @param list<PayslipRow> $rows the gross rows already made, adjusted by hand
      */
@@ -426,13 +426,16 @@ final class PayslipCalculator
     {
         $employee = $input->employee;
         $clause = $input->agreement?->seniorityBonus();
-        if (null === $input->agreement || null === $clause || null === $input->agreementLevel || null === $employee->hiredOn) {
+        if (null === $input->agreement || null === $clause || null === $employee->hiredOn) {
             return null;
         }
         $company = Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, array_values(array_filter($rows, static fn (PayslipRow $row): bool => AgreementSeniority::COMPANY_BONUS === $row->code))));
-        $bonus = AgreementSeniority::of($clause, $input->agreementLevel, $employee->hiredOn, $input->agreement->day, $employee->monthlyHours, $company);
+        $bonus = AgreementSeniorityBonus::wholeMonth($input, $company);
         if (null === $bonus || !$bonus->due->isPositive()) {
             return null;
+        }
+        if ($clause->isPointMultiple()) {
+            return AgreementSeniorityBonus::pointsRow($spec, $input, $bonus, $rows);
         }
         $grid = \sprintf('Grille au niveau %s à %d ans : %s pour %s', $bonus->level, (int) $bonus->threshold, FrenchFormat::amountInEuros($bonus->fullTime), PayslipUnit::Hours->format($clause->referenceHours));
         $conventional = $bonus->prorated

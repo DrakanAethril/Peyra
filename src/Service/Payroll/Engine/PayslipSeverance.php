@@ -9,6 +9,7 @@ use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayslipUnit;
+use App\Service\Payroll\Agreement\AgreementSeniority;
 use App\Service\Payroll\Agreement\AgreementSeverance;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
@@ -51,7 +52,8 @@ use Brick\Math\RoundingMode;
  * à la retraite stand on the higher of the legal indemnity and the agreement's (« le montant prévu par la convention
  * collective de branche [...] ou, à défaut, par la loi », CGI 80 duodecies, CSS L136-1-1 III 5°) - the amount paid
  * when none is agreed, the least an agreed one may be, the floor of every exemption above; a voluntary retirement
- * pays the higher of the two. The explanation shows both calculations.
+ * pays the higher of the two, the agreement's on its own salary when the clause names it (787: the last monthly
+ * salary, lastMonthlySalary()). The explanation shows both calculations.
  */
 final readonly class PayslipSeverance
 {
@@ -231,7 +233,8 @@ final readonly class PayslipSeverance
         $amount = $legal;
         $clauseKey = null;
         $clause = $input->agreement?->retirementIndemnity();
-        $agreement = null === $input->agreement || null === $clause ? null : AgreementSeverance::departure($clause, $input->agreement->idcc, $years, $severance->referenceSalary);
+        [$reference, $base] = true === $clause?->isOnLastSalary() ? self::lastMonthlySalary($input) : [$severance->referenceSalary, ''];
+        $agreement = null === $input->agreement || null === $clause ? null : AgreementSeverance::departure($clause, $input->agreement->idcc, $years, $reference, $base);
         if (null !== $input->agreement && null !== $clause && null !== $agreement) {
             $wins = AgreementSeverance::agreementWins($clause->rule, $legal, $agreement['amount']);
             $text .= ' '.$agreement['text'].' '.AgreementSeverance::choice($wins, $legal, $agreement['amount']);
@@ -249,6 +252,34 @@ final readonly class PayslipSeverance
             'Cotisations sociales : soumise en totalité, elle entre dans le brut.',
             \sprintf('CSG et CRDS, sans abattement : sur l’indemnité entière, %s.', FrenchFormat::amountInEuros($amount)),
         ], $amount, $clauseKey);
+    }
+
+    /**
+     * The last monthly gross salary of the contract (787, art. 6.2.4.1, step 9B.3): the contract's salary and the
+     * seniority bonuses of a whole month, never the compensatory leave. Peyra knows no bonus paid by the year, the half-year
+     * or the quarter, whose monthly share the text adds: the explanation says so.
+     *
+     * @return array{0: Money, 1: string}
+     */
+    private static function lastMonthlySalary(PayslipInput $input): array
+    {
+        $employee = $input->employee;
+        $salary = $employee->baseSalary;
+        $parts = ['salaire de base '.FrenchFormat::amountInEuros($salary)];
+        $company = $input->variables->rate(AgreementSeniority::COMPANY_BONUS);
+        $companyBonus = null === $company ? Money::zero() : Money::euros(PayslipUnit::Percent->times($salary->toDecimal(), $company));
+        if ($companyBonus->isPositive()) {
+            $parts[] = 'prime d’ancienneté de l’entreprise '.FrenchFormat::amountInEuros($companyBonus);
+        }
+        $conventional = AgreementSeniorityBonus::wholeMonth($input, $companyBonus)->due ?? Money::zero();
+        if ($conventional->isPositive()) {
+            $parts[] = 'prime d’ancienneté conventionnelle '.FrenchFormat::amountInEuros($conventional);
+        }
+
+        return [
+            $salary->plus($companyBonus)->plus($conventional),
+            \sprintf('dernier salaire mensuel brut : %s, sans l’indemnité compensatrice de congés payés ; une prime annuelle, semestrielle ou trimestrielle s’y ajouterait pour sa part mensuelle : forcez alors le montant', implode(' + ', $parts)),
+        ];
     }
 
     /**

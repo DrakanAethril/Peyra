@@ -1,5 +1,5 @@
 {% import 'payroll/agreement/_words.html.twig' as m %}
-<p>Départ volontaire à la retraite, à partir de {{ clause.departureSeniorityYearsMin }} ans d’ancienneté : {{ clause.departureBaseMonths ? clause.departureBaseMonths ~ ' mois de salaire, plus ' ~ clause.departurePerYearMonths ~ ' mois par année complète dès la ' ~ clause.departurePerYearFrom ~ 'e.' : 'montant du dernier seuil atteint.' }} Mise à la retraite par l’employeur : indemnité {{ m.word(clause.mandatoryForm) }}. Règle : {{ m.word(clause.rule) }}.</p>
+<p>Départ volontaire à la retraite, à partir de {{ clause.departureSeniorityYearsMin }} ans d’ancienneté : {{ clause.departureBaseMonths ? clause.departureBaseMonths ~ ' mois de salaire, plus ' ~ clause.departurePerYearMonths ~ ' mois par année complète dès la ' ~ clause.departurePerYearFrom ~ 'e, sur le dernier salaire mensuel brut, prime d’ancienneté comprise.' : 'montant du dernier seuil atteint.' }} Mise à la retraite par l’employeur : indemnité {{ m.word(clause.mandatoryForm) }}. Règle : {{ m.word(clause.rule) }}.</p>
 {% if clause.departureThresholds is not empty %}
 <twig:Px:Table caption="Indemnité de départ volontaire à la retraite" density="compact">
     <thead><tr><th scope="col">Ancienneté</th><th scope="col" class="px-u-right">Mois de salaire</th></tr></thead>
