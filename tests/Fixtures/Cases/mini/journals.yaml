@@ -1,0 +1,7 @@
+# One bank, under a code of its own: the payroll is paid from the journal payroll.yaml names.
+journals:
+  - { code: ACH, label: Achats, type: purchases }
+  - { code: VTE, label: Ventes, type: sales }
+  - { code: BMF, label: Banque des Monts, type: bank, counterpart: '512100' }
+  - { code: OD, label: Opérations diverses, type: general }
+  - { code: AN, label: À-nouveaux, type: opening }

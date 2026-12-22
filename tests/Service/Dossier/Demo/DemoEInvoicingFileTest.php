@@ -26,6 +26,7 @@ final class DemoEInvoicingFileTest extends TestCase
         self::assertSame(LifecycleStatus::Disputed, $file->exceptions['FV-2026-0141'][1]['status']);
         self::assertSame('TX_TVA_ERR', $file->exceptions['FV-2026-0154'][1]['reason']);
         self::assertSame(['2026-10-11' => 6], $file->late);
+        self::assertSame(['article' => 'SV001', 'designation' => 'Pose et installation'], $file->articles['704000']);
     }
 
     public function testItsPiecesReadThroughTheGeneratorsOwnReader(): void

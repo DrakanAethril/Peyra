@@ -47,9 +47,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class DemoPayroll
 {
-    /** The journal the salaries and the contributions go out by (operations-2026.md: BQ2, Banque Populaire). */
-    private const string BANK = 'BQ2';
-
     public function __construct(
         private PayslipBook $book,
         private PayrollStatementsReader $statements,
@@ -67,15 +64,17 @@ final readonly class DemoPayroll
     /**
      * Inside the dossier's context; flushes month by month.
      *
+     * @param string $bank the journal the salaries and the contributions go out by (`bank` of payroll.yaml)
+     *
      * @return list<int> the entries the payroll wrote, in the brouillard
      */
-    public function install(Dossier $dossier, DemoPayslipFile $file, string $actor): array
+    public function install(Dossier $dossier, DemoPayslipFile $file, string $bank, string $actor): array
     {
         $written = [];
         foreach ($file->months as $entry) {
             $month = $entry['month'];
             if ($entry['contributionsOnly']) {
-                array_push($written, ...$this->post($dossier, $month, null, $entry['contributionsPaidOn'], $actor, false));
+                array_push($written, ...$this->post($dossier, $month, $bank, null, $entry['contributionsPaidOn'], $actor, false));
                 continue;
             }
             $payDay = PayslipBook::payDay($month);
@@ -95,7 +94,7 @@ final readonly class DemoPayroll
             }
             $this->close($dossier, $month, $actor);
             if ($entry['post']) {
-                array_push($written, ...$this->post($dossier, $month, $entry['salariesPaidOn'], $entry['contributionsPaidOn'], $actor));
+                array_push($written, ...$this->post($dossier, $month, $bank, $entry['salariesPaidOn'], $entry['contributionsPaidOn'], $actor));
             }
         }
 
@@ -152,7 +151,7 @@ final readonly class DemoPayroll
      *
      * @return list<int>
      */
-    private function post(Dossier $dossier, \DateTimeImmutable $month, ?\DateTimeImmutable $salariesOn, ?\DateTimeImmutable $contributionsOn, string $actor, bool $withEntry = true): array
+    private function post(Dossier $dossier, \DateTimeImmutable $month, string $bankCode, ?\DateTimeImmutable $salariesOn, ?\DateTimeImmutable $contributionsOn, string $actor, bool $withEntry = true): array
     {
         $statements = $this->statements->of($dossier, $month);
         $written = [];
@@ -160,12 +159,12 @@ final readonly class DemoPayroll
             $proposal = $this->posting->proposal($dossier, $statements) ?? throw new \LogicException('payslips.yaml : '.$month->format('Y-m').' ne donne aucune écriture.');
             $written[] = $this->record($dossier, $proposal, $actor);
         }
-        $bank = $this->journals->findOneByCode($dossier, self::BANK);
-        $bankAccount = $bank?->getCounterpartAccount()?->getNumber() ?? throw new \LogicException('The demonstration pays its payroll from '.self::BANK.'.');
+        $bank = $this->journals->findOneByCode($dossier, $bankCode);
+        $bankAccount = $bank?->getCounterpartAccount()?->getNumber() ?? throw new \InvalidArgumentException(\sprintf('payroll.yaml : bank : « %s » n’est pas un journal de banque du dossier.', $bankCode));
         foreach ($this->posting->payments($statements) as $payment) {
             $on = 'salaries' === $payment['key'] ? $salariesOn : $contributionsOn;
             if (null !== $on) {
-                $written[] = $this->record($dossier, PayrollEntries::payment($payment['account'], $payment['amount'], self::BANK, $bankAccount, $on, $payment['document'], $payment['label']), $actor);
+                $written[] = $this->record($dossier, PayrollEntries::payment($payment['account'], $payment['amount'], $bankCode, $bankAccount, $on, $payment['document'], $payment['label']), $actor);
             }
         }
         $this->entityManager->flush();

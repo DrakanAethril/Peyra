@@ -16,6 +16,7 @@ use App\Service\Accounting\Ledger\EntryDraft;
 use App\Service\EInvoicing\EReporting\EReportingFilings;
 use App\Service\EInvoicing\EReporting\EReportingPeriod;
 use App\Service\EInvoicing\EReporting\EReportingPeriods;
+use App\Service\EInvoicing\OperationCategories;
 use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Sales\SalesDocumentDraft;
 use App\Service\Sales\SalesDocuments;
@@ -33,20 +34,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class DemoEInvoicing
 {
-    /** The article each analytic section of the revenue is sold under, and the ones of the other revenue accounts. */
-    private const array ARTICLES = [
-        'FENETRES' => ['PF001', 'Fenêtres chêne, fourniture'],
-        'PORTES' => ['PF006', 'Portes et blocs-portes, fourniture'],
-        'ESCALIERS' => ['PF009', 'Escalier chêne, fourniture'],
-        'VOLETS' => ['PF008', 'Volets battants mélèze, fourniture'],
-        'AGENCEMENT' => ['PF013', 'Agencement chêne, fourniture'],
-        '701000' => ['PF001', 'Menuiseries bois, fourniture'],
-        '704000' => ['SV001', 'Pose et installation'],
-        '706000' => ['SV006', 'Métré et étude technique'],
-        '708500' => ['DV001', 'Port et emballage'],
-        '708800' => ['DV002', 'Chutes de bois et bois de chauffage'],
-    ];
-
     public function __construct(
         private EntityManagerInterface $entityManager,
         private EntryRepository $entries,
@@ -68,7 +55,7 @@ final readonly class DemoEInvoicing
         foreach ($entryFile->entries as $row) {
             $draft = $row['draft'];
             if ('VTE' === $draft->journal && null !== $draft->date && $draft->date >= $file->issuingFrom && str_starts_with($draft->document, 'FV-')) {
-                $documents[$draft->document] = $this->adopt($dossier, $draft, $actor, 'einvoicing.yaml : '.$draft->document);
+                $documents[$draft->document] = $this->adopt($dossier, $draft, $file, $actor, 'einvoicing.yaml : '.$draft->document);
             }
         }
         $this->entityManager->flush();
@@ -134,7 +121,7 @@ final readonly class DemoEInvoicing
      * credit (the article of its analytic section or of its account, quantity 1), one rate (the entry's VAT over its
      * bases), the category of the lines, its due day the entry's; the entry is linked, nothing is posted again.
      */
-    private function adopt(Dossier $dossier, EntryDraft $entry, string $actor, string $where): SalesDocument
+    private function adopt(Dossier $dossier, EntryDraft $entry, DemoEInvoicingFile $file, string $actor, string $where): SalesDocument
     {
         $customer = null;
         $due = null;
@@ -149,7 +136,7 @@ final readonly class DemoEInvoicing
                 $due = $line->dueDate;
                 $total = $line->debit->cents;
             } elseif (str_starts_with($line->account, '7')) {
-                [$article, $designation] = self::ARTICLES['701000' === $line->account && '' !== $line->analytic ? $line->analytic : $line->account] ?? throw new \InvalidArgumentException($where.' : compte '.$line->account.' sans article.');
+                ['article' => $article, 'designation' => $designation] = $file->articles['701000' === $line->account && '' !== $line->analytic ? $line->analytic : $line->account] ?? throw new \InvalidArgumentException($where.' : compte '.$line->account.' sans article.');
                 $rows[] = ['article' => $article, 'designation' => $designation, 'unit' => 'forfait', 'quantity' => '1', 'unitPrice' => FrenchFormat::amount($line->credit), 'discount' => '', 'rate' => ''];
                 $base += $line->credit->cents;
                 $accounts[] = $line->account;
@@ -166,8 +153,9 @@ final readonly class DemoEInvoicing
             (int) round($base * 0.1) === $vat => '10',
             default => throw new \InvalidArgumentException($where.' : la TVA n’est ni à 20 % ni à 10 % des bases.'),
         };
-        $goods = [] !== array_filter($accounts, static fn (string $account): bool => !\in_array($account, ['704000', '706000'], true));
-        $services = [] !== array_filter($accounts, static fn (string $account): bool => \in_array($account, ['704000', '706000'], true));
+        $isService = static fn (string $account): bool => \in_array(substr($account, 0, 3), OperationCategories::SERVICES, true);
+        $services = array_any($accounts, $isService);
+        $goods = !array_all($accounts, $isService);
         $draft = new SalesDocumentDraft();
         $draft->customer = $customer;
         $draft->date = ($entry->date ?? throw new \LogicException($where.' : une date est attendue.'))->format('Y-m-d');
