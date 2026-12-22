@@ -9,6 +9,7 @@ use App\Service\Payroll\Agreement\AgreementClauseForms;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Tests\Service\Payroll\Engine\AgreementFixture;
 use App\Tests\Service\Payroll\Engine\StandardPlanFixture;
+use Brick\Math\BigDecimal;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -61,8 +62,10 @@ final class AgreementClauseForms0787Test extends TestCase
         // Art. 7.4 and 7.4.2.
         $provident = $terms->provident();
         self::assertFalse($provident?->branchRegime);
-        self::assertSame(['0.5', '0.015', '0.8'], array_map(static fn (string $rate): string => (string) $provident?->imposed[$rate]->strippedOfTrailingZeros(), ['employeeShare', 'executivesRate', 'incapacityRate']));
-        self::assertSame([12, 6, 1, 31], [$provident->imposed['seniorityMonths'] ?? null, $provident->imposed['deathCapitalMonths'] ?? null, $provident->imposed['deathPerChildMonths'] ?? null, $provident->imposed['incapacityFromDay'] ?? null]);
+        $imposed = $provident->imposed;
+        self::assertNotNull($imposed);
+        self::assertSame(['0.5', '0.015', '0.8'], array_map(static fn (BigDecimal $rate): string => (string) $rate->strippedOfTrailingZeros(), [$imposed['employeeShare'], $imposed['executivesRate'], $imposed['incapacityRate']]));
+        self::assertSame([12, 6, 1, 31], [$imposed['seniorityMonths'], $imposed['deathCapitalMonths'], $imposed['deathPerChildMonths'], $imposed['incapacityFromDay']]);
 
         // Art. 6.2.1: 2/10, then 2/10 + 2/15 = 1/3, no cap, on the law's reference salary.
         $dismissal = $terms->dismissalIndemnity();
