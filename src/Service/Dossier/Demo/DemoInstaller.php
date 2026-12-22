@@ -68,6 +68,7 @@ use App\Service\Closing\Inventory\InventoryWorks;
 use App\Service\Document\Documents;
 use App\Service\Document\Generator\InvoiceGenerator;
 use App\Service\Document\Preparation\PiecePreparation;
+use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Exercises;
 use App\Service\Dossier\Source\DossierSource;
@@ -79,6 +80,7 @@ use App\Service\Inventory\Stock\StockCounts;
 use App\Service\Inventory\Stock\StockMovements;
 use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Employee\EmployeeSheet;
+use App\Service\Payroll\Exit\EmployeeExits;
 use App\Service\Payroll\Hiring\HiringFormalities;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
 use App\Service\Payroll\Settings\PayrollEstablishmentRules;
@@ -95,6 +97,7 @@ use App\Service\Tax\Vat\VatSettlements;
 use App\Service\ThirdParty\ThirdPartyRules;
 use App\Service\ThirdParty\ThirdPartySheet;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Lock\LockFactory;
 
 /**
  * The demonstration dossier (plan README § 11), built from its source (DossierSource, step 10.1: as a service, the
@@ -102,6 +105,13 @@ use Doctrine\ORM\EntityManagerInterface;
  * development and in production alike: it is the first template the référents get), which app:dev:dossiers
  * distributes to the development classes. Its denomination and its titles in the library are its source's
  * (`company`, `year`). Grows with each step.
+ *
+ * from() gives the same installer on another company's source, a case of `fixtures/cases/` (step 9B.1): no branch here
+ * knows which company it installs. A part without object for the activity is there and empty (its comment says why): an
+ * empty `mission` or `einvoicing` installs none, an empty `year` means the source carries no second template.
+ *
+ * Each template is one transaction (step 9B.P): nobody sees it before it is complete, and an installation that fails or is
+ * cut short leaves no dossier - half filled, it was found by its title and said « déjà installé ».
  *
  * @phpstan-import-type Numbering from DemoSalesFile
  */
@@ -114,6 +124,27 @@ final readonly class DemoInstaller
      */
     private const int DRAFT_BATCH = 20;
     private const int VALIDATION_BATCH = 100;
+
+    /** What an empty part holds, by part: those a company may have no use for. An empty part not named here is a fault its reader names. */
+    private const array EMPTY_PARTS = [
+        'accounts' => ['accounts' => []],
+        'analytics' => ['axes' => [], 'keys' => [], 'accounts' => [], 'movements' => [], 'cost_studies' => []],
+        'bank' => ['rules' => [], 'statements' => []],
+        'budgets' => ['budgets' => []],
+        'day_to_day' => ['payments' => [], 'stock_counts' => []],
+        'documents' => ['pieces' => []],
+        'exercise_2025' => ['entries' => []],
+        'financial_analysis' => ['retreatments' => []],
+        'fixed_assets' => ['fixed_assets' => []],
+        'hiring' => ['declarations' => []],
+        'investments' => ['studies' => []],
+        'letterings' => ['letterings' => []],
+        'sales' => ['articles' => [], 'numbering' => [], 'documents' => []],
+        'sql_queries' => ['queries' => []],
+        'stock' => ['movements' => []],
+        'subscriptions' => ['subscriptions' => []],
+        'templates' => ['templates' => []],
+    ];
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -135,6 +166,7 @@ final readonly class DemoInstaller
         private ThirdPartyRepository $thirdParties,
         private PayrollPlanInstaller $payrollPlan,
         private DemoPayroll $payroll,
+        private EmployeeExits $employeeExits,
         private EmployeeSheet $employees,
         private EmployeeRepository $employeeRepository,
         private CollectiveAgreementRepository $agreements,
@@ -173,8 +205,16 @@ final readonly class DemoInstaller
         private VatReturns $vatReturns,
         private VatFilings $vatFilings,
         private DemoEInvoicing $eInvoicing,
+        private DossierEraser $eraser,
+        private LockFactory $locks,
         private DossierSource $source,
     ) {
+    }
+
+    /** The same installer on another source: a company of its own, its templates apart. */
+    public function from(DossierSource $source): self
+    {
+        return clone($this, ['source' => $source]);
     }
 
     /**
@@ -183,24 +223,23 @@ final readonly class DemoInstaller
      */
     public function installTemplate(string $actor, \DateTimeImmutable $at): ?Dossier
     {
-        if (null !== $this->findTemplate()) {
-            return null;
-        }
-
-        return $this->build($actor, $at);
+        return $this->once($this->findTemplate(...), $actor, $at, false);
     }
 
     /**
      * The second template, the whole exercise (review 3.9 of lot 3, `year`): the first quarter's dossier carried
-     * to the end of its exercise, before the inventory work; null when it is already installed.
+     * to the end of its exercise, before the inventory work; null when it is already installed, or when the source
+     * carries none (hasYearTemplate()).
      */
     public function installYearTemplate(string $actor, \DateTimeImmutable $at): ?Dossier
     {
-        if (null !== $this->findYearTemplate()) {
-            return null;
-        }
+        return $this->hasYearTemplate() ? $this->once($this->findYearTemplate(...), $actor, $at, true) : null;
+    }
 
-        return $this->build($actor, $at, true);
+    /** Whether the source carries a second template (`year` is not empty). */
+    public function hasYearTemplate(): bool
+    {
+        return null !== $this->yearTitle();
     }
 
     /** The first quarter's template (the common library's dossier of the source's company, under its title). */
@@ -215,8 +254,8 @@ final readonly class DemoInstaller
     }
 
     /**
-     * Every template of the common library this installer made: both, and one an installation that stopped left
-     * half made (it bears the first quarter's title until the year is complete) - the release reset of step 9A.P
+     * Every template of the common library this installer made: both, and one an installation that stopped before step
+     * 9B.P left half made (it bore the first quarter's title until the year was complete) - the release reset of step 9A.P
      * deletes them all before it installs both again.
      *
      * @return list<Dossier>
@@ -224,7 +263,7 @@ final readonly class DemoInstaller
     public function findInstalled(): array
     {
         $denomination = $this->companyFile()->company->getDenomination();
-        $titles = [$this->companyFile()->library['title'], $this->yearTitle()];
+        $titles = array_filter([$this->companyFile()->library['title'], $this->yearTitle()], \is_string(...));
 
         return array_values(array_filter($this->dossiers->findCommonTemplates(), static fn (Dossier $template): bool => $denomination === $template->getCompany()->getDenomination() && \in_array($template->getLibraryTitle(), $titles, true)));
     }
@@ -234,6 +273,9 @@ final readonly class DemoInstaller
     {
         $company = $this->companyFile();
         $title = $year ? $this->yearTitle() : $company->library['title'];
+        if (null === $title) {
+            return null;
+        }
         foreach ($this->dossiers->findCommonTemplates() as $template) {
             if ($company->company->getDenomination() === $template->getCompany()->getDenomination() && $title === $template->getLibraryTitle()) {
                 return $template;
@@ -248,22 +290,74 @@ final readonly class DemoInstaller
         return DemoCompanyFile::fromArray(...$this->part('company'));
     }
 
-    private function yearTitle(): string
+    private function yearTitle(): ?string
     {
-        return DemoYearFile::fromArray(...$this->part('year'))->library['title'];
+        return $this->isEmpty('year') ? null : DemoYearFile::fromArray(...$this->part('year'))->library['title'];
+    }
+
+    /** Whether the part is there and holds nothing (comments alone). */
+    private function isEmpty(string $name): bool
+    {
+        return null === $this->source->part($name);
     }
 
     /**
-     * A part of the source as its reader's fromArray() takes it: parsed, then named.
+     * A part of the source as its reader's fromArray() takes it: parsed (empty lists when it holds nothing), then named.
      *
      * @return array{mixed, string}
      */
     private function part(string $name): array
     {
-        return [$this->source->part($name), $this->source->origin($name)];
+        return [$this->source->part($name) ?? self::EMPTY_PARTS[$name] ?? null, $this->source->origin($name)];
     }
 
-    private function build(string $actor, \DateTimeImmutable $at, bool $year = false): Dossier
+    /**
+     * whole(), unless the template is there - under a lock: a template being installed by another process (the production
+     * container's own installation, one started by hand) is seen by nobody until it is complete, so the second waits for it.
+     *
+     * @param \Closure(): ?Dossier $find
+     */
+    private function once(\Closure $find, string $actor, \DateTimeImmutable $at, bool $year): ?Dossier
+    {
+        $lock = $this->locks->createLock('demo-installer');
+        $lock->acquire(true);
+        try {
+            return null === $find() ? $this->whole($actor, $at, $year) : null;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** build() in one transaction: a failure takes back every row, then the files already written. */
+    private function whole(string $actor, \DateTimeImmutable $at, bool $year): Dossier
+    {
+        $connection = $this->entityManager->getConnection();
+        $level = $connection->getTransactionNestingLevel();
+        $dossierId = 0;
+        $connection->beginTransaction();
+        try {
+            $dossier = $this->build($actor, $at, $year, $dossierId);
+            $connection->commit();
+
+            return $dossier;
+        } catch (\Throwable $failure) {
+            try {
+                while ($connection->getTransactionNestingLevel() > $level) {
+                    $connection->rollBack();
+                }
+                $this->entityManager->clear();
+                if (0 !== $dossierId) {
+                    $this->eraser->deleteFilesOf($dossierId);
+                }
+            } catch (\Throwable) {
+                // The connection or the storage is gone too: the server takes the rows back itself, and what stopped the installation is what is said.
+            }
+            throw $failure;
+        }
+    }
+
+    /** @param int $dossierId the dossier's id as soon as it has one, 0 before: for whole() */
+    private function build(string $actor, \DateTimeImmutable $at, bool $year, int &$dossierId): Dossier
     {
         $file = DemoCompanyFile::fromArray(...$this->part('company'));
         $chartFile = DemoChartFile::fromArray(...$this->part('accounts'), ...$this->part('journals'));
@@ -286,16 +380,20 @@ final readonly class DemoInstaller
         $financialFile = DemoFinancialAnalysisFile::fromArray(...$this->part('financial_analysis'));
         $investmentFile = DemoInvestmentFile::fromArray(...$this->part('investments'));
         $inventoryFile = DemoInventoryFile::fromArray(...$this->part('inventory'));
+        if ($year) {
+            $inventoryFile = $inventoryFile->with(DemoYearFile::fromArray(...$this->part('year'))->inventory);
+        }
         $corporateTaxFile = DemoCorporateTaxFile::fromArray(...$this->part('corporate_tax'));
         $documentFile = DemoDocumentFile::fromArray(...$this->part('documents'));
         $dayToDayFile = DemoDayToDayFile::fromArray(...$this->part('day_to_day'));
-        $missionFile = DemoMissionFile::fromArray(...$this->part('mission'));
+        $missionFile = $this->isEmpty('mission') ? null : DemoMissionFile::fromArray(...$this->part('mission'));
         $sqlQueryFile = DemoSqlQueryFile::fromArray(...$this->part('sql_queries'));
         $dossier = new Dossier(DossierKind::Template, $file->company, $file->dossierDate, null, null, $at, null);
         $dossier->describeInLibrary($file->library['title'], $file->library['description'], $file->library['level'], $file->library['processes']);
         $this->entityManager->persist($dossier);
         // An id first: the exercises enter the dossier's context.
         $this->entityManager->flush();
+        $dossierId = (int) $dossier->getId();
         $current = null;
         // A closed exercise is opened first and closed once its entries are in (exercise_2025.yaml, review 5.8).
         $toClose = [];
@@ -317,15 +415,14 @@ final readonly class DemoInstaller
         // The analytic structure before any entry: each line takes its account's ventilation by default (lot 5).
         $this->context->within($dossier, fn () => $this->installAnalytics($dossier, $analyticsFile, $actor));
         $this->entityManager->flush();
-        $dossierId = (int) $dossier->getId();
         // The payroll before the entries: its payslips write their entries into the brouillard, validated with
         // the quarter's by date (review 4.7a), so that each journal's numbering stays chronological.
         $this->context->within($dossier, fn () => $this->installPayroll($dossier, $payrollFile, $actor));
         $this->context->within($dossier, fn () => $this->installEmployees($dossier, $employeeFile, $actor));
         $this->context->within($dossier, fn () => $this->installHiring($dossier, $hiringFile, $actor));
         $payrollEntries = [];
-        $this->context->within($dossier, function () use ($dossier, $payslipFile, $actor, &$payrollEntries): void {
-            $payrollEntries = $this->payroll->install($dossier, $payslipFile, $actor);
+        $this->context->within($dossier, function () use ($dossier, $payslipFile, $payrollFile, $actor, &$payrollEntries): void {
+            $payrollEntries = $this->payroll->install($dossier, $payslipFile, $payrollFile->bank, $actor);
         });
         $this->installEntries($dossierId, $previousExerciseFile, $actor);
         $this->closeExercises($dossierId, $toClose);
@@ -360,7 +457,9 @@ final readonly class DemoInstaller
             $dossier = $this->extendToYearEnd((int) $dossier->getId(), $letteringFile, $actor, $at);
         } else {
             $this->context->within($dossier, fn () => $this->installDayToDay($dossier, $dayToDayFile, $actor));
-            $this->context->within($dossier, fn () => $this->installMissionPieces($dossier, $missionFile, $actor));
+            if (null !== $missionFile) {
+                $this->context->within($dossier, fn () => $this->installMissionPieces($dossier, $missionFile, $actor));
+            }
             $this->context->within($dossier, fn () => $this->installSqlQueries($dossier, $sqlQueryFile, $actor));
         }
         $this->auditTrail->inDossier(
@@ -390,14 +489,26 @@ final readonly class DemoInstaller
         $file = DemoYearFile::fromArray(...$this->part('year'));
         $entryFile = DemoEntryFile::fromArray(...$this->part('year_2026'));
         $payslipFile = DemoPayslipFile::fromArray(...$this->part('payslips_2026'));
+        $payrollBank = DemoPayrollFile::fromArray(...$this->part('payroll'))->bank;
         $bankFile = DemoBankFile::fromArray(...$this->part('bank_2026'));
         $dossier = $this->fresh($dossierId);
         $dossier->moveDate($file->dossierDate, $at);
         $dossier->describeInLibrary($file->library['title'], $file->library['description'], $file->library['level'], $file->library['processes']);
         $this->entityManager->flush();
-        $this->context->within($dossier, function () use ($dossier, $payslipFile, $file, $actor, $at): void {
+        $this->context->within($dossier, function () use ($dossier, $payslipFile, $payrollBank, $file, $actor, $at): void {
+            if (null !== $file->hires) {
+                $this->installEmployees($dossier, $file->hires, $actor);
+            }
+            if (null !== $file->hiring) {
+                $this->installHiring($dossier, $file->hiring, $actor);
+            }
             $this->installLaterTerms($dossier, $file, $actor);
-            $this->payroll->install($dossier, $payslipFile, $actor);
+            $this->installExits($dossier, $file, $actor);
+            if (null !== $file->fixedAssets) {
+                $this->installFixedAssets($dossier, $file->fixedAssets, $actor);
+            }
+            $this->installDisposals($dossier, $file, $actor);
+            $this->payroll->install($dossier, $payslipFile, $payrollBank, $actor);
             $outcome = $this->subscriptionRun->generate($dossier, $dossier->getDossierDate(), $actor, $at);
             if ([] !== $outcome->faults) {
                 throw new \InvalidArgumentException('subscriptions.yaml : '.implode(' ', $outcome->faults));
@@ -422,6 +533,9 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installLetterings($dossier, $letterings, $actor, true));
         $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor, false));
         $this->context->within($dossier, fn () => $this->fileVatReturns($dossier, $actor, $at));
+        if ($this->isEmpty('einvoicing')) {
+            return $this->fresh($dossierId);
+        }
         // The platform last (step 6.3k): its pièces are posted to entries that exist now, its invoices adopted from them.
         $this->context->within($dossier, fn () => $this->installDocuments($dossier, DemoDocumentFile::fromArray(...$this->part('einvoicing')), $actor));
         $this->context->within($dossier, fn () => $this->installOpenPieces($dossier, DemoDocumentFile::fromArray(...$this->part('einvoicing'), key: 'open_pieces'), $actor));
@@ -581,6 +695,34 @@ final readonly class DemoInstaller
             $fields = $this->employees->check($draft, $dossier, $employee)
                 ?? throw new \InvalidArgumentException(\sprintf('year.yaml : terms : %s (%s) : %s', $row['number'], $draft->termsFrom, implode(' ', $draft->errors)));
             $this->employees->update($employee, $fields, $actor);
+            $this->entityManager->flush();
+        }
+    }
+
+    /** The year's departures (step 9B.6), recorded as « Fin de contrat » records them, before the months that read them. */
+    private function installExits(Dossier $dossier, DemoYearFile $file, string $actor): void
+    {
+        foreach ($file->exits as $exit) {
+            $employee = $this->employeeRepository->findOneByNumber($dossier, $exit['number']) ?? throw new \InvalidArgumentException('year.yaml : exits : le salarié '.$exit['number'].' n’existe pas.');
+            $fields = $this->employeeExits->check($exit['draft'], $employee)
+                ?? throw new \InvalidArgumentException(\sprintf('year.yaml : exits : %s : %s', $exit['number'], implode(' ', $exit['draft']->errors)));
+            $this->employeeExits->record($employee, $fields, $actor);
+            $this->entityManager->flush();
+        }
+    }
+
+    /** The year's ways out of assets already on the register; their entries are posted with the register's below. */
+    private function installDisposals(Dossier $dossier, DemoYearFile $file, string $actor): void
+    {
+        foreach ($file->disposals as $code => $disposal) {
+            $asset = null;
+            foreach ($this->fixedAssets->findByDossier($dossier) as $candidate) {
+                $asset = $candidate->getCode() === (string) $code ? $candidate : $asset;
+            }
+            $asset ??= throw new \InvalidArgumentException('year.yaml : disposals : l’immobilisation '.$code.' n’existe pas.');
+            $out = $this->fixedAssetDisposals->check($disposal, $dossier, $asset)
+                ?? throw new \InvalidArgumentException(\sprintf('year.yaml : disposals : %s : %s', $code, implode(' ', $disposal->errors)));
+            $this->fixedAssetDisposals->record($dossier, $asset, $out, $actor);
             $this->entityManager->flush();
         }
     }

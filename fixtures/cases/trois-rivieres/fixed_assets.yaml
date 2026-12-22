@@ -1,0 +1,18 @@
+# Expertise Trois Rivières SARL - its register of fixed assets at 31/03/2026: the twelve assets of the opening balance (gross
+# 270 800,00, depreciation 89 420,00 at 31/12/2025). The acquired clientele (207000) and the lease's deposit
+# are not depreciated. What the year buys and sells in July (the new production software, the server) comes with the
+# year's operations, not here. Same shape as fixtures/demo/fixed_assets.yaml.
+
+fixed_assets:
+  - { code: I01, label: "Clientèle acquise (droit de présentation, cabinet Peyrol, 2018)", account: '207000', acquired_on: '2018-07-01', in_service_on: '2018-07-01', price: '92000.00', method: none }
+  - { code: I02, label: "Logiciel de production (licence 2023, remplacé en juillet 2026)", account: '205000', depreciation_account: '280500', acquired_on: '2023-01-01', in_service_on: '2023-01-01', price: '21600.00', method: linear, years: 3 }
+  - { code: I03, label: "Site internet et portail des clients", account: '205000', depreciation_account: '280500', acquired_on: '2024-04-01', in_service_on: '2024-04-01', price: '6300.00', method: linear, years: 3 }
+  - { code: I04, label: "Logiciel de gestion électronique des documents", account: '205000', depreciation_account: '280500', acquired_on: '2025-01-01', in_service_on: '2025-01-01', price: '4800.00', method: linear, years: 3 }
+  - { code: I05, label: "Serveur et onduleur (2021, cédé en juillet 2026)", account: '218300', depreciation_account: '281830', acquired_on: '2021-09-01', in_service_on: '2021-09-01', price: '8400.00', method: linear, years: 4 }
+  - { code: I06, label: "Postes de travail et écrans (14)", account: '218300', depreciation_account: '281830', acquired_on: '2024-02-01', in_service_on: '2024-02-01', price: '16800.00', method: linear, years: 3 }
+  - { code: I07, label: "Scanner de production et imprimantes", account: '218300', depreciation_account: '281830', acquired_on: '2025-03-01', in_service_on: '2025-03-01', price: '3900.00', method: linear, years: 3 }
+  - { code: I08, label: "Téléphones et tablettes", account: '218300', depreciation_account: '281830', acquired_on: '2025-09-01', in_service_on: '2025-09-01', price: '2400.00', method: linear, years: 3 }
+  - { code: I09, label: "Mobilier de bureau", account: '218400', depreciation_account: '281840', acquired_on: '2019-01-01', in_service_on: '2019-01-01', price: '24500.00', method: linear, years: 10 }
+  - { code: I10, label: "Agencement des bureaux du quai Fictif (locataire, durée du bail)", account: '218100', depreciation_account: '281810', acquired_on: '2024-03-01', in_service_on: '2024-03-01', price: '62000.00', method: linear, years: 10 }
+  - { code: I11, label: "Véhicule utilitaire (fourgonnette deux places)", account: '218200', depreciation_account: '281820', acquired_on: '2022-06-01', in_service_on: '2022-06-01', price: '18900.00', method: linear, years: 5 }
+  - { code: I12, label: "Dépôt de garantie du bail (SCI Quai des Trois Rivières)", account: '275100', acquired_on: '2024-03-01', in_service_on: '2024-03-01', price: '9200.00', method: none }

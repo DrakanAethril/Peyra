@@ -1,0 +1,119 @@
+# Expertise Trois Rivières SARL - the payroll of April to December 2026, computed and validated by the engine at
+# installation, in the second template (year.yaml). Salaries paid on the last working day, contributions on the
+# 15th of the following month (December's stay due at 31/12).
+#
+# Overtime is counted week by week (10 % from the 36th to the 39th hour, art. 8.2.3.2, then 25 %). The sick pay
+# hours of T07 are those « Proposer le maintien » gives; the absence hours and the IJSS are typed. An hour of
+# absence is valued on the month's real hours (`absence_method`), the platform's own default.
+#
+# The paid leave (salaries.yaml of the prepared data): art. 7 of the agreement gives 30 jours ouvrables from 01/06/2025
+# to 31/05/2026 and none for seniority (the apprentice, there since 01/09/2025: 22.5, rounded up to 23). The firm stays
+# open: everyone's main leave is in July or August by turns, the fifth week in November or December, none during the tax
+# season. The days are Monday to Saturday less the public holidays, the hours Monday to Friday. `gross_before` is
+# the gross pay of June to November 2025, before the dossier's first payslip (the salary of December 2025 and each month's
+# seniority bonus); DemoPayroll adds the validated payslips' (December 2025 to May 2026) and the engine pays the better of
+# the salary kept and the tenth. Every right of that period is taken by 31/12 (T08's before she leaves). Format: App\Service\Dossier\Demo\DemoPayslipFile.
+
+absence_method: real_hours
+
+months:
+  # March's contributions, paid on 15/04: the month itself is in payslips.yaml.
+  - month: '2026-03'
+    contributions_only: true
+    contributions_paid_on: '2026-04-15'
+
+  # T06 : 4 h la semaine du 30/03, aucune celle du 06/04, 6 h celles des 13 et 20/04 ; T07 : arrêt du 07/04 au 24/04, IJSS de 41,95 par jour (15 jours).
+  - month: '2026-04'
+    elements:
+      T06: {quantities: {'1101': '12', '1100': '4'}}
+      T07: {quantities: {'1210': '98'}, amounts: {'1221': '629.25'}, sick_leave: {from: '2026-04-07', to: '2026-04-24'}}
+      T11: {removed: ['2010']}
+    propose: [T07]
+    post: true
+    salaries_paid_on: '2026-04-30'
+    contributions_paid_on: '2026-05-15'
+
+  # T06 : 8 h la semaine du 18/05 ; T07 : 6 h la semaine du 18/05.
+  - month: '2026-05'
+    elements:
+      T06: {quantities: {'1101': '4', '1100': '4'}}
+      T07: {quantities: {'1101': '4', '1100': '2'}}
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-05-29'
+    contributions_paid_on: '2026-06-15'
+
+  # fin du CDD de Kevin Lafay (T10) le 30/06 : indemnité de fin de contrat (calculée) et congés acquis non pris.
+  - month: '2026-06'
+    elements:
+      T10: {amounts: {'1500': '8923.75'}, compensatory_leave: {hours: '87.50', days_taken: '15', days_acquired: '15', since: '2026-01-01', gross_before: '0.00'}}
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-06-30'
+    contributions_paid_on: '2026-07-15'
+
+  # congés de juillet : T03, T05, T06 et T09 du 01 au 29 ; T08 du 13 au 21 (le 14 est férié).
+  - month: '2026-07'
+    elements:
+      T03: {paid_leave: {hours: '140.00', days_taken: '24', days_acquired: '30', gross_before: '20063.52'}}
+      T05: {paid_leave: {hours: '112.00', days_taken: '24', days_acquired: '30', gross_before: '12364.14'}}
+      T06: {paid_leave: {hours: '140.00', days_taken: '24', days_acquired: '30', gross_before: '13200.00'}}
+      T08: {paid_leave: {hours: '42.00', days_taken: '7', days_acquired: '30', gross_before: '13558.74'}}
+      T09: {paid_leave: {hours: '96.00', days_taken: '24', days_acquired: '30', gross_before: '8051.46'}}
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-07-31'
+    contributions_paid_on: '2026-08-17'
+
+  # congés d'août : T01, T02, T04, T07 et T08 du 03 au 29, T11 du 03 au 22 (le samedi 15 est férié).
+  - month: '2026-08'
+    elements:
+      T01: {paid_leave: {hours: '140.00', days_taken: '23', days_acquired: '30', gross_before: '26279.37'}}
+      T02: {paid_leave: {hours: '140.00', days_taken: '23', days_acquired: '30', gross_before: '23866.98'}}
+      T04: {paid_leave: {hours: '140.00', days_taken: '23', days_acquired: '30', gross_before: '17700.00'}}
+      T07: {paid_leave: {hours: '140.00', days_taken: '23', days_acquired: '30', gross_before: '16858.74'}}
+      T08: {paid_leave: {hours: '140.00', days_taken: '23', days_acquired: '30', gross_before: '13558.74'}}
+      T11: {removed: ['2010'], paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '23', gross_before: '2324.31'}}
+    post: true
+    salaries_paid_on: '2026-08-31'
+    contributions_paid_on: '2026-09-15'
+
+  # départ à la retraite de Monique Large (T08) le 30/09 ; Inès Bouchet (T12) depuis le 01/09 ; sa moyenne des trois derniers mois compte ses congés.
+  - month: '2026-09'
+    elements:
+      T08: {severance: {reference_salary: '2311.23'}, compensatory_leave: {hours: '58.33', days_taken: '10', days_acquired: '10', since: '2026-06-01', gross_before: '0.00'}}
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-09-30'
+    contributions_paid_on: '2026-10-15'
+
+  - month: '2026-10'
+    elements:
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-10-30'
+    contributions_paid_on: '2026-11-16'
+
+  # cinquième semaine de T01 et T04 (02 au 09), T06 et T09 (02 au 07) ; taux de prélèvement à la source de T12 transmis (5,8 %).
+  - month: '2026-11'
+    elements:
+      T01: {paid_leave: {hours: '42.00', days_taken: '7', days_acquired: '30', gross_before: '26279.37'}}
+      T04: {paid_leave: {hours: '42.00', days_taken: '7', days_acquired: '30', gross_before: '17700.00'}}
+      T06: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '13200.00'}}
+      T09: {paid_leave: {hours: '24.00', days_taken: '6', days_acquired: '30', gross_before: '8051.46'}}
+      T11: {removed: ['2010']}
+    withholding: {T12: '5.8'}
+    post: true
+    salaries_paid_on: '2026-11-30'
+    contributions_paid_on: '2026-12-15'
+
+  # cinquième semaine de T02 et T07 (21 au 29), T03, T05 et T11 (21 au 28).
+  - month: '2026-12'
+    elements:
+      T02: {paid_leave: {hours: '42.00', days_taken: '7', days_acquired: '30', gross_before: '23866.98'}}
+      T03: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '20063.52'}}
+      T05: {paid_leave: {hours: '28.00', days_taken: '6', days_acquired: '30', gross_before: '12364.14'}}
+      T07: {paid_leave: {hours: '42.00', days_taken: '7', days_acquired: '30', gross_before: '16858.74'}}
+      T11: {removed: ['2010'], paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '23', gross_before: '2324.31'}}
+    post: true
+    salaries_paid_on: '2026-12-31'

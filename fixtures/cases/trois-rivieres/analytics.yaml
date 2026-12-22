@@ -1,0 +1,114 @@
+# Comptabilité analytique d'Expertise Trois Rivières : deux axes - les pôles du cabinet et ses dossiers (un par
+# client nommé, un pour les 254 dossiers TPE) -, les ventilations par défaut des comptes, appliquées à chaque ligne
+# passée par le Ledger, une clé, les comptes non incorporables, deux opérations du premier trimestre et une étude
+# de coûts. La ligne d'honoraires d'une facture nomme son dossier (entries.yaml) ; son pôle vient du compte.
+# Lu par App\Service\Dossier\Demo\DemoAnalyticsFile.
+
+axes:
+  - code: POLES
+    label: Pôles du cabinet
+    sections:
+      - { code: EXPERTISE, label: Expertise comptable et conseil }
+      - { code: SOCIAL, label: Social et paie }
+      - { code: JURIDIQUE, label: Juridique }
+      - { code: AUDIT, label: Commissariat aux comptes et audit }
+      - { code: STRUCTURE, label: Structure et accueil }
+  - code: DOSSIERS
+    label: Dossiers des clients
+    sections:
+      - { code: C0101, label: "Boulangerie Ferrier" }
+      - { code: C0102, label: "Garage des Tilleuls" }
+      - { code: C0103, label: "Plomberie Chauffage Desroches" }
+      - { code: C0104, label: "Pharmacie de la Loire" }
+      - { code: C0105, label: "Restaurant Le Quai Gourmand" }
+      - { code: C0106, label: "Transports Roannais Express" }
+      - { code: C0107, label: "Salon Émeraude Coiffure" }
+      - { code: C0108, label: "Maçonnerie Bonnefond et Fils" }
+      - { code: C0109, label: "Optique du Centre" }
+      - { code: C0110, label: "Électricité Générale Rivière" }
+      - { code: C0111, label: "Cabinet de kinésithérapie des Halles" }
+      - { code: C0112, label: "Fleurs et Jardins du Roannais" }
+      - { code: C0113, label: "Boucherie du Marché" }
+      - { code: C0114, label: "Atelier d'architecture Pralong" }
+      - { code: C0115, label: "SCI Les Hauts de Riorges" }
+      - { code: C0116, label: "Lignon Conduite" }
+      - { code: C0117, label: "Industrie Mécanique du Roannais" }
+      - { code: C0118, label: "Tissages de la Côte Roannaise" }
+      - { code: C0119, label: "Holding Bérard Participations" }
+      - { code: C0120, label: "Négoce des Vins de la Côte Roannaise" }
+      - { code: C0121, label: "Hôtel du Parc" }
+      - { code: C0122, label: "Épicerie du Coteau" }
+      - { code: C0123, label: "Roanne Basket Club" }
+      - { code: C0124, label: "Aide à Domicile du Roannais" }
+      - { code: C0125, label: "Métallerie Industrielle de Charlieu" }
+      - { code: C0126, label: "Studio Graphique Néon" }
+      - { code: C0127, label: "Transports Lapalisse Fret" }
+      - { code: TPE, label: "Dossiers TPE en abonnement" }
+
+keys:
+  - { code: LOCAUX, label: Surfaces des bureaux, spec: "EXPERTISE:50 SOCIAL:15 JURIDIQUE:10 AUDIT:10 STRUCTURE:15" }
+
+# Les salaires ne sont pas ventilés par la paie : l'étude de coûts valorise les heures à un taux.
+accounts:
+  - { account: '706100', spec: EXPERTISE }
+  - { account: '706200', spec: SOCIAL }
+  - { account: '706300', spec: JURIDIQUE }
+  - { account: '706400', spec: AUDIT }
+  - { account: '706500', spec: EXPERTISE }
+  - { account: '606100', spec: LOCAUX }
+  - { account: '606110', spec: "EXPERTISE:80 AUDIT:20" }
+  - { account: '606400', spec: STRUCTURE }
+  - { account: '611000', spec: EXPERTISE }
+  - { account: '613200', spec: LOCAUX }
+  - { account: '613500', spec: STRUCTURE }
+  - { account: '615200', spec: LOCAUX }
+  - { account: '615500', spec: "EXPERTISE:80 AUDIT:20" }
+  - { account: '615600', spec: "EXPERTISE:60 SOCIAL:20 JURIDIQUE:10 STRUCTURE:10" }
+  - { account: '616400', spec: "EXPERTISE:60 SOCIAL:15 JURIDIQUE:15 AUDIT:10" }
+  - { account: '618300', spec: "EXPERTISE:50 SOCIAL:25 JURIDIQUE:15 AUDIT:10" }
+  - { account: '618500', spec: "EXPERTISE:70 SOCIAL:20 AUDIT:10" }
+  - { account: '622600', spec: STRUCTURE }
+  - { account: '623100', spec: STRUCTURE }
+  - { account: '625100', spec: "EXPERTISE:75 SOCIAL:5 JURIDIQUE:5 AUDIT:15" }
+  - { account: '626000', spec: STRUCTURE }
+  - { account: '626100', spec: STRUCTURE }
+  - { account: '627800', spec: STRUCTURE }
+  - { account: '628100', spec: "EXPERTISE:80 AUDIT:20" }
+  - { account: '651100', spec: "EXPERTISE:70 SOCIAL:25 STRUCTURE:5" }
+  - { account: '658200', non_incorporable: true }
+  - { account: '695000', non_incorporable: true }
+
+movements:
+  - kind: supplementary
+    date: '2026-03-31'
+    label: Rémunération des capitaux propres, 1er trimestre (96 000,00 × 5 % / 4)
+    lines:
+      - { section: STRUCTURE, amount: '1200.00' }
+  - kind: reallocation
+    date: '2026-03-31'
+    account: '613200'
+    label: Bureau du pôle audit prêté au renfort de saison en mars
+    lines:
+      - { section: AUDIT, amount: '-230.00' }
+      - { section: EXPERTISE, amount: '230.00' }
+
+# Une étude de coûts complets sur les pôles du premier trimestre : la structure se répartit sur les quatre pôles,
+# dont l'unité d'œuvre est l'heure productive (l'activité normale est le quart des heures de l'année, forte
+# saison comprise). Trois prestations au forfait, sans matière ; heures valorisées au coût horaire moyen des
+# collaborateurs du cabinet (38,00). Hypothèses de quantités et d'heures de l'étude.
+cost_studies:
+  - label: Coûts des prestations, 1er trimestre 2026
+    axis: POLES
+    start: '2026-01-01'
+    end: '2026-03-31'
+    labour_rate: '38.00'
+    centres:
+      - { section: STRUCTURE, role: auxiliary, key: "EXPERTISE:70 SOCIAL:15 JURIDIQUE:10 AUDIT:5" }
+      - { section: EXPERTISE, role: production, unit: "heure productive", quantity: '3050', variable: '40', normal: '2720' }
+      - { section: SOCIAL, role: production, unit: "heure productive", quantity: '410', variable: '40', normal: '410' }
+      - { section: JURIDIQUE, role: production, unit: "heure productive", quantity: '230', variable: '40', normal: '275' }
+      - { section: AUDIT, role: production, unit: "heure productive", quantity: '90', variable: '40', normal: '55' }
+    products:
+      - { article: EXPLIA, produced: '24', sold: '24', price: '450.00', hours: '6', units: "EXPERTISE:6" }
+      - { article: SOCBUL, produced: '540', sold: '540', price: '28.00', hours: '0,4', units: "SOCIAL:0,4" }
+      - { article: JURMOD, produced: '5', sold: '5', price: '650.00', hours: '7', units: "JURIDIQUE:7" }

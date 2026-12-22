@@ -20,7 +20,8 @@ use Brick\Math\RoundingMode;
  *   par année jusqu'à 10 ans, 1/3 de 11 à 20 ans, 1/2 au-delà »), the complete months of an incomplete year in
  *   proportion, at most the cap; on the reference salary the clause names (`best_of_12_or_3`: the law's, entered on
  *   the last payslip);
- * - **a voluntary retirement**: the months of salary of the last threshold reached in completed years;
+ * - **a voluntary retirement**: the months of salary of the last threshold reached in completed years, or a base and so
+ *   much for each complete year beyond (`base_plus_per_year`, 787, step 9B.3: on the last monthly salary);
  * - **a mise à la retraite**: the form `legal_dismissal` is the legal dismissal indemnity itself.
  *
  * The rule `highest_with_legal`: the higher of the law's and the agreement's is paid, the law's on a tie; it is the
@@ -54,12 +55,13 @@ final class AgreementSeverance
             $bands[] = ['monthsPerYear' => $band['monthsPerYear'], 'seniorityMonths' => $within];
         }
 
-        return ['months' => $total->isGreaterThan($clause->capMonths) ? $clause->capMonths : $total, 'uncapped' => $total, 'bands' => $bands];
+        return ['months' => null !== $clause->capMonths && $total->isGreaterThan($clause->capMonths) ? $clause->capMonths : $total, 'uncapped' => $total, 'bands' => $bands];
     }
 
     /**
-     * Months of salary of a voluntary retirement: the last threshold reached in completed years, null under the
-     * clause's seniority or before its first threshold.
+     * Months of salary of a voluntary retirement: the last threshold reached in completed years - or the base, plus
+     * so much for each complete year from the one the clause names -, null under the clause's seniority or before its
+     * first threshold.
      *
      * @return ?array{months: BigRational, fromYears: int}
      */
@@ -67,6 +69,11 @@ final class AgreementSeverance
     {
         if ($completedYears < $clause->departureSeniorityYearsMin) {
             return null;
+        }
+        if (null !== $clause->departureBaseMonths && null !== $clause->departurePerYearMonths && null !== $clause->departurePerYearFrom) {
+            $beyond = max(0, $completedYears - $clause->departurePerYearFrom + 1);
+
+            return ['months' => $clause->departureBaseMonths->plus($clause->departurePerYearMonths->multipliedBy($beyond)), 'fromYears' => $clause->departureSeniorityYearsMin];
         }
         $reached = null;
         foreach ($clause->departureThresholds as $threshold) {
@@ -103,7 +110,7 @@ final class AgreementSeverance
         }
         $amount = self::amount($reference, $months['months']);
         $terms = implode(' + ', array_map(static fn (array $band): string => \sprintf('%s × %d mois', self::fraction($band['monthsPerYear']), $band['seniorityMonths']), $months['bands']));
-        $cap = $months['uncapped']->isGreaterThan($clause->capMonths)
+        $cap = null !== $clause->capMonths && $months['uncapped']->isGreaterThan($clause->capMonths)
             ? \sprintf(' = %s mois, plafonnés à %s mois : %s × %s', self::months($months['uncapped']), self::months($clause->capMonths), FrenchFormat::amountInEuros($reference), self::months($clause->capMonths))
             : '';
         $scale = implode(', ', array_map(static fn (array $band): string => null === $band['toYears']
@@ -111,7 +118,7 @@ final class AgreementSeverance
             : \sprintf('%s de %d à %d ans', self::fraction($band['monthsPerYear']), $band['fromYears'], $band['toYears']), $clause->bands));
 
         return ['amount' => $amount, 'text' => \sprintf(
-            'Indemnité conventionnelle de licenciement (IDCC %s) : %s × (%s) ÷ 12%s = %s (au moins %d mois d’ancienneté à la notification ; mois de salaire par année : %s, les mois complets au prorata ; au plus %s mois ; salaire de référence : celui de l’indemnité légale).',
+            'Indemnité conventionnelle de licenciement (IDCC %s) : %s × (%s) ÷ 12%s = %s (au moins %d mois d’ancienneté à la notification ; mois de salaire par année : %s, les mois complets au prorata%s ; salaire de référence : celui de l’indemnité légale).',
             $idcc,
             FrenchFormat::amountInEuros($reference),
             $terms,
@@ -119,16 +126,18 @@ final class AgreementSeverance
             FrenchFormat::amountInEuros($amount),
             $clause->seniorityMonths,
             $scale,
-            self::months($clause->capMonths),
+            null === $clause->capMonths ? '' : \sprintf(' ; au plus %s mois', self::months($clause->capMonths)),
         )];
     }
 
     /**
      * The conventional voluntary retirement indemnity and how it was found, null under the clause's seniority.
      *
-     * @return ?array{amount: Money, text: string}
+     * @param string $base what the salary is made of, when it is not the reference salary of the law
+     *
+     * @return ?array{amount: Money, months: BigRational, text: string}
      */
-    public static function departure(RetirementIndemnityClause $clause, string $idcc, int $completedYears, Money $reference): ?array
+    public static function departure(RetirementIndemnityClause $clause, string $idcc, int $completedYears, Money $reference, string $base = ''): ?array
     {
         $months = self::departureMonths($clause, $completedYears);
         if (null === $months) {
@@ -136,14 +145,17 @@ final class AgreementSeverance
         }
         $amount = self::amount($reference, $months['months']);
 
-        return ['amount' => $amount, 'text' => \sprintf(
-            'Indemnité conventionnelle de départ à la retraite (IDCC %s) : %s × %s mois = %s (%d ans d’ancienneté ; %s).',
+        return ['amount' => $amount, 'months' => $months['months'], 'text' => \sprintf(
+            'Indemnité conventionnelle de départ à la retraite (IDCC %s) : %s × %s mois = %s (%d ans d’ancienneté ; %s%s).',
             $idcc,
             FrenchFormat::amountInEuros($reference),
             self::months($months['months']),
             FrenchFormat::amountInEuros($amount),
             $completedYears,
-            implode(', ', array_map(static fn (array $threshold): string => \sprintf('%s mois à partir de %d ans', self::months($threshold['months']), $threshold['years']), $clause->departureThresholds)),
+            null !== $clause->departureBaseMonths && null !== $clause->departurePerYearMonths
+                ? \sprintf('%s mois à partir de %d ans, plus %s mois par année complète au-delà', self::months($clause->departureBaseMonths), $clause->departureSeniorityYearsMin, self::months($clause->departurePerYearMonths))
+                : implode(', ', array_map(static fn (array $threshold): string => \sprintf('%s mois à partir de %d ans', self::months($threshold['months']), $threshold['years']), $clause->departureThresholds)),
+            '' === $base ? '' : ' ; '.$base,
         )];
     }
 

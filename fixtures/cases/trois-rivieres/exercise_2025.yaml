@@ -1,0 +1,118 @@
+# Expertise Trois Rivières SARL - the exercise 2025, in the books for the comparatives N-1: one entry
+# « reprise » on 31/12/2025, its closing balance (the opening balance of 2026 without the result) and its
+# summarised income statement, as a firm taking over a previous year's balance writes it, then the exercise
+# is closed. Its result, 73 205,00, is the 120000 of the opening. The detail inside the summary's headings
+# (60, 61, 62 and 63) is shared by the scenario: the rent and the monthly contracts are 2026's, the rest
+# fictitious. Same shape as entries.yaml. The late-filing fine sits on 658200 (the prepared data had 671200, an
+# account the 2026 chart no longer has).
+
+entries:
+  - journal: OD
+    date: '2025-12-31'
+    document: REPRISE-2025
+    label: "Reprise de l’exercice 2025 : balance de clôture et compte de résultat"
+    origin: manual
+    validated: true
+    lines:
+      - { account: '205000', label: "Logiciels", debit: '32700.00' }
+      - { account: '207000', label: "Fonds commercial", debit: '92000.00' }
+      - { account: '218100', label: "Installations générales, agencements, aménagements divers", debit: '62000.00' }
+      - { account: '218200', label: "Matériel de transport", debit: '18900.00' }
+      - { account: '218300', label: "Matériel de bureau et matériel informatique", debit: '31500.00' }
+      - { account: '218400', label: "Mobilier", debit: '24500.00' }
+      - { account: '275100', label: "Dépôts versés", debit: '9200.00' }
+      - { account: '280500', label: "Amortissements des logiciels", credit: '26875.00' }
+      - { account: '281810', label: "Amortissements des agencements", credit: '11366.67' }
+      - { account: '281820', label: "Amortissements du matériel de transport", credit: '13545.00' }
+      - { account: '281830', label: "Amortissements du matériel informatique", credit: '20483.33' }
+      - { account: '281840', label: "Amortissements du mobilier", credit: '17150.00' }
+      - { account: '101300', label: "Capital souscrit - appelé, versé", credit: '60000.00' }
+      - { account: '106100', label: "Réserve légale", credit: '6000.00' }
+      - { account: '106800', label: "Autres réserves", credit: '30000.00' }
+      - { account: '110000', label: "Report à nouveau - solde créditeur", credit: '13779.83' }
+      - { account: '164100', label: "Emprunt Caisse d'Épargne 2024 (agencement des bureaux)", credit: '45830.34' }
+      - { account: '345000', label: "Prestations de services en cours", debit: '31860.00' }
+      - { account: '411000', third_party: C0117, label: "FV-2025-0601 du 2025-12-01", debit: '2964.00', due: '2026-01-31' }
+      - { account: '411000', third_party: C0117, label: "FV-2025-0634 du 2025-12-15", debit: '4080.00', due: '2026-01-31' }
+      - { account: '411000', third_party: C0118, label: "FV-2025-0602 du 2025-12-01", debit: '2304.00', due: '2026-01-31' }
+      - { account: '411000', third_party: C0120, label: "FV-2025-0603 du 2025-12-01", debit: '924.00', due: '2026-01-31' }
+      - { account: '411000', third_party: C0121, label: "FV-2025-0604 du 2025-12-01", debit: '1140.00', due: '2026-01-31' }
+      - { account: '411000', third_party: C0122, label: "FV-2025-0605 du 2025-12-01", debit: '378.00', due: '2026-01-31' }
+      - { account: '411000', third_party: C0124, label: "FV-2025-0606 du 2025-12-01", debit: '1740.00', due: '2026-01-31' }
+      - { account: '411000', third_party: C0106, label: "FV-2025-0628 du 2025-12-12", debit: '3360.00', due: '2026-01-31' }
+      - { account: '411000', third_party: C0104, label: "FV-2025-0640 du 2025-12-18", debit: '1440.00', due: '2026-01-17' }
+      - { account: '411000', third_party: C0108, label: "FV-2025-0645 du 2025-12-22", debit: '825.60', due: '2026-01-21' }
+      - { account: '416000', third_party: C0127, label: "Transports Lapalisse Fret - FV-2025-0488 du 2025-10-01, client douteux", debit: '1644.00', due: '2025-10-31' }
+      - { account: '416000', third_party: C0127, label: "Transports Lapalisse Fret - FV-2025-0533 du 2025-11-03, client douteux", debit: '1644.00', due: '2025-11-30' }
+      - { account: '416000', third_party: C0127, label: "Transports Lapalisse Fret - FV-2025-0579 du 2025-12-01, client douteux", debit: '1644.00', due: '2025-12-31' }
+      - { account: '491000', label: "Transports Lapalisse Fret : 50 % du HT", credit: '2055.00' }
+      - { account: '419100', third_party: C0119, label: "Provision sur honoraires de Holding Bérard Participations reçue le 12/12/2025 (1 200,00 TTC ; TVA de 200,00 exigible et déclarée en décembre)", credit: '1000.00' }
+      - { account: '401000', third_party: F0002, label: "CP-2512-0412 du 2025-12-02", credit: '2376.00', due: '2026-01-10' }
+      - { account: '401000', third_party: F0003, label: "PE-25-12-0077 du 2025-12-02", credit: '768.00', due: '2026-01-10' }
+      - { account: '401000', third_party: F0004, label: "RIS-2025-0389 du 2025-12-05", credit: '504.00', due: '2026-01-31' }
+      - { account: '401000', third_party: F0005, label: "LTP-2512-11870 du 2025-12-05", credit: '252.00', due: '2026-01-08' }
+      - { account: '401000', third_party: F0007, label: "BPR-25-1188 du 2025-12-10", credit: '197.40', due: '2026-01-09' }
+      - { account: '401000', third_party: F0015, label: "EXT-2025-118 du 2025-12-15", credit: '1920.00', due: '2026-01-14' }
+      - { account: '401000', third_party: F0016, label: "DES-25-0611 du 2025-12-17", credit: '1080.00', due: '2026-01-16' }
+      - { account: '401000', third_party: F0013, label: "CLB-2512-0098 du 2025-12-29", credit: '235.68', due: '2026-01-05' }
+      - { account: '408100', label: "Électricité de décembre 2025 (508,33 HT), facture non parvenue", credit: '610.00' }
+      - { account: '445860', label: "Taxes sur le chiffre d'affaires sur factures non parvenues", debit: '101.67' }
+      - { account: '431000', label: "DSN de décembre 2025, exigible le 15/01/2026", credit: '10975.49' }
+      - { account: '437100', label: "Retraite complémentaire", credit: '2425.57' }
+      - { account: '437200', label: "Complémentaire santé", credit: '558.00' }
+      - { account: '437300', label: "Prévoyance", credit: '525.55' }
+      - { account: '442100', label: "Prélèvements à la source", credit: '1207.34' }
+      - { account: '428200', label: "Congés acquis et non pris au 31/12/2025", credit: '17353.63' }
+      - { account: '438200', label: "Charges sociales sur congés payés (38.9 %)", credit: '6750.56' }
+      - { account: '445510', label: "TVA de décembre 2025 (encaissements de décembre), CA3 payée le 19/01/2026", credit: '14354.68' }
+      - { account: '445800', label: "TVA des factures d'honoraires non encaissées au 31/12/2025 (exigible à l'encaissement)", credit: '4007.00' }
+      - { account: '444000', label: "Solde d'IS 2025, payable le 15/05/2026", credit: '1395.00' }
+      - { account: '441000', label: "Aide à l'embauche de l'apprentie, décembre 2025 (versée le 15/01/2026)", debit: '416.67' }
+      - { account: '467100', label: "Greffe 37,45 et annonce légale 148,20 payés pour Holding Bérard Participations le 22/12/2025", debit: '185.65' }
+      - { account: '486000', label: "Maintenance du logiciel de GED : 9/12 de 3 600,00 (01/10/2025 au 30/09/2026)", debit: '2700.00' }
+      - { account: '487000', label: "Honoraires annuels 2026 facturés et encaissés en décembre 2025 : Roanne Basket Club 5 400,00, Aide à Domicile du Roannais 7 200,00", credit: '12600.00' }
+      - { account: '455100', label: "Compte courant d'Hélène Dumontel", credit: '12000.00' }
+      - { account: '455100', label: "Compte courant de Bruno Terrasson", credit: '12000.00' }
+      - { account: '512100', label: "Solde rapproché au 31/12/2025", debit: '71284.36' }
+      - { account: '512200', label: "Solde rapproché au 31/12/2025", debit: '23950.12' }
+      - { account: '706100', label: "Honoraires d'expertise comptable", credit: '742380.00' }
+      - { account: '706200', label: "Honoraires sociaux", credit: '171240.00' }
+      - { account: '706300', label: "Honoraires juridiques", credit: '68420.00' }
+      - { account: '706400', label: "Honoraires de commissariat aux comptes", credit: '9600.00' }
+      - { account: '706500', label: "Missions de conseil", credit: '29710.00' }
+      - { account: '713400', label: "Variation des en-cours de services", credit: '2140.00' }
+      - { account: '741000', label: "Aide à l'embauche de l'apprentie, septembre à décembre", credit: '1666.68' }
+      - { account: '606100', label: "Électricité", debit: '6210.00' }
+      - { account: '606110', label: "Carburants", debit: '1420.00' }
+      - { account: '606400', label: "Fournitures de bureau", debit: '4290.00' }
+      - { account: '611000', label: "Saisie sous-traitée pendant la saison", debit: '14800.00' }
+      - { account: '613200', label: "Loyers (12 × 4 600,00)", debit: '55200.00' }
+      - { account: '613500', label: "Location du copieur et copies", debit: '2436.00' }
+      - { account: '615200', label: "Entretien des bureaux (12 × 560,00)", debit: '6720.00' }
+      - { account: '615500', label: "Entretien du véhicule", debit: '1180.00' }
+      - { account: '615600', label: "Maintenance informatique, hébergement et GED", debit: '16440.00' }
+      - { account: '616400', label: "Responsabilité civile professionnelle", debit: '8960.00' }
+      - { account: '618300', label: "Documentation", debit: '4551.38' }
+      - { account: '618500', label: "Formation continue", debit: '7500.00' }
+      - { account: '622600', label: "Honoraires", debit: '3150.00' }
+      - { account: '623100', label: "Annuaires et publicité", debit: '1440.00' }
+      - { account: '625100', label: "Déplacements", debit: '12790.00' }
+      - { account: '626000', label: "Téléphonie et internet", debit: '2520.00' }
+      - { account: '626100', label: "Affranchissements", debit: '2710.00' }
+      - { account: '627800', label: "Frais bancaires", debit: '600.00' }
+      - { account: '628100', label: "Cotisations professionnelles", debit: '8050.00' }
+      - { account: '651100', label: "Redevances de logiciels", debit: '30860.00' }
+      - { account: '633100', label: "Versement mobilité", debit: '2790.00' }
+      - { account: '633300', label: "Formation professionnelle et taxe d'apprentissage", debit: '5860.00' }
+      - { account: '635100', label: "Impôts directs, dont CFE 2 140,00", debit: '8580.00' }
+      - { account: '641100', label: "Salaires et traitements", debit: '352480.00' }
+      - { account: '644000', label: "Rémunération des gérants", debit: '168000.00' }
+      - { account: '645100', label: "Charges sociales", debit: '96310.00' }
+      - { account: '646000', label: "Cotisations personnelles des gérants", debit: '70800.00' }
+      - { account: '681110', label: "Dotations aux amortissements des logiciels", debit: '10900.00' }
+      - { account: '681120', label: "Dotations aux amortissements du matériel et des agencements", debit: '20780.00' }
+      - { account: '681740', label: "Dotations aux dépréciations des créances", debit: '2055.00' }
+      - { account: '658000', label: "Autres charges de gestion courante", debit: '640.00' }
+      - { account: '658200', label: "Amende pour dépôt tardif d'une déclaration", debit: '180.00' }
+      - { account: '661160', label: "Intérêts de l'emprunt E0001", debit: '1954.30' }
+      - { account: '695000', label: "Impôt sur les bénéfices", debit: '18795.00' }

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Recalcul indépendant des bulletins sous convention collective (lot 9) - section IDCC 3222 (étape 9A.16).
+"""Recalcul indépendant des bulletins sous convention collective (lot 9) - sections IDCC 3222 (étape 9A.16) et
+IDCC 787 (étape 9B.10, en fin de fichier).
 
 Écrit pour le contrôle : ni le moteur de Peyra, ni les fichiers de config/ (millésimes, conventions), ni les
 scripts de référence déjà présents dans ce dossier ne sont lus ni importés, ni aucun fichier du dépôt. Les valeurs
@@ -491,6 +492,271 @@ floor = cents(max(smic_of_month(day), minimum('N3E1', day)) * D('0.61'))
 CASES.append(payslip('Apprenti de 22 ans', day, floor, {'1000': floor}, apprentice=True, extra={'minimum': floor}))
 
 
+# =============================================================================================================
+# Section IDCC 787 (étape 9B.10) : la paie d'Expertise Trois Rivières, décembre 2025 à décembre 2026
+# =============================================================================================================
+# Même règle que ci-dessus : ni le moteur, ni config/, ni les fixtures, ni bulletins_787.py ne sont lus. Les faits du
+# cas (salaires, dates, heures, congés) sont recopiés des données préparées ; les montants sont tous recalculés, mois
+# après mois, avec les cumuls de l'année (plafond, réduction générale). Vérification :
+# TroisRivieresYearTest::checkTheIndependentPayslips(). Sur 137 bulletins, 132 sont identiques au centime ; cinq ont un
+# centime de différence sur le net imposable seul (arrondi de la part exonérée des heures supplémentaires). La CET est due
+# sur les tranches de toute l'année dès que le cumul dépasse le plafond (T02 en août 2026) : le moteur la rattrape depuis
+# l'étape 9B.10b.
+#
+# Convention collective nationale des cabinets d'experts-comptables et de commissaires aux comptes du 9 décembre 1974 :
+# - minimum annuel (art. 5.1.1) : 164 x valeur de base + (coefficient - 164) x valeur hiérarchique ; 127,83 et 77,60
+#   depuis le 01/01/2024 (accord n° 47), 131,54 et 79,85 depuis le 01/03/2026 (accord n° 48) ; indice 40 : 46 454 puis
+#   47 801 ; contrôlé au douzième, au prorata des heures ;
+# - ancienneté (art. 5.1.2) : 3, 6, 9, 12, 15 valeurs de base par an à 3, 6, 9, 12, 15 ans, par douzièmes, au prorata
+#   des heures ; l'ancienneté se lit au dernier jour du mois ;
+# - heures supplémentaires (art. 8.2.3.2) : 10 % de la 36e à la 39e heure de la semaine, puis 25 % (jusqu'à la 43e) ;
+# - maladie (art. 7.3) : après un an, du 4e au 30e jour calendaire, le net qu'aurait donné le mois si les jours garantis
+#   avaient été travaillés, moins les IJSS nettes de ces jours ; jamais moins que le maintien légal (90 % du brut du 8e
+#   jour, moins les IJSS des mêmes jours) ;
+# - départ volontaire à la retraite (art. 6.2.4.1) : 0,5 mois à cinq ans, 0,1 mois par année au-delà, sur le dernier
+#   salaire mensuel, prime d'ancienneté comprise ; la loi (D1237-1) : 1,5 mois à vingt ans, sur la meilleure moyenne.
+# Contrat du cabinet : santé 31,00 de chaque côté (apprentie dispensée), prévoyance 0,60 % de chaque côté, 1,50 % de la
+# tranche 1 pour les cadres (employeur) ; 11,4 salariés : formation 1 %, versement mobilité 0,80 %, forfait social 8 %,
+# déduction de 1,50 par heure supplémentaire ; accident du travail 0,90 %.
+# CDD (T10) : 1 % du brut au compte personnel de formation (L6331-6 du code du travail), à la charge de l'employeur.
+# Fin de CDD : 10 % du brut total ; congés non pris au dixième du même brut, indemnité de fin de contrat comprise.
+CABINET_POINT = [(date(2024, 1, 1), D('127.83'), D('77.60'), D('46454')), (date(2026, 3, 1), D('131.54'), D('79.85'), D('47801'))]
+# Taux neutre (BOFIP, métropole) : grille de janvier à avril 2026, puis du 1er mai 2026 ; les tranches utiles au cas.
+NEUTRAL = {
+    date(2026, 1, 1): [(1620, '0'), (1683, '0.5'), (1791, '1.3'), (1911, '2.1'), (2042, '2.9'), (2151, '3.5'), (2294, '4.1'), (2714, '5.3'), (3107, '7.5'), (3539, '9.9')],
+    date(2026, 5, 1): [(1635, '0'), (1698, '0.5'), (1807, '1.3'), (1928, '2.1'), (2060, '2.9'), (2170, '3.5'), (2315, '4.1'), (2738, '5.3'), (3135, '7.5'), (3571, '9.9')],
+}
+# matricule : embauche, sortie, cadre, coefficient, heures, [(depuis, salaire)], taux de PAS (None : taux neutre)
+CABINET = {
+    'T01': ('2016-09-01', None, True, 'IDX40', '151.67', [('2016-09-01', '4300.00')], '10.5'),
+    'T02': ('2011-03-14', None, True, 450, '151.67', [('2011-03-14', '3850.00')], '8.2'),
+    'T03': ('2019-01-07', None, True, 385, '151.67', [('2019-01-07', '3280.00')], '6.4'),
+    'T04': ('2023-09-04', None, True, 330, '151.67', [('2023-09-04', '2950.00')], '4.6'),
+    'T05': ('2014-05-19', None, False, 260, '121.33', [('2014-05-19', '1984.00')], '2.1'),
+    'T06': ('2024-10-01', None, False, 220, '151.67', [('2024-10-01', '2200.00')], '3'),
+    'T07': ('2010-02-01', None, False, 280, '151.67', [('2010-02-01', '2650.00')], '5.1'),
+    'T08': ('2001-06-11', '2026-09-30', False, 200, '151.67', [('2001-06-11', '2100.00')], '4.3'),
+    'T09': ('2020-01-06', None, False, 180, '104', [('2020-01-06', '1320.00')], '0'),
+    'T10': ('2026-01-05', '2026-06-30', False, 170, '151.67', [('2026-01-05', '1823.03'), ('2026-03-01', '1837.64'), ('2026-06-01', '1867.02')], None),
+    'T11': ('2025-09-01', None, False, None, '151.67', [('2025-09-01', '774.77'), ('2026-01-01', '783.90'), ('2026-06-01', '802.82'), ('2026-09-01', '952.18')], None),
+    'T12': ('2026-09-01', None, True, 330, '151.67', [('2026-09-01', '2950.00')], None),
+}
+# Heures au-delà de 35, semaine par semaine ; elles sont payées avec le mois où la semaine est rangée.
+WEEKS = {
+    ('T06', '2026-02'): [2, 2, 2, 4], ('T06', '2026-03'): [2, 2, 4, 6], ('T06', '2026-04'): [4, 0, 6, 6], ('T06', '2026-05'): [8],
+    ('T07', '2026-02'): [2, 2, 2, 2], ('T07', '2026-03'): [2, 2, 4, 4], ('T07', '2026-05'): [6],
+}
+# Congés pris : premier et dernier jour, à la place du compte de jours et d'heures des données, recompté ici.
+LEAVE = {
+    'T01': [('2026-08-03', '2026-08-29'), ('2026-11-02', '2026-11-09')], 'T02': [('2026-08-03', '2026-08-29'), ('2026-12-21', '2026-12-29')],
+    'T03': [('2026-07-01', '2026-07-29'), ('2026-12-21', '2026-12-28')], 'T04': [('2026-08-03', '2026-08-29'), ('2026-11-02', '2026-11-09')],
+    'T05': [('2026-07-01', '2026-07-29'), ('2026-12-21', '2026-12-28')], 'T06': [('2026-07-01', '2026-07-29'), ('2026-11-02', '2026-11-07')],
+    'T07': [('2026-08-03', '2026-08-29'), ('2026-12-21', '2026-12-29')], 'T08': [('2026-07-13', '2026-07-21'), ('2026-08-03', '2026-08-29')],
+    'T09': [('2026-07-01', '2026-07-29'), ('2026-11-02', '2026-11-07')], 'T11': [('2026-08-03', '2026-08-22'), ('2026-12-21', '2026-12-28')],
+}
+SICK_787 = {('T07', '2026-04'): ('2026-04-07', '2026-04-24')}
+
+
+def cabinet_point(day):
+    return max((row for row in CABINET_POINT if row[0] <= day), key=lambda row: row[0])
+
+
+def cabinet_minimum(level, hours, day):
+    """Le douzième du minimum annuel, au prorata des heures du contrat."""
+    _, base, hierarchical, member = cabinet_point(day)
+    annual = member if level == 'IDX40' else 164 * base + (level - 164) * hierarchical
+    return cents(annual / 12 * hours / HOURS)
+
+
+def cabinet_seniority(hired, hours, day):
+    years = months_between(hired, day) // 12    # l'anniversaire tombe au plus tard le dernier jour du mois
+    multiple = max([step for step in (3, 6, 9, 12, 15) if years >= step], default=0)
+    return cents(multiple * cabinet_point(day)[1] / 12 * hours / HOURS)
+
+
+def cabinet_salary(number, day):
+    return D([amount for since, amount in CABINET[number][5] if d(since) <= day][-1])
+
+
+def month_end(month):
+    first = d(month + '-01')
+    return first.replace(day=days_in_month(first))
+
+
+def cabinet_figures(day, gross, ytd, smic, executive, apprentice=False, health=D('31.00'), overtime=D(0), supplementary=0, rupture=D(0), present=None, fixed_term=False):
+    """Cotisations et nets d'un brut, avec les cumuls de l'année avant lui (gross, ceiling, smic, reduction, t1, t2, cet)."""
+    y = YEAR[day.year]
+    month_days = days_in_month(day)
+    ceiling = y['pmss'] if present is None else cents(y['pmss'] * present / month_days)
+    all_gross, all_ceiling = ytd['gross'] + gross, ytd['ceiling'] + ceiling
+    t1 = min(all_gross, all_ceiling) - ytd['t1']
+    t2 = max(D(0), all_gross - all_ceiling) - ytd['t2']
+    own_provident = part(t1, D('0.60')) + part(t2, D('0.60'))
+    provident = own_provident + (part(t1, D('1.50')) if executive else D(0))
+    old = day.year == 2025
+    er = [part(gross, D('7.00') if old and gross <= y['smic_jan'] * D('2.25') else D('13.00')),
+          part(gross, D('3.45') if old and gross <= y['smic_jan'] * D('3.3') else D('5.25')),
+          part(gross, D('0.90')), part(t1, D('8.55')), part(gross, y['uncapped_er']), part(t1, D('4.72')), part(t1, D('1.29')),
+          part(gross, D('4.00')), part(gross, D('0.25')), part(gross, D('0.30')), part(t1, D('0.10')), part(gross, D('0.016')),
+          part(gross, D('1.00')), part(gross, D('0.68')), part(gross, D('0.80')), provident, health, part(provident + health, D('8'))]
+    if apprentice:   # contrat du 01/09/2025 : seule la part au-delà de 50 % du SMIC cotise
+        due = max(D(0), gross - cents(smic_of_month(day) / 2))
+        ee = [part(due, D('6.90')), part(due, D('0.40')), part(due, D('3.15')), part(due, D('0.86'))]
+    else:
+        due = gross
+        ee = [part(t1, D('6.90')), part(gross, D('0.40')), part(t1, D('3.15')), part(t1, D('0.86'))]
+    ee += [own_provident, health]
+    cet_base = all_gross if all_gross > all_ceiling else D(0)   # due sur T1 + T2 quand le salaire dépasse le plafond
+    cet = cet_base - ytd['cet']
+    ee += [part(t2, D('8.64')), part(t2, D('1.08')), part(cet, D('0.14'))]
+    er += [part(t2, D('12.95')), part(t2, D('1.62')), part(cet, D('0.21'))]
+    if fixed_term:   # contribution au compte personnel de formation des titulaires de CDD
+        er.append(part(gross, D('1.00')))
+    if executive:
+        ee.append(part(gross, D('0.024')))
+        er.append(part(gross, D('0.036')))
+    csg_base = cents((due - rupture) * D('0.9825')) + provident + health
+    csg_non, crds = part(csg_base, D('2.40')), part(csg_base, D('0.50'))
+    r_non, r_crds = part(rupture, D('2.40')), part(rupture, D('0.50'))
+    ee += [part(csg_base, D('6.80')), csg_non, crds, part(rupture, D('6.80')), r_non, r_crds]
+    ee.append(-part(overtime, D('11.31')))
+    er.append(-supplementary * D('1.50'))
+    all_smic = ytd['smic'] + smic
+    if old:
+        c = min(max(four(D('0.3193') / D('0.6') * (D('1.6') * all_smic / all_gross - 1)), D(0)), D('0.3193'))
+    elif all_gross >= 3 * all_smic:
+        c = D(0)
+    else:
+        c = min(four(D('0.02') + D('0.3781') * (D('1.75') * ((3 * all_smic / all_gross - 1) / 2).ln()).exp()), D('0.3981'))
+    reduction = cents(all_gross * c) - ytd['reduction']
+    employee = sum(ee, D(0))
+    # Heures exonérées d'impôt (CGI, art. 81 quater) : leur brut moins ce qui reste retenu sur elles, la CSG déductible
+    # (x 0,93319 selon impots.gouv.fr) et la prévoyance du cabinet, 0,60 %, déjà ôtée du net social.
+    exempt = cents(overtime * (1 - D('0.9825') * D('0.068') - D('0.006')))
+    return {
+        'employee': employee, 'employer': sum(er, D(0)) - reduction, 'net_social': gross - employee, 'reduction': reduction, 'c': c,
+        'net_taxable': gross - employee + csg_non + crds + r_non + r_crds + health - exempt, 'exempt': exempt,
+        'ytd': {'gross': all_gross, 'ceiling': all_ceiling, 'smic': all_smic, 'reduction': ytd['reduction'] + reduction,
+                't1': ytd['t1'] + t1, 't2': ytd['t2'] + t2, 'cet': cet_base},
+    }
+
+
+def guaranteed_net(day, salary, bonus, ytd, first, last, daily, smic_month):
+    """1221 de T07 : (heures d'absence, heures garanties, complément de la convention, plancher légal)."""
+    h = hourly(salary, day, 'real_hours')
+    rate = lambda lines: D(len(weekdays(lines[0], lines[1]))) * DAY_HOURS
+    absent, kept = rate((first, last)), rate((first + timedelta(days=3), last))
+    legal_hours = rate((first + timedelta(days=7), last))
+    calendar = lambda since: D((last - since).days + 1)
+    cut = cents(absent * h)
+
+    def net(gross, due):
+        return cabinet_figures(day, gross, ytd, cents(smic_month * due / salary), False)['net_social']
+
+    # Le mois où les jours garantis auraient été travaillés : seules les heures de carence manquent.
+    unpaid = cents((absent - kept) * h)
+    target = net(salary + bonus - unpaid, salary - unpaid) - ijss_net(cents(daily * calendar(first + timedelta(days=3))))
+    amount = next(D(k) / 100 for k in range(0, 300000) if net(salary + bonus - cut + D(k) / 100, salary - cut + D(k) / 100) >= target)
+    floor = cents(legal_hours * four(h * D('0.90'))) - cents(daily * calendar(first + timedelta(days=7)))
+    return {'hourly': h, 'cut': cut, 'complement': max(amount, floor), 'agreement': amount, 'legal': floor}
+
+
+def cabinet_payroll():
+    """Tous les bulletins du cas, salarié par salarié : {(matricule, 'AAAA-MM'): bulletin}."""
+    slips = {}
+    months = ['2025-12'] + [f'2026-{m:02d}' for m in range(1, 13)]
+    for number, (hired, left, executive, level, hours, _, rate) in CABINET.items():
+        hired, left, hours = d(hired), left and d(left), D(hours)
+        history = {}
+        for month in months:
+            day = month_end(month)
+            first = day.replace(day=1)
+            if hired > day or (left and left < first):
+                continue
+            if not history or month == '2026-01':     # les cumuls repartent au 1er janvier et à l'embauche
+                ytd = dict.fromkeys(('gross', 'ceiling', 'smic', 'reduction', 't1', 't2', 'cet'), D(0))
+            salary, apprentice = cabinet_salary(number, day), number == 'T11'
+            bonus = D(0) if apprentice else cabinet_seniority(hired, hours, day)
+            lines, extra = {'1000': salary, '1015': bonus}, {}
+            smic_month = cents(YEAR[day.year]['smic_jan'] * hours / HOURS)
+            smic, present, overtime, supplementary, rupture = smic_month, None, D(0), 0, D(0)
+            own_hour = four(salary / hours)
+            if hired > first:                       # entrée en cours de mois : jours calendaires hors contrat
+                gone = (hired - first).days
+                present = days_in_month(day) - gone
+                lines['1230'] = -cents(gone * four(salary / days_in_month(day)))
+                smic = cents(smic_month * (salary + lines['1230']) / salary)
+            if (number, month) in WEEKS:
+                weeks = WEEKS[number, month]
+                ten, legal = sum(min(week, 4) for week in weeks), sum(max(week - 4, 0) for week in weeks)
+                lines['1101'] = cents(ten * four(own_hour * D('1.10')))
+                lines['1100'] = cents(legal * four(own_hour * D('1.25')))
+                overtime, supplementary = lines['1101'] + lines['1100'], ten + legal
+                smic += D('12.02') * supplementary
+            if (number, month) == ('T05', '2026-01'):   # 8 heures complémentaires, dans la limite du dixième du contrat
+                overtime = lines['1120'] = cents(8 * four(own_hour * D('1.10')))
+                smic += D('12.02') * 8
+            if (number, month) in SICK_787:
+                kept = guaranteed_net(day, salary, bonus, ytd, *map(d, SICK_787[number, month]), D('41.95'), smic_month)
+                lines['1210'], lines['1221'] = -kept['cut'], kept['complement']
+                smic = cents(smic_month * (salary + lines['1210'] + lines['1221']) / salary)
+                extra = kept
+            for start, end in LEAVE.get(number, []):
+                if start[:7] != month:
+                    continue
+                start, end = d(start), d(end)
+                off = public_holidays(2026)
+                open_days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+                taken = D(sum(x.weekday() < 6 and x not in off for x in open_days))
+                left_hours = D(sum(x.weekday() < 5 and x not in off for x in open_days)) * {'T05': D('5.6'), 'T09': D('4.8')}.get(number, DAY_HOURS)
+                month_days = [x for x in weekdays(first, day) if x not in off]
+                per_day = {'T05': D('5.6'), 'T09': D('4.8')}.get(number, DAY_HOURS)
+                h = four(salary / (len(month_days) * per_day))
+                kept_pay = cents(left_hours * h)
+                acquired = D(23) if apprentice else D(30)
+                # Référence du 01/06/2025 au 31/05/2026 : avant décembre 2025, le salaire et la prime de chaque fin de mois.
+                before = sum((cabinet_salary(number, month_end(f'2025-{m:02d}')) + (D(0) if apprentice else cabinet_seniority(hired, hours, month_end(f'2025-{m:02d}'))))
+                             for m in range(6, 12) if hired <= month_end(f'2025-{m:02d}'))
+                reference = before + sum(gross for at, gross in history.items() if '2025-12' <= at <= '2026-05')
+                tenth = cents(cents(reference * taken / acquired) * D('0.10'))
+                lines['1300'], lines['1310'] = -kept_pay, max(kept_pay, tenth)
+                extra = {'days': taken, 'hours': left_hours, 'kept': kept_pay, 'tenth': tenth, 'reference': reference}
+            if (number, month) == ('T10', '2026-06'):
+                total = sum(history.values()) + salary
+                lines['1500'] = part(total, D(10))
+                h = four(salary / (len([x for x in weekdays(first, day) if x not in public_holidays(2026)]) * DAY_HOURS))
+                extra = {'kept': cents(D('87.50') * h), 'tenth': part(total + lines['1500'], D(10))}
+                lines['1320'] = max(extra.values())
+            if (number, month) == ('T08', '2026-09'):
+                ordinary = salary + bonus
+                since_june = sum(history[at] for at in ('2026-06', '2026-07', '2026-08'))
+                years = months_between(hired, day + timedelta(days=1)) // 12
+                autumn = 3 * (cabinet_salary(number, d('2025-11-30')) + cabinet_seniority(hired, hours, d('2025-11-30')))
+                twelve = cents((autumn + sum(history.values())) / 12)
+                three = cents(since_june / 3)
+                h = four(salary / (len(weekdays(first, day)) * DAY_HOURS))
+                extra = {'years': years, 'twelve': twelve, 'three': three, 'legal': cents(max(twelve, three) * D('1.5')),
+                         'agreement': cents(ordinary * (D('0.5') + D('0.1') * (years - 5))), 'kept': cents(D('58.33') * h), 'tenth': part(since_june + ordinary, D(10))}
+                lines['1320'] = max(extra['kept'], extra['tenth'])
+                rupture = lines['1520'] = max(extra['legal'], extra['agreement'])
+            gross = sum(lines.values(), D(0))
+            f = cabinet_figures(day, gross, ytd, smic, executive, apprentice, D(0) if apprentice else D('31.00'), overtime, 0 if '1120' in lines else supplementary, rupture, present, number == 'T10')
+            ytd = f['ytd']
+            taxable = D(0) if apprentice else f['net_taxable']
+            sent = '5.8' if number == 'T12' and month >= '2026-11' else rate
+            if sent is None:
+                grid = NEUTRAL[max((since for since in NEUTRAL if since <= day), default=date(2026, 1, 1))]
+                sent = next(value for up_to, value in grid if taxable < up_to)
+            tax = part(taxable, D(sent))
+            history[month] = gross
+            slips[number, month] = {
+                'lines': {code: amount for code, amount in lines.items() if amount}, 'gross': gross, 'c': f['c'], 'reduction': f['reduction'],
+                'exempt': f['exempt'], 'figures': [gross, f['employee'], f['employer'], f['net_social'], taxable, tax, f['net_social'] - tax, gross + f['employer']],
+                'minimum': None if apprentice else cabinet_minimum(level, hours, day), 'salary': salary, 'extra': extra,
+            }
+    return slips
+
+
 if __name__ == '__main__':
     for case in CASES:
         lines = ' '.join(f'{code} {amount}' for code, amount in case['lines'].items())
@@ -498,3 +764,10 @@ if __name__ == '__main__':
         extra = {k: v for k, v in case.items() if k in ('hours', 'hourly', 'minimum', 'legal', 'agreement', 'smic_month', 'exempt', 'smic')}
         print(f"   brut {case['gross']} ; C {case['c']} ; réduction {case['reduction']} ; hors brut {case['outside']} ; {extra}")
         print('   salariales, patronales, net social, net imposable, impôt, net payé, coût :', ', '.join(str(x) for x in case['figures']))
+
+    print('\n== IDCC 787, Expertise Trois Rivières : brut ; salariales, patronales, net social, net imposable, impôt, net payé, coût')
+    for (number, month), slip in cabinet_payroll().items():
+        lines = ' '.join(f'{code} {amount}' for code, amount in slip['lines'].items())
+        floor = '' if slip['minimum'] is None else f" ; minimum {slip['minimum']} pour {slip['salary']}"
+        print(f"{number} {month} : {' '.join(str(x) for x in slip['figures'])}")
+        print(f"   {lines} ; C {slip['c']} ; réduction {slip['reduction']}{floor}" + (f" ; {({k: str(v) for k, v in slip['extra'].items()})}" if slip['extra'] else ''))

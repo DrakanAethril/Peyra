@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Payroll\Engine;
 
 use App\Service\Shared\Money;
+use Brick\Math\BigDecimal;
 
 /**
  * An employee's cumulative figures for the calendar year (lot 4, step 4.3c), what the progressive
@@ -12,6 +13,10 @@ use App\Service\Shared\Money;
  * of the general reduction and the reduction made, the overtime exempt from income tax, the net
  * taxable, and an apprentice's salary exempt from income tax (step 4.3e, within the annual SMIC). The engine takes them **before** the payslip (the sum of the year's earlier payslips, the
  * caller's) and gives them back **after** it; nothing here is stored.
+ *
+ * `charged` (step 9B.10b) is the base each contribution was charged on over those earlier payslips, by rubrique
+ * code: what a contribution due on the whole year once the ceilings are exceeded (the CET) has already taken. Null
+ * when the caller does not know it - the figures after a payslip leave it null, a caller reads it from the payslips.
  */
 final readonly class PayslipYearToDate
 {
@@ -23,7 +28,8 @@ final readonly class PayslipYearToDate
     public Money $netTaxable;
     public Money $apprenticeExempt;
 
-    public function __construct(?Money $gross = null, ?Money $ceiling = null, ?Money $smic = null, ?Money $generalReduction = null, ?Money $exemptOvertime = null, ?Money $netTaxable = null, ?Money $apprenticeExempt = null)
+    /** @param array<array-key, BigDecimal>|null $charged */
+    public function __construct(?Money $gross = null, ?Money $ceiling = null, ?Money $smic = null, ?Money $generalReduction = null, ?Money $exemptOvertime = null, ?Money $netTaxable = null, ?Money $apprenticeExempt = null, public ?array $charged = null)
     {
         $this->gross = $gross ?? Money::zero();
         $this->ceiling = $ceiling ?? Money::zero();
@@ -42,6 +48,12 @@ final readonly class PayslipYearToDate
     public static function none(): self
     {
         return new self();
+    }
+
+    /** The base that contribution was charged on over the earlier payslips, null when nothing says it. */
+    public function chargedOn(string $code): ?BigDecimal
+    {
+        return null === $this->charged ? null : ($this->charged[$code] ?? BigDecimal::zero());
     }
 
     public function isEmpty(): bool

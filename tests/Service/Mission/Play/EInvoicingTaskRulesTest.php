@@ -50,10 +50,11 @@ final class EInvoicingTaskRulesTest extends TestCase
 
     public function testEveryPeriodIsFiledAndAccepted(): void
     {
-        self::assertTrue(EInvoicingTaskRules::filed([['period' => 'transactions|2026-03-01', 'accepted' => true]]));
-        self::assertTrue(EInvoicingTaskRules::filed([['period' => 'transactions|2026-03-01', 'accepted' => false], ['period' => 'transactions|2026-03-01', 'accepted' => true]]), 'Filed again after a rejection.');
-        self::assertFalse(EInvoicingTaskRules::filed([['period' => 'transactions|2026-03-01', 'accepted' => true], ['period' => 'payments|2026-03-01', 'accepted' => false]]));
-        self::assertFalse(EInvoicingTaskRules::filed([['period' => 'transactions|2026-03-01', 'accepted' => false]]));
-        self::assertFalse(EInvoicingTaskRules::filed([]));
+        self::assertTrue(EInvoicingTaskRules::filed([['period' => 'transactions|2026-03-01', 'accepted' => true]], false));
+        self::assertTrue(EInvoicingTaskRules::filed([['period' => 'transactions|2026-03-01', 'accepted' => false], ['period' => 'transactions|2026-03-01', 'accepted' => true]], false), 'Filed again after a rejection.');
+        self::assertFalse(EInvoicingTaskRules::filed([['period' => 'transactions|2026-03-01', 'accepted' => true], ['period' => 'payments|2026-03-01', 'accepted' => false]], false));
+        self::assertFalse(EInvoicingTaskRules::filed([['period' => 'transactions|2026-03-01', 'accepted' => false]], false));
+        self::assertFalse(EInvoicingTaskRules::filed([], false));
+        self::assertFalse(EInvoicingTaskRules::filed([['period' => 'transactions|2026-11-01', 'accepted' => true]], true), 'What the template filed is not the mission\'s work: December waits.');
     }
 }

@@ -1,0 +1,7 @@
+# Expertise Trois Rivières SARL - les formalités d'embauche au 31/03/2026. Seules les embauches faites depuis
+# l'ouverture du dossier (1er janvier 2026) sont suivies : celle de Kevin Lafay (T10, CDD du 05/01/2026), dont la
+# DPAE a été déposée le 02/01 sur le portail social simulé ; restent la visite d'information et de prévention et
+# les affiliations aux autres organismes. Format : App\Service\Dossier\Demo\DemoHiringFile.
+
+declarations:
+  - {number: T10, on: '2026-01-02'}

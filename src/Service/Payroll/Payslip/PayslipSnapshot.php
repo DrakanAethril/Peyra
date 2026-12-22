@@ -102,11 +102,33 @@ final class PayslipSnapshot
     }
 
     /**
-     * The year to date from the month figures of the year's validated payslips, summed.
+     * The base each contribution of a frozen payslip was charged on, by rubrique code (step 9B.10b).
      *
-     * @param list<array<string, int>> $months
+     * @param array<array-key, mixed> $data
+     *
+     * @return array<array-key, BigDecimal>
      */
-    public static function yearToDateOf(array $months): PayslipYearToDate
+    public static function chargedBases(array $data): array
+    {
+        $bases = [];
+        foreach ((new SnapshotReader($data))->maps('rows') as $row) {
+            $base = $row->nullableDecimal('base');
+            if (null !== $base && PayrollItemKind::Contribution->value === $row->string('kind')) {
+                $bases[$row->string('code')] = $base;
+            }
+        }
+
+        return $bases;
+    }
+
+    /**
+     * The year to date from the month figures of the year's validated payslips, summed, and the bases their
+     * contributions were charged on.
+     *
+     * @param list<array<string, int>>                $months
+     * @param list<array<array-key, BigDecimal>>|null $charged null when the caller does not know them
+     */
+    public static function yearToDateOf(array $months, ?array $charged = null): PayslipYearToDate
     {
         $sum = array_fill_keys(self::YEAR_FIGURES, 0);
         foreach ($months as $month) {
@@ -115,7 +137,15 @@ final class PayslipSnapshot
             }
         }
 
-        return new PayslipYearToDate(...array_map(static fn (int $cents): Money => Money::cents(max(0, $cents)), array_values($sum)));
+        $bases = [];
+        foreach ($charged ?? [] as $month) {
+            foreach ($month as $code => $base) {
+                $bases[$code] = ($bases[$code] ?? BigDecimal::zero())->plus($base);
+            }
+        }
+        $figures = array_map(static fn (int $cents): Money => Money::cents(max(0, $cents)), $sum);
+
+        return new PayslipYearToDate(...$figures, charged: null === $charged ? null : $bases);
     }
 
     /** @return array<string, int> */

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Service\Dossier\Demo;
 
+use App\Enum\Payroll\AbsenceMethod;
+use App\Service\Payroll\Engine\Severance;
 use App\Service\Payroll\Payslip\PayslipElements;
+use App\Service\Payroll\Payslip\SickLeave;
 use App\Service\Shared\DateValue;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
@@ -20,14 +23,24 @@ use Symfony\Component\Yaml\Yaml;
  * The paid leave taken (`paid_leave`, step 9A.13) gives its hours, the days taken and acquired, and the gross pay of the
  * reference period's months the dossier holds no payslip of (`gross_before`): DemoPayroll adds the validated payslips'.
  *
+ * Step 9B.6 adds what a year with departures and an illness needs: `sick_leave` {from, to}, `compensatory_leave` (the
+ * leave acquired and not taken, in the shape of `paid_leave`, `days_taken` being the days left and `since` the first day
+ * of the payslips its gross pay counts) and `severance`
+ * {reference_salary} by registration number; `propose` (the employees whose sick pay hours « Proposer le maintien » fills)
+ * and `withholding` (the rates of withholding tax the fiche receives before the month is calculated) by month.
+ *
+ * `absence_method`, beside `months`, names the hourly rate every payslip of the file values an absence at (step 9B.6b,
+ * AbsenceMethod); left out, the one every payslip used before the choice existed.
+ *
  * @phpstan-type LeaveSpec array{hours: string, daysTaken: string, daysAcquired: string, grossBefore: Money}
+ * @phpstan-type LeftLeaveSpec array{hours: string, daysTaken: string, daysAcquired: string, grossBefore: Money, since: \DateTimeImmutable}
  */
 final readonly class DemoPayslipFile
 {
     /**
-     * @param list<array{month: \DateTimeImmutable, elements: array<string, PayslipElements>, removed: array<string, list<string>>, leave: array<string, LeaveSpec>, post: bool, salariesPaidOn: ?\DateTimeImmutable, contributionsPaidOn: ?\DateTimeImmutable, contributionsOnly: bool}> $months
+     * @param list<array{month: \DateTimeImmutable, elements: array<string, PayslipElements>, removed: array<string, list<string>>, leave: array<string, LeaveSpec>, sickLeaves: array<string, SickLeave>, leftLeaves: array<string, LeftLeaveSpec>, severances: array<string, Severance>, propose: list<string>, withholding: array<string, string>, post: bool, salariesPaidOn: ?\DateTimeImmutable, contributionsPaidOn: ?\DateTimeImmutable, contributionsOnly: bool}> $months
      */
-    private function __construct(public array $months)
+    private function __construct(public array $months, public AbsenceMethod $absenceMethod)
     {
     }
 
@@ -43,6 +56,8 @@ final readonly class DemoPayslipFile
         if (!\is_array($list) || !array_is_list($list)) {
             throw new \InvalidArgumentException($origin.' : une liste « months » est attendue.');
         }
+        $method = $data['absence_method'] ?? AbsenceMethod::BEFORE_THE_CHOICE->value;
+        $method = (\is_string($method) ? AbsenceMethod::tryFrom($method) : null) ?? throw new \InvalidArgumentException($origin.' : absence_method : « real_hours » ou « average_hours » est attendu.');
         $months = [];
         foreach ($list as $index => $entry) {
             $where = \sprintf('%s : months[%d]', $origin, $index);
@@ -53,6 +68,9 @@ final readonly class DemoPayslipFile
             $elements = [];
             $removed = [];
             $leave = [];
+            $sickLeaves = [];
+            $leftLeaves = [];
+            $severances = [];
             $byEmployee = $entry['elements'] ?? [];
             if (!\is_array($byEmployee)) {
                 throw new \InvalidArgumentException($where.' : « elements » est une table par matricule.');
@@ -70,12 +88,52 @@ final readonly class DemoPayslipFile
                 if (null !== $taken) {
                     $leave[(string) $number] = self::leave($taken, $where.' : '.$number.' : paid_leave');
                 }
+                // The end of a contract and a sick leave (step 9B.6), as the card takes them.
+                $left = \is_array($fields) ? ($fields['compensatory_leave'] ?? null) : null;
+                if (null !== $left) {
+                    $since = \is_array($left) ? self::day($left['since'] ?? null, $where) : null;
+                    $leftLeaves[(string) $number] = self::leave($left, $where.' : '.$number.' : compensatory_leave') + ['since' => $since ?? throw new \InvalidArgumentException($where.' : '.$number.' : compensatory_leave : since est attendu.')];
+                }
+                $sick = \is_array($fields) ? ($fields['sick_leave'] ?? null) : null;
+                if (null !== $sick) {
+                    $from = \is_array($sick) ? self::day($sick['from'] ?? null, $where) : null;
+                    $to = \is_array($sick) ? self::day($sick['to'] ?? null, $where) : null;
+                    if (null === $from || null === $to || $to < $from) {
+                        throw new \InvalidArgumentException($where.' : '.$number.' : sick_leave : {from, to} est attendu.');
+                    }
+                    $sickLeaves[(string) $number] = new SickLeave($from, $to);
+                }
+                $severance = \is_array($fields) ? ($fields['severance'] ?? null) : null;
+                if (null !== $severance) {
+                    $reference = \is_array($severance) ? ($severance['reference_salary'] ?? null) : null;
+                    if (!\is_string($reference) || 1 !== preg_match('/^\d+\.\d{2}$/', $reference)) {
+                        throw new \InvalidArgumentException($where.' : '.$number.' : severance : {reference_salary} est attendu.');
+                    }
+                    $severances[(string) $number] = new Severance(Money::euros($reference), null, null);
+                }
+            }
+            $propose = $entry['propose'] ?? [];
+            if (!\is_array($propose) || !array_is_list($propose) || [] !== array_filter($propose, static fn (mixed $number): bool => !\is_string($number))) {
+                throw new \InvalidArgumentException($where.' : « propose » est une liste de matricules.');
+            }
+            $withholding = [];
+            foreach (\is_array($entry['withholding'] ?? null) ? $entry['withholding'] : [] as $number => $rate) {
+                if (!\is_string($rate) || !is_numeric($rate)) {
+                    throw new \InvalidArgumentException($where.' : withholding : un taux écrit en texte est attendu.');
+                }
+                $withholding[(string) $number] = $rate;
             }
             $months[] = [
                 'month' => $month,
                 'elements' => $elements,
                 'removed' => $removed,
                 'leave' => $leave,
+                'sickLeaves' => $sickLeaves,
+                'leftLeaves' => $leftLeaves,
+                'severances' => $severances,
+                'propose' => array_values(array_filter($propose, 'is_string')),
+                // Rates of withholding tax the fiche receives before the month is calculated.
+                'withholding' => $withholding,
                 'post' => true === ($entry['post'] ?? false),
                 'salariesPaidOn' => self::day($entry['salaries_paid_on'] ?? null, $where),
                 'contributionsPaidOn' => self::day($entry['contributions_paid_on'] ?? null, $where),
@@ -84,7 +142,7 @@ final readonly class DemoPayslipFile
             ];
         }
 
-        return new self($months);
+        return new self($months, $method);
     }
 
     /** @param array<array-key, mixed> $fields */

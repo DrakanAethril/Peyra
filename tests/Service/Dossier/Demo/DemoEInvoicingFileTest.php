@@ -26,6 +26,19 @@ final class DemoEInvoicingFileTest extends TestCase
         self::assertSame(LifecycleStatus::Disputed, $file->exceptions['FV-2026-0141'][1]['status']);
         self::assertSame('TX_TVA_ERR', $file->exceptions['FV-2026-0154'][1]['reason']);
         self::assertSame(['2026-10-11' => 6], $file->late);
+        self::assertSame(['article' => 'SV001', 'designation' => 'Pose et installation'], $file->articles['704000']);
+        self::assertSame([[], [], [], null], [$file->summaries, $file->nonTaxable, $file->receipts, $file->collectUntil]);
+    }
+
+    public function testTheCaseOfAFirmOnVatOnReceiptsReadsItsFourMoreParts(): void
+    {
+        $file = DemoEInvoicingFile::read(__DIR__.'/../../../../fixtures/cases/trois-rivieres/einvoicing.yaml');
+
+        self::assertSame([['C0900'], ['C0123', 'C0124']], [$file->summaries, $file->nonTaxable]);
+        self::assertSame('2026-12-20', $file->collectUntil?->format('Y-m-d'));
+        self::assertCount(17, $file->receipts['REM-SEPA-2612']);
+        self::assertSame(['FV-2026-0315'], $file->receipts['VIR-PHAR-0315']);
+        self::assertStringContainsString('receipts.VIR-PHAR-0315', $this->refusal(['receipts' => ['VIR-PHAR-0315' => 'FV-2026-0315']]));
     }
 
     public function testItsPiecesReadThroughTheGeneratorsOwnReader(): void

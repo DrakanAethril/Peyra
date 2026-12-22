@@ -10,7 +10,6 @@ use App\Enum\Dossier\DossierKind;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Dossier\DossierShareRepository;
 use App\Service\Dossier\Copy\DossierEraser;
-use App\Service\Dossier\Demo\DemoInstaller;
 use App\Tests\Support\SavesDossiers;
 use App\Tests\Support\SignsIn;
 use App\Tests\Support\StartsWithoutDemonstration;
@@ -34,7 +33,7 @@ final class LibraryScreensTest extends WebTestCase
     {
         $client = static::createClient();
         $client->disableReboot();
-        self::forgetDemonstration(self::getContainer()->get(DemoInstaller::class), self::getContainer()->get(DossierEraser::class));
+        self::forgetDemonstration(self::getContainer()->get(DossierRepository::class), self::getContainer()->get(DossierEraser::class));
         $this->submitLogin($client, 'prof.martin');
         $this->signOut($client);
         $this->submitLogin($client, 'prof.durand');

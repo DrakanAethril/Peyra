@@ -7,6 +7,7 @@ namespace App\Service\Dossier\Demo;
 use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\EInvoicing\LifecycleStatus;
+use App\Enum\Identity\ClassLevel;
 use App\Enum\Mission\MissionModule;
 use App\Enum\Mission\MissionTaskCheck;
 use Symfony\Component\Yaml\Yaml;
@@ -15,13 +16,14 @@ use Symfony\Component\Yaml\Yaml;
  * `fixtures/demo/einvoicing_missions.yaml` read and checked for its shape (step 6.3k2): the two missions of the
  * electronic invoicing played on the year's template in development, each with the customers' answers it programs,
  * its answer - gestures made through the platform's own doors in the answer key's copy - and its students' plays, and
- * the services invoice with the VAT due on receipt one of them has the student make.
+ * the services invoice with the VAT due on receipt one of them has the student make. A case of `fixtures/cases/`
+ * holds its own (step 9B.9b); `class_level` names the classes given it (second year unless said).
  *
  * @phpstan-import-type TaskRow from DemoMissionFile
  *
  * @phpstan-type DemoEInvoicingResponse array{key: string, customer: string, status: LifecycleStatus, delay: int, reason: string, comment: string}
  * @phpstan-type DemoEInvoicingPlay array{rank: int, gestures: list<string>, declare: list<string>, submit: bool}
- * @phpstan-type DemoEInvoicingMission array{key: string, title: string, statement: string, dueDays: int, level: AssistanceLevel, behaviour: AccountingBehaviour, modules: list<MissionModule>, activities: list<string>, tasks: list<TaskRow>, responses: list<DemoEInvoicingResponse>, answer: list<string>, plays: list<DemoEInvoicingPlay>}
+ * @phpstan-type DemoEInvoicingMission array{key: string, title: string, classLevel: ClassLevel, statement: string, dueDays: int, level: AssistanceLevel, behaviour: AccountingBehaviour, modules: list<MissionModule>, activities: list<string>, tasks: list<TaskRow>, responses: list<DemoEInvoicingResponse>, answer: list<string>, plays: list<DemoEInvoicingPlay>}
  * @phpstan-type DemoEInvoicingInvoice array{customer: string, designation: string, article: string, unit: string, quantity: string, price: string, rate: string, journal: string, method: string}
  */
 final readonly class DemoEInvoicingMissionFile
@@ -102,7 +104,7 @@ final readonly class DemoEInvoicingMissionFile
                 $plays[] = ['rank' => $rank, 'gestures' => self::gestures($play['gestures'] ?? null, $where.'.plays['.$i.']'), 'declare' => $declare, 'submit' => true === ($play['submit'] ?? false)];
             }
             $missions[] = [
-                'key' => self::text($row['key']), 'title' => self::text($row['title']), 'statement' => self::text($row['statement'] ?? null), 'dueDays' => $dueDays, 'level' => $level, 'behaviour' => $behaviour,
+                'key' => self::text($row['key']), 'title' => self::text($row['title']), 'classLevel' => DemoYearMissionFile::classLevel($row['class_level'] ?? 'second', $where), 'statement' => self::text($row['statement'] ?? null), 'dueDays' => $dueDays, 'level' => $level, 'behaviour' => $behaviour,
                 'modules' => $modules, 'activities' => self::texts($row['activities'] ?? null), 'tasks' => $tasks, 'responses' => $responses, 'answer' => self::gestures($row['answer'] ?? null, $where.'.answer'), 'plays' => $plays,
             ];
         }

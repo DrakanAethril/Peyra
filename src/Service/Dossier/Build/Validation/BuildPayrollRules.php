@@ -41,6 +41,7 @@ use App\Service\Payroll\Statement\PayrollMonthPayslip;
 use App\Service\Payroll\Statement\PayrollMonthStatements;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
+use Brick\Math\BigDecimal;
 
 /**
  * Family 6 of the validator, the payroll (conception § 17.4.2), played by Peyra's own payroll in memory - never
@@ -97,7 +98,7 @@ final class BuildPayrollRules
     private array $bodies = [];
     /** @var array<array-key, Employee> by registration number */
     private array $employees = [];
-    /** @var array<array-key, list<array{month: \DateTimeImmutable, figures: array<string, int>}>> each employee's payslips, figures of the month */
+    /** @var array<array-key, list<array{month: \DateTimeImmutable, figures: array<string, int>, charged: ?array<array-key, BigDecimal>}>> each employee's payslips, figures of the month and bases charged */
     private array $validated = [];
     /** @var array<array-key, list<array{month: \DateTimeImmutable, leave: SickLeave}>> */
     private array $arrests = [];
@@ -226,7 +227,7 @@ final class BuildPayrollRules
         foreach ($bodies as $body) {
             $this->bodies[] = new PayrollBody($dossier, $body['kind'], $body['name'], $body['reference'], $body['account']);
         }
-        foreach (PayrollPlanInstaller::standardFor($standard['items'], array_values($this->agreement?->getClauses() ?? [])) as $item) {
+        foreach (PayrollPlanInstaller::standardFor($standard['items'], $this->agreement, $this->references->regulatoryAt, $dossier->getDossierDate()) as $item) {
             $body = null;
             if (null !== $item['body']) {
                 foreach ($this->bodies as $candidate) {
@@ -401,21 +402,24 @@ final class BuildPayrollRules
                 if ([] !== $filled['missing']) {
                     $this->fault(BuildRefusalCode::PayrollCard, $here.'.sick_leave', 'Le plan de paie n’a pas de rubrique pour une période du maintien.', 'Le maintien se propose sur les rubriques du plan standard : retire le matricule de `propose`.');
                 }
-                $elements = $elements->withSickPayHours($filled['codes'], $filled['hours']);
+                $elements = $elements->withProposedHours($filled['codes'], $filled['hours']);
             }
             $before = [];
+            $charged = [];
             foreach ($this->validated[$number] ?? [] as $earlier) {
                 if ($earlier['month']->format('Y') === $month->format('Y') && $earlier['month'] < $month) {
                     $before[] = $earlier['figures'];
+                    $charged = null === $charged || null === $earlier['charged'] ? null : [...$charged, $earlier['charged']];
                 }
             }
-            $yearToDate = PayslipSnapshot::yearToDateOf($before);
-            $calculation = PayslipBook::compute($employee, $month, $elements, $this->plan, new PayslipAdjustments($gesture['removed'][$number] ?? []), $establishment, $this->agreement, $regulatory, $yearToDate);
+            $yearToDate = PayslipSnapshot::yearToDateOf($before, $charged);
+            $legalSickPay = SickPayProposals::legalFloor($employee, $this->agreement, $month, $elements->sickLeave, fn (): array => $this->arrests[$number] ?? [], $this->references->regulatoryAt);
+            $calculation = PayslipBook::compute($employee, $month, $elements, $this->plan, new PayslipAdjustments($gesture['removed'][$number] ?? []), $establishment, $this->agreement, $regulatory, $yearToDate, $legalSickPay);
             $payslip = $calculation['payslip'];
             if (null === $payslip) {
                 $this->fault(BuildRefusalCode::PayrollCalculation, $here, \sprintf('Le bulletin de %s (%s) ne se calcule pas : %s', $number, $key, $calculation['refusal'] ?? ''), 'Corrige la fiche du salarié ou sa carte : le moteur de paie de Peyra dit ce qui lui manque.');
             }
-            $refusal = PayslipBook::controlsOf($employee, $month, $elements, $payslip, 0, $this->agreement, $regulatory)->refusal();
+            $refusal = PayslipBook::controlsOf($employee, $month, $elements, $payslip, 0, $this->agreement, $this->references->regulatoryAt)->refusal();
             $wanted = $intended[$key][$number] ?? null;
             if (null !== $refusal && null === $wanted) {
                 $this->fault(BuildRefusalCode::PayrollControls, $here, \sprintf('Peyra refuserait de valider le bulletin de %s (%s) au niveau B : %s', $number, $key, $refusal), 'Corrige le salaire ou le niveau du salarié (SMIC, minimum de la convention) ; un écart voulu par une mission se déclare sur la carte (`intended_fault`).');
@@ -424,7 +428,7 @@ final class BuildPayrollRules
                 $this->fault(BuildRefusalCode::PayrollIntendedFault, $here.'.intended_fault', \sprintf('La carte de %s (%s) déclare l’écart que la mission « %s » fait trouver, mais le bulletin passe les contrôles de Peyra.', $number, $key, $wanted), 'Retire `intended_fault`, ou fais l’écart (un salaire sous le minimum, par exemple) dans la fiche du salarié.');
             }
             $frozen = PayslipSnapshot::toArray($payslip, $yearToDate);
-            $this->validated[$number][] = ['month' => $month, 'figures' => PayslipSnapshot::monthFigures($frozen)];
+            $this->validated[$number][] = ['month' => $month, 'figures' => PayslipSnapshot::monthFigures($frozen), 'charged' => PayslipSnapshot::chargedBases($frozen)];
             if (null !== $elements->sickLeave) {
                 $this->arrests[$number][] = ['month' => $month, 'leave' => $elements->sickLeave];
             }

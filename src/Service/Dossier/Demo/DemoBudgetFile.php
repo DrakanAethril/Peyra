@@ -50,7 +50,8 @@ final readonly class DemoBudgetFile
                     'article' => self::text($product, 'article', $at),
                     'price' => (string) Money::euros(self::text($product, 'price', $at))->cents,
                     'initial' => self::text($product, 'initial', $at),
-                    'materials' => self::text($product, 'materials', $at),
+                    // Left out by a service (a firm that sells hours): it uses no material.
+                    'materials' => \array_key_exists('materials', $product) ? self::text($product, 'materials', $at) : '',
                 ];
                 foreach (['sales' => 's', 'finals' => 'f'] as $key => $prefix) {
                     foreach (preg_split('/\s+/', trim(self::text($product, $key, $at))) ?: [] as $m => $quantity) {

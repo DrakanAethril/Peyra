@@ -1,2 +1,7 @@
 {% import 'payroll/agreement/_words.html.twig' as m %}
-<p>Durée collective de {{ clause.collectiveWeeklyHours|decimal }} heures par semaine. Majoration des heures supplémentaires : {{ clause.bands == 'legal' ? 'taux du Code du travail' : clause.bands }}, jamais moins de {{ clause.minimumRate|fraction_percent }}.</p>
+{% if clause.own is empty %}
+<p>Durée collective de {{ clause.collectiveWeeklyHours|decimal }} heures par semaine. Majoration des heures supplémentaires : taux du Code du travail{% if clause.minimumRate %}, jamais moins de {{ clause.minimumRate|fraction_percent }}{% endif %}.</p>
+{% else %}
+<p>Durée collective de {{ clause.collectiveWeeklyHours|decimal }} heures par semaine. Majoration des heures supplémentaires, semaine par semaine : {% for band in clause.own %}{{ band.rate|fraction_percent }} {{ band.to is null ? 'à partir de la ' ~ band.from ~ 'e heure' : 'de la ' ~ band.from ~ 'e à la ' ~ band.to ~ 'e heure' }}{{ loop.last ? '' : ', ' }}{% endfor %} (taux de la convention){% if clause.lastHour is not null %}, puis le taux du Code du travail, 25 % jusqu’à la 43e heure et 50 % au-delà{% endif %}.</p>
+{% if clause.paidOnWrittenAgreement %}<p>Ces heures donnent un repos de remplacement. Un accord écrit entre l’employeur et le salarié permet de les payer. Peyra les paie, sans compteur de repos.</p>{% endif %}
+{% endif %}

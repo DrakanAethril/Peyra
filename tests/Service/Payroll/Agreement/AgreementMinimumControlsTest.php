@@ -31,7 +31,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * The « Contrôles » card of a dossier under IDCC 3222 (step 9A.4): the conventional minimum of the
  * employee's level beside the SMIC, a fault that stops the validation at level B and is only signalled at
  * G. Kevin Brun, N2E2, paid the SMIC (1 867,02 since 1 June 2026): the agreement of 17 June 2026 gives
- * N2E2 1 872,00 from 1 September; in August the grid of 8 April 2026 gives 1 828,00, under the SMIC.
+ * N2E2 1 872,00 from 1 September; in August the grid of 8 April 2026 gives 1 828,00, under the SMIC. Under IDCC 787
+ * (step 9B.2), a twelfth of the annual minimum on each payslip, and the year's on the last one.
  */
 final class AgreementMinimumControlsTest extends KernelTestCase
 {
@@ -77,6 +78,25 @@ final class AgreementMinimumControlsTest extends KernelTestCase
         $controls = $this->controls($apprentice, '2026-09-01');
         self::assertSame("Salaire d’apprenti de 1\u{202F}138,88\u{A0}€ sous le minimum légal de 1\u{202F}150,46\u{A0}€ : à revoir dans la fiche du salarié", $controls->items[0]['text']);
         self::assertCount(3, $controls->items, 'No second conventional line: an apprentice’s is the share.');
+    }
+
+    public function testTheAnnualMinimumOf787OnTheLastPayslip(): void
+    {
+        [$dossier, $student] = $this->setUpDossier('0787');
+        // 385: 3 176,14 a month until February (accord n° 47), 3 268,28 from March (n° 48); the year (2 × 38 113,72 +
+        // 10 × 39 219,41) ÷ 12 = 39 035,1283. At 3 200,00: 38 400,00, 635,13 short.
+        $draft = self::kevin();
+        [$draft->status, $draft->agreementLevel, $draft->baseSalary] = ['executive', '385', 320_000];
+        $employee = $this->employee($dossier, $student, $draft);
+
+        self::assertSame("Salaire de base au moins égal au minimum conventionnel du niveau 385 (3\u{202F}176,14\u{A0}€)", $this->controls($employee, '2026-02-01')->items[1]['text']);
+        $november = $this->controls($employee, '2026-11-01');
+        self::assertCount(4, $november->items, 'SMIC, twelfth, ceiling, general reduction: no year before the last payslip.');
+        self::assertSame("Salaire de base de 3\u{202F}200,00\u{A0}€ sous le minimum conventionnel du niveau 385 (3\u{202F}268,28\u{A0}€) : à revoir dans la fiche du salarié", $november->items[1]['text']);
+        self::assertSame(
+            ['tone' => 'fault', 'text' => "Salaire de base du 01/01/2026 au 31/12/2026 de 38\u{202F}400,00\u{A0}€ sous le minimum conventionnel annuel du niveau 385 (39\u{202F}035,13\u{A0}€) : il manque 635,13\u{A0}€"],
+            $this->controls($employee, '2026-12-01')->items[2],
+        );
     }
 
     private function controls(Employee $employee, string $month): PayslipControls

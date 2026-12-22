@@ -103,7 +103,7 @@ final class PayslipElementsRulesTest extends TestCase
         $before = $default->toArray();
         unset($before['absenceMethod']);
         self::assertSame(AbsenceMethod::AverageHours, PayslipElements::fromArray($before)->absenceMethod, 'A payslip made before the choice keeps its method.');
-        self::assertSame(AbsenceMethod::RealHours, $default->withSickPayHours([], [])->absenceMethod, 'A sick pay proposal keeps the method.');
+        self::assertSame(AbsenceMethod::RealHours, $default->withProposedHours([], [])->absenceMethod, 'A sick pay proposal keeps the method.');
         self::assertSame(['Horaire réel du mois', 'Horaire mensuel moyen'], array_column(AbsenceMethod::options(), 'label'));
         self::assertSame('Retenue pour absence calculée sur l’horaire réel du mois', AbsenceMethod::RealHours->watermark());
     }

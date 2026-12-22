@@ -1,0 +1,94 @@
+# Expertise Trois Rivières SARL - its sales and purchases: the 33 articles of the firm (assignments by pole, the
+# disbursements paid for the customers, what it buys), the numbering its books already used, and the
+# documents under way at the end of March. Same shape as fixtures/demo/sales.yaml.
+#
+# - `articles`: an assignment billed at a price agreed file by file (the subscriptions, the balance-sheet
+#   complement) has none here; a disbursement has no price and no revenue account: it is paid on 467100 and
+#   invoiced for the exact amount, outside VAT. Nothing is kept in stock.
+# - `numbering`: the last invoice of the books (FV-2026-0084 of 31/03): the next one validated is FV-2026-0085.
+#   The monthly slip of the 254 small files has its own series, BA-2026-xx, typed by hand.
+# - `documents`: a quote of Transports Roannais turned into an order still in draft, another waiting for its
+#   answer, a price request for the server of July, an order of data entry for April, office supplies
+#   ordered, received and not invoiced yet.
+articles:
+  - { code: EXPABO, designation: "Abonnement d'expertise comptable (tenue, révision, comptes annuels, liasse)", unit: mois, rate: "20", account: "706100", stock: false }
+  - { code: EXPTEN, designation: "Tenue de comptabilité, à l'heure", unit: heure, price: "68.00", rate: "20", account: "706100", stock: false }
+  - { code: EXPREV, designation: "Révision et établissement des comptes annuels, à l'heure", unit: heure, price: "95.00", rate: "20", account: "706100", stock: false }
+  - { code: EXPBIL, designation: "Complément de mission de bilan (forfait)", unit: forfait, rate: "20", account: "706100", stock: false }
+  - { code: EXPLIA, designation: "Liasse fiscale et déclarations annexes (forfait)", unit: forfait, price: "450.00", rate: "20", account: "706100", stock: false }
+  - { code: EXPSIT, designation: "Situation intermédiaire", unit: forfait, price: "650.00", rate: "20", account: "706100", stock: false }
+  - { code: EXPPRV, designation: "Prévisionnel, plan de financement", unit: forfait, price: "1200.00", rate: "20", account: "706500", stock: false }
+  - { code: EXPIR, designation: "Déclaration de revenus du dirigeant", unit: forfait, price: "180.00", rate: "20", account: "706100", stock: false }
+  - { code: SOCABO, designation: "Abonnement social (bulletins, DSN, déclarations)", unit: mois, rate: "20", account: "706200", stock: false }
+  - { code: SOCBUL, designation: "Bulletin de paie", unit: bulletin, price: "28.00", rate: "20", account: "706200", stock: false }
+  - { code: SOCENT, designation: "Entrée ou sortie de salarié (contrat, DPAE, solde de tout compte)", unit: acte, price: "95.00", rate: "20", account: "706200", stock: false }
+  - { code: SOCRUP, designation: "Rupture conventionnelle (dossier complet)", unit: dossier, price: "480.00", rate: "20", account: "706200", stock: false }
+  - { code: SOCCON, designation: "Conseil social, à l'heure", unit: heure, price: "110.00", rate: "20", account: "706200", stock: false }
+  - { code: JURAGO, designation: "Approbation des comptes (assemblée, procès-verbal, dépôt)", unit: forfait, price: "350.00", rate: "20", account: "706300", stock: false }
+  - { code: JURCRE, designation: "Constitution de société (statuts, formalités)", unit: forfait, price: "1800.00", rate: "20", account: "706300", stock: false }
+  - { code: JURMOD, designation: "Modification statutaire (transfert, cession de parts, gérance)", unit: forfait, price: "650.00", rate: "20", account: "706300", stock: false }
+  - { code: JURCON, designation: "Conseil juridique, à l'heure", unit: heure, price: "120.00", rate: "20", account: "706300", stock: false }
+  - { code: CACMAN, designation: "Mandat de commissariat aux comptes (honoraires annuels)", unit: exercice, price: "9800.00", rate: "20", account: "706400", stock: false }
+  - { code: AUDCON, designation: "Audit contractuel, à l'heure", unit: heure, price: "120.00", rate: "20", account: "706400", stock: false }
+  - { code: CONFIS, designation: "Assistance lors d'un contrôle fiscal, à l'heure", unit: heure, price: "140.00", rate: "20", account: "706500", stock: false }
+  - { code: CONGES, designation: "Conseil de gestion, à l'heure", unit: heure, price: "120.00", rate: "20", account: "706500", stock: false }
+  - { code: DEBGRE, designation: "Débours : frais de greffe", unit: acte, rate: "0", stock: false }
+  - { code: DEBANN, designation: "Débours : annonce légale", unit: annonce, rate: "0", stock: false }
+  - { code: DEBINP, designation: "Débours : dépôt de marque, frais d'INPI", unit: acte, rate: "0", stock: false }
+  - { code: ACHLOG, designation: "Abonnement de logiciel de production", unit: mois, purchase_price: "1980.00", rate: "20", stock: false }
+  - { code: ACHSAI, designation: "Sous-traitance de saisie", unit: heure, purchase_price: "40.00", rate: "20", stock: false }
+  - { code: ACHDOC, designation: "Documentation professionnelle", unit: an, purchase_price: "1480.00", rate: "20", stock: false }
+  - { code: ACHFOU, designation: "Fournitures de bureau", unit: lot, purchase_price: "105.00", rate: "20", stock: false }
+  - { code: ACHFOR, designation: "Formation continue", unit: jour, purchase_price: "925.00", rate: "0", stock: false }
+  - { code: ACHCAR, designation: "Carburant du véhicule utilitaire", unit: plein, purchase_price: "60.00", rate: "20", stock: false }
+  - { code: ACHNET, designation: "Nettoyage des bureaux", unit: mois, purchase_price: "560.00", rate: "20", stock: false }
+  - { code: ACHCOP, designation: "Location du copieur", unit: mois, purchase_price: "145.00", rate: "20", stock: false }
+  - { code: ACHSRV, designation: "Serveur de production et sauvegarde, installé", unit: pièce, purchase_price: "12800.00", rate: "20", stock: false }
+
+numbering:
+  - { type: invoice, year: 2026, last: 84, date: '2026-03-31' }
+
+documents:
+  - type: quote
+    customer: C0106
+    date: '2026-03-26'
+    reference: "Prévisionnel et revue des contrats de travail"
+    validate: true
+    lines:
+      - { article: EXPPRV, quantity: '1', price: '1200.00', rate: '20' }
+      - { article: SOCCON, quantity: '6', price: '110.00', discount: '5', rate: '20' }
+  - type: order
+    made_from: 0
+    validate: false
+  - type: quote
+    customer: C0120
+    date: '2026-03-27'
+    reference: "Transfert du siège et situation au 31/03"
+    validate: true
+    lines:
+      - { article: JURMOD, quantity: '1', price: '650.00', rate: '20' }
+      - { article: EXPSIT, quantity: '1', price: '650.00', rate: '20' }
+  - type: price_request
+    customer: F0018
+    date: '2026-03-23'
+    reference: "Remplacement du serveur de 2021"
+    validate: true
+    lines:
+      - { article: ACHSRV, quantity: '1', rate: '20' }
+  - type: purchase_order
+    customer: F0007
+    date: '2026-03-24'
+    validate: true
+    lines:
+      - { article: ACHFOU, quantity: '2', price: '105.00', rate: '20' }
+  - type: receipt
+    made_from: 4
+    date: '2026-03-26'
+    validate: true
+  - type: purchase_order
+    customer: F0015
+    date: '2026-03-27'
+    reference: "Saisie de la campagne d'avril"
+    validate: true
+    lines:
+      - { article: ACHSAI, quantity: '60', price: '40.00', rate: '20' }

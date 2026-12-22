@@ -11,23 +11,28 @@ use App\Entity\Payroll\PayrollMonthClosure;
 use App\Enum\Accounting\AccountingModule;
 use App\Enum\Audit\AuditAction;
 use App\Repository\Accounting\JournalRepository;
+use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\Payroll\MonthlyPayslipRepository;
 use App\Repository\Payroll\PayrollItemRepository;
 use App\Service\Accounting\Gateway\AccountingGateway;
 use App\Service\Accounting\Gateway\EntryProposal;
 use App\Service\Audit\AuditTrail;
 use App\Service\Document\Processing\PieceProposal;
+use App\Service\Payroll\Employee\EmployeeDraft;
+use App\Service\Payroll\Employee\EmployeeSheet;
 use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
+use App\Service\Payroll\Payslip\SickPayProposals;
 use App\Service\Payroll\Statement\PaidLeaveProvision;
 use App\Service\Payroll\Statement\PayrollEntries;
 use App\Service\Payroll\Statement\PayrollPosting;
 use App\Service\Payroll\Statement\PayrollStatementsReader;
 use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Shared\FrenchFormat;
+use App\Service\Shared\Money;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -44,12 +49,10 @@ use Doctrine\ORM\EntityManagerInterface;
  * gross less what the tenth does not count, as the provision for paid leave reads it (PaidLeaveProvisions).
  *
  * @phpstan-import-type LeaveSpec from DemoPayslipFile
+ * @phpstan-import-type LeftLeaveSpec from DemoPayslipFile
  */
 final readonly class DemoPayroll
 {
-    /** The journal the salaries and the contributions go out by (operations-2026.md: BQ2, Banque Populaire). */
-    private const string BANK = 'BQ2';
-
     public function __construct(
         private PayslipBook $book,
         private PayrollStatementsReader $statements,
@@ -61,29 +64,47 @@ final readonly class DemoPayroll
         private MonthlyPayslipRepository $payslips,
         private PayrollItemRepository $items,
         private RegulatoryReader $regulatory,
+        private EmployeeRepository $employees,
+        private EmployeeSheet $sheet,
+        private SickPayProposals $sickPay,
     ) {
     }
 
     /**
      * Inside the dossier's context; flushes month by month.
      *
+     * @param string $bank the journal the salaries and the contributions go out by (`bank` of payroll.yaml)
+     *
      * @return list<int> the entries the payroll wrote, in the brouillard
      */
-    public function install(Dossier $dossier, DemoPayslipFile $file, string $actor): array
+    public function install(Dossier $dossier, DemoPayslipFile $file, string $bank, string $actor): array
     {
         $written = [];
         foreach ($file->months as $entry) {
             $month = $entry['month'];
             if ($entry['contributionsOnly']) {
-                array_push($written, ...$this->post($dossier, $month, null, $entry['contributionsPaidOn'], $actor, false));
+                array_push($written, ...$this->post($dossier, $month, $bank, null, $entry['contributionsPaidOn'], $actor, false));
                 continue;
             }
             $payDay = PayslipBook::payDay($month);
+            foreach ($entry['withholding'] as $number => $rate) {
+                $this->receiveRate($dossier, (string) $number, $rate, $actor);
+            }
             foreach ($this->book->employeesOf($dossier, $month) as $employee) {
                 $number = $employee->getRegistrationNumber();
                 $elements = $entry['elements'][$number] ?? new PayslipElements();
-                if (isset($entry['leave'][$number])) {
-                    $elements = $this->withPaidLeave($dossier, $employee, $payDay, $elements, $entry['leave'][$number]);
+                $elements = new PayslipElements(
+                    $elements->quantities,
+                    $elements->amounts,
+                    $elements->rates,
+                    isset($entry['leave'][$number]) ? $this->paidLeave($dossier, $employee, $payDay, $entry['leave'][$number]) : null,
+                    compensatoryLeave: isset($entry['leftLeaves'][$number]) ? $this->leftLeave($dossier, $employee, $month, $entry['leftLeaves'][$number]) : null,
+                    severance: $entry['severances'][$number] ?? null,
+                    sickLeave: $entry['sickLeaves'][$number] ?? null,
+                    absenceMethod: $file->absenceMethod,
+                );
+                if (\in_array($number, $entry['propose'], true)) {
+                    $elements = $this->proposed($dossier, $employee, $month, $elements);
                 }
                 $payslip = $this->book->record($employee, $month, $elements, new PayslipAdjustments($entry['removed'][$number] ?? []));
                 $this->entityManager->flush();
@@ -95,31 +116,70 @@ final readonly class DemoPayroll
             }
             $this->close($dossier, $month, $actor);
             if ($entry['post']) {
-                array_push($written, ...$this->post($dossier, $month, $entry['salariesPaidOn'], $entry['contributionsPaidOn'], $actor));
+                array_push($written, ...$this->post($dossier, $month, $bank, $entry['salariesPaidOn'], $entry['contributionsPaidOn'], $actor));
             }
         }
 
         return $written;
     }
 
+    /** The fiche receives a rate of withholding tax, through its own door: the month's payslip reads it. */
+    private function receiveRate(Dossier $dossier, string $number, string $rate, string $actor): void
+    {
+        $employee = $this->employees->findOneByNumber($dossier, $number) ?? throw new \InvalidArgumentException('payslips.yaml : withholding : le salarié '.$number.' n’existe pas.');
+        $draft = EmployeeDraft::of($employee, $employee->getTerms()[array_key_last($employee->getTerms())] ?? throw new \LogicException('An employee has terms.'));
+        $draft->withholdingRate = $rate;
+        $fields = $this->sheet->check($draft, $dossier, $employee) ?? throw new \InvalidArgumentException('payslips.yaml : withholding : '.$number.' : '.implode(' ', $draft->errors));
+        $this->sheet->update($employee, $fields, $actor);
+        $this->entityManager->flush();
+    }
+
+    /** « Proposer le maintien » of the « Absences » card, as the payslips' screen answers it: the hours of the sick pay rubriques filled from the sick leave. */
+    private function proposed(Dossier $dossier, Employee $employee, \DateTimeImmutable $month, PayslipElements $elements): PayslipElements
+    {
+        $leave = $elements->sickLeave ?? throw new \InvalidArgumentException('payslips.yaml : '.$employee->getRegistrationNumber().' : « propose » demande un « sick_leave ».');
+        $filled = SickPayProposals::hoursByCode($this->sickPay->propose($employee, $month, $leave)['month'], $this->book->plan($dossier));
+        if ([] !== $filled['missing']) {
+            throw new \InvalidArgumentException('payslips.yaml : '.$employee->getRegistrationNumber().' : le plan de paie n’a pas de rubrique pour une période du maintien.');
+        }
+
+        return $elements->withProposedHours($filled['codes'], $filled['hours']);
+    }
+
     /**
-     * The elements with the paid leave taken: the leave of the reference period before the one the pay day falls in (from
+     * A paid leave as the card takes it: the leave of the reference period before the one the pay day falls in (from
      * the 1st of June, `social.paid_leave.reference_period`), its gross pay the file's part plus the validated payslips'.
      *
      * @param LeaveSpec $spec
      */
-    private function withPaidLeave(Dossier $dossier, Employee $employee, \DateTimeImmutable $payDay, PayslipElements $elements, array $spec): PayslipElements
+    private function paidLeave(Dossier $dossier, Employee $employee, \DateTimeImmutable $payDay, array $spec): PaidLeave
     {
         $values = $this->regulatory->at($payDay);
         $end = PaidLeaveProvision::periodStart($payDay, $values->integer('social.paid_leave.reference_period', 'start_month'), $values->integer('social.paid_leave.reference_period', 'start_day'));
+
+        return new PaidLeave($spec['hours'], $spec['daysTaken'], $spec['daysAcquired'], $this->referenceGross($dossier, $employee, $spec['grossBefore'], $end->modify('-1 year'), $end));
+    }
+
+    /**
+     * The leave acquired and not taken at the end of a contract: its gross pay counts the validated payslips from `since` to the month before the last.
+     *
+     * @param LeftLeaveSpec $spec
+     */
+    private function leftLeave(Dossier $dossier, Employee $employee, \DateTimeImmutable $month, array $spec): PaidLeave
+    {
+        return new PaidLeave($spec['hours'], $spec['daysTaken'], $spec['daysAcquired'], $this->referenceGross($dossier, $employee, $spec['grossBefore'], $spec['since'], $month));
+    }
+
+    /** The file's gross pay plus the validated payslips' of the months from `$from` to the one before `$until`, less what the tenth does not count. */
+    private function referenceGross(Dossier $dossier, Employee $employee, Money $gross, \DateTimeImmutable $from, \DateTimeImmutable $until): Money
+    {
         $outsideTenth = [];
         foreach ($this->items->findPlan($dossier) as $item) {
             if ($item->getBase()->isOutsideLeaveTenth()) {
                 $outsideTenth[] = $item->getCode();
             }
         }
-        $gross = $spec['grossBefore'];
-        foreach ($this->payslips->findValidatedBetween($employee, $end->modify('-1 year')->modify('first day of this month'), $end->modify('first day of this month')) as $payslip) {
+        foreach ($this->payslips->findValidatedBetween($employee, $from->modify('first day of this month'), $until->modify('first day of this month')) as $payslip) {
             $frozen = PayslipSnapshot::fromArray($payslip->getFrozen() ?? []);
             $gross = $gross->plus($frozen->gross);
             foreach ($frozen->rows as $row) {
@@ -129,7 +189,7 @@ final readonly class DemoPayroll
             }
         }
 
-        return new PayslipElements($elements->quantities, $elements->amounts, $elements->rates, new PaidLeave($spec['hours'], $spec['daysTaken'], $spec['daysAcquired'], $gross), $elements->unpaidDays, $elements->compensatoryLeave, $elements->severance, $elements->sickLeave, $elements->absenceMethod);
+        return $gross;
     }
 
     /** « Clore le mois », for a month before the dossier's date: every payslip of the month validated. */
@@ -152,7 +212,7 @@ final readonly class DemoPayroll
      *
      * @return list<int>
      */
-    private function post(Dossier $dossier, \DateTimeImmutable $month, ?\DateTimeImmutable $salariesOn, ?\DateTimeImmutable $contributionsOn, string $actor, bool $withEntry = true): array
+    private function post(Dossier $dossier, \DateTimeImmutable $month, string $bankCode, ?\DateTimeImmutable $salariesOn, ?\DateTimeImmutable $contributionsOn, string $actor, bool $withEntry = true): array
     {
         $statements = $this->statements->of($dossier, $month);
         $written = [];
@@ -160,12 +220,12 @@ final readonly class DemoPayroll
             $proposal = $this->posting->proposal($dossier, $statements) ?? throw new \LogicException('payslips.yaml : '.$month->format('Y-m').' ne donne aucune écriture.');
             $written[] = $this->record($dossier, $proposal, $actor);
         }
-        $bank = $this->journals->findOneByCode($dossier, self::BANK);
-        $bankAccount = $bank?->getCounterpartAccount()?->getNumber() ?? throw new \LogicException('The demonstration pays its payroll from '.self::BANK.'.');
+        $bank = $this->journals->findOneByCode($dossier, $bankCode);
+        $bankAccount = $bank?->getCounterpartAccount()?->getNumber() ?? throw new \InvalidArgumentException(\sprintf('payroll.yaml : bank : « %s » n’est pas un journal de banque du dossier.', $bankCode));
         foreach ($this->posting->payments($statements) as $payment) {
             $on = 'salaries' === $payment['key'] ? $salariesOn : $contributionsOn;
             if (null !== $on) {
-                $written[] = $this->record($dossier, PayrollEntries::payment($payment['account'], $payment['amount'], self::BANK, $bankAccount, $on, $payment['document'], $payment['label']), $actor);
+                $written[] = $this->record($dossier, PayrollEntries::payment($payment['account'], $payment['amount'], $bankCode, $bankAccount, $on, $payment['document'], $payment['label']), $actor);
             }
         }
         $this->entityManager->flush();

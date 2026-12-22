@@ -32,6 +32,32 @@ final class VatEntryReadingTest extends TestCase
         self::assertSame([VatOperation::DomesticSale, 'normal', 50000, 10000], [$reading->items[0]->operation, $reading->items[0]->rate, $reading->items[0]->base, $reading->items[0]->tax]);
     }
 
+    /**
+     * Receipts typed as plain entries (step 9B.5): the rate reads on what the customer paid - whole, rejected by the
+     * bank, or with 45,60 of disbursements that bear no VAT -, and stays unknown when two rates could be meant.
+     */
+    public function testAReceiptWithoutItsInvoiceReadsItsRateOnWhatWasPaid(): void
+    {
+        $reading = VatEntryReading::read([
+            self::entry(1, 'VIR', [['512100', '600.00', ''], ['411000', '', '600.00'], ['445800', '100.00', ''], ['445710', '', '100.00']]),
+            self::entry(2, 'REJ', [['411000', '462.00', ''], ['512100', '', '462.00'], ['445710', '77.00', ''], ['445800', '', '77.00']]),
+            self::entry(3, 'DEB', [['512100', '825.60', ''], ['411000', '', '825.60'], ['445800', '130.00', ''], ['445710', '', '130.00']]),
+            self::entry(4, 'DOUTE', [['512100', '2000.00', ''], ['411000', '', '2000.00'], ['445800', '100.00', ''], ['445710', '', '100.00']]),
+        ], self::rates(), self::eu());
+
+        self::assertSame([['normal', 50000, 10000], ['normal', -38500, -7700], ['normal', 65000, 13000]], array_map(static fn (VatItem $item): array => [$item->rate, $item->base, $item->tax], $reading->items));
+        self::assertSame(['DOUTE'], array_map(static fn ($apart): string => $apart->document, $reading->apart));
+    }
+
+    /** A provision of 600,00 received from a customer: 100,00 of VAT due at once, on the 500,00 of the advance (4191). */
+    public function testAProvisionReadsItsRateOnTheAdvance(): void
+    {
+        $reading = VatEntryReading::read([self::entry(1, 'PROV', [['512100', '600.00', ''], ['419100', '', '500.00'], ['445710', '', '100.00']])], self::rates(), self::eu());
+
+        self::assertSame([], $reading->apart);
+        self::assertSame([['normal', 50000, 10000]], array_map(static fn (VatItem $item): array => [$item->rate, $item->base, $item->tax], $reading->items));
+    }
+
     /** 150 of VAT on 1 000 is no rate of the millésime; a sale with no VAT in France is set apart too. */
     public function testSetsApartWhatDoesNotRead(): void
     {

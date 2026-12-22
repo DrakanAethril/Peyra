@@ -13,6 +13,28 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.23'
+      date: '2026-12-23'
+      summary: 'Une seconde entreprise d’exemple rejoint Vasseur : Expertise Trois Rivières, un cabinet d’expertise comptable de douze salariés, avec sa convention collective et son année 2026 complète.'
+      entries:
+        - type: nouveaute
+          title: 'Expertise Trois Rivières, cabinet d’expertise comptable'
+          detail: 'deux dossiers modèles, l’un au premier trimestre 2026 et l’autre sur l’exercice entier : ventes d’honoraires, achats, banque, paies, congés payés, immobilisations, budgets et factures électroniques. Ils apparaissent dans la bibliothèque quelques minutes après la mise à jour.'
+        - type: nouveaute
+          title: 'Convention collective des cabinets d’expertise comptable'
+          detail: 'minimum annuel et prime d’ancienneté par points, maintien du salaire net en cas de maladie, départ à la retraite et heures supplémentaires.'
+        - type: modification
+          title: 'Paie : cotisation des salaires autour du plafond'
+          detail: 'la contribution d’équilibre technique est régularisée sur l’année quand le salaire cumulé passe le plafond. Les bulletins déjà validés ne changent pas.'
+        - type: fix
+          title: 'Paie : indemnité de départ modifiée à la main'
+          detail: 'son montant, la CSG et le net imposable suivent désormais la base et le taux saisis.'
+        - type: fix
+          title: 'Missions de facture électronique'
+          detail: 'la tâche de transmission ne se coche plus avant que toutes les périodes échues soient transmises, et un retard que le corrigé a aussi n’est plus compté à l’étudiant.'
+        - type: interne
+          title: 'Installation des entreprises d’exemple et tests'
+          detail: 'chaque dossier d’exemple s’installe en une fois ou pas du tout ; tests plus rapides.'
     - version: '2026.12.12'
       date: '2026-12-12'
       summary: 'Sur « Mes dossiers », chaque carte dit désormais quelle mission le dossier joue, quand la rendre et si sa correction est publiée. La construction d’un dossier avec Claude lit plus justement le résultat, la marge et la TVA.'

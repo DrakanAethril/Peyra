@@ -1,0 +1,83 @@
+# Expertise Trois Rivières SARL - its budget of 2026 (Pilotage › Budgets), the whole firm's.
+#
+# - The forecast reads the quarterly turnover of 2023 to 2025: 2025 adds up to its net turnover, 1 021 350,00
+#   (exercise_2025.yaml); its split by quarter (a peak in spring, the tax season) and the two years before are
+#   the scenario's.
+# - The products are five services of the catalogue at their average budgeted price: the subscriptions (276 files for
+#   the accounts, 120 for the payroll), the complements of balance sheets, the approvals of accounts in May and
+#   June, the statutory audit in June. A service is not stored: no stock, no material.
+# - Cash: VAT at 20 %; half of a month's fees are collected in the month - in fact more, the direct
+#   debits -, the rest the month after; suppliers the month after. The opening balance sheet is the firm's at
+#   01/01/2026 grouped by heading; the services in progress are among the other assets, the partners'
+#   current accounts among the loans. External charges, personnel (the two managers and their contributions
+#   included) and the July investment on its loan follow the scenario's monthly targets.
+# Same shape as fixtures/demo/budgets.yaml.
+budgets:
+  - label: Budget 2026
+    first_month: '2026-01'
+    months: '12'
+    forecast:
+      first_year: '2023'
+      seasons: '4'
+      basis: trend
+      horizon: '4'
+      observations: '218600; 284300; 196200; 224900; 231400; 299800; 205700; 236100; 243900; 316450; 214200; 246800'
+    products:
+      - article: EXPABO
+        price: '220.20'
+        initial: '0'
+        sales: '276 276 276 276 276 276 276 276 276 276 276 276'
+        finals: '0 0 0 0 0 0 0 0 0 0 0 0'
+      - article: SOCABO
+        price: '80.00'
+        initial: '0'
+        sales: '120 120 120 120 120 120 120 120 120 120 120 120'
+        finals: '0 0 0 0 0 0 0 0 0 0 0 0'
+      - article: EXPBIL
+        price: '1200.00'
+        initial: '0'
+        sales: '8 8 15 19 19 8 5 1 6 8 7 15'
+        finals: '0 0 0 0 0 0 0 0 0 0 0 0'
+      - article: JURAGO
+        price: '350.00'
+        initial: '0'
+        sales: '0 0 0 0 54 80 0 0 0 0 0 0'
+        finals: '0 0 0 0 0 0 0 0 0 0 0 0'
+      - article: CACMAN
+        price: '9800.00'
+        initial: '0'
+        sales: '0 0 0 0 0 1 0 0 0 0 0 0'
+        finals: '0 0 0 0 0 0 0 0 0 0 0 0'
+    materials: []
+    cash:
+      vat_rate: '20'
+      collection: '50; 50'
+      payment: '0; 100'
+      opening: { fixedAssets: '181380.00', stocks: '0.00', receivables: '19155.60', otherAssets: '38140.99', cash: '95234.48', equity: '182984.83', loans: '69830.34', payables: '7943.08', liabilities: '73152.82' }
+      lines:
+        receivables: '19155.60'
+        payables: '7943.08'
+        liabilities: '30046.63; 0; 0; 0; 1395.00'
+        external: '29443.60; 15100.50; 17120.50; 15620.50; 13740.50; 12830.50; 12330.50; 11890.50; 13750.50; 17780.50; 12210.50; 13920.50'
+        personnel: '60858.84; 61292.44; 61594.66; 60064.05; 61400.40; 65533.22; 59144.73; 59153.92; 74714.54; 60597.79; 60596.53; 60593.10'
+        depreciation: '2070.00; 2070.00; 2070.00; 2070.00; 2070.00; 2070.00; 2070.00; 2070.00; 2070.00; 2070.00; 2070.00; 2070.00'
+        loan: '0; 0; 0; 0; 0; 0; 35000'
+        repayment: '668.42; 670.59; 672.77; 674.96; 677.15; 679.35; 681.56; 1222.46; 1226.13; 1229.82; 1233.52; 1237.23'
+        interest: '148.95; 146.78; 144.60; 142.41; 140.22; 138.02; 135.81; 226.93; 223.26; 219.57; 215.87; 212.16'
+      investments:
+        - { label: Logiciel de production et serveur, date: '2026-07-01', amount: '39200.00', years: '3' }
+    statements:
+      tax_rate: '25'
+      unit_costs: { EXPABO: '176.00', SOCABO: '69.00', EXPBIL: '960.00', JURAGO: '430.00', CACMAN: '15300.00' }
+    variances:
+      months: '3'
+      actuals:
+        - { article: EXPABO, quantity: '828', revenue: '182325.00' }
+        - { article: SOCABO, quantity: '360', revenue: '28800.00' }
+        - { article: EXPBIL, quantity: '29', revenue: '36200.00' }
+      article: SOCABO
+      production: '360'
+      elements:
+        - { label: Temps des collaborateurs du social, kind: direct, std_quantity: '1.1', std_price: '31.00', actual_quantity: '412', actual_cost: '12978.00', fixed: '0', normal: '0' }
+        - { label: Pôle social (heures productives), kind: centre, std_quantity: '1.1', std_price: '18.00', actual_quantity: '412', actual_cost: '7540.00', fixed: '4320.00', normal: '400' }
+    tracking: { EXPABO: EXPERTISE, SOCABO: SOCIAL, JURAGO: JURIDIQUE, CACMAN: AUDIT }

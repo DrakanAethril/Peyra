@@ -1,0 +1,43 @@
+# Expertise Trois Rivières SARL - M3 « La TVA sur les encaissements » (first year, step 9B.9; the case's missions.md),
+# given on the first template (31/03/2026), which carries March's settlements already entered and, in the brouillard,
+# the last entries of March: `setup` validates them in every dossier, so that the mission's work is the return and its
+# liquidation. Format: App\Service\Dossier\Demo\DemoYearMissionFile (as fixtures/demo/year_missions.yaml).
+
+missions:
+  - title: "La TVA sur les encaissements"
+    template: first
+    class_level: first
+    statement: |-
+      Nous sommes le 31/03/2026. Vous préparez la déclaration de TVA de mars du cabinet Expertise Trois Rivières, au réel normal mensuel. Le cabinet n’a pas opté pour les débits : la TVA de ses honoraires est exigible à l’encaissement (445800 en attente, 445710 une fois payée), et toutes ses factures sont à 20 %. La TVA sur les achats est déductible à la date de la facture (option des fournisseurs). La TVA de janvier et de février est liquidée et payée ; leurs déclarations ont été déposées avant l’arrivée du dossier dans Peyra : l’écran les laisse « À préparer », il n’y a rien à y faire.
+
+      Les règlements de mars sont enregistrés et le brouillard est validé. Parmi les encaissements : la remise des prélèvements SEPA du 10/03, des virements de clients, et la provision de 600,00 € reçue le 18/03 de Restaurant Le Quai Gourmand sur son bilan 2025. Certaines factures comprennent des débours, avancés pour le compte du client et remboursés sans TVA.
+
+      Contrôlez la TVA des règlements de mars, établissez la CA3 de mars, puis expliquez à la gérance pourquoi sa base diffère du chiffre d’affaires comptable du mois. Passez enfin l’écriture de liquidation (pièce TVA-2026-03).
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [accounting, bank, tax]
+    activities: [A3.2, A1.3]
+    tasks:
+      - { key: reglements, title: "Contrôler la TVA des règlements de mars", instruction: "Journaux de banque et relevé n° 3 du Crédit Mutuel : chaque règlement d’honoraires vire la TVA de la part encaissée de 445800 en 445710, les débours restant hors TVA.", check: declared }
+      - { key: ca3, title: "Établir la CA3 de mars", instruction: "Fiscalité › TVA › Préparation : la CA3 sur les encaissements, cadrée avec 445710 et 445660 ; relevez la date limite du télérèglement.", check: declared }
+      - { key: ecart, title: "Expliquer l’écart avec le chiffre d’affaires", instruction: "Rapprochez la base de la CA3 des produits de mars (comptes 706) : préparez le tableau de passage, avec les factures non encaissées et les règlements de factures antérieures.", check: declared }
+      - { key: liquidation, title: "Liquider la TVA", instruction: "Passez l’écriture de liquidation (pièce TVA-2026-03), puis validez le brouillard.", check: drafts }
+    setup: [validate]
+    answer: [vat, validate]
+    plays:
+      # Handed in with the mistake the case expects: the CA3 read on March's invoices (88 775,00 of fees) instead of the
+      # receipts, 17 755,00 of VAT collected, its liquidation typed by hand.
+      - rank: 0
+        gestures:
+          - liquidation:
+              lines:
+                - { account: '445710', debit: '17755.00' }
+                - { account: '658000', debit: '0.10' }
+                - { account: '445660', credit: '2946.10' }
+                - { account: '445510', credit: '14809.00' }
+          - validate
+        declare: [reglements, ca3, ecart]
+        submit: true
+      # Under way: the receipts checked, no return yet.
+      - { rank: 1, gestures: [], declare: [reglements], submit: false }

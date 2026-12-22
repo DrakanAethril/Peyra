@@ -19,7 +19,10 @@ use Brick\Math\BigDecimal;
  * SickPayMonth reads them (3222's workers: « à partir du 4e jour habituellement travaillé », found by the independent
  * check of step 9A.16; the holidays left out at review 9A.R1, with the month's real hours of 2026-12-08). A regime consumes its periods in order on each day it pays, whether retained or not; the counters
  * are the days already indemnified over the twelve months before the arrest, the agreement's within its cap of
- * days over twelve months. Pure: no database, no clock.
+ * days over twelve months. A clause over the calendar year whose waiting days count in its period (787, art. 7.3, step
+ * 9B.4) reads two limits apart: thirty calendar days of each arrest, elapsed from its first day whether paid or not, and
+ * thirty days paid a calendar year - the counter, which starts again on 1 January, during an arrest too. A guarantee
+ * of the net is a rate of 100 % here: the whole net, against 90 % of the gross then two thirds for the law. Pure: no database, no clock.
  */
 final class AgreementSickPay
 {
@@ -51,11 +54,13 @@ final class AgreementSickPay
             $legalSchedule,
             $counters->legal,
             null,
+            false,
+            false,
             $firstDay,
             $lastDay,
         );
 
-        $terms = null === $clause || null === $category ? null : ($clause->byCategory[$category] ?? null);
+        $terms = $clause?->termsOf($category);
         $periods = $clause?->periodsFor($category, $months) ?? [];
         $agreementSchedule = array_map(static fn (array $period): array => [$period['days'], $period['rate']], $periods);
         $agreementPeriods = array_map(static fn (array $period): int => $period['days'], $periods);
@@ -66,6 +71,8 @@ final class AgreementSickPay
             $agreementSchedule,
             $counters->agreement,
             $terms['capDays12Months'] ?? null,
+            $terms['carenceIncluded'] ?? false,
+            $clause?->isCalendarYear() ?? false,
             $firstDay,
             $lastDay,
         );
@@ -98,18 +105,20 @@ final class AgreementSickPay
     /**
      * One regime over the arrest: nothing on its waiting days (only the working days count when they are days
      * worked: WorkingDays), then each day the first period with days left (its length less its counter), within the cap of days
-     * over twelve months.
+     * over twelve months. `$perArrest`: the periods are the arrest's own - every one of its days uses them up, the waiting
+     * days first, and no counter shortens them -, the counters bear on the cap alone; `$calendarYear`: the cap is whole
+     * again on 1 January.
      *
      * @param list<array{0: int, 1: BigDecimal}> $periods  days and rate of each period; empty: the regime pays nothing
      * @param list<int>                          $counters days already indemnified in each period
      *
      * @return list<array{0: \DateTimeImmutable, 1: ?SickPayRight}>
      */
-    private static function schedule(SickPayOrigin $origin, int $waitingDays, bool $waitingWorkedDays, array $periods, array $counters, ?int $cap, \DateTimeImmutable $firstDay, \DateTimeImmutable $lastDay): array
+    private static function schedule(SickPayOrigin $origin, int $waitingDays, bool $waitingWorkedDays, array $periods, array $counters, ?int $cap, bool $perArrest, bool $calendarYear, \DateTimeImmutable $firstDay, \DateTimeImmutable $lastDay): array
     {
         $left = [];
         foreach ($periods as $index => [$days]) {
-            $left[$index] = max(0, $days - ($counters[$index] ?? 0));
+            $left[$index] = $perArrest ? $days : max(0, $days - ($counters[$index] ?? 0));
         }
         $capLeft = null === $cap ? null : max(0, $cap - array_sum($counters));
 
@@ -117,14 +126,18 @@ final class AgreementSickPay
         $waited = 0;
         for ($day = $firstDay; $day <= $lastDay; $day = $day->modify('+1 day')) {
             $right = null;
-            if ($waited >= $waitingDays && (null === $capLeft || $capLeft > 0)) {
+            if ($calendarYear && '01-01' === $day->format('m-d')) {
+                $capLeft = $cap;
+            }
+            $paid = $waited >= $waitingDays && (null === $capLeft || $capLeft > 0);
+            if ($paid || $perArrest) {
                 foreach ($periods as $index => [, $rate]) {
                     if ($left[$index] > 0) {
                         --$left[$index];
-                        if (null !== $capLeft) {
-                            --$capLeft;
+                        if ($paid) {
+                            $capLeft = null === $capLeft ? null : $capLeft - 1;
+                            $right = new SickPayRight($origin, $index + 1, $rate);
                         }
-                        $right = new SickPayRight($origin, $index + 1, $rate);
                         break;
                     }
                 }

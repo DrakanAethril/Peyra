@@ -1,0 +1,68 @@
+# Expertise Trois Rivières SARL - its entry templates (« modèles d'écriture »): the entries that come back every
+# month (the rent, the production software, the bank's fees, the managers' pay) and the firm's three ordinary
+# operations: a fee invoice at 20 % with its VAT waiting for the receipt, a customer's receipt that makes it
+# due, an ordinary purchase. Called with F6 in the entry grid. Checked by TemplateRules, as the fiche;
+# same shape as fixtures/demo/templates.yaml.
+
+templates:
+  - code: LOYER
+    label: "Loyer des bureaux"
+    journal: ACH
+    base: ht
+    rate: '20'
+    lines:
+      - { account: '613200', side: debit, amount: ht, label: "Loyer {mois}" }
+      - { account: '445660', side: debit, amount: tva, label: "Loyer {mois}" }
+      - { account: 401SCIQ, side: credit, amount: ttc, label: "Loyer {mois}" }
+  - code: LOGICIEL
+    label: "Logiciel de production"
+    journal: ACH
+    base: ht
+    rate: '20'
+    lines:
+      - { account: '651100', side: debit, amount: ht, label: "Logiciel de production {mois}" }
+      - { account: '445660', side: debit, amount: tva, label: "Logiciel de production {mois}" }
+      - { account: 401CPLU, side: credit, amount: ttc, label: "Logiciel de production {mois}" }
+  - code: HONOR20
+    label: "Facture d'honoraires à 20 % (TVA sur les encaissements)"
+    journal: VTE
+    base: ht
+    rate: '20'
+    lines:
+      - { account: '411000', side: debit, amount: ttc }
+      - { account: '706100', side: credit, amount: ht }
+      - { account: '445800', side: credit, amount: tva }
+  - code: ENCAISS
+    label: "Encaissement d'honoraires (la TVA devient exigible)"
+    journal: BQ1
+    base: ttc
+    rate: '20'
+    lines:
+      - { account: '411000', side: credit, amount: ttc, label: "Règlement client" }
+      - { account: '445800', side: debit, amount: tva, label: "TVA devenue exigible" }
+      - { account: '445710', side: credit, amount: tva, label: "TVA devenue exigible" }
+  - code: ACHAT20
+    label: "Facture d'achat à 20 %"
+    journal: ACH
+    base: ttc
+    rate: '20'
+    lines:
+      - { account: '606400', side: debit, amount: ht }
+      - { account: '445660', side: debit, amount: tva }
+      - { account: '401000', side: credit, amount: ttc }
+  - code: GERANCE
+    label: "Rémunération des deux gérants"
+    journal: BQ1
+    lines:
+      - { account: '644000', side: debit, amount: fixed, fixed: '8500.00', label: "Hélène Dumontel, {mois}" }
+      - { account: '644000', side: debit, amount: fixed, fixed: '8500.00', label: "Bruno Terrasson, {mois}" }
+  - code: FRAISBQ1
+    label: "Frais du Crédit Mutuel"
+    journal: BQ1
+    lines:
+      - { account: '627800', side: debit, amount: fixed, fixed: '38.00', label: "Frais bancaires {mois}" }
+  - code: REGLFOUR
+    label: "Règlement d'un fournisseur"
+    journal: BQ1
+    lines:
+      - { account: '401000', side: debit, amount: typed, label: "Règlement fournisseur" }

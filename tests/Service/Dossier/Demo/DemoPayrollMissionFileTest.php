@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Dossier\Demo;
 
+use App\Enum\Identity\ClassLevel;
 use App\Service\Dossier\Demo\DemoPayrollMissionFile;
+use App\Service\Payroll\Engine\PayslipForcing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -84,6 +86,27 @@ final class DemoPayrollMissionFileTest extends TestCase
         self::assertSame(['hire', 'exit', 'payroll_month'], array_column($mission['plays'][0]['gestures'], 'kind'), 'Le jeu reprend le corrigé.');
     }
 
+    public function testTheCasesFileIsRead(): void
+    {
+        $shipped = DemoPayrollMissionFile::read(\dirname(__DIR__, 4).'/fixtures/cases/trois-rivieres/payroll_missions.yaml')->missions;
+        self::assertSame(['april', 'retirement'], array_column($shipped, 'key'), 'M1 et M2 (étape 9B.8).');
+        self::assertSame(['2026-04-30', '2026-09-30'], array_map(static fn (array $mission): string => $mission['date']->format('Y-m-d'), $shipped));
+        self::assertSame([ClassLevel::First, ClassLevel::Second], array_column($shipped, 'classLevel'), 'M1 en 1re année, M2 en 2e.');
+        self::assertSame([[], ['payroll_month', 'payroll_month', 'terms', 'terms', 'exit', 'payroll_month', 'payroll_month', 'payroll_month', 'terms']], array_map(static fn (array $mission): array => array_column($mission['setup'], 'kind'), $shipped));
+        self::assertSame(['exit', 'hire', 'payroll_month'], array_column($shipped[1]['answer'], 'kind'));
+        $forced = $shipped[1]['plays'][0]['gestures'][2];
+        self::assertSame('payroll_month', $forced['kind']);
+        $lines = $forced['forced']['T08'];
+        self::assertSame(['1520'], array_map(strval(...), array_keys($lines)));
+        self::assertSame([['2311.23', '1.5', null]], array_values(array_map(static fn (PayslipForcing $line): array => [(string) $line->base, (string) $line->employeeRate, $line->employeeAmount], $lines)), 'L’indemnité légale : 1,5 mois de 2 311,23.');
+        // Neither statement gives what the student is to find.
+        foreach ([['12 heures', '12 h à', '1 688', '1 221'], ['2,5 mois', '5 661', '919,81', '3 mois', '6 590']] as $i => $answers) {
+            foreach ($answers as $answer) {
+                self::assertStringNotContainsString($answer, $shipped[$i]['statement']);
+            }
+        }
+    }
+
     public function testTheCardsGroupsBecomeItsFields(): void
     {
         $gesture = "payroll_month: {month: '2026-10', post: false, elements: {S009: {quantity: {'1221': '21'}, amount: {'1240': '64.80'}, sick_leave: {from: '2026-10-12', to: '2026-10-21'}, unpaid_days: '1'},"
@@ -121,6 +144,8 @@ final class DemoPayrollMissionFileTest extends TestCase
         yield 'valeur qui n’est pas un texte' => ["payroll_month: {month: '2026-04', elements: {S002: {rate: {'1010': 10}}}}", 'propose', 'payroll_month.elements.S002.rate.1010'];
         yield 'champ de carte inconnu' => ["payroll_month: {month: '2026-04', elements: {S002: {bonus: {'1010': '10'}}}}", 'propose', 'payroll_month.elements.S002.bonus'];
         yield 'partie de groupe inconnue' => ["payroll_month: {month: '2026-08', elements: {S002: {paid_leave: {days: '15'}}}}", 'propose', 'payroll_month.elements.S002.paid_leave.days'];
+        yield 'ligne forcée, champ inconnu' => ["payroll_month: {month: '2026-04', elements: {S002: {forced: {'1520': {total: '1.00'}}}}}", 'propose', 'payroll_month.elements.S002.forced.1520.total'];
+        yield 'ligne forcée négative' => ["payroll_month: {month: '2026-04', elements: {S002: {forced: {'1520': {amount: '-1.00'}}}}}", 'propose', 'payroll_month.elements.S002.forced.1520.amount'];
         yield 'écriture passée sous « Laisser saisir »' => [self::MONTH, 'let_enter', 'missions[0].answer[0].payroll_month.post'];
     }
 
@@ -130,6 +155,14 @@ final class DemoPayrollMissionFileTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage($key);
         $this->read($gesture, $behaviour);
+    }
+
+    public function testAnUnknownYearOfClassIsRefused(): void
+    {
+        $file = $this->directory.'/annee.yaml';
+        file_put_contents($file, str_replace("  - title: Paie\n", "  - title: Paie\n    class_level: third\n", self::yaml(self::MONTH, 'propose', 'paie')));
+        $this->expectExceptionMessage('missions[0].class_level');
+        DemoPayrollMissionFile::read($file);
     }
 
     public function testAMissionWithoutItsDateOrWithAnUnknownTaskIsRefused(): void

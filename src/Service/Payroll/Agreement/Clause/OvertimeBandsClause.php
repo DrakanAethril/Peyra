@@ -6,21 +6,65 @@ namespace App\Service\Payroll\Agreement\Clause;
 
 use Brick\Math\BigDecimal;
 
-/** `overtime_bands`, `bands: legal` (3222): the collective weekly hours and the floor of the Code du travail's premiums. */
+/**
+ * `overtime_bands`: the collective weekly hours and the premium of overtime. `bands: legal` (3222) is the Code du
+ * travail's, with a floor when the convention sets one. A list of bands (787, art. 8.2.3.2, step 9B.5b) gives the
+ * convention's own premium to the hours of a week from the 36th on, one band after the other; the Code du travail's
+ * applies beyond the last. `payment: written_agreement` says those hours are a replacement rest unless the employee
+ * agreed in writing to be paid. A band is named « from_36 », after its first hour: the path of the rubrique that pays it.
+ */
 final readonly class OvertimeBandsClause
 {
-    /** @param BigDecimal $minimumRate a fraction: 0.25 for 25 % */
+    public const string LEGAL = 'legal';
+    public const string CONVENTIONAL = 'conventional';
+    /** The first hour of overtime of a week: the 36th (Code du travail, L3121-27 and L3121-28). */
+    public const int FIRST_HOUR = 36;
+
+    /**
+     * @param BigDecimal|null                                           $minimumRate a fraction: 0.25 for 25 %
+     * @param array<string, array{from: int, to: ?int, rate: BigDecimal}> $own        the convention's bands by path, in order; rates as fractions
+     */
     public function __construct(
         public BigDecimal $collectiveWeeklyHours,
         public string $bands,
-        public BigDecimal $minimumRate,
+        public ?BigDecimal $minimumRate,
+        public array $own = [],
+        public bool $paidOnWrittenAgreement = false,
     ) {
     }
 
     public static function read(mixed $value): self
     {
         $fields = ClauseValue::map($value);
+        $own = [];
+        if (\is_array($fields['bands'])) {
+            foreach (ClauseValue::list($fields['bands']) as $node) {
+                $band = ClauseValue::map($node);
+                $from = ClauseValue::integer($band['from_hour']);
+                $own['from_'.$from] = ['from' => $from, 'to' => null === $band['to_hour'] ? null : ClauseValue::integer($band['to_hour']), 'rate' => ClauseValue::rate($band['rate'])];
+            }
+        }
 
-        return new self(ClauseValue::decimal($fields['collective_weekly_hours']), ClauseValue::text($fields['bands']), ClauseValue::rate($fields['minimum_rate']));
+        return new self(
+            ClauseValue::decimal($fields['collective_weekly_hours']),
+            [] === $own ? ClauseValue::text($fields['bands']) : self::CONVENTIONAL,
+            isset($fields['minimum_rate']) ? ClauseValue::rate($fields['minimum_rate']) : null,
+            $own,
+            isset($fields['payment']),
+        );
+    }
+
+    /** The convention's premium of the band a path names, a fraction; null when it has none there. */
+    public function rateOf(?string $path): ?BigDecimal
+    {
+        return $this->own[$path ?? '']['rate'] ?? null;
+    }
+
+    /** The last hour of the week the convention's own bands cover; null when they never end. */
+    public function lastHour(): ?int
+    {
+        $last = array_key_last($this->own);
+
+        return null === $last ? self::FIRST_HOUR - 1 : $this->own[$last]['to'];
     }
 }

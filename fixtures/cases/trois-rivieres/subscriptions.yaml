@@ -1,0 +1,25 @@
+# Expertise Trois Rivières SARL - its subscriptions (« abonnements »), from March on - January's and February's are
+# typed in the purchases journal already: the rent of the offices (the 1st, 4 600,00 excluding tax) and the
+# production software (the 2nd, 1 980,00). Both go to the brouillard, generated up to the dossier's
+# date at install: March's two are its drafts. The software ends in June: another one replaces it in July.
+# Same shape as fixtures/demo/subscriptions.yaml.
+
+subscriptions:
+  - label: "Loyer des bureaux"
+    template: LOYER
+    amount: '4600.00'
+    rate: '20'
+    day: 1
+    first_month: '2026-03'
+    occurrences: 10
+    pattern: 'LOY-{AAAA}-{MM}'
+    target: draft
+  - label: "Logiciel de production"
+    template: LOGICIEL
+    amount: '1980.00'
+    rate: '20'
+    day: 2
+    first_month: '2026-03'
+    occurrences: 4
+    pattern: 'CP-{AAAA}-{MM}'
+    target: draft

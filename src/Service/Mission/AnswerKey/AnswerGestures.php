@@ -10,12 +10,14 @@ use App\Entity\Dossier\Exercise;
 use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
 use App\Entity\Payroll\Employee;
+use App\Enum\Accounting\JournalType;
 use App\Enum\Closing\InventoryWorkKind;
 use App\Enum\Closing\InventoryWorkState;
 use App\Enum\Document\AnomalyNature;
 use App\Enum\Document\AnomalyOutcome;
 use App\Enum\Dossier\BuildGestureKind;
 use App\Repository\Accounting\EntryRepository;
+use App\Repository\Accounting\JournalRepository;
 use App\Repository\Document\DocumentRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Service\Accounting\Closing\Closings;
@@ -33,6 +35,7 @@ use App\Service\Dossier\Build\Format\BuildRecord;
 use App\Service\Dossier\Build\Format\Chunk\BuildGesture;
 use App\Service\Dossier\Demo\DemoCostStudies;
 use App\Service\Dossier\Demo\DemoPayrollMissionFile;
+use App\Service\Dossier\Demo\DemoYearMissionFile;
 use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Employee\EmployeeSheet;
 use App\Service\Payroll\Engine\PayslipAdjustments;
@@ -74,6 +77,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * the queries of the `query` tasks (SqlQueries, on the dossier's pedagogical base).
  *
  * @phpstan-import-type PayrollGesture from DemoPayrollMissionFile
+ * @phpstan-import-type LiquidationGesture from DemoYearMissionFile
  * @phpstan-import-type PayrollMonth from DemoPayrollMissionFile
  * @phpstan-import-type PayrollTerms from DemoPayrollMissionFile
  */
@@ -104,6 +108,7 @@ final readonly class AnswerGestures
         private DemoCostStudies $costStudies,
         private SqlQueries $sqlQueries,
         private SqlDatabaseFile $databases,
+        private JournalRepository $journals,
     ) {
     }
 
@@ -138,7 +143,7 @@ final readonly class AnswerGestures
      * The gestures in their order, inside the dossier's context, each flushed; a refusal of a door is thrown with
      * `$origin` (the file they come from), the gesture and what the screen would have said.
      *
-     * @param list<string|PayrollGesture> $gestures
+     * @param list<string|PayrollGesture|LiquidationGesture> $gestures
      */
     public function play(Dossier $dossier, array $gestures, User $actor, \DateTimeImmutable $now, string $origin): void
     {
@@ -150,6 +155,7 @@ final readonly class AnswerGestures
                     'terms' => $this->terms($dossier, $gesture, $actor, $origin),
                     'exit' => $this->leave($dossier, $gesture['number'], $gesture['draft'], $actor, $origin),
                     'payroll_month' => $this->month($dossier, $gesture, $assistance, $actor, $origin),
+                    'liquidation' => $this->liquidation($dossier, $gesture, $actor, $origin),
                 };
             } else {
                 match ($gesture) {
@@ -370,6 +376,21 @@ final readonly class AnswerGestures
         }
     }
 
+    /**
+     * The liquidation of the dossier's month typed by hand, through the door the proposed one is written by.
+     *
+     * @param LiquidationGesture $gesture
+     */
+    private function liquidation(Dossier $dossier, array $gesture, User $actor, string $origin): void
+    {
+        $period = $this->vatReturns->period($dossier, $dossier->getDossierDate()->modify('first day of this month')) ?? throw new \LogicException('The month is a period of VAT.');
+        $journal = $this->journals->findByType($dossier, JournalType::General)[0] ?? throw new \LogicException('A general journal.');
+        $label = 'Liquidation de la TVA '.mb_strtolower($period->label());
+        $lines = array_map(static fn (array $line): GridLine => new GridLine($line['account'], '', $label, $line['debit'], $line['credit']), $gesture['lines']);
+        $check = $this->vatSettlements->record($dossier, new PieceProposal($journal->getCode(), $period->end->format('Y-m-d'), VatSettlements::document($period), $label, $lines), $actor);
+        $this->fail($origin, 'liquidation', $check->posted ? [] : $check->errors);
+    }
+
     /** Every cycle of the inventory with something to pass, through its assistant (the dotations apart). */
     private function inventory(Dossier $dossier, User $actor, string $origin): void
     {
@@ -506,7 +527,7 @@ final readonly class AnswerGestures
         $plan = $this->book->plan($dossier);
         $employees = $this->book->employeesOf($dossier, $month);
         $paid = array_map(static fn ($employee): string => $employee->getRegistrationNumber(), $employees);
-        $strangers = array_diff(array_keys($gesture['typed'] + $gesture['removed']), $paid);
+        $strangers = array_diff(array_keys($gesture['typed'] + $gesture['removed'] + $gesture['forced']), $paid);
         if ([] !== $strangers) {
             throw $this->refused($origin, $where, ['elements' => 'Ce mois ne paie pas '.implode(', ', $strangers).'.']);
         }
@@ -529,11 +550,12 @@ final readonly class AnswerGestures
             if (\in_array($number, $gesture['propose'], true)) {
                 $elements = $this->proposed($employee, $month, $elements, $plan, $origin, $where.' '.$number);
             }
-            $calculation = $this->book->calculate($employee, $month, $elements, $plan, new PayslipAdjustments($gesture['removed'][$number] ?? []));
+            $adjustments = new PayslipAdjustments($gesture['removed'][$number] ?? [], forced: $gesture['forced'][$number] ?? []);
+            $calculation = $this->book->calculate($employee, $month, $elements, $plan, $adjustments);
             if (null !== $calculation['refusal']) {
                 throw $this->refused($origin, $where.' '.$number, ['calculation' => $calculation['refusal']]);
             }
-            $payslip = $this->book->record($employee, $month, $elements, new PayslipAdjustments($gesture['removed'][$number] ?? []));
+            $payslip = $this->book->record($employee, $month, $elements, $adjustments);
             $this->entityManager->flush();
             $refusal = $this->book->validate($payslip, $actor, $assistance);
             if (null !== $refusal) {
@@ -577,7 +599,7 @@ final readonly class AnswerGestures
             throw $this->refused($origin, $where, ['sickLeave' => 'Le plan de paie n’a pas de rubrique pour une période du maintien.']);
         }
 
-        return $elements->withSickPayHours($filled['codes'], $filled['hours']);
+        return $elements->withProposedHours($filled['codes'], $filled['hours']);
     }
 
     /** @param array<array-key, string> $errors */

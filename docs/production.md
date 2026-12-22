@@ -516,6 +516,27 @@ est journalisé au niveau `error` sans empêcher le démarrage, et le démarrage
 dc exec php bin/console app:release:delete-orphan-missions --dry-run   # « déjà faite », ou chaque mission orpheline et son sort
 ```
 
+### Les cas d'entreprise de la bibliothèque (une seule fois chacun)
+
+Les cas livrés avec le dépôt (`fixtures/cases/` : Expertise Trois Rivières, ses deux modèles) s'installent
+seuls dans la bibliothèque commune au premier démarrage qui les porte, après les migrations et en
+production seulement (`app:release:install-cases`). C'est long (une à deux minutes, une centaine de
+PDF) : l'installation tourne **à côté du site**, qui répond sans l'attendre ; les modèles apparaissent
+dans la bibliothèque chacun une fois complet. Rien de ce qui existe n'est touché : ni Menuiserie
+Vasseur, ni les distributions, ni les missions, ni les modèles des enseignants.
+
+Installé, un cas s'inscrit dans `release_task` : les démarrages suivants ne font rien, et un modèle
+qu'un administrateur supprime ne revient pas. Un modèle qui échoue ou dont le conteneur est arrêté en
+cours de route ne laisse aucun dossier dans la base ; l'installation est essayée trois fois à une minute
+d'intervalle, puis reprend au démarrage suivant (`dc restart php`), sans refaire le modèle déjà complet.
+Un échec est journalisé au niveau `error`. Un conteneur tué net peut laisser quelques Mo de fichiers
+que plus rien ne nomme, sous `dossiers/<numéro>/` du stockage : sans effet.
+
+```console
+dc exec php bin/console app:release:install-cases --dry-run   # « déjà installé », ou les cas qui restent
+dc logs php | grep -A8 'Cas '                                 # ce que l'installation a fait
+```
+
 ### Les millésimes réglementaires
 
 Les taux, plafonds, seuils et barèmes que les calculs lisent à la date du dossier sont versionnés

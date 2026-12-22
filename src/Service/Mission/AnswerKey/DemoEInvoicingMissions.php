@@ -61,6 +61,9 @@ final readonly class DemoEInvoicingMissions
     /** The missions of the file, in the order they are given. */
     public const array KEYS = ['issue', 'receive'];
 
+    /** The part of the source the missions are read from. */
+    private const string PART = 'einvoicing_missions';
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private MissionRepository $missions,
@@ -87,10 +90,21 @@ final readonly class DemoEInvoicingMissions
     ) {
     }
 
+    /** The same door on another source's `einvoicing_missions` (a case of `fixtures/cases/`, step 9B.9b). */
+    public function from(DossierSource $source): self
+    {
+        return clone($this, ['source' => $source]);
+    }
+
+    public function file(): DemoEInvoicingMissionFile
+    {
+        return DemoEInvoicingMissionFile::fromArray($this->source->part(self::PART), $this->source->origin(self::PART));
+    }
+
     /** The mission of that file key given to the distribution, its students' plays made when `$played`; one already given is left. */
     public function give(Distribution $distribution, string $key, bool $played, \DateTimeImmutable $now): ?Mission
     {
-        $file = DemoEInvoicingMissionFile::fromArray($this->source->part('einvoicing_missions'), $this->source->origin('einvoicing_missions'));
+        $file = $this->file();
         $row = null;
         foreach ($file->missions as $one) {
             $row = $one['key'] === $key ? $one : $row;
@@ -141,7 +155,7 @@ final readonly class DemoEInvoicingMissions
     public function isGiven(Distribution $distribution, string $key): bool
     {
         $title = null;
-        foreach (DemoEInvoicingMissionFile::fromArray($this->source->part('einvoicing_missions'), $this->source->origin('einvoicing_missions'))->missions as $row) {
+        foreach ($this->file()->missions as $row) {
             $title = $row['key'] === $key ? $row['title'] : $title;
         }
         foreach ($this->assignmentRepository->findBy(['distribution' => $distribution]) as $assignment) {

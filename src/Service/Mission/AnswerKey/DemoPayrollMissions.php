@@ -66,6 +66,12 @@ final readonly class DemoPayrollMissions
     ) {
     }
 
+    /** The same door on another source's `payroll_missions` (a case of `fixtures/cases/`, step 9B.8). */
+    public function from(DossierSource $source): self
+    {
+        return clone($this, ['source' => $source]);
+    }
+
     /** The demonstration's file, its source's `payroll_missions`. */
     public function file(): DemoPayrollMissionFile
     {

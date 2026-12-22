@@ -350,7 +350,7 @@ final class DossierFormatCatalog
           `flat`, `overtime_pay`, `overtime_hours`, `provident_employer`, `benefits_in_kind`, `net_taxable`,
           `entry_exit_days`, `sick_pay`, `fixed_term_end`, `leave_compensation`, `dismissal`, `conventional_break`,
           `severance_csg`, `conventional_exempt`, `notice_pay`, `mandatory_retirement`, `severance_subject`,
-          `retirement_departure`, `fixed_term_damages`, `agreement_seniority` ou `holiday_bonus`.
+          `retirement_departure`, `fixed_term_damages`, `agreement_seniority`, `holiday_bonus` ou `fixed_term_gross`.
         - `payroll.items[].ceiling` (choix, facultatif) : `none`, `tranche_1`, `tranche_2`, `tranches_1_2`, `four_ceilings`.
         - `payroll.items[].employee` (objet, facultatif) : la part salariale.
         - `payroll.items[].employee.source` (choix) : la source du taux : `none`, `regulatory`, `fixed`, `amount`,
@@ -511,7 +511,8 @@ final class DossierFormatCatalog
         Une carte d’éléments, `carte` :
         - `carte` (objet) : les éléments d’un bulletin.
         - `carte.quantity` (table, facultatif) : les quantités par rubrique du plan de paie (`{"1100": "4"}` : quatre
-          heures supplémentaires à 25 % ; `{"3000": "2"}` : deux indemnités de repas).
+          heures supplémentaires à 25 %, `1101` les heures à 10 % de la convention 787 ; `{"3000": "2"}` : deux
+          indemnités de repas).
         - `carte.amount` (table, facultatif) : les montants par rubrique, signés.
         - `carte.rate` (table, facultatif) : les taux par rubrique.
         - `carte.paid_leave` (objet, facultatif) : les congés payés pris.

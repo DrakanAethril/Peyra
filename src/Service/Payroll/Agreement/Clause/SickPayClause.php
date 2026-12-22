@@ -7,14 +7,15 @@ namespace App\Service\Payroll\Agreement\Clause;
 use Brick\Math\BigDecimal;
 
 /**
- * `sick_pay` (3222): base `gross` over twelve rolling months; per category, a waiting period - calendar days, or
+ * `sick_pay`: base `gross` over twelve rolling months (3222) or `net_guarantee` over the calendar year (787, art. 7.3:
+ * PayslipNetGuarantee, step 9B.4); per category, or for all of them alike, a waiting period - calendar days, or
  * the days usually worked when the clause says so (`carence_counted_in: worked_days`: 3222's art. 35, « à partir du
- * 4e jour habituellement travaillé », step 9A.16) -, an optional cap of days over twelve months, and bands of
+ * 4e jour habituellement travaillé », step 9A.16) -, an optional cap of days over the same window, and bands of
  * seniority each giving its periods.
  *
  * @phpstan-type SickPayPeriod array{days: int, rate: BigDecimal}
  * @phpstan-type SickPayBand array{fromYears: int, toYears: int|null, periods: list<SickPayPeriod>}
- * @phpstan-type SickPayCategory array{carenceDays: int, carenceWorkedDays: bool, capDays12Months: int|null, bands: list<SickPayBand>}
+ * @phpstan-type SickPayCategory array{carenceDays: int, carenceWorkedDays: bool, carenceIncluded: bool, capDays12Months: int|null, bands: list<SickPayBand>}
  */
 final readonly class SickPayClause
 {
@@ -27,17 +28,49 @@ final readonly class SickPayClause
     /** How the waiting days are counted: calendar days (the default when the clause says nothing), or days usually worked. */
     public const array CARENCE_COUNTS = ['calendar_days', 'worked_days'];
 
+    public const string GROSS = 'gross';
+    /** The complement that gives the employee the net they would have received. */
+    public const string NET_GUARANTEE = 'net_guarantee';
+    /** The window that starts on 1 January, in place of rolling months. */
+    public const string CALENDAR_YEAR = 'calendar_year';
+    /** The key of `by_category` whose terms hold for every category. */
+    public const string ALL_CATEGORIES = 'all';
+
     /**
      * @param list<string>                   $deduct     « ijss », « provident »
-     * @param array<string, SickPayCategory> $byCategory by category code; a rate is a fraction (1 for 100 %)
+     * @param int|null                       $rollingMonths null: the calendar year
+     * @param array<string, SickPayCategory> $byCategory by category code, or « all » alone; `carenceIncluded`: a period's days count the waiting days; a rate is a fraction (1 for 100 %)
      */
     public function __construct(
         public int $seniorityMonths,
         public string $base,
         public array $deduct,
-        public int $rollingMonths,
+        public ?int $rollingMonths,
         public array $byCategory,
+        public ?int $providentTakesOverOnDay = null,
     ) {
+    }
+
+    public function guaranteesNet(): bool
+    {
+        return self::NET_GUARANTEE === $this->base;
+    }
+
+    public function isCalendarYear(): bool
+    {
+        return null === $this->rollingMonths;
+    }
+
+    /** The first day whose indemnified days count for an arrest: the rolling months before it, or its 1 January. */
+    public function countedSince(\DateTimeImmutable $firstDay): \DateTimeImmutable
+    {
+        return null === $this->rollingMonths ? $firstDay->modify('first day of January this year') : $firstDay->modify(\sprintf('-%d months', $this->rollingMonths));
+    }
+
+    /** @return SickPayCategory|null the terms of a category, null without one or when the clause leaves it out */
+    public function termsOf(?string $category): ?array
+    {
+        return null === $category ? null : ($this->byCategory[$category] ?? $this->byCategory[self::ALL_CATEGORIES] ?? null);
     }
 
     /** The period a rubrique's path names (1 the first, 2 the second), null for any other path. */
@@ -54,7 +87,7 @@ final readonly class SickPayClause
      */
     public function periodsFor(?string $category, int $seniorityMonths): array
     {
-        $terms = null === $category ? null : ($this->byCategory[$category] ?? null);
+        $terms = $this->termsOf($category);
         if (null === $terms || $seniorityMonths < $this->seniorityMonths) {
             return [];
         }
@@ -77,6 +110,7 @@ final readonly class SickPayClause
             $byCategory[$category] = [
                 'carenceDays' => ClauseValue::integer($terms['carence_days']),
                 'carenceWorkedDays' => 'worked_days' === ($terms['carence_counted_in'] ?? 'calendar_days'),
+                'carenceIncluded' => isset($terms['carence_included']) && ClauseValue::boolean($terms['carence_included']),
                 'capDays12Months' => isset($terms['cap_days_12_months']) ? ClauseValue::integer($terms['cap_days_12_months']) : null,
                 'bands' => array_map(static function (mixed $band): array {
                     $band = ClauseValue::map($band);
@@ -98,8 +132,9 @@ final readonly class SickPayClause
             ClauseValue::integer($fields['seniority_months']),
             ClauseValue::text($fields['base']),
             ClauseValue::texts($fields['deduct']),
-            ClauseValue::integer($fields['rolling_months']),
+            self::CALENDAR_YEAR === $fields['rolling_months'] ? null : ClauseValue::integer($fields['rolling_months']),
             $byCategory,
+            isset($fields['provident_takes_over_on_day']) ? ClauseValue::integer($fields['provident_takes_over_on_day']) : null,
         );
     }
 }

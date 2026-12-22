@@ -336,6 +336,32 @@ final readonly class Payments
     }
 
     /**
+     * A receipt the books already carry, made the payment that settles an invoice whole, linked to the entry it
+     * has - nothing is posted again (a template's history, step 9B.7b). Null, and nothing written, when the entry
+     * does not credit the customer of the invoice's very total. The caller flushes.
+     */
+    public function adopt(Entry $receipt, PaymentMethod $method, ThirdParty $customer, Entry $invoice): ?Payment
+    {
+        $credited = Money::zero();
+        foreach (self::partyLines($customer, $receipt) as $line) {
+            $credited = $credited->plus($line->getCredit());
+        }
+        $total = Money::zero();
+        foreach (self::partyLines($customer, $invoice) as $line) {
+            $total = $total->plus($line->getDebit());
+        }
+        if (!$total->isPositive() || 0 !== $credited->compareTo($total)) {
+            return null;
+        }
+        $payment = new Payment($receipt->getDossier(), PaymentDirection::Receipt, $method, $customer, $receipt->getJournal(), $receipt->getEntryDate(), $receipt->getDocument(), $credited, null);
+        $payment->linkEntry($receipt);
+        $this->entityManager->persist($payment);
+        $this->entityManager->persist(new PaymentAllocation($payment, $invoice, $credited, self::pendingVat($invoice, PaymentDirection::Receipt)));
+
+        return $payment;
+    }
+
+    /**
      * A payment taken back: refused once its entry is validated (it would be reversed, not deleted),
      * once its cheque is remitted or its bill handed to the bank; its entry still in the brouillard
      * goes with it.
@@ -404,7 +430,7 @@ final readonly class Payments
                 return \sprintf('Validez d’abord l’écriture de la facture %s.', $allocation->getInvoice()->getDocument());
             }
         }
-        foreach ($this->partyLines($payment, $entry) as $line) {
+        foreach (self::partyLines($payment->getThirdParty(), $entry) as $line) {
             if (!$line->isLettered()) {
                 return null;
             }
@@ -665,14 +691,14 @@ final readonly class Payments
     {
         $entry = $payment->getEntry() ?? throw new \LogicException('A payment lettered has its entry.');
         $ids = [];
-        foreach ($this->partyLines($payment, $entry) as $line) {
+        foreach (self::partyLines($payment->getThirdParty(), $entry) as $line) {
             if (!$line->isLettered()) {
                 $ids[] = (int) $line->getId();
             }
         }
         // An invoice another payment already lettered in part: its group is completed.
         foreach ($payment->getAllocations() as $allocation) {
-            foreach ($this->partyLines($payment, $allocation->getInvoice()) as $line) {
+            foreach (self::partyLines($payment->getThirdParty(), $allocation->getInvoice()) as $line) {
                 if (!$line->isLettered() || $line->isPartiallyLettered()) {
                     $ids[] = (int) $line->getId();
                 }
@@ -682,10 +708,9 @@ final readonly class Payments
         return $ids;
     }
 
-    /** @return list<EntryLine> the entry's lines on the payment's third party's own account */
-    private function partyLines(Payment $payment, Entry $entry): array
+    /** @return list<EntryLine> the entry's lines on the third party's own account */
+    private static function partyLines(ThirdParty $party, Entry $entry): array
     {
-        $party = $payment->getThirdParty();
         $account = $party->getAccount();
 
         return array_values(array_filter($entry->getLines(), static fn (EntryLine $line): bool => $line->getAccount() === $account && $line->getThirdParty() === $party));

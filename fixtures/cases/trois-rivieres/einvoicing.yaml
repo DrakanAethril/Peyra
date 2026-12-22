@@ -1,0 +1,110 @@
+# Expertise Trois Rivières SARL - September to December 2026 on the simulated platform (step 9B.7b), for the second
+# template of the case, « Expertise Trois Rivières, exercice 2026 » (DemoEInvoicing, installed last of the year). Same
+# shape as fixtures/demo/einvoicing.yaml, with what a firm of services on VAT on receipts adds. The template of
+# 31/03/2026 is not touched, and no amount of the books changes.
+#
+# - `settings`: the firm enters the reform by anticipation on 01/09/2026, like Vasseur.
+# - The invoices of the entries from that day are adopted (VAT on 445800: due on receipt), except those of the
+#   `summaries`: C0900 is not a customer but the sum of 254 small files whose invoices leave the production software.
+# - `non_taxable`: the Roanne Basket Club and the Aide à Domicile are associations outside VAT (receipts from trade
+#   under the threshold): they receive no electronic invoice and what they are billed goes to the e-reporting,
+#   transactions and payments (DGFiP FAQ of 01/09/2026, Q 1.2). Peyra only knows the private customer for that: their
+#   fiche becomes one, without SIREN, in this template alone.
+# - The others are deposited the day they are dated up to `deposit_until`: FV-2026-0342 and FV-2026-0343 wait for the
+#   mission. The Hôtel du Parc disputes its December invoice, Industrie Mécanique refuses the advance on its 2026
+#   balance sheet (its internal credit note is not made here). Neither is paid at 31/12.
+# - `receipts`: the bank's entries that settle these invoices, made payments linked to the entry they have; each is
+#   declared 212 « Encaissée » on its day up to `collect_until` - those of 21 to 28/12 wait for the mission.
+# - The e-reporting of September to November is transmitted on its deadline, one period late (`late`, transactions
+#   alone); December's two decades and its payments wait.
+# - `pieces`: three invoices of November already in the books, received in Factur-X; `open_pieces`: one addressed to
+#   another company, to refuse (motive DEST_ERR), posted to no entry.
+
+settings:
+  issuing_from: '2026-09-01'
+  ereporting_from: '2026-09-01'
+  platform_name: "Plateforme agréée simulée"
+  platform_number: '0238'
+
+articles:
+  '706100': { article: EXPABO, designation: "Mission d'expertise comptable" }
+  '706200': { article: SOCABO, designation: "Mission sociale : bulletins, déclarations et conseil" }
+  '706300': { article: JURMOD, designation: "Assistance juridique" }
+  '706500': { article: CONGES, designation: "Conseil de gestion, situations et prévisionnels" }
+
+summaries: [C0900]
+non_taxable: [C0123, C0124]
+
+deposit_until: '2026-12-10'
+ereporting_until: '2026-11-30'
+collect_until: '2026-12-20'
+
+answers:
+  - { status: 204, after: 1, until: '2026-12-08' }
+  - { status: 205, after: 4, until: '2026-11-20' }
+
+exceptions:
+  FV-2026-0336:
+    - { status: 204, after: 1 }
+    - { status: 207, after: 3, comment: "Mission sociale contestée : deux saisonniers partis en octobre sont encore comptés en décembre." }
+  FV-2026-0341:
+    - { status: 204, after: 1 }
+    - { status: 210, after: 2, reason: MONTANT_ERR, comment: "L'acompte dépasse les 30 % du forfait prévus par la lettre de mission." }
+
+late:
+  '2026-10-01': 6
+
+receipts:
+  REM-SEPA-2609: [FV-2026-0238, FV-2026-0239, FV-2026-0240, FV-2026-0241, FV-2026-0242, FV-2026-0243, FV-2026-0244, FV-2026-0245, FV-2026-0246, FV-2026-0247, FV-2026-0248, FV-2026-0249, FV-2026-0250, FV-2026-0251, FV-2026-0252, FV-2026-0253, FV-2026-0260]
+  REM-SEPA-2610: [FV-2026-0265, FV-2026-0266, FV-2026-0267, FV-2026-0268, FV-2026-0269, FV-2026-0270, FV-2026-0271, FV-2026-0272, FV-2026-0273, FV-2026-0274, FV-2026-0275, FV-2026-0276, FV-2026-0277, FV-2026-0278, FV-2026-0279, FV-2026-0280, FV-2026-0287]
+  VIR-MACO-0263: [FV-2026-0263]
+  VIR-TISS-0255: [FV-2026-0255]
+  VIR-ADOM-0259: [FV-2026-0259]
+  VIR-KINE-0264: [FV-2026-0264]
+  VIR-NEGO-0256: [FV-2026-0256]
+  VIR-INDU-0254: [FV-2026-0254]
+  VIR-INDU-0261: [FV-2026-0261]
+  VIR-HOTE-0257: [FV-2026-0257]
+  VIR-EPIC-0258: [FV-2026-0258]
+  REM-SEPA-2611: [FV-2026-0291, FV-2026-0292, FV-2026-0293, FV-2026-0294, FV-2026-0295, FV-2026-0296, FV-2026-0297, FV-2026-0298, FV-2026-0299, FV-2026-0300, FV-2026-0301, FV-2026-0302, FV-2026-0303, FV-2026-0304, FV-2026-0305, FV-2026-0306, FV-2026-0313]
+  VIR-TRAN-0289: [FV-2026-0289]
+  VIR-HOTE-0284: [FV-2026-0284]
+  VIR-HOLD-0290: [FV-2026-0290]
+  VIR-INDU-0281: [FV-2026-0281]
+  VIR-EPIC-0285: [FV-2026-0285]
+  VIR-TISS-0282: [FV-2026-0282]
+  VIR-ADOM-0286: [FV-2026-0286]
+  VIR-NEGO-0283: [FV-2026-0283]
+  REM-SEPA-2612: [FV-2026-0317, FV-2026-0318, FV-2026-0319, FV-2026-0320, FV-2026-0321, FV-2026-0322, FV-2026-0323, FV-2026-0324, FV-2026-0325, FV-2026-0326, FV-2026-0327, FV-2026-0328, FV-2026-0329, FV-2026-0330, FV-2026-0331, FV-2026-0332, FV-2026-0339]
+  VIR-PHAR-0315: [FV-2026-0315]
+  VIR-NEGO-0309: [FV-2026-0309]
+  VIR-BASK-0344: [FV-2026-0344]
+  VIR-ADOM-0345: [FV-2026-0345]
+  VIR-INDU-0307: [FV-2026-0307]
+  VIR-HOTE-0310: [FV-2026-0310]
+  VIR-TISS-0308: [FV-2026-0308]
+  VIR-EPIC-0311: [FV-2026-0311]
+  VIR-TISS-0316: [FV-2026-0316]
+  VIR-ADOM-0312: [FV-2026-0312]
+
+pieces:
+  - { supplier: F0002, number: CP-2611-0019, date: '2026-11-02', due: '2026-12-31', format: facturx, lines: [{ designation: "Logiciel de production comptable en ligne, novembre 2026", unit: mois, quantity: '1', price: '1980.00', rate: '20' }] }
+  - supplier: F0004
+    number: RIS-2026-0274
+    date: '2026-11-05'
+    due: '2026-12-31'
+    format: facturx
+    lines:
+      - { designation: "Maintenance informatique et infogérance, novembre 2026", unit: mois, quantity: '1', price: '420.00', rate: '20' }
+      - { designation: "Hébergement et sauvegarde externalisée, novembre 2026", unit: mois, quantity: '1', price: '650.00', rate: '20' }
+  - { supplier: F0007, number: BPR-26-0903, date: '2026-11-12', due: '2026-12-31', format: facturx, lines: [{ designation: "Fournitures de bureau", unit: lot, quantity: '1', price: '190.00', rate: '20' }] }
+
+open_pieces:
+  - supplier: F0007
+    number: BPR-26-1044
+    date: '2026-12-17'
+    due: '2027-01-31'
+    format: facturx
+    faults: [other_company]
+    lines:
+      - { designation: "Papier A4 80 g, cartons de cinq ramettes", unit: carton, quantity: '20', price: '24.50', rate: '20' }

@@ -1,0 +1,15 @@
+agreement: '3222'
+
+establishment:
+  headcount: '2'
+  work_accident_rate: '2.1'
+  mobility_rate: null
+  monthly_hours: '151.67'
+
+bank: BMF
+
+bodies:
+  - {kind: urssaf, name: Urssaf Loire (simulée), reference: FICTIF-URSSAF-0201}
+  - {kind: retirement, name: Caisse de retraite du Val (fictive), reference: FICTIF-RC-0201, account: '437100'}
+
+items: []

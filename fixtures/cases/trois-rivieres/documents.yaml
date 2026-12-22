@@ -1,0 +1,27 @@
+# Expertise Trois Rivières SARL - the pièces of January: its fourteen purchase invoices, each printed by the
+# teacher's generator of pièces (InvoiceGenerator) in its supplier's look, arriving on its own date and
+# already posted - its entry is the one entries.yaml writes under the same number. February and March's
+# pièces are not printed: their entries stand alone, as in a dossier taken over.
+# Same shape as fixtures/demo/documents.yaml.
+
+pieces:
+  - { supplier: F0001, number: LOY-2026-01, date: '2026-01-01', due: '2026-01-05', lines: [{ designation: "Loyer des bureaux du 14 quai Fictif, janvier 2026, terme à échoir (option pour la TVA)", quantity: '1', price: '4600.00', rate: '20' }] }
+  - { supplier: F0002, number: CP-2601-0019, date: '2026-01-02', due: '2026-02-10', lines: [{ designation: "Logiciel de production comptable en ligne, janvier 2026", quantity: '1', price: '1980.00', rate: '20' }] }
+  - { supplier: F0003, number: PE-26-01-0081, date: '2026-01-02', due: '2026-02-10', lines: [{ designation: "Logiciel de paie en ligne, janvier 2026", quantity: '1', price: '640.00', rate: '20' }] }
+  - { supplier: F0009, number: MAP-2026-118, date: '2026-01-03', due: '2026-01-15', lines: [{ designation: "Responsabilité civile professionnelle et multirisque, prime 2026 (exonérée de TVA)", quantity: '1', price: '9240.00', rate: '0' }] }
+  - { supplier: F0004, number: RIS-2026-0007, date: '2026-01-05', due: '2026-02-28', lines: [{ designation: "Maintenance informatique et infogérance, janvier 2026", quantity: '1', price: '420.00', rate: '20' }] }
+  - { supplier: F0005, number: LTP-2601-12044, date: '2026-01-05', due: '2026-02-08', lines: [{ designation: "Téléphonie et internet, janvier 2026", quantity: '1', price: '210.00', rate: '20' }] }
+  - { supplier: F0010, number: ORD-2026-0381, date: '2026-01-06', due: '2026-02-05', lines: [{ designation: "Cotisation 2026 d'un associé inscrit au tableau (hors champ de la TVA)", quantity: '2', price: '1930.00', rate: '0' }] }
+  - { supplier: F0006, number: ENR-2601-55120, date: '2026-01-08', due: '2026-01-20', lines: [{ designation: "Électricité de décembre 2025", quantity: '1', price: '508.33', rate: '20' }] }
+  - { supplier: F0008, number: RFS-2026-00412, date: '2026-01-12', due: '2026-01-12', lines: [{ designation: "Documentation fiscale et sociale en ligne, abonnement 2026", quantity: '1', price: '1480.00', rate: '20' }] }
+  - { supplier: F0015, number: EXT-2026-004, date: '2026-01-13', due: '2026-02-12', lines: [{ designation: "Saisie de 60 dossiers TPE, heures", quantity: '60', price: '40.00', rate: '20' }] }
+  - { supplier: F0012, number: NFP-2601-031, date: '2026-01-15', due: '2026-02-15', lines: [{ designation: "Entretien des bureaux, janvier 2026", quantity: '1', price: '560.00', rate: '20' }] }
+  - { supplier: F0014, number: GR-2601-0042, date: '2026-01-22', due: '2026-01-22', lines: [{ designation: "Révision du véhicule utilitaire", quantity: '1', price: '286.50', rate: '20' }] }
+  - { supplier: F0016, number: DES-26-0042, date: '2026-01-26', due: '2026-02-25', lines: [{ designation: "Consultation : contrat à durée déterminée de renfort et ses motifs", quantity: '1', price: '750.00', rate: '20' }] }
+  - supplier: F0013
+    number: CLB-2601-0011
+    date: '2026-01-27'
+    due: '2026-02-05'
+    lines:
+      - { designation: "Location du copieur, janvier 2026", quantity: '1', price: '145.00', rate: '20' }
+      - { designation: "Copies de janvier 2026", quantity: '1', price: '58.60', rate: '20' }

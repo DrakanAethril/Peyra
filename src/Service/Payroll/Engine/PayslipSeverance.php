@@ -9,7 +9,9 @@ use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayslipUnit;
+use App\Service\Payroll\Agreement\AgreementSeniority;
 use App\Service\Payroll\Agreement\AgreementSeverance;
+use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
@@ -51,7 +53,8 @@ use Brick\Math\RoundingMode;
  * à la retraite stand on the higher of the legal indemnity and the agreement's (« le montant prévu par la convention
  * collective de branche [...] ou, à défaut, par la loi », CGI 80 duodecies, CSS L136-1-1 III 5°) - the amount paid
  * when none is agreed, the least an agreed one may be, the floor of every exemption above; a voluntary retirement
- * pays the higher of the two. The explanation shows both calculations.
+ * pays the higher of the two, the agreement's on its own salary when the clause names it (787: the last monthly
+ * salary, lastMonthlySalary()). The explanation shows both calculations.
  */
 final readonly class PayslipSeverance
 {
@@ -64,6 +67,8 @@ final readonly class PayslipSeverance
      * @param list<string> $notes
      * @param Money        $floor     the legal or conventional amount: the higher of the two under an agreement
      * @param ?string      $clauseKey the agreement's clause when its amount is the higher
+     * @param ?Money       $salary    a voluntary retirement's: the monthly salary the months multiply (step 9B.10b)
+     * @param ?BigDecimal  $months    the months, null when four decimals do not write them
      */
     private function __construct(
         public PayrollBase $base,
@@ -76,6 +81,8 @@ final readonly class PayslipSeverance
         public array $notes,
         public Money $floor,
         public ?string $clauseKey = null,
+        public ?Money $salary = null,
+        public ?BigDecimal $months = null,
     ) {
     }
 
@@ -169,6 +176,31 @@ final readonly class PayslipSeverance
         return new self($base, $legal, $amount, $taxExempt, $socialExempt, $csgBase, $legalText, $notes, $floor, $clauseKey);
     }
 
+    /**
+     * of(), as the gross rows pay it (review 9B.R1): a voluntary retirement and the damages of a broken fixed-term
+     * contract are wholly subject and taxable, so what is forced on their line - or the line taken off - is what the CSG and the income
+     * tax stand on. The indemnities partly exempt keep their calculated amount, shared between two lines.
+     *
+     * @param list<PayrollItemSpec> $plan
+     * @param list<PayslipRow>      $rows
+     */
+    public static function asPaid(PayslipInput $input, array $plan, array $rows): ?self
+    {
+        $severance = self::of($input);
+        if (null === $severance || !\in_array($severance->base, [PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages], true)) {
+            return $severance;
+        }
+        $codes = [];
+        foreach ($plan as $spec) {
+            if ($severance->base === $spec->base) {
+                $codes[$spec->code] = true;
+            }
+        }
+        $paid = Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, array_values(array_filter($rows, static fn (PayslipRow $row): bool => isset($codes[$row->code])))));
+
+        return $paid->equals($severance->amount) ? $severance : clone($severance, ['amount' => $paid, 'csgBase' => $paid]);
+    }
+
     /** The source an explanation cites: the agreement's clause when its amount is the higher, the law's otherwise. */
     public function sourceIn(PayslipInput $input): PayslipSource
     {
@@ -230,13 +262,17 @@ final readonly class PayslipSeverance
             : \sprintf('Indemnité légale de départ à la retraite : %s × %s mois = %s (ancienneté du %s au lendemain du %s : %d ans ; %s mois de salaire à partir de %d ans).', FrenchFormat::amountInEuros($severance->referenceSalary), FrenchFormat::number($months), FrenchFormat::amountInEuros($legal), FrenchFormat::date($hired), FrenchFormat::date($last), $years, FrenchFormat::number($months), $from);
         $amount = $legal;
         $clauseKey = null;
+        $salary = $severance->referenceSalary;
         $clause = $input->agreement?->retirementIndemnity();
-        $agreement = null === $input->agreement || null === $clause ? null : AgreementSeverance::departure($clause, $input->agreement->idcc, $years, $severance->referenceSalary);
+        [$reference, $base] = true === $clause?->isOnLastSalary() ? self::lastMonthlySalary($input) : [$severance->referenceSalary, ''];
+        $agreement = null === $input->agreement || null === $clause ? null : AgreementSeverance::departure($clause, $input->agreement->idcc, $years, $reference, $base);
         if (null !== $input->agreement && null !== $clause && null !== $agreement) {
             $wins = AgreementSeverance::agreementWins($clause->rule, $legal, $agreement['amount']);
             $text .= ' '.$agreement['text'].' '.AgreementSeverance::choice($wins, $legal, $agreement['amount']);
             if ($wins) {
                 $amount = $agreement['amount'];
+                $salary = $reference;
+                $months = self::written($agreement['months']);
                 $clauseKey = $input->agreement->key(AgreementClauseType::RetirementIndemnity);
             }
         }
@@ -248,7 +284,43 @@ final readonly class PayslipSeverance
             'Impôt sur le revenu : imposable en totalité (départ volontaire hors plan de sauvegarde de l’emploi).',
             'Cotisations sociales : soumise en totalité, elle entre dans le brut.',
             \sprintf('CSG et CRDS, sans abattement : sur l’indemnité entière, %s.', FrenchFormat::amountInEuros($amount)),
-        ], $amount, $clauseKey);
+        ], $amount, $clauseKey, $salary, $months);
+    }
+
+    /** A number of months as a payslip line's rate writes it, null when it takes more than four decimals (a third). */
+    private static function written(BigRational $months): ?BigDecimal
+    {
+        $written = $months->toScale(4, RoundingMode::Down)->strippedOfTrailingZeros();
+
+        return $months->isEqualTo($written) ? $written : null;
+    }
+
+    /**
+     * The last monthly gross salary of the contract (787, art. 6.2.4.1, step 9B.3): the contract's salary and the
+     * seniority bonuses of a whole month, never the compensatory leave. Peyra knows no bonus paid by the year, the half-year
+     * or the quarter, whose monthly share the text adds: the explanation says so.
+     *
+     * @return array{0: Money, 1: string}
+     */
+    private static function lastMonthlySalary(PayslipInput $input): array
+    {
+        $employee = $input->employee;
+        $salary = $employee->baseSalary;
+        $parts = ['salaire de base '.FrenchFormat::amountInEuros($salary)];
+        $company = $input->variables->rate(AgreementSeniority::COMPANY_BONUS);
+        $companyBonus = null === $company ? Money::zero() : Money::euros(PayslipUnit::Percent->times($salary->toDecimal(), $company));
+        if ($companyBonus->isPositive()) {
+            $parts[] = 'prime d’ancienneté de l’entreprise '.FrenchFormat::amountInEuros($companyBonus);
+        }
+        $conventional = AgreementSeniorityBonus::wholeMonth($input, $companyBonus)->due ?? Money::zero();
+        if ($conventional->isPositive()) {
+            $parts[] = 'prime d’ancienneté conventionnelle '.FrenchFormat::amountInEuros($conventional);
+        }
+
+        return [
+            $salary->plus($companyBonus)->plus($conventional),
+            \sprintf('dernier salaire mensuel brut : %s, sans l’indemnité compensatrice de congés payés ; une prime annuelle, semestrielle ou trimestrielle s’y ajouterait pour sa part mensuelle : forcez alors le montant', implode(' + ', $parts)),
+        ];
     }
 
     /**

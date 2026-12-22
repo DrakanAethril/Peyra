@@ -27,6 +27,7 @@ use App\Service\Dossier\Distribution\DistributionChoices;
 use App\Service\Dossier\Distribution\DistributionPlanner;
 use App\Service\Dossier\Distribution\DistributionRunner;
 use App\Service\Dossier\Distribution\Distributions;
+use App\Service\Dossier\Source\DossierCases;
 use App\Service\Mission\AnswerKey\DemoEInvoicingMissions;
 use App\Service\Mission\AnswerKey\DemoExams;
 use App\Service\Mission\AnswerKey\DemoMission;
@@ -34,6 +35,7 @@ use App\Service\Mission\AnswerKey\DemoPayrollMissions;
 use App\Service\Mission\AnswerKey\DemoSageMission;
 use App\Service\Mission\AnswerKey\DemoSecondYearMissions;
 use App\Service\Mission\AnswerKey\DemoYearMissions;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -55,7 +57,10 @@ use Symfony\Component\DependencyInjection\Attribute\When;
  * second-year class's, the two missions of lot 5 instead (DemoSecondYearMissions, review 5.8). A
  * first-year class also receives the template a second time, « Vasseur sur Sage », with the same
  * mission played on Sage (DemoSageMission, step 8.9), and once more per payroll mission of lot 9 (M4-A, M4-B,
- * DemoPayrollMissions, step 9A.15: the months before each are played in every dossier). Last, a second-year class sits the two mock exams
+ * DemoPayrollMissions, step 9A.15: the months before each are played in every dossier). Each case of
+ * `fixtures/cases/` that carries payroll missions is treated alike (step 9B.8): its first template, once per
+ * mission, to the classes of the year the mission names; its year's and second-year missions (step 9B.9) likewise, each
+ * on the template the mission names. Last, a second-year class sits the two mock exams
  * of lot 6 (DemoExams, step 6.5a): an E42 finished, an E5 waiting for its start - their distributions
  * are the exams', never given a mission here.
  */
@@ -93,6 +98,8 @@ final class DevDossiersCommand extends Command
         private readonly ExamSessionRepository $examSessions,
         private readonly DemoEInvoicingMissions $eInvoicingMissions,
         private readonly DemoPayrollMissions $payrollMissions,
+        private readonly DossierCases $cases,
+        private readonly EntityManagerInterface $entityManager,
     ) {
         parent::__construct();
     }
@@ -136,6 +143,7 @@ final class DevDossiersCommand extends Command
         $made += $this->distributeSage($io);
         $made += $this->distributePayroll($io);
         $made += $this->distributeYear($io);
+        $made += $this->distributeCaseMissions($io);
         $made += $this->distributeEInvoicing($io);
         $this->sitExams($io);
         $io->success(0 === $made ? 'Chaque étudiant placé a déjà son dossier.' : \sprintf('%d %s.', $made, $made > 1 ? 'dossiers créés' : 'dossier créé'));
@@ -203,6 +211,7 @@ final class DevDossiersCommand extends Command
      */
     private function distributeYear(SymfonyStyle $io): int
     {
+        $this->entityManager->clear();
         $year = $this->years->findCurrent() ?? throw new \LogicException('The current year exists.');
         $classes = array_values(array_filter($this->classes->findByYear($year), fn (SchoolClass $class): bool => ClassLevel::Second === $class->getLevel() && null !== $this->authorOf($class)));
         if ([] === $classes) {
@@ -235,6 +244,75 @@ final class DevDossiersCommand extends Command
     }
 
     /**
+     * The year's and second-year missions of each case of `fixtures/cases/` (step 9B.9): the template the mission names
+     * distributed once per mission to each class of the year it names - to every student enrolled, once (the launch key
+     * says it was made) -, the mission given to it and its first students' plays made.
+     */
+    private function distributeCaseMissions(SymfonyStyle $io): int
+    {
+        $made = 0;
+        foreach ($this->cases->slugs() as $slug) {
+            $source = $this->cases->find($slug) ?? throw new \LogicException('A case listed is there.');
+            $installer = $this->installer->from($source);
+            foreach (['year_missions' => $this->yearMissions, 'second_year_missions' => $this->secondYear] as $part => $missions) {
+                if (!is_file($source->origin($part))) {
+                    continue;
+                }
+                $missions = $missions->from($source);
+                foreach ($missions->file()->missions as $row) {
+                    if ('year' === $row['template']) {
+                        $installer->installYearTemplate($this->getName() ?? 'app:dev:dossiers', $this->clock->now());
+                    } else {
+                        $installer->installTemplate($this->getName() ?? 'app:dev:dossiers', $this->clock->now());
+                    }
+                    $made += $this->distributeMission($installer, $missions, $slug, $part, $row, $io);
+                }
+            }
+        }
+
+        return $made;
+    }
+
+    /** @param array{title: string, template: string, classLevel: ClassLevel, ...} $row */
+    private function distributeMission(DemoInstaller $installer, DemoYearMissions|DemoSecondYearMissions $missions, string $slug, string $part, array $row, SymfonyStyle $io): int
+    {
+        $year = $this->years->findCurrent() ?? throw new \LogicException('The current year exists.');
+        $classIds = array_map(static fn (SchoolClass $class): ?int => $class->getId(), array_filter($this->classes->findByYear($year), static fn (SchoolClass $class): bool => $row['classLevel'] === $class->getLevel()));
+        $made = 0;
+        foreach ($classIds as $classId) {
+            // What the mission before loaded is let go (step 9B.P: every flush looks at all of it, and it only grew): the class and the template are read again.
+            $this->entityManager->clear();
+            $class = $this->classes->find($classId);
+            $template = 'year' === $row['template'] ? $installer->findYearTemplate() : $installer->findTemplate();
+            $author = null === $class ? null : $this->authorOf($class);
+            if (null === $class || null === $template || null === $author) {
+                continue;
+            }
+            // The key is 32 characters at most (Distribution::$launchKey).
+            $launchKey = 'demo-mission-'.substr(hash('xxh64', $slug.'/'.$part.'/'.$row['title']), 0, 12).'-'.$classId;
+            $distribution = $this->distributionRepository->findOneBy(['launchKey' => $launchKey]);
+            if (null === $distribution) {
+                $students = array_map(static fn ($enrolment): int => $enrolment->getStudent()->getId() ?? 0, $this->enrolments->findByClass($class));
+                if ([] === $students) {
+                    continue;
+                }
+                $plan = $this->planner->plan($template, $class, new DistributionChoices($students, DistributionMode::Individual, [], [], ''));
+                $distribution = $this->distributions->launch($plan, $author, $this->clock->now(), $launchKey);
+                $made += $this->distribute($distribution, $io);
+            }
+            // Making the copies may have cleared the entity manager: the distribution is read again.
+            $distribution = $this->distributionRepository->find($distribution->getId()) ?? throw new \LogicException('The distribution was just made.');
+            if (!$missions->isGiven($distribution)) {
+                foreach ($missions->give($distribution, true, $this->clock->now(), $row['title']) as $mission) {
+                    $io->writeln(\sprintf('  Mission « %s » donnée à %s', $mission->getTitle(), $distribution->getSchoolClass()->getName()));
+                }
+            }
+        }
+
+        return $made;
+    }
+
+    /**
      * « Vasseur sur Sage » (step 8.9): the template distributed a second time to each first-year class,
      * to every student enrolled, once (the distribution's launch key says it was made), then « Avril sur
      * Sage » given to it and its deposits played.
@@ -245,7 +323,8 @@ final class DevDossiersCommand extends Command
         $classIds = array_map(static fn (SchoolClass $class): ?int => $class->getId(), array_filter($this->classes->findByYear($year), static fn (SchoolClass $class): bool => ClassLevel::First === $class->getLevel()));
         $made = 0;
         foreach ($classIds as $classId) {
-            // Each mission given clears the entity manager: the class and the template are read again.
+            // What the mission before loaded is let go (step 9B.P: every flush looks at all of it, and it only grew): the class and the template are read again.
+            $this->entityManager->clear();
             $class = $this->classes->find($classId);
             $template = $this->installer->findTemplate();
             $author = null === $class ? null : $this->authorOf($class);
@@ -275,27 +354,49 @@ final class DevDossiersCommand extends Command
     }
 
     /**
-     * The payroll missions M4-A and M4-B (step 9A.15, `fixtures/demo/payroll_missions.yaml`): the template distributed to
-     * each first-year class once per mission - to every student enrolled, once (the launch key says it was made) - then
-     * the mission given to it, the months before it played in each dossier, and its first students' plays made. One
-     * distribution each: both play the payroll of the same months.
+     * The payroll missions (`payroll_missions.yaml`) of the demonstration - M4-A and M4-B, step 9A.15 - and of each case
+     * that carries some (step 9B.8): the source's first template distributed once per mission to each class of the year
+     * the mission names - to every student enrolled, once (the launch key says it was made) - then the mission given to
+     * it, the months before it played in each dossier, and its first students' plays made. One distribution each: two
+     * missions of one source would play the payroll of the same months.
      */
     private function distributePayroll(SymfonyStyle $io): int
     {
+        $made = $this->distributePayrollOf($this->installer, $this->payrollMissions, '', $io);
+        foreach ($this->cases->slugs() as $slug) {
+            $source = $this->cases->find($slug) ?? throw new \LogicException('A case listed is there.');
+            if (!is_file($source->origin('payroll_missions')) || null === $source->part('payroll_missions')) {
+                continue;
+            }
+            $installer = $this->installer->from($source);
+            $installer->installTemplate($this->getName() ?? 'app:dev:dossiers', $this->clock->now());
+            $made += $this->distributePayrollOf($installer, $this->payrollMissions->from($source), $slug, $io);
+        }
+
+        return $made;
+    }
+
+    private function distributePayrollOf(DemoInstaller $installer, DemoPayrollMissions $payrollMissions, string $slug, SymfonyStyle $io): int
+    {
         $year = $this->years->findCurrent() ?? throw new \LogicException('The current year exists.');
-        $classIds = array_map(static fn (SchoolClass $class): ?int => $class->getId(), array_filter($this->classes->findByYear($year), static fn (SchoolClass $class): bool => ClassLevel::First === $class->getLevel()));
-        $keys = array_values(array_filter(array_column($this->payrollMissions->file()->missions, 'key')));
+        $classIds = [];
+        foreach ($this->classes->findByYear($year) as $class) {
+            $classIds[$class->getLevel()->value][] = $class->getId();
+        }
         $made = 0;
-        foreach ($classIds as $classId) {
-            foreach ($keys as $key) {
-                // Each mission given clears the entity manager: the class and the template are read again.
+        foreach ($payrollMissions->file()->missions as $row) {
+            $key = $row['key'];
+            foreach ('' === $key ? [] : $classIds[$row['classLevel']->value] ?? [] as $classId) {
+                // As above: the class and the template are read again.
+                $this->entityManager->clear();
                 $class = $this->classes->find($classId);
-                $template = $this->installer->findTemplate();
+                $template = $installer->findTemplate();
                 $author = null === $class ? null : $this->authorOf($class);
                 if (null === $class || null === $template || null === $author) {
                     continue;
                 }
-                $launchKey = 'demo-payroll-'.$key.'-'.$classId;
+                // The key is 32 characters at most (Distribution::$launchKey): a case's is hashed.
+                $launchKey = 'demo-payroll-'.('' === $slug ? $key : substr(hash('xxh64', $slug.'/'.$key), 0, 12)).'-'.$classId;
                 $distribution = $this->distributionRepository->findOneBy(['launchKey' => $launchKey]);
                 if (null === $distribution) {
                     $students = array_map(static fn ($enrolment): int => $enrolment->getStudent()->getId() ?? 0, $this->enrolments->findByClass($class));
@@ -308,9 +409,9 @@ final class DevDossiersCommand extends Command
                 }
                 // Making the copies may have cleared the entity manager: the distribution is read again.
                 $distribution = $this->distributionRepository->find($distribution->getId()) ?? throw new \LogicException('The distribution was just made.');
-                if (!$this->payrollMissions->isGiven($distribution, $key)) {
-                    foreach ($this->payrollMissions->give($distribution, $this->payrollMissions->file(), true, $this->clock->now(), $key) as $mission) {
-                        $io->writeln(\sprintf('  Mission « %s » donnée à %s', $mission->getTitle(), $class->getName()));
+                if (!$payrollMissions->isGiven($distribution, $key)) {
+                    foreach ($payrollMissions->give($distribution, $payrollMissions->file(), true, $this->clock->now(), $key) as $mission) {
+                        $io->writeln(\sprintf('  Mission « %s » donnée à %s', $mission->getTitle(), $distribution->getSchoolClass()->getName()));
                     }
                 }
             }
@@ -320,25 +421,48 @@ final class DevDossiersCommand extends Command
     }
 
     /**
-     * The two missions of the electronic invoicing (step 6.3k2, `fixtures/demo/einvoicing_missions.yaml`): the year's
-     * template distributed to each second-year class once per mission - to every student enrolled, once (the launch key
-     * says it was made) -, the mission given to it and its first students' plays made.
+     * The two missions of the electronic invoicing (step 6.3k2, `einvoicing_missions.yaml`) of the demonstration and of
+     * each case that carries some (step 9B.9b): the source's year template distributed once per mission to each class of
+     * the year the mission names - to every student enrolled, once (the launch key says it was made) -, the mission given
+     * to it and its first students' plays made.
      */
     private function distributeEInvoicing(SymfonyStyle $io): int
     {
+        $made = $this->distributeEInvoicingOf($this->installer, $this->eInvoicingMissions, '', $io);
+        foreach ($this->cases->slugs() as $slug) {
+            $source = $this->cases->find($slug) ?? throw new \LogicException('A case listed is there.');
+            if (!is_file($source->origin('einvoicing_missions'))) {
+                continue;
+            }
+            $installer = $this->installer->from($source);
+            $installer->installYearTemplate($this->getName() ?? 'app:dev:dossiers', $this->clock->now());
+            $made += $this->distributeEInvoicingOf($installer, $this->eInvoicingMissions->from($source), $slug, $io);
+        }
+
+        return $made;
+    }
+
+    private function distributeEInvoicingOf(DemoInstaller $installer, DemoEInvoicingMissions $missions, string $slug, SymfonyStyle $io): int
+    {
         $year = $this->years->findCurrent() ?? throw new \LogicException('The current year exists.');
-        $classIds = array_map(static fn (SchoolClass $class): ?int => $class->getId(), array_filter($this->classes->findByYear($year), static fn (SchoolClass $class): bool => ClassLevel::Second === $class->getLevel()));
+        $classIds = [];
+        foreach ($this->classes->findByYear($year) as $class) {
+            $classIds[$class->getLevel()->value][] = $class->getId();
+        }
         $made = 0;
-        foreach ($classIds as $classId) {
-            foreach (DemoEInvoicingMissions::KEYS as $key) {
-                // Each mission given clears the entity manager: the class and the template are read again.
+        foreach ($missions->file()->missions as $row) {
+            $key = $row['key'];
+            foreach ($classIds[$row['classLevel']->value] ?? [] as $classId) {
+                // As above: the class and the template are read again.
+                $this->entityManager->clear();
                 $class = $this->classes->find($classId);
-                $template = $this->installer->findYearTemplate();
+                $template = $installer->findYearTemplate();
                 $author = null === $class ? null : $this->authorOf($class);
                 if (null === $class || null === $template || null === $author) {
                     continue;
                 }
-                $launchKey = 'demo-einvoicing-'.$key.'-'.$classId;
+                // The key is 32 characters at most (Distribution::$launchKey): a case's is hashed.
+                $launchKey = ('' === $slug ? 'demo-einvoicing-'.$key : 'demo-einv-'.substr(hash('xxh64', $slug.'/'.$key), 0, 12)).'-'.$classId;
                 $distribution = $this->distributionRepository->findOneBy(['launchKey' => $launchKey]);
                 if (null === $distribution) {
                     $students = array_map(static fn ($enrolment): int => $enrolment->getStudent()->getId() ?? 0, $this->enrolments->findByClass($class));
@@ -351,9 +475,9 @@ final class DevDossiersCommand extends Command
                 }
                 // Making the copies may have cleared the entity manager: the distribution is read again.
                 $distribution = $this->distributionRepository->find($distribution->getId()) ?? throw new \LogicException('The distribution was just made.');
-                $mission = $this->eInvoicingMissions->give($distribution, $key, true, $this->clock->now());
+                $mission = $missions->give($distribution, $key, true, $this->clock->now());
                 if (null !== $mission) {
-                    $io->writeln(\sprintf('  Mission « %s » donnée à %s', $mission->getTitle(), $class->getName()));
+                    $io->writeln(\sprintf('  Mission « %s » donnée à %s', $mission->getTitle(), $distribution->getSchoolClass()->getName()));
                 }
             }
         }
@@ -368,6 +492,7 @@ final class DevDossiersCommand extends Command
      */
     private function sitExams(SymfonyStyle $io): void
     {
+        $this->entityManager->clear();
         $year = $this->years->findCurrent() ?? throw new \LogicException('The current year exists.');
         $templates = array_filter(['quarter' => $this->installer->findTemplate(), 'year' => $this->installer->findYearTemplate()]);
         foreach ($this->classes->findByYear($year) as $class) {

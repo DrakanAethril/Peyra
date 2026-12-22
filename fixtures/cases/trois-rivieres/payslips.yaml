@@ -1,0 +1,45 @@
+# Expertise Trois Rivières SARL - la paie de décembre 2025 à mars 2026, calculée et validée par le moteur à
+# l'installation. Décembre 2025 n'écrit rien (ses dettes sont dans la balance d'ouverture) ; les trois mois de
+# 2026 écrivent leur écriture de paie, le virement des salaires et les cotisations.
+#
+# Éléments par matricule : `quantities` (heures : 1120 complémentaires, 1101 supplémentaires à 10 %,
+# 1100 à 25 %) et `removed`, les
+# rubriques retirées à la main : Léa Chirat, apprentie, est dispensée de la complémentaire santé. La prime
+# d'ancienneté de la convention (1015) vient seule, d'après la date d'entrée.
+# Les heures supplémentaires de la saison fiscale commencent en février. Elles se comptent par semaine : 10 % de la
+# 36e à la 39e heure (convention, art. 8.2.3.2), 25 % au-delà.
+# Une heure d'absence se retient au taux de l'horaire réel du mois (`absence_method`), la méthode que la plateforme
+# propose : aucune absence avant avril, seule la mention au pied du bulletin la dit ici.
+# Format : App\Service\Dossier\Demo\DemoPayslipFile.
+
+absence_method: real_hours
+
+months:
+  - month: '2025-12'
+    elements:
+      T11: {removed: ['2010']}
+
+  - month: '2026-01'
+    elements:
+      T05: {quantities: {'1120': '8'}}
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-01-30'
+    contributions_paid_on: '2026-02-15'
+
+  - month: '2026-02'
+    elements:
+      T06: {quantities: {'1101': '10'}}   # semaines des 2, 9, 16 et 23 février : 2, 2, 2 et 4 h
+      T07: {quantities: {'1101': '8'}}    # 2 h chacune des quatre semaines
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-02-27'
+    contributions_paid_on: '2026-03-15'
+
+  - month: '2026-03'
+    elements:
+      T06: {quantities: {'1101': '12', '1100': '2'}}   # semaines des 2, 9, 16 et 23 mars : 2, 2, 4 et 6 h
+      T07: {quantities: {'1101': '12'}}                # 2, 2, 4 et 4 h
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-03-31'

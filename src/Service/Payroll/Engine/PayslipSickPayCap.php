@@ -8,6 +8,7 @@ use App\Enum\Payroll\AgreementClauseType;
 use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollItemKind;
 use App\Enum\Payroll\PayrollRateSource;
+use App\Service\Payroll\Agreement\Clause\SickPayClause;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
@@ -32,7 +33,7 @@ final class PayslipSickPayCap
     public static function apply(PayslipInput $input, Payslip $payslip, \Closure $run): Payslip
     {
         $clause = $input->agreement?->sickPay();
-        if (null === $input->agreement || null === $clause || 'gross' !== $clause->base) {
+        if (null === $input->agreement || null === $clause || SickPayClause::GROSS !== $clause->base) {
             return $payslip;
         }
         $paid = Money::zero();
@@ -58,9 +59,7 @@ final class PayslipSickPayCap
         }
 
         $allowances = Money::sum(array_map(static fn (string $code): Money => $input->variables->amount($code) ?? Money::zero(), $sickCodes));
-        $csg = $allowances->times($input->regulatory->rate(self::LEVIES_KEY, 'csg_rate'), RoundingMode::HalfUp);
-        $crds = $allowances->times($input->regulatory->rate(self::LEVIES_KEY, 'crds_rate'), RoundingMode::HalfUp);
-        $netAllowances = $allowances->minus($csg)->minus($crds);
+        ['csg' => $csg, 'crds' => $crds, 'net' => $netAllowances] = self::netAllowances($input, $allowances);
         $reference = $run(self::withoutArrest($input), null)->totals->netBeforeTax;
         $fits = static fn (Payslip $candidate): bool => $candidate->totals->netBeforeTax->plus($netAllowances)->compareTo($reference) <= 0;
         if ($fits($payslip)) {
@@ -95,6 +94,19 @@ final class PayslipSickPayCap
         );
 
         return $run($input, new SickPayCut($cut, $note));
+    }
+
+    /**
+     * The daily allowances net of their CSG and CRDS, each levy rounded to the cent.
+     *
+     * @return array{csg: Money, crds: Money, net: Money}
+     */
+    public static function netAllowances(PayslipInput $input, Money $allowances): array
+    {
+        $csg = $allowances->times($input->regulatory->rate(self::LEVIES_KEY, 'csg_rate'), RoundingMode::HalfUp);
+        $crds = $allowances->times($input->regulatory->rate(self::LEVIES_KEY, 'crds_rate'), RoundingMode::HalfUp);
+
+        return ['csg' => $csg, 'crds' => $crds, 'net' => $allowances->minus($csg)->minus($crds)];
     }
 
     /**
@@ -160,7 +172,7 @@ final class PayslipSickPayCap
     }
 
     /** @param list<PayrollItemSpec> $plan */
-    private static function isConventional(array $plan, string $code): bool
+    public static function isConventional(array $plan, string $code): bool
     {
         foreach ($plan as $spec) {
             if ($spec->code === $code) {

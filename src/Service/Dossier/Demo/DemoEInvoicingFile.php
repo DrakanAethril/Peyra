@@ -10,8 +10,10 @@ use Symfony\Component\Yaml\Yaml;
 /**
  * `fixtures/demo/einvoicing.yaml` read whole (step 6.3k): the days the company enters the reform, the last day an
  * invoice is deposited the day it is dated, the last day a period of e-reporting may end to be transmitted, what
- * the customers answer, and the e-reporting transmissions made late. The file's `pieces` are read by
- * DemoDocumentFile.
+ * the customers answer, the e-reporting transmissions made late, and the article each revenue account is sold under
+ * on the invoices adopted from the entries. The file's `pieces` are read by
+ * DemoDocumentFile. A firm on VAT on receipts adds four optional parts (step 9B.7b): `summaries`, `non_taxable`,
+ * `receipts` and `collect_until`.
  *
  * @phpstan-type Answer array{status: LifecycleStatus, after: int, until: ?\DateTimeImmutable, reason: ?string, comment: ?string}
  */
@@ -21,6 +23,11 @@ final readonly class DemoEInvoicingFile
      * @param list<Answer>                  $answers    applied to every deposited invoice dated up to their `until`
      * @param array<string, list<Answer>>   $exceptions an invoice's number => the answers that replace those
      * @param array<string, int>            $late       the first day of a period => the days its transmission is late
+     * @param array<array-key, array{article: string, designation: string}> $articles a revenue account, or an analytic section of 701000 => its article
+     * @param list<string>                  $summaries  customers whose entries sum up many small files: never adopted
+     * @param list<string>                  $nonTaxable customers outside VAT: kept as private ones (no SIREN), their invoices go to the e-reporting
+     * @param array<string, list<string>>   $receipts   a bank entry's document => the adopted invoices it settles whole
+     * @param ?\DateTimeImmutable           $collectUntil the last day a receipt is declared by 212 the day it arrives
      */
     private function __construct(
         public \DateTimeImmutable $issuingFrom,
@@ -32,6 +39,11 @@ final readonly class DemoEInvoicingFile
         public array $answers,
         public array $exceptions,
         public array $late,
+        public array $articles,
+        public array $summaries,
+        public array $nonTaxable,
+        public array $receipts,
+        public ?\DateTimeImmutable $collectUntil,
     ) {
     }
 
@@ -61,6 +73,14 @@ final readonly class DemoEInvoicingFile
             }
             $late[self::day((string) $day, $origin, 'late')->format('Y-m-d')] = $days;
         }
+        $articles = [];
+        foreach (\is_array($data['articles'] ?? null) ? $data['articles'] : [] as $key => $row) {
+            $articles[$key] = ['article' => self::text(\is_array($row) ? ($row['article'] ?? null) : null, $origin, 'articles.'.$key.'.article'), 'designation' => self::text(\is_array($row) ? ($row['designation'] ?? null) : null, $origin, 'articles.'.$key.'.designation')];
+        }
+        $receipts = [];
+        foreach (\is_array($data['receipts'] ?? null) ? $data['receipts'] : [] as $entry => $invoices) {
+            $receipts[(string) $entry] = self::texts($invoices, $origin, 'receipts.'.$entry);
+        }
 
         return new self(
             self::day($settings['issuing_from'] ?? null, $origin, 'settings.issuing_from'),
@@ -72,7 +92,22 @@ final readonly class DemoEInvoicingFile
             array_map(static fn (mixed $step): array => self::answer($step, $origin, 'answers'), $data['answers']),
             $exceptions,
             $late,
+            $articles,
+            self::texts($data['summaries'] ?? [], $origin, 'summaries'),
+            self::texts($data['non_taxable'] ?? [], $origin, 'non_taxable'),
+            $receipts,
+            isset($data['collect_until']) ? self::day($data['collect_until'], $origin, 'collect_until') : null,
         );
+    }
+
+    /** @return list<string> */
+    private static function texts(mixed $list, string $path, string $where): array
+    {
+        if (!\is_array($list) || !array_is_list($list)) {
+            throw new \InvalidArgumentException($path.' : '.$where.' : une liste est attendue.');
+        }
+
+        return array_map(static fn (mixed $text): string => self::text($text, $path, $where), $list);
     }
 
     /**

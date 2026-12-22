@@ -1,0 +1,30 @@
+# Atelier Mésange SARL, the trial case of `app:demo:install --case` (step 9B.1): a joinery of two employees under IDCC
+# 3222, one month, in the files of fixtures/demo/. Everything is fictitious: its SIREN fails the Luhn check, its NIR and its
+# IBAN have the key 00. A part it has no use for is there and empty: comments alone.
+
+company:
+  denomination: Atelier Mésange
+  legal_form: sarl
+  capital: '10000.00'
+  siret: '99910020400017'
+  vat_number: FR42999100204
+  naf_code: 16.23Z
+  activity: Fabrication de volets et de portes bois dans un atelier de deux personnes.
+  street: 3 chemin Fictif
+  postal_code: '42110'
+  city: Feurs
+  rcs_city: Saint-Étienne
+  iban: FR0012345000010000000000099
+  vat_regime: real_normal_monthly
+  profit_tax_regime: is_real_normal
+
+exercises:
+  - { code: '2026', start: '2026-01-01', end: '2026-12-31', closed: false }
+
+dossier_date: '2026-01-31'
+
+library:
+  title: Mésange, à-nouveaux 2026
+  level: first
+  processes: [P1]
+  description: Un atelier de deux salariés, un mois saisi.

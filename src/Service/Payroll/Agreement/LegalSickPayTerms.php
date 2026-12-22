@@ -15,6 +15,8 @@ use Brick\Math\BigDecimal;
  */
 final readonly class LegalSickPayTerms
 {
+    public const string RATES_KEY = 'social.sick_pay.employer_complement';
+
     public function __construct(
         public int $seniorityMonths,
         public int $waitingDays,
@@ -33,7 +35,7 @@ final readonly class LegalSickPayTerms
     public static function at(RegulatorySnapshot $snapshot): self
     {
         $durations = 'social.sick_pay.legal_durations';
-        $rates = 'social.sick_pay.employer_complement';
+        $rates = self::RATES_KEY;
 
         return new self(
             $snapshot->integer($durations, 'seniority_months'),

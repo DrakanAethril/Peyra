@@ -8,6 +8,7 @@ use App\Enum\Payroll\AbsenceMethod;
 use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Engine\Severance;
+use App\Service\Payroll\Engine\SickPayFloor;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
 
@@ -42,7 +43,7 @@ final readonly class PayslipElements
     }
 
     /** The engine's input; what only a last payslip takes is left out when the month is not the contract's last (`$last`). */
-    public function toVariables(?LastPayslipEntries $last = null): PayslipVariables
+    public function toVariables(?LastPayslipEntries $last = null, ?SickPayFloor $legalSickPay = null): PayslipVariables
     {
         $last ??= LastPayslipEntries::none();
 
@@ -56,17 +57,18 @@ final readonly class PayslipElements
             $last->severance && null !== $this->severance ? new Severance($this->severance->referenceSalary, $last->agreed ? $this->severance->agreed : null, $this->severance->previousYearGross) : null,
             $this->sickLeave?->from,
             $this->absenceMethod,
+            $legalSickPay,
         );
     }
 
     /**
-     * The same elements with the hours of the sick pay rubriques replaced by a proposal's (step 9A.9a): every code named
-     * loses what was entered, then takes the hours given; the IJSS entered beside them stay.
+     * The same elements with the hours of some rubriques replaced by a proposal's (the sick pay's, step 9A.9a; overtime's,
+     * step 9B.5b): every code named loses what was entered, then takes the hours given; the IJSS entered beside them stay.
      *
-     * @param list<string>              $codes the plan's sick pay rubriques
+     * @param list<string>              $codes the plan's rubriques the proposal decides
      * @param array<string, BigDecimal> $hours by code
      */
-    public function withSickPayHours(array $codes, array $hours): self
+    public function withProposedHours(array $codes, array $hours): self
     {
         $quantities = array_diff_key($this->quantities, array_flip($codes));
 

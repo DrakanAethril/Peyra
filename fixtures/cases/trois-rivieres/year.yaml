@@ -1,0 +1,77 @@
+# Expertise Trois Rivières SARL - the second template of the case (step 9B.6): its whole year 2026 to December,
+# dated 31/12/2026, before the inventory work and the closing. Built from the first quarter's files and these:
+# year_2026.yaml (April to December), payslips_2026.yaml, bank_2026.yaml, the subscriptions generated up to the
+# date, the returns of VAT of January to November filed on the simulated portal and paid. The first quarter's
+# day-to-day of 31/03 (day_to_day.yaml) is not installed: year_2026.yaml settles it.
+#
+# The assembly of 23/06/2026 allocates the result of 2025 (73 205,00: dividends 36 000,00, other reserves
+# 30 000,00, retained earnings 7 205,00). Format: DemoYearFile.
+
+dossier_date: '2026-12-31'
+
+library:
+  title: Expertise Trois Rivières, exercice 2026
+  level: second
+  processes: [P2, P3]
+  description: >-
+    Le même cabinet, son exercice 2026 entier : douze mois d’honoraires, d’achats, de banque et de paie (heures
+    supplémentaires, arrêt de travail, fin de CDD, départ à la retraite et embauche), la TVA sur les encaissements
+    déclarée chaque mois sur l’espace professionnel simulé (décembre reste à faire), le résultat 2025 affecté,
+    l’investissement de juillet financé par un emprunt. Daté du 31/12/2026, avant les travaux d’inventaire.
+
+# The later terms this template alone carries: Kevin Lafay (T10) follows the SMIC of 01/06 (1 867,02, above the
+# minimum of the coefficient 170), the apprentice too (43 % then 51 % in her second year).
+terms:
+  - {number: T10, from: '2026-06-01', salary: '1867.02'}
+  - {number: T11, from: '2026-06-01', salary: '802.82'}
+  - {number: T11, from: '2026-09-01', salary: '952.18'}
+
+# Inès Bouchet, hired on 01/09 to replace Monique Large on the legal side: no rate of withholding tax is sent yet
+# (payslips_2026.yaml receives it in November).
+hires:
+  - number: T12
+    last_name: Bouchet
+    first_name: Inès
+    sex: F
+    birth_date: '1996-01-21'
+    birth_place: Roanne (42)
+    nir: '296014227125600'
+    street: 37 rue Fictive
+    postal_code: '42300'
+    city: Roanne
+    contract: {type: permanent, hired_on: '2026-09-01', hire_time: '09:00', trial: 3 mois}
+    terms:
+      - {from: '2026-09-01', job: "Collaboratrice juridique (cadre)", level: '330', status: executive, time: full_time, salary: '2950.00'}
+
+hiring:
+  - {number: T12, on: '2026-08-26'}
+
+exits:
+  - {number: T10, reason: fixed_term_end, exit_on: '2026-06-30'}
+  - {number: T08, reason: retirement, notified_on: '2026-06-30', exit_on: '2026-09-30'}
+
+# July's investment: the new production software and server, invoiced on 01/07 (the entries are in year_2026.yaml).
+fixed_assets:
+  - { code: I13, label: "Nouveau logiciel de production (licence perpétuelle et paramétrage)", account: '205000', depreciation_account: '280500', supplier: F0019, document: CPL-2026-0741, acquired_on: '2026-07-01', in_service_on: '2026-07-01', price: '26400.00', vat: '5280.00', method: linear, years: 3 }
+  - { code: I14, label: "Serveur de production et sauvegarde", account: '218300', depreciation_account: '281830', supplier: F0018, document: DGR-2026-0412, acquired_on: '2026-07-01', in_service_on: '2026-07-01', price: '12800.00', vat: '2560.00', method: linear, years: 4 }
+
+# The old software scrapped, the old server sold to Recyclage Informatique Loire.
+disposals:
+  - { code: I02, kind: scrapping, on: '2026-07-01' }
+  - { code: I05, kind: sale, on: '2026-07-15', price: '250.00', vat: '50.00', buyer: D0001 }
+
+allocation:
+  date: '2026-06-23'
+  template: AFFRES
+  document: AGO-2026-06-23
+  result: '73205.00'
+  third_party: A0003
+  lines:
+    '106800': '30000.00'
+    '457000': '36000.00'
+    '110000': '7205.00'
+
+# The inventory of this template: Transports Lapalisse Fret was written off in September (year_2026.yaml), no doubtful
+# debtor is left - the line of inventory.yaml is the first quarter's estimate.
+inventory:
+  receivables: []

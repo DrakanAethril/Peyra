@@ -31,6 +31,8 @@ namespace App\Enum\Payroll;
  * Step 9A.7 adds the holiday bonus (rubrique 1350): the paid leave pay of the payslip times the clause's rate, kept
  * out of the tenth of the paid leave. A public holiday worked (rubrique 1150) stands on the hours entered, its rate
  * the contract's hourly rate times the clause's premium.
+ * Step 9B.10b adds the gross pay of a fixed-term contract, nil under any other: the employer's 1 % for the training
+ * account of the holders of such contracts (CPF-CDD, L6331-6 of the code du travail) - an apprentice's contract is not one.
  */
 enum PayrollBase: string
 {
@@ -65,6 +67,7 @@ enum PayrollBase: string
     case EarlyTerminationDamages = 'fixed_term_damages';
     case AgreementSeniority = 'agreement_seniority';
     case HolidayBonus = 'holiday_bonus';
+    case FixedTermGross = 'fixed_term_gross';
 
     public function label(): string
     {
@@ -100,6 +103,7 @@ enum PayrollBase: string
             self::EarlyTerminationDamages => 'Dommages-intérêts du CDD rompu',
             self::AgreementSeniority => 'Prime d’ancienneté conventionnelle',
             self::HolidayBonus => 'Indemnité de congés payés du bulletin (prime de vacances)',
+            self::FixedTermGross => 'Salaire brut d’un CDD',
         };
     }
 
@@ -119,18 +123,20 @@ enum PayrollBase: string
     }
 
     /**
-     * The clause of the collective agreement a conventional base reads (its rate's key), null for any other base. Hours
-     * entered read the premium of a public holiday worked (step 9A.7), when their rate is a clause's; sick pay, the rate
-     * of a period of the conventional maintenance (step 9A.9a).
+     * The clauses of the collective agreement a conventional base may read (its rate's key), none for any other base. Hours
+     * entered read, when their rate is a clause's, the premium of a public holiday worked (step 9A.7) or of a band of
+     * overtime (step 9B.5b); sick pay, the rate of a period of the conventional maintenance (step 9A.9a).
+     *
+     * @return list<AgreementClauseType>
      */
-    public function agreementClause(): ?AgreementClauseType
+    public function agreementClauses(): array
     {
         return match ($this) {
-            self::AgreementSeniority => AgreementClauseType::SeniorityBonus,
-            self::HolidayBonus => AgreementClauseType::HolidayBonus,
-            self::EnteredHours => AgreementClauseType::PublicHolidays,
-            self::SickPay => AgreementClauseType::SickPay,
-            default => null,
+            self::AgreementSeniority => [AgreementClauseType::SeniorityBonus],
+            self::HolidayBonus => [AgreementClauseType::HolidayBonus],
+            self::EnteredHours => [AgreementClauseType::PublicHolidays, AgreementClauseType::OvertimeBands],
+            self::SickPay => [AgreementClauseType::SickPay],
+            default => [],
         };
     }
 

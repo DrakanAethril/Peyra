@@ -39,7 +39,7 @@ final readonly class BuildBase
      * @param ?array{agreement: ?string, establishment: PayrollEstablishmentDraft, bodies: list<array{kind: PayrollBodyKind, name: string, reference: string, account: ?string}>, items: list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}>} $payroll
      * @param list<list<EmployeeDraft>>                                                        $employees each employee's hire, then its later terms
      * @param list<array{number: string, draft: ExitDraft}>                                   $exits
-     * @param array<array-key, list<array{month: \DateTimeImmutable, figures: array<string, int>}>> $payslips by registration number, the figures of each month validated
+     * @param array<array-key, list<array{month: \DateTimeImmutable, figures: array<string, int>, charged: ?array<array-key, BigDecimal>}>> $payslips by registration number, the figures of each month validated and the bases its contributions were charged on (null in a base read before step 9B.10b)
      * @param array<array-key, Money>                                                          $treasury  the banks' and tills' balances at the date
      * @param array<array-key, BigDecimal>                                                     $stock     the articles followed, their quantity at the date
      * @param array<array-key, array{due: Money, receivable: bool}>                           $dues      what is left to settle, by « third party|number »
@@ -127,7 +127,8 @@ final readonly class BuildBase
                 foreach ($map($month['figures'] ?? null) as $figure => $value) {
                     $figures[(string) $figure] = \is_int($value) ? $value : 0;
                 }
-                $payslips[$number][] = ['month' => $day($text($month['month'] ?? null).'-01'), 'figures' => $figures];
+                $charged = \is_array($month['charged'] ?? null) ? array_map(static fn (mixed $base): BigDecimal => BigDecimal::of($text($base)), $month['charged']) : null;
+                $payslips[$number][] = ['month' => $day($text($month['month'] ?? null).'-01'), 'figures' => $figures, 'charged' => $charged];
             }
         }
         $treasury = [];

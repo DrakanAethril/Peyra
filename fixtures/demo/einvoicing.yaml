@@ -27,6 +27,20 @@ settings:
   platform_name: "Plateforme agréée simulée"
   platform_number: '0238'
 
+# The article each revenue account is sold under on the adopted invoices; on 701000, the one of the line's analytic
+# section when it carries one.
+articles:
+  FENETRES: { article: PF001, designation: "Fenêtres chêne, fourniture" }
+  PORTES: { article: PF006, designation: "Portes et blocs-portes, fourniture" }
+  ESCALIERS: { article: PF009, designation: "Escalier chêne, fourniture" }
+  VOLETS: { article: PF008, designation: "Volets battants mélèze, fourniture" }
+  AGENCEMENT: { article: PF013, designation: "Agencement chêne, fourniture" }
+  '701000': { article: PF001, designation: "Menuiseries bois, fourniture" }
+  '704000': { article: SV001, designation: "Pose et installation" }
+  '706000': { article: SV006, designation: "Métré et étude technique" }
+  '708500': { article: DV001, designation: "Port et emballage" }
+  '708800': { article: DV002, designation: "Chutes de bois et bois de chauffage" }
+
 deposit_until: '2026-12-14'
 ereporting_until: '2026-11-30'
 

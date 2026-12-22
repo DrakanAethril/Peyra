@@ -1,0 +1,13 @@
+# Expertise Trois Rivières SARL - the day-to-day of the end of March, installed after the entries, the letterings,
+# the sales and the bank, through the payments' door, which writes their entries into the brouillard:
+#
+# - the transfer of the Hôtel du Parc for its financing file of February (its VAT, 280,00, becomes due with it);
+# - the transfer to Roanne Informatique Services for February's maintenance, due on 31/03.
+#
+# No inventory: the firm has no stock.
+
+payments:
+  - { direction: receipt, method: transfer, third_party: C0121, journal: BQ1, date: '2026-03-31', reference: 'VIR-HOTE-0051', amount: '1680.00', invoices: [FV-2026-0051] }
+  - { direction: disbursement, method: transfer, third_party: F0004, journal: BQ1, date: '2026-03-31', reference: 'VIR-RINF-0031', amount: '1284.00', invoices: [RIS-2026-0031] }
+
+stock_counts: []

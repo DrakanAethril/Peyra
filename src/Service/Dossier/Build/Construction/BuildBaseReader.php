@@ -505,7 +505,7 @@ final readonly class BuildBaseReader
             $bodies[] = ['kind' => $body->getKind()->value, 'name' => $body->getName(), 'reference' => $body->getReference(), 'account' => $body->getAccount()];
         }
         $standard = [];
-        foreach (PayrollPlanInstaller::standardFor($references->payrollPlan['items'] ?? [], array_values($establishment->getAgreement()?->getClauses() ?? [])) as $item) {
+        foreach (PayrollPlanInstaller::standardFor($references->payrollPlan['items'] ?? [], $establishment->getAgreement(), $references->regulatoryAt, $copy->getDossierDate()) as $item) {
             $standard[$item['draft']->code] = true;
         }
         $items = [];
@@ -547,7 +547,7 @@ final readonly class BuildBaseReader
             if (null === $frozen || $payslip->getMonth() > $date) {
                 continue;
             }
-            $payslips[$payslip->getEmployee()->getRegistrationNumber()][] = ['month' => $payslip->getMonth()->format('Y-m'), 'figures' => PayslipSnapshot::monthFigures($frozen)];
+            $payslips[$payslip->getEmployee()->getRegistrationNumber()][] = ['month' => $payslip->getMonth()->format('Y-m'), 'figures' => PayslipSnapshot::monthFigures($frozen), 'charged' => array_map(strval(...), PayslipSnapshot::chargedBases($frozen))];
             $end = $payslip->getMonth()->modify('last day of this month');
             if ($end <= $date && (null === $last || $end > $last)) {
                 $last = $end;

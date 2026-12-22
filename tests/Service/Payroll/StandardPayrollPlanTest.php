@@ -34,15 +34,16 @@ final class StandardPayrollPlanTest extends TestCase
     {
         $specs = $this->specs();
 
-        self::assertCount(70, $specs);
+        self::assertCount(71, $specs);
         $codes = array_map(static fn (PayrollItemSpec $spec): string => $spec->code, $specs);
         self::assertSame($codes, array_values(array_unique($codes)), 'Each code once.');
         $families = array_count_values(array_map(static fn (PayrollItemSpec $spec): string => $spec->kind->value, $specs));
-        self::assertSame(['gross' => 28, 'contribution' => 34, 'not_subject' => 5, 'deduction' => 3], $families);
-        // The conventional rubriques (steps 9A.6, 9A.7, 9A.9a): a rate read in a clause of the collective agreement, its type as the key.
+        self::assertSame(['gross' => 29, 'contribution' => 34, 'not_subject' => 5, 'deduction' => 3], $families);
+        // The conventional rubriques (steps 9A.6, 9A.7, 9A.9a, 9B.5b): a rate read in a clause of the collective agreement, its type as the key.
         $conventional = array_filter($specs, static fn (PayrollItemSpec $spec): bool => PayrollRateSource::Agreement === $spec->employeeRate->getSource());
         self::assertSame([
             ['1015', 'seniority_bonus', PayrollBase::AgreementSeniority],
+            ['1101', 'overtime_bands', PayrollBase::EnteredHours],
             ['1150', 'public_holidays', PayrollBase::EnteredHours],
             ['1221', 'sick_pay', PayrollBase::SickPay],
             ['1226', 'sick_pay', PayrollBase::SickPay],

@@ -1,0 +1,3 @@
+third_parties:
+  - { code: C0001, kind: customer, name: "Gîtes du Val (fictif)", account: '411000', auxiliary: 411GITE, street: 9 place Imaginaire, postal_code: '42600', city: Montbrison, country: FR, terms: { kind: net, days: 30 }, method: transfer }
+  - { code: F0001, kind: supplier, name: "Scierie des Pins (fictive)", account: '401000', auxiliary: 401PINS, street: 1 chemin du Bois, postal_code: '42600', city: Montbrison, country: FR, terms: { kind: net, days: 30 }, method: transfer }

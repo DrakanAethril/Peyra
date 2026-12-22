@@ -1,0 +1,254 @@
+# Peyra - convention collective IDCC 787, repris de design/validated/plan/donnees/conventions/idcc-0787.yaml
+# (recherche du 2026-12-05 sur Légifrance, base KALI), avec ses sources, dates de lecture et marques `verified`.
+# Lu et vérifié en entier par App\Service\Payroll\Agreement\AgreementFile (voir idcc-3222.yaml).
+#
+# Convention collective nationale des cabinets d'experts-comptables et de commissaires aux comptes du
+# 9 décembre 1974. Relecture du 2026-12-22 (étape 9B.2), Légifrance refusant la lecture automatique ce jour-là :
+#   - texte de base : copie éditée depuis Légifrance le 30/01/2019,
+#     https://www.coover.fr/wp-content/uploads/2019/10/CCN_Cabinets_d_experts_comptables_Legifrance.pdf (sans annexes) ;
+#   - accord n° 47 signé : https://presse.tripalio.fr/wp-content/uploads/2023/11/IDCC-787-Accord-salaires.pdf ;
+#   - accord n° 48, BOCC 2025-52 :
+#     https://www.juristique.org/wp-content/uploads/2026/01/avenant-48-du-5-decembre-2025-salaires-2026-personnels-cabinets-experts-comptables-commissaires-aux-comptes.pdf
+# Hors fichier : l'accord n° 49 du 2 octobre 2026 (132,59 et 80,33 euros sur 175 points, indice 40 à 50 047 euros),
+# pas étendu à cette date et applicable au plus tôt le 1er janvier 2027.
+
+idcc: '0787'
+title: Convention collective nationale des cabinets d'experts-comptables et de commissaires aux comptes
+short_title: Cabinets d'experts-comptables et de commissaires aux comptes
+signed_on: 1974-12-09
+legifrance: https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000005635826
+consulted_on: 2026-12-05
+scope: >-
+  Employeurs implantés sur le territoire national, départements d'outre-mer compris : experts-comptables inscrits à
+  l'ordre et commissaires aux comptes inscrits à la compagnie, dont l'activité relève du code NAF 69.20Z ; ni les centres
+  de gestion agréés, ni les associations agréées, ni les associations de gestion comptable (art. 1.1).
+scope_source: https://www.coover.fr/wp-content/uploads/2019/10/CCN_Cabinets_d_experts_comptables_Legifrance.pdf
+scope_verified: true
+
+categories:
+  - {code: employees, label: Employés et assistants, executive: false}
+  - {code: executives, label: Cadres, executive: true}
+  - {code: members, label: Experts-comptables et commissaires aux comptes inscrits, executive: true}
+
+# Grille générale (art. 4.1, annexe A) : cinq niveaux, un coefficient par poste de référence. Lus dans le texte : les
+# niveaux (art. 4.1), les postes 170 à 280 et leurs coefficients (art. 8.4.6.3), le coefficient 330 des cadres de niveau
+# III (art. 8.1.2.7), l'indice 40 (accords de salaires). PAS relus dans le texte, l'annexe A manquant à la copie lue :
+# l'intitulé et le coefficient des postes 385, 450, 500 et 600 (trois synthèses concordantes ; A-VERIFIER du plan).
+levels:
+  - {code: '170', category: employees, label: 'N5 exécution, débutant', coefficient: 170}
+  - {code: '175', category: employees, label: 'N5 exécution, employé', coefficient: 175}
+  - {code: '180', category: employees, label: 'N5 exécution, employé confirmé', coefficient: 180}
+  - {code: '200', category: employees, label: 'N5 exécution, employé principal', coefficient: 200}
+  - {code: '220', category: employees, label: 'N4 exécution avec délégation, assistant', coefficient: 220}
+  - {code: '260', category: employees, label: 'N4 exécution avec délégation, assistant confirmé', coefficient: 260}
+  - {code: '280', category: employees, label: 'N4 exécution avec délégation, assistant principal', coefficient: 280}
+  - {code: '330', category: executives, label: 'N3 conception assistée, cadre', coefficient: 330}
+  - {code: '385', category: executives, label: 'N3 conception assistée, cadre confirmé', coefficient: 385}
+  - {code: '450', category: executives, label: 'N2 conception et animation, cadre principal', coefficient: 450}
+  - {code: '500', category: executives, label: 'N2 conception et animation, chef de service', coefficient: 500}
+  - {code: '600', category: executives, label: 'N1 direction, cadre de direction', coefficient: 600}
+  - {code: IDX40, category: members, label: 'Indice 40, inscrit à l''Ordre ou à la Compagnie', coefficient: null}
+
+entries:
+  # --- Rémunération annuelle minimale (art. 5.1.1) ----------------------------------------------
+  - key: agreement.idcc_0787.minimum_wage
+    clause: minimum_wage
+    label: Rémunération annuelle minimale (valeur de base et valeur hiérarchique)
+    value:
+      form: annual_points
+      base_points: 164                     # la valeur de base s'applique aux 164 premiers points du coefficient
+      base_value: 127.83
+      hierarchical_value: 77.60
+      member_annual_minimum: {IDX40: 46454}
+      reference_hours: 151.67              # 35 heures effectives ; comparaison sur douze mois, congés compris
+      compared_with: [base_salary]
+      monthly_check: annual_divided_by_12  # contrôle de chaque bulletin au douzième ; contrôle annuel au dernier bulletin de l'année ou de sortie
+    unit: EUR/an
+    effective_from: 2024-01-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000048638263
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Accord n° 47 du 5 octobre 2023, étendu par arrêté du 11 décembre 2023 (JORF 14 décembre 2023), valeurs relues le 22/12/2026 sur l'accord signé. Minimum annuel =
+      164 × valeur de base + (coefficient − 164) × valeur hiérarchique (art. 5.1.1.1), pour 35 heures et douze mois, congés
+      compris ; la prime d'ancienneté s'y ajoute. Intitulés des postes 385, 450, 500 et 600 lus sur des synthèses, à relire dans l'annexe A.
+  - key: agreement.idcc_0787.minimum_wage
+    clause: minimum_wage
+    label: Rémunération annuelle minimale (valeur de base et valeur hiérarchique)
+    value:
+      form: annual_points
+      base_points: 164
+      base_value: 131.54
+      hierarchical_value: 79.85
+      member_annual_minimum: {IDX40: 47801}
+      reference_hours: 151.67
+      compared_with: [base_salary]
+      monthly_check: annual_divided_by_12
+    unit: EUR/an
+    effective_from: 2026-03-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000053576549
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Accord n° 48 du 5 décembre 2025 (relu le 22/12/2026 au BOCC 2025-52), applicable le 1er jour du mois civil suivant la parution de son arrêté d'extension
+      (arrêté du 5 février 2026, JORF 10 février 2026), soit le 1er mars 2026 (déduit). Exemple : coefficient 170 =
+      164 × 131,54 + 6 × 79,85 = 22 051,66 € par an, 1 837,64 € par mois, sous le SMIC à partir du
+      1er juin 2026. Intitulés des postes 385, 450, 500 et 600 lus sur des synthèses, à relire dans l'annexe A.
+
+  # --- Prime d'ancienneté (art. 5.1.2) -----------------------------------------------------------
+  - key: agreement.idcc_0787.seniority_bonus
+    clause: seniority_bonus
+    label: Prime d'ancienneté (multiple de la valeur de base, par an)
+    value:
+      form: point_multiple
+      point: base_value                    # la valeur de base de minimum_wage, à la date de paie
+      thresholds_years: [3, 6, 9, 12, 15]
+      multiples: [3, 6, 9, 12, 15]
+      reference_hours: 151.67
+      period: annual_paid_monthly          # montant annuel versé par douzièmes, ligne distincte du bulletin
+      part_time: prorata_hours
+      categories: all
+      mode: entitlement
+      kept_during: [maintained_absence, unpaid_absence_up_to_6_working_days]
+    unit: structure
+    effective_from: 2024-01-01
+    source_url: https://code.travail.gouv.fr/contribution/787-quand-le-salarie-a-t-il-droit-a-une-prime-danciennete-quel-est-son-montant
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Fiche du ministère (mise à jour 02/03/2026) : 394,62 € par an à 3 ans … 1 973,10 € à 15 ans avec la valeur de base
+      de 131,54 € ; versée mensuellement, distincte sur le bulletin, proportionnelle à l'horaire pour un temps partiel ;
+      maintenue pendant une absence rémunérée et une absence non rémunérée de six jours ouvrables au plus dans le mois civil (art. 5.1.2).
+      Avec la valeur de 127,83 € (janvier et février 2026) : 383,49 € par an à 3 ans.
+
+  # --- Maladie (art. 7.3) ------------------------------------------------------------------------------
+  - key: agreement.idcc_0787.sick_pay
+    clause: sick_pay
+    label: Garantie de ressources en cas de maladie ou d'accident
+    value:
+      seniority_months: 12
+      base: net_guarantee                  # complément jusqu'au net qu'aurait perçu le salarié
+      deduct: [ijss]
+      rolling_months: calendar_year        # 30 jours indemnisés au plus dans l'année civile (le plafond ci-dessous)
+      by_category:
+        all:
+          carence_days: 3                  # « à compter du quatrième jour calendaire d'absence »
+          carence_included: true           # 30 jours par arrêt « y compris les délais de carence » : 27 indemnisés au plus
+          bands: [{from_years: 1, to_years: null, periods: [{days: 30, rate: 100.00}]}]
+          cap_days_12_months: 30
+      provident_takes_over_on_day: 31      # art. 7.4 : indemnités journalières de prévoyance (80 % du brut) à partir du 31e jour
+      proportional_pay_base: average_net_12_months   # « personnel rémunéré proportionnellement »
+    unit: structure
+    effective_from: 1974-12-09
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005674852
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Art. 7.3 : un an d'ancienneté, IJSS perçues, 30 jours calendaires par maladie, délai de carence compris, 30 jours
+      d'indemnisation par année civile, complément jusqu'au net à partir du 4e jour calendaire. Le régime légal (90 % du brut du 8e au 37e jour,
+      puis deux tiers) reste dû quand il est plus favorable : le moteur compare jour par jour.
+
+  # --- Prévoyance (art. 7.4) ---------------------------------------------------------------------------
+  - key: agreement.idcc_0787.provident
+    clause: provident
+    label: Régime de prévoyance conventionnel
+    value:
+      branch_regime: false                 # garanties imposées, organisme et taux au choix du cabinet
+      seniority_months: 12
+      employee_share: 50.00                # cotisations partagées par moitié
+      executives_extra: {base: tranche_1, employer_rate: 1.50}
+      guarantees: {death_capital_months: 6, death_per_child_months: 1, incapacity_from_day: 31, incapacity_rate_gross: 80.00}
+    unit: structure
+    effective_from: 1974-12-09
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005674852
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Art. 7.4 : contrat d'un organisme agréé, cotisations moitié employeur, moitié salarié ; cadres : 1,50 % à la charge de
+      l'employeur (le texte dit « du plafond » : lu sur la tranche 1, comme l'ANI de 2017). Le taux du contrat du cabinet
+      est une donnée du cas (fiche d'identité), pas de la convention.
+
+  # --- Durée du travail ---------------------------------------------------------------------------------
+  - key: agreement.idcc_0787.overtime_bands
+    clause: overtime_bands
+    label: Durée conventionnelle et heures supplémentaires
+    value: {collective_weekly_hours: 35, bands: [{from_hour: 36, to_hour: 39, rate: 10.00}], payment: written_agreement}
+    unit: percent
+    effective_from: 1974-12-09
+    source_url: https://www.coover.fr/wp-content/uploads/2019/10/CCN_Cabinets_d_experts_comptables_Legifrance.pdf
+    consulted_on: 2026-12-22
+    verified: false
+    note: >-
+      Art. 8.1 : 35 heures de travail effectif. Art. 8.2.3.2 (copie Légifrance de 2019) : « les heures excédant 35 heures
+      ouvrent droit à une majoration conventionnelle de 10 % et celles qui excédent 39 heures ouvrent droit à la majoration
+      légale » : 10 % de la 36e à la 39e heure de chaque semaine, puis 25 % jusqu'à la 43e et 50 % au-delà. Leur paiement
+      est par défaut remplacé par un repos ; un accord collectif ou un accord individuel écrit entre l'employeur et le
+      salarié permet de les payer, ce que supposent les bulletins de l'outil, qui ne tient pas de compteur de repos.
+      Version en vigueur à relire.
+
+  # --- Rupture du contrat (art. 6) ----------------------------------------------------------------------
+  - key: agreement.idcc_0787.trial_period
+    clause: trial_period
+    label: Période d'essai
+    value:
+      employees: {months: 2, renewal_months: 2, until_coefficient: 329}
+      executives: {months: 3, renewal_months: 3}
+      members: {months: 4, renewal_months: 4}
+    unit: mois
+    effective_from: 1974-12-09
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005674852
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Art. 6.1 : 2 mois sous le coefficient 330, 3 mois pour les cadres, 4 mois pour les inscrits ; renouvelable une fois, d'un commun
+      accord et pour une durée au plus égale, si le contrat le prévoit.
+  - key: agreement.idcc_0787.notice
+    clause: notice
+    label: Préavis
+    value:
+      employees: {dismissal: [{from_months: 0, months: 1}, {from_months: 24, months: 2}], resignation: [{from_months: 0, months: 1}], retirement: [{from_months: 0, months: 1}, {from_months: 24, months: 2}]}
+      executives: {dismissal: [{from_months: 0, months: 3}], resignation: [{from_months: 0, months: 3}], retirement: [{from_months: 0, months: 1}, {from_months: 24, months: 2}]}
+      members: {dismissal: [{from_months: 0, months: 3}], resignation: [{from_months: 0, months: 3}], retirement: [{from_months: 0, months: 1}, {from_months: 24, months: 2}]}
+      rule: longest_with_legal
+    unit: mois
+    effective_from: 1974-12-09
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005674852
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Art. 6.2.0 : un mois pour les employés, trois mois pour les cadres, au moins deux mois en licenciement à deux ans d'ancienneté.
+      Art. 6.2.4.1, départ volontaire à la retraite : délai de prévenance de 2 mois, 1 mois sous deux ans d'ancienneté.
+  - key: agreement.idcc_0787.dismissal_indemnity
+    clause: dismissal_indemnity
+    label: Indemnité conventionnelle de licenciement
+    value:
+      all_categories:
+        seniority_months: 8
+        bands: [{from_years: 0, to_years: 10, months_per_year: 0.2}, {from_years: 10, to_years: null, months_per_year: 0.333333}]
+        cap_months: null
+        reference: legal
+      rule: highest_with_legal
+    unit: mois
+    effective_from: 1974-12-09
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005674852
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Art. 6.2.1 : 2/10 de mois par année, plus 2/15 de mois par année au-delà de 10 ans (« celle fixée par la loi », dans son ancienne formule) - soit
+      1/5 puis 1/3. Toujours inférieure ou égale à l'indemnité légale depuis 2017 (1/4 puis 1/3) : le moteur paie la légale
+      et l'explication montre les deux. Seuil d'ancienneté non repris par le texte en vigueur : 8 mois légaux retenus.
+  - key: agreement.idcc_0787.retirement_indemnity
+    clause: retirement_indemnity
+    label: Indemnité de départ volontaire à la retraite
+    value:
+      departure: {form: base_plus_per_year, seniority_years_min: 5, base_months: 0.5, per_year_months: 0.1, per_year_from: 6}
+      mandatory: {form: legal_dismissal}
+      rule: highest_with_legal
+    unit: mois
+    effective_from: 1974-12-09
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005674852
+    consulted_on: 2026-12-05
+    verified: true
+    note: >-
+      Art. 6.2.4.1 : un demi-mois à 5 ans, plus 1/10 de mois par année complète au-delà de 5 ans, sur le dernier salaire
+      mensuel brut, prime d'ancienneté et prorata des primes annuelles compris ; préavis de 2 mois (1 mois sous 2 ans). Mise à la retraite : la loi.

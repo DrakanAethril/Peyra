@@ -2,7 +2,7 @@
     <thead><tr><th scope="col">Catégorie</th><th scope="col" class="px-u-right">Essai</th><th scope="col" class="px-u-right">Renouvellement</th></tr></thead>
     <tbody>
         {% for category, row in clause.byCategory %}
-            <tr><td>{{ sheet.categoryLabel(category) }}</td><td class="px-u-num">{{ row.months }} mois</td><td class="px-u-num">{{ row.renewalMonths }} mois</td></tr>
+            <tr><td>{{ sheet.categoryLabel(category) }}</td><td class="px-u-num">{{ row.months }} mois{% if row.untilCoefficient is defined %} (jusqu’au coefficient {{ row.untilCoefficient }}){% endif %}</td><td class="px-u-num">{{ row.renewalMonths }} mois</td></tr>
         {% endfor %}
     </tbody>
 </twig:Px:Table>

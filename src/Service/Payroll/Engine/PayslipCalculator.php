@@ -68,16 +68,22 @@ use Brick\Math\RoundingMode;
  *   rate times the clause's premium.
  * - step 9A.9b: the conventional sick pay capped at the net the employee would have received (PayslipSickPayCap), the
  *   engine run again without the arrest, then with what the cap takes off.
+ * - step 9B.4: the conventional sick pay that guarantees the net (PayslipNetGuarantee), its gross looked for to the cent.
  */
 final class PayslipCalculator
 {
     public static function calculate(PayslipInput $input): Payslip
     {
-        return PayslipSickPayCap::apply($input, self::run($input, null), static fn (PayslipInput $input, ?SickPayCut $cut): Payslip => self::run($input, $cut));
+        $payslip = PayslipSickPayCap::apply($input, self::run($input), static fn (PayslipInput $input, ?SickPayCut $cut): Payslip => self::run($input, $cut));
+
+        return PayslipNetGuarantee::apply($input, $payslip, static fn (PayslipInput $input, ?SickPayComplement $complement): Payslip => self::run($input, null, $complement));
     }
 
-    /** One run of the engine, with what the cap at the net takes off the conventional sick pay (step 9A.9b). */
-    private static function run(PayslipInput $input, ?SickPayCut $sickPayCut): Payslip
+    /**
+     * One run of the engine, with what the cap at the net takes off the conventional sick pay (step 9A.9b), or the
+     * complement tried for a guarantee of the net (step 9B.4).
+     */
+    private static function run(PayslipInput $input, ?SickPayCut $sickPayCut = null, ?SickPayComplement $complement = null): Payslip
     {
         $ordered = self::ordered($input->plan);
         $rows = [];
@@ -100,6 +106,7 @@ final class PayslipCalculator
             }
         }
         $rows = PayslipSickPayCap::cut($ordered, self::adjusted($taken, PayslipPresence::capped($input->plan, $rows), $adjustments), $sickPayCut);
+        $rows = PayslipNetGuarantee::complemented($ordered, $rows, $complement);
         // The conventional seniority bonus reads the company's own (1010) as the payslip pays it, the holiday bonus
         // the paid leave pay. The end of the contract reads the month's gross pay: the fixed-term indemnity first, the
         // compensatory leave next (its tenth counts that indemnity, not the holiday bonus), the indemnities of rupture last.
@@ -245,7 +252,11 @@ final class PayslipCalculator
                 if (null === $hours) {
                     return null;
                 }
-                if (PayrollRateSource::Agreement === $spec->employeeRate->getSource()) {
+                $conventional = PayrollRateSource::Agreement === $spec->employeeRate->getSource();
+                if ($conventional && AgreementClauseType::OvertimeBands->value === $spec->employeeRate->getReferenceKey()) {
+                    return self::agreementOvertimeRow($spec, $input, $hours, $inKind);
+                }
+                if ($conventional) {
                     return self::publicHolidayRow($spec, $input, $hours);
                 }
                 $rate = PayslipPresence::isAbsence($spec) ? self::absenceRate($input) : self::hourlyRate($spec, $input, $inKind);
@@ -418,7 +429,7 @@ final class PayslipCalculator
      * seniority on the payslip's day, prorated on a part-time contract's hours; in mode `minimum`, only what the
      * company's own bonus (1010, as this payslip pays it) leaves to complete - « Complément de prime d’ancienneté
      * conventionnelle » - and nothing when it covers it. None without an agreement, a level, a day of hire, or a
-     * threshold reached.
+     * threshold reached. The form in points (787) has its own line: AgreementSeniorityBonus.
      *
      * @param list<PayslipRow> $rows the gross rows already made, adjusted by hand
      */
@@ -426,13 +437,16 @@ final class PayslipCalculator
     {
         $employee = $input->employee;
         $clause = $input->agreement?->seniorityBonus();
-        if (null === $input->agreement || null === $clause || null === $input->agreementLevel || null === $employee->hiredOn) {
+        if (null === $input->agreement || null === $clause || null === $employee->hiredOn) {
             return null;
         }
         $company = Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, array_values(array_filter($rows, static fn (PayslipRow $row): bool => AgreementSeniority::COMPANY_BONUS === $row->code))));
-        $bonus = AgreementSeniority::of($clause, $input->agreementLevel, $employee->hiredOn, $input->agreement->day, $employee->monthlyHours, $company);
+        $bonus = AgreementSeniorityBonus::wholeMonth($input, $company);
         if (null === $bonus || !$bonus->due->isPositive()) {
             return null;
+        }
+        if ($clause->isPointMultiple()) {
+            return AgreementSeniorityBonus::pointsRow($spec, $input, $bonus, $rows);
         }
         $grid = \sprintf('Grille au niveau %s à %d ans : %s pour %s', $bonus->level, (int) $bonus->threshold, FrenchFormat::amountInEuros($bonus->fullTime), PayslipUnit::Hours->format($clause->referenceHours));
         $conventional = $bonus->prorated
@@ -530,6 +544,38 @@ final class PayslipCalculator
     }
 
     /**
+     * The overtime of a band of the convention's own (step 9B.5b, clause `overtime_bands`): the hours entered at the hourly
+     * rate that counts the month's benefits in kind, raised by the band's premium - the legal overtime's formula with
+     * another premium. None without the band.
+     */
+    private static function agreementOvertimeRow(PayrollItemSpec $spec, PayslipInput $input, BigDecimal $hours, Money $inKind): ?PayslipRow
+    {
+        $path = $spec->employeeRate->getReferencePath();
+        $clause = $input->agreement?->overtimeBands();
+        $premium = $clause?->rateOf($path);
+        if (null === $input->agreement || null === $clause || null === $premium) {
+            return null;
+        }
+        $percent = $premium->multipliedBy(100)->strippedOfTrailingZeros();
+        [$hourly, $origin] = self::premiumBase($input->employee, $inKind);
+        $rate = $hourly->multipliedBy($premium->plus(1))->toScale(4, RoundingMode::HalfUp);
+        $amount = PayslipUnit::EurosPerHour->times($hours, $rate);
+        ['from' => $from, 'to' => $to] = $clause->own[(string) $path];
+        $notes = [null === $to ? \sprintf('Heures de chaque semaine à partir de la %de.', $from) : \sprintf('Heures de la %de à la %de de chaque semaine ; au-delà, le taux légal.', $from, $to)];
+        if ($clause->paidOnWrittenAgreement) {
+            $notes[] = 'La convention les remplace par un repos, sauf accord écrit entre l’employeur et le salarié : elles sont payées ici au titre de cet accord.';
+        }
+
+        return self::row($spec, $hours, PayslipUnit::Hours, $rate, PayslipUnit::EurosPerHour, Money::euros($amount), new PayslipExplanation(
+            self::formula($hours, PayslipUnit::Hours, $rate, PayslipUnit::EurosPerHour, $amount),
+            'Heures saisies dans les éléments du mois.',
+            \sprintf('%s majoré de %s : %s × (1 + %s) = %s. Majoration de la convention collective, IDCC %s.', $origin, PayslipUnit::Percent->format($percent), PayslipUnit::EurosPerHour->format($hourly), PayslipUnit::Percent->format($percent), PayslipUnit::EurosPerHour->format($rate), $input->agreement->idcc),
+            PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::OvertimeBands), $path),
+            $notes,
+        ));
+    }
+
+    /**
      * The compensatory paid leave indemnity: the paid leave's rule on the days acquired and not taken,
      * whose tenth counts the last month's gross pay.
      */
@@ -586,10 +632,13 @@ final class PayslipCalculator
             ? \sprintf('%s − %s exonérés = %s soumis à cotisations', FrenchFormat::amountInEuros($severance->amount), FrenchFormat::amountInEuros($severance->socialExempt), FrenchFormat::amountInEuros($amount))
             : $severance->base->label().' : '.FrenchFormat::amountInEuros($amount);
 
-        return self::row($spec, null, null, null, null, $amount, new PayslipExplanation(
+        // A voluntary retirement is months of a salary: its line has a base and a rate one may force (step 9B.10b).
+        $salary = null === $severance->months ? null : $severance->salary?->toDecimal();
+
+        return self::row($spec, $salary, null === $salary ? null : PayslipUnit::Euros, null === $salary ? null : $severance->months, null === $salary ? null : PayslipUnit::Count, $amount, new PayslipExplanation(
             $formula,
             $severance->legalText,
-            'Sans taux : soumise aux cotisations comme un salaire ; la CSG et la CRDS sans abattement, sur leur rubrique.',
+            (null === $salary ? 'Sans taux' : 'Taux : le nombre de mois de salaire').' : soumise aux cotisations comme un salaire ; la CSG et la CRDS sans abattement, sur leur rubrique.',
             $severance->sourceIn($input),
             $severance->notes,
         ));
