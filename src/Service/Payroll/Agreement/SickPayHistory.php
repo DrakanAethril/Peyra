@@ -12,20 +12,21 @@ use App\Enum\Payroll\SickPayOrigin;
  * again in order - each with the counters of those before it, under the terms of its first payslip - and each regime
  * counts, per period, the days it would have paid (retained or not, as AgreementSickPay consumes them) that fall in a
  * month a validated payslip paid and within its rolling months before the arrest's first day: the law's
- * (D1226-4) and the clause's. Pure: no database, no clock.
+ * (D1226-4) and the clause's, or its calendar year (787: from 1 January of the arrest's first day). Pure: no database, no clock.
  */
 final class SickPayHistory
 {
     /**
      * @param list<PastSickLeave> $past                   the arrests of the employee's validated payslips, in any order
      * @param int                 $legalRollingMonths     the law's months for the arrest asked about
-     * @param int|null            $agreementRollingMonths the clause's, null without one
+     * @param int|null            $agreementRollingMonths the clause's, null without one or over the calendar year
+     * @param bool                $agreementCalendarYear  the clause counts the calendar year of the arrest's first day
      */
-    public static function counters(array $past, \DateTimeImmutable $hiredOn, \DateTimeImmutable $firstDay, int $legalRollingMonths, ?int $agreementRollingMonths): SickPayCounters
+    public static function counters(array $past, \DateTimeImmutable $hiredOn, \DateTimeImmutable $firstDay, int $legalRollingMonths, ?int $agreementRollingMonths, bool $agreementCalendarYear = false): SickPayCounters
     {
         $replayed = [];
         foreach (self::arrests($past, $firstDay) as $arrest) {
-            $counters = self::count($replayed, $arrest['first']->from, $arrest['first']->legal->rollingMonths, $arrest['first']->clause?->rollingMonths);
+            $counters = self::count($replayed, $arrest['first']->from, $arrest['first']->legal->rollingMonths, $arrest['first']->clause?->countedSince($arrest['first']->from));
             $proposal = AgreementSickPay::propose($arrest['first']->legal, $arrest['first']->clause, $arrest['first']->category, $hiredOn, $arrest['first']->from, $arrest['to'], $counters);
             foreach ($proposal->days as $day) {
                 if (isset($arrest['months'][$day->day->format('Y-m')])) {
@@ -34,7 +35,13 @@ final class SickPayHistory
             }
         }
 
-        return self::count($replayed, $firstDay, $legalRollingMonths, $agreementRollingMonths);
+        $agreementSince = match (true) {
+            $agreementCalendarYear => $firstDay->modify('first day of January this year'),
+            null !== $agreementRollingMonths => $firstDay->modify(\sprintf('-%d months', $agreementRollingMonths)),
+            default => null,
+        };
+
+        return self::count($replayed, $firstDay, $legalRollingMonths, $agreementSince);
     }
 
     /**
@@ -63,14 +70,14 @@ final class SickPayHistory
     }
 
     /**
-     * Each regime's days per period within its rolling months before that day.
+     * Each regime's days per period within its window before that day.
      *
      * @param list<SickPayDay> $days
      */
-    private static function count(array $days, \DateTimeImmutable $firstDay, int $legalMonths, ?int $agreementMonths): SickPayCounters
+    private static function count(array $days, \DateTimeImmutable $firstDay, int $legalMonths, ?\DateTimeImmutable $agreementSince): SickPayCounters
     {
         $counters = [SickPayOrigin::Legal->value => [], SickPayOrigin::Agreement->value => []];
-        $windows = [SickPayOrigin::Legal->value => $firstDay->modify(\sprintf('-%d months', $legalMonths)), SickPayOrigin::Agreement->value => null === $agreementMonths ? null : $firstDay->modify(\sprintf('-%d months', $agreementMonths))];
+        $windows = [SickPayOrigin::Legal->value => $firstDay->modify(\sprintf('-%d months', $legalMonths)), SickPayOrigin::Agreement->value => $agreementSince];
         foreach ($days as $day) {
             foreach ([$day->legal, $day->agreement] as $right) {
                 $since = null === $right ? null : $windows[$right->origin->value];

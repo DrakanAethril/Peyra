@@ -7,8 +7,8 @@ namespace App\Service\Payroll\Agreement\Clause;
 use Brick\Math\BigDecimal;
 
 /**
- * `sick_pay`: base `gross` over twelve rolling months (3222) or `net_guarantee` over the calendar year (787, art. 7.3; its
- * effect on the proposal comes at step 9B.4); per category, or for all of them alike, a waiting period - calendar days, or
+ * `sick_pay`: base `gross` over twelve rolling months (3222) or `net_guarantee` over the calendar year (787, art. 7.3:
+ * PayslipNetGuarantee, step 9B.4); per category, or for all of them alike, a waiting period - calendar days, or
  * the days usually worked when the clause says so (`carence_counted_in: worked_days`: 3222's art. 35, « à partir du
  * 4e jour habituellement travaillé », step 9A.16) -, an optional cap of days over the same window, and bands of
  * seniority each giving its periods.
@@ -29,6 +29,8 @@ final readonly class SickPayClause
     public const array CARENCE_COUNTS = ['calendar_days', 'worked_days'];
 
     public const string GROSS = 'gross';
+    /** The complement that gives the employee the net they would have received. */
+    public const string NET_GUARANTEE = 'net_guarantee';
     /** The window that starts on 1 January, in place of rolling months. */
     public const string CALENDAR_YEAR = 'calendar_year';
     /** The key of `by_category` whose terms hold for every category. */
@@ -47,6 +49,22 @@ final readonly class SickPayClause
         public array $byCategory,
         public ?int $providentTakesOverOnDay = null,
     ) {
+    }
+
+    public function guaranteesNet(): bool
+    {
+        return self::NET_GUARANTEE === $this->base;
+    }
+
+    public function isCalendarYear(): bool
+    {
+        return null === $this->rollingMonths;
+    }
+
+    /** The first day whose indemnified days count for an arrest: the rolling months before it, or its 1 January. */
+    public function countedSince(\DateTimeImmutable $firstDay): \DateTimeImmutable
+    {
+        return null === $this->rollingMonths ? $firstDay->modify('first day of January this year') : $firstDay->modify(\sprintf('-%d months', $this->rollingMonths));
     }
 
     /** @return SickPayCategory|null the terms of a category, null without one or when the clause leaves it out */

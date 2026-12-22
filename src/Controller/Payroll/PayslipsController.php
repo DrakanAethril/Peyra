@@ -533,14 +533,14 @@ final class PayslipsController extends AbstractController
      *
      * @param list<PayrollItemSpec> $plan
      *
-     * @return array{lines: list<array{from: \DateTimeImmutable, to: \DateTimeImmutable, days: int, workingDays: int, hours: BigDecimal, right: string, rate: BigDecimal, origin: SickPayOrigin, code: ?string}>, absenceHours: BigDecimal, absenceDays: int, dailyHours: BigDecimal, counters: SickPayCounters, seniorityMonths: int, refusal: ?string}
+     * @return array{lines: list<array{from: \DateTimeImmutable, to: \DateTimeImmutable, days: int, workingDays: int, hours: BigDecimal, right: string, rate: BigDecimal, origin: SickPayOrigin, code: ?string}>, absenceHours: BigDecimal, absenceDays: int, dailyHours: BigDecimal, counters: SickPayCounters, seniorityMonths: int, netGuarantee: bool, calendarYear: bool, refusal: ?string}
      */
     private function sickPayView(SickPayProposals $sickPay, Employee $employee, \DateTimeImmutable $month, SickLeave $leave, array $plan): array
     {
         try {
             $proposal = $sickPay->propose($employee, $month, $leave);
         } catch (\LogicException $error) {
-            return ['lines' => [], 'absenceHours' => BigDecimal::zero(), 'absenceDays' => 0, 'dailyHours' => BigDecimal::zero(), 'counters' => SickPayCounters::none(), 'seniorityMonths' => 0, 'refusal' => $error->getMessage()];
+            return ['lines' => [], 'absenceHours' => BigDecimal::zero(), 'absenceDays' => 0, 'dailyHours' => BigDecimal::zero(), 'counters' => SickPayCounters::none(), 'seniorityMonths' => 0, 'netGuarantee' => false, 'calendarYear' => false, 'refusal' => $error->getMessage()];
         }
         $lines = [];
         foreach ($proposal['month']->lines as $line) {
@@ -551,7 +551,7 @@ final class PayslipsController extends AbstractController
             ];
         }
 
-        return ['lines' => $lines, 'absenceHours' => $proposal['month']->absenceHours, 'absenceDays' => $proposal['month']->absenceDays, 'dailyHours' => $proposal['month']->dailyHours, 'counters' => $proposal['counters'], 'seniorityMonths' => $proposal['proposal']->seniorityMonths, 'refusal' => null];
+        return ['lines' => $lines, 'absenceHours' => $proposal['month']->absenceHours, 'absenceDays' => $proposal['month']->absenceDays, 'dailyHours' => $proposal['month']->dailyHours, 'counters' => $proposal['counters'], 'seniorityMonths' => $proposal['proposal']->seniorityMonths, 'netGuarantee' => $proposal['clause']?->guaranteesNet() ?? false, 'calendarYear' => $proposal['clause']?->isCalendarYear() ?? false, 'refusal' => null];
     }
 
     private static function rightLabel(SickPayRight $right): string

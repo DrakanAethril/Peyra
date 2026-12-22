@@ -256,7 +256,7 @@ final class AgreementClauseForms
             return;
         }
         $this->integer($fields['seniority_months'], 'value.seniority_months');
-        $this->form($fields['base'], 'value.base', ['gross', 'net_guarantee']);
+        $this->form($fields['base'], 'value.base', [SickPayClause::GROSS, SickPayClause::NET_GUARANTEE]);
         $this->distinctChoices($fields['deduct'], 'value.deduct', ['ijss', 'provident']);
         if (\is_string($fields['rolling_months']) && !RegulatoryTree::isNumber($fields['rolling_months'])) {
             $this->form($fields['rolling_months'], 'value.rolling_months', [SickPayClause::CALENDAR_YEAR]);
@@ -287,6 +287,9 @@ final class AgreementClauseForms
                 $this->integer($terms['cap_days_12_months'], $path.'.cap_days_12_months', positive: true);
             }
             foreach ($this->yearBands($terms['bands'], $path.'.bands', ['periods'], fromZero: false) as $index => $band) {
+                if (SickPayClause::NET_GUARANTEE === $fields['base'] && \is_array($band['periods'])) {
+                    $this->wholeNet($band['periods'], $path.'.bands.'.$index.'.periods');
+                }
                 foreach ($this->list($band['periods'], $path.'.bands.'.$index.'.periods') ?? [] as $rank => $period) {
                     $periodPath = $path.'.bands.'.$index.'.periods.'.$rank;
                     $period = $this->map($period, $periodPath, ['days', 'rate']);
@@ -296,6 +299,19 @@ final class AgreementClauseForms
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * A guarantee of the net is the whole of it, over one period: a share of the net, or a second period, is not built.
+     *
+     * @param array<array-key, mixed> $periods
+     */
+    private function wholeNet(array $periods, string $path): void
+    {
+        $rate = 1 === \count($periods) && \is_array($period = reset($periods)) ? $period['rate'] ?? null : null;
+        if (!\is_string($rate) || !RegulatoryTree::isNumber($rate) || !BigDecimal::of($rate)->isEqualTo(100)) {
+            $this->problems[] = $path.' : une garantie du net a une seule période, à 100.';
         }
     }
 
