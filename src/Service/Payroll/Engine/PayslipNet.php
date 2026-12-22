@@ -178,7 +178,7 @@ final class PayslipNet
      */
     private static function severanceTaxable(PayslipInput $input, array $ordered, array $rows): array
     {
-        $severance = PayslipSeverance::of($input);
+        $severance = PayslipSeverance::asPaid($input, $ordered, $rows);
         if (null === $severance) {
             return ['amount' => Money::zero(), 'text' => null];
         }

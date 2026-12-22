@@ -1605,7 +1605,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   what follows reads the forced value; the general reduction is never forced. `PayslipLineCells` is the grid
   (open cells, typed vs shown, `removable()`). A line drawn as base × rate must recalculate when either is
   forced: 1520 carries the salary and the number of months (`PayslipSeverance::$salary`/`$months`), left out
-  when four decimals cannot say the months exactly. Validated, a payslip is **frozen** (`PayslipSnapshot`, the whole
+  when four decimals cannot say the months exactly. What is forced on 1520 or 1530, wholly subject and taxable, is
+  what their CSG (2830) and the net taxable stand on (`PayslipSeverance::asPaid()`, review 9B.R1). Validated, a payslip is **frozen** (`PayslipSnapshot`, the whole
   Payslip in JSON) and only that is read again; the year to date is the sum of the validated payslips' month
   figures. The month paid is the one after the last `PayrollMonthClosure`, else the dossier's date's. The
   « de / d’ » before a month is `of_period` (`FrenchFormat::ofPeriod()`).
@@ -2129,7 +2130,7 @@ Reach for these rather than re-implement them; each has its test.
   (« 2 mois », weeks or days from the hire day) for the category of the level - `EmployeeSheet::check()` refuses a longer one,
   the fiche lists each category's period, the contract PDF names the agreement, the level and the renewal; `AgreementNotice`
   proposes the notice of the exit tab with its origin (dismissal: the longer of the agreement's and `LegalNotice`'s, the law's
-  on a tie; resignation: the agreement's alone; none for a misconduct). A proposal, never a stored value.
+  on a tie; resignation: the agreement's alone; a voluntary retirement: the text's own `retirement` steps (787), the resignation's otherwise; none for a misconduct). A proposal, never a stored value.
   **Indemnities** (step 9A.11): `AgreementSeverance` (pure) gives the agreement's dismissal (bands, cap, right at the
   notification, amount at the notice's end, the reference salary entered for the law's), voluntary retirement (last
   threshold, or base plus so much a year on the last monthly salary: 787) and

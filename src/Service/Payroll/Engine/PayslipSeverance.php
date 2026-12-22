@@ -11,6 +11,7 @@ use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayslipUnit;
 use App\Service\Payroll\Agreement\AgreementSeniority;
 use App\Service\Payroll\Agreement\AgreementSeverance;
+use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
@@ -173,6 +174,31 @@ final readonly class PayslipSeverance
             : \sprintf('CSG et CRDS, sans abattement : sur ce qui dépasse le plus petit du montant %s et de la part exonérée de cotisations, %s − %s = %s.', $named, FrenchFormat::amountInEuros($amount), FrenchFormat::amountInEuros($kept), FrenchFormat::amountInEuros($csgBase));
 
         return new self($base, $legal, $amount, $taxExempt, $socialExempt, $csgBase, $legalText, $notes, $floor, $clauseKey);
+    }
+
+    /**
+     * of(), as the gross rows pay it (review 9B.R1): a voluntary retirement and the damages of a broken fixed-term
+     * contract are wholly subject and taxable, so what is forced on their line - or the line taken off - is what the CSG and the income
+     * tax stand on. The indemnities partly exempt keep their calculated amount, shared between two lines.
+     *
+     * @param list<PayrollItemSpec> $plan
+     * @param list<PayslipRow>      $rows
+     */
+    public static function asPaid(PayslipInput $input, array $plan, array $rows): ?self
+    {
+        $severance = self::of($input);
+        if (null === $severance || !\in_array($severance->base, [PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages], true)) {
+            return $severance;
+        }
+        $codes = [];
+        foreach ($plan as $spec) {
+            if ($severance->base === $spec->base) {
+                $codes[$spec->code] = true;
+            }
+        }
+        $paid = Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, array_values(array_filter($rows, static fn (PayslipRow $row): bool => isset($codes[$row->code])))));
+
+        return $paid->equals($severance->amount) ? $severance : clone($severance, ['amount' => $paid, 'csgBase' => $paid]);
     }
 
     /** The source an explanation cites: the agreement's clause when its amount is the higher, the law's otherwise. */

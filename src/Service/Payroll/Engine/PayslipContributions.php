@@ -89,7 +89,7 @@ final class PayslipContributions
     private readonly BigDecimal $severanceGross;
 
     /** @param list<PayslipRow> $grossRows */
-    private function __construct(private readonly PayslipInput $input, array $grossRows, Money $gross)
+    private function __construct(private readonly PayslipInput $input, private readonly array $grossRows, Money $gross)
     {
         $this->gross = $gross->toDecimal();
         $month = PayslipMonth::of($input);
@@ -314,7 +314,7 @@ final class PayslipContributions
             })(),
             PayrollBase::OvertimePay => ['value' => $this->premiumPay, 'unit' => $euros, 'origin' => \sprintf('Rémunération des heures supplémentaires et complémentaires du mois, majorations comprises (rubriques %s) : %s.', implode(', ', $this->premiumCodes), $euros->format($this->premiumPay))],
             PayrollBase::SeveranceCsg => (function () use ($euros): array {
-                $severance = PayslipSeverance::of($this->input);
+                $severance = PayslipSeverance::asPaid($this->input, $this->input->plan, $this->grossRows);
                 $value = null === $severance ? BigDecimal::zero() : $severance->csgBase->toDecimal();
 
                 return ['value' => $value, 'unit' => $euros, 'origin' => 'Part de l’indemnité de rupture soumise à la CSG et à la CRDS, sans abattement : '.$euros->format($value).'.'];

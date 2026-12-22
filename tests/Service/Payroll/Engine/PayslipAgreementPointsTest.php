@@ -155,6 +155,30 @@ final class PayslipAgreementPointsTest extends TestCase
         self::assertSame(['base', 'employeeRate', 'employeeAmount'], PayslipLineCells::open($payslip->row('1520') ?? throw new \LogicException('No line 1520.'), null));
     }
 
+    /** What is forced on that line is what the CSG and the income tax stand on, as if it had been calculated so (review 9B.R1). */
+    public function testTheCsgAndTheTaxFollowTheRetirementLineForced(): void
+    {
+        $retired = $this->employee('2100.00', '2001-06-11', '4.3', leavesOn: '2026-09-30', reason: ExitReason::Retirement);
+        $variables = new PayslipVariables(severance: new Severance(Money::euros('2200.00')));
+        $with = fn (PayslipAdjustments $adjustments): Payslip => $this->payslip('2026-09-30', $retired, $variables, adjustments: $adjustments);
+
+        $forced = $with(new PayslipAdjustments(forced: ['1520' => new PayslipForcing(employeeAmount: Money::euros('4000.00'))]));
+        self::assertSame('4000', (string) $forced->row('2830')?->base?->strippedOfTrailingZeros());
+        // 4 000,00 × 6,8 %.
+        self::assertSame('272.00', $this->amount($forced->row('2830')?->employeeAmount));
+        // The indemnity adds to the net taxable its amount less the contributions but for the CSG and the CRDS that are not deductible.
+        $calculated = $with(PayslipAdjustments::none());
+        self::assertSame('5661.08', (string) $calculated->row('2830')?->base);
+        self::assertStringContainsString("part imposable 4\u{202F}000,00", $forced->totals->explanations['netTaxable']->base);
+        self::assertTrue($forced->totals->netTaxable->compareTo($calculated->totals->netTaxable) < 0);
+
+        // The line taken off, nothing is left of the indemnity: the payslip of the salary alone.
+        $without = $with(new PayslipAdjustments(['1520']));
+        self::assertNull($without->row('2830'));
+        $alone = $this->payslip('2026-09-30', $retired);
+        self::assertSame($this->figures($alone), $this->figures($without));
+    }
+
     private function employee(string $salary, string $hiredOn, string $withholding, string $hours = '151.67', ?string $leavesOn = null, ?ExitReason $reason = null): PayslipEmployee
     {
         return new PayslipEmployee('Salarié', false, ContractType::Permanent, $hours, Money::euros($salary), BigDecimal::of($withholding), new \DateTimeImmutable($hiredOn), null === $leavesOn ? null : new \DateTimeImmutable($leavesOn), $reason);

@@ -1,12 +1,14 @@
 {% import 'payroll/agreement/_words.html.twig' as m %}
+{% set retirement = clause.byCategory|filter(grounds => grounds.retirement is not null) is not empty %}
 <twig:Px:Table caption="Préavis par catégorie" density="compact">
-    <thead><tr><th scope="col">Catégorie</th><th scope="col">Licenciement</th><th scope="col">Démission</th></tr></thead>
+    <thead><tr><th scope="col">Catégorie</th><th scope="col">Licenciement</th><th scope="col">Démission</th>{% if retirement %}<th scope="col">Départ volontaire à la retraite</th>{% endif %}</tr></thead>
     <tbody>
         {% for category, grounds in clause.byCategory %}
             <tr>
                 <td>{{ sheet.categoryLabel(category) }}</td>
                 <td>{% for step in grounds.dismissal %}{{ step.months|decimal }} mois{% if step.fromMonths > 0 %} dès {{ step.fromMonths }} mois d’ancienneté{% endif %}{{ not loop.last ? ', ' : '' }}{% endfor %}</td>
                 <td>{% for step in grounds.resignation %}{{ step.months|decimal }} mois{% if step.fromMonths > 0 %} dès {{ step.fromMonths }} mois d’ancienneté{% endif %}{{ not loop.last ? ', ' : '' }}{% endfor %}</td>
+                {% if retirement %}<td>{% for step in grounds.retirement ?? grounds.resignation %}{{ step.months|decimal }} mois{% if step.fromMonths > 0 %} dès {{ step.fromMonths }} mois d’ancienneté{% endif %}{{ not loop.last ? ', ' : '' }}{% endfor %}</td>{% endif %}
             </tr>
         {% endfor %}
     </tbody>

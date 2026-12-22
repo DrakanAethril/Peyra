@@ -206,9 +206,9 @@ entries:
     clause: notice
     label: Préavis
     value:
-      employees: {dismissal: [{from_months: 0, months: 1}, {from_months: 24, months: 2}], resignation: [{from_months: 0, months: 1}]}
-      executives: {dismissal: [{from_months: 0, months: 3}], resignation: [{from_months: 0, months: 3}]}
-      members: {dismissal: [{from_months: 0, months: 3}], resignation: [{from_months: 0, months: 3}]}
+      employees: {dismissal: [{from_months: 0, months: 1}, {from_months: 24, months: 2}], resignation: [{from_months: 0, months: 1}], retirement: [{from_months: 0, months: 1}, {from_months: 24, months: 2}]}
+      executives: {dismissal: [{from_months: 0, months: 3}], resignation: [{from_months: 0, months: 3}], retirement: [{from_months: 0, months: 1}, {from_months: 24, months: 2}]}
+      members: {dismissal: [{from_months: 0, months: 3}], resignation: [{from_months: 0, months: 3}], retirement: [{from_months: 0, months: 1}, {from_months: 24, months: 2}]}
       rule: longest_with_legal
     unit: mois
     effective_from: 1974-12-09
@@ -217,6 +217,7 @@ entries:
     verified: true
     note: >-
       Art. 6.2.0 : un mois pour les employés, trois mois pour les cadres, au moins deux mois en licenciement à deux ans d'ancienneté.
+      Art. 6.2.4.1, départ volontaire à la retraite : délai de prévenance de 2 mois, 1 mois sous deux ans d'ancienneté.
   - key: agreement.idcc_0787.dismissal_indemnity
     clause: dismissal_indemnity
     label: Indemnité conventionnelle de licenciement

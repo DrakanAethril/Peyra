@@ -8,13 +8,14 @@ use Brick\Math\BigDecimal;
 
 /**
  * `notice` (3222): per category and ground, the months of notice by seniority in months; `rule`
- * says how it meets the law's.
+ * says how it meets the law's. `retirement`, optional (787, art. 6.2.4.1): the notice of a voluntary departure for
+ * retirement when the text writes its own; the resignation's otherwise.
  *
  * @phpstan-type NoticeStep array{fromMonths: int, months: BigDecimal}
  */
 final readonly class NoticeClause
 {
-    /** @param array<string, array{dismissal: list<NoticeStep>, resignation: list<NoticeStep>}> $byCategory by category code */
+    /** @param array<string, array{dismissal: list<NoticeStep>, resignation: list<NoticeStep>, retirement: ?list<NoticeStep>}> $byCategory by category code */
     public function __construct(
         public string $rule,
         public array $byCategory,
@@ -35,7 +36,7 @@ final readonly class NoticeClause
                 continue;
             }
             $grounds = ClauseValue::map($node);
-            $byCategory[$category] = ['dismissal' => $steps($grounds['dismissal']), 'resignation' => $steps($grounds['resignation'])];
+            $byCategory[$category] = ['dismissal' => $steps($grounds['dismissal']), 'resignation' => $steps($grounds['resignation']), 'retirement' => isset($grounds['retirement']) ? $steps($grounds['retirement']) : null];
         }
 
         return new self(ClauseValue::text($fields['rule']), $byCategory);
