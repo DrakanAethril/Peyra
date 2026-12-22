@@ -21,7 +21,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * (review 3.9); in development and in production, where they are the first templates the référents
  * receive. `--case` installs another company the same way, a case of `fixtures/cases/` (step 9B.1), `all` the
  * demonstration then every case. Run again, it changes nothing: an installed template is never replaced nor
- * deleted - what a teacher did to it stays.
+ * deleted - what a teacher did to it stays. An installation cut short leaves nothing (DemoInstaller): run it again. In
+ * production the cases install themselves at the first start after their deploy (app:release:install-cases).
  */
 #[AsCommand(name: 'app:demo:install', description: 'Installe le dossier de démonstration (Menuiserie Vasseur SARL), ou un cas d’entreprise, dans la bibliothèque commune')]
 final class DemoInstallCommand extends Command

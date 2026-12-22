@@ -103,8 +103,8 @@ final class ExitScreensTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Aucun document pour l’instant.');
 
         $events = $container->get(EntityManagerInterface::class)->getRepository(AuditEvent::class);
-        self::assertSame(1, $events->count(['action' => AuditAction::EmployeeExitRecorded]));
-        self::assertSame(1, $events->count(['action' => AuditAction::EmployeeExitCancelled]));
+        self::assertSame(1, $events->count(['action' => AuditAction::EmployeeExitRecorded, 'dossierId' => $dossier->getId()]));
+        self::assertSame(1, $events->count(['action' => AuditAction::EmployeeExitCancelled, 'dossierId' => $dossier->getId()]));
     }
 
     /** Step 4.8a: a dismissal for a serious misconduct takes no notice; a notice waived, the legal notice proposed. */

@@ -68,6 +68,7 @@ use App\Service\Closing\Inventory\InventoryWorks;
 use App\Service\Document\Documents;
 use App\Service\Document\Generator\InvoiceGenerator;
 use App\Service\Document\Preparation\PiecePreparation;
+use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Exercises;
 use App\Service\Dossier\Source\DossierSource;
@@ -96,6 +97,7 @@ use App\Service\Tax\Vat\VatSettlements;
 use App\Service\ThirdParty\ThirdPartyRules;
 use App\Service\ThirdParty\ThirdPartySheet;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Lock\LockFactory;
 
 /**
  * The demonstration dossier (plan README § 11), built from its source (DossierSource, step 10.1: as a service, the
@@ -107,6 +109,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * from() gives the same installer on another company's source, a case of `fixtures/cases/` (step 9B.1): no branch here
  * knows which company it installs. A part without object for the activity is there and empty (its comment says why): an
  * empty `mission` or `einvoicing` installs none, an empty `year` means the source carries no second template.
+ *
+ * Each template is one transaction (step 9B.P): nobody sees it before it is complete, and an installation that fails or is
+ * cut short leaves no dossier - half filled, it was found by its title and said « déjà installé ».
  *
  * @phpstan-import-type Numbering from DemoSalesFile
  */
@@ -200,6 +205,8 @@ final readonly class DemoInstaller
         private VatReturns $vatReturns,
         private VatFilings $vatFilings,
         private DemoEInvoicing $eInvoicing,
+        private DossierEraser $eraser,
+        private LockFactory $locks,
         private DossierSource $source,
     ) {
     }
@@ -216,11 +223,7 @@ final readonly class DemoInstaller
      */
     public function installTemplate(string $actor, \DateTimeImmutable $at): ?Dossier
     {
-        if (null !== $this->findTemplate()) {
-            return null;
-        }
-
-        return $this->build($actor, $at);
+        return $this->once($this->findTemplate(...), $actor, $at, false);
     }
 
     /**
@@ -230,11 +233,7 @@ final readonly class DemoInstaller
      */
     public function installYearTemplate(string $actor, \DateTimeImmutable $at): ?Dossier
     {
-        if (!$this->hasYearTemplate() || null !== $this->findYearTemplate()) {
-            return null;
-        }
-
-        return $this->build($actor, $at, true);
+        return $this->hasYearTemplate() ? $this->once($this->findYearTemplate(...), $actor, $at, true) : null;
     }
 
     /** Whether the source carries a second template (`year` is not empty). */
@@ -255,8 +254,8 @@ final readonly class DemoInstaller
     }
 
     /**
-     * Every template of the common library this installer made: both, and one an installation that stopped left
-     * half made (it bears the first quarter's title until the year is complete) - the release reset of step 9A.P
+     * Every template of the common library this installer made: both, and one an installation that stopped before step
+     * 9B.P left half made (it bore the first quarter's title until the year was complete) - the release reset of step 9A.P
      * deletes them all before it installs both again.
      *
      * @return list<Dossier>
@@ -312,7 +311,53 @@ final readonly class DemoInstaller
         return [$this->source->part($name) ?? self::EMPTY_PARTS[$name] ?? null, $this->source->origin($name)];
     }
 
-    private function build(string $actor, \DateTimeImmutable $at, bool $year = false): Dossier
+    /**
+     * whole(), unless the template is there - under a lock: a template being installed by another process (the production
+     * container's own installation, one started by hand) is seen by nobody until it is complete, so the second waits for it.
+     *
+     * @param \Closure(): ?Dossier $find
+     */
+    private function once(\Closure $find, string $actor, \DateTimeImmutable $at, bool $year): ?Dossier
+    {
+        $lock = $this->locks->createLock('demo-installer');
+        $lock->acquire(true);
+        try {
+            return null === $find() ? $this->whole($actor, $at, $year) : null;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** build() in one transaction: a failure takes back every row, then the files already written. */
+    private function whole(string $actor, \DateTimeImmutable $at, bool $year): Dossier
+    {
+        $connection = $this->entityManager->getConnection();
+        $level = $connection->getTransactionNestingLevel();
+        $dossierId = 0;
+        $connection->beginTransaction();
+        try {
+            $dossier = $this->build($actor, $at, $year, $dossierId);
+            $connection->commit();
+
+            return $dossier;
+        } catch (\Throwable $failure) {
+            try {
+                while ($connection->getTransactionNestingLevel() > $level) {
+                    $connection->rollBack();
+                }
+                $this->entityManager->clear();
+                if (0 !== $dossierId) {
+                    $this->eraser->deleteFilesOf($dossierId);
+                }
+            } catch (\Throwable) {
+                // The connection or the storage is gone too: the server takes the rows back itself, and what stopped the installation is what is said.
+            }
+            throw $failure;
+        }
+    }
+
+    /** @param int $dossierId the dossier's id as soon as it has one, 0 before: for whole() */
+    private function build(string $actor, \DateTimeImmutable $at, bool $year, int &$dossierId): Dossier
     {
         $file = DemoCompanyFile::fromArray(...$this->part('company'));
         $chartFile = DemoChartFile::fromArray(...$this->part('accounts'), ...$this->part('journals'));
@@ -348,6 +393,7 @@ final readonly class DemoInstaller
         $this->entityManager->persist($dossier);
         // An id first: the exercises enter the dossier's context.
         $this->entityManager->flush();
+        $dossierId = (int) $dossier->getId();
         $current = null;
         // A closed exercise is opened first and closed once its entries are in (exercise_2025.yaml, review 5.8).
         $toClose = [];
@@ -369,7 +415,6 @@ final readonly class DemoInstaller
         // The analytic structure before any entry: each line takes its account's ventilation by default (lot 5).
         $this->context->within($dossier, fn () => $this->installAnalytics($dossier, $analyticsFile, $actor));
         $this->entityManager->flush();
-        $dossierId = (int) $dossier->getId();
         // The payroll before the entries: its payslips write their entries into the brouillard, validated with
         // the quarter's by date (review 4.7a), so that each journal's numbering stays chronological.
         $this->context->within($dossier, fn () => $this->installPayroll($dossier, $payrollFile, $actor));
