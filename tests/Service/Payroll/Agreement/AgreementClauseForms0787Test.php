@@ -115,6 +115,7 @@ final class AgreementClauseForms0787Test extends TestCase
         yield 'kept during' => [AgreementClauseType::SeniorityBonus, ['kept_during'], ['strike'], 'value.kept_during.0 : forme pas encore construite « strike »'];
         yield 'waiting days counted in the period' => [AgreementClauseType::SickPay, ['by_category', 'all', 'carence_included'], 'oui', 'value.by_category.all.carence_included : true ou false'];
         yield 'everybody and a category' => [AgreementClauseType::SickPay, ['by_category', 'members'], [], 'value.by_category.all : catégorie inconnue'];
+        yield 'a share of the net' => [AgreementClauseType::SickPay, ['by_category', 'all', 'bands', '0', 'periods', '0', 'rate'], '90', 'value.by_category.all.bands.0.periods : une garantie du net a une seule période, à 100'];
         yield 'provident day' => [AgreementClauseType::SickPay, ['provident_takes_over_on_day'], '0', 'value.provident_takes_over_on_day : un nombre entier positif'];
         yield 'executives extra' => [AgreementClauseType::Provident, ['executives_extra', 'base'], 'gross', 'value.executives_extra.base : forme pas encore construite « gross »'];
         yield 'a guarantee' => [AgreementClauseType::Provident, ['guarantees', 'incapacity_rate_gross'], '800', 'value.guarantees.incapacity_rate_gross : un taux en pourcentage'];

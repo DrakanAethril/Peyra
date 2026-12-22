@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bulletins de référence de l'étape 9B.3 (IDCC 787), calculés à part du moteur de Peyra : la prime d'ancienneté par points
+"""Bulletins de référence des étapes 9B.3 et 9B.4 (IDCC 787), calculés à part du moteur de Peyra : la prime d'ancienneté par points
 et le départ volontaire à la retraite. Le reste du bulletin (cotisations, net) est celui de bulletins_4_3c.py, écrit
 d'après les textes ; ce script n'y change rien et n'en calcule que les deux montants propres à la convention.
 
@@ -12,7 +12,11 @@ Règles, reprises du texte de base (copie éditée depuis Légifrance le 30/01/2
 - valeur du point de base : 127,83 (accord n° 47, au 01/01/2024), 131,54 (accord n° 48, au 01/03/2026) ;
 - art. 6.2.4.1, départ volontaire : 1/2 mois du dernier salaire mensuel à 5 ans, plus 1/10 de mois par année complète au-delà de 5 ans ;
   dernier salaire brut, prime d'ancienneté comprise, sans l'indemnité compensatrice de congés payés. La plus forte de cette
-  indemnité et de la légale (D1237-1) est due.
+  indemnité et de la légale (D1237-1) est due ;
+- art. 7.3, maladie : « l'indemnité nette sera calculée pour compléter, à compter du quatrième jour calendaire d'absence, les
+  indemnités journalières de la sécurité sociale jusqu'à concurrence du salaire net qu'aurait perçu l'intéressé s'il avait
+  travaillé pendant la même période ». Le complément brut est donc celui dont le net à payer avant impôt est le net du même
+  mois où les heures garanties auraient été travaillées, moins les IJSS nettes (CSG 6,2 %, CRDS 0,5 %) de ces jours.
 """
 import importlib.util
 from datetime import date, timedelta
@@ -52,6 +56,20 @@ def indemnity(year, sev, salary):
 
 b.indemnity = indemnity
 
+
+def guaranteed(name, case, hours, ijss, codes):
+    """Essaie chaque centime en montant (pas de dichotomie) : le premier brut dont le net atteint la garantie."""
+    worked = b.payslip({**case, 'sick_hours': str(D(case['sick_hours']) - D(hours))})
+    target = worked['before_tax'] - b.ijss_net(D(ijss))
+    full = r2(D(hours) * b.r4(D(case['salary']) / D('151.67')))
+    paying = lambda gross: {**case, 'agreement_sick': (('1221', hours, '100', str(full - gross)),)}
+    gross = D(0)
+    while b.payslip(paying(gross))['before_tax'] < target:
+        gross += D('0.01')
+    print('== garantie :', name, '; net garanti', worked['before_tax'], '; IJSS nettes', b.ijss_net(D(ijss)), '; net visé', target,
+          '; complément', gross, '; heures à 100 %', full, '; 100 % du brut moins IJSS brutes', full - D(ijss))
+    return b.show(name, paying(gross), codes)
+
 if __name__ == '__main__':
     for point in (BEFORE_MARCH_2026, FROM_MARCH_2026):
         print('point', point, [(y, str(point * y), str(bonus(point, y))) for y in (3, 6, 9, 12, 15)])
@@ -76,3 +94,16 @@ if __name__ == '__main__':
     b.show('Départ à 25 ans, septembre 2026', dict(year=2026, salary='2100.00', agreement_seniority=str(full), pas='4.3', severance=dict(
         kind='departure', agreement='787', reference='2200.00', last_salary=str(D('2100') + full), hired=date(2001, 6, 11),
         last_day=date(2026, 9, 30))), ['1015', '1520', '2830', '2900'])
+    # 7. Arrêt du 07/04 au 24/04/2026, 15 ans d'ancienneté, 2 650,00 : 14 jours ouvrés (98 h) ; carence les 7, 8 et 9 ; garantie
+    #    du 10 au 24 (15 jours, 11 ouvrés, 77 h) ; IJSS 15 × 41,95 = 629,25 ; PAS 5,1 %.
+    april = dict(year=2026, salary='2650.00', agreement_seniority=str(full), pas='5.1', sick_hours='98')
+    shown = ['1015', '1210', '1220', '1221', '1225', '2900']
+    guaranteed('Arrêt du 7 au 24 avril 2026', april, '77', '629.25', shown)
+    # 7 bis. Le même, IJSS pas encore saisies : le complément rend le salaire entier des 77 h.
+    guaranteed('Avril 2026, sans IJSS', april, '77', '0', shown)
+    # 7 ter. Des IJSS plus fortes que le net des jours garantis : aucun complément.
+    guaranteed('Avril 2026, IJSS fortes', april, '77', '1500.00', shown)
+    # 8. Mai 2026 (31 jours) d'un arrêt du 07/04 au 22/05 : la garantie finit au 30e jour de l'arrêt, le 6 mai (4, 5 et 6 : 21 h, IJSS
+    #    6 × 41,95 = 251,70) ; la loi ensuite, 90 % du 7 au 22 (10 jours ouvrés, 70 h, IJSS 16 × 41,95 = 671,20). Fériés : 1er, 8, 14.
+    guaranteed('Mai 2026, garantie puis loi', dict(year=2026, salary='2650.00', agreement_seniority=str(full), pas='5.1', days_in_month='31',
+                                                  sick_hours='91', maintained_hours='70', ijss='671.20'), '21', '251.70', shown)

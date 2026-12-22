@@ -30,7 +30,8 @@ use Brick\Math\BigDecimal;
  * « Proposer le maintien » of the « Absences » card (step 9A.9a): the arrest of the payslip, proposed by AgreementSickPay
  * with the counters replayed from the arrests of the employee's validated payslips (SickPayHistory), turned into hours of
  * the month (SickPayMonth), each period on its rubrique: the law's on 1220 (90 %) and 1225 (two thirds), the agreement's
- * on 1221 and 1226 - found by base `sick_pay`, source and path, never by code. The IJSS stay the student's to enter.
+ * on 1221 and 1226 - found by base `sick_pay`, source and path, never by code. Under a guarantee of the net (787) the hours are those of the
+ * guaranteed days, whose complement the engine then looks for (PayslipNetGuarantee). The IJSS stay the student's to enter.
  */
 final readonly class SickPayProposals
 {
@@ -45,7 +46,7 @@ final readonly class SickPayProposals
     }
 
     /**
-     * @return array{proposal: SickPayProposal, month: SickPayMonth, counters: SickPayCounters}
+     * @return array{proposal: SickPayProposal, month: SickPayMonth, counters: SickPayCounters, clause: ?SickPayClause}
      *
      * @throws \LogicException when a value the proposal reads is missing
      */
@@ -70,7 +71,7 @@ final readonly class SickPayProposals
      * @param list<array{month: \DateTimeImmutable, leave: SickLeave}> $past
      * @param \Closure(\DateTimeImmutable): RegulatorySnapshot         $regulatoryAt
      *
-     * @return array{proposal: SickPayProposal, month: SickPayMonth, counters: SickPayCounters}
+     * @return array{proposal: SickPayProposal, month: SickPayMonth, counters: SickPayCounters, clause: ?SickPayClause}
      *
      * @throws \LogicException when a value the proposal reads is missing
      */
@@ -84,10 +85,10 @@ final readonly class SickPayProposals
             }
         }
         [$legal, $clause, $category] = self::regimes($employee, $agreement, $month, $leave->from, $regulatoryAt);
-        $counters = SickPayHistory::counters($earlier, $employee->getHiredOn(), $leave->from, $legal->rollingMonths, $clause?->rollingMonths);
+        $counters = SickPayHistory::counters($earlier, $employee->getHiredOn(), $leave->from, $legal->rollingMonths, $clause?->rollingMonths, $clause?->isCalendarYear() ?? false);
         $proposal = AgreementSickPay::propose($legal, $clause, $category, $employee->getHiredOn(), $leave->from, $leave->to, $counters);
 
-        return ['proposal' => $proposal, 'month' => SickPayMonth::of($proposal, $month, $employee->termsAt(PayslipBook::payDay($month))->getMonthlyHours()), 'counters' => $counters];
+        return ['proposal' => $proposal, 'month' => SickPayMonth::of($proposal, $month, $employee->termsAt(PayslipBook::payDay($month))->getMonthlyHours()), 'counters' => $counters, 'clause' => $clause];
     }
 
     /**
@@ -141,8 +142,7 @@ final readonly class SickPayProposals
 
     /**
      * The two regimes as the payslip of that month read them: the law's terms on its pay day, the agreement's clause in
-     * force that day, and the category of the employee's level on the arrest's first day. A clause that guarantees the net
-     * (787) is left out until step 9B.4 calculates it: the law's terms alone, never 100 % of the gross in its place.
+     * force that day, and the category of the employee's level on the arrest's first day.
      *
      * @param \Closure(\DateTimeImmutable): RegulatorySnapshot $regulatoryAt
      *
@@ -156,8 +156,6 @@ final readonly class SickPayProposals
         }
         $level = $employee->termsAt($firstDay)->getAgreementLevel();
 
-        $clause = AgreementTerms::at($agreement, $snapshot)->sickPay();
-
-        return [LegalSickPayTerms::at($snapshot), SickPayClause::GROSS === $clause?->base ? $clause : null, null === $level ? null : $agreement->getLevel($level)?->category];
+        return [LegalSickPayTerms::at($snapshot), AgreementTerms::at($agreement, $snapshot)->sickPay(), null === $level ? null : $agreement->getLevel($level)?->category];
     }
 }

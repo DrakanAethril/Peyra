@@ -68,16 +68,22 @@ use Brick\Math\RoundingMode;
  *   rate times the clause's premium.
  * - step 9A.9b: the conventional sick pay capped at the net the employee would have received (PayslipSickPayCap), the
  *   engine run again without the arrest, then with what the cap takes off.
+ * - step 9B.4: the conventional sick pay that guarantees the net (PayslipNetGuarantee), its gross looked for to the cent.
  */
 final class PayslipCalculator
 {
     public static function calculate(PayslipInput $input): Payslip
     {
-        return PayslipSickPayCap::apply($input, self::run($input, null), static fn (PayslipInput $input, ?SickPayCut $cut): Payslip => self::run($input, $cut));
+        $payslip = PayslipSickPayCap::apply($input, self::run($input), static fn (PayslipInput $input, ?SickPayCut $cut): Payslip => self::run($input, $cut));
+
+        return PayslipNetGuarantee::apply($input, $payslip, static fn (PayslipInput $input, ?SickPayComplement $complement): Payslip => self::run($input, null, $complement));
     }
 
-    /** One run of the engine, with what the cap at the net takes off the conventional sick pay (step 9A.9b). */
-    private static function run(PayslipInput $input, ?SickPayCut $sickPayCut): Payslip
+    /**
+     * One run of the engine, with what the cap at the net takes off the conventional sick pay (step 9A.9b), or the
+     * complement tried for a guarantee of the net (step 9B.4).
+     */
+    private static function run(PayslipInput $input, ?SickPayCut $sickPayCut = null, ?SickPayComplement $complement = null): Payslip
     {
         $ordered = self::ordered($input->plan);
         $rows = [];
@@ -100,6 +106,7 @@ final class PayslipCalculator
             }
         }
         $rows = PayslipSickPayCap::cut($ordered, self::adjusted($taken, PayslipPresence::capped($input->plan, $rows), $adjustments), $sickPayCut);
+        $rows = PayslipNetGuarantee::complemented($ordered, $rows, $complement);
         // The conventional seniority bonus reads the company's own (1010) as the payslip pays it, the holiday bonus
         // the paid leave pay. The end of the contract reads the month's gross pay: the fixed-term indemnity first, the
         // compensatory leave next (its tenth counts that indemnity, not the holiday bonus), the indemnities of rupture last.
