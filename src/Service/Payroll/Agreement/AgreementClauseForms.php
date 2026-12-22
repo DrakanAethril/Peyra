@@ -405,7 +405,7 @@ final class AgreementClauseForms
         }
     }
 
-    /** Per category and ground (dismissal, resignation): months by seniority in months; the longest of it and the law's in a dismissal. */
+    /** Per category and ground (dismissal, resignation, and a voluntary retirement's own when the text writes one): months by seniority in months; the longest of it and the law's in a dismissal. */
     private function notice(mixed $value): void
     {
         if (!\is_array($value) || array_is_list($value)) {
@@ -421,7 +421,7 @@ final class AgreementClauseForms
         unset($value['rule']);
         foreach ($this->byCategory($value, 'value', complete: true) as $category => $node) {
             $path = 'value.'.$category;
-            $grounds = $this->map($node, $path, ['dismissal', 'resignation']);
+            $grounds = $this->map($node, $path, ['dismissal', 'resignation'], ['retirement']);
             if (null === $grounds) {
                 continue;
             }

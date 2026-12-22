@@ -202,7 +202,7 @@ final class AgreementClauseFormsTest extends TestCase
         yield 'notice: steps not increasing' => ['notice', ['workers', 'dismissal', 1], ['from_months' => '0', 'months' => '3'], 'value.workers.dismissal.1.from_months : les seuils d’ancienneté sont croissants'];
         yield 'notice: months' => ['notice', ['executives', 'resignation', 0, 'months'], 'trois', 'value.executives.resignation.0.months : un nombre attendu'];
         yield 'notice: days, a form of HCR' => ['notice', ['workers', 'dismissal', 0, 'days'], '8', 'value.workers.dismissal.0.days : champ inconnu'];
-        yield 'notice: unknown ground' => ['notice', ['workers', 'retirement'], [['from_months' => '0', 'months' => '1']], 'value.workers.retirement : champ inconnu'];
+        yield 'notice: unknown ground' => ['notice', ['workers', 'transfer'], [['from_months' => '0', 'months' => '1']], 'value.workers.transfer : champ inconnu'];
 
         // dismissal_indemnity
         yield 'dismissal: the legal form, a form of HCR' => ['dismissal_indemnity', ['form'], 'legal', 'value.form : forme pas encore construite « legal »'];

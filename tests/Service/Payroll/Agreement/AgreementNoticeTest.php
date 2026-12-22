@@ -79,6 +79,22 @@ final class AgreementNoticeTest extends TestCase
         self::assertStringContainsString('ni préavis ni indemnité légale', (string) $this->sentence('workers', ExitReason::PersonalDismissal, '2023-06-01', '2026-06-15', ExitGround::GrossMisconduct));
     }
 
+    /**
+     * IDCC 787, art. 6.2.4.1: a voluntary departure for retirement is given two months ahead, one under two years of seniority - an
+     * executive too, whose resignation takes three (review 9B.R1). Large (T08), hired 11/06/2001: the law says two as well.
+     */
+    public function testAVoluntaryRetirementReadsTheNoticeItsTextWrites(): void
+    {
+        $sentence = static fn (string $category, ExitReason $reason, string $hiredOn): string => (string) AgreementNotice::sentence(self::clause('0787'), $category, '0787', $reason, null, new \DateTimeImmutable($hiredOn), new \DateTimeImmutable('2026-06-30'), self::regulatoryOn('2026-06-30'));
+
+        self::assertStringContainsString('2 mois (légal, le plus long des deux, convention IDCC 0787 ; la convention prévoit 2 mois)', $sentence('employees', ExitReason::Retirement, '2001-06-11'));
+        self::assertStringContainsString('2 mois (légal', $sentence('executives', ExitReason::Retirement, '2011-03-14'));
+        self::assertStringContainsString('1 mois (légal', $sentence('executives', ExitReason::Retirement, '2025-06-01'));
+        self::assertStringContainsString('3 mois (conventionnel', $sentence('executives', ExitReason::Resignation, '2011-03-14'));
+        // 3222 writes none: the resignation's, three months for its executives.
+        self::assertSame('3', (string) ($this->propose('executives', ExitReason::Retirement, '2011-03-14', '2026-06-30')['months'] ?? null));
+    }
+
     /** @return ?array{months: \Brick\Math\BigDecimal, origin: 'legal'|'agreement', agreementMonths: \Brick\Math\BigDecimal, legalMonths: ?int} */
     private function propose(string $category, ExitReason $reason, string $hiredOn, string $notifiedOn, ?ExitGround $ground = null): ?array
     {
@@ -94,9 +110,9 @@ final class AgreementNoticeTest extends TestCase
         return AgreementNotice::sentence(self::clause(), $category, '3222', $reason, $ground, new \DateTimeImmutable($hiredOn), new \DateTimeImmutable($notifiedOn), self::regulatoryOn('2026-06-30'));
     }
 
-    private static function clause(): NoticeClause
+    private static function clause(string $idcc = '3222'): NoticeClause
     {
-        $definition = AgreementFile::parse((string) file_get_contents(\dirname(__DIR__, 4).'/config/regulatory/conventions/idcc-3222.yaml'), 'idcc-3222.yaml');
+        $definition = AgreementFile::parse((string) file_get_contents(\dirname(__DIR__, 4).'/config/regulatory/conventions/idcc-'.$idcc.'.yaml'), 'idcc-'.$idcc.'.yaml');
         $now = new \DateTimeImmutable('2026-12-07 10:00');
         $date = new \DateTimeImmutable('2026-06-30');
         $inForce = [];

@@ -30,16 +30,18 @@ final class AgreementNotice
         if (true === $ground?->isMisconduct() || !isset($clause->byCategory[$category])) {
             return null;
         }
-        $grounds = match ($reason) {
-            ExitReason::PersonalDismissal, ExitReason::EconomicDismissal, ExitReason::MandatoryRetirement => 'dismissal',
-            ExitReason::Resignation, ExitReason::Retirement => 'resignation',
+        $byGround = $clause->byCategory[$category];
+        $steps = match ($reason) {
+            ExitReason::PersonalDismissal, ExitReason::EconomicDismissal, ExitReason::MandatoryRetirement => $byGround['dismissal'],
+            ExitReason::Resignation => $byGround['resignation'],
+            ExitReason::Retirement => $byGround['retirement'] ?? $byGround['resignation'],
             default => null,
         };
-        if (null === $grounds) {
+        if (null === $steps) {
             return null;
         }
         $months = null;
-        foreach ($clause->byCategory[$category][$grounds] as $step) {
+        foreach ($steps as $step) {
             if ($step['fromMonths'] <= $seniorityMonths) {
                 $months = $step['months'];
             }
