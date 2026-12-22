@@ -62,17 +62,32 @@ final readonly class DemoSecondYearMissions
         private MissionPlay $play,
         private RestoreRunner $restoreRunner,
         private CurrentMission $currentMission,
+        private AnswerGestures $gestures,
         private DossierSource $source,
     ) {
     }
 
+    /** The same door on another source's `second_year_missions` (a case of `fixtures/cases/`, step 9B.9). */
+    public function from(DossierSource $source): self
+    {
+        return clone($this, ['source' => $source]);
+    }
+
+    /** The source's file, its `second_year_missions`. */
+    public function file(): DemoSecondYearMissionFile
+    {
+        return DemoSecondYearMissionFile::fromArray($this->source->part('second_year_missions'), $this->source->origin('second_year_missions'));
+    }
+
     /**
      * Gives each mission of the file to the distribution, in order (one already given is skipped);
-     * `$played` asks for its students' plays. Answers the missions.
+     * `$played` asks for its students' plays; `$only` keeps the one mission of that title (a case's missions each have
+     * their own distribution). A mission's `setup` is played in the answer key's copy and in every dossier before it is
+     * given, as DemoYearMissions does. Answers the missions.
      *
      * @return list<Mission>
      */
-    public function give(Distribution $distribution, bool $played, \DateTimeImmutable $now): array
+    public function give(Distribution $distribution, bool $played, \DateTimeImmutable $now, ?string $only = null): array
     {
         $teacher = $distribution->getAuthor() ?? throw new \LogicException('A distribution of the demonstration has its author.');
         $template = $distribution->getTemplate() ?? throw new \LogicException('The distribution keeps its template.');
@@ -85,13 +100,26 @@ final readonly class DemoSecondYearMissions
         usort($dossiers, static fn (array $a, array $b): int => strcmp($a[1]->getSortName(), $b[1]->getSortName()));
 
         $given = [];
-        foreach (DemoSecondYearMissionFile::fromArray($this->source->part('second_year_missions'), $this->source->origin('second_year_missions'))->missions as $index => $row) {
+        foreach ($this->file()->missions as $index => $row) {
+            if (null !== $only && $row['title'] !== $only) {
+                continue;
+            }
             $mission = $this->missionOf($template, $teacher, $row, $index, $now);
             $given[] = $mission;
             if (null !== $this->assignmentRepository->findOneFor($mission, $distribution)) {
                 continue;
             }
-            $assignment = $this->assignments->give($mission, $distribution, $now->modify('+'.$row['dueDays'].' days'), $teacher, $now);
+            // The setup and the mission given in one transaction (review 9A.R1): a setup is no idempotent gesture.
+            $assignment = $this->entityManager->wrapInTransaction(function () use ($distribution, $mission, $row, $dossiers, $teacher, $now): MissionAssignment {
+                foreach ([] === $row['setup'] ? [] : $dossiers as [$dossier]) {
+                    $this->context->within($dossier, function () use ($dossier, $row, $teacher, $now): void {
+                        $this->gestures->play($dossier, $row['setup'], $teacher, $now, $this->source->origin('second_year_missions'));
+                        $this->entityManager->flush();
+                    });
+                }
+
+                return $this->assignments->give($mission, $distribution, $now->modify('+'.$row['dueDays'].' days'), $teacher, $now);
+            });
             // The dossiers play it from now on: what the previous one memoised is forgotten (one request in production).
             $this->currentMission->reset();
             foreach ($played ? $row['plays'] : [] as $play) {
@@ -108,7 +136,7 @@ final readonly class DemoSecondYearMissions
     /** Whether the distribution plays the file's missions already. */
     public function isGiven(Distribution $distribution): bool
     {
-        $titles = array_map(static fn (array $row): string => $row['title'], DemoSecondYearMissionFile::fromArray($this->source->part('second_year_missions'), $this->source->origin('second_year_missions'))->missions);
+        $titles = array_map(static fn (array $row): string => $row['title'], $this->file()->missions);
         foreach ($this->assignmentRepository->findBy(['distribution' => $distribution]) as $assignment) {
             if (\in_array($assignment->getMission()->getTitle(), $titles, true)) {
                 return true;
@@ -136,6 +164,10 @@ final readonly class DemoSecondYearMissions
         $this->sheet->aimAt($mission, $row['activities'], $teacher);
         $this->sheet->settle($mission, $row['level'], $row['behaviour'], false, $teacher);
         $copy = $this->answerKeys->play($mission, $teacher, $now);
+        if ([] !== $row['setup']) {
+            $this->context->within($copy, fn () => $this->gestures->play($copy, $row['setup'], $teacher, $now, $this->source->origin('second_year_missions')));
+            $this->answerKeys->rebase($mission);
+        }
         $this->context->within($copy, function () use ($mission, $copy, $row, $index, $teacher): void {
             if (null !== $row['costStudy']) {
                 $this->costStudies->write($copy, $row['costStudy'], $teacher, 'second_year_missions.yaml : missions['.$index.'].answer.cost_study');

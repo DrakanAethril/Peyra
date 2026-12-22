@@ -6,24 +6,32 @@ namespace App\Service\Dossier\Demo;
 
 use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Accounting\AssistanceLevel;
+use App\Enum\Identity\ClassLevel;
 use App\Enum\Mission\MissionModule;
 use App\Enum\Mission\MissionTaskCheck;
+use App\Service\Shared\Money;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * `fixtures/demo/year_missions.yaml` read and checked for its shape (review 3.9): the two missions of
- * lot 3 played on the year's template in development, each with its answer - gestures made through the
- * platform's own doors in the answer key's copy - and its students' plays.
+ * A source's `year_missions` read and checked for its shape (review 3.9): the demonstration's two missions of lot 3,
+ * a case's (step 9B.9), each with its answer - gestures made through the platform's own doors in the answer key's
+ * copy - and its students' plays. A case's mission says which template it is given on (`template`: `first` or
+ * `year`, the year's by default) and to which year's classes (`class_level`, the second by default); `setup` is played
+ * in every dossier before it is given, its entries then no part of the answer.
  *
  * @phpstan-import-type TaskRow from DemoMissionFile
  *
- * @phpstan-type DemoYearPlay array{rank: int, gestures: list<string>, declare: list<string>, submit: bool}
- * @phpstan-type DemoYearMission array{title: string, statement: string, dueDays: int, level: AssistanceLevel, behaviour: AccountingBehaviour, modules: list<MissionModule>, activities: list<string>, tasks: list<TaskRow>, answer: list<string>, plays: list<DemoYearPlay>}
+ * @phpstan-type LiquidationGesture array{kind: 'liquidation', lines: list<array{account: string, debit: int, credit: int}>}
+ * @phpstan-type DemoYearPlay array{rank: int, gestures: list<string|LiquidationGesture>, declare: list<string>, submit: bool}
+ * @phpstan-type DemoYearMission array{title: string, statement: string, dueDays: int, level: AssistanceLevel, behaviour: AccountingBehaviour, modules: list<MissionModule>, activities: list<string>, tasks: list<TaskRow>, template: string, classLevel: ClassLevel, setup: list<string|LiquidationGesture>, answer: list<string|LiquidationGesture>, plays: list<DemoYearPlay>}
  */
 final readonly class DemoYearMissionFile
 {
     /** The gestures a mission's answer or a play may name, in the order they are made. */
     public const array GESTURES = ['vat', 'dotations', 'inventory', 'corporate_tax', 'validate', 'close'];
+
+    /** The templates a case's mission may be given on: its first quarter's, or its whole year's. */
+    public const array TEMPLATES = ['first', 'year'];
 
     /** @param list<DemoYearMission> $missions */
     private function __construct(public array $missions)
@@ -80,22 +88,80 @@ final readonly class DemoYearMissionFile
             }
             $missions[] = [
                 'title' => self::text($row['title']), 'statement' => self::text($row['statement'] ?? null), 'dueDays' => $dueDays, 'level' => $level, 'behaviour' => $behaviour,
-                'modules' => $modules, 'activities' => self::texts($row['activities'] ?? null), 'tasks' => $tasks, 'answer' => self::gestures($row['answer'] ?? null, $where.'.answer'), 'plays' => $plays,
+                'modules' => $modules, 'activities' => self::texts($row['activities'] ?? null), 'tasks' => $tasks,
+                'template' => self::template($row['template'] ?? 'year', $where), 'classLevel' => self::classLevel($row['class_level'] ?? 'second', $where),
+                'setup' => self::gestures($row['setup'] ?? null, $where.'.setup'), 'answer' => self::gestures($row['answer'] ?? null, $where.'.answer'), 'plays' => $plays,
             ];
         }
 
         return new self($missions);
     }
 
-    /** @return list<string> */
-    private static function gestures(mixed $values, string $where): array
+    /** @return 'first'|'year' */
+    public static function template(mixed $value, string $where): string
     {
-        $gestures = self::texts($values);
-        if ([] !== array_diff($gestures, self::GESTURES)) {
-            throw new \InvalidArgumentException($where.' : des gestes parmi '.implode(', ', self::GESTURES).' sont attendus.');
+        return match (self::text($value)) {
+            'first' => 'first',
+            'year' => 'year',
+            default => throw new \InvalidArgumentException($where.' : « template » parmi '.implode(', ', self::TEMPLATES).' est attendu.'),
+        };
+    }
+
+    public static function classLevel(mixed $value, string $where): ClassLevel
+    {
+        return match (self::text($value)) {
+            'first' => ClassLevel::First,
+            'second' => ClassLevel::Second,
+            default => throw new \InvalidArgumentException($where.' : « class_level » parmi first, second est attendu.'),
+        };
+    }
+
+    /**
+     * A word of GESTURES, or `{liquidation: {lines: [{account, debit, credit}]}}`: the liquidation of the month typed by
+     * hand, the amounts in euros - what a student who did not read it from the return writes.
+     *
+     * @return list<string|LiquidationGesture>
+     */
+    public static function gestures(mixed $values, string $where): array
+    {
+        $gestures = [];
+        foreach (\is_array($values) ? $values : [] as $value) {
+            if (\is_array($value)) {
+                $gestures[] = self::liquidation($value, $where);
+                continue;
+            }
+            $word = self::text($value);
+            if (!\in_array($word, self::GESTURES, true)) {
+                throw new \InvalidArgumentException($where.' : des gestes parmi '.implode(', ', self::GESTURES).' ou « liquidation » sont attendus.');
+            }
+            $gestures[] = $word;
         }
 
         return $gestures;
+    }
+
+    /**
+     * @param array<array-key, mixed> $value
+     *
+     * @return LiquidationGesture
+     */
+    private static function liquidation(array $value, string $where): array
+    {
+        $typed = $value['liquidation'] ?? null;
+        $rows = \is_array($typed) ? ($typed['lines'] ?? null) : null;
+        if (!\is_array($rows) || [] === $rows) {
+            throw new \InvalidArgumentException($where.' : « liquidation » attend ses lignes (compte, débit ou crédit).');
+        }
+        $lines = [];
+        foreach ($rows as $row) {
+            $account = \is_array($row) ? self::text($row['account'] ?? null) : '';
+            if (!\is_array($row) || '' === $account) {
+                throw new \InvalidArgumentException($where.' : chaque ligne de « liquidation » a un compte.');
+            }
+            $lines[] = ['account' => $account, 'debit' => Money::euros(self::text($row['debit'] ?? '0'))->cents, 'credit' => Money::euros(self::text($row['credit'] ?? '0'))->cents];
+        }
+
+        return ['kind' => 'liquidation', 'lines' => $lines];
     }
 
     /** @return list<string> */

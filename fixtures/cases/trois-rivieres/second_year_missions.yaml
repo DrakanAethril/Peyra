@@ -1,0 +1,82 @@
+# Expertise Trois Rivières SARL - M4 « Rentabilité par pôle et par client » (second year, step 9B.9; the case's
+# missions.md), given on the year's template (31/12/2026), which stops before the inventory work: `setup` passes the
+# depreciation and the inventory in every dossier, so that the year's charges are all in the books. The two figures a
+# query can carry are corrected by their result (the full hourly cost and the five first clients); the rest is declared.
+# The hours are given in the statement. Format: App\Service\Dossier\Demo\DemoSecondYearMissionFile.
+
+missions:
+  - title: "Rentabilité par pôle et par client"
+    template: year
+    class_level: second
+    statement: |-
+      Nous sommes le 31/12/2026. Les travaux d’inventaire de 2026 sont passés (dotations, régularisations, en-cours) ; l’impôt sur les sociétés ne l’est pas. La gérance veut savoir ce que rapportent les quatre pôles du cabinet et six dossiers suivis.
+
+      Heures de 2026, par personne (« structure » : accueil, secrétariat et temps non facturable) :
+      - T01 Nicolas Berthelier : expertise 1 040, audit 160 ;
+      - T02 Sophie Duverger : expertise 1 320 ;
+      - T03 Julien Chassaing : expertise 1 380 ;
+      - T04 Camille Ferrandon : expertise 1 060, social 300 ;
+      - T05 Martine Gonin : social 1 050 ;
+      - T06 Thomas Rivollier : expertise 1 430 ;
+      - T07 Patrick Desgranges : expertise 1 180 ;
+      - T08 Monique Large : juridique 620, structure 340 ;
+      - T09 Sylvie Perrichon : structure 1 150 ;
+      - T10 Kevin Lafay : expertise 740 ;
+      - T11 Léa Chirat : expertise 560 ;
+      - T12 Inès Bouchet : juridique 300 ;
+      - Hélène Dumontel (gérante) : expertise 970, social 300, juridique 80 ;
+      - Bruno Terrasson (gérant) : audit 60, expertise 1 190, juridique 100.
+
+      Heures des six dossiers suivis : 411INDU 410, 411TISS 330, 411PHAR 150, 411TRAN 175, 411HOTE 120, 411REST 135.
+
+      Règles de calcul du cabinet :
+      - coût annuel d’un salarié : le coût employeur de ses bulletins de 2026 (table `bulletin`) ; d’un gérant : sa rémunération (compte 644) et ses cotisations personnelles (compte 646) ;
+      - coût horaire d’une personne : son coût annuel divisé par toutes ses heures (pôles et structure) ;
+      - heures productives : les heures passées sur les pôles ; charges directes d’un pôle : coût horaire de chacun × ses heures sur le pôle ;
+      - charges de production de l’année : toutes les charges de 2026 (classe 6) diminuées des produits des comptes 74, 75 et 78 (la variation des en-cours n’est pas déduite) ;
+      - coût horaire complet : ces charges divisées par les heures productives du cabinet ; charges indirectes (charges de production moins charges directes) réparties entre les pôles selon leurs heures productives ;
+      - honoraires d’un pôle : soldes des comptes 706 (expertise 706100 et 706500, social 706200, juridique 706300, audit 706400) ; marge d’un dossier : honoraires facturés en 2026 (HT) moins le coût horaire complet × ses heures.
+
+      Établissez les coûts horaires, le résultat de chaque pôle et la marge des six dossiers, puis dites à la gérance quels pôles ne couvrent pas leur coût complet et ce qu’elle peut revoir.
+    due_days: 21
+    level: warnings
+    behaviour: propose
+    modules: [accounting, payroll, steering]
+    activities: [A5.2, A5.5, A7.2, A7.3]
+    tasks:
+      - { key: personnes, title: "Coût horaire de chaque personne", instruction: "Les onze salariés productifs ou non et les deux gérants : coût annuel, heures, coût horaire.", check: declared }
+      - { key: complet, title: "Coût horaire complet de production", instruction: "Écrivez la requête SQL qui donne en une ligne et une colonne le coût horaire complet de 2026, en euros arrondis au centime (tables `ligne_ecriture` et `ecriture` ; heures productives du cabinet à calculer), et joignez-la à cette tâche.", check: query }
+      - { key: poles, title: "Résultat des pôles", instruction: "Honoraires, heures, charges directes, charges indirectes et résultat de chacun des quatre pôles.", check: declared }
+      - { key: clients, title: "Cinq premiers clients", instruction: "Requête SQL : code, nom et honoraires HT facturés en 2026 des cinq premiers clients, du plus grand au plus petit. Une facture est une écriture qui porte une ligne 706 et la ligne 411000 du client ; la table `facture` n’en contient que depuis septembre.", check: query }
+      - { key: dossiers, title: "Rentabilité des six dossiers", instruction: "Honoraires par heure, coût complet et marge de chaque dossier suivi.", check: declared }
+    setup: [dotations, inventory, validate]
+    answer:
+      queries:
+        complet: |-
+          SELECT ROUND(SUM(l.debit - l.credit) / 13840.0, 2) AS cout_horaire_complet
+          FROM ligne_ecriture l JOIN ecriture e ON e.id = l.ecriture_id
+          WHERE e.date BETWEEN '2026-01-01' AND '2026-12-31'
+            AND (l.compte LIKE '6%' OR l.compte LIKE '74%' OR l.compte LIKE '75%' OR l.compte LIKE '78%')
+        clients: |-
+          SELECT t.code, t.nom, SUM(p.credit - p.debit) AS honoraires
+          FROM ligne_ecriture p
+          JOIN ecriture e ON e.id = p.ecriture_id
+          JOIN ligne_ecriture c ON c.ecriture_id = e.id AND c.compte = '411000'
+          JOIN tiers t ON t.id = c.tiers_id
+          WHERE p.compte LIKE '706%' AND e.date BETWEEN '2026-01-01' AND '2026-12-31'
+          GROUP BY t.code, t.nom ORDER BY honoraires DESC LIMIT 5
+    plays:
+      # Handed in with the mistake the case expects: the hourly cost of the salaries and the managers alone, the indirect
+      # charges forgotten.
+      - rank: 0
+        queries:
+          complet: |-
+            SELECT ROUND(SUM(l.debit - l.credit) / 13840.0, 2) AS cout_horaire
+            FROM ligne_ecriture l JOIN ecriture e ON e.id = l.ecriture_id
+            WHERE e.date BETWEEN '2026-01-01' AND '2026-12-31'
+              AND (l.compte LIKE '641%' OR l.compte LIKE '644%' OR l.compte LIKE '645%' OR l.compte LIKE '646%')
+          clients: answer
+        declare: [personnes, poles, dossiers]
+        submit: true
+      # Under way: the clients found, nothing else.
+      - { rank: 1, queries: { clients: answer } }
