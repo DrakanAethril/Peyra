@@ -1,0 +1,35 @@
+# Expertise Trois Rivières SARL - its bank statements for the second template, in place of bank.yaml's: both banks,
+# every month of 2026, each statement the account's movements as the books carry them, reconciled. The transfer
+# to Mobilités du Roannais of 27/03, left to pass in April by the first template, is in March here, and the card
+# fee the statement of March carried is booked (year_2026.yaml). Format: DemoBankFile.
+
+rules:
+  - { pattern: 'FRAIS TENUE', account: '627800', label: 'Frais de tenue de compte' }
+  - { pattern: 'REJET PRLV', account: '627800', label: 'Frais de rejet de prélèvement' }
+  - { pattern: 'STATION MABLY', account: '606110', vat_rate: '20', label: 'Carburant' }
+
+statements:
+  - { journal: BQ1, number: 1, from: '2026-01-01', to: '2026-01-31', reconciled: true }
+  - { journal: BQ1, number: 2, from: '2026-02-01', to: '2026-02-28', reconciled: true }
+  - { journal: BQ1, number: 3, from: '2026-03-01', to: '2026-03-31', reconciled: true }
+  - { journal: BQ1, number: 4, from: '2026-04-01', to: '2026-04-30', reconciled: true }
+  - { journal: BQ1, number: 5, from: '2026-05-01', to: '2026-05-31', reconciled: true }
+  - { journal: BQ1, number: 6, from: '2026-06-01', to: '2026-06-30', reconciled: true }
+  - { journal: BQ1, number: 7, from: '2026-07-01', to: '2026-07-31', reconciled: true }
+  - { journal: BQ1, number: 8, from: '2026-08-01', to: '2026-08-31', reconciled: true }
+  - { journal: BQ1, number: 9, from: '2026-09-01', to: '2026-09-30', reconciled: true }
+  - { journal: BQ1, number: 10, from: '2026-10-01', to: '2026-10-31', reconciled: true }
+  - { journal: BQ1, number: 11, from: '2026-11-01', to: '2026-11-30', reconciled: true }
+  - { journal: BQ1, number: 12, from: '2026-12-01', to: '2026-12-31', reconciled: true }
+  - { journal: BQ2, number: 1, from: '2026-01-01', to: '2026-01-31', reconciled: true }
+  - { journal: BQ2, number: 2, from: '2026-02-01', to: '2026-02-28', reconciled: true }
+  - { journal: BQ2, number: 3, from: '2026-03-01', to: '2026-03-31', reconciled: true }
+  - { journal: BQ2, number: 4, from: '2026-04-01', to: '2026-04-30', reconciled: true }
+  - { journal: BQ2, number: 5, from: '2026-05-01', to: '2026-05-31', reconciled: true }
+  - { journal: BQ2, number: 6, from: '2026-06-01', to: '2026-06-30', reconciled: true }
+  - { journal: BQ2, number: 7, from: '2026-07-01', to: '2026-07-31', reconciled: true }
+  - { journal: BQ2, number: 8, from: '2026-08-01', to: '2026-08-31', reconciled: true }
+  - { journal: BQ2, number: 9, from: '2026-09-01', to: '2026-09-30', reconciled: true }
+  - { journal: BQ2, number: 10, from: '2026-10-01', to: '2026-10-31', reconciled: true }
+  - { journal: BQ2, number: 11, from: '2026-11-01', to: '2026-11-30', reconciled: true }
+  - { journal: BQ2, number: 12, from: '2026-12-01', to: '2026-12-31', reconciled: true }

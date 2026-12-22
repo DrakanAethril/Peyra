@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Service\Dossier\Demo;
 
+use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Dossier\TemplateLevel;
 use App\Enum\Shared\BtsProcess;
+use App\Service\Assets\Disposal\DisposalDraft;
+use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Shared\Money;
 use Symfony\Component\Yaml\Yaml;
 
@@ -16,6 +19,11 @@ use Symfony\Component\Yaml\Yaml;
  * template the file names (its typed lines by account, the third party of the dividends) - and the later terms of
  * employees this template alone carries (`terms`, step 9A.13: the minima of the collective agreement from 01/09/2026):
  * each row a registration number, a day, a base salary and, if it changes, the level.
+ *
+ * Step 9B.6 adds what a year with arrivals, departures and investments needs, each optional and in the shapes of the
+ * first quarter's files and the payroll missions': `hires` (employees.yaml's rows) with their DPAE `hiring`
+ * (hiring.yaml's), `exits` (« Fin de contrat », the mission's `exit`), `fixed_assets` (fixed_assets.yaml's rows bought
+ * in the year) and `disposals` (`{code, kind, on, price, vat, buyer}`: the way out of an asset already on the register).
  */
 final readonly class DemoYearFile
 {
@@ -23,9 +31,20 @@ final readonly class DemoYearFile
      * @param array{title: string, description: string, level: TemplateLevel, processes: list<BtsProcess>}                              $library
      * @param array{date: \DateTimeImmutable, template: string, document: string, result: Money, lines: array<string, Money>, thirdParty: string} $allocation
      * @param list<array{number: string, from: \DateTimeImmutable, salary: Money, level: ?string}>                                                    $terms
+     * @param list<array{number: string, draft: ExitDraft}>                                                                                          $exits
+     * @param array<string, DisposalDraft>                                                                                                           $disposals by asset code
      */
-    private function __construct(public \DateTimeImmutable $dossierDate, public array $library, public array $allocation, public array $terms = [])
-    {
+    private function __construct(
+        public \DateTimeImmutable $dossierDate,
+        public array $library,
+        public array $allocation,
+        public array $terms = [],
+        public ?DemoEmployeeFile $hires = null,
+        public ?DemoHiringFile $hiring = null,
+        public array $exits = [],
+        public ?DemoFixedAssetFile $fixedAssets = null,
+        public array $disposals = [],
+    ) {
     }
 
     public static function read(string $path): self
@@ -68,6 +87,19 @@ final readonly class DemoYearFile
             ];
         }
 
+        $exits = [];
+        foreach (\is_array($data['exits'] ?? null) ? $data['exits'] : [] as $index => $row) {
+            $exit = DemoPayrollMissionFile::gesture('exit', $row, AccountingBehaviour::Post, $origin.' : exits['.$index.']');
+            if ('exit' === $exit['kind']) {
+                $exits[] = ['number' => $exit['number'], 'draft' => $exit['draft']];
+            }
+        }
+        $disposals = [];
+        foreach (\is_array($data['disposals'] ?? null) ? $data['disposals'] : [] as $index => $row) {
+            $at = $origin.' : disposals['.$index.']';
+            $disposals[$text(\is_array($row) ? ($row['code'] ?? null) : null, 'disposals['.$index.'].code')] = DemoFixedAssetFile::disposal(\is_array($row) ? $row : [], $at);
+        }
+
         return new self(
             $day($data['dossier_date'] ?? null, 'dossier_date'),
             DemoCompanyFile::library($data['library']),
@@ -80,6 +112,11 @@ final readonly class DemoYearFile
                 'thirdParty' => $text($allocation['third_party'] ?? null, 'allocation.third_party'),
             ],
             $terms,
+            isset($data['hires']) ? DemoEmployeeFile::fromArray(['employees' => $data['hires']], $origin) : null,
+            isset($data['hiring']) ? DemoHiringFile::fromArray(['declarations' => $data['hiring']], $origin) : null,
+            $exits,
+            isset($data['fixed_assets']) ? DemoFixedAssetFile::fromArray(['fixed_assets' => $data['fixed_assets']], $origin) : null,
+            $disposals,
         );
     }
 }

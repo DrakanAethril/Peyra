@@ -79,6 +79,7 @@ use App\Service\Inventory\Stock\StockCounts;
 use App\Service\Inventory\Stock\StockMovements;
 use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Employee\EmployeeSheet;
+use App\Service\Payroll\Exit\EmployeeExits;
 use App\Service\Payroll\Hiring\HiringFormalities;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
 use App\Service\Payroll\Settings\PayrollEstablishmentRules;
@@ -160,6 +161,7 @@ final readonly class DemoInstaller
         private ThirdPartyRepository $thirdParties,
         private PayrollPlanInstaller $payrollPlan,
         private DemoPayroll $payroll,
+        private EmployeeExits $employeeExits,
         private EmployeeSheet $employees,
         private EmployeeRepository $employeeRepository,
         private CollectiveAgreementRepository $agreements,
@@ -446,7 +448,18 @@ final readonly class DemoInstaller
         $dossier->describeInLibrary($file->library['title'], $file->library['description'], $file->library['level'], $file->library['processes']);
         $this->entityManager->flush();
         $this->context->within($dossier, function () use ($dossier, $payslipFile, $payrollBank, $file, $actor, $at): void {
+            if (null !== $file->hires) {
+                $this->installEmployees($dossier, $file->hires, $actor);
+            }
+            if (null !== $file->hiring) {
+                $this->installHiring($dossier, $file->hiring, $actor);
+            }
             $this->installLaterTerms($dossier, $file, $actor);
+            $this->installExits($dossier, $file, $actor);
+            if (null !== $file->fixedAssets) {
+                $this->installFixedAssets($dossier, $file->fixedAssets, $actor);
+            }
+            $this->installDisposals($dossier, $file, $actor);
             $this->payroll->install($dossier, $payslipFile, $payrollBank, $actor);
             $outcome = $this->subscriptionRun->generate($dossier, $dossier->getDossierDate(), $actor, $at);
             if ([] !== $outcome->faults) {
@@ -634,6 +647,34 @@ final readonly class DemoInstaller
             $fields = $this->employees->check($draft, $dossier, $employee)
                 ?? throw new \InvalidArgumentException(\sprintf('year.yaml : terms : %s (%s) : %s', $row['number'], $draft->termsFrom, implode(' ', $draft->errors)));
             $this->employees->update($employee, $fields, $actor);
+            $this->entityManager->flush();
+        }
+    }
+
+    /** The year's departures (step 9B.6), recorded as « Fin de contrat » records them, before the months that read them. */
+    private function installExits(Dossier $dossier, DemoYearFile $file, string $actor): void
+    {
+        foreach ($file->exits as $exit) {
+            $employee = $this->employeeRepository->findOneByNumber($dossier, $exit['number']) ?? throw new \InvalidArgumentException('year.yaml : exits : le salarié '.$exit['number'].' n’existe pas.');
+            $fields = $this->employeeExits->check($exit['draft'], $employee)
+                ?? throw new \InvalidArgumentException(\sprintf('year.yaml : exits : %s : %s', $exit['number'], implode(' ', $exit['draft']->errors)));
+            $this->employeeExits->record($employee, $fields, $actor);
+            $this->entityManager->flush();
+        }
+    }
+
+    /** The year's ways out of assets already on the register; their entries are posted with the register's below. */
+    private function installDisposals(Dossier $dossier, DemoYearFile $file, string $actor): void
+    {
+        foreach ($file->disposals as $code => $disposal) {
+            $asset = null;
+            foreach ($this->fixedAssets->findByDossier($dossier) as $candidate) {
+                $asset = $candidate->getCode() === (string) $code ? $candidate : $asset;
+            }
+            $asset ??= throw new \InvalidArgumentException('year.yaml : disposals : l’immobilisation '.$code.' n’existe pas.');
+            $out = $this->fixedAssetDisposals->check($disposal, $dossier, $asset)
+                ?? throw new \InvalidArgumentException(\sprintf('year.yaml : disposals : %s : %s', $code, implode(' ', $disposal->errors)));
+            $this->fixedAssetDisposals->record($dossier, $asset, $out, $actor);
             $this->entityManager->flush();
         }
     }
