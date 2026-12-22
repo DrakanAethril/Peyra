@@ -1,0 +1,10 @@
+# Expertise Trois Rivières SARL - its six journals. `counterpart` is the account a bank journal balances
+# against. The firm keeps no till: its customers pay by direct debit or transfer.
+
+journals:
+  - { code: ACH, label: Achats, type: purchases }
+  - { code: VTE, label: Honoraires, type: sales }
+  - { code: BQ1, label: Crédit Mutuel du Roannais, type: bank, counterpart: '512100' }
+  - { code: BQ2, label: Caisse d'Épargne, type: bank, counterpart: '512200' }
+  - { code: OD, label: Opérations diverses, type: general }
+  - { code: AN, label: À-nouveaux, type: opening }

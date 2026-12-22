@@ -1,0 +1,27 @@
+# Expertise Trois Rivières SARL - an investment study (Pilotage › Investissement): the production software
+# (26 400,00 over 3 years) and the server (12 800,00) the partners plan for July 2026, on a loan of 35 000,00 at
+# 3,20 %. The gains (data entry no longer subcontracted, hours saved) and the extra maintenance are the
+# scenario's, the tax rate 25 %. One duration for the whole project, four years. Amounts in euros with two
+# decimals, rates in percent. The loan runs over 5 years
+# in the scenario; the study compares financings over the project's 4 years at most. The lease is fictitious.
+studies:
+  - label: Logiciel de production et serveur
+    project:
+      amount: '39200.00'
+      years: '4'
+      residual: '0.00'
+      working_capital: '0.00'
+      discount_rate: '6'
+      tax_rate: '25'
+      revenues: ['14400.00', '14400.00', '14400.00', '14400.00']
+      charges: ['1800.00', '1800.00', '1800.00', '1800.00']
+    financing:
+      loan_capital: '35000.00'
+      loan_rate: '3.2'
+      loan_years: '4'
+      loan_mode: annuity
+      rent: '10900.00'
+      lease_years: '4'
+      option: '400.00'
+      contribution: '4200.00'
+      opening_cash: '9900.00'

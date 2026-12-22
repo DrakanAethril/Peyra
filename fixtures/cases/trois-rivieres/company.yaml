@@ -1,0 +1,44 @@
+# Expertise Trois Rivières SARL, an accounting firm of Roanne (IDCC 787), installed by
+# `app:demo:install --case=trois-rivieres` as a template of the common library: the first of its two dossiers,
+# at the end of the first quarter of 2026. Everything here is fictitious: the SIREN 999 417 336 and the SIRET
+# fail the Luhn check, the VAT key 62 is computed on that invalid SIREN, the IBAN's key 00 is never valid.
+# The other files of the case sit beside this one, in the shapes of fixtures/demo/.
+
+company:
+  denomination: Expertise Trois Rivières
+  legal_form: sarl
+  capital: '60000.00'
+  siret: '99941733600012'
+  vat_number: FR62999417336
+  naf_code: 69.20Z
+  activity: >-
+    Cabinet d’expertise comptable de Roanne : tenue et révision, comptes annuels, paie et conseil social,
+    secrétariat juridique, un mandat de commissariat aux comptes. Environ 280 dossiers (commerçants,
+    artisans, PME, associations). TVA sur les encaissements ; débours refacturés hors TVA.
+  street: 14 quai Fictif
+  postal_code: '42300'
+  city: Roanne
+  rcs_city: Roanne
+  iban: FR0010278073410002013456701
+  vat_regime: real_normal_monthly
+  profit_tax_regime: is_real_normal
+
+# 2025 is in the books through one entry, its closing balance and its income statement (exercise_2025.yaml),
+# installed before the exercise is closed.
+exercises:
+  - { code: '2025', start: '2025-01-01', end: '2025-12-31', closed: true }
+  - { code: '2026', start: '2026-01-01', end: '2026-12-31', closed: false }
+
+# The dossier's date: the end of the first quarter, whose entries are typed (entries.yaml).
+dossier_date: '2026-03-31'
+
+library:
+  title: Expertise Trois Rivières, à-nouveaux 2026
+  level: first
+  processes: [P1, P2]
+  description: >-
+    Cabinet d’expertise comptable de Roanne, deux associés, onze salariés et une apprentie en BTS CG
+    (convention IDCC 787), TVA sur les encaissements au réel normal mensuel, IS. L’exercice 2026 s’ouvre sur ses
+    à-nouveaux ; le premier trimestre est saisi (honoraires, prélèvements SEPA, débours, achats, banques,
+    paie, TVA de janvier et février), avec des brouillards de fin mars à contrôler, la TVA de mars à liquider et
+    un prélèvement rejeté à lettrer.

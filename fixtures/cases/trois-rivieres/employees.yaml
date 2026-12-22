@@ -1,0 +1,168 @@
+# Expertise Trois Rivières SARL - les salariés au 31/03/2026 : dix collaborateurs, un renfort de saison en CDD et
+# l'apprentie en BTS CG. Tout est fictif : les NIR ont la clé « 00 », jamais valide.
+#
+# Chaque ligne de conditions porte le niveau de la convention IDCC 787 (`level`) : l'indice des membres de
+# l'ordre salariés (IDX40), sinon le coefficient. La classification, laissée vide, reprend le libellé du
+# niveau. L'apprentie n'en a pas : sa rémunération est le pourcentage légal du SMIC.
+# La première ligne commence à l'embauche et porte les conditions de décembre 2025 (reprise du dossier) :
+# l'historique antérieur n'est pas reconstitué. Kevin Lafay (T10) passe à 1 837,64 le 01/03/2026, le minimum de
+# son coefficient avec la nouvelle valeur du point. Les deux associés, gérants majoritaires, ne sont pas salariés.
+# Un taux de prélèvement à la source absent : taux non transmis, grille du taux neutre.
+#
+# Montants en euros (texte), horaires en heures par mois. Format : App\Service\Dossier\Demo\DemoEmployeeFile.
+
+employees:
+  - number: T01
+    last_name: Berthelier
+    first_name: Nicolas
+    sex: M
+    birth_date: '1984-02-23'
+    nir: '184024219411300'
+    street: 4 rue Fictive
+    postal_code: '42300'
+    city: Roanne
+    withholding_rate: '10.5'
+    contract: {type: permanent, hired_on: '2016-09-01'}
+    terms:
+      - {from: '2016-09-01', job: "Expert-comptable salarié, responsable du pôle audit", level: 'IDX40', status: executive, time: full_time, salary: '4300.00'}
+
+  - number: T02
+    last_name: Duverger
+    first_name: Sophie
+    sex: F
+    birth_date: '1979-07-12'
+    nir: '279074220112600'
+    street: 7 rue Fictive
+    postal_code: '42300'
+    city: Roanne
+    withholding_rate: '8.2'
+    contract: {type: permanent, hired_on: '2011-03-14'}
+    terms:
+      - {from: '2011-03-14', job: "Chef de mission", level: '450', status: executive, time: full_time, salary: '3850.00'}
+
+  - number: T03
+    last_name: Chassaing
+    first_name: Julien
+    sex: M
+    birth_date: '1990-10-05'
+    nir: '190104220813900'
+    street: 10 rue Fictive
+    postal_code: '42300'
+    city: Roanne
+    withholding_rate: '6.4'
+    contract: {type: permanent, hired_on: '2019-01-07'}
+    terms:
+      - {from: '2019-01-07', job: "Collaborateur confirmé", level: '385', status: executive, time: full_time, salary: '3280.00'}
+
+  - number: T04
+    last_name: Ferrandon
+    first_name: Camille
+    sex: F
+    birth_date: '1999-04-18'
+    nir: '299044221515200'
+    street: 13 rue Fictive
+    postal_code: '42300'
+    city: Roanne
+    withholding_rate: '4.6'
+    contract: {type: permanent, hired_on: '2023-09-04'}
+    terms:
+      - {from: '2023-09-04', job: "Collaboratrice comptable", level: '330', status: executive, time: full_time, salary: '2950.00'}
+
+  - number: T05
+    last_name: Gonin
+    first_name: Martine
+    sex: F
+    birth_date: '1972-12-01'
+    nir: '272124222216500'
+    street: 16 rue Fictive
+    postal_code: '42300'
+    city: Roanne
+    withholding_rate: '2.1'
+    contract: {type: permanent, hired_on: '2014-05-19'}
+    terms:
+      - {from: '2014-05-19', job: "Assistante confirmée, pôle social", level: '260', status: non_executive, time: part_time, hours: '121.33', salary: '1984.00'}
+
+  - number: T06
+    last_name: Rivollier
+    first_name: Thomas
+    sex: M
+    birth_date: '1998-06-27'
+    nir: '198064222917800'
+    street: 19 rue Fictive
+    postal_code: '42300'
+    city: Roanne
+    withholding_rate: '3'
+    contract: {type: permanent, hired_on: '2024-10-01'}
+    terms:
+      - {from: '2024-10-01', job: "Assistant, expert-comptable stagiaire", level: '220', status: non_executive, time: full_time, salary: '2200.00'}
+
+  - number: T07
+    last_name: Desgranges
+    first_name: Patrick
+    sex: M
+    birth_date: '1975-09-14'
+    nir: '175094223619100'
+    street: 22 rue Fictive
+    postal_code: '42300'
+    city: Roanne
+    withholding_rate: '5.1'
+    contract: {type: permanent, hired_on: '2010-02-01'}
+    terms:
+      - {from: '2010-02-01', job: "Assistant principal, révision", level: '280', status: non_executive, time: full_time, salary: '2650.00'}
+
+  - number: T08
+    last_name: Large
+    first_name: Monique
+    sex: F
+    birth_date: '1963-03-02'
+    nir: '263034224320400'
+    street: 25 rue Fictive
+    postal_code: '42300'
+    city: Roanne
+    withholding_rate: '4.3'
+    contract: {type: permanent, hired_on: '2001-06-11'}
+    terms:
+      - {from: '2001-06-11', job: "Employée principale, secrétariat juridique", level: '200', status: non_executive, time: full_time, salary: '2100.00'}
+
+  - number: T09
+    last_name: Perrichon
+    first_name: Sylvie
+    sex: F
+    birth_date: '1985-08-30'
+    nir: '285084225021700'
+    street: 28 rue Fictive
+    postal_code: '42300'
+    city: Roanne
+    withholding_rate: '0'
+    contract: {type: permanent, hired_on: '2020-01-06'}
+    terms:
+      - {from: '2020-01-06', job: "Employée confirmée, accueil et standard", level: '180', status: non_executive, time: part_time, hours: '104', salary: '1320.00'}
+
+  - number: T10
+    last_name: Lafay
+    first_name: Kevin
+    sex: M
+    birth_date: '2004-05-09'
+    birth_place: Roanne (42)
+    nir: '104054225723000'
+    street: 31 rue Fictive
+    postal_code: '42300'
+    city: Roanne
+    contract: {type: fixed_term, hired_on: '2026-01-05', hire_time: '09:00', trial: 18 jours, ends_on: '2026-06-30', reason: "Accroissement temporaire d’activité (saison fiscale : bilans et liasses)"}
+    terms:
+      - {from: '2026-01-05', job: "Employé débutant, saisie", level: '170', status: non_executive, time: full_time, salary: '1823.03'}
+      - {from: '2026-03-01', job: "Employé débutant, saisie", level: '170', status: non_executive, time: full_time, salary: '1837.64'}
+
+  - number: T11
+    last_name: Chirat
+    first_name: Léa
+    sex: F
+    birth_date: '2006-11-15'
+    nir: '206114226424300'
+    street: 34 rue Fictive
+    postal_code: '42300'
+    city: Roanne
+    contract: {type: apprenticeship, hired_on: '2025-09-01', ends_on: '2027-08-31', diploma: BTS Comptabilité et gestion, training_centre: CFA des métiers de la gestion du Roannais (fictif)}
+    terms:
+      - {from: '2025-09-01', job: "Apprentie, BTS CG 1re année", classification: 'Apprentie, 1re année, 18 à 20 ans : 43 % du SMIC', status: non_executive, time: full_time, salary: '774.77'}
+      - {from: '2026-01-01', job: "Apprentie, BTS CG 1re année", classification: 'Apprentie, 1re année, 18 à 20 ans : 43 % du SMIC', status: non_executive, time: full_time, salary: '783.90'}

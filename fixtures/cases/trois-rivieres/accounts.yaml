@@ -1,0 +1,25 @@
+# Expertise Trois Rivières SARL - the accounts its plan adds to the reference chart (PCG 2026, copied at six
+# digits by app:demo:install), and the reference accounts it names in its own words. Everything else is the
+# reference chart's. `lettrable` and `collective` default to the number's.
+
+accounts:
+  - { number: '164100', label: "Emprunt Caisse d'Épargne 2024 (agencement des bureaux)" }
+  - { number: '164200', label: "Emprunt Caisse d'Épargne 2026 (logiciel et serveur)" }
+  - { number: '281810', label: "Amortissements des agencements" }
+  - { number: '281820', label: "Amortissements du matériel de transport" }
+  - { number: '281830', label: "Amortissements du matériel informatique" }
+  - { number: '281840', label: "Amortissements du mobilier" }
+  - { number: '437100', label: "Retraite complémentaire" }
+  - { number: '437200', label: "Complémentaire santé" }
+  - { number: '437300', label: "Prévoyance" }
+  - { number: '445800', label: "TVA collectée en attente d'encaissement" }
+  - { number: '467100', label: "Débours à refacturer" }
+  - { number: '512100', label: "Crédit Mutuel du Roannais" }
+  - { number: '512200', label: "Caisse d'Épargne" }
+  - { number: '606110', label: "Carburants" }
+  - { number: '626100', label: "Affranchissements" }
+  - { number: '706100', label: "Honoraires d'expertise comptable" }
+  - { number: '706200', label: "Honoraires sociaux" }
+  - { number: '706300', label: "Honoraires juridiques" }
+  - { number: '706400', label: "Honoraires de commissariat aux comptes" }
+  - { number: '706500', label: "Missions de conseil" }

@@ -1,0 +1,9 @@
+# Expertise Trois Rivières SARL - its corporate tax (Fiscalité › Impôt sur les sociétés): only what the books do
+# not say. The tax of 2025, 18 795,00 (taxable profit 92 180,00: 42 500 at 15 %, the rest at 25 %), is the
+# reference of the 2026 instalments: 18 795 ÷ 4 = 4 698,75, rounded to 4 699 (IS-2026-AC1 of 16/03/2026,
+# entries.yaml). No deficit is carried from 2025. The capital is fully paid up and held by the two partners:
+# the SMEs' reduced rate applies.
+exercise: '2026'
+reference_tax: 18795
+carried_forward: 0
+sme_capital: true
