@@ -35,6 +35,7 @@ use App\Service\Mission\AnswerKey\DemoPayrollMissions;
 use App\Service\Mission\AnswerKey\DemoSageMission;
 use App\Service\Mission\AnswerKey\DemoSecondYearMissions;
 use App\Service\Mission\AnswerKey\DemoYearMissions;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -98,6 +99,7 @@ final class DevDossiersCommand extends Command
         private readonly DemoEInvoicingMissions $eInvoicingMissions,
         private readonly DemoPayrollMissions $payrollMissions,
         private readonly DossierCases $cases,
+        private readonly EntityManagerInterface $entityManager,
     ) {
         parent::__construct();
     }
@@ -209,6 +211,7 @@ final class DevDossiersCommand extends Command
      */
     private function distributeYear(SymfonyStyle $io): int
     {
+        $this->entityManager->clear();
         $year = $this->years->findCurrent() ?? throw new \LogicException('The current year exists.');
         $classes = array_values(array_filter($this->classes->findByYear($year), fn (SchoolClass $class): bool => ClassLevel::Second === $class->getLevel() && null !== $this->authorOf($class)));
         if ([] === $classes) {
@@ -277,7 +280,8 @@ final class DevDossiersCommand extends Command
         $classIds = array_map(static fn (SchoolClass $class): ?int => $class->getId(), array_filter($this->classes->findByYear($year), static fn (SchoolClass $class): bool => $row['classLevel'] === $class->getLevel()));
         $made = 0;
         foreach ($classIds as $classId) {
-            // Each mission given clears the entity manager: the class and the template are read again.
+            // What the mission before loaded is let go (step 9B.P: every flush looks at all of it, and it only grew): the class and the template are read again.
+            $this->entityManager->clear();
             $class = $this->classes->find($classId);
             $template = 'year' === $row['template'] ? $installer->findYearTemplate() : $installer->findTemplate();
             $author = null === $class ? null : $this->authorOf($class);
@@ -319,7 +323,8 @@ final class DevDossiersCommand extends Command
         $classIds = array_map(static fn (SchoolClass $class): ?int => $class->getId(), array_filter($this->classes->findByYear($year), static fn (SchoolClass $class): bool => ClassLevel::First === $class->getLevel()));
         $made = 0;
         foreach ($classIds as $classId) {
-            // Each mission given clears the entity manager: the class and the template are read again.
+            // What the mission before loaded is let go (step 9B.P: every flush looks at all of it, and it only grew): the class and the template are read again.
+            $this->entityManager->clear();
             $class = $this->classes->find($classId);
             $template = $this->installer->findTemplate();
             $author = null === $class ? null : $this->authorOf($class);
@@ -382,7 +387,8 @@ final class DevDossiersCommand extends Command
         foreach ($payrollMissions->file()->missions as $row) {
             $key = $row['key'];
             foreach ('' === $key ? [] : $classIds[$row['classLevel']->value] ?? [] as $classId) {
-                // Each mission given clears the entity manager: the class and the template are read again.
+                // As above: the class and the template are read again.
+                $this->entityManager->clear();
                 $class = $this->classes->find($classId);
                 $template = $installer->findTemplate();
                 $author = null === $class ? null : $this->authorOf($class);
@@ -447,7 +453,8 @@ final class DevDossiersCommand extends Command
         foreach ($missions->file()->missions as $row) {
             $key = $row['key'];
             foreach ($classIds[$row['classLevel']->value] ?? [] as $classId) {
-                // Each mission given clears the entity manager: the class and the template are read again.
+                // As above: the class and the template are read again.
+                $this->entityManager->clear();
                 $class = $this->classes->find($classId);
                 $template = $installer->findYearTemplate();
                 $author = null === $class ? null : $this->authorOf($class);
@@ -485,6 +492,7 @@ final class DevDossiersCommand extends Command
      */
     private function sitExams(SymfonyStyle $io): void
     {
+        $this->entityManager->clear();
         $year = $this->years->findCurrent() ?? throw new \LogicException('The current year exists.');
         $templates = array_filter(['quarter' => $this->installer->findTemplate(), 'year' => $this->installer->findYearTemplate()]);
         foreach ($this->classes->findByYear($year) as $class) {

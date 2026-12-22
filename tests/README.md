@@ -63,20 +63,21 @@ docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/console doctrine:
 
 `--allow-no-migration` only matters until the first migration exists.
 
-## The demonstration in the test database
+## The demonstration and the cases in the test database
 
-Some forty tests work on the demonstration (Menuiserie Vasseur, both templates). Each one asks
-`DemoInstaller::installTemplate()`, which does nothing when it is already there, then
-`findTemplate()`. Installing it takes 35 to 40 s; installed once into the test database, the tests
-find it and skip that. So, after the migrations:
+Some forty tests work on the demonstration (Menuiserie Vasseur, both templates) or on a case of
+`fixtures/cases/` (both templates too). Each one asks `DemoInstaller::installTemplate()`, which does
+nothing when it is already there, then `findTemplate()`. Installing one takes 40 to 80 s; installed
+once into the test database, the tests find them and skip that. So, after the migrations:
 
 ```console
 docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/console app:regulatory:sync --no-interaction
-docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/console app:demo:install --no-interaction
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/console app:demo:install --case all --no-interaction
 ```
 
-Without it the suite still passes, only slower: each of those tests installs the demonstration
-inside its own transaction. With it, two things hold the database the run started from:
+Without it the suite still passes, only slower: each of those tests installs what it needs inside its
+own transaction. A test database prepared before a change to the installer or to `fixtures/` still holds the
+templates of before: prepare it again (below). CI always starts from an empty one. With it, two things hold the database the run started from:
 
 - the rows: DAMA rolls back each test's transaction;
 - the files: its pièces live in the test storage, `var/test-storage<TEST_TOKEN>` (outside the cache,
@@ -87,8 +88,9 @@ inside its own transaction. With it, two things hold the database the run starte
   hold: left to pile up, those leftovers once passed the 64 MiB the guard keeps in memory, the guard
   then kept nothing, and the next test that deleted the demonstration deleted its files for good.
 
-A test that needs the demonstration absent deletes it itself, inside its transaction
-(`DemoInstallCommandTest`, which proves the installation from nothing).
+A test that needs them absent deletes them itself, inside its transaction (`DemoInstallCommandTest`, which
+proves the installation from nothing; `StartsWithoutDemonstration` for an empty library), and a test that counts
+the library's templates counts from what it found.
 
 Recreating the test database (drop, create, migrate), empty `var/test-storage` too, inside the
 container (`docker compose exec php rm -rf var/test-storage`): the new demonstration takes the same
@@ -123,5 +125,5 @@ docker compose exec -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:da
 docker compose exec -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 docker compose exec -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:schema:validate
 docker compose exec -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:regulatory:sync --no-interaction
-docker compose exec -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:demo:install --no-interaction
+docker compose exec -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:demo:install --case all --no-interaction
 ```
