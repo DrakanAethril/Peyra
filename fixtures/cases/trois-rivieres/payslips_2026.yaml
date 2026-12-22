@@ -1,0 +1,89 @@
+# Expertise Trois Rivières SARL - the payroll of April to December 2026, computed and validated by the engine at
+# installation, in the second template (year.yaml). Salaries paid on the last working day, contributions on the
+# 15th of the following month (December's stay due at 31/12).
+#
+# Overtime is counted week by week (10 % from the 36th to the 39th hour, art. 8.2.3.2, then 25 %). The sick pay
+# hours of T07 are those « Proposer le maintien » gives; the absence hours and the IJSS are typed. The paid leave
+# taken in August is not on the payslips: the prepared data gives neither the days of each person nor the gross of
+# the reference period (LISEZ-MOI of the case). Format: App\Service\Dossier\Demo\DemoPayslipFile.
+
+months:
+  # March's contributions, paid on 15/04: the month itself is in payslips.yaml.
+  - month: '2026-03'
+    contributions_only: true
+    contributions_paid_on: '2026-04-15'
+
+  # T06 : 4 h la semaine du 30/03, aucune celle du 06/04, 6 h celles des 13 et 20/04 ; T07 : arrêt du 07/04 au 24/04, IJSS de 41,95 par jour (15 jours).
+  - month: '2026-04'
+    elements:
+      T06: {quantities: {'1101': '12', '1100': '4'}}
+      T07: {quantities: {'1210': '98'}, amounts: {'1221': '629.25'}, sick_leave: {from: '2026-04-07', to: '2026-04-24'}}
+      T11: {removed: ['2010']}
+    propose: [T07]
+    post: true
+    salaries_paid_on: '2026-04-30'
+    contributions_paid_on: '2026-05-15'
+
+  # T06 : 8 h la semaine du 18/05 ; T07 : 6 h la semaine du 18/05.
+  - month: '2026-05'
+    elements:
+      T06: {quantities: {'1101': '4', '1100': '4'}}
+      T07: {quantities: {'1101': '4', '1100': '2'}}
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-05-29'
+    contributions_paid_on: '2026-06-15'
+
+  # fin du CDD de Kevin Lafay (T10) le 30/06 : indemnité de fin de contrat (calculée) et congés acquis non pris.
+  - month: '2026-06'
+    elements:
+      T10: {amounts: {'1500': '8923.75'}, compensatory_leave: {hours: '87.50', days_taken: '15', days_acquired: '15', since: '2026-01-01', gross_before: '0.00'}}
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-06-30'
+    contributions_paid_on: '2026-07-15'
+
+  - month: '2026-07'
+    elements:
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-07-31'
+    contributions_paid_on: '2026-08-17'
+
+  - month: '2026-08'
+    elements:
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-08-31'
+    contributions_paid_on: '2026-09-15'
+
+  # départ à la retraite de Monique Large (T08) le 30/09 ; Inès Bouchet (T12) depuis le 01/09.
+  - month: '2026-09'
+    elements:
+      T08: {severance: {reference_salary: '2264.43'}, compensatory_leave: {hours: '58.33', days_taken: '10', days_acquired: '10', since: '2026-06-01', gross_before: '0.00'}}
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-09-30'
+    contributions_paid_on: '2026-10-15'
+
+  - month: '2026-10'
+    elements:
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-10-30'
+    contributions_paid_on: '2026-11-16'
+
+  # taux de prélèvement à la source de T12 transmis (5,8 %).
+  - month: '2026-11'
+    elements:
+      T11: {removed: ['2010']}
+    withholding: {T12: '5.8'}
+    post: true
+    salaries_paid_on: '2026-11-30'
+    contributions_paid_on: '2026-12-15'
+
+  - month: '2026-12'
+    elements:
+      T11: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-12-31'

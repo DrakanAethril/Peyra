@@ -82,18 +82,29 @@ final readonly class DemoFixedAssetFile
                 if (!\is_array($disposal)) {
                     throw new \InvalidArgumentException($at.' : un dictionnaire est attendu.');
                 }
-                $out = new DisposalDraft();
-                $out->kind = self::text($disposal, 'kind', $at);
-                $out->disposedOn = self::text($disposal, 'on', $at);
-                $out->price = self::cents($disposal, 'price', $at);
-                $out->vat = self::cents($disposal, 'vat', $at);
-                $out->buyer = self::optional($disposal, 'buyer', $at) ?? '';
-                $disposals[$draft->code] = $out;
+                $disposals[$draft->code] = self::disposal($disposal, $at);
             }
             $drafts[] = $draft;
         }
 
         return new self($drafts, $disposals);
+    }
+
+    /**
+     * A way out, `{kind, on, price, vat, buyer}`; a year's template writes those of assets already on the register (step 9B.6).
+     *
+     * @param array<mixed> $disposal
+     */
+    public static function disposal(array $disposal, string $at): DisposalDraft
+    {
+        $out = new DisposalDraft();
+        $out->kind = self::text($disposal, 'kind', $at);
+        $out->disposedOn = self::text($disposal, 'on', $at);
+        $out->price = self::cents($disposal, 'price', $at);
+        $out->vat = self::cents($disposal, 'vat', $at);
+        $out->buyer = self::optional($disposal, 'buyer', $at) ?? '';
+
+        return $out;
     }
 
     /** @param array<mixed> $entry */
