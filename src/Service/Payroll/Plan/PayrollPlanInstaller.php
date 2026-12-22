@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Plan;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
+use App\Entity\Payroll\CollectiveAgreement;
 use App\Entity\Payroll\PayrollBody;
 use App\Entity\Payroll\PayrollItem;
 use App\Enum\Audit\AuditAction;
@@ -16,6 +17,9 @@ use App\Repository\Payroll\PayrollBodyRepository;
 use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Repository\Payroll\PayrollItemRepository;
 use App\Service\Audit\AuditTrail;
+use App\Service\Payroll\Agreement\AgreementTerms;
+use App\Service\Regulatory\RegulatoryReader;
+use App\Service\Regulatory\RegulatorySnapshot;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -42,6 +46,7 @@ final readonly class PayrollPlanInstaller
         private PayrollItemRepository $items,
         private PayrollBodyRepository $bodies,
         private PayrollEstablishmentRepository $establishments,
+        private RegulatoryReader $regulatory,
         private AuditTrail $auditTrail,
         #[Autowire('%kernel.project_dir%/fixtures/payroll/standard-plan.yaml')]
         private string $path,
@@ -55,7 +60,7 @@ final readonly class PayrollPlanInstaller
             throw new \LogicException('The plan de paie is not empty.');
         }
         $plan = PayrollPlanFile::readStandard($this->path);
-        $items = self::standardFor($plan['items'], $this->agreementClauses($dossier));
+        $items = $this->standardOf($dossier, $plan['items']);
         $count = $this->install($dossier, $items, $plan['bodies'], 'standard-plan.yaml');
         $this->auditTrail->inDossier($dossier, AuditAction::PayrollPlanInstalled, $by, \sprintf('Plan de paie standard installé (%d rubriques)', $count), ['dossier' => $dossier->getId(), 'items' => $count]);
 
@@ -63,20 +68,37 @@ final readonly class PayrollPlanInstaller
     }
 
     /**
-     * The standard plan's items a dossier receives: every item, its conventional ones only for a clause its agreement carries.
+     * The standard plan's items a dossier receives: every item, its conventional ones only for a clause its agreement
+     * carries - and, for overtime, only for a band of the convention's own (step 9B.5b: 3222 keeps the legal ones).
      *
      * @param list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}> $items
-     * @param list<AgreementClauseType>                                   $clauses the clauses of the dossier's agreement, none without one
+     * @param ?CollectiveAgreement                                        $agreement    the dossier's
+     * @param \Closure(\DateTimeImmutable): RegulatorySnapshot            $regulatoryAt
+     * @param \DateTimeImmutable                                          $day          the dossier's date
      *
      * @return list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}>
      */
-    public static function standardFor(array $items, array $clauses): array
+    public static function standardFor(array $items, ?CollectiveAgreement $agreement, \Closure $regulatoryAt, \DateTimeImmutable $day): array
     {
-        return array_values(array_filter($items, static function (array $item) use ($clauses): bool {
+        $clauses = array_values($agreement?->getClauses() ?? []);
+        $overtime = null !== $agreement && \in_array(AgreementClauseType::OvertimeBands, $clauses, true) ? AgreementTerms::at($agreement, $regulatoryAt($day))->overtimeBands() : null;
+
+        return array_values(array_filter($items, static function (array $item) use ($clauses, $overtime): bool {
             $clause = self::clauseOf($item['draft']);
 
-            return !self::isConventional($item['draft']) || (null !== $clause && \in_array($clause, $clauses, true));
+            return !self::isConventional($item['draft']) || (null !== $clause && \in_array($clause, $clauses, true)
+                && (AgreementClauseType::OvertimeBands !== $clause || null !== $overtime?->rateOf($item['draft']->employeePath)));
         }));
+    }
+
+    /**
+     * @param list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}> $items
+     *
+     * @return list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}>
+     */
+    private function standardOf(Dossier $dossier, array $items): array
+    {
+        return self::standardFor($items, $this->establishments->findOfDossier($dossier)?->getAgreement(), $this->regulatory->at(...), $dossier->getDossierDate());
     }
 
     /**
@@ -133,22 +155,14 @@ final readonly class PayrollPlanInstaller
         foreach ($this->items->findPlan($dossier) as $existing) {
             $codes[$existing->getCode()] = true;
         }
-        $clauses = $this->agreementClauses($dossier);
-        if ([] === $codes || [] === $clauses) {
+        if ([] === $codes) {
             return [];
         }
 
-        return array_values(array_filter(PayrollPlanFile::readStandard($this->path)['items'], static function (array $item) use ($codes, $clauses): bool {
-            $clause = self::clauseOf($item['draft']);
-
-            return null !== $clause && \in_array($clause, $clauses, true) && !isset($codes[$item['draft']->code]);
-        }));
-    }
-
-    /** @return list<AgreementClauseType> the clauses of the dossier's collective agreement, none without one */
-    private function agreementClauses(Dossier $dossier): array
-    {
-        return array_values($this->establishments->findOfDossier($dossier)?->getAgreement()?->getClauses() ?? []);
+        return array_values(array_filter(
+            $this->standardOf($dossier, PayrollPlanFile::readStandard($this->path)['items']),
+            static fn (array $item): bool => self::isConventional($item['draft']) && !isset($codes[$item['draft']->code]),
+        ));
     }
 
     /** A rate of the item reads a clause of the collective agreement. */

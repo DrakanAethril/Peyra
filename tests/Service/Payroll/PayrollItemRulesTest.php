@@ -254,7 +254,7 @@ final class PayrollItemRulesTest extends TestCase
         self::assertNotNull(PayrollItemRules::check($holiday, null), implode(' ', $holiday->errors));
         $holiday->employeeKey = 'holiday_bonus';
         self::assertNull(PayrollItemRules::check($holiday, null));
-        self::assertSame('Une rubrique sur « heures du mois » lit la clause public_holidays.', $holiday->error('employeeKey'));
+        self::assertSame('Une rubrique sur « heures du mois » lit la clause public_holidays ou overtime_bands.', $holiday->error('employeeKey'));
     }
 
     public function testTheConventionalSickPayNamesItsPeriod(): void

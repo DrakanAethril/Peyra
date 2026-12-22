@@ -15,6 +15,8 @@ use App\Enum\Payroll\SickPayOrigin;
 use App\Security\Voter\DossierRightVoter;
 use App\Security\Voter\DossierVoter;
 use App\Service\Accounting\Entry\AssistanceLevels;
+use App\Service\Payroll\Agreement\AgreementOvertime;
+use App\Service\Payroll\Agreement\Clause\OvertimeBandsClause;
 use App\Service\Payroll\Agreement\SickPayCounters;
 use App\Service\Payroll\Agreement\SickPayRight;
 use App\Service\Payroll\Engine\PayslipAdjustments;
@@ -137,6 +139,8 @@ final class PayslipsController extends AbstractController
         $elements = null === $payslip ? new PayslipElements(absenceMethod: AbsenceMethod::DEFAULT) : PayslipElements::fromArray($payslip->getElements());
         $adjustments = PayslipAdjustments::fromArray($payslip?->getAdjustments() ?? []);
         $current = null === $payslip ? ['payslip' => null, 'refusal' => null] : $book->resultOf($payslip);
+        // The hours of overtime week by week (step 9B.5b): only where the tool calculates, never at level 0.
+        $overtime = false === $assistance?->calculatesPayslip() ? null : $book->overtimeBands($employee, $month);
         $typed = $this->typed($fields, $elements);
         $cells = [];
         $errors = [];
@@ -157,6 +161,9 @@ final class PayslipsController extends AbstractController
                 }
                 $proposed = $this->proposeSickPay($sickPay, $employee, $month, $read['elements'], $plan, $errors);
                 $read['elements'] = $proposed ?? $read['elements'];
+            }
+            if (null !== $overtime && null !== $read['elements'] && '' !== $typed['overtimeWeeks']) {
+                $read['elements'] = self::proposeOvertime($overtime, $typed['overtimeWeeks'], $read['elements'], $plan, $errors) ?? $read['elements'];
             }
             $lines = PayslipLineCells::read($current['payslip']->rows ?? [], $plan, $adjustments, $cells, PostValue::stringsByKey($request, 'shown'));
             $errors += $lines['errors'];
@@ -209,6 +216,7 @@ final class PayslipsController extends AbstractController
             'previous' => $employees[$index - 1] ?? null,
             'next' => $employees[$index + 1] ?? null,
             'fields' => $fields,
+            'overtime' => $overtime,
             'takes_paid_leave' => $takesPaidLeave,
             'last_entries' => $last,
             'typed' => $typed,
@@ -460,6 +468,8 @@ final class PayslipsController extends AbstractController
         $typed['severance.previousYearGross'] = null === $severance?->previousYearGross ? '' : PayslipElements::french($severance->previousYearGross->toDecimal());
         $typed['unpaidDays'] = 0 === $elements->unpaidDays ? '' : (string) $elements->unpaidDays;
         $typed['absenceMethod'] = $elements->absenceMethod->value;
+        // The weeks only fill the hours of the overtime rubriques: they are not kept.
+        $typed['overtimeWeeks'] = '';
         $typed['sickLeave.from'] = $elements->sickLeave?->from->format('Y-m-d') ?? '';
         $typed['sickLeave.to'] = $elements->sickLeave?->to->format('Y-m-d') ?? '';
 
@@ -493,11 +503,37 @@ final class PayslipsController extends AbstractController
         }
         $typed['unpaidDays'] = PostValue::trimmed($request, 'unpaidDays');
         $typed['absenceMethod'] = PostValue::trimmed($request, 'absenceMethod');
+        $typed['overtimeWeeks'] = PostValue::trimmed($request, 'overtimeWeeks');
         $sickLeave = PostValue::stringsByKey($request, 'sickLeave');
         $typed['sickLeave.from'] = trim($sickLeave['from'] ?? '');
         $typed['sickLeave.to'] = trim($sickLeave['to'] ?? '');
 
         return $typed;
+    }
+
+    /**
+     * The elements with the month's overtime shared among its rubriques from the hours of each week, or null with the
+     * reason in `$errors`.
+     *
+     * @param list<PayrollItemSpec>  $plan
+     * @param array<string, string> $errors
+     */
+    private static function proposeOvertime(OvertimeBandsClause $clause, string $typed, PayslipElements $elements, array $plan, array &$errors): ?PayslipElements
+    {
+        $read = AgreementOvertime::weeks($typed);
+        if (null !== $read['error']) {
+            $errors['overtimeWeeks'] = $read['error'];
+
+            return null;
+        }
+        $filled = AgreementOvertime::hoursByCode($clause, $read['weeks'], $plan);
+        if ([] !== $filled['missing']) {
+            $errors['overtimeWeeks'] = 'Le plan de paie n’a pas de rubrique pour une tranche d’heures supplémentaires (Paramètres de paie › Plan de paie › « Ajouter les rubriques de la convention »).';
+
+            return null;
+        }
+
+        return $elements->withProposedHours($filled['codes'], $filled['hours']);
     }
 
     /**
@@ -527,7 +563,7 @@ final class PayslipsController extends AbstractController
             return null;
         }
 
-        return $elements->withSickPayHours($filled['codes'], $filled['hours']);
+        return $elements->withProposedHours($filled['codes'], $filled['hours']);
     }
 
     /**

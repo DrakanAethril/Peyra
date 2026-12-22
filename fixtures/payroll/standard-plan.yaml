@@ -32,6 +32,8 @@ items:
   - {code: '1010', label: Prime d’ancienneté, kind: gross, base: base_salary, employee: {source: entered}}
   - {code: '1015', label: Prime d’ancienneté conventionnelle, kind: gross, base: agreement_seniority, employee: {source: agreement, key: seniority_bonus}}
   - {code: '1020', label: Prime exceptionnelle, kind: gross, base: entered_amount}
+  # La tranche propre à la convention (787, art. 8.2.3.2) : installée seulement quand la clause l'écrit, avant les heures au taux légal.
+  - {code: '1101', order: 1099, label: Heures supplémentaires à 10 %, kind: gross, base: entered_hours, employee: {source: agreement, key: overtime_bands, path: from_36}}
   - {code: '1100', label: Heures supplémentaires à 25 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.premium, path: hours_36_to_43}}
   - {code: '1110', label: Heures supplémentaires à 50 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.premium, path: from_44}}
   - {code: '1120', label: Heures complémentaires à 10 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.complementary_premium, path: up_to_one_tenth}}

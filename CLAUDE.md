@@ -2069,14 +2069,21 @@ Reach for these rather than re-implement them; each has its test.
   preparatory state carries the IDCC (`DsnPreparation::NO_AGREEMENT` « 9999 » without one) and, per contract, the
   category and the level; the cahier technique's rubric numbers are still not written (A-VERIFIER).
   A **conventional rubrique** is one whose rate has `PayrollRateSource::Agreement` (key = the clause type, its base
-  names the clause, `PayrollBase::agreementClause()`): 1015, the seniority bonus by grid (`AgreementSeniority`, pure;
+  names the clauses, `PayrollBase::agreementClauses()`): 1015, the seniority bonus by grid (`AgreementSeniority`, pure;
   mode `minimum` against 1010), or in points (787, `AgreementSeniorityBonus`: due whole beside 1010, kept through six unpaid
   working days, then reduced like the salary); 1150, the public holiday worked (hours entered × hourly rate × the clause's premium,
   non-cumulation with overtime stated in a note, never computed); 1350, the holiday bonus (`PayrollBase::HolidayBonus`:
   the clause's rate on the payslip's 1310, as paid). A base with `isOutsideLeaveTenth()` is left out of every tenth -
   the compensatory leave's month (1320) and the provision (`PaidLeaveProvisions`). They are in `standard-plan.yaml` but installed only with an agreement carrying its
   clause, never a « missing standard » rubrique; « Ajouter les rubriques de la convention » (`installAgreement()`)
-  adds them later. Tests' `StandardPlanFixture` gives the plan without them (`withAgreement: true` to have them).
+  adds them later. **Overtime by the convention's own bands** (step 9B.5b, 787: 10 % from the 36th to the 39th hour of a week,
+  the law beyond): 1101, path `from_36` (a band's first hour), installed only where the clause writes that band - 3222 carries
+  the clause with `bands: legal` and never receives it. It is overtime like 1100 everywhere (employee reduction, employer's
+  deduction, tax exemption, SMIC of reference). `AgreementOvertime` (pure) shares the hours of each week among the
+  rubriques (« Heures au-delà de la 35e, semaine par semaine » of the month's elements: fills them, is not kept, absent at
+  level 0 and for a part-timer) and writes the « Contrôles » line: hours at the legal rate with fewer than four at the
+  convention's for each week they need are a fault. No replacement-rest counter: the hours are paid on a written agreement.
+  Tests' `StandardPlanFixture` gives the plan without them (`withAgreement: true` to have them).
   **Sick pay, day by day** (step 9A.8): `AgreementSickPay::propose()` (pure) runs the law (`LegalSickPayTerms`, from
   `social.sick_pay.legal_durations` and the employer complement's rates) and the clause side by side over the arrest's
   calendar days - each its own waiting (calendar days, or the days usually worked, Monday to Friday less the public holidays (`WorkingDays`), when the category says

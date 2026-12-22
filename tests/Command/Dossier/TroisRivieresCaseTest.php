@@ -36,8 +36,8 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * The accountants' case `fixtures/cases/trois-rivieres/` (step 9B.5), an IDCC 787 firm at 31/03/2026, against the
- * figures prepared for it (`operations-2026.md`). The payslips of February and March with overtime (T06, T07) are
- * not pinned: step 9B.5b changes their rate.
+ * figures prepared for it (`operations-2026.md`), and the overtime of February and March (T06, T07) at the convention's
+ * 10 % (step 9B.5b).
  */
 final class TroisRivieresCaseTest extends KernelTestCase
 {
@@ -111,6 +111,7 @@ final class TroisRivieresCaseTest extends KernelTestCase
             $book = self::getContainer()->get(PayslipBook::class);
             $plan = $book->plan($this->dossier);
             $january = [];
+            $overtime = [];
             $faults = [];
             $validated = 0;
             foreach (self::getContainer()->get(EmployeeRepository::class)->findBy(['dossier' => $this->dossier], ['registrationNumber' => 'ASC']) as $employee) {
@@ -120,6 +121,9 @@ final class TroisRivieresCaseTest extends KernelTestCase
                     $validated += $payslip->isValidated() ? 1 : 0;
                     if ('2026-01' === $payslip->getMonth()->format('Y-m')) {
                         $january[$employee->getRegistrationNumber()] = [$result->gross->cents, $result->totals->netPay->cents];
+                    }
+                    if (null !== $result->row('1101')) {
+                        $overtime[$employee->getRegistrationNumber().' '.$payslip->getMonth()->format('Y-m')] = [$result->row('1101')->employeeAmount->cents, $result->row('1100')?->employeeAmount->cents, $result->gross->cents];
                     }
                     $elements = PayslipElements::fromArray($payslip->getElements());
                     $check = $book->entryCheck($employee, $payslip->getMonth(), $elements, PayslipAdjustments::fromArray($payslip->getAdjustments()), $result, $plan, null);
@@ -132,6 +136,12 @@ final class TroisRivieresCaseTest extends KernelTestCase
             }
             self::assertSame([], $faults);
             self::assertSame(10 + 3 * 11, $validated);
+            // T06: 2 200,00 ÷ 151,67 = 14,5052; × 1,10 = 15,9557; 10 h = 159,56, 12 h = 191,47; 2 h at 18,1315 = 36,26.
+            // T07: 2 650,00 ÷ 151,67 = 17,4721; × 1,10 = 19,2193; 8 h = 153,75, 12 h = 230,63; its seniority bonus, 159,79, then 164,43 from March.
+            self::assertSame([
+                'T06 2026-02' => [15_956, null, 235_956], 'T06 2026-03' => [19_147, 3_626, 242_773],
+                'T07 2026-02' => [15_375, null, 296_354], 'T07 2026-03' => [23_063, null, 304_506],
+            ], $overtime);
             // The amounts prepared, but T05: 1 677,73 where the case says 1 677,69 (withholding tax, no more than the
             // contract's, on hours exempt from income tax).
             self::assertSame([

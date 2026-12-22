@@ -6,7 +6,9 @@
 # La convention des cabinets d'experts-comptables et de commissaires aux comptes (IDCC 787) : minimum annuel
 # par points, prime d'ancienneté (rubrique 1015), garantie maladie. Il faut `app:regulatory:sync` avant
 # l'installation : il installe la convention.
-# Heures supplémentaires : payées au taux légal, 25 %. L'article 8.2.3.2 donne 10 % de la 36e à la 39e heure.
+# Heures supplémentaires : 10 % de la 36e à la 39e heure de la semaine (art. 8.2.3.2, rubrique 1101), le taux légal
+# au-delà. La convention les remplace par un repos : Thomas Rivollier (T06) et Patrick Desgranges (T07) ont signé l'accord
+# écrit qui permet de les payer.
 agreement: '0787'
 
 establishment:

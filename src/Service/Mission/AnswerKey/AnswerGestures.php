@@ -577,7 +577,7 @@ final readonly class AnswerGestures
             throw $this->refused($origin, $where, ['sickLeave' => 'Le plan de paie n’a pas de rubrique pour une période du maintien.']);
         }
 
-        return $elements->withSickPayHours($filled['codes'], $filled['hours']);
+        return $elements->withProposedHours($filled['codes'], $filled['hours']);
     }
 
     /** @param array<array-key, string> $errors */

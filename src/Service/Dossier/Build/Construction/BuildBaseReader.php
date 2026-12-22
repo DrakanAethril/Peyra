@@ -505,7 +505,7 @@ final readonly class BuildBaseReader
             $bodies[] = ['kind' => $body->getKind()->value, 'name' => $body->getName(), 'reference' => $body->getReference(), 'account' => $body->getAccount()];
         }
         $standard = [];
-        foreach (PayrollPlanInstaller::standardFor($references->payrollPlan['items'] ?? [], array_values($establishment->getAgreement()?->getClauses() ?? [])) as $item) {
+        foreach (PayrollPlanInstaller::standardFor($references->payrollPlan['items'] ?? [], $establishment->getAgreement(), $references->regulatoryAt, $copy->getDossierDate()) as $item) {
             $standard[$item['draft']->code] = true;
         }
         $items = [];

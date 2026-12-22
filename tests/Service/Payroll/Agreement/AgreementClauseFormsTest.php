@@ -146,7 +146,12 @@ final class AgreementClauseFormsTest extends TestCase
         yield 'holiday: rate zero' => ['holiday_bonus', ['rate'], '0', 'value.rate : un nombre positif'];
 
         // overtime_bands
-        yield 'overtime: bands, a form of HCR' => ['overtime_bands', ['bands'], [['from_hour' => '36', 'to_hour' => '39', 'rate' => '10']], 'value.bands : forme pas encore construite'];
+        yield 'overtime: the bands start at the 36th hour' => ['overtime_bands', ['bands'], [['from_hour' => '37', 'to_hour' => '39', 'rate' => '10']], 'value.bands[0].from_hour : 36 attendue'];
+        yield 'overtime: the bands follow each other' => ['overtime_bands', ['bands'], [['from_hour' => '36', 'to_hour' => '39', 'rate' => '10'], ['from_hour' => '41', 'to_hour' => null, 'rate' => '20']], 'value.bands[1].from_hour : 40 attendue'];
+        yield 'overtime: nothing after an open band' => ['overtime_bands', ['bands'], [['from_hour' => '36', 'to_hour' => null, 'rate' => '10'], ['from_hour' => '40', 'to_hour' => null, 'rate' => '20']], 'value.bands[1].from_hour : la tranche précédente est sans fin'];
+        yield 'overtime: a band ends after it starts' => ['overtime_bands', ['bands'], [['from_hour' => '36', 'to_hour' => '35', 'rate' => '10']], 'value.bands[0].to_hour : la dernière heure suit la première'];
+        yield 'overtime: no band' => ['overtime_bands', ['bands'], [], 'value.bands : une liste non vide'];
+        yield 'overtime: payment' => ['overtime_bands', ['payment'], 'rest', 'value.payment : forme pas encore construite « rest »'];
         yield 'overtime: unknown word' => ['overtime_bands', ['bands'], 'hcr', 'value.bands : forme pas encore construite « hcr »'];
         yield 'overtime: structural hours, a form of HCR' => ['overtime_bands', ['structural_hours'], '4', 'value.structural_hours : champ inconnu'];
         yield 'overtime: weekly hours' => ['overtime_bands', ['collective_weekly_hours'], 'trente-cinq', 'value.collective_weekly_hours : un nombre attendu'];

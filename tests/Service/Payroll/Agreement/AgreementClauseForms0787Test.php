@@ -35,7 +35,7 @@ final class AgreementClauseForms0787Test extends TestCase
         self::assertSame('executives', self::agreement('0787')->getLevel('330')?->category);
         self::assertCount(10, $file->entries);
         $unverified = array_values(array_filter($file->entries, static fn ($entry): bool => !$entry->entry->verified));
-        self::assertSame(['agreement.idcc_0787.overtime_bands'], array_map(static fn ($entry): string => $entry->entry->key, $unverified), 'The 10 % of art. 8.2.3.2 are not applied: to confirm.');
+        self::assertSame(['agreement.idcc_0787.overtime_bands'], array_map(static fn ($entry): string => $entry->entry->key, $unverified), 'The 10 % of art. 8.2.3.2, read in a copy of 2019: the version in force is to read.');
     }
 
     public function testEveryClauseIsTyped(): void
@@ -77,7 +77,10 @@ final class AgreementClauseForms0787Test extends TestCase
         $retirement = $terms->retirementIndemnity();
         self::assertSame(['1/2', '1/10', 6, 5, []], [(string) $retirement?->departureBaseMonths, (string) $retirement?->departurePerYearMonths, $retirement?->departurePerYearFrom, $retirement?->departureSeniorityYearsMin, $retirement?->departureThresholds]);
 
-        self::assertNull($terms->overtimeBands()?->minimumRate);
+        // Art. 8.2.3.2: 10 % from the 36th to the 39th hour, a rest unless the employee agreed in writing to be paid.
+        $overtime = $terms->overtimeBands();
+        self::assertSame(['conventional', null, ['from_36'], 39, true], [$overtime?->bands, $overtime?->minimumRate, array_keys($overtime->own ?? []), $overtime?->lastHour(), $overtime?->paidOnWrittenAgreement]);
+        self::assertSame('0.1', (string) $overtime?->rateOf('from_36')?->strippedOfTrailingZeros());
         self::assertSame(['months' => 2, 'renewalMonths' => 2, 'untilCoefficient' => 329], $terms->trialPeriod()?->byCategory['employees']);
         self::assertSame('2', (string) $terms->notice()?->byCategory['employees']['dismissal'][1]['months']);
     }

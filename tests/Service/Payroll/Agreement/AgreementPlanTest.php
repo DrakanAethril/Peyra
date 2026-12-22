@@ -66,6 +66,18 @@ final class AgreementPlanTest extends KernelTestCase
         self::assertSame([], $installer->missingAgreement($dossier));
     }
 
+    public function testTheOvertimeOfTheConventionIsInstalledOnlyWhereItHasItsOwnBands(): void
+    {
+        // Both conventions carry the clause: 3222 keeps the law's premiums (`bands: legal`), 787 has 10 % from the 36th hour.
+        [$dossier] = $this->setUpDossier('0787');
+        $installer = self::getContainer()->get(PayrollPlanInstaller::class);
+
+        self::assertSame(69, $installer->installStandard($dossier, 'test'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::assertSame('Heures supplémentaires à 10 %', self::getContainer()->get(PayrollItemRepository::class)->findOneByCode($dossier, '1101')?->getLabel());
+        self::assertSame([], $installer->missingAgreement($dossier));
+    }
+
     public function testAnEarlierPlanReceivesTheRubriquesOfTheAgreement(): void
     {
         [$dossier] = $this->setUpDossier(null);

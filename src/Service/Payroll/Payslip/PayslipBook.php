@@ -13,6 +13,7 @@ use App\Entity\Payroll\PayrollItem;
 use App\Entity\Payroll\PayrollMonthClosure;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Payroll\PayslipStatus;
+use App\Enum\Payroll\WorkingTime;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\Payroll\MonthlyPayslipRepository;
 use App\Repository\Payroll\PayrollEstablishmentRepository;
@@ -21,7 +22,9 @@ use App\Repository\Payroll\PayrollMonthClosureRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Payroll\Agreement\AgreementAnnualMinimum;
 use App\Service\Payroll\Agreement\AgreementMinimum;
+use App\Service\Payroll\Agreement\AgreementOvertime;
 use App\Service\Payroll\Agreement\AgreementTerms;
+use App\Service\Payroll\Agreement\Clause\OvertimeBandsClause;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Engine\PayslipCalculator;
@@ -247,6 +250,22 @@ final readonly class PayslipBook
     }
 
     /**
+     * The convention's own bands of overtime the month's payslip follows (step 9B.5b); null without them, and for a
+     * part-time employee, whose hours beyond the contract are complementary.
+     */
+    public function overtimeBands(Employee $employee, \DateTimeImmutable $month): ?OvertimeBandsClause
+    {
+        $day = self::payDay($month);
+        $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
+        if (null === $agreement || WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime()) {
+            return null;
+        }
+        $clause = AgreementTerms::at($agreement, $this->regulatory->at($day))->overtimeBands();
+
+        return [] === ($clause->own ?? []) ? null : $clause;
+    }
+
+    /**
      * The « Contrôles » card of a validated payslip, read again on what it froze (the automatic check of a construction,
      * step 10.10): its fiche, its elements and the values of its day; null before its validation.
      */
@@ -275,7 +294,8 @@ final readonly class PayslipBook
         $apprenticeMinimum = $at->isApprentice() ? PayslipControls::apprenticeMinimum($regulatory, $employee->getBirthDate(), $employee->getHiredOn(), $day, $agreementMinimum?->fullTime) : null;
         $ceiling = new PayslipMonth($day, $at->hiredOn, $at->leavesOn, $elements->unpaidDays)->ceiling($regulatory->decimal('social.pmss'));
 
-        return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprenticeMinimum, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt));
+        return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprenticeMinimum, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt),
+            null === $agreement ? null : AgreementOvertime::control(AgreementTerms::at($agreement, $regulatory), $payslip, WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime(), $month));
     }
 
     /**

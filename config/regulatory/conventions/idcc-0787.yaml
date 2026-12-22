@@ -172,16 +172,19 @@ entries:
   - key: agreement.idcc_0787.overtime_bands
     clause: overtime_bands
     label: Durée conventionnelle et heures supplémentaires
-    value: {collective_weekly_hours: 35, bands: legal}   # retenu : le taux légal, plus favorable que les 10 % du texte (note)
+    value: {collective_weekly_hours: 35, bands: [{from_hour: 36, to_hour: 39, rate: 10.00}], payment: written_agreement}
     unit: percent
     effective_from: 1974-12-09
     source_url: https://www.coover.fr/wp-content/uploads/2019/10/CCN_Cabinets_d_experts_comptables_Legifrance.pdf
     consulted_on: 2026-12-22
     verified: false
     note: >-
-      Art. 8.1 : 35 heures de travail effectif. L'art. 8.2.3.2 (copie de 2019) donne une majoration conventionnelle de 10 % aux heures
-      de la 36e à la 39e, le taux légal au-delà, et un repos de remplacement sauf accord écrit : ce texte n'est pas
-      appliqué ici, le cabinet paie le taux légal (25 % puis 50 %), plus favorable. À confirmer sur la version en vigueur.
+      Art. 8.1 : 35 heures de travail effectif. Art. 8.2.3.2 (copie Légifrance de 2019) : « les heures excédant 35 heures
+      ouvrent droit à une majoration conventionnelle de 10 % et celles qui excédent 39 heures ouvrent droit à la majoration
+      légale » : 10 % de la 36e à la 39e heure de chaque semaine, puis 25 % jusqu'à la 43e et 50 % au-delà. Leur paiement
+      est par défaut remplacé par un repos ; un accord collectif ou un accord individuel écrit entre l'employeur et le
+      salarié permet de les payer, ce que supposent les bulletins de l'outil, qui ne tient pas de compteur de repos.
+      Version en vigueur à relire.
 
   # --- Rupture du contrat (art. 6) ----------------------------------------------------------------------
   - key: agreement.idcc_0787.trial_period
