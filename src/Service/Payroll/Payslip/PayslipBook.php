@@ -137,11 +137,13 @@ final readonly class PayslipBook
     public function yearToDate(Employee $employee, \DateTimeImmutable $month): PayslipYearToDate
     {
         $months = [];
+        $charged = [];
         foreach ($this->payslips->findValidatedBetween($employee, $month->modify('first day of january this year'), $month) as $payslip) {
             $months[] = PayslipSnapshot::monthFigures($payslip->getFrozen() ?? []);
+            $charged[] = PayslipSnapshot::chargedBases($payslip->getFrozen() ?? []);
         }
 
-        return PayslipSnapshot::yearToDateOf($months);
+        return PayslipSnapshot::yearToDateOf($months, $charged);
     }
 
     /**

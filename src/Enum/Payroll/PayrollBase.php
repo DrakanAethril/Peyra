@@ -31,6 +31,8 @@ namespace App\Enum\Payroll;
  * Step 9A.7 adds the holiday bonus (rubrique 1350): the paid leave pay of the payslip times the clause's rate, kept
  * out of the tenth of the paid leave. A public holiday worked (rubrique 1150) stands on the hours entered, its rate
  * the contract's hourly rate times the clause's premium.
+ * Step 9B.10b adds the gross pay of a fixed-term contract, nil under any other: the employer's 1 % for the training
+ * account of the holders of such contracts (CPF-CDD, L6331-6 of the code du travail) - an apprentice's contract is not one.
  */
 enum PayrollBase: string
 {
@@ -65,6 +67,7 @@ enum PayrollBase: string
     case EarlyTerminationDamages = 'fixed_term_damages';
     case AgreementSeniority = 'agreement_seniority';
     case HolidayBonus = 'holiday_bonus';
+    case FixedTermGross = 'fixed_term_gross';
 
     public function label(): string
     {
@@ -100,6 +103,7 @@ enum PayrollBase: string
             self::EarlyTerminationDamages => 'Dommages-intérêts du CDD rompu',
             self::AgreementSeniority => 'Prime d’ancienneté conventionnelle',
             self::HolidayBonus => 'Indemnité de congés payés du bulletin (prime de vacances)',
+            self::FixedTermGross => 'Salaire brut d’un CDD',
         };
     }
 

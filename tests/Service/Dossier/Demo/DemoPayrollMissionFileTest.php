@@ -98,7 +98,7 @@ final class DemoPayrollMissionFileTest extends TestCase
         self::assertSame('payroll_month', $forced['kind']);
         $lines = $forced['forced']['T08'];
         self::assertSame(['1520'], array_map(strval(...), array_keys($lines)));
-        self::assertSame(['3466.85'], array_values(array_map(static fn (PayslipForcing $line): string => (string) $line->employeeAmount?->toDecimal(), $lines)));
+        self::assertSame([['2311.23', '1.5', null]], array_values(array_map(static fn (PayslipForcing $line): array => [(string) $line->base, (string) $line->employeeRate, $line->employeeAmount], $lines)), 'L’indemnité légale : 1,5 mois de 2 311,23.');
         // Neither statement gives what the student is to find.
         foreach ([['12 heures', '12 h à', '1 688', '1 221'], ['2,5 mois', '5 661', '919,81', '3 mois', '6 590']] as $i => $answers) {
             foreach ($answers as $answer) {

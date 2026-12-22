@@ -32,3 +32,6 @@ items:
   # Prévoyance du cabinet (art. 7.4 de la convention), tous les salariés : 0,60 % chacun sur les deux tranches.
   - {code: '2062', label: Prévoyance du cabinet tranche 1, kind: contribution, base: gross, ceiling: tranche_1, employee: {source: fixed, value: '0.6'}, employer: {source: fixed, value: '0.6'}, body: provident, line: complementary_provident}
   - {code: '2064', label: Prévoyance du cabinet tranche 2, kind: contribution, base: gross, ceiling: tranche_2, employee: {source: fixed, value: '0.6'}, employer: {source: fixed, value: '0.6'}, body: provident, line: complementary_provident}
+  # Contribution au compte personnel de formation des CDD (L6331-6 du code du travail) : 1 % du brut d'un CDD, à la charge de
+  # l'employeur, quel que soit l'effectif. Kevin Lafay (T10) est en CDD ; un apprenti ne la fait pas payer.
+  - {code: '2655', label: Contribution CPF des CDD, kind: contribution, base: fixed_term_gross, employer: {source: regulatory, key: social.contrib.cpf_cdd, path: employer_rate}, body: urssaf, line: other_employer_contributions, account: '633300'}

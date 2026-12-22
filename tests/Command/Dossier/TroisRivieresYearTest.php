@@ -159,7 +159,7 @@ final class TroisRivieresYearTest extends KernelTestCase
             $this->checkTheIndependentPayslips();
 
             // The banks at 31/12: the case targets 133 147,07 and 9 369,61 (the gaps are in its LISEZ-MOI).
-            self::assertSame(13_032_727, $this->balance('512100'));
+            self::assertSame(13_013_783, $this->balance('512100'));
             self::assertSame(923_661, $this->balance('512200'));
             $statements = $container->get(BankStatementRepository::class)->findBy([]);
             self::assertCount(24, $statements);
@@ -171,7 +171,7 @@ final class TroisRivieresYearTest extends KernelTestCase
     }
 
     /**
-     * Fifteen payslips recalculated by a script written for the check (step 9B.10), which reads neither the engine nor
+     * Sixteen payslips recalculated by a script written for the check (steps 9B.10 and 9B.10b), which reads neither the engine nor
      * the prepared data: `tests/Service/Payroll/Engine/reference/revue_conventions.py`, section IDCC 787. Gross, employee
      * and employer contributions, net social, net taxable, tax, net paid, employer's cost: to the cent.
      */
@@ -181,6 +181,7 @@ final class TroisRivieresYearTest extends KernelTestCase
             ['T01', '2025-12-01', ['4395.87', '986.38', '1941.60', '3409.49', '3569.11', '374.76', '3034.73', '6337.47']],
             ['T01', '2026-03-01', ['4398.66', '988.01', '1897.53', '3410.65', '3570.39', '374.89', '3035.76', '6296.19']],
             ['T02', '2026-03-01', ['4014.43', '903.86', '1694.23', '3110.57', '3259.30', '267.26', '2843.31', '5708.66']],
+            ['T02', '2026-08-01', ['4015.78', '948.93', '1763.64', '3066.85', '3215.61', '263.68', '2803.17', '5779.42']],
             ['T03', '2026-07-01', ['3574.56', '808.54', '1450.62', '2766.02', '2901.94', '185.72', '2580.30', '5025.18']],
             ['T04', '2026-08-01', ['2950.00', '673.22', '1058.34', '2276.78', '2394.53', '110.15', '2166.63', '4008.34']],
             ['T05', '2026-12-01', ['2136.42', '493.30', '662.54', '1643.12', '1736.26', '36.46', '1606.66', '2798.96']],
@@ -190,7 +191,7 @@ final class TroisRivieresYearTest extends KernelTestCase
             ['T08', '2026-08-01', ['2344.50', '538.03', '573.70', '1806.47', '1905.57', '81.94', '1724.53', '2918.20']],
             ['T08', '2026-09-01', ['8845.32', '1945.23', '5262.63', '6900.09', '7188.43', '309.10', '6590.99', '14107.95']],
             ['T09', '2026-07-01', ['1462.41', '348.41', '285.32', '1114.00', '1187.82', '0.00', '1114.00', '1747.73']],
-            ['T10', '2026-06-01', ['4133.09', '922.55', '2239.98', '3210.54', '3360.92', '332.73', '2877.81', '6373.07']],
+            ['T10', '2026-06-01', ['4133.09', '922.55', '2281.31', '3210.54', '3360.92', '332.73', '2877.81', '6414.40']],
             ['T11', '2026-09-01', ['952.18', '10.16', '36.21', '942.02', '0.00', '0.00', '942.02', '988.39']],
             ['T12', '2026-09-01', ['2950.00', '673.22', '1058.33', '2276.78', '2394.53', '126.91', '2149.87', '4008.33']],
         ];
@@ -304,7 +305,9 @@ final class TroisRivieresYearTest extends KernelTestCase
      *
      * Result before tax: the prepared 91 991,45, plus T07's April kept at the net by the engine (salaries -130,45, their
      * charges -105,44 and taxes -3,25), less the card fee of March (9,50), plus 2,87 of accrued interest the engine counts
-     * on 20 days and not 21: 92 223,96. Tax on 92 224: 15 % x 42 500 + 25 % x 49 724 = 18 806 (prepared: 18 747,86).
+     * on 20 days and not 21: 92 223,96; less (step 9B.10b) the 130,58 of CPF contribution on T10's fixed-term contract and
+     * the employer's 58,86 of T02's CET caught up in August: 92 034,52. Tax on 92 035: 15 % x 42 500 + 25 % x 49 535 =
+     * 18 758,75, 18 759 (prepared: 18 747,86).
      */
     private function closeTheYear(): void
     {
@@ -329,14 +332,14 @@ final class TroisRivieresYearTest extends KernelTestCase
 
             $reading = $container->get(FinancialStatementsReader::class)->read($this->dossier, EntryScope::Validated);
             self::assertTrue($reading->report()->isBalanced(), 'Le bilan s’équilibre après inventaire.');
-            self::assertSame(7_341_796, $reading->report()->netResult()->amount->cents);
+            self::assertSame(7_327_552, $reading->report()->netResult()->amount->cents);
 
             $corporate = $container->get(CorporateTaxReturns::class);
             // A new request reads the books again: the tax's workbench is memoised within one.
             $corporate->reset();
             $exercise = $corporate->exercise($this->dossier) ?? throw new \LogicException('2026');
             $tax = $corporate->workbench($this->dossier, $exercise, false) ?? throw new \LogicException('2026');
-            self::assertSame([92_224, 18_806], [$tax->result->value('XN'), $tax->tax->tax]);
+            self::assertSame([92_035, 18_759], [$tax->result->value('XN'), $tax->tax->tax]);
             self::assertSame([], $tax->gaps(), 'La 2058-A reprend les livres, l’impôt passé.');
             $liasse = $container->get(Liasses::class)->workbench($this->dossier, $exercise, true, true) ?? throw new \LogicException('The liasse of 2026.');
             foreach ($liasse->checks as $check) {

@@ -146,7 +146,7 @@ final class PayslipRuptureCasesTest extends TestCase
         $employee = new PayslipEmployee('Salarié', false, ContractType::Permanent, '151.67', Money::euros('2800.00'), BigDecimal::of('3.5'), new \DateTimeImmutable('2003-09-01'), new \DateTimeImmutable('2025-06-30'), ExitReason::Retirement, new \DateTimeImmutable('2025-04-30'));
         $payslip = $this->payslip('2025-06-30', $employee, new PayslipVariables(severance: new Severance(Money::euros('2800.00'))));
 
-        $this->assertRow($payslip, '1520', null, null, '4200.00');
+        $this->assertRow($payslip, '1520', '2800', '1.5', '4200.00');
         $this->assertRow($payslip, '2800', '2779', '6.8', '188.97');
         $this->assertRow($payslip, '2830', '4200', '6.8', '285.60');
         self::assertNull($payslip->row('2710'));

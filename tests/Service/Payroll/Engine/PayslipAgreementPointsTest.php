@@ -12,10 +12,12 @@ use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Engine\PayslipCalculator;
 use App\Service\Payroll\Engine\PayslipEmployee;
+use App\Service\Payroll\Engine\PayslipForcing;
 use App\Service\Payroll\Engine\PayslipInput;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Engine\PayslipYearToDate;
 use App\Service\Payroll\Engine\Severance;
+use App\Service\Payroll\Payslip\PayslipLineCells;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
 use PHPUnit\Framework\TestCase;
@@ -127,16 +129,42 @@ final class PayslipAgreementPointsTest extends TestCase
         self::assertSame(['7925.51', '1656.47', '3442.44', '6269.04', '280.64', '5988.40'], $this->figures($payslip));
     }
 
+    /** The line of a voluntary retirement is a salary times a number of months: forcing either makes its amount again (step 9B.10b). */
+    public function testForcingTheRetirementLineMakesItsAmountAgain(): void
+    {
+        $retired = $this->employee('2100.00', '2001-06-11', '4.3', leavesOn: '2026-09-30', reason: ExitReason::Retirement);
+        $variables = new PayslipVariables(severance: new Severance(Money::euros('2200.00')));
+        $line = function (PayslipForcing $forcing) use ($retired, $variables): array {
+            $payslip = $this->payslip('2026-09-30', $retired, $variables, adjustments: new PayslipAdjustments(forced: ['1520' => $forcing]));
+            $row = $payslip->row('1520');
+
+            return [(string) $row?->base, (string) $row?->employeeRate, $this->amount($row?->employeeAmount), $this->amount($payslip->gross)];
+        };
+
+        // (2 100,00 + 164,43) × 2,5 = 5 661,075 → 5 661,08, and the salary and its seniority bonus, 2 264,43.
+        self::assertSame(['2264.43', '2.5', '5661.08', '7925.51'], $line(new PayslipForcing()));
+        // The law's month and a half: 2 264,43 × 1,5 = 3 396,645 → 3 396,65.
+        self::assertSame(['2264.43', '1.5', '3396.65', '5661.08'], $line(new PayslipForcing(employeeRate: BigDecimal::of('1.5'))));
+        // 2 311,23 × 2,5 = 5 778,075 → 5 778,08.
+        self::assertSame(['2311.23', '2.5', '5778.08', '8042.51'], $line(new PayslipForcing(base: BigDecimal::of('2311.23'))));
+        // 2 311,23 × 1,5 = 3 466,845 → 3 466,85.
+        self::assertSame(['2311.23', '1.5', '3466.85', '5731.28'], $line(new PayslipForcing(base: BigDecimal::of('2311.23'), employeeRate: BigDecimal::of('1.5'))));
+        // An amount forced is taken as it is, and its cell stays open to give it up.
+        self::assertSame(['2264.43', '2.5', '4000.00', '6264.43'], $line(new PayslipForcing(employeeAmount: Money::euros('4000.00'))));
+        $payslip = $this->payslip('2026-09-30', $retired, $variables, adjustments: new PayslipAdjustments(forced: ['1520' => new PayslipForcing(employeeAmount: Money::euros('4000.00'))]));
+        self::assertSame(['base', 'employeeRate', 'employeeAmount'], PayslipLineCells::open($payslip->row('1520') ?? throw new \LogicException('No line 1520.'), null));
+    }
+
     private function employee(string $salary, string $hiredOn, string $withholding, string $hours = '151.67', ?string $leavesOn = null, ?ExitReason $reason = null): PayslipEmployee
     {
         return new PayslipEmployee('Salarié', false, ContractType::Permanent, $hours, Money::euros($salary), BigDecimal::of($withholding), new \DateTimeImmutable($hiredOn), null === $leavesOn ? null : new \DateTimeImmutable($leavesOn), $reason);
     }
 
-    private function payslip(string $day, PayslipEmployee $employee, PayslipVariables $variables = new PayslipVariables(), ?string $level = '280'): Payslip
+    private function payslip(string $day, PayslipEmployee $employee, PayslipVariables $variables = new PayslipVariables(), ?string $level = '280', ?PayslipAdjustments $adjustments = null): Payslip
     {
         $snapshot = self::withAgreement($day, '0787');
 
-        return PayslipCalculator::calculate(new PayslipInput($employee, $variables, $snapshot, self::demoPlan(true), self::establishment(), PayslipYearToDate::none(), PayslipAdjustments::none(), AgreementTerms::at(self::agreement('0787'), $snapshot), $level, 'employees'));
+        return PayslipCalculator::calculate(new PayslipInput($employee, $variables, $snapshot, self::demoPlan(true), self::establishment(), PayslipYearToDate::none(), $adjustments ?? PayslipAdjustments::none(), AgreementTerms::at(self::agreement('0787'), $snapshot), $level, 'employees'));
     }
 
     /** @return list<string> gross, employee and employer contributions, net social, tax, net paid */

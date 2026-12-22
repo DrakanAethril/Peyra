@@ -1552,7 +1552,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   takes the year **before** the payslip (`PayslipYearToDate`: gross, ceilings, SMIC of reference,
   reduction made, exempt overtime, net taxable - the caller sums the year's earlier payslips) and
   `Payslip::$yearToDate` gives it back **after**. With it, brackets and the general reduction are
-  regularised over the year (a month's tranche 2 or reduction may be negative). Net social excludes
+  regularised over the year (a month's tranche 2 or reduction may be negative). **The CET is due on the
+  whole year's pay as soon as the year's gross passes the year's ceilings** (step 9B.10b,
+  `PayslipContributions::wholeYear()`): the month it passes them catches up, a month it goes back under
+  gives back, always less what the payslips already charged (`PayslipYearToDate::$charged`, base per
+  rubrique, read off the frozen payslips by `PayslipSnapshot::chargedBases()`). Net social excludes
   the employer's health and provident shares (R844-1 II, since 2024); net taxable adds the employer's
   **health** share only. A gross rubrique `benefit_in_kind` is taken back off the net by 4000.
   Reference payslips: `tests/Service/Payroll/Engine/reference/bulletins_4_3c.py`, a decimal script
@@ -1599,7 +1603,9 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
 - **Changed by hand, validated, closed** (step 4.4b): what is changed on a payslip is `PayslipAdjustments`
   (removed, added, `PayslipForcing` per code), an **engine input** applied where each line is made so that
   what follows reads the forced value; the general reduction is never forced. `PayslipLineCells` is the grid
-  (open cells, typed vs shown, `removable()`). Validated, a payslip is **frozen** (`PayslipSnapshot`, the whole
+  (open cells, typed vs shown, `removable()`). A line drawn as base × rate must recalculate when either is
+  forced: 1520 carries the salary and the number of months (`PayslipSeverance::$salary`/`$months`), left out
+  when four decimals cannot say the months exactly. Validated, a payslip is **frozen** (`PayslipSnapshot`, the whole
   Payslip in JSON) and only that is read again; the year to date is the sum of the validated payslips' month
   figures. The month paid is the one after the last `PayrollMonthClosure`, else the dossier's date's. The
   « de / d’ » before a month is `of_period` (`FrenchFormat::ofPeriod()`).
@@ -1816,7 +1822,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   journal over the given copies (`CustomerResponseJournal`: written, set aside and why), the template's Factur-X arrivals and a
   reminder of its settings. Five `MissionTaskCheck`s (`einvoice_deposited`, `_cancelled`, `_collected`, `_answered`,
   `ereporting_filed`) tick through `EInvoicingDetections` (grouped queries) over `EInvoicingTaskRules` (pure): « fait » means
-  every thing awaiting the gesture had it, and at least one.
+  every thing awaiting the gesture had it, and at least one. `ereporting_filed` also asks that no period of
+  the dossier's calendar still waits (to file or late): the filings a template already holds tick nothing.
 - **Corrected by comparison** (6.3j2): `EInvoicingFacts` reads what a dossier did on the platform (issued, answered
   received, accepted filings); the answer key records it (`MissionAnswerKey::$einvoicing`) minus what its copy held when
   made (`$einvoicingBaseline`, keys left out on both sides). `EInvoicingCorrections` → `EInvoicingComparator` (pure) gives

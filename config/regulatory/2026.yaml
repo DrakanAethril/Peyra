@@ -307,6 +307,19 @@ entries:
     consulted_on: 2026-11-27
     verified: true
     note: Plus 1 % CPF-CDD sur les salaires des CDD.
+  - key: social.contrib.cpf_cdd
+    label: Contribution au compte personnel de formation des CDD (CPF-CDD)
+    value: {base: brut_total, employer_rate: 1.00}
+    unit: percent
+    effective_from: 2026-01-01
+    source_url: https://entreprendre.service-public.gouv.fr/vosdroits/F22570
+    consulted_on: 2026-12-22
+    verified: true
+    note: >-
+      Article L6331-6 du code du travail : 1 % du revenu d'activité des titulaires de CDD, quel que soit l'effectif, en plus de la
+      CFP. N'y entrent pas : contrats saisonniers, contrats d'accompagnement dans l'emploi, d'apprentissage, de
+      professionnalisation, sportifs professionnels. CDD devenu CDI : due sur la période de CDD (plus d'exonération ni de
+      remboursement depuis 2022).
   - key: social.contrib.apprenticeship_tax
     label: Taxe d'apprentissage
     value: {base: brut_total, principal_part: 0.59, balance_part: 0.09, total: 0.68}
