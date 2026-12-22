@@ -87,6 +87,8 @@ final class DemoInstallCommandTest extends KernelTestCase
                 self::getContainer()->get(DossierEraser::class)->deleteDossier($installed);
             }
         }
+        // The cases installed beside it (tests/README.md) stay.
+        $cases = \count(self::getContainer()->get(DossierRepository::class)->findCommonTemplates());
         // As production syncs the millésimes before installing it: the DPAE reads the regulatory delays (step 4.2b).
         self::getContainer()->get(RegulatorySync::class)->run(new \DateTimeImmutable('2026-11-28 10:00'));
 
@@ -100,7 +102,7 @@ final class DemoInstallCommandTest extends KernelTestCase
         self::assertStringContainsString('déjà installé', $tester->getDisplay());
 
         $templates = self::getContainer()->get(DossierRepository::class)->findCommonTemplates();
-        self::assertCount(2, $templates);
+        self::assertCount($cases + 2, $templates);
         $vasseur = self::getContainer()->get(DemoInstaller::class)->findTemplate() ?? throw new \LogicException('Installed.');
         self::assertSame(DossierKind::Template, $vasseur->getKind());
         self::assertNull($vasseur->getOwner());

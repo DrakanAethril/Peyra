@@ -18,6 +18,7 @@ use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Ledger\EntryDraft;
 use App\Service\Accounting\Ledger\EntryLineDraft;
 use App\Service\Banking\Payment\Payments;
+use App\Service\Dossier\DossierContext;
 use App\Service\EInvoicing\EReporting\EReportingFilings;
 use App\Service\EInvoicing\EReporting\EReportingPeriod;
 use App\Service\EInvoicing\EReporting\EReportingPeriods;
@@ -38,10 +39,13 @@ use Doctrine\ORM\EntityManagerInterface;
  * (EInvoicePlatform, EReportingFilings), so that what the template holds is what a student's hands would leave.
  * A firm on VAT on receipts (step 9B.7b) also has the receipts of its entries adopted as payments, without a new
  * entry, declared by 212 and by the payments' e-reporting.
- * Runs inside the dossier's context; flushes.
+ * Runs inside the dossier's context; flushes, and clears the entity manager as it goes: the caller reads its dossier again.
  */
 final readonly class DemoEInvoicing
 {
+    /** Events played between two clearings of the entity manager: a flush looks at every entity it manages, and the year's thousands made each of the platform's gestures crawl (step 9B.P: half of the installation). */
+    private const int EVENT_BATCH = 20;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private EntryRepository $entries,
@@ -50,6 +54,7 @@ final readonly class DemoEInvoicing
         private EReportingFilings $filings,
         private Payments $payments,
         private ThirdPartyRepository $thirdParties,
+        private DossierContext $context,
     ) {
     }
 
@@ -76,23 +81,24 @@ final readonly class DemoEInvoicing
         $this->entityManager->flush();
         $paidOn = $this->adoptReceipts($dossier, $file, $documents);
 
-        /** @var list<array{on: \DateTimeImmutable, rank: int, run: \Closure(): void}> $events */
+        /** @var list<array{on: \DateTimeImmutable, rank: int, run: \Closure(Dossier): void}> $events */
         $events = [];
         foreach ($documents as $number => $document) {
             $customer = $document->getCustomer();
             if ($customer->isIndividual() || null === $customer->getSiren() || 'FR' !== $customer->getCountry() || $document->getDate() > $file->depositUntil) {
                 continue;
             }
-            $events[] = ['on' => $document->getDate(), 'rank' => 0, 'run' => function () use ($document, $number, $actor, $at): void {
-                $outcome = $this->platform->deposit($document, $actor, $at);
+            $id = $document->getId() ?? throw new \LogicException($number.' was flushed.');
+            $events[] = ['on' => $document->getDate(), 'rank' => 0, 'run' => function () use ($id, $number, $actor, $at): void {
+                $outcome = $this->platform->deposit($this->document($id), $actor, $at);
                 if (!$outcome->isDeposited()) {
                     throw new \InvalidArgumentException('einvoicing.yaml : '.$number.' : '.($outcome->refusal ?? implode(' ', array_map(static fn ($fault): string => $fault->code.' '.$fault->motive, $outcome->faults))));
                 }
             }];
             $paid = $paidOn[$number] ?? null;
             if (null !== $paid && null !== $file->collectUntil && $paid <= $file->collectUntil) {
-                $events[] = ['on' => $paid, 'rank' => 2, 'run' => function () use ($document, $number, $paid, $actor): void {
-                    $einvoice = $this->platform->ofSalesDocument($document) ?? throw new \LogicException($number.' : not deposited.');
+                $events[] = ['on' => $paid, 'rank' => 2, 'run' => function () use ($id, $number, $paid, $actor): void {
+                    $einvoice = $this->platform->ofSalesDocument($this->document($id)) ?? throw new \LogicException($number.' : not deposited.');
                     $fault = $this->platform->collect($einvoice, $paid, $this->platform->totalsByRate($einvoice), $actor);
                     if (null !== $fault) {
                         throw new \InvalidArgumentException('einvoicing.yaml : '.$number.' : statut 212 : '.$fault->motive);
@@ -105,8 +111,8 @@ final readonly class DemoEInvoicing
                 if ($on > $end) {
                     continue;
                 }
-                $events[] = ['on' => $on, 'rank' => 1, 'run' => function () use ($document, $number, $step): void {
-                    $einvoice = $this->platform->ofSalesDocument($document) ?? throw new \LogicException($number.' : not deposited.');
+                $events[] = ['on' => $on, 'rank' => 1, 'run' => function () use ($id, $number, $step): void {
+                    $einvoice = $this->platform->ofSalesDocument($this->document($id)) ?? throw new \LogicException($number.' : not deposited.');
                     $fault = $this->platform->recordCustomerAnswer($einvoice, $step['status'], $step['reason'], $step['comment']);
                     if (null !== $fault) {
                         throw new \InvalidArgumentException('einvoicing.yaml : '.$number.' : statut '.$step['status']->value.' : '.$fault->motive);
@@ -121,19 +127,44 @@ final readonly class DemoEInvoicing
                     continue;
                 }
                 $late = EReportingKind::Transactions === $kind ? $file->late[$period->key()] ?? 0 : 0;
-                $events[] = ['on' => $period->dueOn->modify('+'.$late.' days'), 'rank' => 3, 'run' => function () use ($dossier, $period, $kind, $actor): void {
+                $events[] = ['on' => $period->dueOn->modify('+'.$late.' days'), 'rank' => 3, 'run' => function (Dossier $dossier) use ($period, $kind, $actor): void {
                     $this->fileOne($dossier, $period, $kind, $actor);
                 }];
             }
         }
         usort($events, static fn (array $a, array $b): int => [$a['on'], $a['rank']] <=> [$b['on'], $b['rank']]);
-        foreach ($events as $event) {
-            $dossier->moveDate($event['on'], $at);
-            $event['run']();
-            $this->entityManager->flush();
-        }
-        $dossier->moveDate($end, $at);
         $this->entityManager->flush();
+        $dossierId = $dossier->getId() ?? throw new \LogicException('The dossier was flushed.');
+        foreach (array_chunk($events, self::EVENT_BATCH) as $batch) {
+            $this->within($dossierId, function (Dossier $dossier) use ($batch, $at): void {
+                foreach ($batch as $event) {
+                    $dossier->moveDate($event['on'], $at);
+                    $event['run']($dossier);
+                    $this->entityManager->flush();
+                }
+            });
+        }
+        $this->within($dossierId, function (Dossier $dossier) use ($end, $at): void {
+            $dossier->moveDate($end, $at);
+            $this->entityManager->flush();
+        });
+    }
+
+    /**
+     * Works on the dossier read again in a cleared entity manager, as the current one.
+     *
+     * @param \Closure(Dossier): void $work
+     */
+    private function within(int $dossierId, \Closure $work): void
+    {
+        $this->entityManager->clear();
+        $dossier = $this->entityManager->find(Dossier::class, $dossierId) ?? throw new \LogicException('The dossier is being written.');
+        $this->context->within($dossier, static fn () => $work($dossier));
+    }
+
+    private function document(int $id): SalesDocument
+    {
+        return $this->entityManager->find(SalesDocument::class, $id) ?? throw new \LogicException('The invoice was adopted.');
     }
 
     /**
