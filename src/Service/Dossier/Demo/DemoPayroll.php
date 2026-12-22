@@ -101,6 +101,7 @@ final readonly class DemoPayroll
                     compensatoryLeave: isset($entry['leftLeaves'][$number]) ? $this->leftLeave($dossier, $employee, $month, $entry['leftLeaves'][$number]) : null,
                     severance: $entry['severances'][$number] ?? null,
                     sickLeave: $entry['sickLeaves'][$number] ?? null,
+                    absenceMethod: $file->absenceMethod,
                 );
                 if (\in_array($number, $entry['propose'], true)) {
                     $elements = $this->proposed($dossier, $employee, $month, $elements);
