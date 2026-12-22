@@ -1382,6 +1382,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   read by `app:dev:dossiers` through `DemoYearMissions::from()` / `DemoSecondYearMissions::from()`, one distribution each.
   A row may name its `template` (`first`, the à-nouveaux, or `year`), its `class_level`, a `setup` of gestures played
   like a payroll mission's, and an answer gesture `liquidation` (a typed VAT liquidation entry, euros in text).
+- **E-invoicing missions of a case** (step 9B.9b): `fixtures/cases/<slug>/einvoicing_missions.yaml`, read through
+  `DemoEInvoicingMissions::from()` on the case's year template (launch key `demo-einv-<hash>-<class>`); `class_level` optional.
 
 ## Exam mode (from step 6.1a)
 

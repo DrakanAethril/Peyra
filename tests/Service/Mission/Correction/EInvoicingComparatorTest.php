@@ -149,6 +149,17 @@ final class EInvoicingComparatorTest extends TestCase
         self::assertSame(0, $comparison->conforming('filings'));
     }
 
+    /** Step 9B.9b: a mission given after a deadline - the answer key itself files late - counts it against nobody. */
+    public function testADeadlineAlreadyPassedForTheAnswerKeyIsNoGap(): void
+    {
+        $filing = static fn (string $number): array => self::filing($number, 'transactions', '2026-12-01', '2026-12-10', '2026-12-31', '2026-12-21', [self::b2c('2026-12-01', 'TPS1', '20', 145000, 29000)]);
+
+        $comparison = EInvoicingComparator::compare(self::facts([], [], [$filing('ER-1')]), self::facts([], [], [$filing('ER-2')]));
+
+        self::assertSame([], self::rows($comparison->gaps));
+        self::assertSame(1, $comparison->conforming('filings'));
+    }
+
     public function testEachGapInWords(): void
     {
         self::assertSame('FV-9 · C4 : facture non déposée sur la plateforme', GapSentences::einvoicing(new EInvoicingGap(EInvoicingGapType::NotDeposited, 'issued|FV-9', 'FV-9 · C4')));
