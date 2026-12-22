@@ -13,7 +13,11 @@ use App\Service\Shared\Money;
  */
 final readonly class SickPayComplement
 {
-    public function __construct(public Money $amount, public ?string $formula = null, public ?string $note = null)
+    /**
+     * @param list<string>       $notes
+     * @param PayslipSource|null $source the law's when its floor is what is paid; null, the clause's stays
+     */
+    public function __construct(public Money $amount, public ?string $formula = null, public array $notes = [], public ?PayslipSource $source = null)
     {
         if ($amount->isNegative()) {
             throw new \InvalidArgumentException('A complement is not negative.');

@@ -57,7 +57,7 @@ def indemnity(year, sev, salary):
 b.indemnity = indemnity
 
 
-def guaranteed(name, case, hours, ijss, codes):
+def guaranteed(name, case, hours, ijss, codes, legal=None):
     """Essaie chaque centime en montant (pas de dichotomie) : le premier brut dont le net atteint la garantie."""
     worked = b.payslip({**case, 'sick_hours': str(D(case['sick_hours']) - D(hours))})
     target = worked['before_tax'] - b.ijss_net(D(ijss))
@@ -66,6 +66,11 @@ def guaranteed(name, case, hours, ijss, codes):
     gross = D(0)
     while b.payslip(paying(gross))['before_tax'] < target:
         gross += D('0.01')
+    # La loi est un minimum : ce qu'elle paie des mêmes jours (heures à 90 %, IJSS de ces jours), s'il est plus élevé.
+    if legal is not None:
+        law = max(D(0), r2(D(legal[0]) * b.r4(b.r4(D(case['salary']) / D('151.67')) * D('0.90'))) - D(legal[1]))
+        print('== loi, mêmes jours', law, '; garantie', gross)
+        gross = max(gross, law)
     print('== garantie :', name, '; net garanti', worked['before_tax'], '; IJSS nettes', b.ijss_net(D(ijss)), '; net visé', target,
           '; complément', gross, '; heures à 100 %', full, '; 100 % du brut moins IJSS brutes', full - D(ijss))
     return b.show(name, paying(gross), codes)
@@ -98,7 +103,7 @@ if __name__ == '__main__':
     #    du 10 au 24 (15 jours, 11 ouvrés, 77 h) ; IJSS 15 × 41,95 = 629,25 ; PAS 5,1 %.
     april = dict(year=2026, salary='2650.00', agreement_seniority=str(full), pas='5.1', sick_hours='98')
     shown = ['1015', '1210', '1220', '1221', '1225', '2900']
-    guaranteed('Arrêt du 7 au 24 avril 2026', april, '77', '629.25', shown)
+    guaranteed('Arrêt du 7 au 24 avril 2026', april, '77', '629.25', shown, ('63', '461.45'))
     # 7 bis. Le même, IJSS pas encore saisies : le complément rend le salaire entier des 77 h.
     guaranteed('Avril 2026, sans IJSS', april, '77', '0', shown)
     # 7 ter. Des IJSS plus fortes que le net des jours garantis : aucun complément.
@@ -106,4 +111,4 @@ if __name__ == '__main__':
     # 8. Mai 2026 (31 jours) d'un arrêt du 07/04 au 22/05 : la garantie finit au 30e jour de l'arrêt, le 6 mai (4, 5 et 6 : 21 h, IJSS
     #    6 × 41,95 = 251,70) ; la loi ensuite, 90 % du 7 au 22 (10 jours ouvrés, 70 h, IJSS 16 × 41,95 = 671,20). Fériés : 1er, 8, 14.
     guaranteed('Mai 2026, garantie puis loi', dict(year=2026, salary='2650.00', agreement_seniority=str(full), pas='5.1', days_in_month='31',
-                                                  sick_hours='91', maintained_hours='70', ijss='671.20'), '21', '251.70', shown)
+                                                  sick_hours='91', maintained_hours='70', ijss='671.20'), '21', '251.70', shown, ('21', '251.70'))

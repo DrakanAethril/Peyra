@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Engine;
 
 use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayslipUnit;
+use App\Service\Payroll\Agreement\LegalSickPayTerms;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
@@ -21,7 +22,9 @@ use Brick\Math\BigDecimal;
  * the law alone pays) are absent on both sides, so that nothing is made up for them. The gross is found to the cent, by
  * halving over engine runs: the net only grows with the gross, a cent at most for a cent, so the net asked for is
  * reached exactly; zero when the allowances already cover it. The law's rubriques are left as they are, and so is a
- * conventional line forced or added by hand.
+ * conventional line forced or added by hand. **The law's complement is a minimum**: when what it pays on the same days
+ * (SickPayFloor) is more in euros, the rubrique pays that amount and cites the law; the days stay the agreement's, and
+ * each regime counts its own as before.
  */
 final class PayslipNetGuarantee
 {
@@ -32,6 +35,7 @@ final class PayslipNetGuarantee
             return $payslip;
         }
         $hours = BigDecimal::zero();
+        $hourly = null;
         $kept = Money::zero();
         $allowances = Money::zero();
         foreach ($payslip->rows as $row) {
@@ -42,10 +46,11 @@ final class PayslipNetGuarantee
                 return $payslip;
             }
             $hours = $hours->plus($row->base);
+            $hourly ??= $row->employeeRate;
             $kept = $kept->plus(Money::euros(PayslipUnit::EurosPerHour->times($row->base, $row->employeeRate)));
             $allowances = $allowances->plus($input->variables->amount($row->code) ?? Money::zero());
         }
-        if (!$kept->isPositive()) {
+        if (null === $hourly || !$kept->isPositive()) {
             return $payslip;
         }
 
@@ -86,7 +91,36 @@ final class PayslipNetGuarantee
             $euros($crds),
         );
 
-        return $run($input, new SickPayComplement($complement, $formula, $note));
+        $floor = $input->variables->legalSickPay?->pays($hourly, $hours, $allowances);
+        if (null === $floor) {
+            return $run($input, new SickPayComplement($complement, $formula, [$note]));
+        }
+        if ($floor['amount']->compareTo($complement) <= 0) {
+            return $run($input, new SickPayComplement($complement, $formula, [$note, \sprintf('Retenu : la garantie du net, %s ; le maintien légal des mêmes jours donnerait %s.', $euros($complement), $euros($floor['amount']))]));
+        }
+
+        return $run($input, new SickPayComplement(
+            $floor['amount'],
+            \sprintf('Maintien légal des mêmes jours : %s = %s ; plus que la garantie du net (%s)', $floor['formula'], $euros($floor['amount']), $euros($complement)),
+            [$note, \sprintf('Retenu : le maintien légal, %s, plus élevé que la garantie du net (%s) ; la loi est un minimum.', $euros($floor['amount']), $euros($complement))],
+            PayslipSource::of($input->regulatory, LegalSickPayTerms::RATES_KEY, null),
+        ));
+    }
+
+    /**
+     * Which of the guarantee and the law the payslip pays, as its line says it; null when nothing was compared.
+     *
+     * @param list<PayrollItemSpec> $plan
+     */
+    public static function verdict(Payslip $payslip, array $plan): ?string
+    {
+        foreach ($payslip->rows as $row) {
+            if (PayslipSickPayCap::isConventional($plan, $row->code)) {
+                return $row->explanation->notes[1] ?? null;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -108,8 +142,8 @@ final class PayslipNetGuarantee
             $complement->formula ?? $row->explanation->formula,
             $row->explanation->base,
             $row->explanation->rate,
-            $row->explanation->source,
-            null === $complement->note ? [] : [$complement->note],
+            $complement->source ?? $row->explanation->source,
+            $complement->notes,
         ), $row->employerRate, $row->employerRateUnit, $row->employerAmount, $row->line, $row->employeeBase, $row->forced, $row->added), $rows);
     }
 

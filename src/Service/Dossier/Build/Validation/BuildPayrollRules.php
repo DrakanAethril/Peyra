@@ -410,7 +410,8 @@ final class BuildPayrollRules
                 }
             }
             $yearToDate = PayslipSnapshot::yearToDateOf($before);
-            $calculation = PayslipBook::compute($employee, $month, $elements, $this->plan, new PayslipAdjustments($gesture['removed'][$number] ?? []), $establishment, $this->agreement, $regulatory, $yearToDate);
+            $legalSickPay = SickPayProposals::legalFloor($employee, $this->agreement, $month, $elements->sickLeave, fn (): array => $this->arrests[$number] ?? [], $this->references->regulatoryAt);
+            $calculation = PayslipBook::compute($employee, $month, $elements, $this->plan, new PayslipAdjustments($gesture['removed'][$number] ?? []), $establishment, $this->agreement, $regulatory, $yearToDate, $legalSickPay);
             $payslip = $calculation['payslip'];
             if (null === $payslip) {
                 $this->fault(BuildRefusalCode::PayrollCalculation, $here, \sprintf('Le bulletin de %s (%s) ne se calcule pas : %s', $number, $key, $calculation['refusal'] ?? ''), 'Corrige la fiche du salarié ou sa carte : le moteur de paie de Peyra dit ce qui lui manque.');

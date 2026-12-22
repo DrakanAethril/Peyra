@@ -73,6 +73,18 @@ final class AgreementNetSickPayTest extends TestCase
         self::assertSame([['legal', 2, '2026-06-08', '2026-06-12', 5]], $this->runs($this->propose('2026-06-01', '2026-06-12', self::HIRED, $counters)));
     }
 
+    public function testTheDaysCountTheSameWhenTheLawIsTheFloor(): void
+    {
+        // 07/04 to 22/05/2026, whose May pays the law's 78,52 for 04-06/05 (PayslipNetGuaranteeTest): these days stay the
+        // agreement's, 27 of its thirty, and the law counts its own from its 8th day, 30 then 9 (14-22/05).
+        $counters = $this->counters([$this->past('2026-04-07', '2026-05-22', '2026-04-01'), $this->past('2026-04-07', '2026-05-22', '2026-05-01')], '2026-07-01');
+        self::assertSame([[30, 9], [27]], [$counters->legal, $counters->agreement]);
+        self::assertSame([
+            ['agreement', 1, '2026-07-04', '2026-07-06', 3],
+            ['legal', 2, '2026-07-08', '2026-07-15', 8],
+        ], $this->runs($this->propose('2026-07-01', '2026-07-15', self::HIRED, $counters)));
+    }
+
     public function testTheCounterStartsAgainOnTheFirstOfJanuary(): void
     {
         // 01-25/12/2025: the agreement 04-25/12 (22 days), the law 08-25/12 (18). In January 2026 the law still counts

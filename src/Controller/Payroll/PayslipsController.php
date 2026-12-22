@@ -18,6 +18,7 @@ use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Payroll\Agreement\SickPayCounters;
 use App\Service\Payroll\Agreement\SickPayRight;
 use App\Service\Payroll\Engine\PayslipAdjustments;
+use App\Service\Payroll\Engine\PayslipNetGuarantee;
 use App\Service\Payroll\Engine\PayslipRow;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElementField;
@@ -227,6 +228,8 @@ final class PayslipsController extends AbstractController
             'cell_texts' => $texts,
             'focus_line' => QueryValue::trimmed($request, 'line'),
             'sick_pay' => null === $elements->sickLeave || false === $assistance?->calculatesPayslip() ? null : $this->sickPayView($sickPay, $employee, $month, $elements->sickLeave, $plan),
+            // Which of the guaranteed net and the law the payslip pays (step 9B.4).
+            'sick_pay_verdict' => null === $current['payslip'] ? null : PayslipNetGuarantee::verdict($current['payslip'], $plan),
             'addable' => null === $current['payslip'] ? [] : array_values(array_filter($plan, static fn (PayrollItemSpec $spec): bool => !\in_array($spec->code, $shown, true))),
         ], new Response(null, [] === $errors ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }

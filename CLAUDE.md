@@ -2095,6 +2095,9 @@ Reach for these rather than re-implement them; each has its test.
   the net of the same month with the guaranteed hours worked, less the IJSS net of those days - looked for to the cent; the days
   not guaranteed stay unpaid on both sides. Its days have two limits: 30 calendar days per arrest, waiting included, and 30 paid
   per calendar year (`SickPayClause::isCalendarYear()`); day by day it counts as 100 % against the law's rates.
+  **The law is its floor in euros** (`SickPayFloor`, from the arrest's dates, `SickPayProposals::legalFloor()`): when what the law
+  pays on the same days is more, 1221 pays that amount and cites the law; the line and the « Absences » card say which is kept
+  (`PayslipNetGuarantee::verdict()`). The days stay the agreement's, and both regimes count theirs as before. No dates, no floor.
   **Trial period and notice** (step 9A.10, pure): `AgreementTrialPeriod` bounds the duration an open-ended contract writes
   (« 2 mois », weeks or days from the hire day) for the category of the level - `EmployeeSheet::check()` refuses a longer one,
   the fiche lists each category's period, the contract PDF names the agreement, the level and the renewal; `AgreementNotice`

@@ -30,6 +30,7 @@ use App\Service\Payroll\Engine\PayslipEstablishment;
 use App\Service\Payroll\Engine\PayslipInput;
 use App\Service\Payroll\Engine\PayslipMonth;
 use App\Service\Payroll\Engine\PayslipYearToDate;
+use App\Service\Payroll\Engine\SickPayFloor;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Regulatory\RegulatorySnapshot;
@@ -175,30 +176,32 @@ final readonly class PayslipBook
         try {
             $regulatory = $this->regulatory->at(self::payDay($month));
             $yearToDate = $this->yearToDate($employee, $month);
+            $legalSickPay = SickPayProposals::legalFloor($employee, $establishment->getAgreement(), $month, $elements->sickLeave, fn (): array => SickPayProposals::pastArrests($this->payslips, $employee, $month), $this->regulatory->at(...));
         } catch (\InvalidArgumentException|\LogicException $error) {
             return ['payslip' => null, 'refusal' => $error->getMessage()];
         }
 
-        return self::compute($employee, $month, $elements, $plan, $adjustments ?? PayslipAdjustments::none(), PayslipEstablishment::of($establishment), $establishment->getAgreement(), $regulatory, $yearToDate);
+        return self::compute($employee, $month, $elements, $plan, $adjustments ?? PayslipAdjustments::none(), PayslipEstablishment::of($establishment), $establishment->getAgreement(), $regulatory, $yearToDate, $legalSickPay);
     }
 
     /**
      * calculate() on what it reads from the dossier, given: the establishment, its collective agreement, the regulatory
-     * values of the payslip's day and the employee's year to date (the validator of a dossier built with Claude calculates
-     * the payslips of employees in memory, step 10.4b).
+     * values of the payslip's day, the employee's year to date and the floor of a guaranteed net
+     * (SickPayProposals::legalFloor()). The validator of a dossier built with Claude calculates the payslips of
+     * employees in memory with it (step 10.4b).
      *
      * @param list<PayrollItemSpec> $plan
      *
      * @return array{payslip: ?Payslip, refusal: ?string}
      */
-    public static function compute(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, array $plan, PayslipAdjustments $adjustments, PayslipEstablishment $establishment, ?CollectiveAgreement $agreement, RegulatorySnapshot $regulatory, PayslipYearToDate $yearToDate): array
+    public static function compute(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, array $plan, PayslipAdjustments $adjustments, PayslipEstablishment $establishment, ?CollectiveAgreement $agreement, RegulatorySnapshot $regulatory, PayslipYearToDate $yearToDate, ?SickPayFloor $legalSickPay = null): array
     {
         $day = self::payDay($month);
         try {
             $level = null === $agreement ? null : $employee->termsAt($day)->getAgreementLevel();
             $input = new PayslipInput(
                 PayslipEmployee::at($employee, $day),
-                $elements->toVariables(self::lastEntries($employee, $month, $plan)),
+                $elements->toVariables(self::lastEntries($employee, $month, $plan), $legalSickPay),
                 $regulatory,
                 $plan,
                 $establishment,
