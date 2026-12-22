@@ -1,9 +1,16 @@
-{# monthly_amount: the monthly minimum of each level of the grid, for the clause's reference hours. #}
+{#
+ # The minimum of each level of the grid, for the clause's reference hours. monthly_amount: a month's; annual_points: a
+ # year's, from the coefficient and the two values of the point, and its twelfth.
+ #}
 {% import 'payroll/agreement/_words.html.twig' as m %}
+{% if clause.annual %}
+<p>Minimum annuel de chaque niveau pour {{ clause.referenceHours|hours }} par mois, au prorata des heures du contrat : les {{ clause.basePoints }} premiers points du coefficient à la valeur de base ({{ clause.baseValue|amount }} €), les suivants à la valeur hiérarchique ({{ clause.hierarchicalValue|amount }} €). Comparé au {{ clause.comparedWith|map(w => m.word(w))|join(', ') }} : au douzième sur chaque bulletin, puis sur l’année au dernier bulletin de l’année ou du contrat. Quand il est plus bas que le SMIC, le SMIC s’applique.</p>
+{% else %}
 <p>Minimum mensuel de chaque niveau pour {{ clause.referenceHours|hours }}, au prorata des heures du contrat ; comparé au {{ clause.comparedWith|map(w => m.word(w))|join(', ') }}. Quand il est plus bas que le SMIC, le SMIC s’applique.</p>
+{% endif %}
 <twig:Px:Table caption="Grille et minima conventionnels" density="compact">
     <thead>
-        <tr><th scope="col">Niveau</th><th scope="col">Catégorie</th><th scope="col">Intitulé</th><th scope="col" class="px-u-right">Coefficient</th><th scope="col" class="px-u-right">Minimum mensuel</th></tr>
+        <tr><th scope="col">Niveau</th><th scope="col">Catégorie</th><th scope="col">Intitulé</th><th scope="col" class="px-u-right">Coefficient</th>{% if clause.annual %}<th scope="col" class="px-u-right">Minimum annuel</th>{% endif %}<th scope="col" class="px-u-right">Minimum mensuel</th></tr>
     </thead>
     <tbody>
         {% for level in sheet.agreement.levels %}
@@ -12,6 +19,7 @@
                 <td>{{ sheet.categoryLabel(level.category) }}</td>
                 <td>{{ level.label }}</td>
                 <td class="px-u-num">{{ level.coefficient ?? '—' }}</td>
+                {% if clause.annual %}<td class="px-u-num">{{ clause.annualFor(level.code) ? clause.annualFor(level.code)|amount : '—' }}</td>{% endif %}
                 <td class="px-u-num">{{ clause.amountFor(level.code) ? clause.amountFor(level.code)|amount : '—' }}</td>
             </tr>
         {% endfor %}

@@ -55,7 +55,7 @@ final class AgreementSickPay
             $lastDay,
         );
 
-        $terms = null === $clause || null === $category ? null : ($clause->byCategory[$category] ?? null);
+        $terms = $clause?->termsOf($category);
         $periods = $clause?->periodsFor($category, $months) ?? [];
         $agreementSchedule = array_map(static fn (array $period): array => [$period['days'], $period['rate']], $periods);
         $agreementPeriods = array_map(static fn (array $period): int => $period['days'], $periods);

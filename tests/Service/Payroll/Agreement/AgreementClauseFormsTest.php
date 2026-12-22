@@ -15,7 +15,7 @@ use Symfony\Component\Yaml\Yaml;
  * The forms of the eleven clause types of IDCC 3222 (lot 9, step 9A.1): each type's value as the
  * convention's file writes it is accepted, and a fault in each of its fields is refused with the
  * field's path. The values are the file's (config/regulatory/conventions/idcc-3222.yaml), on a
- * shortened grid.
+ * shortened grid. The forms 787 brings: AgreementClauseForms0787Test.
  */
 final class AgreementClauseFormsTest extends TestCase
 {
@@ -118,7 +118,6 @@ final class AgreementClauseFormsTest extends TestCase
         $absent = new \stdClass();
 
         // minimum_wage
-        yield 'minimum: annual points, a form of 787' => ['minimum_wage', ['form'], 'annual_points', 'value.form : forme pas encore construite « annual_points »'];
         yield 'minimum: hourly rate, a form of HCR' => ['minimum_wage', ['form'], 'hourly_rate', 'forme pas encore construite « hourly_rate »'];
         yield 'minimum: reference hours' => ['minimum_wage', ['reference_hours'], 'cent', 'value.reference_hours : un nombre attendu'];
         yield 'minimum: zero hours' => ['minimum_wage', ['reference_hours'], '0', 'value.reference_hours : un nombre positif'];
@@ -131,7 +130,6 @@ final class AgreementClauseFormsTest extends TestCase
         yield 'minimum: unknown field' => ['minimum_wage', ['monthly_guaranteed'], '1900', 'value.monthly_guaranteed : champ inconnu'];
 
         // seniority_bonus
-        yield 'seniority: point multiple, a form of 787' => ['seniority_bonus', ['form'], 'point_multiple', 'value.form : forme pas encore construite « point_multiple »'];
         yield 'seniority: entitlement mode' => ['seniority_bonus', ['mode'], 'entitlement', 'value.mode : forme pas encore construite « entitlement »'];
         yield 'seniority: part time' => ['seniority_bonus', ['part_time'], 'full', 'value.part_time : forme pas encore construite « full »'];
         yield 'seniority: thresholds not increasing' => ['seniority_bonus', ['thresholds_years', 2], '5', 'value.thresholds_years.2 : les seuils sont croissants'];
@@ -162,8 +160,8 @@ final class AgreementClauseFormsTest extends TestCase
         yield 'holidays: guaranteed days, a form of HCR' => ['public_holidays', ['guaranteed_days'], '6', 'value.guaranteed_days : champ inconnu'];
 
         // sick_pay
-        yield 'sick: net guarantee, a form of 787' => ['sick_pay', ['base'], 'net_guarantee', 'value.base : forme pas encore construite « net_guarantee »'];
-        yield 'sick: calendar year, a form of 787' => ['sick_pay', ['rolling_months'], 'calendar_year', 'value.rolling_months : forme pas encore construite « calendar_year »'];
+        yield 'sick: an unknown base' => ['sick_pay', ['base'], 'base_salary', 'value.base : forme pas encore construite « base_salary »'];
+        yield 'sick: an unknown window' => ['sick_pay', ['rolling_months'], 'leave_year', 'value.rolling_months : forme pas encore construite « leave_year »'];
         yield 'sick: deduct' => ['sick_pay', ['deduct', 1], 'mutual', 'value.deduct.1 : forme pas encore construite « mutual »'];
         yield 'sick: seniority months' => ['sick_pay', ['seniority_months'], '-1', 'value.seniority_months : un nombre entier attendu'];
         yield 'sick: unknown category' => ['sick_pay', ['by_category', 'apprentices'], ['carence_days' => '0'], 'value.by_category.apprentices : catégorie inconnue de la convention'];
@@ -185,11 +183,11 @@ final class AgreementClauseFormsTest extends TestCase
         yield 'provident: rates, a form of Syntec' => ['provident', ['rates'], ['t1' => '1.5'], 'value.rates : champ inconnu'];
 
         // trial_period
+        yield 'trial: up to a coefficient' => ['trial_period', ['workers', 'until_coefficient'], '0', 'value.workers.until_coefficient : un nombre entier positif'];
         yield 'trial: unknown category' => ['trial_period', ['apprentices'], ['months' => '1', 'renewal_months' => '0'], 'value.apprentices : catégorie inconnue de la convention'];
         yield 'trial: a category missing' => ['trial_period', ['executives'], $absent, 'value : la catégorie « executives » manque'];
         yield 'trial: months' => ['trial_period', ['workers', 'months'], '0', 'value.workers.months : un nombre entier positif'];
         yield 'trial: renewal' => ['trial_period', ['supervisors', 'renewal_months'], 'deux', 'value.supervisors.renewal_months : un nombre entier attendu'];
-        yield 'trial: up to a coefficient, a form of 787' => ['trial_period', ['workers', 'until_coefficient'], '329', 'value.workers.until_coefficient : champ inconnu'];
 
         // notice
         yield 'notice: rule' => ['notice', ['rule'], 'conventional_only', 'value.rule : forme pas encore construite « conventional_only »'];
@@ -213,7 +211,6 @@ final class AgreementClauseFormsTest extends TestCase
         yield 'dismissal: seniority' => ['dismissal_indemnity', ['all_categories', 'seniority_months'], '8.5', 'value.all_categories.seniority_months : un nombre entier attendu'];
 
         // retirement_indemnity
-        yield 'retirement: base plus per year, a form of 787' => ['retirement_indemnity', ['departure', 'form'], 'base_plus_per_year', 'value.departure.form : forme pas encore construite « base_plus_per_year »'];
         yield 'retirement: conventional mandatory, a form of Syntec' => ['retirement_indemnity', ['mandatory', 'form'], 'conventional_dismissal', 'value.mandatory.form : forme pas encore construite « conventional_dismissal »'];
         yield 'retirement: rule' => ['retirement_indemnity', ['rule'], 'legal_only', 'value.rule : forme pas encore construite « legal_only »'];
         yield 'retirement: thresholds not increasing' => ['retirement_indemnity', ['departure', 'thresholds', 2, 'years'], '15', 'value.departure.thresholds.2.years : les seuils sont croissants'];

@@ -1,6 +1,10 @@
 {% import 'payroll/agreement/_words.html.twig' as m %}
 {% if clause.branchRegime %}
     <p>Régime de branche applicable à toutes les entreprises.</p>
+{% elseif clause.imposed %}
+    {% set terms = clause.imposed %}
+    <p>Pas de régime de branche : l’entreprise choisit l’organisme et son contrat, qui couvre tout salarié ayant {{ terms.seniorityMonths }} mois d’ancienneté. Cotisations : {{ terms.employeeShare|fraction_percent }} à la charge du salarié ; pour les cadres, {{ terms.executivesRate|fraction_percent }} de la tranche 1 en plus, à la charge de l’employeur.</p>
+    <p>Garanties minimales : capital décès de {{ terms.deathCapitalMonths }} mois de salaire, plus {{ terms.deathPerChildMonths }} mois par enfant à charge ; indemnités journalières de {{ terms.incapacityRate|fraction_percent }} du salaire brut dès le {{ terms.incapacityFromDay }}e jour d’arrêt, sous déduction de celles de la Sécurité sociale.</p>
 {% else %}
     <p>Pas de régime de branche : les contrats du dossier. Contrat d’entreprise {{ m.word(clause.companyContract) }}, organisme au choix de l’entreprise.</p>
 {% endif %}

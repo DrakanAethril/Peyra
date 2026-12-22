@@ -141,7 +141,8 @@ final readonly class SickPayProposals
 
     /**
      * The two regimes as the payslip of that month read them: the law's terms on its pay day, the agreement's clause in
-     * force that day, and the category of the employee's level on the arrest's first day.
+     * force that day, and the category of the employee's level on the arrest's first day. A clause that guarantees the net
+     * (787) is left out until step 9B.4 calculates it: the law's terms alone, never 100 % of the gross in its place.
      *
      * @param \Closure(\DateTimeImmutable): RegulatorySnapshot $regulatoryAt
      *
@@ -155,6 +156,8 @@ final readonly class SickPayProposals
         }
         $level = $employee->termsAt($firstDay)->getAgreementLevel();
 
-        return [LegalSickPayTerms::at($snapshot), AgreementTerms::at($agreement, $snapshot)->sickPay(), null === $level ? null : $agreement->getLevel($level)?->category];
+        $clause = AgreementTerms::at($agreement, $snapshot)->sickPay();
+
+        return [LegalSickPayTerms::at($snapshot), SickPayClause::GROSS === $clause?->base ? $clause : null, null === $level ? null : $agreement->getLevel($level)?->category];
     }
 }

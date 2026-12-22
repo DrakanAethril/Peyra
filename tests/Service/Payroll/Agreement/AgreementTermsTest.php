@@ -151,10 +151,10 @@ final class AgreementTermsTest extends TestCase
     {
         $agreement = CollectiveAgreement::fromDefinition(self::definition(), new \DateTimeImmutable('2026-12-06 10:00'));
         $file = self::definition()->entries[0]->entry;
-        $broken = new RegulatoryFileEntry($file->key, $file->label, ['form' => 'annual_points'], $file->unit, $file->effectiveFrom, null, null, false, null);
+        $broken = new RegulatoryFileEntry($file->key, $file->label, ['form' => 'hourly_rate'], $file->unit, $file->effectiveFrom, null, null, false, null);
 
         $this->expectException(MissingRegulatoryValue::class);
-        $this->expectExceptionMessage('forme pas encore construite « annual_points »');
+        $this->expectExceptionMessage('forme pas encore construite « hourly_rate »');
         AgreementTerms::at($agreement, new RegulatorySnapshot(new \DateTimeImmutable('2025-06-01'), [$file->key => RegulatoryValue::fromFile($broken, 2025, new \DateTimeImmutable('2026-12-06 10:00'))]));
     }
 

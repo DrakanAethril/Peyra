@@ -415,7 +415,7 @@ final class BuildPayrollRules
             if (null === $payslip) {
                 $this->fault(BuildRefusalCode::PayrollCalculation, $here, \sprintf('Le bulletin de %s (%s) ne se calcule pas : %s', $number, $key, $calculation['refusal'] ?? ''), 'Corrige la fiche du salarié ou sa carte : le moteur de paie de Peyra dit ce qui lui manque.');
             }
-            $refusal = PayslipBook::controlsOf($employee, $month, $elements, $payslip, 0, $this->agreement, $regulatory)->refusal();
+            $refusal = PayslipBook::controlsOf($employee, $month, $elements, $payslip, 0, $this->agreement, $this->references->regulatoryAt)->refusal();
             $wanted = $intended[$key][$number] ?? null;
             if (null !== $refusal && null === $wanted) {
                 $this->fault(BuildRefusalCode::PayrollControls, $here, \sprintf('Peyra refuserait de valider le bulletin de %s (%s) au niveau B : %s', $number, $key, $refusal), 'Corrige le salaire ou le niveau du salarié (SMIC, minimum de la convention) ; un écart voulu par une mission se déclare sur la carte (`intended_fault`).');

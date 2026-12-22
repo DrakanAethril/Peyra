@@ -2058,7 +2058,9 @@ Reach for these rather than re-implement them; each has its test.
   category is signalled, `AgreementLevelChoices`). A dossier copy names the global agreement as the original does.
   The « Contrôles » card adds the level's conventional minimum (`AgreementMinimum`, pure: prorated on the contract's
   hours, compared with the base salary; « le SMIC s'applique » when its hourly rate to the cent is under the SMIC) - a
-  fault like the SMIC; an apprentice has no such line, their share is of the higher of the SMIC and the minimum of the
+  fault like the SMIC; an annual minimum (form `annual_points`, IDCC 787: points of the level's coefficient, made by
+  `MinimumWageClause::read()` from the grid) is checked at its twelfth, then over the months present on December's payslip or the
+  contract's last (`AgreementAnnualMinimum`, step 9B.2); an apprentice has no such line, their share is of the higher of the SMIC and the minimum of the
   job aimed at from 21 (`PayslipControls::apprenticeMinimum()`'s last argument).
   The fiche (Paramètres de paie › Convention collective, `AgreementSheet`, read only, on the dossier's date) shows
   each clause in force through **one fragment per clause type** (`templates/payroll/agreement/clause/_<type>.html.twig`):

@@ -7,8 +7,8 @@ namespace App\Service\Payroll\Agreement\Clause;
 use Brick\Math\BigRational;
 
 /**
- * `dismissal_indemnity`, `all_categories` (3222): a seniority threshold in months, bands of months of
- * salary per year of seniority (exact fractions: 1/5, 1/3, 1/2), a cap in months, the reference
+ * `dismissal_indemnity`, `all_categories` (3222, 787): a seniority threshold in months, bands of months of
+ * salary per year of seniority (exact fractions: 1/5, 1/3, 1/2), a cap in months (null: none), the reference
  * salary; `rule` says how it meets the law's.
  *
  * @phpstan-type IndemnityBand array{fromYears: int, toYears: int|null, monthsPerYear: BigRational}
@@ -20,7 +20,7 @@ final readonly class DismissalIndemnityClause
         public string $rule,
         public int $seniorityMonths,
         public array $bands,
-        public BigRational $capMonths,
+        public ?BigRational $capMonths,
         public string $reference,
     ) {
     }
@@ -42,7 +42,7 @@ final readonly class DismissalIndemnityClause
                     'monthsPerYear' => ClauseValue::fraction($band['months_per_year']),
                 ];
             }, ClauseValue::list($terms['bands'])),
-            ClauseValue::fraction($terms['cap_months']),
+            null === $terms['cap_months'] ? null : ClauseValue::fraction($terms['cap_months']),
             ClauseValue::text($terms['reference']),
         );
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Payslip;
 
+use App\Service\Payroll\Agreement\AgreementAnnualMinimum;
 use App\Service\Payroll\Agreement\AgreementMinimum;
 use App\Service\Payroll\Engine\GeneralReduction;
 use App\Service\Regulatory\RegulatorySnapshot;
@@ -17,7 +18,8 @@ use Brick\Math\RoundingMode;
  * pure: the salary against its legal minimum - the SMIC, or for an apprentice the share of the SMIC (from 21,
  * of the higher of the SMIC and the conventional minimum of the job aimed at) their age and year of contract
  * give -, against the conventional minimum of the employee's level when the dossier applies a collective
- * agreement (step 9A.4, « le SMIC s'applique » when that minimum is the lower), the gross against the
+ * agreement (step 9A.4, « le SMIC s'applique » when that minimum is the lower) and, on the last payslip of the
+ * year or of the contract, against an annual one (787, step 9B.2), the gross against the
  * month's ceiling, the general reduction the tool calculated, and the values forced by hand that differ
  * from the tool's calculation. A salary under a minimum and a forced value are faults: they stop the
  * validation at level B (Assistance::blocksPayslipControls()) and are signalled elsewhere; the general
@@ -39,6 +41,7 @@ final readonly class PayslipControls
      * @param ?Money $apprenticeMinimum the monthly minimum of an apprentice (apprenticeMinimum()), null for anybody else
      * @param int    $gaps              the cells forced by hand that differ from the tool's calculation (PayslipEntryCheck::gaps())
      * @param ?AgreementMinimum $agreementMinimum the conventional minimum of the employee's level, null without an agreement, a level or for an apprentice
+     * @param ?AgreementAnnualMinimum $annualMinimum the year's check of an annual conventional minimum, null but on the last payslip of the year or of the contract
      */
     public static function of(
         BigDecimal $hourlyRate,
@@ -50,6 +53,7 @@ final readonly class PayslipControls
         ?GeneralReduction $reduction,
         int $gaps,
         ?AgreementMinimum $agreementMinimum = null,
+        ?AgreementAnnualMinimum $annualMinimum = null,
     ): self {
         $items = [];
         if (null !== $apprenticeMinimum) {
@@ -69,6 +73,12 @@ final readonly class PayslipControls
                 $agreementMinimum->isMetBy($baseSalary) => ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base au moins égal au minimum conventionnel du niveau %s (%s)', $agreementMinimum->level, FrenchFormat::amountInEuros($agreementMinimum->amount))],
                 default => ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base de %s sous le minimum conventionnel du niveau %s (%s) : à revoir dans la fiche du salarié', FrenchFormat::amountInEuros($baseSalary), $agreementMinimum->level, FrenchFormat::amountInEuros($agreementMinimum->amount))],
             };
+        }
+        if (null !== $annualMinimum) {
+            $period = \sprintf('du %s au %s', FrenchFormat::date($annualMinimum->from), FrenchFormat::date($annualMinimum->to));
+            $items[] = $annualMinimum->isMet()
+                ? ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base %s (%s) au moins égal au minimum conventionnel annuel du niveau %s (%s)', $period, FrenchFormat::amountInEuros($annualMinimum->baseSalary), $annualMinimum->level, FrenchFormat::amountInEuros($annualMinimum->minimum))]
+                : ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base %s de %s sous le minimum conventionnel annuel du niveau %s (%s) : il manque %s', $period, FrenchFormat::amountInEuros($annualMinimum->baseSalary), $annualMinimum->level, FrenchFormat::amountInEuros($annualMinimum->minimum), FrenchFormat::amountInEuros($annualMinimum->minimum->minus($annualMinimum->baseSalary)))];
         }
         $over = $gross->toDecimal()->minus($ceiling);
         $items[] = $over->isPositive()

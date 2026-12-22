@@ -19,6 +19,7 @@ use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Repository\Payroll\PayrollItemRepository;
 use App\Repository\Payroll\PayrollMonthClosureRepository;
 use App\Service\Audit\AuditTrail;
+use App\Service\Payroll\Agreement\AgreementAnnualMinimum;
 use App\Service\Payroll\Agreement\AgreementMinimum;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Engine\Payslip;
@@ -239,7 +240,7 @@ final readonly class PayslipBook
      */
     public function controls(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, Payslip $payslip, PayslipEntryCheck $check): PayslipControls
     {
-        return self::controlsOf($employee, $month, $elements, $payslip, $check->gaps(), $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->at(self::payDay($month)));
+        return self::controlsOf($employee, $month, $elements, $payslip, $check->gaps(), $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->at(...));
     }
 
     /**
@@ -254,19 +255,56 @@ final readonly class PayslipBook
         }
         $employee = $payslip->getEmployee();
 
-        return self::controlsOf($employee, $payslip->getMonth(), PayslipElements::fromArray($payslip->getElements()), PayslipSnapshot::fromArray($frozen), 0, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->at(self::payDay($payslip->getMonth())));
+        return self::controlsOf($employee, $payslip->getMonth(), PayslipElements::fromArray($payslip->getElements()), PayslipSnapshot::fromArray($frozen), 0, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->at(...));
     }
 
-    /** controls() on the dossier's agreement and the regulatory values of the payslip's day, given. */
-    public static function controlsOf(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, Payslip $payslip, int $gaps, ?CollectiveAgreement $agreement, RegulatorySnapshot $regulatory): PayslipControls
+    /**
+     * controls() on the dossier's agreement and the regulatory values of a day, given.
+     *
+     * @param \Closure(\DateTimeImmutable): RegulatorySnapshot $regulatoryAt
+     */
+    public static function controlsOf(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, Payslip $payslip, int $gaps, ?CollectiveAgreement $agreement, \Closure $regulatoryAt): PayslipControls
     {
         $day = self::payDay($month);
+        $regulatory = $regulatoryAt($day);
         $at = PayslipEmployee::at($employee, $day);
         $agreementMinimum = self::agreementMinimum($employee, $agreement, $day, $regulatory, $at->monthlyHours);
         $apprenticeMinimum = $at->isApprentice() ? PayslipControls::apprenticeMinimum($regulatory, $employee->getBirthDate(), $employee->getHiredOn(), $day, $agreementMinimum?->fullTime) : null;
         $ceiling = new PayslipMonth($day, $at->hiredOn, $at->leavesOn, $elements->unpaidDays)->ceiling($regulatory->decimal('social.pmss'));
 
-        return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprenticeMinimum, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum);
+        return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprenticeMinimum, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt));
+    }
+
+    /**
+     * The year's check of an annual conventional minimum (AgreementAnnualMinimum), on December's payslip or the contract's
+     * last: each month of the year the contract covers, its terms and the clause read on its pay day. Null for a monthly
+     * minimum, without an agreement, and on any other payslip.
+     *
+     * @param \Closure(\DateTimeImmutable): RegulatorySnapshot $regulatoryAt
+     */
+    private static function annualMinimum(Employee $employee, ?CollectiveAgreement $agreement, \DateTimeImmutable $month, RegulatorySnapshot $regulatory, \Closure $regulatoryAt): ?AgreementAnnualMinimum
+    {
+        $exit = $employee->getExitOn();
+        $isLast = 12 === (int) $month->format('n') || (null !== $exit && $exit <= self::payDay($month));
+        if (null === $agreement || !$isLast || true !== AgreementTerms::at($agreement, $regulatory)->minimumWage()?->isAnnual()) {
+            return null;
+        }
+        $months = [];
+        for ($first = $month->modify('first day of january this year'); $first <= $month; $first = $first->modify('first day of next month')) {
+            if (!self::paysIn($employee, $first)) {
+                continue;
+            }
+            $day = self::payDay($first);
+            $terms = $employee->termsAt($day);
+            $clause = AgreementTerms::at($agreement, $regulatoryAt($day))->minimumWage();
+            if (null === $clause || null === $terms->getAgreementLevel()) {
+                continue;
+            }
+            $calendar = new PayslipMonth($day, $employee->getHiredOn(), $exit);
+            $months[] = ['clause' => $clause, 'level' => $terms->getAgreementLevel(), 'monthlyHours' => BigDecimal::of($terms->getMonthlyHours()), 'baseSalary' => $terms->getBaseSalary(), 'from' => $calendar->from, 'to' => $calendar->to, 'presentDays' => $calendar->presentDays, 'days' => $calendar->days];
+        }
+
+        return AgreementAnnualMinimum::of($months);
     }
 
     /** The minimum of the employee's level in the dossier's agreement on that day, null without an agreement, a level or a grid in force. */
