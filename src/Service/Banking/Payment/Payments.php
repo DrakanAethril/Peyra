@@ -337,8 +337,10 @@ final readonly class Payments
 
     /**
      * A receipt the books already carry, made the payment that settles an invoice whole, linked to the entry it
-     * has - nothing is posted again (a template's history, step 9B.7b). Null, and nothing written, when the entry
-     * does not credit the customer of the invoice's very total. The caller flushes.
+     * has - nothing is posted again (a template's history, step 9B.7b). What the same entry leaves on another
+     * account of the customer (a retention on 411700, step 9C.7b) was not received: the payment is the rest, its VAT
+     * in proportion. Null, and nothing written, when the entry does not credit the customer of the invoice's very
+     * total. The caller flushes.
      */
     public function adopt(Entry $receipt, PaymentMethod $method, ThirdParty $customer, Entry $invoice): ?Payment
     {
@@ -350,13 +352,19 @@ final readonly class Payments
         foreach (self::partyLines($customer, $invoice) as $line) {
             $total = $total->plus($line->getDebit());
         }
-        if (!$total->isPositive() || 0 !== $credited->compareTo($total)) {
+        $received = $credited;
+        foreach ($receipt->getLines() as $line) {
+            if ($line->getThirdParty() === $customer && $line->getAccount() !== $customer->getAccount()) {
+                $received = $received->minus($line->getDebit())->plus($line->getCredit());
+            }
+        }
+        if (!$total->isPositive() || 0 !== $credited->compareTo($total) || !$received->isPositive() || $received->compareTo($total) > 0) {
             return null;
         }
-        $payment = new Payment($receipt->getDossier(), PaymentDirection::Receipt, $method, $customer, $receipt->getJournal(), $receipt->getEntryDate(), $receipt->getDocument(), $credited, null);
+        $payment = new Payment($receipt->getDossier(), PaymentDirection::Receipt, $method, $customer, $receipt->getJournal(), $receipt->getEntryDate(), $receipt->getDocument(), $received, null);
         $payment->linkEntry($receipt);
         $this->entityManager->persist($payment);
-        $this->entityManager->persist(new PaymentAllocation($payment, $invoice, $credited, self::pendingVat($invoice, PaymentDirection::Receipt)));
+        $this->entityManager->persist(new PaymentAllocation($payment, $invoice, $received, PaymentRules::vatTransfer(self::pendingVat($invoice, PaymentDirection::Receipt), $total, Money::zero(), Money::zero(), $received)));
 
         return $payment;
     }

@@ -13,7 +13,8 @@ use Symfony\Component\Yaml\Yaml;
  * the customers answer, the e-reporting transmissions made late, and the article each revenue account is sold under
  * on the invoices adopted from the entries. The file's `pieces` are read by
  * DemoDocumentFile. A firm on VAT on receipts adds four optional parts (step 9B.7b): `summaries`, `non_taxable`,
- * `receipts` and `collect_until`.
+ * `receipts` and `collect_until`. One with public buyers adds `references` and `customer_answers`; `to_deposit` and
+ * `to_collect` name the invoices a mission starts from, wherever they stand in the year (step 9C.7b).
  *
  * @phpstan-type Answer array{status: LifecycleStatus, after: int, until: ?\DateTimeImmutable, reason: ?string, comment: ?string}
  */
@@ -28,6 +29,10 @@ final readonly class DemoEInvoicingFile
      * @param list<string>                  $nonTaxable customers outside VAT: kept as private ones (no SIREN), their invoices go to the e-reporting
      * @param array<string, list<string>>   $receipts   a bank entry's document => the adopted invoices it settles whole
      * @param ?\DateTimeImmutable           $collectUntil the last day a receipt is declared by 212 the day it arrives
+     * @param array<array-key, string>      $references a customer's code => the purchase order or contract its invoices carry (BT-13)
+     * @param array<string, list<Answer>>   $customerAnswers a customer's code => the answers that replace `answers`
+     * @param list<string>                  $toDeposit  invoices left out of the platform whatever their day
+     * @param list<string>                  $toCollect  invoices whose receipt is left undeclared whatever its day
      */
     private function __construct(
         public \DateTimeImmutable $issuingFrom,
@@ -44,6 +49,10 @@ final readonly class DemoEInvoicingFile
         public array $nonTaxable,
         public array $receipts,
         public ?\DateTimeImmutable $collectUntil,
+        public array $references = [],
+        public array $customerAnswers = [],
+        public array $toDeposit = [],
+        public array $toCollect = [],
     ) {
     }
 
@@ -59,12 +68,9 @@ final readonly class DemoEInvoicingFile
             throw new \InvalidArgumentException($origin.' : « settings », « deposit_until » et « answers » sont attendus.');
         }
         $settings = $data['settings'];
-        $exceptions = [];
-        foreach (\is_array($data['exceptions'] ?? null) ? $data['exceptions'] : [] as $number => $steps) {
-            if (!\is_array($steps) || !array_is_list($steps)) {
-                throw new \InvalidArgumentException($origin.' : exceptions.'.$number.' : une liste est attendue.');
-            }
-            $exceptions[(string) $number] = array_map(static fn (mixed $step): array => self::answer($step, $origin, 'exceptions.'.$number), $steps);
+        $references = [];
+        foreach (\is_array($data['references'] ?? null) ? $data['references'] : [] as $code => $reference) {
+            $references[$code] = self::text($reference, $origin, 'references.'.$code);
         }
         $late = [];
         foreach (\is_array($data['late'] ?? null) ? $data['late'] : [] as $day => $days) {
@@ -90,14 +96,36 @@ final readonly class DemoEInvoicingFile
             self::day($data['deposit_until'] ?? null, $origin, 'deposit_until'),
             self::day($data['ereporting_until'] ?? null, $origin, 'ereporting_until'),
             array_map(static fn (mixed $step): array => self::answer($step, $origin, 'answers'), $data['answers']),
-            $exceptions,
+            self::answersBy($data, 'exceptions', $origin),
             $late,
             $articles,
             self::texts($data['summaries'] ?? [], $origin, 'summaries'),
             self::texts($data['non_taxable'] ?? [], $origin, 'non_taxable'),
             $receipts,
             isset($data['collect_until']) ? self::day($data['collect_until'], $origin, 'collect_until') : null,
+            $references,
+            self::answersBy($data, 'customer_answers', $origin),
+            self::texts($data['to_deposit'] ?? [], $origin, 'to_deposit'),
+            self::texts($data['to_collect'] ?? [], $origin, 'to_collect'),
         );
+    }
+
+    /**
+     * @param array<array-key, mixed> $data
+     *
+     * @return array<string, list<Answer>>
+     */
+    private static function answersBy(array $data, string $part, string $origin): array
+    {
+        $answers = [];
+        foreach (\is_array($data[$part] ?? null) ? $data[$part] : [] as $key => $steps) {
+            if (!\is_array($steps) || !array_is_list($steps)) {
+                throw new \InvalidArgumentException($origin.' : '.$part.'.'.$key.' : une liste est attendue.');
+            }
+            $answers[(string) $key] = array_map(static fn (mixed $step): array => self::answer($step, $origin, $part.'.'.$key), $steps);
+        }
+
+        return $answers;
     }
 
     /** @return list<string> */
