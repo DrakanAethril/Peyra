@@ -23,6 +23,9 @@ enum MissionTaskCheck: string
     case EInvoiceCollected = 'einvoice_collected';
     case EInvoiceAnswered = 'einvoice_answered';
     case EReportingFiled = 'ereporting_filed';
+    /** The filings of the social portal (lot 13, step 13.5, SocialFilingDetections): the student had one accepted, and no rejection waits. */
+    case DsnFiled = 'dsn_filed';
+    case EventReported = 'event_reported';
 
     public function label(): string
     {
@@ -37,6 +40,8 @@ enum MissionTaskCheck: string
             self::EInvoiceCollected => 'Encaissement déclaré (statut 212) sur les factures à TVA sur les encaissements',
             self::EInvoiceAnswered => 'Facture reçue traitée : approuvée, refusée ou en litige',
             self::EReportingFiled => 'E-reporting déposé, aucun rejet laissé sans nouveau dépôt',
+            self::DsnFiled => 'DSN du mois déposée et acceptée, aucun rejet laissé sans nouveau dépôt',
+            self::EventReported => 'Signalement déposé et accepté (arrêt de travail, reprise, fin de contrat), aucun rejet laissé sans nouveau dépôt',
         };
     }
 
@@ -54,6 +59,8 @@ enum MissionTaskCheck: string
             self::EInvoiceCollected => 'Cochée d’elle-même quand un encaissement est déclaré et qu’aucun règlement reçu ne reste à déclarer.',
             self::EInvoiceAnswered => 'Cochée d’elle-même quand chaque facture reçue par la plateforme est approuvée, refusée ou mise en litige.',
             self::EReportingFiled => 'Cochée d’elle-même quand une transmission d’e-reporting est déposée et qu’aucune période rejetée n’attend un nouveau dépôt.',
+            self::DsnFiled => 'Cochée d’elle-même quand une DSN du mois est déposée et acceptée, et qu’aucun rejet n’attend un nouveau dépôt.',
+            self::EventReported => 'Cochée d’elle-même quand un signalement est déposé et accepté, et qu’aucun rejet n’attend un nouveau dépôt.',
         };
     }
 
@@ -69,6 +76,8 @@ enum MissionTaskCheck: string
             self::EInvoiceDeposited, self::EInvoiceCancelled, self::EInvoiceCollected => 'app_einvoices_issued',
             self::EInvoiceAnswered => 'app_einvoices_received',
             self::EReportingFiled => 'app_einvoices_ereporting',
+            self::DsnFiled => 'app_payroll_declarations',
+            self::EventReported => 'app_payroll_declarations_events',
         };
     }
 
@@ -82,6 +91,7 @@ enum MissionTaskCheck: string
             self::Statements => MissionModule::Bank,
             self::Query => null,
             self::EInvoiceDeposited, self::EInvoiceCancelled, self::EInvoiceCollected, self::EInvoiceAnswered, self::EReportingFiled => MissionModule::Documents,
+            self::DsnFiled, self::EventReported => MissionModule::Payroll,
         };
     }
 }

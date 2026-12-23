@@ -55,7 +55,11 @@ final class MissionEditorTest extends WebTestCase
         $mission = $client->getContainer()->get(MissionRepository::class)->findByAuthor($durand)[0] ?? null;
         self::assertInstanceOf(Mission::class, $mission);
         $base = '/teacher/library/missions/'.$mission->getId();
-        $token = (string) $client->request('GET', $base.'/tasks')->filter('#mission-form input[name="_token"]')->attr('value');
+        $crawler = $client->request('GET', $base.'/tasks');
+        $token = (string) $crawler->filter('#mission-form input[name="_token"]')->attr('value');
+        foreach (['dsn_filed' => 'DSN du mois déposée et acceptée', 'event_reported' => 'Signalement déposé et accepté'] as $check => $label) {
+            self::assertStringContainsString($label, $crawler->filter('#mission-form option[value="'.$check.'"]')->first()->text(), 'Une tâche que le dépôt coche se choisit.');
+        }
 
         $client->request('POST', $base.'/tasks', ['_token' => $token, 'move' => '1:up', 'tasks' => [
             ['title' => 'Contrôler les factures', 'instruction' => 'Mentions et calculs.'],

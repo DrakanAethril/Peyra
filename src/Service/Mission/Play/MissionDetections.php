@@ -19,7 +19,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * What the dossier itself says of the tasks it can tick (step 2.9b, MissionTaskCheck): every pièce
  * that has arrived is posted or discarded (and one has arrived), no entry left in the brouillard,
  * every bank statement reconciled (and one imported), a query of the Requêteur SQL joined to the
- * task (step 5.6: by task, `query:<key>`), the e-invoicing gestures (step 6.3j1, EInvoicingDetections). One grouped count each, asked only for the
+ * task (step 5.6: by task, `query:<key>`), the e-invoicing gestures (step 6.3j1, EInvoicingDetections), a filing on the social portal (step 13.5, SocialFilingDetections). One grouped count each, asked only for the
  * checks the mission uses - for one dossier (of(), in its context) or for a class's dossiers at
  * once (forDossiers(), step 2.10, in a context across them).
  */
@@ -28,6 +28,7 @@ final readonly class MissionDetections
     public function __construct(
         private EntityManagerInterface $entityManager,
         private EInvoicingDetections $einvoicing,
+        private SocialFilingDetections $social,
     ) {
     }
 
@@ -64,6 +65,7 @@ final readonly class MissionDetections
             $byId[(int) $dossier->getId()] = $dossier;
         }
         $einvoicingDetected = [] === $einvoicing ? [] : $this->einvoicing->of($byId, $einvoicing);
+        $filed = \in_array(MissionTaskCheck::DsnFiled->value, $wanted, true) || \in_array(MissionTaskCheck::EventReported->value, $wanted, true) ? $this->social->of($dossiers) : [];
         $detected = [];
         foreach ($ids as $id) {
             foreach ($joined[$id] ?? [] as $key) {
@@ -76,6 +78,7 @@ final readonly class MissionDetections
                     MissionTaskCheck::Drafts => 0 === ($drafts[$id] ?? 0),
                     MissionTaskCheck::Statements => ($statements[$id] ?? [0, 0])[0] > 0 && 0 === ($statements[$id] ?? [0, 0])[1],
                     MissionTaskCheck::Query => [] !== ($joined[$id] ?? []),
+                    MissionTaskCheck::DsnFiled, MissionTaskCheck::EventReported => $filed[$id][$value] ?? false,
                     default => $einvoicingDetected[$id][$value] ?? false,
                 };
             }
