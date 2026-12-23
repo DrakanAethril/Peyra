@@ -43,6 +43,8 @@ final class ExamFrozenRoutesTest extends WebTestCase
         self::assertGreaterThan(100, \count($routes), 'The router lost its dossier routes.');
 
         unset($routes['app_exam_submit']);
+        // « Préparer l'archive » writes nothing in the dossier (step 6.4a): TakeAwayExamTest pins it.
+        unset($routes['app_take_away_prepare']);
         foreach (['ines.morel' => [409, 404], 'prof.durand' => [409]] as $login => $allowed) {
             $this->examAs($client, $login);
             $answered = $this->walk($client, $routes);

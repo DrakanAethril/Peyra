@@ -38,12 +38,13 @@ final readonly class SchemaColumn
         return null === $this->references ? null : explode('.', $this->references)[0];
     }
 
-    public function ddl(): string
+    /** @param list<string> $absent the tables the base does not have: no key names them */
+    public function ddl(array $absent = []): string
     {
         $sql = $this->name.' '.$this->type;
         if ($this->primary) {
             $sql .= ' PRIMARY KEY';
-        } elseif (null !== $this->references) {
+        } elseif (null !== $this->references && !\in_array($this->referencedTable(), $absent, true)) {
             [$table, $column] = explode('.', $this->references);
             $sql .= ' REFERENCES '.$table.'('.$column.')';
         }

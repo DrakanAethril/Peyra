@@ -75,7 +75,8 @@ final readonly class DossierEraser
     /**
      * Deletes the dossier: its restore points first (each a dossier of its own), the Sage deposits
      * made for it (lot 8: their lines and their dossiers), its content, the rows no copy carries,
-     * its files, then its own row - its members, shares and returns with it (their keys cascade); a
+     * its files and the archives people took away (step 6.4a), then its own row - its members, shares, returns and
+     * askings of an archive with it (their keys cascade); a
      * copy that named it as its template keeps its content and loses the link. The dossier of an exam
      * candidate who started is never deleted (lot 6, step 6.1c).
      *
@@ -107,6 +108,7 @@ final readonly class DossierEraser
             $this->entityManager->flush();
         });
         $this->files->deleteAll($id);
+        $this->files->deleteArchives($id);
     }
 
     /**

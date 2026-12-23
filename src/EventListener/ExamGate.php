@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\EventListener;
 
+use App\Controller\Dossier\TakeAwayController;
 use App\Entity\Dossier\Dossier;
 use App\Service\Exam\ExamLock;
 use App\Service\Exam\ExamLocks;
@@ -38,6 +39,9 @@ final readonly class ExamGate
     /** The candidate's own exam routes, which answer whatever the time. */
     public const array EXAM_ROUTES = ['app_exam_waiting', 'app_exam_state', 'app_exam_submit'];
 
+    /** The posts that write nothing in the dossier: read as a reading (« Préparer l'archive », step 6.4a, whose own rule refuses the candidate until their end). */
+    public const array READING_ROUTES = [TakeAwayController::PREPARE];
+
     private const string WAITING = 'L’épreuve n’a pas commencé : attendez le signal de votre enseignant.';
 
     /** The mission's gestures an exam replaces. */
@@ -65,7 +69,7 @@ final readonly class ExamGate
         }
         // Somebody inside the candidate's account (« Se connecter en tant que ») is not the candidate (step 6.1c).
         $user = $this->security->isGranted('IS_IMPERSONATOR') ? null : $this->security->getUser();
-        $refusal = self::refusal($lock, $user, $request->isMethodSafe(), \in_array($route, self::MISSION_ROUTES, true));
+        $refusal = self::refusal($lock, $user, $request->isMethodSafe() || \in_array($route, self::READING_ROUTES, true), \in_array($route, self::MISSION_ROUTES, true));
         if (null === $refusal) {
             return;
         }
