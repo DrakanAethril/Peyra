@@ -7,7 +7,7 @@ order: 4
 
 ## Ce que couvre ce processus
 
-P4 comprend A4.1 (veille sociale), A4.2 (formalités et information des salariés), A4.3 (gestion comptable de la paie) et A4.4 (performance du processus). Il se joue dans le module **Paie et social** : **Salariés**, **Bulletins**, **Éditions**, **Déclarations**, **Écritures de paie** et **Paramètres de paie**. La **DSN** est un état préparatoire en lecture seule : rien n’est déposé.
+P4 comprend A4.1 (veille sociale), A4.2 (formalités et information des salariés), A4.3 (gestion comptable de la paie) et A4.4 (performance du processus). Il se joue dans le module **Paie et social** : **Salariés**, **Bulletins**, **Éditions**, **Déclarations**, **Écritures de paie** et **Paramètres de paie**. La **DSN**, la déclaration mensuelle des salaires, se dépose sur un portail simulé : rien n’est transmis à l’extérieur.
 
 ## La mission type : « La paie du mois »
 
@@ -45,16 +45,21 @@ Un changement de salaire ou d’emploi se saisit sur la fiche, avec une nouvelle
 
 Deux missions livrées la font travailler : « Démission d’un cadre » (Alvéole Ingénierie) et « Départ à la retraite et embauche » (Expertise Trois Rivières).
 
-Dans la fiche d’un salarié, l’onglet **Fin de contrat** enregistre une sortie : le **Motif** (**Démission**, **Licenciement pour motif personnel** ou **économique**, **Rupture conventionnelle**, **Départ volontaire à la retraite**, **Mise à la retraite**, **Rupture pendant la période d’essai**), la date de notification, le **Dernier jour du contrat**, une **Qualification** (**Faute grave**, **Faute lourde**) et, si l’employeur dispense, **Préavis non effectué, payé à compter du**. Une fois la sortie enregistrée, Peyra propose le préavis, celui de la convention ou de la loi s’il est plus long. Il calcule les indemnités sur le dernier bulletin, où l’étudiant saisit les congés restants et le salaire de référence. Il produit le certificat de travail, puis le reçu pour solde de tout compte quand ce bulletin est validé.
+Dans la fiche d’un salarié, l’onglet **Fin de contrat** enregistre une sortie : le **Motif** (**Démission**, **Licenciement pour motif personnel** ou **économique**, **Rupture conventionnelle**, **Départ volontaire à la retraite**, **Mise à la retraite**, **Rupture pendant la période d’essai**), la date de notification, le **Dernier jour du contrat**, une **Qualification** (**Faute grave**, **Faute lourde**) et, si l’employeur dispense, **Préavis non effectué, payé à compter du**. Une fois la sortie enregistrée, Peyra propose le préavis, celui de la convention ou de la loi s’il est plus long. Il calcule les indemnités sur le dernier bulletin, où l’étudiant saisit les congés restants et le salaire de référence. Il produit le certificat de travail, puis le reçu pour solde de tout compte quand ce bulletin est validé. L’**attestation France Travail** vient en dernier : l’étudiant l’obtient en signalant la fin de contrat sur le portail social simulé.
 
 ![La sortie d’un salarié](p4-fin-de-contrat.png)
 
 Un CDD rompu avant son terme et le maintien de salaire en maladie aux deux tiers (rubrique 1225) sont aussi couverts. Un dossier modèle installé avant ces cas n’a pas les rubriques qu’ils demandent : un bandeau du **Plan de paie** propose **Ajouter les rubriques standard manquantes**, sans rien toucher de l’existant.
 
+## La DSN et les signalements
+
+Quatre missions livrées les font travailler : « Déposer la DSN d’août » et « Fin de CDD : signalement et attestation » (Menuiserie Vasseur), « Signaler un arrêt de travail » (Expertise Trois Rivières) et « DSN de septembre : un rejet à traiter » (Alvéole Ingénierie). Elles visent A4.2 (formalités) et A4.3 (gestion comptable de la paie), et A4.1 pour l’arrêt de travail. Les règles, les délais et ce qui diffère de la réalité : [La DSN et les signalements](la-dsn-et-les-signalements.md).
+
 ## Ce que la correction compare
 
 - **Les écritures** : la paie du mois (salaires, charges, net à payer, prélèvement à la source) et ses règlements. Un élément oublié dans un bulletin se voit là.
 - **La paie**, pour les salariés que votre corrigé a embauchés, modifiés ou fait sortir : le niveau de convention, la modalité, la période d’essai, le préavis (la date de notification et le dernier jour) et l’indemnité de rupture du bulletin validé.
+- **Les déclarations sociales**, si votre corrigé en a déposé : la DSN du mois et chaque signalement, faits ou non, dans les délais ou non, et les dates saisies. Un rejet est compté à part, sans rien retirer. Les montants de la DSN ne sont pas comparés : les écritures de paie le font déjà.
 
 Les lignes du bulletin ne sont pas comparées une à une : cliquez sur **Ouvrir son dossier** depuis la copie, et lisez-le avec le détail du calcul. Pour le reste : [Corriger par comparaison](correction-par-comparaison.md).
 

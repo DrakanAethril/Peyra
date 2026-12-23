@@ -50,9 +50,10 @@ Pour reprendre un dossier avant de corriger : [Points de restauration](points-de
 
 Écritures et pièces pour la comptabilité ([P1](processus-p1.md), [P2](processus-p2.md)), déclaration et liasse pour la fiscalité ([P3](processus-p3.md)), requêtes par leur résultat ([P7](processus-p7.md)). Pour les coûts et l’analyse financière, la correction compare peu de choses : vous lisez le dossier de l’étudiant ([P5](processus-p5.md), [P6](processus-p6.md)).
 
-Pour la paie ([P4](processus-p4.md)), deux lectures se complètent :
+Pour la paie ([P4](processus-p4.md)), trois lectures se complètent :
 
 - **les écritures de paie**, ligne par ligne : un bulletin faux y laisse un écart sur les comptes de salaires et de charges ;
-- la partie **Paie** de la copie, si le corrigé a embauché, modifié ou fait sortir un salarié : **Niveau**, **Modalité**, **Période d’essai**, **Préavis**, **Indemnité de rupture**, avec l’**Attendu** et le **Trouvé**. Le salarié est retrouvé par son matricule, ou par son nom ; absent de la copie, il est signalé **Salarié**.
+- la partie **Paie** de la copie, si le corrigé a embauché, modifié ou fait sortir un salarié : **Niveau**, **Modalité**, **Période d’essai**, **Préavis**, **Indemnité de rupture**, avec l’**Attendu** et le **Trouvé**. Le salarié est retrouvé par son matricule, ou par son nom ; absent de la copie, il est signalé **Salarié** ;
+- la partie **Déclarations sociales**, si le corrigé en a déposé : la DSN du mois et les signalements, avec leur délai et les dates saisies. Le délai se juge au premier dépôt accepté : une correction faite ensuite ne met pas l’étudiant en retard. Les rejets sont comptés, vous pouvez les ouvrir.
 
 Les lignes des bulletins ne sont pas comparées une à une. Pour trouver l’erreur, cliquez sur **Ouvrir son dossier** et lisez le bulletin.
