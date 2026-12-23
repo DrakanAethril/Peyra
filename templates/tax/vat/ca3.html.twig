@@ -125,8 +125,8 @@
                 {% if doubts is not empty %}
                     <div class="px-card__body">
                         <p><b>À vérifier</b> <span class="px-u-muted">Le cadrage ne peut pas trancher : ce n’est pas un écart, et la déclaration se prépare.</span></p>
-                        <ul>
-                            {% for doubt in doubts %}<li><a class="px-link px-u-code" href="{{ path('app_accounting_entry_show', {dossier: dossier.id, id: doubt.entryId}) }}">{{ doubt.document }}</a> {{ doubt.sentence }}</li>{% endfor %}
+                        <ul class="px-recap">
+                            {% for doubt in doubts %}<li><a class="px-link px-u-code" href="{{ path('app_accounting_entry_show', {dossier: dossier.id, id: doubt.entryId}) }}">{{ doubt.document }}</a> : {{ doubt.sentence }}</li>{% endfor %}
                         </ul>
                     </div>
                 {% endif %}
