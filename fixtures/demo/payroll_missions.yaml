@@ -75,7 +75,7 @@ missions:
           month: '2026-09'
           elements:
             <<: *april
-            S011: {compensatory_leave: {hours: '91', days_taken: '15', days_acquired: '15', reference_gross: '9750.00'}}
+            S011: {amount: {'1500': '9750.00'}, compensatory_leave: {hours: '91', days_taken: '15', days_acquired: '15', reference_gross: '9750.00'}}
     answer: &october
       - payroll_month:
           month: '2026-10'

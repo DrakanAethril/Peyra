@@ -6,12 +6,13 @@
 # December's fall due in January 2027, after the template's date. March's contributions, left to pay in
 # the first-quarter template, are paid here on 15/04.
 #
-# Elements as in payslips.yaml. Yanis Chabert (S011) is on a fixed-term contract from 01/04 to 30/09. The
-# events of operations-2026.md the employees' file does not carry (Lucie Perrin's resignation, Élodie
-# Masson's hiring, the SMIC of June, Damien Fournier's sick leave) are left out: the payroll engine's
-# missions play them (lot 4). Under the collective agreement IDCC 3222 (payroll.yaml, step 9A.13) the paid leave of
-# August and of the year-end closure is entered, which pays the agreement's holiday bonus. Mehdi Benali works nine overtime hours in October; Thomas Lefèvre's meals of
-# November go on an expense report, so that his payslip is mock-up 4's.
+# Elements as in payslips.yaml. Yanis Chabert (S011) is on a fixed-term contract from 01/04 to 30/09: it ends in
+# September (year.yaml, step 12.3), and the ten others are paid from October. The events of operations-2026.md
+# the employees' file does not carry (Lucie Perrin's resignation, Élodie Masson's hiring, the SMIC of June,
+# Damien Fournier's sick leave) are left out: the payroll engine's missions play them (lot 4). Under the
+# collective agreement IDCC 3222 (payroll.yaml, step 9A.13) the paid leave of August and of the year-end closure
+# is entered, which pays the agreement's holiday bonus. Mehdi Benali works nine overtime hours in October;
+# Thomas Lefèvre's meals of November go on an expense report, so that his payslip is mock-up 4's.
 # Format: App\Service\Dossier\Demo\DemoPayslipFile.
 
 months:
@@ -79,7 +80,13 @@ months:
     contributions_paid_on: '2026-09-15'
 
   - month: '2026-09'
-    elements: *usual
+    # The end of Yanis Chabert's fixed-term contract (step 12.3; mission M4-A of payroll_missions.yaml plays the same):
+    # 1 170,00, a tenth of the 11 700,00 paid from April to September (art. L. 1243-8; `1500` takes the 9 750,00 of the
+    # months before), and the 15 jours ouvrables acquired and not taken (2,5 a month, 91 hours of salary at 1 950,00), the
+    # tenth of 12 870,00 being the better: 1 287,00 (art. L. 1242-16).
+    elements:
+      <<: *usual
+      S011: {amounts: {'1500': '9750.00'}, compensatory_leave: {hours: '91', days_taken: '15', days_acquired: '15', since: '2026-04-01', gross_before: '0.00'}}
     post: true
     salaries_paid_on: '2026-09-30'
     contributions_paid_on: '2026-10-15'
