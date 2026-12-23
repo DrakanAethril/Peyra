@@ -92,7 +92,7 @@ final class AlveoleYearTest extends KernelTestCase
             $this->checkTheInvoiceOfMarch();
 
             // The case targets 216 348,76 and 19 827,56 for the banks, 70 564,56 for the suppliers.
-            self::assertSame(21_308_658, $this->balance('512100'));
+            self::assertSame(21_307_477, $this->balance('512100'));
             self::assertSame(1_962_956, $this->balance('512200'));
             self::assertSame(-6_512_856, $this->balance('401000'));
             self::assertSame([12_380_000, 3_484_500, -2_535_750], [$this->balance('411000'), $this->balance('411700'), $this->balance('445800')]);
@@ -206,11 +206,11 @@ final class AlveoleYearTest extends KernelTestCase
 
     /**
      * Step 9C.7, the inventory of inventory.yaml and year.yaml replayed on the template, which stays before it. Recalculated
-     * from the raw entry lines and the texts, without the engine: 183 362,16 before inventory; depreciation -37 390,00
+     * from the raw entry lines and the texts, without the engine: 183 335,32 before inventory; depreciation -37 390,00
      * (38 020,00 less the camera's 630,00, already posted), work in progress +7 000,00, invoiced in advance -14 000,00,
      * licence +5 400,00, electricity -650,00, dispute +6 000,00, doubtful debtor -2 500,00, leave -25 934,13, its holiday
-     * bonus -2 593,41, their charges -13 265,31, accrued interest -99,48 (25 days of 30): 105 329,83. Tax on 105 330 at 25 %
-     * alone, the capital closing the SMEs' rate: 26 332,50, 26 333. The case prepared 106 493,15 before tax: the gap is
+     * bonus -2 593,41, their charges -13 265,31, accrued interest -99,48 (25 days of 30): 105 302,99. Tax on 105 303 at 25 %
+     * alone, the capital closing the SMEs' rate: 26 325,75, 26 326. The case prepared 106 493,15 before tax: the gap is
      * told in its LISEZ-MOI.
      */
     private function closeTheYear(): void
@@ -226,21 +226,21 @@ final class AlveoleYearTest extends KernelTestCase
 
             $expected = [
                 '345000' => 5_978_000, '486000' => 540_000, '487000' => -1_400_000, '151100' => -1_200_000, '416000' => 600_000,
-                '491000' => -250_000, '408100' => -78_000, '428200' => -2_852_754, '438200' => -1_326_531, '444000' => -233_300,
+                '491000' => -250_000, '408100' => -78_000, '428200' => -2_852_754, '438200' => -1_326_531, '444000' => -232_600,
             ];
             self::assertSame($expected, array_combine(array_keys($expected), array_map($this->balance(...), array_map(strval(...), array_keys($expected)))));
             self::assertSame(3_802_000, $this->balance('681110') + $this->balance('681120'));
 
             $report = $container->get(FinancialStatementsReader::class)->read($this->dossier, EntryScope::Validated)->report();
             self::assertTrue($report->isBalanced(), 'Le bilan s’équilibre après inventaire.');
-            self::assertSame(7_899_683, $report->netResult()->amount->cents);
+            self::assertSame(7_897_699, $report->netResult()->amount->cents);
 
             $corporate = $container->get(CorporateTaxReturns::class);
             // A new request reads the books again: the tax's workbench is memoised within one.
             $corporate->reset();
             $exercise = $corporate->exercise($this->dossier) ?? throw new \LogicException('2026');
             $tax = $corporate->workbench($this->dossier, $exercise, false) ?? throw new \LogicException('2026');
-            self::assertSame([105_330, 0, 26_333], [$tax->result->value('XN'), $tax->tax->reducedBase, $tax->tax->tax]);
+            self::assertSame([105_303, 0, 26_326], [$tax->result->value('XN'), $tax->tax->reducedBase, $tax->tax->tax]);
             self::assertSame([], $tax->gaps(), 'La 2058-A reprend les livres, l’impôt passé.');
             $liasse = $container->get(Liasses::class)->workbench($this->dossier, $exercise, true, true) ?? throw new \LogicException('The liasse of 2026.');
             foreach ($liasse->checks as $check) {
@@ -366,7 +366,7 @@ final class AlveoleYearTest extends KernelTestCase
     }
 
     /**
-     * Twenty payslips of the check of step 9C.10, which recalculated the 167 of the template from the texts:
+     * Twenty-one payslips of the check of step 9C.10 (A11's December since 9C.10b), which recalculated the 167 of the template from the texts:
      * `tests/Service/Payroll/Engine/reference/bulletins_1486.py` reads neither the engine nor the prepared data. Gross, employee and
      * employer contributions, net social, net taxable, tax, net paid, employer's cost: to the cent.
      */
@@ -389,6 +389,7 @@ final class AlveoleYearTest extends KernelTestCase
             ['A09', '2026-11-01', ['1577.19', '375.41', '334.10', '1201.78', '1285.02', '37.27', '1164.51', '1911.29']],
             ['A10', '2026-08-01', ['2785.72', '631.99', '935.47', '2153.73', '2271.59', '106.76', '2046.97', '3721.19']],
             ['A11', '2026-08-01', ['1885.71', '440.91', '501.93', '1444.80', '1536.88', '13.83', '1430.97', '2387.64']],
+            ['A11', '2026-12-01', ['1825.14', '428.07', '449.09', '1397.07', '1487.42', '13.39', '1383.68', '2274.23']],
             ['A12', '2026-06-01', ['1867.02', '436.02', '172.40', '1431.00', '1522.51', '0.00', '1431.00', '2039.42']],
             ['A13', '2026-06-01', ['1601.25', '19.03', '75.84', '1582.22', '0.00', '0.00', '1582.22', '1677.09']],
             ['A13', '2026-12-01', ['1746.82', '36.69', '83.97', '1710.13', '0.00', '0.00', '1710.13', '1830.79']],
