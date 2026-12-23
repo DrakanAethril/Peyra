@@ -236,13 +236,12 @@ final class AgreementMinimumControlsTest extends KernelTestCase
         [$draft->registrationNumber, $draft->birthDate, $draft->hiredOn] = ['A13', '2003-10-20', '2024-09-02'];
         [$draft->contractType, $draft->contractEndsOn, $draft->diploma, $draft->agreementLevel, $draft->baseSalary] = ['apprenticeship', '2027-08-31', 'Titre', 'IC1.1', 160_125];
         $apprentice = $this->employee($dossier, $student, $draft);
-        $read = fn (string $month): array => array_map(static fn (array $item): string => $item['tone'].' '.str_replace(["\u{202F}", "\u{A0}"], ' ', $item['text']), \array_slice($this->controls($apprentice, $month)->items, 0, 3));
 
         self::assertSame([
             'passed Salaire d’apprenti au moins égal au minimum légal (1 302,35 €)',
             'passed Salaire d’apprenti au moins égal au minimum de la convention (75 % du minimum du niveau IC1.1, 1 601,25 €)',
             'check 3e année du contrat à partir du 02/09/2026 : salaire d’apprenti de 1 601,25 € sous le minimum de la convention (80 % du minimum du niveau IC1.1, 1 708,00 €) : à revoir dans la fiche du salarié',
-        ], $read('2026-09-01'));
+        ], $this->firstThree($apprentice));
         self::assertSame(0, $this->controls($apprentice, '2026-09-01')->faults());
         self::assertSame(2, $this->controls($apprentice, '2026-10-01')->faults());
 
@@ -251,8 +250,18 @@ final class AgreementMinimumControlsTest extends KernelTestCase
         self::assertSame([
             'passed Salaire d’apprenti au moins égal au minimum légal (1 665,30 €)',
             'passed Salaire d’apprenti au moins égal au minimum de la convention (80 % du minimum du niveau IC1.1, 1 708,00 €)',
-        ], \array_slice($read('2026-09-01'), 0, 2));
-        self::assertStringNotContainsString('année du contrat', implode(' ', $read('2026-09-01')));
+        ], \array_slice($this->firstThree($apprentice), 0, 2));
+        self::assertStringNotContainsString('année du contrat', implode(' ', $this->firstThree($apprentice)));
+    }
+
+    /**
+     * @return list<string> September's first three controls, tone and text
+     *
+     * @phpstan-impure
+     */
+    private function firstThree(Employee $apprentice): array
+    {
+        return array_map(static fn (array $item): string => $item['tone'].' '.str_replace(["\u{202F}", "\u{A0}"], ' ', $item['text']), \array_slice($this->controls($apprentice, '2026-09-01')->items, 0, 3));
     }
 
     public function testAnUnknownModalityIsRefused(): void
