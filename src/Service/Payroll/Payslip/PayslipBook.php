@@ -21,6 +21,7 @@ use App\Repository\Payroll\PayrollItemRepository;
 use App\Repository\Payroll\PayrollMonthClosureRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Payroll\Agreement\AgreementAnnualMinimum;
+use App\Service\Payroll\Agreement\AgreementApprenticePay;
 use App\Service\Payroll\Agreement\AgreementMinimum;
 use App\Service\Payroll\Agreement\AgreementModalityCheck;
 use App\Service\Payroll\Agreement\AgreementOvertime;
@@ -318,7 +319,8 @@ final readonly class PayslipBook
         return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprenticeMinimum, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt),
             null === $agreement ? null : AgreementOvertime::control(AgreementTerms::at($agreement, $regulatory), $payslip, WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime(), $month),
             null === $agreement || $at->isApprentice() ? [] : AgreementModalityCheck::of($agreement, AgreementTerms::at($agreement, $regulatory)->workingTimeForfaits(), $employee->termsAt($day), $regulatory->decimal('social.pmss')),
-            null === $agreement ? [] : AgreementSchemes::of(AgreementTerms::at($agreement, $regulatory), $payslip->rows));
+            null === $agreement ? [] : AgreementSchemes::of(AgreementTerms::at($agreement, $regulatory), $payslip->rows),
+            null === $agreement || null === $apprenticeMinimum || null === $agreementMinimum ? null : AgreementApprenticePay::of($agreement, AgreementTerms::at($agreement, $regulatory)->apprenticePay(), $agreementMinimum, $at->baseSalary, $regulatory->decimal('social.smic_monthly'), $apprenticeMinimum, PayslipControls::apprenticeStanding($employee->getBirthDate(), $employee->getHiredOn(), $day)));
     }
 
     /**

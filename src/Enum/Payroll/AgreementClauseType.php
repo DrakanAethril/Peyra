@@ -11,11 +11,13 @@ namespace App\Enum\Payroll;
  *
  * A type enters the code with the first convention that uses it (lot 9, « Où entre chaque type »):
  * the eleven of IDCC 3222, then the working time of 1486 (`working_time_forfaits`) and its health scheme
- * (`health`, beside `provident`: one clause of each type a day), step 9C.1.
+ * (`health`, beside `provident`: one clause of each type a day), step 9C.1, and its apprentices' pay
+ * (`apprentice_pay`), step 9C.5.
  */
 enum AgreementClauseType: string
 {
     case MinimumWage = 'minimum_wage';
+    case ApprenticePay = 'apprentice_pay';
     case SeniorityBonus = 'seniority_bonus';
     case WorkingTimeForfaits = 'working_time_forfaits';
     case HolidayBonus = 'holiday_bonus';
@@ -42,6 +44,7 @@ enum AgreementClauseType: string
     {
         return match ($this) {
             self::MinimumWage => 'Salaires minima conventionnels',
+            self::ApprenticePay => 'Rémunération des apprentis',
             self::SeniorityBonus => 'Prime d’ancienneté',
             self::WorkingTimeForfaits => 'Modalités de durée du travail',
             self::HolidayBonus => 'Prime de vacances',

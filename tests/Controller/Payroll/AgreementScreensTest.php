@@ -128,8 +128,9 @@ final class AgreementScreensTest extends WebTestCase
 
         $client->request('GET', $this->url($dossier, '/payroll/agreement'));
         self::assertResponseIsSuccessful();
-        self::assertCount(12, $client->getCrawler()->filter('[id^="clause-"]'));
+        self::assertCount(13, $client->getCrawler()->filter('[id^="clause-"]'));
         $clause = fn (string $type): string => $this->text($client->getCrawler()->filter('#clause-'.$type));
+        self::assertStringContainsString('21 ans et plus, Ingénieurs et cadres (IC)65 %75 %80 %', $clause('apprentice_pay'));
         self::assertStringContainsString('forfait de 218 jours par an 120 %, 122 % au niveau IC2.3', $clause('working_time_forfaits'));
         self::assertStringContainsString('variations comprises dans la limite de 10 %, 219 jours par an au plus 115 %', $clause('working_time_forfaits'));
         self::assertStringContainsString('ou rémunération annuelle supérieure à deux plafonds annuels', $clause('working_time_forfaits'));

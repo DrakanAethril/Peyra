@@ -6,8 +6,7 @@
 # qu'en publie fiche-paie.fr (source affichée : Légifrance, base KALI, mêmes numéros de texte), le régime de santé dans
 # l'accord consolidé publié par la fédération patronale. `verified: true` : lu ce jour-là dans l'une de ces copies.
 #
-# Hors fichier : les accords d'apprentissage du 28 juin 2011 (pourcentages du minimum conventionnel plus élevés que la
-# loi), les heures du dimanche et de nuit habituelles (art. 6.3), le plancher de 95 % du minimum chaque mois (art. 7.1).
+# Hors fichier : les heures du dimanche et de nuit habituelles (art. 6.3), le plancher de 95 % du minimum chaque mois (art. 7.1).
 
 idcc: '1486'
 title: Convention collective nationale des bureaux d'études techniques, des cabinets d'ingénieurs-conseils et des sociétés de conseils
@@ -70,6 +69,28 @@ entries:
       douzième de la rémunération de l'année, hors primes d'assiduité et exceptionnelles, frais, déplacements, heures
       supplémentaires ; un mois peut descendre à 95 % du minimum (92 % avec un 13e mois). Peyra compare le salaire de base de
       chaque mois au minimum entier. ETAM 1.1 (1 815) passe sous le SMIC le 01/01/2026, 1.2 (1 845) le 01/06/2026.
+
+  # --- Apprentis (accord du 28 juin 2011) -------------------------------------------------------------
+  # Pour revenir aux seules parts de la loi : retirer cette clause (et relever les salaires du cas concerné).
+  - key: agreement.idcc_1486.apprentice_pay
+    clause: apprentice_pay
+    label: Rémunération minimale des apprentis
+    value:
+      form: percent_of_minimum
+      under_18: [33, 43, 58]
+      from_18: {etam: [43, 53, 68], executives: [48, 58, 70]}
+      from_21: {etam: [55, 65, 80], executives: [65, 75, 80]}
+    unit: percent
+    effective_from: 2012-01-01
+    source_url: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000024683670
+    consulted_on: 2026-12-23
+    verified: true
+    note: >-
+      Accord du 28 juin 2011, étendu par arrêté du 23 décembre 2011 (JORF du 29 décembre 2011), art. 1er, par année de contrat :
+      en pourcentage du SMIC avant 21 ans, du plus élevé du SMIC et du salaire minimum conventionnel à partir de 21 ans.
+      L'accord distingue les formations de niveau I (ingénieur, master) et de niveaux II et III (licence, BTS) : Peyra lit le
+      niveau I quand l'emploi visé est un emploi d'IC, les niveaux II et III pour un ETAM ; il ne dit rien des niveaux
+      inférieurs à partir de 18 ans. Impératif (art. 3). La part de la loi reste un plancher.
 
   # --- Modalités de durée du travail (accord du 22 juin 1999, art. 2 à 4) -----------------------------
   - key: agreement.idcc_1486.working_time_forfaits

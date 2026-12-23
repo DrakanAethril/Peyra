@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Agreement;
 
 use App\Entity\Payroll\CollectiveAgreement;
 use App\Enum\Payroll\AgreementClauseType;
+use App\Service\Payroll\Agreement\Clause\ApprenticePayClause;
 use App\Service\Payroll\Agreement\Clause\DismissalIndemnityClause;
 use App\Service\Payroll\Agreement\Clause\HealthClause;
 use App\Service\Payroll\Agreement\Clause\HolidayBonusClause;
@@ -53,6 +54,7 @@ final readonly class AgreementTerms
             }
             $clauses[$type->value] = match ($type) {
                 AgreementClauseType::MinimumWage => MinimumWageClause::read($tree, $agreement->getLevels()),
+                AgreementClauseType::ApprenticePay => ApprenticePayClause::read($tree),
                 AgreementClauseType::SeniorityBonus => SeniorityBonusClause::read($tree),
                 AgreementClauseType::WorkingTimeForfaits => WorkingTimeForfaitsClause::read($tree),
                 AgreementClauseType::HolidayBonus => HolidayBonusClause::read($tree),
@@ -91,6 +93,11 @@ final readonly class AgreementTerms
     public function minimumWage(): ?MinimumWageClause
     {
         return $this->clause(AgreementClauseType::MinimumWage, MinimumWageClause::class);
+    }
+
+    public function apprenticePay(): ?ApprenticePayClause
+    {
+        return $this->clause(AgreementClauseType::ApprenticePay, ApprenticePayClause::class);
     }
 
     public function seniorityBonus(): ?SeniorityBonusClause

@@ -27,7 +27,7 @@ final class AgreementClauseForms1486Test extends TestCase
     {
         $file = self::agreementFile('1486');
 
-        self::assertSame(['1486', 17, 14], [$file->idcc, \count($file->levels), \count($file->entries)]);
+        self::assertSame(['1486', 17, 15], [$file->idcc, \count($file->levels), \count($file->entries)]);
         self::assertSame(['etam', 'executives'], self::agreement('1486')->getCategoryCodes());
         self::assertSame([115, 'executives'], [self::agreement('1486')->getLevel('IC2.1-115')?->coefficient, self::agreement('1486')->getLevel('IC2.1-115')?->category]);
         $unverified = array_values(array_filter($file->entries, static fn ($entry): bool => !$entry->entry->verified));
@@ -40,6 +40,10 @@ final class AgreementClauseForms1486Test extends TestCase
         foreach (AgreementClauseType::cases() as $type) {
             self::assertSame(AgreementClauseType::SeniorityBonus !== $type, $terms->has($type), $type->value.': every type but a seniority bonus.');
         }
+
+        // Accord of 28 June 2011, art. 1: under 21 of the SMIC; the level of an engineer's school is the job's category.
+        $apprentice = $terms->apprenticePay();
+        self::assertSame(['43', '48', '70', '65', '75', '80', '65'], array_map(strval(...), [$apprentice?->percentFor(17, 2, 'executives'), $apprentice?->percentFor(20, 1, 'executives'), $apprentice?->percentFor(18, 3, 'executives'), $apprentice?->percentFor(21, 1, 'executives'), $apprentice?->percentFor(22, 2, 'executives'), $apprentice?->percentFor(22, 3, 'executives'), $apprentice?->percentFor(22, 2, 'etam')]));
 
         // Accord of 22 June 1999, art. 2 to 4.
         $forfaits = $terms->workingTimeForfaits();
@@ -106,6 +110,8 @@ final class AgreementClauseForms1486Test extends TestCase
         yield 'modality: an unknown level' => ['working_time_forfaits', ['autonomy', 'eligibility', 'min_level'], 'IC9', 'value.autonomy.eligibility.min_level : niveau inconnu de la grille'];
         yield 'modality: an unknown category' => ['working_time_forfaits', ['standard', 'eligibility', 'categories'], ['workers'], 'value.standard.eligibility.categories'];
         yield 'modality: an unknown salary' => ['working_time_forfaits', ['missions', 'eligibility', 'min_salary'], 'smic', 'value.missions.eligibility.min_salary'];
+        yield 'apprentices: two years only' => ['apprentice_pay', ['from_21', 'executives'], ['65', '75'], 'value.from_21.executives : trois taux'];
+        yield 'apprentices: a category missing' => ['apprentice_pay', ['from_18'], ['etam' => ['43', '53', '68']], 'value.from_18 : la catégorie « executives » manque'];
         yield 'provident: a rate missing' => ['provident', ['rates'], ['tranche_1' => '0.85'], 'value.rates'];
         yield 'health: no share' => ['health', ['employer_percent_min'], null, 'value.employer_percent_min'];
         yield 'trial: a range without months' => ['trial_period', ['etam'], [['until_coefficient' => '250', 'renewal_months' => '2']], 'value.etam.0'];
