@@ -1,0 +1,59 @@
+# Alvéole Ingénierie SAS - the two missions of the electronic invoicing (step 9C.9b), on the case's year template,
+# « Alvéole Ingénierie, exercice 2026 » (31/12/2026), from the platform's history (einvoicing.yaml). Same tasks and shape
+# as fixtures/demo/einvoicing_missions.yaml, the statements rewritten for a design office with public and foreign
+# clients; format: DemoEInvoicingMissionFile, gestures described there. No invoice is made: no `invoice`.
+#
+# Read on the template as installed: two invoices of December to deposit (FV-2026-0227, a public buyer, and
+# FV-2026-0236), one refused and not cancelled (FV-2026-0238), one suspended by the hospital (FV-2026-0228), six receipts
+# from 24 to 28/12 (48 285,00 € TTC, three of them net of a retention) not declared, December's decades of the 1st and
+# the 11th to transmit (the Turin invoice is in the second); the decade of the 21st and December's payments are not
+# over. Four invoices received, one addressed to another company. The correction compares neither the 209 nor the 212:
+# the 209 is a task the student ticks, the collections are ticked by the platform. FV-2026-0238 was deposited by the
+# template: its internal credit note is read in the entries, not among the e-invoicing gaps.
+
+missions:
+  - key: issue
+    title: "Émettre et suivre ses factures électroniques"
+    statement: |-
+      Nous sommes le 31/12/2026. Le bureau d’études Alvéole Ingénierie émet ses factures sur la plateforme agréée depuis le 01/09/2026, avant d’y être obligé, mais toutes les factures de décembre n’y sont pas.
+      1. Dans Ventes › Factures, ouvrez les factures de décembre que le dossier n’a pas encore déposées et déposez-les (« Déposer sur la plateforme »). Seules celles d’un client professionnel assujetti à la TVA et établi en France y passent : les audits vendus à des particuliers et les prestations aux clients établis à l’étranger (Genève, Turin) relèvent de l’e-reporting.
+         Les acheteurs publics reçoivent leurs factures électroniques par Chorus Pro, avec le numéro du marché, que le dossier porte sur la facture. En réalité, l’acheteur se désigne aussi par son SIRET et, s’il l’exige, par le code du service qui paie : Peyra ne porte ni l’un ni l’autre, vous n’avez rien à saisir à ce titre.
+      2. Dans Pièces › Factures électroniques › Émises, lisez les statuts que vos clients renvoient. Une facture refusée ne se corrige pas : annulez-la par un avoir d’annulation (interne, il n’est jamais transmis).
+      3. Une facture suspendue attend des pièces : lisez le motif, puis transmettez le statut « Complétée » en disant en commentaire ce que vous joignez.
+      4. Le bureau d’études paie la TVA sur les encaissements : chaque règlement d’une facture déposée se déclare sur la facture, au statut « Encaissée ». Six règlements de clients professionnels, reçus du 24 au 28/12 pour 48 285,00 € TTC, ne sont pas encore déclarés. Déclarez-les, en vérifiant pour chacun ce que la banque a reçu.
+    due_days: 7
+    level: warnings
+    behaviour: post
+    modules: [accounting, documents, sales]
+    activities: [A1.2, A1.3]
+    tasks:
+      - { key: deposer, title: "Déposer les factures de décembre", instruction: "Toutes les factures à un client professionnel assujetti établi en France sont déposées sur la plateforme.", check: einvoice_deposited }
+      - { key: annuler, title: "Annuler les factures refusées", instruction: "Chaque facture refusée a son avoir d’annulation validé.", check: einvoice_cancelled }
+      - { key: completer, title: "Compléter la facture suspendue", instruction: "Le statut « Complétée » est transmis sur la facture suspendue, avec son commentaire. Cochez la tâche une fois le statut transmis.", check: declared }
+      - { key: encaisser, title: "Déclarer les encaissements", instruction: "Statut « Encaissée » transmis pour les six règlements du 24 au 28/12.", check: einvoice_collected }
+    responses:
+      - { key: r14860001, customer: '', status: 204, delay: 0 }
+    answer: [deposit, customer_answers, cancel, complete, collect]
+    plays:
+      - { rank: 0, gestures: [deposit, cancel, complete, collect], declare: [completer], submit: true }
+      - { rank: 1, gestures: [deposit_first, collect], declare: [], submit: true }
+
+  - key: receive
+    title: "Recevoir des factures électroniques et transmettre l’e-reporting"
+    statement: |-
+      Nous sommes le 31/12/2026. La plateforme agréée a mis à la disposition d’Alvéole Ingénierie quatre factures de fournisseurs en Factur-X : trois de novembre, déjà comptabilisées, et une de décembre.
+      1. Dans Pièces › Factures électroniques › Reçues, ouvrez chacune : lisez les données de son XML, contrôlez-les (l’acheteur est-il bien le bureau d’études ?), puis approuvez la facture ou refusez-la en donnant le motif.
+      2. Dans Pièces › Factures électroniques › E-reporting, transmettez les données de transactions de décembre qui peuvent l’être aujourd’hui : les ventes aux particuliers et les prestations facturées aux clients établis à l’étranger. Les factures des acheteurs publics passent par la plateforme et n’en font pas partie. Une période sans opération ne demande rien.
+      3. Le bureau d’études paie la TVA sur les encaissements : ses encaissements font aussi partie de l’e-reporting, en données de paiement. Pour chaque type de données et chaque période de décembre, demandez-vous si elle est terminée avant de la transmettre, et notez l’échéance de ce qui attendra.
+    due_days: 7
+    level: warnings
+    behaviour: propose
+    modules: [accounting, documents, sales]
+    activities: [A1.5, A3.2]
+    tasks:
+      - { key: repondre, title: "Répondre aux factures reçues", instruction: "Chaque facture reçue porte votre réponse : approuvée, ou refusée avec son motif.", check: einvoice_answered }
+      - { key: ereporting, title: "Transmettre l’e-reporting de décembre", instruction: "Les périodes de décembre terminées qui ont des opérations sont transmises et acceptées.", check: ereporting_filed }
+    answer: [answer_received, ereporting]
+    plays:
+      - { rank: 0, gestures: [answer_received, ereporting], declare: [], submit: true }
+      - { rank: 1, gestures: [approve_received, ereporting_first], declare: [], submit: true }

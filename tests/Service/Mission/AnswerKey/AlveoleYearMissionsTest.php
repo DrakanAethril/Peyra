@@ -7,35 +7,46 @@ namespace App\Tests\Service\Mission\AnswerKey;
 use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\DistributionCopy;
 use App\Entity\Dossier\Dossier;
+use App\Entity\EInvoicing\EInvoiceStatus;
 use App\Entity\Identity\SchoolClass;
 use App\Entity\Identity\SchoolYear;
 use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
+use App\Entity\Mission\MissionAssignment;
 use App\Enum\Dossier\CopyKind;
 use App\Enum\Dossier\DistributionMode;
 use App\Enum\Dossier\DossierKind;
+use App\Enum\EInvoicing\EReportingKind;
+use App\Enum\EInvoicing\LifecycleStatus;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\ClassLevel;
 use App\Enum\Identity\EntryBasis;
+use App\Enum\Mission\MissionTaskCheck;
 use App\Enum\Mission\PositioningLevel;
 use App\Repository\Dossier\DossierRepository;
+use App\Repository\EInvoicing\EInvoiceStatusRepository;
 use App\Repository\Mission\MissionAnswerKeyRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
+use App\Repository\Mission\MissionProgressRepository;
 use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Restore\RestoreRunner;
 use App\Service\Dossier\Source\DossierCases;
+use App\Service\EInvoicing\EReporting\EReportingFilings;
 use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Mission\AnswerKey\AnswerGestures;
+use App\Service\Mission\AnswerKey\DemoEInvoicingMissions;
 use App\Service\Mission\AnswerKey\DemoSecondYearMissions;
 use App\Service\Mission\AnswerKey\DemoYearMissions;
 use App\Service\Mission\Correction\CorrectionCopy;
 use App\Service\Mission\Correction\MissionCorrections;
 use App\Service\Mission\Correction\SqlCorrections;
 use App\Service\Mission\CurrentMission;
+use App\Service\Mission\Play\MissionPlay;
 use App\Service\Mission\Play\StudentMissions;
 use App\Service\Regulatory\RegulatorySync;
+use App\Service\Shared\Money;
 use App\Service\SqlLab\SqlDatabaseFile;
 use App\Service\SqlLab\SqlQueries;
 use App\Service\Tax\Vat\VatReturns;
@@ -140,6 +151,145 @@ final class AlveoleYearMissionsTest extends KernelTestCase
         $under = self::copyOf($mission, $distribution, 'b');
         self::assertFalse($under->comparison?->submitted);
         self::assertNotSame([], $under->gaps);
+
+        $this->assertTheEInvoicingMissions($distribution);
+    }
+
+    /**
+     * The two e-invoicing missions (step 9C.9b) on the year template: 0227 and 0236 to deposit, 0238 to cancel, the
+     * hospital's suspended 0228 to complete, six receipts (48 285,00 €, three net of a retention) to declare; four
+     * invoices received and December's two finished decades to transmit, the decade of the 21st and the payments waiting.
+     */
+    private function assertTheEInvoicingMissions(Distribution $costs): void
+    {
+        $container = self::getContainer();
+        $template = $costs->getTemplate() ?? throw new \LogicException('The year template.');
+        $teacher = $costs->getAuthor() ?? throw new \LogicException('Its author.');
+        $source = $container->get(DossierCases::class)->find('alveole') ?? throw new \LogicException('The case is there.');
+        $missions = $container->get(DemoEInvoicingMissions::class)->from($source);
+        $file = $missions->file();
+        self::assertSame(DemoEInvoicingMissions::KEYS, array_column($file->missions, 'key'));
+        self::assertSame([ClassLevel::Second, ClassLevel::Second], array_column($file->missions, 'classLevel'));
+        $at = new \DateTimeImmutable(self::AT);
+
+        foreach ($file->missions as $row) {
+            [$distribution, $dossiers] = self::distribute($template, $teacher, ClassLevel::Second, $row['key']);
+            $mission = $missions->give($distribution, $row['key'], true, $at) ?? throw new \LogicException('Given.');
+            self::assertNull($missions->give($distribution, $row['key'], true, $at), 'Given once.');
+
+            $assignment = $container->get(MissionAssignmentRepository::class)->findOneFor($mission, $distribution) ?? throw new \LogicException('Given.');
+            self::assertNotContains(true, array_column(self::tasks($assignment, $dossiers[2]), 'done'), $row['key'].' : aucune tâche faite à l’ouverture.');
+
+            // The answer, gesture by gesture, in the untouched copy: the platform itself answers for the customers.
+            $copy = self::reread($dossiers[2]);
+            $student = $copy->getOwner() ?? throw new \LogicException('A student’s copy.');
+            $container->get(CurrentMission::class)->reset();
+            $container->get(DossierContext::class)->within($copy, function () use ($container, $missions, $copy, $student, $mission, $row, $file, $at): void {
+                $missions->gestures($copy, array_values(array_diff($row['answer'], ['customer_answers'])), $student, $at, $mission, $file->invoice);
+                foreach ($mission->getTasks() as $task) {
+                    if (MissionTaskCheck::Declared->value === $task['check']) {
+                        $container->get(StudentMissions::class)->declare($copy, $task['key'], true, $student);
+                    }
+                }
+                $container->get(EntityManagerInterface::class)->flush();
+                $point = $container->get(StudentMissions::class)->submit($copy, $student, $at);
+                $container->get(RestoreRunner::class)->preparePoint((int) $point->getId(), $at);
+            });
+            $container->get(DossierContext::class)->reset();
+
+            $fresh = self::copyOf($mission, $distribution, 'c');
+            self::assertSame([], $fresh->einvoicing->gaps ?? null, $row['key'].' : le corrigé rejoué sur une copie neuve.');
+            self::assertSame($fresh->einvoicing->expectedCount(), $fresh->einvoicing->conformingCount());
+            self::assertSame([], $fresh->comparison?->entries->gaps, $row['key']);
+            self::assertSame([], $fresh->comparison->entries->extraEntries(), $row['key']);
+            $assignment = $container->get(MissionAssignmentRepository::class)->findOneFor($mission, $distribution) ?? throw new \LogicException('Given.');
+            self::assertNotContains(false, array_column(self::tasks($assignment, $dossiers[2]), 'done'), $row['key'].' : toutes les tâches faites.');
+            self::assertSame([], self::copyOf($mission, $distribution, 'a')->einvoicing?->gaps, $row['key'].' : le premier jeu est juste.');
+            $second = self::copyOf($mission, $distribution, 'b');
+            $types = array_map(static fn ($gap): string => $gap->type->name, $second->einvoicing->gaps ?? []);
+            sort($types);
+
+            if ('issue' === $row['key']) {
+                self::assertSame(['issued' => 2, 'received' => 0, 'filings' => 0], $fresh->einvoicing->expected, 'La situation du syndicat et celle de la Foncière.');
+                // The second forgets the Foncière's invoice, and the credit note of the one refused, which only the entries tell.
+                self::assertSame(['NotDeposited'], $types);
+                self::assertSame(1, $second->comparison?->entries->expectedCount - $second->comparison->entries->conformingCount());
+                self::assertSame(1, $fresh->comparison->entries->expectedCount);
+                $receipts = self::declaredOn($dossiers[2], '2026-12-31');
+                sort($receipts);
+                self::assertSame([300000, 360000, 720000, 855000, 997500, 1596000], $receipts);
+                $codes = self::statusesOf($dossiers[2], 'FV-2026-0228');
+                self::assertContains(LifecycleStatus::Completed, $codes);
+                // The hospital still waits for its pieces in the second's copy; its receipts are declared.
+                self::assertNotContains(LifecycleStatus::Completed, self::statusesOf($dossiers[1], 'FV-2026-0228'));
+                self::assertCount(6, self::declaredOn($dossiers[1], '2026-12-31'));
+                $done = array_column(self::tasks($assignment, $dossiers[1]), 'done');
+                self::assertSame([false, false, false, true], $done);
+            } else {
+                self::assertSame(['issued' => 0, 'received' => 4, 'filings' => 2], $fresh->einvoicing->expected);
+                self::assertSame(['AnswerDiffers', 'PeriodNotFiled'], $types, 'La facture d’une autre société approuvée, une décade oubliée.');
+                $dossier = self::reread($dossiers[2]);
+                $waiting = $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier): array {
+                    $calendar = [];
+                    foreach (EReportingKind::cases() as $kind) {
+                        foreach ($container->get(EReportingFilings::class)->calendar($dossier, $kind) as $line) {
+                            $calendar[$kind->value.' '.$line['period']->start->format('m-d')] = null !== $line['deposited'];
+                        }
+                    }
+
+                    return $calendar;
+                });
+                self::assertTrue($waiting['transactions 12-01']);
+                self::assertTrue($waiting['transactions 12-11']);
+                self::assertFalse($waiting['transactions 12-21'] ?? false, 'La décade n’est pas finie.');
+                self::assertFalse($waiting['payments 12-01'] ?? false, 'Décembre n’est pas fini.');
+            }
+        }
+    }
+
+    /** @return list<array{done: bool, ...}> */
+    private static function tasks(MissionAssignment $assignment, Dossier $dossier): array
+    {
+        $container = self::getContainer();
+        $dossier = self::reread($dossier);
+        $progress = $container->get(MissionProgressRepository::class)->findOneFor($assignment, $dossier);
+
+        return $container->get(DossierContext::class)->within($dossier, static fn (): array => $container->get(MissionPlay::class)->tasks($assignment, $dossier, $progress));
+    }
+
+    /** @return list<LifecycleStatus> */
+    private static function statusesOf(Dossier $dossier, string $number): array
+    {
+        $container = self::getContainer();
+        $dossier = self::reread($dossier);
+
+        return $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier, $number): array {
+            $platform = $container->get(EInvoicePlatform::class);
+            $einvoice = $platform->issued($dossier, $number) ?? throw new \LogicException($number);
+
+            return array_map(static fn (EInvoiceStatus $status): LifecycleStatus => $status->getCode(), $platform->statusesOf($einvoice));
+        });
+    }
+
+    /**
+     * The collections (212) a dossier declared on that day or after: the student's own, not the template's.
+     *
+     * @return list<int> cents
+     */
+    private static function declaredOn(Dossier $dossier, string $from): array
+    {
+        $container = self::getContainer();
+        $dossier = self::reread($dossier);
+        /** @var list<EInvoiceStatus> $statuses */
+        $statuses = $container->get(DossierContext::class)->within($dossier, static fn (): array => $container->get(EInvoiceStatusRepository::class)->findBy([]));
+        $declared = [];
+        foreach ($statuses as $status) {
+            if (LifecycleStatus::Collected === $status->getCode() && $status->getPostedOn()->format('Y-m-d') >= $from) {
+                $declared[] = Money::sum(EInvoicePlatform::collectedByRate([$status]))->cents;
+            }
+        }
+
+        return $declared;
     }
 
     /**
@@ -147,7 +297,7 @@ final class AlveoleYearMissionsTest extends KernelTestCase
      *
      * @return list<list<list<?string>>>
      */
-    private static function results(\App\Entity\Mission\MissionAssignment $assignment, Dossier $dossier): array
+    private static function results(MissionAssignment $assignment, Dossier $dossier): array
     {
         return array_map(static fn (array $one): array => $one['expected']->rows ?? [], self::getContainer()->get(SqlCorrections::class)->compare($assignment, self::reread($dossier)));
     }

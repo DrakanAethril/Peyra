@@ -16,8 +16,9 @@ use Symfony\Component\Yaml\Yaml;
  * `fixtures/demo/einvoicing_missions.yaml` read and checked for its shape (step 6.3k2): the two missions of the
  * electronic invoicing played on the year's template in development, each with the customers' answers it programs,
  * its answer - gestures made through the platform's own doors in the answer key's copy - and its students' plays, and
- * the services invoice with the VAT due on receipt one of them has the student make. A case of `fixtures/cases/`
- * holds its own (step 9B.9b); `class_level` names the classes given it (second year unless said).
+ * the services invoice with the VAT due on receipt one of them has the student make - none when no gesture makes it.
+ * A case of `fixtures/cases/` holds its own (step 9B.9b); `class_level` names the classes given it (second year unless
+ * said).
  *
  * @phpstan-import-type TaskRow from DemoMissionFile
  *
@@ -29,13 +30,13 @@ use Symfony\Component\Yaml\Yaml;
 final readonly class DemoEInvoicingMissionFile
 {
     /** The gestures a mission's answer or a play may name, in the order they are made. */
-    public const array GESTURES = ['deposit', 'customer_answers', 'cancel', 'on_receipts', 'collect', 'answer_received', 'approve_received', 'ereporting', 'ereporting_first'];
+    public const array GESTURES = ['deposit', 'deposit_first', 'customer_answers', 'cancel', 'complete', 'on_receipts', 'collect', 'answer_received', 'approve_received', 'ereporting', 'ereporting_first'];
 
     /**
      * @param list<DemoEInvoicingMission> $missions
-     * @param DemoEInvoicingInvoice       $invoice
+     * @param ?DemoEInvoicingInvoice      $invoice
      */
-    private function __construct(public array $missions, public array $invoice)
+    private function __construct(public array $missions, public ?array $invoice)
     {
     }
 
@@ -49,11 +50,11 @@ final readonly class DemoEInvoicingMissionFile
     {
         $list = \is_array($data) ? ($data['missions'] ?? null) : null;
         $invoice = \is_array($data) ? ($data['invoice'] ?? null) : null;
-        if (!\is_array($list) || !array_is_list($list) || !\is_array($invoice)) {
-            throw new \InvalidArgumentException($origin.' : « invoice » et une liste « missions » sont attendus.');
+        if (!\is_array($list) || !array_is_list($list) || (null !== $invoice && !\is_array($invoice))) {
+            throw new \InvalidArgumentException($origin.' : une liste « missions » est attendue, « invoice » est un dictionnaire.');
         }
-        $invoiceRow = [];
-        foreach (['customer', 'designation', 'article', 'unit', 'quantity', 'price', 'rate', 'journal', 'method'] as $field) {
+        $invoiceRow = null === $invoice ? null : [];
+        foreach (null === $invoice ? [] : ['customer', 'designation', 'article', 'unit', 'quantity', 'price', 'rate', 'journal', 'method'] as $field) {
             $invoiceRow[$field] = self::text($invoice[$field] ?? null);
             if ('' === $invoiceRow[$field]) {
                 throw new \InvalidArgumentException($origin.' : invoice.'.$field.' : un texte est attendu.');
@@ -109,7 +110,12 @@ final readonly class DemoEInvoicingMissionFile
             ];
         }
 
-        /* @var DemoEInvoicingInvoice $invoiceRow */
+        $named = array_merge(...array_map(static fn (array $mission): array => array_merge($mission['answer'], ...array_column($mission['plays'], 'gestures')), $missions), ...[[]]);
+        if (null === $invoiceRow && \in_array('on_receipts', $named, true)) {
+            throw new \InvalidArgumentException($origin.' : le geste « on_receipts » attend la facture « invoice ».');
+        }
+
+        /* @var ?DemoEInvoicingInvoice $invoiceRow */
         return new self($missions, $invoiceRow);
     }
 

@@ -7,6 +7,7 @@ namespace App\Tests\Service\Dossier\Demo;
 use App\Enum\EInvoicing\LifecycleStatus;
 use App\Service\Dossier\Demo\DemoDocumentFile;
 use App\Service\Dossier\Demo\DemoEInvoicingFile;
+use App\Service\Dossier\Demo\DemoEInvoicingMissionFile;
 use PHPUnit\Framework\TestCase;
 
 /** `fixtures/demo/einvoicing.yaml` is read whole and strictly (step 6.3k). */
@@ -69,6 +70,15 @@ final class DemoEInvoicingFileTest extends TestCase
         self::assertStringContainsString('settings.issuing_from', $this->refusal(['settings' => ['issuing_from' => '01/09/2026']]));
         self::assertStringContainsString('late.2026-10-11', $this->refusal(['late' => ['2026-10-11' => 0]]));
         self::assertStringContainsString('exceptions.FV-2026-0141', $this->refusal(['exceptions' => ['FV-2026-0141' => ['x' => 1]]]));
+    }
+
+    public function testTheMissionsNeedAnInvoiceOnlyForTheGestureThatMakesOne(): void
+    {
+        $mission = ['key' => 'issue', 'title' => 'T', 'level' => 'warnings', 'behaviour' => 'post', 'due_days' => 7, 'answer' => ['deposit', 'complete']];
+        self::assertNull(DemoEInvoicingMissionFile::fromArray(['missions' => [$mission]], 'x.yaml')->invoice);
+
+        $this->expectExceptionMessage('on_receipts');
+        DemoEInvoicingMissionFile::fromArray(['missions' => [[...$mission, 'plays' => [['rank' => 0, 'gestures' => ['on_receipts']]]]]], 'x.yaml');
     }
 
     /** @param array<string, mixed> $change what replaces the shipped file's keys */
