@@ -54,8 +54,8 @@ final class DemoPayrollMissionFileTest extends TestCase
     {
         $root = \dirname(__DIR__, 4);
         $shipped = DemoPayrollMissionFile::read($root.'/fixtures/demo/payroll_missions.yaml')->missions;
-        self::assertSame(['october', 'hire'], array_column($shipped, 'key'), 'M4-A et M4-B (étape 9A.15), une distribution chacune.');
-        self::assertSame(['2026-10-31', '2026-06-30'], array_map(static fn (array $mission): string => $mission['date']->format('Y-m-d'), $shipped));
+        self::assertSame(['october', 'hire', 'dsn', 'fixed-term-end'], array_column($shipped, 'key'), 'M4-A et M4-B (étape 9A.15), les deux de la DSN (13.6), une distribution chacune.');
+        self::assertSame(['2026-10-31', '2026-06-30', '2026-09-10', '2026-10-02'], array_map(static fn (array $mission): string => $mission['date']->format('Y-m-d'), $shipped));
         // M4-A: the conditions of May, June and September (the minima of 3222, the SMIC and the apprentice's share of it,
         // review 9A.R1), the six months before it (Yanis Chabert's exit among them), then October alone as the answer.
         self::assertSame(['terms', 'terms', 'terms', 'terms', 'terms', 'terms', 'terms', 'terms', 'payroll_month', 'payroll_month', 'payroll_month', 'payroll_month', 'payroll_month', 'exit', 'payroll_month'], array_column($shipped[0]['setup'], 'kind'));
@@ -64,6 +64,10 @@ final class DemoPayrollMissionFileTest extends TestCase
         self::assertSame(['payroll_month'], array_column($shipped[0]['answer'], 'kind'));
         self::assertSame(['S009'], $shipped[0]['answer'][0]['propose'], 'Le maintien de Damien Fournier est proposé.');
         self::assertSame(['hire', 'payroll_month'], array_column($shipped[1]['answer'], 'kind'));
+        // The DSN of August: October's months before, without the exit of September; Yanis Chabert's end: October's own setup.
+        self::assertSame([...array_fill(0, 8, 'terms'), ...array_fill(0, 5, 'payroll_month')], array_column($shipped[2]['setup'], 'kind'));
+        self::assertEquals($shipped[0]['setup'], $shipped[3]['setup']);
+        self::assertSame(['dsn', 'event'], array_map(static fn (array $mission): string => $mission['answer'][0]['kind'], [$shipped[2], $shipped[3]]));
         self::assertSame([0, 1], array_column($shipped[0]['plays'], 'rank'));
         self::assertSame([true, false], array_column($shipped[0]['plays'], 'submit'));
 
@@ -89,10 +93,10 @@ final class DemoPayrollMissionFileTest extends TestCase
     public function testTheCasesFileIsRead(): void
     {
         $shipped = DemoPayrollMissionFile::read(\dirname(__DIR__, 4).'/fixtures/cases/trois-rivieres/payroll_missions.yaml')->missions;
-        self::assertSame(['april', 'retirement'], array_column($shipped, 'key'), 'M1 et M2 (étape 9B.8).');
-        self::assertSame(['2026-04-30', '2026-09-30'], array_map(static fn (array $mission): string => $mission['date']->format('Y-m-d'), $shipped));
-        self::assertSame([ClassLevel::First, ClassLevel::Second], array_column($shipped, 'classLevel'), 'M1 en 1re année, M2 en 2e.');
-        self::assertSame([[], ['payroll_month', 'payroll_month', 'terms', 'terms', 'exit', 'payroll_month', 'payroll_month', 'payroll_month', 'terms']], array_map(static fn (array $mission): array => array_column($mission['setup'], 'kind'), $shipped));
+        self::assertSame(['april', 'retirement', 'sick-leave'], array_column($shipped, 'key'), 'M1 et M2 (étape 9B.8), M3 (13.6).');
+        self::assertSame(['2026-04-30', '2026-09-30', '2026-04-10'], array_map(static fn (array $mission): string => $mission['date']->format('Y-m-d'), $shipped));
+        self::assertSame([ClassLevel::First, ClassLevel::Second, ClassLevel::First], array_column($shipped, 'classLevel'), 'M1 et M3 en 1re année, M2 en 2e.');
+        self::assertSame([[], ['payroll_month', 'payroll_month', 'terms', 'terms', 'exit', 'payroll_month', 'payroll_month', 'payroll_month', 'terms'], []], array_map(static fn (array $mission): array => array_column($mission['setup'], 'kind'), $shipped));
         self::assertSame(['exit', 'hire', 'payroll_month'], array_column($shipped[1]['answer'], 'kind'));
         $forced = $shipped[1]['plays'][0]['gestures'][2];
         self::assertSame('payroll_month', $forced['kind']);
@@ -100,11 +104,29 @@ final class DemoPayrollMissionFileTest extends TestCase
         self::assertSame(['1520'], array_map(strval(...), array_keys($lines)));
         self::assertSame([['2311.23', '1.5', null]], array_values(array_map(static fn (PayslipForcing $line): array => [(string) $line->base, (string) $line->employeeRate, $line->employeeAmount], $lines)), 'L’indemnité légale : 1,5 mois de 2 311,23.');
         // Neither statement gives what the student is to find.
-        foreach ([['12 heures', '12 h à', '1 688', '1 221'], ['2,5 mois', '5 661', '919,81', '3 mois', '6 590']] as $i => $answers) {
+        foreach ([['12 heures', '12 h à', '1 688', '1 221'], ['2,5 mois', '5 661', '919,81', '3 mois', '6 590'], ['14/04', 'la veille', '5 jours']] as $i => $answers) {
             foreach ($answers as $answer) {
                 self::assertStringNotContainsString($answer, $shipped[$i]['statement']);
             }
         }
+    }
+
+    /** The deposits on the simulated social portal and the NIR completed (lot 13, step 13.6). */
+    public function testTheDepositsAreRead(): void
+    {
+        $answer = fn (string $gesture): array => $this->read($gesture)->missions[0]['answer'][0];
+        $month = new \DateTimeImmutable('2026-08-01');
+        self::assertEquals(['kind' => 'dsn', 'month' => $month, 'replaces' => false, 'rejected' => false], $answer("dsn: {month: '2026-08'}"));
+        self::assertEquals(['kind' => 'dsn', 'month' => $month, 'replaces' => true, 'rejected' => true], $answer("replace: {dsn: {month: '2026-08', rejected: true}}"));
+        self::assertSame(['kind' => 'nir', 'number' => 'A06', 'nir' => '203026938417300'], $answer("nir: {number: A06, nir: '203026938417300'}"));
+        $event = $answer("event: {nature: sick_leave, number: T07, first_day: '2026-04-07', last_worked_on: '2026-04-07', worked_on_first_day: true, expected_end: '2026-04-24', noticed_on: '2026-04-07'}");
+        self::assertSame('event', $event['kind']);
+        self::assertFalse($event['replaces']);
+        self::assertSame(['T07', ['firstDay' => '2026-04-07', 'lastWorkedOn' => '2026-04-07', 'workedOnFirstDay' => '1', 'expectedEnd' => '2026-04-24', 'noticedOn' => '2026-04-07']], [$event['draft']->employee, $event['draft']->values]);
+        $end = $answer("replace: {event: {nature: contract_end, number: S011, last_worked_on: '2026-09-30', interview_on: '2026-09-01', ended_by: employer}}");
+        self::assertSame('event', $end['kind']);
+        self::assertTrue($end['replaces']);
+        self::assertSame(['lastWorkedOn' => '2026-09-30', 'interviewOn' => '2026-09-01', 'endedBy' => 'employer'], $end['draft']->values);
     }
 
     public function testTheCardsGroupsBecomeItsFields(): void
@@ -137,6 +159,11 @@ final class DemoPayrollMissionFileTest extends TestCase
         yield 'embauche, clé inconnue' => ["hire: {number: S012, contract: {type: permanent}, terms: [{from: '2026-04-15', grade: N1, salary: '1900.00'}]}", 'propose', 'missions[0].answer[0].hire.terms[0].grade'];
         yield 'sortie sans matricule' => ["exit: {reason: resignation, exit_on: '2026-04-30'}", 'propose', 'missions[0].answer[0].exit.number'];
         yield 'sortie, clé inconnue' => ['exit: {number: S010, motive: resignation}', 'propose', 'missions[0].answer[0].exit.motive'];
+        yield 'DSN sans mois' => ['dsn: {}', 'propose', 'missions[0].answer[0].dsn : {month} est attendu'];
+        yield 'signalement mensuel' => ['event: {nature: monthly, number: S010}', 'propose', 'missions[0].answer[0].event : une nature'];
+        yield 'signalement, date d’une autre nature' => ["event: {nature: contract_end, number: S010, return_on: '2026-04-30'}", 'propose', 'missions[0].answer[0].event.return_on'];
+        yield 'remplacement d’une sortie' => ['replace: {exit: {number: S010}}', 'propose', 'missions[0].answer[0].replace : « dsn » ou « event »'];
+        yield 'numéro de sécurité sociale en nombre' => ['nir: {number: S010, nir: 203026938417300}', 'propose', 'missions[0].answer[0].nir : {number, nir}'];
         yield 'conditions sans salaire' => ["terms: {number: S009, from: '2026-09-01', salary: 1868}", 'propose', 'missions[0].answer[0].terms : {number, from, salary}'];
         yield 'maintien proposé sans liste' => ["payroll_month: {month: '2026-10', propose: S009}", 'propose', 'payroll_month.propose : une liste de matricules'];
         yield 'mois illisible' => ['payroll_month: {month: avril}', 'propose', 'missions[0].answer[0].payroll_month.month'];
