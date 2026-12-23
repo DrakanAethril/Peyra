@@ -4,15 +4,11 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Filing;
 
-use App\Enum\Payroll\AgreementClauseType;
-use App\Enum\Payroll\PayrollBase;
+use App\Enum\Payroll\FiledHours;
 use App\Enum\Payroll\PayrollItemKind;
-use App\Enum\Payroll\PayrollRateSource;
 use App\Service\Payroll\Engine\Payslip;
-use App\Service\Payroll\Engine\PayslipPresence;
 use App\Service\Payroll\Payslip\SickLeave;
 use App\Service\Payroll\Payslip\SnapshotReader;
-use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -48,8 +44,8 @@ final readonly class FiledMonthPay
     ) {
     }
 
-    /** @param array<string, PayrollItemSpec> $plan by code */
-    public static function of(\DateTimeImmutable $month, \DateTimeImmutable $hiredOn, \DateTimeImmutable $exitOn, Payslip $payslip, array $plan, ?SickLeave $sickLeave, int $unpaidDays): self
+    /** @param array<string, FiledItem> $items what the rubriques stand on, by « r » and code */
+    public static function of(\DateTimeImmutable $month, \DateTimeImmutable $hiredOn, \DateTimeImmutable $exitOn, Payslip $payslip, array $items, ?SickLeave $sickLeave, int $unpaidDays): self
     {
         $rows = [];
         $hours = ['contract' => BigDecimal::zero(), 'overtime' => BigDecimal::zero(), 'absence' => BigDecimal::zero()];
@@ -58,27 +54,18 @@ final readonly class FiledMonthPay
             if (!\in_array($row->kind, [PayrollItemKind::Gross, PayrollItemKind::NotSubject], true)) {
                 continue;
             }
-            $spec = $plan['r'.$row->code] ?? null;
-            $filed = new FiledRow($row->code, $row->label, $spec?->base, null === $row->base ? null : (string) $row->base, $row->employeeAmount, PayrollItemKind::Gross === $row->kind);
+            $item = $items['r'.$row->code] ?? null;
+            $filed = new FiledRow($row->code, $row->label, $item?->base, null === $row->base ? null : (string) $row->base, $row->employeeAmount, PayrollItemKind::Gross === $row->kind);
             $rows[] = $filed;
             if ($filed->gross && $filed->isRuptureSum()) {
                 $salary = $salary->minus($row->employeeAmount);
             }
-            if (null === $spec || null === $row->base) {
-                continue;
-            }
-            $kind = match (true) {
-                PayslipPresence::isSalary($spec) => 'contract',
-                PayrollBase::EntryExitDays === $spec->base => 'outside',
-                PayslipPresence::isAbsence($spec) => 'absence',
-                self::isOvertime($spec) => 'overtime',
-                default => null,
-            };
-            if ('outside' === $kind) {
+            $kind = null === $row->base ? null : $item?->hours;
+            if (FiledHours::Outside === $kind) {
                 $outside = $outside->plus($row->employeeAmount->abs());
             } elseif (null !== $kind) {
-                $hours[$kind] = $hours[$kind]->plus($row->base->abs());
-                $basic = 'contract' === $kind ? $basic->plus($row->employeeAmount) : $basic;
+                $hours[$kind->value] = $hours[$kind->value]->plus($row->base->abs());
+                $basic = FiledHours::Contract === $kind ? $basic->plus($row->employeeAmount) : $basic;
             }
         }
         $outsideHours = $basic->isPositive() ? $hours['contract']->multipliedBy($outside->cents)->dividedBy($basic->cents, 2, RoundingMode::HalfUp) : BigDecimal::zero();
@@ -136,14 +123,5 @@ final readonly class FiledMonthPay
             $read->string('contractHours'), $read->string('overtimeHours'), $read->string('absenceHours'), $read->string('outsideHours'),
             SickLeave::fromArray($data['sickLeave'] ?? null), $read->int('unpaidDays'), array_map(FiledRow::read(...), $read->maps('rows')),
         );
-    }
-
-    /** Hours paid on top of the contract's: not the premium of a public holiday, whose hours the salary already pays. */
-    private static function isOvertime(PayrollItemSpec $spec): bool
-    {
-        $rate = $spec->employeeRate;
-
-        return PayrollItemKind::Gross === $spec->kind && PayrollBase::EnteredHours === $spec->base && (PayrollRateSource::HourlyRateWithPremium === $rate->getSource()
-            || (PayrollRateSource::Agreement === $rate->getSource() && AgreementClauseType::OvertimeBands->value === $rate->getReferenceKey()));
     }
 }

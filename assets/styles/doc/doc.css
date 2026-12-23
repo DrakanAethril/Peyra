@@ -120,6 +120,17 @@
     vertical-align: bottom;
 }
 
+/* The number of the DSN's rubrique a column is written in, under its heading. */
+.px-doc__table .px-rubric {
+    display: block;
+    font-family: var(--doc-mono);
+    font-size: 5.5pt;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+}
+
 .px-doc__table td {
     height: 6mm;
     padding: 0.8mm 1.5mm;

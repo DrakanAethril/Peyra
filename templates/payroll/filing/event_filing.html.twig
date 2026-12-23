@@ -1,5 +1,5 @@
 {#
- # An event reported on the simulated social portal (lot 13, § 6.3): accepted - its number, its report, « Accusé (PDF) »,
+ # An event reported on the simulated social portal (lot 13, § 6.3): accepted - its number, its report, « Voir le fichier », « Accusé (PDF) »,
  # « Annule et remplace » - or rejected - why, and that it counts for nothing. All of it from the filing itself, as it left
  # that day; `changes`, what moved in the dossier since an end of contract was reported.
  #}
@@ -20,6 +20,7 @@
     ]">
         <twig:block name="actions">
             <twig:Px:Button href="{{ path('app_payroll_declarations_events', {dossier: dossier.id}) }}" variant="quiet" icon="chevron-left">Revenir aux signalements</twig:Px:Button>
+            <twig:Px:Button href="{{ path('app_social_portal_filing_file', {dossier: dossier.id, number: filing.number}) }}" icon="file-text">Voir le fichier</twig:Px:Button>
             {% if filing.accepted %}<twig:Px:Button href="{{ path('app_social_portal_filing_pdf', {dossier: dossier.id, number: filing.number}) }}" icon="printer" target="_blank" data-turbo="false">Accusé (PDF)</twig:Px:Button>{% endif %}
             {% if has_attestation %}<twig:Px:Button href="{{ path('app_social_portal_filing_attestation', {dossier: dossier.id, number: filing.number}) }}" icon="printer" target="_blank" data-turbo="false">Attestation (PDF)</twig:Px:Button>{% endif %}
         </twig:block>

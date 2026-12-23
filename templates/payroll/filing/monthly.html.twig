@@ -1,6 +1,6 @@
 {#
  # The DSN of a month on the simulated social portal (lot 13, § 6.2): what leaves - read on the payslips now -, what the
- # portal would find at G and B, then « Déposer la DSN » or « Annule et remplace » - Ctrl Entrée after the confirmation
+ # portal would find and its technical file at G and B, then « Déposer la DSN » or « Annule et remplace » - Ctrl Entrée after the confirmation
  # bar. A blocking anomaly shown takes the button's place; the server asks again. `latest` names the month's last filing
  # this page read: another made since is shown instead of a second one.
  #}
@@ -22,6 +22,7 @@
     ]">
         <twig:block name="actions">
             <twig:Px:Button href="{{ path('app_payroll_declarations', {dossier: dossier.id, month: period}) }}" variant="quiet" icon="chevron-left">Revenir à la DSN</twig:Px:Button>
+            {% if shows_file %}<twig:Px:Button href="{{ path('app_social_portal_monthly_file', {dossier: dossier.id, month: period}) }}" icon="file-text">Voir le fichier</twig:Px:Button>{% endif %}
         </twig:block>
     </twig:Px:PageHead>
 {% endblock %}

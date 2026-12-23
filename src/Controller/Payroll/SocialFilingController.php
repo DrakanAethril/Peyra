@@ -30,7 +30,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
  * The filings on the simulated social portal (lot 13, §§ 6.2 and 6.3; step 13.1): the DSN of a month - what leaves, then
  * « Déposer la DSN » after the confirmation bar (PAYROLL_ENTER) -, and what became of each filing: its acknowledgement,
  * printed as a PDF, or its rejection, an event's included (step 13.2; its form is SocialEventController's). Read with
- * PAYROLL_READ. SocialFilings writes.
+ * PAYROLL_READ. SocialFilings writes; the technical file is SocialFilingFileController's.
  */
 #[Route('/d/{dossier}/payroll/social-portal', requirements: ['dossier' => '\d+'])]
 final class SocialFilingController extends AbstractController
@@ -65,7 +65,8 @@ final class SocialFilingController extends AbstractController
         } catch (MissingRegulatoryValue $missingValue) {
             $missing = $missingValue->getMessage();
         }
-        $previews = Assistance::at($levels->for($dossier))->previewsSocialAnomalies();
+        $assistance = Assistance::at($levels->for($dossier));
+        $previews = $assistance->previewsSocialAnomalies();
 
         return $this->render('payroll/filing/monthly.html.twig', [
             'dossier' => $dossier,
@@ -75,6 +76,7 @@ final class SocialFilingController extends AbstractController
             'refusal' => $refusal,
             'stopped' => $stopped,
             'previews' => $previews,
+            'shows_file' => $assistance->previewsSocialFile() && null !== $sheet?->content && null === $sheet->impediment(),
             'rejects' => $previews && null !== $sheet && MonthlyFilingControls::rejects($sheet->anomalies),
             'anomalies' => $previews && null !== $sheet ? $corrections->of($dossier, $day, $sheet->anomalies) : [],
         ], new Response(status: $status));
