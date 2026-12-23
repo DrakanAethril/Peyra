@@ -18,7 +18,7 @@ Voici une mission à créer vous-même sur **Vasseur, à-nouveaux 2026**, daté 
 - **Modules ouverts** : **Comptabilité**.
 - **Niveau d’assistance** : **Avertissements**, comportement **Proposer**.
 
-Dans le **Requêteur SQL**, l’étudiant lit le **Schéma des données** (treize tables : **compte**, **journal**, **tiers**, **ecriture**, **ligne_ecriture**, **facture**, **reglement**, **salarie**, **bulletin**…), écrit sa requête, l’exécute (Ctrl Entrée), puis l’enregistre (F10) en choisissant la tâche dans **Joindre à la mission**. Le requêteur est en **Lecture seule**, **Exporter en CSV** sort le résultat et **Télécharger la base** donne la base entière pour la travailler hors de Peyra.
+Dans le **Requêteur SQL**, l’étudiant lit le **Schéma des données** (treize tables : **compte**, **journal**, **tiers**, **ecriture**, **ligne_ecriture**, **facture**, **reglement**, **salarie**, **bulletin**…), écrit sa requête, l’exécute (Ctrl Entrée), puis l’enregistre (F10) en choisissant la tâche dans **Joindre à la mission**. Le requêteur est en **Lecture seule**, **Exporter en CSV** sort le résultat et **Télécharger la base** donne la base entière pour la travailler hors de Peyra. Une requête qui ne finit pas est arrêtée au bout de dix secondes : l’écran dit pourquoi et le texte de l’étudiant reste dans l’éditeur.
 
 ![Le requêteur SQL sur la base du dossier](p7-requeteur.png)
 
