@@ -13,7 +13,7 @@
 #   - payroll_month: {month: '2026-06', elements: {S003: {rate: {'1010': '3'}, quantity: {'3000': '16'}}, S004: {removed: ['2010']}}, post: true}
 #     the month of pay open, each payslip's « Éléments du mois » card as typed by registration number (`quantity`,
 #     `amount`, `rate` by rubrique; `paid_leave` and `compensatory_leave` {hours, days_taken, days_acquired,
-#     reference_gross}; `severance` {reference_salary, agreed, previous_year_gross}; `unpaid_days`; `sick_leave` {from,
+#     reference_gross}; `severance` {reference_salary, conventional_reference, agreed, previous_year_gross}; `unpaid_days`; `sick_leave` {from,
 #     to}; `removed`), every payslip calculated and validated at the mission's level, the month closed, its entry passed
 #     to the brouillard unless `post: false` (« Laisser saisir » asks for `post: false`).
 #

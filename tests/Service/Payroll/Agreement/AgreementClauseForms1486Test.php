@@ -62,7 +62,7 @@ final class AgreementClauseForms1486Test extends TestCase
         self::assertSame(400, $terms->notice()?->fromCoefficient['etam']['coefficient'] ?? null);
         $dismissal = $terms->dismissalIndemnity();
         self::assertSame([], $dismissal?->bands);
-        self::assertSame([false, true], [$dismissal->byCategory['etam']->byTotalSeniority, $dismissal->byCategory['executives']->byTotalSeniority]);
+        self::assertSame([true, true], [$dismissal->byCategory['etam']->byTotalSeniority, $dismissal->byCategory['executives']->byTotalSeniority]);
         self::assertSame(['conventional_dismissal', false], [$terms->retirementIndemnity()?->mandatoryForm, $terms->retirementIndemnity()?->isOnLastSalary()]);
         self::assertSame('0.5', (string) $terms->health()?->employerMinimum->strippedOfTrailingZeros());
     }

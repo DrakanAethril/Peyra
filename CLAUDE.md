@@ -2149,8 +2149,13 @@ Reach for these rather than re-implement them; each has its test.
   (115, 120, 122 %: `AgreementMinimum`, whose `$fullTime` stays the grid's for an apprentice) and `AgreementModalityCheck`
   (pure) writes who may have it. A modality **counted in days** keeps the establishment's monthly hours, and
   `PayslipCalculator` refuses overtime entered or forced under it. The holiday bonus paid `all_leave_pay` also counts 1320 and
-  is made again after it. The clauses of the end of the contract are read and shown, **not applied yet** (9C.2): ranges and
-  `$byCategory` leave `AgreementTrialPeriod`, `AgreementNotice` and `AgreementSeverance` silent, and the legal amount is paid.
+  is made again after it. **The end of its contracts** (step 9C.2) is read at the employee's category and coefficient: the
+  trial by range (`$rangesByCategory`), the notice from a coefficient on (`$fromCoefficient`, never a voluntary retirement's),
+  the dismissal by category (`DismissalIndemnityClause::of()`; no level, the law's alone and the line says so) at **one rate
+  for every year given by the whole seniority** (`$byTotalSeniority`: IC from two years, ETAM from ten - a reading, see
+  `A-VERIFIER.md`), a mise à la retraite `conventional_dismissal`. Its indemnities multiply **their own reference salary**
+  (`Severance::$conventionalReference`, asked on the last payslip only when `PayslipBook::hasConventionalReference()`; left
+  empty, the law's); the law's indemnity on the law's reference stays the floor in euros.
   `provident` (branch rates) and `health` are information until 9C.3. A level's code may hold a dot (« IC2.3 »).
   **Settings and correction** (step 9A.12): a trial beyond the agreement is refused at G and B, saved with a warning on the
   fiche at A (`Assistance::refusesAgreementFaults()` / `signalsAgreementFaults()`), silent at 0. The answer key records, as

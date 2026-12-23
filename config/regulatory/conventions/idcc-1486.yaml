@@ -275,7 +275,7 @@ entries:
     value:
       etam:
         seniority_months: 8
-        bands: [{from_years: 0, to_years: 10, months_per_year: 0.25}, {from_years: 10, to_years: null, months_per_year: 0.333333}]
+        bands_by_total_seniority: [{from_years: 0, to_years: 10, months_per_year: 0.25}, {from_years: 10, to_years: null, months_per_year: 0.333333}]
         cap_months: null
         reference: average_12_months_with_contract_bonuses
       executives:
@@ -290,9 +290,10 @@ entries:
     consulted_on: 2026-12-23
     verified: true
     note: >-
-      Art. 4.5. ETAM : 1/4 de mois par année jusqu'à dix ans, 1/3 « après 10 ans d'ancienneté » (lu ici comme la loi : pour les
-      seules années au-delà de dix). IC : 1/4 de mois par année sous deux ans d'ancienneté, 1/3 par année de présence, toutes
-      comptées, à partir de deux ans. Salaire de référence : douzième des douze derniers mois, primes du contrat
+      Art. 4.5. ETAM : 1/4 de mois « pour chaque année de présence » jusqu'à dix ans d'ancienneté, 1/3 « pour chaque année de
+      présence » après dix ans. IC : mêmes mots, 1/4 sous deux ans d'ancienneté, 1/3 à partir de deux ans. Lu de la même façon
+      pour les deux : l'ancienneté totale donne le taux de toutes les années. Pour les ETAM, plusieurs guides ne donnent le
+      tiers qu'aux années au-delà de dix, comme la loi ; la lecture la plus favorable au salarié est retenue, à confirmer. Salaire de référence : douzième des douze derniers mois, primes du contrat
       comprises, sans les majorations d'heures supplémentaires ni les frais de déplacement. Aucun plafond.
   - key: agreement.idcc_1486.retirement_indemnity
     clause: retirement_indemnity

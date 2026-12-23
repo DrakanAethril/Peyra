@@ -149,12 +149,15 @@ final class EmployeeExitController extends AbstractController
         $snapshot = $regulatory->at($dossier->getDossierDate());
         $clause = null;
         $category = null;
+        $coefficient = null;
         if (null !== $agreement && null !== $notifiedOn) {
-            $category = AgreementLevelChoices::categoryOf($agreement, $employee->termsAt($notifiedOn)->getAgreementLevel())?->code;
+            $level = $employee->termsAt($notifiedOn)->getAgreementLevel();
+            $category = AgreementLevelChoices::categoryOf($agreement, $level)?->code;
+            $coefficient = null === $level ? null : $agreement->getLevel($level)?->coefficient;
             $clause = null === $category ? null : AgreementTerms::at($agreement, $regulatory->at($notifiedOn))->notice();
         }
 
-        return AgreementNotice::sentence($clause, $category, $agreement?->getIdcc() ?? '', $reason, $employee->getExitGround(), $employee->getHiredOn(), $notifiedOn, $snapshot);
+        return AgreementNotice::sentence($clause, $category, $agreement?->getIdcc() ?? '', $reason, $employee->getExitGround(), $employee->getHiredOn(), $notifiedOn, $snapshot, $coefficient);
     }
 
     private function mayChange(Dossier $dossier, Request $request, string $tokenId): void

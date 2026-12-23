@@ -529,6 +529,7 @@ final class DossierFormatCatalog
         - `carte.compensatory_leave.reference_gross` (montant) : le brut de référence.
         - `carte.severance` (objet, facultatif) : l’indemnité de rupture.
         - `carte.severance.reference_salary` (montant) : le salaire de référence.
+        - `carte.severance.conventional_reference` (montant, facultatif) : le salaire de référence de la convention, quand elle a le sien (IDCC 1486).
         - `carte.severance.agreed` (montant, facultatif) : le montant convenu.
         - `carte.severance.previous_year_gross` (montant, facultatif) : le brut des douze derniers mois.
         - `carte.unpaid_days` (quantité, facultatif) : les jours d’absence non payés.

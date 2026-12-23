@@ -21,13 +21,13 @@ use Brick\Math\BigDecimal;
  * are whole days of the month. On the last payslip of a contract (step 4.4c, LastPayslipEntries) the
  * leave acquired and not taken is read like the leave taken, and a dismissal's or a conventional
  * termination's indemnity needs its reference salary; the amount agreed and the previous year's gross
- * pay are optional. A sick leave (step 9A.9a) is its first and its last day, both or none. The method of the
+ * pay are optional, and the agreement's own reference salary (1486, step 9C.2). A sick leave (step 9A.9a) is its first and its last day, both or none. The method of the
  * absences (2026-12-08) is one of the list's, the default one when nothing is posted.
  */
 final class PayslipElementsRules
 {
     public const array PAID_LEAVE = ['hours', 'daysTaken', 'daysAcquired', 'referenceGross'];
-    public const array SEVERANCE = ['referenceSalary', 'agreed', 'previousYearGross'];
+    public const array SEVERANCE = ['referenceSalary', 'conventionalReference', 'agreed', 'previousYearGross'];
 
     /**
      * @param list<PayslipElementField> $fields
@@ -68,9 +68,11 @@ final class PayslipElementsRules
                 $errors['severance.referenceSalary'] = 'Le salaire de référence de l’indemnité est à saisir : le plus favorable des moyennes des douze et des trois derniers mois.';
             } elseif (null !== $parts['referenceSalary'] && !$parts['referenceSalary']->isPositive()) {
                 $errors['severance.referenceSalary'] = 'Le salaire de référence est supérieur à zéro.';
+            } elseif (null !== $parts['conventionalReference'] && !$parts['conventionalReference']->isPositive()) {
+                $errors['severance.conventionalReference'] = 'Le salaire de référence de la convention est supérieur à zéro.';
             } elseif (null !== $parts['referenceSalary']) {
                 $optional = static fn (?BigDecimal $value): ?Money => null === $value ? null : Money::euros($value);
-                $severance = new Severance(Money::euros($parts['referenceSalary']), $last->agreed ? $optional($parts['agreed']) : null, $optional($parts['previousYearGross']));
+                $severance = new Severance(Money::euros($parts['referenceSalary']), $last->agreed ? $optional($parts['agreed']) : null, $optional($parts['previousYearGross']), $optional($parts['conventionalReference']));
             }
         }
 
