@@ -76,6 +76,9 @@ final class MissionPreparationTest extends WebTestCase
         self::assertStringContainsString('2 en préparation', $this->client->followRedirect()->filter('main')->text());
         $follow = '/teacher/missions/'.$this->assignment($mission)->getId().'/follow';
         self::assertStringContainsString('2 dossiers restent à préparer', $this->client->request('GET', $follow)->filter('main')->text());
+        // A dossier nobody can open yet is not one its student has not begun.
+        self::assertSelectorExists('a[href$="?state=preparing"]');
+        self::assertStringContainsString('plus 2 en préparation', $this->client->getCrawler()->filter('main')->text());
         self::assertSame(['2026-03-15', 1], $this->stateOf('lucas.bernard'));
 
         // Meanwhile nobody opens the dossier, nothing is written in it, its date and its restore points hold.
@@ -165,6 +168,25 @@ final class MissionPreparationTest extends WebTestCase
         self::assertResponseRedirects('/d/'.$this->dossiers['lucas.bernard'].'/preparing');
         $this->prepare();
         self::assertSame([self::DATE, 0], $this->stateOf('lucas.bernard'));
+    }
+
+    /** Review 12.R: the class's dossiers are copied by another process while the teacher gives the mission. */
+    public function testADossierMadeByAnotherProcessDuringTheGiftIsPreparedToo(): void
+    {
+        $mission = $this->mission(['validate']);
+        $distribution = $this->distributed();
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $connection = $entityManager->getConnection();
+        $entityManager->clear();
+        // What the teacher's request read before the other process ended: Manon's dossier still being copied.
+        $manon = $connection->fetchAssociative('SELECT id, dossier_id FROM distribution_copy WHERE distribution_id = ? ORDER BY id DESC LIMIT 1', [$distribution]);
+        \assert(\is_array($manon));
+        $connection->update('distribution_copy', ['state' => 'copying', 'dossier_id' => null], ['id' => $manon['id']]);
+        self::assertCount(2, self::getContainer()->get(DistributionCopyRepository::class)->findByDistribution($this->distribution($distribution)));
+        $connection->update('distribution_copy', ['state' => 'ready', 'dossier_id' => $manon['dossier_id']], ['id' => $manon['id']]);
+
+        $this->give($mission, $distribution);
+        self::assertCount(2, $this->preparations($mission));
     }
 
     /**

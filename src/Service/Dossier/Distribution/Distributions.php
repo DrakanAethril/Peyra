@@ -191,9 +191,9 @@ final readonly class Distributions
                 $this->entityManager->flush();
                 $written[] = $point->getSnapshot()->getId() ?? 0;
                 $this->points->prepare($point, $now);
-                $copy->markReady($dossier, $now);
                 // A mission given meanwhile may begin months later (step 12.4): the dossier waits for it, closed.
                 $this->preparations->atTheCopy($copy, $dossier, $now);
+                $copy->markReady($dossier, $now);
                 $this->entityManager->flush();
             });
         } catch (\Throwable $exception) {

@@ -23,6 +23,7 @@ use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Engine\PayslipNetGuarantee;
 use App\Service\Payroll\Engine\PayslipRow;
 use App\Service\Payroll\Payslip\PayslipBook;
+use App\Service\Payroll\Payslip\PayslipContractFigures;
 use App\Service\Payroll\Payslip\PayslipElementField;
 use App\Service\Payroll\Payslip\PayslipElementFields;
 use App\Service\Payroll\Payslip\PayslipElements;
@@ -209,7 +210,7 @@ final class PayslipsController extends AbstractController
             'month' => $month,
             'pay_day' => PayslipBook::payDay($month),
             'employee' => $employee,
-            'terms' => $employee->termsAt(PayslipBook::payDay($month)),
+            'contract' => PayslipContractFigures::of($employee, PayslipBook::payDay($month), true === $payslip?->isValidated() ? $current['payslip'] : null, $plan),
             'status' => $status,
             'payslip' => $payslip,
             'employee_rows' => $employees,

@@ -99,7 +99,7 @@
         {% if last_entries.any %}
             <twig:Px:Alert tone="info">Dernier bulletin du contrat : {{ employee.exitReason.label|lower }}, dernier jour le {{ employee.exitOn|date_fr }}. Les éléments de la fin de contrat se saisissent dans la carte.</twig:Px:Alert>
         {% endif %}
-        {% if employee.withholdingRate is null %}
+        {% if contract.withholdingRate is null %}
             <twig:Px:Alert tone="info">Le taux de prélèvement à la source de {{ employee.fullName }} n’est pas renseigné. Le taux neutre s’applique.</twig:Px:Alert>
         {% endif %}
         <div class="px-split px-split--payslip">
@@ -123,9 +123,9 @@
                         <input type="hidden" name="_token" value="{{ csrf_token('payslip-' ~ employee.id) }}">
                         <twig:Px:Table caption="Éléments du mois de {{ employee.fullName }}" density="compact" class="px-payslip__elements">
                             <tbody>
-                                <tr><th scope="row">Horaire mensuel</th><td class="px-u-num">{{ terms.monthlyHours|hours }}</td></tr>
-                                <tr><th scope="row">Salaire de base</th><td class="px-u-num">{{ terms.baseSalary|amount }}</td></tr>
-                                <tr><th scope="row">Taux du prélèvement à la source</th><td class="px-u-num">{{ employee.withholdingRate is null ? 'taux neutre' : employee.withholdingRate|percent }}</td></tr>
+                                <tr><th scope="row">Horaire mensuel</th><td class="px-u-num">{{ contract.monthlyHours|hours }}</td></tr>
+                                <tr><th scope="row">Salaire de base</th><td class="px-u-num">{{ contract.baseSalary|amount }}</td></tr>
+                                <tr><th scope="row">Taux du prélèvement à la source</th><td class="px-u-num">{{ contract.withholdingRate is null ? 'taux neutre' : contract.withholdingRate|percent }}</td></tr>
                                 {% if overtime and can_edit %}
                                     {% set field_error = errors['overtimeWeeks'] ?? null %}
                                     {# Not kept: calculating shares these hours among the overtime rubriques below. #}

@@ -25,12 +25,14 @@ use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipEmployment;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
 use App\Service\Regulatory\RegulatorySync;
+use App\Service\Shared\Money;
 use App\Tests\Support\BuildsSchool;
 use App\Tests\Support\SavesDossiers;
 use App\Tests\Support\SignsIn;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Paie et social › Bulletins through HTTP (step 4.4a): ines.morel's dossier on 15/03/2026, the standard
@@ -227,6 +229,34 @@ final class PayslipScreensTest extends WebTestCase
         });
         $client->request('GET', $payslip.'/payslip.pdf');
         self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+    }
+
+    /**
+     * Review 12.R: what the screen says of the contract beside a validated payslip - monthly hours, base salary, withholding
+     * rate - is what the payslip was calculated on, not the fiche corrected since; a payslip to calculate reads the fiche.
+     */
+    public function testTheContractBesideAValidatedPayslipIsTheOneItWasCalculatedOn(): void
+    {
+        [$client, $dossier] = $this->school();
+        $payslip = $this->url($dossier, '/payroll/payslips/S010');
+        $client->submit($client->request('GET', $payslip)->filter('#payslip-elements')->form());
+        $crawler = $client->followRedirect();
+        $client->request('POST', $payslip.'/validate', ['_token' => $crawler->filter('form[action$="/validate"] input[name="_token"]')->attr('value')]);
+        $rows = static fn (): array => \array_slice($client->request('GET', $payslip)->filter('.px-payslip__elements tr')->each(static fn (Crawler $row): string => preg_replace('/\s+/u', ' ', $row->text()) ?? ''), 0, 3);
+        $before = $rows();
+        self::assertStringContainsString('151,67', $before[0]);
+        self::assertStringContainsString('2 730,00', $before[1]);
+
+        $container = $client->getContainer();
+        $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier): void {
+            $lucie = $container->get(EmployeeRepository::class)->findOneBy(['dossier' => $dossier, 'registrationNumber' => 'S010']);
+            \assert($lucie instanceof Employee);
+            $terms = $lucie->termsAt(PayslipBook::payDay(new \DateTimeImmutable('2026-03-01')));
+            $terms->describe($terms->getJobTitle(), $terms->getClassification(), $terms->isExecutive(), $terms->getWorkingTime(), '160.33', Money::euros('3100.00'));
+            new \ReflectionProperty(Employee::class, 'withholdingRate')->setValue($lucie, '9.9');
+            $container->get(EntityManagerInterface::class)->flush();
+        });
+        self::assertSame($before, $rows());
     }
 
     /**
