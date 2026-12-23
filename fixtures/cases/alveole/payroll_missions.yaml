@@ -163,7 +163,7 @@ missions:
     tasks:
       - { key: depart, title: "Enregistrer la démission", instruction: "Préavis contrôlé, fin de contrat enregistrée (date de la lettre, dernier jour), documents de fin de contrat et solde de tout compte préparés.", check: declared }
       - { key: bulletin, title: "Établir le dernier bulletin", instruction: "Salaire du jour, indemnité compensatrice de congés payés au plus favorable, prime de vacances.", check: declared }
-      - { key: paie, title: "Établir la paie de juin", instruction: "Onze autres bulletins, mois clos, écriture de paie passée.", check: declared }
+      - { key: paie, title: "Établir la paie de juin", instruction: "Douze autres bulletins, mois clos, écriture de paie passée.", check: declared }
     setup:
       - payroll_month:
             month: '2026-04'

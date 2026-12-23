@@ -11,6 +11,7 @@ use App\Entity\EInvoicing\EReportingFiling;
 use App\Entity\Identity\User;
 use App\Entity\Sales\SalesDocument;
 use App\Entity\Sales\SalesSequence;
+use App\Entity\Tax\VatFiling;
 use App\Enum\Dossier\TemplateLevel;
 use App\Enum\EInvoicing\EReportingKind;
 use App\Enum\Identity\AccountKind;
@@ -26,6 +27,8 @@ use App\Repository\Finance\FinancialAnalysisRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\Payroll\MonthlyPayslipRepository;
 use App\Repository\Payroll\PayrollMonthClosureRepository;
+use App\Repository\Tax\VatFilingRepository;
+use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\LedgerReader;
 use App\Service\Closing\Statements\FinancialStatementsReader;
@@ -85,6 +88,7 @@ final class AlveoleYearTest extends KernelTestCase
             $this->checkTheVatReturns();
             $this->checkThePayroll();
             $this->checkTheRecalculatedPayslips();
+            $this->checkTheIndependentPayslips();
             $this->checkTheInvoiceOfMarch();
 
             // The case targets 216 348,76 and 19 827,56 for the banks, 70 564,56 for the suppliers.
@@ -270,6 +274,12 @@ final class AlveoleYearTest extends KernelTestCase
         self::assertSame([...array_fill(0, 11, VatReturnState::Filed), VatReturnState::ToPrepare], $states);
         self::assertSame([9_270, 9_998, 8_953, 2_657, 15_235, 15_255, 16_349, 15_219, 15_209, 11_208, 10_872], $due);
         self::assertSame([15_000, 0, 0, 8_500, 6_500, 0, 8_500, 0, 6_500, 8_500, 0], $abroad);
+        // Each return filed and paid by the portal's deadline, the 19th or the first working day after it.
+        $late = array_filter(self::getContainer()->get(VatFilingRepository::class)->findBy(['dossier' => $this->dossier]), static fn (VatFiling $filing): bool => $filing->isLate() || $filing->getPaidOn() > $filing->getDueOn());
+        self::assertSame([], array_map(static fn (VatFiling $filing): string => $filing->getNumber(), $late));
+        // VAT is deducted on the invoice's date: the supplier's card says why.
+        $supplier = self::getContainer()->get(ThirdPartyRepository::class)->findOneBy(['dossier' => $this->dossier, 'code' => 'F0003']) ?? throw new \LogicException('F0003');
+        self::assertStringContainsString('TVA acquittée d\'après les débits', (string) $supplier->getNote());
         $declared = [];
         foreach ($returns->servicesDeclaration($this->dossier) as $month) {
             $declared[$month->month->format('Y-m')] = $month->total;
@@ -353,6 +363,45 @@ final class AlveoleYearTest extends KernelTestCase
         }
         // The branch's rates before and after 01/07 (amendment n° 8).
         self::assertSame(['0.296', '0.34'], array_map(fn (string $month): string => (string) $this->frozen('A03', $month)->row('2052')?->employeeRate, ['2026-06-01', '2026-07-01']));
+    }
+
+    /**
+     * Twenty payslips of the check of step 9C.10, which recalculated the 167 of the template from the texts:
+     * `tests/Service/Payroll/Engine/reference/bulletins_1486.py` reads neither the engine nor the prepared data. Gross, employee and
+     * employer contributions, net social, net taxable, tax, net paid, employer's cost: to the cent.
+     */
+    private function checkTheIndependentPayslips(): void
+    {
+        $expected = [
+            ['A01', '2025-12-01', ['6013.02', '1306.88', '2776.03', '4706.14', '4917.66', '614.71', '4091.43', '8789.05']],
+            ['A01', '2026-08-01', ['6214.29', '1350.15', '2872.28', '4864.14', '5081.44', '635.18', '4228.96', '9086.57']],
+            ['A02', '2026-03-01', ['4600.00', '1020.46', '2026.96', '3579.54', '3750.53', '367.55', '3211.99', '6626.96']],
+            ['A02', '2026-12-01', ['4770.24', '1056.73', '2107.83', '3713.51', '3889.38', '381.16', '3332.35', '6878.07']],
+            ['A03', '2026-07-01', ['4199.88', '940.85', '1825.05', '3259.03', '3418.54', '252.97', '3006.06', '6024.93']],
+            ['A04', '2026-08-01', ['4392.86', '980.06', '1926.05', '3412.80', '3577.85', '246.87', '3165.93', '6318.91']],
+            ['A05', '2026-04-01', ['3186.81', '687.12', '1144.64', '2499.69', '2363.22', '101.62', '2398.07', '4331.45']],
+            ['A05', '2026-08-01', ['3250.54', '718.35', '1235.34', '2532.19', '2531.00', '108.83', '2423.36', '4485.88']],
+            ['A06', '2026-09-01', ['1920.00', '450.50', '547.45', '1469.50', '1563.11', '0.00', '1469.50', '2467.45']],
+            ['A06', '2026-12-01', ['2454.55', '564.64', '718.09', '1889.91', '1998.99', '61.97', '1827.94', '3172.64']],
+            ['A07', '2026-07-01', ['2851.77', '646.02', '979.73', '2205.75', '2325.50', '130.23', '2075.52', '3831.50']],
+            ['A08', '2026-05-01', ['2413.73', '538.94', '596.44', '1874.79', '1876.16', '71.29', '1803.50', '3010.17']],
+            ['A09', '2026-10-01', ['1108.99', '276.02', '244.84', '832.97', '902.80', '26.18', '806.79', '1353.83']],
+            ['A09', '2026-11-01', ['1577.19', '375.41', '334.10', '1201.78', '1285.02', '37.27', '1164.51', '1911.29']],
+            ['A10', '2026-08-01', ['2785.72', '631.99', '935.47', '2153.73', '2271.59', '106.76', '2046.97', '3721.19']],
+            ['A11', '2026-08-01', ['1885.71', '440.91', '501.93', '1444.80', '1536.88', '13.83', '1430.97', '2387.64']],
+            ['A12', '2026-06-01', ['1867.02', '436.02', '172.40', '1431.00', '1522.51', '0.00', '1431.00', '2039.42']],
+            ['A13', '2026-06-01', ['1601.25', '19.03', '75.84', '1582.22', '0.00', '0.00', '1582.22', '1677.09']],
+            ['A13', '2026-12-01', ['1746.82', '36.69', '83.97', '1710.13', '0.00', '0.00', '1710.13', '1830.79']],
+            ['A14', '2026-04-01', ['4100.00', '918.81', '1772.60', '3181.19', '3337.84', '270.37', '2910.82', '5872.60']],
+        ];
+        foreach ($expected as [$number, $month, $figures]) {
+            $payslip = $this->frozen($number, $month);
+            $totals = $payslip->totals;
+            self::assertSame($figures, array_map(
+                static fn (Money $amount): string => (string) $amount->toDecimal(),
+                [$payslip->gross, $totals->employeeContributions, $totals->employerContributions, $totals->netSocial, $totals->netTaxable, $totals->withholdingTax, $totals->netPay, $totals->employerCost],
+            ), $number.' '.$month);
+        }
     }
 
     /** The situation sales.yaml prepares: the entry year_2026.yaml writes under its number is its own, the numbering goes on. */

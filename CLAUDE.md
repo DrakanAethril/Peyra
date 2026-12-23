@@ -1577,6 +1577,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   that never reads the repository - extend it, never copy an expected amount from the engine. Under an agreement:
   `reference/revue_conventions.py` (section 3222, step 9A.16, its own values with their address), checked by
   `IndependentAgreementRecalculationTest`.
+  The Alvéole case (1486) has its own, `reference/bulletins_1486.py` (step 9C.10): its 167 payslips of 2026, twenty of them
+  checked by `AlveoleYearTest`.
 - **An incomplete month** (step 4.3d, `PayslipMonth`, `PayslipPresence`): the month is the payslip's
   day's; `PayslipEmployee` carries the hiring and last days, `PayslipVariables::$unpaidDays` the whole
   days paid nothing. The ceiling is prorated on calendar days, the SMIC of reference corrected by salary

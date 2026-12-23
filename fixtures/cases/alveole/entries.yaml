@@ -1226,6 +1226,15 @@ entries:
       - { account: '512100', credit: '294.00' }
 
   - journal: BQ1
+    date: '2026-02-19'
+    document: TVA-2026-01
+    label: "TVA de janvier, télérèglement"
+    validated: true
+    lines:
+      - { account: '445510', label: "TVA à décaisser", debit: '9270.29' }
+      - { account: '512100', credit: '9270.29' }
+
+  - journal: BQ1
     date: '2026-02-20'
     document: CB-CARB-0220
     label: "Carburant des véhicules utilitaires"
@@ -1243,15 +1252,6 @@ entries:
     lines:
       - { account: '401000', third_party: F0011, label: "Énergies Lyonnaises", debit: '768.00' }
       - { account: '512100', credit: '768.00' }
-
-  - journal: BQ1
-    date: '2026-02-20'
-    document: TVA-2026-01
-    label: "TVA de janvier, télérèglement"
-    validated: true
-    lines:
-      - { account: '445510', label: "TVA à décaisser", debit: '9270.29' }
-      - { account: '512100', credit: '9270.29' }
 
   - journal: BQ1
     date: '2026-02-24'
@@ -1956,6 +1956,15 @@ entries:
       - { account: '401000', third_party: F0013, label: "Bureau Lyonnais", credit: '264.00', due: '2026-04-18' }
 
   - journal: BQ1
+    date: '2026-03-19'
+    document: TVA-2026-02
+    label: "TVA de février, télérèglement"
+    validated: true
+    lines:
+      - { account: '445510', label: "TVA à décaisser", debit: '9997.74' }
+      - { account: '512100', credit: '9997.74' }
+
+  - journal: BQ1
     date: '2026-03-20'
     document: VIR-VALS-0004
     label: "Règlement de Studio Tecnico Valsusa Srl"
@@ -1991,15 +2000,6 @@ entries:
     lines:
       - { account: '401000', third_party: F0011, label: "Énergies Lyonnaises", debit: '708.00' }
       - { account: '512100', credit: '708.00' }
-
-  - journal: BQ1
-    date: '2026-03-20'
-    document: TVA-2026-02
-    label: "TVA de février, télérèglement"
-    validated: true
-    lines:
-      - { account: '445510', label: "TVA à décaisser", debit: '9997.74' }
-      - { account: '512100', credit: '9997.74' }
 
   - journal: BQ1
     date: '2026-03-24'
