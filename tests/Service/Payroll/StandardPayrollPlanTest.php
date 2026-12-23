@@ -34,12 +34,12 @@ final class StandardPayrollPlanTest extends TestCase
     {
         $specs = $this->specs();
 
-        self::assertCount(71, $specs);
+        self::assertCount(74, $specs);
         $codes = array_map(static fn (PayrollItemSpec $spec): string => $spec->code, $specs);
         self::assertSame($codes, array_values(array_unique($codes)), 'Each code once.');
         $families = array_count_values(array_map(static fn (PayrollItemSpec $spec): string => $spec->kind->value, $specs));
-        self::assertSame(['gross' => 29, 'contribution' => 34, 'not_subject' => 5, 'deduction' => 3], $families);
-        // The conventional rubriques (steps 9A.6, 9A.7, 9A.9a, 9B.5b): a rate read in a clause of the collective agreement, its type as the key.
+        self::assertSame(['gross' => 29, 'contribution' => 37, 'not_subject' => 5, 'deduction' => 3], $families);
+        // The conventional rubriques (steps 9A.6, 9A.7, 9A.9a, 9B.5b, 9C.3): a rate read in a clause of the collective agreement, its type as the key.
         $conventional = array_filter($specs, static fn (PayrollItemSpec $spec): bool => PayrollRateSource::Agreement === $spec->employeeRate->getSource());
         self::assertSame([
             ['1015', 'seniority_bonus', PayrollBase::AgreementSeniority],
@@ -48,6 +48,8 @@ final class StandardPayrollPlanTest extends TestCase
             ['1221', 'sick_pay', PayrollBase::SickPay],
             ['1226', 'sick_pay', PayrollBase::SickPay],
             ['1350', 'holiday_bonus', PayrollBase::HolidayBonus],
+            ['2052', 'provident', PayrollBase::Gross],
+            ['2054', 'provident', PayrollBase::Gross],
         ], array_values(array_map(static fn (PayrollItemSpec $spec): array => [$spec->code, $spec->employeeRate->getReferenceKey(), $spec->base], $conventional)));
         // The benefits in kind the deduction 4000 takes back off the net.
         self::assertSame(['1400', '1410'], array_values(array_map(static fn (PayrollItemSpec $spec): string => $spec->code, array_filter($specs, static fn (PayrollItemSpec $spec): bool => $spec->benefitInKind))));
@@ -93,6 +95,8 @@ final class StandardPayrollPlanTest extends TestCase
         self::assertSame(['3.15', '4.72', '0.86', '1.29'], [$read('2026-01-15', '2300', 'employee'), $read('2026-01-15', '2300', 'employer'), $read('2026-01-15', '2310', 'employee'), $read('2026-01-15', '2310', 'employer')]);
         // FNAL below 50 0,10 %; vocational training below 11 0,55 %; apprenticeship tax 0,68 %.
         self::assertSame(['0.1', '0.55', '0.68'], [$read('2026-01-15', '2610', 'employer'), $read('2026-01-15', '2640', 'employer'), $read('2026-01-15', '2660', 'employer')]);
+        // The training account of the holders of fixed-term contracts 1 % (article L6331-6 of the code du travail), both years.
+        self::assertSame(['1', '1'], [$read('2025-06-15', '2655', 'employer'), $read('2026-01-15', '2655', 'employer')]);
         // CSG 6,80 + 2,40 and CRDS 0,50; overtime 25 % and 50 %, complementary hours 10 % and 25 %.
         self::assertSame(['6.8', '2.4', '0.5'], [$read('2026-01-15', '2800', 'employee'), $read('2026-01-15', '2810', 'employee'), $read('2026-01-15', '2820', 'employee')]);
         self::assertSame(['25', '50', '10', '25'], [$read('2026-01-15', '1100', 'employee'), $read('2026-01-15', '1110', 'employee'), $read('2026-01-15', '1120', 'employee'), $read('2025-06-15', '1130', 'employee')]);

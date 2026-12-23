@@ -31,6 +31,8 @@ final readonly class PayslipInput
         public ?string $agreementLevel = null,
         /** The category of that level (step 9A.9a: the conventional sick pay is by category). */
         public ?string $agreementCategory = null,
+        /** The code of the terms' modality of the working time (step 9C.1), one of the clause `working_time_forfaits`. */
+        public ?string $workingTimeModality = null,
     ) {
     }
 }

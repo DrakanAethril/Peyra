@@ -1,0 +1,27 @@
+# Alvéole Ingénierie SAS - the accounts its plan adds to the reference chart (PCG 2026, copied at six digits by
+# app:demo:install), and the reference accounts it names in its own words. Everything else is the reference chart's.
+# `lettrable` and `collective` default to the number's: 411700, like 411000, names its third party on each line.
+
+accounts:
+  - { number: '164100', label: "Emprunt Banque Rhodanienne 2019 (agencement et mobilier)" }
+  - { number: '164200', label: "Emprunt Crédit des Canuts 2026 (logiciel et postes de calcul)" }
+  - { number: '215400', label: "Appareils de mesure" }
+  - { number: '280500', label: "Amortissements des logiciels" }
+  - { number: '281540', label: "Amortissements des appareils de mesure" }
+  - { number: '281810', label: "Amortissements des agencements" }
+  - { number: '281830', label: "Amortissements du matériel informatique" }
+  - { number: '281840', label: "Amortissements du mobilier" }
+  - { number: '411700', label: "Clients - retenues de garantie" }
+  - { number: '437100', label: "Retraite complémentaire" }
+  - { number: '437200', label: "Complémentaire santé" }
+  - { number: '437300', label: "Prévoyance" }
+  - { number: '445800', label: "TVA collectée en attente d'encaissement" }
+  - { number: '512100', label: "Banque Rhodanienne" }
+  - { number: '512200', label: "Crédit des Canuts" }
+  - { number: '604000', label: "Études et prestations sous-traitées" }
+  - { number: '606110', label: "Carburants" }
+  - { number: '626100', label: "Affranchissements" }
+  - { number: '706100', label: "Études de conception" }
+  - { number: '706200', label: "Maîtrise d'œuvre d'exécution" }
+  - { number: '706300', label: "Audits énergétiques" }
+  - { number: '706400', label: "Simulations et études spécialisées" }

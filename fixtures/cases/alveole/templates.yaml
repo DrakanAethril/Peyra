@@ -1,0 +1,75 @@
+# Alvéole Ingénierie SAS - its entry templates (« modèles d'écriture »): the entries that come back every month (the rent, the vans'
+# lease, the bank's fees) and the office's own operations: a situation at 20 % with its VAT waiting for the receipt, its receipt,
+# the receipt of a public buyer that withholds 5 %, an invoice abroad without VAT, a subcontractor's invoice. Called with F6 in the
+# entry grid. Checked by TemplateRules, as the fiche; same shape as fixtures/demo/templates.yaml.
+
+templates:
+  - code: LOYER
+    label: "Loyer des bureaux"
+    journal: ACH
+    base: ht
+    rate: '20'
+    lines:
+      - { account: '613200', side: debit, amount: ht, label: "Loyer {mois}" }
+      - { account: '445660', side: debit, amount: tva, label: "Loyer {mois}" }
+      - { account: 401SCIS, side: credit, amount: ttc, label: "Loyer {mois}" }
+  - code: CREDITBAIL
+    label: "Crédit-bail des deux véhicules"
+    journal: ACH
+    base: ht
+    rate: '20'
+    lines:
+      - { account: '612200', side: debit, amount: ht, label: "Crédit-bail {mois}" }
+      - { account: '445660', side: debit, amount: tva, label: "Crédit-bail {mois}" }
+      - { account: 401CBAI, side: credit, amount: ttc, label: "Crédit-bail {mois}" }
+  - code: SITUA20
+    label: "Situation à 20 % (TVA sur les encaissements)"
+    journal: VTE
+    base: ht
+    rate: '20'
+    lines:
+      - { account: '411000', side: debit, amount: ttc }
+      - { account: '706200', side: credit, amount: ht }
+      - { account: '445800', side: credit, amount: tva }
+  - code: ENCAISS
+    label: "Encaissement d'une situation (la TVA devient exigible)"
+    journal: BQ1
+    base: ttc
+    rate: '20'
+    lines:
+      - { account: '411000', side: credit, amount: ttc, label: "Règlement client" }
+      - { account: '445800', side: debit, amount: tva, label: "TVA devenue exigible" }
+      - { account: '445710', side: credit, amount: tva, label: "TVA devenue exigible" }
+  - code: ENCAISRG
+    label: "Encaissement avec retenue de garantie de 5 %"
+    journal: BQ1
+    lines:
+      - { account: '411700', side: debit, amount: typed, label: "Retenue de garantie : 5 % du TTC" }
+      - { account: '411000', side: credit, amount: typed, label: "Règlement client : TTC de la situation" }
+      - { account: '445800', side: debit, amount: typed, label: "TVA devenue exigible : 95 % de la TVA" }
+      - { account: '445710', side: credit, amount: typed, label: "TVA devenue exigible : 95 % de la TVA" }
+  - code: HORSFR
+    label: "Prestation à un preneur assujetti établi à l'étranger (sans TVA)"
+    journal: VTE
+    lines:
+      - { account: '411000', side: debit, amount: typed, label: "Prestation, art. 259-1 du CGI" }
+      - { account: '706400', side: credit, amount: typed, label: "Prestation, art. 259-1 du CGI" }
+  - code: SOUSTR20
+    label: "Études sous-traitées à 20 %"
+    journal: ACH
+    base: ht
+    rate: '20'
+    lines:
+      - { account: '604000', side: debit, amount: ht }
+      - { account: '445660', side: debit, amount: tva }
+      - { account: '401000', side: credit, amount: ttc }
+  - code: FRAISBQ1
+    label: "Frais de la Banque Rhodanienne"
+    journal: BQ1
+    lines:
+      - { account: '627800', side: debit, amount: fixed, fixed: '46.00', label: "Frais bancaires {mois}" }
+  - code: REGLFOUR
+    label: "Règlement d'un fournisseur"
+    journal: BQ1
+    lines:
+      - { account: '401000', side: debit, amount: typed, label: "Règlement fournisseur" }

@@ -114,11 +114,11 @@ final class IndependentCasesRecalculationTest extends TestCase
         yield 'CDD rompu 2026' => ['2026-04-30', self::employee('2050.00', '1.3', '2026-01-05', false, '2026-04-17', ExitReason::EarlyTermination, '2026-04-10', ground: ExitGround::EmployerInitiative, term: '2026-07-31'),
             new PayslipVariables(amounts: ['1500' => Money::euros('7790.00')], compensatoryLeave: new PaidLeave('35', '5', '9', Money::euros('7790.00'))),
             ['1000' => '2050.00', '1230' => '-888.33', '1500' => '895.17', '1320' => '547.05', '1530' => '7038.33'], '9642.22', null, null, '7038.33', null,
-            ['1977.90', '4155.71', '7664.32', '7971.43', '103.63', '7560.69', '13797.93']];
+            ['1977.90', '4252.13', '7664.32', '7971.43', '103.63', '7560.69', '13894.35']];
         yield 'CDD rompu 2025' => ['2025-09-30', self::employee('1950.00', '0', '2025-06-02', false, '2025-09-30', ExitReason::EarlyTermination, '2025-09-23', ground: ExitGround::EmployerInitiative, term: '2025-12-19'),
             new PayslipVariables(amounts: ['1500' => Money::euros('7735.00')], compensatoryLeave: new PaidLeave('42', '6', '10', Money::euros('7735.00'))),
             ['1000' => '1950.00', '1500' => '968.50', '1320' => '639.21', '1530' => '5095.16'], '8652.87', null, null, '5095.16', null,
-            ['1798.50', '3747.59', '6854.37', '7132.31', '0.00', '6854.37', '12400.46']];
+            ['1798.50', '3834.12', '6854.37', '7132.31', '0.00', '6854.37', '12486.99']];
     }
 
     /**

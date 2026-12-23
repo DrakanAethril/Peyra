@@ -74,6 +74,10 @@ final class PayrollComparator
         if (null !== $expected['level']) {
             $points['level'] = [$expected['level'], $found['level'] ?? null, $expected['level'] === ($found['level'] ?? null)];
         }
+        $modality = $expected['modality'] ?? null;
+        if (null !== $modality) {
+            $points['modality'] = [$modality, $found['modality'] ?? null, $modality === ($found['modality'] ?? null)];
+        }
         if (null !== $expected['trialPeriod']) {
             $have = $found['trialPeriod'] ?? null;
             $points['trialPeriod'] = [$expected['trialPeriod'], $have, null !== $have && self::written($expected['trialPeriod']) === self::written($have)];

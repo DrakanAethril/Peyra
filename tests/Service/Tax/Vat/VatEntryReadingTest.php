@@ -96,4 +96,29 @@ final class VatEntryReadingTest extends TestCase
 
         self::assertSame([VatOperation::Import, VatOperation::DeductibleImport], array_map(static fn (VatItem $item): VatOperation => $item->operation, $reading->items));
     }
+
+    /**
+     * Services sold without VAT abroad (step 9C.4; notice 3310-NOT-CA3-SD 2026, line E2): Geneva 8 500,00 and
+     * Turin 6 500,00 are no export nor intra-community supply; goods stay so, their port (708) with them; an
+     * invoice of goods and services splits; a private person or Monaco is taxed in France.
+     */
+    public function testServicesToABusinessAbroadAreNeitherExportNorSupply(): void
+    {
+        $reading = VatEntryReading::read([
+            self::entry(1, 'GE', [['411000', '8500.00', '', 'CH'], ['706400', '', '8500.00']]),
+            self::entry(2, 'TO', [['411000', '6500.00', '', 'IT'], ['706400', '', '6500.00']]),
+            self::entry(3, 'LIV', [['411000', '7940.00', '', 'IT'], ['701000', '', '7680.00'], ['708500', '', '260.00']]),
+            self::entry(4, 'MIXTE', [['411000', '1500.00', '', 'DE'], ['707000', '', '1000.00'], ['706000', '', '500.00']]),
+            self::entry(5, 'MC', [['411000', '100.00', '', 'MC'], ['706000', '', '100.00']]),
+        ], self::rates(), self::eu());
+
+        self::assertSame([
+            [VatOperation::ForeignServiceSupply, 'GE', 850000],
+            [VatOperation::ForeignServiceSupply, 'TO', 650000],
+            [VatOperation::IntraSupply, 'LIV', 794000],
+            [VatOperation::IntraSupply, 'MIXTE', 100000],
+            [VatOperation::ForeignServiceSupply, 'MIXTE', 50000],
+        ], array_map(static fn (VatItem $item): array => [$item->operation, $item->document, $item->base], $reading->items));
+        self::assertSame(['MC'], array_map(static fn ($apart): string => $apart->document, $reading->apart));
+    }
 }

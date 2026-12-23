@@ -1255,6 +1255,7 @@ entries:
       import: {label: "Importations (TVA autoliquidée)", base_line: "A4", rate_lines: {normal: "I1", intermediate: "I2", reduced: "I4", super_reduced: "I5"}}
       intra_supply: {label: "Livraisons intracommunautaires à un assujetti (exonérées)", base_line: "F2"}
       export: {label: "Exportations hors de l'Union européenne (exonérées)", base_line: "E1"}
+      foreign_service_supply: {label: "Prestations de services à un assujetti établi hors de France (art. 259-1, sans TVA française)", base_line: "E2"}
       deductible_assets: {label: "TVA déductible sur immobilisations", tax_line: "19"}
       deductible_other: {label: "TVA déductible sur autres biens et services", tax_line: "20"}
       deductible_import: {label: "TVA déductible sur importations", tax_line: "20", of_which_line: "24"}
@@ -1269,6 +1270,9 @@ entries:
       ligne 17 ; services d'un prestataire non établi en A3 ; importations autoliquidées en A4 et lignes I1 à I5, déduction
       en 20 avec « dont » ligne 24 ; autoliquidation intérieure (sous-traitance du bâtiment) en A2, le point le moins sûr ;
       livraisons intracommunautaires en F2, exportations en E1. À relire sur la notice.
+      Ligne E2 des prestations à un preneur établi à l'étranger (Union et hors Union) relue le 2026-12-23 sur la notice
+      3310-NOT-CA3-SD des millésimes 2025 et 2026 (impots.gouv.fr) : « prestations de services rendues à un preneur établi à
+      l'étranger, même si elles sont taxées chez ce dernier ».
   - key: fiscal.vat.eu_member_states
     label: États membres de l'Union européenne (codes pays ISO 3166 ; la Grèce s'écrit EL dans un numéro de TVA)
     value: [AT, BE, BG, CY, CZ, DE, DK, EE, ES, FI, FR, GR, HR, HU, IE, IT, LT, LU, LV, MT, NL, PL, PT, RO, SE, SI, SK]

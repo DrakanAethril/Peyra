@@ -97,7 +97,7 @@ final readonly class DemoPayroll
                     $elements->quantities,
                     $elements->amounts,
                     $elements->rates,
-                    isset($entry['leave'][$number]) ? $this->paidLeave($dossier, $employee, $payDay, $entry['leave'][$number]) : null,
+                    isset($entry['leave'][$number]) ? $this->paidLeave($dossier, $employee, $month, $payDay, $entry['leave'][$number]) : null,
                     compensatoryLeave: isset($entry['leftLeaves'][$number]) ? $this->leftLeave($dossier, $employee, $month, $entry['leftLeaves'][$number]) : null,
                     severance: $entry['severances'][$number] ?? null,
                     sickLeave: $entry['sickLeaves'][$number] ?? null,
@@ -148,12 +148,16 @@ final readonly class DemoPayroll
 
     /**
      * A paid leave as the card takes it: the leave of the reference period before the one the pay day falls in (from
-     * the 1st of June, `social.paid_leave.reference_period`), its gross pay the file's part plus the validated payslips'.
+     * the 1st of June, `social.paid_leave.reference_period`), its gross pay the file's part plus the validated payslips' - or,
+     * with a `since`, of the period still running, up to the month before.
      *
      * @param LeaveSpec $spec
      */
-    private function paidLeave(Dossier $dossier, Employee $employee, \DateTimeImmutable $payDay, array $spec): PaidLeave
+    private function paidLeave(Dossier $dossier, Employee $employee, \DateTimeImmutable $month, \DateTimeImmutable $payDay, array $spec): PaidLeave
     {
+        if (null !== $spec['since']) {
+            return new PaidLeave($spec['hours'], $spec['daysTaken'], $spec['daysAcquired'], $this->referenceGross($dossier, $employee, $spec['grossBefore'], $spec['since'], $month));
+        }
         $values = $this->regulatory->at($payDay);
         $end = PaidLeaveProvision::periodStart($payDay, $values->integer('social.paid_leave.reference_period', 'start_month'), $values->integer('social.paid_leave.reference_period', 'start_day'));
 

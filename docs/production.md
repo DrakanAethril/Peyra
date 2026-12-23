@@ -518,9 +518,9 @@ dc exec php bin/console app:release:delete-orphan-missions --dry-run   # « déj
 
 ### Les cas d'entreprise de la bibliothèque (une seule fois chacun)
 
-Les cas livrés avec le dépôt (`fixtures/cases/` : Expertise Trois Rivières, ses deux modèles) s'installent
+Les cas livrés avec le dépôt (`fixtures/cases/` : Expertise Trois Rivières et Alvéole Ingénierie, deux modèles chacun) s'installent
 seuls dans la bibliothèque commune au premier démarrage qui les porte, après les migrations et en
-production seulement (`app:release:install-cases`). C'est long (une à deux minutes, une centaine de
+production seulement (`app:release:install-cases`). C'est long (une à deux minutes par cas, une centaine de
 PDF) : l'installation tourne **à côté du site**, qui répond sans l'attendre ; les modèles apparaissent
 dans la bibliothèque chacun une fois complet. Rien de ce qui existe n'est touché : ni Menuiserie
 Vasseur, ni les distributions, ni les missions, ni les modèles des enseignants.
@@ -535,6 +535,17 @@ que plus rien ne nomme, sous `dossiers/<numéro>/` du stockage : sans effet.
 ```console
 dc exec php bin/console app:release:install-cases --dry-run   # « déjà installé », ou les cas qui restent
 dc logs php | grep -A8 'Cas '                                 # ce que l'installation a fait
+```
+
+Une correction livrée après coup dans `fixtures/demo/` ou `fixtures/cases/` **n'entre pas** dans les modèles
+déjà installés, ni dans les dossiers qui en viennent : des bulletins et des écritures y sont validés, des
+corrigés enregistrés. Pour avoir la version corrigée à côté de l'ancienne, un administrateur renomme les
+deux anciennes cartes (Bibliothèque › Dossiers modèles, par exemple « Vasseur, exercice 2026 (avant
+décembre 2026) »), puis relance l'installation ; les distributions et les missions restent sur les anciens modèles.
+
+```console
+dc exec php bin/console app:demo:install                          # Menuiserie Vasseur
+dc exec php bin/console app:demo:install --case trois-rivieres    # un cas
 ```
 
 ### Les millésimes réglementaires

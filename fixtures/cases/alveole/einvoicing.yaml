@@ -1,0 +1,149 @@
+# Alvéole Ingénierie SAS - September to December 2026 on the simulated platform (step 9C.7b), for the second template of the
+# case, « Alvéole Ingénierie, exercice 2026 » (DemoEInvoicing, installed last of the year). Same shape as
+# fixtures/cases/trois-rivieres/einvoicing.yaml, with what public buyers add. No amount of the books changes.
+#
+# - `settings`: a PME must receive from 01/09/2026 and issue from 01/09/2027 only; Alvéole issues a year early, like Vasseur.
+# - The public buyers (C0116, C0118, C0119): since 01/09/2026 a supplier may bill them through its own platform, which hands the
+#   invoice to Chorus Pro, their one receiving platform (DGFiP FAQ of 01/09/2026, 11.1 and 11.2; « Chorus Pro » annex of the
+#   external specifications, v1.2). `references`: the contract's number the public procurement code asks for (D2192-2), on the invoice
+#   as the buyer's reference (BT-13). `customer_answers`: « Prise en charge » is all a public buyer answers here - the annex gives
+#   it no « Approuvée », and Peyra's sequences want one before « Paiement transmis ». Peyra has neither the buyer's
+#   SIRET nor its service code, which the real circuit requires.
+# - Their 5 % retention: the receipt adopted is what the bank received (9 975,00 of 10 500,00), and so is its 212.
+# - `non_taxable`: C0126 groups the audits of private individuals, paid on the spot: no electronic invoice, transactions and payments
+#   go to the e-reporting. Geneva and Turin: taxable abroad, no invoice through the platform, transactions alone (no French VAT).
+# - Left for the missions: FV-2026-0227 (public) and FV-2026-0236 (private) to deposit; Bellecour's refusal of FV-2026-0238, its
+#   January studies billed in December, without its internal credit note; the receipts of the last days of December of
+#   `to_collect` (three with a retention) to declare; December's e-reporting; the received invoices of November to answer and
+#   one of December addressed to another company (motive DEST_ERR), posted to no entry.
+
+settings:
+  issuing_from: '2026-09-01'
+  ereporting_from: '2026-09-01'
+  platform_name: "Plateforme agréée simulée"
+  platform_number: '0238'
+
+articles:
+  '706100': { article: ETUCVC, designation: "Études de conception" }
+  '706200': { article: MOEEXE, designation: "Maîtrise d'œuvre d'exécution : situation mensuelle" }
+  '706300': { article: AUDTER, designation: "Audit énergétique" }
+  '706400': { article: SIMCFD, designation: "Simulation et étude spécialisée" }
+
+non_taxable: [C0126]
+
+references:
+  C0116: "Marché 2024-MOE-03"
+  C0118: "Marché 2025-PI-11"
+  C0119: "Marché 2024-PI-07"
+
+deposit_until: '2026-12-31'
+collect_until: '2026-12-31'
+ereporting_until: '2026-11-30'
+
+to_deposit: [FV-2026-0227, FV-2026-0236]
+to_collect: [FV-2026-0210, FV-2026-0211, FV-2026-0213, FV-2026-0218, FV-2026-0219, FV-2026-0220]
+
+answers:
+  - { status: 204, after: 1 }
+  - { status: 205, after: 7, until: '2026-11-30' }
+
+customer_answers:
+  C0116: [{ status: 204, after: 7 }]
+  C0118: [{ status: 204, after: 7 }]
+  C0119: [{ status: 204, after: 7 }]
+
+exceptions:
+  FV-2026-0228:
+    - { status: 204, after: 5 }
+    - { status: 208, after: 7, comment: "Compte rendu de la visite de chantier de décembre manquant : le paiement attend cette pièce." }
+  FV-2026-0229:
+    - { status: 204, after: 1 }
+    - { status: 207, after: 6, comment: "Avancement contesté : le dossier de consultation des entreprises n'est pas encore remis en entier." }
+  FV-2026-0238:
+    - { status: 204, after: 1 }
+    - { status: 210, after: 5, reason: LIVR_INCOMP, comment: "Études de janvier 2027 : le contrat prévoit une facturation après exécution." }
+
+late:
+  '2026-09-21': 4
+
+receipts:
+  VIR-DIVE-0168: [FV-2026-0168]
+  VIR-DIVE-0169: [FV-2026-0169]
+  VIR-DIVE-0171: [FV-2026-0171]
+  VIR-DIVE-0188: [FV-2026-0188]
+  VIR-DIVE-0190: [FV-2026-0190]
+  VIR-SIVO-0172: [FV-2026-0172]
+  VIR-CHSF-0173: [FV-2026-0173]
+  VIR-RHON-0174: [FV-2026-0174]
+  VIR-TERR-0175: [FV-2026-0175]
+  VIR-OPHR-0176: [FV-2026-0176]
+  VIR-LABO-0177: [FV-2026-0177]
+  VIR-GLPR-0178: [FV-2026-0178]
+  VIR-BELL-0179: [FV-2026-0179]
+  VIR-LOGI-0180: [FV-2026-0180]
+  VIR-CAMP-0181: [FV-2026-0181]
+  VIR-EHPA-0182: [FV-2026-0182]
+  VIR-SACS-0186: [FV-2026-0186]
+  VIR-FONC-0187: [FV-2026-0187]
+  VIR-ACRA-0183: [FV-2026-0183]
+  VIR-FOUR-0184: [FV-2026-0184]
+  VIR-MONT-0185: [FV-2026-0185]
+  VIR-DIVE-0191: [FV-2026-0191]
+  VIR-DIVE-0207: [FV-2026-0207]
+  VIR-GENE-0189: [FV-2026-0189]
+  VIR-DIVE-0208: [FV-2026-0208]
+  VIR-VALS-0170: [FV-2026-0170]
+  VIR-SIVO-0192: [FV-2026-0192]
+  VIR-CHSF-0193: [FV-2026-0193]
+  VIR-OPHR-0196: [FV-2026-0196]
+  VIR-RHON-0194: [FV-2026-0194]
+  VIR-TERR-0195: [FV-2026-0195]
+  VIR-LABO-0197: [FV-2026-0197]
+  VIR-GLPR-0198: [FV-2026-0198]
+  VIR-BELL-0199: [FV-2026-0199]
+  VIR-LOGI-0200: [FV-2026-0200]
+  VIR-EHPA-0201: [FV-2026-0201]
+  VIR-SACS-0205: [FV-2026-0205]
+  VIR-FONC-0206: [FV-2026-0206]
+  VIR-DIVE-0209: [FV-2026-0209]
+  VIR-ACRA-0202: [FV-2026-0202]
+  VIR-FOUR-0203: [FV-2026-0203]
+  VIR-MONT-0204: [FV-2026-0204]
+  VIR-DIVE-0223: [FV-2026-0223]
+  VIR-DIVE-0224: [FV-2026-0224]
+  VIR-DIVE-0226: [FV-2026-0226]
+  VIR-SIVO-0210: [FV-2026-0210]
+  VIR-CHSF-0211: [FV-2026-0211]
+  VIR-OPHR-0213: [FV-2026-0213]
+  VIR-RHON-0212: [FV-2026-0212]
+  VIR-LABO-0214: [FV-2026-0214]
+  VIR-GLPR-0215: [FV-2026-0215]
+  VIR-BELL-0216: [FV-2026-0216]
+  VIR-EHPA-0217: [FV-2026-0217]
+  VIR-ACRA-0218: [FV-2026-0218]
+  VIR-FOUR-0219: [FV-2026-0219]
+  VIR-MONT-0220: [FV-2026-0220]
+  VIR-SACS-0221: [FV-2026-0221]
+  VIR-FONC-0222: [FV-2026-0222]
+
+pieces:
+  - { supplier: F0008, number: DAL-2611-0007, date: '2026-11-02', due: '2026-12-10', format: facturx, lines: [{ designation: "Abonnement CAO-BIM, novembre 2026", unit: mois, quantity: '1', price: '1180.00', rate: '20' }] }
+  - supplier: F0009
+    number: VIS-2026-0138
+    date: '2026-11-05'
+    due: '2026-12-31'
+    format: facturx
+    lines:
+      - { designation: "Maintenance du parc informatique, novembre 2026", unit: mois, quantity: '1', price: '390.00', rate: '20' }
+      - { designation: "Sauvegarde externalisée des maquettes, novembre 2026", unit: mois, quantity: '1', price: '250.00', rate: '20' }
+  - { supplier: F0006, number: LEA-2026-148, date: '2026-11-12', due: '2026-12-12', format: facturx, lines: [{ designation: "Mesures de débits et essais d'étanchéité à l'air, affaire A2604", unit: intervention, quantity: '1', price: '1600.00', rate: '20' }] }
+
+open_pieces:
+  - supplier: F0013
+    number: BLY-26-0563
+    date: '2026-12-22'
+    due: '2027-01-21'
+    format: facturx
+    faults: [other_company]
+    lines:
+      - { designation: "Rouleaux de papier pour traceur, 914 mm", unit: rouleau, quantity: '12', price: '18.50', rate: '20' }

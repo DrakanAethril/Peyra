@@ -7,6 +7,7 @@ namespace App\Tests\Service\Dossier\Demo;
 use App\Enum\EInvoicing\LifecycleStatus;
 use App\Service\Dossier\Demo\DemoDocumentFile;
 use App\Service\Dossier\Demo\DemoEInvoicingFile;
+use App\Service\Dossier\Demo\DemoEInvoicingMissionFile;
 use PHPUnit\Framework\TestCase;
 
 /** `fixtures/demo/einvoicing.yaml` is read whole and strictly (step 6.3k). */
@@ -41,6 +42,20 @@ final class DemoEInvoicingFileTest extends TestCase
         self::assertStringContainsString('receipts.VIR-PHAR-0315', $this->refusal(['receipts' => ['VIR-PHAR-0315' => 'FV-2026-0315']]));
     }
 
+    /** Step 9C.7b: the buyers' contracts, a customer's own answers, and what a mission starts from. */
+    public function testTheCaseWithPublicBuyersReadsItsFourMoreParts(): void
+    {
+        $file = DemoEInvoicingFile::read(__DIR__.'/../../../../fixtures/cases/alveole/einvoicing.yaml');
+
+        self::assertSame('Marché 2024-MOE-03', $file->references['C0116']);
+        self::assertSame([204], array_map(static fn (array $step): int => $step['status']->value, $file->customerAnswers['C0119']));
+        self::assertSame(['FV-2026-0227', 'FV-2026-0236'], $file->toDeposit);
+        self::assertCount(6, $file->toCollect);
+        self::assertStringContainsString('references.C0116', $this->refusal(['references' => ['C0116' => '']]));
+        self::assertStringContainsString('customer_answers.C0116', $this->refusal(['customer_answers' => ['C0116' => ['status' => 204]]]));
+        self::assertStringContainsString('to_collect', $this->refusal(['to_collect' => 'FV-2026-0210']));
+    }
+
     public function testItsPiecesReadThroughTheGeneratorsOwnReader(): void
     {
         $pieces = DemoDocumentFile::read(self::FILE);
@@ -55,6 +70,15 @@ final class DemoEInvoicingFileTest extends TestCase
         self::assertStringContainsString('settings.issuing_from', $this->refusal(['settings' => ['issuing_from' => '01/09/2026']]));
         self::assertStringContainsString('late.2026-10-11', $this->refusal(['late' => ['2026-10-11' => 0]]));
         self::assertStringContainsString('exceptions.FV-2026-0141', $this->refusal(['exceptions' => ['FV-2026-0141' => ['x' => 1]]]));
+    }
+
+    public function testTheMissionsNeedAnInvoiceOnlyForTheGestureThatMakesOne(): void
+    {
+        $mission = ['key' => 'issue', 'title' => 'T', 'level' => 'warnings', 'behaviour' => 'post', 'due_days' => 7, 'answer' => ['deposit', 'complete']];
+        self::assertNull(DemoEInvoicingMissionFile::fromArray(['missions' => [$mission]], 'x.yaml')->invoice);
+
+        $this->expectExceptionMessage('on_receipts');
+        DemoEInvoicingMissionFile::fromArray(['missions' => [[...$mission, 'plays' => [['rank' => 0, 'gestures' => ['on_receipts']]]]]], 'x.yaml');
     }
 
     /** @param array<string, mixed> $change what replaces the shipped file's keys */

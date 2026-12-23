@@ -22,7 +22,8 @@ use Brick\Math\BigDecimal;
  * was entered on their payslip, whatever its state (the variables are what is typed; an employee with no
  * payslip yet has empty ones). The same fields as the card (PayslipElementFields), in the plan's order;
  * when the month is the last of a contract for somebody (LastPayslipEntries, review 4.7), the end-of-contract
- * elements follow: the fixed-term contract's gross of the months before, the leave not taken, the severance.
+ * elements follow: the fixed-term contract's gross of the months before, the leave not taken, the severance (the agreement's
+ * own reference salary only when a payslip of the month has one).
  */
 final class PayrollVariablesExport
 {
@@ -70,6 +71,10 @@ final class PayrollVariablesExport
             $columns[] = new Column('Indemnité de rupture : salaire de référence', ColumnKind::Amount);
             $columns[] = new Column('Indemnité convenue', ColumnKind::Amount);
             $columns[] = new Column('Brut de l’année précédant la rupture', ColumnKind::Amount);
+        }
+        $conventional = $endOfContract && [] !== array_filter($employees, static fn (array $row): bool => null !== $row['payslip'] && null !== PayslipElements::fromArray($row['payslip']->getElements())->severance?->conventionalReference);
+        if ($conventional) {
+            $columns[] = new Column('Indemnité de rupture : salaire de référence de la convention', ColumnKind::Amount);
         }
 
         $table = new ExportTable('Variables '.$month->format('Y-m'), $columns);
@@ -123,6 +128,9 @@ final class PayrollVariablesExport
                     $severance?->agreed,
                     $severance?->previousYearGross,
                 );
+            }
+            if ($conventional) {
+                $cells[] = $elements->severance?->conventionalReference;
             }
             $table->add($cells);
         }

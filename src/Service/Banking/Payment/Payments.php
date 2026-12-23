@@ -181,6 +181,7 @@ final readonly class Payments
         }
         $allocated = [];
         $transferred = [];
+        $settling = [];
         $ids = [];
         foreach ($entries as $byEntry) {
             $ids = [...$ids, ...array_keys($byEntry)];
@@ -190,12 +191,19 @@ final readonly class Payments
             $id = (int) $allocation->getInvoice()->getId();
             $allocated[$party][$id] = ($allocated[$party][$id] ?? Money::zero())->plus($allocation->getAmount());
             $transferred[$party][$id] = ($transferred[$party][$id] ?? Money::zero())->plus($allocation->getVatTransferred());
+            $settling[$party][$id][] = $allocation->getPayment();
         }
         $open = [];
         $unmatched = [];
         foreach ($entries as $party => $byEntry) {
             foreach ($byEntry as $id => $entry) {
                 $taken = $allocated[$party][$id] ?? Money::zero();
+                // What a receipt left on another account of the customer (adopt()) is no longer due on this one.
+                if (PaymentDirection::Receipt === $direction && 0 !== $taken->compareTo($totals[$party][$id])) {
+                    foreach ($settling[$party][$id] ?? [] as $payment) {
+                        $taken = $taken->plus(self::withheld($payment));
+                    }
+                }
                 $other[$party] = ($other[$party] ?? Money::zero())->minus($taken);
                 $invoice = new OpenInvoice($entry, $totals[$party][$id], $taken, self::pendingVat($entry, $direction), $transferred[$party][$id] ?? Money::zero(), $due[$party][$id]);
                 if ($invoice->remaining()->isPositive()) {
@@ -337,8 +345,10 @@ final readonly class Payments
 
     /**
      * A receipt the books already carry, made the payment that settles an invoice whole, linked to the entry it
-     * has - nothing is posted again (a template's history, step 9B.7b). Null, and nothing written, when the entry
-     * does not credit the customer of the invoice's very total. The caller flushes.
+     * has - nothing is posted again (a template's history, step 9B.7b). What the same entry leaves on another
+     * account of the customer (a retention on 411700, step 9C.7b) was not received: the payment is the rest, its VAT
+     * in proportion. Null, and nothing written, when the entry does not credit the customer of the invoice's very
+     * total. The caller flushes.
      */
     public function adopt(Entry $receipt, PaymentMethod $method, ThirdParty $customer, Entry $invoice): ?Payment
     {
@@ -350,13 +360,19 @@ final readonly class Payments
         foreach (self::partyLines($customer, $invoice) as $line) {
             $total = $total->plus($line->getDebit());
         }
-        if (!$total->isPositive() || 0 !== $credited->compareTo($total)) {
+        $received = $credited;
+        foreach ($receipt->getLines() as $line) {
+            if ($line->getThirdParty() === $customer && $line->getAccount() !== $customer->getAccount()) {
+                $received = $received->minus($line->getDebit())->plus($line->getCredit());
+            }
+        }
+        if (!$total->isPositive() || 0 !== $credited->compareTo($total) || !$received->isPositive() || $received->compareTo($total) > 0) {
             return null;
         }
-        $payment = new Payment($receipt->getDossier(), PaymentDirection::Receipt, $method, $customer, $receipt->getJournal(), $receipt->getEntryDate(), $receipt->getDocument(), $credited, null);
+        $payment = new Payment($receipt->getDossier(), PaymentDirection::Receipt, $method, $customer, $receipt->getJournal(), $receipt->getEntryDate(), $receipt->getDocument(), $received, null);
         $payment->linkEntry($receipt);
         $this->entityManager->persist($payment);
-        $this->entityManager->persist(new PaymentAllocation($payment, $invoice, $credited, self::pendingVat($invoice, PaymentDirection::Receipt)));
+        $this->entityManager->persist(new PaymentAllocation($payment, $invoice, $received, PaymentRules::vatTransfer(self::pendingVat($invoice, PaymentDirection::Receipt), $total, Money::zero(), Money::zero(), $received)));
 
         return $payment;
     }
@@ -706,6 +722,21 @@ final readonly class Payments
         }
 
         return $ids;
+    }
+
+    /**
+     * What the entry of a receipt settling one invoice credits the customer beyond the money received: a retention
+     * (411700, adopt()). Zero for a receipt recorded here, whose entry credits its very amount.
+     */
+    private static function withheld(Payment $payment): Money
+    {
+        $entry = $payment->getEntry();
+        if (null === $entry || 1 !== \count($payment->getAllocations())) {
+            return Money::zero();
+        }
+        $credited = Money::sum(array_map(static fn (EntryLine $line): Money => $line->getCredit(), self::partyLines($payment->getThirdParty(), $entry)));
+
+        return $credited->compareTo($payment->getAmount()) > 0 ? $credited->minus($payment->getAmount()) : Money::zero();
     }
 
     /** @return list<EntryLine> the entry's lines on the third party's own account */

@@ -78,7 +78,7 @@ missions:
       - l’indemnité de départ volontaire à la retraite : comparez celle de la convention et celle de la loi ; le salaire de référence se calcule à partir de ses bulletins (le plus favorable des moyennes des douze et des trois derniers mois ; avant le dossier, de septembre à novembre 2025, son brut était de 2 259,79 € par mois) ;
       - ses congés payés acquis et non pris depuis le 01/06 : 10 jours ouvrables, soit 58,33 heures ; le brut de la période de référence avant septembre se lit sur ses bulletins de juin à août.
 
-      Inès Bouchet est embauchée en CDI à temps plein à compter du 01/09/2026 à 9 h, pour remplacer Monique Large au pôle juridique : « Collaboratrice juridique (cadre) », cadre, coefficient 330 de la convention, 2 950,00 € brut par mois pour 151,67 heures. Née le 21/01/1996 à Roanne (42), numéro de sécurité sociale 296014227125600, 37 rue Fictive, 42300 Roanne. Son contrat prévoit la période d’essai que la convention fixe pour sa catégorie, sans renouvellement : écrivez sa seule durée (« n mois »). Aucun taux de prélèvement à la source n’est encore transmis. Elle prend le matricule T12. La déclaration préalable à l’embauche a été déposée le 26/08/2026 ; la visite d’information et de prévention reste à planifier.
+      Inès Bouchet est embauchée en CDI à temps plein à compter du 01/09/2026 à 9 h, pour remplacer Monique Large au pôle juridique : « Collaboratrice juridique (cadre) », cadre, coefficient 330 de la convention, 2 950,00 € brut par mois pour 151,67 heures. Née le 21/01/1996 à Roanne (42), numéro de sécurité sociale 296014227125600, 37 rue Fictive, 42300 Roanne. Son contrat prévoit la période d’essai que la convention fixe pour sa catégorie, sans renouvellement : écrivez sa seule durée (« n mois »). Aucun taux de prélèvement à la source n’est encore transmis. Elle prend le matricule T12. La déclaration préalable à l’embauche a été faite le 26/08/2026 auprès de l’Urssaf, hors de Peyra : ne la déposez pas une seconde fois. La fiche, qui ne la connaît pas, l’affiche « En retard » ; la visite d’information et de prévention reste à planifier.
 
       Léa Chirat (T11), apprentie, est dispensée de la complémentaire santé : retirez la ligne de son bulletin. Vérifiez sur les bulletins du mois la prime d’ancienneté de Camille Ferrandon (T04) et la rémunération de Léa Chirat, qui entre en deuxième année d’apprentissage (ses conditions au 01/09 sont déjà enregistrées).
 
@@ -91,7 +91,7 @@ missions:
     activities: [A4.1, A4.2, A4.3]
     tasks:
       - { key: depart, title: "Enregistrer le départ de Monique Large", instruction: "Préavis contrôlé, fin de contrat enregistrée (date de la lettre, dernier jour), documents de fin de contrat et solde de tout compte préparés.", check: declared }
-      - { key: embauche, title: "Embaucher Inès Bouchet", instruction: "Fiche salariée, coefficient de la convention, période d’essai, contrôle du salaire au minimum, déclaration préalable à l’embauche, visite à planifier.", check: declared }
+      - { key: embauche, title: "Embaucher Inès Bouchet", instruction: "Fiche salariée, coefficient de la convention, période d’essai, contrôle du salaire au minimum, visite à planifier (la DPAE est déjà faite, hors de Peyra).", check: declared }
       - { key: paie, title: "Établir la paie de septembre", instruction: "Dernier bulletin de Monique Large, premier bulletin d’Inès Bouchet, mois clos, écriture de paie passée.", check: declared }
     setup:
       - payroll_month:

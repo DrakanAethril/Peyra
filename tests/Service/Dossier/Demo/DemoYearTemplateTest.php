@@ -126,8 +126,10 @@ final class DemoYearTemplateTest extends KernelTestCase
             $corporate->reset();
             $exercise = $corporate->exercise($this->dossier) ?? throw new \LogicException('2026');
             // Recalculated by the independent script: dotations 29 002,88 (I07's 2 150,00 with its sale), reprise of
-            // I05's dérogatoire 592,84, the insurance prepaid 10 710,00; the result before tax 44 210,86, so XN 44 211
-            // and the tax 15 % x 42 500 + 25 % x 1 710 = 6 803 (on the result rounded down). It was 55 459,93 (XN 55 460,
+            // I05's dérogatoire 592,84, the insurance prepaid 10 710,00; the result before tax 44 035,36, so XN 44 035
+            // and the tax 15 % x 42 500 + 25 % x 1 535 = 6 759 (on the result rounded down). It was 44 210,86 (XN 44 211,
+            // tax 6 803) before the training contribution of the fixed-term contracts (rubrique 2655, step 9C.9c): 1 % of
+            // Yanis Chabert's 1 950,00, nine payslips from April, 175,50. It was 55 459,93 (XN 55 460,
             // tax 9 615) before IDCC 3222 (step 9A.13): the payroll costs 11 249,07 more over the year - the holiday bonus
             // of August and December (art. 21), the tenth that beats the salary kept, Claire Bonnet's 1015, Kevin Brun and
             // Damien Fournier at the minima of 01/05 and 01/09 and the SMIC of 01/06, the apprentice's share of that SMIC
@@ -137,8 +139,8 @@ final class DemoYearTemplateTest extends KernelTestCase
             self::assertSame(-59_284, $this->movement('7872', '2026-12-31'));
             self::assertSame(1_071_000, $this->balance('486000', '2026-12-31'));
             $tax = $corporate->workbench($this->dossier, $exercise, false) ?? throw new \LogicException('2026');
-            self::assertSame(44_211, $tax->result->value('XN'));
-            self::assertSame(6_803, $tax->tax->tax);
+            self::assertSame(44_035, $tax->result->value('XN'));
+            self::assertSame(6_759, $tax->tax->tax);
             self::assertSame([], $tax->gaps(), 'La 2058-A reprend les livres, l’impôt passé.');
             $liasse = self::getContainer()->get(Liasses::class)->workbench($this->dossier, $exercise, true, true) ?? throw new \LogicException('The liasse is built for the PCG 2026.');
             // The liasse takes the balance up: the result of its balance sheet is its income statement's.

@@ -50,6 +50,6 @@ final class EmployeeFactsTest extends TestCase
      */
     private static function fact(string $number, ?string $level, ?string $trialPeriod, ?array $exit = null, ?int $indemnity = null): array
     {
-        return ['number' => $number, 'name' => 'Salarié '.$number, 'level' => $level, 'trialPeriod' => $trialPeriod, 'exit' => $exit, 'indemnity' => $indemnity];
+        return ['number' => $number, 'name' => 'Salarié '.$number, 'level' => $level, 'modality' => null, 'trialPeriod' => $trialPeriod, 'exit' => $exit, 'indemnity' => $indemnity];
     }
 }

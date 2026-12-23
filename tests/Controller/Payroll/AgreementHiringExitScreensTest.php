@@ -112,7 +112,7 @@ final class AgreementHiringExitScreensTest extends WebTestCase
             return $container->get(Environment::class)->render('payroll/hiring/contract.pdf.html.twig', [
                 'pdf' => true, 'dossier' => $dossier, 'company' => $dossier->getCompany(), 'employee' => $employee, 'nir' => null, 'terms' => $terms,
                 'collective_hours' => '151.67', 'bodies' => [], 'agreement' => $agreement, 'agreement_level' => $agreement->getLevel('N3E2'),
-                'agreement_category' => $agreement->getCategories()[0], 'trial_renewal_months' => 1,
+                'agreement_category' => $agreement->getCategories()[0], 'trial_renewal_months' => 1, 'modality' => null,
             ]);
         });
         $text = (string) preg_replace('/\s+/u', ' ', strip_tags($html));

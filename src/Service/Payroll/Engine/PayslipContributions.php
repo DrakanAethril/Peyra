@@ -15,6 +15,7 @@ use App\Enum\Payroll\PayslipLine;
 use App\Enum\Payroll\PayslipSection;
 use App\Enum\Payroll\PayslipUnit;
 use App\Enum\Payroll\SalaryCondition;
+use App\Service\Payroll\Agreement\Clause\ProvidentClause;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Regulatory\RegulatoryTree;
 use App\Service\Shared\FrenchFormat;
@@ -58,6 +59,11 @@ use Brick\Math\RoundingMode;
  *   contract) are contributions' gross pay but not the CSG's abated base: their CSG has its own rubriques,
  *   without abatement.
  *
+ * - **the branch's provident scheme** (step 9C.3): a rubrique reads the clause's rate of its tranche on the payslip's day,
+ *   each side its share of it - nothing without such a scheme. For an executive, the employer's 1,50 % of tranche 1 is a
+ *   minimum the branch's contribution counts towards (IDCC 1486, agreement of 27 March 1997, annex I): the rubrique of that
+ *   minimum bears only what the employer's branch share of tranche 1 leaves of it.
+ *
  * Every share is its base times its rate, rounded half up to the cent on its own (DECISIONS 4.3b).
  * What was changed by hand (step 4.4b) applies as each line is made, so that a base read from another
  * line reads the value forced on it.
@@ -68,6 +74,8 @@ final class PayslipContributions
     /** The regulatory keys whose premium makes an hour paid overtime, or complementary hours. */
     private const string OVERTIME_PREMIUM = 'social.overtime.premium';
     private const string COMPLEMENTARY_PREMIUM = 'social.overtime.complementary_premium';
+    /** The employer's minimum for the executives' provident scheme, on tranche 1. */
+    public const string EXECUTIVES_MINIMUM = 'social.executive_death_insurance_minimum';
 
     private readonly BigDecimal $gross;
     private readonly BigDecimal $ceiling;
@@ -153,9 +161,9 @@ final class PayslipContributions
         $self = new self($input, $grossRows, $gross);
         $applicable = array_values(array_filter($ordered, $self->applies(...)));
         // What a base reads must be calculated first: the provident shares before the CSG base and
-        // the forfait social, the old-age contributions before the overtime reduction, all before
+        // the forfait social (and the branch's before the executives' minimum), the old-age contributions before the overtime reduction, all before
         // the general reduction (which reads the gross pay alone, but closes the list).
-        for ($phase = 0; $phase <= 3; ++$phase) {
+        for ($phase = 0; $phase <= 4; ++$phase) {
             foreach ($applicable as $spec) {
                 if (self::phase($spec) === $phase) {
                     $row = $input->adjustments->apply($spec, $self->row($spec));
@@ -212,9 +220,10 @@ final class PayslipContributions
     private static function phase(PayrollItemSpec $spec): int
     {
         return match (true) {
-            PayrollRateSource::GeneralReduction === $spec->employerRate->getSource() => 3,
-            PayrollBase::OvertimePay === $spec->base => 2,
-            PayrollBase::CsgBase === $spec->base, PayrollBase::ProvidentEmployer === $spec->base => 1,
+            PayrollRateSource::GeneralReduction === $spec->employerRate->getSource() => 4,
+            PayrollBase::OvertimePay === $spec->base => 3,
+            PayrollBase::CsgBase === $spec->base, PayrollBase::ProvidentEmployer === $spec->base => 2,
+            self::EXECUTIVES_MINIMUM === $spec->employerRate->getReferenceKey() => 1,
             default => 0,
         };
     }
@@ -528,6 +537,19 @@ final class PayslipContributions
                 $value = $establishment->mobilityRate;
                 $origin = 'Taux de versement mobilité du territoire de l’établissement : '.$percent->format($value).'.';
                 break;
+            case PayrollRateSource::Agreement:
+                $agreement = $this->input->agreement;
+                $tranche = (string) $rate->getReferencePath();
+                $whole = $agreement?->provident()?->percentOf($tranche);
+                if (null === $agreement || null === $whole) {
+                    return null;
+                }
+                $key = $agreement->key(AgreementClauseType::Provident);
+                $share = (string) $rate->getPercent();
+                $value = $whole->multipliedBy($share)->dividedByExact(100)->strippedOfTrailingZeros();
+                $source = PayslipSource::of($this->input->regulatory, $key, 'rates.'.$tranche);
+                $origin = \sprintf('%s : %s de la %s depuis le %s, dont %s dans ce dossier = %s.', $this->input->regulatory->value($key)->getLabel(), $percent->format($whole), ProvidentClause::TRANCHES[$tranche], FrenchFormat::date($source->effectiveFrom), $percent->format(BigDecimal::of($share)), $percent->format($value));
+                break;
             case PayrollRateSource::Regulatory:
                 $key = (string) $rate->getReferenceKey();
                 $value = $this->input->regulatory->decimal($key, ...$rate->pathSegments());
@@ -540,6 +562,15 @@ final class PayslipContributions
                         $value = $reduced['rate'];
                         $origin = $reduced['origin'];
                     }
+                }
+                $branch = self::EXECUTIVES_MINIMUM === $key ? $this->employerBranchRate() : BigDecimal::zero();
+                if ($branch->isPositive()) {
+                    $left = $value->minus($branch)->strippedOfTrailingZeros();
+                    if (!$left->isPositive()) {
+                        return null;
+                    }
+                    $origin .= \sprintf(' La part de l’employeur dans la prévoyance de branche de la tranche 1 (%s) compte dans ce minimum : reste %s.', $percent->format($branch), $percent->format($left));
+                    $value = $left;
                 }
                 if (PayrollBase::OvertimePay === $spec->base) {
                     $effective = $this->oldAgeEffectiveRate();
@@ -560,6 +591,20 @@ final class PayslipContributions
         $amount = Money::euros($unit->times($base['value'], $value));
 
         return ['rate' => $value, 'unit' => $unit, 'amount' => $spec->subtracts ? $amount->negated() : $amount, 'origin' => $origin, 'source' => $source, 'notes' => $notes];
+    }
+
+    /** What the employer pays of the branch's provident scheme on tranche 1, in percent, as the payslip's lines say it. */
+    private function employerBranchRate(): BigDecimal
+    {
+        $rate = BigDecimal::zero();
+        foreach ($this->input->plan as $spec) {
+            $side = $spec->employerRate;
+            if (PayrollRate::readsShare($side->getSource(), $side->getReferenceKey()) && PayrollCeiling::Tranche1->value === $side->getReferencePath()) {
+                $rate = $rate->plus(($this->done[$spec->code] ?? null)->employerRate ?? 0);
+            }
+        }
+
+        return $rate;
     }
 
     private function regulatoryOrigin(string $key, ?string $path, BigDecimal $value, bool $perHour): string

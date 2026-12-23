@@ -75,7 +75,7 @@ final class BuildPayrollRules
     /** The draft's fields of a row of terms. */
     private const array TERMS_FIELDS = [
         'termsFrom' => 'from', 'jobTitle' => 'job', 'classification' => 'classification', 'status' => 'status',
-        'workingTime' => 'time', 'monthlyHours' => 'hours', 'agreementLevel' => 'level', 'baseSalary' => 'salary',
+        'workingTime' => 'time', 'monthlyHours' => 'hours', 'agreementLevel' => 'level', 'workingTimeModality' => 'modality', 'baseSalary' => 'salary',
     ];
 
     /** The exit draft's fields. */
@@ -227,7 +227,7 @@ final class BuildPayrollRules
         foreach ($bodies as $body) {
             $this->bodies[] = new PayrollBody($dossier, $body['kind'], $body['name'], $body['reference'], $body['account']);
         }
-        foreach (PayrollPlanInstaller::standardFor($standard['items'], $this->agreement, $this->references->regulatoryAt, $dossier->getDossierDate()) as $item) {
+        foreach (PayrollPlanInstaller::standardFor($standard['items'], $this->agreement, $this->references->regulatoryAt, $dossier->getDossierDate(), $items) as $item) {
             $body = null;
             if (null !== $item['body']) {
                 foreach ($this->bodies as $candidate) {

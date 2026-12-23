@@ -9,16 +9,21 @@ use Brick\Math\BigDecimal;
 /**
  * `notice` (3222): per category and ground, the months of notice by seniority in months; `rule`
  * says how it meets the law's. `retirement`, optional (787, art. 6.2.4.1): the notice of a voluntary departure for
- * retirement when the text writes its own; the resignation's otherwise.
+ * retirement when the text writes its own; the resignation's otherwise. `from_coefficient`, optional (1486, art. 4.2):
+ * from that coefficient on, a dismissal or a resignation has that notice whatever the seniority.
  *
  * @phpstan-type NoticeStep array{fromMonths: int, months: BigDecimal}
  */
 final readonly class NoticeClause
 {
-    /** @param array<string, array{dismissal: list<NoticeStep>, resignation: list<NoticeStep>, retirement: ?list<NoticeStep>}> $byCategory by category code */
+    /**
+     * @param array<string, array{dismissal: list<NoticeStep>, resignation: list<NoticeStep>, retirement: ?list<NoticeStep>}> $byCategory      by category code
+     * @param array<string, array{coefficient: int, months: BigDecimal}>                                                      $fromCoefficient by category code
+     */
     public function __construct(
         public string $rule,
         public array $byCategory,
+        public array $fromCoefficient = [],
     ) {
     }
 
@@ -31,14 +36,19 @@ final readonly class NoticeClause
             return ['fromMonths' => ClauseValue::integer($step['from_months']), 'months' => ClauseValue::decimal($step['months'])];
         }, ClauseValue::list($list));
         $byCategory = [];
+        $fromCoefficient = [];
         foreach ($fields as $category => $node) {
             if ('rule' === $category) {
                 continue;
             }
             $grounds = ClauseValue::map($node);
             $byCategory[$category] = ['dismissal' => $steps($grounds['dismissal']), 'resignation' => $steps($grounds['resignation']), 'retirement' => isset($grounds['retirement']) ? $steps($grounds['retirement']) : null];
+            if (isset($grounds['from_coefficient'])) {
+                $threshold = ClauseValue::map($grounds['from_coefficient']);
+                $fromCoefficient[$category] = ['coefficient' => ClauseValue::integer($threshold['coefficient']), 'months' => ClauseValue::decimal($threshold['months'])];
+            }
         }
 
-        return new self(ClauseValue::text($fields['rule']), $byCategory);
+        return new self(ClauseValue::text($fields['rule']), $byCategory, $fromCoefficient);
     }
 }

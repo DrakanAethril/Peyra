@@ -1,0 +1,9 @@
+# Alvéole Ingénierie SAS - its six journals. `counterpart` is the account a bank journal balances against. The office keeps no till.
+
+journals:
+  - { code: ACH, label: Achats, type: purchases }
+  - { code: VTE, label: Ventes et situations, type: sales }
+  - { code: BQ1, label: Banque Rhodanienne, type: bank, counterpart: '512100' }
+  - { code: BQ2, label: Crédit des Canuts, type: bank, counterpart: '512200' }
+  - { code: OD, label: Opérations diverses, type: general }
+  - { code: AN, label: À-nouveaux, type: opening }

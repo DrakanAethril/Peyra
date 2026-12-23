@@ -339,7 +339,8 @@ final class DossierFormatCatalog
         - `payroll.bodies[].account` (compte, facultatif) : le sous-compte de 437.
         - `payroll.items` (liste, facultatif) : les rubriques propres au dossier, à côté du plan standard et des clauses
           de la convention (une complémentaire santé, une prime) ; chacune vérifiée comme la fiche de la rubrique.
-        - `payroll.items[].code` (code) : quatre chiffres (`"2010"`), absent du plan standard.
+        - `payroll.items[].code` (code) : quatre chiffres (`"2010"`), absent du plan standard ; `2052` et `2054`
+          (prévoyance de branche, 1486) y sont repris pour donner la répartition du dossier.
         - `payroll.items[].label` (texte) : le libellé du bulletin.
         - `payroll.items[].kind` (choix) : `gross`, `contribution`, `not_subject` ou `deduction`.
         - `payroll.items[].order` (entier, facultatif) : le rang sur le bulletin, le code sinon.
@@ -358,14 +359,15 @@ final class DossierFormatCatalog
           `general_reduction` ou `agreement`.
         - `payroll.items[].employee.key` (texte, facultatif) : la clé réglementaire d’un taux `regulatory`.
         - `payroll.items[].employee.path` (texte, facultatif) : le chemin dans cette clé.
-        - `payroll.items[].employee.value` (quantité, facultatif) : le taux en % (`fixed`) ou le montant (`amount`).
+        - `payroll.items[].employee.value` (quantité, facultatif) : le taux en % (`fixed`), le montant (`amount`) ou, pour
+          la prévoyance de branche (`agreement`, clé `provident`, chemin `tranche_1` ou `tranche_2`), la part en %.
         - `payroll.items[].employer` (objet, facultatif) : la part patronale, comme `employee`.
         - `payroll.items[].employer.source` (choix) : la source du taux, comme `employee.source` : `none`, `regulatory`,
           `fixed`, `amount`, `work_accident`, `mobility`, `hourly_rate`, `hourly_rate_premium`, `entered`,
           `withholding_rate`, `general_reduction` ou `agreement`.
         - `payroll.items[].employer.key` (texte, facultatif) : la clé réglementaire.
         - `payroll.items[].employer.path` (texte, facultatif) : le chemin dans cette clé.
-        - `payroll.items[].employer.value` (quantité, facultatif) : le taux ou le montant.
+        - `payroll.items[].employer.value` (quantité, facultatif) : le taux, le montant ou la part ; les deux parts font 100.
         - `payroll.items[].status` (choix, facultatif) : `all`, `non_executive` ou `executive`.
         - `payroll.items[].headcount` (choix, facultatif) : la condition d’effectif : `all`, `below_11`, `from_11`,
           `below_20`, `from_20`, `below_50` ou `from_50`.
@@ -422,6 +424,8 @@ final class DossierFormatCatalog
         - `salarie.terms[].job` (texte) : l’emploi.
         - `salarie.terms[].classification` (texte, facultatif) : la classification.
         - `salarie.terms[].level` (code, facultatif) : le niveau de la grille de la convention.
+        - `salarie.terms[].modality` (texte, facultatif) : la modalité de durée du travail, quand la convention en a (1486) :
+          son code dans `agreement_levels`.
         - `salarie.terms[].status` (choix) : `non_executive` ou `executive`.
         - `salarie.terms[].time` (choix) : `full_time` ou `part_time`.
         - `salarie.terms[].hours` (quantité, facultatif) : l’horaire mensuel d’un temps partiel.
@@ -527,6 +531,7 @@ final class DossierFormatCatalog
         - `carte.compensatory_leave.reference_gross` (montant) : le brut de référence.
         - `carte.severance` (objet, facultatif) : l’indemnité de rupture.
         - `carte.severance.reference_salary` (montant) : le salaire de référence.
+        - `carte.severance.conventional_reference` (montant, facultatif) : le salaire de référence de la convention, quand elle a le sien (IDCC 1486).
         - `carte.severance.agreed` (montant, facultatif) : le montant convenu.
         - `carte.severance.previous_year_gross` (montant, facultatif) : le brut des douze derniers mois.
         - `carte.unpaid_days` (quantité, facultatif) : les jours d’absence non payés.

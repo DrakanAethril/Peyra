@@ -1,0 +1,28 @@
+# Alvéole Ingénierie SAS - an investment study (Pilotage › Investissement), the one mission M7 works on: the simulation and digital
+# model software (36 000,00) and the eight workstations (22 400,00) planned for April 2026, over the three years they are depreciated.
+# The extra margin (simulations no longer subcontracted, hours saved, maintenance paid) is the scenario's: 29 000,00 a year,
+# discounted at 8 %, tax at 25 %. Financed by a loan of 50 000,00 at 3,40 % over 48 months and 8 400,00 of the firm's own
+# cash, or by a fictitious lease: 36 rents of 1 780,00 without VAT, option 584,00.
+# The screen pays a loan back over the project's life at most: three years here, where the bank's own loan (E0002) runs 48 months.
+# Amounts in euros with two decimals, rates in percent.
+studies:
+  - label: Logiciel de simulation et postes de calcul
+    project:
+      amount: '58400.00'
+      years: '3'
+      residual: '0.00'
+      working_capital: '0.00'
+      discount_rate: '8'
+      tax_rate: '25'
+      revenues: ['29000.00', '29000.00', '29000.00']
+      charges: ['0.00', '0.00', '0.00']
+    financing:
+      loan_capital: '50000.00'
+      loan_rate: '3.4'
+      loan_years: '3'
+      loan_mode: annuity
+      rent: '21360.00'
+      lease_years: '3'
+      option: '584.00'
+      contribution: '8400.00'
+      opening_cash: '33000.00'

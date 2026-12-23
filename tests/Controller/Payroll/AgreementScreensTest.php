@@ -120,6 +120,84 @@ final class AgreementScreensTest extends WebTestCase
         self::assertStringContainsString('repos de remplacement. Un accord écrit', $clause('overtime_bands'));
     }
 
+    /** Step 9C.1: every form of 1486 on its fiche, and the modality of the working time on the employee's. */
+    public function testTheFicheOf1486ShowsItsFormsAndTheEmployeeHasAModality(): void
+    {
+        [$client, $dossier] = $this->school();
+        $this->attachAgreement($client, $dossier, '1486', 'E2.3');
+
+        $client->request('GET', $this->url($dossier, '/payroll/agreement'));
+        self::assertResponseIsSuccessful();
+        self::assertCount(13, $client->getCrawler()->filter('[id^="clause-"]'));
+        $clause = fn (string $type): string => $this->text($client->getCrawler()->filter('#clause-'.$type));
+        self::assertStringContainsString('21 ans et plus, Ingénieurs et cadres (IC)65 %75 %80 %', $clause('apprentice_pay'));
+        self::assertStringContainsString('forfait de 218 jours par an 120 %, 122 % au niveau IC2.3', $clause('working_time_forfaits'));
+        self::assertStringContainsString('variations comprises dans la limite de 10 %, 219 jours par an au plus 115 %', $clause('working_time_forfaits'));
+        self::assertStringContainsString('ou rémunération annuelle supérieure à deux plafonds annuels', $clause('working_time_forfaits'));
+        self::assertStringContainsString('l’indemnité compensatrice d’un départ comprise', $clause('holiday_bonus'));
+        self::assertStringContainsString('Sans carence.', $clause('sick_pay'));
+        self::assertStringContainsString('0,74 % de la tranche 1 et 1,13 % de la tranche 2, dont au moins 50 % à la charge de l’employeur', $clause('provident'));
+        self::assertStringContainsString('sa part de la prévoyance de branche compte dans ce minimum', $clause('provident'));
+        self::assertStringContainsString('au moins 50 %', $clause('health'));
+        self::assertStringContainsString('à vérifier', $clause('health'));
+        self::assertStringContainsString('jusqu’au coefficient 250', $clause('trial_period'));
+        self::assertStringContainsString('à partir du coefficient 275', $clause('trial_period'));
+        self::assertStringContainsString('à partir du coefficient 400', $clause('notice'));
+        self::assertStringContainsString('L’ancienneté totale donne le taux de toutes les années.', $clause('dismissal_indemnity'));
+        self::assertStringContainsString('sur le douzième des douze derniers mois', $clause('retirement_indemnity'));
+        self::assertStringNotContainsString('dernier salaire', $clause('retirement_indemnity'));
+
+        $page = $this->url($dossier, '/payroll/employees/S010');
+        $crawler = $client->request('GET', $page);
+        $client->submit($crawler->filter('#employee-form')->form(['birthPlace' => 'Montbrison (42)', 'hireTime' => '08:00', 'workingTimeModality' => 'modalite_1']));
+        self::assertResponseRedirects();
+        $crawler = $client->followRedirect();
+        self::assertSame('modalite_1', $crawler->filter('#workingTimeModality option[selected]')->attr('value'));
+        self::assertStringContainsString('Modalité 1, standard', $crawler->filter('#workingTimeModality')->text());
+        $client->request('GET', $page.'/contract.pdf');
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+    }
+
+    /**
+     * Step 9C.2: under 1486 the exit tab proposes the notice at the level's coefficient (an ETAM at 400: two months before two
+     * years of seniority, art. 4.2), and the last payslip asks the agreement's own reference salary beside the law's.
+     */
+    public function testTheEndOfAContractUnder1486(): void
+    {
+        [$client, $dossier] = $this->school();
+        $this->attachAgreement($client, $dossier);
+        $container = $client->getContainer();
+        $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier): void {
+            $employee = $container->get(EmployeeRepository::class)->findOneByNumber($dossier, 'S010') ?? throw new \LogicException('S010');
+            $employee->contract($employee->getContractType(), new \DateTimeImmutable('2025-06-01'), null, null, null, null, null, null);
+            $container->get(EntityManagerInterface::class)->flush();
+        });
+        $exit = $this->url($dossier, '/payroll/employees/S010/exit');
+        $form = $client->request('GET', $exit)->filter('#exit-form')->form();
+        [$form['reason'], $form['notifiedOn'], $form['exitOn']] = ['personal_dismissal', '2026-02-05', '2026-03-31'];
+        $client->submit($form);
+        self::assertResponseRedirects();
+        $payslip = $this->url($dossier, '/payroll/payslips/S010');
+        $client->request('GET', $payslip);
+        self::assertSelectorExists('#el-sev-referenceSalary');
+        self::assertSelectorNotExists('#el-sev-conventionalReference', '3222 multiplies the reference salary of the law.');
+
+        $this->attachAgreement($client, $dossier, '1486', 'E3.1');
+        self::assertStringContainsString('Préavis proposé : 2 mois (conventionnel, convention IDCC 1486 ; la loi prévoit 1 mois)', $this->text($client->request('GET', $exit)->filter('main')));
+        $fiche = $this->text($client->request('GET', $this->url($dossier, '/payroll/employees/S010'))->filter('main'));
+        self::assertStringContainsString('3 mois à partir du coefficient 275', $fiche);
+
+        // Ten months at the end of March: the law 2 800,00 × 1/4 × 10/12 = 583,33, the agreement 2 600,00 × 1/4 × 10/12 = 541,67.
+        $form = $client->request('GET', $payslip)->filter('#payslip-elements')->form();
+        [$form['severance[referenceSalary]'], $form['severance[conventionalReference]']] = ['2800', '2600'];
+        $client->submit($form);
+        self::assertResponseRedirects();
+        $crawler = $client->followRedirect();
+        self::assertSame('2600,00', $crawler->filter('#el-sev-conventionalReference')->attr('value'));
+        self::assertStringContainsString('583,33', $this->text($crawler->filter('main')));
+        self::assertStringContainsString('541,67', $this->text($crawler->filter('main')));
+    }
+
     private function text(\Symfony\Component\DomCrawler\Crawler $node): string
     {
         return (string) preg_replace('/[\s\x{a0}\x{202f}]+/u', ' ', $node->text());

@@ -13,7 +13,10 @@
         {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
         {label: 'TVA', href: path('app_tax_vat', {dossier: dossier.id})},
     ]">
-        <twig:block name="actions"><twig:Px:Button href="{{ path('app_tax_vat_settings', {dossier: dossier.id}) }}" icon="settings">Réglages de TVA</twig:Px:Button></twig:block>
+        <twig:block name="actions">
+            {% if des_months > 0 %}<twig:Px:Button href="{{ path('app_tax_vat_des', {dossier: dossier.id}) }}" icon="file-text">Déclaration européenne de services</twig:Px:Button>{% endif %}
+            <twig:Px:Button href="{{ path('app_tax_vat_settings', {dossier: dossier.id}) }}" icon="settings">Réglages de TVA</twig:Px:Button>
+        </twig:block>
     </twig:Px:PageHead>
 {% endblock %}
 

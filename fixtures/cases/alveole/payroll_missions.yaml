@@ -1,0 +1,337 @@
+# Alvéole Ingénierie SAS - the payroll missions of the case (step 9C.8, IDCC 1486; the case's missions.md): M1 « Paie d’août :
+# congés, prime de vacances et forfaits » (second year) and M2 « Démission d’un cadre et embauche d’une débutante », two missions
+# as its two dates and classes ask: the resignation (first year, 30/06) and the hiring (second year, 30/09). All are given on the
+# first template (31/03/2026): a dossier's date never goes back, so the months before are their `setup`, the payslips of the
+# year's template to the cent (year.yaml, payslips_2026.yaml). Format: App\Service\Dossier\Demo\DemoPayrollMissionFile (as
+# fixtures/demo/payroll_missions.yaml). The reference gross of the paid leave is the period's from 01/06/2025 to 31/05/2026.
+#
+# Théo Garnier (A13), apprentice, is dispensed from the health scheme: rubrique 2010 is taken off his payslip each month.
+
+missions:
+  - key: august
+    class_level: second
+    title: "Paie d’août : congés, prime de vacances et forfaits"
+    statement: |-
+      Nous sommes le 31/08/2026. Vous tenez la paie d’Alvéole Ingénierie, bureau d’études soumis à la convention collective des bureaux d’études techniques, des cabinets d’ingénieurs-conseils et des sociétés de conseils (Syntec, IDCC 1486). Les paies d’avril à juillet sont établies et closes ; il reste celle d’août, douze bulletins. L’horaire est de 35 heures par semaine, 7 heures par jour du lundi au vendredi.
+
+      Ce que la convention a de particulier. Elle ajoute à l’indemnité de congés payés une « prime de vacances » (art. 7.3) : lisez dans Paie et social › Paramètres de paie › Convention comment elle se calcule, et quand elle est due. Elle connaît aussi trois « modalités » de temps de travail pour les cadres et les techniciens : la modalité 1 est l’horaire de 35 heures ; la modalité 2 (« réalisation de missions ») et la modalité 3 (« autonomie complète », forfait en jours) relèvent le minimum de la position et n’ouvrent qu’à certaines conditions. La fiche du salarié dit sa modalité, et son bulletin nomme son forfait.
+
+      L’entreprise est fermée du 03/08 au 22/08 inclus : tous les salariés présents sont en congés payés, 17 jours ouvrables (le samedi 15/08 est férié). Établissez pour chacun l’indemnité de congés payés à partir du brut de la période de référence (01/06/2025 au 31/05/2026, hors prime de vacances) et des jours acquis sur la période - 30 jours, sauf mention contraire :
+      - Laurent Mercadier (A01) : 69 673,82 € ;
+      - Nathalie Rebuffat (A02) : 55 258,55 € ;
+      - Claire Ostermann (A03) : 48 651,55 € ;
+      - Mathieu Dubreuil (A04) : 49 252,18 € ;
+      - Hugo Lambertin (A05) : 35 314,92 € ;
+      - Gérald Pinatel (A07) : 33 035,00 € ;
+      - Sophie Charvet (A08) : 27 932,56 € ;
+      - Kévin Rousset (A09) : 25 827,36 € ;
+      - Martine Chabanel (A10) : 31 233,09 € ;
+      - Valérie Guillot (A11) : 21 142,40 €, 28 heures par semaine ;
+      - Yanis Belkacem (A12) : 12 792,00 €, 17,5 jours acquis seulement ;
+      - Théo Garnier (A13) : 18 574,50 €.
+
+      Hugo Lambertin (A05) a fait 6 heures supplémentaires la semaine du 24/08.
+
+      Théo Garnier (A13), apprenti, est dispensé de la complémentaire santé (justificatif au dossier) : retirez la ligne de son bulletin.
+
+      Établissez les douze bulletins. Contrôlez ceux de Claire Ostermann (A03) et de Mathieu Dubreuil (A04) : leur salaire de base tient-il le minimum de leur modalité, et pourquoi la prime de vacances n’entre-t-elle pas dans la comparaison ? Puis clôturez le mois et passez l’écriture de paie.
+    date: '2026-08-31'
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.2, A4.3]
+    tasks:
+      - { key: conges, title: "Saisir les congés de la fermeture", instruction: "Heures d’absence, jours pris, jours acquis, brut de la période de référence ; heures supplémentaires d’Hugo Lambertin ; complémentaire santé de Théo Garnier retirée.", check: declared }
+      - { key: bulletins, title: "Établir les douze bulletins", instruction: "Calculez et validez chaque bulletin ; vérifiez que la prime de vacances y figure.", check: declared }
+      - { key: minimum, title: "Contrôler les minima des forfaits", instruction: "Claire Ostermann et Mathieu Dubreuil : la carte « Contrôles » de leur bulletin.", check: declared }
+      - { key: paie, title: "Clore le mois et passer l’écriture", instruction: "Journal de paie, écriture de paie au brouillard.", check: declared }
+    setup:
+      - payroll_month:
+            month: '2026-04'
+            elements:
+              A05: {quantity: {'1100': '12'}}
+              A08: {quantity: {'1100': '10'}}
+              A13: {removed: ['2010']}
+      - payroll_month:
+            month: '2026-05'
+            elements:
+              A05: {quantity: {'1100': '8'}}
+              A08: {quantity: {'1100': '6'}}
+              A13: {removed: ['2010']}
+      - terms: {number: A12, from: '2026-06-01', salary: '1867.02'}
+      - exit: {number: A14, reason: resignation, notified_on: '2026-03-02', exit_on: '2026-06-01'}
+      - payroll_month:
+            month: '2026-06'
+            elements:
+              A13: {removed: ['2010']}
+              A14: {compensatory_leave: {hours: '175.00', days_taken: '30', days_acquired: '30', reference_gross: '49252.18'}}
+      - payroll_month:
+            month: '2026-07'
+            elements:
+              A01: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '69673.82'}}
+              A02: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '55258.55'}}
+              A03: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '48651.55'}}
+              A04: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '49252.18'}}
+              A05: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '35314.92'}}
+              A07: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '33035.00'}}
+              A08: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '27932.56'}}
+              A09: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '25827.36'}}
+              A10: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '31233.09'}}
+              A11: {paid_leave: {hours: '28.00', days_taken: '6', days_acquired: '30', reference_gross: '21142.40'}}
+              A13: {removed: ['2010'], paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '18574.50'}}
+    answer:
+      - payroll_month:
+            month: '2026-08'
+            elements:
+              A01: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '69673.82'}}
+              A02: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '55258.55'}}
+              A03: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '48651.55'}}
+              A04: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '49252.18'}}
+              A05: {quantity: {'1100': '6'}, paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '35314.92'}}
+              A07: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '33035.00'}}
+              A08: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '27932.56'}}
+              A09: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '25827.36'}}
+              A10: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '31233.09'}}
+              A11: {paid_leave: {hours: '84.00', days_taken: '17', days_acquired: '30', reference_gross: '21142.40'}}
+              A12: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '17.5', reference_gross: '12792.00'}}
+              A13: {removed: ['2010'], paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '18574.50'}}
+    plays:
+      # Handed in, right: the answer as the student would type it.
+      - rank: 0
+        gestures:
+          - payroll_month:
+                month: '2026-08'
+                elements:
+                  A01: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '69673.82'}}
+                  A02: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '55258.55'}}
+                  A03: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '48651.55'}}
+                  A04: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '49252.18'}}
+                  A05: {quantity: {'1100': '6'}, paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '35314.92'}}
+                  A07: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '33035.00'}}
+                  A08: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '27932.56'}}
+                  A09: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '25827.36'}}
+                  A10: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '31233.09'}}
+                  A11: {paid_leave: {hours: '84.00', days_taken: '17', days_acquired: '30', reference_gross: '21142.40'}}
+                  A12: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '17.5', reference_gross: '12792.00'}}
+                  A13: {removed: ['2010'], paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '18574.50'}}
+        declare: [conges, bulletins, minimum, paie]
+        submit: true
+      # Handed in, with the mistakes to expect: Hugo's hours forgotten, the holiday bonus taken off A11 and A12, Claire's
+      # leave paid at the tenth (2 756,92) without comparing with the maintenance.
+      - rank: 1
+        gestures:
+          - payroll_month:
+                month: '2026-08'
+                elements:
+                  A01: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '69673.82'}}
+                  A02: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '55258.55'}}
+                  A03: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '48651.55'}, forced: {'1310': {amount: '2756.92'}}}
+                  A04: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '49252.18'}}
+                  A05: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '35314.92'}}
+                  A07: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '33035.00'}}
+                  A08: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '27932.56'}}
+                  A09: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '25827.36'}}
+                  A10: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '31233.09'}}
+                  A11: {removed: ['1350'], paid_leave: {hours: '84.00', days_taken: '17', days_acquired: '30', reference_gross: '21142.40'}}
+                  A12: {removed: ['1350'], paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '17.5', reference_gross: '12792.00'}}
+                  A13: {removed: ['2010'], paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '18574.50'}}
+        declare: [conges, bulletins, paie]
+        submit: true
+
+  - key: resignation
+    class_level: first
+    title: "Démission d’un cadre"
+    statement: |-
+      Nous sommes le 30/06/2026. Alvéole Ingénierie applique la convention collective des bureaux d’études techniques (Syntec, IDCC 1486). Les paies d’avril et de mai sont établies et closes ; il reste celle de juin.
+
+      Julien Ferrandi (A14), ingénieur, position 2.3, forfait en jours, entré le 04/03/2019, a remis le 02/03/2026 une lettre par laquelle il démissionne. L’entreprise n’a pas accordé de dispense de préavis : il l’a exécuté et a été payé normalement en mars, avril et mai.
+
+      Ce que la convention a de particulier : la durée du préavis dépend de la catégorie et du coefficient du salarié (art. 4.2) ; lisez la fiche de la convention dans Paie et social › Paramètres de paie › Convention. La convention ajoute aussi à l’indemnité de congés payés une « prime de vacances » (art. 7.3) : voyez ce qu’elle couvre.
+
+      Déterminez le dernier jour de son contrat, enregistrez la fin du contrat, puis établissez son dernier bulletin. Au 31/05/2026, il lui reste 30 jours ouvrables acquis et non pris (175 heures) ; le brut de la période de référence (01/06/2025 au 31/05/2026, hors prime de vacances) est de 49 252,18 €. Dites si une indemnité de rupture est due.
+
+      Pour le dixième de l’indemnité compensatrice, Peyra ajoute à la base saisie le salaire brut du dernier mois travaillé, même postérieur au 31/05 (solution favorable au salarié) ; la lecture stricte de l’article L3141-24 du code du travail ne retient que la période de référence.
+
+      Yanis Belkacem (A12) suit le SMIC du 01/06 (sa fiche est à jour). Théo Garnier (A13) est dispensé de la complémentaire santé : retirez la ligne de son bulletin.
+
+      Établissez la paie de juin, clôturez le mois et passez l’écriture de paie.
+    date: '2026-06-30'
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.1, A4.2, A4.3]
+    tasks:
+      - { key: depart, title: "Enregistrer la démission", instruction: "Préavis contrôlé, fin de contrat enregistrée (date de la lettre, dernier jour), documents de fin de contrat et solde de tout compte préparés.", check: declared }
+      - { key: bulletin, title: "Établir le dernier bulletin", instruction: "Salaire du jour, indemnité compensatrice de congés payés au plus favorable, prime de vacances.", check: declared }
+      - { key: paie, title: "Établir la paie de juin", instruction: "Douze autres bulletins, mois clos, écriture de paie passée.", check: declared }
+    setup:
+      - payroll_month:
+            month: '2026-04'
+            elements:
+              A05: {quantity: {'1100': '12'}}
+              A08: {quantity: {'1100': '10'}}
+              A13: {removed: ['2010']}
+      - payroll_month:
+            month: '2026-05'
+            elements:
+              A05: {quantity: {'1100': '8'}}
+              A08: {quantity: {'1100': '6'}}
+              A13: {removed: ['2010']}
+      - terms: {number: A12, from: '2026-06-01', salary: '1867.02'}
+    answer:
+      - exit: &resignation {number: A14, reason: resignation, notified_on: '2026-03-02', exit_on: '2026-06-01'}
+      - payroll_month:
+            month: '2026-06'
+            elements:
+              A13: {removed: ['2010']}
+              A14: {compensatory_leave: {hours: '175.00', days_taken: '30', days_acquired: '30', reference_gross: '49252.18'}}
+    plays:
+      - rank: 0
+        gestures:
+          - exit: *resignation
+          - payroll_month:
+                month: '2026-06'
+                elements:
+                  A13: {removed: ['2010']}
+                  A14: {compensatory_leave: {hours: '175.00', days_taken: '30', days_acquired: '30', reference_gross: '49252.18'}}
+        declare: [depart, bulletin, paie]
+        submit: true
+      # The notice counted to the 02/06, the maintenance (4 730,67) paid without comparing with the tenth, no holiday bonus.
+      - rank: 1
+        gestures:
+          - exit: {number: A14, reason: resignation, notified_on: '2026-03-02', exit_on: '2026-06-02'}
+          - payroll_month:
+                month: '2026-06'
+                elements:
+                  A13: {removed: ['2010']}
+                  A14: {compensatory_leave: {hours: '175.00', days_taken: '30', days_acquired: '30', reference_gross: '49252.18'}, removed: ['1350'], forced: {'1320': {amount: '4730.67'}}}
+        declare: [depart, bulletin, paie]
+        submit: true
+
+  - key: hiring
+    class_level: second
+    title: "Embauche d’une ingénieure débutante"
+    statement: |-
+      Nous sommes le 30/09/2026. Alvéole Ingénierie applique la convention collective des bureaux d’études techniques (Syntec, IDCC 1486). Les paies d’avril à août sont établies et closes ; il reste celle de septembre.
+
+      Inès Morand est embauchée en CDI à temps plein à compter du lundi 07/09/2026 à 9 h comme « Ingénieure débutante », cadre, pour 2 400,00 € brut par mois. Elle travaille 35 heures par semaine, sans autre aménagement. Née le 17/02/2003 à Lyon (69), numéro de sécurité sociale 203026938417300, 8 rue Fictive, 69100 Villeurbanne. Elle prend le matricule A06. La déclaration préalable à l’embauche a été faite le 02/09/2026 auprès de l’Urssaf, hors de Peyra : ne la déposez pas une seconde fois. La fiche, qui ne la connaît pas, l’affiche « En retard » ; la visite d’information et de prévention reste à planifier. Aucun taux de prélèvement à la source n’est encore transmis.
+
+      Elle a obtenu son diplôme d’ingénieur en 2026 ; c’est son premier emploi. La note de la direction : « les ingénieurs diplômés d’une école entrent au second échelon de la position 1, les autres débutants au premier ».
+
+      Ce que la convention a de particulier : sa grille des cadres range les salariés par position et coefficient ; la modalité de temps de travail (1, 2 ou 3) se choisit sur la fiche, les modalités 2 et 3 n’étant ouvertes qu’à certaines conditions ; la période d’essai dépend de la catégorie (art. 3.4). Lisez la fiche de la convention dans Paie et social › Paramètres de paie › Convention. Le contrat prévoit la période d’essai que la convention fixe pour sa catégorie, sans renouvellement : écrivez sa seule durée (« n mois »).
+
+      Théo Garnier (A13), apprenti, entre en troisième année (ses conditions au 01/09 sont déjà enregistrées) ; il est dispensé de la complémentaire santé : retirez la ligne de son bulletin. Julien Ferrandi a quitté l’entreprise en juin.
+
+      Embauchez Inès Morand, établissez la paie de septembre (entrée en cours de mois), clôturez le mois et passez l’écriture de paie.
+    date: '2026-09-30'
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.1, A4.2, A4.3]
+    tasks:
+      - { key: embauche, title: "Embaucher Inès Morand", instruction: "Fiche salariée, position de la grille, modalité de temps de travail, période d’essai, contrôle du salaire au minimum, visite à planifier (la DPAE est déjà faite, hors de Peyra).", check: declared }
+      - { key: paie, title: "Établir la paie de septembre", instruction: "Treize bulletins, dont le premier d’Inès Morand ; mois clos, écriture de paie passée.", check: declared }
+    setup:
+      - payroll_month:
+            month: '2026-04'
+            elements:
+              A05: {quantity: {'1100': '12'}}
+              A08: {quantity: {'1100': '10'}}
+              A13: {removed: ['2010']}
+      - payroll_month:
+            month: '2026-05'
+            elements:
+              A05: {quantity: {'1100': '8'}}
+              A08: {quantity: {'1100': '6'}}
+              A13: {removed: ['2010']}
+      - terms: {number: A12, from: '2026-06-01', salary: '1867.02'}
+      - exit: {number: A14, reason: resignation, notified_on: '2026-03-02', exit_on: '2026-06-01'}
+      - payroll_month:
+            month: '2026-06'
+            elements:
+              A13: {removed: ['2010']}
+              A14: {compensatory_leave: {hours: '175.00', days_taken: '30', days_acquired: '30', reference_gross: '49252.18'}}
+      - payroll_month:
+            month: '2026-07'
+            elements:
+              A01: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '69673.82'}}
+              A02: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '55258.55'}}
+              A03: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '48651.55'}}
+              A04: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '49252.18'}}
+              A05: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '35314.92'}}
+              A07: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '33035.00'}}
+              A08: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '27932.56'}}
+              A09: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '25827.36'}}
+              A10: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '31233.09'}}
+              A11: {paid_leave: {hours: '28.00', days_taken: '6', days_acquired: '30', reference_gross: '21142.40'}}
+              A13: {removed: ['2010'], paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '18574.50'}}
+      - payroll_month:
+            month: '2026-08'
+            elements:
+              A01: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '69673.82'}}
+              A02: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '55258.55'}}
+              A03: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '48651.55'}}
+              A04: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '49252.18'}}
+              A05: {quantity: {'1100': '6'}, paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '35314.92'}}
+              A07: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '33035.00'}}
+              A08: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '27932.56'}}
+              A09: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '25827.36'}}
+              A10: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '31233.09'}}
+              A11: {paid_leave: {hours: '84.00', days_taken: '17', days_acquired: '30', reference_gross: '21142.40'}}
+              A12: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '17.5', reference_gross: '12792.00'}}
+              A13: {removed: ['2010'], paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '18574.50'}}
+      - terms: {number: A13, from: '2026-09-01', salary: '1708.00', classification: "Apprenti, 21 ans et plus : 80 % du minimum conventionnel de l’emploi visé"}
+    answer:
+      - hire: &morand
+          number: A06
+          last_name: Morand
+          first_name: Inès
+          sex: F
+          birth_date: '2003-02-17'
+          birth_place: Lyon (69)
+          nir: '203026938417300'
+          street: 8 rue Fictive
+          postal_code: '69100'
+          city: Villeurbanne
+          contract: {type: permanent, hired_on: '2026-09-07', hire_time: '09:00', trial: 4 mois}
+          terms:
+            - {from: '2026-09-07', job: "Ingénieure débutante", level: 'IC1.2', status: executive, time: full_time, modality: modalite_1, salary: '2400.00'}
+      - payroll_month:
+            month: '2026-09'
+            elements:
+              A13: {removed: ['2010']}
+    plays:
+      - rank: 0
+        gestures:
+          - hire: *morand
+          - payroll_month:
+                month: '2026-09'
+                elements:
+                  A13: {removed: ['2010']}
+        declare: [embauche, paie]
+        submit: true
+      # The first step of position 1 (95) for a graduate, a forfait in days opened to nobody of that position, an ETAM's
+      # trial of three months, and the apprentice's health line left on.
+      - rank: 1
+        gestures:
+          - hire:
+              number: A06
+              last_name: Morand
+              first_name: Inès
+              sex: F
+              birth_date: '2003-02-17'
+              birth_place: Lyon (69)
+              nir: '203026938417300'
+              street: 8 rue Fictive
+              postal_code: '69100'
+              city: Villeurbanne
+              contract: {type: permanent, hired_on: '2026-09-07', hire_time: '09:00', trial: 3 mois}
+              terms:
+                - {from: '2026-09-07', job: "Ingénieure débutante", level: 'IC1.1', status: executive, time: full_time, modality: modalite_3, salary: '2400.00'}
+          - payroll_month:
+              month: '2026-09'
+        declare: [embauche, paie]
+        submit: true

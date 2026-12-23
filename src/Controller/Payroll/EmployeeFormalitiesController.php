@@ -77,8 +77,9 @@ final class EmployeeFormalitiesController extends AbstractController
         $agreement = $establishments->findOfDossier($dossier)?->getAgreement();
         $levelCode = $employee->getTerms()[0]->getAgreementLevel();
         $category = null === $agreement ? null : AgreementLevelChoices::categoryOf($agreement, $levelCode);
-        $trial = null === $agreement || null === $category ? null : AgreementTerms::at($agreement, $regulatory->at($employee->getHiredOn()))->trialPeriod();
-        $renewal = null === $trial ? null : AgreementTrialPeriod::renewalMonths($trial, $category->code);
+        $clauses = null === $agreement ? null : AgreementTerms::at($agreement, $regulatory->at($employee->getHiredOn()));
+        $trial = null === $category ? null : $clauses?->trialPeriod();
+        $renewal = null === $trial ? null : AgreementTrialPeriod::renewalMonths($trial, $category->code, null === $levelCode ? null : $agreement->getLevel($levelCode)?->coefficient);
         $bodies = array_values(array_filter($formalities->bodies($dossier), static fn ($body): bool => \in_array($body->getKind(), [PayrollBodyKind::Retirement, PayrollBodyKind::Provident], true)));
 
         return self::pdf($renderer, 'payroll/hiring/contract.pdf.html.twig', [
@@ -91,6 +92,7 @@ final class EmployeeFormalitiesController extends AbstractController
             'agreement' => $agreement,
             'agreement_level' => null === $agreement || null === $levelCode ? null : $agreement->getLevel($levelCode),
             'agreement_category' => $category,
+            'modality' => $clauses?->workingTimeForfaits()?->modality($employee->getTerms()[0]->getWorkingTimeModality()),
             'trial_renewal_months' => $renewal,
             'collective_hours' => $establishments->findOfDossier($dossier)?->getMonthlyHours(),
             'bodies' => $bodies,

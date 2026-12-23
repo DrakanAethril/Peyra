@@ -187,7 +187,7 @@ final class PayslipRuptureCasesTest extends TestCase
         $this->assertRow($payslip, '1500', '7140', '10', '714.00');
         $this->assertRow($payslip, '1530', null, null, '5460.00');
         $this->assertRow($payslip, '2830', '5460', '6.8', '371.28');
-        self::assertSame(['1447.15', '3022.23', '5566.85', '5798.28', '121.76', '5445.09', '10036.23'], $this->figures($payslip));
+        self::assertSame(['1447.15', '3092.37', '5566.85', '5798.28', '121.76', '5445.09', '10106.37'], $this->figures($payslip));
 
         foreach ([null, ExitGround::SeriousMisconduct] as $ground) {
             $other = $this->payslip('2026-06-30', $this->brokenFixedTerm($ground), $variables);
@@ -204,7 +204,7 @@ final class PayslipRuptureCasesTest extends TestCase
         }
 
         self::assertSame([['1240', '1340'], ['1510'], ['1520'], ['1530'], ['3120']], [$bases['notice_pay'], $bases['severance_subject'], $bases['retirement_departure'], $bases['fixed_term_damages'], $bases['mandatory_retirement']]);
-        self::assertCount(65, self::standardPlan(), implode(' ', array_map(static fn (PayrollItemSpec $spec): string => $spec->code, self::standardPlan())));
+        self::assertCount(66, self::standardPlan(), implode(' ', array_map(static fn (PayrollItemSpec $spec): string => $spec->code, self::standardPlan())));
     }
 
     private function dismissed(): PayslipEmployee

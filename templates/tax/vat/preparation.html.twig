@@ -48,6 +48,12 @@
                     </twig:Px:Table>
                 {% endif %}
             </twig:Px:Card>
+            {% if bench.reading.itemsOf(foreign_service) is not empty %}
+                <twig:Px:Alert tone="info" title="Prestations facturées sans TVA à des entreprises établies hors de France">
+                    Le lieu de la prestation est chez le client (art. 259-1 du CGI) : aucune TVA française, et dans l’Union le client autoliquide la taxe. Elles vont en ligne E2, au mois de la facture, même si la société paie sa TVA sur les encaissements.
+                    {% if des_months > 0 %}<a class="px-link" href="{{ path('app_tax_vat_des', {dossier: dossier.id}) }}">Déclaration européenne de services</a>{% endif %}
+                </twig:Px:Alert>
+            {% endif %}
             {% if by_account is not empty %}
                 <twig:Px:Card title="TVA par compte" :flush="true">
                     <twig:Px:Table caption="TVA par compte de TVA" :rows="false">

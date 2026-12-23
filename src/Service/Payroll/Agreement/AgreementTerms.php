@@ -6,7 +6,9 @@ namespace App\Service\Payroll\Agreement;
 
 use App\Entity\Payroll\CollectiveAgreement;
 use App\Enum\Payroll\AgreementClauseType;
+use App\Service\Payroll\Agreement\Clause\ApprenticePayClause;
 use App\Service\Payroll\Agreement\Clause\DismissalIndemnityClause;
+use App\Service\Payroll\Agreement\Clause\HealthClause;
 use App\Service\Payroll\Agreement\Clause\HolidayBonusClause;
 use App\Service\Payroll\Agreement\Clause\MinimumWageClause;
 use App\Service\Payroll\Agreement\Clause\NoticeClause;
@@ -17,6 +19,7 @@ use App\Service\Payroll\Agreement\Clause\RetirementIndemnityClause;
 use App\Service\Payroll\Agreement\Clause\SeniorityBonusClause;
 use App\Service\Payroll\Agreement\Clause\SickPayClause;
 use App\Service\Payroll\Agreement\Clause\TrialPeriodClause;
+use App\Service\Payroll\Agreement\Clause\WorkingTimeForfaitsClause;
 use App\Service\Regulatory\MissingRegulatoryValue;
 use App\Service\Regulatory\RegulatorySnapshot;
 
@@ -51,12 +54,15 @@ final readonly class AgreementTerms
             }
             $clauses[$type->value] = match ($type) {
                 AgreementClauseType::MinimumWage => MinimumWageClause::read($tree, $agreement->getLevels()),
+                AgreementClauseType::ApprenticePay => ApprenticePayClause::read($tree),
                 AgreementClauseType::SeniorityBonus => SeniorityBonusClause::read($tree),
+                AgreementClauseType::WorkingTimeForfaits => WorkingTimeForfaitsClause::read($tree),
                 AgreementClauseType::HolidayBonus => HolidayBonusClause::read($tree),
                 AgreementClauseType::OvertimeBands => OvertimeBandsClause::read($tree),
                 AgreementClauseType::PublicHolidays => PublicHolidaysClause::read($tree),
                 AgreementClauseType::SickPay => SickPayClause::read($tree),
                 AgreementClauseType::Provident => ProvidentClause::read($tree),
+                AgreementClauseType::Health => HealthClause::read($tree),
                 AgreementClauseType::TrialPeriod => TrialPeriodClause::read($tree),
                 AgreementClauseType::Notice => NoticeClause::read($tree),
                 AgreementClauseType::DismissalIndemnity => DismissalIndemnityClause::read($tree),
@@ -89,9 +95,19 @@ final readonly class AgreementTerms
         return $this->clause(AgreementClauseType::MinimumWage, MinimumWageClause::class);
     }
 
+    public function apprenticePay(): ?ApprenticePayClause
+    {
+        return $this->clause(AgreementClauseType::ApprenticePay, ApprenticePayClause::class);
+    }
+
     public function seniorityBonus(): ?SeniorityBonusClause
     {
         return $this->clause(AgreementClauseType::SeniorityBonus, SeniorityBonusClause::class);
+    }
+
+    public function workingTimeForfaits(): ?WorkingTimeForfaitsClause
+    {
+        return $this->clause(AgreementClauseType::WorkingTimeForfaits, WorkingTimeForfaitsClause::class);
     }
 
     public function holidayBonus(): ?HolidayBonusClause
@@ -117,6 +133,11 @@ final readonly class AgreementTerms
     public function provident(): ?ProvidentClause
     {
         return $this->clause(AgreementClauseType::Provident, ProvidentClause::class);
+    }
+
+    public function health(): ?HealthClause
+    {
+        return $this->clause(AgreementClauseType::Health, HealthClause::class);
     }
 
     public function trialPeriod(): ?TrialPeriodClause

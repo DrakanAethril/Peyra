@@ -102,6 +102,27 @@ final readonly class VatReturns
         return $period->start == $start ? $period : null;
     }
 
+    /**
+     * The preparatory state of the DES (step 9C.4) over the exercise of the dossier's date: the months
+     * that have services to business customers of another member state, read from the validated
+     * entries as the CA3 reads them.
+     *
+     * @return list<ServicesDeclarationMonth>
+     */
+    public function servicesDeclaration(Dossier $dossier): array
+    {
+        $exercise = $this->exercises->findAt($dossier, $dossier->getDossierDate());
+        if (null === $exercise) {
+            return [];
+        }
+        $regulatory = $this->regulatory->at($exercise->getEndsOn());
+        $euCountries = VatBooks::euCountries($regulatory);
+        [$facts, $customers] = $this->books->salesTo($dossier, $exercise->getStartsOn(), $exercise->getEndsOn(), array_values(array_diff($euCountries, ['FR'])));
+        $reading = VatEntryReading::read($facts, VatBooks::rates($regulatory), $euCountries);
+
+        return ServicesDeclaration::of($reading->itemsOf(VatOperation::ForeignServiceSupply), $customers);
+    }
+
     public function workbench(Dossier $dossier, VatPeriod $period, int $refund = 0): VatWorkbench
     {
         $regulatory = $this->regulatory->at($period->end);

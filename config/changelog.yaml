@@ -13,6 +13,28 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.23.3'
+      date: '2026-12-23'
+      summary: 'Une troisième entreprise d’exemple arrive : Alvéole Ingénierie, un bureau d’études sous la convention Syntec, avec ses affaires, ses clients à l’étranger et son année 2026 complète.'
+      entries:
+        - type: nouveaute
+          title: 'Alvéole Ingénierie, bureau d’études'
+          detail: 'deux dossiers modèles, l’un au premier trimestre 2026 et l’autre sur l’exercice entier : affaires et travaux en cours, clients publics, achats, banque, paies, budgets et factures électroniques. Ils apparaissent dans la bibliothèque quelques minutes après la mise à jour.'
+        - type: nouveaute
+          title: 'Convention collective des bureaux d’études (Syntec)'
+          detail: 'modalités de durée du travail et leurs minimums majorés, forfait jours, prime de vacances, prévoyance de branche, apprentis, période d’essai, préavis et indemnités de départ. Le forfait figure sur le bulletin.'
+        - type: nouveaute
+          title: 'Prestations de services à l’étranger'
+          detail: 'elles se lisent sur leur ligne de la déclaration de TVA, la facture porte la mention d’autoliquidation, et un état prépare la déclaration européenne de services. Ce changement se voit aussi dans les dossiers déjà ouverts.'
+        - type: modification
+          title: 'Paie : contribution formation des CDD'
+          detail: 'la contribution de 1 % à la charge de l’employeur entre dans le plan de paie des nouveaux dossiers. Dans les dossiers existants, elle est proposée mais jamais ajoutée d’office.'
+        - type: fix
+          title: 'Règlements : retenue de garantie'
+          detail: 'une facture réglée, retenue de garantie déduite, n’apparaît plus avec un reste dû.'
+        - type: fix
+          title: 'Bulletins de paie en PDF'
+          detail: 'les bulletins les plus longs tiennent sur une page, à de rares exceptions près.'
     - version: '2026.12.23.2'
       date: '2026-12-23'
       summary: 'Chacun peut désormais emporter son dossier : une seule archive, avec une page qui s’ouvre d’un double-clic, sans connexion ni installation.'

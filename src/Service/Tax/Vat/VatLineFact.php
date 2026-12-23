@@ -12,6 +12,8 @@ final readonly class VatLineFact
         public int $debit,
         public int $credit,
         public ?string $country = null,
+        /** The third party is a private person (not a taxable person). */
+        public bool $individual = false,
     ) {
     }
 }

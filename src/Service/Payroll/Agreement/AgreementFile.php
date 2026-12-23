@@ -156,8 +156,8 @@ final class AgreementFile
                 continue;
             }
             $code = $raw['code'] ?? null;
-            if (!\is_string($code) || 1 !== preg_match('/^[A-Z0-9][A-Z0-9-]*$/', $code)) {
-                $problems[] = $where.' : « code » en majuscules, chiffres et tirets (« TAM-N5E3 »).';
+            if (!\is_string($code) || 1 !== preg_match('/^[A-Z0-9][A-Z0-9.-]*$/', $code)) {
+                $problems[] = $where.' : « code » en majuscules, chiffres, tirets et points (« TAM-N5E3 », « IC2.3 »).';
                 continue;
             }
             $where .= ' ('.$code.')';

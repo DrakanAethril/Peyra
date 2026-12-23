@@ -304,6 +304,8 @@ def payslip(case):
     add('2610', t1, None, '0.10')
     add('2630', gross, None, '0.016')
     add('2640', gross, None, '0.55')
+    if case.get('fixed_term'):   # compte personnel de formation des titulaires de CDD (L6331-6)
+        add('2655', gross, None, '1')
     add('2660', gross, None, '0.68')
     # CSG : 98,25 % du brut dans la limite de 4 plafonds du mois + parts patronales santé et prévoyance.
     employer_provident = health_flat + (rows['2050'][4] if '2050' in rows else D(0))
@@ -603,9 +605,9 @@ if __name__ == '__main__':
          ['1230', '2200', '2210', '2300', '2310', '2800'])
     # 16. Yanis Chabert, CDD du 01/04 au 30/09/2026, 1 950,00 par mois : indemnité de fin de contrat sur 9 750,00 des
     #     mois précédents + septembre ; congés payés : 15 jours acquis non pris (87,5 h), dixième sur 9 750,00 + septembre.
-    show('Chabert septembre 2026, fin de CDD', dict(year=2026, salary='1950.00', pas='2.1', precarite_before='9750.00',
+    show('Chabert septembre 2026, fin de CDD', dict(year=2026, salary='1950.00', pas='2.1', fixed_term=True, precarite_before='9750.00',
                                                      iccp=dict(hours='87.5', days='15', acquired='15', reference_before='9750.00')),
-         ['1500', '1320', '2200', '2900'])
+         ['1500', '1320', '2200', '2655', '2900'])
     # 17. Licenciement pour motif personnel, dernier jour le 30/11/2026, embauche le 01/03/2014 (12 ans 9 mois), salaire
     #     de référence 2 600,00 = salaire du mois ; PAS 6 %.
     show('Licenciement novembre 2026', dict(year=2026, salary='2600.00', pas='6.0', severance=dict(
@@ -670,9 +672,9 @@ if __name__ == '__main__':
         last_day=date(2025, 9, 30))), ['1510', '2320', '2830', '2710', '2900'])
     # 29. CDD du 01/03 au 31/08/2026 rompu par l'employeur, dernier jour le 12/06 (18 jours hors contrat sur 30), 2 100,00 ;
     #     brut des mois précédents 6 300,00 ; dommages-intérêts jusqu'au terme ; PAS 2,1 %.
-    show('CDD rompu par l’employeur, juin 2026', dict(year=2026, salary='2100.00', pas='2.1', days_in_month='30', outside_days='18',
+    show('CDD rompu par l’employeur, juin 2026', dict(year=2026, salary='2100.00', pas='2.1', fixed_term=True, days_in_month='30', outside_days='18',
                                                        present_days='12', precarite_before='6300.00', severance=dict(
-        kind='damages', last_day=date(2026, 6, 12), term=date(2026, 8, 31))), ['1230', '1500', '1530', '2830', '2900'])
+        kind='damages', last_day=date(2026, 6, 12), term=date(2026, 8, 31))), ['1230', '1500', '1530', '2655', '2830', '2900'])
 
     # --- 4.8b : maintien de salaire aux deux tiers ------------------------------------------------------
     # 30. Novembre 2026 (30 jours), 2 300,00, arrêt maladie tout le mois (151,67 h d'absence) : 6 jours encore à 90 %

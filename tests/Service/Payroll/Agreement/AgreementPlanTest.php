@@ -21,6 +21,7 @@ use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
+use App\Service\Payroll\Plan\PayrollPlanFile;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
 use App\Service\Payroll\Statement\PaidLeaveProvisions;
 use App\Service\Regulatory\RegulatorySync;
@@ -32,7 +33,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * The conventional rubriques in a dossier's plan (step 9A.6): a dossier without agreement installs the standard plan
- * as before (65 rubriques, none of the conventional ones); one under IDCC 3222 installs them with it; a plan installed before the agreement
+ * as before (66 rubriques, none of the conventional ones); one under IDCC 3222 installs them with it; a plan installed before the agreement
  * receives it from « Ajouter les rubriques de la convention », nothing already there touched. The payslip of the month
  * reads the agreement of the dossier and the level of the employee; the provision for paid leave leaves the holiday
  * bonus out of its tenth (step 9A.7).
@@ -46,7 +47,7 @@ final class AgreementPlanTest extends KernelTestCase
         [$dossier] = $this->setUpDossier(null);
         $installer = self::getContainer()->get(PayrollPlanInstaller::class);
 
-        self::assertSame(65, $installer->installStandard($dossier, 'test'));
+        self::assertSame(66, $installer->installStandard($dossier, 'test'));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         foreach (['1015', '1150', '1221', '1226', '1350'] as $code) {
             self::assertNull(self::getContainer()->get(PayrollItemRepository::class)->findOneByCode($dossier, $code));
@@ -60,7 +61,7 @@ final class AgreementPlanTest extends KernelTestCase
         [$dossier] = $this->setUpDossier('3222');
         $installer = self::getContainer()->get(PayrollPlanInstaller::class);
 
-        self::assertSame(70, $installer->installStandard($dossier, 'test'));
+        self::assertSame(71, $installer->installStandard($dossier, 'test'));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         self::assertSame('Prime d’ancienneté conventionnelle', self::getContainer()->get(PayrollItemRepository::class)->findOneByCode($dossier, '1015')?->getLabel());
         self::assertSame([], $installer->missingAgreement($dossier));
@@ -72,10 +73,29 @@ final class AgreementPlanTest extends KernelTestCase
         [$dossier] = $this->setUpDossier('0787');
         $installer = self::getContainer()->get(PayrollPlanInstaller::class);
 
-        self::assertSame(69, $installer->installStandard($dossier, 'test'));
+        self::assertSame(70, $installer->installStandard($dossier, 'test'));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         self::assertSame('Heures supplémentaires à 10 %', self::getContainer()->get(PayrollItemRepository::class)->findOneByCode($dossier, '1101')?->getLabel());
         self::assertSame([], $installer->missingAgreement($dossier));
+    }
+
+    public function testTheProvidentSchemeIsInstalledOnlyWhereTheBranchHasOne(): void
+    {
+        // 3222 and 787 carry the clause to say they have no branch scheme (above); 1486 has one: 66, 1150, 1221, 1226, 1350, 2052, 2054.
+        [$dossier] = $this->setUpDossier('1486');
+        $installer = self::getContainer()->get(PayrollPlanInstaller::class);
+        // The dossier's own split of tranche 1 takes the place of the half-and-half one.
+        $side = static fn (string $share): array => ['source' => 'agreement', 'key' => 'provident', 'path' => 'tranche_1', 'value' => $share];
+        $own = PayrollPlanFile::items([['code' => '2052', 'label' => 'Prévoyance de branche tranche 1', 'kind' => 'contribution', 'base' => 'gross', 'ceiling' => 'tranche_1', 'employee' => $side('40'), 'employer' => $side('60'), 'body' => 'provident', 'line' => 'complementary_provident']], 'test');
+
+        self::assertSame(71, $installer->installStandard($dossier, 'test', $own));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::assertSame(['2052'], $installer->missingAgreement($dossier));
+        self::assertSame(1, $installer->install($dossier, $own, [], 'test'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $items = self::getContainer()->get(PayrollItemRepository::class);
+        self::assertSame(['60', '50'], [$items->findOneByCode($dossier, '2052')?->getEmployerRate()->getPercent(), $items->findOneByCode($dossier, '2054')?->getEmployerRate()->getPercent()]);
     }
 
     public function testAnEarlierPlanReceivesTheRubriquesOfTheAgreement(): void

@@ -41,6 +41,7 @@ final readonly class EmployeeFields
         public string $monthlyHours,
         public Money $baseSalary,
         public ?string $agreementLevel = null,
+        public ?string $workingTimeModality = null,
     ) {
     }
 }

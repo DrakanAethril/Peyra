@@ -31,6 +31,8 @@ use App\Service\Regulatory\MissingRegulatoryValue;
 use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\FrenchFormat;
+use App\Service\Tax\Vat\ForeignServiceMention;
+use App\Service\Tax\Vat\VatBooks;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Doctrine\DBAL\LockMode;
@@ -296,6 +298,25 @@ final readonly class SalesDocuments
         return $document->getDebitsOption() ?? $this->vatSettings->findOneBy(['dossier' => $document->getDossier()])?->isServicesOnDebits() ?? false;
     }
 
+    /** Why an invoice of services to a business abroad bears no VAT (step 9C.4); null for any other document. */
+    public function exemptionMention(SalesDocument $document): ?string
+    {
+        if (!$document->getType()->isInvoicing()) {
+            return null;
+        }
+        $lines = [];
+        foreach ($document->getLines() as $line) {
+            $article = null === $line->article ? null : $this->articles->findOneByCode($document->getDossier(), $line->article);
+            $lines[] = ['account' => $article?->getRevenueAccount() ?? SalesEntries::DEFAULT_REVENUE, 'rate' => $line->rate];
+        }
+        $customer = $document->getCustomer();
+        if ('FR' === $customer->getCountry()) {
+            return null;
+        }
+
+        return ForeignServiceMention::of($customer->getCountry(), $customer->isIndividual(), $lines, VatBooks::euCountries($this->regulatory->at($document->getDate())));
+    }
+
     /** The delivery address to print: only when it differs from the customer's address (frozen on a validated document). */
     public function deliveryToPrint(SalesDocument $document): ?DeliveryAddress
     {
@@ -473,6 +494,7 @@ final readonly class SalesDocuments
             'category' => $this->category($document),
             'debits_option' => $this->debitsOption($document),
             'delivery' => $this->deliveryToPrint($document),
+            'exemption' => $this->exemptionMention($document),
         ];
     }
 

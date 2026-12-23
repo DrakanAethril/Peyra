@@ -1,0 +1,105 @@
+# Alvéole Ingénierie SAS - its sales and purchases: the 37 articles of the office (studies, works supervision, audits, simulations, what
+# it buys), the numbering its books already used, and the documents under way at the end of March. Same shape as
+# fixtures/demo/sales.yaml.
+#
+# - `articles`: a service billed at a price agreed affaire by affaire has none here. Nothing is kept in stock.
+# - `numbering`: the last invoice of the books (FV-2026-0056 of 31/03): the next one validated is FV-2026-0057.
+# - `documents`: a quote turned into an order still in draft, another waiting for its answer, a price request for the thermal
+#   camera of September, an order of studies for April, office supplies ordered and received, not invoiced yet; and the
+#   situation of March of a public buyer, the Commune de Vaulx-sur-Ozon: 7 250,00 excluding tax, VAT due on receipts. Its entry is
+#   proposed on its fiche, not posted: the students pass it. An invoice has no field for the retention (5 % of 8 700,00 =
+#   435,00, on 411700): its reference says it, the retention is entered with the payment.
+articles:
+  - { code: ETUCVC, designation: "Études de conception CVC (esquisse, APS, APD, PRO)", unit: forfait, rate: "20", account: "706100", stock: false }
+  - { code: ETUPLB, designation: "Études de conception plomberie et sanitaires", unit: forfait, rate: "20", account: "706100", stock: false }
+  - { code: ETUDCE, designation: "Dossier de consultation des entreprises (DCE) et analyse des offres", unit: forfait, rate: "20", account: "706100", stock: false }
+  - { code: MOEEXE, designation: "Maîtrise d'œuvre d'exécution (EXE, VISA) : situation mensuelle", unit: situation, rate: "20", account: "706200", stock: false }
+  - { code: MOEDET, designation: "Direction de l'exécution des travaux : visite de chantier", unit: visite, price: "450.00", rate: "20", account: "706200", stock: false }
+  - { code: MOEAOR, designation: "Assistance aux opérations de réception", unit: forfait, rate: "20", account: "706200", stock: false }
+  - { code: AUDTER, designation: "Audit énergétique réglementaire d'un bâtiment tertiaire", unit: forfait, price: "4500.00", rate: "20", account: "706300", stock: false }
+  - { code: AUDMAI, designation: "Audit énergétique d'une maison individuelle", unit: forfait, price: "950.00", rate: "20", account: "706300", stock: false }
+  - { code: AUDCOP, designation: "Audit énergétique de copropriété", unit: forfait, rate: "20", account: "706300", stock: false }
+  - { code: AUDTHE, designation: "Thermographie infrarouge (demi-journée)", unit: demi-journée, price: "650.00", rate: "20", account: "706300", stock: false }
+  - { code: AUDCOM, designation: "Analyse de combustion et mesures", unit: intervention, price: "380.00", rate: "20", account: "706300", stock: false }
+  - { code: AUDDEC, designation: "Accompagnement au décret tertiaire (déclaration sur la plateforme, plan d'actions)", unit: immeuble, price: "2800.00", rate: "20", account: "706300", stock: false }
+  - { code: SIMSTD, designation: "Simulation thermique dynamique", unit: bâtiment, price: "6500.00", rate: "20", account: "706400", stock: false }
+  - { code: SIMRE2, designation: "Étude réglementaire RE2020", unit: bâtiment, price: "2400.00", rate: "20", account: "706400", stock: false }
+  - { code: SIMCFD, designation: "Simulation aéraulique (mécanique des fluides numérique)", unit: étude, price: "5800.00", rate: "20", account: "706400", stock: false }
+  - { code: SIMENR, designation: "Étude de faisabilité des énergies renouvelables", unit: étude, price: "3900.00", rate: "20", account: "706400", stock: false }
+  - { code: HORDIR, designation: "Directeur technique, à l'heure", unit: heure, price: "140.00", rate: "20", account: "706100", stock: false }
+  - { code: HORCHP, designation: "Chef de projet, à l'heure", unit: heure, price: "115.00", rate: "20", account: "706100", stock: false }
+  - { code: HORING, designation: "Ingénieur d'études, à l'heure", unit: heure, price: "95.00", rate: "20", account: "706100", stock: false }
+  - { code: HORPRO, designation: "Projeteur, à l'heure", unit: heure, price: "72.00", rate: "20", account: "706100", stock: false }
+  - { code: FRATIR, designation: "Tirages de plans refacturés", unit: lot, rate: "20", account: "708500", stock: false }
+  - { code: INTMOR, designation: "Intérêts moratoires (hors champ de la TVA)", unit: facture, rate: "0", account: "763800", stock: false }
+  - { code: INDREC, designation: "Indemnité forfaitaire pour frais de recouvrement (hors champ de la TVA)", unit: facture, price: "40.00", rate: "0", account: "758000", stock: false }
+  - { code: ACHSTR, designation: "Sous-traitance des études de structure", unit: mois, rate: "20", stock: false }
+  - { code: ACHELE, designation: "Sous-traitance des études d'électricité", unit: mois, rate: "20", stock: false }
+  - { code: ACHECO, designation: "Sous-traitance de l'économie de la construction", unit: mois, rate: "20", stock: false }
+  - { code: ACHMES, designation: "Mesures et essais sous-traités", unit: intervention, rate: "20", stock: false }
+  - { code: ACHCAO, designation: "Abonnement CAO-BIM", unit: mois, purchase_price: "1180.00", rate: "20", stock: false }
+  - { code: ACHSIM, designation: "Licence annuelle de simulation thermique", unit: an, purchase_price: "7200.00", rate: "20", stock: false }
+  - { code: ACHTIR, designation: "Tirages de plans", unit: lot, rate: "20", stock: false }
+  - { code: ACHFOU, designation: "Fournitures de bureau", unit: lot, rate: "20", stock: false }
+  - { code: ACHCAR, designation: "Carburant des véhicules utilitaires", unit: plein, rate: "20", stock: false }
+  - { code: ACHCBL, designation: "Redevance de crédit-bail d'un véhicule utilitaire", unit: mois, purchase_price: "412.50", rate: "20", stock: false }
+  - { code: ACHNET, designation: "Entretien des bureaux", unit: mois, purchase_price: "690.00", rate: "20", stock: false }
+  - { code: ACHDOC, designation: "Abonnement aux normes et documents techniques", unit: an, purchase_price: "2400.00", rate: "20", stock: false }
+  - { code: ACHFOR, designation: "Formation continue", unit: jour, rate: "0", stock: false }
+  - { code: ACHCAM, designation: "Caméra thermique haute définition", unit: unité, rate: "20", stock: false }
+
+numbering:
+  - { type: invoice, year: 2026, last: 56, date: '2026-03-31' }
+
+documents:
+  - type: quote
+    customer: C0101
+    date: '2026-03-24'
+    reference: "Résidence Les Canuts : étude RE2020 et visites"
+    validate: true
+    lines:
+      - { article: SIMRE2, quantity: '2', price: '2400.00', rate: '20' }
+      - { article: MOEDET, quantity: '4', price: '450.00', discount: '5', rate: '20' }
+  - type: order
+    made_from: 0
+    validate: false
+  - type: quote
+    customer: C0117
+    date: '2026-03-26'
+    reference: "Thermographie de deux écoles"
+    validate: true
+    lines:
+      - { article: AUDTHE, quantity: '2', price: '650.00', rate: '20' }
+      - { article: AUDCOM, quantity: '2', price: '380.00', rate: '20' }
+  - type: price_request
+    customer: F0024
+    date: '2026-03-23'
+    reference: "Remplacement de la caméra de 2021"
+    validate: true
+    lines:
+      - { article: ACHCAM, quantity: '1', rate: '20' }
+  - type: purchase_order
+    customer: F0013
+    date: '2026-03-24'
+    validate: true
+    lines:
+      - { article: ACHFOU, quantity: '2', price: '110.00', rate: '20' }
+  - type: receipt
+    made_from: 4
+    date: '2026-03-27'
+    validate: true
+  - type: purchase_order
+    customer: F0003
+    date: '2026-03-27'
+    reference: "Études de structure d'avril, affaire A2507"
+    validate: true
+    lines:
+      - { article: ACHSTR, quantity: '1', price: '11600.00', rate: '20' }
+  - type: invoice
+    customer: C0115
+    date: '2026-03-31'
+    reference: "Situation de mars, affaire A2402 ; retenue de garantie de 5 % : 435,00"
+    vat_on_receipts: true
+    validate: true
+    lines:
+      - { article: MOEEXE, quantity: '1', price: '7250.00', rate: '20' }

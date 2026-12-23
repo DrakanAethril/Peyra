@@ -1,0 +1,132 @@
+# Alvéole Ingénierie SAS - la paie d'avril à décembre 2026, calculée et validée par le moteur à l'installation, dans le second dossier
+# modèle (year.yaml). Salaires versés le dernier jour ouvré, cotisations le 15 du mois suivant (celles de décembre restent dues).
+#
+# Les congés sont ceux acquis du 01/06/2025 au 31/05/2026 : une semaine en juillet, la fermeture d'août, celle de fin d'année, soit 29 jours
+# sur 30. `gross_before` est le brut de juin à novembre 2025, avant le premier bulletin du dossier ; DemoPayroll ajoute les bulletins validés,
+# sans la prime de vacances. L'indemnité est la plus favorable du maintien et du dixième, la prime de vacances (1350) en vaut 10 %.
+# Les heures du maintien de A09 sont celles que propose « Proposer le maintien » (convention, art. 9.2, ou légal, jour par jour) ; ses heures
+# d'absence et ses indemnités journalières sont saisies. Une heure d'absence se retient à l'horaire réel du mois (`absence_method`).
+# La prévoyance de branche change le 01/07 (avenant n° 8), sans rien de saisi ici.
+# Écrit par le script de préparation du cas. Format : App\Service\Dossier\Demo\DemoPayslipFile.
+
+absence_method: real_hours
+
+months:
+  # Les cotisations de mars, payées le 15/04 : le mois lui-même est dans payslips.yaml.
+  - month: '2026-03'
+    contributions_only: true
+    contributions_paid_on: '2026-04-15'
+
+  # rendu de concours : 12 h supplémentaires de A05 et 10 h de A08, sous la 43e heure de chaque semaine.
+  - month: '2026-04'
+    elements:
+      A05: {quantities: {'1100': '12'}}
+      A08: {quantities: {'1100': '10'}}
+      A13: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-04-30'
+    contributions_paid_on: '2026-05-15'
+
+  # rendu de concours : 8 h supplémentaires de A05 et 6 h de A08.
+  - month: '2026-05'
+    elements:
+      A05: {quantities: {'1100': '8'}}
+      A08: {quantities: {'1100': '6'}}
+      A13: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-05-29'
+    contributions_paid_on: '2026-06-15'
+
+  # départ de Julien Ferrandi (A14) le 01/06 : un jour de salaire, 30 jours de congés acquis et non pris, au meilleur du maintien et du dixième.
+  - month: '2026-06'
+    elements:
+      A14: {compensatory_leave: {hours: '175.00', days_taken: '30', days_acquired: '30', since: '2025-06-01', gross_before: '24600.00'}}
+      A13: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-06-30'
+    contributions_paid_on: '2026-07-15'
+
+  # une semaine par roulement : du 06 au 11 (A01, A03, A05, A07, A09, A11, A13), du 20 au 25 (A02, A04, A08, A10).
+  - month: '2026-07'
+    elements:
+      A01: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '34800.00'}}
+      A02: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '27600.00'}}
+      A03: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '24300.00'}}
+      A04: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '24600.00'}}
+      A05: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '17400.00'}}
+      A07: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '16500.00'}}
+      A08: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '13800.00'}}
+      A09: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '12900.00'}}
+      A10: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '15600.00'}}
+      A11: {paid_leave: {hours: '28.00', days_taken: '6', days_acquired: '30', gross_before: '10560.00'}}
+      A13: {removed: ['2010'], paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '8967.00'}}
+    post: true
+    salaries_paid_on: '2026-07-31'
+    contributions_paid_on: '2026-08-17'
+
+  # fermeture du 03 au 22 : 17 jours ouvrables (le 15 est un samedi férié), 105 h, 84 h pour A11 ; 6 h supplémentaires de A05 la semaine du 24.
+  - month: '2026-08'
+    elements:
+      A05: {quantities: {'1100': '6'}, paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', gross_before: '17400.00'}}
+      A01: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', gross_before: '34800.00'}}
+      A02: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', gross_before: '27600.00'}}
+      A03: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', gross_before: '24300.00'}}
+      A04: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', gross_before: '24600.00'}}
+      A07: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', gross_before: '16500.00'}}
+      A08: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', gross_before: '13800.00'}}
+      A09: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', gross_before: '12900.00'}}
+      A10: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', gross_before: '15600.00'}}
+      A11: {paid_leave: {hours: '84.00', days_taken: '17', days_acquired: '30', gross_before: '10560.00'}}
+      A12: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '17.5', gross_before: '1722.00'}}
+      A13: {removed: ['2010'], paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', gross_before: '8967.00'}}
+    post: true
+    salaries_paid_on: '2026-08-31'
+    contributions_paid_on: '2026-09-15'
+
+  # Inès Morand (A06) depuis le 07 : 6 jours hors contrat ; Théo Garnier (A13) en 3e année.
+  - month: '2026-09'
+    elements:
+      A13: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-09-30'
+    contributions_paid_on: '2026-10-15'
+
+  # arrêt de Kévin Rousset (A09) depuis le 05/10, 140 h ; IJSS de 36,62 par jour, 24 jours après 3 jours de carence.
+  - month: '2026-10'
+    elements:
+      A09: {quantities: {'1210': '140'}, amounts: {'1221': '878.88'}, sick_leave: {from: '2026-10-05', to: '2026-11-13'}}
+      A13: {removed: ['2010']}
+    propose: [A09]
+    post: true
+    salaries_paid_on: '2026-10-30'
+    contributions_paid_on: '2026-11-16'
+
+  # suite de l'arrêt de A09 jusqu'au 13/11, 63 h, 13 jours d'IJSS (3 au premier mois à 100 %, 7 au maintien légal à 90 %, 3 au second à 80 %) ; taux de prélèvement à la source de A06 transmis (3,1 %).
+  - month: '2026-11'
+    elements:
+      A09: {quantities: {'1210': '63'}, amounts: {'1221': '109.86', '1220': '256.34', '1226': '109.86'}, sick_leave: {from: '2026-10-05', to: '2026-11-13'}}
+      A13: {removed: ['2010']}
+    propose: [A09]
+    withholding: {A06: '3.1'}
+    post: true
+    salaries_paid_on: '2026-11-30'
+    contributions_paid_on: '2026-12-15'
+
+  # fermeture du 24 au 31 : 6 jours ouvrables, 35 h, 28 h pour A11 ; ceux de A06 et de A12 sont pris sur la période en cours (`since`).
+  - month: '2026-12'
+    elements:
+      A01: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '34800.00'}}
+      A02: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '27600.00'}}
+      A03: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '24300.00'}}
+      A04: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '24600.00'}}
+      A05: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '17400.00'}}
+      A06: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '7.5', gross_before: '0.00', since: '2026-06-01'}}
+      A07: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '16500.00'}}
+      A08: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '13800.00'}}
+      A09: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '12900.00'}}
+      A10: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '15600.00'}}
+      A11: {paid_leave: {hours: '28.00', days_taken: '6', days_acquired: '30', gross_before: '10560.00'}}
+      A12: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '15', gross_before: '0.00', since: '2026-06-01'}}
+      A13: {removed: ['2010'], paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '8967.00'}}
+    post: true
+    salaries_paid_on: '2026-12-31'

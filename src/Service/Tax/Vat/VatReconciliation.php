@@ -14,7 +14,7 @@ namespace App\Service\Tax\Vat;
  */
 final class VatReconciliation
 {
-    private const array SALES = [VatOperation::DomesticSale, VatOperation::IntraSupply, VatOperation::Export];
+    private const array SALES = [VatOperation::DomesticSale, VatOperation::IntraSupply, VatOperation::Export, VatOperation::ForeignServiceSupply];
 
     /**
      * @param array<string, Ca3Value> $declared the return as kept or typed, line => whole euros

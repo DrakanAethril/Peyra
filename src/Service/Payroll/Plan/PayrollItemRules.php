@@ -15,11 +15,13 @@ use App\Enum\Payroll\PayrollRateSource;
 use App\Enum\Payroll\PayrollStatusCondition;
 use App\Enum\Payroll\PayslipLine;
 use App\Enum\Payroll\SalaryCondition;
+use App\Service\Payroll\Agreement\Clause\ProvidentClause;
 use App\Service\Payroll\Agreement\Clause\SickPayClause;
 use App\Service\Shared\AmountParseError;
 use App\Service\Shared\AmountParser;
 use App\Service\Shared\DecimalParseError;
 use App\Service\Shared\DecimalParser;
+use App\Service\Shared\FrenchFormat;
 use Brick\Math\BigDecimal;
 
 /**
@@ -35,7 +37,8 @@ use Brick\Math\BigDecimal;
  *   (PayrollRateSource::allowedOnEmployeeSide() / allowedOnEmployerSide()), with what the source
  *   needs - a regulatory key of the social domain and its path, a clause type of the collective
  *   agreement (the one a conventional base reads, step 9A.6), a percent above 0 up to 100 with four
- *   decimals at most, an amount;
+ *   decimals at most, an amount; a contribution of the branch's provident scheme names its tranche, its own
+ *   ceiling, and the two sides' shares make 100 % (step 9C.3);
  * - a contribution has a rate on one side at least, its body and its line of the clarified payslip;
  *   nothing else has either; what is not entered as an amount has its rate;
  * - its account in the payroll's entry (step 4.5), digits only, or none for the default.
@@ -105,6 +108,10 @@ final class PayrollItemRules
         $employee = null === $kind || null === $base ? null : self::side($draft, 'employee', $kind, $base);
         $employer = null === $kind || null === $base ? null : self::side($draft, 'employer', $kind, $base);
 
+        if (null !== $employee && null !== $employer) {
+            self::checkShares($draft, $employee, $employer);
+        }
+
         $status = PayrollStatusCondition::tryFrom($draft->status);
         if (null === $status) {
             $draft->errors['status'] = 'Choisissez les salariés concernés.';
@@ -157,6 +164,29 @@ final class PayrollItemRules
         return new PayrollItemSpec($draft->code, $draft->label, $kind, $sortOrder, $draft->subtracts, $base, $ceiling, $employee, $employer, $status, $headcount, $salary, $body, $line, $draft->benefitInKind, '' === $draft->account ? null : $draft->account);
     }
 
+    /** A contribution of the branch (step 9C.3): one tranche, its ceiling, and shares that make the whole rate. */
+    private static function checkShares(PayrollItemDraft $draft, PayrollRate $employee, PayrollRate $employer): void
+    {
+        $shared = array_values(array_filter([$employee, $employer], static fn (PayrollRate $rate): bool => PayrollRate::readsShare($rate->getSource(), $rate->getReferenceKey())));
+        if ([] === $shared) {
+            return;
+        }
+        $total = BigDecimal::zero();
+        foreach ($shared as $rate) {
+            $total = $total->plus((string) $rate->getPercent());
+        }
+        $other = 1 === \count($shared) ? ($shared[0] === $employee ? $employer : $employee) : null;
+        if (null !== $other && !$other->isNone()) {
+            $draft->errors['employerSource'] = 'Les deux parts d’une cotisation de branche lisent la même clause de la convention.';
+        } elseif (null === $other && $employee->getReferencePath() !== $employer->getReferencePath()) {
+            $draft->errors['employerPath'] = 'Les deux parts d’une cotisation de branche lisent la même tranche.';
+        } elseif (!$total->isEqualTo(100)) {
+            $draft->errors['employerValue'] = \sprintf('Les parts du salarié et de l’employeur font ensemble 100 %% de la cotisation de branche, pas %s.', FrenchFormat::percent($total));
+        } elseif ($draft->ceiling !== $shared[0]->getReferencePath()) {
+            $draft->errors['ceiling'] = 'Une cotisation de branche se plafonne à la tranche dont elle lit le taux.';
+        }
+    }
+
     /** @param 'employee'|'employer' $side */
     private static function side(PayrollItemDraft $draft, string $side, PayrollItemKind $kind, PayrollBase $base): ?PayrollRate
     {
@@ -190,6 +220,8 @@ final class PayrollItemRules
                     $draft->errors[$side.'Key'] = \sprintf('Une rubrique sur « %s » lit la clause %s.', mb_strtolower($base->label()), implode(' ou ', array_map(static fn (AgreementClauseType $type): string => $type->value, $expected)));
                 } elseif (PayrollBase::SickPay === $base && null === SickPayClause::periodOfPath($path)) {
                     $draft->errors[$side.'Path'] = \sprintf('Un maintien conventionnel nomme sa période : %s.', implode(' ou ', array_keys(SickPayClause::PERIOD_PATHS)));
+                } elseif ($clause->isShared() && !isset(ProvidentClause::TRANCHES[$path])) {
+                    $draft->errors[$side.'Path'] = \sprintf('Une cotisation de prévoyance de branche nomme sa tranche : %s.', implode(' ou ', array_keys(ProvidentClause::TRANCHES)));
                 } elseif (AgreementClauseType::OvertimeBands === $clause && 1 !== preg_match('/^from_\d{2}$/', $path)) {
                     $draft->errors[$side.'Path'] = 'Une majoration d’heures supplémentaires nomme sa tranche par sa première heure : from_36.';
                 }
@@ -204,11 +236,14 @@ final class PayrollItemRules
         $percent = null;
         $amount = null;
         $value = trim($draft->{$side.'Value'});
-        if ($source->needsPercent()) {
+        $share = PayrollRate::readsShare($source, $key);
+        if ($source->needsPercent() || $share) {
             try {
                 $decimal = DecimalParser::parse($value);
                 if (!$decimal->isPositive() || $decimal->isGreaterThan(100)) {
-                    $draft->errors[$side.'Value'] = 'Un taux est compris entre 0 et 100 %.';
+                    $draft->errors[$side.'Value'] = $share ? 'La part d’une cotisation de branche est comprise entre 0 et 100 %.' : 'Un taux est compris entre 0 et 100 %.';
+                } elseif ($share && $decimal->strippedOfTrailingZeros()->getScale() > 2) {
+                    $draft->errors[$side.'Value'] = 'Une part a deux décimales au plus (60 ou 62,5).';
                 } elseif ($decimal->strippedOfTrailingZeros()->getScale() > 4) {
                     $draft->errors[$side.'Value'] = 'Un taux a quatre décimales au plus (0,0160).';
                 } else {

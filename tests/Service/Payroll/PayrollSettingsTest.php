@@ -39,14 +39,14 @@ final class PayrollSettingsTest extends KernelTestCase
         [$dossier] = $this->setUpDossier();
         $installer = self::getContainer()->get(PayrollPlanInstaller::class);
 
-        self::assertSame(65, $installer->installStandard($dossier, 'test'));
+        self::assertSame(66, $installer->installStandard($dossier, 'test'));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
         $bodies = self::getContainer()->get(PayrollBodyRepository::class)->findByDossier($dossier);
         self::assertSame([PayrollBodyKind::Urssaf, PayrollBodyKind::Retirement, PayrollBodyKind::Provident], array_map(static fn ($body) => $body->getKind(), $bodies), 'The bodies its contributions go to, made with their default names.');
         $plan = self::getContainer()->get(PayrollItemRepository::class)->findPlan($dossier);
         self::assertSame(['1000', '1010'], [$plan[0]->getCode(), $plan[1]->getCode()], 'The gross pay first.');
-        self::assertSame('4200', $plan[64]->getCode(), 'The withholding tax last.');
+        self::assertSame('4200', $plan[65]->getCode(), 'The withholding tax last.');
         self::assertSame(1, self::getContainer()->get(EntityManagerInterface::class)->getRepository(AuditEvent::class)->count(['action' => AuditAction::PayrollPlanInstalled, 'dossierId' => $dossier->getId()]));
 
         $this->expectException(\LogicException::class);
@@ -76,7 +76,7 @@ final class PayrollSettingsTest extends KernelTestCase
         $entityManager->flush();
         $after = array_map(static fn ($item): string => $item->getCode().' '.$item->getLabel(), $items->findPlan($dossier));
         self::assertSame([], array_values(array_diff($before, $after)), 'Nothing already there is touched.');
-        self::assertCount(65, $after);
+        self::assertCount(66, $after);
         self::assertSame(0, $installer->installMissing($dossier, 'test'));
     }
 

@@ -365,9 +365,14 @@
     text-transform: uppercase;
 }
 
+/* Its mentions small and in two paragraphs, its blocks 3 mm apart: a payslip of 28 lines keeps to one page (review 9C.R1). */
+.px-doc--payslip .px-doc__legal {
+    font-size: 7pt;
+}
+
 /* The method of the absences the payslip was calculated with, faintly at its foot. */
 .px-doc--payslip .px-doc__watermark {
-    margin-top: 4mm;
+    margin-top: 2mm;
     color: var(--doc-muted);
     font-size: 7pt;
     font-style: italic;
@@ -391,7 +396,7 @@
 
 .px-doc__cases {
     width: 100%;
-    margin-top: 4mm;
+    margin-top: 3mm;
     border-collapse: separate;
     border-spacing: 2mm 0;
     table-layout: fixed;
@@ -430,7 +435,7 @@
 }
 
 .px-doc__table--year {
-    margin-top: 4mm;
+    margin-top: 3mm;
 }
 
 /* A run of text kept on one line (a social security number). */

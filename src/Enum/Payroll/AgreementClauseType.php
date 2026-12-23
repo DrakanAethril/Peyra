@@ -10,32 +10,49 @@ namespace App\Enum\Payroll;
  * of its value is checked by its type (`App\Service\Payroll\Agreement\AgreementClauseForms`).
  *
  * A type enters the code with the first convention that uses it (lot 9, « Où entre chaque type »):
- * these are the eleven of IDCC 3222.
+ * the eleven of IDCC 3222, then the working time of 1486 (`working_time_forfaits`) and its health scheme
+ * (`health`, beside `provident`: one clause of each type a day), step 9C.1, and its apprentices' pay
+ * (`apprentice_pay`), step 9C.5.
  */
 enum AgreementClauseType: string
 {
     case MinimumWage = 'minimum_wage';
+    case ApprenticePay = 'apprentice_pay';
     case SeniorityBonus = 'seniority_bonus';
+    case WorkingTimeForfaits = 'working_time_forfaits';
     case HolidayBonus = 'holiday_bonus';
     case OvertimeBands = 'overtime_bands';
     case PublicHolidays = 'public_holidays';
     case SickPay = 'sick_pay';
     case Provident = 'provident';
+    case Health = 'health';
     case TrialPeriod = 'trial_period';
     case Notice = 'notice';
     case DismissalIndemnity = 'dismissal_indemnity';
     case RetirementIndemnity = 'retirement_indemnity';
 
+    /**
+     * A rate read in this clause is a contribution shared between the employee and the employer (step 9C.3): each side
+     * carries its share, in percent, which the branch leaves to the company.
+     */
+    public function isShared(): bool
+    {
+        return self::Provident === $this;
+    }
+
     public function label(): string
     {
         return match ($this) {
             self::MinimumWage => 'Salaires minima conventionnels',
+            self::ApprenticePay => 'Rémunération des apprentis',
             self::SeniorityBonus => 'Prime d’ancienneté',
+            self::WorkingTimeForfaits => 'Modalités de durée du travail',
             self::HolidayBonus => 'Prime de vacances',
             self::OvertimeBands => 'Heures supplémentaires',
             self::PublicHolidays => 'Jours fériés',
             self::SickPay => 'Maintien de salaire en cas de maladie',
             self::Provident => 'Prévoyance et frais de santé',
+            self::Health => 'Complémentaire santé',
             self::TrialPeriod => 'Période d’essai',
             self::Notice => 'Préavis',
             self::DismissalIndemnity => 'Indemnité de licenciement',

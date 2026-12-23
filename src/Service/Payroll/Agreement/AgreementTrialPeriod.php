@@ -10,33 +10,35 @@ use App\Service\Payroll\Agreement\Clause\TrialPeriodClause;
  * The trial period a collective agreement allows (clause `trial_period`, step 9A.10; conception § 16.3), pure: what
  * the employee's fiche proposes for a category, and whether the duration the contract writes (« 2 mois », « 6
  * semaines », « 30 jours ») goes beyond the agreement's initial period. The renewal is not a field of the fiche: the
- * contract states it, and the fiche says it.
+ * contract states it, and the fiche says it. A category whose text gives one period per range of coefficients (1486,
+ * art. 3.4: the ETAM) is read at the level's coefficient; without one, its ranges are all listed and nothing is refused.
  */
 final class AgreementTrialPeriod
 {
     /** The sentence of the fiche for one category: « 2 mois, renouvelable une fois (1 mois au plus) ». */
-    public static function proposal(TrialPeriodClause $clause, string $category): ?string
+    public static function proposal(TrialPeriodClause $clause, string $category, ?int $coefficient = null): ?string
     {
-        $terms = $clause->byCategory[$category] ?? null;
-        if (null === $terms) {
-            return null;
+        $terms = self::terms($clause, $category, $coefficient);
+        if (null !== $terms) {
+            return self::sentence($terms);
         }
+        $ranges = $clause->rangesByCategory[$category] ?? [];
 
-        return $terms['months'].' mois'.(isset($terms['untilCoefficient']) ? \sprintf(' jusqu’au coefficient %d', $terms['untilCoefficient']) : '').($terms['renewalMonths'] > 0 ? \sprintf(', renouvelable une fois (%d mois au plus)', $terms['renewalMonths']) : ', non renouvelable');
+        return [] === $ranges ? null : implode(', puis ', array_map(self::sentence(...), $ranges));
     }
 
     /** The months of the renewal the contract may state, null when the category has none or is unknown. */
-    public static function renewalMonths(TrialPeriodClause $clause, string $category): ?int
+    public static function renewalMonths(TrialPeriodClause $clause, string $category, ?int $coefficient = null): ?int
     {
-        $months = $clause->byCategory[$category]['renewalMonths'] ?? 0;
+        $months = self::terms($clause, $category, $coefficient)['renewalMonths'] ?? 0;
 
         return $months > 0 ? $months : null;
     }
 
     /** The fault of a written duration (a month count, weeks or days from the day of hire), null when it holds. */
-    public static function fault(TrialPeriodClause $clause, string $category, string $categoryLabel, string $written, \DateTimeImmutable $hiredOn): ?string
+    public static function fault(TrialPeriodClause $clause, string $category, string $categoryLabel, string $written, \DateTimeImmutable $hiredOn, ?int $coefficient = null): ?string
     {
-        $terms = $clause->byCategory[$category] ?? null;
+        $terms = self::terms($clause, $category, $coefficient);
         if (null === $terms) {
             return null;
         }
@@ -53,6 +55,34 @@ final class AgreementTrialPeriod
             return null;
         }
 
-        return \sprintf('La convention limite l’essai des %s à %s ; cette durée le dépasse.', mb_strtolower($categoryLabel), self::proposal($clause, $category));
+        return \sprintf('La convention limite l’essai des %s à %s ; cette durée le dépasse.', mb_lcfirst($categoryLabel), self::sentence($terms));
+    }
+
+    /**
+     * The category's period, or the one of the range its coefficient falls in; null without either.
+     *
+     * @return ?array{months: int, renewalMonths: int, fromCoefficient?: ?int, untilCoefficient?: ?int}
+     */
+    private static function terms(TrialPeriodClause $clause, string $category, ?int $coefficient): ?array
+    {
+        if (isset($clause->byCategory[$category])) {
+            return $clause->byCategory[$category];
+        }
+        foreach (null === $coefficient ? [] : $clause->rangesByCategory[$category] ?? [] as $range) {
+            if ($coefficient >= ($range['fromCoefficient'] ?? 0) && $coefficient <= ($range['untilCoefficient'] ?? \PHP_INT_MAX)) {
+                return $range;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param array{months: int, renewalMonths: int, fromCoefficient?: ?int, untilCoefficient?: ?int} $terms */
+    private static function sentence(array $terms): string
+    {
+        return $terms['months'].' mois'
+            .(isset($terms['fromCoefficient']) ? \sprintf(' à partir du coefficient %d', $terms['fromCoefficient']) : '')
+            .(isset($terms['untilCoefficient']) ? \sprintf(' jusqu’au coefficient %d', $terms['untilCoefficient']) : '')
+            .($terms['renewalMonths'] > 0 ? \sprintf(', renouvelable une fois (%d mois au plus)', $terms['renewalMonths']) : ', non renouvelable');
     }
 }

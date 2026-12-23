@@ -17,6 +17,8 @@ enum VatOperation: string
     case Import = 'import';
     case IntraSupply = 'intra_supply';
     case Export = 'export';
+    /** Services to a business established outside France (art. 259-1 of the CGI): no French VAT, line E2, the EU ones on the DES. */
+    case ForeignServiceSupply = 'foreign_service_supply';
     case DeductibleAssets = 'deductible_assets';
     case DeductibleOther = 'deductible_other';
     case DeductibleImport = 'deductible_import';

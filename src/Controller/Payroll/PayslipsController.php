@@ -28,6 +28,7 @@ use App\Service\Payroll\Payslip\PayslipElementFields;
 use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\PayslipElementsRules;
 use App\Service\Payroll\Payslip\PayslipLineCells;
+use App\Service\Payroll\Payslip\PayslipSnapshot;
 use App\Service\Payroll\Payslip\PayslipView;
 use App\Service\Payroll\Payslip\SickLeave;
 use App\Service\Payroll\Payslip\SickPayProposals;
@@ -219,6 +220,7 @@ final class PayslipsController extends AbstractController
             'overtime' => $overtime,
             'takes_paid_leave' => $takesPaidLeave,
             'last_entries' => $last,
+            'conventional_reference' => $last->severance && $book->hasConventionalReference($employee, $month),
             'typed' => $typed,
             'absence_methods' => AbsenceMethod::options(),
             // The method the payslip shown was calculated with, printed faintly at its foot.
@@ -226,6 +228,8 @@ final class PayslipsController extends AbstractController
             'cells' => $cells,
             'errors' => $errors,
             'has_establishment' => $book->hasEstablishment($dossier),
+            // The forfait of a validated payslip is the one frozen with it, else the fiche's on the pay day.
+            'forfait' => true === $payslip?->isValidated() ? PayslipSnapshot::forfaitOf($payslip->getFrozen() ?? []) : $book->forfaitMention($employee, $month),
             'result' => $current['payslip'],
             'refusal' => $current['refusal'],
             'payslip_view' => null === $current['payslip'] ? null : PayslipView::of($current['payslip']),
@@ -464,6 +468,7 @@ final class PayslipsController extends AbstractController
         }
         $severance = $elements->severance;
         $typed['severance.referenceSalary'] = null === $severance ? '' : PayslipElements::french($severance->referenceSalary->toDecimal());
+        $typed['severance.conventionalReference'] = null === $severance?->conventionalReference ? '' : PayslipElements::french($severance->conventionalReference->toDecimal());
         $typed['severance.agreed'] = null === $severance?->agreed ? '' : PayslipElements::french($severance->agreed->toDecimal());
         $typed['severance.previousYearGross'] = null === $severance?->previousYearGross ? '' : PayslipElements::french($severance->previousYearGross->toDecimal());
         $typed['unpaidDays'] = 0 === $elements->unpaidDays ? '' : (string) $elements->unpaidDays;

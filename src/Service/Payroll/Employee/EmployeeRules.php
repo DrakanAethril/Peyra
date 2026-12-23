@@ -9,6 +9,7 @@ use App\Enum\Payroll\ContractType;
 use App\Enum\Payroll\Sex;
 use App\Enum\Payroll\WorkingTime;
 use App\Service\Payroll\Agreement\AgreementLevelChoices;
+use App\Service\Payroll\Agreement\Clause\WorkingTimeForfaitsClause;
 use App\Service\Shared\DateValue;
 use App\Service\Shared\DecimalParseError;
 use App\Service\Shared\DecimalParser;
@@ -38,8 +39,9 @@ final class EmployeeRules
      * @param callable(string): ?string $numberHolder    who else holds a matricule (their name), or null
      * @param bool                      $hiringFields    the DPAE's fields are required (Assistance::requiresHiringDeclarationFields())
      * @param ?CollectiveAgreement      $agreement       the dossier's agreement (lot 9): the level is one of its grid, and fills an empty classification; none, no level
+     * @param ?WorkingTimeForfaitsClause $modalities     the agreement's modalities of the working time on the day the terms start (step 9C.1); none, no modality
      */
-    public static function check(EmployeeDraft $draft, ?string $collectiveHours, callable $numberHolder, bool $hiringFields = false, ?CollectiveAgreement $agreement = null): ?EmployeeFields
+    public static function check(EmployeeDraft $draft, ?string $collectiveHours, callable $numberHolder, bool $hiringFields = false, ?CollectiveAgreement $agreement = null, ?WorkingTimeForfaitsClause $modalities = null): ?EmployeeFields
     {
         $draft->errors = [];
         foreach (['lastName', 'firstName', 'birthPlace', 'trialPeriod', 'nationality', 'street', 'postalCode', 'city', 'fixedTermReason', 'diploma', 'trainingCentre', 'jobTitle', 'classification'] as $field) {
@@ -110,6 +112,7 @@ final class EmployeeRules
         }
         self::text($draft, 'jobTitle', 80, 'Indiquez l’emploi occupé.');
         $level = self::level($draft, $agreement);
+        $modality = self::modality($draft, $modalities);
         self::text($draft, 'classification', 120, null);
         $executive = match ($draft->status) {
             'executive' => true,
@@ -162,6 +165,7 @@ final class EmployeeRules
             $hours[1],
             Money::cents($draft->baseSalary),
             $level,
+            $modality,
         );
     }
 
@@ -184,6 +188,24 @@ final class EmployeeRules
         }
 
         return $draft->agreementLevel;
+    }
+
+    /** The modality kept: none when the agreement has none on that day, one of its own otherwise. */
+    private static function modality(EmployeeDraft $draft, ?WorkingTimeForfaitsClause $modalities): ?string
+    {
+        $draft->workingTimeModality = trim($draft->workingTimeModality);
+        if (null === $modalities || '' === $draft->workingTimeModality) {
+            $draft->workingTimeModality = '';
+
+            return null;
+        }
+        if (null === $modalities->modality($draft->workingTimeModality)) {
+            $draft->errors['workingTimeModality'] = 'Cette modalité n’existe pas dans la convention.';
+
+            return null;
+        }
+
+        return $draft->workingTimeModality;
     }
 
     /** @return ?array{0: WorkingTime, 1: string} the working time and the monthly hours as an exact decimal text */

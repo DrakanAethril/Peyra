@@ -67,7 +67,7 @@ final class AgreementFileTest extends TestCase
 
         self::assertCount(13, $agreement->entries);
         $types = array_map(static fn ($entry): string => $entry->clause->value, $agreement->entries);
-        self::assertSame(array_map(static fn (AgreementClauseType $type): string => $type->value, AgreementClauseType::cases()), array_values(array_unique($types)), 'Every type of the catalogue, in the file’s order.');
+        self::assertSame(array_map(static fn (AgreementClauseType $type): string => $type->value, array_values(array_filter(AgreementClauseType::cases(), static fn (AgreementClauseType $type): bool => !\in_array($type, [AgreementClauseType::ApprenticePay, AgreementClauseType::WorkingTimeForfaits, AgreementClauseType::Health], true)))), array_values(array_unique($types)), 'Every type of the catalogue but the three only 1486 has, in the file’s order.');
         foreach ($agreement->entries as $entry) {
             self::assertTrue($entry->entry->verified, $entry->entry->key.' was read on Légifrance.');
             self::assertNotNull($entry->entry->sourceUrl);
