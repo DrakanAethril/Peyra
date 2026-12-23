@@ -44,7 +44,6 @@
                             <th scope="col">Du</th>
                             <th scope="col">Au</th>
                             <th scope="col">État</th>
-                            <th scope="col"><span class="px-u-sr-only">Action</span></th>
                         </tr></thead>
                         <tbody>
                             {% for period in periods %}
@@ -53,18 +52,18 @@
                                     <td class="px-u-nowrap">{{ period.startsOn|date('d/m/Y') }}</td>
                                     <td class="px-u-nowrap">{{ period.endsOn|date('d/m/Y') }}</td>
                                     <td><twig:Px:Badge :of="period.state"/>{% if next and next.id == period.id %} <span class="px-field__hint">à clore</span>{% endif %}</td>
-                                    <td class="px-u-right">
-                                        {% if last and last.id == period.id and can_reopen %}
-                                            <form method="post" action="{{ path('app_closing_period_reopen', {dossier: dossier.id, start: period.startsOn|date('Y-m')}) }}">
-                                                <input type="hidden" name="_token" value="{{ csrf_token('closing-reopen-' ~ dossier.id) }}">
-                                                <twig:Px:ConfirmButton label="Rouvrir" confirmLabel="Rouvrir {{ period.label|lower }}" variant="secondary" size="sm" icon="lock-open"/>
-                                            </form>
-                                        {% endif %}
-                                    </td>
                                 </tr>
                             {% endfor %}
                         </tbody>
                     </twig:Px:Table>
+                    {# Under the table, not in the row: at 1280 px with the menu unfolded, the button was cut (step 12.2). #}
+                    {% if last and can_reopen %}
+                        <form class="px-cluster" method="post" action="{{ path('app_closing_period_reopen', {dossier: dossier.id, start: last.startsOn|date('Y-m')}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('closing-reopen-' ~ dossier.id) }}">
+                            <twig:Px:ConfirmButton label="Rouvrir {{ last.label|lower }}" confirmLabel="Rouvrir {{ last.label|lower }} ?" variant="secondary" size="sm" icon="lock-open"/>
+                            <span class="px-field__hint">Seule la dernière période close se rouvre.</span>
+                        </form>
+                    {% endif %}
                     {% if last and not can_reopen %}<p class="px-field__hint">Seul votre enseignant peut rouvrir une période.</p>{% endif %}
                     {% if exercise.closed %}<p class="px-field__hint">L’exercice est clos : seul le retour à un point de restauration posé avant sa clôture le rouvre.</p>{% endif %}
                 </twig:block>

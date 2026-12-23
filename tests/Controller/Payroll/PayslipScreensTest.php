@@ -14,6 +14,7 @@ use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Dossier\DossierKind;
 use App\Repository\Identity\SchoolYearRepository;
 use App\Repository\Payroll\EmployeeRepository;
+use App\Service\Dossier\DossierContents;
 use App\Service\Dossier\DossierContext;
 use App\Service\Identity\SchoolClasses;
 use App\Service\Payroll\Employee\EmployeeDraft;
@@ -195,11 +196,18 @@ final class PayslipScreensTest extends WebTestCase
     {
         [$client, $dossier] = $this->school();
         $payslip = $this->url($dossier, '/payroll/payslips/S010');
+        $container = $client->getContainer();
+        $counted = static function () use ($container, $dossier): array {
+            $contents = $container->get(DossierContents::class)->of($dossier);
+
+            return [$contents['validatedPayslips'], $contents['payslipsToValidate']];
+        };
         $client->submit($client->request('GET', $payslip)->filter('#payslip-elements')->form());
         $crawler = $client->followRedirect();
+        self::assertSame([0, 1], $counted(), 'What a restore point counts of the payslips.');
         $client->request('POST', $payslip.'/validate', ['_token' => $crawler->filter('form[action$="/validate"] input[name="_token"]')->attr('value')]);
+        self::assertSame([1, 0], $counted());
 
-        $container = $client->getContainer();
         $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier): void {
             $lucie = $container->get(EmployeeRepository::class)->findOneBy(['dossier' => $dossier, 'registrationNumber' => 'S010']);
             \assert($lucie instanceof Employee);

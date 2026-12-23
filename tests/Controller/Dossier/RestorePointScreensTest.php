@@ -74,6 +74,7 @@ final class RestorePointScreensTest extends WebTestCase
         self::assertSelectorExists('input[name="keep"][checked]');
         $drafts = $crawler->filter('.px-restore-summary tbody tr')->eq(1);
         self::assertSame(['Écritures au brouillard (change)', '3', '2'], $drafts->filter('th, td')->each(static fn ($cell): string => trim($cell->text())));
+        self::assertStringContainsString('Bulletins de paie validés', $crawler->filter('.px-restore-summary')->text(), 'The payslips are counted too (step 12.2).');
         $token = (string) $crawler->filter('#restore-return input[name="_token"]')->attr('value');
 
         $client->request('POST', $this->url($dossier, '/restore-points/'.$point->getId().'/return'), ['_token' => $token, 'keep' => '1']);
