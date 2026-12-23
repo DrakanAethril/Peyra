@@ -23,6 +23,9 @@ use Brick\Math\RoundingMode;
  *   goods an intra-community supply or an export; for services to a business established outside France
  *   an operation not taxable there (art. 259-1 of the CGI, line E2); else it is set apart; collected VAT whose base or rate does not read is set apart too, and
  *   declared once the entry is corrected. Deductible VAT is always counted, its rate shown when it reads.
+ * - A sale whose VAT waits on 445800 declares nothing before it is paid (services on receipts); goods, taxed on
+ *   delivery, and any sale of a company on debits are set apart, as is a receipt that left that VAT waiting.
+ * - A cut-off entry of the closing (revenue against 487, 418 or 4198) bills nobody: it declares nothing.
  * - Several VAT lines in one entry are matched to their bases by trying each split of its base lines.
  */
 final class VatEntryReading
@@ -38,7 +41,7 @@ final class VatEntryReading
      * @param array<string, BigDecimal> $rates     rate key => fraction (0.2 for 20 %)
      * @param list<string>            $euCountries
      */
-    public static function read(array $entries, array $rates, array $euCountries, string $homeCountry = 'FR'): VatReading
+    public static function read(array $entries, array $rates, array $euCountries, string $homeCountry = 'FR', bool $servicesOnDebits = false): VatReading
     {
         $items = [];
         $apart = [];
@@ -51,7 +54,7 @@ final class VatEntryReading
             if (self::isLiquidation($entry)) {
                 continue;
             }
-            [$entryItems, $entryApart] = self::readEntry($entry, $rates, $euCountries, $homeCountry);
+            [$entryItems, $entryApart] = self::readEntry($entry, $rates, $euCountries, $homeCountry, $servicesOnDebits);
             array_push($items, ...$entryItems);
             array_push($apart, ...$entryApart);
         }
@@ -88,12 +91,30 @@ final class VatEntryReading
     }
 
     /**
+     * A payment that makes VAT on receipts due (445800 → 445710), or a rejected one that puts it back; a product
+     * passed with it (a difference on 758000) changes nothing when the VAT is moved whole.
+     */
+    public static function isReceipt(VatEntryFact $entry): bool
+    {
+        return $entry->touches('4457') && $entry->touches('4458')
+            && (!$entry->touches('7') || (!$entry->touches('70') && 0 === $entry->credited('4457') + $entry->credited('4458')));
+    }
+
+    /** A cut-off entry of the closing, or its reversal: revenue against 487, 418 or 4198, no customer billed, no VAT due. */
+    public static function isCutOff(VatEntryFact $entry): bool
+    {
+        return $entry->touches('70')
+            && ($entry->touches('487') || $entry->touches('418') || $entry->touches('4198'))
+            && !$entry->touches('4457') && !$entry->touches('411') && !$entry->touches('413') && !$entry->touches('416');
+    }
+
+    /**
      * @param array<string, BigDecimal> $rates
      * @param list<string>              $euCountries
      *
      * @return array{list<VatItem>, list<VatApart>}
      */
-    private static function readEntry(VatEntryFact $entry, array $rates, array $euCountries, string $homeCountry): array
+    private static function readEntry(VatEntryFact $entry, array $rates, array $euCountries, string $homeCountry, bool $servicesOnDebits = false): array
     {
         $collected = self::linesOn($entry, static fn (string $a): bool => str_starts_with($a, '4457'));
         $reverse = self::linesOn($entry, static fn (string $a): bool => str_starts_with($a, '4452'));
@@ -122,7 +143,7 @@ final class VatEntryReading
         }
 
         if ([] !== $collected) {
-            if ([] !== $pending && [] === self::baseLines($entry, ['7'], true)) {
+            if (self::isReceipt($entry)) {
                 // VAT on receipts made due by a payment: 445800 → 445710.
                 $tax = self::sum($collected);
                 $known = array_values(array_unique($entry->transferRates));
@@ -135,9 +156,14 @@ final class VatEntryReading
                 }
             } else {
                 $saleBase = self::baseLines($entry, [] === $deductible ? ['6', '7'] : ['7'], true);
-                if ([] === $saleBase) {
-                    // A provision received from a customer: its VAT is due at once, on the advance.
-                    $saleBase = array_map(static fn (VatLineFact $line): VatLineFact => new VatLineFact($line->account, $line->credit, $line->debit, $line->country), self::linesOn($entry, static fn (string $a): bool => str_starts_with($a, '4191')));
+                $advances = array_map(static fn (VatLineFact $line): VatLineFact => new VatLineFact($line->account, $line->credit, $line->debit, $line->country), self::linesOn($entry, static fn (string $a): bool => str_starts_with($a, '4191')));
+                if ([] === $saleBase || ([] !== $pending && [] !== $advances)) {
+                    // A provision received from a customer: its VAT is due at once, on the advance - and taken back
+                    // on it by the final invoice, whose own VAT waits for its payment.
+                    $saleBase = $advances;
+                } elseif ([] !== $advances) {
+                    // The final invoice takes the advance back, base and VAT.
+                    array_push($saleBase, ...$advances);
                 }
                 [$found, $missing] = self::split($entry, VatOperation::DomesticSale, $collected, $saleBase, true, $rates);
                 if (null !== $missing && [] !== ($products = self::baseLines($entry, ['7'], true)) && \count($products) < \count($saleBase)) {
@@ -150,7 +176,18 @@ final class VatEntryReading
                     $apart[] = self::apart($entry, $missing, self::sum($collected));
                 }
             }
-        } elseif ([] === $pending && [] !== self::linesOn($entry, static fn (string $a): bool => str_starts_with($a, '70'))) {
+        } elseif (0 !== $entry->leftWaitingTax) {
+            $apart[] = self::apart($entry, 'Encaissement dont la TVA est restée au 445800 : elle est due et n’est pas virée au 445710', $entry->leftWaitingTax);
+        } elseif (!$entry->touches('70') || self::isCutOff($entry)) {
+            // Nothing sold, or a cut-off entry of the closing: nothing to declare.
+        } elseif ([] !== $pending) {
+            $waiting = self::sum($pending);
+            if ($servicesOnDebits) {
+                $apart[] = self::apart($entry, 'TVA en attente au 445800 alors que la société la paie sur les débits', $waiting);
+            } elseif (SaleNature::hasGoods(array_map(static fn (VatLineFact $line): string => $line->account, $entry->lines))) {
+                $apart[] = self::apart($entry, 'Vente de biens dont la TVA attend au 445800 : elle est due dès la livraison', $waiting);
+            }
+        } else {
             $base = self::baseLines($entry, ['6', '7'], true);
             if (null !== $country && $country !== $homeCountry) {
                 $nature = SaleNature::services(array_map(static fn (VatLineFact $line): string => $line->account, $base));

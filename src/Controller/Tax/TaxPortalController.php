@@ -79,13 +79,14 @@ final class TaxPortalController extends AbstractController
         if (null !== $filings->filingOf($bench->return)) {
             return $this->redirectToRoute('app_tax_portal_vat_receipt', ['dossier' => $dossier->getId(), 'start' => $start], Response::HTTP_SEE_OTHER);
         }
+        $assistance = Assistance::at($levels->for($dossier));
         $faults = [];
         $status = Response::HTTP_OK;
         if ($request->isMethod('POST')) {
             if (!$this->isGranted(DossierRightVoter::TAX_ENTER, $dossier) || VatReturnState::Prepared !== $bench->state() || !$this->isCsrfTokenValid('vat-filing-'.$dossier->getId().'-'.$start, $request->request->getString('_token'))) {
                 throw new NotFoundHttpException('Not yours to file.');
             }
-            $outcome = $filings->file($dossier, $bench, $me);
+            $outcome = $filings->file($dossier, $bench, $me, $assistance->calculatesVatReturn($this->isGranted('ROLE_TEACHER')));
             if ($outcome instanceof VatFiling) {
                 $entityManager->flush();
 
@@ -101,7 +102,7 @@ final class TaxPortalController extends AbstractController
             'declared' => $bench->declared(),
             'due_on' => $filings->dueOn($bench->period),
             'faults' => $faults,
-            'explained' => Assistance::at($levels->for($dossier))->explainsPortalRejections(),
+            'explained' => $assistance->explainsPortalRejections(),
         ], new Response(status: $status));
     }
 

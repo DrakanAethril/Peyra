@@ -241,7 +241,9 @@ final readonly class Assistance
 
     /**
      * The VAT return (design-ux.md § 3.2, « CA3 »): computed from the books at G, « à contrôler »; typed by
-     * the student at B, A and 0. A teacher always sees the calculation, beside what was typed.
+     * the student at B, A and 0. A teacher always sees the calculation, beside what was typed. Where it is
+     * hidden, no screen writes an amount that gives it back (step 11.2b): the cadrage, the liquidation and
+     * the portal say that there is a gap and where to look.
      */
     public function calculatesVatReturn(bool $teacher): bool
     {

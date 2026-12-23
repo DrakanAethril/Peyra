@@ -27,7 +27,7 @@
             <twig:Px:Empty icon="calendar" title="La déclaration n’est pas encore préparée." text="Préparez-la à l’étape « Cadrage et CA3 » : sa liquidation se propose ensuite."/>
         {% else %}
             {% if liquidation and liquidation.fault and entry.standing is empty %}
-                <twig:Px:Alert tone="danger">{{ liquidation.fault }}</twig:Px:Alert>
+                <twig:Px:Alert tone="danger">{{ figures ? liquidation.fault : liquidation.hint }}</twig:Px:Alert>
             {% endif %}
             {% if liquidation and liquidation.entry and liquidation.rounding != 0 and entry.standing is empty %}
                 <p class="px-u-muted">Arrondi à l’euro de la déclaration : {{ liquidation.rounding|abs|amount }} € en {{ liquidation.rounding > 0 ? 'produit (758000)' : 'charge (658000)' }}.</p>

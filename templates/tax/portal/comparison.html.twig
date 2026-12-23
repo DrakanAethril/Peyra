@@ -41,7 +41,7 @@
                             <td class="px-u-num">{{ check.accounting|amount }}</td>
                             <td class="px-u-num">{{ check.declared|whole_euros }}</td>
                             <td class="px-u-num{{ check.ok ? '' : ' px-table__gap' }}">{{ check.gap|amount }}</td>
-                            <td>{% for why in check.explanations %}{{ why }} {% endfor %}</td>
+                            <td>{% for step in check.steps %}{{ step.label }} : {{ step.amount|amount }} €{{ loop.last ? '. ' : ' ; ' }}{% endfor %}{% for why in check.explanations %}{{ why }} {% endfor %}</td>
                         </tr>
                     {% endfor %}
                 </tbody>

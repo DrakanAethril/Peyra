@@ -24,6 +24,9 @@ Revenez à un point de restauration, ou remettez le dossier à l’état de dép
 **Le message « Le document n’a pas pu être produit » s’affiche.**
 Le service qui fabrique les PDF ne répond pas. Vos saisies ne sont pas touchées : attendez un instant et recommencez. Même chose pour « Les fichiers du dossier sont indisponibles » : rien de ce que vous avez enregistré n’est perdu.
 
+**Un étudiant est arrêté par un contrôle, ou n’a pas un calcul que vous avez.**
+C’est l’effet de son niveau d’assistance, celui de la mission ou le sien. Voir [Le niveau d’assistance, écran par écran](niveau-d-assistance.md).
+
 **« Page introuvable » sur un écran que vous attendiez.**
 Peyra répond ainsi quand vous n’avez pas accès à l’écran. Les écrans d’administration sont réservés aux administrateurs ; le dossier d’un étudiant, aux enseignants de sa classe.
 

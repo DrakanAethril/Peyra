@@ -9,7 +9,7 @@ order: 6
 
 P6 réunit A6.1 (performance), A6.2 (rentabilité d’un investissement), A6.3 (équilibre financier), A6.4 (trésorerie et solvabilité), A6.5 (modalités de financement) et A6.6 (flux financiers). Peyra le porte par deux écrans de **Pilotage** : **Analyse financière** et **Investissement**.
 
-Peyra ne livre pas encore de mission de démonstration pour P6. Voici comment la monter, d’après les écrans du dossier **Vasseur, exercice 2026** (au 31 décembre 2026), où une analyse et une étude d’investissement existent déjà.
+Voici une mission à créer vous-même, d’après les écrans du dossier **Vasseur, exercice 2026** (au 31 décembre 2026), où une analyse et une étude d’investissement existent déjà.
 
 ## La mission type : « Analyser une entreprise et un projet »
 
@@ -22,6 +22,8 @@ Peyra ne livre pas encore de mission de démonstration pour P6. Voici comment la
 ## L’analyse financière
 
 L’écran **Analyse financière** s’ouvre sur l’exercice et se recalcule à chaque affichage d’après les états financiers. Ses onglets : **Soldes et CAF**, **Bilan fonctionnel**, **Ratios**, **Financement et flux**, **N / N-1** et **Commentaire**. L’étudiant y renseigne des **Retraitements** (crédit-bail, personnel extérieur…), enregistrés avec F10, puis rédige son avis dans **Commentaire**. Un champ vide reprend la valeur lue dans les comptes : l’aide sous le champ dit laquelle.
+
+**À corriger avant de distribuer.** Dans **Vasseur, exercice 2026**, les retraitements du chariot en crédit-bail sont restés ceux du 31 mars. Seul un administrateur corrige un modèle fourni ; vous, dupliquez-le d’abord. Pour l’année entière (17 500,00 sur cinq ans, depuis le 05/09/2024), saisissez 3 500,00 en **Dotation théorique du crédit-bail** au lieu de 875,00, et 8 127,78 en **Amortissements théoriques cumulés** au lieu de 5 502,78. Ou laissez-les, et demandez à l’étudiant de trouver l’erreur.
 
 ![L’analyse financière : soldes, CAF et retraitements](p6-analyse-financiere.png)
 

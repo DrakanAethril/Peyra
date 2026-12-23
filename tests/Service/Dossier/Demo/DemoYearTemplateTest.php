@@ -29,6 +29,7 @@ use App\Service\Tax\Corporate\CorporateTaxReturns;
 use App\Service\Tax\Liasse\Liasses;
 use App\Service\Tax\Portal\VatFilings;
 use App\Service\Tax\Vat\VatReturns;
+use App\Tests\Support\FilesDecemberVat;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -43,6 +44,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class DemoYearTemplateTest extends KernelTestCase
 {
+    use FilesDecemberVat;
+
     private Dossier $dossier;
 
     protected function setUp(): void
@@ -90,6 +93,7 @@ final class DemoYearTemplateTest extends KernelTestCase
                     continue;
                 }
                 $bench = $returns->workbench($this->dossier, $row['period']);
+                self::assertSame([], $bench->checks($bench->declared())[0]->steps, 'On debits, the turnover is the accounts 70 themselves.');
                 foreach ($bench->checks($bench->declared()) as $check) {
                     self::assertSame(0, $check->typed + $check->unread, $row['period']->label().' : '.$check->label);
                 }
@@ -149,6 +153,11 @@ final class DemoYearTemplateTest extends KernelTestCase
             foreach ($liasse->checks as $check) {
                 self::assertTrue($check->holds(), $check->rule->label.' : '.$check->gap());
             }
+
+            // The 12 960,00 to bill of the inventory (704000, its VAT on 445870) are due when billed, not in December: a
+            // right return was refused for them until step 11.2b. 94 300,60 as before the inventory.
+            $turnover = $this->fileDecemberUnderBlockingControls($this->dossier);
+            self::assertSame([9_430_060, [10_726_060, -1_296_000]], [$turnover->accounting, array_column($turnover->steps, 'amount')]);
         });
     }
 

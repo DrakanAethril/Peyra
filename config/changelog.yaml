@@ -13,6 +13,25 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.23.4'
+      date: '2026-12-23'
+      summary: 'L’aide accompagne désormais les enseignants dans les dossiers : un « ? » ouvre l’article de l’écran affiché, avec six nouveaux articles de comptabilité et de paie. Le contrôle de la déclaration de TVA ne refuse plus une déclaration juste.'
+      entries:
+        - type: nouveaute
+          title: 'L’aide dans les dossiers'
+          detail: 'sur chaque écran d’un dossier, un « ? » réservé aux enseignants ouvre l’article correspondant dans un nouvel onglet. Rien ne change pour les étudiants ni pour les candidats d’une épreuve.'
+        - type: nouveaute
+          title: 'Six articles pour les enseignants'
+          detail: 'le niveau d’assistance écran par écran ; saisir, valider, corriger ; banque et lettrage ; la TVA sur les débits, sur les encaissements et avec l’étranger ; la paie d’un mois ; les conventions collectives.'
+        - type: modification
+          title: 'Articles existants complétés'
+          detail: 'les trois sociétés d’exemple et laquelle choisir, les processus P1 à P7, la correction des copies, Silae et la facture électronique.'
+        - type: fix
+          title: 'Déclaration de TVA : cadrage'
+          detail: 'dans une société qui paie la TVA sur les encaissements, ou après les travaux d’inventaire, une déclaration juste n’est plus refusée. Les vraies erreurs restent signalées.'
+        - type: fix
+          title: 'Déclaration de TVA : ce que lit l’étudiant'
+          detail: 'quand il remplit sa déclaration seul, le contrôle lui dit qu’il y a un écart et où chercher, sans lui donner le montant attendu.'
     - version: '2026.12.23.3'
       date: '2026-12-23'
       summary: 'Une troisième entreprise d’exemple arrive : Alvéole Ingénierie, un bureau d’études sous la convention Syntec, avec ses affaires, ses clients à l’étranger et son année 2026 complète.'

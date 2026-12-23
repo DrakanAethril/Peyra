@@ -51,6 +51,7 @@ use App\Service\Shared\Money;
 use App\Service\Tax\Corporate\CorporateTaxReturns;
 use App\Service\Tax\Liasse\Liasses;
 use App\Service\Tax\Vat\VatReturns;
+use App\Tests\Support\FilesDecemberVat;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -64,6 +65,28 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class AlveoleYearTest extends KernelTestCase
 {
+    use FilesDecemberVat;
+
+    /**
+     * The turnover due, month by month, worked out from the ledger (step 11.2b), in cents: accounts 70; less billed with
+     * its VAT waiting; less the deferred revenue taken back (January); plus collected; plus the advance (January) or the asset
+     * sold (September). December: 105 250,00 - 98 750,00 + 105 237,50 = 111 737,50, 6 500,00 of it on line E2.
+     */
+    private const array BRIDGES = [
+        [13_350_000, -10_650_000, -1_200_000, 10_275_000, 700_000],
+        [11_750_000, -11_750_000, 11_293_750],
+        [14_465_000, -14_465_000, 10_862_500],
+        [15_575_000, -14_725_000, 14_277_500],
+        [14_925_000, -14_275_000, 13_937_500],
+        [15_325_000, -15_325_000, 14_087_500],
+        [14_875_000, -14_025_000, 14_437_500],
+        [13_425_000, -13_425_000, 13_837_500],
+        [13_350_000, -12_700_000, 14_787_500, 60_000],
+        [12_950_000, -12_100_000, 12_548_750],
+        [10_625_000, -10_625_000, 11_948_750],
+        [10_525_000, -9_875_000, 10_523_750],
+    ];
+
     private Dossier $dossier;
 
     public function testTheWholeYearHoldsTogether(): void
@@ -246,29 +269,35 @@ final class AlveoleYearTest extends KernelTestCase
             foreach ($liasse->checks as $check) {
                 self::assertTrue($check->holds(), $check->rule->label.' : '.$check->gap());
             }
+
+            // 14 000,00 of December's revenue deferred to 2027 change nothing to the VAT of the month.
+            $turnover = $this->fileDecemberUnderBlockingControls($this->dossier);
+            self::assertSame([11_173_750, [9_125_000, -9_875_000, 1_400_000, 10_523_750]], [$turnover->accounting, array_column($turnover->steps, 'amount')]);
         });
     }
 
     /**
-     * Filed from January to November with no gap to the books (the turnover line apart: VAT on receipts declares what was
-     * collected, not the accounts 70); Geneva and Turin on line E2 of the month they are invoiced, Turin alone on the DES.
+     * Filed from January to November with no gap to the books, the turnover included (step 11.2b): accounts 70 of the month,
+     * less what waits for its payment, less the deferred revenue taken back, plus what was collected; Geneva and Turin on line E2 of the month they are invoiced, Turin alone on the DES.
      */
     private function checkTheVatReturns(): void
     {
         $returns = self::getContainer()->get(VatReturns::class);
         $states = $due = $abroad = [];
+        $bridges = self::BRIDGES;
         foreach ($returns->periods($this->dossier) as $row) {
             $states[] = $row['state'];
+            $bench = $returns->workbench($this->dossier, $row['period']);
+            $turnover = $bench->checks($bench->computation->values)[0];
+            self::assertTrue($turnover->isOk(), $row['period']->label().' : une déclaration juste se cadre.');
+            self::assertSame(array_shift($bridges), array_column($turnover->steps, 'amount'), $row['period']->label());
             if (VatReturnState::Filed !== $row['state']) {
                 continue;
             }
             $due[] = $row['due'];
-            $bench = $returns->workbench($this->dossier, $row['period']);
             $abroad[] = ($bench->computation->values['E2'] ?? null)?->toArray()['base'] ?? 0;
             foreach ($bench->checks($bench->declared()) as $check) {
-                if (!str_starts_with($check->label, 'Chiffre d’affaires') && !str_starts_with($check->label, 'Chiffre d\'affaires')) {
-                    self::assertSame(0, $check->typed + $check->unread, $row['period']->label().' : '.$check->label);
-                }
+                self::assertSame([0, 0], [$check->typed, $check->unread], $row['period']->label().' : '.$check->label);
             }
         }
         self::assertSame([...array_fill(0, 11, VatReturnState::Filed), VatReturnState::ToPrepare], $states);

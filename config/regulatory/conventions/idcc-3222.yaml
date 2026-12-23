@@ -172,7 +172,7 @@ entries:
     note: >-
       « Une prime de vacances d'un montant de 20 % de l'indemnité de congés payés sera allouée à l'occasion du départ en
       vacances. » Le texte ne la réserve pas au congé principal : Peyra la verse sur chaque bulletin qui paie une indemnité de
-      congés payés, 20 % de cette indemnité (décision, QUESTIONS.md).
+      congés payés, 20 % de cette indemnité (choix de Peyra).
 
   # --- Durée du travail et jours fériés (chap. IX) -----------------------------------------------
   - key: agreement.idcc_3222.overtime_bands
@@ -236,7 +236,7 @@ entries:
     note: >-
       Art. 35 (ouvriers, employés), 35 bis (TAM), 36 (cadres : 3 mois à 100 % puis 3 mois à 50 %, chaque période allongée d'un
       mois par tranche de 5 ans de présence, dans la limite de 6 mois ; un mois compté 30 jours). « Plus de 5 ans » lu « 5 ans
-      et plus ». La somme de toutes les indemnités ne dépasse pas le net qu'aurait perçu le salarié : contrôle du moteur.
+      et plus ». La somme de toutes les indemnités ne dépasse pas le net qu'aurait perçu le salarié : Peyra le contrôle.
 
   # --- Prévoyance et frais de santé (chap. XIII) ------------------------------------------------
   - key: agreement.idcc_3222.provident
@@ -297,8 +297,8 @@ entries:
     verified: true
     note: >-
       Art. 50 : 1/5 de mois par année jusqu'à 10 ans, 1/3 de 11 à 20 ans, 1/2 au-delà, plafond 12 mois. Moins favorable que
-      l'indemnité légale (1/4 puis 1/3) jusqu'à un peu plus de 20 ans d'ancienneté : le moteur paie la plus forte. Le
-      tiers est stocké arrondi : le moteur calcule en fraction exacte (1/3).
+      l'indemnité légale (1/4 puis 1/3) jusqu'à un peu plus de 20 ans d'ancienneté : Peyra paie la plus forte, et
+      calcule le tiers en fraction exacte (1/3).
   - key: agreement.idcc_3222.retirement_indemnity
     clause: retirement_indemnity
     label: Indemnité de départ volontaire à la retraite

@@ -157,6 +157,7 @@ final class VatController extends AbstractController
             'bench' => $bench,
             'vat_computed' => $computed,
             'teacher_view' => $teacher && !$computed,
+            'figures' => $assistance->calculatesVatReturn($teacher),
             'shown' => $shown,
             'checks' => $assistance->showsVatReconciliation($teacher) ? $bench->checks($shown) : null,
             'errors' => $errors,
@@ -166,7 +167,7 @@ final class VatController extends AbstractController
 
     /** « Liquidation » (step 3.1b): the liquidation entry of a prepared return, then the payment of the VAT due. */
     #[Route('/{start}/liquidation', name: 'app_tax_vat_settlement', requirements: ['start' => '\d{4}-\d{2}-01'], methods: ['GET'])]
-    public function settlement(Dossier $dossier, string $start, VatReturns $returns, VatSettlements $settlements): Response
+    public function settlement(Dossier $dossier, string $start, VatReturns $returns, VatSettlements $settlements, AssistanceLevels $levels): Response
     {
         $bench = $returns->workbench($dossier, $this->period($dossier, $start, $returns));
         $liquidation = $settlements->liquidation($dossier, $bench);
@@ -180,6 +181,7 @@ final class VatController extends AbstractController
             'behaviour' => $settlements->behaviour($dossier),
             'document' => VatSettlements::document($bench->period),
             'liquidation' => $liquidation,
+            'figures' => Assistance::at($levels->for($dossier))->calculatesVatReturn($this->isGranted('ROLE_TEACHER')),
             'entry' => $written + ['proposal' => $liquidation?->entry, 'check' => null === $liquidation?->entry ? null : $settlements->check($dossier, $liquidation->entry)],
             'payment' => $paid + ['proposal' => [] === $written['standing'] ? null : $payment, 'check' => null === $payment || [] === $written['standing'] ? null : $settlements->check($dossier, $payment)],
         ]);
