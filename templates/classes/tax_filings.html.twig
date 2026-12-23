@@ -2,7 +2,8 @@
  # Classe › Déclarations (design-ux.md § 3.3, gabarit L; step 3.2): the VAT returns the dossiers of the
  # class filed on the simulated tax portal, by holder, each leading to its correction by comparison with
  # the CA3 the dossier's books give; then (step 6.3i) the e-reporting of each dossier at its date, each
- # transmission leading to its comparison with the documents.
+ # transmission leading to its comparison with the documents; then (step 13.5) the DSNs and the events of each dossier
+ # on the simulated social portal, each filing opening its receipt in the dossier.
  #}
 {% extends 'classes/_layout.html.twig' %}
 
@@ -91,6 +92,39 @@
                                 {% for filing in line.deposited %}<a class="px-link" href="{{ path('app_einvoices_ereporting_comparison', {dossier: line.row.dossier.id, number: filing.number}) }}" title="Comparer aux documents">{{ filing.number }}</a>{{ loop.last ? '' : ', ' }}{% else %}<span class="px-u-muted">—</span>{% endfor %}
                             </td>
                             <td class="px-u-right"><twig:Px:Button size="sm" icon="calendar" href="{{ path('app_einvoices_ereporting', {dossier: line.row.dossier.id}) }}">Calendrier</twig:Px:Button></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        {% endif %}
+    </twig:Px:Card>
+
+    <twig:Px:Card :flush="social_rows is not empty" title="Déclarations sociales" meta="DSN et signalements déposés sur le portail social simulé">
+        {% if social_rows is empty %}
+            <twig:Px:Empty icon="send" title="Aucune déclaration sociale" text="Aucun dossier de la classe n’a déposé de DSN."/>
+        {% else %}
+            <twig:Px:Table caption="Déclarations sociales des dossiers de la classe {{ class.label }}" :rows="true">
+                <thead><tr>
+                    <th scope="col">Étudiant</th>
+                    <th scope="col">Dossier</th>
+                    <th scope="col">Dernière DSN acceptée</th>
+                    <th scope="col">Signalements</th>
+                    <th scope="col">Rejets restés sans suite</th>
+                </tr></thead>
+                <tbody>
+                    {% for line in social_rows %}
+                        <tr>
+                            <td>{{ line.row.holderLabel }}</td>
+                            <td>{{ line.row.dossier.name }}</td>
+                            <td>
+                                {% if line.monthly %}{{ include('classes/_social_receipt.html.twig', {dossier: line.row.dossier, filing: line.monthly, text: line.monthly.periodStart|period|capitalize}, false) }} <span class="px-u-muted">le {{ line.monthly.filedOn|date_fr }}</span>{% if line.monthly.late %} <twig:Px:Badge tone="danger">Hors délai</twig:Px:Badge>{% endif %}{% else %}<span class="px-u-muted">—</span>{% endif %}
+                            </td>
+                            <td>
+                                {% for filing in line.events %}{{ include('classes/_social_receipt.html.twig', {dossier: line.row.dossier, filing: filing, text: filing.nature.label ~ ' ' ~ filing.employeeNumber}, false) }}{% if filing.late %} <twig:Px:Badge tone="danger">Hors délai</twig:Px:Badge>{% endif %}{{ loop.last ? '' : ', ' }}{% else %}<span class="px-u-muted">—</span>{% endfor %}
+                            </td>
+                            <td>
+                                {% for filing in line.rejected %}{{ include('classes/_social_receipt.html.twig', {dossier: line.row.dossier, filing: filing, text: filing.number}, false) }}{{ loop.last ? '' : ', ' }}{% else %}<span class="px-u-muted">—</span>{% endfor %}
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>

@@ -1,0 +1,39 @@
+{#
+ # The social filings corrected by comparison (lot 13, § 5.4, step 13.5): the DSNs and the events the answer key expected
+ # on the simulated social portal, how many are conforming, then each gap. Told without counting: the filings beyond the
+ # answer key and the rejected ones, each opening its receipt in the student's dossier. Never an amount: the payroll's
+ # entries say them. The teacher decides.
+ #}
+<section class="px-stack" aria-label="Déclarations sociales">
+    <h2 class="px-diff__title">Déclarations sociales</h2>
+    {% set parts = [] %}
+    {% if social.expectedMonthly > 0 %}
+        {% set parts = parts|merge([social.conformingMonthly ~ ' sur ' ~ social.expectedMonthly ~ ' DSN du mois conforme' ~ (social.conformingMonthly > 1 ? 's' : '')]) %}
+    {% endif %}
+    {% if social.expectedEvents > 0 %}
+        {% set parts = parts|merge([social.conformingEvents ~ ' sur ' ~ social.expectedEvents ~ ' signalement' ~ (social.expectedEvents > 1 ? 's' : '') ~ ' conforme' ~ (social.conformingEvents > 1 ? 's' : '')]) %}
+    {% endif %}
+    <p>{{ parts|join(' · ') }} (dépôt, délai, dates saisies ; les montants se lisent dans les écritures de paie).</p>
+    {% if social.gaps is empty %}
+        <twig:Px:Badge tone="success">Conforme au corrigé</twig:Px:Badge>
+    {% else %}
+        <twig:Px:Table caption="Écarts des déclarations sociales" :rows="false">
+            <thead><tr><th scope="col">Déclaration</th><th scope="col">Écart</th><th scope="col">Attendu</th><th scope="col">Trouvé</th></tr></thead>
+            <tbody>
+                {% for gap in social.gaps %}
+                    <tr>
+                        <td>{{ gap.subject }}</td>
+                        <td class="px-u-nowrap"><twig:Px:Badge tone="danger">{{ gap.label }}</twig:Px:Badge></td>
+                        <td>{{ gap.expected ?? '—' }}</td>
+                        <td>{{ gap.found ?? '—' }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    {% endif %}
+    {% for title, filings in {'En plus du corrigé, sans compter': social.extra, 'Rejeté par le portail, sans rien retirer': social.rejected} %}
+        {% if filings is not empty %}
+            <p class="px-u-muted">{{ title }} : {% for filing in filings %}<a class="px-link px-u-code" href="{{ path('app_social_portal_filing', {dossier: copy.dossier.id, number: filing.number}) }}" target="_blank">{{ filing.number }}</a> {{ filing.subject }}{{ loop.last ? '.' : ' ; ' }}{% endfor %}</p>
+        {% endif %}
+    {% endfor %}
+</section>

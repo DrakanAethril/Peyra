@@ -8,11 +8,13 @@ use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Enum\Mission\MissionModule;
+use App\Enum\Payroll\SocialFilingNature;
 use App\Enum\Sales\SalesDocumentType;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Document\DocumentRepository;
 use App\Repository\Dossier\ExerciseRepository;
 use App\Repository\Payroll\MonthlyPayslipRepository;
+use App\Repository\Payroll\SocialFilingRepository;
 use App\Repository\Sales\SalesDocumentRepository;
 use App\Repository\SqlLab\SqlQueryRepository;
 use App\Service\Dossier\DossierContext;
@@ -55,6 +57,9 @@ final readonly class TakeAwayReader
     /** A SET TRANSACTION inside a transaction (MySQL and MariaDB): the caller already opened one, a test's. */
     private const int TRANSACTION_OPEN = 1568;
 
+    /** Where the filings of the social portal go. */
+    private const string FILINGS = 'paie/DSN/';
+
     public function __construct(
         private Connection $connection,
         private DossierContext $context,
@@ -72,6 +77,7 @@ final readonly class TakeAwayReader
         private DocumentRepository $documents,
         private SalesDocumentRepository $sales,
         private MonthlyPayslipRepository $payslips,
+        private SocialFilingRepository $socialFilings,
         private SqlQueryRepository $queries,
         private LoggerInterface $logger,
     ) {
@@ -190,7 +196,7 @@ final readonly class TakeAwayReader
         }
     }
 
-    /** The livre de paie of each month, then every validated payslip. */
+    /** The livre de paie of each month, then every validated payslip, then what the social portal accepted. */
     private function payroll(Dossier $dossier, TakeAwayPlan $plan): void
     {
         $months = array_reverse($this->payslips->findValidatedMonthsOf($dossier));
@@ -204,6 +210,31 @@ final readonly class TakeAwayReader
                 $employee = $payslip->getEmployee();
                 $number = $employee->getRegistrationNumber();
                 $this->file($dossier, $plan, 'paie/', $code.'-'.self::slug($number.' '.$employee->getFullName(), 'salarie'), 'Bulletin de paie '.$number.', '.FrenchFormat::period($month), 'bulletin', 'app_payroll_employee_payslip_pdf', ['number' => $number, 'month' => $code]);
+            }
+        }
+        $this->socialFilings($dossier, $plan);
+    }
+
+    /**
+     * Each filing the social portal accepted (lot 13, step 13.5), replaced ones included: its receipt, its technical file
+     * under its own name, the attestation of an end of contract. A dossier without any says nothing of it.
+     */
+    private function socialFilings(Dossier $dossier, TakeAwayPlan $plan): void
+    {
+        foreach (($this->socialFilings->findHeads([$dossier])[(int) $dossier->getId()] ?? null)->filings ?? [] as $filing) {
+            if (!$filing->accepted) {
+                continue;
+            }
+            $number = ['number' => $filing->number];
+            $what = SocialFilingNature::Monthly === $filing->nature ? 'DSN '.FrenchFormat::ofPeriod($filing->periodStart) : $filing->nature->label().' '.$filing->employeeNumber;
+            $this->file($dossier, $plan, self::FILINGS, $filing->number.'-accuse', \sprintf('Accusé de dépôt %s, %s', $filing->number, $what), 'dsn', 'app_social_portal_filing_pdf', $number);
+            if (SocialFilingNature::ContractEnd === $filing->nature) {
+                $this->file($dossier, $plan, self::FILINGS, $filing->number.'-attestation', \sprintf('Attestation France Travail %s, salarié %s', $filing->number, $filing->employeeNumber), 'dsn', 'app_social_portal_filing_attestation', $number);
+            }
+            $label = \sprintf('Fichier technique simulé %s, %s', $filing->number, $what);
+            $answer = $this->ask($dossier, $plan, $label, 'app_social_portal_filing_download', $number);
+            if (null !== $answer) {
+                $plan->add($plan->place(self::FILINGS, pathinfo(self::nameOf($answer), \PATHINFO_FILENAME), 'txt'), $label, 'dsn', (string) $answer->getContent());
             }
         }
     }

@@ -6,8 +6,11 @@ namespace App\Repository\Payroll;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Payroll\SocialFiling;
+use App\Enum\Identity\AccountKind;
 use App\Enum\Payroll\SocialFilingNature;
 use App\Enum\Payroll\SocialFilingStatus;
+use App\Service\Payroll\Filing\SocialFilingHead;
+use App\Service\Payroll\Filing\SocialFilingHeads;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -34,6 +37,36 @@ final class SocialFilingRepository extends ServiceEntityRepository
     public function findEvents(Dossier $dossier): array
     {
         return $this->findBy(['dossier' => $dossier, 'nature' => [SocialFilingNature::SickLeave, SocialFilingNature::EarlyReturn, SocialFilingNature::ContractEnd]], ['id' => 'ASC']);
+    }
+
+    /**
+     * What each filing of these dossiers is, its content left in the base: one query, whatever the class.
+     *
+     * @param list<Dossier> $dossiers
+     *
+     * @return array<int, SocialFilingHeads> by dossier id, those without any filing absent
+     */
+    public function findHeads(array $dossiers): array
+    {
+        if ([] === $dossiers) {
+            return [];
+        }
+        /** @var list<array{dossier: int|string, number: string, nature: SocialFilingNature, periodStart: \DateTimeImmutable, employeeNumber: ?string, status: SocialFilingStatus, replacesNumber: ?string, filedOn: \DateTimeImmutable, dueOn: \DateTimeImmutable, kind: ?AccountKind}> $rows */
+        $rows = $this->createQueryBuilder('f')
+            ->select('IDENTITY(f.dossier) AS dossier', 'f.number', 'f.nature', 'f.periodStart', 'f.employeeNumber', 'f.status', 'f.replacesNumber', 'f.filedOn', 'f.dueOn', 'p.kind')
+            ->leftJoin('f.filedBy', 'p')
+            ->where('f.dossier IN (:dossiers)')
+            ->setParameter('dossiers', $dossiers)
+            ->orderBy('f.id', 'ASC')
+            ->getQuery()
+            ->getArrayResult();
+        $byDossier = [];
+        foreach ($rows as $row) {
+            $id = (int) $row['dossier'];
+            $byDossier[$id][] = new SocialFilingHead($id, $row['number'], $row['nature'], $row['periodStart'], $row['employeeNumber'], SocialFilingStatus::Accepted === $row['status'], $row['replacesNumber'], $row['filedOn'], $row['dueOn'], AccountKind::Student === $row['kind']);
+        }
+
+        return array_map(static fn (array $filings): SocialFilingHeads => new SocialFilingHeads($filings), $byDossier);
     }
 
     public function findOneByNumber(Dossier $dossier, string $number): ?SocialFiling

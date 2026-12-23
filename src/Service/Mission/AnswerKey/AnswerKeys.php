@@ -26,6 +26,7 @@ use App\Service\Mission\MissionRefused;
 use App\Service\Mission\Preparation\MissionPrelude;
 use App\Service\Mission\Preparation\MissionPreludes;
 use App\Service\Payroll\Employee\EmployeeFacts;
+use App\Service\Payroll\Filing\SocialFilingFacts;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -51,6 +52,7 @@ final readonly class AnswerKeys
         private SqlQueryRepository $sqlQueries,
         private EInvoicingFacts $einvoicing,
         private EmployeeFacts $employees,
+        private SocialFilingFacts $socialFilings,
         private MissionPreludes $preludes,
         private DossierEraser $eraser,
     ) {
@@ -89,12 +91,13 @@ final readonly class AnswerKeys
             $baseline = array_map(AnswerKeyReading::fingerprint(...), $this->entryRows($copy));
             $platform = EInvoicingFacts::keys($this->context->within($copy, fn (): array => $this->einvoicing->of($copy)));
             $employees = $this->context->within($copy, fn (): array => $this->employees->of($copy));
+            $filings = $this->context->within($copy, fn (): array => $this->socialFilings->of($copy));
             $answerKey = $this->answerKeys->findOneByMission($mission);
             if (null === $answerKey) {
-                $this->entityManager->persist(new MissionAnswerKey($mission, $copy, $baseline, $platform, $employees, $now));
+                $this->entityManager->persist(new MissionAnswerKey($mission, $copy, $baseline, $platform, $employees, $filings, $now));
             } else {
                 // Its copy was deleted: the record stays, a new copy starts from the template again.
-                $answerKey->playIn($copy, $baseline, $platform, $employees);
+                $answerKey->playIn($copy, $baseline, $platform, $employees, $filings);
             }
             $this->auditTrail->inDossier($copy, AuditAction::DossierCreated, $teacher, \sprintf('Dossier du corrigé de la mission « %s » créé, copie de « %s »', $mission->getTitle(), $template->getLibraryTitle()), [
                 'dossier' => $copy->getId(),
@@ -153,15 +156,16 @@ final readonly class AnswerKeys
         $baseline = array_map(AnswerKeyReading::fingerprint(...), $this->entryRows($copy));
         $platform = EInvoicingFacts::keys($this->context->within($copy, fn (): array => $this->einvoicing->of($copy)));
         $employees = $this->context->within($copy, fn (): array => $this->employees->of($copy));
-        $answerKey->playIn($copy, $baseline, $platform, $employees);
+        $filings = $this->context->within($copy, fn (): array => $this->socialFilings->of($copy));
+        $answerKey->playIn($copy, $baseline, $platform, $employees, $filings);
         $this->entityManager->flush();
     }
 
     /**
      * « Enregistrer comme corrigé »: the copy as it stands now becomes the answer key - its entries
      * the starting state did not hold, its arrived pièces and what became of them, what it did on the
-     * simulated platform since it was made (step 6.3j2), the employees it changed (step 9A.12). Recording again
-     * replaces the record; the optional lines of the entries that did not move stay optional.
+     * simulated platform since it was made (step 6.3j2), the employees it changed (step 9A.12), what it filed on the
+     * social portal and had accepted (step 13.5). Recording again replaces the record; the optional lines of the entries that did not move stay optional.
      *
      * Recorded by the teacher at the screen, it is reviewed by that very gesture; recorded by Peyra from gestures it did
      * not write (`$reviewed` false: a mission created through the connector, step 10.16b), it waits for « J'ai relu le
@@ -176,13 +180,13 @@ final readonly class AnswerKeys
         if (null === $answerKey || null === $copy) {
             throw MissionRefused::of(['answerKey' => 'Jouez d’abord la mission dans le dossier du corrigé.']);
         }
-        [$entries, $pieces, $queries, $einvoicing, $employees] = $this->context->within($copy, function () use ($copy, $answerKey, $mission): array {
+        [$entries, $pieces, $queries, $einvoicing, $employees, $filings] = $this->context->within($copy, function () use ($copy, $answerKey, $mission): array {
             $rows = $this->entryRows($copy);
             $expected = AnswerKeyReading::expected($rows, $answerKey->getBaseline(), $answerKey->getEntries());
 
-            return [$expected, $this->pieces($copy, $expected), $this->queries($mission), EInvoicingFacts::outside($this->einvoicing->of($copy), $answerKey->getEInvoicingBaseline()), null === ($before = $answerKey->getPayrollBaseline()) ? [] : EmployeeFacts::outside($this->employees->of($copy), $before)];
+            return [$expected, $this->pieces($copy, $expected), $this->queries($mission), EInvoicingFacts::outside($this->einvoicing->of($copy), $answerKey->getEInvoicingBaseline()), null === ($before = $answerKey->getPayrollBaseline()) ? [] : EmployeeFacts::outside($this->employees->of($copy), $before), array_values(array_filter(SocialFilingFacts::outside($this->socialFilings->of($copy), $answerKey->getSocialFilingBaseline()), static fn (array $fact): bool => $fact['accepted']))];
         });
-        $answerKey->record($entries, $pieces, $queries, $einvoicing, $employees, $teacher, $now, $reviewed);
+        $answerKey->record($entries, $pieces, $queries, $einvoicing, $employees, $filings, $teacher, $now, $reviewed);
         $this->auditTrail->record(AuditAction::MissionAnswerKeyRecorded, $teacher, 'mission', (string) $mission->getId(), \sprintf('Corrigé de la mission « %s » enregistré%s : %d écriture%s, %d pièce%s', $mission->getTitle(), $reviewed ? '' : ' par Peyra depuis les gestes de Claude, à relire', \count($entries), \count($entries) > 1 ? 's' : '', \count($pieces), \count($pieces) > 1 ? 's' : ''));
         $this->entityManager->flush();
 

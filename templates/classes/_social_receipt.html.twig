@@ -1,0 +1,2 @@
+{# A filing of a dossier on the simulated social portal, by what it is: its receipt (Classe › Déclarations, step 13.5). #}
+<a class="px-link" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: filing.number}) }}" title="{{ filing.nature.label }}, dépôt {{ filing.number }} du {{ filing.filedOn|date_fr }}">{{ text }}</a>{# Nothing after it, not even a line: a comma may follow. #}

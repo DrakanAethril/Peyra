@@ -1674,6 +1674,12 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   `omit()`, in plain words. An amount is the payslip's; only the Urssaf's and the DGFiP's payments are rounded to the euro, in the file alone.
   **Never a real DSN**: `PEYRA SIMULATION`, sending code `01` with no path to `02`, `SIMULATION-…` names, no network call (`NeodesFilesTest`).
   The monthly screen and its PDF print the same numbers (`_dsn_blocks.html.twig`), checked against `NeodesRubrics`.
+- **Compared, ticked, followed, taken away** (step 13.5): `SocialFilingRepository::findHeads()` is the one reading across dossiers - never the content, one query for
+  a class - and `SocialFilingHeads` (pure) says what is in force, replaced, rejected with no follow-up. The answer key keeps the facts of its accepted filings
+  (`SocialFilingFacts`, those of the starting point apart); null, a key of before, compares nothing. `SocialFilingComparator` (pure): filed or not, in time or not - the day of the
+  **first** filing of a chain of replacements -, the days typed; **never an amount**; a rejection and a filing beyond the key are told without counting. It weighs on P4's proposals only, the
+  student is only told that the teacher reads their filings. Tasks `dsn_filed` and `event_reported` (`SocialFilingDetections`) say « fait », and count a **student's** filing only: a copy keeps its
+  template's filings under whoever made them. Classe › Déclarations has a third card (`ClassSocialFilings`); an archive has `paie/DSN/` once a filing was accepted, and nothing otherwise.
 
 ## Corporate tax (built at step 3.7a)
 
