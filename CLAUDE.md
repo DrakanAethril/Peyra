@@ -1691,6 +1691,10 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   in `Px:Card`: the CA3 says `vat_computed`).
 - **Cadrage and liquidation (3.1b)**: `VatReconciliation` (pure) splits each gap into entries not read, rounding to
   the euro and a return typed otherwise - only the rounding is explained; a gap blocks the preparation at G and B.
+  **The turnover is not accounts 70** (step 11.2b): `VatTurnover` (pure) bridges them entry by entry to what falls due - VAT
+  waiting on 445800 out, receipts in, cut-offs of the closing out - and `VatLeftWaiting` finds the receipts that left their VAT
+  on 445800 (silent on doubt). A gap has two texts: `VatCheck::explanations()` with amounts, `hints()` without, for a student who
+  must not read the tool's figures (`Assistance::calculatesVatReturn()`): the cadrage, the liquidation and the portal's E04 follow it.
   `VatSettlement` (pure) is the liquidation entry (VAT accounts in cents, 44567 / 44583 / 44551 in euros, rounding on
   658000 / 758000) and the payment; `VatSettlements` passes both through the gateway (module Tax), pièce
   `TVA-AAAA-MM` (OD, then the first bank journal). A prepared return keeps `booksBasis`: the CA3 says when the entries

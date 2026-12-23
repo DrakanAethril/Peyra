@@ -29,9 +29,15 @@ Les comptes 70 comptent les factures du mois. La déclaration compte les prestat
 
 ## Un écart de cadrage
 
-**Cadrage avec la comptabilité** compare les comptes à la déclaration, ligne par ligne. Sous chaque écart, Peyra indique l’arrondi, les écritures non retenues, ou une saisie différente du calcul. Ouvrez aussi les **Écritures mises à part**.
+**Cadrage avec la comptabilité** compare les comptes à la déclaration. Pour une société sur les encaissements, il ramène d’abord les comptes 70 à ce qui a été payé. Chez Alvéole, en décembre 2026 : 105 250,00 facturés, moins 98 750,00 dont la TVA attend, plus 105 237,50 encaissés, soit 111 737,50. C’est bien ce que l’on déclare, prestations à l’étranger comprises.
 
-En **Guidé** et en **Contrôles bloquants**, un écart empêche de préparer la déclaration. Chez une société sur les encaissements, cela peut arriver alors que la déclaration est juste.
+![Le cadrage de décembre 2026 chez Alvéole, vu par l’enseignant](tva-cadrage.png)
+
+Un écart qui reste vient d’une ligne oubliée ou mal saisie, d’une écriture sans TVA lisible, ou d’un encaissement qui a laissé sa TVA au 445800. L’arrondi à l’euro n’est jamais une erreur. Ouvrez aussi les **Écritures mises à part**.
+
+En **Guidé** et en **Contrôles bloquants**, un écart empêche de préparer la déclaration. Hors du **Guidé**, l’étudiant lit « à retrouver » et l’endroit où chercher, sans montant ; vous, vous voyez tout.
+
+Un cas échappe au contrôle : le règlement, sans passage de TVA, d’une facture de l’exercice précédent. Vérifiez-le vous-même.
 
 ## Un client à l’étranger
 

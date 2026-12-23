@@ -7,7 +7,8 @@ namespace App\Service\Tax\Vat;
 /**
  * An entry of the period, read for the VAT return. `$transferRates`: for an entry that moves VAT on
  * receipts from 445800 to 445710 (a payment, step 2.6b), the rates (keys of `fiscal.vat.rates`) of the
- * invoices it settles - the base of what it makes due is read from them.
+ * invoices it settles - the base of what it makes due is read from them. `$leftWaitingBase` and
+ * `$leftWaitingTax`, in cents: what a receipt should have made due and left on 445800 (VatLeftWaiting).
  */
 final readonly class VatEntryFact
 {
@@ -26,6 +27,20 @@ final readonly class VatEntryFact
         public array $transferRates = [],
         /** The dossier's date it was validated on; null in the brouillard. */
         public ?\DateTimeImmutable $validatedOn = null,
+        public int $leftWaitingBase = 0,
+        public int $leftWaitingTax = 0,
     ) {
+    }
+
+    /** Whether a line is on an account of this root. */
+    public function touches(string $root): bool
+    {
+        return array_any($this->lines, static fn (VatLineFact $line): bool => str_starts_with($line->account, $root));
+    }
+
+    /** Credits less debits on the accounts of this root, in cents. */
+    public function credited(string $root): int
+    {
+        return array_sum(array_map(static fn (VatLineFact $line): int => str_starts_with($line->account, $root) ? $line->credit - $line->debit : 0, $this->lines));
     }
 }

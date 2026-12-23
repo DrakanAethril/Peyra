@@ -52,15 +52,16 @@ trait VatFixture
      *
      * @param list<array{0: string, 1: string, 2: string, 3?: string}> $lines
      * @param list<string>                                              $transferRates
+     * @param array{int, int}                                           $leftWaiting   base and tax, in cents, a receipt left on 445800
      */
-    private static function entry(int $id, string $document, array $lines, bool $validated = true, array $transferRates = []): VatEntryFact
+    private static function entry(int $id, string $document, array $lines, bool $validated = true, array $transferRates = [], array $leftWaiting = [0, 0]): VatEntryFact
     {
         $facts = [];
         foreach ($lines as $line) {
             $facts[] = new VatLineFact($line[0], self::cents($line[1]), self::cents($line[2]), $line[3] ?? null);
         }
 
-        return new VatEntryFact($id, 'VTE', new \DateTimeImmutable('2026-11-15'), $document, $document, $facts, $validated, $transferRates);
+        return new VatEntryFact($id, 'VTE', new \DateTimeImmutable('2026-11-15'), $document, $document, $facts, $validated, $transferRates, null, $leftWaiting[0], $leftWaiting[1]);
     }
 
     private static function cents(string $euros): int

@@ -616,5 +616,6 @@
   {"file": "banque-lettrage.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Vasseur%2C%20%C3%A0-nouveaux", "follow": ["Ouvrir", "Comptabilité", "Consultation", "Lettrage"]},
   {"file": "tva-reglages.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Expertise%20Trois%20Rivi%C3%A8res%2C%20exercice", "follow": ["Expertise Trois Rivières, exercice 2026 Fourni › Ouvrir", "Fiscalité", "Réglages de TVA"]},
   {"file": "tva-preparation.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Expertise%20Trois%20Rivi%C3%A8res%2C%20exercice", "follow": ["Expertise Trois Rivières, exercice 2026 Fourni › Ouvrir", "Fiscalité", "Décembre 2026"]},
+  {"file": "tva-cadrage.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Alv%C3%A9ole%20Ing%C3%A9nierie%2C%20exercice", "follow": ["Ouvrir", "Fiscalité", "Décembre 2026", "2 Cadrage et CA3"], "width": 1440},
   {"file": "tva-des.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Alv%C3%A9ole%20Ing%C3%A9nierie%2C%20exercice", "follow": ["Ouvrir", "Fiscalité", "Déclaration européenne de services"]}
 ]

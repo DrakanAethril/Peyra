@@ -103,14 +103,20 @@
                     </thead>
                     <tbody>
                         {% for check in checks %}
+                            {# Where the tool's calculation is hidden, a gap shows neither the books' figure nor its amount (step 11.2b). #}
+                            {% set written = figures or check.ok %}
+                            {% set why_lines = written ? check.explanations : check.hints %}
                             <tr>
                                 <td>{{ check.label }} <span class="px-u-code px-u-muted">{{ check.lines|join(', ') }}</span></td>
-                                <td class="px-u-num">{{ check.accounting|amount }}</td>
+                                <td class="px-u-num">{% if written %}{{ check.accounting|amount }}{% else %}<span class="px-u-muted">à retrouver</span>{% endif %}</td>
                                 <td class="px-u-num">{{ check.declared|whole_euros }}</td>
-                                <td class="px-u-num{{ check.ok ? '' : ' px-table__gap' }}">{{ check.gap|amount }}</td>
+                                <td class="px-u-num{{ check.ok ? '' : ' px-table__gap' }}">{{ written ? check.gap|amount : 'écart' }}</td>
                             </tr>
-                            {% if check.explanations is not empty or not check.ok %}
-                                <tr><td colspan="4" class="px-u-muted">{% for why in check.explanations %}{{ why }} {% endfor %}{% if not check.ok %}<a class="px-link" href="{{ path('app_tax_vat_preparation', {dossier: dossier.id, start: bench.period.key}) }}">Voir les écritures</a>{% endif %}</td></tr>
+                            {% if written and check.steps is not empty %}
+                                <tr><td colspan="4" class="px-u-muted">{% for step in check.steps %}{{ step.label }} : {{ step.amount|amount }} €{{ loop.last ? '.' : ' ; ' }}{% endfor %}</td></tr>
+                            {% endif %}
+                            {% if why_lines is not empty or not check.ok %}
+                                <tr><td colspan="4" class="px-u-muted">{% for why in why_lines %}{{ why }} {% endfor %}{% if not check.ok %}<a class="px-link" href="{{ path('app_tax_vat_preparation', {dossier: dossier.id, start: bench.period.key}) }}">Voir les écritures</a>{% endif %}</td></tr>
                             {% endif %}
                         {% endfor %}
                     </tbody>
@@ -127,7 +133,7 @@
                 <twig:Px:Button href="{{ path('app_tax_vat_settlement', {dossier: dossier.id, start: bench.period.key}) }}">Liquidation</twig:Px:Button>
             </p>
         {% endif %}
-        {% if bench.previousCredit %}<p class="px-u-muted">Crédit reporté de la déclaration précédente : {{ bench.previousCredit|whole_euros }} €.</p>{% endif %}
+        {% if bench.previousCredit %}<p class="px-u-muted">{% if figures %}Crédit reporté de la déclaration précédente : {{ bench.previousCredit|whole_euros }} €.{% else %}La déclaration précédente laisse un crédit à reporter : sa ligne {{ form.role('credit_to_carry') }} se reprend ligne {{ form.role('previous_credit') }}.{% endif %}</p>{% endif %}
     </div>
 {% endblock %}
 

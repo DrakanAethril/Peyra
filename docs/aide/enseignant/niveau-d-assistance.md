@@ -41,7 +41,7 @@ L’étudiant, au même endroit, n’a que des cases vides :
 
 ![La même CA3, vue par l’étudiant](assistance-ca3-etudiant.png)
 
-Le cadrage, à droite, lui reste visible, sauf en **Aucun filet** : il compare ses lignes à la comptabilité.
+Le cadrage, à droite, lui reste visible, sauf en **Aucun filet**. Il lui dit quelles lignes ne suivent pas la comptabilité et quels comptes relire, sans le montant attendu : il lit « à retrouver » et « écart », là où vous lisez les chiffres. La **Liquidation** et le dépôt font de même.
 
 **Avant de projeter**, pensez-y : votre écran peut donner la réponse.
 

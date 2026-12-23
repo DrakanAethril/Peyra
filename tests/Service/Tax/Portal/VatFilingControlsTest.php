@@ -59,6 +59,9 @@ final class VatFilingControlsTest extends TestCase
         $faults = VatFilingControls::check(self::form(), self::november(), self::period(), new \DateTimeImmutable('2026-12-10'), 800);
         self::assertSame(['CA3-E04'], self::codes($faults));
         self::assertSame('Ligne 22 : crédit reporté de 0 €, la déclaration précédente déposée en reporte 800 €.', $faults[0]->motive);
+        // Where the tool's calculation is hidden: the same motive, without the credit expected (step 11.2b).
+        $faults = VatFilingControls::check(self::form(), self::november(), self::period(), new \DateTimeImmutable('2026-12-10'), 800, false);
+        self::assertSame('Ligne 22 : le crédit reporté de 0 € n’est pas celui de la déclaration précédente déposée, ligne 27.', $faults[0]->motive);
 
         $carried = self::november([['22', new Ca3Value(null, 800)]]);
         self::assertSame(7184, $carried[self::form()->role('deductible_vat')]->tax);

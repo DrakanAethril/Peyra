@@ -6,7 +6,7 @@ namespace App\Service\Tax\Vat;
 
 /**
  * The cadrage of a VAT return with the books (step 3.1b; maquette 3, « Cadrage avec la comptabilité »):
- * the turnover (accounts 70) against the bases of the sales lines, the gross VAT (4457, and 4452 when
+ * the turnover due (accounts 70, bridged to the receipts: VatTurnover) against the bases of the sales lines, the gross VAT (4457, and 4452 when
  * VAT is autoliquidated) against the total of line 16, the deductible VAT on fixed assets (44562) and
  * on the rest (other 4456) against their lines. The lines are the millésime's (codes and roles of the
  * form), never written here. Entries in the brouillard and liquidation entries are not books of the
@@ -27,30 +27,33 @@ final class VatReconciliation
         $books = array_values(array_filter($entries, static fn (VatEntryFact $entry): bool => $entry->validated && !VatEntryReading::isLiquidation($entry)));
 
         $salesLines = array_values(array_unique(array_filter(array_map(static fn (VatOperation $operation): ?string => $form->baseLine($operation), self::SALES))));
-        $sales = array_filter($reading->items, static fn (VatItem $item): bool => \in_array($item->operation, self::SALES, true));
-        // What else the return's sales lines hold (review 3.9): a cash discount granted or a bad debt written off with
-        // its VAT (665, 654 beside 4457) lowers the taxable turnover, a fixed asset sold with VAT (757, 775) adds to it.
-        $taxed = array_values(array_filter($books, static fn (VatEntryFact $entry): bool => [] !== array_filter($entry->lines, static fn ($line): bool => str_starts_with($line->account, '4457'))));
-        $discounts = self::movement($taxed, static fn (string $a): bool => str_starts_with($a, '665') || str_starts_with($a, '654'), true);
-        $others = self::movement($taxed, static fn (string $a): bool => str_starts_with($a, '7') && !str_starts_with($a, '70'), false);
+        // The turnover due: accounts 70 bridged to what falls due in the period (receipts, advances, cut-off entries).
+        $due = VatTurnover::of($books, $reading);
         $turnover = self::check(
-            'Chiffre d’affaires (comptes 70'.(0 !== $others ? ', autres produits taxés' : '').(0 !== $discounts ? ', escomptes et créances irrécouvrables 665, 654' : '').')',
+            $due->label,
             $salesLines,
-            self::movement($books, static fn (string $a): bool => str_starts_with($a, '70'), false) + $others - $discounts,
-            array_sum(array_map(static fn (VatItem $item): int => $item->base, $sales)),
+            $due->due,
+            $due->read,
             array_sum(array_map(static fn (string $line): int => $computed->value($line)->base ?? 0, $salesLines)),
             array_sum(array_map(static fn (string $line): int => ($declared[$line] ?? new Ca3Value())->base ?? 0, $salesLines)),
+            $due->documents,
+            $due->where,
+            $due->steps,
         );
 
         $reverse = self::movement($books, static fn (string $a): bool => str_starts_with($a, '4452'), false);
         $gross = $form->role('gross_vat');
+        $due = static fn (string $a): bool => str_starts_with($a, '4457') || str_starts_with($a, '4452');
+        $isDue = static fn (VatItem $item): bool => !$item->operation->isDeductible();
         $collected = self::check(
             0 === $reverse ? 'TVA collectée (4457)' : 'TVA brute due (4457 et 4452)',
             [$gross],
-            self::movement($books, static fn (string $a): bool => str_starts_with($a, '4457'), false) + $reverse,
-            array_sum(array_map(static fn (VatItem $item): int => $item->operation->isDeductible() ? 0 : $item->tax, $reading->items)),
+            self::movement($books, $due, false),
+            self::tax($reading->items, $isDue),
             $computed->value($gross)->tax ?? 0,
             ($declared[$gross] ?? new Ca3Value())->tax ?? 0,
+            self::untaken($books, $reading->items, $due, $isDue, false),
+            0 === $reverse ? 'le compte 445710' : 'les comptes 445710 et 445200',
         );
 
         $checks = [$turnover, $collected];
@@ -62,13 +65,16 @@ final class VatReconciliation
             if (null === $line) {
                 continue;
             }
+            $isOf = static fn (VatItem $item): bool => \in_array($item->operation, $operations, true);
             $checks[] = self::check(
                 $label,
                 [$line],
                 self::movement($books, $accounts, true),
-                array_sum(array_map(static fn (VatItem $item): int => \in_array($item->operation, $operations, true) ? $item->tax : 0, $reading->items)),
+                self::tax($reading->items, $isOf),
                 $computed->value($line)->tax ?? 0,
                 ($declared[$line] ?? new Ca3Value())->tax ?? 0,
+                self::untaken($books, $reading->items, $accounts, $isOf, true),
+                VatOperation::DeductibleAssets === $operation ? 'le compte 445620' : 'les comptes 4456, sauf 445620 et 445670',
             );
         }
 
@@ -81,10 +87,49 @@ final class VatReconciliation
         return \count(array_filter($checks, static fn (VatCheck $check): bool => !$check->isOk()));
     }
 
-    /** @param list<string> $lines */
-    private static function check(string $label, array $lines, int $accounting, int $read, int $computed, int $declared): VatCheck
+    /**
+     * @param list<string>                            $lines
+     * @param list<string>                            $documents
+     * @param list<array{label: string, amount: int}> $steps
+     */
+    private static function check(string $label, array $lines, int $accounting, int $read, int $computed, int $declared, array $documents, string $where, array $steps = []): VatCheck
     {
-        return new VatCheck($label, $lines, $accounting, $declared, $accounting - $read, $read - 100 * $computed, 100 * ($computed - $declared));
+        return new VatCheck($label, $lines, $accounting, $declared, $accounting - $read, $read - 100 * $computed, 100 * ($computed - $declared), $documents, $where, $steps);
+    }
+
+    /**
+     * @param list<VatItem>           $items
+     * @param callable(VatItem): bool $of
+     */
+    private static function tax(array $items, callable $of): int
+    {
+        return array_sum(array_map(static fn (VatItem $item): int => $of($item) ? $item->tax : 0, $items));
+    }
+
+    /**
+     * The entries whose VAT on these accounts the preparation does not take up, or not whole.
+     *
+     * @param list<VatEntryFact>      $books
+     * @param list<VatItem>           $items
+     * @param callable(string): bool  $accepts
+     * @param callable(VatItem): bool $of
+     *
+     * @return list<string>
+     */
+    private static function untaken(array $books, array $items, callable $accepts, callable $of, bool $debitSide): array
+    {
+        $byEntry = [];
+        foreach ($items as $item) {
+            $byEntry[$item->entryId][] = $item;
+        }
+        $documents = [];
+        foreach ($books as $entry) {
+            if (self::movement([$entry], $accepts, $debitSide) !== self::tax($byEntry[$entry->entryId] ?? [], $of)) {
+                $documents[] = $entry->document;
+            }
+        }
+
+        return array_values(array_unique($documents));
     }
 
     /**
