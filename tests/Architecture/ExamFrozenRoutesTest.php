@@ -88,8 +88,8 @@ final class ExamFrozenRoutesTest extends WebTestCase
             return (string) $default;
         }
         $requirement = $route->getRequirement($variable) ?? '[^/]+';
-        // A few shapes the dossier's addresses use: an id, an account, a code, a month, a day, a task key.
-        $candidates = ['1', '401000', '6411', '2026-03', '2026-03-01', 't1', 'ACH', 'x'];
+        // A few shapes the dossier's addresses use: an id, an account, a code, a month, a day, a task key, a filing.
+        $candidates = ['1', '401000', '6411', '2026-03', '2026-03-01', 't1', 'ACH', 'DSN-2026-000001', 'x'];
         foreach (explode('|', trim($requirement, '()')) as $alternative) {
             $candidates[] = (string) preg_replace('#[^A-Za-z0-9_-]#', '', $alternative);
         }

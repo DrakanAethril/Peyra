@@ -9,7 +9,7 @@ use App\Service\Shared\Money;
 
 /**
  * All the DSN of a month says (lot 13, § 5.1), pure: the employer, each employee with the contract and the payslip
- * validated, what is declared to each body, what leaves at the due date, and what the rubriques met mean. Read today by
+ * validated, what is declared to each body, what leaves at the due date, what the rubriques met mean, and the events reported it repeats. Read today by
  * MonthlyFilingReader, frozen on the SocialFiling at the deposit, read back from it: the acknowledgement and the
  * technical file (step 13.4) take nothing from anywhere else. Matricules, numbers and ranks, never a database id.
  */
@@ -20,6 +20,8 @@ final readonly class MonthlyFilingContent
      * @param list<FiledBody>       $bodies
      * @param list<FiledPayment>    $payments
      * @param list<FiledItem>       $items
+     * @param list<ReportedLeave>   $leaves the sick leaves reported that touch the month, with their returns (step 13.2)
+     * @param list<ReportedEnd>     $ends   the ends of contract reported for the exits of the month
      */
     public function __construct(
         public \DateTimeImmutable $month,
@@ -29,6 +31,8 @@ final readonly class MonthlyFilingContent
         public array $bodies,
         public array $payments,
         public array $items,
+        public array $leaves = [],
+        public array $ends = [],
     ) {
     }
 
@@ -55,6 +59,8 @@ final readonly class MonthlyFilingContent
             'bodies' => array_map(static fn (FiledBody $body): array => $body->toArray(), $this->bodies),
             'payments' => array_map(static fn (FiledPayment $payment): array => $payment->toArray(), $this->payments),
             'items' => array_map(static fn (FiledItem $item): array => $item->toArray(), $this->items),
+            'leaves' => array_map(static fn (ReportedLeave $leave): array => $leave->toArray(), $this->leaves),
+            'ends' => array_map(static fn (ReportedEnd $end): array => $end->toArray(), $this->ends),
         ];
     }
 
@@ -71,6 +77,8 @@ final readonly class MonthlyFilingContent
             array_map(FiledBody::read(...), $read->maps('bodies')),
             array_map(FiledPayment::read(...), $read->maps('payments')),
             array_map(FiledItem::read(...), $read->maps('items')),
+            array_map(ReportedLeave::read(...), $read->maps('leaves')),
+            array_map(ReportedEnd::read(...), $read->maps('ends')),
         );
     }
 }

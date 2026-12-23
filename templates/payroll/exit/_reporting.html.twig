@@ -1,0 +1,20 @@
+{#
+ # Where the report of an end of contract stands (lot 13, § 6.7): made, and what changed since; to make, with its date while
+ # the delay runs; else not made, without a word of reproach. Takes `reporting` (SocialEventReader::endReporting()), `employee`.
+ #}
+{% set filing = reporting.filing %}
+<h3>Signalement de fin de contrat</h3>
+{% if filing %}
+    <p>Fait le {{ filing.filedOn|date_fr }}, sous le n° <a class="px-link px-link--text px-u-code" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: filing.number}) }}">{{ filing.number }}</a>.</p>
+    {% if reporting.changes %}<twig:Px:Alert tone="warning">{{ reporting.changes|join(' ') }} Le signalement déposé ne change pas : il se remplace.</twig:Px:Alert>{% endif %}
+{% elseif not reporting.isOver %}
+    <p class="px-u-muted">À faire après le dernier jour du contrat{{ reporting.dueOn ? ', au plus tard le ' ~ reporting.dueOn|date_fr }}.</p>
+{% else %}
+    <p>{{ reporting.dueOn ? 'À faire au plus tard le ' ~ reporting.dueOn|date_fr : 'Non fait' }}.</p>
+{% endif %}
+{% if reporting.rejected %}
+    <p>Le dernier dépôt, <a class="px-link px-link--text px-u-code" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: reporting.rejected.number}) }}">{{ reporting.rejected.number }}</a>, a été rejeté : il ne compte pas.</p>
+{% endif %}
+{% if reporting.isOver and not filing and is_granted('PAYROLL_ENTER', dossier) %}
+    <p class="px-u-from-desktop"><twig:Px:Button href="{{ path('app_social_portal_contract_end', {dossier: dossier.id, employee: employee.registrationNumber}) }}" icon="send">Signaler la fin de contrat</twig:Px:Button></p>
+{% endif %}

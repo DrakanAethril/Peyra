@@ -8,7 +8,6 @@ use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\EmploymentTerms;
 use App\Enum\Payroll\ContractType;
 use App\Enum\Payroll\WorkingTime;
-use App\Service\Payroll\Declaration\DsnIndividual;
 use App\Service\Payroll\Payslip\SnapshotReader;
 use App\Service\Shared\Money;
 
@@ -39,12 +38,13 @@ final readonly class FiledContract
     ) {
     }
 
-    public static function of(Employee $employee, EmploymentTerms $terms, DsnIndividual $individual, ?string $forfait): self
+    /** @param array{agreementCode: string, conventionalStatus: ?string, positioning: ?string} $conventional where the collective agreement places the contract (DsnStatements::conventional()) */
+    public static function of(Employee $employee, EmploymentTerms $terms, array $conventional, ?string $forfait): self
     {
         return new self(
             $employee->getContractType(), $employee->getHiredOn(), $employee->getContractEndsOn(), $employee->getFixedTermReason(), $employee->getDiploma(), $employee->getTrialPeriod(),
             $terms->getJobTitle(), $terms->getClassification(), $terms->isExecutive(), $terms->getWorkingTime(), $terms->getMonthlyHours(), $terms->getBaseSalary(), $terms->getWorkingTimeModality(),
-            $forfait, $individual->agreementCode, $individual->conventionalStatus, $individual->positioning,
+            $forfait, $conventional['agreementCode'], $conventional['conventionalStatus'], $conventional['positioning'],
         );
     }
 

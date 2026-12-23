@@ -104,11 +104,11 @@ final class MonthlyFilingControlsTest extends TestCase
         self::assertSame(['R01', 'R03', 'R04', 'A01', 'A07'], array_map(static fn (SocialAnomaly $anomaly): string => $anomaly->code->value, $this->found($content, '2026-05-02')));
     }
 
-    /** The screens lead nowhere from a delay, and to a screen from everything else. */
-    public function testOnlyTheDelayHasNothingToCorrect(): void
+    /** The screens lead nowhere from a delay nor from a month the dossier never had, and to a screen from everything else. */
+    public function testOnlyTheDelayAndAMissingMonthHaveNothingToCorrect(): void
     {
         foreach (SocialAnomalyCode::cases() as $code) {
-            self::assertSame($code->isAboutDelay(), null === $code->correction(), $code->value);
+            self::assertSame($code->isAboutDelay() || SocialAnomalyCode::PreviousPayMissing === $code, null === $code->correction(), $code->value);
             self::assertDoesNotMatchRegularExpression('/\d,\d{2}|\d{2}\/\d{2}/', $code->explanation(), 'A rule, never an amount nor a date.');
         }
     }

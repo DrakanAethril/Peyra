@@ -1,0 +1,75 @@
+{#
+ # What an event reported declares (lot 13, §§ 6.3 and 6.6): the employer, the employee, the contract, then the dates and,
+ # for an end of contract, its reason, its notice and the pay of its last two months. Takes `content` (FiledEvent),
+ # `nature` (SocialFilingNature), `due_on`, `pdf`.
+ #}
+{% set pdf = pdf|default(false) %}
+{% set num = pdf ? 'px-doc__num' : 'px-u-num' %}
+{% set num_head = pdf ? 'px-doc__num' : 'px-u-right' %}
+{% set person = content.person %}
+{% set facts = [
+    ['Événement', nature.label],
+    ['Entreprise', content.employer.name ~ ' · SIRET ' ~ content.employer.siret|siret],
+    ['Salarié', person.name ~ ' · ' ~ person.number],
+    ['Numéro de sécurité sociale', person.nir ?: 'Absent'],
+    ['Contrat', person.contract.type.longLabel ~ ' depuis le ' ~ person.contract.hiredOn|date_fr ~ ' · ' ~ person.contract.jobTitle],
+] %}
+{% if nature.value == 'sick_leave' or nature.value == 'return' %}
+    {% set facts = facts|merge([
+        ['Motif de l’arrêt', 'Maladie'],
+        ['Premier jour de l’arrêt', content.leave.firstDay|date_fr ~ (content.leave.workedOnFirstDay ? ', travaillé')],
+        ['Dernier jour travaillé', content.leave.lastWorkedOn|date_fr],
+        ['Fin prévue', content.leave.expectedEnd|date_fr],
+    ]) %}
+    {% if nature.value == 'sick_leave' %}
+        {% set facts = facts|merge([['Avis reçu le', content.leave.noticedOn|date_fr], ['Subrogation', 'Non : les indemnités journalières vont au salarié']]) %}
+    {% else %}
+        {% set facts = facts|merge([['Arrêt signalé', content.leaveNumber], ['Date de reprise', content.returnOn|date_fr]]) %}
+    {% endif %}
+{% else %}
+    {% set end = content.end %}
+    {% set served = content.seniority %}
+    {% set notices = [] %}
+    {% for period in end.notice %}{% set notices = notices|merge([period.kind.label ~ (period.from ? ', du ' ~ period.from|date_fr ~ ' au ' ~ period.to|date_fr)]) %}{% endfor %}
+    {% set facts = facts|merge([
+        ['Motif', end.code.value ~ ' · ' ~ end.code.label],
+        ['Dernier jour du contrat', end.on|date_fr],
+        ['Dernier jour travaillé et payé', end.lastWorkedOn|date_fr],
+    ]) %}
+    {% if end.interviewOn %}{% set facts = facts|merge([['Entretien préalable', end.interviewOn|date_fr]]) %}{% endif %}
+    {% if person.exit and person.exit.notifiedOn %}{% set facts = facts|merge([['Notification', person.exit.notifiedOn|date_fr]]) %}{% endif %}
+    {% set facts = facts|merge([
+        ['Préavis', notices|join(' ; ')],
+        ['Ancienneté', (served.years ? served.years ~ (served.years > 1 ? ' ans ' : ' an ')) ~ (served.months ? served.months ~ ' mois ') ~ (served.days ? served.days ~ (served.days > 1 ? ' jours' : ' jour'))],
+    ]) %}
+{% endif %}
+{% set facts = facts|merge([['Échéance', due_on|date_fr]]) %}
+{% if nature.value == 'contract_end' %}
+    {% set cells %}
+        <thead><tr><th scope="col">Mois</th><th scope="col" class="{{ num_head }}">Heures</th><th scope="col" class="{{ num_head }}">Salaire brut</th><th scope="col" class="{{ num_head }}">Sommes de fin de contrat</th></tr></thead>
+        <tbody>
+            {% for pay in content.months|slice(-2) %}
+                {% if pay.month >= content.month|date_modify('-1 month') %}
+                    <tr><td>{{ pay.month|period|capitalize }}</td><td class="{{ num }}">{{ pay.hours|hours }}</td><td class="{{ num }}">{{ pay.salary|amount }}</td><td class="{{ num }}">{{ pay.ruptureTotal|amount }}</td></tr>
+                {% endif %}
+            {% endfor %}
+        </tbody>
+    {% endset %}
+{% endif %}
+{% if pdf %}
+    <table class="px-doc__table">
+        <colgroup><col style="width: 34%"><col></colgroup>
+        <tbody>{% for fact in facts %}<tr><th scope="row">{{ fact[0] }}</th><td>{{ fact[1] }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% if cells is defined %}
+        <h2 class="px-doc__section">Paie des deux derniers mois</h2>
+        <table class="px-doc__table"><colgroup><col style="width: 31%"><col style="width: 19%"><col style="width: 22%"><col></colgroup>{{ cells }}</table>
+    {% endif %}
+{% else %}
+    <dl class="px-facts">{% for fact in facts %}<dt>{{ fact[0] }}</dt><dd>{{ fact[1] }}</dd>{% endfor %}</dl>
+    {% if cells is defined %}
+        <twig:Px:Card title="Paie des deux derniers mois" :headingLevel="3" :flush="true">
+            <twig:block name="content"><twig:Px:Table caption="Paie des deux derniers mois" density="compact">{{ cells }}</twig:Px:Table></twig:block>
+        </twig:Px:Card>
+    {% endif %}
+{% endif %}

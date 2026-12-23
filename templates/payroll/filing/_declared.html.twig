@@ -1,6 +1,6 @@
 {#
  # What a DSN of a month declares, in short (lot 13, §§ 6.2 and 6.3): the month, the employer, how many employees, then the
- # contributions of each body and the withholding tax. Takes `content` (MonthlyFilingContent), `due_on`, `pdf`.
+ # contributions of each body and the withholding tax; the events reported it repeats, when there are any. Takes `content` (MonthlyFilingContent), `due_on`, `pdf`.
  #}
 {% set pdf = pdf|default(false) %}
 {% set num = pdf ? 'px-doc__num' : 'px-u-num' %}
@@ -13,6 +13,16 @@
     ['Salariés déclarés', content.individuals|length],
     ['Échéance', due_on|date_fr],
 ] %}
+{% set events = [] %}
+{% for leave in content.leaves %}
+    {% set events = events|merge([[leave.name, 'Arrêt de travail du ' ~ leave.leave.firstDay|date_fr ~ ' au ' ~ leave.leave.expectedEnd|date_fr, leave.number]]) %}
+    {% if leave.returnOn %}{% set events = events|merge([[leave.name, 'Reprise anticipée le ' ~ leave.returnOn|date_fr, leave.returnNumber]]) %}{% endif %}
+{% endfor %}
+{% for end in content.ends %}{% set events = events|merge([[end.name, end.end.code.label ~ ', fin du contrat le ' ~ end.end.on|date_fr, end.number]]) %}{% endfor %}
+{% set event_cells %}
+    <thead><tr><th scope="col">Salarié</th><th scope="col">Événement</th><th scope="col">Signalement</th></tr></thead>
+    <tbody>{% for event in events %}<tr><td>{{ event[0] }}</td><td>{{ event[1] }}</td><td class="px-u-code">{{ event[2] }}</td></tr>{% endfor %}</tbody>
+{% endset %}
 {% set cells %}
     <thead>
         <tr>
@@ -45,9 +55,18 @@
     </table>
     <h2 class="px-doc__section">Cotisations par organisme</h2>
     <table class="px-doc__table"><colgroup><col style="width: 33%"><col style="width: 20%"><col style="width: 16%"><col style="width: 17%"><col></colgroup>{{ cells }}</table>
+    {% if events %}
+        <h2 class="px-doc__section">Événements repris des signalements</h2>
+        <table class="px-doc__table"><colgroup><col style="width: 28%"><col><col style="width: 22%"></colgroup>{{ event_cells }}</table>
+    {% endif %}
 {% else %}
     <dl class="px-facts">{% for fact in facts %}<dt>{{ fact[0] }}</dt><dd>{{ fact[1] }}</dd>{% endfor %}</dl>
     <twig:Px:Card title="Cotisations par organisme" :headingLevel="3" :flush="true">
         <twig:block name="content"><twig:Px:Table caption="Cotisations déclarées par organisme" density="compact">{{ cells }}</twig:Px:Table></twig:block>
     </twig:Px:Card>
+    {% if events %}
+        <twig:Px:Card title="Événements repris des signalements" :headingLevel="3" :flush="true">
+            <twig:block name="content"><twig:Px:Table caption="Événements repris des signalements" density="compact">{{ event_cells }}</twig:Px:Table></twig:block>
+        </twig:Px:Card>
+    {% endif %}
 {% endif %}

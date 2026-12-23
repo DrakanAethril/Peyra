@@ -494,7 +494,7 @@ enum AuditAction: string
     /** A period's transmission the simulated platform rejected and kept with 301 Rejetée, at levels A and 0 (lot 6, step 6.3h). */
     case EReportingRejected = 'einvoicing.ereporting_rejected';
 
-    /** A filing on the simulated social portal accepted: the DSN of a month (lot 13, step 13.1). */
+    /** A filing on the simulated social portal accepted: the DSN of a month, or an event reported (lot 13). */
     case SocialFilingAccepted = 'payroll.social_filing_accepted';
 
     /** A filing the simulated social portal rejected and kept so, at levels A and 0 (lot 13, step 13.1). */
@@ -683,8 +683,8 @@ enum AuditAction: string
             self::EReportingPrepared => 'Préparation de l’e-reporting enregistrée',
             self::EReportingFiled => 'E-reporting déposé',
             self::EReportingRejected => 'E-reporting rejeté par la plateforme agréée',
-            self::SocialFilingAccepted => 'DSN déposée',
-            self::SocialFilingRejected => 'DSN rejetée',
+            self::SocialFilingAccepted => 'DSN ou signalement déposé',
+            self::SocialFilingRejected => 'DSN ou signalement rejeté',
         };
     }
 }

@@ -36,6 +36,14 @@ final class MonthlyFilingChanges
             $many = \count($names['sheets']) > 1;
             $said[] = \sprintf('%d fiche%s changé depuis le dépôt : %s.', \count($names['sheets']), $many ? 's de salarié ont' : ' de salarié a', implode(', ', $names['sheets']));
         }
+        $since = array_diff_key(self::events($today), self::events($filed));
+        if ([] !== $since) {
+            $said[] = \sprintf('%s depuis le dépôt : %s.', \count($since) > 1 ? 'Des signalements ont été faits' : 'Un signalement a été fait', implode(', ', $since));
+        }
+        $gone = array_diff_key(self::events($filed), self::events($today));
+        if ([] === $since && [] !== $gone) {
+            $said[] = \sprintf('Un signalement repris par la DSN déposée ne vaut plus : %s.', implode(', ', $gone));
+        }
         if ($filed->employer->toArray() !== $today->employer->toArray()) {
             $said[] = 'La fiche de la société ou de l’établissement a changé depuis le dépôt.';
         }
@@ -55,6 +63,23 @@ final class MonthlyFilingChanges
         }
 
         return $individuals;
+    }
+
+    /** @return array<string, string> the events the DSN repeats, by the number of their filing: who and what */
+    private static function events(MonthlyFilingContent $content): array
+    {
+        $events = [];
+        foreach ($content->leaves as $leave) {
+            $events[$leave->number] = $leave->name.' (arrêt de travail)';
+            if (null !== $leave->returnNumber) {
+                $events[$leave->returnNumber] = $leave->name.' (reprise anticipée)';
+            }
+        }
+        foreach ($content->ends as $end) {
+            $events[$end->number] = $end->name.' (fin de contrat)';
+        }
+
+        return $events;
     }
 
     /** @return list<array<string, mixed>> */

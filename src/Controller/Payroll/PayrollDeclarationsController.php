@@ -107,7 +107,7 @@ final class PayrollDeclarationsController extends AbstractController
             'preparation' => $preparation,
             'sheet' => $sheet,
             'previews' => $previews,
-            'anomalies' => $previews ? $corrections->of($dossier, $month, array_values(array_filter($sheet->anomalies, static fn (SocialAnomaly $anomaly): bool => !$anomaly->code->isAboutDelay()))) : [],
+            'anomalies' => $previews ? $corrections->of($dossier, $month, array_values(array_filter($sheet->anomalies, static fn (SocialAnomaly $anomaly): bool => !$anomaly->code->isAboutDelay() && !($anomaly->code->isAboutEvents() && $sheet->today > $sheet->dueOn)))) : [],
             'due_on' => $sheet?->dueOn,
             'missing' => $missing,
             'company' => $dossier->getCompany(),

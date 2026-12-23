@@ -1658,6 +1658,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   (`SocialAnomalyCode`, R blocking, A told): a sentence names who and what, **never the amount or date to find**. At G and B they
   show first and a blocking one stops the deposit; at A and 0 it leaves and the rejection is kept
   (`Assistance::previewsSocialAnomalies()`, `linksSocialCorrections()`). Replaced until the eve of the due date. No entry is passed.
+- **Events reported** (step 13.2, `SocialEventController`, `/payroll/declarations/events` and `/payroll/social-portal/{sick-leave,return,contract-end}`):
+  same entity, same writer, same numbers. `SocialEventReader` builds a `FiledEvent` from the fiche, the exit and the validated payslips; an end of contract
+  (`FiledContractEnd`) freezes everything the attestation and the technical file read. Due `social.dsn.event_due_days` working days later (`WorkingDays::after()`).
+  A filing accepted stands when the exit is cancelled or the payslip un-validated: the screens say what changed (`SocialEvents`), the DSN of the month stops repeating it.
+  **No sentence nor field gives the date expected**, and « À signaler » (`UnreportedEvents`, G and B) only names what the student recorded, never an older month.
 
 ## Corporate tax (built at step 3.7a)
 

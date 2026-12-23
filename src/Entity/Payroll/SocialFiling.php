@@ -13,6 +13,10 @@ use App\Enum\Payroll\SocialFilingNature;
 use App\Enum\Payroll\SocialFilingStatus;
 use App\Enum\Payroll\SocialFilingType;
 use App\Repository\Payroll\SocialFilingRepository;
+use App\Service\Payroll\Filing\FiledContractEnd;
+use App\Service\Payroll\Filing\FiledEvent;
+use App\Service\Payroll\Filing\FiledReturn;
+use App\Service\Payroll\Filing\FiledSickLeave;
 use App\Service\Payroll\Filing\MonthlyFilingContent;
 use App\Service\Payroll\Filing\MonthlyFilingControls;
 use App\Service\Payroll\Filing\SocialAnomaly;
@@ -163,6 +167,22 @@ class SocialFiling implements DossierOwned, AppendOnly
         }
 
         return MonthlyFilingContent::fromArray($this->content);
+    }
+
+    /** What an event reported says. */
+    public function getEvent(): FiledEvent
+    {
+        return match ($this->nature) {
+            SocialFilingNature::SickLeave => FiledSickLeave::fromArray($this->content),
+            SocialFilingNature::EarlyReturn => FiledReturn::fromArray($this->content),
+            SocialFilingNature::ContractEnd => FiledContractEnd::fromArray($this->content),
+            SocialFilingNature::Monthly => throw new \LogicException('The DSN of a month is not an event.'),
+        };
+    }
+
+    public function isMonthly(): bool
+    {
+        return SocialFilingNature::Monthly === $this->nature;
     }
 
     public function getFiledOn(): \DateTimeImmutable

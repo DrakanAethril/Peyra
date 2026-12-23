@@ -25,4 +25,15 @@ enum SocialFilingNature: string
             self::ContractEnd => 'Fin de contrat',
         };
     }
+
+    /** « Signalement d’arrêt de travail »: the nature after « de » or « d’ ». */
+    public function inSentence(): string
+    {
+        return match ($this) {
+            self::Monthly => 'DSN du mois',
+            self::SickLeave => 'arrêt de travail',
+            self::EarlyReturn => 'reprise anticipée',
+            self::ContractEnd => 'fin de contrat',
+        };
+    }
 }

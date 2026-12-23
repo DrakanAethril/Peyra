@@ -1,0 +1,115 @@
+{#
+ # The form of an event on the simulated social portal (lot 13, § 6.6): whose, what Peyra knows of it, the dates it asks
+ # for, « Vérifier » - a second page says what leaves. Nothing is kept here, and no sentence gives a date expected. What
+ # prevents the report takes the fields' place.
+ #}
+{% extends 'payroll/_layout.html.twig' %}
+
+{% set payroll_tab = 'declarations' %}
+{% set dossier_title = 'Signalement · ' ~ nature.label %}
+{% set employee = sheet ? sheet.employee : null %}
+{% set asks_employee = nature.value == 'sick_leave' or (nature.value == 'contract_end' and not employee) %}
+{% set impediment = sheet ? sheet.impediment : null %}
+{% set again = draft.filing %}
+{% set leave = sheet ? sheet.leave : null %}
+{% set employee_options = employees|map(e => {value: e.registrationNumber, label: e.sortName ~ ' · ' ~ e.registrationNumber}) %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Portail social · {{ nature.label }}" :trail="[
+        {label: 'Paie et social', href: path('app_payroll_employees', {dossier: dossier.id})},
+        {label: 'Déclarations', href: path('app_payroll_declarations', {dossier: dossier.id})},
+        {label: 'Signalements', href: path('app_payroll_declarations_events', {dossier: dossier.id})},
+        {label: nature.label, href: path(form.route, form.params)},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path('app_payroll_declarations_events', {dossier: dossier.id}) }}" variant="quiet" icon="chevron-left">Revenir aux signalements</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% embed 'portal/_frame.html.twig' with {portal: 'Portail social', portal_title: 'Signalement · ' ~ nature.label, portal_meta: 'Dépôt au ' ~ dossier.dossierDate|date_fr} %}
+        {% block portal_body %}
+            {% if refusal and refusal != impediment %}<twig:Px:Alert tone="danger">Rien n’a été déposé. {{ refusal }}</twig:Px:Alert>{% endif %}
+            {% if missing %}<twig:Px:Alert tone="warning">Le signalement ne s’établit pas : une valeur réglementaire manque ({{ missing }}).</twig:Px:Alert>{% endif %}
+            {% if draft.errors is not empty %}
+                <twig:Px:Alert tone="danger">{{ draft.errors|length > 1 ? draft.errors|length ~ ' champs sont à corriger' : 'Un champ est à corriger' }}. Rien n’a été déposé.</twig:Px:Alert>
+            {% endif %}
+            {% if impediment %}
+                <twig:Px:Alert tone="info">{{ impediment }}{% if nature.value == 'contract_end' and employee %} <a class="px-link px-link--text" href="{{ path('app_payroll_employee_exit', {dossier: dossier.id, number: employee.registrationNumber}) }}">Ouvrir sa fin de contrat</a>{% endif %}</twig:Px:Alert>
+            {% endif %}
+            {% if nature.value == 'return' and leave %}
+                <dl class="px-facts">
+                    <dt>Salarié</dt><dd>{{ leave.name }} · {{ leave.employee }}</dd>
+                    <dt>Arrêt signalé</dt><dd><a class="px-link px-link--text px-u-code" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: leave.number}) }}">{{ leave.number }}</a></dd>
+                    <dt>Premier jour de l’arrêt</dt><dd>{{ leave.leave.firstDay|date_fr }}</dd>
+                    <dt>Fin prévue</dt><dd>{{ leave.leave.expectedEnd|date_fr }}</dd>
+                </dl>
+            {% elseif nature.value == 'contract_end' and employee %}
+                <dl class="px-facts">
+                    <dt>Salarié</dt><dd>{{ employee.sortName }} · {{ employee.registrationNumber }}</dd>
+                    <dt>Contrat</dt><dd>{{ employee.contractType.longLabel }} depuis le {{ employee.hiredOn|date_fr }}</dd>
+                    {% if employee.exitOn %}
+                        <dt>Motif de la sortie</dt><dd>{{ employee.exitReason.label }}{{ employee.exitGround ? ' · ' ~ employee.exitGround.label }}{{ code ? ' (code ' ~ code.value ~ ')' }}</dd>
+                        <dt>Dernier jour du contrat</dt><dd>{{ employee.exitOn|date_fr }}</dd>
+                        {% if employee.exitNotifiedOn %}<dt>Notifiée le</dt><dd>{{ employee.exitNotifiedOn|date_fr }}</dd>{% endif %}
+                        {% if employee.exitNoticeWaivedFrom %}<dt>Préavis non effectué, payé</dt><dd>à compter du {{ employee.exitNoticeWaivedFrom|date_fr }}</dd>{% endif %}
+                    {% endif %}
+                </dl>
+            {% endif %}
+            {% if sheet and sheet.replaces and not impediment %}
+                <p>Ce signalement annulera et remplacera, en entier, le dépôt <a class="px-link px-link--text px-u-code" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: sheet.replaces.number}) }}">{{ sheet.replaces.number }}</a> du {{ sheet.replaces.filedOn|date_fr }}.</p>
+            {% endif %}
+            {% if not impediment and not missing %}
+                <p class="px-u-until-desktop px-u-muted">Saisie disponible sur ordinateur.</p>
+                <form class="px-form px-u-from-desktop" method="get" action="{{ path(form.route, form.params) }}" id="event-form" novalidate data-controller="focus-error">
+                    {% if not (asks_employee and nature.value == 'contract_end') %}<input type="hidden" name="review" value="1">{% endif %}
+                    {% if again %}<input type="hidden" name="filing" value="{{ again }}">{% endif %}
+                    {% if nature.value == 'contract_end' and employee %}<input type="hidden" name="employee" value="{{ employee.registrationNumber }}">{% endif %}
+                    <div class="px-fieldgrid">
+                        {% if asks_employee %}
+                            <twig:Px:Field id="employee" label="Salarié" :required="true" :wide="true" :error="draft.error('employee')">
+                                <twig:Px:Select id="employee" placeholder="Choisir un salarié…" :options="employee_options" value="{{ draft.employee }}" :required="true" :error="draft.error('employee')"/>
+                            </twig:Px:Field>
+                        {% endif %}
+                        {% if nature.value == 'sick_leave' %}
+                            <twig:Px:Field id="firstDay" label="Premier jour de l’arrêt" :required="true" :error="draft.error('firstDay')">
+                                <twig:Px:DateInput id="firstDay" :reference="dossier.dossierDate" :value="draft.date('firstDay')" :required="true" :error="draft.error('firstDay')"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="lastWorkedOn" label="Dernier jour travaillé" :required="true" :error="draft.error('lastWorkedOn')">
+                                <twig:Px:DateInput id="lastWorkedOn" :reference="dossier.dossierDate" :value="draft.date('lastWorkedOn')" :required="true" :error="draft.error('lastWorkedOn')"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="expectedEnd" label="Fin prévue de l’arrêt" :required="true" :error="draft.error('expectedEnd')">
+                                <twig:Px:DateInput id="expectedEnd" :reference="dossier.dossierDate" :value="draft.date('expectedEnd')" :required="true" :error="draft.error('expectedEnd')"/>
+                            </twig:Px:Field>
+                            <twig:Px:Field id="noticedOn" label="Avis d’arrêt reçu le" :required="true" hint="Le délai de cinq jours ouvrés part de ce jour." :error="draft.error('noticedOn')">
+                                <twig:Px:DateInput id="noticedOn" :reference="dossier.dossierDate" :value="draft.date('noticedOn')" :required="true" hint="1" :error="draft.error('noticedOn')"/>
+                            </twig:Px:Field>
+                            <p class="px-fieldgrid__full"><label class="px-check"><input type="checkbox" name="workedOnFirstDay" value="1"{% if draft.isTicked('workedOnFirstDay') %} checked{% endif %}> <span>Le salarié a travaillé le premier jour de l’arrêt</span></label></p>
+                        {% elseif nature.value == 'return' %}
+                            <twig:Px:Field id="returnOn" label="Date de reprise" :required="true" :error="draft.error('returnOn')">
+                                <twig:Px:DateInput id="returnOn" :reference="dossier.dossierDate" :value="draft.date('returnOn')" :required="true" :error="draft.error('returnOn')"/>
+                            </twig:Px:Field>
+                        {% elseif employee %}
+                            <twig:Px:Field id="lastWorkedOn" label="Dernier jour travaillé et payé" :required="true" :error="draft.error('lastWorkedOn')">
+                                <twig:Px:DateInput id="lastWorkedOn" :reference="dossier.dossierDate" :value="draft.date('lastWorkedOn')" :required="true" :error="draft.error('lastWorkedOn')"/>
+                            </twig:Px:Field>
+                            {% if code and code.needsInterview %}
+                                <twig:Px:Field id="interviewOn" label="Entretien préalable le" :error="draft.error('interviewOn')">
+                                    <twig:Px:DateInput id="interviewOn" :reference="dossier.dossierDate" :value="draft.date('interviewOn')" :error="draft.error('interviewOn')"/>
+                                </twig:Px:Field>
+                            {% endif %}
+                            {% if breakers %}
+                                <twig:Px:Field id="endedBy" label="Qui rompt le contrat ?" :required="true" :error="draft.error('endedBy')">
+                                    <twig:Px:Select id="endedBy" placeholder="Choisir…" :options="breakers" value="{{ draft.value('endedBy') }}" :required="true" :error="draft.error('endedBy')"/>
+                                </twig:Px:Field>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    {% if nature.value == 'sick_leave' %}<p class="px-u-muted">Motif : maladie. Subrogation : non, les indemnités journalières vont au salarié. Le signalement n’enregistre pas l’absence au bulletin : elle s’y saisit à part.</p>{% endif %}
+                    <p><twig:Px:Button type="submit" variant="primary">{{ asks_employee and nature.value == 'contract_end' ? 'Continuer' : 'Vérifier' }}</twig:Px:Button></p>
+                </form>
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

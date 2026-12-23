@@ -7,10 +7,13 @@ namespace App\Controller\Payroll;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\Payroll\SocialFiling;
+use App\Enum\Payroll\SocialFilingNature;
 use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Entry\AssistanceLevels;
+use App\Service\Payroll\Filing\FiledContractEnd;
 use App\Service\Payroll\Filing\MonthlyFilingControls;
 use App\Service\Payroll\Filing\SocialCorrections;
+use App\Service\Payroll\Filing\SocialEventReader;
 use App\Service\Payroll\Filing\SocialFilings;
 use App\Service\Regulatory\MissingRegulatoryValue;
 use App\Service\Shared\Assistance\Assistance;
@@ -25,14 +28,15 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 /**
  * The filings on the simulated social portal (lot 13, §§ 6.2 and 6.3; step 13.1): the DSN of a month - what leaves, then
  * « Déposer la DSN » after the confirmation bar (PAYROLL_ENTER) -, and what became of each filing: its acknowledgement,
- * printed as a PDF, or its rejection. Read with PAYROLL_READ. SocialFilings writes.
+ * printed as a PDF, or its rejection, an event's included (step 13.2; its form is SocialEventController's). Read with
+ * PAYROLL_READ. SocialFilings writes.
  */
 #[Route('/d/{dossier}/payroll/social-portal', requirements: ['dossier' => '\d+'])]
 final class SocialFilingController extends AbstractController
 {
     use PayrollPdfTrait;
 
-    private const string NUMBER = 'DSN-\d{4}-\d{6}';
+    public const string NUMBER = 'DSN-\d{4}-\d{6}';
 
     #[Route('/monthly/{month}', name: 'app_social_portal_monthly', requirements: ['month' => '\d{4}-(?:0[1-9]|1[0-2])'], methods: ['GET', 'POST'])]
     public function monthly(Dossier $dossier, string $month, Request $request, SocialFilings $filings, SocialCorrections $corrections, AssistanceLevels $levels, #[CurrentUser] User $me): Response
@@ -76,10 +80,28 @@ final class SocialFilingController extends AbstractController
     }
 
     #[Route('/filings/{number}', name: 'app_social_portal_filing', requirements: ['number' => self::NUMBER], methods: ['GET'])]
-    public function filing(Dossier $dossier, string $number, SocialFilings $filings, SocialCorrections $corrections): Response
+    public function filing(Dossier $dossier, string $number, SocialFilings $filings, SocialCorrections $corrections, SocialEventReader $reader): Response
     {
         $filing = $this->read($dossier, $number, $filings);
         $month = $filing->getPeriodStart();
+        if (!$filing->isMonthly()) {
+            $events = $filings->events($dossier);
+            $content = $filing->getEvent();
+            $again = SocialCorrections::again($dossier, $filing);
+            $inForce = $events->isInForce($filing);
+
+            return $this->render('payroll/filing/event_filing.html.twig', [
+                'dossier' => $dossier,
+                'filing' => $filing,
+                'content' => $content,
+                'replacement' => $events->replacementOf($filing),
+                'in_force' => $inForce,
+                'return' => SocialFilingNature::SickLeave === $filing->getNature() && $inForce ? $events->returnFrom($filing) : null,
+                'changes' => $inForce && $content instanceof FiledContractEnd ? $reader->changesSince($dossier, $content) : [],
+                'again' => $again,
+                'anomalies' => $corrections->of($dossier, $month, $filing->getAnomalies(), $inForce || !$filing->isAccepted() ? $again : null),
+            ]);
+        }
         $sheet = null;
         try {
             $sheet = $filings->sheet($dossier, $month);
@@ -107,7 +129,9 @@ final class SocialFilingController extends AbstractController
             throw new NotFoundHttpException('A rejected filing has no acknowledgement.');
         }
 
-        return self::pdf($renderer, 'payroll/filing/receipt.pdf.html.twig', ['pdf' => true, 'filing' => $filing, 'content' => $filing->getMonthlyContent()], 'accuse '.$number, $dossier);
+        [$template, $content] = $filing->isMonthly() ? ['payroll/filing/receipt.pdf.html.twig', $filing->getMonthlyContent()] : ['payroll/filing/event_receipt.pdf.html.twig', $filing->getEvent()];
+
+        return self::pdf($renderer, $template, ['pdf' => true, 'filing' => $filing, 'content' => $content], 'accuse '.$number, $dossier);
     }
 
     private function read(Dossier $dossier, string $number, SocialFilings $filings): SocialFiling

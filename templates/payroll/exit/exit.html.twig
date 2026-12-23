@@ -3,7 +3,7 @@
  # exit - reason, notification, last day; step 4.8a: what qualifies it, the notice waived and paid, the
  # pension right of a conventional termination, the legal notice proposed -, saved with F10 or cancelled in two steps, then the
  # documents it gives: the work certificate, and the reçu pour solde de tout compte once the last
- # payslip is validated (step 4.4c). Whoever only reads the payroll sees the facts.
+ # payslip is validated (step 4.4c); where the report of the end of contract stands (step 13.2). Whoever only reads the payroll sees the facts.
  #}
 {% extends 'payroll/_layout.html.twig' %}
 
@@ -101,9 +101,10 @@
                     {% else %}
                         <p class="px-u-muted">Le reçu pour solde de tout compte s’établit sur le dernier bulletin du contrat, {{ employee.exitOn|of_period }}, une fois celui-ci validé.</p>
                     {% endif %}
-                {% else %}
+                {% elseif not reporting %}
                     <twig:Px:Empty icon="file-text" title="Aucun document pour l’instant." text="Les documents de fin de contrat s’établissent une fois la sortie enregistrée."/>
                 {% endif %}
+                {% if reporting %}{{ include('payroll/exit/_reporting.html.twig') }}{% endif %}
             </twig:block>
         </twig:Px:Card>
     </div>
