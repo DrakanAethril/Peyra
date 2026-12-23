@@ -164,12 +164,12 @@ final class TroisRivieresYearMissionsTest extends KernelTestCase
             self::assertNotSame([], $second->gaps, $row['key'].' : le second jeu a des écarts.');
 
             if ('issue' === $row['key']) {
-                self::assertSame(['issued' => 3, 'received' => 0, 'filings' => 0], $fresh->einvoicing->expected, 'Les deux factures de décembre et celle de Pralong.');
+                self::assertSame(['issued' => 3, 'received' => 0, 'filings' => 0, 'cancelled' => 1, 'collected' => 8], $fresh->einvoicing->expected, 'Les deux factures de décembre et celle de Pralong ; la facture refusée début décembre, les huit règlements.');
                 self::assertCount(7 + 1, self::declaredFrom($dossiers[2], '2026-12-21'), 'Les sept règlements et celui de la nouvelle facture.');
                 self::assertSame(1227000 + 78000, array_sum(self::declaredFrom($dossiers[2], '2026-12-21')));
                 // The first student skips nothing that is compared; the second only deposits.
                 self::assertSame([], self::copyOf($mission, $distribution, 'a')->einvoicing?->gaps);
-                self::assertContains('NotCancelled', array_map(static fn ($gap): string => $gap->type->name, $second->einvoicing->gaps ?? []));
+                self::assertSame(['NotCancelled' => 2, 'NotCollected' => 8, 'NotDeposited' => 1], self::counted($second), 'La refusée de décembre et celle qu’il vient de déposer, aucun règlement déclaré.');
             } else {
                 self::assertSame(['issued' => 0, 'received' => 4, 'filings' => 2], $fresh->einvoicing->expected);
                 $types = array_map(static fn ($gap): string => $gap->type->name, $second->einvoicing->gaps ?? []);
@@ -206,6 +206,15 @@ final class TroisRivieresYearMissionsTest extends KernelTestCase
     private static function results(\App\Entity\Mission\MissionAssignment $assignment, Dossier $dossier): array
     {
         return array_map(static fn (array $one): array => $one['expected']->rows ?? [], self::getContainer()->get(SqlCorrections::class)->compare($assignment, self::reread($dossier)));
+    }
+
+    /** @return array<string, int> */
+    private static function counted(CorrectionCopy $copy): array
+    {
+        $types = array_count_values(array_map(static fn ($gap): string => $gap->type->name, $copy->einvoicing->gaps ?? []));
+        ksort($types);
+
+        return $types;
     }
 
     private static function reread(Dossier $dossier): Dossier

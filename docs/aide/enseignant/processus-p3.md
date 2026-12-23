@@ -11,14 +11,14 @@ P3 regroupe A3.1 (veille fiscale), A3.2 (opérations relatives à la TVA), A3.3 
 
 ## La mission type : « TVA du mois »
 
-Voici une mission à créer vous-même sur **Vasseur, exercice 2026**, daté du 31 décembre 2026. Elle vise A3.2.
+Cette mission est livrée avec Peyra, corrigé compris : **Bibliothèque**, onglet **Missions**, **Bibliothèque commune**. Donnez-la telle quelle, ou dupliquez-la pour l’adapter. Elle se joue sur **Vasseur, exercice 2026**, daté du 31 décembre 2026. Elle vise A3.2.
 
 - **Tâches** : **Préparer la déclaration**, **Établir la CA3**, **Liquider la TVA** (cochée quand le brouillard est vide) et **Contrôler l’échéancier**.
 - **Pièces** : aucune. Les écritures de décembre sont déjà dans le dossier, et les onze CA3 précédentes sont déposées et payées.
 - **Modules ouverts** : **Comptabilité** et **Fiscalité**.
 - **Niveau d’assistance** : **Avertissements**, comportement **Proposer**. L’étudiant remplit alors la CA3 lui-même ; Peyra ne la calcule pour lui qu’en **Guidé** : voir [Le niveau d’assistance, écran par écran](niveau-d-assistance.md).
 
-Pour les prestations sur les encaissements, les clients étrangers et la DES, voir [La TVA sur les débits, sur les encaissements et avec l’étranger](tva-debits-encaissements-etranger.md).
+Deux autres missions livrées font travailler les cas particuliers : « La TVA sur les encaissements » (Expertise Trois Rivières) et « Prestations à l’étranger » (Alvéole Ingénierie), chacune sur la TVA de mars. Voir [La TVA sur les débits, sur les encaissements et avec l’étranger](tva-debits-encaissements-etranger.md).
 
 Le parcours de l’étudiant suit les quatre étapes de la page du mois : **Préparation** (les bases et taxes par code de TVA, et les écritures mises à part, dont la TVA n’est pas déclarée tant qu’elles ne sont pas corrigées), **Cadrage et CA3** (la déclaration ligne par ligne et son rapprochement avec la comptabilité), **Télédéclaration** (le dépôt sur le portail, refusé tant que le dossier est en décembre : [avancez sa date](points-de-restauration.md#changer-la-date-du-dossier) en janvier 2027) et **Liquidation** (l’écriture de liquidation, pièce TVA-2026-12).
 

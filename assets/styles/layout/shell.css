@@ -422,9 +422,31 @@
         }
     }
 
-    /* The teacher's « ? » in a dossier (step 11.1): the search gives way first, so that it and the avatar stay in a narrow window. */
-    .px-topbar:has([data-dossier-help]) > .px-cmdk-trigger {
-        flex-shrink: 100;
+    /* In a dossier the search gives way first, then the dossier's name: the date, the teacher's « ? » (step 11.1) and the
+       avatar stay in a narrow window for whoever is there (step 12.2). */
+    .px-topbar:has(.px-datechip) {
+        & > .px-cmdk-trigger {
+            flex-shrink: 100;
+            min-width: calc(var(--px-icon) + 2 * var(--px-space-10) + 2px);
+        }
+
+        & > .px-switcher,
+        & > .px-dossierswitch {
+            flex-shrink: 1;
+            min-width: 0;
+        }
+
+        & > .px-dossierswitch > .px-switcher {
+            min-width: 0;
+        }
+
+        & .px-switcher__name {
+            min-width: 0;
+        }
+
+        & > .px-topbar__end {
+            flex-shrink: 0;
+        }
     }
 
     .px-topbar__end .px-cmdk-trigger {
@@ -741,6 +763,17 @@
     @media (max-width: 1023.98px) {
         .px-topbar__menu {
             display: inline-grid;
+        }
+    }
+
+    /* Beside an exam's time left or a group member's profile, a narrow bar keeps the day alone (step 12.2). */
+    @media (max-width: 1023.98px) {
+        .px-topbar__end:has(.px-chip--exam, .px-chip--role) .px-datechip__label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
         }
     }
 }

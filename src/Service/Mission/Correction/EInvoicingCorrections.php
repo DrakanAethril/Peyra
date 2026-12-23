@@ -51,12 +51,12 @@ final readonly class EInvoicingCorrections
 
     /**
      * Whether the answer key expects anything on the platform: an invoice deposited, a received one answered, a
-     * period filed.
+     * period filed, an invoice cancelled, completed or collected.
      *
-     * @param array{issued: list<mixed>, received: list<array{answer: ?int, ...}>, filings: list<mixed>} $expected
+     * @param array{issued: list<mixed>, received: list<array{answer: ?int, ...}>, filings: list<mixed>, cancelled?: list<mixed>, completed?: list<mixed>, collected?: list<mixed>} $expected
      */
     public static function expects(array $expected): bool
     {
-        return [] !== $expected['issued'] || [] !== $expected['filings'] || [] !== array_filter($expected['received'], static fn (array $one): bool => null !== $one['answer']);
+        return [] !== $expected['issued'] || [] !== $expected['filings'] || [] !== ($expected['cancelled'] ?? []) || [] !== ($expected['completed'] ?? []) || [] !== ($expected['collected'] ?? []) || [] !== array_filter($expected['received'], static fn (array $one): bool => null !== $one['answer']);
     }
 }

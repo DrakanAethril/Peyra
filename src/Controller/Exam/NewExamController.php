@@ -127,7 +127,7 @@ final class NewExamController extends AbstractController
             default => 'exam/new_summary.html.twig',
         };
         if (1 === $step) {
-            $parameters['missions'] = array_values(array_filter($missions->findByAuthor($me), static fn (Mission $mission): bool => null !== $mission->getTemplate()));
+            $parameters['missions'] = array_values(array_filter([...$missions->findByAuthor($me), ...$missions->findCommon()], static fn (Mission $mission): bool => null !== $mission->getTemplate()));
             $parameters['kinds'] = array_map(static fn (ExamKind $kind): array => ['value' => $kind->value, 'label' => $kind->label()], ExamKind::cases());
         }
         if (3 === $step) {

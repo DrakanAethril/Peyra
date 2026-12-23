@@ -42,9 +42,9 @@ final readonly class MissionSheet
     /**
      * A new mission on a template: every module open, at the default level with « Laisser saisir »
      * (design-ux.md § 3.4: « Guidé » goes with « Proposer », the three other levels with « Laisser
-     * saisir »).
+     * saisir »). Written by a command (a name in place of the author), it is the common library's (step 12.4).
      */
-    public function create(Dossier $template, string $title, User $author, \DateTimeImmutable $at): Mission
+    public function create(Dossier $template, string $title, User|string $author, \DateTimeImmutable $at): Mission
     {
         if (!$template->isTemplate()) {
             throw new \LogicException('A mission is played on a template.');
@@ -53,7 +53,7 @@ final readonly class MissionSheet
         if ([] !== $errors) {
             throw MissionRefused::of($errors);
         }
-        $mission = new Mission($template, $author, $title, MissionModule::cases(), StudentAssistanceLevels::DEFAULT, AccountingBehaviour::LetEnter, $at);
+        $mission = new Mission($template, $author instanceof User ? $author : null, $title, MissionModule::cases(), StudentAssistanceLevels::DEFAULT, AccountingBehaviour::LetEnter, $at);
         $this->entityManager->persist($mission);
         $this->entityManager->flush();
         $this->trail($mission, AuditAction::MissionCreated, $author, \sprintf('Mission « %s » créée sur %s', $title, $template->getLibraryTitle()));
@@ -68,7 +68,7 @@ final readonly class MissionSheet
      *
      * @param list<string> $modules MissionModule values
      */
-    public function describe(Mission $mission, string $title, string $statement, array $modules, User $actor, ?MissionTool $tool = null): void
+    public function describe(Mission $mission, string $title, string $statement, array $modules, User|string $actor, ?MissionTool $tool = null): void
     {
         $errors = MissionRules::general($title, $statement, $modules);
         if (null !== $tool && $tool !== $mission->getTool()) {
@@ -89,7 +89,7 @@ final readonly class MissionSheet
     }
 
     /** @param list<array{key?: string, title: string, instruction: string, check?: string}> $tasks in their order */
-    public function setTasks(Mission $mission, array $tasks, User $actor): void
+    public function setTasks(Mission $mission, array $tasks, User|string $actor): void
     {
         $errors = MissionRules::tasks($tasks, $mission->isOnSage());
         if ([] !== $errors) {
@@ -107,7 +107,7 @@ final readonly class MissionSheet
      * @param list<array{key: string, customer: string, status: string, reason: string, comment: string, delay: string, count: string}> $rows
      * @param list<string>                                                                                                                $customers the template's customer codes
      */
-    public function respondAsCustomers(Mission $mission, array $rows, array $customers, User $actor): void
+    public function respondAsCustomers(Mission $mission, array $rows, array $customers, User|string $actor): void
     {
         $errors = MissionRules::customerResponses($rows, $customers, array_keys($this->lifecycle->refusalReasons()));
         if ([] !== $errors) {
@@ -130,7 +130,7 @@ final readonly class MissionSheet
     }
 
     /** @param list<string> $codes */
-    public function aimAt(Mission $mission, array $codes, User $actor): void
+    public function aimAt(Mission $mission, array $codes, User|string $actor): void
     {
         $known = array_map(static fn ($activity): string => $activity->code, $this->referential->activities());
         $codes = array_values(array_unique($codes));
@@ -143,7 +143,7 @@ final readonly class MissionSheet
         $this->changed($mission, $actor, 'référentiel');
     }
 
-    public function settle(Mission $mission, ?AssistanceLevel $level, ?AccountingBehaviour $behaviour, bool $guidedEntryOpen, User $actor): void
+    public function settle(Mission $mission, ?AssistanceLevel $level, ?AccountingBehaviour $behaviour, bool $guidedEntryOpen, User|string $actor): void
     {
         $errors = [];
         if (null === $level) {
@@ -171,6 +171,7 @@ final readonly class MissionSheet
         $copy->aimAt($source->getActivities());
         $copy->settle($source->getAssistanceLevel(), $source->getBehaviour(), $source->isGuidedEntryOpen());
         $copy->playOn($source->getTool());
+        $copy->startWith($source->getPrelude());
         $this->entityManager->persist($copy);
         $this->entityManager->flush();
         $this->trail($copy, AuditAction::MissionCreated, $author, \sprintf('Mission « %s » créée en copie de la mission %d', $title, (int) $source->getId()));
@@ -178,13 +179,13 @@ final readonly class MissionSheet
         return $copy;
     }
 
-    private function changed(Mission $mission, User $actor, string $tab): void
+    private function changed(Mission $mission, User|string $actor, string $tab): void
     {
         $this->trail($mission, AuditAction::MissionChanged, $actor, \sprintf('Mission « %s » modifiée (%s)', $mission->getTitle(), $tab));
         $this->current->reset();
     }
 
-    private function trail(Mission $mission, AuditAction $action, User $actor, string $summary): void
+    private function trail(Mission $mission, AuditAction $action, User|string $actor, string $summary): void
     {
         $this->auditTrail->record($action, $actor, 'mission', (string) $mission->getId(), $summary);
         $this->entityManager->flush();

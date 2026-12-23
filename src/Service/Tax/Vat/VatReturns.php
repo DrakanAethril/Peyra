@@ -128,7 +128,7 @@ final readonly class VatReturns
         $regulatory = $this->regulatory->at($period->end);
         $form = Ca3Form::of($regulatory);
         $settings = $this->settingsOf($dossier);
-        $facts = $this->books->facts($dossier, $period, $regulatory);
+        $facts = $this->books->facts($dossier, $period, $regulatory, $settings->isServicesOnDebits());
         $reading = VatEntryReading::read($facts, VatBooks::rates($regulatory), VatBooks::euCountries($regulatory), servicesOnDebits: $settings->isServicesOnDebits());
         $return = $this->returns->findOneBy(['dossier' => $dossier, 'periodStart' => $period->start]);
         $previousCredit = $this->previousCredit($dossier, $period, $form);

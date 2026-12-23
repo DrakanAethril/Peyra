@@ -7,6 +7,7 @@ namespace App\Service\Dossier\Demo;
 use App\Entity\Accounting\Account;
 use App\Entity\Accounting\Entry;
 use App\Entity\Accounting\Journal;
+use App\Entity\Dossier\Company;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Payroll\CollectiveAgreement;
 use App\Entity\Payroll\PayrollBody;
@@ -244,6 +245,57 @@ final readonly class DemoInstaller
         return null !== $this->yearTitle();
     }
 
+    /** What the source's template is delivered as (Dossier::$deliveredAs, step 12.4): « demo:first », « trois-rivieres:year ». */
+    public function deliveryKey(bool $year): string
+    {
+        return $this->source->slug().':'.($year ? 'year' : 'first');
+    }
+
+    /** The common library's template delivered under that key, whatever its card says since. */
+    public function findDelivered(bool $year): ?Dossier
+    {
+        return $this->dossiers->findOneBy(['deliveredAs' => $this->deliveryKey($year), 'kind' => DossierKind::Template, 'owner' => null], ['id' => 'DESC']);
+    }
+
+    /**
+     * The template installed again beside the one there (step 12.4, ReleaseVersionInstall): as the source writes it today,
+     * under `$title` when given, `$also` done in the same transaction once it is complete - both are seen, or neither.
+     *
+     * @param \Closure(Dossier): void $also
+     */
+    public function installBeside(bool $year, ?string $title, string $actor, \DateTimeImmutable $at, \Closure $also): Dossier
+    {
+        $lock = $this->locks->createLock('demo-installer');
+        $lock->acquire(true);
+        try {
+            return $this->whole($actor, $at, $year, static function (Dossier $dossier) use ($title, $also): void {
+                if (null !== $title) {
+                    $dossier->describeInLibrary($title, $dossier->getLibraryDescription(), $dossier->getLibraryLevel(), $dossier->getLibraryProcesses());
+                }
+                $also($dossier);
+            });
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** The title in the library of the template asked for, null when the source has none. */
+    public function titleOf(bool $year): ?string
+    {
+        return $year ? $this->yearTitle() : $this->companyFile()->library['title'];
+    }
+
+    /** The date of the template asked for, as the source leaves it: the one its history's first line carries. */
+    public function dateOf(bool $year): \DateTimeImmutable
+    {
+        return $year ? DemoYearFile::fromArray(...$this->part('year'))->dossierDate : $this->companyFile()->dossierDate;
+    }
+
+    public function company(): Company
+    {
+        return $this->companyFile()->company;
+    }
+
     /** The first quarter's template (the common library's dossier of the source's company, under its title). */
     public function findTemplate(): ?Dossier
     {
@@ -330,8 +382,12 @@ final readonly class DemoInstaller
         }
     }
 
-    /** build() in one transaction: a failure takes back every row, then the files already written. */
-    private function whole(string $actor, \DateTimeImmutable $at, bool $year): Dossier
+    /**
+     * build() in one transaction: a failure takes back every row, then the files already written.
+     *
+     * @param (\Closure(Dossier): void)|null $also
+     */
+    private function whole(string $actor, \DateTimeImmutable $at, bool $year, ?\Closure $also = null): Dossier
     {
         $connection = $this->entityManager->getConnection();
         $level = $connection->getTransactionNestingLevel();
@@ -339,6 +395,11 @@ final readonly class DemoInstaller
         $connection->beginTransaction();
         try {
             $dossier = $this->build($actor, $at, $year, $dossierId);
+            $dossier->deliverAs($this->deliveryKey($year));
+            if (null !== $also) {
+                $also($dossier);
+            }
+            $this->entityManager->flush();
             $connection->commit();
 
             return $dossier;

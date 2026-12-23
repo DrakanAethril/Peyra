@@ -23,9 +23,16 @@ Dans **Paie et social**, **Paramètres de paie**, onglet **Convention collective
 
 1. **Paramètres de paie**, onglet **Établissement**, liste **Convention collective**, puis **Enregistrer** (F10).
 2. Onglet **Plan de paie** : si un bandeau le propose, cliquez sur **Ajouter les rubriques de la convention**.
-3. **Salariés** : ouvrez chaque fiche, choisissez le **Niveau de la convention**, et videz **Classification** pour qu’elle suive.
+3. **Salariés** : un bandeau nomme les salariés à reclasser. Ouvrez chaque fiche et choisissez le **Niveau de la convention**.
 
-Ne sautez pas l’étape 3. Un niveau de l’ancienne convention ne compte plus, et Peyra ne le signale pas : le salaire minimum n’est plus contrôlé.
+Ne sautez pas l’étape 3 : un niveau de l’ancienne convention ne compte plus, et le salaire minimum n’est plus contrôlé. Peyra ne reclasse personne à votre place, mais il le dit, à vous comme à l’étudiant :
+
+- à l’enregistrement de la nouvelle convention, combien de salariés sont à reclasser ;
+- dans **Établissement** et dans **Salariés**, leurs noms, tant qu’il en reste ;
+- dans la fiche, **Salarié à reclasser** ;
+- dans la carte **Contrôles** du bulletin, **minimum non contrôlé**. Ce n’est pas un défaut : le bulletin se valide.
+
+La **Classification** imprimée suit le nouveau niveau, sauf si quelqu’un l’a tapée à la main : Peyra la garde et demande de la vérifier.
 
 **Les bulletins déjà validés ne changent pas.** Les autres se calculent avec la nouvelle convention. Un étudiant qui a la paie ouverte peut changer ce réglage : pour toute une classe, faites-le dans votre modèle, avant de [distribuer](distribuer.md).
 
@@ -38,13 +45,19 @@ Ne sautez pas l’étape 3. Un niveau de l’ancienne convention ne compte plus,
 - **Prévoyance de branche** : en 1486, sur deux lignes, 2052 et 2054.
 - **Forfait jours** : en 1486, avec la **Modalité 3**. Peyra refuse alors les heures supplémentaires.
 
+La mission livrée « Paie d’août : congés, prime de vacances et forfaits » (Alvéole Ingénierie) fait travailler ces règles de la 1486.
+
 ## Ce que Peyra contrôle
 
 La carte **Contrôles** du bulletin compare le salaire de base au minimum du niveau, ou au SMIC s’il est plus haut. En 1486, elle vérifie aussi la modalité, et que l’employeur paie au moins la moitié de la prévoyance et de la santé.
 
 ![Les contrôles d’un bulletin en convention 1486](convention-bulletin.png)
 
-Un défaut ne bloque la validation qu’en **Contrôles bloquants**. Dans la fiche d’un salarié en CDI, une période d’essai trop longue est refusée en **Guidé** et en **Contrôles bloquants**, signalée en **Avertissements**. En CDD, Peyra ne la contrôle pas. À la sortie d’un salarié, Peyra propose le préavis et calcule l’indemnité, au plus favorable de la loi et de la convention.
+Un défaut ne bloque la validation qu’en **Contrôles bloquants**. Dans la fiche d’un salarié en CDI, une période d’essai trop longue est refusée en **Guidé** et en **Contrôles bloquants**, signalée en **Avertissements**. En CDD, Peyra ne la contrôle pas : la loi (article L1242-10 du Code du travail) la compte en jours par semaine de contrat, avec un plafond. La case de la fiche le rappelle. À la sortie d’un salarié, Peyra propose le préavis et calcule l’indemnité, au plus favorable de la loi et de la convention.
+
+Un dernier jour avant la fin du préavis s’enregistre toujours, car un salarié peut en être dispensé. L’onglet **Fin de contrat** affiche alors **Préavis trop court** : en rouge en **Guidé** et en **Contrôles bloquants**, en orange en **Avertissements**, rien en **Aucun filet**. En 1486, une mise à la retraite à 70 ans demande quatre mois.
+
+**Apprenti** : quand une nouvelle année de contrat commence en cours de mois, la carte dit ce qui manque à partir de ce jour. Le mois suivant, c’est un défaut.
 
 ## Les limites à connaître avant de corriger
 

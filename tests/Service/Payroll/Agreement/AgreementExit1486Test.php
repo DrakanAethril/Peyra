@@ -74,6 +74,22 @@ final class AgreementExit1486Test extends TestCase
         self::assertStringContainsString('Préavis proposé : '.$expected, (string) AgreementNotice::sentence($this->terms()->notice(), $level->category, '1486', $reason, null, new \DateTimeImmutable($hiredOn), new \DateTimeImmutable($notifiedOn), self::regulatoryOn('2026-03-31'), $level->coefficient));
     }
 
+    /** Art. 4.6: four months from 70 on, every category; under 70 the dismissal's. Hired on 01/03/2006, notified on 02/03/2026: the law gives two months. */
+    public function testTheNoticeOfAMandatoryRetirementAtSeventy(): void
+    {
+        $sentence = fn (string $category, int $age): string => (string) AgreementNotice::sentence($this->terms()->notice(), $category, '1486', ExitReason::MandatoryRetirement, null, new \DateTimeImmutable('2006-03-01'), new \DateTimeImmutable('2026-03-02'), self::regulatoryOn('2026-03-31'), 95, $age);
+
+        self::assertStringContainsString('Préavis proposé : 4 mois (conventionnel, convention IDCC 1486 ; la loi prévoit 2 mois)', $sentence('etam', 70));
+        self::assertStringContainsString('4 mois (conventionnel', $sentence('executives', 72));
+        self::assertStringContainsString('2 mois (légal', $sentence('etam', 69));
+        self::assertStringContainsString('3 mois (conventionnel', $sentence('executives', 69));
+
+        // Four months from 02/03/2026 run to 01/07: 30/06, the end of a civil month, is one day short and 31/07 is not.
+        $shortfall = fn (string $exitOn): ?string => AgreementNotice::shortfall($this->terms()->notice(), 'executives', ExitReason::MandatoryRetirement, null, new \DateTimeImmutable('2006-03-01'), new \DateTimeImmutable('2026-03-02'), new \DateTimeImmutable($exitOn), self::regulatoryOn('2026-03-31'), 95, 70);
+        self::assertSame('Un préavis de 4 mois notifié le 02/03/2026 court jusqu’au 01/07/2026 ; le dernier jour du contrat est le 30/06/2026.', $shortfall('2026-06-30'));
+        self::assertNull($shortfall('2026-07-31'));
+    }
+
     private function terms(): AgreementTerms
     {
         return AgreementTerms::at(self::agreement('1486'), self::withAgreement('2026-03-31', '1486'));

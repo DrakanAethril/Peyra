@@ -33,6 +33,7 @@ missions:
     statement: |-
       Nous sommes le 31/10/2026. Menuiserie Vasseur applique la convention collective du bois (IDCC 3222) ; les paies d’avril à septembre sont établies et closes, dont celle de fin de contrat de Yanis Chabert (CDD terminé le 30/09). Il reste celle d’octobre, dix bulletins.
       Mehdi Benali a fait 9 heures supplémentaires, majorées de 25 %. Damien Fournier est en arrêt maladie du 12 au 21/10 inclus (huit jours ouvrés de 7 heures : 56 heures d’absence) ; l’attestation de paiement de la CPAM indique 214,90 € d’indemnités journalières brutes pour le mois.
+      Ce qui revient chaque mois ne change pas : taux de prime d’ancienneté, indemnités de repas des poseurs, avantage en nature véhicule du chef d’atelier, complémentaire santé retirée du bulletin d’Hugo Marchand (il en est dispensé). Relevez-les sur les bulletins de septembre (fiche du salarié, onglet Bulletins).
       Saisissez les variables du mois, proposez le maintien de salaire de Damien Fournier (convention : carence de trois jours, puis 100 % ; son ancienneté atteint cinq ans le 11/10), établissez les dix bulletins et contrôlez ligne à ligne les deux concernés, puis clôturez le mois et passez l’écriture de paie.
     date: '2026-10-31'
     due_days: 14
@@ -75,7 +76,7 @@ missions:
           month: '2026-09'
           elements:
             <<: *april
-            S011: {compensatory_leave: {hours: '91', days_taken: '15', days_acquired: '15', reference_gross: '9750.00'}}
+            S011: {amount: {'1500': '9750.00'}, compensatory_leave: {hours: '91', days_taken: '15', days_acquired: '15', reference_gross: '9750.00'}}
     answer: &october
       - payroll_month:
           month: '2026-10'
@@ -97,6 +98,7 @@ missions:
     statement: |-
       Nous sommes le 30/06/2026. Lucie Perrin a quitté l’entreprise le 31/05 : sa sortie est clôturée et la paie de mai est faite. Élodie Masson, dessinatrice-métreuse, entre le 15/06 en CDI à temps plein, 2 500,00 € par mois, classée TAM-N6E1 par la convention du bois (IDCC 3222) ; son taux de prélèvement à la source transmis est de 3,8 %.
       Embauchez-la (fiche salariée, déclaration préalable à l’embauche simulée, registre unique du personnel, contrat de travail depuis le modèle) : sa période d’essai est de 2 mois, dans la limite de 3 que la convention fixe pour son niveau. Établissez ensuite la paie de juin, dont son premier bulletin, au prorata de son entrée.
+      Ce qui revient chaque mois ne change pas pour les autres : taux de prime d’ancienneté, indemnités de repas des poseurs, avantage en nature véhicule du chef d’atelier, complémentaire santé retirée du bulletin d’Hugo Marchand (il en est dispensé). Relevez-les sur les bulletins de mai (fiche du salarié, onglet Bulletins).
     date: '2026-06-30'
     due_days: 14
     level: guided

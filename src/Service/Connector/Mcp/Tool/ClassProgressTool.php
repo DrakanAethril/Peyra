@@ -33,7 +33,7 @@ final readonly class ClassProgressTool implements McpTool
 
     public function description(): string
     {
-        return 'Donne l’avancement de chaque copie d’une distribution de l’enseignant (`distributionId` : sa dernière mission donnée ; ou `assignmentId` : une mission donnée précise), par étudiant ou par groupe : état de la copie, état sur la mission (`not_started`, `in_progress`, `blocked`, `submitted`), minutes bloquées, rendu et retard, tâches faites, dernière activité, écarts au corrigé par activité, positionnements déjà décidés. Avec `studentId`, le détail de sa copie : chaque tâche et chaque écart en clair. Ne lit jamais le contenu d’un dossier ; les noms ne servent qu’à parler de la classe avec l’enseignant.';
+        return 'Donne l’avancement de chaque copie d’une distribution de l’enseignant (`distributionId` : sa dernière mission donnée ; ou `assignmentId` : une mission donnée précise), par étudiant ou par groupe : état de la copie, état sur la mission (`preparing` : son dossier est encore amené au début de la mission, `not_started`, `in_progress`, `blocked`, `submitted`), minutes bloquées, rendu et retard, tâches faites, dernière activité, écarts au corrigé par activité, positionnements déjà décidés. Avec `studentId`, le détail de sa copie : chaque tâche et chaque écart en clair. Ne lit jamais le contenu d’un dossier ; les noms ne servent qu’à parler de la classe avec l’enseignant.';
     }
 
     public function inputSchema(): array

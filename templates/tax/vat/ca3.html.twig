@@ -121,6 +121,15 @@
                         {% endfor %}
                     </tbody>
                 </twig:Px:Table>
+                {% set doubts = bench.doubts() %}
+                {% if doubts is not empty %}
+                    <div class="px-card__body">
+                        <p><b>À vérifier</b> <span class="px-u-muted">Le cadrage ne peut pas trancher : ce n’est pas un écart, et la déclaration se prépare.</span></p>
+                        <ul class="px-recap">
+                            {% for doubt in doubts %}<li><a class="px-link px-u-code" href="{{ path('app_accounting_entry_show', {dossier: dossier.id, id: doubt.entryId}) }}">{{ doubt.document }}</a> : {{ doubt.sentence }}</li>{% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
             </twig:Px:Card>
         {% endif %}
         </div>
@@ -133,7 +142,7 @@
                 <twig:Px:Button href="{{ path('app_tax_vat_settlement', {dossier: dossier.id, start: bench.period.key}) }}">Liquidation</twig:Px:Button>
             </p>
         {% endif %}
-        {% if bench.previousCredit %}<p class="px-u-muted">{% if figures %}Crédit reporté de la déclaration précédente : {{ bench.previousCredit|whole_euros }} €.{% else %}La déclaration précédente laisse un crédit à reporter : sa ligne {{ form.role('credit_to_carry') }} se reprend ligne {{ form.role('previous_credit') }}.{% endif %}</p>{% endif %}
+        {% if bench.previousCredit and checks is not null %}<p class="px-u-muted">{% if figures %}Crédit reporté de la déclaration précédente : {{ bench.previousCredit|whole_euros }} €.{% else %}La déclaration précédente laisse un crédit à reporter : sa ligne {{ form.role('credit_to_carry') }} se reprend ligne {{ form.role('previous_credit') }}.{% endif %}</p>{% endif %}
     </div>
 {% endblock %}
 

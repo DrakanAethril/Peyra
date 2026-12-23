@@ -136,21 +136,10 @@ final readonly class PayslipSeverance
 
         $pass = $regulatory->decimal('social.pss_annual');
         $times = static fn (string $leaf) => $regulatory->decimal(self::EXEMPTION_KEY, $leaf)->multipliedBy($pass);
-        $capLeaf = PayrollBase::MandatoryRetirement === $base ? 'mandatory_retirement_tax_pss' : 'tax_pss';
-        if ($amount->compareTo($floor) <= 0) {
-            $limit = $amount;
-            $limitText = 'le montant '.$named.' est exonéré en totalité';
-        } else {
-            $previous = $severance->previousYearGross ?? throw new \InvalidArgumentException('Au-delà du montant '.$named.', l’exonération lit la rémunération brute de l’année civile précédant la rupture : saisissez-la.');
-            $double = $previous->toDecimal()->multipliedBy($regulatory->decimal(self::EXEMPTION_KEY, 'tax_remuneration_times'));
-            $half = $amount->toDecimal()->multipliedBy($regulatory->decimal(self::EXEMPTION_KEY, 'tax_indemnity_percent'))->dividedBy(100, 2, RoundingMode::HalfUp);
-            $limit = Money::euros($double->isGreaterThan($half) ? $double : $half);
-            $cap = Money::euros($times($capLeaf));
-            $limit = $limit->compareTo($cap) > 0 ? $cap : $limit;
-            $limit = $limit->compareTo($floor) < 0 ? $floor : $limit;
-            $limit = $limit->compareTo($amount) < 0 ? $limit : $amount;
-            $limitText = \sprintf('au-delà du montant '.$named.', dans la limite du plus grand de %s × la rémunération brute de l’année précédente (%s) et de %s de l’indemnité (%s), au plus %s PASS (%s) : %s', FrenchFormat::number($regulatory->decimal(self::EXEMPTION_KEY, 'tax_remuneration_times')), FrenchFormat::amountInEuros($previous), PayslipUnit::Percent->format($regulatory->decimal(self::EXEMPTION_KEY, 'tax_indemnity_percent')), FrenchFormat::amountInEuros(Money::euros($half)), FrenchFormat::number($regulatory->decimal(self::EXEMPTION_KEY, $capLeaf)), FrenchFormat::amountInEuros($cap), FrenchFormat::amountInEuros($limit));
+        if ($amount->compareTo($floor) > 0 && null === $severance->previousYearGross) {
+            throw new \InvalidArgumentException('Au-delà du montant '.$named.', l’exonération lit la rémunération brute de l’année civile précédant la rupture : saisissez-la.');
         }
+        [$limit, $limitText] = self::taxLimit($input, $base, $amount, $floor, $severance->previousYearGross, $named);
         $pensioner = PayrollBase::ConventionalBreak === $base && $input->employee->pensionEntitled;
         if ($pensioner) {
             $taxExempt = Money::zero();
@@ -179,28 +168,78 @@ final readonly class PayslipSeverance
     }
 
     /**
-     * of(), as the gross rows pay it (review 9B.R1): a voluntary retirement and the damages of a broken fixed-term
-     * contract are wholly subject and taxable, so what is forced on their line - or the line taken off - is what the CSG and the income
-     * tax stand on. The indemnities partly exempt keep their calculated amount, shared between two lines.
+     * How much of an indemnity the income tax exempts (CGI art. 80 duodecies), and why: the whole of it up to the legal or
+     * conventional amount; above, the greater of twice the previous year's gross pay and half the indemnity, capped, never
+     * under that amount. Without the previous year's gross (a forced amount only, asPaid()), half the indemnity is what is sure.
+     *
+     * @return array{0: Money, 1: string}
+     */
+    private static function taxLimit(PayslipInput $input, PayrollBase $base, Money $amount, Money $floor, ?Money $previous, string $named): array
+    {
+        if ($amount->compareTo($floor) <= 0) {
+            return [$amount, 'le montant '.$named.' est exonéré en totalité'];
+        }
+        $regulatory = $input->regulatory;
+        $capLeaf = PayrollBase::MandatoryRetirement === $base ? 'mandatory_retirement_tax_pss' : 'tax_pss';
+        $double = ($previous ?? Money::zero())->toDecimal()->multipliedBy($regulatory->decimal(self::EXEMPTION_KEY, 'tax_remuneration_times'));
+        $half = $amount->toDecimal()->multipliedBy($regulatory->decimal(self::EXEMPTION_KEY, 'tax_indemnity_percent'))->dividedBy(100, 2, RoundingMode::HalfUp);
+        $limit = Money::euros($double->isGreaterThan($half) ? $double : $half);
+        $cap = Money::euros($regulatory->decimal(self::EXEMPTION_KEY, $capLeaf)->multipliedBy($regulatory->decimal('social.pss_annual')));
+        $limit = $limit->compareTo($cap) > 0 ? $cap : $limit;
+        $limit = $limit->compareTo($floor) < 0 ? $floor : $limit;
+        $limit = $limit->compareTo($amount) < 0 ? $limit : $amount;
+
+        return [$limit, \sprintf('au-delà du montant '.$named.', dans la limite du plus grand de %s × la rémunération brute de l’année précédente (%s) et de %s de l’indemnité (%s), au plus %s PASS (%s) : %s', FrenchFormat::number($regulatory->decimal(self::EXEMPTION_KEY, 'tax_remuneration_times')), null === $previous ? 'non saisie' : FrenchFormat::amountInEuros($previous), PayslipUnit::Percent->format($regulatory->decimal(self::EXEMPTION_KEY, 'tax_indemnity_percent')), FrenchFormat::amountInEuros(Money::euros($half)), FrenchFormat::number($regulatory->decimal(self::EXEMPTION_KEY, $capLeaf)), FrenchFormat::amountInEuros($cap), FrenchFormat::amountInEuros($limit))];
+    }
+
+    /**
+     * of(), as the rows pay it: what is forced on the indemnity's lines - or a line taken off - is what the CSG, the income
+     * tax and the employer's specific contribution stand on. Everything calculated, of() itself.
+     *
+     * - A voluntary retirement and the damages of a broken fixed-term contract are wholly subject and taxable (review 9B.R1).
+     * - An indemnity partly exempt (step 12.1) is paid by two lines: the one not subject (3100, 3110, 3120) is the part kept
+     *   out of the contributions, the subject one (1510) already is in the gross pay. The regime is read again on their
+     *   total: income tax (CGI art. 80 duodecies) within taxLimit(), CSG and CRDS (CSS L136-1-1 III 5°) on what exceeds the
+     *   smaller of the legal or conventional amount and the part exempt from contributions; the specific contribution
+     *   (L137-12) follows that exempt part.
      *
      * @param list<PayrollItemSpec> $plan
-     * @param list<PayslipRow>      $rows
+     * @param list<PayslipRow>      $rows the gross rows and, for an indemnity partly exempt, those not subject
      */
     public static function asPaid(PayslipInput $input, array $plan, array $rows): ?self
     {
         $severance = self::of($input);
-        if (null === $severance || !\in_array($severance->base, [PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages], true)) {
+        if (null === $severance) {
+            return null;
+        }
+        $paidOn = static function (PayrollBase $base) use ($plan, $rows): Money {
+            $codes = array_map(static fn (PayrollItemSpec $spec): string => $spec->code, array_filter($plan, static fn (PayrollItemSpec $spec): bool => $base === $spec->base));
+
+            return Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, array_values(array_filter($rows, static fn (PayslipRow $row): bool => \in_array($row->code, $codes, true)))));
+        };
+        if (\in_array($severance->base, [PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages], true)) {
+            $paid = $paidOn($severance->base);
+
+            return $paid->equals($severance->amount) ? $severance : clone($severance, ['amount' => $paid, 'csgBase' => $paid]);
+        }
+        $byHand = array_filter($plan, static fn (PayrollItemSpec $spec): bool => \in_array($spec->base, [$severance->base, PayrollBase::SeveranceSubject], true) && (null !== $input->adjustments->forcing($spec->code) || $input->adjustments->removes($spec->code)));
+        if ([] === $byHand) {
             return $severance;
         }
-        $codes = [];
-        foreach ($plan as $spec) {
-            if ($severance->base === $spec->base) {
-                $codes[$spec->code] = true;
-            }
+        $exempt = $paidOn($severance->base);
+        $amount = $exempt->plus($paidOn(PayrollBase::SeveranceSubject));
+        if ($exempt->equals($severance->socialExempt) && $amount->equals($severance->amount)) {
+            return $severance;
         }
-        $paid = Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, array_values(array_filter($rows, static fn (PayslipRow $row): bool => isset($codes[$row->code])))));
+        $pensioner = PayrollBase::ConventionalBreak === $severance->base && $input->employee->pensionEntitled;
+        $kept = $severance->floor->compareTo($exempt) < 0 ? $severance->floor : $exempt;
 
-        return $paid->equals($severance->amount) ? $severance : clone($severance, ['amount' => $paid, 'csgBase' => $paid]);
+        return clone($severance, [
+            'amount' => $amount,
+            'taxExempt' => $pensioner ? Money::zero() : self::taxLimit($input, $severance->base, $amount, $severance->floor, $input->variables->severance?->previousYearGross, null === $severance->clauseKey ? 'légal' : 'conventionnel')[0],
+            'socialExempt' => $exempt,
+            'csgBase' => $amount->minus($kept),
+        ]);
     }
 
     /** The source an explanation cites: the agreement's clause when its amount is the higher, the law's otherwise. */

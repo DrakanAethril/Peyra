@@ -82,14 +82,15 @@ final readonly class Assistance
 
     /**
      * The fiche refuses a trial period the collective agreement does not allow for the category of the level (G and B,
-     * as it requires the DPAE's fields; lot 9, step 9A.12): elsewhere it is saved, and a copy may be corrected for it.
+     * as it requires the DPAE's fields; lot 9, step 9A.12), and an exit before the end of its notice, saved, is said as a
+     * fault (step 12.1: an employee may be released from it): elsewhere it is saved, and a copy may be corrected for it.
      */
     public function refusesAgreementFaults(): bool
     {
         return $this->blocks();
     }
 
-    /** Such a trial period, saved, is said on the fiche (A); level 0 says nothing. */
+    /** Such a trial period or notice, saved, is said as a warning (A); level 0 says nothing. */
     public function signalsAgreementFaults(): bool
     {
         return AssistanceLevel::Warnings === $this->level;

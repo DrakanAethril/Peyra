@@ -138,7 +138,7 @@ final readonly class PayrollPosting
      * « Comptabiliser » when the closing could not write it. Refused, nothing is written and the check
      * says why.
      */
-    public function post(Dossier $dossier, PayrollMonthStatements $statements, User $actor): PieceCheck
+    public function post(Dossier $dossier, PayrollMonthStatements $statements, User|string $actor): PieceCheck
     {
         if (!$this->isClosed($dossier, $statements->month) || AccountingBehaviour::LetEnter === $this->behaviour($dossier)
             || [] !== $this->standing($dossier, PayrollEntries::monthDocument($statements->month))) {
@@ -202,6 +202,30 @@ final readonly class PayrollPosting
         return array_values(array_filter($payments, static fn (array $payment): bool => $payment['amount']->isPositive()));
     }
 
+    /**
+     * A payment passed for another amount than the validated payslips now ask for (step 12.1): a payslip cancelled and
+     * changed since, or the payment passed before every payslip of the month was validated. Said on the screen; the payment
+     * is the student's to take back. Null when both agree, or when what stands has no line on the payment's account.
+     *
+     * @param array{key: string, label: string, account: string, amount: Money, document: string} $payment
+     * @param list<Entry>                                                                         $standing the payment's entries still standing
+     *
+     * @return array{paid: Money, due: Money}|null
+     */
+    public static function paidOtherwise(array $payment, array $standing): ?array
+    {
+        $paid = null;
+        foreach ($standing as $entry) {
+            foreach ($entry->getLines() as $line) {
+                if ($line->getAccount()->getNumber() === $payment['account']) {
+                    $paid = ($paid ?? Money::zero())->plus($line->getDebit())->minus($line->getCredit());
+                }
+            }
+        }
+
+        return null === $paid || $paid->equals($payment['amount']) ? null : ['paid' => $paid, 'due' => $payment['amount']];
+    }
+
     /** The payment's entry in that bank journal, at the dossier's date. */
     public function paymentProposal(Dossier $dossier, array $payment, Journal $bank): ?PieceProposal
     {
@@ -229,7 +253,7 @@ final readonly class PayrollPosting
         return $this->record($dossier, $proposal, $actor);
     }
 
-    private function record(Dossier $dossier, PieceProposal $proposal, User $actor): PieceCheck
+    private function record(Dossier $dossier, PieceProposal $proposal, User|string $actor): PieceCheck
     {
         $check = $this->check($dossier, $proposal);
         if (!$check->isWritable() || null === $check->grid) {

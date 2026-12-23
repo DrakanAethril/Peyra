@@ -102,6 +102,11 @@ when@test:
         App\Tests\Support\InMemoryPdfMemo: ~
         App\Service\Shared\Pdf\PdfMemo: '@App\Tests\Support\InMemoryPdfMemo'
 
+        # What the background commands would have started (step 12.4): no process in the suite.
+        App\Tests\Support\RecordedCommands:
+            public: true
+        App\Service\Shared\Background\BackgroundCommands: '@App\Tests\Support\RecordedCommands'
+
         App\Service\Shared\LivePublisher:
             public: true
 

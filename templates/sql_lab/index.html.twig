@@ -36,6 +36,7 @@
 {% block page %}
     <div class="px-split px-split--side"
          data-controller="sql-lab"
+         data-sql-lab-worker-value="{{ asset('sql_lab/worker.js') }}"
          data-sql-lab-engine-value="{{ asset('sqljs/sql-wasm.js') }}"
          data-sql-lab-wasm-value="{{ asset('sqljs/sql-wasm.wasm') }}"
          data-sql-lab-database-value="{{ path('app_sql_lab_database', {dossier: dossier.id}) }}"

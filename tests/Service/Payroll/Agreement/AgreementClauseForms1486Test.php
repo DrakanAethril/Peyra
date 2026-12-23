@@ -116,6 +116,7 @@ final class AgreementClauseForms1486Test extends TestCase
         yield 'health: no share' => ['health', ['employer_percent_min'], null, 'value.employer_percent_min'];
         yield 'trial: a range without months' => ['trial_period', ['etam'], [['until_coefficient' => '250', 'renewal_months' => '2']], 'value.etam.0'];
         yield 'notice: a threshold without coefficient' => ['notice', ['etam', 'from_coefficient'], ['months' => '2'], 'value.etam.from_coefficient'];
+        yield 'notice: a mise à la retraite without age' => ['notice', ['etam', 'mandatory_retirement'], ['months' => '4'], 'value.etam.mandatory_retirement'];
         yield 'dismissal: an unknown reference' => ['dismissal_indemnity', ['executives', 'reference'], 'last_month', 'value.executives.reference'];
         yield 'retirement: an unknown reference' => ['retirement_indemnity', ['departure', 'reference'], 'last_month', 'value.departure.reference'];
         yield 'bonus: another payment' => ['holiday_bonus', ['paid_with'], 'june', 'value.paid_with'];

@@ -19,6 +19,7 @@ use App\Service\Dossier\DossierDates;
 use App\Service\Dossier\Source\DossierSource;
 use App\Service\Mission\MissionAssignments;
 use App\Service\Mission\MissionSheet;
+use App\Service\Mission\Preparation\MissionPrelude;
 use App\Service\Mission\Sage\SageAnswerKeyImport;
 use App\Service\Mission\Sage\SageCorrespondences;
 use App\Service\Mission\Sage\SageDepositBatches;
@@ -44,6 +45,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final readonly class DemoSageMission
 {
     public const string TITLE = 'Avril sur Sage';
+
+    /** The teacher's export of Sage its answer key is imported from, a file of the source. */
+    public const string ANSWER = 'sage/avril.txt';
 
     private const string STATEMENT = <<<'TEXT'
         Les factures d’achat des premiers jours d’avril arrivent dans la boîte de réception de votre dossier Peyra. Contrôlez chacune, puis saisissez-la dans votre dossier Sage : compte, fournisseur, TVA.
@@ -80,13 +84,25 @@ final readonly class DemoSageMission
     ) {
     }
 
+    /** The mission it follows: April's, its date and its aims. */
+    public function file(): DemoMissionFile
+    {
+        return DemoMissionFile::fromArray($this->source->part('mission'), $this->source->origin('mission'));
+    }
+
+    /** The same door on another source (step 12.4, DeliveredMissions). */
+    public function from(DossierSource $source): self
+    {
+        return clone($this, ['source' => $source]);
+    }
+
     /** Gives the mission to the distribution and plays the deposits (already given: nothing). */
     public function give(Distribution $distribution, \DateTimeImmutable $now): void
     {
         if ($this->isGiven($distribution)) {
             return;
         }
-        $file = DemoMissionFile::fromArray($this->source->part('mission'), $this->source->origin('mission'));
+        $file = $this->file();
         $teacher = $distribution->getAuthor() ?? throw new \LogicException('A distribution of the demonstration has its author.');
         $mission = $this->missionOf($distribution->getTemplate() ?? throw new \LogicException('The distribution keeps its template.'), $teacher, $file, $now);
         $this->distributions->moveDate($distribution, $file->date, $teacher, $now, static fn (): bool => true);
@@ -139,15 +155,29 @@ final readonly class DemoSageMission
                 return $mission;
             }
         }
+
+        return $this->make($template, $teacher, $file, $now);
+    }
+
+    /**
+     * That mission made on the template, its answer key played and recorded - a teacher's, or the common library's when
+     * a command writes it (step 12.4, DeliveredMissions): its prelude is then kept on it, and played in the answer key's
+     * copy as it will be in each student's dossier.
+     */
+    public function make(Dossier $template, User|string $teacher, DemoMissionFile $file, \DateTimeImmutable $now, ?MissionPrelude $prelude = null): Mission
+    {
         $mission = $this->sheet->create($template, self::TITLE, $teacher, $now);
         $this->sheet->describe($mission, self::TITLE, self::STATEMENT, array_map(static fn ($module): string => $module->value, $file->modules), $teacher, MissionTool::Sage);
         $this->sheet->setTasks($mission, self::TASKS, $teacher);
         $this->sheet->aimAt($mission, $file->activities, $teacher);
         $this->sheet->settle($mission, $file->level, $file->behaviour, false, $teacher);
+        $mission->startWith($prelude?->toArray());
         $copy = $this->answerKeys->play($mission, $teacher, $now);
-        $this->dates->move($copy, $file->date, $teacher, $now);
-        $this->entityManager->flush();
-        $this->answerKeyImport->import($mission, $this->export('sage100-vasseur-avril-juste.txt'), 'corrige-avril-sage.txt', $teacher);
+        if (null === $prelude) {
+            $this->dates->move($copy, $file->date, $teacher, $now);
+            $this->entityManager->flush();
+        }
+        $this->answerKeyImport->import($mission, $this->source->file(self::ANSWER) ?? throw new \LogicException('The source has no '.self::ANSWER.'.'), 'corrige-avril-sage.txt', $teacher);
         $this->answerKeys->record($mission, $teacher, $now);
 
         return $mission;

@@ -15,6 +15,7 @@ use App\Enum\Mission\MissionTaskCheck;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Identity\UserRepository;
 use App\Repository\Mission\MissionCommentRepository;
+use App\Repository\Mission\MissionPreparationRepository;
 use App\Repository\Mission\MissionProgressRepository;
 use App\Service\Dossier\DossierContext;
 use App\Service\Mission\Play\MissionDetections;
@@ -38,6 +39,7 @@ final readonly class MissionFollowBoard
         private UserRepository $users,
         private MissionProgressRepository $progresses,
         private MissionCommentRepository $comments,
+        private MissionPreparationRepository $preparations,
         private MissionDetections $detections,
         private DossierContext $context,
         private EntityManagerInterface $entityManager,
@@ -66,6 +68,12 @@ final readonly class MissionFollowBoard
         $progress = [];
         foreach ($this->progresses->findBy(['assignment' => $assignment]) as $one) {
             $progress[(int) $one->getDossier()->getId()] = $one;
+        }
+        $preparing = [];
+        foreach ($this->preparations->findByAssignment($assignment) as $preparation) {
+            if ($preparation->getState()->isPending()) {
+                $preparing[(int) $preparation->getDossier()->getId()] = true;
+            }
         }
         $tasks = $assignment->getMission()->getTasks();
         $checks = array_values(array_unique(array_map(static fn (array $task): string => $task['check'], $tasks)));
@@ -96,7 +104,7 @@ final readonly class MissionFollowBoard
                 $states,
                 $done,
                 $row?->getLastActiveAt() ?? $dossier->getLastVisitedAt(),
-                self::state($row, $blocked),
+                isset($preparing[$id]) ? FollowState::Preparing : self::state($row, $blocked),
                 $blocked,
                 $unbalanced[$id] ?? 0,
                 $discarded[$id] ?? 0,

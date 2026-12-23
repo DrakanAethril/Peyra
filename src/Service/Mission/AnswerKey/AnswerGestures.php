@@ -157,7 +157,7 @@ final readonly class AnswerGestures
      *
      * @param list<string|PayrollGesture|TypedGesture> $gestures
      */
-    public function play(Dossier $dossier, array $gestures, User $actor, \DateTimeImmutable $now, string $origin): void
+    public function play(Dossier $dossier, array $gestures, User|string $actor, \DateTimeImmutable $now, string $origin): void
     {
         $assistance = Assistance::at($this->levels->for($dossier));
         foreach ($gestures as $gesture) {
@@ -192,7 +192,7 @@ final readonly class AnswerGestures
      *
      * @param list<Document> $pieces
      */
-    public function processPieces(array $pieces, User $actor): void
+    public function processPieces(array $pieces, User|string $actor): void
     {
         foreach ($pieces as $document) {
             if (null !== $document->getDuplicateOf()) {
@@ -210,7 +210,7 @@ final readonly class AnswerGestures
      *
      * @param list<BuildRecord> $rows
      */
-    private function processRows(Dossier $dossier, array $rows, User $actor, string $where): void
+    private function processRows(Dossier $dossier, array $rows, User|string $actor, string $where): void
     {
         $arrived = array_reverse($this->documents->findByDossier($dossier));
         $taken = [];
@@ -338,14 +338,14 @@ final readonly class AnswerGestures
     }
 
     /** A doublon set aside: « Même facture que celle arrivée la veille », rejected. */
-    public function setAside(Document $document, User $actor): void
+    public function setAside(Document $document, User|string $actor): void
     {
         $this->processing->reportAnomaly($document, new PieceAnomaly(AnomalyNature::Duplicate, 'Même facture que celle arrivée la veille.', AnomalyOutcome::Reject, $document->getDossier()->getDossierDate()), $actor);
         $this->entityManager->flush();
     }
 
     /** A pièce posted with that entry, as « Enregistrer » does; one that does not post is a fault. */
-    public function post(Document $document, ?PieceProposal $entry, User $actor): void
+    public function post(Document $document, ?PieceProposal $entry, User|string $actor): void
     {
         $check = null === $entry ? null : $this->processing->post($document, $entry, $actor);
         if (null === $check || !$check->posted) {
@@ -354,7 +354,7 @@ final readonly class AnswerGestures
     }
 
     /** The month of the dossier's date: its return prepared, its liquidation passed, then - once the month is over - filed and paid on the portal. */
-    private function vat(Dossier $dossier, User $actor, string $origin): void
+    private function vat(Dossier $dossier, User|string $actor, string $origin): void
     {
         $period = $this->vatReturns->period($dossier, $dossier->getDossierDate()->modify('first day of this month')) ?? throw new \LogicException('The month is a period of VAT.');
         $bench = $this->vatReturns->workbench($dossier, $period);
@@ -395,7 +395,7 @@ final readonly class AnswerGestures
      *
      * @param LiquidationGesture $gesture
      */
-    private function liquidation(Dossier $dossier, array $gesture, User $actor, string $origin): void
+    private function liquidation(Dossier $dossier, array $gesture, User|string $actor, string $origin): void
     {
         $period = $this->vatReturns->period($dossier, $dossier->getDossierDate()->modify('first day of this month')) ?? throw new \LogicException('The month is a period of VAT.');
         $journal = $this->journals->findByType($dossier, JournalType::General)[0] ?? throw new \LogicException('A general journal.');
@@ -411,7 +411,7 @@ final readonly class AnswerGestures
      *
      * @param SaleGesture $gesture
      */
-    private function sale(Dossier $dossier, array $gesture, User $actor, string $origin): void
+    private function sale(Dossier $dossier, array $gesture, User|string $actor, string $origin): void
     {
         $draft = new SalesDocumentDraft();
         [$draft->customer, $draft->date, $draft->reference, $draft->vatOnReceipts] = [$gesture['customer'], $gesture['date'], $gesture['reference'], $gesture['onReceipts']];
@@ -438,7 +438,7 @@ final readonly class AnswerGestures
      *
      * @param CyclesGesture $gesture
      */
-    private function cycles(Dossier $dossier, array $gesture, User $actor, string $origin): void
+    private function cycles(Dossier $dossier, array $gesture, User|string $actor, string $origin): void
     {
         $exercise = $this->inventory->exercise($dossier) ?? throw new \LogicException('An exercise to inventory.');
         if ([] !== $gesture['stocks']) {
@@ -454,7 +454,7 @@ final readonly class AnswerGestures
     }
 
     /** Every cycle of the inventory with something to pass, through its assistant (the dotations apart). */
-    private function inventory(Dossier $dossier, User $actor, string $origin): void
+    private function inventory(Dossier $dossier, User|string $actor, string $origin): void
     {
         $exercise = $this->inventory->exercise($dossier) ?? throw new \LogicException('An exercise to inventory.');
         $calculates = Assistance::at($this->levels->for($dossier))->calculatesInventory(false);
@@ -466,7 +466,7 @@ final readonly class AnswerGestures
         }
     }
 
-    private function corporateTax(Dossier $dossier, User $actor, string $origin): void
+    private function corporateTax(Dossier $dossier, User|string $actor, string $origin): void
     {
         $exercise = $this->corporateTax->exercise($dossier) ?? throw new \LogicException('An exercise for the corporate tax.');
         $prefill = Assistance::at($this->levels->for($dossier))->prefillsTaxResult();
@@ -484,7 +484,7 @@ final readonly class AnswerGestures
      * The 2058-A as the student reads it in the books: where the level leaves it to them, they type each
      * line the books give (review 3.9: the tax was posted beside an empty 2058-A, XN at 0).
      */
-    private function typeTaxResult(Dossier $dossier, Exercise $exercise, bool $prefill, User $actor, string $origin): CorporateTaxWorkbench
+    private function typeTaxResult(Dossier $dossier, Exercise $exercise, bool $prefill, User|string $actor, string $origin): CorporateTaxWorkbench
     {
         $bench = $this->corporateTax->workbench($dossier, $exercise, $prefill) ?? throw new \LogicException('The corporate tax reads the statements.');
         if ($prefill) {
@@ -502,13 +502,13 @@ final readonly class AnswerGestures
     }
 
     /** « Valider le brouillard », every draft ticked, through the screen's door; one held back is a fault. */
-    private function validate(Dossier $dossier, User $actor, string $origin): void
+    private function validate(Dossier $dossier, User|string $actor, string $origin): void
     {
         $outcome = $this->brouillard->validate($dossier, array_map(static fn ($entry): int => (int) $entry->getId(), $this->entries->findDrafts()), $actor);
         $this->fail($origin, 'validate', array_values(array_filter([$outcome->fault, $outcome->held > 0 ? $outcome->held.' écriture(s) retenue(s) au brouillard.' : null])));
     }
 
-    private function close(Dossier $dossier, User $actor, \DateTimeImmutable $now): void
+    private function close(Dossier $dossier, User|string $actor, \DateTimeImmutable $now): void
     {
         $exercise = $this->inventory->exercise($dossier) ?? throw new \LogicException('An exercise to close.');
         $this->closings->closeExercise($dossier, $exercise, $actor, Assistance::at($this->levels->for($dossier)), $now);
@@ -527,7 +527,7 @@ final readonly class AnswerGestures
      *
      * @param list<EmployeeDraft> $drafts
      */
-    private function hire(Dossier $dossier, array $drafts, Assistance $assistance, User $actor, string $origin): void
+    private function hire(Dossier $dossier, array $drafts, Assistance $assistance, User|string $actor, string $origin): void
     {
         $employee = null;
         foreach ($drafts as $typed) {
@@ -548,7 +548,7 @@ final readonly class AnswerGestures
      *
      * @param PayrollTerms $row
      */
-    private function terms(Dossier $dossier, array $row, User $actor, string $origin): void
+    private function terms(Dossier $dossier, array $row, User|string $actor, string $origin): void
     {
         $employee = $this->employeeRepository->findOneByNumber($dossier, $row['number']) ?? throw $this->refused($origin, 'terms '.$row['number'], ['number' => 'Aucun salarié ne porte ce matricule.']);
         $draft = EmployeeDraft::of($employee, $employee->termsAt($row['from']));
@@ -562,7 +562,7 @@ final readonly class AnswerGestures
     }
 
     /** « Fin de contrat », saved (F10). */
-    private function leave(Dossier $dossier, string $number, ExitDraft $typed, User $actor, string $origin): void
+    private function leave(Dossier $dossier, string $number, ExitDraft $typed, User|string $actor, string $origin): void
     {
         $employee = $this->employeeRepository->findOneByNumber($dossier, $number) ?? throw $this->refused($origin, 'exit '.$number, ['number' => 'Aucun salarié ne porte ce matricule.']);
         $draft = clone $typed;
@@ -580,7 +580,7 @@ final readonly class AnswerGestures
      *
      * @param PayrollMonth $gesture
      */
-    private function month(Dossier $dossier, array $gesture, Assistance $assistance, User $actor, string $origin): void
+    private function month(Dossier $dossier, array $gesture, Assistance $assistance, User|string $actor, string $origin): void
     {
         $month = $this->book->month($dossier);
         $where = 'payroll_month '.$gesture['month']->format('Y-m');

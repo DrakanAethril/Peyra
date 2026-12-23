@@ -44,16 +44,21 @@ final readonly class MissionStarts
     {
         foreach ($this->copies->findByDistribution($assignment->getDistribution()) as $copy) {
             $dossier = $copy->getDossier();
-            if (DistributionCopyState::Ready !== $copy->getState() || null === $dossier) {
-                continue;
+            if (DistributionCopyState::Ready === $copy->getState() && null !== $dossier) {
+                $this->takeOf($assignment, $dossier, $now);
             }
-            $entries = $this->entryFingerprints($dossier);
-            $deposit = $assignment->getMission()->isOnSage() ? $this->sageDeposits->findLatestMadeFor($dossier)?->getDossier() : null;
-            if (null !== $deposit) {
-                $entries = self::union($entries, $this->entryFingerprints($deposit));
-            }
-            $this->entityManager->persist(new MissionStart($assignment, $dossier, $entries, $this->handledPieces($dossier), $now));
         }
+    }
+
+    /** One dossier's start (the caller flushes): a mission with a prelude takes it once the prelude is played there. */
+    public function takeOf(MissionAssignment $assignment, Dossier $dossier, \DateTimeImmutable $now): void
+    {
+        $entries = $this->entryFingerprints($dossier);
+        $deposit = $assignment->getMission()->isOnSage() ? $this->sageDeposits->findLatestMadeFor($dossier)?->getDossier() : null;
+        if (null !== $deposit) {
+            $entries = self::union($entries, $this->entryFingerprints($deposit));
+        }
+        $this->entityManager->persist(new MissionStart($assignment, $dossier, $entries, $this->handledPieces($dossier), $now));
     }
 
     public function of(MissionAssignment $assignment, Dossier $dossier): ?MissionStart

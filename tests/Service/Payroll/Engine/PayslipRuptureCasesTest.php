@@ -9,8 +9,10 @@ use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\Payslip;
+use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Engine\PayslipCalculator;
 use App\Service\Payroll\Engine\PayslipEmployee;
+use App\Service\Payroll\Engine\PayslipForcing;
 use App\Service\Payroll\Engine\PayslipInput;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Engine\PayslipYearToDate;
@@ -176,6 +178,49 @@ final class PayslipRuptureCasesTest extends TestCase
         self::assertSame(['30491.51', '83584.15', '178508.49', '59119.54', '0.00', '272708.49', '292584.15'], $this->figures($payslip));
     }
 
+    /**
+     * Step 12.1: an amount forced on a line of the indemnity has the regime of the same amount agreed (CGI art. 80 duodecies,
+     * CSS L242-1 II 7°, L136-1-1 III 5°, L137-12). Case 26 again, 13 750,00 legal forced to 20 000,00, entitled to a pension
+     * or not: the figures of an indemnity agreed at 20 000,00.
+     */
+    public function testAForcedIndemnityHasTheRegimeOfItsAmount(): void
+    {
+        $forced = new PayslipAdjustments(forced: ['3110' => new PayslipForcing(employeeAmount: Money::euros('20000.00'))]);
+        foreach ([true, false] as $pension) {
+            $agreed = $this->conventional('2026', '2010-01-01', '3000.00', '20000.00', '36000.00', '7.5', '2026-03-31', $pension);
+            $payslip = $this->conventional('2026', '2010-01-01', '3000.00', '13750.00', '36000.00', '7.5', '2026-03-31', $pension, $forced);
+            $this->assertRow($payslip, '3110', null, null, '20000.00');
+            $this->assertRow($payslip, '2830', '6250', '6.8', '425.00');
+            self::assertSame('8000.00', $this->amount($payslip->row('2710')?->employerAmount));
+            self::assertSame($this->figures($agreed), $this->figures($payslip));
+        }
+
+        // Taken off: neither CSG nor specific contribution, and nothing taxable, even for the pensioner.
+        $without = $this->conventional('2026', '2010-01-01', '3000.00', '13750.00', '36000.00', '7.5', '2026-03-31', true, new PayslipAdjustments(removed: ['3110']));
+        self::assertNull($without->row('2830'));
+        self::assertNull($without->row('2710'));
+        self::assertSame('2458.37', $this->amount($without->totals->netTaxable), 'Case 26 less 20 000,00 − 425,00.');
+    }
+
+    /** Case 28 forced to 40 000,00 against 30 133,33 legal: CSG on 9 866,67, 40 % of 40 000,00; under the legal amount, nothing above it. */
+    public function testAForcedMandatoryRetirementAndAForcedDismissal(): void
+    {
+        $retired = $this->retired('2026', '1996-01-01', '5.3', null, '38400.00', new PayslipAdjustments(forced: ['3120' => new PayslipForcing(employeeAmount: Money::euros('40000.00'))]));
+        $this->assertRow($retired, '2830', '9866.67', '6.8', '670.93');
+        self::assertSame('16000.00', $this->amount($retired->row('2710')?->employerAmount));
+        self::assertSame($this->figures($this->retired('2026', '1996-01-01', '5.3', '40000.00', '38400.00')), $this->figures($retired));
+
+        // Case 21, 4 531,25 legal. Forced to 6 000,00 without the previous year's gross: the legal amount is exempt for sure,
+        // 1 468,75 above it bears the CSG and is taxable less the CSG deductible on it (99,88): 1 988,11 + 1 368,87.
+        $variables = new PayslipVariables(compensatoryLeave: new PaidLeave('60', '12', '25', Money::euros('25000.00')), severance: new Severance(Money::euros('2500.00')));
+        $dismissed = fn (string $amount): Payslip => $this->payslip('2026-06-30', $this->dismissed(), $variables, new PayslipAdjustments(forced: ['3100' => new PayslipForcing(employeeAmount: Money::euros($amount))]));
+        $this->assertRow($dismissed('6000.00'), '2830', '1468.75', '6.8', '99.88');
+        self::assertNull($dismissed('6000.00')->row('2710'), 'No specific contribution on a dismissal.');
+        self::assertSame('3356.98', $this->amount($dismissed('6000.00')->totals->netTaxable));
+        self::assertNull($dismissed('3000.00')->row('2830'));
+        self::assertSame('1988.11', $this->amount($dismissed('3000.00')->totals->netTaxable));
+    }
+
     /** Case 29: a fixed-term contract to 31/08/2026 broken by the employer on 12/06 - its indemnity and the salary to the term. */
     public function testAFixedTermContractBrokenByTheEmployer(): void
     {
@@ -217,24 +262,24 @@ final class PayslipRuptureCasesTest extends TestCase
         return new PayslipEmployee('CDD', false, ContractType::FixedTerm, '151.67', Money::euros('2100.00'), BigDecimal::of('2.1'), new \DateTimeImmutable('2026-03-01'), new \DateTimeImmutable('2026-06-12'), ExitReason::EarlyTermination, new \DateTimeImmutable('2026-06-05'), new \DateTimeImmutable('2026-08-31'), $ground);
     }
 
-    private function conventional(string $year, string $hired, string $salary, string $agreed, string $previous, string $tax, ?string $last = null, bool $pension = false): Payslip
+    private function conventional(string $year, string $hired, string $salary, string $agreed, string $previous, string $tax, ?string $last = null, bool $pension = false, ?PayslipAdjustments $adjustments = null): Payslip
     {
         $last ??= $year.'-06-30';
         $employee = new PayslipEmployee('Salarié', false, ContractType::Permanent, '151.67', Money::euros($salary), BigDecimal::of($tax), new \DateTimeImmutable($hired), new \DateTimeImmutable($last), ExitReason::ConventionalTermination, new \DateTimeImmutable($year.'-02-15'), pensionEntitled: $pension);
 
-        return $this->payslip($last, $employee, new PayslipVariables(severance: new Severance(Money::euros($salary), Money::euros($agreed), Money::euros($previous))));
+        return $this->payslip($last, $employee, new PayslipVariables(severance: new Severance(Money::euros($salary), Money::euros($agreed), Money::euros($previous))), $adjustments);
     }
 
-    private function retired(string $year, string $hired, string $tax, ?string $agreed, ?string $previous): Payslip
+    private function retired(string $year, string $hired, string $tax, ?string $agreed, ?string $previous, ?PayslipAdjustments $adjustments = null): Payslip
     {
         $employee = new PayslipEmployee('Salarié', false, ContractType::Permanent, '151.67', Money::euros('3200.00'), BigDecimal::of($tax), new \DateTimeImmutable($hired), new \DateTimeImmutable($year.'-09-30'), ExitReason::MandatoryRetirement, new \DateTimeImmutable($year.'-07-31'));
 
-        return $this->payslip($year.'-09-30', $employee, new PayslipVariables(severance: new Severance(Money::euros('3200.00'), null === $agreed ? null : Money::euros($agreed), null === $previous ? null : Money::euros($previous))));
+        return $this->payslip($year.'-09-30', $employee, new PayslipVariables(severance: new Severance(Money::euros('3200.00'), null === $agreed ? null : Money::euros($agreed), null === $previous ? null : Money::euros($previous))), $adjustments);
     }
 
-    private function payslip(string $day, PayslipEmployee $employee, PayslipVariables $variables): Payslip
+    private function payslip(string $day, PayslipEmployee $employee, PayslipVariables $variables, ?PayslipAdjustments $adjustments = null): Payslip
     {
-        return PayslipCalculator::calculate(new PayslipInput($employee, $variables, self::regulatoryOn($day), self::demoPlan(), self::establishment(), PayslipYearToDate::none()));
+        return PayslipCalculator::calculate(new PayslipInput($employee, $variables, self::regulatoryOn($day), self::demoPlan(), self::establishment(), PayslipYearToDate::none(), $adjustments ?? PayslipAdjustments::none()));
     }
 
     /** @return list<string> employee and employer contributions, net social, net taxable, tax, net paid, employer's cost */

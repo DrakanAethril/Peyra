@@ -4,6 +4,13 @@
 # `immobilisations.yaml`): their entries are proposed once the dossier's date reaches 31/12/2026
 # (step 3.9). Amounts and percentages in euros (« 14280.00 », « 50.00 »), days ISO; every other value
 # as typed in the form.
+#
+# The paid leave (step 12.3), employee by employee in tests/Service/Payroll/Engine/reference/revue_12_3.py: the days acquired
+# and not taken at 31/12/2026 - 7 of the period closed on 31/05/2026 (30 less 17 in August and 6 in December; none left for
+# Hugo Marchand) and 17,5 since 01/06 -, each period at the better of the tenth of its gross pay and the salary kept
+# (art. L. 3141-24): 6 384,62 + 16 899,16. Yanis Chabert, gone on 30/09, has none. The charges are at 43 %, the rate of the
+# opening's provision (the employer's rates of 2026 before any reduction add up to 42,916 %). The payroll's screen
+# « Congés payés » gives the tenth of the running period alone, 16 879,99: it does not count the days taken.
 exercise: '2026'
 works:
   accruals:
@@ -12,8 +19,8 @@ works:
     - { nature: fnp, label: "Électricité de décembre", account: '606100', amount: '1640.00', vat: '328.00' }
     - { nature: fnp, label: "Laquage Thermolaquage Forézien du 22/12", account: '604000', amount: '520.00', vat: '104.00' }
     - { nature: aar, label: "Ristourne annuelle Hartmann (2 % de 6 240,00)", account: '609000', amount: '124.80', third_party: F0006 }
-    - { nature: cap, label: "Congés payés acquis au 31/12", account: '641200', amount: '19150.00', counterpart: '428200' }
-    - { nature: cap, label: "Charges sociales sur congés payés", account: '645100', amount: '8230.00', counterpart: '438200' }
+    - { nature: cap, label: "Congés payés acquis au 31/12", account: '641200', amount: '23283.78', counterpart: '428200' }
+    - { nature: cap, label: "Charges sociales sur congés payés", account: '645100', amount: '10012.03', counterpart: '438200' }
   stocks:
     - { account: '310000', final: '44870.00', impairment: '1150.00' }
     - { account: '321000', final: '5210.00' }

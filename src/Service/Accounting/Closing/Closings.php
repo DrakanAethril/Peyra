@@ -124,7 +124,7 @@ final readonly class Closings
      *
      * @throws ClosingRefused
      */
-    public function closeExercise(Dossier $dossier, Exercise $exercise, User $actor, Assistance $assistance, \DateTimeImmutable $now): ExerciseClosingOutcome
+    public function closeExercise(Dossier $dossier, Exercise $exercise, User|string $actor, Assistance $assistance, \DateTimeImmutable $now): ExerciseClosingOutcome
     {
         $this->refuseIfBlocked(ClosingChecks::of($this->readings->exerciseFacts($dossier, $exercise), $assistance));
         try {
@@ -171,7 +171,7 @@ final readonly class Closings
      *
      * @throws ClosingRefused
      */
-    private function closeRows(Dossier $dossier, Exercise $exercise, User $actor, Assistance $assistance): array
+    private function closeRows(Dossier $dossier, Exercise $exercise, User|string $actor, Assistance $assistance): array
     {
         $opened = null;
         try {
@@ -234,7 +234,7 @@ final readonly class Closings
     }
 
     /** The reversals of the inventory work at the next exercise's opening: true passed, false left to the student, null none to pass. */
-    private function postReversals(Dossier $dossier, Exercise $next, User $actor): ?bool
+    private function postReversals(Dossier $dossier, Exercise $next, User|string $actor): ?bool
     {
         try {
             $computation = $this->inventory->computation($dossier, $next, InventoryWorkKind::Reversals);
@@ -289,7 +289,7 @@ final readonly class Closings
      *
      * @throws ClosingRefused
      */
-    private function validate(array $drafts, User $actor): void
+    private function validate(array $drafts, User|string $actor): void
     {
         if ([] === $drafts) {
             return;

@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Controller\Mission;
 
+use App\Command\Mission\PrepareMissionsCommand;
 use App\Entity\Dossier\DistributionCopy;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\Mission\MissionAssignment;
+use App\Entity\Mission\MissionPreparation;
 use App\Enum\Mission\FollowState;
 use App\Enum\Mission\PieceGapType;
 use App\Repository\Document\PieceDispatchRepository;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Repository\Mission\MissionCommentRepository;
+use App\Repository\Mission\MissionPreparationRepository;
 use App\Repository\Mission\SageDepositRepository;
 use App\Security\Voter\DistributionVoter;
 use App\Security\Voter\DossierVoter;
@@ -28,10 +31,13 @@ use App\Service\Mission\Follow\MissionFollowBoard;
 use App\Service\Mission\Follow\PieceDispatches;
 use App\Service\Mission\Follow\PieceDispatchQueue;
 use App\Service\Mission\MissionRefused;
+use App\Service\Mission\Preparation\MissionPreparations;
 use App\Service\Mission\Sage\SageDepositTarget;
+use App\Service\Shared\Background\BackgroundCommands;
 use App\Service\Shared\DateValue;
 use App\Service\Shared\PostValue;
 use App\Service\Shared\QueryValue;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -53,7 +59,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class MissionFollowController extends AbstractController
 {
     #[Route('', name: 'app_mission_follow', methods: ['GET'])]
-    public function show(int $id, Request $request, MissionAssignmentRepository $assignments, MissionFollowBoard $board, PieceDispatches $pieces, PieceDispatchRepository $dispatches, PieceDispatchQueue $queue, MissionCorrections $corrections, SageDepositRepository $sageDeposits, ClockInterface $clock, ExamLocks $exams): Response
+    public function show(int $id, Request $request, MissionAssignmentRepository $assignments, MissionFollowBoard $board, PieceDispatches $pieces, PieceDispatchRepository $dispatches, PieceDispatchQueue $queue, MissionCorrections $corrections, SageDepositRepository $sageDeposits, ClockInterface $clock, ExamLocks $exams, MissionPreparationRepository $preparations, MissionPreparations $preparing): Response
     {
         $assignment = $this->assignment($id, $assignments);
         $exam = $exams->examOf($assignment);
@@ -95,10 +101,12 @@ final class MissionFollowController extends AbstractController
             'board' => $view,
             'state' => $state,
             'follow_rows' => $view->filtered($state),
-            'states' => FollowState::cases(),
+            'states' => array_values(array_filter(FollowState::cases(), static fn (FollowState $one): bool => FollowState::Preparing !== $one || $view->count($one) > 0 || $state === $one)),
             'offers' => array_map(static fn ($document): array => ['value' => (string) $document->getId(), 'label' => PieceDispatches::label($document)], $pieces->offers($assignment->getDistribution())),
             'dispatches' => $sent,
             'running' => $running,
+            'preparations' => $preparations->findByAssignment($assignment),
+            'retryable' => array_map(static fn (MissionPreparation $one): ?int => $one->getId(), array_values(array_filter($preparations->findByAssignment($assignment), $preparing->mayRetry(...)))),
             'dossier_date' => $date ?? $assignment->getDistribution()->getStartDate(),
             'now' => $now,
             'stumbles' => \array_slice($compared->byError(), 0, 3),
@@ -142,6 +150,28 @@ final class MissionFollowController extends AbstractController
         } catch (MissionRefused $refused) {
             $this->addFlash('status', implode(' ', $refused->errors));
         }
+
+        return $this->redirectToRoute('app_mission_follow', ['id' => $id], Response::HTTP_SEE_OTHER);
+    }
+
+    /** « Relancer » the preparations of this mission that failed (step 12.4). */
+    #[Route('/prepare', name: 'app_mission_follow_prepare', methods: ['POST'])]
+    public function prepare(int $id, Request $request, MissionAssignmentRepository $assignments, MissionPreparationRepository $preparations, MissionPreparations $preparing, BackgroundCommands $background, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
+    {
+        $assignment = $this->assignment($id, $assignments);
+        $this->checkToken($assignment, $request);
+        $asked = 0;
+        foreach ($preparations->findByAssignment($assignment) as $preparation) {
+            if ($preparing->mayRetry($preparation)) {
+                $preparing->retry($preparation, $me);
+                ++$asked;
+            }
+        }
+        $entityManager->flush();
+        if ($asked > 0) {
+            $background->start(PrepareMissionsCommand::NAME);
+        }
+        $this->addFlash('status', 0 === $asked ? 'Aucune préparation à relancer.' : \sprintf('%d préparation%s relancée%s.', $asked, $asked > 1 ? 's' : '', $asked > 1 ? 's' : ''));
 
         return $this->redirectToRoute('app_mission_follow', ['id' => $id], Response::HTTP_SEE_OTHER);
     }

@@ -39,6 +39,23 @@ final readonly class VatWorkbench
         return VatReconciliation::reconcile($this->form, $declared, $this->computation, $this->reading, $this->entries);
     }
 
+    /**
+     * The validated entries the cadrage cannot settle, each with its doubt (step 12.2): to check, never a gap.
+     *
+     * @return list<array{entryId: int, document: string, sentence: string}>
+     */
+    public function doubts(): array
+    {
+        $doubts = [];
+        foreach ($this->entries as $entry) {
+            if (null !== $entry->doubt && $entry->validated) {
+                $doubts[] = ['entryId' => $entry->entryId, 'document' => $entry->document, 'sentence' => $entry->doubt->sentence()];
+            }
+        }
+
+        return $doubts;
+    }
+
     /** A fingerprint of the validated entries of the period that declare something. */
     public function booksBasis(): string
     {

@@ -1,12 +1,14 @@
 import { Controller } from '@hotwired/stimulus';
 import * as Turbo from '@hotwired/turbo';
+import { QUERY_SECONDS, SqlEngine } from '../sql_lab/engine.js';
 import { MAX_ROWS, columnKinds, csv, explain, refusal, shownNumber, slug, text, tokens } from '../sql_lab/text.js';
 
 /*
  * The Requêteur SQL (step 5.6, maquette 5; conception § 7): the dossier's SQLite base fetched once,
  * opened by sql.js (WebAssembly, served by the application) and queried here, read-only - the
  * server receives no query to run. One statement at a time, beginning with SELECT or WITH, the base
- * itself held by `PRAGMA query_only`. The editor colours what is typed (a transparent textarea over
+ * itself held by `PRAGMA query_only`. The queries run in a worker (sql_lab/worker.js), ended after ten
+ * seconds: one that never finishes leaves the tab and the text typed as they were. The editor colours what is typed (a transparent textarea over
  * the coloured view), Ctrl Entrée runs, SQLite's refusals are explained in French, the result is a
  * raw table exported to CSV, each query run goes to this computer's history (localStorage). F10
  * saves the query with the result it gave - what a mission's correction compares.
@@ -26,6 +28,7 @@ export default class extends Controller {
         'picker', 'tableItem', 'treeEmpty', 'tablesMeta', 'diagram', 'diagramBody', 'foldButton'];
 
     static values = {
+        worker: String,
         engine: String,
         wasm: String,
         database: String,
@@ -40,7 +43,8 @@ export default class extends Controller {
     };
 
     connect() {
-        this.db = null;
+        this.sqlite = null;
+        this.running = 0;
         this.last = null;
         this.onAction = this.onAction.bind(this);
         this.actions = [...document.querySelectorAll('[data-sql-lab-action]')];
@@ -52,50 +56,44 @@ export default class extends Controller {
 
     disconnect() {
         this.actions.forEach((button) => button.removeEventListener('click', this.onAction));
-        this.db?.close();
-        this.db = null;
+        this.sqlite?.close();
+        this.sqlite = null;
     }
 
     async open() {
         try {
-            const SQL = await this.engine();
             const response = await fetch(this.databaseValue, { headers: { Accept: 'application/vnd.sqlite3' }, credentials: 'same-origin' });
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}`);
             }
-            this.db = new SQL.Database(new Uint8Array(await response.arrayBuffer()));
-            this.db.exec('PRAGMA query_only = ON');
+            const base = await response.arrayBuffer();
+            if (!this.element.isConnected) {
+                return;
+            }
+            const sqlite = new SqlEngine({ worker: this.workerValue, engine: this.engineValue, wasm: this.wasmValue, base });
+            this.sqlite = sqlite;
+            const { counts, error } = await sqlite.ask({ count: this.countTargets.map((target) => target.dataset.table) });
+            if (error !== undefined) {
+                throw new Error(error);
+            }
+            if (counts === undefined) {
+                return;
+            }
+            this.countTargets.forEach((target, i) => {
+                target.textContent = `${counts[i].toLocaleString('fr-FR')} ligne${counts[i] > 1 ? 's' : ''}`;
+            });
         } catch (error) {
+            this.sqlite = null;
             this.metaTarget.textContent = 'La base du dossier n’a pas pu être chargée : rechargez la page.';
             console.error(error);
 
             return;
         }
-        this.countTargets.forEach((target) => {
-            const rows = this.db.exec(`SELECT COUNT(*) FROM "${target.dataset.table}"`);
-            const count = rows[0]?.values[0]?.[0] ?? 0;
-            target.textContent = `${count.toLocaleString('fr-FR')} ligne${count > 1 ? 's' : ''}`;
-        });
         this.metaTarget.textContent = 'Base du dossier chargée';
         this.enable('run', true);
         if (this.inputTarget.value.trim() !== '') {
             this.run();
         }
-    }
-
-    /** sql.js, loaded once per page life: a classic script that defines initSqlJs. */
-    engine() {
-        if (!window.initSqlJs) {
-            window.peyraSqlJs ??= new Promise((resolve, reject) => {
-                const script = document.createElement('script');
-                script.src = this.engineValue;
-                script.onload = resolve;
-                script.onerror = reject;
-                document.head.append(script);
-            });
-        }
-
-        return Promise.resolve(window.peyraSqlJs).then(() => window.initSqlJs({ locateFile: () => this.wasmValue }));
     }
 
     onAction(event) {
@@ -118,7 +116,7 @@ export default class extends Controller {
 
     edit() {
         this.draw();
-        this.enable('save', this.db !== null && this.inputTarget.value.trim() !== '');
+        this.enable('save', this.sqlite !== null && this.inputTarget.value.trim() !== '');
     }
 
     /** The coloured view under the textarea, line by line with its number. */
@@ -127,56 +125,71 @@ export default class extends Controller {
         this.viewTarget.innerHTML = lines.map((line, i) => `<span class="px-code__line" data-n="${i + 1}">${highlight(line) || ' '}</span>`).join('');
     }
 
-    run() {
-        if (this.db === null) {
+    /** Runs the query typed; one asked while another still runs takes its place. */
+    async run() {
+        if (this.sqlite === null) {
             return;
         }
         const sql = this.inputTarget.value;
+        const turn = ++this.running;
+        if (this.busy) {
+            this.sqlite.close();
+        }
+        this.busy = true;
         this.showError(null);
-        const statements = [];
-        try {
-            for (const statement of this.db.iterateStatements(sql)) {
-                statements.push(statement.getSQL());
-                statement.free();
-            }
-        } catch (error) {
-            this.fail(sql, error.message);
+        this.metaTarget.textContent = 'Exécution…';
+        const answer = await this.evaluate(sql);
+        if (turn !== this.running) {
+            return;
+        }
+        this.busy = false;
+        if (answer.stopped) {
+            return;
+        }
+        if (answer.late) {
+            this.fail(sql, null, `La requête a été arrêtée au bout de ${QUERY_SECONDS} secondes : elle ne finit peut-être jamais (un WITH RECURSIVE sans condition d’arrêt), ou elle croise trop de lignes (une jointure sans ON). Votre texte est intact : corrigez-le, puis relancez.`);
 
             return;
         }
-        const refused = refusal(statements);
-        if (refused !== null) {
-            this.fail(sql, null, refused);
+        if (answer.error !== undefined) {
+            this.fail(sql, answer.error);
 
             return;
         }
-        const started = performance.now();
-        let statement = null;
-        try {
-            statement = this.db.prepare(statements[0]);
-            const columns = statement.getColumnNames();
-            const rows = [];
-            let truncated = false;
-            while (statement.step()) {
-                if (rows.length >= MAX_ROWS) {
-                    truncated = true;
-                    break;
-                }
-                rows.push(statement.get());
-            }
-            this.last = { sql, columns, rows, truncated, ms: Math.round(performance.now() - started) };
-        } catch (error) {
-            this.fail(sql, error.message);
+        if (answer.refused !== undefined) {
+            this.fail(sql, null, answer.refused);
 
             return;
-        } finally {
-            statement?.free();
         }
+        this.last = { sql, ...answer };
         this.remember(sql);
         this.drawResult();
         this.fold(true);
         this.enable('csv', this.last.columns.length > 0);
         this.enable('save', true);
+    }
+
+    /** The worker's answer to a query: its result, `{ refused }`, `{ error }`, `{ late }` or `{ stopped }`. */
+    async evaluate(sql) {
+        try {
+            const cut = await this.sqlite.ask({ split: sql }, QUERY_SECONDS);
+            if (cut.statements === undefined) {
+                return cut;
+            }
+            const refused = refusal(cut.statements);
+            if (refused !== null) {
+                return { refused };
+            }
+            const answer = await this.sqlite.ask({ run: cut.statements[0], most: MAX_ROWS }, QUERY_SECONDS);
+            if (answer.error !== undefined) {
+                // An engine out of memory does not come back: the next query opens another.
+                this.sqlite?.close();
+            }
+
+            return answer;
+        } catch (error) {
+            return { error: error.message };
+        }
     }
 
     fail(sql, message, sentence = null) {
@@ -213,13 +226,13 @@ export default class extends Controller {
 
     /** F10: the query, its title, its task and the result it gave, run again first if it changed. */
     async persist() {
-        if (this.saveValue === '' || this.db === null) {
+        if (this.saveValue === '' || this.sqlite === null) {
             return;
         }
         if (this.last === null || this.last.sql !== this.inputTarget.value) {
-            this.run();
+            await this.run();
         }
-        if (this.last === null || this.last.error) {
+        if (this.last === null || this.last.error || this.last.sql !== this.inputTarget.value) {
             return;
         }
         if (this.last.truncated || this.last.rows.length > SAVE_ROWS) {

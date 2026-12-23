@@ -23,6 +23,7 @@ use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
 use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Assistance\Assistance;
+use App\Service\Shared\Money;
 use App\Tests\Support\SavesDossiers;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -65,6 +66,25 @@ final class AgreementMinimumControlsTest extends KernelTestCase
         $controls = $this->controls($kevin, '2026-09-01');
         self::assertCount(3, $controls->items, 'SMIC, ceiling, general reduction: as before the lot.');
         self::assertSame(0, $controls->faults());
+    }
+
+    public function testALevelOfAnotherAgreementIsSaidAndNeverAFault(): void
+    {
+        [$dossier, $student] = $this->setUpDossier('3222');
+        $kevin = $this->employee($dossier, $student, self::kevin());
+        $terms = $kevin->getTerms()[0];
+        $relevel = static fn (?string $level) => $terms->describe($terms->getJobTitle(), $terms->getClassification(), $terms->isExecutive(), $terms->getWorkingTime(), $terms->getMonthlyHours(), $terms->getBaseSalary(), $level);
+
+        $relevel('E2.3');
+        $controls = $this->controls($kevin, '2026-09-01');
+        self::assertSame(['tone' => 'check', 'text' => 'Minimum conventionnel non contrôlé : le niveau E2.3 de la fiche n’est pas dans la grille de la convention IDCC 3222. Reclassez le salarié dans sa fiche.'], $controls->items[1]);
+        self::assertTrue($controls->minimumUnchecked);
+        self::assertNull($controls->refusal(), 'Said, never blocking: 1 867,02 is under N2E2, but nobody can tell from this level.');
+
+        $relevel(null);
+        self::assertStringContainsString('la fiche n’indique aucun niveau de la convention IDCC 3222', $this->controls($kevin, '2026-09-01')->items[1]['text']);
+        $relevel('N2E2');
+        self::assertFalse($this->controls($kevin, '2026-09-01')->minimumUnchecked);
     }
 
     public function testAnApprenticeOf22ReadsTheMinimumOfTheJobAimedAt(): void
@@ -203,6 +223,45 @@ final class AgreementMinimumControlsTest extends KernelTestCase
         yield 'third year' => ['2003-10-20', '2024-09-01', 170_800, 'au moins égal au minimum légal (1 665,30 €)', 'passed', 'Salaire d’apprenti au moins égal au minimum de la convention (80 % du minimum du niveau IC1.1, 1 708,00 €)'];
         yield 'under 21, of the SMIC' => ['2006-02-10', '2025-09-01', 108_287, 'au moins égal au minimum légal (952,18 €)', 'passed', 'Salaire d’apprenti au moins égal au minimum de la convention (58 % du SMIC, 1 082,87 €)'];
         yield 'at 26, the law is higher' => ['2000-02-10', '2025-09-01', 213_500, 'au moins égal au minimum légal (2 135,00 €)', 'passed', 'Minimum de la convention pour un apprenti (75 % du minimum du niveau IC1.1, 1 601,25 €) sous le minimum légal : la loi s’applique'];
+    }
+
+    /**
+     * Step 12.1: a contract of 2 September 2024, its third year opened on 2 September 2026. At the third year's share the month is
+     * read at it; at the second's, still right on the 1st, what is missing from the 2nd on is to check, never a fault; October is one.
+     */
+    public function testAYearOfContractOpenedInsideTheMonth(): void
+    {
+        [$dossier, $student] = $this->setUpDossier('1486');
+        $draft = self::kevin();
+        [$draft->registrationNumber, $draft->birthDate, $draft->hiredOn] = ['A13', '2003-10-20', '2024-09-02'];
+        [$draft->contractType, $draft->contractEndsOn, $draft->diploma, $draft->agreementLevel, $draft->baseSalary] = ['apprenticeship', '2027-08-31', 'Titre', 'IC1.1', 160_125];
+        $apprentice = $this->employee($dossier, $student, $draft);
+
+        self::assertSame([
+            'passed Salaire d’apprenti au moins égal au minimum légal (1 302,35 €)',
+            'passed Salaire d’apprenti au moins égal au minimum de la convention (75 % du minimum du niveau IC1.1, 1 601,25 €)',
+            'check 3e année du contrat à partir du 02/09/2026 : salaire d’apprenti de 1 601,25 € sous le minimum de la convention (80 % du minimum du niveau IC1.1, 1 708,00 €) : à revoir dans la fiche du salarié',
+        ], $this->firstThree($apprentice));
+        self::assertSame(0, $this->controls($apprentice, '2026-09-01')->faults());
+        self::assertSame(2, $this->controls($apprentice, '2026-10-01')->faults());
+
+        $terms = $apprentice->getTerms()[0];
+        $terms->describe($terms->getJobTitle(), $terms->getClassification(), $terms->isExecutive(), $terms->getWorkingTime(), $terms->getMonthlyHours(), Money::cents(170_800), $terms->getAgreementLevel());
+        self::assertSame([
+            'passed Salaire d’apprenti au moins égal au minimum légal (1 665,30 €)',
+            'passed Salaire d’apprenti au moins égal au minimum de la convention (80 % du minimum du niveau IC1.1, 1 708,00 €)',
+        ], \array_slice($this->firstThree($apprentice), 0, 2));
+        self::assertStringNotContainsString('année du contrat', implode(' ', $this->firstThree($apprentice)));
+    }
+
+    /**
+     * @return list<string> September's first three controls, tone and text
+     *
+     * @phpstan-impure
+     */
+    private function firstThree(Employee $apprentice): array
+    {
+        return array_map(static fn (array $item): string => $item['tone'].' '.str_replace(["\u{202F}", "\u{A0}"], ' ', $item['text']), \array_slice($this->controls($apprentice, '2026-09-01')->items, 0, 3));
     }
 
     public function testAnUnknownModalityIsRefused(): void

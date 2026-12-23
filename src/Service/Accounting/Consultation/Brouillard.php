@@ -52,13 +52,13 @@ final readonly class Brouillard
      *
      * @param list<int> $ids
      */
-    public function validate(Dossier $dossier, array $ids, User $me): BrouillardOutcome
+    public function validate(Dossier $dossier, array $ids, User|string $me): BrouillardOutcome
     {
         $wanted = array_flip($ids);
         $drafts = array_values(array_filter($this->entries->findDrafts(), static fn (Entry $entry): bool => isset($wanted[(int) $entry->getId()])));
         $ready = [];
         $held = 0;
-        foreach ($this->check($dossier, $drafts, $me) as $row) {
+        foreach ($this->check($dossier, $drafts, $me instanceof User ? $me : null) as $row) {
             if ($row->isSelectable()) {
                 $ready[] = $row->entry;
             } else {

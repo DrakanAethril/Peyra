@@ -9,6 +9,7 @@ use App\Entity\Identity\SchoolClass;
 use App\Entity\Identity\TeacherClass;
 use App\Entity\Identity\User;
 use App\Enum\Mission\MissionTaskCheck;
+use App\EventListener\ContentSecurityPolicyListener;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Dossier\DistributionRepository;
 use App\Repository\SqlLab\SqlQueryRepository;
@@ -155,6 +156,14 @@ final class SqlLabTest extends WebTestCase
         self::assertStringStartsWith("\0asm", (string) $client->getInternalResponse()->getContent());
         $client->request('GET', $packages->getUrl('sqljs/sql-wasm.js'));
         self::assertResponseIsSuccessful();
+        // The worker a query runs in, which the page ends when the query does not finish: a script of the origin, so
+        // that the site's policy needs nothing more than « script-src 'self' » (no blob:, no worker-src).
+        $worker = $packages->getUrl('sql_lab/worker.js');
+        self::assertStringStartsWith('/', $worker);
+        $client->request('GET', $worker);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('javascript', (string) $client->getResponse()->headers->get('Content-Type'));
+        self::assertStringNotContainsString('blob:', (string) preg_replace('/img-src[^;]*;/', '', ContentSecurityPolicyListener::policy([], null)));
     }
 
     /**

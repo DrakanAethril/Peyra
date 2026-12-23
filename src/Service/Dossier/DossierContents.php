@@ -13,8 +13,10 @@ use App\Entity\Accounting\Journal;
 use App\Entity\Accounting\PendingEntry;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\Exercise;
+use App\Entity\Payroll\MonthlyPayslip;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\EntryState;
+use App\Enum\Payroll\PayslipStatus;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -22,7 +24,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * fiche and the récapitulatif before it is deleted, and what a return to a restore point changes -
  * the dossier now against the point's copy (step 1.8b).
  *
- * @phpstan-type Contents array{exercises: int, accounts: int, journals: int, thirdParties: int, validated: int, drafts: int, pending: int, lettered: int, entryTemplates: int, subscriptions: int}
+ * @phpstan-type Contents array{exercises: int, accounts: int, journals: int, thirdParties: int, validated: int, drafts: int, pending: int, lettered: int, entryTemplates: int, subscriptions: int, validatedPayslips: int, payslipsToValidate: int}
  */
 final readonly class DossierContents
 {
@@ -44,6 +46,8 @@ final readonly class DossierContents
             'lettered' => (int) $this->entityManager->getRepository(EntryLine::class)->createQueryBuilder('l')->select('COUNT(l.id)')->andWhere('l.letter IS NOT NULL')->getQuery()->getSingleScalarResult(),
             'entryTemplates' => $this->entityManager->getRepository(EntryTemplate::class)->count([]),
             'subscriptions' => $this->entityManager->getRepository(EntrySubscription::class)->count([]),
+            'validatedPayslips' => $this->entityManager->getRepository(MonthlyPayslip::class)->count(['status' => PayslipStatus::Validated]),
+            'payslipsToValidate' => $this->entityManager->getRepository(MonthlyPayslip::class)->count(['status' => [PayslipStatus::Calculated, PayslipStatus::Modified]]),
         ]);
     }
 }

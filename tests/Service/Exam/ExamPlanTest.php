@@ -73,7 +73,7 @@ final class ExamPlanTest extends TestCase
     {
         $students = $this->students();
         self::assertSame('Choisissez la mission qui sert de sujet.', ExamPlan::of($this->schoolClass(), $students, null, $this->teacher, $this->choices(null, []), new \DateTimeImmutable(self::NOW))->fault('mission'));
-        self::assertSame('Le sujet est une de vos missions.', ExamPlan::of($this->schoolClass(), $students, $this->mission, IdentityFixtures::teacher(9, 'Prof Durand'), $this->choices(null, []), new \DateTimeImmutable(self::NOW))->fault('mission'));
+        self::assertSame('Le sujet est une de vos missions, ou une mission de la bibliothèque commune.', ExamPlan::of($this->schoolClass(), $students, $this->mission, IdentityFixtures::teacher(9, 'Prof Durand'), $this->choices(null, []), new \DateTimeImmutable(self::NOW))->fault('mission'));
 
         $this->mission->playOn(MissionTool::Sage);
         self::assertSame(ExamPlan::ON_SAGE, $this->plan($students, $this->choices(null, []))->fault('mission'));

@@ -95,6 +95,25 @@ final class AgreementNoticeTest extends TestCase
         self::assertSame('3', (string) ($this->propose('executives', ExitReason::Retirement, '2011-03-14', '2026-06-30')['months'] ?? null));
     }
 
+    /** Step 12.1: the last day before the end of the notice; exactly at its end, a day more, without a notice or a notification, nothing. */
+    public function testANoticeCutShortIsSaid(): void
+    {
+        $shortfall = static fn (string $category, ExitReason $reason, ?string $notified, string $exitOn, ?ExitGround $ground = null): ?string => AgreementNotice::shortfall('' === $category ? null : self::clause(), $category, $reason, $ground, new \DateTimeImmutable('2020-01-06'), null === $notified ? null : new \DateTimeImmutable($notified), new \DateTimeImmutable($exitOn), self::regulatoryOn('2026-06-30'));
+
+        self::assertSame('Un préavis de 3 mois notifié le 02/03/2026 court jusqu’au 01/06/2026 ; le dernier jour du contrat est le 31/05/2026.', $shortfall('executives', ExitReason::Resignation, '2026-03-02', '2026-05-31'));
+        self::assertNull($shortfall('executives', ExitReason::Resignation, '2026-03-02', '2026-06-01'));
+        self::assertNull($shortfall('executives', ExitReason::Resignation, '2026-03-02', '2026-06-02'));
+        // The end of a short month: 31/12 and two months run to 28/02.
+        self::assertStringContainsString('court jusqu’au 28/02/2026', (string) $shortfall('workers', ExitReason::PersonalDismissal, '2025-12-31', '2026-02-27'));
+        self::assertNull($shortfall('workers', ExitReason::PersonalDismissal, '2025-12-31', '2026-02-28'));
+        // Without an agreement, the law's: two months from two years of seniority, nothing for a resignation.
+        self::assertStringContainsString('Un préavis de 2 mois', (string) $shortfall('', ExitReason::PersonalDismissal, '2026-03-02', '2026-04-01'));
+        self::assertNull($shortfall('', ExitReason::Resignation, '2026-03-02', '2026-03-03'));
+        self::assertNull($shortfall('workers', ExitReason::PersonalDismissal, '2026-03-02', '2026-03-02', ExitGround::GrossMisconduct));
+        self::assertNull($shortfall('workers', ExitReason::ConventionalTermination, '2026-03-02', '2026-04-01'));
+        self::assertNull($shortfall('workers', ExitReason::Resignation, null, '2026-04-01'));
+    }
+
     /** @return ?array{months: \Brick\Math\BigDecimal, origin: 'legal'|'agreement', agreementMonths: \Brick\Math\BigDecimal, legalMonths: ?int} */
     private function propose(string $category, ExitReason $reason, string $hiredOn, string $notifiedOn, ?ExitGround $ground = null): ?array
     {

@@ -29,6 +29,7 @@ use App\Service\Exam\ExamSessions;
 use App\Service\Exam\ExamSettlements;
 use App\Service\Mission\CurrentMission;
 use App\Service\Mission\MissionSheet;
+use App\Service\Mission\Preparation\MissionPrelude;
 use App\Service\Shared\Assistance\StudentAssistance;
 use App\Service\SqlLab\SqlDatabaseFile;
 use App\Service\SqlLab\SqlQueries;
@@ -79,6 +80,18 @@ final readonly class DemoExams
     ) {
     }
 
+    /** The source's file, its `exams`. */
+    public function file(): DemoExamFile
+    {
+        return DemoExamFile::fromArray($this->source->part('exams'), $this->source->origin('exams'));
+    }
+
+    /** The same door on another source (step 12.4, DeliveredMissions). */
+    public function from(DossierSource $source): self
+    {
+        return clone($this, ['source' => $source]);
+    }
+
     /** The preparation key of a demonstration exam in a class: the same exam is never prepared twice. */
     public static function prepareKey(string $key, SchoolClass $class): string
     {
@@ -95,7 +108,7 @@ final readonly class DemoExams
      */
     public function install(SchoolClass $class, User $teacher, array $templates, \DateTimeImmutable $now): array
     {
-        $file = DemoExamFile::fromArray($this->source->part('exams'), $this->source->origin('exams'));
+        $file = $this->file();
         $classId = (int) $class->getId();
         $teacherId = (int) $teacher->getId();
         $said = [];
@@ -143,11 +156,25 @@ final readonly class DemoExams
                 return $mission;
             }
         }
+
+        return $this->make($template, $teacher, $row, $now);
+    }
+
+    /**
+     * That mission made on the template, its answer key played and recorded - a teacher's, or the common library's when
+     * a command writes it (step 12.4, DeliveredMissions): its prelude is then kept on it, and played in the answer key's
+     * copy as it will be in each student's dossier.
+     *
+     * @param DemoExamMission $row
+     */
+    public function make(Dossier $template, User|string $teacher, array $row, \DateTimeImmutable $now, ?MissionPrelude $prelude = null): Mission
+    {
         $mission = $this->sheet->create($template, $row['title'], $teacher, $now);
         $this->sheet->describe($mission, $row['title'], $row['statement'], array_map(static fn ($module): string => $module->value, $row['modules']), $teacher);
         $this->sheet->setTasks($mission, $row['tasks'], $teacher);
         $this->sheet->aimAt($mission, $row['activities'], $teacher);
         $this->sheet->settle($mission, $row['level'], $row['behaviour'], false, $teacher);
+        $mission->startWith($prelude?->toArray());
         $copy = $this->answerKeys->play($mission, $teacher, $now);
         $this->context->within($copy, function () use ($mission, $copy, $row, $teacher, $now): void {
             foreach ($row['bank'] as $line) {
@@ -163,7 +190,7 @@ final readonly class DemoExams
     }
 
     /** « Générer l'écriture » on the line of the dossier's latest statement that bears this label. */
-    private function generate(Dossier $dossier, string $label, string $account, ?string $vatRate, string $text, User $actor): void
+    private function generate(Dossier $dossier, string $label, string $account, ?string $vatRate, string $text, User|string $actor): void
     {
         $statement = $this->statements->findLatestFirst($dossier)[0] ?? throw new \LogicException('exams.yaml : le dossier n’a pas de relevé.');
         foreach ($statement->getLines() as $line) {
@@ -292,7 +319,7 @@ final readonly class DemoExams
      * @param array<string, string> $queries by the file's task key
      * @param array<string, string> $saved   by title, joined to no task
      */
-    private function saveQueries(Dossier $dossier, Mission $mission, array $row, array $queries, array $saved, User $actor, string $who): void
+    private function saveQueries(Dossier $dossier, Mission $mission, array $row, array $queries, array $saved, User|string $actor, string $who): void
     {
         $tasks = [];
         foreach ($mission->getTasks() as $rank => $task) {

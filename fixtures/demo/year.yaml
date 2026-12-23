@@ -44,6 +44,19 @@ terms:
   - {number: S006, from: '2026-09-01', salary: '1872.00'}
   - {number: S009, from: '2026-09-01', salary: '1868.00'}
 
+# Yanis Chabert's fixed-term contract ends on its last day (step 12.3), as mission M4-A of payroll_missions.yaml plays it on
+# the first quarter's template: September is his last payslip (payslips_2026.yaml).
+exits:
+  - {number: S011, reason: fixed_term_end, exit_on: '2026-09-30'}
+
+# The leased forklift restated over the whole year: 17 500,00 ÷ 5 = 3 500,00; accumulated at 31/12/2026, 1 127,78 for 2024
+# (116 days on 30/360 from 05/09), then 3 500,00 for 2025 and for 2026 = 8 127,78. The quarter's are in
+# financial_analysis.yaml.
+financial_analysis:
+  leaseDepreciation: '3500.00'
+  leaseOrigin: '17500.00'
+  leaseAccumulated: '8127.78'
+
 allocation:
   date: '2026-06-26'
   template: AFFRES

@@ -21,7 +21,7 @@ L’onglet **Guidée** n’apparaît qu’en **Guidé** et en **Contrôles bloqu
 
 1. Ouvrez l’écriture, depuis **Comptabilité**, **Consultation**, onglet **Recherche d’écritures**.
 2. Dans **Contrepasser l’écriture**, vérifiez la **Date de la contrepassation**.
-3. Cliquez sur **Contrepasser l’écriture**, puis **Confirmer la contrepassation**. Ou choisissez **Contrepasser et ressaisir** : la saisie s’ouvre en plus avec une copie à corriger.
+3. Cliquez sur **Contrepasser l’écriture**, puis **Confirmer la contrepassation**. Ou choisissez **Contrepasser et ressaisir** : la saisie s’ouvre en plus avec une copie à corriger ; si le mois de l’écriture est clos, la copie arrive dans le premier mois ouvert.
 4. Saisissez et validez la bonne écriture.
 
 Ce que vous devez voir : l’écriture fausse porte **Contrepassée**, la nouvelle **Contrepassation**.
@@ -29,6 +29,8 @@ Ce que vous devez voir : l’écriture fausse porte **Contrepassée**, la nouvel
 ![Une écriture validée : la carte pour la contrepasser](saisie-contrepasser.png)
 
 Une contrepassation est validée d’office. Elle ne se contrepasse pas : si elle était de trop, ressaisissez l’écriture d’origine.
+
+Pour faire travailler le contrôle avant la validation, donnez la mission livrée « Avril, de la pièce à l’écriture » : des erreurs y sont glissées dans les pièces.
 
 ## Modifier un brouillard
 

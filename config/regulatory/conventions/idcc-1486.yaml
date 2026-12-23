@@ -278,10 +278,12 @@ entries:
         resignation: [{from_months: 0, months: 1}, {from_months: 24, months: 2}]
         retirement: [{from_months: 0, months: 1}, {from_months: 24, months: 2}]
         from_coefficient: {coefficient: 400, months: 2}
+        mandatory_retirement: {from_age: 70, months: 4}
       executives:
         dismissal: [{from_months: 0, months: 3}]
         resignation: [{from_months: 0, months: 3}]
         retirement: [{from_months: 0, months: 1}, {from_months: 24, months: 2}]
+        mandatory_retirement: {from_age: 70, months: 4}
       rule: longest_with_legal
     unit: mois
     effective_from: 2023-05-01
@@ -291,7 +293,7 @@ entries:
     note: >-
       Art. 4.2 : ETAM un mois sous deux ans d'ancienneté, deux mois au-delà, deux mois quelle que soit l'ancienneté aux
       coefficients 400 à 500 ; IC trois mois. Art. 4.6, départ volontaire à la retraite : un mois sous deux ans, deux mois
-      au-delà, toutes catégories. Mise à la retraite à 70 ans : quatre mois (non suivi).
+      au-delà, toutes catégories ; mise à la retraite à 70 ans ou plus : quatre mois, le contrat prenant fin à la fin d'un mois civil.
   - key: agreement.idcc_1486.dismissal_indemnity
     clause: dismissal_indemnity
     label: Indemnité conventionnelle de licenciement

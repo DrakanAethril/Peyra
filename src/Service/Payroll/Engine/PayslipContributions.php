@@ -96,8 +96,11 @@ final class PayslipContributions
     /** The gross pay an indemnity of rupture pays: out of the CSG's abated base. */
     private readonly BigDecimal $severanceGross;
 
-    /** @param list<PayslipRow> $grossRows */
-    private function __construct(private readonly PayslipInput $input, private readonly array $grossRows, Money $gross)
+    /**
+     * @param list<PayslipRow> $grossRows
+     * @param list<PayslipRow> $notSubject
+     */
+    private function __construct(private readonly PayslipInput $input, private readonly array $grossRows, Money $gross, private readonly array $notSubject = [])
     {
         $this->gross = $gross->toDecimal();
         $month = PayslipMonth::of($input);
@@ -153,12 +156,13 @@ final class PayslipContributions
     /**
      * @param list<PayrollItemSpec> $ordered the plan in its order
      * @param list<PayslipRow>      $grossRows
+     * @param list<PayslipRow>      $notSubject the items not subject, among them the part of an indemnity of rupture exempt from contributions
      *
      * @return array{rows: list<PayslipRow>, reduction: ?GeneralReduction, smic: Money, overtimePay: BigDecimal, ceiling: Money}
      */
-    public static function calculate(PayslipInput $input, array $ordered, array $grossRows, Money $gross): array
+    public static function calculate(PayslipInput $input, array $ordered, array $grossRows, Money $gross, array $notSubject = []): array
     {
-        $self = new self($input, $grossRows, $gross);
+        $self = new self($input, $grossRows, $gross, $notSubject);
         $applicable = array_values(array_filter($ordered, $self->applies(...)));
         // What a base reads must be calculated first: the provident shares before the CSG base and
         // the forfait social (and the branch's before the executives' minimum), the old-age contributions before the overtime reduction, all before
@@ -323,13 +327,13 @@ final class PayslipContributions
             })(),
             PayrollBase::OvertimePay => ['value' => $this->premiumPay, 'unit' => $euros, 'origin' => \sprintf('Rémunération des heures supplémentaires et complémentaires du mois, majorations comprises (rubriques %s) : %s.', implode(', ', $this->premiumCodes), $euros->format($this->premiumPay))],
             PayrollBase::SeveranceCsg => (function () use ($euros): array {
-                $severance = PayslipSeverance::asPaid($this->input, $this->input->plan, $this->grossRows);
+                $severance = PayslipSeverance::asPaid($this->input, $this->input->plan, [...$this->grossRows, ...$this->notSubject]);
                 $value = null === $severance ? BigDecimal::zero() : $severance->csgBase->toDecimal();
 
                 return ['value' => $value, 'unit' => $euros, 'origin' => 'Part de l’indemnité de rupture soumise à la CSG et à la CRDS, sans abattement : '.$euros->format($value).'.'];
             })(),
             PayrollBase::ConventionalExempt => (function () use ($euros): array {
-                $severance = PayslipSeverance::of($this->input);
+                $severance = PayslipSeverance::asPaid($this->input, $this->input->plan, [...$this->grossRows, ...$this->notSubject]);
                 $value = null === $severance || !\in_array($severance->base, [PayrollBase::ConventionalBreak, PayrollBase::MandatoryRetirement], true) ? BigDecimal::zero() : $severance->socialExempt->toDecimal();
 
                 return ['value' => $value, 'unit' => $euros, 'origin' => 'Part de l’indemnité de rupture conventionnelle ou de mise à la retraite exclue de l’assiette des cotisations sociales : '.$euros->format($value).'.'];

@@ -17,16 +17,17 @@ use Doctrine\ORM\EntityManagerInterface;
  * What the VAT return reads from the books (step 3.1a): the entries of a period, validated or in the
  * brouillard, as `VatEntryFact`s - their lines' accounts and amounts and their third parties' country -,
  * the à-nouveaux left out; for a payment that makes VAT on receipts due, the rates of the invoices it
- * settles; for a receipt that left its invoice's VAT waiting, what it should have made due (VatLeftWaiting). Also the millésime's rates and member states. Read inside the dossier's context.
+ * settles; for a receipt that left its invoice's VAT waiting, what it should have made due (VatLeftWaiting); what
+ * the books cannot settle about an entry (VatDoubt). Also the millésime's rates and member states. Read inside the dossier's context.
  */
 final readonly class VatBooks
 {
-    public function __construct(private EntityManagerInterface $entityManager, private VatLeftWaiting $leftWaiting)
+    public function __construct(private EntityManagerInterface $entityManager, private VatLeftWaiting $leftWaiting, private VatDoubts $doubts)
     {
     }
 
     /** @return list<VatEntryFact> */
-    public function facts(Dossier $dossier, VatPeriod $period, RegulatorySnapshot $regulatory): array
+    public function facts(Dossier $dossier, VatPeriod $period, RegulatorySnapshot $regulatory, bool $servicesOnDebits = false): array
     {
         /** @var list<Entry> $entries */
         $entries = $this->entityManager->createQueryBuilder()
@@ -48,15 +49,16 @@ final readonly class VatBooks
             ->getQuery()
             ->getResult();
         $rates = self::rates($regulatory);
-        $leftWaiting = $this->leftWaiting->of($dossier, $entries, $period->end);
+        ['left' => $leftWaiting, 'doubts' => $doubts] = $this->leftWaiting->of($dossier, $entries, $period->end);
+        $doubts += $this->doubts->of($dossier, $entries, $period->end, $servicesOnDebits);
         $facts = [];
         foreach ($entries as $entry) {
             $fact = self::fact($entry);
             $left = $leftWaiting[$fact->entryId] ?? null;
-            if (null !== $left) {
-                $fact = new VatEntryFact($fact->entryId, $fact->journal, $fact->date, $fact->document, $fact->label, $fact->lines, $fact->validated, [], $fact->validatedOn, $left['base'], $left['tax']);
-            } elseif (self::movesVatOnReceipts($fact)) {
-                $fact = new VatEntryFact($fact->entryId, $fact->journal, $fact->date, $fact->document, $fact->label, $fact->lines, $fact->validated, $this->settledRates($entry, $rates), $fact->validatedOn);
+            $doubt = $doubts[$fact->entryId] ?? null;
+            $moves = self::movesVatOnReceipts($fact);
+            if (null !== $left || null !== $doubt || $moves) {
+                $fact = new VatEntryFact($fact->entryId, $fact->journal, $fact->date, $fact->document, $fact->label, $fact->lines, $fact->validated, $moves ? $this->settledRates($entry, $rates) : [], $fact->validatedOn, $left['base'] ?? 0, $left['tax'] ?? 0, $doubt);
             }
             $facts[] = $fact;
         }

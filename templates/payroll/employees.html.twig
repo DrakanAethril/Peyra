@@ -26,6 +26,7 @@
 
 {% block page %}
     {{ include('payroll/hiring/_employees_tabs.html.twig', {employees_current: 'list'}) }}
+    {{ include('payroll/_reclassify.html.twig') }}
     {% if total == 0 %}
         <twig:Px:Card>
             <twig:Px:Empty icon="users" title="Aucun salarié dans ce dossier." text="Chaque salarié a sa fiche : état civil, contrat, emploi, statut, temps de travail et salaire de base, et l’historique de leurs changements."/>

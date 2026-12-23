@@ -18,7 +18,7 @@ use Symfony\Component\Scheduler\Generator\MessageContext;
 final class PeyraScheduleTest extends TestCase
 {
     /** Each scheduled command, as `messenger:consume scheduler_default` will run it. */
-    private const array EXPECTED = ['app:restore-points:advance', 'app:distribution:advance', 'app:fec-import:advance', 'app:sage-deposits:advance', 'app:dossier-build:advance', 'app:exam:settle', 'app:take-away:advance', 'app:connector:purge'];
+    private const array EXPECTED = ['app:restore-points:advance', 'app:distribution:advance', 'app:fec-import:advance', 'app:sage-deposits:advance', 'app:dossier-build:advance', 'app:exam:settle', 'app:take-away:advance', 'app:mission:advance', 'app:connector:purge'];
 
     /**
      * The scheduled purges the rule allows, each with what it deletes: never a dossier, an account

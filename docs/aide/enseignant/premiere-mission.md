@@ -9,13 +9,22 @@ order: 7
 
 Une mission est un travail donné sur un dossier : « traitez les factures d’avril ». Elle se joue sur les pièces du dossier modèle et se donne aux classes à qui vous avez distribué ce modèle. Elle fixe ce que l’étudiant voit, les contrôles qui l’accompagnent et les tâches qu’il coche.
 
+## Partir d’une mission livrée
+
+Vous n’êtes pas obligé de partir de zéro. Dans **Bibliothèque**, onglet **Missions**, la carte **Bibliothèque commune** liste les missions livrées avec Peyra, par dossier modèle, corrigé compris.
+
+- **Donner** : elle s’adresse à une de vos distributions du même dossier modèle, comme une mission à vous.
+- **Dupliquer** : la copie est à vous, avec son corrigé ; vous y changez ce que vous voulez. L’original ne se modifie pas.
+
+Certaines commencent des mois après leur dossier modèle. Peyra prépare alors chaque dossier : il l’amène à la bonne date et y passe le travail des mois précédents. Comptez quelques secondes par dossier. L’onglet **Distributions** et **Suivre** disent où cela en est ; un étudiant ouvre son dossier dès qu’il est prêt. En cas d’échec, le dossier n’a pas changé : cliquez sur **Relancer la préparation**.
+
 ## La créer
 
 1. Cliquez sur **Bibliothèque**, puis sur l’onglet **Missions**, puis sur **Nouvelle mission**.
 2. Dans **Dossier modèle**, choisissez le modèle sur lequel elle se joue.
 3. Donnez un **Titre** et cliquez sur **Créer la mission**.
 
-La mission s’ouvre sur sept onglets : **Général**, **Tâches**, **Pièces**, **Corrigé**, **Référentiel**, **Réglages** et **Distributions**. **Enregistrer** garde les changements de l’onglet.
+La mission s’ouvre sur huit onglets : **Général**, **Tâches**, **Pièces**, **Corrigé**, **Référentiel**, **Réglages**, **Facture électronique** et **Distributions**. **Enregistrer** garde les changements de l’onglet.
 
 ## L’énoncé et les modules ouverts
 
@@ -61,6 +70,6 @@ La date de départ des dossiers se choisit à la distribution. Elle s’avance e
 
 ## Une mission type par processus
 
-Pour chaque processus du référentiel, l’aide décrit une mission type à créer vous-même, avec ses tâches, ses modules et ce que la correction compare : [P1](processus-p1.md) (opérations commerciales), [P2](processus-p2.md) (inventaire et clôture), [P3](processus-p3.md) (TVA et impôts), [P4](processus-p4.md) (paie), [P5](processus-p5.md) (coûts et budgets), [P6](processus-p6.md) (analyse financière et investissement), [P7](processus-p7.md) (requêteur SQL et contrôles).
+Pour chaque processus du référentiel, l’aide décrit une mission type, livrée avec Peyra ou à créer vous-même, avec ses tâches, ses modules et ce que la correction compare : [P1](processus-p1.md) (opérations commerciales), [P2](processus-p2.md) (inventaire et clôture), [P3](processus-p3.md) (TVA et impôts), [P4](processus-p4.md) (paie), [P5](processus-p5.md) (coûts et budgets), [P6](processus-p6.md) (analyse financière et investissement), [P7](processus-p7.md) (requêteur SQL et contrôles).
 
 Les valeurs que les calculs lisent (taux, plafonds) sont décrites dans [Les paramètres réglementaires](parametres-reglementaires.md).

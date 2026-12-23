@@ -9,10 +9,11 @@ import { Controller } from '@hotwired/stimulus';
  * - Ctrl+Suppr on a line removes its rubrique - the server refuses one the law makes due, and
  *   says so; Inser opens the list of the rubriques to add (a button of the head);
  * - what was typed and not saved holds the way to another employee (Ctrl ↑ / Ctrl ↓, the list) and
- *   the validation: F10 first, as the status line says.
+ *   the validation: F10 first, as the status line says;
+ * - a list of employees longer than its card opens on the one shown.
  */
 export default class extends Controller {
-    static targets = ['line', 'detail', 'drawer', 'unsaved', 'cell', 'form'];
+    static targets = ['line', 'detail', 'drawer', 'unsaved', 'cell', 'form', 'employees'];
 
     connect() {
         this.dirty = false;
@@ -20,6 +21,16 @@ export default class extends Controller {
         this.onLeave = this.onLeave.bind(this);
         // The head's buttons (previous, next, detail, validate) sit outside this element: listen on the document.
         document.addEventListener('click', this.onLeave, true);
+        this.showCurrentEmployee();
+    }
+
+    /** Scrolls the list alone, never the page. */
+    showCurrentEmployee() {
+        const list = this.hasEmployeesTarget ? this.employeesTarget.querySelector('.px-table-wrap') : null;
+        const row = list?.querySelector('tr.is-current');
+        if (row) {
+            list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - row.offsetHeight) / 2;
+        }
     }
 
     disconnect() {

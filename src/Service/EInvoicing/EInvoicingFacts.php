@@ -26,7 +26,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * What a dossier did on the simulated platform, in numbers and codes (lot 6, step 6.3j2): the invoices it deposited
  * (number, customer, rejected or refused, cancelled by an internal credit note), the invoices it received with the
  * buyer's answer it gave (the last of approved, partly approved, disputed, refused) and the motive of a refusal,
- * and the e-reporting periods it filed and had accepted (300), each with its lines. Read alike in a mission's
+ * and the e-reporting periods it filed and had accepted (300), each with its lines. Since step 12.2, also the invoices
+ * it cancelled by an internal credit note, its 209 « Complétée » and its 212 « Encaissée »: three parts absent of what
+ * was recorded before, and then compared by nobody. Read alike in a mission's
  * answer-key copy - which the answer key records - and in a student's copy - which the correction compares -,
  * inside the dossier's context, in a fixed number of queries. `keys()` and `outside()` are pure: what the copy
  * held when it was made is left out on both sides, as the answer key's entries leave out its baseline.
@@ -38,8 +40,10 @@ use Doctrine\ORM\EntityManagerInterface;
  * @phpstan-type B2cPaymentFact array{day: string, rate: string, amount: int}
  * @phpstan-type PaymentFact array{number: string, paidOn: string, amount: int}
  * @phpstan-type FilingFact array{number: string, kind: string, start: string, end: string, filedOn: string, dueOn: string, b2c: list<B2cFact>, international: list<InternationalFact>, b2cPayments: list<B2cPaymentFact>, internationalPayments: list<PaymentFact>}
- * @phpstan-type Facts array{issued: list<IssuedFact>, received: list<ReceivedFact>, filings: list<FilingFact>}
- * @phpstan-type FactKeys array{issued: list<string>, received: list<string>, filings: list<string>}
+ * @phpstan-type StatusFact array{key: string, number: string, customer: string}
+ * @phpstan-type CollectionFact array{key: string, number: string, customer: string, paidOn: string, amounts: array<string, int>}
+ * @phpstan-type Facts array{issued: list<IssuedFact>, received: list<ReceivedFact>, filings: list<FilingFact>, cancelled?: list<StatusFact>, completed?: list<StatusFact>, collected?: list<CollectionFact>}
+ * @phpstan-type FactKeys array{issued: list<string>, received: list<string>, filings: list<string>, cancelled?: list<string>, completed?: list<string>, collected?: list<string>}
  */
 final readonly class EInvoicingFacts
 {
@@ -63,7 +67,7 @@ final readonly class EInvoicingFacts
         }
         $cancelled = $this->cancelled($dossier);
 
-        $issued = [];
+        $issued = $cancellations = $completed = $collected = [];
         foreach ($this->einvoices->findIssuedOf($dossier) as $einvoice) {
             $statuses = $byInvoice[(int) $einvoice->getId()] ?? [];
             $rejected = null;
@@ -73,9 +77,26 @@ final readonly class EInvoicingFacts
                 }
             }
             $document = $einvoice->getSalesDocument();
-            $issued[] = [
-                'number' => $einvoice->getNumber(),
-                'customer' => $document?->getCustomer()->getCode() ?? '',
+            $named = ['number' => $einvoice->getNumber(), 'customer' => $document?->getCustomer()->getCode() ?? ''];
+            if (isset($cancelled[(int) $document?->getId()])) {
+                $cancellations[] = ['key' => $named['number']] + $named;
+            }
+            // A second 209 or 212 of the same invoice is another gesture: each is named by its rank.
+            $rank = 0;
+            foreach ($statuses as $status) {
+                if (LifecycleStatus::Completed === $status->getCode()) {
+                    $completed[] = ['key' => $named['number'].'#'.++$rank] + $named;
+                }
+            }
+            $rank = 0;
+            foreach ($statuses as $status) {
+                if (LifecycleStatus::Collected === $status->getCode()) {
+                    $amounts = $status->getCollected() ?? [];
+                    ksort($amounts);
+                    $collected[] = ['key' => $named['number'].'#'.++$rank] + $named + ['paidOn' => ($status->getPaidOn() ?? $status->getPostedOn())->format('Y-m-d'), 'amounts' => $amounts];
+                }
+            }
+            $issued[] = $named + [
                 'rejected' => $rejected,
                 'closed' => EInvoicePlatform::isClosed($statuses),
                 'cancelled' => isset($cancelled[(int) $document?->getId()]),
@@ -121,12 +142,12 @@ final readonly class EInvoicingFacts
             }
         }
 
-        return ['issued' => $issued, 'received' => $received, 'filings' => $filings];
+        return ['issued' => $issued, 'received' => $received, 'filings' => $filings, 'cancelled' => $cancellations, 'completed' => $completed, 'collected' => $collected];
     }
 
     /**
      * What a copy holds when it is made, by key: the invoices deposited (number), the received invoices already
-     * answered (number and seller), the transmissions accepted (number).
+     * answered (number and seller), the transmissions accepted (number), the invoices cancelled, the 209 and the 212 sent.
      *
      * @param Facts $facts
      *
@@ -138,11 +159,15 @@ final readonly class EInvoicingFacts
             'issued' => array_column($facts['issued'], 'number'),
             'received' => array_values(array_map(static fn (array $one): string => $one['number'].'|'.$one['seller'], array_filter($facts['received'], static fn (array $one): bool => null !== $one['answer']))),
             'filings' => array_column($facts['filings'], 'number'),
+            'cancelled' => array_column($facts['cancelled'] ?? [], 'key'),
+            'completed' => array_column($facts['completed'] ?? [], 'key'),
+            'collected' => array_column($facts['collected'] ?? [], 'key'),
         ];
     }
 
     /**
-     * The facts the keys do not name.
+     * The facts the keys do not name. A part the keys know nothing of (recorded before step 12.2) is left out whole:
+     * what the copy held then cannot be told from what was done in it.
      *
      * @param Facts    $facts
      * @param FactKeys $keys
@@ -155,11 +180,19 @@ final readonly class EInvoicingFacts
         $received = array_flip($keys['received']);
         $filings = array_flip($keys['filings']);
 
-        return [
+        $outside = [
             'issued' => array_values(array_filter($facts['issued'], static fn (array $one): bool => !isset($issued[$one['number']]))),
             'received' => array_values(array_filter($facts['received'], static fn (array $one): bool => !isset($received[$one['number'].'|'.$one['seller']]))),
             'filings' => array_values(array_filter($facts['filings'], static fn (array $one): bool => !isset($filings[$one['number']]))),
         ];
+        if (isset($keys['cancelled'], $keys['completed'], $keys['collected'])) {
+            [$cancelled, $completed, $collected] = array_map(array_flip(...), [$keys['cancelled'], $keys['completed'], $keys['collected']]);
+            $outside['cancelled'] = array_values(array_filter($facts['cancelled'] ?? [], static fn (array $one): bool => !isset($cancelled[$one['key']])));
+            $outside['completed'] = array_values(array_filter($facts['completed'] ?? [], static fn (array $one): bool => !isset($completed[$one['key']])));
+            $outside['collected'] = array_values(array_filter($facts['collected'] ?? [], static fn (array $one): bool => !isset($collected[$one['key']])));
+        }
+
+        return $outside;
     }
 
     /**

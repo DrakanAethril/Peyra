@@ -13,6 +13,7 @@ use App\Enum\Tax\VatReturnState;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Banking\BankStatementRepository;
+use App\Repository\Finance\FinancialAnalysisRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\LedgerReader;
@@ -23,6 +24,7 @@ use App\Service\Mission\AnswerKey\AnswerGestures;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
+use App\Service\Payroll\Statement\PaidLeaveProvisions;
 use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Money;
 use App\Service\Tax\Corporate\CorporateTaxReturns;
@@ -94,6 +96,7 @@ final class DemoYearTemplateTest extends KernelTestCase
                 }
                 $bench = $returns->workbench($this->dossier, $row['period']);
                 self::assertSame([], $bench->checks($bench->declared())[0]->steps, 'On debits, the turnover is the accounts 70 themselves.');
+                self::assertSame([], $bench->doubts(), 'Nothing to check in a right year.');
                 foreach ($bench->checks($bench->declared()) as $check) {
                     self::assertSame(0, $check->typed + $check->unread, $row['period']->label().' : '.$check->label);
                 }
@@ -130,8 +133,11 @@ final class DemoYearTemplateTest extends KernelTestCase
             $corporate->reset();
             $exercise = $corporate->exercise($this->dossier) ?? throw new \LogicException('2026');
             // Recalculated by the independent script: dotations 29 002,88 (I07's 2 150,00 with its sale), reprise of
-            // I05's dérogatoire 592,84, the insurance prepaid 10 710,00; the result before tax 44 035,36, so XN 44 035
-            // and the tax 15 % x 42 500 + 25 % x 1 535 = 6 759 (on the result rounded down). It was 44 210,86 (XN 44 211,
+            // I05's dérogatoire 592,84, the insurance prepaid 10 710,00; the result before tax 40 054,21, so XN 40 054
+            // and the tax 15 % x 40 054 = 6 008. It was 44 035,36 (XN 44 035, tax 6 759) before step 12.3: Yanis Chabert's
+            // contract ended on 30/09 costs 1 934,66 less than his pay to December (17 679,80 against 19 614,46), and the
+            // provision for paid leave 5 915,81 more (23 283,78 + 10 012,03 against 19 150,00 + 8 230,00), both worked out
+            // apart in tests/Service/Payroll/Engine/reference/revue_12_3.py. It was 44 210,86 (XN 44 211,
             // tax 6 803) before the training contribution of the fixed-term contracts (rubrique 2655, step 9C.9c): 1 % of
             // Yanis Chabert's 1 950,00, nine payslips from April, 175,50. It was 55 459,93 (XN 55 460,
             // tax 9 615) before IDCC 3222 (step 9A.13): the payroll costs 11 249,07 more over the year - the holiday bonus
@@ -143,8 +149,8 @@ final class DemoYearTemplateTest extends KernelTestCase
             self::assertSame(-59_284, $this->movement('7872', '2026-12-31'));
             self::assertSame(1_071_000, $this->balance('486000', '2026-12-31'));
             $tax = $corporate->workbench($this->dossier, $exercise, false) ?? throw new \LogicException('2026');
-            self::assertSame(44_035, $tax->result->value('XN'));
-            self::assertSame(6_759, $tax->tax->tax);
+            self::assertSame(40_054, $tax->result->value('XN'));
+            self::assertSame(6_008, $tax->tax->tax);
             self::assertSame([], $tax->gaps(), 'La 2058-A reprend les livres, l’impôt passé.');
             $liasse = self::getContainer()->get(Liasses::class)->workbench($this->dossier, $exercise, true, true) ?? throw new \LogicException('The liasse is built for the PCG 2026.');
             // The liasse takes the balance up: the result of its balance sheet is its income statement's.
@@ -187,6 +193,45 @@ final class DemoYearTemplateTest extends KernelTestCase
             self::assertSame(['1828.00', '1824.00', '1867.02', '1867.02', '1872.00', '1868.00'], array_map(fn (array $at): string => $this->amount($this->payslip($at[0], $at[1])->row('1000')?->employeeAmount), [['S006', '2026-05-01'], ['S009', '2026-05-01'], ['S006', '2026-08-01'], ['S009', '2026-08-01'], ['S006', '2026-09-01'], ['S009', '2026-09-01']]));
             // Hugo Marchand, apprentice of 18 to 20 years: 43 % of the SMIC of 01/06 (802,82), 51 % in his second year (952,18).
             self::assertSame(['783.90', '802.82', '952.18'], array_map(fn (string $month): string => $this->amount($this->payslip('S004', $month)->row('1000')?->employeeAmount), ['2026-05-01', '2026-06-01', '2026-09-01']));
+        });
+    }
+
+    /**
+     * Yanis Chabert's fixed-term contract ends on 30/09/2026, as mission M4-A plays it on the first template (step 12.3).
+     * Every figure is what the independent script prints (tests/Service/Payroll/Engine/reference/revue_12_3.py): the
+     * indemnity and the paid leave of the end of the contract, his six payslips, the provision of the ten who stay.
+     */
+    public function testTheFixedTermContractEndsInSeptember(): void
+    {
+        self::getContainer()->get(DossierContext::class)->within($this->dossier, function (): void {
+            $chabert = self::getContainer()->get(EmployeeRepository::class)->findOneByNumber($this->dossier, 'S011') ?? throw new \LogicException('S011');
+            self::assertSame('2026-09-30', $chabert->getExitOn()?->format('Y-m-d'));
+            $figures = fn (Payslip $payslip): array => array_map($this->amount(...), [$payslip->gross, $payslip->totals->employerContributions, $payslip->totals->netPay]);
+            foreach (['2026-04' => '229.38', '2026-05' => '229.39', '2026-06' => '229.38', '2026-07' => '229.39', '2026-08' => '229.38'] as $month => $employer) {
+                self::assertSame(['1950.00', $employer, '1512.90'], $figures($this->payslip('S011', $month.'-01')), $month);
+            }
+            $last = $this->payslip('S011', '2026-09-01');
+            self::assertSame(['1170.00', '1287.00', '44.07'], [$this->amount($last->row('1500')?->employeeAmount), $this->amount($last->row('1320')?->employeeAmount), $this->amount($last->row('2655')?->employerAmount)]);
+            self::assertSame(['4407.00', '2375.88', '3027.99'], $figures($last));
+            foreach (['2026-10-01', '2026-11-01', '2026-12-01'] as $month) {
+                self::assertNull(self::getContainer()->get(PayslipBook::class)->payslipOf($chabert, new \DateTimeImmutable($month)), $month);
+            }
+
+            // The screen's provision: the tenth of the pay since 01/06, the ten who are still there.
+            $provision = self::getContainer()->get(PaidLeaveProvisions::class)->at($this->dossier, new \DateTimeImmutable('2026-12-31'));
+            self::assertCount(10, $provision['lines']);
+            self::assertSame('16879.99', $this->amount($provision['provision']));
+        });
+    }
+
+    /** The leased forklift restated over the whole year (step 12.3): 17 500,00 / 5, and 116 days of 2024, 2025 and 2026. */
+    public function testTheLeaseIsRestatedOverTheYear(): void
+    {
+        self::getContainer()->get(DossierContext::class)->within($this->dossier, function (): void {
+            $analyses = self::getContainer()->get(FinancialAnalysisRepository::class)->findBy([]);
+            self::assertCount(1, $analyses);
+            $retreatments = $analyses[0]->getRetreatments();
+            self::assertSame([350_000, 1_750_000, 812_778], [$retreatments['leaseDepreciation'], $retreatments['leaseOrigin'], $retreatments['leaseAccumulated']]);
         });
     }
 

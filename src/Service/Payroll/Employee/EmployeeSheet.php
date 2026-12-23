@@ -11,6 +11,7 @@ use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\EmploymentTerms;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Payroll\ContractType;
+use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\Payroll\MonthlyPayslipRepository;
 use App\Repository\Payroll\PayrollEstablishmentRepository;
@@ -45,6 +46,7 @@ final readonly class EmployeeSheet
         private AuditTrail $auditTrail,
         private MonthlyPayslipRepository $payslips,
         private RegulatoryReader $regulatory,
+        private CollectiveAgreementRepository $agreements,
     ) {
     }
 
@@ -75,6 +77,10 @@ final readonly class EmployeeSheet
     public function check(EmployeeDraft $draft, Dossier $dossier, ?Employee $employee = null, bool $hiringFields = false, bool $agreementFaults = true): ?EmployeeFields
     {
         $establishment = $this->establishments->findOfDossier($dossier);
+        if (null !== $employee && $this->followsItsLevel($draft, $employee, $dossier)) {
+            // Emptied, the classification takes the new level's text (EmployeeRules).
+            $draft->classification = '';
+        }
 
         return self::checkOf(
             $draft,
@@ -90,6 +96,36 @@ final readonly class EmployeeSheet
             $hiringFields,
             $agreementFaults,
         );
+    }
+
+    /**
+     * Whether the classification typed is still the text of the level the terms leave (step 12.1): the level changes, the
+     * text is the one the terms had, and it is the former level's own - of this agreement or of another one, the dossier's
+     * may have changed since. A text written by hand (« Apprenti ») is not: it stays (keepsTypedClassification()).
+     */
+    private function followsItsLevel(EmployeeDraft $draft, Employee $employee, Dossier $dossier): bool
+    {
+        $before = $employee->termsAt(DateValue::parse($draft->termsFrom) ?? $dossier->getDossierDate());
+        $level = $before->getAgreementLevel();
+        if (null === $level || \in_array(trim($draft->agreementLevel), ['', $level], true) || trim($draft->classification) !== $before->getClassification()) {
+            return false;
+        }
+        foreach ($this->agreements->findAllByIdcc() as $agreement) {
+            if ($before->getClassification() === AgreementLevelChoices::classification($agreement, $level)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether these fields change the level and leave the classification printed on the payslip as it was: said once saved. Read before update(). */
+    public static function keepsTypedClassification(Employee $employee, EmployeeFields $fields): bool
+    {
+        $before = $employee->termsAt($fields->termsFrom);
+
+        return null !== $fields->agreementLevel && $fields->agreementLevel !== $before->getAgreementLevel()
+            && '' !== $fields->classification && $fields->classification === $before->getClassification();
     }
 
     /**

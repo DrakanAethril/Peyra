@@ -150,6 +150,23 @@ class MissionAnswerKey
         $this->createdAt = $createdAt;
     }
 
+    /**
+     * The same answer key for a copy of its mission (step 12.4), over a copy of its dossier: the tasks of a duplicate keep
+     * their keys, so the queries follow; read again and recorded by whoever duplicates it, who may change it.
+     */
+    public function copyFor(Mission $mission, Dossier $dossier, User $by, \DateTimeImmutable $at): self
+    {
+        $copy = clone $this;
+        $copy->id = null;
+        $copy->mission = $mission;
+        $copy->dossier = $dossier;
+        $copy->createdAt = $at;
+        $copy->recordedBy = $copy->reviewedBy = $by;
+        $copy->recordedAt = $copy->reviewedAt = $at;
+
+        return $copy;
+    }
+
     public function getId(): ?int
     {
         return $this->id;
@@ -264,17 +281,17 @@ class MissionAnswerKey
      * @param Facts                 $einvoicing
      * @param list<EmployeeFact>    $payroll
      */
-    public function record(array $entries, array $pieces, array $queries, array $einvoicing, array $payroll, User $by, \DateTimeImmutable $at, bool $reviewed = true): void
+    public function record(array $entries, array $pieces, array $queries, array $einvoicing, array $payroll, User|string $by, \DateTimeImmutable $at, bool $reviewed = true): void
     {
         $this->entries = $entries;
         $this->pieces = $pieces;
         $this->queries = $queries;
         $this->einvoicing = $einvoicing;
         $this->payroll = $payroll;
-        $this->recordedBy = $by;
+        $this->recordedBy = $by instanceof User ? $by : null;
         $this->recordedAt = $at;
         $this->reviewedAt = $reviewed ? $at : null;
-        $this->reviewedBy = $reviewed ? $by : null;
+        $this->reviewedBy = $reviewed && $by instanceof User ? $by : null;
     }
 
     public function review(User $by, \DateTimeImmutable $at): void

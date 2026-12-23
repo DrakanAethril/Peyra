@@ -538,6 +538,7 @@ final readonly class McpClasses
             'distributionId' => $assignment->getDistribution()->getId(),
             'copies' => $view->count(),
             'states' => [
+                FollowState::Preparing->value => $counts[FollowState::Preparing->value],
                 FollowState::NotStarted->value => $counts[FollowState::NotStarted->value],
                 FollowState::InProgress->value => $counts[FollowState::InProgress->value],
                 FollowState::Blocked->value => $counts[FollowState::Blocked->value],

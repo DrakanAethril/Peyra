@@ -360,14 +360,13 @@
     {
         "file": "p4-bulletin.png",
         "login": "prof.martin",
-        "path": "/teacher/library",
+        "path": "/teacher/library?shelf=common&q=Vasseur%2C%20%C3%A0-nouveaux",
         "follow": [
             "Ouvrir",
             "Paie et social",
             "Bulletins",
             "Ouvrir le bulletin"
-        ],
-        "eval": "document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) { e.scrollTop = 0; } })"
+        ]
     },
     {
         "file": "p4-fin-de-contrat.png",

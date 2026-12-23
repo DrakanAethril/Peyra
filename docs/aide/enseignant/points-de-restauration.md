@@ -21,7 +21,7 @@ Aucun de ces gestes n’efface la piste d’audit du dossier : elle reçoit une 
 2. Cliquez sur le dossier de l’étudiant. Le bandeau violet rappelle que vos actions sont signées de votre nom.
 3. Dans le menu, ouvrez **Système d’information**, puis l’onglet **Points de restauration**.
 4. Sur la ligne du point voulu, cliquez sur **Revenir à ce point**.
-5. Lisez le récapitulatif : il compte les gestes qui seront défaits. Laissez cochée la case **Poser d’abord un point de l’état actuel, pour pouvoir y revenir**, puis cliquez sur **Revenir au point**.
+5. Lisez le récapitulatif : il compte les gestes qui seront défaits, puis compare les écritures, le lettrage et les bulletins de paie, maintenant et au point. Laissez cochée la case **Poser d’abord un point de l’état actuel, pour pouvoir y revenir**, puis cliquez sur **Revenir au point**.
 
 ![Les points de restauration du dossier d’une étudiante](points-de-restauration-dossier.png)
 

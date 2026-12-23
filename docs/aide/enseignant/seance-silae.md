@@ -31,7 +31,7 @@ La mission type est décrite dans [P4 · Gestion des relations sociales](process
 ## Une séquence en deux séances
 
 1. **Séance sur Silae** (si vous y avez accès). Faites établir le bulletin d’un salarié d’exemple. Demandez aux étudiants de relever les éléments qu’il a fallu saisir et ceux que l’outil a calculés.
-2. **Séance sur Peyra.** Distribuez le dossier et montez la mission de paie décrite dans [P4](processus-p4.md). Fixez le niveau **Contrôles bloquants** : les étudiants saisissent les éléments du mois, calculent, puis lisent le détail avec F5.
+2. **Séance sur Peyra.** Distribuez **Vasseur, à-nouveaux 2026** et donnez la mission livrée « Octobre : heures supplémentaires et maladie » (voir [P4](processus-p4.md)). Pour un niveau plus exigeant, dupliquez-la et passez-la en **Contrôles bloquants** : les étudiants saisissent les éléments du mois, calculent, puis lisent le détail avec F5.
 3. **Mise en commun.** Comparez les deux bulletins du même cas : brut, cotisations, net à payer. Un écart se cherche dans les paramètres de chaque outil (convention, méthode de retenue pour absence, taux), et non dans un « bon » ou un « mauvais » résultat.
 
 ## Ce que Peyra ne fait pas

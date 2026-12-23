@@ -153,6 +153,55 @@ final class EntryGridScreensTest extends WebTestCase
         self::assertResponseRedirects($this->url($dossier, '/accounting/entry?journal=ACH&period=2026-01-01&entry=-1'));
     }
 
+    /** The month is closed (step 12.2): its grid takes nothing any more, so the copy waits in the first month still open. */
+    public function testACopyToEnterAgainLeavesAClosedMonthForTheFirstOneOpen(): void
+    {
+        [$client, $dossier] = $this->school();
+        $entry = $this->entry($dossier, 'ACH', '2026-01-08', 'FA-2601-0012', ['607000 D 3465.10', '445660 D 693.02', '401000/F0001 C 4158.12'], true);
+        $id = (int) $entry->getId();
+        $this->closeMonths($client, $dossier, '2026-01-15');
+
+        $client->request('GET', $this->url($dossier, '/accounting/entries/'.$id));
+        self::assertSelectorTextContains('main', 'du premier mois ouvert, janvier 2026 étant clos');
+        $client->submitForm('Contrepasser et ressaisir', ['date' => '2026-03-15']);
+        self::assertResponseRedirects($this->url($dossier, '/accounting/entry?journal=ACH&period=2026-02-01&entry=-1'));
+        $crawler = $client->followRedirect();
+        self::assertSelectorTextContains('.px-statusbar', 'Janvier 2026 est clos : sa copie attend ici, datée du 01/02/2026.');
+        self::assertSame('true', $crawler->filter('[data-controller="entry-grid"]')->attr('data-entry-grid-editable-value'));
+        $grid = $this->json($crawler->filter('[data-controller="entry-grid"]')->attr('data-entry-grid-grid-value'));
+        self::assertSame('2026-02-01', self::dig($grid, 'groups', 0, 'date'));
+        self::assertSame('FA-2601-0012', self::dig($grid, 'groups', 0, 'document'));
+    }
+
+    /** The first month open is the reversal's own: the copy takes the reversal's day. */
+    public function testACopyToEnterAgainTakesTheReversalsDayInItsMonth(): void
+    {
+        [$client, $dossier] = $this->school();
+        $entry = $this->entry($dossier, 'ACH', '2026-01-08', 'FA-2601-0012', ['607000 D 3465.10', '445660 D 693.02', '401000/F0001 C 4158.12'], true);
+        $id = (int) $entry->getId();
+        $this->closeMonths($client, $dossier, '2026-01-15', '2026-02-15');
+
+        $client->request('GET', $this->url($dossier, '/accounting/entries/'.$id));
+        $client->submitForm('Contrepasser et ressaisir', ['date' => '2026-03-15']);
+        self::assertResponseRedirects($this->url($dossier, '/accounting/entry?journal=ACH&period=2026-03-01&entry=-1'));
+        $crawler = $client->followRedirect();
+        $grid = $this->json($crawler->filter('[data-controller="entry-grid"]')->attr('data-entry-grid-grid-value'));
+        $dates = array_map(static fn (mixed $group): mixed => self::dig($group, 'date'), (array) self::dig($grid, 'groups'));
+        self::assertSame(['2026-03-15', '2026-03-15'], $dates, 'La contrepassation, puis la copie.');
+    }
+
+    private function closeMonths(KernelBrowser $client, Dossier $dossier, string ...$days): void
+    {
+        $context = $client->getContainer()->get(DossierContext::class);
+        $context->within($dossier, static function () use ($client, $dossier, $days): void {
+            foreach ($days as $day) {
+                $client->getContainer()->get(PeriodRepository::class)->findAt($dossier, new \DateTimeImmutable($day))?->close();
+            }
+            $client->getContainer()->get(EntityManagerInterface::class)->flush();
+        });
+        $context->leave();
+    }
+
     public function testADraftIsDeletedFromItsFiche(): void
     {
         [$client, $dossier] = $this->school();

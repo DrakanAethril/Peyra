@@ -7,8 +7,9 @@ namespace App\Service\Tax\Vat;
 /**
  * The preparatory state of the « déclaration européenne de services » (step 9C.4, pure): by month, what
  * each business customer of another member state was invoiced without VAT, credit notes taken off. The
- * month is the invoice's: the tax becomes chargeable in the customer's state when the service is done,
- * whatever the supplier's own regime (cash basis included). Nothing is filed, no file is made.
+ * month is the invoice's, for want of better: the tax becomes chargeable in the customer's state when the service is done
+ * or a deposit received (BOI-TVA-DECLA-20-20-40, § 160 and 230, read on 2026-12-23), whatever the supplier's own regime,
+ * and no entry carries that day - the screen says so. Nothing is filed, no file is made.
  */
 final class ServicesDeclaration
 {

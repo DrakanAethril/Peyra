@@ -29,6 +29,8 @@ final readonly class RestoreSummary
         'thirdParties' => 'Tiers',
         'entryTemplates' => 'Modèles d’écriture',
         'subscriptions' => 'Abonnements',
+        'validatedPayslips' => 'Bulletins de paie validés',
+        'payslipsToValidate' => 'Bulletins de paie à valider',
         'exercises' => 'Exercices',
     ];
 

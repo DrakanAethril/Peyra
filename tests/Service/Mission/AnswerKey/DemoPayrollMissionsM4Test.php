@@ -77,6 +77,10 @@ final class DemoPayrollMissionsM4Test extends KernelTestCase
             self::assertSame('35', $rows['S009'][1221]['base']);
             self::assertArrayNotHasKey('S011', $rows, 'Yanis Chabert, dont le contrat a pris fin le 30/09, n’est plus payé : dix bulletins.');
             self::assertCount(10, $rows);
+            // His last payslip, in the starting state: a tenth of the 11 700,00 of the contract, not of September alone
+            // (step 12.3: 195,00 before), then the tenth of 12 870,00 for the leave - revue_12_3.py.
+            $september = self::rows($book, $dossiers[0], '2026-09-01');
+            self::assertSame([117000, 128700], [$september['S011'][1500]['employeeAmount'], $september['S011'][1320]['employeeAmount']]);
             // The gross of Fournier: 1 868,00 + 74,72 (4 %) − 679,27 + 209,65 = 1 473,10, the base of his contributions.
             self::assertSame('1473.10', $rows['S009'][2200]['base']);
             self::assertCount(1, $container->get(PayrollPosting::class)->standing($dossiers[0], 'PAIE-2026-10'));

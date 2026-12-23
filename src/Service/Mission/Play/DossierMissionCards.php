@@ -7,15 +7,16 @@ namespace App\Service\Mission\Play;
 use App\Entity\Dossier\DistributionCopy;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Mission\MissionAssignment;
+use App\Entity\Mission\MissionPreparation;
 use App\Entity\Mission\MissionProgress;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * The mission each card of « Mes dossiers » draws, for every dossier a student holds in two queries,
+ * The mission each card of « Mes dossiers » draws, for every dossier a student holds in three queries,
  * whatever their number: the givings of the distributions that made them, then their progress. A
  * dossier plays the latest mission given to its distribution - CurrentMission's reading, done for a
  * whole list - and its rank is counted as MissionAssignmentRepository::rankOf() counts it
- * (DossierMissionCardsTest holds both equal). A dossier no distribution made has no card.
+ * (DossierMissionCardsTest holds both equal), a dossier not yet prepared for a mission playing the one before. A dossier no distribution made has no card.
  */
 final readonly class DossierMissionCards
 {
@@ -49,9 +50,17 @@ final readonly class DossierMissionCards
         $current = [];
         /** @var array<int, array<int, MissionAssignment>> $byDistribution every giving of a distribution, by id */
         $byDistribution = [];
+        $unready = [];
+        foreach ($this->entityManager->getRepository(MissionPreparation::class)->findUnreadyByDossier($ids) as $dossierId => $preparations) {
+            foreach ($preparations as $preparation) {
+                $unready[$dossierId][(int) $preparation->getAssignment()->getId()] = true;
+            }
+        }
         foreach ($rows as $row) {
             $assignment = $row[0];
-            $current[(int) $row['dossierId']] ??= $assignment;
+            if (!isset($unready[(int) $row['dossierId']][(int) $assignment->getId()])) {
+                $current[(int) $row['dossierId']] ??= $assignment;
+            }
             $byDistribution[(int) $assignment->getDistribution()->getId()][(int) $assignment->getId()] = $assignment;
         }
         if ([] === $current) {

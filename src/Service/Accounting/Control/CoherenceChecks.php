@@ -143,7 +143,9 @@ final class CoherenceChecks
      * both taken whole. One rate of the millésime must give the VAT from the base, to the cent per
      * base line (each line rounded); an entry with several VAT lines or several base lines may mix
      * rates: its VAT then lies between the base at the lowest rate and at the highest. An entry
-     * without VAT is not checked (an exempt invoice); VAT without a base is an anomaly.
+     * without VAT is not checked (an exempt invoice); VAT without a base is an anomaly. An advance (4191,
+     * 4091) is a base too when it is booked without its VAT - a deposit invoice, the invoice that takes it
+     * back (step 12.2) -, and none when it is booked with it: either reading may give a rate.
      *
      * @param list<array{id: int, label: string, lines: list<array{0: string, 1: Money}>}> $entries lines as number, debit minus credit
      * @param list<BigDecimal>                                                              $rates   percent
@@ -159,6 +161,7 @@ final class CoherenceChecks
             $vat = Money::zero();
             $baseLines = 0;
             $vatLines = 0;
+            $advances = Money::zero();
             foreach ($entry['lines'] as [$number, $amount]) {
                 if (str_starts_with($number, '4456') || str_starts_with($number, '4457')) {
                     $vat = $vat->plus($amount);
@@ -166,13 +169,19 @@ final class CoherenceChecks
                 } elseif (('2' === $number[0] && !str_starts_with($number, '28') && !str_starts_with($number, '29')) || '6' === $number[0] || '7' === $number[0]) {
                     $base = $base->plus($amount);
                     ++$baseLines;
+                } elseif (str_starts_with($number, '4191') || str_starts_with($number, '4091')) {
+                    $advances = $advances->plus($amount);
                 }
             }
             $vat = $vat->abs();
-            $base = $base->abs();
             if ($vat->isZero()) {
                 continue;
             }
+            $withAdvances = $base->plus($advances)->abs();
+            if (!$advances->isZero() && !$withAdvances->isZero() && self::fits($withAdvances, $vat, $rates, $baseLines + 1, $vatLines > 1 || $baseLines > 1)) {
+                continue;
+            }
+            $base = $base->isZero() ? $withAdvances : $base->abs();
             if ($base->isZero()) {
                 $anomalies[] = new Anomaly(\sprintf('%s : TVA de %s sans base hors taxes (aucune ligne de charge, de produit ni d’immobilisation).', $entry['label'], FrenchFormat::amount($vat)), Anomaly::ENTRY, (string) $entry['id']);
                 continue;

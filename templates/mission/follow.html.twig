@@ -39,8 +39,28 @@
     {% if live_url %}<div hidden data-controller="dossier-live" data-dossier-live-url-value="{{ live_url }}"></div>{% endif %}
 
     <turbo-frame id="mission-follow" target="_top" class="px-stack">
-        <div hidden data-controller="live-frame" data-live-frame-frame-value="mission-follow" data-live-frame-events-value="{{ ['activity']|json_encode }}" data-live-frame-poll-value="{{ running ? 2000 : 60000 }}" data-live-frame-delay-value="1500"></div>
+        {% set pending = preparations|filter(p => p.state.isPending)|length %}
+        {% set failed = preparations|filter(p => p.state.value == 'failed') %}
+        <div hidden data-controller="live-frame" data-live-frame-frame-value="mission-follow" data-live-frame-events-value="{{ ['activity']|json_encode }}" data-live-frame-poll-value="{{ running or pending > 0 ? 2000 : 60000 }}" data-live-frame-delay-value="1500"></div>
 
+        {% if pending > 0 or failed is not empty %}
+            {# The mission begins months after its template (step 12.4): each dossier is prepared, then opens. #}
+            <twig:Px:Card title="Préparation des dossiers" meta="{{ preparations|length - pending - failed|length }} {{ preparations|length - pending - failed|length > 1 ? 'prêts' : 'prêt' }} sur {{ preparations|length }}">
+                {% if pending > 0 %}<p><twig:Px:Badge tone="info">En préparation</twig:Px:Badge> {{ pending }} {{ pending > 1 ? 'dossiers restent à préparer : chacun s’ouvre' : 'dossier reste à préparer : il s’ouvre' }} à son étudiant dès qu’il est prêt.</p>{% endif %}
+                {% if failed is not empty %}
+                    <ul class="px-stack">
+                        {% for one in failed %}<li><twig:Px:Badge tone="danger">En échec</twig:Px:Badge> <b>{{ one.dossier.owner ? one.dossier.owner.displayName : one.dossier.name }}</b> <span class="px-u-muted">· {{ one.reason }}</span></li>{% endfor %}
+                    </ul>
+                    <p class="px-u-muted">Un dossier en échec n’a pas changé et ne porte pas encore la mission. S’il a servi à un autre travail, ramenez-le d’abord à son état de départ depuis la page de la classe.</p>
+                    {% if retryable is not empty %}
+                        <form method="post" action="{{ path('app_mission_follow_prepare', {id: assignment.id}) }}" class="px-cluster">
+                            <input type="hidden" name="_token" value="{{ csrf_token('mission-follow-' ~ assignment.id) }}">
+                            <twig:Px:Button type="submit" icon="refresh-cw">Relancer {{ retryable|length > 1 ? 'les ' ~ retryable|length ~ ' préparations' : 'la préparation' }}</twig:Px:Button>
+                        </form>
+                    {% endif %}
+                {% endif %}
+            </twig:Px:Card>
+        {% endif %}
         <div class="px-split px-split--doc">
             <div class="px-kpis px-kpis--pair" aria-live="polite">
                 <twig:Px:Kpi label="Dossiers distribués" value="{{ board.count }}" note="depuis « {{ assignment.distribution.title }} »"/>
@@ -48,7 +68,7 @@
                 <twig:Px:Kpi label="Missions rendues" value="{{ counts.submitted }}" note="{{ board.submittedPercent }} %" state="ok"/>
                 {% set blocked = counts.blocked %}
                 <twig:Px:Kpi label="En cours" value="{{ counts.in_progress + blocked }}" note="{{ blocked > 0 ? 'dont ' ~ blocked ~ (blocked > 1 ? ' bloqués' : ' bloqué') : 'aucun bloqué' }}"/>
-                <twig:Px:Kpi label="Pas commencées" value="{{ counts.not_started }}" note="aucune activité depuis la mission"/>
+                <twig:Px:Kpi label="Pas commencées" value="{{ counts.not_started }}" note="{{ counts.preparing > 0 ? 'plus ' ~ counts.preparing ~ ' en préparation' : 'aucune activité depuis la mission' }}"/>
             </div>
             <div class="px-stack">
                 <twig:Px:Card title="Où la classe bute" meta="{{ compared ? 'étudiants concernés sur ' ~ board.count : 'sans corrigé' }}">

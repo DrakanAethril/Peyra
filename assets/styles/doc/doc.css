@@ -328,7 +328,7 @@
 
 /*
  * The payslip, clarified model (design-ui.md § 4.18): employer and employee side by side, the band
- * of the period, a compact table (lines of 5 mm, 8 pt), four cases of the same width - the net paid
+ * of the period, a compact table (lines of 4.6 mm, 8 pt), four cases of the same width - the net paid
  * framed at 0.75 pt, 12 pt -, the year to date, the mentions. « Duplicata » above it when reprinted.
  */
 .px-doc--payslip .px-doc__parties {
@@ -365,8 +365,13 @@
     text-transform: uppercase;
 }
 
-/* Its mentions small and in two paragraphs, its blocks 3 mm apart: a payslip of 28 lines keeps to one page (review 9C.R1). */
+/*
+ * Its mentions small and in two paragraphs, its blocks 3 mm apart, its lines at the height of their text: a payslip of
+ * 28 lines keeps to one page (review 9C.R1), its duplicata too, and so does the longest of the cases, an executive's
+ * month of paid leave with an advantage in kind (step 12.1).
+ */
 .px-doc--payslip .px-doc__legal {
+    margin-top: 2mm;
     font-size: 7pt;
 }
 
@@ -382,8 +387,15 @@
 }
 
 .px-doc__table--payslip td,
-.px-doc__table--payslip th {
-    height: 5mm;
+.px-doc__table--payslip th,
+.px-doc__table--payslip .px-doc__subtotal > th {
+    height: 4.6mm;
+    padding-block: 0.3mm;
+    font-size: 8pt;
+    line-height: 1.25;
+}
+
+.px-doc__table--payslip td.px-doc__num {
     font-size: 8pt;
 }
 
@@ -445,7 +457,7 @@
 
 /* The payslip's sections (design-ui.md § 4.18): an intertitle in 7 pt capitals on the head grey. */
 .px-doc__table--payslip .px-doc__group > th {
-    padding: 1mm 1.5mm;
+    padding: 0.5mm 1.5mm;
     background: var(--doc-head);
     color: var(--doc-muted);
     font-size: 7pt;

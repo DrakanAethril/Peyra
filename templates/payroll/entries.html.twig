@@ -67,6 +67,12 @@
                 <small>Au {{ dossier.dossierDate|date_fr }}, date du dossier. Le prélèvement à la source se reverse avec les cotisations, à l’échéance de la DSN.</small>
             </header>
             <div class="px-card__body px-stack">
+                {% for payment in payments|filter(p => p.otherwise) %}
+                    <twig:Px:Alert tone="warning" title="{{ payment.label }} : le règlement passé ne correspond plus">La pièce {{ payment.document }} règle {{ payment.otherwise.paid|amount_eur }} ; les bulletins validés demandent {{ payment.otherwise.due|amount_eur }}. Peyra n’y touche pas : supprimez-la du brouillard, ou contrepassez-la si elle est validée, puis repassez le règlement.</twig:Px:Alert>
+                {% endfor %}
+                {% if not closed %}
+                    <twig:Px:Alert tone="info">La paie {{ month|of_period }} n’est pas close : ces montants ne comptent que les bulletins déjà validés, et peuvent encore changer. Passez les règlements après la clôture.</twig:Px:Alert>
+                {% endif %}
                 {% if banks is empty %}
                     <twig:Px:Alert tone="warning">Le dossier n’a pas de journal de banque : aucun règlement ne se propose.</twig:Px:Alert>
                 {% elseif let_enter %}

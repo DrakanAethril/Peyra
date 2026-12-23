@@ -38,7 +38,7 @@ La ligne « Réduction générale calculée par l’outil » est une information
 
 1. Quand tous les bulletins sont validés, cliquez sur **Clore le mois**, dans **Bulletins**. Un étudiant peut le faire.
 2. Dans **Écritures de paie**, cliquez sur **Passer l’écriture au brouillard**. Elle est datée du dernier jour du mois, sous la pièce PAIE-2026-04 pour avril.
-3. Dans **Règlements**, passez les salaires nets, chaque organisme et le prélèvement à la source. Ils portent la date du dossier.
+3. Dans **Règlements**, passez les salaires nets, chaque organisme et le prélèvement à la source. Ils portent la date du dossier. Attendez la clôture : avant, les montants ne comptent que les bulletins déjà validés, et l’écran le rappelle.
 4. Validez le tout dans **Comptabilité**, **Brouillard**.
 
 ![L’écriture de paie du mois et ses règlements](paie-ecritures.png)
@@ -51,8 +51,9 @@ Avec le comportement comptable **Laisser saisir**, l’étudiant saisit lui-mêm
 
 - **Bulletin non validé** : l’étudiant corrige et recalcule.
 - **Bulletin validé, mois ouvert** : **Annuler le bulletin**, l’étudiant aussi. Si l’écriture de paie était passée, Peyra la retire : supprimée au brouillard, contrepassée si elle était validée.
+- **Fiche du salarié corrigée** : un bulletin validé garde l’emploi, le statut et la classification du jour de sa validation. Pour qu’il les reprenne, annulez-le et validez-le de nouveau.
 - **Mois clos** : l’enseignant seul, avec **Rouvrir**, dans **Bulletins**. Le dernier mois clos seulement. Si des bulletins du mois suivant sont validés, annulez-les d’abord.
-- **Règlements** : Peyra n’y touche pas. Si le net change, supprimez ou [contrepassez](saisir-valider-corriger.md) l’ancien règlement, puis repassez-le.
+- **Règlements** : Peyra n’y touche pas. Si le net change, **Écritures de paie** signale que **le règlement passé ne correspond plus**, avec les deux montants : supprimez ou [contrepassez](saisir-valider-corriger.md) l’ancien règlement, puis repassez-le.
 
 L’ordre : rouvrir le mois, annuler le bulletin, corriger, valider, clore, repasser l’écriture, puis les règlements. Pour plusieurs mois, un [point de restauration](points-de-restauration.md) est plus simple.
 
@@ -60,10 +61,10 @@ L’ordre : rouvrir le mois, annuler le bulletin, corriger, valider, clore, repa
 
 **Déclarations** montre la **DSN du mois**, avec ses contrôles, et l’**Échéancier social**. Rien n’est déposé.
 
-**Éditions**, **Provision pour congés payés** calcule à la date du dossier les congés acquis depuis le 1er juin et leurs charges. Ceux de la période précédente, pas encore pris, n’y sont pas : ajoutez-les. L’écriture se saisit dans **Immobilisations et clôture**, **Travaux d’inventaire**, **Régularisations** : voir [P2](processus-p2.md).
+**Éditions**, **Provision pour congés payés** calcule à la date du dossier les congés acquis depuis le 1er juin et leurs charges. Ceux de la période précédente, pas encore pris, n’y sont pas : ajoutez-les. Les charges y sont comptées après réduction générale. C’est pourquoi le corrigé de **Vasseur, exercice 2026** retient plus que l’écran : il ajoute les 7 jours restants de chacun, et compte les charges à 43 %, le taux de l’ouverture. L’écriture se saisit dans **Immobilisations et clôture**, **Travaux d’inventaire**, **Régularisations** : voir [P2](processus-p2.md).
 
 ## Un salarié en CDD
 
 L’employeur verse 1 % pour la formation des CDD : rubrique **2655 Contribution CPF des CDD**. Les nouveaux dossiers l’ont. Dans un dossier plus ancien, un bandeau du **Plan de paie** (**Paramètres de paie**) propose **Ajouter les rubriques standard manquantes**. Faites-le dans votre modèle, avant de distribuer. Ajoutée dans une seule copie, elle change les charges, et la copie s’écarte du corrigé.
 
-Voir aussi [P4, la mission type](processus-p4.md).
+Voir aussi [P4, la mission type](processus-p4.md). Un mois de paie prêt à donner : « Octobre : heures supplémentaires et maladie », dans **Bibliothèque**, onglet **Missions**, **Bibliothèque commune**.

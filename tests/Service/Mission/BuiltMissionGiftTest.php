@@ -67,7 +67,7 @@ final class BuiltMissionGiftTest extends KernelTestCase
         $chunk = $this->add($build, $this->missionWithSetup());
         $missionId = $chunk->getMissions()['mars'] ?? throw new \LogicException('The mission is installed.');
         $mission = $this->mission($missionId);
-        self::assertSame(7, $mission->getBuiltDueDays());
+        self::assertSame(7, $mission->getDueDays());
         self::assertNotNull($mission->getBuilt());
 
         // The check: green, its line « Missions » included, the template left as it was.

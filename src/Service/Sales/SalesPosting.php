@@ -130,7 +130,7 @@ final readonly class SalesPosting
      * gateway, under « Proposer » - or « Comptabiliser » when it could not be written at the
      * validation. Refused, nothing is written and the check says why. Flushed here.
      */
-    public function post(SalesDocument $document, User $actor): PieceCheck
+    public function post(SalesDocument $document, User|string $actor): PieceCheck
     {
         if (null !== $document->getEntry() || AccountingBehaviour::LetEnter === $this->behaviour($document)) {
             throw new \LogicException('This document’s entry is not posted from its fiche.');

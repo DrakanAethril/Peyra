@@ -125,6 +125,26 @@ final class CoherenceChecksTest extends TestCase
         self::assertSame('VTE · FV-2026-0012 : TVA de 412,00 pour une base hors taxes de 2 000,00, soit 20,6 % ; aucun taux en vigueur (20 %, 10 %, 5,5 %, 2,1 %) ne la donne.', str_replace(["\u{202F}", "\u{A0}"], ' ', $result->anomalies[0]->text));
     }
 
+    /** An advance is a base like another (step 12.2), whether it was booked without its VAT or with it. */
+    public function testAnAdvanceIsABase(): void
+    {
+        $rates = [BigDecimal::of('20'), BigDecimal::of('5.5')];
+        $result = CoherenceChecks::vat([
+            // A deposit invoice: 1 000,00 at 20 %.
+            ['id' => 1, 'label' => 'VTE · FA-1', 'lines' => [['411000', Money::cents(120_000)], ['419100', Money::cents(-100_000)], ['445710', Money::cents(-20_000)]]],
+            // The final invoice: 5 000,00, less the 1 000,00 already taxed: 800,00 of VAT.
+            ['id' => 2, 'label' => 'VTE · FV-2', 'lines' => [['411000', Money::cents(480_000)], ['419100', Money::cents(100_000)], ['706000', Money::cents(-500_000)], ['445710', Money::cents(-80_000)]]],
+            // An advance booked with its VAT (2 862,00) taken back: the invoice bears the VAT of its whole base.
+            ['id' => 3, 'label' => 'VTE · FV-3', 'lines' => [['411000', Money::cents(667_800)], ['419100', Money::cents(286_200)], ['701000', Money::cents(-795_000)], ['445710', Money::cents(-159_000)]]],
+            // A supplier's deposit invoice.
+            ['id' => 4, 'label' => 'ACH · F4', 'lines' => [['409100', Money::cents(50_000)], ['445660', Money::cents(10_000)], ['401000', Money::cents(-60_000)]]],
+            // A deposit of 1 000,00 with 250,00 of VAT: no rate gives it.
+            ['id' => 5, 'label' => 'VTE · FA-5', 'lines' => [['411000', Money::cents(125_000)], ['419100', Money::cents(-100_000)], ['445710', Money::cents(-25_000)]]],
+        ], $rates);
+
+        self::assertSame(['VTE · FA-5 : TVA de 250,00 pour une base hors taxes de 1 000,00, soit 25 % ; aucun taux en vigueur (20 %, 5,5 %) ne la donne.'], self::texts($result));
+    }
+
     public function testDuplicatedThirdParties(): void
     {
         $result = CoherenceChecks::duplicates([

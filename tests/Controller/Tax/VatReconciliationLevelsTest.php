@@ -53,6 +53,45 @@ final class VatReconciliationLevelsTest extends WebTestCase
         self::assertSelectorTextContains('main', "Encaissé, TVA devenue exigible (445710) : 2\u{202F}346,00 €");
     }
 
+    /** What the books alone cannot settle is listed beside the entry (step 12.2): no gap, nothing refused; nothing at « Aucune ». */
+    public function testADoubtIsListedAndRefusesNothing(): void
+    {
+        [$client, $dossier] = $this->school(AssistanceLevel::Blocking);
+        $client->getContainer()->get(DossierContext::class)->enter($dossier);
+        $rejected = $this->entry($dossier, 'BQ', '2026-02-25', 'REJ-0001', ['411000/C0019 D 2815.20', '512000 C 2815.20'], true);
+        $client->getContainer()->get(DossierContext::class)->leave();
+
+        $this->post($client, $dossier, 'prepare', self::RIGHT);
+        self::assertResponseRedirects($this->url($dossier, self::CA3));
+        $client->followRedirect();
+        self::assertSelectorTextContains('main', '4 contrôles · aucun écart');
+        self::assertSelectorTextContains('main', 'ce n’est pas un écart, et la déclaration se prépare');
+        self::assertSelectorTextContains('main', 'la TVA revient du 445710 au 445800');
+        $client->click($client->getCrawler()->selectLink('REJ-0001')->link());
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('/'.$rejected->getId(), $client->getRequest()->getPathInfo());
+
+        $this->changeLevel($client, AssistanceLevel::None);
+        $client->request('GET', $this->url($dossier, self::CA3));
+        self::assertSelectorTextNotContains('main', 'À vérifier');
+    }
+
+    /** January leaves a credit: where to carry it is said from « Avertissements » up, never at « Aucune » (step 12.2). */
+    public function testTheCreditToCarryIsNotSaidWithoutAssistance(): void
+    {
+        [$client, $dossier] = $this->school(AssistanceLevel::None);
+        $january = $this->url($dossier, '/tax/vat/2026-01-01/ca3');
+        $crawler = $client->request('GET', $january);
+        $client->request('POST', $january, ['_token' => (string) $crawler->filter('#vat-ca3 input[name="_token"]')->attr('value'), 'action' => 'prepare', 'tax_20' => '100']);
+        self::assertResponseRedirects($january);
+        $client->request('GET', $this->url($dossier, self::CA3));
+        self::assertSelectorTextNotContains('main', 'crédit à reporter');
+
+        $this->changeLevel($client, AssistanceLevel::Warnings);
+        $client->request('GET', $this->url($dossier, self::CA3));
+        self::assertSelectorTextContains('main', 'laisse un crédit à reporter');
+    }
+
     /** « Avertissements »: the wrong return is prepared all the same; no page of the return gives the figure back. */
     public function testWarningsSayWhereToLookWithoutTheFigure(): void
     {
@@ -122,6 +161,12 @@ final class VatReconciliationLevelsTest extends WebTestCase
         $client->request('GET', $this->url($dossier, self::CA3));
         self::assertSelectorTextContains('main', '2 écarts');
         $this->assertHidden($client);
+    }
+
+    private function changeLevel(KernelBrowser $client, AssistanceLevel $level): void
+    {
+        $this->account($client, 'ines.morel')?->setAssistanceLevel($level);
+        $client->getContainer()->get(EntityManagerInterface::class)->flush();
     }
 
     /** Neither what the books hold, nor the exact gap, anywhere in the page. */

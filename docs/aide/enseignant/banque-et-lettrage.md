@@ -19,6 +19,8 @@ Les dossiers modèles en ont déjà. Pour en fabriquer un dans l’un de vos dos
 
 En **Guidé**, Peyra propose des pointages : **Pointer les propositions**.
 
+Pour un sujet prêt, avec le relevé de mars à rapprocher : la mission livrée « Épreuve blanche E42 : clôture de mars ».
+
 ## Une ligne du relevé sans écriture
 
 Elle porte **À comptabiliser**. Sélectionnez-la, puis :
@@ -51,7 +53,7 @@ Dans **Proposition de paiement**, seules les factures **Bon à payer** partent a
 2. Cochez des débits et des crédits validés, puis **Lettrer**.
 3. Pour revenir : **Défaire le lettrage** suivi de sa lettre.
 
-Le lettrage partiel n’est permis qu’en **Avertissements** et **Aucun filet**. Une facture lettrée, même en partie, ne figure plus dans les factures à régler. Un lettrage ne se défait plus si le mois de l’une de ses lignes est clos.
+Le lettrage partiel n’est permis qu’en **Avertissements** et **Aucun filet**. Une facture lettrée en partie reste dans les factures à régler, pour ce qui n’est pas encore payé ; lettrée en entier, elle n’y figure plus. Un lettrage ne se défait plus si le mois de l’une de ses lignes est clos.
 
 ![Le lettrage d’un compte de tiers](banque-lettrage.png)
 
