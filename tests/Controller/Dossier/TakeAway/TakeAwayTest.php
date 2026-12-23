@@ -99,7 +99,10 @@ final class TakeAwayTest extends WebTestCase
         self::assertStringContainsString('Données lues le', $files['LISEZ-MOI.txt']);
         self::assertStringNotContainsString('N’ONT PAS PU', $files['LISEZ-MOI.txt']);
 
-        // A second archive replaces the first, which stays downloadable meanwhile; nothing is printed twice.
+        // A second archive replaces the first, which stays downloadable meanwhile; nothing is printed twice. What nobody can
+        // download any more - an account deleted, a preparation killed after its upload - goes with it.
+        $orphan = 'archives/'.$id.'/'.str_repeat('0', 32).'.zip';
+        $client->getContainer()->get('documents.storage')->write($orphan, 'PK');
         $printed = $this->printed;
         $first = $this->takeAway($client, $id)->getFileKey();
         $this->askForArchive($client, $id);

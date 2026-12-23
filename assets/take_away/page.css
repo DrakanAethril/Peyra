@@ -31,12 +31,6 @@
     .px-linklist li > button {
         flex: 1;
     }
-
-    /* A long query of the history is cut, it does not widen its column. */
-    .px-split--side .px-card,
-    .px-split--side .px-card__body {
-        grid-template-columns: minmax(0, 1fr);
-    }
 }
 
 /* On paper (print.css follows): a long table starts under its title and goes on from page to page. */

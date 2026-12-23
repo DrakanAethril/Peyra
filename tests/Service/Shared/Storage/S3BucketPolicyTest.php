@@ -53,7 +53,7 @@ final class S3BucketPolicyTest extends TestCase
     ];
 
     /** The public methods of DossierFiles this test plays; one more fails the test until played. */
-    private const array PLAYED = ['prefix', 'storeUpload', 'storeContents', 'read', 'readStream', 'exists', 'size', 'copyAll', 'keys', 'deleteKeys', 'deleteAll', 'owned', 'storeArchive', 'readArchive', 'deleteArchive', 'deleteArchives'];
+    private const array PLAYED = ['prefix', 'storeUpload', 'storeContents', 'read', 'readStream', 'exists', 'size', 'copyAll', 'keys', 'deleteKeys', 'deleteAll', 'owned', 'storeArchive', 'readArchive', 'deleteArchive', 'sweepArchives', 'deleteArchives'];
 
     /** @var list<array{operation: string, key: ?string, prefix: ?string, copySource: ?string, acl: ?string, aclHeader: string}> */
     private array $sent = [];
@@ -193,6 +193,7 @@ final class S3BucketPolicyTest extends TestCase
         self::assertMatchesRegularExpression('#^archives/7/[0-9a-f]{32}\.zip$#', $archiveKey);
         fclose($files->readArchive(7, $archiveKey));
         $files->deleteArchive(7, $archiveKey);
+        $files->sweepArchives(7, []);
         $files->deleteArchives(7);
     }
 

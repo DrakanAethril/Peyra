@@ -63,6 +63,7 @@ final class TakeAwayPageTest extends WebTestCase
         self::assertDoesNotMatchRegularExpression('#(src|href)="(?!data:|peyra/|\#)#', $files['index.html']);
         self::assertDoesNotMatchRegularExpression('#@import|url\((?!"data:)#', $files['peyra/page.css'].$files['peyra/impression.css']);
         self::assertStringContainsString("connect-src 'none'", html_entity_decode($files['index.html'], \ENT_QUOTES | \ENT_HTML5));
+        self::assertStringContainsString('worker-src blob:;', html_entity_decode($files['index.html'], \ENT_QUOTES | \ENT_HTML5), 'Une requête sans fin s’arrête : elle court dans un worker.');
         foreach (['style', 'script'] as $tag) {
             self::assertSame(1, preg_match('#<'.$tag.'>(.*?)</'.$tag.'>#s', $files['index.html'], $inline));
             self::assertStringContainsString("'sha256-".base64_encode(hash('sha256', $inline[1], true))."'", html_entity_decode($files['index.html'], \ENT_QUOTES | \ENT_HTML5));

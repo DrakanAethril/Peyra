@@ -67,6 +67,7 @@ final readonly class TakeAwayPrinter
         } else {
             $written = file_put_contents($kept.'.tmp', $this->renderer->render((string) file_get_contents($plan->pagePath($page))));
             if (false === $written || 0 === $written) {
+                @unlink($kept.'.tmp');
                 throw new \RuntimeException('The disk of the archive takes no more.');
             }
             rename($kept.'.tmp', $kept);

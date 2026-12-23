@@ -70,6 +70,28 @@ final class TakeAwayPlan
         return $this->directory.'/files/'.hash('xxh128', $path);
     }
 
+    /**
+     * Writes a file from a stream. A full disk takes less than it is given without a word: what was written is compared.
+     *
+     * @param resource $source
+     */
+    public function copy(string $path, $source): void
+    {
+        $target = fopen($this->onDisk($path), 'w') ?: throw new \RuntimeException('The disk of the archive takes no more.');
+        while (!feof($source)) {
+            $bytes = fread($source, 262144);
+            if (false === $bytes) {
+                throw new \RuntimeException('The file could not be read to its end.');
+            }
+            if ('' !== $bytes && @fwrite($target, $bytes) !== \strlen($bytes)) {
+                throw new \RuntimeException('The disk of the archive takes no more.');
+            }
+        }
+        if (!fclose($target)) {
+            throw new \RuntimeException('The disk of the archive takes no more.');
+        }
+    }
+
     /** Keeps a page to print and answers its name. */
     public function keepPage(string $html): string
     {

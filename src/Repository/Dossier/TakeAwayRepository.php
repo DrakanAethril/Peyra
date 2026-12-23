@@ -55,6 +55,12 @@ final class TakeAwayRepository extends ServiceEntityRepository
             ->getQuery()->getSingleScalarResult();
     }
 
+    /** @return list<string> the archives of a dossier that somebody can download */
+    public function findKeysOf(int $dossierId): array
+    {
+        return array_map(strval(...), $this->getEntityManager()->getConnection()->fetchFirstColumn('SELECT file_key FROM dossier_take_away WHERE dossier_id = ? AND file_key IS NOT NULL', [$dossierId]));
+    }
+
     public function start(int $id, string $token, int $attempt): bool
     {
         return $this->write($id, $token, ['state' => TakeAwayState::Preparing->value, 'attempts' => $attempt]);

@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Makes one archive asked for (step 6.4a), start to finish: the reading, the printing, the archive, its place in the
- * storage, and the previous one deleted. Called by `app:take-away:prepare`, one at a time. Stopped in the middle, it goes on where it was when
+ * storage, and the dossier's archives nobody holds any more deleted, the previous one first. Called by `app:take-away:prepare`, one at a time. Stopped in the middle, it goes on where it was when
  * the directory of the asking is still there, else starts again; stopped too many times, or failing, it is « En
  * échec » and waits for « Réessayer ». What it writes is guarded by the asking's token (TakeAwayRepository), so an
  * asking replaced or a dossier deleted meanwhile leaves neither a row nor a file.
@@ -93,15 +93,18 @@ final readonly class TakeAwayPreparation
         }
 
         $archive = $this->assembler->assemble($plan, $unprinted);
-        $previous = $takeAway->getFileKey();
         $key = $this->files->storeArchive($dossierId, $archive);
         if (!$this->repository->finish($id, $token, $key, (int) filesize($archive), $plan->readAt, $plan->dossierDate, $now(), \count($plan->missing) + \count($unprinted))) {
             $this->files->deleteArchive($dossierId, $key);
 
             return false;
         }
-        if (null !== $previous) {
-            $this->files->deleteArchive($dossierId, $previous);
+        // One preparation at a time (PrepareTakeAwaysCommand's lock): no archive is on its way that no row names yet.
+        try {
+            $this->files->sweepArchives($dossierId, $this->repository->findKeysOf($dossierId));
+        } catch (\Throwable $error) {
+            // The archive is there all the same; the next one of the dossier sweeps again.
+            $this->logger->warning('Take away {id}, archives left: {message}', ['id' => $id, 'message' => $error->getMessage(), 'exception' => $error]);
         }
 
         return true;

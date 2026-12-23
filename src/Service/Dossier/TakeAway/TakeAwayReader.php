@@ -127,7 +127,7 @@ final readonly class TakeAwayReader
             $plan->add($path, $query->getTitle(), 'requete', '-- '.$query->getTitle()."\n".rtrim($query->getText())."\n");
             $plan->contents['requetes'][] = ['fichier' => $path, 'titre' => $query->getTitle()];
         }
-        $plan->add('piste-audit.xlsx', 'La piste d’audit', 'piste', TableExport::xlsx($this->trail->table($dossier, $scope)));
+        $plan->add('piste-audit.xlsx', 'La piste d’audit', 'piste', TableExport::xlsx($this->trail->table($dossier, $scope, $this->documents->findAllInDossier($dossier))));
     }
 
     /** The FEC and the four editions, once per exercise. */
@@ -220,19 +220,19 @@ final readonly class TakeAwayReader
         }
     }
 
-    /** The pièces the dossier's boîte de réception shows, never one that has not arrived. */
+    /** The pièces that have arrived - a template's own inbox shows those to come too, its archive does not. */
     private function pieces(Dossier $dossier, TakeAwayPlan $plan): void
     {
         foreach (array_reverse($this->documents->findByDossier($dossier)) as $piece) {
+            if ($piece->getReceivedOn() > $dossier->getDossierDate()) {
+                continue;
+            }
             $name = self::slug(implode(' ', array_filter([$piece->getNumber() ?? $piece->getType()->label().' '.$piece->getReceivedOn()->format('Y-m-d'), $piece->getThirdParty()?->getName()])), 'piece');
             $extension = strtolower(pathinfo($piece->getFileKey(), \PATHINFO_EXTENSION)) ?: 'pdf';
             $label = \sprintf('%s %s', $piece->getType()->label(), $piece->getNumber() ?? 'reçu le '.FrenchFormat::date($piece->getReceivedOn()));
             $path = $plan->place('pieces/', $name, $extension);
             try {
-                $source = $this->files->readStream((int) $dossier->getId(), $piece->getFileKey());
-                $target = fopen($plan->onDisk($path), 'w') ?: throw new \RuntimeException('The disk of the archive takes no more.');
-                stream_copy_to_stream($source, $target);
-                fclose($target);
+                $plan->copy($path, $this->files->readStream((int) $dossier->getId(), $piece->getFileKey()));
             } catch (\Throwable $error) {
                 $this->failed($plan, $label, $error);
                 $path = null;
