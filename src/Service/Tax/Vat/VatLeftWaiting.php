@@ -42,9 +42,8 @@ final readonly class VatLeftWaiting
             if (self::movesAlone($entry)) {
                 return [];
             }
-            $line = self::receiptLine($entry);
-            if (null !== $line) {
-                $receipts[(int) $entry->getId()] = $line;
+            foreach (self::receiptLines($entry) as $line) {
+                $receipts[(int) $entry->getId()][] = $line;
                 $parties[(int) $line->getThirdParty()?->getId()] = true;
             }
         }
@@ -59,47 +58,70 @@ final readonly class VatLeftWaiting
         $debits = $this->debits($dossier, array_keys($parties), $until);
         $payments = $this->payments(array_keys($receipts));
         $found = [];
-        foreach ($receipts as $id => $line) {
+        foreach ($receipts as $id => $lines) {
             if (isset($reversed[$id])) {
                 continue;
             }
-            $received = $line->getCredit()->jsonSerialize();
-            $settled = isset($payments[$id])
-                ? $payments[$id]
-                : self::settledBy($line, $debits[(int) $line->getThirdParty()?->getId()] ?? [], $waiting, $reversed);
-            $base = 0;
-            $tax = 0;
-            $total = 0;
-            foreach ($settled as $invoiceId) {
-                $invoice = $waiting[$invoiceId] ?? null;
-                if (null !== $invoice && !isset($reversed[$invoiceId])) {
-                    $base += $invoice['base'];
-                    $tax += $invoice['tax'];
-                    $total += $invoice['total'];
-                }
+            $found[$id] = ['base' => 0, 'tax' => 0];
+            // The invoices a payment names are the whole receipt's; otherwise each customer's line is read on its own.
+            $parts = isset($payments[$id])
+                ? [[array_sum(array_map(static fn (EntryLine $line): int => $line->getCredit()->cents, $lines)), $payments[$id]]]
+                : array_map(static fn (EntryLine $line): array => [$line->getCredit()->cents, self::settledBy($line, $debits[(int) $line->getThirdParty()?->getId()] ?? [], $waiting, $reversed)], $lines);
+            foreach ($parts as [$received, $settled]) {
+                $left = self::leftBy($received, $settled, $waiting, $reversed);
+                $found[$id]['base'] += $left['base'];
+                $found[$id]['tax'] += $left['tax'];
             }
-            if ($total <= 0) {
-                continue;
-            }
-            $paid = min($received, $total);
-            $found[$id] = ['base' => self::share($base, $paid, $total), 'tax' => self::share($tax, $paid, $total)];
         }
 
         return array_filter($found, static fn (array $left): bool => 0 !== $left['tax']);
     }
 
-    /** The customer's line of a validated receipt - money in, a customer credited, no VAT moved -; null for any other entry. */
-    private static function receiptLine(Entry $entry): ?EntryLine
+    /**
+     * What a sum received on these invoices makes due, of the VAT that waits.
+     *
+     * @param list<int>                                           $settled
+     * @param array<int, array{base: int, tax: int, total: int}> $waiting
+     * @param array<int, true>                                    $reversed
+     *
+     * @return array{base: int, tax: int}
+     */
+    private static function leftBy(int $received, array $settled, array $waiting, array $reversed): array
+    {
+        $base = $tax = $total = 0;
+        foreach ($settled as $invoiceId) {
+            $invoice = $waiting[$invoiceId] ?? null;
+            if (null !== $invoice && !isset($reversed[$invoiceId])) {
+                $base += $invoice['base'];
+                $tax += $invoice['tax'];
+                $total += $invoice['total'];
+            }
+        }
+        if ($total <= 0) {
+            return ['base' => 0, 'tax' => 0];
+        }
+        $paid = min($received, $total);
+
+        return ['base' => self::share($base, $paid, $total), 'tax' => self::share($tax, $paid, $total)];
+    }
+
+    /**
+     * The customers' lines of a validated receipt - money in, one customer or more credited (a remittance of
+     * several cheques), no VAT moved -; none for any other entry.
+     *
+     * @return list<EntryLine>
+     */
+    private static function receiptLines(Entry $entry): array
     {
         if (!$entry->isValidated() || null !== $entry->getReversalOf()) {
-            return null;
+            return [];
         }
         $money = false;
         $customers = [];
         foreach ($entry->getLines() as $line) {
             $account = $line->getAccount()->getNumber();
             if (str_starts_with($account, '4457') || str_starts_with($account, '4458')) {
-                return null;
+                return [];
             }
             $money = $money || ($line->getDebit()->isPositive() && 1 === preg_match('/^5[134]/', $account));
             if ($line->getCredit()->isPositive() && null !== $line->getThirdParty() && self::isCustomer($account)) {
@@ -107,7 +129,7 @@ final readonly class VatLeftWaiting
             }
         }
 
-        return $money && 1 === \count($customers) ? $customers[0] : null;
+        return $money ? $customers : [];
     }
 
     /**
@@ -133,7 +155,7 @@ final readonly class VatLeftWaiting
             )));
         }
         $open = array_values(array_filter($debits, static fn (array $debit): bool => null === $debit['letter']));
-        $received = $receipt->getCredit()->jsonSerialize();
+        $received = $receipt->getCredit()->cents;
         $same = array_values(array_unique(array_map(static fn (array $debit): int => $debit['entry'], array_filter($open, static fn (array $debit): bool => $debit['amount'] === $received))));
         if ([] !== $same) {
             return [] === array_filter($same, static fn (int $id): bool => !isset($waiting[$id])) ? [$same[0]] : [];
