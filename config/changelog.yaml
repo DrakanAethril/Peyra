@@ -13,6 +13,22 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.23.2'
+      date: '2026-12-23'
+      summary: 'Chacun peut désormais emporter son dossier : une seule archive, avec une page qui s’ouvre d’un double-clic, sans connexion ni installation.'
+      entries:
+        - type: nouveaute
+          title: 'Emporter le dossier'
+          detail: 'depuis « Système d’information », une archive réunit le FEC, la base de données, les états, les bulletins, les factures, les pièces et la piste d’audit. Elle se prépare en quelques minutes ; pendant une épreuve, elle n’est pas disponible pour les candidats.'
+        - type: nouveaute
+          title: 'Consulter son dossier hors ligne'
+          detail: 'une fois l’archive décompressée, la page donne la balance, le grand livre, les journaux, les écritures et leurs pièces, les tiers et leurs échéances, et un requêteur SQL, en lecture seule.'
+        - type: nouveaute
+          title: 'Aide'
+          detail: 'un article pour les enseignants et une fiche dans l’aide-mémoire des étudiants expliquent comment préparer et ouvrir l’archive.'
+        - type: fix
+          title: 'Requêteur SQL'
+          detail: 'une longue requête de l’historique ne déborde plus de sa carte.'
     - version: '2026.12.23'
       date: '2026-12-23'
       summary: 'Une seconde entreprise d’exemple rejoint Vasseur : Expertise Trois Rivières, un cabinet d’expertise comptable de douze salariés, avec sa convention collective et son année 2026 complète.'
