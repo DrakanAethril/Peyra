@@ -5,12 +5,12 @@ section: prise-en-main
 order: 3
 ---
 
-Peyra est livré avec trois sociétés fictives, complètes, prêtes à distribuer. Elles tiennent la même comptabilité sur le même exercice 2026, mais pas les mêmes opérations, ni la même [convention collective](conventions-collectives.md) : le choix dépend de ce que vous voulez faire travailler.
+Peyra est livré avec trois sociétés fictives, complètes, prêtes à distribuer. Elles partagent le même exercice 2026 et le même travail comptable, mais pas les mêmes opérations, ni la même [convention collective](conventions-collectives.md) : le choix dépend de ce que vous voulez faire travailler.
 
 ## Deux dossiers par société
 
 - **À-nouveaux 2026** : première année, processus P1 et P2. Le dossier est au 31 mars 2026 ; le premier trimestre est saisi, des écritures de fin mars attendent au brouillard, la TVA de mars reste à liquider.
-- **Exercice 2026** : deuxième année, processus P2 et P3. Le dossier est au 31 décembre 2026, avant les travaux d’inventaire ; il reste la TVA de décembre et la clôture.
+- **Exercice 2026** : deuxième année, processus P2 et P3. Le dossier est au 31 décembre 2026, avant les travaux d’inventaire ; il reste la déclaration de TVA de décembre et la clôture. Chez Trois Rivières et Alvéole, l’écriture de liquidation de décembre est déjà passée ; chez Vasseur, elle reste à faire.
 
 ![Les deux dossiers d’une même société dans la bibliothèque](demo-bibliotheque.png)
 

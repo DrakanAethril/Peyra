@@ -146,7 +146,7 @@ entries:
     note: >-
       Art. 7.3 : un an d'ancienneté, IJSS perçues, 30 jours calendaires par maladie, délai de carence compris, 30 jours
       d'indemnisation par année civile, complément jusqu'au net à partir du 4e jour calendaire. Le régime légal (90 % du brut du 8e au 37e jour,
-      puis deux tiers) reste dû quand il est plus favorable : le moteur compare jour par jour.
+      puis deux tiers) reste dû quand il est plus favorable : Peyra compare jour par jour.
 
   # --- Prévoyance (art. 7.4) ---------------------------------------------------------------------------
   - key: agreement.idcc_0787.provident
@@ -165,8 +165,8 @@ entries:
     verified: true
     note: >-
       Art. 7.4 : contrat d'un organisme agréé, cotisations moitié employeur, moitié salarié ; cadres : 1,50 % à la charge de
-      l'employeur (le texte dit « du plafond » : lu sur la tranche 1, comme l'ANI de 2017). Le taux du contrat du cabinet
-      est une donnée du cas (fiche d'identité), pas de la convention.
+      l'employeur (le texte dit « du plafond » : lu sur la tranche 1, comme l'ANI de 2017). Le taux vient du
+      contrat du cabinet, pas de la convention.
 
   # --- Durée du travail ---------------------------------------------------------------------------------
   - key: agreement.idcc_0787.overtime_bands
@@ -183,7 +183,7 @@ entries:
       ouvrent droit à une majoration conventionnelle de 10 % et celles qui excédent 39 heures ouvrent droit à la majoration
       légale » : 10 % de la 36e à la 39e heure de chaque semaine, puis 25 % jusqu'à la 43e et 50 % au-delà. Leur paiement
       est par défaut remplacé par un repos ; un accord collectif ou un accord individuel écrit entre l'employeur et le
-      salarié permet de les payer, ce que supposent les bulletins de l'outil, qui ne tient pas de compteur de repos.
+      salarié permet de les payer, ce que supposent les bulletins de Peyra, qui ne tient pas de compteur de repos.
       Version en vigueur à relire.
 
   # --- Rupture du contrat (art. 6) ----------------------------------------------------------------------
@@ -235,7 +235,7 @@ entries:
     verified: true
     note: >-
       Art. 6.2.1 : 2/10 de mois par année, plus 2/15 de mois par année au-delà de 10 ans (« celle fixée par la loi », dans son ancienne formule) - soit
-      1/5 puis 1/3. Toujours inférieure ou égale à l'indemnité légale depuis 2017 (1/4 puis 1/3) : le moteur paie la légale
+      1/5 puis 1/3. Toujours inférieure ou égale à l'indemnité légale depuis 2017 (1/4 puis 1/3) : Peyra paie la légale
       et l'explication montre les deux. Seuil d'ancienneté non repris par le texte en vigueur : 8 mois légaux retenus.
   - key: agreement.idcc_0787.retirement_indemnity
     clause: retirement_indemnity

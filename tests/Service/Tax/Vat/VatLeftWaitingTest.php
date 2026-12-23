@@ -6,12 +6,16 @@ namespace App\Tests\Service\Tax\Vat;
 
 use App\Entity\Accounting\Entry;
 use App\Entity\Dossier\Dossier;
+use App\Entity\ThirdParty\ThirdParty;
+use App\Enum\ThirdParty\ThirdPartyKind;
+use App\Repository\Accounting\AccountRepository;
 use App\Service\Accounting\Ledger\Ledger;
 use App\Service\Accounting\Lettering\Lettering;
 use App\Service\Regulatory\RegulatorySync;
 use App\Service\Tax\Vat\VatCheck;
 use App\Service\Tax\Vat\VatReturns;
 use App\Tests\Support\BuildsLedger;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -76,6 +80,25 @@ final class VatLeftWaitingTest extends KernelTestCase
         self::assertTrue($this->march()->isOk());
     }
 
+    /** Two customers' cheques in one entry of the bank: each line is read on its own, the goods of one of them left out. */
+    public function testARemittanceOfSeveralCustomers(): void
+    {
+        $this->customer('C0020', '411LEGN');
+        $this->customer('C0021', '411TISS');
+        $this->entry($this->dossier, 'VTE', '2026-02-11', 'FV-2', ['411000/C0020 D 1200.00', '706000 C 1000.00', '445800 C 200.00'], true);
+        $this->entry($this->dossier, 'VTE', '2026-02-12', 'FV-3', ['411000/C0021 D 600.00', '701000 C 500.00', '445710 C 100.00'], true);
+        $this->entry($this->dossier, 'BQ', '2026-03-10', 'REM-1', ['512000 D 5400.00', '411000/C0019 C 3600.00', '411000/C0020 C 1200.00', '411000/C0021 C 600.00'], true);
+        self::assertSame([400000, ['REM-1'], false], [$this->march()->unread, $this->march()->documents, $this->march()->isOk()]);
+    }
+
+    /** One customer paying two invoices, a line for each. */
+    public function testAReceiptOfTwoLinesOfOneCustomer(): void
+    {
+        $this->entry($this->dossier, 'VTE', '2026-02-11', 'FV-2', ['411000/C0019 D 1200.00', '706000 C 1000.00', '445800 C 200.00'], true);
+        $this->entry($this->dossier, 'BQ', '2026-03-10', 'BQ-1', ['512000 D 4800.00', '411000/C0019 C 3600.00', '411000/C0019 C 1200.00'], true);
+        self::assertSame([400000, ['BQ-1']], [$this->march()->unread, $this->march()->documents]);
+    }
+
     /** The month's VAT moved by an entry of its own, without customer: the receipt left nothing behind. */
     public function testAVatMovedApartSaysNothing(): void
     {
@@ -95,6 +118,15 @@ final class VatLeftWaitingTest extends KernelTestCase
         self::getContainer()->get('doctrine')->getManager()->persist($settings);
         self::getContainer()->get('doctrine')->getManager()->flush();
         self::assertSame([300000, ['FV-1']], [$this->turnover('2026-02-01')->unread, $this->turnover('2026-02-01')->documents]);
+    }
+
+    private function customer(string $code, string $auxiliary): void
+    {
+        $customer = new ThirdParty($this->dossier, $code, ThirdPartyKind::Customer, 'Client '.$code);
+        $customer->keepOn(self::getContainer()->get(AccountRepository::class)->findOneByNumber($this->dossier, '411000') ?? throw new \LogicException('411000'), $auxiliary);
+        $manager = self::getContainer()->get(EntityManagerInterface::class);
+        $manager->persist($customer);
+        $manager->flush();
     }
 
     private function receipt(string $amount): Entry
