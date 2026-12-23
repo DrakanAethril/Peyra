@@ -145,6 +145,12 @@
                     </twig:Px:Table>
                 {% endif %}
             </twig:Px:Card>
+
+            {% if social_filings is not empty %}
+                <twig:Px:Card title="Déclarations sociales attendues" meta="{{ social_filings|length }}">
+                    {% for filing in social_filings %}<p>{{ filing }}</p>{% endfor %}
+                </twig:Px:Card>
+            {% endif %}
         {% endif %}
     </div>
 {% endblock %}

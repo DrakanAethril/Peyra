@@ -25,7 +25,8 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * The compared correction of a mission given to a distribution (step 2.11b; maquette 7,
  * design-ux.md § 4.10 points 5 to 8): every copy compared with the answer key (DossierCorrections, and
- * EInvoicingCorrections for the simulated platform, step 6.3j2, PayrollCorrections for the employees, step 9A.12),
+ * EInvoicingCorrections for the simulated platform, step 6.3j2, PayrollCorrections for the employees, step 9A.12,
+ * SocialFilingCorrections for the social portal, step 13.5),
  * the positioning proposed (PositioningProposal) and what the teacher decided - the only thing kept
  * (MissionAssessment) -, the entries side by side for the copy screen (EntryDiff), and the
  * publication, from which each student reads their own gaps (StudentCorrection). Part of the answer
@@ -50,6 +51,7 @@ final readonly class MissionCorrections
         private ExamLocks $exams,
         private EInvoicingCorrections $einvoicing,
         private PayrollCorrections $payroll,
+        private SocialFilingCorrections $social,
     ) {
     }
 
@@ -60,7 +62,7 @@ final readonly class MissionCorrections
         $assessments = $this->assessments->findByAssignment($assignment);
         // The activities the electronic invoicing weighs on (step 6.3j2): those of P1 and P3 the mission aims at.
         $einvoicingActivities = array_values(array_filter($assignment->getMission()->getActivities(), fn (string $code): bool => \in_array($this->referential->activity($code)?->process, [BtsProcess::P1, BtsProcess::P3], true)));
-        // The activities the payroll compared weighs on (review 9A.R1): those of P4 the mission aims at.
+        // The activities the payroll and the social filings compared weigh on (review 9A.R1, step 13.5): those of P4 the mission aims at.
         $payrollActivities = array_values(array_filter($assignment->getMission()->getActivities(), fn (string $code): bool => BtsProcess::P4 === $this->referential->activity($code)?->process));
         $copies = [];
         foreach ($this->board->read($assignment, $now)->rows as $row) {
@@ -74,6 +76,10 @@ final readonly class MissionCorrections
             foreach ($payroll->gaps ?? [] as $gap) {
                 $gaps[] = ['signature' => $gap->signature(), 'text' => $gap->sentence()];
             }
+            $social = null === $comparison ? null : $this->social->compare($assignment, $row->dossier);
+            foreach ($social->gaps ?? [] as $gap) {
+                $gaps[] = ['signature' => $gap->signature(), 'text' => $gap->sentence()];
+            }
             $proposals = [];
             if (null !== $comparison && null !== $einvoicing) {
                 $level = PositioningProposal::withEInvoicing($comparison, $einvoicing);
@@ -81,8 +87,8 @@ final readonly class MissionCorrections
                     $proposals[$code] = $level;
                 }
             }
-            if (null !== $comparison && null !== $payroll) {
-                $level = PositioningProposal::withPayroll($comparison, $payroll);
+            if (null !== $comparison && (null !== $payroll || null !== $social)) {
+                $level = PositioningProposal::withPayroll($comparison, $payroll, $social);
                 foreach ($payrollActivities as $code) {
                     $proposals[$code] = $level;
                 }
@@ -97,6 +103,7 @@ final readonly class MissionCorrections
                 $einvoicing,
                 $proposals,
                 $payroll,
+                $social,
             );
         }
 

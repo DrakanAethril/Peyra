@@ -66,9 +66,10 @@ final readonly class StudentCorrection
 
     /**
      * The student's gaps in words, and the counts that frame them; for a mission played on Sage
-     * (step 8.7), the entries of their export the deposit set aside, each with its reason.
+     * (step 8.7), the entries of their export the deposit set aside, each with its reason; `social`, whether the
+     * mission's filings on the social portal are compared (step 13.5) - for the teacher alone, which the page says.
      *
-     * @return array{gaps: list<string>, conforming: int, expected: int, spotted: int, toFind: int, sage: bool, setAside: list<array{piece: string, label: string, message: string}>}|null
+     * @return array{gaps: list<string>, social: bool, conforming: int, expected: int, spotted: int, toFind: int, sage: bool, setAside: list<array{piece: string, label: string, message: string}>}|null
      */
     public function gaps(MissionAssignment $assignment, Dossier $dossier): ?array
     {
@@ -84,6 +85,7 @@ final readonly class StudentCorrection
 
         return [
             'gaps' => array_column(MissionCorrections::gaps($comparison, $pieces), 'text'),
+            'social' => null === $comparison->sageDeposit && [] !== ($answerKey->getSocialFilings() ?? []),
             'conforming' => $comparison->entries->conformingCount(),
             'expected' => $comparison->entries->expectedCount,
             'spotted' => $comparison->pieces->spotted(),

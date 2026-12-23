@@ -13,6 +13,8 @@ use App\Repository\Mission\MissionRepository;
 use App\Service\Mission\AnswerKey\AnswerKeys;
 use App\Service\Mission\MissionRefused;
 use App\Service\Mission\Sage\SageAnswerKeyImport;
+use App\Service\Payroll\Filing\SocialFilingFacts;
+use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\PostValue;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -173,6 +175,7 @@ final class MissionAnswerKeyController extends AbstractController
             'errors' => $errors,
             'accept' => SageDepositController::policy()->accept(),
             'piece_states' => array_combine(array_map(static fn (DocumentState $state): string => $state->value, DocumentState::cases()), array_map(static fn (DocumentState $state): string => $state->label(), DocumentState::cases())),
+            'social_filings' => array_map(static fn (array $fact): string => \sprintf('%s, dépôt du %s', SocialFilingFacts::subject($fact), FrenchFormat::date(new \DateTimeImmutable($fact['filedOn']))), $answerKey?->getSocialFilings() ?? []),
         ], new Response(status: $status));
     }
 }
