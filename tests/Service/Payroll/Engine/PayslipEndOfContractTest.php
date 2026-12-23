@@ -108,7 +108,7 @@ final class PayslipEndOfContractTest extends TestCase
         $this->assertRow($payslip, '1320', '12870', '10', '1287.00');
         self::assertSame(['1000', '1320', '1500'], array_slice(array_map(static fn ($row): string => $row->code, $payslip->rows), 0, 3));
         self::assertSame('4407.00', $this->amount($payslip->gross));
-        self::assertSame(['950.54', '1799.09', '3456.46', '3610.84', '75.83', '3380.63', '6206.09'], $this->figures($payslip));
+        self::assertSame(['950.54', '1843.16', '3456.46', '3610.84', '75.83', '3380.63', '6250.16'], $this->figures($payslip));
     }
 
     /** No end-of-contract indemnity for an early termination, nor before the last month. */
@@ -188,7 +188,7 @@ final class PayslipEndOfContractTest extends TestCase
         }
 
         self::assertSame([['1320'], ['1500'], ['3100'], ['3110'], ['2830', '2840', '2850'], ['2710']], [$bases['leave_compensation'], $bases['fixed_term_end'], $bases['dismissal'], $bases['conventional_break'], $bases['severance_csg'], $bases['conventional_exempt']]);
-        self::assertCount(65, self::standardPlan(), implode(' ', array_map(static fn (PayrollItemSpec $spec): string => $spec->code, self::standardPlan())));
+        self::assertCount(66, self::standardPlan(), implode(' ', array_map(static fn (PayrollItemSpec $spec): string => $spec->code, self::standardPlan())));
     }
 
     private function conventional(string $year, string $agreed = '7000.00', string $previous = '36000.00'): Payslip

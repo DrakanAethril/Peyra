@@ -101,6 +101,8 @@ templates of before: prepare it again (below). CI always starts from an empty on
   rows were rolled back), and when the process starts, the folders of dossiers the database does not
   hold: left to pile up, those leftovers once passed the 64 MiB the guard keeps in memory, the guard
   then kept nothing, and the next test that deleted the demonstration deleted its files for good.
+  Never start PHPUnit while an installation runs on the same base: the dossier being installed is not
+  committed yet, so the guard deletes its files.
 
 A test that needs them absent deletes them itself, inside its transaction (`DemoInstallCommandTest`, which
 proves the installation from nothing; `StartsWithoutDemonstration` for an empty library), and a test that counts

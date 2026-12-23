@@ -3330,8 +3330,8 @@ entries:
     lines:
       - { account: '457000', third_party: A0003, label: "Associés - dividendes à payer", debit: '36000.00' }
       - { account: '442200', label: "Prélèvement forfaitaire non libératoire 12,8 %", credit: '4608.00' }
-      - { account: '442300', label: "Prélèvements sociaux", credit: '1444.80' }
-      - { account: '512100', credit: '29947.20' }
+      - { account: '442300', label: "Prélèvements sociaux", credit: '1562.40' }
+      - { account: '512100', credit: '29829.60' }
 
   - journal: VTE
     date: '2026-07-16'
@@ -4237,8 +4237,8 @@ entries:
     validated: true
     lines:
       - { account: '442200', debit: '4608.00' }
-      - { account: '442300', debit: '1444.80' }
-      - { account: '512100', credit: '6052.80' }
+      - { account: '442300', debit: '1562.40' }
+      - { account: '512100', credit: '6170.40' }
 
   - journal: BQ1
     date: '2026-08-18'

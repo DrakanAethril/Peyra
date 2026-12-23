@@ -380,8 +380,8 @@ final class DemoInstallCommandTest extends KernelTestCase
             $bodies = self::getContainer()->get(PayrollBodyRepository::class)->findByDossier($vasseur);
             self::assertSame(['Urssaf Rhône-Alpes (simulée)', 'Caisse de retraite Loire-Forez (fictive)', 'Prévoyance Forez Mutuelle (fictive)', 'Mutuelle des Monts du Forez (fictive)'], array_map(static fn ($body): string => $body->getName(), $bodies));
             $items = self::getContainer()->get(PayrollItemRepository::class);
-            // 66 rubriques of the standard plan, plus the five of IDCC 3222 (step 9A.13: 1015, 1150, 1221, 1226, 1350).
-            self::assertCount(71, $items->findPlan($vasseur));
+            // 66 rubriques of the standard plan, its own health insurance (2010), plus the five of IDCC 3222 (step 9A.13: 1015, 1150, 1221, 1226, 1350).
+            self::assertCount(72, $items->findPlan($vasseur));
             self::assertSame('Urssaf Rhône-Alpes (simulée)', $items->findOneByCode($vasseur, '2200')?->getBody()?->getName());
             $health = $items->findOneByCode($vasseur, '2010');
             self::assertSame([2800, 2800, 'Mutuelle des Monts du Forez (fictive)'], [$health?->getEmployeeRate()->getAmount()?->cents, $health?->getEmployerRate()->getAmount()?->cents, $health?->getBody()?->getName()]);
