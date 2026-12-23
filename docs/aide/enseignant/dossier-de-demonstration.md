@@ -1,49 +1,70 @@
 ---
-title: Visiter le dossier de démonstration
-summary: Parcourir Menuiserie Vasseur SARL, le dossier fourni avec Peyra, pour voir le PGI tel que vos étudiants le travaillent.
+title: "Les dossiers d’exemple : trois sociétés, laquelle choisir"
+summary: Une menuiserie, un cabinet d’expertise comptable, un bureau d’études. Ce que chaque société fournie permet de montrer, et par où commencer la visite.
 section: prise-en-main
 order: 3
 ---
 
-## Pourquoi commencer par là
+Peyra est livré avec trois sociétés fictives, complètes, prêtes à distribuer. Elles tiennent la même comptabilité sur le même exercice 2026, mais pas les mêmes opérations : le choix dépend de ce que vous voulez faire travailler.
 
-Peyra est livré avec un dossier complet : **Menuiserie Vasseur SARL**, une menuiserie de Montbrison d’une douzaine de salariés. Le dossier s’arrête au 31 mars 2026 : l’exercice s’ouvre sur ses à-nouveaux, le premier trimestre est saisi, et il reste du travail à faire. C’est ce que vos étudiants recevront, aussi bien que le modèle dont vous partirez pour le vôtre.
+## Deux dossiers par société
 
-## L’ouvrir
+- **À-nouveaux 2026** : première année, processus P1 et P2. Le dossier est au 31 mars 2026 ; le premier trimestre est saisi, des écritures de fin mars attendent au brouillard, la TVA de mars reste à liquider.
+- **Exercice 2026** : deuxième année, processus P2 et P3. Le dossier est au 31 décembre 2026, avant les travaux d’inventaire ; il reste la TVA de décembre et la clôture.
 
-1. Cliquez sur **Bibliothèque**. Le dossier s’appelle **Vasseur, à-nouveaux 2026** ; l’étiquette **Fourni** le distingue de ceux que vous créez.
-2. Cliquez sur **Ouvrir** sur sa carte. **Fiche** donne ses chiffres : écritures, tiers, journaux, classes distribuées.
+![Les deux dossiers d’une même société dans la bibliothèque](demo-bibliotheque.png)
 
-![La bibliothèque et le dossier fourni](demo-bibliotheque.png)
+## Menuiserie Vasseur SARL : pour commencer
 
-Le bandeau jaune du haut rappelle que vous êtes dans un **Dossier modèle**. Vous pouvez tout lire. Le dossier fourni est tenu par les administrateurs : vous n’y saisissez rien. Pour en faire le vôtre, dupliquez-le, ou partagez vos modèles avec un collègue : voir [La bibliothèque commune](bibliotheque-commune.md).
+Une menuiserie de Montbrison, onze salariés dont un apprenti, convention IDCC 3222. C’est la plus simple à lire, et la seule qui fabrique. Elle seule montre :
 
-## Ce qu’on y voit
+- des **stocks** de matières et de produits, avec leurs mouvements et leur valorisation ;
+- le **coût de production** d’un objet fabriqué, de la matière au coût de revient ;
+- la TVA d’une société qui vend surtout des biens, due à la livraison, en France comme à l’étranger.
 
-Le **Tableau de bord** montre la **Date du dossier**, l’**Exercice**, la **Période** ouverte et ce qui reste **À traiter** : les pièces à comptabiliser et les écritures du brouillard à valider.
+Prenez-la pour une première séance de saisie, pour les stocks et pour les coûts.
 
-![Le tableau de bord du dossier de démonstration](demo-tableau-de-bord.png)
+## Expertise Trois Rivières SARL : la TVA sur les encaissements
 
-Le menu de gauche est celui d’un logiciel professionnel :
+Un cabinet d’expertise comptable de Roanne, onze salariés dont une apprentie en BTS CG, convention IDCC 787 : le futur métier de vos étudiants. Elle seule montre :
 
-- **Pièces** : la boîte de réception des factures, avec leur état (à traiter, comptabilisée, écartée) ;
-- **Ventes** et **Achats et stocks** ;
-- **Comptabilité**, **Banque**, **Immobilisations et clôture**, **Fiscalité**, **Paie et social** ;
-- **Pilotage** et **Système d’information** (la fiche de la société, les points de restauration).
+- des **débours**, avancés pour les clients et refacturés hors TVA ;
+- des honoraires encaissés par **prélèvement SEPA**, dont un rejeté, à lettrer ;
+- la **rentabilité par dossier client** et par pôle du cabinet ;
+- dans l’exercice entier, un départ à la retraite et une fin de CDD.
 
-Le champ **Compte, pièce, tiers, écran…** en haut cherche partout dans le dossier ; **Ctrl K** l’ouvre. Chaque écran affiche en bas de page les touches qu’il connaît : vos étudiants travaillent surtout au clavier.
+Prenez-la pour la TVA exigible à l’encaissement, le lettrage et la paie d’un cabinet.
 
-## Un parcours de dix minutes
+## Alvéole Ingénierie SAS : les affaires et l’étranger
 
-1. **Pièces** : ouvrez une facture d’achat. Le PDF est à gauche, les données lues à droite.
-2. **Comptabilité**, puis le brouillard : les écritures attendent leur validation, avec leurs contrôles.
+Un bureau d’études de Villeurbanne, treize salariés dont un apprenti ingénieur, convention IDCC 1486. C’est la plus riche, à garder pour des étudiants à l’aise. Elle seule montre :
 
-![Le brouillard de saisie](demo-brouillard.png)
+- des factures de situation **par affaire**, avec retenue de garantie, sous-traitance et marge de chaque affaire ;
+- des **études facturées à Genève et à Turin**, avec la déclaration européenne de services ;
+- des **forfaits jours** et une **prime de vacances**.
 
-3. **Banque** : le rapprochement du relevé de mars, avec l’écart à justifier.
-4. **Fiscalité**, **TVA** : les périodes de l’exercice et leur état.
-5. **Paie et social** : les onze salariés du registre du personnel.
+Prenez-la pour la TVA des services vendus à l’étranger, les prestations en cours et la paie des cadres.
 
-Pour voir ce que fait un étudiant, ouvrez son dossier depuis **Classes**, onglet **Dossiers**. Un bandeau violet vous rappelle que vos actions y sont signées de votre nom.
+![La balance analytique d’Alvéole Ingénierie, affaire par affaire](demo-affaires.png)
 
-Les missions de démonstration, processus par processus, sont décrites dans la rubrique **Les sept processus et leurs missions** du sommaire, à commencer par [P1](processus-p1.md).
+## Visiter un dossier en dix minutes
+
+1. Dans **Bibliothèque**, onglet **Fournis**, cliquez sur **Ouvrir** sur la carte choisie. **Fiche** donne ses chiffres et sa description complète. Si un même dossier a deux cartes, voir [laquelle prendre](bibliotheque-commune.md#deux-cartes-pour-un-dossier-laquelle-prendre).
+2. **Tableau de bord** : la **Date du dossier**, la **Période** ouverte et ce qui reste **À traiter**.
+
+![Le tableau de bord d’un dossier d’exemple](demo-tableau-de-bord.png)
+
+3. **Pièces** : ouvrez une facture d’achat. Le PDF est à côté des données lues.
+4. **Comptabilité**, onglet **Brouillard** : les écritures qui attendent leur validation, avec leurs contrôles.
+
+![Le brouillard d’un dossier d’exemple](demo-brouillard.png)
+
+5. **Banque**, **Fiscalité**, **Paie et social** : le rapprochement, les déclarations du mois, les bulletins.
+
+Le bandeau jaune rappelle que vous êtes dans un **Dossier modèle**. Vous pouvez tout lire, mais seuls les administrateurs le modifient. Pour en faire le vôtre, cliquez sur **Dupliquer** depuis sa fiche.
+
+Dans un dossier, le bouton **Aide de cet écran**, à côté de vos initiales, ouvre l’article qui en parle. Vos étudiants ne le voient pas.
+
+## Ensuite
+
+[Distribuez un dossier](distribuer.md), puis [créez votre première mission](premiere-mission.md). Les missions types sont décrites processus par processus, à commencer par [P1](processus-p1.md).

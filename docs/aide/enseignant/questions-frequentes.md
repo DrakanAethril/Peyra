@@ -24,8 +24,14 @@ Dans **À placer**, **Sortis de la filière** : il garde son compte et ses dossi
 
 ## Dossiers, missions, corrigé
 
-**Peut-on modifier le dossier de démonstration ?**
-Seuls les administrateurs le modifient. Cliquez sur **Dupliquer** dans la bibliothèque : la copie est à vous : voir [La bibliothèque commune](bibliotheque-commune.md).
+**Peut-on modifier un dossier d’exemple ?**
+Seuls les administrateurs modifient les modèles fournis. Ouvrez sa **Fiche** dans la bibliothèque et cliquez sur **Dupliquer** : la copie est à vous : voir [La bibliothèque commune](bibliotheque-commune.md).
+
+**Quel dossier d’exemple choisir ?**
+Celui de la société qui permet de montrer votre sujet : voir [Trois sociétés, laquelle choisir](dossier-de-demonstration.md).
+
+**Pourquoi mon écran montre-t-il un calcul que l’étudiant n’a pas ?**
+Vous voyez toujours les calculs qui servent à corriger, quel que soit le niveau de l’étudiant : voir [Le niveau d’assistance, écran par écran](niveau-d-assistance.md). Pensez-y avant de projeter.
 
 **Mes étudiants voient-ils le corrigé ?**
 Non. Le corrigé et les erreurs glissées dans les pièces ne sont jamais montrés à l’étudiant, y compris dans son propre dossier.
@@ -39,8 +45,8 @@ Revenez à un point de restauration ou à l’état de départ : voir [Points de
 **Comment avancer la date d’un dossier ?**
 C’est un geste de l’enseignant : à la distribution, puis depuis le suivi. Elle ne suit jamais le calendrier.
 
-**Où trouver les sept missions types ?**
-Dans la rubrique **Les sept processus et leurs missions** du sommaire de l’aide : [P1](processus-p1.md) à [P7](processus-p7.md).
+**Où trouver une mission type par processus ?**
+Chaque processus a son article, qui décrit la mission à créer : dans la rubrique **Les sept processus et leurs missions** du sommaire de l’aide : [P1](processus-p1.md) à [P7](processus-p7.md).
 
 ## Données et simulation
 

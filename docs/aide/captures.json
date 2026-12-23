@@ -46,12 +46,12 @@
     {
         "file": "demo-bibliotheque.png",
         "login": "prof.durand",
-        "path": "/teacher/library"
+        "path": "/teacher/library?shelf=common&q=Alv%C3%A9ole"
     },
     {
         "file": "demo-tableau-de-bord.png",
         "login": "prof.durand",
-        "path": "/teacher/library",
+        "path": "/teacher/library?shelf=common&q=La%20m%C3%AAme%20menuiserie",
         "follow": [
             "Ouvrir"
         ]
@@ -59,10 +59,20 @@
     {
         "file": "demo-brouillard.png",
         "login": "prof.durand",
-        "path": "/teacher/library",
+        "path": "/teacher/library?shelf=common&q=Alv%C3%A9ole%20Ing%C3%A9nierie%2C%20%C3%A0-nouveaux",
         "follow": [
             "Ouvrir",
-            "Comptabilité"
+            "Comptabilité",
+            "Brouillard"
+        ]
+    },
+    {
+        "file": "demo-affaires.png",
+        "login": "prof.durand",
+        "path": "/teacher/library?shelf=common&q=Alv%C3%A9ole%20Ing%C3%A9nierie%2C%20exercice",
+        "follow": [
+            "Ouvrir",
+            "Pilotage"
         ]
     },
     {
@@ -155,6 +165,39 @@
             "Avril, de la pièce à l’écriture",
             "Réglages"
         ]
+    },
+    {
+        "file": "assistance-etudiant.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Dufour Camille"
+        ]
+    },
+    {
+        "file": "assistance-ca3-enseignant.png",
+        "login": "prof.martin",
+        "path": "/teacher/classes",
+        "follow": [
+            "BTS CG 2",
+            "Missions",
+            "Travaux d’inventaire et clôture",
+            "Corriger",
+            "CD Camille Dufour › Corriger",
+            "Ouvrir son dossier",
+            "Fiscalité",
+            "Décembre 2026",
+            "2 Cadrage et CA3"
+        ],
+        "width": 1440
+    },
+    {
+        "file": "assistance-ca3-etudiant.png",
+        "login": "camille.dufour",
+        "path": "/",
+        "eval": "(async () => { const card = [...document.querySelectorAll('main .px-card')].find((one) => one.innerText.includes('Travaux d’inventaire et clôture')); const link = document.createElement('a'); link.href = card.querySelector('a[href]').getAttribute('href') + '/tax/vat/2026-12-01/ca3'; document.body.append(link); link.click(); await new Promise((r) => setTimeout(r, 3000)); })()",
+        "width": 1440
     },
     {
         "file": "mission-distributions.png",
@@ -463,7 +506,7 @@
     {
         "file": "partage-bibliotheque.png",
         "login": "prof.durand",
-        "path": "/teacher/library"
+        "path": "/teacher/library?shelf=common&q=Vasseur"
     },
     {
         "file": "partage-partages.png",

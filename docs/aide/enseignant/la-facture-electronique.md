@@ -37,4 +37,4 @@ Le corrigé enregistre ce que votre dossier du corrigé a fait sur la plateforme
 
 ![La section Facture électronique d’une copie corrigée](la-facture-electronique-correction.png)
 
-Deux missions d’exemple sont fournies dans la classe de deuxième année : « Émettre et suivre ses factures électroniques » et « Recevoir des factures électroniques et transmettre l’e-reporting ». Pour la comparaison en général, voir [Corriger par comparaison](correction-par-comparaison.md) ; pour le corrigé, [Corrigé et tolérances](corrige-et-tolerances.md).
+Deux missions se prêtent bien à ce travail, à créer vous-même sur un dossier d’exercice 2026 : émettre et suivre ses factures électroniques ; recevoir celles des fournisseurs et transmettre l’e-reporting. Voir [Créer votre première mission](premiere-mission.md). Pour la comparaison en général, voir [Corriger par comparaison](correction-par-comparaison.md) ; pour le corrigé, [Corrigé et tolérances](corrige-et-tolerances.md).

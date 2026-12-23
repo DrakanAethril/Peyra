@@ -16,7 +16,7 @@ Peyra ne livre pas encore de mission de démonstration pour P4. Voici comment la
 - **Pièces** : aucune. Les salariés, leurs conditions de contrat et leurs bulletins précédents sont dans le dossier modèle (**Vasseur, à-nouveaux 2026** compte onze salariés, dont un apprenti).
 - **Tâches** : **Établir les bulletins du mois** et **Comptabiliser la paie** (réglage **Cochée par l’étudiant**), puis **Valider le brouillard** (cochée d’elle-même quand plus aucune écriture n’attend).
 - **Modules ouverts** : **Paie et social** et **Comptabilité**.
-- **Niveau d’assistance** : il change tout ici.
+- **Niveau d’assistance** : il change tout ici (voir aussi [les autres écrans](niveau-d-assistance.md)).
   - **Guidé** : le bulletin se calcule, l’étudiant le contrôle.
   - **Contrôles bloquants** et **Avertissements** : l’étudiant saisit les éléments du mois (heures supplémentaires, absences, primes…), Peyra calcule ; une anomalie bloque la validation, ou seulement s’affiche.
   - **Aucun filet** : le bulletin part vide et l’étudiant ajoute chaque rubrique (Inser).

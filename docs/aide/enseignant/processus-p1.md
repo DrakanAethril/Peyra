@@ -11,12 +11,12 @@ P1 est le cœur de la première année : le client, le fournisseur, la banque. S
 
 ## La mission type : « Avril, de la pièce à l’écriture »
 
-C’est la mission de démonstration de la classe de première année. Elle vise A1.2 (Contrôle des documents commerciaux) et A1.5 (Enregistrement et suivi des opérations relatives aux fournisseurs).
+Voici une mission à créer vous-même sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026. Elle vise A1.2 (Contrôle des documents commerciaux) et A1.5 (Enregistrement et suivi des opérations relatives aux fournisseurs).
 
-- **Pièces** : six factures d’achat d’avril, dans la boîte de réception. Dans l’onglet **Pièces** de la mission, la colonne **Erreurs à repérer** marque celles qui portent un repère : un compte faux dans l’écriture proposée, un taux de TVA faux, une facture arrivée deux fois. Une pièce n’apparaît dans un dossier qu’à sa date d’arrivée.
+- **Pièces** : quelques factures d’achat d’avril, que vous fabriquez avec le générateur et qui arrivent dans la boîte de réception. Dans l’onglet **Pièces** de la mission, la colonne **Erreurs à repérer** marque celles où vous avez glissé une erreur : un compte faux dans l’écriture proposée, un taux de TVA faux, une facture arrivée deux fois. Une pièce n’apparaît dans un dossier qu’à sa date d’arrivée : avancez la date du dossier en avril au moment de distribuer.
 - **Tâches** : **Contrôler les pièces d’avril**, **Enregistrer les factures** (cochée quand toutes les pièces arrivées sont comptabilisées ou écartées) et **Signaler les anomalies**.
 - **Modules ouverts** : **Pièces**, **Achats et stocks** et **Comptabilité**.
-- **Niveau d’assistance** : **Avertissements**, avec le comportement **Proposer** : Peyra propose l’écriture de chaque pièce, l’étudiant la contrôle et la corrige avant de l’enregistrer.
+- **Niveau d’assistance** : **Avertissements**, avec le comportement **Proposer** : Peyra propose l’écriture de chaque pièce, l’étudiant la contrôle et la corrige avant de l’enregistrer. Pour changer de niveau, voir [Le niveau d’assistance, écran par écran](niveau-d-assistance.md).
 
 ![Les pièces d’avril dans la mission, avec leurs erreurs à repérer](p1-mission-pieces.png)
 
@@ -30,7 +30,7 @@ Peyra compare deux choses. D’abord les **écritures** : les soldes par compte 
 2. Créez la mission sur le dossier modèle, cochez les trois modules, fixez le niveau : voir [Créer votre première mission](premiere-mission.md).
 3. Produisez le corrigé, donnez la mission, puis [suivez-la en direct](suivre-une-mission.md).
 
-![La boîte de réception du dossier modèle, avec les pièces d’avril à traiter](p1-boite-pieces.png)
+![La boîte de réception du dossier modèle, une fois les pièces d’avril fabriquées](p1-boite-pieces.png)
 
 ## D’autres missions de ce processus
 
