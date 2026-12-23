@@ -7,6 +7,7 @@ namespace App\Repository\Dossier;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\Exercise;
 use App\Entity\Dossier\Period;
+use App\Enum\Dossier\PeriodState;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -60,5 +61,25 @@ final class PeriodRepository extends ServiceEntityRepository
             ->orderBy('p.startsOn', 'ASC')
             ->getQuery()
             ->getResult();
+    }
+
+    /** The first month still open from that one on, whatever its exercise; null when every one is closed. */
+    public function findFirstOpenFrom(Period $period): ?Period
+    {
+        /* @var Period|null */
+        return $this->createQueryBuilder('p')
+            ->join('p.exercise', 'e')
+            ->addSelect('e')
+            ->andWhere('p.dossier = :dossier')
+            ->andWhere('p.startsOn >= :start')
+            ->andWhere('p.state = :open')
+            ->andWhere('e.closed = false')
+            ->setParameter('dossier', $period->getDossier())
+            ->setParameter('start', $period->getStartsOn()->format('Y-m-d'))
+            ->setParameter('open', PeriodState::Open)
+            ->orderBy('p.startsOn', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 }
