@@ -22,6 +22,8 @@ use Symfony\Component\Yaml\Yaml;
  *
  * The paid leave taken (`paid_leave`, step 9A.13) gives its hours, the days taken and acquired, and the gross pay of the
  * reference period's months the dossier holds no payslip of (`gross_before`): DemoPayroll adds the validated payslips'.
+ * `since`, optional (step 9C.6), says the days are those of the period still running (acquired already, taken before the
+ * 1st of June: art. L. 3141-12): the validated payslips counted are then those from that day to the month before.
  *
  * Step 9B.6 adds what a year with departures and an illness needs: `sick_leave` {from, to}, `compensatory_leave` (the
  * leave acquired and not taken, in the shape of `paid_leave`, `days_taken` being the days left and `since` the first day
@@ -32,7 +34,7 @@ use Symfony\Component\Yaml\Yaml;
  * `absence_method`, beside `months`, names the hourly rate every payslip of the file values an absence at (step 9B.6b,
  * AbsenceMethod); left out, the one every payslip used before the choice existed.
  *
- * @phpstan-type LeaveSpec array{hours: string, daysTaken: string, daysAcquired: string, grossBefore: Money}
+ * @phpstan-type LeaveSpec array{hours: string, daysTaken: string, daysAcquired: string, grossBefore: Money, since: ?\DateTimeImmutable}
  * @phpstan-type LeftLeaveSpec array{hours: string, daysTaken: string, daysAcquired: string, grossBefore: Money, since: \DateTimeImmutable}
  */
 final readonly class DemoPayslipFile
@@ -92,7 +94,7 @@ final readonly class DemoPayslipFile
                 $left = \is_array($fields) ? ($fields['compensatory_leave'] ?? null) : null;
                 if (null !== $left) {
                     $since = \is_array($left) ? self::day($left['since'] ?? null, $where) : null;
-                    $leftLeaves[(string) $number] = self::leave($left, $where.' : '.$number.' : compensatory_leave') + ['since' => $since ?? throw new \InvalidArgumentException($where.' : '.$number.' : compensatory_leave : since est attendu.')];
+                    $leftLeaves[(string) $number] = ['since' => $since ?? throw new \InvalidArgumentException($where.' : '.$number.' : compensatory_leave : since est attendu.')] + self::leave($left, $where.' : '.$number.' : compensatory_leave');
                 }
                 $sick = \is_array($fields) ? ($fields['sick_leave'] ?? null) : null;
                 if (null !== $sick) {
@@ -180,7 +182,7 @@ final readonly class DemoPayslipFile
             $spec[$name] = $value;
         }
 
-        return ['hours' => $spec['hours'], 'daysTaken' => $spec['daysTaken'], 'daysAcquired' => $spec['daysAcquired'], 'grossBefore' => Money::euros($spec['grossBefore'])];
+        return ['hours' => $spec['hours'], 'daysTaken' => $spec['daysTaken'], 'daysAcquired' => $spec['daysAcquired'], 'grossBefore' => Money::euros($spec['grossBefore']), 'since' => self::day($fields['since'] ?? null, $where)];
     }
 
     private static function day(mixed $value, string $where): ?\DateTimeImmutable

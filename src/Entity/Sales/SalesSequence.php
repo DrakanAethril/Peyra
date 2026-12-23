@@ -89,6 +89,15 @@ class SalesSequence implements DossierOwned
         return $this->lastNumber;
     }
 
+    /** Carried past documents numbered elsewhere (a year taken over by its entries); never back. */
+    public function carryTo(int $number, ?\DateTimeImmutable $date): void
+    {
+        if ($number > $this->lastNumber) {
+            $this->lastNumber = $number;
+            $this->lastDate = $date;
+        }
+    }
+
     /** « FV-2026-0001 » */
     public static function label(SalesDocumentType $type, int $year, int $number): string
     {

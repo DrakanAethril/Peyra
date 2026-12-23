@@ -18,7 +18,7 @@ use Symfony\Component\Yaml\Yaml;
  * library, and the allocation of the result of 2025 the general meeting voted, written through the entry
  * template the file names (its typed lines by account, the third party of the dividends) - and the later terms of
  * employees this template alone carries (`terms`, step 9A.13: the minima of the collective agreement from 01/09/2026):
- * each row a registration number, a day, a base salary and, if it changes, the level.
+ * each row a registration number, a day, a base salary and, if they change, the level and the classification.
  *
  * Step 9B.6 adds what a year with arrivals, departures and investments needs, each optional and in the shapes of the
  * first quarter's files and the payroll missions': `hires` (employees.yaml's rows) with their DPAE `hiring`
@@ -33,7 +33,7 @@ final readonly class DemoYearFile
     /**
      * @param array{title: string, description: string, level: TemplateLevel, processes: list<BtsProcess>}                              $library
      * @param array{date: \DateTimeImmutable, template: string, document: string, result: Money, lines: array<string, Money>, thirdParty: string} $allocation
-     * @param list<array{number: string, from: \DateTimeImmutable, salary: Money, level: ?string}>                                                    $terms
+     * @param list<array{number: string, from: \DateTimeImmutable, salary: Money, level: ?string, classification: ?string}>                           $terms
      * @param list<array{number: string, draft: ExitDraft}>                                                                                          $exits
      * @param array<string, DisposalDraft>                                                                                                           $disposals by asset code
      * @param array<string, list<array<string, string>>>                                                                                             $inventory by cycle
@@ -78,7 +78,7 @@ final readonly class DemoYearFile
         foreach (\is_array($data['terms'] ?? null) ? $data['terms'] : [] as $index => $row) {
             $where = 'terms['.$index.']';
             if (!\is_array($row)) {
-                throw new \InvalidArgumentException($origin.' : '.$where.' : {number, from, salary, level} est attendu.');
+                throw new \InvalidArgumentException($origin.' : '.$where.' : {number, from, salary, level, classification} est attendu.');
             }
             $salary = $text($row['salary'] ?? null, $where.'.salary');
             if (1 !== preg_match('/^\d+\.\d{2}$/', $salary)) {
@@ -89,6 +89,7 @@ final readonly class DemoYearFile
                 'from' => $day($row['from'] ?? null, $where.'.from'),
                 'salary' => Money::euros($salary),
                 'level' => isset($row['level']) ? $text($row['level'], $where.'.level') : null,
+                'classification' => isset($row['classification']) ? $text($row['classification'], $where.'.classification') : null,
             ];
         }
 
