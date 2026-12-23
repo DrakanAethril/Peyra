@@ -127,15 +127,16 @@ final readonly class VatReturns
     {
         $regulatory = $this->regulatory->at($period->end);
         $form = Ca3Form::of($regulatory);
+        $settings = $this->settingsOf($dossier);
         $facts = $this->books->facts($dossier, $period, $regulatory);
-        $reading = VatEntryReading::read($facts, VatBooks::rates($regulatory), VatBooks::euCountries($regulatory));
+        $reading = VatEntryReading::read($facts, VatBooks::rates($regulatory), VatBooks::euCountries($regulatory), servicesOnDebits: $settings->isServicesOnDebits());
         $return = $this->returns->findOneBy(['dossier' => $dossier, 'periodStart' => $period->start]);
         $previousCredit = $this->previousCredit($dossier, $period, $form);
         if (0 === $refund && null !== $return) {
             $refund = $return->getDeclared()[$form->role('refund')]['tax'] ?? 0;
         }
 
-        return new VatWorkbench($this->settingsOf($dossier), $period, $form, $reading, Ca3Calculator::compute($form, $reading, $previousCredit, $refund), $previousCredit, $return, VatBooks::rates($regulatory), $facts);
+        return new VatWorkbench($settings, $period, $form, $reading, Ca3Calculator::compute($form, $reading, $previousCredit, $refund), $previousCredit, $return, VatBooks::rates($regulatory), $facts);
     }
 
     /**

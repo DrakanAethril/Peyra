@@ -74,7 +74,8 @@ final class TaxPortalScreensTest extends WebTestCase
         $crawler = $client->request('GET', $this->url($dossier, '/tax/portal/vat/2026-02-01'));
         $client->request('POST', $this->url($dossier, '/tax/portal/vat/2026-02-01'), ['_token' => (string) $crawler->filter('form.px-confirmbar input[name="_token"]')->attr('value')]);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('main', 'CA3-E04 Ligne 22 : crédit reporté de 50 €, la déclaration précédente déposée en reporte 0 €.');
+        self::assertSelectorTextContains('main', 'CA3-E04 Ligne 22 : le crédit reporté de 50 € n’est pas celui de la déclaration précédente déposée, ligne 27.');
+        self::assertSelectorTextNotContains('main', 'en reporte', 'The credit expected is the calculation’s: not at this level.');
         self::assertSelectorTextNotContains('main', 'se reprend, à l’euro près', 'Explained at level G only.');
 
         // March is not over on 15/03.

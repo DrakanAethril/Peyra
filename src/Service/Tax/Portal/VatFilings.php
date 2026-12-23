@@ -106,11 +106,12 @@ final readonly class VatFilings
     }
 
     /**
-     * « Déposer la déclaration »: the prepared return checked by the portal on the dossier's date.
+     * « Déposer la déclaration »: the prepared return checked by the portal on the dossier's date. `$figures`:
+     * whether a motive may write the amount the tool expects.
      *
      * @return VatFiling|list<PortalFault> the acknowledgement, or the motives of the rejection (nothing written)
      */
-    public function file(Dossier $dossier, VatWorkbench $bench, User|string $by): VatFiling|array
+    public function file(Dossier $dossier, VatWorkbench $bench, User|string $by, bool $figures = true): VatFiling|array
     {
         $return = $bench->return;
         if (null === $return || VatReturnState::Prepared !== $return->getState()) {
@@ -118,7 +119,7 @@ final readonly class VatFilings
         }
         $declared = $bench->declared();
         $on = $dossier->getDossierDate();
-        $faults = VatFilingControls::check($bench->form, $declared, $bench->period, $on, $this->previousCarried($dossier, $bench->period, $bench->form));
+        $faults = VatFilingControls::check($bench->form, $declared, $bench->period, $on, $this->previousCarried($dossier, $bench->period, $bench->form), $figures);
         if ([] !== $faults) {
             return $faults;
         }

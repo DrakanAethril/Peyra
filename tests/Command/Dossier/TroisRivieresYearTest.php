@@ -46,6 +46,7 @@ use App\Service\Shared\Money;
 use App\Service\Tax\Corporate\CorporateTaxReturns;
 use App\Service\Tax\Liasse\Liasses;
 use App\Service\Tax\Vat\VatReturns;
+use App\Tests\Support\FilesDecemberVat;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -60,6 +61,28 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class TroisRivieresYearTest extends KernelTestCase
 {
+    use FilesDecemberVat;
+
+    /**
+     * The turnover due, month by month, worked out from the ledger (step 11.2b), in cents: accounts 70; less billed with
+     * its VAT waiting; less the deferred revenue taken back (January); plus collected; plus the advance (March) or the asset
+     * sold (July). December: 101 975,00 - 101 975,00 + 91 975,00.
+     */
+    private const array BRIDGES = [
+        [8_957_500, -7_697_500, -1_260_000, 8_017_500],
+        [8_017_500, -8_017_500, 7_422_500],
+        [8_877_500, -8_877_500, 8_017_500, 50_000],
+        [9_297_500, -9_297_500, 8_877_500],
+        [11_217_500, -11_217_500, 9_247_500],
+        [11_667_500, -11_667_500, 11_217_500],
+        [7_657_500, -7_657_500, 11_667_500, 25_000],
+        [7_217_500, -7_217_500, 7_657_500],
+        [7_777_500, -7_777_500, 7_217_500],
+        [7_957_500, -7_957_500, 7_777_500],
+        [7_897_500, -7_897_500, 7_957_500],
+        [10_197_500, -10_197_500, 9_197_500],
+    ];
+
     private Dossier $dossier;
 
     public function testTheWholeYearHoldsTogether(): void
@@ -83,22 +106,24 @@ final class TroisRivieresYearTest extends KernelTestCase
             $reading = $container->get(FinancialStatementsReader::class)->read($this->dossier, EntryScope::Validated);
             self::assertTrue($reading->report()->isBalanced(), 'Le bilan s’équilibre.');
 
-            // Every return of January to November filed, with no gap to the books. The turnover line is left out: the
-            // firm is on the collections basis, its CA3 takes what was collected, not the accounts 70.
+            // Every return of January to November filed, with no gap to the books, the turnover brought from the
+            // accounts 70 to what was collected (step 11.2b).
             $returns = $container->get(VatReturns::class);
             $states = [];
             $due = [];
+            $bridges = self::BRIDGES;
             foreach ($returns->periods($this->dossier) as $row) {
                 $states[] = $row['state'];
+                $bench = $returns->workbench($this->dossier, $row['period']);
+                $turnover = $bench->checks($bench->computation->values)[0];
+                self::assertTrue($turnover->isOk(), $row['period']->label().' : une déclaration juste se cadre.');
+                self::assertSame(array_shift($bridges), array_column($turnover->steps, 'amount'), $row['period']->label());
                 if (VatReturnState::Filed !== $row['state']) {
                     continue;
                 }
                 $due[] = $row['due'];
-                $bench = $returns->workbench($this->dossier, $row['period']);
                 foreach ($bench->checks($bench->declared()) as $check) {
-                    if (!str_starts_with($check->label, 'Chiffre d’affaires') && !str_starts_with($check->label, 'Chiffre d\'affaires')) {
-                        self::assertSame(0, $check->typed + $check->unread, $row['period']->label().' : '.$check->label);
-                    }
+                    self::assertSame([0, 0], [$check->typed, $check->unread], $row['period']->label().' : '.$check->label);
                 }
             }
             self::assertSame([...array_fill(0, 11, VatReturnState::Filed), VatReturnState::ToPrepare], $states);
@@ -345,6 +370,10 @@ final class TroisRivieresYearTest extends KernelTestCase
             foreach ($liasse->checks as $check) {
                 self::assertTrue($check->holds(), $check->rule->label.' : '.$check->gap());
             }
+
+            // 13 000,00 of December's fees deferred to 2027 change nothing to the VAT of the month.
+            $turnover = $this->fileDecemberUnderBlockingControls($this->dossier);
+            self::assertSame([9_197_500, [8_897_500, -10_197_500, 1_300_000, 9_197_500]], [$turnover->accounting, array_column($turnover->steps, 'amount')]);
         });
     }
 

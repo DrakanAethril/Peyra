@@ -70,7 +70,7 @@ final class VatSettlement
             }
         }
         if (abs($rounding) > 50 * max(1, $taxLines)) {
-            return new VatSettlementProposal(null, $rounding, \sprintf('La déclaration s’écarte des écritures de la période de %s € : l’écart dépasse l’arrondi à l’euro. Cadrez la déclaration avant de la liquider.', FrenchFormat::amount(Money::cents(abs($rounding)))));
+            return new VatSettlementProposal(null, $rounding, \sprintf('La déclaration s’écarte des écritures de la période de %s € : l’écart dépasse l’arrondi à l’euro. Cadrez la déclaration avant de la liquider.', FrenchFormat::amount(Money::cents(abs($rounding)))), 'La déclaration s’écarte des écritures de la période au-delà de l’arrondi à l’euro. Cadrez la déclaration avant de la liquider.');
         }
 
         $net = [];
@@ -90,7 +90,9 @@ final class VatSettlement
             }
         }
         if ([] === $lines) {
-            return new VatSettlementProposal(null, 0, 'Rien à liquider : la déclaration ne porte aucune TVA.');
+            $nothing = 'Rien à liquider : la déclaration ne porte aucune TVA.';
+
+            return new VatSettlementProposal(null, 0, $nothing, $nothing);
         }
 
         return new VatSettlementProposal(new PieceProposal($journal, $day->format('Y-m-d'), $document, $label, $lines), $rounding, null);

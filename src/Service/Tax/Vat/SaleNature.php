@@ -31,4 +31,14 @@ final class SaleNature
 
         return array_map(static fn (string $a): bool => $starts($a, self::SERVICES) || ($services && !$goods), $accounts);
     }
+
+    /**
+     * Whether a sale delivers goods: their VAT is due on delivery, on debits or not.
+     *
+     * @param list<string> $accounts
+     */
+    public static function hasGoods(array $accounts): bool
+    {
+        return array_any($accounts, static fn (string $a): bool => array_any(self::GOODS, static fn (string $prefix): bool => str_starts_with($a, $prefix)));
+    }
 }

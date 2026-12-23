@@ -29,10 +29,11 @@ final class VatFilingControls
     /**
      * @param array<string, Ca3Value> $declared what is filed, line => whole euros, totals included
      * @param ?int                    $previousCarried the credit to carry of the previous return filed on the portal; null when there is none
+     * @param bool                    $figures         whether the credit expected is written: false for whoever types the return without the tool's calculation
      *
      * @return list<PortalFault> empty: the portal accepts
      */
-    public static function check(Ca3Form $form, array $declared, VatPeriod $period, \DateTimeImmutable $filedOn, ?int $previousCarried): array
+    public static function check(Ca3Form $form, array $declared, VatPeriod $period, \DateTimeImmutable $filedOn, ?int $previousCarried, bool $figures = true): array
     {
         $faults = [];
         if ($filedOn <= $period->end) {
@@ -54,7 +55,9 @@ final class VatFilingControls
             $line = $form->role('previous_credit');
             $carried = $declared[$line]->tax ?? 0;
             if ($carried !== $previousCarried) {
-                $faults[] = new PortalFault('CA3-E04', \sprintf('Ligne %s : crédit reporté de %s €, la déclaration précédente déposée en reporte %s €.', $line, FrenchFormat::wholeEuros($carried), FrenchFormat::wholeEuros($previousCarried)), \sprintf('Le crédit à reporter (ligne %s) d’une déclaration se reprend, à l’euro près, ligne %s de la déclaration suivante : corrigez la ligne %s à l’étape « Cadrage et CA3 ».', $form->role('credit_to_carry'), $line, $line));
+                $faults[] = new PortalFault('CA3-E04', $figures
+                    ? \sprintf('Ligne %s : crédit reporté de %s €, la déclaration précédente déposée en reporte %s €.', $line, FrenchFormat::wholeEuros($carried), FrenchFormat::wholeEuros($previousCarried))
+                    : \sprintf('Ligne %s : le crédit reporté de %s € n’est pas celui de la déclaration précédente déposée, ligne %s.', $line, FrenchFormat::wholeEuros($carried), $form->role('credit_to_carry')), \sprintf('Le crédit à reporter (ligne %s) d’une déclaration se reprend, à l’euro près, ligne %s de la déclaration suivante : corrigez la ligne %s à l’étape « Cadrage et CA3 ».', $form->role('credit_to_carry'), $line, $line));
             }
         }
 
