@@ -11,14 +11,17 @@ use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 
 /**
- * The preparatory state of a month's DSN (step 4.6; lot 4 § 4.6, reduced on 2026-11-28: read only, no
- * deposit), pure: the month's validated payslips in the DSN's blocks - the individuals with their
+ * The preparatory state of a month's DSN (step 4.6), pure, what a filing on the simulated portal starts from
+ * (App\Service\Payroll\Filing, step 13.1): the month's validated payslips in the DSN's blocks - the individuals with their
  * contract and remuneration (DsnIndividual, each amount its payslip's), the contributions by body
  * (PayrollMonthStatements::bodies()), the payments due (SocialDue) - and a few consistency checks:
  *
  * - the contributions declared body by body add up to the état des charges' total (step 4.5);
  * - every employee the month pays has a validated payslip, and no other has one;
  * - every individual has a NIR, without which a DSN identifies nobody.
+ *
+ * A construction's automatic check reads them (DossierBuildCheck): the portal's anomalies live apart, in
+ * MonthlyFilingControls.
  */
 final readonly class DsnPreparation
 {

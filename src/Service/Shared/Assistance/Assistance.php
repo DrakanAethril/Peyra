@@ -367,6 +367,21 @@ final readonly class Assistance
         return $this->blocks();
     }
 
+    /**
+     * Before a deposit, the simulated social portal lists what it would find in the filing, and sends nothing while an
+     * anomaly blocks it (G and B, lot 13); at A and 0 nothing is said before, the filing leaves and a rejection is kept.
+     */
+    public function previewsSocialAnomalies(): bool
+    {
+        return $this->blocks();
+    }
+
+    /** An anomaly of the social portal carries a link to the screen that corrects it (G, B and A, lot 13); at 0 the student finds it. */
+    public function linksSocialCorrections(): bool
+    {
+        return $this->runsControls();
+    }
+
     /** Each status of an electronic invoice's life cycle carries its definition (G). */
     public function explainsLifecycleStatuses(): bool
     {

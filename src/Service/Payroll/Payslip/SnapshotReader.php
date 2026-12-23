@@ -8,8 +8,9 @@ use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
 
 /**
- * The typed reading of a frozen payslip's JSON (PayslipSnapshot): each key read as what it must be, or
- * an exception - a snapshot is written by the application alone, a key of another type is a bug.
+ * The typed reading of a frozen payslip's JSON (PayslipSnapshot), and of a social filing's which carries them
+ * (MonthlyFilingContent): each key read as what it must be, or an
+ * exception - a snapshot is written by the application alone, a key of another type is a bug.
  */
 final readonly class SnapshotReader
 {
@@ -37,6 +38,11 @@ final readonly class SnapshotReader
         $value = $this->data[$key] ?? null;
 
         return \is_int($value) ? $value : throw self::fault($key);
+    }
+
+    public function nullableInt(string $key): ?int
+    {
+        return null === ($this->data[$key] ?? null) ? null : $this->int($key);
     }
 
     public function bool(string $key): bool

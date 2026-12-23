@@ -251,6 +251,8 @@ final class HelpTopics
         'app_payroll_edition_provision' => 'la-paie-d-un-mois',
         'app_payroll_declarations' => 'la-paie-d-un-mois',
         'app_payroll_declarations_schedule' => 'la-paie-d-un-mois',
+        'app_social_portal_monthly' => 'la-paie-d-un-mois',
+        'app_social_portal_filing' => 'la-paie-d-un-mois',
         'app_payroll_entries' => 'la-paie-d-un-mois',
         'app_payroll_establishment' => 'conventions-collectives',
         'app_payroll_agreement' => 'conventions-collectives',

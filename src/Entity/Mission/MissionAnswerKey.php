@@ -42,6 +42,9 @@ use Doctrine\ORM\Mapping as ORM;
  * - `payroll` (lot 9, step 9A.12): the employees whose level, trial period, exit or indemnity of the last payslip the
  *   copy changed since it was made (`payrollBaseline`, the same reading then), each field it did not change null, as
  *   EmployeeFacts reads them; null when recorded before that step.
+ * - `socialFilings` (lot 13): the filings on the simulated social portal the copy added to those it held when it was
+ *   made (`socialFilingBaseline`); null when recorded before step 13.5, which writes and reads them: nothing is then
+ *   compared.
  * - Tolerances: `equivalentAccounts` (groups of account numbers accepted for one another) and
  *   `dateWindowDays` (an entry dated that many days before or after the expected date still matches).
  *
@@ -105,6 +108,14 @@ class MissionAnswerKey
     /** @var list<EmployeeFact>|null */
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $payroll = null;
+
+    /** @var list<array<string, mixed>>|null the filings the copy held when it was made; null when played before step 13.5 */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $socialFilingBaseline = null;
+
+    /** @var list<array<string, mixed>>|null */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $socialFilings = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $recordedAt = null;
@@ -228,6 +239,18 @@ class MissionAnswerKey
     public function getPayroll(): ?array
     {
         return $this->payroll;
+    }
+
+    /** @return list<array<string, mixed>>|null the filings the copy held when it was made; null when played before step 13.5 */
+    public function getSocialFilingBaseline(): ?array
+    {
+        return $this->socialFilingBaseline;
+    }
+
+    /** @return list<array<string, mixed>>|null what the answer key expects on the social portal; null when recorded before step 13.5 */
+    public function getSocialFilings(): ?array
+    {
+        return $this->socialFilings;
     }
 
     public function isRecorded(): bool

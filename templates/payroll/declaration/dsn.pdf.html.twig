@@ -1,8 +1,9 @@
-{# The DSN's preparatory state on paper (step 4.6): a state's header (doc/_report), the checks, the blocks. #}
+{# The DSN of a month on paper (step 4.6; lot 13): a state's header (doc/_report), whether it was filed, the checks, the blocks - read today, not at the deposit, which its acknowledgement keeps. #}
 {% extends 'doc/_report.html.twig' %}
 
 {% block content %}
-    <p class="px-doc__subtitle">État préparatoire, en lecture seule : rien n’a été déposé. Lu sur les {{ preparation.individuals|length }} bulletins validés {{ month|of_period }}.</p>
+    {% set current = sheet.current %}
+    <p class="px-doc__subtitle">Lu sur les {{ preparation.individuals|length }} bulletins validés {{ month|of_period }}, au {{ dossier.dossierDate|date_fr }}. {{ current ? 'DSN déposée sous le n° ' ~ current.number ~ ' le ' ~ current.filedOn|date_fr ~ ' : son accusé garde ce qui a été déclaré ce jour-là.' : 'DSN non déposée.' }} Simulation : rien n’est transmis.</p>
     <h2 class="px-doc__section">Contrôles de cohérence</h2>
     <table class="px-doc__table">
         <colgroup><col style="width: 10%"><col style="width: 35%"><col></colgroup>

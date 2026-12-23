@@ -1,0 +1,40 @@
+{#
+ # The « Dépôt » card of the DSN of a month (lot 13, § 6.1): where it stands, its due date, what changed since the filing
+ # in force, and the one gesture open - file, replace -, or why there is none. A month nobody filed says « Non déposée »
+ # and its due date, never that it is late. Takes `sheet`, `month`, `dossier`.
+ #}
+{% set current = sheet.current %}
+{% set last = sheet.last %}
+<twig:Px:Card title="Dépôt">
+    <twig:block name="actions"><twig:Px:Badge :of="sheet.state"/></twig:block>
+    <twig:block name="content">
+        <div class="px-stack">
+            <dl class="px-facts">
+                <dt>Échéance</dt><dd>{{ sheet.dueOn|date_fr }}</dd>
+                {% if current %}
+                    <dt>Déposée le</dt><dd>{{ current.filedOn|date_fr }}</dd>
+                    <dt>Numéro</dt><dd><a class="px-link px-link--text px-u-code" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: current.number}) }}">{{ current.number }}</a></dd>
+                    {% if current.replacesNumber %}<dt>Annule et remplace</dt><dd class="px-u-code">{{ current.replacesNumber }}</dd>{% endif %}
+                    {% if not sheet.impediment %}<dt>Remplaçable jusqu’au</dt><dd>{{ sheet.replaceableUntil|date_fr }}</dd>{% endif %}
+                {% endif %}
+            </dl>
+            {% if last and not last.accepted %}
+                <twig:Px:Alert tone="danger">{{ current ? 'Le dernier remplacement a été rejeté' : 'Le dernier dépôt a été rejeté' }} le {{ last.filedOn|date_fr }} : il ne compte pas. <a class="px-link px-link--text" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: last.number}) }}">Lire le rejet</a></twig:Px:Alert>
+            {% endif %}
+            {% if sheet.changes %}
+                <twig:Px:Alert tone="warning">{{ sheet.changes|join(' ') }}{% if not sheet.impediment %} La DSN déposée reste celle du {{ current.filedOn|date_fr }} tant qu’elle n’est pas remplacée.{% endif %}</twig:Px:Alert>
+            {% endif %}
+            {% if is_granted('PAYROLL_ENTER', dossier) %}
+                {% if sheet.impediment %}
+                    <p class="px-u-muted">{{ sheet.impediment }}</p>
+                {% else %}
+                    {% if not sheet.closed %}
+                        <p class="px-u-muted">La paie {{ month|of_period }} n’est pas close : un bulletin annulé après le dépôt ne changera pas la DSN déposée.</p>
+                    {% endif %}
+                    <p class="px-u-from-desktop"><twig:Px:Button href="{{ path('app_social_portal_monthly', {dossier: dossier.id, month: month|date('Y-m')}) }}" variant="{{ current ? 'secondary' : 'primary' }}" icon="send">{{ current ? 'Annule et remplace' : 'Déposer la DSN' }}</twig:Px:Button></p>
+                    <p class="px-u-until-desktop px-u-muted">Saisie disponible sur ordinateur.</p>
+                {% endif %}
+            {% endif %}
+        </div>
+    </twig:block>
+</twig:Px:Card>

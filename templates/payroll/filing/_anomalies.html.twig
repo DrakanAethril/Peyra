@@ -1,0 +1,17 @@
+{#
+ # What the simulated social portal finds (lot 13, § 3): each anomaly's code and sentence, its rule at level G, « Corriger »
+ # but at level 0. Takes `anomalies` (SocialCorrections::of()). None: said, with what it does not prove.
+ #}
+{% if anomalies %}
+    <ul class="px-portal__faults">
+        {% for row in anomalies %}
+            <li>
+                <span class="px-u-code">{{ row.anomaly.code.value }}</span> {{ row.anomaly.code.blocking ? 'Bloquante' : 'Non bloquante' }} · {{ row.anomaly.motive }}
+                {% for link in row.links %}<a class="px-link px-link--text" href="{{ path(link.route, link.params) }}">{{ link.label }}</a>{{ loop.last ? '' : ' · ' }}{% endfor %}
+                {% if row.explanation %}<small>{{ row.explanation }}</small>{% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p>Aucune anomalie. Cela ne garantit pas que les montants sont justes.</p>
+{% endif %}

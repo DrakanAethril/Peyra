@@ -1520,7 +1520,7 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   motive, explanation at level G: `Assistance::explainsPortalRejections()`) and nothing kept, or
   accepted as a `HiringDeclaration` (frozen content, number, late or not) with the Urssaf
   affiliation that day. The grey frame is `templates/portal/_frame.html.twig` (+ `portal.css`),
-  to `embed`: the tax portal and the DSN reuse it. The delays are regulatory values
+  to `embed`: the tax portal and the DSN's filings reuse it. The delays are regulatory values
   (`social.hiring.*`, `HiringDelays`): **installing the demonstration needs `app:regulatory:sync`
   first**, and a test that installs it syncs.
 - At G and B the fiche requires the DPAE's fields (`Assistance::requiresHiringDeclarationFields()`:
@@ -1645,10 +1645,19 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   are the pure `PayrollEntries`, handed to `AccountingGateway` by `PayrollPosting` and found again **by their pièce**
   (`PAIE-2026-03`, `VIRSAL-…`, `COT-…`; a pièce standing is never proposed again); a module takes its entry back with
   `AccountingGateway::withdraw()` (draft deleted, validated reversed). `PaidLeaveProvisions::at()` is the provision for paid leave.
-- **Declarations** (step 4.6, `src/Service/Payroll/Declaration/`): the DSN is a **preparatory state, read only** (`DsnPreparation`,
-  pure, with its checks; screen and PDF) - no deposit, no file in the cahier technique's format (README § 9 bis). The withholding
+- **Declarations** (step 4.6, `src/Service/Payroll/Declaration/`): the DSN read on the validated payslips (`DsnPreparation`,
+  pure, with its checks, which a construction reads: **never add one**; screen and PDF). The withholding
   tax is paid back like a body's contributions (`PAS-2026-03`, from the account the plan's tax rubrique credits); every payment
   falls due at `social.dsn.due_day` (`SocialDueDate`, by headcount); the échéancier social reads their pièces (`SocialSchedule`).
+- **The DSN filed on the simulated social portal** (lot 13, step 13.1, `src/Service/Payroll/Filing/`, `SocialFilingController`,
+  `/payroll/social-portal/monthly/{month}` and `/filings/{number}`): `SocialFilings` is the one writer, under the dossier's lock -
+  the page sends the last filing it showed, so two clicks make one. A `SocialFiling` is append-only: its `content`
+  (`MonthlyFilingContent`) freezes **all** the declaration says, matricules and numbers, never a database id, so that the technical
+  file can be written from it later; read a filing there, never on the fiche. « Replaced » and « late » are read, never stored, and
+  a month nobody filed is only « Non déposée », however late. `MonthlyFilingControls` (pure) is the closed list of anomalies
+  (`SocialAnomalyCode`, R blocking, A told): a sentence names who and what, **never the amount or date to find**. At G and B they
+  show first and a blocking one stops the deposit; at A and 0 it leaves and the rejection is kept
+  (`Assistance::previewsSocialAnomalies()`, `linksSocialCorrections()`). Replaced until the eve of the due date. No entry is passed.
 
 ## Corporate tax (built at step 3.7a)
 

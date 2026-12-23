@@ -15,6 +15,7 @@ use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\Payroll\MonthlyPayslipRepository;
 use App\Repository\Payroll\PayrollEstablishmentRepository;
+use App\Repository\Payroll\SocialFilingRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Payroll\Agreement\AgreementLevelChoices;
 use App\Service\Payroll\Agreement\AgreementTerms;
@@ -47,6 +48,7 @@ final readonly class EmployeeSheet
         private MonthlyPayslipRepository $payslips,
         private RegulatoryReader $regulatory,
         private CollectiveAgreementRepository $agreements,
+        private SocialFilingRepository $socialFilings,
     ) {
     }
 
@@ -342,10 +344,16 @@ final readonly class EmployeeSheet
         return ValidatedPayslipLocks::termsDeletion($terms, $this->payslips->findValidatedMonths($terms->getEmployee()));
     }
 
-    /** Why the employee may not be deleted, or null when they may: once a payslip of theirs is validated (step 4.4c). */
+    /** Why the employee may not be deleted, or null when they may: once a payslip of theirs is validated (step 4.4c), or an accepted DSN declares them - its payslip cancelled since (lot 13). */
     public function deletionRefusal(Employee $employee): ?string
     {
-        return ValidatedPayslipLocks::employeeDeletion($this->payslips->findValidatedMonths($employee));
+        $refusal = ValidatedPayslipLocks::employeeDeletion($this->payslips->findValidatedMonths($employee));
+        if (null !== $refusal) {
+            return $refusal;
+        }
+        $filing = $this->socialFilings->acceptedNumberNaming($employee->getDossier(), $employee->getRegistrationNumber());
+
+        return null === $filing ? null : \sprintf('Ce salarié est déclaré dans la %s : il ne se supprime pas. Enregistrez plutôt sa sortie.', $filing);
     }
 
     public function deleteTerms(EmploymentTerms $terms, User|string $by): void
