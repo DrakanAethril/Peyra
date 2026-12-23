@@ -1,8 +1,13 @@
 # Alvéole Ingénierie SAS - the hypotheses of the inventory work of 2026 (Immobilisations et clôture › Travaux d'inventaire), as the
 # form posts them; their entries are proposed once the dossier's date reaches 31/12/2026. The office's own subjects: the services
 # in progress (980 hours at 61,00), the studies of January 2027 invoiced with December's situations, the simulation licence paid
-# for a year, the paid leave. The doubtful debtor is Immobilière Saône-Monts, which withholds the situation of December 2025 over the
-# dispute of the affaire A2503: written down by half of its amount without VAT.
+# for a year, the paid leave. The doubtful debtor is Immobilière Saône-Monts, which withholds the situation of December 2025 over
+# the dispute of the affaire A2503: written down by half of its amount without VAT. The provision for that dispute (151100) is
+# revised by the year's template alone, after the expert's report (year.yaml).
+# The paid leave: 18,5 working days each - 17,5 acquired since 01/06 (the arrest of A09, his salary kept, counts: agreement, art. 5.5)
+# and the day left of the year before -, 4 for A06 (hired on 07/09), 12 for A12, at December's salary ÷ 26: 25 934,13. The holiday
+# bonus is due with it, 10 % (art. 7.3): 2 593,41. The charges, 46,5 % of both: the employer's contributions of December before
+# the general reduction (18 773,09 ÷ 40 370,65). Same method at 31/12/2025, 42,2 % then.
 # Amounts and percentages in euros (« 3720.00 », « 50.00 »), days ISO.
 exercise: '2026'
 works:
@@ -12,7 +17,8 @@ works:
     - { nature: pca, label: "Bellecour Développement : études de janvier 2027 facturées en décembre", account: '706100', amount: '6000.00' }
     - { nature: fnp, label: "Électricité de décembre", account: '606100', amount: '650.00', vat: '130.00' }
     - { nature: cap, label: "Congés payés acquis au 31/12", account: '641200', amount: '25934.13', counterpart: '428200' }
-    - { nature: cap, label: "Charges sociales sur congés payés", account: '645100', amount: '12059.37', counterpart: '438200' }
+    - { nature: cap, label: "Prime de vacances sur ces congés (10 %)", account: '641200', amount: '2593.41', counterpart: '428200' }
+    - { nature: cap, label: "Charges sociales sur congés payés et prime de vacances (46,5 %)", account: '645100', amount: '13265.31', counterpart: '438200' }
   stocks:
     - { account: '345000', final: '59780.00' }
   receivables:

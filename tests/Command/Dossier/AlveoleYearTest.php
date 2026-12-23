@@ -6,9 +6,12 @@ namespace App\Tests\Command\Dossier;
 
 use App\Command\Dossier\DemoInstallCommand;
 use App\Entity\Dossier\Dossier;
+use App\Entity\Identity\User;
 use App\Entity\Sales\SalesDocument;
 use App\Entity\Sales\SalesSequence;
 use App\Enum\Dossier\TemplateLevel;
+use App\Enum\Identity\AccountKind;
+use App\Enum\Identity\EntryBasis;
 use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Sales\SalesDocumentType;
 use App\Enum\Tax\VatReturnState;
@@ -16,6 +19,7 @@ use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Banking\BankStatementRepository;
 use App\Repository\Dossier\DossierRepository;
+use App\Repository\Finance\FinancialAnalysisRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\Payroll\MonthlyPayslipRepository;
 use App\Repository\Payroll\PayrollMonthClosureRepository;
@@ -25,6 +29,7 @@ use App\Service\Closing\Statements\FinancialStatementsReader;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Source\DossierCases;
+use App\Service\Mission\AnswerKey\AnswerGestures;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Payslip\PayslipBook;
@@ -33,6 +38,8 @@ use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
 use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Money;
+use App\Service\Tax\Corporate\CorporateTaxReturns;
+use App\Service\Tax\Liasse\Liasses;
 use App\Service\Tax\Vat\VatReturns;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -41,8 +48,8 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * The second template of the case `fixtures/cases/alveole/` (step 9C.6): April to December 2026 in the books at 31/12, before
- * the inventory. The VAT is the case's own; the payslips below were recalculated by hand from the texts, and the bank
+ * The second template of the case `fixtures/cases/alveole/` (steps 9C.6 and 9C.7): April to December 2026 in the books at 31/12,
+ * before the inventory, which the test replays. The VAT is the case's own; the payslips below were recalculated by hand from the texts, and the bank
  * balances' gaps to the prepared figures are explained in the case's LISEZ-MOI.
  */
 final class AlveoleYearTest extends KernelTestCase
@@ -83,9 +90,59 @@ final class AlveoleYearTest extends KernelTestCase
             foreach (['404000', '462000', '457000', '442200', '442300', '580000', '164100', '421000'] as $account) {
                 self::assertSame(0, $this->balance($account), $account);
             }
+            // The leased vans over the whole year (year.yaml), not over the quarter of financial_analysis.yaml.
+            $retreatments = $container->get(FinancialAnalysisRepository::class)->findOf($this->dossier)?->getRetreatments() ?? [];
+            self::assertSame([792_000, 3_960_000, 1_980_000], [$retreatments['leaseDepreciation'] ?? null, $retreatments['leaseOrigin'] ?? null, $retreatments['leaseAccumulated'] ?? null]);
             $statements = $container->get(BankStatementRepository::class)->findBy([]);
             self::assertCount(24, $statements);
             self::assertSame([], array_filter($statements, static fn ($statement): bool => !$statement->isReconciled()));
+        });
+
+        $this->closeTheYear();
+    }
+
+    /**
+     * Step 9C.7, the inventory of inventory.yaml and year.yaml replayed on the template, which stays before it. Recalculated
+     * from the raw entry lines and the texts, without the engine: 183 362,16 before inventory; depreciation -37 390,00
+     * (38 020,00 less the camera's 630,00, already posted), work in progress +7 000,00, invoiced in advance -14 000,00,
+     * licence +5 400,00, electricity -650,00, dispute +6 000,00, doubtful debtor -2 500,00, leave -25 934,13, its holiday
+     * bonus -2 593,41, their charges -13 265,31, accrued interest -99,48 (25 days of 30): 105 329,83. Tax on 105 330 at 25 %
+     * alone, the capital closing the SMEs' rate: 26 332,50, 26 333. The case prepared 106 493,15 before tax: the gap is
+     * told in its LISEZ-MOI.
+     */
+    private function closeTheYear(): void
+    {
+        $container = self::getContainer();
+        $teacher = new User('uid:cabinet', 'prof.cabinet', 'Prof Cabinet', AccountKind::Teacher, EntryBasis::TeacherGroup, ['teacher', 'cg-2'], new \DateTimeImmutable('2026-12-22 08:00'));
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $entityManager->persist($teacher);
+        $entityManager->flush();
+        $container->get(DossierContext::class)->within($this->dossier, function () use ($teacher): void {
+            $container = self::getContainer();
+            $container->get(AnswerGestures::class)->play($this->dossier, ['dotations', 'inventory', 'corporate_tax', 'validate'], $teacher, new \DateTimeImmutable('2026-12-22 10:10'), 'inventaire du cas');
+
+            $expected = [
+                '345000' => 5_978_000, '486000' => 540_000, '487000' => -1_400_000, '151100' => -1_200_000, '416000' => 600_000,
+                '491000' => -250_000, '408100' => -78_000, '428200' => -2_852_754, '438200' => -1_326_531, '444000' => -233_300,
+            ];
+            self::assertSame($expected, array_combine(array_keys($expected), array_map($this->balance(...), array_map(strval(...), array_keys($expected)))));
+            self::assertSame(3_802_000, $this->balance('681110') + $this->balance('681120'));
+
+            $report = $container->get(FinancialStatementsReader::class)->read($this->dossier, EntryScope::Validated)->report();
+            self::assertTrue($report->isBalanced(), 'Le bilan s’équilibre après inventaire.');
+            self::assertSame(7_899_683, $report->netResult()->amount->cents);
+
+            $corporate = $container->get(CorporateTaxReturns::class);
+            // A new request reads the books again: the tax's workbench is memoised within one.
+            $corporate->reset();
+            $exercise = $corporate->exercise($this->dossier) ?? throw new \LogicException('2026');
+            $tax = $corporate->workbench($this->dossier, $exercise, false) ?? throw new \LogicException('2026');
+            self::assertSame([105_330, 0, 26_333], [$tax->result->value('XN'), $tax->tax->reducedBase, $tax->tax->tax]);
+            self::assertSame([], $tax->gaps(), 'La 2058-A reprend les livres, l’impôt passé.');
+            $liasse = $container->get(Liasses::class)->workbench($this->dossier, $exercise, true, true) ?? throw new \LogicException('The liasse of 2026.');
+            foreach ($liasse->checks as $check) {
+                self::assertTrue($check->holds(), $check->rule->label.' : '.$check->gap());
+            }
         });
     }
 

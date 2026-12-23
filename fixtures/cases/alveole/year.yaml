@@ -1,4 +1,4 @@
-# Alvéole Ingénierie SAS - the second template of the case (step 9C.6): its whole year 2026, dated 31/12/2026, before the inventory
+# Alvéole Ingénierie SAS - the second template of the case (steps 9C.6 and 9C.7): its whole year 2026, dated 31/12/2026, before the inventory
 # work and the closing. Built from the first quarter's files and these: year_2026.yaml (April to December), payslips_2026.yaml,
 # bank_2026.yaml, the subscriptions generated up to the date, the returns of VAT of January to November filed on the simulated
 # portal and paid. The day-to-day of 31/03 (day_to_day.yaml) is not installed: year_2026.yaml settles it.
@@ -17,7 +17,8 @@ library:
     paie (congés et prime de vacances, heures supplémentaires, démission, embauche, arrêt de travail, changement de
     prévoyance), les retenues de garantie des marchés publics et deux libérations, deux clients en retard, la TVA sur les
     encaissements déclarée chaque mois sur l’espace professionnel simulé (décembre reste à faire), le résultat 2025
-    affecté, l’investissement d’avril financé par un emprunt. Daté du 31/12/2026, avant les travaux d’inventaire.
+    affecté, l’investissement d’avril financé par un emprunt. Impôt sur les sociétés au taux normal : la holding qui
+    détient 80 % du capital n’ouvre pas droit au taux réduit des PME. Daté du 31/12/2026, avant les travaux d’inventaire.
 
 # The later terms this template alone carries: Yanis Belkacem (A12) follows the SMIC of 01/06, above the minimum of his position;
 # the apprentice enters his third year, 80 % of the minimum of the position he prepares for (2 135,00).
@@ -69,3 +70,15 @@ allocation:
   lines:
     '457000': '40000.00'
     '110000': '31865.00'
+
+# What the year settled since the first quarter's inventory.yaml: the expert reported in December on the dispute of the affaire
+# A2503, 12 000,00 are enough where 18 000,00 had been provided for on 31/12/2025.
+inventory:
+  provisions:
+    - { label: "Réclamation d'Immobilière Saône-Monts (affaire A2503), après le rapport de l'expert", nature: '151100', needed: '12000.00', previous: '18000.00' }
+
+# The two leased vans restated over the whole year: 39 600,00 ÷ 5 = 7 920,00; accumulated at 31/12/2026, 30 months × 660,00.
+financial_analysis:
+  leaseDepreciation: '7920.00'
+  leaseOrigin: '39600.00'
+  leaseAccumulated: '19800.00'

@@ -45,7 +45,7 @@ budgets:
       vat_rate: '20'
       collection: '0; 100'
       payment: '0; 100'
-      opening: { fixedAssets: '71450.84', stocks: '0.00', receivables: '147075.00', otherAssets: '58594.00', cash: '228730.75', equity: '301921.01', loans: '6947.81', payables: '77784.00', liabilities: '119197.77' }
+      opening: { fixedAssets: '71450.84', stocks: '0.00', receivables: '147075.00', otherAssets: '58594.00', cash: '228730.75', equity: '298165.44', loans: '6947.81', payables: '77784.00', liabilities: '122953.34' }
       lines:
         receivables: '118725.00; 9975.00'
         payables: '77784.00'
