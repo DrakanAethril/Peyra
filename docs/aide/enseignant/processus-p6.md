@@ -9,7 +9,7 @@ order: 6
 
 P6 réunit A6.1 (performance), A6.2 (rentabilité d’un investissement), A6.3 (équilibre financier), A6.4 (trésorerie et solvabilité), A6.5 (modalités de financement) et A6.6 (flux financiers). Peyra le porte par deux écrans de **Pilotage** : **Analyse financière** et **Investissement**.
 
-Peyra ne livre pas encore de mission de démonstration pour P6. Voici comment la monter, d’après les écrans du dossier **Vasseur, exercice 2026** (au 31 décembre 2026), où une analyse et une étude d’investissement existent déjà.
+Voici une mission à créer vous-même, d’après les écrans du dossier **Vasseur, exercice 2026** (au 31 décembre 2026), où une analyse et une étude d’investissement existent déjà.
 
 ## La mission type : « Analyser une entreprise et un projet »
 

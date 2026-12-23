@@ -11,9 +11,9 @@ P5 comprend A5.1 (structure des coûts), A5.2 (coûts de revient), A5.3 (prévis
 
 ## La mission type : « Coût de revient et seuil de rentabilité »
 
-Elle se joue sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026, et vise A5.1 et A5.2.
+Voici une mission à créer vous-même sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026. Elle vise A5.1 et A5.2.
 
-- **Pièces** : aucune. L’énoncé donne tout : les centres d’analyse, leurs clés de répartition, les unités d’œuvre, deux produits (la fenêtre PF001 et l’escalier PF009), leurs nomenclatures et leurs heures.
+- **Pièces** : aucune. Votre énoncé donne tout : les centres d’analyse, leurs clés de répartition, les unités d’œuvre, deux produits (la fenêtre PF001 et l’escalier PF009), leurs nomenclatures et leurs heures.
 - **Tâches** : **Répartir les charges indirectes**, **Coûts de PF001 et de PF009**, **Coûts partiels et seuil de rentabilité**. Les trois se cochent par **Tâche terminée**.
 - **Modules ouverts** : **Comptabilité** et **Pilotage**.
 - **Niveau d’assistance** : **Avertissements**, comportement **Proposer**.

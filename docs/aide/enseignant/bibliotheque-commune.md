@@ -7,11 +7,18 @@ order: 1
 
 ## Ce que montre la bibliothèque
 
-**Bibliothèque** liste les dossiers modèles que vous pouvez lire. Quatre onglets les trient : **Tous**, **Mes modèles** (ceux dont vous êtes l’auteur), **Partagés avec moi** et **Fournis**. Les modèles **Fournis** viennent de la **Bibliothèque commune** : Peyra en installe deux, à partir de Menuiserie Vasseur SARL.
+**Bibliothèque** liste les dossiers modèles que vous pouvez lire. Quatre onglets les trient : **Tous**, **Mes modèles** (ceux dont vous êtes l’auteur), **Partagés avec moi** et **Fournis**. Les modèles **Fournis** viennent de la **Bibliothèque commune** : trois sociétés, avec pour chacune un dossier au 31 mars 2026 et un dossier d’exercice entier. [Laquelle choisir](dossier-de-demonstration.md) dit ce que chacune permet de montrer.
 
-![La bibliothèque : modèles fournis et modèles partagés](partage-bibliotheque.png)
+![Les modèles fournis d’une société, trouvés par son nom](partage-bibliotheque.png)
 
 Chaque carte donne la société, l’auteur, le niveau, les processus couverts, la date du dossier et le nombre d’utilisations. **Fiche** ouvre la fiche du modèle, **Distribuer** l’envoie à une classe (voir [Distribuer un dossier](distribuer.md)), **Ouvrir** entre dans le dossier.
+
+## Deux cartes pour un dossier : laquelle prendre
+
+Quand un modèle fourni est corrigé, la nouvelle version s’installe à côté de l’ancienne, sans la remplacer : les dossiers déjà distribués et les missions en cours ne bougent pas. L’ancienne carte porte alors une mention dans son titre, par exemple « avant décembre 2026 ».
+
+- Pour une **nouvelle distribution**, prenez la carte sans mention.
+- Pour une **mission déjà commencée**, restez sur l’ancienne carte : la mission et son corrigé y sont attachés.
 
 ## Qui peut quoi
 

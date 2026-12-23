@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Attribute\AsTwigFunction;
 
-/** The « ? » of the teacher space's top bar (step 7.8): the article of the screen, else the contents. */
+/** The « ? » of the teacher space's top bar (step 7.8) and of a dossier's, for a teacher (step 11.1): the article of the screen, else the contents. */
 final readonly class HelpExtension
 {
     public function __construct(private RequestStack $requests, private UrlGeneratorInterface $urls)

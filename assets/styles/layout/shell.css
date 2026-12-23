@@ -422,6 +422,11 @@
         }
     }
 
+    /* The teacher's « ? » in a dossier (step 11.1): the search gives way first, so that it and the avatar stay in a narrow window. */
+    .px-topbar:has([data-dossier-help]) > .px-cmdk-trigger {
+        flex-shrink: 100;
+    }
+
     .px-topbar__end .px-cmdk-trigger {
         margin-inline: 0;
     }

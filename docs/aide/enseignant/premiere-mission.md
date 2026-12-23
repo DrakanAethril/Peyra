@@ -44,7 +44,7 @@ L’onglet **Pièces** liste les pièces du dossier modèle, avec le nombre d’
 
 Dans **Réglages**, deux choix :
 
-- **Niveau d’assistance** : **Guidé**, **Contrôles bloquants**, **Avertissements** ou **Aucun filet**. Ce sont les contrôles, les explications et les aides de saisie. Le niveau propre à un étudiant, réglé sur sa fiche, l’emporte sur celui de la mission ;
+- **Niveau d’assistance** : **Guidé**, **Contrôles bloquants**, **Avertissements** ou **Aucun filet**. Ce sont les contrôles, les explications et les aides de saisie. Le niveau propre à un étudiant, réglé sur sa fiche, l’emporte sur celui de la mission. Pour choisir : [Le niveau d’assistance, écran par écran](niveau-d-assistance.md) ;
 - **Comportement comptable des modules** : **Proposer** une écriture, **Laisser saisir** l’étudiant, ou **Comptabiliser** : l’écriture passe seule au brouillard.
 
 ![Les réglages d’une mission](mission-reglages.png)
@@ -61,6 +61,6 @@ La date de départ des dossiers se choisit à la distribution. Elle s’avance e
 
 ## Une mission type par processus
 
-Chaque processus du référentiel a sa mission type, avec ses tâches, ses modules et ce que la correction compare : [P1](processus-p1.md) (opérations commerciales), [P2](processus-p2.md) (inventaire et clôture), [P3](processus-p3.md) (TVA et impôts), [P4](processus-p4.md) (paie), [P5](processus-p5.md) (coûts et budgets), [P6](processus-p6.md) (analyse financière et investissement), [P7](processus-p7.md) (requêteur SQL et contrôles).
+Pour chaque processus du référentiel, l’aide décrit une mission type à créer vous-même, avec ses tâches, ses modules et ce que la correction compare : [P1](processus-p1.md) (opérations commerciales), [P2](processus-p2.md) (inventaire et clôture), [P3](processus-p3.md) (TVA et impôts), [P4](processus-p4.md) (paie), [P5](processus-p5.md) (coûts et budgets), [P6](processus-p6.md) (analyse financière et investissement), [P7](processus-p7.md) (requêteur SQL et contrôles).
 
 Les valeurs que les calculs lisent (taux, plafonds) sont décrites dans [Les paramètres réglementaires](parametres-reglementaires.md).

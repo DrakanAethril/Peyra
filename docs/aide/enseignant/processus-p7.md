@@ -11,9 +11,9 @@ P7 comprend A7.1 (recherche d’information), A7.2 (gestion des informations de 
 
 ## La mission type : « Requêtes SQL sur le dossier »
 
-Elle se joue sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026, et vise A7.1, A7.2 et A1.4 (le risque client).
+Voici une mission à créer vous-même sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026. Elle vise A7.1, A7.2 et A1.4 (le risque client).
 
-- **Pièces** : aucune. La base est celle du dossier, exercice 2025 compris : l’énoncé demande de ne retenir que 2026.
+- **Pièces** : aucune. La base est celle du dossier, exercice 2025 compris : votre énoncé demande de ne retenir que 2026.
 - **Tâches** : **Clients les plus exposés**, **Factures échues non réglées** et **Délai moyen de paiement** se cochent d’elles-mêmes dès qu’une requête SQL y est jointe ; **Relances et délai légal** est cochée par l’étudiant.
 - **Modules ouverts** : **Comptabilité**.
 - **Niveau d’assistance** : **Avertissements**, comportement **Proposer**.
@@ -34,7 +34,7 @@ Pour fixer le corrigé, jouez la mission dans le dossier du corrigé : joignez v
 
 ## Les contrôles de cohérence
 
-Une autre mission, plus courte, fait ouvrir **Contrôles** et cliquer sur **Lancer les contrôles** : comptes anormalement soldés, tiers anormalement soldés, numérotation des écritures validées, séquences de pièces, TVA cohérente avec les bases, tiers en double. Chaque anomalie renvoie à l’écriture ou au compte à ouvrir. Les contrôles relisent la comptabilité et ne corrigent rien : à l’étudiant de corriger, puis de relancer. Le dossier modèle d’exercice 2026 en compte trois ; l’une est un compte de congés payés (641200) au solde créditeur.
+Une autre mission, plus courte, fait ouvrir **Contrôles** et cliquer sur **Lancer les contrôles** : comptes anormalement soldés, tiers anormalement soldés, numérotation des écritures validées, séquences de pièces, TVA cohérente avec les bases, tiers en double. Chaque anomalie renvoie à l’écriture ou au compte à ouvrir. Les contrôles relisent la comptabilité et ne corrigent rien : à l’étudiant de corriger, puis de relancer. Le dossier **Vasseur, exercice 2026** en compte trois ; l’une est un compte de congés payés (641200) au solde créditeur.
 
 ![Les contrôles de cohérence d’un dossier](p7-controles.png)
 
