@@ -19,8 +19,9 @@ use Brick\Math\RoundingMode;
  *   the rate of the invoices settled; when the receipt was typed as a plain entry, no invoice says it and the
  *   rate is the one what the customer paid reads at (step 9B.5). A provision received (4191, no product) reads
  *   its rate on the advance itself.
- * - A sale (accounts 70) with no VAT is an intra-community supply or an export by its customer's
- *   country, else it is set apart; collected VAT whose base or rate does not read is set apart too, and
+ * - A sale (accounts 70) with no VAT is, by its customer's country and what it sells (SaleNature): for
+ *   goods an intra-community supply or an export; for services to a business established outside France
+ *   an operation not taxable there (art. 259-1 of the CGI, line E2); else it is set apart; collected VAT whose base or rate does not read is set apart too, and
  *   declared once the entry is corrected. Deductible VAT is always counted, its rate shown when it reads.
  * - Several VAT lines in one entry are matched to their bases by trying each split of its base lines.
  */
@@ -152,8 +153,23 @@ final class VatEntryReading
         } elseif ([] === $pending && [] !== self::linesOn($entry, static fn (string $a): bool => str_starts_with($a, '70'))) {
             $base = self::baseLines($entry, ['6', '7'], true);
             if (null !== $country && $country !== $homeCountry) {
-                $operation = \in_array($country, $euCountries, true) ? VatOperation::IntraSupply : VatOperation::Export;
-                $items[] = self::item($entry, $operation, null, self::total($base), 0, $base, []);
+                $nature = SaleNature::services(array_map(static fn (VatLineFact $line): string => $line->account, $base));
+                $goods = array_values(array_filter($base, static fn (int $i): bool => !$nature[$i], \ARRAY_FILTER_USE_KEY));
+                $services = array_values(array_filter($base, static fn (int $i): bool => $nature[$i], \ARRAY_FILTER_USE_KEY));
+                if ([] !== $goods) {
+                    $operation = \in_array($country, $euCountries, true) ? VatOperation::IntraSupply : VatOperation::Export;
+                    $items[] = self::item($entry, $operation, null, self::total($goods), 0, $goods, []);
+                }
+                if ([] !== $services) {
+                    // Monaco is French territory for VAT; a private person abroad is taxed in France (art. 259, 2°).
+                    if (SaleNature::MONACO === $country) {
+                        $apart[] = self::apart($entry, 'Vente sans TVA à un client établi en France', 0);
+                    } elseif (self::isIndividual($entry)) {
+                        $apart[] = self::apart($entry, 'Prestation de services sans TVA à un particulier : la TVA française est due', 0);
+                    } else {
+                        $items[] = self::item($entry, VatOperation::ForeignServiceSupply, null, self::total($services), 0, $services, []);
+                    }
+                }
             } else {
                 $apart[] = self::apart($entry, 'Vente sans TVA à un client établi en France', 0);
             }
@@ -341,6 +357,11 @@ final class VatEntryReading
         }
 
         return null;
+    }
+
+    private static function isIndividual(VatEntryFact $entry): bool
+    {
+        return array_any($entry->lines, static fn (VatLineFact $line): bool => $line->individual);
     }
 
     /**

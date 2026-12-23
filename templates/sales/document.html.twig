@@ -101,6 +101,11 @@
     {% if document and document.draft and warnings is not empty and draft.errors is empty %}
         <twig:Px:Alert tone="warning">Mention manquante : {{ warnings|join(' ') }}</twig:Px:Alert>
     {% endif %}
+    {% if exemption %}
+        <twig:Px:Alert tone="info" title="Pas de TVA française sur ce document">
+            Le service est rendu à une entreprise établie hors de France : le lieu de la prestation est chez elle (art. 259-1 du CGI), et, dans l’Union, c’est elle qui déclare la TVA (autoliquidation). Mention imprimée sur le document : « {{ exemption }} »
+        </twig:Px:Alert>
+    {% endif %}
     {% for refusal in app.flashes('einvoice_refusal') %}
         <twig:Px:Alert tone="warning" title="Rien n’a été déposé">{{ refusal }}</twig:Px:Alert>
     {% endfor %}
