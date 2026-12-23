@@ -3,7 +3,8 @@
 # the spot, the receipts of the month after with their retention of 5 % for the public buyers, the subcontractors and the other
 # suppliers paid the month after, the loans E0001 (paid off in July) and E0002, the investment of April and the camera of
 # September, the dividends paid on 10/07 (12,8 % and 18,6 % withheld from the only individual), the corporate tax instalments,
-# the CFE, and VAT: liquidated on the last day of each month from March, paid on the 20th of the next.
+# the CFE, and VAT: liquidated on the last day of each month from March, filed and paid on
+# the 19th of the next, the portal's own deadline (or the first working day after it).
 #
 # What does not go as planned: the Communauté de communes pays April's situation 39 days late (default interest at 10,15 % and
 # 40,00, invoiced on 09/07, outside VAT); the Hôtel Les Brotteaux pays June's report on 11/09, after a reminder; Immobilière
@@ -1171,6 +1172,15 @@ entries:
       - { account: '445660', label: "TVA déductible sur autres biens et services", debit: '44.00' }
       - { account: '401000', third_party: F0013, label: "Bureau Lyonnais", credit: '264.00', due: '2026-06-18' }
 
+  - journal: BQ1
+    date: '2026-05-19'
+    document: TVA-2026-04
+    label: "TVA d'avril, télérèglement"
+    validated: true
+    lines:
+      - { account: '445510', label: "TVA à décaisser", debit: '2657.24' }
+      - { account: '512100', credit: '2657.24' }
+
   - journal: VTE
     date: '2026-05-20'
     document: FV-2026-0083
@@ -1217,15 +1227,6 @@ entries:
     lines:
       - { account: '401000', third_party: F0013, label: "Bureau Lyonnais", debit: '264.00' }
       - { account: '512100', credit: '264.00' }
-
-  - journal: BQ1
-    date: '2026-05-20'
-    document: TVA-2026-04
-    label: "TVA d'avril, télérèglement"
-    validated: true
-    lines:
-      - { account: '445510', label: "TVA à décaisser", debit: '2657.24' }
-      - { account: '512100', credit: '2657.24' }
 
   - journal: VTE
     date: '2026-05-26'
@@ -2034,6 +2035,15 @@ entries:
       - { account: '401000', third_party: F0013, label: "Bureau Lyonnais", credit: '264.00', due: '2026-07-19' }
 
   - journal: BQ1
+    date: '2026-06-19'
+    document: TVA-2026-05
+    label: "TVA de mai, télérèglement"
+    validated: true
+    lines:
+      - { account: '445510', label: "TVA à décaisser", debit: '15235.24' }
+      - { account: '512100', credit: '15235.24' }
+
+  - journal: BQ1
     date: '2026-06-22'
     document: CB-CARB-0620
     label: "Carburant des véhicules utilitaires"
@@ -2060,15 +2070,6 @@ entries:
     lines:
       - { account: '401000', third_party: F0013, label: "Bureau Lyonnais", debit: '264.00' }
       - { account: '512100', credit: '264.00' }
-
-  - journal: BQ1
-    date: '2026-06-22'
-    document: TVA-2026-05
-    label: "TVA de mai, télérèglement"
-    validated: true
-    lines:
-      - { account: '445510', label: "TVA à décaisser", debit: '15235.24' }
-      - { account: '512100', credit: '15235.24' }
 
   - journal: BQ1
     date: '2026-06-24'
@@ -3642,6 +3643,15 @@ entries:
       - { account: '512100', credit: '2512.00' }
 
   - journal: BQ1
+    date: '2026-08-19'
+    document: TVA-2026-07
+    label: "TVA de juillet, télérèglement"
+    validated: true
+    lines:
+      - { account: '445510', label: "TVA à décaisser", debit: '16349.24' }
+      - { account: '512100', credit: '16349.24' }
+
+  - journal: BQ1
     date: '2026-08-20'
     document: CB-CARB-0820
     label: "Carburant des véhicules utilitaires"
@@ -3668,15 +3678,6 @@ entries:
     lines:
       - { account: '401000', third_party: F0013, label: "Bureau Lyonnais", debit: '264.00' }
       - { account: '512100', credit: '264.00' }
-
-  - journal: BQ1
-    date: '2026-08-20'
-    document: TVA-2026-07
-    label: "TVA de juillet, télérèglement"
-    validated: true
-    lines:
-      - { account: '445510', label: "TVA à décaisser", debit: '16349.24' }
-      - { account: '512100', credit: '16349.24' }
 
   - journal: BQ1
     date: '2026-08-24'
@@ -5376,6 +5377,15 @@ entries:
       - { account: '401000', third_party: F0013, label: "Bureau Lyonnais", credit: '264.00', due: '2026-11-18' }
 
   - journal: BQ1
+    date: '2026-10-19'
+    document: TVA-2026-09
+    label: "TVA de septembre, télérèglement"
+    validated: true
+    lines:
+      - { account: '445510', label: "TVA à décaisser", debit: '15209.24' }
+      - { account: '512100', credit: '15209.24' }
+
+  - journal: BQ1
     date: '2026-10-20'
     document: VIR-DIVE-0190
     label: "Règlement de Clients divers"
@@ -5422,15 +5432,6 @@ entries:
     lines:
       - { account: '401000', third_party: F0013, label: "Bureau Lyonnais", debit: '264.00' }
       - { account: '512100', credit: '264.00' }
-
-  - journal: BQ1
-    date: '2026-10-20'
-    document: TVA-2026-09
-    label: "TVA de septembre, télérèglement"
-    validated: true
-    lines:
-      - { account: '445510', label: "TVA à décaisser", debit: '15209.24' }
-      - { account: '512100', credit: '15209.24' }
 
   - journal: VTE
     date: '2026-10-26'
@@ -6139,6 +6140,15 @@ entries:
       - { account: '401000', third_party: F0013, label: "Bureau Lyonnais", credit: '264.00', due: '2026-12-19' }
 
   - journal: BQ1
+    date: '2026-11-19'
+    document: TVA-2026-10
+    label: "TVA d'octobre, télérèglement"
+    validated: true
+    lines:
+      - { account: '445510', label: "TVA à décaisser", debit: '11207.74' }
+      - { account: '512100', credit: '11207.74' }
+
+  - journal: BQ1
     date: '2026-11-20'
     document: VIR-VALS-0170
     label: "Règlement de Studio Tecnico Valsusa Srl"
@@ -6174,15 +6184,6 @@ entries:
     lines:
       - { account: '401000', third_party: F0013, label: "Bureau Lyonnais", debit: '264.00' }
       - { account: '512100', credit: '264.00' }
-
-  - journal: BQ1
-    date: '2026-11-20'
-    document: TVA-2026-10
-    label: "TVA d'octobre, télérèglement"
-    validated: true
-    lines:
-      - { account: '445510', label: "TVA à décaisser", debit: '11207.74' }
-      - { account: '512100', credit: '11207.74' }
 
   - journal: BQ1
     date: '2026-11-24'
