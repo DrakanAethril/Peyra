@@ -67,6 +67,25 @@ final class AgreementMinimumControlsTest extends KernelTestCase
         self::assertSame(0, $controls->faults());
     }
 
+    public function testALevelOfAnotherAgreementIsSaidAndNeverAFault(): void
+    {
+        [$dossier, $student] = $this->setUpDossier('3222');
+        $kevin = $this->employee($dossier, $student, self::kevin());
+        $terms = $kevin->getTerms()[0];
+        $relevel = static fn (?string $level) => $terms->describe($terms->getJobTitle(), $terms->getClassification(), $terms->isExecutive(), $terms->getWorkingTime(), $terms->getMonthlyHours(), $terms->getBaseSalary(), $level);
+
+        $relevel('E2.3');
+        $controls = $this->controls($kevin, '2026-09-01');
+        self::assertSame(['tone' => 'check', 'text' => 'Minimum conventionnel non contrôlé : le niveau E2.3 de la fiche n’est pas dans la grille de la convention IDCC 3222. Reclassez le salarié dans sa fiche.'], $controls->items[1]);
+        self::assertTrue($controls->minimumUnchecked);
+        self::assertNull($controls->refusal(), 'Said, never blocking: 1 867,02 is under N2E2, but nobody can tell from this level.');
+
+        $relevel(null);
+        self::assertStringContainsString('la fiche n’indique aucun niveau de la convention IDCC 3222', $this->controls($kevin, '2026-09-01')->items[1]['text']);
+        $relevel('N2E2');
+        self::assertFalse($this->controls($kevin, '2026-09-01')->minimumUnchecked);
+    }
+
     public function testAnApprenticeOf22ReadsTheMinimumOfTheJobAimedAt(): void
     {
         [$dossier, $student] = $this->setUpDossier('3222');

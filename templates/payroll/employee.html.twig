@@ -34,6 +34,10 @@
     {% if draft.errors is not empty %}
         <twig:Px:Alert tone="danger">Le salarié n’est pas enregistré : {{ draft.errors|length > 1 ? draft.errors|length ~ ' champs sont à corriger' : 'un champ est à corriger' }}.</twig:Px:Alert>
     {% endif %}
+    {% if reclassify %}
+        {% set stale = reclassify.terms %}
+        <twig:Px:Alert tone="warning" title="Salarié à reclasser">Ses conditions du {% if stale == shown_terms %}{{ stale.effectiveFrom|date_fr }}{% else %}<a class="px-link" href="{{ path('app_payroll_employee', {dossier: dossier.id, number: employee.registrationNumber, from: stale.effectiveFrom|date('Y-m-d')}) }}">{{ stale.effectiveFrom|date_fr }}</a>{% endif %} {{ stale.agreementLevel ? 'gardent le niveau ' ~ stale.agreementLevel ~ ', absent' : 'n’indiquent aucun niveau' }} de la grille de la convention appliquée (IDCC {{ agreement.idcc }}) : son minimum conventionnel n’est pas contrôlé.{% if can_edit %} Choisissez le niveau de son emploi, à la date « À compter du » où il s’applique.{% endif %}</twig:Px:Alert>
+    {% endif %}
     {% if status_warning %}
         <twig:Px:Alert tone="warning">{{ status_warning }}</twig:Px:Alert>
     {% endif %}
@@ -135,7 +139,7 @@
                                 <twig:Px:Select id="workingTimeModality" placeholder="Aucune modalité" :options="modality_options" value="{{ draft.workingTimeModality }}" hint="1" :error="draft.error('workingTimeModality')"/>
                             </twig:Px:Field>
                         {% endif %}
-                        <twig:Px:Field id="classification" label="Classification" :wide="true" hint="{{ agreement ? 'Imprimée sur le bulletin ; laissée vide, elle reprend le libellé et le coefficient du niveau.' : 'Aucune convention collective n’est appliquée : niveau interne.' }}" :error="draft.error('classification')">
+                        <twig:Px:Field id="classification" label="Classification" :wide="true" hint="{{ agreement ? 'Imprimée sur le bulletin ; vide, elle reprend le libellé et le coefficient du niveau, et le suit quand il change. Un texte écrit à la main reste.' : 'Aucune convention collective n’est appliquée : niveau interne.' }}" :error="draft.error('classification')">
                             <twig:Px:Input id="classification" value="{{ draft.classification }}" hint="1" :error="draft.error('classification')" maxlength="120" autocomplete="off"/>
                         </twig:Px:Field>
                         <twig:Px:Field id="status" label="Statut" :required="true" :error="draft.error('status')">
@@ -187,7 +191,7 @@
             <twig:Px:Card title="Conditions du contrat" meta="{{ editing_other ? 'Conditions du ' ~ terms.effectiveFrom|date_fr : 'En vigueur au ' ~ dossier.dossierDate|date_fr }}">
                 <dl class="px-facts">
                     <dt>Emploi</dt><dd>{{ terms.jobTitle }}</dd>
-                    {% if terms.agreementLevel %}<dt>Niveau de la convention</dt><dd class="px-u-code">{{ terms.agreementLevel }}</dd>{% endif %}
+                    {% if terms.agreementLevel %}<dt>Niveau de la convention</dt><dd><span class="px-u-code">{{ terms.agreementLevel }}</span>{% if agreement and agreement.level(terms.agreementLevel) is null %} (ancienne convention){% endif %}</dd>{% endif %}
                     {% for option in modality_options|filter(option => option.value == terms.workingTimeModality) %}<dt>Modalité</dt><dd>{{ option.label }}</dd>{% endfor %}
                     <dt>Classification</dt><dd>{{ terms.classification ?: '—' }}</dd>
                     <dt>Statut</dt><dd>{{ terms.statusLabel }}</dd>

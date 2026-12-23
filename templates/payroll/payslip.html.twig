@@ -192,7 +192,7 @@
                 </form>
                 {% if controls %}
                     {% set blocking = assistance and assistance.blocksPayslipControls %}
-                    <twig:Px:Card title="Contrôles" meta="{{ controls.faults == 0 ? 'aucun défaut' : (controls.faults > 1 ? controls.faults ~ ' défauts' : 'un défaut') ~ (blocking ? ', bloquant' : ', signalé') }}">
+                    <twig:Px:Card title="Contrôles" meta="{{ controls.faults == 0 ? (controls.minimumUnchecked ? 'minimum non contrôlé' : 'aucun défaut') : (controls.faults > 1 ? controls.faults ~ ' défauts' : 'un défaut') ~ (blocking ? ', bloquant' : ', signalé') }}">
                         <twig:Px:Checks :items="controls.items|map(c => {state: c.tone == 'passed' ? 'passed' : (c.tone == 'fault' and blocking ? 'blocking' : 'warning'), text: c.text})"/>
                     </twig:Px:Card>
                 {% endif %}

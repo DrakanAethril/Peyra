@@ -12,6 +12,7 @@ use App\Entity\Payroll\MonthlyPayslip;
 use App\Entity\Payroll\PayrollItem;
 use App\Entity\Payroll\PayrollMonthClosure;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Payroll\ContractType;
 use App\Enum\Payroll\PayslipStatus;
 use App\Enum\Payroll\WorkingTime;
 use App\Repository\Payroll\EmployeeRepository;
@@ -25,6 +26,7 @@ use App\Service\Payroll\Agreement\AgreementApprenticePay;
 use App\Service\Payroll\Agreement\AgreementMinimum;
 use App\Service\Payroll\Agreement\AgreementModalityCheck;
 use App\Service\Payroll\Agreement\AgreementOvertime;
+use App\Service\Payroll\Agreement\AgreementReclassification;
 use App\Service\Payroll\Agreement\AgreementSchemes;
 use App\Service\Payroll\Agreement\AgreementSeverance;
 use App\Service\Payroll\Agreement\AgreementTerms;
@@ -335,7 +337,16 @@ final readonly class PayslipBook
             null === $agreement ? null : AgreementOvertime::control(AgreementTerms::at($agreement, $regulatory), $payslip, WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime(), $month),
             null === $agreement || $at->isApprentice() ? [] : AgreementModalityCheck::of($agreement, AgreementTerms::at($agreement, $regulatory)->workingTimeForfaits(), $employee->termsAt($day), $regulatory->decimal('social.pmss')),
             null === $agreement ? [] : AgreementSchemes::of(AgreementTerms::at($agreement, $regulatory), $payslip->rows),
-            null === $agreement || null === $apprenticeMinimum || null === $agreementMinimum ? null : AgreementApprenticePay::of($agreement, AgreementTerms::at($agreement, $regulatory)->apprenticePay(), $agreementMinimum, $at->baseSalary, $regulatory->decimal('social.smic_monthly'), $apprenticeMinimum, PayslipControls::apprenticeStanding($employee->getBirthDate(), $employee->getHiredOn(), $day)));
+            null === $agreement || null === $apprenticeMinimum || null === $agreementMinimum ? null : AgreementApprenticePay::of($agreement, AgreementTerms::at($agreement, $regulatory)->apprenticePay(), $agreementMinimum, $at->baseSalary, $regulatory->decimal('social.smic_monthly'), $apprenticeMinimum, PayslipControls::apprenticeStanding($employee->getBirthDate(), $employee->getHiredOn(), $day)),
+            null !== $agreementMinimum || null === $agreement || !self::readsAgreementMinimum($employee, $agreement, $day, $regulatory) ? null : AgreementReclassification::uncheckedMinimum($agreement, $employee->termsAt($day)->getAgreementLevel()));
+    }
+
+    /** Whether the month's minimum reads the grid: always, but for an apprentice under 21 whose agreement has no share of its own (their minimum is the SMIC's). */
+    private static function readsAgreementMinimum(Employee $employee, CollectiveAgreement $agreement, \DateTimeImmutable $day, RegulatorySnapshot $regulatory): bool
+    {
+        return ContractType::Apprenticeship !== $employee->getContractType()
+            || PayslipControls::apprenticeStanding($employee->getBirthDate(), $employee->getHiredOn(), $day)['age'] >= 21
+            || null !== AgreementTerms::at($agreement, $regulatory)->apprenticePay();
     }
 
     /**

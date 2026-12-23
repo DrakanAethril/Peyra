@@ -33,7 +33,7 @@ final readonly class PayslipControls
     public const string FAULT = 'fault';
 
     /** @param list<array{tone: string, text: string}> $items in the card's order */
-    private function __construct(public array $items)
+    private function __construct(public array $items, /** The conventional minimum of the employee's level could not be checked: said beside « aucun défaut ». */ public bool $minimumUnchecked = false)
     {
     }
 
@@ -46,6 +46,7 @@ final readonly class PayslipControls
      * @param list<array{fault: bool, text: string}> $modality the conditions of the terms' modality of the working time (AgreementModalityCheck, step 9C.1)
      * @param array{fault: bool, text: string}|null $apprentice an apprentice's salary against the agreement's own share (AgreementApprenticePay, step 9C.5), beside the law's, which stays the floor
      * @param list<array{fault: bool, text: string}> $schemes the employer's shares of the branch's schemes (AgreementSchemes, step 9C.3)
+     * @param ?string $uncheckedMinimum why the conventional minimum could not be checked (AgreementReclassification, step 12.1): to check, never a fault; null when it was, or without an agreement
      */
     public static function of(
         BigDecimal $hourlyRate,
@@ -62,6 +63,7 @@ final readonly class PayslipControls
         array $modality = [],
         array $schemes = [],
         ?array $apprentice = null,
+        ?string $uncheckedMinimum = null,
     ): self {
         $items = [];
         if (null !== $apprenticeMinimum) {
@@ -81,6 +83,9 @@ final readonly class PayslipControls
                 $agreementMinimum->isMetBy($baseSalary) => ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base au moins égal au minimum conventionnel du niveau %s (%s)', $agreementMinimum->levelText(), FrenchFormat::amountInEuros($agreementMinimum->amount))],
                 default => ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base de %s sous le minimum conventionnel du niveau %s (%s) : à revoir dans la fiche du salarié', FrenchFormat::amountInEuros($baseSalary), $agreementMinimum->levelText(), FrenchFormat::amountInEuros($agreementMinimum->amount))],
             };
+        }
+        if (null !== $uncheckedMinimum) {
+            $items[] = ['tone' => self::TO_CHECK, 'text' => $uncheckedMinimum];
         }
         foreach ([...(null === $apprentice ? [] : [$apprentice]), ...$modality] as $check) {
             $items[] = ['tone' => $check['fault'] ? self::FAULT : self::PASSED, 'text' => $check['text']];
@@ -108,7 +113,7 @@ final readonly class PayslipControls
             $items[] = ['tone' => self::FAULT, 'text' => 1 === $gaps ? 'Une valeur saisie dans le bulletin diffère du calcul de l’outil' : \sprintf('%d valeurs saisies dans le bulletin diffèrent du calcul de l’outil', $gaps)];
         }
 
-        return new self($items);
+        return new self($items, null !== $uncheckedMinimum);
     }
 
     /**
