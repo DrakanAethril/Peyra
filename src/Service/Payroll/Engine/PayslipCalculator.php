@@ -158,7 +158,6 @@ final class PayslipCalculator
         }
         $rows = self::inPlanOrder($ordered, $rows);
         $gross = Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, $rows));
-        $contributions = PayslipContributions::calculate($input, $ordered, $rows, $gross);
         $notSubject = [];
         foreach ($ordered as $spec) {
             if (PayrollItemKind::NotSubject === $spec->kind && $adjustments->takes($spec, $input->employee->executive)) {
@@ -168,6 +167,8 @@ final class PayslipCalculator
                 }
             }
         }
+        // The contributions on an indemnity of rupture read what its lines pay, those not subject included (PayslipSeverance::asPaid()).
+        $contributions = PayslipContributions::calculate($input, $ordered, $rows, $gross, $notSubject);
         $lines = [...$rows, ...$contributions['rows'], ...$notSubject];
         $net = PayslipNet::calculate($input, $ordered, $lines, $gross, $contributions['overtimePay'], $contributions['reduction'], $contributions['smic'], $contributions['ceiling']);
 
