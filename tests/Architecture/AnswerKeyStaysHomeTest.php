@@ -57,7 +57,7 @@ final class AnswerKeyStaysHomeTest extends TestCase
         'src/Service/Connector/Mcp/Tool/MissionGetTool.php',
     ];
 
-    private const string NAMES = '/\b(getAnswerKey|keepAnswerKey|answerKey|getDuplicateOf|markDuplicateOf|duplicateOf|getGeneration|generatedFrom|MissionAnswerKey|MissionAnswerKeyRepository|AnswerKeys|AnswerKeyReading|getEInvoicing|getEInvoicingBaseline|getPayroll|getPayrollBaseline)\b|\.generation\b|\banswer_key\./';
+    private const string NAMES = '/\b(getAnswerKey|keepAnswerKey|answerKey|getDuplicateOf|markDuplicateOf|duplicateOf|getGeneration|generatedFrom|MissionAnswerKey|MissionAnswerKeyRepository|AnswerKeys|AnswerKeyReading|getEInvoicing|getEInvoicingBaseline|getPayroll|getPayrollBaseline|getSocialFilings|getSocialFilingBaseline)\b|\.generation\b|\banswer_key\./';
 
     public function testOnlyThePreparationReadsTheAnswerKey(): void
     {
@@ -173,7 +173,7 @@ final class AnswerKeyStaysHomeTest extends TestCase
 
     public function testTheScannerFindsEachName(): void
     {
-        foreach (['$document->getAnswerKey()', '{{ document.answerKey }}', '$d->getDuplicateOf()', '{{ document.generation.faults }}', '$d->getGeneration()', 'use App\\Entity\\Mission\\MissionAnswerKey;', 'MissionAnswerKeyRepository $keys', 'AnswerKeys $doors', '{{ answer_key.entries }}', '$key->getEInvoicing()', '$key->getPayroll()', '$key->getPayrollBaseline()'] as $source) {
+        foreach (['$document->getAnswerKey()', '{{ document.answerKey }}', '$d->getDuplicateOf()', '{{ document.generation.faults }}', '$d->getGeneration()', 'use App\\Entity\\Mission\\MissionAnswerKey;', 'MissionAnswerKeyRepository $keys', 'AnswerKeys $doors', '{{ answer_key.entries }}', '$key->getEInvoicing()', '$key->getPayroll()', '$key->getPayrollBaseline()', '$key->getSocialFilings()', '$key->getSocialFilingBaseline()'] as $source) {
             self::assertSame(1, preg_match(self::NAMES, $source), $source);
         }
         self::assertSame(0, preg_match(self::NAMES, '{{ document.generated ? "Lecture automatique" : "" }}'));

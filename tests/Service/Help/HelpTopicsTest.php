@@ -35,7 +35,7 @@ final class HelpTopicsTest extends KernelTestCase
         'app_due_schedule_export', 'app_third_parties_export',
         'app_payroll_declarations_pdf', 'app_payroll_edition_pdf', 'app_payroll_employee_contract', 'app_payroll_employee_final_settlement',
         'app_payroll_employee_payslip_pdf', 'app_payroll_employee_work_certificate', 'app_payroll_employees_export', 'app_payroll_payslip_pdf',
-        'app_payroll_payslips_export', 'app_payroll_register_pdf', 'app_social_portal_dpae_receipt_pdf',
+        'app_payroll_payslips_export', 'app_payroll_register_pdf', 'app_social_portal_dpae_receipt_pdf', 'app_social_portal_filing_pdf',
     ];
 
     public function testTheTableNamesOnlyRealScreensAndRealArticles(): void
