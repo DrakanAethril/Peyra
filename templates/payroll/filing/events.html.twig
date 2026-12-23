@@ -57,7 +57,7 @@
                             {% set replacement = events.replacementOf(filing) %}
                             <tr>
                                 <td class="px-u-code"><a class="px-table__drill" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: filing.number}) }}">{% if replacement %}<s>{{ filing.number }}</s>{% else %}{{ filing.number }}{% endif %}</a></td>
-                                <td>{{ filing.nature.label }}</td>
+                                <td>{{ filing.nature.label }}{% if nature == 'contract_end' and filing.accepted %}<br><a class="px-link px-link--text" href="{{ path('app_social_portal_filing_attestation', {dossier: dossier.id, number: filing.number}) }}" target="_blank" data-turbo="false">Attestation (PDF)</a>{{ replacement ? ' remplacée' }}{% endif %}</td>
                                 <td>{{ content.person.name }}</td>
                                 <td>{% if nature == 'sick_leave' %}du {{ content.leave.firstDay|date_fr }} au {{ content.leave.expectedEnd|date_fr }}{% else %}le {{ content.happenedOn|date_fr }}{% endif %}</td>
                                 <td>{{ filing.filedOn|date_fr }}{{ filing.accepted and filing.late ? ' · en retard' }}</td>
@@ -70,5 +70,8 @@
                 </twig:Px:Table>
             </twig:block>
         </twig:Px:Card>
+        {% if events.filings|filter(f => f.accepted and f.nature.value == 'contract_end') is not empty %}
+            <p class="px-u-muted">Attestation France Travail : Simulation pédagogique, sans valeur.</p>
+        {% endif %}
     {% endif %}
 {% endblock %}

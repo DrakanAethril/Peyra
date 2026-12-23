@@ -471,3 +471,57 @@
     line-height: 0;
     vertical-align: 0.4em;
 }
+
+/*
+ * The France Travail attestation (lot 13, step 13.3): employer and employee side by side, its rows close so that six months
+ * keep to one page.
+ */
+.px-doc--attestation .px-doc__parties {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6mm;
+    margin-top: 2mm;
+    line-height: 1.4;
+}
+
+.px-doc--attestation .px-doc__party-name {
+    font-weight: 600;
+    font-size: 10pt;
+}
+
+.px-doc--attestation .px-doc__table td,
+.px-doc--attestation .px-doc__table tbody th {
+    height: 5mm;
+    padding-block: 0.4mm;
+}
+
+.px-doc--attestation .px-doc__table tbody th {
+    text-transform: none;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+}
+
+.px-doc--attestation .px-doc__replaced {
+    margin-top: 2mm;
+    padding: 1.5mm 2mm;
+    border: 0.75pt solid var(--doc-ink);
+    font-weight: 600;
+}
+
+.px-doc--attestation .px-doc__note {
+    margin-top: 1mm;
+    color: var(--doc-muted);
+    font-size: 8pt;
+}
+
+.px-doc--attestation .px-doc__signatures--short {
+    margin-top: 5mm;
+}
+
+.px-doc--attestation .px-doc__signatures--short td {
+    height: 18mm;
+}
+
+.px-doc--attestation .px-doc__legal {
+    margin-top: 3mm;
+}

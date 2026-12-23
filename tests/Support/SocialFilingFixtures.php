@@ -6,7 +6,10 @@ namespace App\Tests\Support;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Payroll\SocialFiling;
+use App\Enum\Payroll\ContractBreaker;
+use App\Enum\Payroll\ContractEndCode;
 use App\Enum\Payroll\ContractType;
+use App\Enum\Payroll\ExitNoticeKind;
 use App\Enum\Payroll\PayrollBodyKind;
 use App\Enum\Payroll\Sex;
 use App\Enum\Payroll\SocialAnomalyCode;
@@ -17,10 +20,13 @@ use App\Service\Payroll\Engine\PayslipTotals;
 use App\Service\Payroll\Engine\PayslipYearToDate;
 use App\Service\Payroll\Filing\FiledBody;
 use App\Service\Payroll\Filing\FiledContract;
+use App\Service\Payroll\Filing\FiledContractEnd;
 use App\Service\Payroll\Filing\FiledEmployer;
+use App\Service\Payroll\Filing\FiledEnd;
 use App\Service\Payroll\Filing\FiledExit;
 use App\Service\Payroll\Filing\FiledIndividual;
 use App\Service\Payroll\Filing\FiledLeave;
+use App\Service\Payroll\Filing\FiledNotice;
 use App\Service\Payroll\Filing\FiledPay;
 use App\Service\Payroll\Filing\FiledPayment;
 use App\Service\Payroll\Filing\FiledPerson;
@@ -82,6 +88,19 @@ trait SocialFilingFixtures
         $event = new FiledSickLeave(self::filedEmployer(), self::filedPerson(), new FiledLeave($day, new \DateTimeImmutable('2026-03-09'), false, new \DateTimeImmutable('2026-03-20'), $day));
 
         return new SocialFiling($dossier, SocialFilingNature::SickLeave, new \DateTimeImmutable('2026-03-01'), 'S001', $number, 1, null, $event->toArray(), $day, new \DateTimeImmutable('2026-03-17'), [], null);
+    }
+
+    /** The end of Paul Martin's contract, a resignation on 31/03/2026, reported that day; no month before March is in the dossier. */
+    private static function contractEndFiling(Dossier $dossier, string $number = 'DSN-2026-000010'): SocialFiling
+    {
+        $day = new \DateTimeImmutable('2026-03-31');
+        $event = new FiledContractEnd(
+            self::filedEmployer(), self::filedPerson(), new FiledEnd($day, ContractEndCode::Resignation, ContractBreaker::Employee, $day, null, [new FiledNotice(ExitNoticeKind::None)]),
+            ['years' => 6, 'months' => 2, 'days' => 26], 41, [], [['from' => new \DateTimeImmutable('2024-03-01'), 'to' => new \DateTimeImmutable('2026-02-01')]],
+            self::filed()->pay, null, [],
+        );
+
+        return new SocialFiling($dossier, SocialFilingNature::ContractEnd, new \DateTimeImmutable('2026-03-01'), 'S001', $number, 1, null, $event->toArray(), $day, new \DateTimeImmutable('2026-04-08'), [], null);
     }
 
     /** @param list<SocialAnomalyCode> $anomalies */

@@ -1535,7 +1535,7 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   (`stateAt()`); the register writes the day once it has come. `EmployeeSheet` re-reads the exit
   against a changed contract and refuses terms after it. The work certificate is a PDF
   (`JobPeriods`: same job merged). The reçu pour solde de tout compte and the France Travail
-  attestation read payslips: steps 4.4 and 4.6.
+  attestation read payslips (the second comes from the end of contract reported, step 13.3).
 
 ## Payslip engine (built from step 4.3a)
 
@@ -1663,6 +1663,9 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   (`FiledContractEnd`) freezes everything the attestation and the technical file read. Due `social.dsn.event_due_days` working days later (`WorkingDays::after()`).
   A filing accepted stands when the exit is cancelled or the payslip un-validated: the screens say what changed (`SocialEvents`), the DSN of the month stops repeating it.
   **No sentence nor field gives the date expected**, and « À signaler » (`UnreportedEvents`, G and B) only names what the student recorded, never an older month.
+- **France Travail attestation** (step 13.3, `FranceTravailAttestation`, pure; `…/filings/{number}/attestation.pdf`): read from an accepted end of
+  contract's frozen content and nothing else - no pay calculated, no fiche read; a month without a payslip is said, never filled in; a replaced filing
+  keeps its own, marked. Peyra's own sheet, never the official form; « Simulation pédagogique, sans valeur » on the screens and on every page.
 
 ## Corporate tax (built at step 3.7a)
 

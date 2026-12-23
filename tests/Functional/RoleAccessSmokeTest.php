@@ -332,6 +332,7 @@ final class RoleAccessSmokeTest extends WebTestCase
             // The DSN of March filed on the simulated social portal (step 13.1): its acknowledgement.
             $entityManager->persist(self::monthlyFiling($saved, '2026-04-02'));
             $entityManager->persist(self::leaveFiling($saved));
+            $entityManager->persist(self::contractEndFiling($saved));
             $entityManager->flush();
         });
         $monthPaid = $client->getContainer()->get(DossierContext::class)->within($saved, static fn (): string => $client->getContainer()->get(PayslipBook::class)->lastClosed($saved)?->getMonth()->format('Y-m') ?? $saved->getDossierDate()->format('Y-m'));
@@ -499,7 +500,7 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/payroll/employees/S001/absences', '/payroll/employees/S001/year-to-date?year=2026',
             '/payroll/editions', '/payroll/editions/book', '/payroll/editions/bodies', '/payroll/editions/charges', '/payroll/editions/provision',
             '/payroll/editions/journal.pdf', '/payroll/editions/detail?item=1000', '/payroll/entries',
-            '/payroll/declarations', '/payroll/declarations/dsn.pdf', '/payroll/declarations/schedule', '/payroll/social-portal/monthly/'.$monthPaid, '/payroll/social-portal/filings/DSN-2026-000001', '/payroll/social-portal/filings/DSN-2026-000001/receipt.pdf', '/payroll/declarations/events', '/payroll/social-portal/sick-leave', '/payroll/social-portal/return/DSN-2026-000009', '/payroll/social-portal/contract-end', '/payroll/social-portal/contract-end?employee=S001', '/payroll/social-portal/filings/DSN-2026-000009', '/payroll/social-portal/filings/DSN-2026-000009/receipt.pdf', '/payroll/payslips/export.xlsx',
+            '/payroll/declarations', '/payroll/declarations/dsn.pdf', '/payroll/declarations/schedule', '/payroll/social-portal/monthly/'.$monthPaid, '/payroll/social-portal/filings/DSN-2026-000001', '/payroll/social-portal/filings/DSN-2026-000001/receipt.pdf', '/payroll/declarations/events', '/payroll/social-portal/sick-leave', '/payroll/social-portal/return/DSN-2026-000009', '/payroll/social-portal/contract-end', '/payroll/social-portal/contract-end?employee=S001', '/payroll/social-portal/filings/DSN-2026-000009', '/payroll/social-portal/filings/DSN-2026-000009/receipt.pdf', '/payroll/social-portal/filings/DSN-2026-000010/attestation.pdf', '/payroll/payslips/export.xlsx',
             '/documents', '/documents?state=to_process&q=fa', '/documents/einvoices/settings', '/documents/einvoices/issued', '/documents/einvoices/issued?todo=1&status=200', '/documents/einvoices/statuses', '/documents/einvoices/statuses?mandatory=1', '/documents/einvoices/ereporting', '/documents/platform/issued/FV-2026-0001', '/documents/platform/issued/FV-2026-0001/facturx', '/documents/einvoices/received', '/documents/einvoices/received?todo=1&status=203', '/documents/platform/received/'.$documentId, '/documents/new', '/documents/'.$documentId, '/documents/'.$documentId.'/file',
             '/inventory/articles', '/inventory/articles?q=fen', '/inventory/articles/export.csv', '/inventory/articles/new', '/inventory/articles/PF001',
             '/inventory/stock', '/inventory/stock?view=below&at=2026-01-31', '/inventory/stock/export.csv', '/inventory/stock/movements',

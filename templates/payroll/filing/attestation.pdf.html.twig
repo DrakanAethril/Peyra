@@ -1,0 +1,109 @@
+{#
+ # The France Travail attestation (lot 13, § 2.3; step 13.3): what FranceTravailAttestation reads from the accepted report
+ # of an end of contract, on a sheet of Peyra's own - not the official form, neither its logo, its number nor its layout.
+ # Every page says it is a simulation. Takes `attestation`, `filing`, `replacement` (the filing that took its place).
+ #}
+{% extends 'doc/_document.html.twig' %}
+
+{% set content = attestation.content %}
+{% set employer = content.employer %}
+{% set person = content.person %}
+{% set contract = person.contract %}
+{% set end = content.end %}
+{% set served = content.seniority %}
+
+{% block title %}Attestation France Travail · {{ person.name }}{% endblock %}
+
+{% block page_style %}<style>@page { @top-right { content: "Simulation pédagogique, sans valeur"; font: 600 8pt "Inter", sans-serif; color: #0f1b2a; vertical-align: bottom; padding-bottom: 2mm; } }</style>{% endblock %}
+
+{% block body %}
+    <article class="px-doc px-doc--attestation">
+        <h1 class="px-doc__title">Attestation France Travail</h1>
+        <p class="px-doc__subtitle">Simulation pédagogique, sans valeur · d’après le signalement de fin de contrat {{ filing.number }}, reçu le {{ filing.filedOn|date_fr }}</p>
+        {% if replacement %}<p class="px-doc__replaced">Remplacée : le signalement {{ replacement.number }}, déposé le {{ replacement.filedOn|date_fr }}, a pris la place de {{ filing.number }}.</p>{% endif %}
+
+        <div class="px-doc__parties">
+            <div>
+                <h2 class="px-doc__section">Employeur</h2>
+                <p class="px-doc__party-name">{{ employer.name }}</p>
+                <p>{{ employer.street }}{% if employer.street2 %}, {{ employer.street2 }}{% endif %}<br>{{ employer.postalCode }} {{ employer.city }}<br>SIRET {{ employer.siret|siret }}{% if employer.nafCode %} · APE {{ employer.nafCode }}{% endif %}{% if employer.headcount %}<br>Effectif : {{ employer.headcount|decimal }}{% endif %}</p>
+            </div>
+            <div>
+                <h2 class="px-doc__section">Salarié</h2>
+                <p class="px-doc__party-name">{{ person.name }}</p>
+                <p>Matricule {{ person.number }}<br>Né{{ person.sex.value == 'F' ? 'e' }} le {{ person.birthDate|date_fr }}{% if person.birthPlace %} à {{ person.birthPlace }}{% endif %}<br>Numéro de sécurité sociale : {{ person.nir ?: 'absent' }}{% if person.street %}<br>{{ person.street }}, {{ person.postalCode }} {{ person.city }}{% endif %}</p>
+            </div>
+        </div>
+
+        {% set served_text = (served.years ? served.years ~ (served.years > 1 ? ' ans ' : ' an ')) ~ (served.months ? served.months ~ ' mois ') ~ (served.days ? served.days ~ (served.days > 1 ? ' jours' : ' jour')) %}
+        {% set notices = [] %}
+        {% for period in end.notice %}{% set notices = notices|merge([period.kind.label ~ (period.from ? ', du ' ~ period.from|date_fr ~ ' au ' ~ period.to|date_fr)]) %}{% endfor %}
+
+        <h2 class="px-doc__section">Emploi</h2>
+        <table class="px-doc__table">
+            <colgroup><col style="width: 20%"><col style="width: 30%"><col style="width: 20%"><col></colgroup>
+            <tbody>
+                <tr><th scope="row">Nature du contrat</th><td>{{ contract.type.longLabel }}</td><th scope="row">Emploi</th><td>{{ contract.jobTitle }}{% if contract.classification %} · {{ contract.classification }}{% endif %} · {{ contract.executive ? 'cadre' : 'non cadre' }}</td></tr>
+                <tr><th scope="row">Entrée</th><td>{{ contract.hiredOn|date_fr }}</td><th scope="row">Fin du contrat</th><td>{{ end.on|date_fr }}</td></tr>
+                <tr><th scope="row">Dernier jour travaillé et payé</th><td>{{ end.lastWorkedOn|date_fr }}</td><th scope="row">Ancienneté</th><td>{{ served_text }}</td></tr>
+                <tr><th scope="row">Horaire du salarié</th><td>{{ contract.workingTime.label }}, {{ contract.monthlyHours|hours }} par mois</td><th scope="row">Horaire de l’entreprise</th><td>{{ employer.monthlyHours ? employer.monthlyHours|hours ~ ' par mois' : 'Non renseigné' }}</td></tr>
+            </tbody>
+        </table>
+
+        <h2 class="px-doc__section">Rupture</h2>
+        <table class="px-doc__table">
+            <colgroup><col style="width: 20%"><col></colgroup>
+            <tbody>
+                <tr><th scope="row">Motif</th><td>{{ end.code.label }}</td></tr>
+                {% if person.exit and person.exit.notifiedOn %}<tr><th scope="row">Notification</th><td>{{ person.exit.notifiedOn|date_fr }}</td></tr>{% endif %}
+                {% if end.interviewOn %}<tr><th scope="row">Entretien préalable</th><td>{{ end.interviewOn|date_fr }}</td></tr>{% endif %}
+                <tr><th scope="row">Préavis</th><td>{{ notices|join(' ; ') }}</td></tr>
+            </tbody>
+        </table>
+
+        <h2 class="px-doc__section">Salaires bruts et heures, mois par mois</h2>
+        <table class="px-doc__table px-doc__table--months">
+            <colgroup><col style="width: 19%"><col style="width: 35%"><col style="width: 13%"><col style="width: 15%"><col></colgroup>
+            <thead><tr><th scope="col">Mois</th><th scope="col">Période du contrat</th><th scope="col" class="px-doc__num">Heures</th><th scope="col" class="px-doc__num">Dont suppl.</th><th scope="col" class="px-doc__num">Salaire brut</th></tr></thead>
+            <tbody>
+                {% for pay in content.months %}
+                    <tr><td>{{ pay.month|period|capitalize }}</td><td>du {{ pay.from|date_fr }} au {{ pay.to|date_fr }}</td><td class="px-doc__num">{{ pay.hours|hours }}</td><td class="px-doc__num">{{ pay.overtimeHours|hours }}</td><td class="px-doc__num">{{ pay.salary|amount }}</td></tr>
+                {% endfor %}
+            </tbody>
+            <tfoot><tr><th scope="row" colspan="4">Total des salaires déclarés</th><td class="px-doc__num">{{ attestation.salaryTotal|amount }}</td></tr></tfoot>
+        </table>
+        <p class="px-doc__note">Période de référence : les {{ attestation.window }} derniers mois du contrat. Salaires bruts hors sommes versées à la rupture{% if attestation.noticePaidNotWorked %} ; le préavis payé et non effectué y est compris, il n’est pas repris plus bas{% endif %}.</p>
+        {% for sentence in attestation.missing %}<p class="px-doc__note">{{ sentence }}</p>{% endfor %}
+
+        <h2 class="px-doc__section">Absences</h2>
+        {% if attestation.absences %}
+            <table class="px-doc__table">
+                <colgroup><col style="width: 24%"><col></colgroup>
+                <tbody>{% for absence in attestation.absences %}<tr><th scope="row">{{ absence.month|period|capitalize }}</th><td>{{ absence.lines|join(' ; ') }}</td></tr>{% endfor %}</tbody>
+            </table>
+        {% else %}
+            <p class="px-doc__note">Aucune absence sur les bulletins déclarés.</p>
+        {% endif %}
+
+        <div class="px-doc__totals">
+            <h2 class="px-doc__section">Sommes versées à la rupture</h2>
+            {% if attestation.ruptureSums %}
+                <table class="px-doc__table">
+                    <colgroup><col style="width: 75%"><col></colgroup>
+                    <tbody>{% for row in attestation.ruptureSums %}<tr><td>{{ row.label }}{{ row.gross ? '' : ' (non soumise aux cotisations)' }}</td><td class="px-doc__num">{{ row.amount|amount }}</td></tr>{% endfor %}</tbody>
+                    <tfoot><tr><th scope="row">Total</th><td class="px-doc__num">{{ attestation.ruptureTotal|amount }}</td></tr></tfoot>
+                </table>
+            {% else %}
+                <p class="px-doc__note">Aucune somme versée à la rupture.</p>
+            {% endif %}
+        </div>
+
+        <table class="px-doc__signatures px-doc__signatures--short">
+            <tr>
+                <td>Remise au salarié à la fin du contrat (article R1234-9 du code du travail).<br><span class="px-doc__dim-text">{{ employer.city }}, d’après le signalement du {{ filing.filedOn|date_fr }}</span></td>
+                <td>Pour l’employeur<br><span class="px-doc__dim-text">Nom, qualité et signature</span></td>
+            </tr>
+        </table>
+        <p class="px-doc__legal">Document fictif établi par Peyra, PGI pédagogique, pour un dossier d’entraînement : la société et le salarié sont inventés. Ce modèle est celui de Peyra, ce n’est pas le formulaire officiel.</p>
+    </article>
+{% endblock %}
