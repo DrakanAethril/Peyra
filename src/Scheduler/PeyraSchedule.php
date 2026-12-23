@@ -42,6 +42,8 @@ final class PeyraSchedule implements ScheduleProviderInterface
             ->add(RecurringMessage::every('1 minute', new RunCommandMessage('app:dossier-build:advance')))
             // The exam candidates' ends nobody's request wrote yet (lot 6, step 6.1b): the dossiers are frozen anyway.
             ->add(RecurringMessage::every('1 minute', new RunCommandMessage('app:exam:settle')))
+            // The archives « Emporter le dossier » waiting (lot 6, step 6.4a): starts their preparation beside, never waits for it.
+            ->add(RecurringMessage::every('1 minute', new RunCommandMessage('app:take-away:advance')))
             // The Claude connector's codes and tokens expired for 30 days, and the clients nobody
             // consented to (lot 10, step 10.11): no dossier, no account, no enrolment.
             ->add(RecurringMessage::every('1 day', new RunCommandMessage('app:connector:purge'), from: new \DateTimeImmutable('04:17', new \DateTimeZone('Europe/Paris'))));

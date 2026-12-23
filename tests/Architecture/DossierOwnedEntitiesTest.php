@@ -23,6 +23,7 @@ use App\Entity\Dossier\DossierOwned;
 use App\Entity\Dossier\DossierRestoration;
 use App\Entity\Dossier\DossierShare;
 use App\Entity\Dossier\RestorePoint;
+use App\Entity\Dossier\TakeAway;
 use App\Entity\Exam\ExamCandidate;
 use App\Entity\Exam\ExamEvent;
 use App\Entity\Exam\ExamExtension;
@@ -79,6 +80,8 @@ final class DossierOwnedEntitiesTest extends KernelTestCase
         // What a dossier can go back to, and its returns: a point keeps its copy in a dossier of its
         // own; a copy of the dossier never carries them (step 1.8b).
         RestorePoint::class, DossierRestoration::class,
+        // A person's archive of a dossier (step 6.4a): theirs, not the dossier's content; no copy carries it.
+        TakeAway::class,
         // Where dossiers came from: a template handed out to a class, and each dossier it makes
         // (step 1.8c). Never a dossier's content.
         Distribution::class, DistributionCopy::class,

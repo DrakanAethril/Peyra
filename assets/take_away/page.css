@@ -1,0 +1,48 @@
+/*
+ * What the page of an archive « Emporter le dossier » (step 6.4b) adds to px.css, which TakeAwayPage writes before it:
+ * its rail is always unfolded where there is room (no server to remember a choice), it is still drawn in a narrow window,
+ * and a title that takes the focus after a change of screen draws no ring.
+ */
+@layer px.layout {
+    @media (max-width: 767.98px) {
+        .px-shell {
+            display: grid;
+        }
+    }
+
+    .px-topbar__search {
+        flex: 1 1 auto;
+        max-width: 420px;
+        margin-inline: auto;
+    }
+}
+
+@layer px.utilities {
+    .px-pagehead__title:focus-visible,
+    .px-main:focus-visible {
+        box-shadow: none;
+    }
+
+    .px-filters .px-select {
+        width: auto;
+        max-width: 280px;
+    }
+
+    .px-linklist li > button {
+        flex: 1;
+    }
+}
+
+/* On paper (print.css follows): a long table starts under its title and goes on from page to page. */
+@layer px.print {
+    @media print {
+        .px-page > .px-card {
+            break-inside: auto;
+        }
+
+        /* Its total closes it, on the last page alone. */
+        .px-table tfoot {
+            display: table-row-group;
+        }
+    }
+}

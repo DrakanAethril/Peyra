@@ -279,6 +279,15 @@ final class EntryRepository extends ServiceEntityRepository
             ->getQuery()->getResult();
     }
 
+    /** @return array{all: int, validated: int} how many entries the exercise holds */
+    public function countInExercise(Exercise $exercise): array
+    {
+        $all = (int) $this->createQueryBuilder('e')->select('COUNT(e.id)')->andWhere('e.exercise = :exercise')
+            ->setParameter('exercise', $exercise)->getQuery()->getSingleScalarResult();
+
+        return ['all' => $all, 'validated' => $all - $this->countDraftsInExercise($exercise)];
+    }
+
     /** How many entries of the exercise are still in the brouillard. */
     public function countDraftsInExercise(Exercise $exercise): int
     {

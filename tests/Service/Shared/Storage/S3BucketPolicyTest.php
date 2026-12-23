@@ -53,7 +53,7 @@ final class S3BucketPolicyTest extends TestCase
     ];
 
     /** The public methods of DossierFiles this test plays; one more fails the test until played. */
-    private const array PLAYED = ['prefix', 'storeUpload', 'storeContents', 'read', 'readStream', 'exists', 'size', 'copyAll', 'keys', 'deleteKeys', 'deleteAll', 'owned'];
+    private const array PLAYED = ['prefix', 'storeUpload', 'storeContents', 'read', 'readStream', 'exists', 'size', 'copyAll', 'keys', 'deleteKeys', 'deleteAll', 'owned', 'storeArchive', 'readArchive', 'deleteArchive', 'sweepArchives', 'deleteArchives'];
 
     /** @var list<array{operation: string, key: ?string, prefix: ?string, copySource: ?string, acl: ?string, aclHeader: string}> */
     private array $sent = [];
@@ -105,7 +105,7 @@ final class S3BucketPolicyTest extends TestCase
 
         foreach ($this->sent as $request) {
             foreach (array_filter([$request['key'], $request['prefix']]) as $path) {
-                self::assertStringStartsWith($prefix.'dossiers/', $path, $request['operation']);
+                self::assertMatchesRegularExpression('#^'.preg_quote($prefix, '#').'(dossiers|archives)/#', $path, $request['operation']);
             }
             if (null !== $request['copySource']) {
                 self::assertStringStartsWith(self::BUCKET.'/'.$prefix.'dossiers/', $request['copySource']);
@@ -185,6 +185,16 @@ final class S3BucketPolicyTest extends TestCase
         self::assertSame(['dossiers/7/pieces/0123456789abcdef0123456789abcdef.pdf'], $files->keys(7));
         $files->deleteKeys(8, ['dossiers/8/pieces/0123456789abcdef0123456789abcdef.pdf']);
         self::assertSame(1, $files->deleteAll(7));
+        // An archive taken away (step 6.4a), sent as a stream from the disk, in parts when it is a whole year's.
+        $archive = (string) tempnam(sys_get_temp_dir(), 'peyra');
+        file_put_contents($archive, str_repeat('x', 17 * 1024 * 1024));
+        $archiveKey = $files->storeArchive(7, $archive);
+        unlink($archive);
+        self::assertMatchesRegularExpression('#^archives/7/[0-9a-f]{32}\.zip$#', $archiveKey);
+        fclose($files->readArchive(7, $archiveKey));
+        $files->deleteArchive(7, $archiveKey);
+        $files->sweepArchives(7, []);
+        $files->deleteArchives(7);
     }
 
     private function answer(CommandInterface $command, ?RequestInterface $request, string $prefix): PromiseInterface

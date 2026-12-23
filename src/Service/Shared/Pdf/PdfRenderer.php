@@ -47,6 +47,7 @@ final readonly class PdfRenderer
         #[Autowire('%kernel.project_dir%')]
         private string $projectDir,
         private PdfMemo $memo,
+        private PdfDeferral $deferral = new PdfDeferral(),
     ) {
     }
 
@@ -58,6 +59,17 @@ final readonly class PdfRenderer
     public function renderTemplate(string $template, array $context = []): string
     {
         return $this->render($this->twig->render($template, ['pdf' => true] + $context));
+    }
+
+    /** What prints a page beside its HTML - the stylesheets, the fonts -, as a hash: a PDF kept on disk is still the page's while it holds. */
+    public function dressVersion(): string
+    {
+        $hash = hash_init('sha256');
+        foreach (self::FILES as $path) {
+            hash_update_file($hash, $this->projectDir.'/'.$path);
+        }
+
+        return hash_final($hash);
     }
 
     /** A whole HTML document whose stylesheets and fonts are named flat, as a PDF. */
@@ -86,6 +98,10 @@ final readonly class PdfRenderer
 
     private function convert(string $html, ?string $xml): string
     {
+        // A dossier being taken away (step 6.4a): the page is laid out now and printed later.
+        if (null === $xml && $this->deferral->isOpen()) {
+            return $this->deferral->defer($html);
+        }
         $key = hash('sha256', null === $xml ? $html : $html."\0facturx\0".$xml);
         $kept = $this->memo->get($key);
         if (null !== $kept) {
@@ -123,6 +139,9 @@ final readonly class PdfRenderer
     /** Several PDFs as one, in the order given. */
     public function merge(string ...$pdfs): string
     {
+        if ($this->deferral->isOpen()) {
+            throw new \LogicException('Pages not printed yet are not merged.');
+        }
         if ([] === $pdfs) {
             throw new \InvalidArgumentException('Nothing to merge.');
         }

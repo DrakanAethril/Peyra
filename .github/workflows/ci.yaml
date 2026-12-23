@@ -289,6 +289,20 @@ jobs:
         if: needs.release.outputs.only != 'true'
         run: docker compose exec -T -e APP_ENV=test php vendor/bin/paratest --processes=4
 
+      # The page an archive « Emporter le dossier » opens without a server (step 6.4b): the archives the suite just
+      # left are opened from the disk by the runner's own Chrome, its network cut.
+      - name: Set up Node
+        if: needs.release.outputs.only != 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Open an archive without a server
+        if: needs.release.outputs.only != 'true'
+        run: |
+          docker compose cp php:/app/var/browser/take-away "$RUNNER_TEMP/take-away"
+          node tests/browser/take-away.mjs "$RUNNER_TEMP/take-away"
+
       # Stricter than the application, which drops a line it cannot read rather than break the
       # page. On a release commit this is the check that stands in for the suite.
       - name: Check the release file

@@ -19,6 +19,9 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  * - the files' half of « every business row carries its dossier ». Copying a dossier (distribution,
  * restore points, conception § 3 bis) copies its prefix and hands back the new key of each file.
  *
+ * Beside them, `archives/<id>/`: the archives people took away (step 6.4a), one per person and dossier, replaced by
+ * the next and deleted with the dossier (`deleteArchives()`).
+ *
  * Files are deleted with their dossier only (`deleteAll()`), by a person's gesture - a template or
  * a dossier deleted, a dossier taken back to a restore point: nothing is ever deleted
  * automatically (CLAUDE.md).
@@ -184,6 +187,85 @@ final readonly class DossierFiles
         }
 
         return $count;
+    }
+
+    /**
+     * Stores the archive a person takes away (step 6.4a), read from the disk as a stream, and answers its key,
+     * `archives/<id>/<random>.zip`: outside the dossier's own prefix, so that no copy carries it and no return to
+     * a restore point deletes it.
+     */
+    public function storeArchive(int $dossierId, string $path): string
+    {
+        $this->gate->expectOpen();
+        $key = self::archivePrefix($dossierId).bin2hex(random_bytes(16)).'.zip';
+        $stream = fopen($path, 'r') ?: throw new \RuntimeException('The archive cannot be read.');
+        try {
+            $this->storage->writeStream($key, $stream);
+        } finally {
+            // The S3 client closes the stream it was given.
+            if (\is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+
+        return $key;
+    }
+
+    /** @return resource */
+    public function readArchive(int $dossierId, string $key)
+    {
+        return $this->storage->readStream(self::ownedArchive($dossierId, $key));
+    }
+
+    /**
+     * Deletes the archives of a dossier that no asking names any more: the one a next replaces, those of an account
+     * deleted since or of a preparation killed after its upload.
+     *
+     * @param list<string> $kept the keys still named
+     */
+    public function sweepArchives(int $dossierId, array $kept): void
+    {
+        $this->gate->expectOpen();
+        foreach ($this->storage->listContents(rtrim(self::archivePrefix($dossierId), '/'), true)->toArray() as $item) {
+            if ($item->isFile() && !\in_array($item->path(), $kept, true)) {
+                $this->storage->delete($item->path());
+            }
+        }
+    }
+
+    /** An archive nobody waits for any more. */
+    public function deleteArchive(int $dossierId, string $key): void
+    {
+        $this->gate->expectOpen();
+        $this->storage->delete(self::ownedArchive($dossierId, $key));
+    }
+
+    /** Every archive of a dossier that is deleted. */
+    public function deleteArchives(int $dossierId): void
+    {
+        $this->gate->expectOpen();
+        $prefix = rtrim(self::archivePrefix($dossierId), '/');
+        foreach ($this->storage->listContents($prefix, true) as $item) {
+            if ($item->isFile()) {
+                $this->storage->deleteDirectory($prefix);
+
+                return;
+            }
+        }
+    }
+
+    private static function archivePrefix(int $dossierId): string
+    {
+        return 'archives/'.substr(self::prefix($dossierId), \strlen('dossiers/'));
+    }
+
+    private static function ownedArchive(int $dossierId, string $key): string
+    {
+        if (1 !== preg_match('#^'.self::archivePrefix($dossierId).'[0-9a-f]{32}\.zip$#', $key)) {
+            throw new \InvalidArgumentException(\sprintf('The key "%s" is not an archive of dossier %d.', $key, $dossierId));
+        }
+
+        return $key;
     }
 
     /** The key, once it is known to belong to the dossier. */

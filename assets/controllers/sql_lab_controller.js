@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import * as Turbo from '@hotwired/turbo';
+import { MAX_ROWS, columnKinds, csv, explain, refusal, shownNumber, slug, text, tokens } from '../sql_lab/text.js';
 
 /*
  * The Requêteur SQL (step 5.6, maquette 5; conception § 7): the dossier's SQLite base fetched once,
@@ -17,30 +18,8 @@ import * as Turbo from '@hotwired/turbo';
  * server so that the page arrives without them), the tree hides them at once and the diagram is
  * asked again of the server, which lays out the tables left.
  */
-const KEYWORDS = new Set(('select from where and or not in is null like glob between join left right inner outer full cross natural on using '
-    + 'group by having order asc desc limit offset as distinct all union except intersect case when then else end with recursive exists '
-    + 'count sum avg min max total round abs coalesce ifnull nullif substr substring upper lower length trim ltrim rtrim replace instr '
-    + 'strftime date time datetime julianday cast integer real text numeric printf format iif collate nocase true false values').split(' '));
-
-const MAX_ROWS = 5000;
 const SAVE_ROWS = 500;
 const HISTORY = 30;
-
-const EXPLANATIONS = [
-    [/no such table: (\S+)/i, (m) => `La table « ${m[1]} » n’existe pas. Les tables du dossier sont listées à gauche, dans le schéma des données.`],
-    [/no such column: (\S+)/i, (m) => `La colonne « ${m[1]} » n’existe pas, ou sa table n’est pas dans le FROM. Vérifiez son nom dans le schéma, et le préfixe de table (alias.colonne).`],
-    [/ambiguous column name: (\S+)/i, (m) => `La colonne « ${m[1]} » existe dans plusieurs tables de la requête : préfixez-la par le nom ou l’alias de sa table.`],
-    [/no such function: (\S+)/i, (m) => `La fonction « ${m[1]} » n’existe pas dans SQLite.`],
-    [/wrong number of arguments to function (\S+)/i, (m) => `La fonction ${m[1]} ne reçoit pas le bon nombre d’arguments.`],
-    [/misuse of (?:aggregate|window function)/i, () => 'Fonction d’agrégat mal placée : SUM, COUNT, AVG, MIN et MAX ne s’emploient pas dans un WHERE ; filtrez les groupes avec HAVING, après GROUP BY.'],
-    [/GROUP BY clause is required before HAVING|HAVING clause on a non-aggregate query/i, () => 'HAVING filtre des groupes : il suit un GROUP BY.'],
-    [/do not have the same number of result columns/i, () => 'Les requêtes réunies (UNION, EXCEPT, INTERSECT) n’ont pas le même nombre de colonnes.'],
-    [/incomplete input/i, () => 'La requête est incomplète : une parenthèse ou une apostrophe n’est pas refermée, ou une clause est vide.'],
-    [/unrecognized token: "?(.*?)"?$/i, (m) => `Signe inattendu « ${m[1]} » : une apostrophe de chaîne n’est peut-être pas refermée.`],
-    [/near "(.*)": syntax error/i, (m) => `Erreur de syntaxe près de « ${m[1]} » : un mot-clé, une virgule ou une parenthèse manque ou est en trop juste avant.`],
-    [/readonly|read-only/i, () => 'Le requêteur est en lecture seule : la base du dossier ne se modifie pas.'],
-    [/ORDER BY term out of range|GROUP BY term out of range/i, () => 'Un numéro de colonne de l’ORDER BY ou du GROUP BY dépasse le nombre de colonnes du SELECT.'],
-];
 
 export default class extends Controller {
     static targets = ['input', 'view', 'error', 'head', 'body', 'meta', 'hint', 'count', 'title', 'task', 'history', 'historyEmpty',
@@ -165,18 +144,9 @@ export default class extends Controller {
 
             return;
         }
-        if (statements.length === 0) {
-            this.fail(sql, null, 'La requête est vide.');
-
-            return;
-        }
-        if (statements.length > 1) {
-            this.fail(sql, null, 'Une seule instruction à la fois : exécutez vos requêtes une par une.');
-
-            return;
-        }
-        if (!/^\s*(select|with|values)\b/i.test(stripComments(statements[0]))) {
-            this.fail(sql, null, 'Le requêteur est en lecture seule : une requête commence par SELECT (ou WITH).');
+        const refused = refusal(statements);
+        if (refused !== null) {
+            this.fail(sql, null, refused);
 
             return;
         }
@@ -232,14 +202,7 @@ export default class extends Controller {
 
     drawResult() {
         const { columns, rows, truncated, ms } = this.last;
-        // A column is numeric when every value it holds is a number; decimal once one is not whole,
-        // and then every number of it is written with its cents (SQLite keeps 1234.00 as 1234).
-        const kinds = columns.map((_, i) => {
-            const values = rows.map((row) => row[i]).filter((value) => value !== null && value !== undefined);
-            const numeric = values.length > 0 && values.every((value) => typeof value === 'number');
-
-            return { numeric, decimal: numeric && values.some((value) => !Number.isInteger(value)) };
-        });
+        const kinds = columnKinds(columns, rows);
         this.headTarget.innerHTML = `<tr>${columns.map((column, i) => `<th scope="col"${kinds[i].numeric ? ' class="px-u-right"' : ''}>${escapeHtml(column)}</th>`).join('')}</tr>`;
         this.bodyTarget.innerHTML = rows.length === 0
             ? `<tr><td colspan="${Math.max(columns.length, 1)}" class="px-u-muted">Aucune ligne.</td></tr>`
@@ -294,12 +257,7 @@ export default class extends Controller {
         if (this.last === null || this.last.error) {
             return;
         }
-        // A text the spreadsheet would run as a formula is written behind an apostrophe (CsvText::guard, review 5.8).
-        const guard = (value) => (/^[=+\-@\t\r]/.test(value) && !/^[+-]?\d+([.,]\d+)?$/.test(value) ? `'${value}` : value);
-        const quote = (value) => (/[;"\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value);
-        const lines = [this.last.columns.map((column) => quote(guard(column))).join(';')];
-        this.last.rows.forEach((row) => lines.push(row.map((value) => quote(typeof value === 'number' ? String(value).replace('.', ',') : guard(text(value) ?? ''))).join(';')));
-        const blob = new Blob([`﻿${lines.join('\r\n')}\r\n`], { type: 'text/csv;charset=utf-8' });
+        const blob = new Blob([csv(this.last.columns, this.last.rows)], { type: 'text/csv;charset=utf-8' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
         link.download = `${slug(this.hasTitleTarget && this.titleTarget.value.trim() !== '' ? this.titleTarget.value : this.nameValue)}.csv`;
@@ -437,54 +395,11 @@ function escapeHtml(value) {
     return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }
 
-function stripComments(sql) {
-    return sql.replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ');
-}
+const COLOURS = { keyword: 'b', string: 'u', comment: 'i' };
 
 /** One line of SQL coloured: keywords in <b>, strings in <u>, comments in <i>. */
 function highlight(line) {
-    let html = '';
-    const pattern = /(--.*$)|('(?:[^']|'')*'?)|("(?:[^"]|"")*"?)|([A-Za-z_][A-Za-z0-9_]*)|([^A-Za-z_'"-]+|-)/g;
-    for (const match of line.matchAll(pattern)) {
-        const [token, comment, string, quoted, word] = match;
-        if (comment) {
-            html += `<i>${escapeHtml(comment)}</i>`;
-        } else if (string) {
-            html += `<u>${escapeHtml(string)}</u>`;
-        } else if (quoted) {
-            html += escapeHtml(quoted);
-        } else if (word && KEYWORDS.has(word.toLowerCase())) {
-            html += `<b>${escapeHtml(word)}</b>`;
-        } else {
-            html += escapeHtml(token);
-        }
-    }
-
-    return html;
-}
-
-/** SQLite's message explained in French, or a general sentence. */
-function explain(message) {
-    for (const [pattern, sentence] of EXPLANATIONS) {
-        const match = pattern.exec(message ?? '');
-        if (match) {
-            return sentence(match);
-        }
-    }
-
-    return 'SQLite refuse la requête : relisez-la à partir du message ci-dessous.';
-}
-
-/** A value as saved: the text the browser prints, or null. */
-function text(value) {
-    if (value === null || value === undefined) {
-        return null;
-    }
-    if (value instanceof Uint8Array) {
-        return '[binaire]';
-    }
-
-    return String(value);
+    return tokens(line).map(([kind, token]) => (kind === null ? escapeHtml(token) : `<${COLOURS[kind]}>${escapeHtml(token)}</${COLOURS[kind]}>`)).join('');
 }
 
 function cell(value, decimal) {
@@ -492,16 +407,8 @@ function cell(value, decimal) {
         return '<td class="px-u-muted">NULL</td>';
     }
     if (typeof value === 'number') {
-        const shown = decimal
-            ? value.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 6 })
-            : String(value);
-
-        return `<td class="px-u-num">${shown}</td>`;
+        return `<td class="px-u-num">${shownNumber(value, decimal)}</td>`;
     }
 
     return `<td>${escapeHtml(text(value))}</td>`;
-}
-
-function slug(value) {
-    return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'requete';
 }

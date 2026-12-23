@@ -512,7 +512,7 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/payments/receipts/deposit', '/payments/receipts/'.$paymentId, '/payments/disbursements', '/payments/disbursements/new?party=F0001',
             '/sales/schedule', '/sales/schedule?overdue=1', '/purchases/schedule', '/payments/disbursements/proposal', '/payments/disbursements/proposal?state=approved&until=2026-04-30',
             '/payments/disbursements/proposal/order', '/accounting/third-parties/C0019',
-            '/restore-points', '/restore-points/new', '/restore-points/'.$pointId.'/return', '/restoring/state',
+            '/take-away', '/restore-points', '/restore-points/new', '/restore-points/'.$pointId.'/return', '/restoring/state',
             '/analytics', '/analytics?axis=FAMILLES&scope=validated', '/analytics/ledger', '/analytics/ledger?section=POSE&from=2026-02-01',
             '/analytics/reconciliation', '/analytics/balance.csv', '/analytics/ledger.xlsx?section=ATELIER', '/analytics/reconciliation.xlsx',
             '/analytics/movements', '/analytics/structure', '/analytics/structure?key=LOCAUX', '/analytics/defaults',
