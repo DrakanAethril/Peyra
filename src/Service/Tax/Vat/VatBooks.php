@@ -60,6 +60,63 @@ final readonly class VatBooks
         return $facts;
     }
 
+    /**
+     * The validated entries of a period that have a line on a third party of one of these countries (the
+     * à-nouveaux left out), and each entry's third party: what the DES is read from (step 9C.4).
+     *
+     * @param list<string> $countries
+     *
+     * @return array{list<VatEntryFact>, array<int, array{id: int, name: string, vatNumber: ?string}>}
+     */
+    public function salesTo(Dossier $dossier, \DateTimeImmutable $from, \DateTimeImmutable $to, array $countries): array
+    {
+        if ([] === $countries) {
+            return [[], []];
+        }
+        $abroad = $this->entityManager->createQueryBuilder()
+            ->select('IDENTITY(x.entry)')
+            ->from(EntryLine::class, 'x')
+            ->join('x.thirdParty', 'y')
+            ->where('y.country IN (:countries)')
+            ->getDQL();
+        $query = $this->entityManager->createQueryBuilder();
+        /** @var list<Entry> $entries */
+        $entries = $query
+            ->select('e', 'l', 'a', 'j', 't')
+            ->from(Entry::class, 'e')
+            ->join('e.journal', 'j')
+            ->join('e.lines', 'l')
+            ->join('l.account', 'a')
+            ->leftJoin('l.thirdParty', 't')
+            ->where('e.dossier = :dossier')
+            ->andWhere('e.entryDate BETWEEN :start AND :end')
+            ->andWhere('j.type <> :opening')
+            ->andWhere($query->expr()->in('e.id', $abroad))
+            ->setParameter('dossier', $dossier)
+            ->setParameter('start', $from)
+            ->setParameter('end', $to)
+            ->setParameter('opening', JournalType::Opening)
+            ->setParameter('countries', $countries)
+            ->orderBy('e.entryDate')
+            ->addOrderBy('e.id')
+            ->getQuery()
+            ->getResult();
+        $facts = [];
+        $customers = [];
+        foreach ($entries as $entry) {
+            $facts[] = self::fact($entry);
+            foreach ($entry->getLines() as $line) {
+                $party = $line->getThirdParty();
+                if (null !== $party) {
+                    $customers[(int) $entry->getId()] = ['id' => (int) $party->getId(), 'name' => $party->getName(), 'vatNumber' => $party->getVatNumber()];
+                    break;
+                }
+            }
+        }
+
+        return [$facts, $customers];
+    }
+
     /** @return array<string, BigDecimal> rate key => fraction */
     public static function rates(RegulatorySnapshot $regulatory): array
     {
@@ -94,6 +151,7 @@ final readonly class VatBooks
                 $line->getDebit()->jsonSerialize(),
                 $line->getCredit()->jsonSerialize(),
                 $line->getThirdParty()?->getCountry(),
+                $line->getThirdParty()?->isIndividual() ?? false,
             ), $entry->getLines()),
             $entry->isValidated(),
             [],

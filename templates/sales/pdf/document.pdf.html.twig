@@ -8,7 +8,7 @@
  # the e-invoicing reform - the category of the operation, the option for VAT on debits, the delivery
  # address when it differs from the customer's. Variables: company (Company), document (SalesDocument), customer
  # ({name, lines, siren, vatNumber}), totals (SalesTotals), category (?OperationCategory), debits_option
- # (bool), delivery (?DeliveryAddress).
+ # (bool), delivery (?DeliveryAddress), exemption (?string: why an invoice of services abroad bears no VAT).
  #}
 {% extends 'doc/_document.html.twig' %}
 
@@ -154,6 +154,7 @@
 
         {% if type.value in ['invoice', 'deposit'] %}
             <footer class="sd__terms">
+                {% if exemption %}<p><b>{{ exemption }}</b></p>{% endif %}
                 {% if category %}<p>Catégorie de l’opération : {{ category.label }}.</p>{% endif %}
                 {% if debits_option %}<p>Option pour le paiement de la taxe d’après les débits.</p>{% endif %}
                 {% if document.dueDate %}<p><b>Échéance : {{ document.dueDate|date_fr }}</b></p>{% endif %}
@@ -163,8 +164,9 @@
                 <p>En cas de retard de paiement, pénalités au taux de trois fois le taux d’intérêt légal.</p>
                 <p>Indemnité forfaitaire pour frais de recouvrement due en cas de retard : 40 €.</p>
             </footer>
-        {% elseif type.value == 'credit_note' and (category or debits_option) %}
+        {% elseif type.value == 'credit_note' and (category or debits_option or exemption) %}
             <footer class="sd__terms">
+                {% if exemption %}<p><b>{{ exemption }}</b></p>{% endif %}
                 {% if category %}<p>Catégorie de l’opération : {{ category.label }}.</p>{% endif %}
                 {% if debits_option %}<p>Option pour le paiement de la taxe d’après les débits.</p>{% endif %}
             </footer>

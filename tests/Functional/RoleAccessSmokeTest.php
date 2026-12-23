@@ -477,7 +477,7 @@ final class RoleAccessSmokeTest extends WebTestCase
             '/closing/inventory/loans',
             '/closing/statements', '/closing/statements?scope=validated', '/closing/statements/income', '/closing/statements/intermediate',
             '/closing/statements/trial-balance', '/closing/statements/annex', '/closing/statements/posts/BM', '/closing/statements.pdf',
-            '/tax/vat', '/tax/vat/settings', '/tax/vat/2026-01-01', '/tax/vat/2026-01-01/ca3', '/tax/vat/2026-01-01/liquidation',
+            '/tax/vat', '/tax/vat/settings', '/tax/vat/des', '/tax/vat/2026-01-01', '/tax/vat/2026-01-01/ca3', '/tax/vat/2026-01-01/liquidation',
             '/tax/calendar', '/tax/portal', '/tax/portal/vat/2026-01-01',
             '/tax/corporate', '/tax/corporate/losses', '/tax/corporate/allocation', '/tax/corporate/tax', '/tax/corporate/payments',
             '/tax/portal/corporate/2026/balance',

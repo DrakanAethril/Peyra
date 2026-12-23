@@ -13,6 +13,7 @@ use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Tax\Vat\Ca3Input;
 use App\Service\Tax\Vat\VatItem;
+use App\Service\Tax\Vat\VatOperation;
 use App\Service\Tax\Vat\VatPeriod;
 use App\Service\Tax\Vat\VatReturns;
 use App\Service\Tax\Vat\VatSettlements;
@@ -44,6 +45,21 @@ final class VatController extends AbstractController
             'dossier' => $dossier,
             'settings' => $returns->settingsOf($dossier),
             'periods' => $returns->periods($dossier),
+            'des_months' => \count($returns->servicesDeclaration($dossier)),
+        ]);
+    }
+
+    /** The preparatory state of the DES (step 9C.4): the services to business customers of the Union, by month. Read only. */
+    #[Route('/des', name: 'app_tax_vat_des', methods: ['GET'])]
+    public function servicesDeclaration(Dossier $dossier, VatReturns $returns, AssistanceLevels $levels): Response
+    {
+        $this->denyUnless(DossierRightVoter::TAX_READ, $dossier);
+        $shows = Assistance::at($levels->for($dossier))->showsVatPreparation($this->isGranted('ROLE_TEACHER'));
+
+        return $this->render('tax/vat/des.html.twig', [
+            'dossier' => $dossier,
+            'shows' => $shows,
+            'months' => $shows ? $returns->servicesDeclaration($dossier) : [],
         ]);
     }
 
@@ -86,6 +102,8 @@ final class VatController extends AbstractController
         $assistance = Assistance::at($levels->for($dossier));
 
         return $this->render('tax/vat/preparation.html.twig', [
+            'foreign_service' => VatOperation::ForeignServiceSupply,
+            'des_months' => \count($returns->servicesDeclaration($dossier)),
             'dossier' => $dossier,
             'bench' => $bench,
             'shows' => $assistance->showsVatPreparation($this->isGranted('ROLE_TEACHER')),

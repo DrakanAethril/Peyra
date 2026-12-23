@@ -1680,6 +1680,14 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   658000 / 758000) and the payment; `VatSettlements` passes both through the gateway (module Tax), pièce
   `TVA-AAAA-MM` (OD, then the first bank journal). A prepared return keeps `booksBasis`: the CA3 says when the entries
   changed since. A numeric account is an **int** array key: type such maps `array<array-key, …>`.
+- **Services abroad and the DES (step 9C.4)**: a sale with no VAT to a customer outside France splits by account
+  (`SaleNature`: 704-706 services, 701-703 / 707 goods, 708 follows): goods F2 / E1 as before, services
+  `VatOperation::ForeignServiceSupply` → E2, at the month of the sale entry even on cash basis; a private person or Monaco is
+  set apart. A code added to `fiscal.vat.codes` reaches a database at `app:regulatory:sync`. `ForeignServiceMention` prints
+  why a sales invoice of such services bears no VAT (art. 259-1; autoliquidation in the Union) and the fiche says it.
+  `/tax/vat/des` (`VatReturns::servicesDeclaration()`, `ServicesDeclaration` pure) is the read-only preparatory DES, EU
+  customers by month, linked only when there is something; no filing, no file, not in the take-away archive. A service tied
+  to a property (art. 259 A, 2°) is not told apart: the screen says so.
 - **Portail fiscal (3.2)** (`/d/{dossier}/tax/portal[/vat/{start}[/receipt|/payment|/comparison]]`, `/tax/calendar`): `VatFilings` is the
   one door - a prepared return filed (`VatFilingControls`, pure, `PortalFault`s explained at G), accepted as a `VatFiling` (frozen
   lines, number `CA3-AAAA-NNNNNN`, deadline `fiscal.vat.ca3_due_day`), the return then `Filed` and refused by `VatReturns::record()`;

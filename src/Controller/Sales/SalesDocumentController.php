@@ -295,6 +295,7 @@ final class SalesDocumentController extends AbstractController
             'category_options' => array_map(static fn (OperationCategory $c): array => ['value' => $c->value, 'label' => $c->label()], OperationCategory::cases()),
             'proposed_category' => null !== $document && $document->isDraft() ? $documents->proposedCategory($document) : null,
             'category' => null === $document ? null : $documents->category($document),
+            'exemption' => null === $document ? null : $documents->exemptionMention($document),
             'transforms' => null === $document || $document->isDraft() ? [] : array_values(array_filter($type->transformsInto(), static fn (SalesDocumentType $into): bool => null === $documents->transformRefusal($document, $into))),
             'blank_line' => SalesDocumentDraft::blankLine(),
             'totals' => null === $document ? null : $documents->totals($document),

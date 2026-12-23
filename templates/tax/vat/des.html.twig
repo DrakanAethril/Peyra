@@ -1,0 +1,54 @@
+{#
+ # Fiscalité › TVA › Déclaration européenne de services (step 9C.4): the preparatory state, read only,
+ # of the services invoiced without VAT to business customers of another member state, month by month over
+ # the exercise. Nothing is filed and no file is made. Hidden from a student at level « Aucun filet », as
+ # the preparation of the CA3 is. The links to it show only when there is something to declare.
+ #}
+{% extends 'tax/_layout.html.twig' %}
+
+{% set tax_tab = 'vat' %}
+{% set dossier_title = 'Déclaration européenne de services' %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Déclaration européenne de services" :trail="[
+        {label: 'Fiscalité', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'TVA', href: path('app_tax_vat', {dossier: dossier.id})},
+        {label: 'DES', href: path('app_tax_vat_des', {dossier: dossier.id})},
+    ]"/>
+{% endblock %}
+
+{% block page %}
+    <div class="px-stack">
+        {% if not shows %}
+            <twig:Px:Card title="État préparatoire">
+                <p class="px-u-muted">Au niveau « Aucun filet », la déclaration se prépare à partir des comptes : consultez les comptes 70 et les comptes clients.</p>
+            </twig:Px:Card>
+        {% else %}
+            <twig:Px:Alert tone="info" title="Ce qui va sur la DES">
+                Les services facturés sans TVA à des entreprises d’un autre État de l’Union européenne (art. 259-1 du CGI, autoliquidation par le preneur), au mois de la facture, même si la société paie sa TVA sur les encaissements. Une entreprise hors de l’Union (Suisse) n’y figure pas ; les ventes de biens relèvent d’un autre état. Une prestation rattachée à un immeuble (art. 259 A, 2°) n’y va pas non plus : Peyra ne la distingue pas, vérifiez-la. La déclaration se dépose auprès des douanes dans les dix jours ouvrables du mois suivant : Peyra prépare l’état, il ne dépose rien et ne produit aucun fichier.
+            </twig:Px:Alert>
+            {% if months is empty %}
+                <twig:Px:Empty icon="file-text" title="Rien à déclarer sur l’exercice." text="Aucune prestation de services validée n’a été facturée sans TVA à une entreprise d’un autre État de l’Union."/>
+            {% else %}
+                {% for declaration in months %}
+                    <twig:Px:Card title="{{ declaration.month|period|capitalize }}" meta="Écritures validées ; montants hors taxes, avoirs déduits." :flush="true">
+                        <twig:Px:Table caption="Preneurs de {{ declaration.month|period|capitalize }}" :rows="false">
+                            <thead><tr><th scope="col">Preneur</th><th scope="col">Numéro de TVA</th><th scope="col">Factures</th><th scope="col" class="px-u-right">Montant HT</th></tr></thead>
+                            <tbody>
+                                {% for row in declaration.rows %}
+                                    <tr>
+                                        <td>{{ row.name }}</td>
+                                        <td class="px-u-code">{% if row.vatNumber %}{{ row.vatNumber }}{% else %}<twig:Px:Badge tone="danger" label="Numéro manquant sur la fiche"/>{% endif %}</td>
+                                        <td class="px-u-code">{% for piece in row.documents %}<a class="px-link" href="{{ path('app_accounting_entry_show', {dossier: dossier.id, id: piece.entryId}) }}">{{ piece.document }}</a>{{ not loop.last ? ', ' }}{% endfor %}</td>
+                                        <td class="px-u-num">{{ row.amount|amount }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot><tr class="px-table__total"><th scope="row" colspan="3">Total</th><td class="px-u-num">{{ declaration.total|amount }}</td></tr></tfoot>
+                        </twig:Px:Table>
+                    </twig:Px:Card>
+                {% endfor %}
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}
