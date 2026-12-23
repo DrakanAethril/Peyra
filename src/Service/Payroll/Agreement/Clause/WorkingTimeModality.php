@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Agreement\Clause;
 
+use App\Service\Shared\FrenchFormat;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 
 /**
  * One modality of `working_time_forfaits`: in hours a week - with, or not, the variations the salary includes and a
@@ -62,6 +64,29 @@ final readonly class WorkingTimeModality
     public function isInDays(): bool
     {
         return null === $this->weeklyHours;
+    }
+
+    /**
+     * The nature and volume of the forfait, a mention of the payslip (R3243-1 of the code du travail): days a year for a
+     * forfait in days, hours a week for one in hours whose salary includes variations; null for the plain week, which is
+     * no forfait.
+     */
+    public function forfaitMention(): ?string
+    {
+        if ($this->isInDays()) {
+            return null === $this->maxDays ? null : \sprintf('Forfait annuel en jours : %d jours par an', $this->maxDays);
+        }
+        if (null === $this->includedVariationPercent || null === $this->weeklyHours) {
+            return null;
+        }
+        $minutes = $this->weeklyHours->multipliedBy(BigDecimal::of(100)->plus($this->includedVariationPercent))->multipliedBy(60)
+            ->dividedBy(100, 0, RoundingMode::HalfUp)->toInt();
+        $duration = FrenchFormat::duration($minutes);
+
+        // Kept to one printed line: a second one pushes a full payslip onto a second page.
+        return null === $this->maxDays
+            ? \sprintf('Forfait heures : %s par semaine au plus', $duration)
+            : \sprintf('Forfait heures : %s par semaine, %d jours par an au plus', $duration, $this->maxDays);
     }
 
     /** What the minimum of that level is raised to, in percent; null: not raised. */

@@ -54,6 +54,7 @@ trait PayrollPdfTrait
             'duplicate' => null !== $payslip->getSentOn(),
             'absence_method' => PayslipElements::fromArray($payslip->getElements())->absenceMethod,
             'agreement' => PayslipSnapshot::agreementOf($payslip->getFrozen() ?? []),
+            'forfait' => PayslipSnapshot::forfaitOf($payslip->getFrozen() ?? []),
         ], ($payslip->getSentOn() ? 'duplicata bulletin ' : 'bulletin ').$employee->getRegistrationNumber().' '.$month->format('Y-m'), $dossier);
     }
 }
