@@ -19,9 +19,9 @@ Règles relues le 23/12/2026 :
   part patronale de prévoyance (lettre circulaire Acoss 2014-0000032).
 
 Conventions de Peyra reprises, et non vérifiées ici : l'entrée et la sortie en trentièmes calendaires du mois ; Valérie Guillot
-(A11) sur cinq jours de 5,6 heures. Trois écarts avec Peyra, expliqués dans le journal de l'étape : A14 en juin (Peyra ajoute le
-salaire du dernier mois à la base du dixième, 136,67), A11 en décembre (35 heures saisies pour une fermeture de 28), A12 en décembre
-(un centime : Peyra arrondit le dixième avant de le rapporter aux jours pris).
+(A11) sur cinq jours de 5,6 heures, du lundi au vendredi. Deux écarts avec Peyra, expliqués dans les journaux des étapes : A14 en juin
+(Peyra ajoute le salaire du dernier mois à la base du dixième, 136,67), A12 en décembre (un centime : Peyra arrondit le dixième avant
+de le rapporter aux jours pris). Un troisième, A11 en décembre (35 heures saisies pour une fermeture de 28), est corrigé dans le cas.
 """
 from datetime import date, timedelta
 from decimal import Decimal as D, ROUND_HALF_UP, getcontext
