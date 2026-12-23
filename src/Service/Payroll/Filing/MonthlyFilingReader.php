@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Filing;
 
 use App\Entity\Dossier\Dossier;
 use App\Repository\Payroll\MonthlyPayslipRepository;
+use App\Repository\Payroll\SocialFilingRepository;
 use App\Service\Payroll\Declaration\DsnPreparation;
 use App\Service\Payroll\Declaration\DsnStatements;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
@@ -15,12 +16,12 @@ use App\Service\Regulatory\MissingRegulatoryValue;
 
 /**
  * Reads what the DSN of a month would declare today (lot 13, § 2.1): the preparatory state (DsnStatements) - the
- * validated payslips, the bodies, the payments -, and what it leaves on the fiches and in the plan. It calculates
- * nothing. Read inside the dossier's context.
+ * validated payslips, the bodies, the payments -, what it leaves on the fiches and in the plan, and the events in
+ * force on the portal the month repeats (step 13.2). It calculates nothing. Read inside the dossier's context.
  */
 final readonly class MonthlyFilingReader
 {
-    public function __construct(private DsnStatements $statements, private MonthlyPayslipRepository $payslips, private PayrollStatementsReader $reader)
+    public function __construct(private DsnStatements $statements, private MonthlyPayslipRepository $payslips, private PayrollStatementsReader $reader, private SocialFilingRepository $filings)
     {
     }
 
@@ -43,12 +44,9 @@ final readonly class MonthlyFilingReader
         foreach ($preparation->individuals as $individual) {
             $payslip = $payslips[$individual->number] ?? throw new \LogicException('A preparatory state reads the validated payslips.');
             $employee = $payslip->getEmployee();
-            $individuals[] = FiledIndividual::of(
-                $employee,
-                FiledContract::of($employee, $employee->termsAt($payDay), $individual, PayslipSnapshot::forfaitOf($payslip->getFrozen() ?? [])),
-                FiledExit::between($employee, $month, $payDay),
-                FiledPay::of($payslip),
-            );
+            $conventional = ['agreementCode' => $individual->agreementCode, 'conventionalStatus' => $individual->conventionalStatus, 'positioning' => $individual->positioning];
+            $contract = FiledContract::of($employee, $employee->termsAt($payDay), $conventional, PayslipSnapshot::forfaitOf($payslip->getFrozen() ?? []));
+            $individuals[] = new FiledIndividual(FiledPerson::person($employee, $contract, FiledExit::between($employee, $month, $payDay)), FiledPay::of($payslip));
         }
 
         $bodies = [];
@@ -75,6 +73,16 @@ final readonly class MonthlyFilingReader
         }
         ksort($items, \SORT_STRING);
 
-        return new MonthlyFilingContent($month, $payDay, FiledEmployer::of($dossier->getCompany(), $this->statements->establishment($dossier), $preparation->agreementCode), $individuals, $bodies, $payments, array_values($items));
+        $events = new SocialEvents($this->filings->findEvents($dossier));
+        [$leaves, $ends] = [[], []];
+        foreach ($individuals as $individual) {
+            $leaves = [...$leaves, ...$events->leavesTouching($month, $payDay, $individual->number)];
+            $end = null === $individual->exit ? null : $events->reportedEnd($individual->number);
+            if (null !== $end && $end->end->on == $individual->exit->on) {
+                $ends[] = $end;
+            }
+        }
+
+        return new MonthlyFilingContent($month, $payDay, FiledEmployer::of($dossier->getCompany(), $this->statements->establishment($dossier), $preparation->agreementCode), $individuals, $bodies, $payments, array_values($items), $leaves, $ends);
     }
 }

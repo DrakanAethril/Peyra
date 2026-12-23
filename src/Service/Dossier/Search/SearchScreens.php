@@ -18,7 +18,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  * journal, the guided entry when it is open to the person, À-nouveaux, Brouillard, Consultation,
  * Lettrage, Recherche d'écritures, the five editions, the five views of the settings), Immobilisations et clôture › FEC, Fiscalité's
  * VAT returns and settings (to whoever reads the taxes, step 3.1b), Paie et social's
- * DSN and échéancier social, and the three views of its settings (to whoever reads the payroll), Système d'information ›
+ * DSN, events reported and échéancier social, and the three views of its settings (to whoever reads the payroll), Système d'information ›
  * Société, Utilisateurs et droits, Piste d'audit - and, for whoever may change the dossier, the
  * actions that create (« Déposer une pièce », « Nouvelle écriture », « Nouveau compte »…). The search never offers a
  * module a mission closes, nor what a profile closes (a journal it does not open, the settings'
@@ -38,7 +38,7 @@ final readonly class SearchScreens
         'app_accounting_edition_third_party_balance', 'app_accounting_edition_aged_balance',
         'app_accounting_accounts', 'app_accounting_journals', 'app_third_parties', 'app_accounting_templates',
         'app_accounting_subscriptions', 'app_bank_statements', 'app_bank_reconciliation', 'app_bank_rules', 'app_closing_fec', 'app_tax_vat', 'app_tax_vat_settings', 'app_tax_calendar', 'app_tax_portal', 'app_einvoices_issued', 'app_einvoices_received', 'app_einvoices_statuses', 'app_einvoices_ereporting', 'app_einvoicing_settings', 'app_dossier_company', 'app_dossier_users', 'app_dossier_audit',
-        'app_dossier_restore_points', 'app_take_away', 'app_sql_lab', 'app_sql_lab_schema', 'app_due_schedule', 'app_payment_proposal', 'app_payroll_employees', 'app_payroll_register', 'app_payroll_declarations', 'app_payroll_declarations_schedule', 'app_payroll_items', 'app_payroll_bodies', 'app_payroll_establishment',
+        'app_dossier_restore_points', 'app_take_away', 'app_sql_lab', 'app_sql_lab_schema', 'app_due_schedule', 'app_payment_proposal', 'app_payroll_employees', 'app_payroll_register', 'app_payroll_declarations', 'app_payroll_declarations_events', 'app_social_portal_sick_leave', 'app_social_portal_contract_end', 'app_payroll_declarations_schedule', 'app_payroll_items', 'app_payroll_bodies', 'app_payroll_establishment',
         'app_assets', 'app_assets_dotations', 'app_assets_statement', 'app_inventory', 'app_closing_statements', 'app_closing_periods', 'app_closing_exercise', 'app_tax_corporate', 'app_tax_liasse',
     ];
 
@@ -145,11 +145,16 @@ final readonly class SearchScreens
             $screen('app_payroll_employees', 'Salariés', 'Paie et social', 'users', 'personnel contrat embauche fiche salarie'),
             $screen('app_payroll_register', 'Registre unique du personnel', 'Paie et social › Salariés', 'users', 'registre personnel embauche entree sortie'),
             $screen('app_payroll_declarations', 'DSN du mois', 'Paie et social › Déclarations', 'send', 'dsn declaration sociale nominative portail depot urssaf accuse'),
+            $screen('app_payroll_declarations_events', 'Signalements', 'Paie et social › Déclarations', 'send', 'signalement evenement arret de travail maladie reprise fin de contrat dsn portail'),
             $screen('app_payroll_declarations_schedule', 'Échéancier social', 'Paie et social › Déclarations', 'calendar', 'echeancier social cotisations prelevement a la source paiement echeance'),
             $screen('app_payroll_items', 'Plan de paie', self::PAYROLL_SETTINGS, 'users', 'rubriques cotisations taux salaire'),
             $screen('app_payroll_bodies', 'Organismes sociaux', self::PAYROLL_SETTINGS, 'users', 'urssaf retraite prevoyance mutuelle'),
             $screen('app_payroll_establishment', 'Établissement', self::PAYROLL_SETTINGS, 'users', 'effectif accident du travail versement mobilite paie'),
         ];
+        if ([] !== $payroll && $this->authorization->isGranted(DossierRightVoter::PAYROLL_ENTER, $dossier)) {
+            $payroll[] = $screen('app_social_portal_sick_leave', 'Signaler un arrêt de travail', 'Paie et social › Déclarations', 'send', 'signalement arret de travail maladie portail social dsn');
+            $payroll[] = $screen('app_social_portal_contract_end', 'Signaler une fin de contrat', 'Paie et social › Déclarations', 'send', 'signalement fin de contrat sortie depart portail social dsn');
+        }
 
         $tax = !$this->authorization->isGranted(DossierRightVoter::TAX_READ, $dossier) ? [] : [
             $screen('app_tax_vat', 'Déclarations de TVA', 'Fiscalité', 'percent', 'tva ca3 declaration preparation cadrage liquidation paiement credit de tva'),

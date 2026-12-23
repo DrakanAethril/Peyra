@@ -20,6 +20,7 @@ use App\Service\Payroll\Exit\EmployeeExits;
 use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Payroll\Exit\FinalSettlement;
 use App\Service\Payroll\Exit\JobPeriods;
+use App\Service\Payroll\Filing\SocialEventReader;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Shared\Assistance\Assistance;
@@ -39,7 +40,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
  * cancelled under PAYROLL_ENTER, and once it is recorded the work certificate generated as a PDF;
  * once the last payslip is validated, the reçu pour solde de tout compte (step 4.4c). Step 4.8a adds
  * what qualifies the exit, the notice waived and paid, the pension right of a conventional termination,
- * and the legal notice proposed (LegalNotice). Read with PAYROLL_READ.
+ * and the legal notice proposed (LegalNotice); step 13.2, where the report of the end of contract stands. Read with
+ * PAYROLL_READ.
  */
 #[Route('/d/{dossier}/payroll/employees/{number}', requirements: ['dossier' => '\d+', 'number' => '[A-Z0-9]{1,10}'])]
 final class EmployeeExitController extends AbstractController
@@ -47,7 +49,7 @@ final class EmployeeExitController extends AbstractController
     use PayrollPdfTrait;
 
     #[Route('/exit', name: 'app_payroll_employee_exit', methods: ['GET', 'POST'])]
-    public function index(Dossier $dossier, string $number, Request $request, EmployeeRepository $employees, EmployeeExits $exits, PayslipBook $book, RegulatoryReader $regulatory, PayrollEstablishmentRepository $establishments, AssistanceLevels $levels, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
+    public function index(Dossier $dossier, string $number, Request $request, EmployeeRepository $employees, EmployeeExits $exits, PayslipBook $book, RegulatoryReader $regulatory, PayrollEstablishmentRepository $establishments, AssistanceLevels $levels, SocialEventReader $events, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
     {
         $employee = $this->employee($dossier, $number, $employees);
         $draft = ExitDraft::of($employee);
@@ -77,6 +79,7 @@ final class EmployeeExitController extends AbstractController
             'employee' => $employee,
             'draft' => $draft,
             'last_payslip' => null === $employee->getExitOn() ? null : $book->payslipOf($employee, $employee->getExitOn()->modify('first day of this month')),
+            'reporting' => $events->endReporting($dossier, $employee),
             'notice' => $this->notice($dossier, $employee, $establishments, $regulatory),
             'assistance' => Assistance::at($levels->for($dossier)),
             'ground_options' => array_map(

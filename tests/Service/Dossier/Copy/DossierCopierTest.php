@@ -193,6 +193,7 @@ final class DossierCopierTest extends KernelTestCase
             // The DSN of a month filed on the simulated social portal, then rejected once replaced (step 13.1): rows of their own, naming each other by number.
             $entityManager->persist(self::monthlyFiling($this->source, '2026-02-10'));
             $entityManager->persist(self::monthlyFiling($this->source, '2026-02-12', 2, [SocialAnomalyCode::NirMissing], 'DSN-2026-000001'));
+            $entityManager->persist(self::leaveFiling($this->source, 'DSN-2026-000003'));
         });
         self::getContainer()->get(DossierDates::class)->move($this->source, new \DateTimeImmutable('2026-02-28'), $this->teacher, $at);
         $entityManager->flush();

@@ -83,8 +83,9 @@ final readonly class EmployeeSheet
             // Emptied, the classification takes the new level's text (EmployeeRules).
             $draft->classification = '';
         }
+        $filing = null === $employee || trim($draft->registrationNumber) === $employee->getRegistrationNumber() ? null : $this->socialFilings->acceptedNumberNaming($dossier, $employee->getRegistrationNumber());
 
-        return self::checkOf(
+        $fields = self::checkOf(
             $draft,
             $employee,
             $establishment?->getMonthlyHours(),
@@ -98,6 +99,14 @@ final readonly class EmployeeSheet
             $hiringFields,
             $agreementFaults,
         );
+        if (null !== $filing) {
+            // A filing knows the employee by this number, and so does the event that will correct it.
+            $draft->errors['registrationNumber'] = \sprintf('Le matricule %s est déclaré dans la %s : il ne change plus.', $employee->getRegistrationNumber(), $filing);
+
+            return null;
+        }
+
+        return $fields;
     }
 
     /**

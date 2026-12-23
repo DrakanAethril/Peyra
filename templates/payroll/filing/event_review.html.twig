@@ -1,0 +1,63 @@
+{#
+ # An event about to leave for the simulated social portal (lot 13, § 6.6): what it declares and its due date, what the
+ # portal would find at G and B, then « Déposer le signalement » - Ctrl Entrée after the confirmation bar. A blocking
+ # anomaly shown takes the button's place; the server asks again. `latest` names the last filing of that nature about that
+ # employee this page read.
+ #}
+{% extends 'payroll/_layout.html.twig' %}
+
+{% set payroll_tab = 'declarations' %}
+{% set dossier_title = 'Signalement · ' ~ nature.label %}
+{% set can_file = sheet.ready and not rejects %}
+{% set status_keys = can_file ? [{combo: 'Ctrl+Enter', verb: 'Déposer'}] : [] %}
+{% set carried = draft.carried %}
+{% set replaces = sheet.replaces %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Portail social · {{ nature.label }}" :trail="[
+        {label: 'Paie et social', href: path('app_payroll_employees', {dossier: dossier.id})},
+        {label: 'Déclarations', href: path('app_payroll_declarations', {dossier: dossier.id})},
+        {label: 'Signalements', href: path('app_payroll_declarations_events', {dossier: dossier.id})},
+        {label: nature.label, href: path(form.route, form.params|merge(carried))},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path(form.route, form.params|merge(carried)) }}" variant="quiet" icon="chevron-left">Modifier la saisie</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% embed 'portal/_frame.html.twig' with {portal: 'Portail social', portal_title: 'Signalement · ' ~ nature.label, portal_meta: 'Dépôt au ' ~ dossier.dossierDate|date_fr} %}
+        {% block portal_body %}
+            {% if refusal %}<twig:Px:Alert tone="danger">Rien n’a été déposé. {{ refusal }}</twig:Px:Alert>{% endif %}
+            {% if sheet.impediment and sheet.impediment != refusal %}<twig:Px:Alert tone="info">{{ sheet.impediment }}</twig:Px:Alert>{% endif %}
+            {% if not sheet.impediment and anomalies %}
+                <twig:Px:Alert tone="{{ rejects ? 'danger' : 'warning' }}">
+                    <strong>{{ rejects ? 'Le signalement ne part pas' : 'Le signalement serait accepté' }}</strong> : {{ anomalies|length > 1 ? anomalies|length ~ ' anomalies' : 'une anomalie' }}.{{ rejects ? ' Corrigez ce qui bloque, puis revenez déposer.' }}{{ stopped ? ' Rien n’a été enregistré.' }}
+                    {{ include('payroll/filing/_anomalies.html.twig') }}
+                </twig:Px:Alert>
+            {% endif %}
+            {% if replaces and not sheet.impediment %}
+                <p>Ce signalement annulera et remplacera, en entier, le dépôt <span class="px-u-code">{{ replaces.number }}</span> du {{ replaces.filedOn|date_fr }}.</p>
+            {% endif %}
+            {{ include('payroll/filing/_event_declared.html.twig', {content: sheet.content, due_on: sheet.dueOn}) }}
+            {% if can_file %}
+                <p class="px-u-muted">Rien n’est enregistré avant le dépôt.{{ nature.value == 'contract_end' ? '' : ' Le signalement ne change pas le bulletin.' }}</p>
+                <p class="px-u-until-desktop px-u-muted">Saisie disponible sur ordinateur.</p>
+                <div class="px-portal__actions px-u-from-desktop" data-controller="confirm-bar">
+                    <div class="px-portal__actions" data-confirm-bar-target="actions">
+                        <twig:Px:Button variant="primary" icon="send" shortcut="Ctrl+Enter" data-action="confirm-bar#open">{{ replaces ? 'Annule et remplace' : 'Déposer le signalement' }}</twig:Px:Button>
+                    </div>
+                    <form class="px-confirmbar" method="post" action="{{ path(form.route, form.params) }}" role="alertdialog" aria-labelledby="event-confirm-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                        <input type="hidden" name="_token" value="{{ csrf_token('social-event-' ~ dossier.id) }}">
+                        <input type="hidden" name="latest" value="{{ sheet.last ? sheet.last.number }}">
+                        {% for name, value in carried %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+                        <p id="event-confirm-text">{{ replaces ? 'Déposer un signalement qui annule et remplace ' ~ replaces.number : 'Déposer ce signalement pour ' ~ sheet.content.person.name }} ? Il pourra être remplacé.</p>
+                        <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                        <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Déposer</twig:Px:Button>
+                    </form>
+                </div>
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

@@ -1,0 +1,58 @@
+{#
+ # An event reported on the simulated social portal (lot 13, § 6.3): accepted - its number, its report, « Accusé (PDF) »,
+ # « Annule et remplace » - or rejected - why, and that it counts for nothing. All of it from the filing itself, as it left
+ # that day; `changes`, what moved in the dossier since an end of contract was reported.
+ #}
+{% extends 'payroll/_layout.html.twig' %}
+
+{% set payroll_tab = 'declarations' %}
+{% set nature = filing.nature %}
+{% set dossier_title = (filing.accepted ? 'Accusé ' : 'Rejet ') ~ filing.number %}
+{% set can_report = is_granted('PAYROLL_ENTER', dossier) %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Portail social · {{ filing.accepted ? 'Accusé de réception' : 'Rejet' }}" :trail="[
+        {label: 'Paie et social', href: path('app_payroll_employees', {dossier: dossier.id})},
+        {label: 'Déclarations', href: path('app_payroll_declarations', {dossier: dossier.id})},
+        {label: 'Signalements', href: path('app_payroll_declarations_events', {dossier: dossier.id})},
+        {label: filing.number, href: path('app_social_portal_filing', {dossier: dossier.id, number: filing.number})},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path('app_payroll_declarations_events', {dossier: dossier.id}) }}" variant="quiet" icon="chevron-left">Revenir aux signalements</twig:Px:Button>
+            {% if filing.accepted %}<twig:Px:Button href="{{ path('app_social_portal_filing_pdf', {dossier: dossier.id, number: filing.number}) }}" icon="printer" target="_blank" data-turbo="false">Accusé (PDF)</twig:Px:Button>{% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% embed 'portal/_frame.html.twig' with {portal: 'Portail social', portal_title: 'Signalement · ' ~ nature.label, portal_meta: 'N° ' ~ filing.number} %}
+        {% block portal_body %}
+            {% if filing.accepted %}
+                <twig:Px:Alert tone="{{ filing.late ? 'warning' : 'success' }}">Signalement reçu le {{ filing.filedOn|date_fr }} et accepté sous le n° <span class="px-u-code">{{ filing.number }}</span>{{ filing.late ? ', après l’échéance du ' ~ filing.dueOn|date_fr }}.{% if filing.replacesNumber %} Il annule et remplace <a class="px-link px-link--text px-u-code" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: filing.replacesNumber}) }}">{{ filing.replacesNumber }}</a>.{% endif %}</twig:Px:Alert>
+            {% else %}
+                <twig:Px:Alert tone="danger"><strong>Signalement rejeté</strong> le {{ filing.filedOn|date_fr }}, sous le n° <span class="px-u-code">{{ filing.number }}</span>. Ce dépôt ne compte pas.{{ can_report ? ' Corrigez, puis déposez à nouveau.' }}</twig:Px:Alert>
+            {% endif %}
+            {% if replacement %}
+                <twig:Px:Alert tone="info">Remplacé par <a class="px-link px-link--text px-u-code" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: replacement.number}) }}">{{ replacement.number }}</a>, déposé le {{ replacement.filedOn|date_fr }} : ce dépôt ne vaut plus.</twig:Px:Alert>
+            {% endif %}
+            {% if return %}
+                <twig:Px:Alert tone="info">Une reprise anticipée est signalée sous le n° <a class="px-link px-link--text px-u-code" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: return.number}) }}">{{ return.number }}</a>.</twig:Px:Alert>
+            {% endif %}
+            {% if changes %}
+                <twig:Px:Alert tone="warning">{{ changes|join(' ') }} Le signalement reste ce qu’il a déclaré, tant qu’il n’est pas remplacé.</twig:Px:Alert>
+            {% endif %}
+            <twig:Px:Card title="Compte rendu métier" :headingLevel="3">
+                <twig:block name="content">{{ include('payroll/filing/_anomalies.html.twig') }}</twig:block>
+            </twig:Px:Card>
+            {{ include('payroll/filing/_event_declared.html.twig', {due_on: filing.dueOn}) }}
+            {% if in_force %}<p class="px-u-muted">La DSN du mois répétera cet événement. L’accusé se conserve : il prouve le dépôt.</p>{% endif %}
+            {% if can_report and (in_force or not filing.accepted) %}
+                <p class="px-u-from-desktop">
+                    <twig:Px:Button href="{{ path(again.route, again.params) }}" icon="send">{{ filing.accepted ? 'Annule et remplace' : 'Corriger et déposer à nouveau' }}</twig:Px:Button>
+                    {% if in_force and nature.value == 'sick_leave' and not return %}<twig:Px:Button href="{{ path('app_social_portal_return', {dossier: dossier.id, leave: filing.number}) }}" icon="send">Reprise anticipée</twig:Px:Button>{% endif %}
+                </p>
+                <p class="px-u-until-desktop px-u-muted">Saisie disponible sur ordinateur.</p>
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

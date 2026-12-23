@@ -24,21 +24,22 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * The one door of the filings on the simulated social portal (lot 13), each on the audit trail; the DSN of a month for
- * now (step 13.1). Nothing leaves Peyra, and a filing passes no entry: the contributions are paid from Écritures de paie.
+ * The one door of the filings on the simulated social portal (lot 13), each on the audit trail: the DSN of a month (step
+ * 13.1), and the events reported about an employee (step 13.2). Nothing leaves Peyra, and a filing passes no entry: the contributions are paid from Écritures de paie.
  *
  * At G and B a blocking anomaly stops the deposit and nothing is kept; at A and 0 it leaves, comes back rejected, and the
  * rejection is kept. Everything is read again under the dossier's lock, so that two clicks or two tabs make one filing.
  *
  * Numbers « DSN-2026-000001 » follow the dossier's year, across every nature. The rank (S20.G00.05.004) starts again at
  * 1 with each civil month of deposit for the DSNs of a month, rejected ones counted: the cahier technique wants it unique
- * with the day, and rising. The events' never starts again (step 13.2). Read inside the dossier's context.
+ * with the day, and rising. The events' never starts again. Read inside the dossier's context.
  */
 final readonly class SocialFilings
 {
     public function __construct(
         private DsnStatements $statements,
         private MonthlyFilingReader $reader,
+        private SocialEventReader $eventReader,
         private MonthlyPayslipRepository $payslips,
         private PayslipBook $book,
         private SocialFilingRepository $filings,
@@ -83,7 +84,7 @@ final readonly class SocialFilings
             $dueOn,
             $content,
             array_values(array_map(static fn (Employee $employee): string => $employee->getSortName(), $missing)),
-            null === $content ? [] : MonthlyFilingControls::of($content, $today, $dueOn),
+            null === $content ? [] : MonthlyFilingControls::of($content, $today, $dueOn, $this->eventReader->dueDays($dossier)),
             $this->filings->findOfMonth($dossier, $month),
             null !== $last && $month <= $last->getMonth(),
         );
@@ -97,17 +98,59 @@ final readonly class SocialFilings
      */
     public function file(Dossier $dossier, \DateTimeImmutable $month, ?string $seen, User|string $by): SocialFilingOutcome
     {
+        return $this->locked($dossier, 'La DSN', fn (): SocialFilingOutcome => $this->filed($dossier, $month, $seen, $by));
+    }
+
+    /** The events reported by the dossier. */
+    public function events(Dossier $dossier): SocialEvents
+    {
+        return $this->eventReader->events($dossier);
+    }
+
+    /**
+     * An event as typed, at the dossier's date; `$typed`, whether its form was filled (SocialEventReader::sheet()).
+     *
+     * @throws MissingRegulatoryValue
+     */
+    public function eventSheet(Dossier $dossier, EventDraft $draft, bool $typed = true): EventSheet
+    {
+        return $this->eventReader->sheet($dossier, $draft, $typed);
+    }
+
+    /**
+     * Files an event, or replaces the filing in force it corrects, whole and without a time limit.
+     *
+     * @param ?string $seen the number of the last filing of that nature about that employee on the page that asks, null when there was none
+     */
+    public function report(Dossier $dossier, EventDraft $draft, ?string $seen, User|string $by): SocialFilingOutcome
+    {
+        return $this->locked($dossier, 'Le signalement', fn (): SocialFilingOutcome => $this->reported($dossier, $draft, $seen, $by));
+    }
+
+    /** A filing by its number, whatever its nature. */
+    public function filing(Dossier $dossier, string $number): ?SocialFiling
+    {
+        return $this->filings->findOneByNumber($dossier, $number);
+    }
+
+    /**
+     * One deposit at a time for a dossier: `$deposit` reads everything again under its lock.
+     *
+     * @param \Closure(): SocialFilingOutcome $deposit
+     */
+    private function locked(Dossier $dossier, string $what, \Closure $deposit): SocialFilingOutcome
+    {
         $connection = $this->entityManager->getConnection();
         $connection->beginTransaction();
         try {
             $this->entityManager->lock($dossier, LockMode::PESSIMISTIC_WRITE);
-            $outcome = $this->filed($dossier, $month, $seen, $by);
+            $outcome = $deposit();
             $this->entityManager->flush();
             $connection->commit();
         } catch (MissingRegulatoryValue $missing) {
             $connection->rollBack();
 
-            return SocialFilingOutcome::refused(\sprintf('La DSN ne s’établit pas : une valeur réglementaire manque (%s).', $missing->getMessage()));
+            return SocialFilingOutcome::refused(\sprintf('%s ne s’établit pas : une valeur réglementaire manque (%s).', $what, $missing->getMessage()));
         } catch (\Throwable $failure) {
             if ($connection->isTransactionActive()) {
                 $connection->rollBack();
@@ -118,10 +161,25 @@ final readonly class SocialFilings
         return $outcome;
     }
 
-    /** A filing by its number, whatever its nature. */
-    public function filing(Dossier $dossier, string $number): ?SocialFiling
+    /** @throws MissingRegulatoryValue */
+    private function reported(Dossier $dossier, EventDraft $draft, ?string $seen, User|string $by): SocialFilingOutcome
     {
-        return $this->filings->findOneByNumber($dossier, $number);
+        $sheet = $this->eventReader->sheet($dossier, $draft);
+        if (null !== $sheet->last && $sheet->last->getNumber() !== $seen) {
+            return SocialFilingOutcome::already($sheet->last);
+        }
+        if (null !== $sheet->impediment || null === $sheet->content || null === $sheet->dueOn) {
+            return SocialFilingOutcome::refused($sheet->impediment ?? 'Le formulaire est à corriger.');
+        }
+        if (MonthlyFilingControls::rejects($sheet->anomalies) && Assistance::at($this->levels->for($dossier))->previewsSocialAnomalies()) {
+            return SocialFilingOutcome::stopped($sheet->anomalies);
+        }
+
+        return SocialFilingOutcome::kept($this->keep(
+            $dossier, $draft->nature, $sheet->content->happenedOn()->modify('first day of this month'), $sheet->content->person->number,
+            $this->filings->countEvents($dossier) + 1, $sheet->replaces?->getNumber(), $sheet->content->toArray(), $sheet->dueOn, $sheet->anomalies,
+            \sprintf('Signalement %s, %s,', FrenchFormat::ofName($draft->nature->inSentence()), $sheet->content->person->name()), $by,
+        ));
     }
 
     /** @throws MissingRegulatoryValue */
@@ -141,24 +199,36 @@ final readonly class SocialFilings
             return SocialFilingOutcome::stopped($sheet->anomalies);
         }
 
-        $on = $sheet->today;
+        return SocialFilingOutcome::kept($this->keep(
+            $dossier, SocialFilingNature::Monthly, $month, null,
+            $this->filings->countMonthlyFiledInMonthOf($dossier, $sheet->today) + 1, $sheet->current()?->getNumber(), $sheet->content->toArray(), $sheet->dueOn, $sheet->anomalies,
+            'DSN '.FrenchFormat::ofPeriod($month), $by,
+        ));
+    }
+
+    /**
+     * Writes a filing, accepted or rejected, and its line on the audit trail (`$what`, who reads « déposé » next).
+     *
+     * @param array<string, mixed> $content
+     * @param list<SocialAnomaly>  $anomalies
+     */
+    private function keep(Dossier $dossier, SocialFilingNature $nature, \DateTimeImmutable $period, ?string $employee, int $sequence, ?string $replaces, array $content, \DateTimeImmutable $dueOn, array $anomalies, string $what, User|string $by): SocialFiling
+    {
+        $on = $dossier->getDossierDate();
         $year = (int) $on->format('Y');
         $number = \sprintf('DSN-%d-%06d', $year, $this->filings->countInYear($dossier, $year) + 1);
-        $replaces = $sheet->current()?->getNumber();
-        $filing = new SocialFiling(
-            $dossier, SocialFilingNature::Monthly, $month, null, $number, $this->filings->countMonthlyFiledInMonthOf($dossier, $on) + 1, $replaces,
-            $sheet->content->toArray(), $on, $sheet->dueOn, $sheet->anomalies, $by instanceof User ? $by : null,
-        );
+        $filing = new SocialFiling($dossier, $nature, $period, $employee, $number, $sequence, $replaces, $content, $on, $dueOn, $anomalies, $by instanceof User ? $by : null);
         $this->entityManager->persist($filing);
-        $codes = implode(', ', array_map(static fn (SocialAnomaly $anomaly): string => $anomaly->code->value, $sheet->anomalies));
+        $codes = implode(', ', array_map(static fn (SocialAnomaly $anomaly): string => $anomaly->code->value, $anomalies));
+        $feminine = SocialFilingNature::Monthly === $nature ? 'e' : '';
         $this->audit->inDossier(
             $dossier,
-            $rejected ? AuditAction::SocialFilingRejected : AuditAction::SocialFilingAccepted,
+            $filing->isAccepted() ? AuditAction::SocialFilingAccepted : AuditAction::SocialFilingRejected,
             $by,
-            \sprintf('DSN %s %s (n° %s%s%s)', FrenchFormat::ofPeriod($month), $rejected ? 'rejetée par le portail social' : 'déposée', $number, null === $replaces ? '' : ', annule et remplace '.$replaces, '' === $codes ? '' : ', '.$codes),
-            ['nature' => SocialFilingNature::Monthly->value, 'period' => $month->format('Y-m'), 'number' => $number],
+            \sprintf('%s %s%s (n° %s%s%s)', $what, $filing->isAccepted() ? 'déposé' : 'rejeté', $feminine.($filing->isAccepted() ? '' : ' par le portail social'), $number, null === $replaces ? '' : ', annule et remplace '.$replaces, '' === $codes ? '' : ', '.$codes),
+            ['nature' => $nature->value, 'period' => $period->format('Y-m'), 'number' => $number] + (null === $employee ? [] : ['employee' => $employee]),
         );
 
-        return SocialFilingOutcome::kept($filing);
+        return $filing;
     }
 }

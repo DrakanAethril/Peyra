@@ -30,6 +30,12 @@ final class SocialFilingRepository extends ServiceEntityRepository
         return $this->findBy(['dossier' => $dossier, 'nature' => SocialFilingNature::Monthly, 'periodStart' => $month], ['id' => 'ASC']);
     }
 
+    /** @return list<SocialFiling> the events reported - sick leaves, returns, ends of contract -, accepted or not, oldest first */
+    public function findEvents(Dossier $dossier): array
+    {
+        return $this->findBy(['dossier' => $dossier, 'nature' => [SocialFilingNature::SickLeave, SocialFilingNature::EarlyReturn, SocialFilingNature::ContractEnd]], ['id' => 'ASC']);
+    }
+
     public function findOneByNumber(Dossier $dossier, string $number): ?SocialFiling
     {
         return $this->findOneBy(['dossier' => $dossier, 'number' => $number]);
@@ -60,6 +66,19 @@ final class SocialFilingRepository extends ServiceEntityRepository
             ->andWhere('f.number LIKE :prefix')
             ->setParameter('dossier', $dossier)
             ->setParameter('prefix', \sprintf('DSN-%d-%%', $year))
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** How many events the dossier reported, whatever became of them: their rank never starts again. */
+    public function countEvents(Dossier $dossier): int
+    {
+        return (int) $this->createQueryBuilder('f')
+            ->select('COUNT(f.id)')
+            ->where('f.dossier = :dossier')
+            ->andWhere('f.nature <> :monthly')
+            ->setParameter('dossier', $dossier)
+            ->setParameter('monthly', SocialFilingNature::Monthly)
             ->getQuery()
             ->getSingleScalarResult();
     }

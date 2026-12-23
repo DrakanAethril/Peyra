@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Service\Payroll\Declaration;
 
 use App\Entity\Dossier\Dossier;
+use App\Entity\Payroll\CollectiveAgreement;
+use App\Entity\Payroll\EmploymentTerms;
 use App\Entity\Payroll\PayrollEstablishment;
 use App\Repository\Payroll\MonthlyPayslipRepository;
 use App\Repository\Payroll\PayrollEstablishmentRepository;
@@ -43,8 +45,7 @@ final readonly class DsnStatements
             $exitOn = $employee->getExitOn();
             $leaves = null !== $exitOn && $exitOn >= $month && $exitOn <= $day;
             $nir = $employee->getNir();
-            $level = null === $agreement ? null : $agreement->getLevel((string) $terms->getAgreementLevel());
-            $category = null === $agreement ? null : AgreementLevelChoices::categoryOf($agreement, $terms->getAgreementLevel());
+            $conventional = self::conventional($agreement, $terms);
             $individuals[] = new DsnIndividual(
                 $employee->getRegistrationNumber(), $employee->getLastName(), $employee->getFirstName(), $employee->getSex(),
                 $employee->getBirthDate(), $employee->getBirthPlace(), null === $nir ? null : Nir::format($nir),
@@ -53,9 +54,9 @@ final readonly class DsnStatements
                 $leaves ? $exitOn : null, $leaves ? $employee->getExitReason() : null,
                 PayslipSnapshot::fromArray($payslip->getFrozen() ?? []),
                 $leaves ? $employee->getExitGround() : null,
-                $agreement?->getIdcc() ?? DsnPreparation::NO_AGREEMENT,
-                $category?->label,
-                null === $level ? null : AgreementLevelChoices::classification($agreement, $level->code),
+                $conventional['agreementCode'],
+                $conventional['conventionalStatus'],
+                $conventional['positioning'],
             );
         }
         $expected = [];
@@ -65,6 +66,19 @@ final readonly class DsnStatements
         $statements = $this->reader->of($dossier, $month);
 
         return DsnPreparation::of($statements, $individuals, $expected, $this->schedule->ofMonth($dossier, $statements), $agreement?->getIdcc() ?? DsnPreparation::NO_AGREEMENT);
+    }
+
+    /** @return array{agreementCode: string, conventionalStatus: ?string, positioning: ?string} where the dossier's collective agreement places these terms */
+    public static function conventional(?CollectiveAgreement $agreement, EmploymentTerms $terms): array
+    {
+        $level = $agreement?->getLevel((string) $terms->getAgreementLevel());
+        $category = null === $agreement ? null : AgreementLevelChoices::categoryOf($agreement, $terms->getAgreementLevel());
+
+        return [
+            'agreementCode' => $agreement?->getIdcc() ?? DsnPreparation::NO_AGREEMENT,
+            'conventionalStatus' => $category?->label,
+            'positioning' => null === $agreement || null === $level ? null : AgreementLevelChoices::classification($agreement, $level->code),
+        ];
     }
 
     public function establishment(Dossier $dossier): ?PayrollEstablishment

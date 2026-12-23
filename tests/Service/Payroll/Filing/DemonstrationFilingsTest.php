@@ -13,6 +13,7 @@ use App\Service\Dossier\Source\DossierCases;
 use App\Service\Payroll\Declaration\DsnStatements;
 use App\Service\Payroll\Filing\MonthlyFilingContent;
 use App\Service\Payroll\Filing\MonthlyFilingControls;
+use App\Service\Payroll\Filing\SocialAnomaly;
 use App\Service\Payroll\Filing\SocialFilings;
 use App\Service\Regulatory\RegulatorySync;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,24 +23,25 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * The delivered companies on the simulated social portal (lot 13, step 13.1): the DSN of each of their months is free of
- * anomaly the day it is due, reads back from the database as it was, and holds no database id; a dossier nobody filed
+ * anomaly the day it is due, but for the sick leaves and the exits nobody reported (step 13.2), reads back from the database as it was, and holds no database id; a dossier nobody filed
  * from says « Non déposée » however late it is. Then two tabs filing the same month: one filing.
  */
 final class DemonstrationFilingsTest extends KernelTestCase
 {
-    /** @return iterable<string, array{?string}> the case, null for the demonstration */
+    /** @return iterable<string, array{?string, array<string, list<string>>}> the case, null for the demonstration; by month, the events nobody reported */
     public static function companies(): iterable
     {
-        yield 'Menuiserie Vasseur' => [null];
-        yield 'Expertise Trois Rivières' => ['trois-rivieres'];
-        yield 'Alvéole Ingénierie' => ['alveole'];
+        yield 'Menuiserie Vasseur' => [null, ['2026-09' => ['A04 S011']]];
+        yield 'Expertise Trois Rivières' => ['trois-rivieres', ['2026-04' => ['A02 T07'], '2026-06' => ['A04 T10'], '2026-09' => ['A04 T08']]];
+        yield 'Alvéole Ingénierie' => ['alveole', ['2026-06' => ['A04 A14'], '2026-10' => ['A02 A09'], '2026-11' => ['A02 A09']]];
     }
 
+    /** @param array<string, list<string>> $unreported */
     #[DataProvider('companies')]
-    public function testEveryMonthWouldBeAccepted(?string $case): void
+    public function testEveryMonthWouldBeAccepted(?string $case, array $unreported): void
     {
         $dossier = $this->yearTemplate($case);
-        self::getContainer()->get(DossierContext::class)->within($dossier, function () use ($dossier): void {
+        self::getContainer()->get(DossierContext::class)->within($dossier, function () use ($dossier, $unreported): void {
             $filings = self::getContainer()->get(SocialFilings::class);
             $months = $filings->months($dossier);
             self::assertGreaterThanOrEqual(12, \count($months));
@@ -49,7 +51,7 @@ final class DemonstrationFilingsTest extends KernelTestCase
                 $content = $sheet->content;
                 self::assertNotNull($content, $period);
                 self::assertSame([], $sheet->missing, $period);
-                self::assertSame([], MonthlyFilingControls::of($content, $sheet->dueOn, $sheet->dueOn), $period);
+                self::assertSame($unreported[$period] ?? [], array_map(static fn (SocialAnomaly $anomaly): string => $anomaly->code->value.' '.implode(' ', $anomaly->employees), MonthlyFilingControls::of($content, $sheet->dueOn, $sheet->dueOn, 5)), $period);
                 self::assertSame(MonthlyFilingState::NotFiled, $sheet->state(), $period);
                 self::assertTrue(self::getContainer()->get(DsnStatements::class)->of($dossier, $month)->holds(), $period.': the checks of the preparatory state, which a construction reads.');
 
