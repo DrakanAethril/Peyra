@@ -1894,6 +1894,10 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   screen is added to that table (`HelpTopicsTest` refuses a route or an article that does not exist). Ctrl K in the
   teacher space searches the help (`HelpSearch`, `/teacher/help-search`); « Premiers pas » on the home is read from
   facts (`FirstSteps`), the only thing stored being `User::$firstStepsHiddenAt`.
+- **A dossier has the same « ? » (step 11.1), for a teacher only** (`view.teacher` in `dossier/_layout.html.twig`), in a
+  new tab: a student, an exam candidate and a teacher signed in as a student get no button (`DossierHelpTest`). A new
+  screen of Accounting, Banking, ThirdParty, Closing, Assets, Tax or Payroll needs its line in `HelpTopics`, or a name in
+  `HelpTopicsTest::NO_SCREEN`. `?` and F1 stay the keyboard shortcuts'.
 
 ## Dossiers built with Claude: the format (lot 10, from step 10.2)
 

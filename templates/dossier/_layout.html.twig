@@ -89,6 +89,9 @@
     {% if dossier_exam and dossier_exam.time.underWay %}{{ include('exam/_clock.html.twig') }}{% endif %}
     {{ include('dossier/_date_chip.html.twig') }}
     {% if view.profile %}<twig:Px:Chip tone="role" icon="user" title="Votre profil dans ce dossier de groupe : {{ view.profile.description }}">{{ view.profile.label }}</twig:Px:Chip>{% endif %}
+    {# The teachers' help (step 11.1), in a tab of its own: a grid may be half typed here, or the screen projected.
+       `view.teacher` reads the account in use, so neither a student nor a teacher signed in as one has it. #}
+    {% if view.teacher %}<twig:Px:IconButton icon="circle-help" label="Aide de cet écran" href="{{ help_path() }}" target="_blank" rel="noopener" data-dossier-help/>{% endif %}
     {{ include('layout/_user_menu.html.twig') }}
 {% endblock %}
 
