@@ -170,18 +170,20 @@ final readonly class DemoEInvoicingMissions
     /**
      * The gestures of an answer or a play, in the file's order, inside the dossier's context.
      *
-     * @param list<string>          $gestures
-     * @param DemoEInvoicingInvoice $invoice
+     * @param list<string>           $gestures
+     * @param ?DemoEInvoicingInvoice $invoice
      */
-    public function gestures(Dossier $dossier, array $gestures, User $actor, \DateTimeImmutable $now, Mission $mission, array $invoice): void
+    public function gestures(Dossier $dossier, array $gestures, User $actor, \DateTimeImmutable $now, Mission $mission, ?array $invoice): void
     {
         $deposited = [];
         foreach ($gestures as $gesture) {
             match ($gesture) {
-                'deposit' => $deposited = $this->deposit($dossier, $actor, $now),
+                'deposit' => $deposited = $this->deposit($dossier, $actor, $now, false),
+                'deposit_first' => $deposited = $this->deposit($dossier, $actor, $now, true),
                 'customer_answers' => $this->customerAnswers($mission, $deposited),
                 'cancel' => $this->cancel($dossier, $actor),
-                'on_receipts' => $this->onReceipts($dossier, $invoice, $actor, $now),
+                'complete' => $this->complete($dossier, $actor),
+                'on_receipts' => $this->onReceipts($dossier, $invoice ?? throw new \LogicException('einvoicing_missions.yaml : « on_receipts » sans « invoice ».'), $actor, $now),
                 'collect' => $this->collect($dossier, $actor),
                 'answer_received' => $this->answerReceived($dossier, $actor, false),
                 'approve_received' => $this->answerReceived($dossier, $actor, true),
@@ -194,10 +196,10 @@ final readonly class DemoEInvoicingMissions
     }
 
     /**
-     * @param DemoEInvoicingMission $row
-     * @param DemoEInvoicingInvoice $invoice
+     * @param DemoEInvoicingMission  $row
+     * @param ?DemoEInvoicingInvoice $invoice
      */
-    private function missionOf(Dossier $template, User $teacher, array $row, array $invoice, \DateTimeImmutable $now): Mission
+    private function missionOf(Dossier $template, User $teacher, array $row, ?array $invoice, \DateTimeImmutable $now): Mission
     {
         foreach ($this->missions->findByAuthor($teacher) as $mission) {
             if ($mission->getTitle() === $row['title'] && $mission->getTemplate() === $template && $this->status->isRecorded($mission)) {
@@ -222,11 +224,11 @@ final readonly class DemoEInvoicingMissions
 
     /**
      * Every invoice validated since the entry into the reform, to a professional established in France, not yet
-     * deposited: deposited, at the dossier's date. Answers the invoices deposited.
+     * deposited: deposited, at the dossier's date - the oldest only when `$firstOnly`. Answers the invoices deposited.
      *
      * @return list<EInvoice>
      */
-    private function deposit(Dossier $dossier, User $actor, \DateTimeImmutable $now): array
+    private function deposit(Dossier $dossier, User $actor, \DateTimeImmutable $now, bool $firstOnly): array
     {
         $settings = $this->entityManager->getRepository(EInvoicingSettings::class)->findOneBy(['dossier' => $dossier]);
         $from = $settings?->getIssuingFrom() ?? throw new \LogicException('einvoicing_missions.yaml : le dossier n’est pas entré dans l’émission.');
@@ -243,6 +245,9 @@ final readonly class DemoEInvoicingMissions
                 throw new \InvalidArgumentException('einvoicing_missions.yaml : '.($document->getNumber() ?? '').' : '.($outcome->refusal ?? implode(' ', array_map(static fn ($fault): string => $fault->code.' '.$fault->motive, $outcome->faults))));
             }
             $made[] = $outcome->einvoice ?? throw new \LogicException('A deposit keeps its invoice.');
+            if ($firstOnly) {
+                break;
+            }
         }
 
         return $made;
@@ -281,6 +286,21 @@ final readonly class DemoEInvoicingMissions
                 throw new \InvalidArgumentException('einvoicing_missions.yaml : '.$credit);
             }
             $this->validated($credit, $actor);
+        }
+    }
+
+    /** 209 Complétée on each invoice its customer suspended (208), with the comment the status asks for. */
+    private function complete(Dossier $dossier, User $actor): void
+    {
+        foreach ($this->einvoices->findIssuedOf($dossier) as $einvoice) {
+            $codes = array_map(static fn ($status): LifecycleStatus => $status->getCode(), $this->platform->statusesOf($einvoice));
+            if (!\in_array(LifecycleStatus::Suspended, $codes, true) || \in_array(LifecycleStatus::Completed, $codes, true)) {
+                continue;
+            }
+            $fault = $this->platform->complete($einvoice, 'Les pièces demandées sont jointes.', $actor);
+            if (null !== $fault) {
+                throw new \InvalidArgumentException('einvoicing_missions.yaml : '.$einvoice->getNumber().' : statut 209 : '.$fault->motive);
+            }
         }
     }
 
