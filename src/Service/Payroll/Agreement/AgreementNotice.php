@@ -8,8 +8,10 @@ use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Service\Payroll\Agreement\Clause\NoticeClause;
 use App\Service\Payroll\Exit\LegalNotice;
+use App\Service\Payroll\Hiring\HiringChecklist;
 use App\Service\Regulatory\RegulatorySnapshot;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 
 /**
  * The notice a collective agreement sets for an exit (clause `notice`, step 9A.10; conception § 16.3), pure, next to
@@ -17,7 +19,10 @@ use Brick\Math\BigDecimal;
  * and the law's when the clause's rule says so, the law's winning a tie; a resignation or a retirement of the
  * employee: the agreement's (a retirement has the law's too, the longest holds); nothing for a serious or gross
  * misconduct, nor for an exit with no notice. From the coefficient the clause names (1486, art. 4.2: an ETAM at 400), a
- * dismissal or a resignation has one duration whatever the seniority; a voluntary retirement keeps its own steps. A proposal: the last day typed is the notice's end.
+ * dismissal or a resignation has one duration whatever the seniority; a voluntary retirement keeps its own steps.
+ * From the age the clause names (1486, art. 4.6: 70), a mise à la retraite has its own notice; the age is read on the last day of the
+ * contract, where the conditions of a mise à la retraite are (Cass. soc., 10 October 2007, n° 06-42.781). A proposal: the last day
+ * typed is the notice's end, and shortfall() says when it comes too early.
  */
 final class AgreementNotice
 {
@@ -26,7 +31,7 @@ final class AgreementNotice
     /**
      * @return ?array{months: BigDecimal, origin: 'legal'|'agreement', agreementMonths: BigDecimal, legalMonths: ?int} null: nothing is proposed
      */
-    public static function propose(NoticeClause $clause, string $category, ExitReason $reason, ?ExitGround $ground, int $seniorityMonths, ?int $legalMonths, ?int $coefficient = null): ?array
+    public static function propose(NoticeClause $clause, string $category, ExitReason $reason, ?ExitGround $ground, int $seniorityMonths, ?int $legalMonths, ?int $coefficient = null, ?int $ageAtExit = null): ?array
     {
         if (true === $ground?->isMisconduct() || !isset($clause->byCategory[$category])) {
             return null;
@@ -51,6 +56,10 @@ final class AgreementNotice
         if (null !== $threshold && null !== $coefficient && $coefficient >= $threshold['coefficient'] && ExitReason::Retirement !== $reason) {
             $months = $threshold['months'];
         }
+        $retirement = $clause->mandatoryRetirement[$category] ?? null;
+        if (ExitReason::MandatoryRetirement === $reason && null !== $retirement && null !== $ageAtExit && $ageAtExit >= $retirement['age']) {
+            $months = $retirement['months'];
+        }
         if (null === $months) {
             return null;
         }
@@ -72,17 +81,17 @@ final class AgreementNotice
      * The sentence the exit tab prints: the agreement's notice with its origin when the dossier has one for this
      * category, the law's otherwise (LegalNotice::proposal()).
      */
-    public static function sentence(?NoticeClause $clause, ?string $category, string $idcc, ExitReason $reason, ?ExitGround $ground, \DateTimeImmutable $hiredOn, ?\DateTimeImmutable $notifiedOn, RegulatorySnapshot $regulatory, ?int $coefficient = null): ?string
+    public static function sentence(?NoticeClause $clause, ?string $category, string $idcc, ExitReason $reason, ?ExitGround $ground, \DateTimeImmutable $hiredOn, ?\DateTimeImmutable $notifiedOn, RegulatorySnapshot $regulatory, ?int $coefficient = null, ?int $ageAtExit = null): ?string
     {
         $legal = LegalNotice::proposal($reason, $ground, $hiredOn, $notifiedOn, $regulatory);
         if (null === $clause || null === $category || null === $notifiedOn) {
             return $legal;
         }
-        $proposal = self::propose($clause, $category, $reason, $ground, self::seniorityMonths($hiredOn, $notifiedOn), LegalNotice::months($reason, $ground, $hiredOn, $notifiedOn, $regulatory), $coefficient);
+        $proposal = self::propose($clause, $category, $reason, $ground, self::seniorityMonths($hiredOn, $notifiedOn), LegalNotice::months($reason, $ground, $hiredOn, $notifiedOn, $regulatory), $coefficient, $ageAtExit);
         if (null === $proposal) {
             return $legal;
         }
-        $months = static fn (BigDecimal $value): string => str_replace('.', ',', (string) $value->strippedOfTrailingZeros()).' mois';
+        $months = self::duration(...);
         $other = 'legal' === $proposal['origin']
             ? \sprintf('la convention prévoit %s', $months($proposal['agreementMonths']))
             : (null === $proposal['legalMonths'] ? 'la loi ne fixe rien' : \sprintf('la loi prévoit %s', $months(BigDecimal::of($proposal['legalMonths']))));
@@ -94,5 +103,38 @@ final class AgreementNotice
             $idcc,
             $other,
         );
+    }
+
+    /**
+     * The last day typed when it comes before the end of the notice (step 12.1), null when it does not or no notice is set. The
+     * notice runs from the notification: a contract notified on 2 March with three months ends on 1 June or later.
+     */
+    public static function shortfall(?NoticeClause $clause, ?string $category, ExitReason $reason, ?ExitGround $ground, \DateTimeImmutable $hiredOn, ?\DateTimeImmutable $notifiedOn, \DateTimeImmutable $exitOn, RegulatorySnapshot $regulatory, ?int $coefficient = null, ?int $ageAtExit = null): ?string
+    {
+        if (null === $notifiedOn) {
+            return null;
+        }
+        $legal = LegalNotice::months($reason, $ground, $hiredOn, $notifiedOn, $regulatory);
+        $proposal = null === $clause || null === $category ? null : self::propose($clause, $category, $reason, $ground, self::seniorityMonths($hiredOn, $notifiedOn), $legal, $coefficient, $ageAtExit);
+        $months = $proposal['months'] ?? (null === $legal ? null : BigDecimal::of($legal));
+        if (null === $months) {
+            return null;
+        }
+        $whole = $months->toScale(0, RoundingMode::Down);
+        $days = $months->minus($whole)->multipliedBy(30)->toScale(0, RoundingMode::Down)->toInt();
+        $end = HiringChecklist::addMonths($notifiedOn, $whole->toInt())->modify(\sprintf('+%d days', $days))->modify('-1 day');
+
+        return $exitOn >= $end ? null : \sprintf(
+            'Un préavis de %s notifié le %s court jusqu’au %s ; le dernier jour du contrat est le %s.',
+            self::duration($months),
+            $notifiedOn->format('d/m/Y'),
+            $end->format('d/m/Y'),
+            $exitOn->format('d/m/Y'),
+        );
+    }
+
+    private static function duration(BigDecimal $months): string
+    {
+        return str_replace('.', ',', (string) $months->strippedOfTrailingZeros()).' mois';
     }
 }

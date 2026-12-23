@@ -143,6 +143,33 @@ final class AgreementHiringExitScreensTest extends WebTestCase
         self::assertStringContainsString('Préavis proposé : 2 mois (légal, le plus long des deux, convention IDCC 3222 ; la convention prévoit 2 mois)', $text);
     }
 
+    /** Step 12.1: an exit before the end of its notice is recorded at every level, said as a fault (G, B), as a warning (A), not at all (0). */
+    public function testANoticeCutShortFollowsTheAssistanceLevel(): void
+    {
+        [$client, $dossier] = $this->school();
+        $ines = $this->account($client, 'ines.morel');
+        \assert($ines instanceof User);
+        $url = $this->url($dossier, '/payroll/employees/S010/exit');
+        $form = $client->request('GET', $url)->filter('#exit-form')->form();
+        [$form['reason'], $form['notifiedOn'], $form['exitOn']] = ['resignation', '2026-01-15', '2026-01-31'];
+        $client->submit($form);
+        self::assertResponseRedirects($url);
+
+        $said = 'Préavis trop court Un préavis de 1 mois notifié le 15/01/2026 court jusqu’au 14/02/2026';
+        foreach ([[AssistanceLevel::Guided, 'danger'], [AssistanceLevel::Blocking, 'danger'], [AssistanceLevel::Warnings, 'warning'], [AssistanceLevel::None, null]] as [$level, $tone]) {
+            $this->level($client, $ines, $level);
+            $main = $client->request('GET', $url)->filter('main');
+            $alerts = $main->filter(null === $tone ? '.px-alert' : '.px-alert--'.$tone)->each(static fn ($alert): string => (string) preg_replace('/\s+/u', ' ', $alert->text()));
+            self::assertSame(null !== $tone, str_contains(implode(' ', $alerts), $said), $level->value);
+        }
+
+        $form = $client->getCrawler()->filter('#exit-form')->form();
+        $form['exitOn'] = '2026-02-14';
+        $client->submit($form);
+        $this->level($client, $ines, AssistanceLevel::Blocking);
+        self::assertStringNotContainsString('Préavis trop court', $client->request('GET', $url)->filter('main')->text());
+    }
+
     /** @return array{KernelBrowser, Dossier} the client signed in as ines.morel, her dossier under IDCC 3222 with Lucie Perrin (S010, N3E2) */
     private function school(): array
     {

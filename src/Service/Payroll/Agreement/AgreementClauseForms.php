@@ -581,7 +581,7 @@ final class AgreementClauseForms
         }
     }
 
-    /** Per category and ground (dismissal, resignation, and a voluntary retirement's own when the text writes one): months by seniority in months; the longest of it and the law's in a dismissal. `from_coefficient` (1486): one notice from a coefficient on, whatever the seniority. */
+    /** Per category and ground (dismissal, resignation, and a voluntary retirement's own when the text writes one): months by seniority in months; the longest of it and the law's in a dismissal. `from_coefficient` (1486): one notice from a coefficient on, whatever the seniority. `mandatory_retirement` (1486): the notice of a mise à la retraite from an age on. */
     private function notice(mixed $value): void
     {
         if (!\is_array($value) || array_is_list($value)) {
@@ -597,7 +597,7 @@ final class AgreementClauseForms
         unset($value['rule']);
         foreach ($this->byCategory($value, 'value', complete: true) as $category => $node) {
             $path = 'value.'.$category;
-            $grounds = $this->map($node, $path, ['dismissal', 'resignation'], ['retirement', 'from_coefficient']);
+            $grounds = $this->map($node, $path, ['dismissal', 'resignation'], ['retirement', 'from_coefficient', 'mandatory_retirement']);
             if (null === $grounds) {
                 continue;
             }
@@ -608,6 +608,14 @@ final class AgreementClauseForms
                     $this->number($threshold['months'], $path.'.from_coefficient.months', positive: true);
                 }
                 unset($grounds['from_coefficient']);
+            }
+            if (\array_key_exists('mandatory_retirement', $grounds)) {
+                $threshold = $this->map($grounds['mandatory_retirement'], $path.'.mandatory_retirement', ['from_age', 'months']);
+                if (null !== $threshold) {
+                    $this->integer($threshold['from_age'], $path.'.mandatory_retirement.from_age', positive: true);
+                    $this->number($threshold['months'], $path.'.mandatory_retirement.months', positive: true);
+                }
+                unset($grounds['mandatory_retirement']);
             }
             foreach ($grounds as $ground => $steps) {
                 $stepsPath = $path.'.'.$ground;
