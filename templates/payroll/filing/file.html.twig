@@ -1,0 +1,93 @@
+{#
+ # The technical file of a filing on the simulated social portal (lot 13, §§ 4.4 and 6.4; step 13.4): each line of the file
+ # beside what it says, grouped by block, one employee at a time - a line clicked is marked on both sides -, then what the
+ # file leaves out. Downloaded once the filing left; before (`filing` null, G and B) it is what today’s entries make. All of it
+ # from `file` (NeodesFile): the page and the file cannot differ. `explains`: a sentence a block, at the guided level.
+ #}
+{% extends 'payroll/_layout.html.twig' %}
+
+{% set payroll_tab = 'declarations' %}
+{% set monthly = nature.value == 'monthly' %}
+{% set month_param = period|date('Y-m') %}
+{% set dossier_title = filing ? 'Fichier ' ~ filing.number : 'Fichier avant le dépôt' %}
+{% set shown = people|filter(p => p.number is same as(asked))|first ?: people|first %}
+{% set here = {label: filing ? 'Fichier' : 'Fichier avant le dépôt', href: app.request.requestUri} %}
+{% set trail = [
+    {label: 'Paie et social', href: path('app_payroll_employees', {dossier: dossier.id})},
+    {label: 'Déclarations', href: path('app_payroll_declarations', {dossier: dossier.id})},
+    monthly ? {label: 'DSN ' ~ period|of_period, href: path('app_payroll_declarations', {dossier: dossier.id, month: month_param})} : {label: 'Signalements', href: path('app_payroll_declarations_events', {dossier: dossier.id})},
+] %}
+{% set trail = trail|merge(filing ? [{label: filing.number, href: path('app_social_portal_filing', {dossier: dossier.id, number: filing.number})}, here] : [here]) %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Portail social · Fichier de la déclaration" :trail="trail">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path(back.route, back.params) }}" variant="quiet" icon="chevron-left">{{ back.label }}</twig:Px:Button>
+            {% if filing %}<twig:Px:Button href="{{ path('app_social_portal_filing_download', {dossier: dossier.id, number: filing.number}) }}" icon="download" data-turbo="false">Télécharger le fichier</twig:Px:Button>{% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% embed 'portal/_frame.html.twig' with {portal: 'Portail social', portal_title: (monthly ? 'Déclaration sociale nominative ' ~ period|of_period : 'Signalement · ' ~ nature.label), portal_meta: filing ? file.name : 'Avant le dépôt'} %}
+        {% block portal_body %}
+            <twig:Px:Alert tone="warning"><strong>Ne déposez jamais ce fichier sur net-entreprises.fr.</strong> C’est une simulation : l’en-tête du fichier le dit, avec le logiciel « PEYRA SIMULATION » et le code d’envoi 01, celui d’un essai.</twig:Px:Alert>
+            <p>
+                {{- filing ? 'Voici le fichier de ce dépôt, tel qu’il est parti le ' ~ filing.filedOn|date_fr ~ '.' : 'Voici le fichier que donnent vos saisies aujourd’hui. Il se télécharge une fois le dépôt fait.' }} Chaque ligne donne le numéro d’une rubrique et sa valeur ; à côté, la même ligne en clair.
+                {%- if period|date('Y') != '2026' %} Format 2026, utilisé ici pour la lecture.{% endif -%}
+            </p>
+            {% if monthly %}
+                <p class="px-u-muted">Un montant du fichier vient des bulletins, au centime près. Seuls les versements à l’Urssaf et aux impôts y sont arrondis à l’euro, comme la norme le demande : la paie et ses écritures gardent les centimes.</p>
+            {% endif %}
+            {% if people|length > 1 %}
+                <form method="get" class="px-cluster">
+                    <twig:Px:Field id="employee" label="Salarié affiché">
+                        <twig:Px:Select id="employee" name="employee" value="{{ shown.number }}" :options="people|map(p => {value: p.number, label: p.number ~ ' · ' ~ p.name})"/>
+                    </twig:Px:Field>
+                    <twig:Px:Button type="submit">Afficher</twig:Px:Button>
+                </form>
+            {% endif %}
+            <twig:Px:Card title="Le fichier, ligne par ligne" meta="{{ file.lines|length }} lignes{{ people|length > 1 ? ', ' ~ people|length ~ ' salariés' }}" :flush="true" :headingLevel="3">
+                <twig:block name="content">
+                    <twig:Px:Table caption="Lignes du fichier et leur sens" density="compact" class="px-table px-neodes" :rows="true">
+                        <thead>
+                            <tr><th scope="col" class="px-u-right">Ligne</th><th scope="col">Dans le fichier</th><th scope="col">En clair</th></tr>
+                        </thead>
+                        {% set next = 1 %}
+                        {% set explained = [] %}
+                        {% for block in file.blocksOf(shown.number) %}
+                            <tbody data-action="click->rows#pick">
+                                {% if block.first > next %}
+                                    <tr class="is-dim"><td></td><td colspan="2">Lignes {{ next }} à {{ block.first - 1 }} : {{ people|length > 2 ? 'd’autres salariés' : 'l’autre salarié' }}.</td></tr>
+                                {% endif %}
+                                <tr class="px-table__section px-neodes__block"><th scope="rowgroup" colspan="3"><span class="px-u-code">{{ block.block }}</span> · {{ block.name }}</th></tr>
+                                {% if explains and block.block not in explained %}
+                                    <tr class="px-neodes__purpose"><td></td><td colspan="2">{{ block.purpose }}</td></tr>
+                                    {% set explained = explained|merge([block.block]) %}
+                                {% endif %}
+                                {% for line in block.lines %}
+                                    <tr data-rows-target="row"><td class="px-u-num">{{ block.first + loop.index0 }}</td><td class="px-neodes__line">{{ line.text }}</td><td>{{ line.name }} : <b>{{ line.plain }}</b></td></tr>
+                                {% endfor %}
+                            </tbody>
+                            {% set next = block.first + block.lines|length %}
+                        {% endfor %}
+                    </twig:Px:Table>
+                </twig:block>
+            </twig:Px:Card>
+            <twig:Px:Card title="Ce que ce fichier ne contient pas" :headingLevel="3">
+                <twig:block name="content">
+                    {% if file.omissions %}
+                        <p>Une vraie DSN sans ces rubriques serait refusée.</p>
+                        <ul class="px-portal__faults">
+                            {% for omission in file.omissions %}
+                                <li>{{ omission.text }}{{ omission.names ? ' (' ~ (people|length > 2 and omission.names|length == people|length ? 'tous les salariés' : omission.names|join(', ')) ~ ')' }} : <span class="px-u-code">{{ omission.rubrics|join(', ') }}</span></li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p>Rien ne manque à ce signalement. Une vraie déclaration serait pourtant refusée : le logiciel, le contact et l’entreprise sont inventés.</p>
+                    {% endif %}
+                </twig:block>
+            </twig:Px:Card>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

@@ -1666,6 +1666,14 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
 - **France Travail attestation** (step 13.3, `FranceTravailAttestation`, pure; `…/filings/{number}/attestation.pdf`): read from an accepted end of
   contract's frozen content and nothing else - no pay calculated, no fiche read; a month without a payslip is said, never filled in; a replaced filing
   keeps its own, marked. Peyra's own sheet, never the official form; « Simulation pédagogique, sans valeur » on the screens and on every page.
+- **The technical file** (step 13.4, `src/Service/Payroll/Filing/Neodes/`, `SocialFilingFileController`, `…/filings/{number}/file` and `file.txt`):
+  the norm is NEODeS P26V01. `NeodesFiles` writes a filing's **frozen content only** into a `NeodesFile`, the one list the page, the preview before the
+  deposit (G and B, no download) and the bytes (Latin-1, CR-LF) come from. A rubrique exists only if `NeodesRubrics` names it, with its place per nature
+  copied from the usages table: `NeodesWriter` throws on any other, and `tests/Fixtures/Payroll/dsn_p26v01.tsv` holds the norm's own order, lengths and
+  patterns against which every file is checked. **Never write a rubrique that was not read in the cahier technique**: what Peyra does not hold is said by
+  `omit()`, in plain words. An amount is the payslip's; only the Urssaf's and the DGFiP's payments are rounded to the euro, in the file alone.
+  **Never a real DSN**: `PEYRA SIMULATION`, sending code `01` with no path to `02`, `SIMULATION-…` names, no network call (`NeodesFilesTest`).
+  The monthly screen and its PDF print the same numbers (`_dsn_blocks.html.twig`), checked against `NeodesRubrics`.
 
 ## Corporate tax (built at step 3.7a)
 
@@ -2152,7 +2160,7 @@ Reach for these rather than re-implement them; each has its test.
   each clause in force through **one fragment per clause type** (`templates/payroll/agreement/clause/_<type>.html.twig`):
   a type or form that enters with a later convention adds its own fragment, or the fiche fails on it. The DSN's
   preparatory state carries the IDCC (`DsnPreparation::NO_AGREEMENT` « 9999 » without one) and, per contract, the
-  category and the level; the cahier technique's rubric numbers are still not written (A-VERIFIER).
+  category and the level, each under its rubrique's number (`S21.G00.40.017`, `.002`, `.041`; step 13.4).
   A **conventional rubrique** is one whose rate has `PayrollRateSource::Agreement` (key = the clause type, its base
   names the clauses, `PayrollBase::agreementClauses()`): 1015, the seniority bonus by grid (`AgreementSeniority`, pure;
   mode `minimum` against 1010), or in points (787, `AgreementSeniorityBonus`: due whole beside 1010, kept through six unpaid

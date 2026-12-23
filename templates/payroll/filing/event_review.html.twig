@@ -1,6 +1,6 @@
 {#
  # An event about to leave for the simulated social portal (lot 13, § 6.6): what it declares and its due date, what the
- # portal would find at G and B, then « Déposer le signalement » - Ctrl Entrée after the confirmation bar. A blocking
+ # portal would find and its technical file at G and B, then « Déposer le signalement » - Ctrl Entrée after the confirmation bar. A blocking
  # anomaly shown takes the button's place; the server asks again. `latest` names the last filing of that nature about that
  # employee this page read.
  #}
@@ -22,6 +22,7 @@
     ]">
         <twig:block name="actions">
             <twig:Px:Button href="{{ path(form.route, form.params|merge(carried)) }}" variant="quiet" icon="chevron-left">Modifier la saisie</twig:Px:Button>
+            {% if file_params %}<twig:Px:Button href="{{ path(form.route, file_params) }}" icon="file-text">Voir le fichier</twig:Px:Button>{% endif %}
         </twig:block>
     </twig:Px:PageHead>
 {% endblock %}

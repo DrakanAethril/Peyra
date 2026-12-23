@@ -13,6 +13,7 @@ use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Payroll\Filing\EventDraft;
 use App\Service\Payroll\Filing\MonthlyFilingControls;
+use App\Service\Payroll\Filing\Neodes\NeodesFiles;
 use App\Service\Payroll\Filing\SocialCorrections;
 use App\Service\Payroll\Filing\SocialEventReader;
 use App\Service\Payroll\Filing\SocialFilings;
@@ -32,8 +33,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
  * The events reported on the simulated social portal (lot 13, §§ 6.5 and 6.6; step 13.2): their list, read with
  * PAYROLL_READ, then the three forms - sick leave, early return, end of contract - for whoever has PAYROLL_ENTER. A form
  * is read again on a second page (`?review=1`: what leaves, its due date, what the portal would find at G and B), and only
- * the confirmation there files it: nothing is kept before. SocialFilings writes; SocialFilingController shows what became
- * of a filing.
+ * the confirmation there files it: nothing is kept before. From there, at G and B, `&file=1` shows the technical file the
+ * event would make (step 13.4). SocialFilings writes; SocialFilingController shows what became of a filing.
  */
 #[Route('/d/{dossier}/payroll', requirements: ['dossier' => '\d+'])]
 final class SocialEventController extends AbstractController
@@ -43,6 +44,7 @@ final class SocialEventController extends AbstractController
         private readonly SocialEventReader $reader,
         private readonly SocialCorrections $corrections,
         private readonly AssistanceLevels $levels,
+        private readonly NeodesFiles $files,
     ) {
     }
 
@@ -135,10 +137,27 @@ final class SocialEventController extends AbstractController
             'form' => $form,
         ];
         if ($reviewed && null !== $sheet?->content && [] === $draft->errors) {
-            $previews = Assistance::at($this->levels->for($dossier))->previewsSocialAnomalies();
+            $assistance = Assistance::at($this->levels->for($dossier));
+            $previews = $assistance->previewsSocialAnomalies();
+            $file = $assistance->previewsSocialFile() && $sheet->isReady() ? $this->files->ofEvent($dossier, $sheet) : null;
+            $review = [...$form['params'], ...$draft->carried(), 'review' => 1];
+            if (null !== $file && !$posted && QueryValue::bool($request, 'file')) {
+                return $this->render('payroll/filing/file.html.twig', [
+                    'dossier' => $dossier,
+                    'nature' => $nature,
+                    'filing' => null,
+                    'file' => $file,
+                    'people' => [$sheet->content->person],
+                    'asked' => '',
+                    'period' => $sheet->content->happenedOn(),
+                    'explains' => $assistance->explainsSocialFile(),
+                    'back' => ['label' => 'Revenir au dépôt', 'route' => $form['route'], 'params' => $review],
+                ]);
+            }
 
             return $this->render('payroll/filing/event_review.html.twig', [
                 ...$context,
+                'file_params' => null === $file ? null : [...$review, 'file' => 1],
                 'stopped' => $stopped,
                 'rejects' => $previews && MonthlyFilingControls::rejects($sheet->anomalies),
                 'anomalies' => $previews ? $this->corrections->of($dossier, $sheet->content->happenedOn(), $sheet->anomalies, ['route' => $form['route'], 'params' => [...$form['params'], ...$draft->carried()]]) : [],

@@ -376,6 +376,21 @@ final readonly class Assistance
         return $this->blocks();
     }
 
+    /**
+     * The technical file of a filing is shown before its deposit too, without a download (G and B, lot 13 § 4.4); after it,
+     * every level reads the file of what was filed.
+     */
+    public function previewsSocialFile(): bool
+    {
+        return $this->blocks();
+    }
+
+    /** Each block of that file says what it is for (G). */
+    public function explainsSocialFile(): bool
+    {
+        return AssistanceLevel::Guided === $this->level;
+    }
+
     /** An anomaly of the social portal carries a link to the screen that corrects it (G, B and A, lot 13); at 0 the student finds it. */
     public function linksSocialCorrections(): bool
     {
