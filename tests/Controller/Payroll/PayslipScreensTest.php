@@ -7,6 +7,8 @@ namespace App\Tests\Controller\Payroll;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\SchoolYear;
 use App\Entity\Identity\User;
+use App\Entity\Payroll\Employee;
+use App\Entity\Payroll\MonthlyPayslip;
 use App\Entity\Payroll\PayrollEstablishment;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Dossier\DossierKind;
@@ -18,6 +20,8 @@ use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Employee\EmployeeSheet;
 use App\Service\Payroll\Exit\EmployeeExits;
 use App\Service\Payroll\Exit\ExitDraft;
+use App\Service\Payroll\Payslip\PayslipBook;
+use App\Service\Payroll\Payslip\PayslipEmployment;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
 use App\Service\Regulatory\RegulatorySync;
 use App\Tests\Support\BuildsSchool;
@@ -181,6 +185,40 @@ final class PayslipScreensTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextContains('h1', 'Bulletins de mars 2026');
         self::assertSelectorTextContains('main tbody', 'Validé');
+    }
+
+    /**
+     * Step 12.2: the header of a validated payslip keeps the job, the status and the classification of its validation when
+     * the fiche is corrected afterwards. A payslip validated before that step froze none of them: it still reads the fiche.
+     */
+    public function testTheHeaderOfAValidatedPayslipIsFrozen(): void
+    {
+        [$client, $dossier] = $this->school();
+        $payslip = $this->url($dossier, '/payroll/payslips/S010');
+        $client->submit($client->request('GET', $payslip)->filter('#payslip-elements')->form());
+        $crawler = $client->followRedirect();
+        $client->request('POST', $payslip.'/validate', ['_token' => $crawler->filter('form[action$="/validate"] input[name="_token"]')->attr('value')]);
+
+        $container = $client->getContainer();
+        $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier): void {
+            $lucie = $container->get(EmployeeRepository::class)->findOneBy(['dossier' => $dossier, 'registrationNumber' => 'S010']);
+            \assert($lucie instanceof Employee);
+            $march = new \DateTimeImmutable('2026-03-01');
+            $terms = $lucie->termsAt(PayslipBook::payDay($march));
+            $terms->describe('Chef comptable', 'Niveau 7', true, $terms->getWorkingTime(), $terms->getMonthlyHours(), $terms->getBaseSalary());
+
+            $validated = $container->get(PayslipBook::class)->payslipOf($lucie, $march);
+            \assert($validated instanceof MonthlyPayslip);
+            self::assertEquals(new PayslipEmployment('Comptable', 'Non-cadre', ''), PayslipEmployment::of($validated));
+
+            $older = $validated->getFrozen();
+            \assert(\is_array($older));
+            unset($older['employment']);
+            new \ReflectionProperty(MonthlyPayslip::class, 'frozen')->setValue($validated, $older);
+            self::assertEquals(new PayslipEmployment('Chef comptable', 'Cadre', 'Niveau 7'), PayslipEmployment::of($validated));
+        });
+        $client->request('GET', $payslip.'/payslip.pdf');
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
     }
 
     /**

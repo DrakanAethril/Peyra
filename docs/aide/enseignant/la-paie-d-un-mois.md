@@ -51,6 +51,7 @@ Avec le comportement comptable **Laisser saisir**, l’étudiant saisit lui-mêm
 
 - **Bulletin non validé** : l’étudiant corrige et recalcule.
 - **Bulletin validé, mois ouvert** : **Annuler le bulletin**, l’étudiant aussi. Si l’écriture de paie était passée, Peyra la retire : supprimée au brouillard, contrepassée si elle était validée.
+- **Fiche du salarié corrigée** : un bulletin validé garde l’emploi, le statut et la classification du jour de sa validation. Pour qu’il les reprenne, annulez-le et validez-le de nouveau.
 - **Mois clos** : l’enseignant seul, avec **Rouvrir**, dans **Bulletins**. Le dernier mois clos seulement. Si des bulletins du mois suivant sont validés, annulez-les d’abord.
 - **Règlements** : Peyra n’y touche pas. Si le net change, **Écritures de paie** signale que **le règlement passé ne correspond plus**, avec les deux montants : supprimez ou [contrepassez](saisir-valider-corriger.md) l’ancien règlement, puis repassez-le.
 
