@@ -20,6 +20,10 @@ use App\Service\Shared\Money;
  *   customer; unpaired, it was not deposited. A paired one rejected by the platform (213) where the answer key's was
  *   not is a gap, and so is any invoice refused or rejected without its internal cancellation credit note. An
  *   invoice deposited beyond the answer key is a gap unless it replaces one of that customer the student cancelled;
+ * - **what follows an invoice** (step 12.2; nothing where the answer key or the reading does not hold it, so a record of
+ *   before says what it said): an invoice of before the mission the answer key cancelled and the student did not, a 209
+ *   « Complétée » not sent, and each payment declared (212) - missing, of another amount or day, or in excess. The invoice
+ *   is found as above, the student's own number included;
  * - **invoices received**: by number and seller, the buyer's answer the answer key gave - missing, another one, or
  *   a refusal on another motive (a gap told, the teacher decides);
  * - **e-reporting**: period by period (the latest accepted transmission of each), not filed, filed after its
@@ -29,6 +33,7 @@ use App\Service\Shared\Money;
  * @phpstan-import-type Facts from EInvoicingFacts
  * @phpstan-import-type IssuedFact from EInvoicingFacts
  * @phpstan-import-type ReceivedFact from EInvoicingFacts
+ * @phpstan-import-type CollectionFact from EInvoicingFacts
  * @phpstan-import-type FilingFact from EInvoicingFacts
  */
 final class EInvoicingComparator
@@ -42,19 +47,116 @@ final class EInvoicingComparator
         $answered = array_values(array_filter($expected['received'], static fn (array $one): bool => null !== $one['answer']));
         $periods = self::latestByPeriod($expected['filings']);
 
+        [$pairs, $left] = self::pairInvoices($expected['issued'], $submitted['issued']);
+        $counts = [];
+        foreach (['cancelled' => self::toCancel($expected), 'completed' => $expected['completed'] ?? [], 'collected' => $expected['collected'] ?? []] as $part => $things) {
+            if ([] !== $things && isset($submitted[$part])) {
+                $counts[$part] = \count($things);
+            }
+        }
+
         return new EInvoicingComparison(
-            [...self::issued($expected['issued'], $submitted['issued']), ...self::received($answered, $submitted['received']), ...self::filings($periods, self::latestByPeriod($submitted['filings']))],
-            ['issued' => \count($expected['issued']), 'received' => \count($answered), 'filings' => \count($periods)],
+            [...self::issued($expected['issued'], $submitted['issued'], $pairs, $left), ...self::followed($expected, $submitted, $pairs), ...self::received($answered, $submitted['received']), ...self::filings($periods, self::latestByPeriod($submitted['filings']))],
+            ['issued' => \count($expected['issued']), 'received' => \count($answered), 'filings' => \count($periods)] + $counts,
         );
     }
 
     /**
-     * @param list<IssuedFact> $expected
-     * @param list<IssuedFact> $submitted
+     * The invoices the answer key cancelled that it had not deposited itself: those of before the mission.
+     *
+     * @param Facts $expected
+     *
+     * @return list<array{key: string, number: string, customer: string}>
+     */
+    private static function toCancel(array $expected): array
+    {
+        $deposited = array_flip(array_column($expected['issued'], 'number'));
+
+        return array_values(array_filter($expected['cancelled'] ?? [], static fn (array $one): bool => !isset($deposited[$one['number']])));
+    }
+
+    /**
+     * What followed the invoices: cancelled, completed, collected (step 12.2).
+     *
+     * @param Facts           $expected
+     * @param Facts           $submitted
+     * @param array<int, int> $pairs     expected invoice => the student's
      *
      * @return list<EInvoicingGap>
      */
-    private static function issued(array $expected, array $submitted): array
+    private static function followed(array $expected, array $submitted, array $pairs): array
+    {
+        // The student's number of an invoice => the answer key's.
+        $names = [];
+        foreach ($pairs as $i => $j) {
+            $names[$submitted['issued'][$j]['number']] = $expected['issued'][$i]['number'];
+        }
+        $gaps = [];
+        foreach (['cancelled' => EInvoicingGapType::NotCancelled, 'completed' => EInvoicingGapType::NotCompleted] as $part => $type) {
+            if (!isset($submitted[$part])) {
+                continue;
+            }
+            $mine = array_count_values(array_map(static fn (array $one): string => $names[$one['number']] ?? $one['number'], $submitted[$part]));
+            foreach ('cancelled' === $part ? self::toCancel($expected) : $expected['completed'] ?? [] as $one) {
+                if (0 === ($mine[$one['number']] ?? 0)) {
+                    $gaps[] = new EInvoicingGap($type, $part.'|'.$one['key'], self::invoice($one['number'], $one['customer']));
+                    continue;
+                }
+                --$mine[$one['number']];
+            }
+        }
+        if (!isset($expected['collected'], $submitted['collected'])) {
+            return $gaps;
+        }
+
+        return [...$gaps, ...self::collected($expected['collected'], $submitted['collected'], $names)];
+    }
+
+    /**
+     * The payments declared, paired within an invoice: the same one, else the same amount on another day, else another amount.
+     *
+     * @param list<CollectionFact>  $expected
+     * @param list<CollectionFact>  $submitted
+     * @param array<string, string> $names     the student's number of an invoice => the answer key's
+     *
+     * @return list<EInvoicingGap>
+     */
+    private static function collected(array $expected, array $submitted, array $names): array
+    {
+        $number = static fn (array $one): string => $names[$one['number']] ?? $one['number'];
+        $sum = static fn (array $one): string => json_encode($one['amounts'], \JSON_THROW_ON_ERROR);
+        $line = static fn (array $one): string => 'Encaissement du '.self::day($one['paidOn']);
+        // The answer key's own numbers are not translated: a student's number may be another invoice's there.
+        $theirs = array_map(static fn (array $one): array => ['number' => $number($one)] + $one, $submitted);
+        [, $expected, $theirs] = self::pair($expected, $theirs, static fn (array $one): string => $one['number'].'|'.$one['paidOn'].'|'.$sum($one));
+        $gaps = [];
+        [$moved, $expected, $theirs] = self::pair($expected, $theirs, static fn (array $one): string => $one['number'].'|'.$sum($one));
+        foreach ($moved as [$wanted, $mine]) {
+            $gaps[] = new EInvoicingGap(EInvoicingGapType::Day, 'collected|'.$wanted['key'], self::invoice($wanted['number'], $wanted['customer']), $line($wanted), self::day($wanted['paidOn']), self::day($mine['paidOn']));
+        }
+        [$changed, $expected, $theirs] = self::pair($expected, $theirs, static fn (array $one): string => $one['number']);
+        foreach ($changed as [$wanted, $mine]) {
+            $gaps[] = new EInvoicingGap(EInvoicingGapType::Amount, 'collected|'.$wanted['key'], self::invoice($wanted['number'], $wanted['customer']), $line($wanted), self::amounts($wanted['amounts']), self::amounts($mine['amounts']));
+        }
+        foreach ($expected as $wanted) {
+            $gaps[] = new EInvoicingGap(EInvoicingGapType::NotCollected, 'collected|'.$wanted['key'], self::invoice($wanted['number'], $wanted['customer']), $line($wanted), self::amounts($wanted['amounts']));
+        }
+        foreach ($theirs as $mine) {
+            $gaps[] = new EInvoicingGap(EInvoicingGapType::ExtraCollection, null, self::invoice($mine['number'], $mine['customer']), $line($mine), null, self::amounts($mine['amounts']));
+        }
+
+        return $gaps;
+    }
+
+    /**
+     * Each expected invoice with the student's: the same number first, then the same customer.
+     *
+     * @param list<IssuedFact> $expected
+     * @param list<IssuedFact> $submitted
+     *
+     * @return array{array<int, int>, array<int, int>} expected => submitted, and the submitted left alone
+     */
+    private static function pairInvoices(array $expected, array $submitted): array
     {
         $pairs = [];
         $left = array_keys($submitted);
@@ -73,6 +175,19 @@ final class EInvoicingComparator
             }
         }
 
+        return [$pairs, $left];
+    }
+
+    /**
+     * @param list<IssuedFact> $expected
+     * @param list<IssuedFact> $submitted
+     * @param array<int, int>  $pairs     expected => submitted
+     * @param array<int, int>  $left      the submitted no expected one pairs with
+     *
+     * @return list<EInvoicingGap>
+     */
+    private static function issued(array $expected, array $submitted, array $pairs, array $left): array
+    {
         $gaps = [];
         foreach ($expected as $i => $invoice) {
             $unit = 'issued|'.$invoice['number'];
@@ -394,6 +509,20 @@ final class EInvoicingComparator
     private static function rate(string $rate): string
     {
         return is_numeric($rate) ? FrenchFormat::percent($rate) : $rate;
+    }
+
+    /** @param array<array-key, int> $byRate « 780,00 », or each rate's when there are several */
+    private static function amounts(array $byRate): string
+    {
+        if (1 === \count($byRate)) {
+            return self::amount((int) array_sum($byRate));
+        }
+        $parts = [];
+        foreach ($byRate as $rate => $cents) {
+            $parts[] = self::amount($cents).' à '.self::rate((string) $rate);
+        }
+
+        return implode(' + ', $parts);
     }
 
     private static function amount(int $cents): string

@@ -210,9 +210,9 @@ final class AlveoleYearMissionsTest extends KernelTestCase
             sort($types);
 
             if ('issue' === $row['key']) {
-                self::assertSame(['issued' => 2, 'received' => 0, 'filings' => 0], $fresh->einvoicing->expected, 'La situation du syndicat et celle de la Foncière.');
-                // The second forgets the Foncière's invoice, and the credit note of the one refused, which only the entries tell.
-                self::assertSame(['NotDeposited'], $types);
+                self::assertSame(['issued' => 2, 'received' => 0, 'filings' => 0, 'cancelled' => 1, 'completed' => 1, 'collected' => 6], $fresh->einvoicing->expected, 'La situation du syndicat et celle de la Foncière.');
+                // The second forgets the Foncière's invoice, the credit note of the one refused and the 209 of the hospital's.
+                self::assertSame(['NotCancelled', 'NotCompleted', 'NotDeposited'], $types);
                 self::assertSame(1, $second->comparison?->entries->expectedCount - $second->comparison->entries->conformingCount());
                 self::assertSame(1, $fresh->comparison->entries->expectedCount);
                 $receipts = self::declaredOn($dossiers[2], '2026-12-31');

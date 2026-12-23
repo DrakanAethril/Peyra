@@ -24,7 +24,7 @@ L’étudiant crée une étude dans **Pilotage › Coûts**, en trois étapes : 
 
 ## Ce que la correction compare, et ce qu’elle ne compare pas
 
-Cette mission n’attend **aucune écriture** : la correction de la copie dit **Rien de saisi pour cette mission**, ce qui ne veut pas dire que l’étudiant n’a rien fait. Peyra ne compare pas une étude de coûts à un corrigé chiffré ; l’outil calcule, et c’est à vous de lire. Procédez ainsi :
+Cette mission n’attend **aucune écriture** : la correction de la copie dit **Aucune écriture attendue, aucune écriture saisie**, ce qui ne veut pas dire que l’étudiant n’a rien fait. Peyra ne compare pas une étude de coûts à un corrigé chiffré ; l’outil calcule, et c’est à vous de lire. Procédez ainsi :
 
 1. Dans l’onglet **Corrigé** de la mission, cliquez sur **Ouvrir le dossier du corrigé** : c’est là que vous avez bâti votre propre étude, avec les clés de l’énoncé.
 2. Depuis la copie de l’étudiant, cliquez sur **Ouvrir son dossier**, puis **Pilotage › Coûts** : son étude s’affiche, calculée par le même outil.

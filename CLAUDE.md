@@ -1397,9 +1397,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
 - **E-invoicing missions of a case** (step 9B.9b): `fixtures/cases/<slug>/einvoicing_missions.yaml`, read through
   `DemoEInvoicingMissions::from()` on the case's year template (launch key `demo-einv-<hash>-<class>`); `class_level` optional.
   `invoice` is there only for the gesture that makes one (`on_receipts`). Gestures of step 9C.9b: `complete` (209 on each
-  invoice a customer suspended), `deposit_first` (the oldest invoice to deposit only, a student's mistake). The correction
-  compares deposits, cancellations of the mission's own invoices, answers and e-reporting - **neither a 209 nor the 212s**
-  (a task ticks them), and the internal credit note of an invoice the template deposited only in the entries.
+  invoice a customer suspended), `deposit_first` (the oldest invoice to deposit only, a student's mistake). The 209, the 212
+  and the credit note of an invoice the template deposited are compared since step 12.2 (see « Corrected by comparison »).
 
 ## Exam mode (from step 6.1a)
 
@@ -1864,6 +1863,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   made (`$einvoicingBaseline`, keys left out on both sides). `EInvoicingCorrections` → `EInvoicingComparator` (pure) gives
   typed `EInvoicingGap`s merged into the copy's gaps (view by error, « Même écart ») and a section of the copy; a P1/P3
   activity's proposal counts them (`PositioningProposal::withEInvoicing()`). The student sees none of it.
+  Since 12.2 also the invoices of before the mission to cancel, the 209 and the 212 (`cancelled`, `completed`, `collected`): a key
+  recorded before holds none of the three, nor its baseline, and its corrections do not move until its copy is made again.
 - **The demonstration on the platform** (6.3k1, `fixtures/demo/einvoicing.yaml`, `DemoEInvoicing`): the year template enters the
   reform on 01/09/2026 (PME, by anticipation) and its sales invoices from then are **adopted** - validated invoices of the sales
   module linked to the entry they already had (lines read from its credits: no amount moves) - then deposited, answered and

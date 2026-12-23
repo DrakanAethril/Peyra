@@ -60,7 +60,11 @@
                 {{ comparison.entries.conformingCount }} écriture{{ comparison.entries.conformingCount > 1 ? 's' }} conforme{{ comparison.entries.conformingCount > 1 ? 's' }} sur {{ comparison.entries.expectedCount }} attendue{{ comparison.entries.expectedCount > 1 ? 's' }}.
             </p>
             {% if comparison.submittedEntries is empty %}
-                <twig:Px:Empty icon="inbox" title="Rien de saisi pour cette mission" text="L’étudiant n’a écrit aucune écriture depuis que la mission lui a été donnée."/>
+                {% if comparison.entries.expectedCount == 0 %}
+                    <p class="px-u-muted">Aucune écriture attendue, aucune écriture saisie.</p>
+                {% else %}
+                    <twig:Px:Empty icon="inbox" title="Aucune écriture saisie pour cette mission" text="L’étudiant n’a écrit aucune écriture depuis que la mission lui a été donnée."/>
+                {% endif %}
             {% endif %}
             {% for panel in panels %}
                 <section class="px-stack" aria-label="{{ panel.title }}">
