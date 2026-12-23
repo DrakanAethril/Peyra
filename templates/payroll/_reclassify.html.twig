@@ -1,0 +1,11 @@
+{#
+ # The employees to classify again in the grid of the agreement applied (step 12.1, AgreementReclassification):
+ # `reclassify`, the rows of among(). Shown on Établissement, where the agreement changes, and on Salariés,
+ # until each one has a level of the grid. Nothing is classified by the tool.
+ #}
+{% if reclassify is not empty %}
+    <twig:Px:Alert tone="warning" title="{{ reclassify|length > 1 ? reclassify|length ~ ' salariés à reclasser' : 'Un salarié à reclasser' }}">
+        <p>{{ reclassify|length > 1 ? 'Leur niveau n’est pas' : 'Son niveau n’est pas' }} dans la grille de la convention appliquée (IDCC {{ agreement.idcc }}). Tant qu’il n’est pas choisi, le minimum conventionnel n’est pas contrôlé, et ce que la convention donne selon le niveau n’est pas calculé.</p>
+        <p>{% for row in reclassify %}<a class="px-link" href="{{ path('app_payroll_employee', {dossier: dossier.id, number: row.employee.registrationNumber, from: row.terms.effectiveFrom|date('Y-m-d')}) }}">{{ row.employee.registrationNumber }} {{ row.employee.fullName }}</a> ({{ row.terms.agreementLevel ? 'ancien niveau ' ~ row.terms.agreementLevel : 'aucun niveau' }}){{ loop.last ? '' : ' · ' }}{% endfor %}</p>
+    </twig:Px:Alert>
+{% endif %}

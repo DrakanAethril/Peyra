@@ -12,7 +12,9 @@ use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
 use App\Enum\Payroll\Sex;
 use App\Enum\Payroll\WorkingTime;
+use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Engine\PaidLeave;
+use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Engine\PayslipCalculator;
 use App\Service\Payroll\Engine\PayslipEmployee;
 use App\Service\Payroll\Engine\PayslipInput;
@@ -28,6 +30,7 @@ use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\PayslipElementsRules;
 use App\Service\Payroll\Payslip\ValidatedPayslipLocks;
 use App\Service\Shared\Money;
+use App\Tests\Service\Payroll\Engine\AgreementFixture;
 use App\Tests\Service\Payroll\Engine\StandardPlanFixture;
 use Brick\Math\BigDecimal;
 use PHPUnit\Framework\TestCase;
@@ -39,6 +42,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class LastPayslipTest extends TestCase
 {
+    use AgreementFixture;
     use StandardPlanFixture;
 
     public function testTheCardAsksMoreOnTheLastMonthOnly(): void
@@ -116,6 +120,22 @@ final class LastPayslipTest extends TestCase
 
         self::assertSame('4000.00', (string) $settlement->lastMonthSalary->toDecimal());
         self::assertSame([['Indemnité de rupture, part soumise à cotisations', '25800.00', true], ['Indemnité spécifique de rupture conventionnelle', '94200.00', false]], array_map(static fn (array $i): array => [$i['label'], (string) $i['amount']->toDecimal(), $i['gross']], $settlement->indemnities));
+    }
+
+    /** Step 12.1: the holiday bonus of the agreement has its own line; it was melted in the gross salary of the month, whose total is unchanged. */
+    public function testTheReceiptNamesTheHolidayBonus(): void
+    {
+        $employee = new PayslipEmployee('Salarié', false, ContractType::Permanent, '151.67', Money::euros('2100.00'), BigDecimal::of('2.1'), new \DateTimeImmutable('2024-09-01'), new \DateTimeImmutable('2026-08-31'), ExitReason::Resignation, new \DateTimeImmutable('2026-07-31'));
+        $variables = new PayslipVariables(paidLeave: new PaidLeave('70', '10', '25', Money::euros('25200.00')), compensatoryLeave: new PaidLeave('35', '5', '25', Money::euros('25200.00')));
+        $snapshot = self::withAgreement('2026-08-31');
+        $payslip = PayslipCalculator::calculate(new PayslipInput($employee, $variables, $snapshot, self::demoPlan(true), self::establishment(), PayslipYearToDate::none(), PayslipAdjustments::none(), AgreementTerms::at(self::agreement(), $snapshot), 'N3E2'));
+        $settlement = FinalSettlement::of($payslip, self::demoPlan(true));
+
+        // Gross 2 887,17 = 2 138,79 of salary + bonus 20 % × 1 008,00 = 201,60 + compensatory leave 546,78.
+        self::assertSame('2138.79', (string) $settlement->lastMonthSalary->toDecimal());
+        $amounts = array_column(array_map(static fn (array $i): array => [$i['label'], (string) $i['amount']->toDecimal()], $settlement->indemnities), 1, 0);
+        self::assertEquals(['Prime de vacances' => '201.60', 'Indemnité compensatrice de congés payés' => '546.78'], $amounts);
+        self::assertSame('2887.17', (string) $payslip->gross->toDecimal());
     }
 
     public function testAValidatedPayslipKeepsWhatItRead(): void

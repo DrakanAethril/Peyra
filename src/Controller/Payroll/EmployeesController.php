@@ -8,7 +8,9 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Payroll\Employee;
 use App\Enum\Payroll\EmployeeState;
 use App\Repository\Payroll\EmployeeRepository;
+use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Security\Voter\DossierRightVoter;
+use App\Service\Payroll\Agreement\AgreementReclassification;
 use App\Service\Payroll\EmployeeListExport;
 use App\Service\Payroll\Hiring\HiringFormalities;
 use App\Service\Shared\Export\ExportFormat;
@@ -31,13 +33,14 @@ use Symfony\Component\Routing\Attribute\Route;
 final class EmployeesController extends AbstractController
 {
     #[Route('', name: 'app_payroll_employees', methods: ['GET'])]
-    public function index(Dossier $dossier, Request $request, EmployeeRepository $employees, HiringFormalities $formalities): Response
+    public function index(Dossier $dossier, Request $request, EmployeeRepository $employees, HiringFormalities $formalities, PayrollEstablishmentRepository $establishments): Response
     {
         if (!$this->isGranted(DossierRightVoter::PAYROLL_READ, $dossier)) {
             throw new NotFoundHttpException('The payroll is closed to this profile.');
         }
         $today = $dossier->getDossierDate();
         $all = $employees->findByDossier($dossier);
+        $agreement = $establishments->findOfDossier($dossier)?->getAgreement();
         $search = QueryValue::trimmed($request, 'q');
         $state = EmployeeState::tryFrom(QueryValue::trimmed($request, 'state'));
 
@@ -57,6 +60,8 @@ final class EmployeesController extends AbstractController
         return $this->render('payroll/employees.html.twig', [
             'dossier' => $dossier,
             'total' => \count($all),
+            'agreement' => $agreement,
+            'reclassify' => AgreementReclassification::among($agreement, $all, $today),
             'employee_rows' => $rows,
             'checklists' => $formalities->checklists($dossier, $rows, $today),
             'shown_total' => \count($shown),

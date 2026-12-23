@@ -32,6 +32,7 @@
     {% elseif establishment is null %}
         <twig:Px:Alert tone="info">L’établissement n’est pas encore renseigné : la paie lit son effectif et son taux d’accident du travail.</twig:Px:Alert>
     {% endif %}
+    {{ include('payroll/_reclassify.html.twig') }}
 
     <div class="px-split px-split--even">
         <twig:Px:Card title="Identification" meta="Fiche société">
@@ -60,7 +61,7 @@
                         <twig:Px:Field id="mobilityRate" label="Taux de versement mobilité" hint="En %, celui du territoire ; vide si aucun n’est dû." :error="draft.error('mobilityRate')">
                             <twig:Px:Input id="mobilityRate" value="{{ draft.mobilityRate }}" hint="1" :error="draft.error('mobilityRate')" class="px-u-num" autocomplete="off"/>
                         </twig:Px:Field>
-                        <twig:Px:Field id="agreement" label="Convention collective" :wide="true" hint="Les bulletins déjà validés ne changent pas : seuls les suivants la liront. Sans convention, la paie se calcule comme avant." :error="draft.error('agreement')">
+                        <twig:Px:Field id="agreement" label="Convention collective" :wide="true" hint="Les bulletins déjà validés ne changent pas : seuls les suivants la liront. En changer ne reclasse personne : le niveau de chaque salarié est ensuite à choisir dans sa fiche." :error="draft.error('agreement')">
                             <twig:Px:Select id="agreement" placeholder="Aucune convention" :options="agreement_options" value="{{ draft.agreement }}" hint="1" :error="draft.error('agreement')"/>
                         </twig:Px:Field>
                     </div>

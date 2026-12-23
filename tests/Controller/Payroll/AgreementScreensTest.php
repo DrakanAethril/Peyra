@@ -198,6 +198,51 @@ final class AgreementScreensTest extends WebTestCase
         self::assertStringContainsString('541,67', $this->text($crawler->filter('main')));
     }
 
+    /**
+     * Step 12.1: the agreement changes from 3222 to 1486. Lucie Perrin keeps N3E2, which the new grid does not know: the
+     * establishment names her, the list, her fiche and her payslip say it, and nothing classifies her. Her new level then
+     * brings its own text in the classification printed, a text written by hand stays and is said.
+     */
+    public function testAChangeOfAgreementNamesTheEmployeesToClassifyAgain(): void
+    {
+        [$client, $dossier] = $this->school();
+        $this->attachAgreement($client, $dossier);
+        $fiche = $this->url($dossier, '/payroll/employees/S010');
+        // The level's own text, as the fiche fills it when left empty.
+        $form = ['birthPlace' => 'Montbrison (42)', 'hireTime' => '08:00'];
+        $client->submit($client->request('GET', $fiche)->filter('#employee-form')->form($form + ['classification' => '']));
+        self::assertSame('Niveau 3, échelon 2 (coefficient 140)', $client->followRedirect()->filter('#classification')->attr('value'));
+        self::assertStringNotContainsString('à reclasser', $this->text($client->getCrawler()->filter('main')));
+
+        $establishment = $this->url($dossier, '/payroll/establishment');
+        $client->submit($client->request('GET', $establishment)->filter('#payroll-establishment-form')->form(['agreement' => '1486']));
+        $crawler = $client->followRedirect();
+        self::assertStringContainsString('La convention a changé : un salarié est à reclasser.', $this->text($crawler->filter('body')));
+        self::assertStringContainsString('S010 Lucie Perrin (ancien niveau N3E2)', $this->text($crawler->filter('main .px-alert--warning')));
+        self::assertStringContainsString('Un salarié à reclasser', $this->text($client->request('GET', $this->url($dossier, '/payroll/employees'))->filter('main')));
+        self::assertStringContainsString('gardent le niveau N3E2, absent de la grille de la convention appliquée (IDCC 1486)', $this->text($client->request('GET', $fiche)->filter('main')));
+
+        $payslip = $this->url($dossier, '/payroll/payslips/S010');
+        $client->submit($client->request('GET', $payslip)->filter('#payslip-elements')->form());
+        $card = $this->text($client->followRedirect()->filter('main'));
+        self::assertStringContainsString('Contrôles minimum non contrôlé', $card);
+        self::assertStringContainsString('le niveau N3E2 de la fiche n’est pas dans la grille de la convention IDCC 1486', $card);
+        self::assertStringNotContainsString('aucun défaut', $card);
+
+        $client->submit($client->request('GET', $fiche)->filter('#employee-form')->form(['agreementLevel' => 'E2.2']));
+        $crawler = $client->followRedirect();
+        self::assertSame('ETAM position 2.2 (coefficient 310)', $crawler->filter('#classification')->attr('value'), 'The former level’s text does not stay.');
+        self::assertStringNotContainsString('à reclasser', $this->text($crawler->filter('main')));
+        self::assertStringNotContainsString('à reclasser', $this->text($client->request('GET', $establishment)->filter('main')));
+        self::assertStringNotContainsString('non contrôlé', $this->text($client->request('GET', $payslip)->filter('main')));
+
+        $client->submit($client->request('GET', $fiche)->filter('#employee-form')->form(['classification' => 'Assistante comptable']));
+        $client->submit($client->followRedirect()->filter('#employee-form')->form(['agreementLevel' => 'E2.3']));
+        $crawler = $client->followRedirect();
+        self::assertSame('Assistante comptable', $crawler->filter('#classification')->attr('value'));
+        self::assertStringContainsString('sa classification imprimée reste « Assistante comptable » : vérifiez-la', $this->text($crawler->filter('body')));
+    }
+
     private function text(\Symfony\Component\DomCrawler\Crawler $node): string
     {
         return (string) preg_replace('/[\s\x{a0}\x{202f}]+/u', ' ', $node->text());

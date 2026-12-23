@@ -33,7 +33,7 @@ final readonly class PayslipControls
     public const string FAULT = 'fault';
 
     /** @param list<array{tone: string, text: string}> $items in the card's order */
-    private function __construct(public array $items)
+    private function __construct(public array $items, /** The conventional minimum of the employee's level could not be checked: said beside « aucun défaut ». */ public bool $minimumUnchecked = false)
     {
     }
 
@@ -46,6 +46,8 @@ final readonly class PayslipControls
      * @param list<array{fault: bool, text: string}> $modality the conditions of the terms' modality of the working time (AgreementModalityCheck, step 9C.1)
      * @param array{fault: bool, text: string}|null $apprentice an apprentice's salary against the agreement's own share (AgreementApprenticePay, step 9C.5), beside the law's, which stays the floor
      * @param list<array{fault: bool, text: string}> $schemes the employer's shares of the branch's schemes (AgreementSchemes, step 9C.3)
+     * @param ?string $uncheckedMinimum why the conventional minimum could not be checked (AgreementReclassification, step 12.1): to check, never a fault; null when it was, or without an agreement
+     * @param ?string $newContractYear what an apprentice's salary lacks from the anniversary of the contract inside the month (step 12.1): to check, never a fault; null when it lacks nothing
      */
     public static function of(
         BigDecimal $hourlyRate,
@@ -62,12 +64,13 @@ final readonly class PayslipControls
         array $modality = [],
         array $schemes = [],
         ?array $apprentice = null,
+        ?string $uncheckedMinimum = null,
+        ?string $newContractYear = null,
     ): self {
         $items = [];
         if (null !== $apprenticeMinimum) {
-            $items[] = $baseSalary->compareTo($apprenticeMinimum) >= 0
-                ? ['tone' => self::PASSED, 'text' => \sprintf('Salaire d’apprenti au moins égal au minimum légal (%s)', FrenchFormat::amountInEuros($apprenticeMinimum))]
-                : ['tone' => self::FAULT, 'text' => \sprintf('Salaire d’apprenti de %s sous le minimum légal de %s : à revoir dans la fiche du salarié', FrenchFormat::amountInEuros($baseSalary), FrenchFormat::amountInEuros($apprenticeMinimum))];
+            $legal = self::apprenticeLegal($baseSalary, $apprenticeMinimum);
+            $items[] = ['tone' => $legal['fault'] ? self::FAULT : self::PASSED, 'text' => $legal['text']];
         } else {
             // The SMIC is published to the cent, its monthly amount for 151 2/3 hours: 1 823,03 € ÷ 151,67 h gives
             // 12,0197 €, which is the SMIC of 12,02 € and not under it. The rate is compared once rounded to the cent.
@@ -82,8 +85,14 @@ final readonly class PayslipControls
                 default => ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base de %s sous le minimum conventionnel du niveau %s (%s) : à revoir dans la fiche du salarié', FrenchFormat::amountInEuros($baseSalary), $agreementMinimum->levelText(), FrenchFormat::amountInEuros($agreementMinimum->amount))],
             };
         }
+        if (null !== $uncheckedMinimum) {
+            $items[] = ['tone' => self::TO_CHECK, 'text' => $uncheckedMinimum];
+        }
         foreach ([...(null === $apprentice ? [] : [$apprentice]), ...$modality] as $check) {
             $items[] = ['tone' => $check['fault'] ? self::FAULT : self::PASSED, 'text' => $check['text']];
+        }
+        if (null !== $newContractYear) {
+            $items[] = ['tone' => self::TO_CHECK, 'text' => $newContractYear];
         }
         if (null !== $annualMinimum) {
             $period = \sprintf('du %s au %s', FrenchFormat::date($annualMinimum->from), FrenchFormat::date($annualMinimum->to));
@@ -108,21 +117,30 @@ final readonly class PayslipControls
             $items[] = ['tone' => self::FAULT, 'text' => 1 === $gaps ? 'Une valeur saisie dans le bulletin diffère du calcul de l’outil' : \sprintf('%d valeurs saisies dans le bulletin diffèrent du calcul de l’outil', $gaps)];
         }
 
-        return new self($items);
+        return new self($items, null !== $uncheckedMinimum);
+    }
+
+    /** @return array{fault: bool, text: string} an apprentice's salary against the law's minimum */
+    public static function apprenticeLegal(Money $baseSalary, Money $minimum): array
+    {
+        return $baseSalary->compareTo($minimum) >= 0
+            ? ['fault' => false, 'text' => \sprintf('Salaire d’apprenti au moins égal au minimum légal (%s)', FrenchFormat::amountInEuros($minimum))]
+            : ['fault' => true, 'text' => \sprintf('Salaire d’apprenti de %s sous le minimum légal de %s : à revoir dans la fiche du salarié', FrenchFormat::amountInEuros($baseSalary), FrenchFormat::amountInEuros($minimum))];
     }
 
     /**
      * The monthly minimum of an apprentice for the month of that day (social.apprentice.minimum_pay, F2918):
      * the share of the month's SMIC their year of contract and their age give, rounded to the cent. The
-     * year counts from the day of hire, read on the month's first day (the third and later read the third);
+     * year counts from the day of hire, read on the month's first day (the third and later read the third), or with
+     * `$yearReached` on that day itself: the year an anniversary inside the month opens;
      * an age reached changes the share from the first day of the month after the birthday (D6222-34), so
      * the age is read on the month's eve. From 21, the share is of the higher of the month's SMIC and the
      * conventional minimum of the job aimed at (D6222-26), its full-time amount on that day (`$agreementMinimum`,
      * AgreementMinimum::$fullTime), when the dossier applies a collective agreement.
      */
-    public static function apprenticeMinimum(RegulatorySnapshot $regulatory, \DateTimeImmutable $birthDate, \DateTimeImmutable $hiredOn, \DateTimeImmutable $day, ?Money $agreementMinimum = null): Money
+    public static function apprenticeMinimum(RegulatorySnapshot $regulatory, \DateTimeImmutable $birthDate, \DateTimeImmutable $hiredOn, \DateTimeImmutable $day, ?Money $agreementMinimum = null, bool $yearReached = false): Money
     {
-        ['year' => $year, 'age' => $age] = self::apprenticeStanding($birthDate, $hiredOn, $day);
+        ['year' => $year, 'age' => $age] = self::apprenticeStanding($birthDate, $hiredOn, $day, $yearReached);
         $band = match (true) {
             $age < 18 => 'age_16_17',
             $age < 21 => 'age_18_20',
@@ -139,15 +157,18 @@ final readonly class PayslipControls
     }
 
     /**
-     * The year of contract (3 at most) and the age an apprentice's pay is read at for the month of that day.
+     * The year of contract (3 at most) and the age an apprentice's pay is read at for the month of that day: the year on
+     * the month's first day, or with `$yearReached` on the day itself.
      *
      * @return array{year: int, age: int}
      */
-    public static function apprenticeStanding(\DateTimeImmutable $birthDate, \DateTimeImmutable $hiredOn, \DateTimeImmutable $day): array
+    public static function apprenticeStanding(\DateTimeImmutable $birthDate, \DateTimeImmutable $hiredOn, \DateTimeImmutable $day, bool $yearReached = false): array
     {
         $first = $day->setTime(0, 0)->modify('first day of this month');
 
-        return ['year' => $hiredOn > $first ? 1 : min(3, $hiredOn->diff($first)->y + 1), 'age' => $birthDate->diff($first->modify('-1 day'))->y];
+        $read = $yearReached ? $day->setTime(0, 0) : $first;
+
+        return ['year' => $hiredOn > $read ? 1 : min(3, $hiredOn->diff($read)->y + 1), 'age' => $birthDate->diff($first->modify('-1 day'))->y];
     }
 
     public function faults(): int

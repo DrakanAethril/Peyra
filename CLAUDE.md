@@ -1623,7 +1623,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   (open cells, typed vs shown, `removable()`). A line drawn as base × rate must recalculate when either is
   forced: 1520 carries the salary and the number of months (`PayslipSeverance::$salary`/`$months`), left out
   when four decimals cannot say the months exactly. What is forced on 1520 or 1530, wholly subject and taxable, is
-  what their CSG (2830) and the net taxable stand on (`PayslipSeverance::asPaid()`, review 9B.R1). Validated, a payslip is **frozen** (`PayslipSnapshot`, the whole
+  what their CSG (2830) and the net taxable stand on (`PayslipSeverance::asPaid()`, review 9B.R1); 3100, 3110 and 3120 forced
+  likewise, their exempt part, CSG and L137-12 contribution worked out again from what is paid (step 12.1). Validated, a payslip is **frozen** (`PayslipSnapshot`, the whole
   Payslip in JSON) and only that is read again; the year to date is the sum of the validated payslips' month
   figures. The month paid is the one after the last `PayrollMonthClosure`, else the dossier's date's. The
   « de / d’ » before a month is `of_period` (`FrenchFormat::ofPeriod()`).
@@ -2122,6 +2123,9 @@ Reach for these rather than re-implement them; each has its test.
   `MinimumWageClause::read()` from the grid) is checked at its twelfth, then over the months present on December's payslip or the
   contract's last (`AgreementAnnualMinimum`, step 9B.2); an apprentice has no such line, their share is of the higher of the SMIC and the minimum of the
   job aimed at from 21 (`PayslipControls::apprenticeMinimum()`'s last argument), or the branch's own share when it has a clause `apprentice_pay` (1486).
+  A year of contract opened inside the month is to check from its day, never a fault that month (`PayslipBook::apprenticeChecks()`, step 12.1).
+  **A change of agreement classifies nobody**: `AgreementReclassification` names whose level is not in the grid (Établissement, Salariés,
+  the fiche), and the card says « minimum non contrôlé », to check, never a fault.
   The fiche (Paramètres de paie › Convention collective, `AgreementSheet`, read only, on the dossier's date) shows
   each clause in force through **one fragment per clause type** (`templates/payroll/agreement/clause/_<type>.html.twig`):
   a type or form that enters with a later convention adds its own fragment, or the fiche fails on it. The DSN's
@@ -2169,7 +2173,8 @@ Reach for these rather than re-implement them; each has its test.
   (« 2 mois », weeks or days from the hire day) for the category of the level - `EmployeeSheet::check()` refuses a longer one,
   the fiche lists each category's period, the contract PDF names the agreement, the level and the renewal; `AgreementNotice`
   proposes the notice of the exit tab with its origin (dismissal: the longer of the agreement's and `LegalNotice`'s, the law's
-  on a tie; resignation: the agreement's alone; a voluntary retirement: the text's own `retirement` steps (787), the resignation's otherwise; none for a misconduct). A proposal, never a stored value.
+  on a tie; resignation: the agreement's alone; a voluntary retirement: the text's own `retirement` steps (787), the resignation's otherwise; a mise à la retraite from the clause's age: its own (1486, 70);
+  none for a misconduct). A proposal, never a stored value; an exit before its end is saved and said (`shortfall()`, red at G and B, orange at A).
   **Indemnities** (step 9A.11): `AgreementSeverance` (pure) gives the agreement's dismissal (bands, cap, right at the
   notification, amount at the notice's end, the reference salary entered for the law's), voluntary retirement (last
   threshold, or base plus so much a year on the last monthly salary: 787) and

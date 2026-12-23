@@ -104,7 +104,7 @@
         {% endif %}
         <div class="px-split px-split--payslip">
             <div class="px-stack">
-                <twig:Px:Card title="Salariés" meta="{{ employee_rows|length }} bulletin{{ employee_rows|length > 1 ? 's' : '' }}" :flush="true">
+                <twig:Px:Card title="Salariés" meta="{{ employee_rows|length }} bulletin{{ employee_rows|length > 1 ? 's' : '' }}" :flush="true" class="px-payslip__employees" data-payslip-target="employees">
                     <twig:Px:Table caption="Salariés {{ month|of_period }}" density="compact" :rows="true">
                         <tbody>
                             {% for other in employee_rows %}
@@ -192,7 +192,7 @@
                 </form>
                 {% if controls %}
                     {% set blocking = assistance and assistance.blocksPayslipControls %}
-                    <twig:Px:Card title="Contrôles" meta="{{ controls.faults == 0 ? 'aucun défaut' : (controls.faults > 1 ? controls.faults ~ ' défauts' : 'un défaut') ~ (blocking ? ', bloquant' : ', signalé') }}">
+                    <twig:Px:Card title="Contrôles" meta="{{ controls.faults == 0 ? (controls.minimumUnchecked ? 'minimum non contrôlé' : 'aucun défaut') : (controls.faults > 1 ? controls.faults ~ ' défauts' : 'un défaut') ~ (blocking ? ', bloquant' : ', signalé') }}">
                         <twig:Px:Checks :items="controls.items|map(c => {state: c.tone == 'passed' ? 'passed' : (c.tone == 'fault' and blocking ? 'blocking' : 'warning'), text: c.text})"/>
                     </twig:Px:Card>
                 {% endif %}

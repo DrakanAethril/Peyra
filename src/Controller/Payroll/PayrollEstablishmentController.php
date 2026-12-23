@@ -6,9 +6,12 @@ namespace App\Controller\Payroll;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
+use App\Entity\Payroll\CollectiveAgreement;
 use App\Repository\Payroll\CollectiveAgreementRepository;
+use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Security\Voter\DossierRightVoter;
+use App\Service\Payroll\Agreement\AgreementReclassification;
 use App\Service\Payroll\Settings\PayrollEstablishmentDraft;
 use App\Service\Payroll\Settings\PayrollEstablishmentRules;
 use App\Service\Payroll\Settings\PayrollEstablishmentSheet;
@@ -30,12 +33,14 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class PayrollEstablishmentController extends AbstractController
 {
     #[Route('', name: 'app_payroll_establishment', methods: ['GET', 'POST'])]
-    public function edit(Dossier $dossier, Request $request, PayrollEstablishmentRepository $establishments, CollectiveAgreementRepository $agreements, PayrollEstablishmentSheet $sheet, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
+    public function edit(Dossier $dossier, Request $request, PayrollEstablishmentRepository $establishments, CollectiveAgreementRepository $agreements, EmployeeRepository $employees, PayrollEstablishmentSheet $sheet, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
     {
         if (!$this->isGranted(DossierRightVoter::PAYROLL_READ, $dossier)) {
             throw new NotFoundHttpException('The payroll is closed to this profile.');
         }
         $establishment = $establishments->findOfDossier($dossier);
+        $before = $establishment?->getAgreement();
+        $reclassify = static fn (?CollectiveAgreement $agreement): array => null === $agreement ? [] : AgreementReclassification::among($agreement, $employees->findByDossier($dossier), $dossier->getDossierDate());
         $catalogue = $agreements->findAllByIdcc();
         $draft = null === $establishment ? new PayrollEstablishmentDraft() : PayrollEstablishmentDraft::of($establishment);
         $status = Response::HTTP_OK;
@@ -52,13 +57,19 @@ final class PayrollEstablishmentController extends AbstractController
             if (null !== $fields) {
                 $changed = $sheet->save($dossier, $fields, $me);
                 $entityManager->flush();
-                $this->addFlash('status', $changed ? 'Établissement enregistré.' : 'Rien à enregistrer : l’établissement est inchangé.');
+                $after = $establishments->findOfDossier($dossier)?->getAgreement();
+                $left = $changed && $after !== $before ? \count($reclassify($after)) : 0;
+                $this->addFlash('status', !$changed ? 'Rien à enregistrer : l’établissement est inchangé.' : 'Établissement enregistré.'.match (true) {
+                    0 === $left => '',
+                    1 === $left => ' La convention a changé : un salarié est à reclasser.',
+                    default => \sprintf(' La convention a changé : %d salariés sont à reclasser.', $left),
+                });
 
                 return $this->redirectToRoute('app_payroll_establishment', ['dossier' => $dossier->getId()], Response::HTTP_SEE_OTHER);
             }
             $status = Response::HTTP_UNPROCESSABLE_ENTITY;
         }
 
-        return $this->render('payroll/establishment.html.twig', ['dossier' => $dossier, 'draft' => $draft, 'establishment' => $establishment, 'agreements' => $catalogue], new Response(status: $status));
+        return $this->render('payroll/establishment.html.twig', ['dossier' => $dossier, 'draft' => $draft, 'establishment' => $establishment, 'agreements' => $catalogue, 'agreement' => $before, 'reclassify' => $reclassify($before)], new Response(status: $status));
     }
 }

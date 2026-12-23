@@ -35,6 +35,10 @@
         <twig:Px:Alert tone="danger">La sortie n’est pas enregistrée : {{ draft.errors|length > 1 ? draft.errors|length ~ ' champs sont à corriger' : 'un champ est à corriger' }}.</twig:Px:Alert>
     {% endif %}
 
+    {% if notice.shortfall and assistance.runsControls %}
+        <twig:Px:Alert :tone="assistance.refusesAgreementFaults ? 'danger' : 'warning'" title="Préavis trop court">{{ notice.shortfall }} La sortie reste enregistrée : elle est régulière si le salarié est dispensé de la fin de son préavis (à sa demande acceptée par l’employeur, ou contrat de sécurisation professionnelle) ; sinon, corrigez la date.</twig:Px:Alert>
+    {% endif %}
+
     <div class="px-split px-split--even">
         <twig:Px:Card title="Sortie du salarié">
             <twig:block name="actions">{% if employee.exitOn %}<twig:Px:Badge tone="neutral" label="Enregistrée"/>{% endif %}</twig:block>
@@ -82,7 +86,7 @@
                 {% else %}
                     <p class="px-u-muted">Aucune sortie enregistrée.</p>
                 {% endif %}
-                {% if legal_notice %}<p class="px-u-muted">{{ legal_notice }}</p>{% endif %}
+                {% if notice.proposal %}<p class="px-u-muted">{{ notice.proposal }}</p>{% endif %}
             </twig:block>
         </twig:Px:Card>
 

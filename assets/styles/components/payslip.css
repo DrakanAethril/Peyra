@@ -108,6 +108,11 @@
         overflow: auto;
     }
 
+    /* A long list of employees scrolls in its card: the elements of the month, which take the focus, open without scrolling the page. */
+    .px-payslip__employees .px-table-wrap {
+        max-height: 232px;
+    }
+
     /* The method of the absences: its label over a list as wide as the card. */
     .px-payslip__method > td {
         padding-block: var(--px-space-12);
