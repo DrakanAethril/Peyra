@@ -265,9 +265,9 @@ final readonly class SocialEventReader
                 if (null === $spec) {
                     continue;
                 }
-                $plan['r'.$row->code] = $spec;
+                $plan['r'.$row->code] = FiledItem::of($spec, null);
                 if ($day >= $month->modify('-1 month')) {
-                    $items['r'.$row->code] = FiledItem::of($spec, null);
+                    $items['r'.$row->code] = $plan['r'.$row->code];
                 }
             }
             $elements = PayslipElements::fromArray($payslip->getElements());
