@@ -1694,7 +1694,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   the euro and a return typed otherwise - only the rounding is explained; a gap blocks the preparation at G and B.
   **The turnover is not accounts 70** (step 11.2b): `VatTurnover` (pure) bridges them entry by entry to what falls due - VAT
   waiting on 445800 out, receipts in, cut-offs of the closing out - and `VatLeftWaiting` finds the receipts that left their VAT
-  on 445800 (silent on doubt). A gap has two texts: `VatCheck::explanations()` with amounts, `hints()` without, for a student who
+  on 445800, or moved another VAT than that of invoices paid whole. What cannot be settled is a `VatDoubt` (step 12.2), listed
+  « À vérifier » under the cadrage: never a gap, never a refusal, no amount in its sentence. A gap has two texts: `VatCheck::explanations()` with amounts, `hints()` without, for a student who
   must not read the tool's figures (`Assistance::calculatesVatReturn()`): the cadrage, the liquidation and the portal's E04 follow it.
   `VatSettlement` (pure) is the liquidation entry (VAT accounts in cents, 44567 / 44583 / 44551 in euros, rounding on
   658000 / 758000) and the payment; `VatSettlements` passes both through the gateway (module Tax), pièce

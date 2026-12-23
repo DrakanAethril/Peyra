@@ -37,12 +37,15 @@ Un écart qui reste vient d’une ligne oubliée ou mal saisie, d’une écritur
 
 En **Guidé** et en **Contrôles bloquants**, un écart empêche de préparer la déclaration. Hors du **Guidé**, l’étudiant lit « à retrouver » et l’endroit où chercher, sans montant ; vous, vous voyez tout.
 
-**Le cadrage ne voit pas tout.** Vérifiez vous-même :
+Sous le tableau, une liste **À vérifier** peut nommer des écritures que Peyra ne sait pas trancher. Ce ne sont pas des écarts : elles n’empêchent pas de préparer la déclaration, et l’écriture peut être juste. On y trouve :
 
-- le règlement, sans passage de TVA, d’une facture de l’exercice précédent, ou d’un client qui a plusieurs factures et n’est pas lettré ;
-- une TVA passée au 445710 pour un montant faux ;
-- un prélèvement rejeté dont la TVA n’est pas revenue au 445800 ;
-- une prestation facturée directement au 445710.
+- le règlement, sans passage de TVA, d’une facture de l’exercice précédent, ou d’un client qui doit plusieurs factures et n’est pas lettré ;
+- une facture payée en partie, avec une autre TVA que celle de cette partie (payée en entier, c’est un écart) ;
+- une somme rendue à un client du montant d’un encaissement, sans retour de TVA : souvent un prélèvement rejeté ;
+- une prestation facturée au 445710, quand la plupart des autres attendent au 445800 ;
+- la TVA du mois virée par une seule écriture sans client, pour moins que ce que les encaissements ont laissé au 445800.
+
+**Le cadrage ne voit pas tout.** Vérifiez vous-même un rejet d’un autre montant que l’encaissement, et une TVA virée pour trop par une écriture sans client. Dans un dossier où presque tout se facture au 445710, comme Vasseur Menuiserie, une prestation de plus à ce compte n’est pas signalée.
 
 ## Un client à l’étranger
 

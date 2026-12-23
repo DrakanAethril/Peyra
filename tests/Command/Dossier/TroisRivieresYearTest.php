@@ -117,6 +117,7 @@ final class TroisRivieresYearTest extends KernelTestCase
                 $bench = $returns->workbench($this->dossier, $row['period']);
                 $turnover = $bench->checks($bench->computation->values)[0];
                 self::assertTrue($turnover->isOk(), $row['period']->label().' : une déclaration juste se cadre.');
+                self::assertSame([], $bench->doubts(), $row['period']->label().' : rien à vérifier dans une année juste.');
                 self::assertSame(array_shift($bridges), array_column($turnover->steps, 'amount'), $row['period']->label());
                 if (VatReturnState::Filed !== $row['state']) {
                     continue;

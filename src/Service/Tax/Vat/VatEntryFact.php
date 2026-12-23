@@ -8,7 +8,8 @@ namespace App\Service\Tax\Vat;
  * An entry of the period, read for the VAT return. `$transferRates`: for an entry that moves VAT on
  * receipts from 445800 to 445710 (a payment, step 2.6b), the rates (keys of `fiscal.vat.rates`) of the
  * invoices it settles - the base of what it makes due is read from them. `$leftWaitingBase` and
- * `$leftWaitingTax`, in cents: what a receipt should have made due and left on 445800 (VatLeftWaiting).
+ * `$leftWaitingTax`, in cents: what a receipt should have made due and left on 445800 (VatLeftWaiting), negative when it
+ * moved more than its invoice's. `$doubt`: what the books alone cannot settle about it (VatDoubt).
  */
 final readonly class VatEntryFact
 {
@@ -29,6 +30,7 @@ final readonly class VatEntryFact
         public ?\DateTimeImmutable $validatedOn = null,
         public int $leftWaitingBase = 0,
         public int $leftWaitingTax = 0,
+        public ?VatDoubt $doubt = null,
     ) {
     }
 
