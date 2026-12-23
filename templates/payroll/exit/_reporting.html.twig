@@ -1,6 +1,7 @@
 {#
  # Where the report of an end of contract stands (lot 13, § 6.7): made, and what changed since; to make, with its date while
- # the delay runs; else not made, without a word of reproach. Takes `reporting` (SocialEventReader::endReporting()), `employee`.
+ # the delay runs; else not made, without a word of reproach. Under it, the France Travail attestation (step 13.3), which comes
+ # from that filing and from nothing else. Takes `reporting` (SocialEventReader::endReporting()), `employee`.
  #}
 {% set filing = reporting.filing %}
 <h3>Signalement de fin de contrat</h3>
@@ -17,4 +18,11 @@
 {% endif %}
 {% if reporting.isOver and not filing and is_granted('PAYROLL_ENTER', dossier) %}
     <p class="px-u-from-desktop"><twig:Px:Button href="{{ path('app_social_portal_contract_end', {dossier: dossier.id, employee: employee.registrationNumber}) }}" icon="send">Signaler la fin de contrat</twig:Px:Button></p>
+{% endif %}
+<h3>Attestation France Travail</h3>
+{% if filing %}
+    <p><twig:Px:Button href="{{ path('app_social_portal_filing_attestation', {dossier: dossier.id, number: filing.number}) }}" icon="printer" target="_blank" data-turbo="false">Attestation (PDF)</twig:Px:Button></p>
+    <p class="px-u-muted">Établie d’après le signalement déposé. Simulation pédagogique, sans valeur.</p>
+{% else %}
+    <p class="px-u-muted">Signalez la fin de contrat pour obtenir l’attestation.</p>
 {% endif %}

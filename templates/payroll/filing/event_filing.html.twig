@@ -9,6 +9,7 @@
 {% set nature = filing.nature %}
 {% set dossier_title = (filing.accepted ? 'Accusé ' : 'Rejet ') ~ filing.number %}
 {% set can_report = is_granted('PAYROLL_ENTER', dossier) %}
+{% set has_attestation = filing.accepted and nature.value == 'contract_end' %}
 
 {% block page_head %}
     <twig:Px:PageHead title="Portail social · {{ filing.accepted ? 'Accusé de réception' : 'Rejet' }}" :trail="[
@@ -20,6 +21,7 @@
         <twig:block name="actions">
             <twig:Px:Button href="{{ path('app_payroll_declarations_events', {dossier: dossier.id}) }}" variant="quiet" icon="chevron-left">Revenir aux signalements</twig:Px:Button>
             {% if filing.accepted %}<twig:Px:Button href="{{ path('app_social_portal_filing_pdf', {dossier: dossier.id, number: filing.number}) }}" icon="printer" target="_blank" data-turbo="false">Accusé (PDF)</twig:Px:Button>{% endif %}
+            {% if has_attestation %}<twig:Px:Button href="{{ path('app_social_portal_filing_attestation', {dossier: dossier.id, number: filing.number}) }}" icon="printer" target="_blank" data-turbo="false">Attestation (PDF)</twig:Px:Button>{% endif %}
         </twig:block>
     </twig:Px:PageHead>
 {% endblock %}
@@ -40,6 +42,9 @@
             {% endif %}
             {% if changes %}
                 <twig:Px:Alert tone="warning">{{ changes|join(' ') }} Le signalement reste ce qu’il a déclaré, tant qu’il n’est pas remplacé.</twig:Px:Alert>
+            {% endif %}
+            {% if has_attestation %}
+                <p class="px-u-muted">Attestation France Travail{{ replacement ? ' de ce dépôt, remplacé' : ', à remettre au salarié' }} : bouton « Attestation (PDF) ». Simulation pédagogique, sans valeur.</p>
             {% endif %}
             <twig:Px:Card title="Compte rendu métier" :headingLevel="3">
                 <twig:block name="content">{{ include('payroll/filing/_anomalies.html.twig') }}</twig:block>

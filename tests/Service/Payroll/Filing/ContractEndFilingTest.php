@@ -7,6 +7,7 @@ namespace App\Tests\Service\Payroll\Filing;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Payroll\SocialFiling;
 use App\Enum\Payroll\ExitNoticeKind;
+use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayslipStatus;
 use App\Enum\Payroll\SocialFilingNature;
 use App\Repository\Payroll\EmployeeRepository;
@@ -19,6 +20,7 @@ use App\Service\Payroll\Filing\FiledContractEnd;
 use App\Service\Payroll\Filing\FiledMonthPay;
 use App\Service\Payroll\Filing\FiledNotice;
 use App\Service\Payroll\Filing\FiledRow;
+use App\Service\Payroll\Filing\FranceTravailAttestation;
 use App\Service\Payroll\Filing\SocialAnomaly;
 use App\Service\Payroll\Filing\SocialEventReader;
 use App\Service\Payroll\Filing\SocialFilings;
@@ -132,6 +134,88 @@ final class ContractEndFilingTest extends KernelTestCase
             self::assertTrue($june->salary->equals(Money::euros('630.56')), 'A day of salary and the holiday bonus, without the paid leave.');
             self::assertTrue($june->ruptureTotal()->equals(Money::euros('4938.89')));
         });
+    }
+
+    /**
+     * The attestation of the same contract (step 13.3), and what it says of months with a sick leave and unpaid days, on the
+     * same content with one month changed: no delivered contract that ends has either.
+     */
+    public function testTheAttestationOfAFixedTermContract(): void
+    {
+        $dossier = $this->yearTemplate(null);
+        $this->within($dossier, function () use ($dossier): void {
+            $filing = $this->report($dossier, 'S011', '2026-09-30');
+            $end = $filing->getEvent();
+            self::assertInstanceOf(FiledContractEnd::class, $end);
+            $attestation = FranceTravailAttestation::of($end);
+            self::assertSame([25, [], [], false], [$attestation->window, $attestation->missing, $attestation->absences, $attestation->noticePaidNotWorked]);
+            self::assertTrue($attestation->salaryTotal->equals(Money::euros('11700')));
+            self::assertSame(['1320 128700', '1500 117000'], array_map(static fn (FiledRow $row): string => $row->code.' '.$row->amount->cents, $attestation->ruptureSums));
+            self::assertTrue($attestation->ruptureTotal->equals(Money::euros('2457')));
+            $html = $this->document($filing, $attestation, null);
+            self::assertStringContainsString('Simulation pédagogique, sans valeur', $html);
+            self::assertSame(6, substr_count($html, '1 950,00'));
+            foreach (['1 170,00', '1 287,00', '11 700,00', 'Fin de contrat à durée déterminée', 'Aucune absence sur les bulletins déclarés.'] as $said) {
+                self::assertStringContainsString($said, $html);
+            }
+            self::assertStringNotContainsString('Remplacée', $html);
+
+            /** @var array{age: int, missing: list<array{from: string, to: string}>, months: list<array{sickLeave: ?array{from: string, to: string}, unpaidDays: int, rows: list<array<string, mixed>>}>} $data */
+            $data = $end->toArray();
+            $data['age'] = 53;
+            $data['months'][2]['sickLeave'] = ['from' => '2026-06-08', 'to' => '2026-06-12'];
+            $data['months'][2]['unpaidDays'] = 2;
+            $data['months'][2]['rows'][] = ['code' => '1200', 'label' => 'Absence maladie', 'base' => PayrollBase::EnteredHours->value, 'quantity' => '35.00', 'amount' => -45000, 'gross' => true];
+            $sick = FranceTravailAttestation::of(FiledContractEnd::fromArray($data));
+            self::assertSame(37, $sick->window);
+            self::assertSame(['2026-06'], array_map(static fn (array $month): string => $month['month']->format('Y-m'), $sick->absences));
+            self::assertSame(['Arrêt maladie du 08/06/2026 au 12/06/2026', 'Absence maladie : 35,00 h', '2 jours sans aucun versement'], array_map(static fn (string $line): string => str_replace("\u{a0}", ' ', str_replace("\u{202f}", ' ', $line)), $sick->absences[0]['lines']));
+
+            // A month never validated, after the first reported: it is not « before the dossier ».
+            /** @var array{age: int, missing: list<array{from: string, to: string}>, months: list<array{sickLeave: ?array{from: string, to: string}, unpaidDays: int, rows: list<array<string, mixed>>}>} $data */
+            $data = $end->toArray();
+            array_splice($data['months'], 2, 1);
+            $data['missing'] = [['from' => '2026-06-01', 'to' => '2026-06-01']];
+            self::assertSame(['Mois sans bulletin dans le dossier, non repris : juin 2026.'], FranceTravailAttestation::of(FiledContractEnd::fromArray($data))->missing);
+        });
+    }
+
+    /**
+     * A notice waived and paid, which no delivered company has: the resignation of Alvéole, its notice not worked from
+     * 01/05. The pay is the same, so May and June stay in the salaries and nothing of it joins the sums of the rupture.
+     */
+    public function testANoticePaidAndNotWorkedStaysInTheSalaries(): void
+    {
+        $dossier = $this->yearTemplate('alveole');
+        $sql = self::getContainer()->get(Connection::class);
+        self::assertSame(1, (int) $sql->executeStatement("UPDATE employee SET exit_notice_waived_from = '2026-05-01' WHERE dossier_id = ? AND registration_number = 'A14'", [$dossier->getId()]));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $dossier = self::getContainer()->get(EntityManagerInterface::class)->find(Dossier::class, $dossier->getId()) ?? throw new \LogicException('It exists.');
+        $this->within($dossier, function () use ($dossier): void {
+            $filing = $this->report($dossier, 'A14', '2026-04-30');
+            $end = $filing->getEvent();
+            self::assertInstanceOf(FiledContractEnd::class, $end);
+            self::assertSame(['01 2026-03-02 2026-04-30', '02 2026-05-01 2026-06-01'], array_map(static fn (FiledNotice $notice): string => $notice->kind->value.' '.$notice->from?->format('Y-m-d').' '.$notice->to?->format('Y-m-d'), $end->end->notice));
+            $attestation = FranceTravailAttestation::of($end);
+            self::assertTrue($attestation->noticePaidNotWorked);
+            [$may, $june] = [$end->months[5], $end->months[6]];
+            self::assertSame('2026-05', $may->month->format('Y-m'));
+            self::assertTrue($may->salary->equals($may->gross), 'The month not worked is a salary.');
+            self::assertTrue($june->salary->equals(Money::euros('630.56')));
+            self::assertTrue($attestation->ruptureTotal->equals(Money::euros('4938.89')));
+            self::assertTrue($attestation->salaryTotal->equals($end->salaries()));
+            self::assertSame(['Mois antérieurs au dossier, non repris : de juin 2024 à novembre 2025.'], $attestation->missing);
+            $html = $this->document($filing, $attestation, null);
+            self::assertStringContainsString('Préavis non effectué et payé, du 01/05/2026 au 01/06/2026', $html);
+            self::assertStringContainsString('le préavis payé et non effectué y est compris', $html);
+        });
+    }
+
+    private function document(SocialFiling $filing, FranceTravailAttestation $attestation, ?SocialFiling $replacement): string
+    {
+        $html = self::getContainer()->get('twig')->render('payroll/filing/attestation.pdf.html.twig', ['filing' => $filing, 'attestation' => $attestation, 'replacement' => $replacement]);
+
+        return str_replace(["\u{a0}", "\u{202f}"], ' ', html_entity_decode($html));
     }
 
     /** @return list<string> */

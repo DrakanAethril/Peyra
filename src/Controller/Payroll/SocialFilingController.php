@@ -11,6 +11,7 @@ use App\Enum\Payroll\SocialFilingNature;
 use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Payroll\Filing\FiledContractEnd;
+use App\Service\Payroll\Filing\FranceTravailAttestation;
 use App\Service\Payroll\Filing\MonthlyFilingControls;
 use App\Service\Payroll\Filing\SocialCorrections;
 use App\Service\Payroll\Filing\SocialEventReader;
@@ -132,6 +133,24 @@ final class SocialFilingController extends AbstractController
         [$template, $content] = $filing->isMonthly() ? ['payroll/filing/receipt.pdf.html.twig', $filing->getMonthlyContent()] : ['payroll/filing/event_receipt.pdf.html.twig', $filing->getEvent()];
 
         return self::pdf($renderer, $template, ['pdf' => true, 'filing' => $filing, 'content' => $content], 'accuse '.$number, $dossier);
+    }
+
+    /** The France Travail attestation of an accepted end of contract, read from that filing alone; a replaced one keeps its own, marked. */
+    #[Route('/filings/{number}/attestation.pdf', name: 'app_social_portal_filing_attestation', requirements: ['number' => self::NUMBER], methods: ['GET'])]
+    public function attestation(Dossier $dossier, string $number, SocialFilings $filings, PdfRenderer $renderer): Response
+    {
+        $filing = $this->read($dossier, $number, $filings);
+        $content = $filing->isAccepted() && SocialFilingNature::ContractEnd === $filing->getNature() ? $filing->getEvent() : null;
+        if (!$content instanceof FiledContractEnd) {
+            throw new NotFoundHttpException('The attestation comes from an accepted end of contract.');
+        }
+
+        return self::pdf($renderer, 'payroll/filing/attestation.pdf.html.twig', [
+            'pdf' => true,
+            'filing' => $filing,
+            'replacement' => $filings->events($dossier)->replacementOf($filing),
+            'attestation' => FranceTravailAttestation::of($content),
+        ], 'attestation france travail '.$content->person->number, $dossier);
     }
 
     private function read(Dossier $dossier, string $number, SocialFilings $filings): SocialFiling

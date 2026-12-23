@@ -180,6 +180,8 @@ final class SocialEventScreensTest extends WebTestCase
         self::assertSelectorTextNotContains('main', 'retard');
 
         $this->validatePayslip($client, $dossier);
+        $client->request('GET', $exit);
+        self::assertSelectorTextContains('main', 'Signalez la fin de contrat pour obtenir l’attestation.');
         $client->click($client->request('GET', $exit)->selectLink('Signaler la fin de contrat')->link());
         $form = $client->getCrawler()->filter('#event-form')->form();
         self::assertSame('', $form->get('lastWorkedOn')->getValue());
@@ -197,6 +199,27 @@ final class SocialEventScreensTest extends WebTestCase
         self::assertSelectorTextNotContains('main', 'Sortie enregistrée');
         $client->request('GET', $exit);
         self::assertSelectorTextContains('main', 'Fait le 15/03/2026, sous le n° DSN-2026-000001.');
+        self::assertSelectorTextContains('main', 'Simulation pédagogique, sans valeur.');
+        $attestation = $this->url($dossier, '/payroll/social-portal/filings/DSN-2026-000001/attestation.pdf');
+        self::assertSame($attestation, $client->getCrawler()->selectLink('Attestation (PDF)')->attr('href'));
+        $client->request('GET', $attestation);
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+        self::assertStringContainsString('attestation-france-travail-s010', (string) $client->getResponse()->headers->get('Content-Disposition'));
+        $client->request('GET', $this->url($dossier, '/payroll/social-portal/filings/DSN-2026-000001'));
+        self::assertSelectorTextContains('main', 'Simulation pédagogique, sans valeur.');
+
+        // A replacement has its own; the one replaced keeps hers, marked.
+        $client->submit($client->request('GET', $end.'?employee=S010&filing=DSN-2026-000001&review=1&lastWorkedOn=2026-03-13&endedBy=employee')->filter('form.px-confirmbar')->form());
+        $second = $this->url($dossier, '/payroll/social-portal/filings/DSN-2026-000002/attestation.pdf');
+        $client->request('GET', $second);
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+        $client->request('GET', $attestation);
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+        $client->request('GET', $this->url($dossier, '/payroll/declarations/events'));
+        self::assertSame(1, substr_count($this->words($client->getCrawler()->filter('table')->text()), 'Attestation (PDF) remplacée'));
+        self::assertCount(2, $client->getCrawler()->filter('table a[href$="/attestation.pdf"]'));
+        $client->request('GET', $exit);
+        self::assertSame($second, $client->getCrawler()->selectLink('Attestation (PDF)')->attr('href'));
         $this->sql($client, "UPDATE employee SET exit_on = '2026-03-12' WHERE dossier_id = ?", $dossier);
         $client->request('GET', $exit);
         self::assertSelectorTextContains('main', 'La sortie enregistrée a changé depuis le signalement.');
@@ -216,10 +239,12 @@ final class SocialEventScreensTest extends WebTestCase
         self::assertResponseStatusCodeSame(404, 'Without the page’s token.');
         $client->request('GET', $this->url($dossier, '/payroll/social-portal/return/DSN-2026-000009'));
         self::assertResponseStatusCodeSame(404);
+        $client->request('GET', $this->url($dossier, '/payroll/social-portal/filings/DSN-2026-000001/attestation.pdf'));
+        self::assertResponseStatusCodeSame(404, 'A sick leave has no attestation.');
 
         $this->signOut($client);
         $this->submitLogin($client, 'lucas.bernard');
-        foreach (['/payroll/declarations/events', self::LEAVE, '/payroll/social-portal/contract-end', '/payroll/social-portal/return/DSN-2026-000001', '/payroll/social-portal/filings/DSN-2026-000001'] as $page) {
+        foreach (['/payroll/declarations/events', self::LEAVE, '/payroll/social-portal/contract-end', '/payroll/social-portal/return/DSN-2026-000001', '/payroll/social-portal/filings/DSN-2026-000001', '/payroll/social-portal/filings/DSN-2026-000001/attestation.pdf'] as $page) {
             $client->request('GET', $this->url($dossier, $page));
             self::assertResponseStatusCodeSame(404, $page);
         }
