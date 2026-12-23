@@ -176,17 +176,33 @@ final class AgreementMinimumControlsTest extends KernelTestCase
         ]];
     }
 
-    public function testAnApprenticeAimingAtAnEngineerLevelOf1486(): void
+    /**
+     * Agreement of 28 June 2011, art. 1 (step 9C.5), IC 1.1 at 2 135,00: 75 % the second year = 1 601,25, 80 % the third = 1 708,00;
+     * under 21, 58 % of the SMIC (1 867,02 since June) = 1 082,87 the second year. The law asks 61 % = 1 302,35, 78 % =
+     * 1 665,30, and 51 % of the SMIC = 952,18; at 26 the whole 2 135,00, above the branch's share.
+     */
+    #[DataProvider('apprentices')]
+    public function testAnApprenticeAimingAtAnEngineerLevelOf1486(string $birthDate, string $hiredOn, int $salary, string $legal, string $tone, string $text): void
     {
         [$dossier, $student] = $this->setUpDossier('1486');
-        // 22 years old, second year: 61 % (the law's share) of IC 1.1's 2 135,00 = 1 302,35. The branch's own shares are not built.
         $draft = self::kevin();
-        [$draft->registrationNumber, $draft->birthDate, $draft->hiredOn] = ['A13', '2004-02-10', '2025-09-01'];
-        [$draft->contractType, $draft->contractEndsOn, $draft->diploma, $draft->agreementLevel, $draft->baseSalary] = ['apprenticeship', '2027-08-31', 'Titre', 'IC1.1', 130_235];
+        [$draft->registrationNumber, $draft->birthDate, $draft->hiredOn] = ['A13', $birthDate, $hiredOn];
+        [$draft->contractType, $draft->contractEndsOn, $draft->diploma, $draft->agreementLevel, $draft->baseSalary] = ['apprenticeship', '2027-08-31', 'Titre', 'IC1.1', $salary];
 
         $controls = $this->controls($this->employee($dossier, $student, $draft), '2026-09-01');
-        self::assertSame(['tone' => 'passed', 'text' => "Salaire d’apprenti au moins égal au minimum légal (1\u{202F}302,35\u{A0}€)"], $controls->items[0]);
-        self::assertCount(4, $controls->items, 'The minimum, the branch’s provident scheme, the ceiling, the general reduction.');
+        self::assertStringEndsWith($legal, str_replace(["\u{202F}", "\u{A0}"], ' ', $controls->items[0]['text']));
+        self::assertSame(['tone' => $tone, 'text' => $text], ['tone' => $controls->items[1]['tone'], 'text' => str_replace(["\u{202F}", "\u{A0}"], ' ', $controls->items[1]['text'])]);
+        self::assertCount(5, $controls->items, 'The law’s minimum, the branch’s, its provident scheme, the ceiling, the general reduction.');
+    }
+
+    /** @return iterable<string, array{string, string, int, string, string, string}> */
+    public static function apprentices(): iterable
+    {
+        yield 'second year, at the branch’s share' => ['2004-02-10', '2025-09-01', 160_125, 'au moins égal au minimum légal (1 302,35 €)', 'passed', 'Salaire d’apprenti au moins égal au minimum de la convention (75 % du minimum du niveau IC1.1, 1 601,25 €)'];
+        yield 'second year, at the law’s share' => ['2004-02-10', '2025-09-01', 130_235, 'au moins égal au minimum légal (1 302,35 €)', 'fault', 'Salaire d’apprenti de 1 302,35 € sous le minimum de la convention (75 % du minimum du niveau IC1.1, 1 601,25 €) : à revoir dans la fiche du salarié'];
+        yield 'third year' => ['2003-10-20', '2024-09-01', 170_800, 'au moins égal au minimum légal (1 665,30 €)', 'passed', 'Salaire d’apprenti au moins égal au minimum de la convention (80 % du minimum du niveau IC1.1, 1 708,00 €)'];
+        yield 'under 21, of the SMIC' => ['2006-02-10', '2025-09-01', 108_287, 'au moins égal au minimum légal (952,18 €)', 'passed', 'Salaire d’apprenti au moins égal au minimum de la convention (58 % du SMIC, 1 082,87 €)'];
+        yield 'at 26, the law is higher' => ['2000-02-10', '2025-09-01', 213_500, 'au moins égal au minimum légal (2 135,00 €)', 'passed', 'Minimum de la convention pour un apprenti (75 % du minimum du niveau IC1.1, 1 601,25 €) sous le minimum légal : la loi s’applique'];
     }
 
     public function testAnUnknownModalityIsRefused(): void

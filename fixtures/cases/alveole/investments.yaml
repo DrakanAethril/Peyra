@@ -1,0 +1,25 @@
+# Alvéole Ingénierie SAS - an investment study (Pilotage › Investissement): the simulation and digital model software (36 000,00) and the
+# eight workstations (22 400,00) planned for April 2026, on a loan of 50 000,00 at 3,40 %. The gains (simulations no longer
+# subcontracted, hours saved) and the extra maintenance are the scenario's, the tax rate 25 %. The lease is fictitious.
+# Amounts in euros with two decimals, rates in percent.
+studies:
+  - label: Logiciel de simulation et postes de calcul
+    project:
+      amount: '58400.00'
+      years: '4'
+      residual: '0.00'
+      working_capital: '0.00'
+      discount_rate: '6'
+      tax_rate: '25'
+      revenues: ['22800.00', '22800.00', '22800.00', '22800.00']
+      charges: ['2600.00', '2600.00', '2600.00', '2600.00']
+    financing:
+      loan_capital: '50000.00'
+      loan_rate: '3.4'
+      loan_years: '4'
+      loan_mode: annuity
+      rent: '16100.00'
+      lease_years: '4'
+      option: '600.00'
+      contribution: '8400.00'
+      opening_cash: '33000.00'

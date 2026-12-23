@@ -52,6 +52,7 @@ final class AgreementClauseForms
         $forms = new self($categories, $levels, $withoutCoefficient);
         match ($type) {
             AgreementClauseType::MinimumWage => $forms->minimumWage($value),
+            AgreementClauseType::ApprenticePay => $forms->apprenticePay($value),
             AgreementClauseType::SeniorityBonus => $forms->seniorityBonus($value),
             AgreementClauseType::WorkingTimeForfaits => $forms->workingTimeForfaits($value),
             AgreementClauseType::HolidayBonus => $forms->holidayBonus($value),
@@ -461,6 +462,33 @@ final class AgreementClauseForms
         if (null !== $executives) {
             $this->form($executives['base'], 'value.executives_minimum.base', ['tranche_1']);
             $this->percent($executives['employer_rate'], 'value.executives_minimum.employer_rate');
+        }
+    }
+
+    /** `percent_of_minimum` (1486): the shares of the three years of contract, by age, then by category of the job aimed at from 18. */
+    private function apprenticePay(mixed $value): void
+    {
+        if (!$this->formFirst($value, 'value', ['percent_of_minimum'])) {
+            return;
+        }
+        $fields = $this->map($value, 'value', ['form', 'under_18', 'from_18', 'from_21']);
+        if (null === $fields) {
+            return;
+        }
+        $years = ['value.under_18' => $fields['under_18']];
+        foreach (['from_18', 'from_21'] as $age) {
+            foreach ($this->byCategory($fields[$age], 'value.'.$age, complete: true) as $category => $node) {
+                $years['value.'.$age.'.'.$category] = $node;
+            }
+        }
+        foreach ($years as $path => $node) {
+            $shares = $this->list($node, $path);
+            if (null !== $shares && 3 !== \count($shares)) {
+                $this->problems[] = $path.' : trois taux, un par année de contrat.';
+            }
+            foreach ($shares ?? [] as $index => $share) {
+                $this->percent($share, $path.'.'.$index);
+            }
         }
     }
 

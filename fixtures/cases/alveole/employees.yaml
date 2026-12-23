@@ -1,0 +1,193 @@
+# Alvéole Ingénierie SAS - les treize salariés au 31/03/2026 : douze permanents et un apprenti ingénieur. Tout est fictif : les NIR
+# ont la clé « 00 », jamais valide.
+#
+# Chaque ligne de conditions porte la position de la convention IDCC 1486 (`level`) et la modalité de durée du travail
+# (`modality`) : 1, trente-cinq heures ; 2, réalisation de missions (minimum majoré de 15 %, au moins le plafond de la Sécurité
+# sociale) ; 3, forfait de 218 jours (minimum majoré de 20 %, 22 % en position 2.3).
+# Théo Garnier (A13), apprenti de plus de 21 ans, reçoit le niveau de l'emploi visé (IC 1.1) : sa rémunération suit l'accord de
+# branche du 28/06/2011, 65 % du minimum conventionnel la première année, 75 % la deuxième, 80 % la troisième.
+# La première ligne commence à l'embauche et porte les conditions de décembre 2025 (reprise du dossier) : l'historique antérieur
+# n'est pas reconstitué. Écrit par le script de préparation du cas. Format : App\Service\Dossier\Demo\DemoEmployeeFile.
+
+employees:
+  - number: A01
+    last_name: "Mercadier"
+    first_name: "Laurent"
+    sex: M
+    birth_date: '1972-05-14'
+    nir: '172056938812100'
+    street: 3 rue Fictive
+    postal_code: '69100'
+    city: Villeurbanne
+    withholding_rate: '12.5'
+    contract: {type: permanent, hired_on: '2014-02-03'}
+    terms:
+      - {from: '2014-02-03', job: "Directeur technique", level: 'IC3.2', status: executive, time: full_time, modality: modalite_3, salary: '5800.00'}
+
+  - number: A02
+    last_name: "Rebuffat"
+    first_name: "Nathalie"
+    sex: F
+    birth_date: '1980-09-03'
+    nir: '280096912320400'
+    street: 4 rue Fictive
+    postal_code: '69100'
+    city: Villeurbanne
+    withholding_rate: '9.8'
+    contract: {type: permanent, hired_on: '2017-09-11'}
+    terms:
+      - {from: '2017-09-11', job: "Cheffe de projet", level: 'IC3.1', status: executive, time: full_time, modality: modalite_3, salary: '4600.00'}
+
+  - number: A03
+    last_name: "Ostermann"
+    first_name: "Claire"
+    sex: F
+    birth_date: '1991-01-22'
+    nir: '291016926631700'
+    street: 5 rue Fictive
+    postal_code: '69100'
+    city: Villeurbanne
+    withholding_rate: '7.4'
+    contract: {type: permanent, hired_on: '2020-04-06'}
+    terms:
+      - {from: '2020-04-06', job: "Ingénieure d'études", level: 'IC2.3', status: executive, time: full_time, modality: modalite_3, salary: '4050.00'}
+
+  - number: A04
+    last_name: "Dubreuil"
+    first_name: "Mathieu"
+    sex: M
+    birth_date: '1993-06-30'
+    nir: '193066929005800'
+    street: 6 rue Fictive
+    postal_code: '69100'
+    city: Villeurbanne
+    withholding_rate: '6.9'
+    contract: {type: permanent, hired_on: '2021-06-01'}
+    terms:
+      - {from: '2021-06-01', job: "Ingénieur d'études", level: 'IC2.2', status: executive, time: full_time, modality: modalite_2, salary: '4100.00'}
+
+  - number: A05
+    last_name: "Lambertin"
+    first_name: "Hugo"
+    sex: M
+    birth_date: '1997-11-08'
+    nir: '197116938144200'
+    street: 7 rue Fictive
+    postal_code: '69100'
+    city: Villeurbanne
+    withholding_rate: '4.3'
+    contract: {type: permanent, hired_on: '2023-03-01'}
+    terms:
+      - {from: '2023-03-01', job: "Ingénieur, simulations thermiques", level: 'IC2.1-115', status: executive, time: full_time, modality: modalite_1, salary: '2900.00'}
+
+  - number: A07
+    last_name: "Pinatel"
+    first_name: "Gérald"
+    sex: M
+    birth_date: '1969-08-25'
+    nir: '169086914923600'
+    street: 9 rue Fictive
+    postal_code: '69100'
+    city: Villeurbanne
+    withholding_rate: '5.6'
+    contract: {type: permanent, hired_on: '2013-10-14'}
+    terms:
+      - {from: '2013-10-14', job: "Technicien projeteur", level: 'E3.1', status: non_executive, time: full_time, modality: modalite_1, salary: '2750.00'}
+
+  - number: A08
+    last_name: "Charvet"
+    first_name: "Sophie"
+    sex: F
+    birth_date: '1988-04-12'
+    nir: '288046920239100'
+    street: 10 rue Fictive
+    postal_code: '69100'
+    city: Villeurbanne
+    withholding_rate: '3.8'
+    contract: {type: permanent, hired_on: '2018-01-08'}
+    terms:
+      - {from: '2018-01-08', job: "Dessinatrice-projeteuse", level: 'E2.3', status: non_executive, time: full_time, modality: modalite_1, salary: '2300.00'}
+
+  - number: A09
+    last_name: "Rousset"
+    first_name: "Kévin"
+    sex: M
+    birth_date: '1995-12-01'
+    nir: '195126925608700'
+    street: 11 rue Fictive
+    postal_code: '69100'
+    city: Villeurbanne
+    withholding_rate: '2.9'
+    contract: {type: permanent, hired_on: '2022-11-02'}
+    terms:
+      - {from: '2022-11-02', job: "Technicien mesures et audits", level: 'E2.2', status: non_executive, time: full_time, modality: modalite_1, salary: '2150.00'}
+
+  - number: A10
+    last_name: "Chabanel"
+    first_name: "Martine"
+    sex: F
+    birth_date: '1975-03-19'
+    nir: '275036929041500'
+    street: 12 rue Fictive
+    postal_code: '69100'
+    city: Villeurbanne
+    withholding_rate: '4.7'
+    contract: {type: permanent, hired_on: '2016-05-17'}
+    terms:
+      - {from: '2016-05-17', job: "Comptable", level: 'E3.2', status: non_executive, time: full_time, modality: modalite_1, salary: '2600.00'}
+
+  - number: A11
+    last_name: "Guillot"
+    first_name: "Valérie"
+    sex: F
+    birth_date: '1983-10-28'
+    nir: '283106912352200'
+    street: 13 rue Fictive
+    postal_code: '69100'
+    city: Villeurbanne
+    withholding_rate: '0.9'
+    contract: {type: permanent, hired_on: '2019-09-02'}
+    terms:
+      - {from: '2019-09-02', job: "Assistante de direction", level: 'E2.1', status: non_executive, time: part_time, hours: '121.33', modality: modalite_1, salary: '1760.00'}
+
+  - number: A12
+    last_name: "Belkacem"
+    first_name: "Yanis"
+    sex: M
+    birth_date: '2001-07-05'
+    nir: '101076938860400'
+    street: 14 rue Fictive
+    postal_code: '69100'
+    city: Villeurbanne
+    withholding_rate: '0'
+    contract: {type: permanent, hired_on: '2025-11-03'}
+    terms:
+      - {from: '2025-11-03', job: "Agent d'accueil et de reprographie", level: 'E1.2', status: non_executive, time: full_time, modality: modalite_1, salary: '1845.00'}
+
+  - number: A13
+    last_name: "Garnier"
+    first_name: "Théo"
+    sex: M
+    birth_date: '2003-10-20'
+    nir: '103106938106600'
+    street: 15 rue Fictive
+    postal_code: '69100'
+    city: Villeurbanne
+    contract: {type: apprenticeship, hired_on: '2024-09-02', ends_on: '2027-08-31', diploma: "Diplôme d'ingénieur, génie climatique", training_centre: "École d'ingénieurs du bâtiment de Lyon (fictive)"}
+    terms:
+      - {from: '2024-09-02', job: "Apprenti ingénieur", classification: "Apprenti, 21 ans et plus : 65 % du minimum conventionnel de l’emploi visé", level: 'IC1.1', status: non_executive, time: full_time, salary: '1387.75'}
+      - {from: '2025-09-02', job: "Apprenti ingénieur", classification: "Apprenti, 21 ans et plus : 75 % du minimum conventionnel de l’emploi visé", level: 'IC1.1', status: non_executive, time: full_time, salary: '1601.25'}
+
+  - number: A14
+    last_name: "Ferrandi"
+    first_name: "Julien"
+    sex: M
+    birth_date: '1986-02-09'
+    nir: '186026926614900'
+    street: 16 rue Fictive
+    postal_code: '69100'
+    city: Villeurbanne
+    withholding_rate: '8.1'
+    contract: {type: permanent, hired_on: '2019-03-04'}
+    terms:
+      - {from: '2019-03-04', job: "Chargé d'affaires", level: 'IC2.3', status: executive, time: full_time, modality: modalite_3, salary: '4100.00'}

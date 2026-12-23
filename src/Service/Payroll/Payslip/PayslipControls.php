@@ -44,6 +44,7 @@ final readonly class PayslipControls
      * @param ?AgreementAnnualMinimum $annualMinimum the year's check of an annual conventional minimum, null but on the last payslip of the year or of the contract
      * @param array{fault: bool, text: string}|null $overtime the check of the month's overtime against the convention's bands (AgreementOvertime::control(), step 9B.5b), null without
      * @param list<array{fault: bool, text: string}> $modality the conditions of the terms' modality of the working time (AgreementModalityCheck, step 9C.1)
+     * @param array{fault: bool, text: string}|null $apprentice an apprentice's salary against the agreement's own share (AgreementApprenticePay, step 9C.5), beside the law's, which stays the floor
      * @param list<array{fault: bool, text: string}> $schemes the employer's shares of the branch's schemes (AgreementSchemes, step 9C.3)
      */
     public static function of(
@@ -60,6 +61,7 @@ final readonly class PayslipControls
         ?array $overtime = null,
         array $modality = [],
         array $schemes = [],
+        ?array $apprentice = null,
     ): self {
         $items = [];
         if (null !== $apprenticeMinimum) {
@@ -80,7 +82,7 @@ final readonly class PayslipControls
                 default => ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base de %s sous le minimum conventionnel du niveau %s (%s) : à revoir dans la fiche du salarié', FrenchFormat::amountInEuros($baseSalary), $agreementMinimum->levelText(), FrenchFormat::amountInEuros($agreementMinimum->amount))],
             };
         }
-        foreach ($modality as $check) {
+        foreach ([...(null === $apprentice ? [] : [$apprentice]), ...$modality] as $check) {
             $items[] = ['tone' => $check['fault'] ? self::FAULT : self::PASSED, 'text' => $check['text']];
         }
         if (null !== $annualMinimum) {
@@ -120,9 +122,7 @@ final readonly class PayslipControls
      */
     public static function apprenticeMinimum(RegulatorySnapshot $regulatory, \DateTimeImmutable $birthDate, \DateTimeImmutable $hiredOn, \DateTimeImmutable $day, ?Money $agreementMinimum = null): Money
     {
-        $first = $day->setTime(0, 0)->modify('first day of this month');
-        $year = $hiredOn > $first ? 1 : min(3, $hiredOn->diff($first)->y + 1);
-        $age = $birthDate->diff($first->modify('-1 day'))->y;
+        ['year' => $year, 'age' => $age] = self::apprenticeStanding($birthDate, $hiredOn, $day);
         $band = match (true) {
             $age < 18 => 'age_16_17',
             $age < 21 => 'age_18_20',
@@ -136,6 +136,18 @@ final readonly class PayslipControls
         }
 
         return Money::euros($base->multipliedBy($share)->dividedBy(100, 2, RoundingMode::HalfUp));
+    }
+
+    /**
+     * The year of contract (3 at most) and the age an apprentice's pay is read at for the month of that day.
+     *
+     * @return array{year: int, age: int}
+     */
+    public static function apprenticeStanding(\DateTimeImmutable $birthDate, \DateTimeImmutable $hiredOn, \DateTimeImmutable $day): array
+    {
+        $first = $day->setTime(0, 0)->modify('first day of this month');
+
+        return ['year' => $hiredOn > $first ? 1 : min(3, $hiredOn->diff($first)->y + 1), 'age' => $birthDate->diff($first->modify('-1 day'))->y];
     }
 
     public function faults(): int

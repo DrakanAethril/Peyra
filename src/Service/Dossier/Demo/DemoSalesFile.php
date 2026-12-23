@@ -17,7 +17,8 @@ use Symfony\Component\Yaml\Yaml;
  * commercial documents - a draft for SalesDocumentRules, its lines' designation and unit taken from
  * the article they name, or a document made from an earlier one (`made_from`, its rank; `date`
  * dates it otherwise than the dossier's date - a receipt on its day, step 2.4). Amounts are euros as
- * text, read exactly; a line's price may be left out on a price request, which asks for it.
+ * text, read exactly; a line's price may be left out on a price request, which asks for it. `vat_on_receipts: true`
+ * says an invoice's VAT is due on its payment (445800), as its form's box does (step 9C.5).
  *
  * @phpstan-type Numbering array{type: SalesDocumentType, year: int, last: int, date: \DateTimeImmutable}
  * @phpstan-type DemoDocument array{type: SalesDocumentType, draft: ?SalesDocumentDraft, madeFrom: ?int, validate: bool, date?: \DateTimeImmutable}
@@ -106,6 +107,11 @@ final readonly class DemoSalesFile
             $draft->customer = self::text($entry, 'customer', $where);
             $draft->date = self::date($entry, $where)->format('Y-m-d');
             $draft->reference = self::optional($entry, 'reference', $where) ?? '';
+            $onReceipts = $entry['vat_on_receipts'] ?? false;
+            if (!\is_bool($onReceipts)) {
+                throw new \InvalidArgumentException($where.'.vat_on_receipts : true ou false est attendu.');
+            }
+            $draft->vatOnReceipts = $onReceipts;
             $rows = [];
             foreach (self::list($entry, 'lines', $where) as $position => $line) {
                 $at = $where.'.lines['.$position.']';

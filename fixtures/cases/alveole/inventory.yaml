@@ -1,0 +1,22 @@
+# Alvéole Ingénierie SAS - the hypotheses of the inventory work of 2026 (Immobilisations et clôture › Travaux d'inventaire), as the
+# form posts them; their entries are proposed once the dossier's date reaches 31/12/2026. The office's own subjects: the services
+# in progress (980 hours at 61,00), the studies of January 2027 invoiced with December's situations, the simulation licence paid
+# for a year, the paid leave. The doubtful debtor is Immobilière Saône-Monts, which withholds the situation of December 2025 over the
+# dispute of the affaire A2503: written down by half of its amount without VAT.
+# Amounts and percentages in euros (« 3720.00 », « 50.00 »), days ISO.
+exercise: '2026'
+works:
+  accruals:
+    - { nature: cca, label: "Licence de simulation thermique 01/10/2026 - 30/09/2027", account: '651100', amount: '7200.00', from: '2026-10-01', to: '2027-09-30' }
+    - { nature: pca, label: "Grand Large Promotion : études de janvier 2027 facturées en décembre", account: '706200', amount: '8000.00' }
+    - { nature: pca, label: "Bellecour Développement : études de janvier 2027 facturées en décembre", account: '706100', amount: '6000.00' }
+    - { nature: fnp, label: "Électricité de décembre", account: '606100', amount: '650.00', vat: '130.00' }
+    - { nature: cap, label: "Congés payés acquis au 31/12", account: '641200', amount: '25934.13', counterpart: '428200' }
+    - { nature: cap, label: "Charges sociales sur congés payés", account: '645100', amount: '12059.37', counterpart: '438200' }
+  stocks:
+    - { account: '345000', final: '59780.00' }
+  receivables:
+    - { third_party: C0103, status: doubtful, amount: '6000.00', rate: '20', loss: '50.00' }
+  loans:
+    - { label: "E0001 Banque Rhodanienne 2019 (agencement et mobilier)", account: '164100', capital: '80000.00', rate: '1.30', start: '2019-07-05', months: '1', periods: '84', mode: annuity }
+    - { label: "E0002 Crédit des Canuts 2026 (logiciel et postes de calcul)", account: '164200', capital: '50000.00', rate: '3.40', start: '2026-04-05', months: '1', periods: '48', mode: annuity }

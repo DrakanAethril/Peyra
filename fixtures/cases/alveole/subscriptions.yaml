@@ -1,0 +1,24 @@
+# Alvéole Ingénierie SAS - its subscriptions (« abonnements »), from March on - January's and February's are typed in the purchases
+# journal already: the rent of the offices (the 1st, 6 200,00 excluding tax) and the lease of the two vans (the 2nd,
+# 825,00). Both go to the brouillard, generated up to the dossier's date at install: March's two are its drafts.
+# Same shape as fixtures/demo/subscriptions.yaml.
+
+subscriptions:
+  - label: "Loyer des bureaux"
+    template: LOYER
+    amount: '6200.00'
+    rate: '20'
+    day: 1
+    first_month: '2026-03'
+    occurrences: 10
+    pattern: 'SCIS-{AAAA}-{MM}'
+    target: draft
+  - label: "Crédit-bail des deux véhicules"
+    template: CREDITBAIL
+    amount: '825.00'
+    rate: '20'
+    day: 2
+    first_month: '2026-03'
+    occurrences: 10
+    pattern: 'RAB-{AAAA}-{MM}'
+    target: draft

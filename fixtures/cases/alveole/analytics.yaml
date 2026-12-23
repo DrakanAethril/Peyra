@@ -1,0 +1,109 @@
+# Comptabilité analytique d'Alvéole Ingénierie : deux axes - les services du bureau d'études et ses affaires -, les ventilations par
+# défaut des comptes, appliquées à chaque ligne passée par le Ledger, une clé, les comptes non incorporables, deux opérations du
+# premier trimestre et une étude de coûts. La ligne de produit d'une situation et la sous-traitance nomment leurs affaires
+# (entries.yaml) ; leur service vient du compte. Une charge qui n'est d'aucune affaire (loyer, assurances…) n'est pas ventilée sur
+# l'axe AFFAIRES. Lu par App\Service\Dossier\Demo\DemoAnalyticsFile.
+
+axes:
+  - code: SERVICES
+    label: Services du bureau d'études
+    sections:
+      - { code: ETUDES, label: Études et maîtrise d'œuvre }
+      - { code: AUDITS, label: Audits énergétiques }
+      - { code: DIRECTION, label: Direction technique }
+      - { code: STRUCTURE, label: Structure et accueil }
+  - code: AFFAIRES
+    label: Affaires
+    sections:
+      - { code: A2401, label: "Syndicat intercommunal du Val d'Ozon : Piscine intercommunale" }
+      - { code: A2402, label: "Commune de Vaulx-sur-Ozon : Groupe scolaire" }
+      - { code: A2403, label: "Rénovation CVC des blocs opératoires et de la stérilisation" }
+      - { code: A2501, label: "Rhône Habitat Promotion : Résidence Les Canuts, 64 logements" }
+      - { code: A2502, label: "SCCV Les Terrasses de Gerland : Immeuble de bureaux de 6 000 m²" }
+      - { code: A2503, label: "Réhabilitation d'un hôtel particulier en 12 logements" }
+      - { code: A2504, label: "Réhabilitation thermique de 120 logements sociaux" }
+      - { code: A2505, label: "Laboratoires Gerland Biotech : Salles propres" }
+      - { code: A2506, label: "Remplacement des centrales de traitement d'air du bloc" }
+      - { code: A2507, label: "Grand Large Promotion : Deux tours de logements" }
+      - { code: A2601, label: "Bellecour Développement : Ensemble mixte logements-commerces" }
+      - { code: A2602, label: "Logistique Rhône-Est : Entrepôt" }
+      - { code: A2603, label: "Campus Tech Villeurbanne : Salle informatique" }
+      - { code: A2604, label: "EHPAD Les Glycines : Remplacement des chaudières et production d'eau chaude" }
+      - { code: A2605, label: "Cotraitance fluides pour l'Atelier Croix-Rousse" }
+      - { code: A2606, label: "Fourvière Architectures : Cotraitance fluides pour Fourvière Architectures" }
+      - { code: A2607, label: "Agence Béal-Lumière Architectes : Cotraitance" }
+      - { code: A2608, label: "Montchat Architecture : Cotraitance" }
+      - { code: A2609, label: "Genève Énergie Bâtiment SA : Méthode de simulation thermique dynamique" }
+      - { code: A2610, label: "Conception d'un caisson de ventilation de laboratoire" }
+      - { code: A2611, label: "Audits énergétiques de neuf bâtiments communaux" }
+      - { code: A2612, label: "Hôtel Les Brotteaux : Audit énergétique et programme de travaux" }
+      - { code: A2613, label: "Audit énergétique de copropriété" }
+      - { code: A2614, label: "Clients divers : Audits énergétiques de particuliers et petits commerces" }
+      - { code: A2615, label: "Société d'aménagement Confluence-Sud : Réseau de chaleur" }
+      - { code: A2616, label: "Foncière Rhône Bureaux : Décret tertiaire" }
+
+keys:
+  - { code: LOCAUX, label: Surfaces des bureaux, spec: "ETUDES:70 AUDITS:10 DIRECTION:10 STRUCTURE:10" }
+  - { code: VEHICULES, label: Kilomètres des véhicules, spec: "ETUDES:60 AUDITS:40" }
+
+# Les salaires ne sont pas ventilés par la paie : l'étude de coûts valorise les heures à un taux.
+accounts:
+  - { account: '706100', spec: ETUDES }
+  - { account: '706200', spec: ETUDES }
+  - { account: '706300', spec: AUDITS }
+  - { account: '706400', spec: ETUDES }
+  - { account: '604000', spec: "ETUDES:90 AUDITS:10" }
+  - { account: '606100', spec: LOCAUX }
+  - { account: '606110', spec: VEHICULES }
+  - { account: '606400', spec: "ETUDES:90 STRUCTURE:10" }
+  - { account: '612200', spec: VEHICULES }
+  - { account: '613200', spec: LOCAUX }
+  - { account: '615200', spec: LOCAUX }
+  - { account: '615500', spec: VEHICULES }
+  - { account: '615600', spec: LOCAUX }
+  - { account: '616000', spec: "ETUDES:80 AUDITS:20" }
+  - { account: '618300', spec: "ETUDES:80 AUDITS:20" }
+  - { account: '618500', spec: "ETUDES:80 AUDITS:20" }
+  - { account: '622600', spec: DIRECTION }
+  - { account: '625100', spec: "ETUDES:70 AUDITS:20 DIRECTION:10" }
+  - { account: '625600', spec: "ETUDES:70 AUDITS:20 DIRECTION:10" }
+  - { account: '626000', spec: STRUCTURE }
+  - { account: '626100', spec: STRUCTURE }
+  - { account: '627800', spec: STRUCTURE }
+  - { account: '647500', spec: STRUCTURE }
+  - { account: '651100', spec: "ETUDES:90 AUDITS:10" }
+  - { account: '658200', non_incorporable: true }
+  - { account: '695000', non_incorporable: true }
+
+movements:
+  - kind: supplementary
+    date: '2026-03-31'
+    label: Rémunération des capitaux propres, 1er trimestre (212 000,00 × 5 % / 4)
+    lines:
+      - { section: STRUCTURE, amount: '2650.00' }
+  - kind: reallocation
+    date: '2026-03-31'
+    account: '604000'
+    label: Essais des salles propres faits par le service Audits en mars
+    lines:
+      - { section: AUDITS, amount: '-160.00' }
+      - { section: ETUDES, amount: '160.00' }
+
+# Une étude de coûts complets sur les services du premier trimestre : la structure et la direction se répartissent sur les deux
+# services de production, dont l'unité d'œuvre est l'heure productive (l'activité normale est le quart des 11 908 heures de
+# l'année). Heures valorisées au coût horaire moyen des ingénieurs et techniciens (36,00). Quantités et heures de l'étude.
+cost_studies:
+  - label: Coûts des prestations, 1er trimestre 2026
+    axis: SERVICES
+    start: '2026-01-01'
+    end: '2026-03-31'
+    labour_rate: '36.00'
+    centres:
+      - { section: STRUCTURE, role: auxiliary, key: "ETUDES:75 AUDITS:25" }
+      - { section: DIRECTION, role: auxiliary, key: "ETUDES:80 AUDITS:20" }
+      - { section: ETUDES, role: production, unit: "heure productive", quantity: '2450', variable: '60', normal: '2400' }
+      - { section: AUDITS, role: production, unit: "heure productive", quantity: '560', variable: '55', normal: '577' }
+    products:
+      - { article: MOEDET, produced: '34', sold: '34', price: '450.00', hours: '5', units: "ETUDES:5" }
+      - { article: SIMSTD, produced: '3', sold: '3', price: '6500.00', hours: '70', units: "ETUDES:70" }
+      - { article: AUDMAI, produced: '6', sold: '6', price: '950.00', hours: '11', units: "AUDITS:11" }

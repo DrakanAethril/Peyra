@@ -1,0 +1,14 @@
+# Alvéole Ingénierie SAS - the day-to-day of the end of March, installed after the entries, the letterings, the sales and the bank,
+# through the payments' door, which writes their entries into the brouillard:
+#
+# - the transfer of Fourvière Architectures for its fees of February (its VAT, 500,00, becomes due with it);
+# - the transfer to Villeurbanne Informatique Services for February's maintenance, due on 31/03.
+#
+# A payment with a retention is not one of them: the payments' door settles an invoice for its amount, it knows no
+# retention (411700). No inventory: the office has no stock.
+
+payments:
+  - { direction: receipt, method: transfer, third_party: C0121, journal: BQ1, date: '2026-03-31', reference: 'VIR-FOUR-0035', amount: '3000.00', invoices: [FV-2026-0035] }
+  - { direction: disbursement, method: transfer, third_party: F0009, journal: BQ1, date: '2026-03-31', reference: 'VIR-INFO-0021', amount: '768.00', invoices: [VIS-2026-0021] }
+
+stock_counts: []
