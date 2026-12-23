@@ -7,15 +7,16 @@ namespace App\Service\Mission\Correction;
 /**
  * A student's electronic invoicing compared with the answer key (lot 6, step 6.3j2): the gaps, and how many things
  * the answer key expected in each part - invoices to deposit (`issued`), buyer's answers to give (`received`),
- * e-reporting periods to file (`filings`). A thing is conforming when no gap counts against it.
+ * e-reporting periods to file (`filings`); and since step 12.2, when the answer key holds any, the invoices of before
+ * the mission to cancel (`cancelled`), the 209 to send (`completed`), the payments to declare (`collected`). A thing is conforming when no gap counts against it.
  */
 final readonly class EInvoicingComparison
 {
-    public const array PARTS = ['issued', 'received', 'filings'];
+    public const array PARTS = ['issued', 'cancelled', 'completed', 'collected', 'received', 'filings'];
 
     /**
-     * @param list<EInvoicingGap>                                $gaps
-     * @param array{issued: int, received: int, filings: int} $expected
+     * @param list<EInvoicingGap>                                                                                          $gaps
+     * @param array{issued: int, received: int, filings: int, cancelled?: int, completed?: int, collected?: int} $expected
      */
     public function __construct(
         public array $gaps,

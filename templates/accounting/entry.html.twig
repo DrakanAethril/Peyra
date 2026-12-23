@@ -108,7 +108,7 @@
 
     {% if entry.validated and can_validate and reversal is null and entry.reversalOf is null %}
         <twig:Px:Card title="Contrepasser l’écriture">
-            <p class="px-u-muted">Une écriture validée ne se modifie plus : sa contrepassation l’annule par l’écriture inverse, datée et validée aussitôt. « Contrepasser et ressaisir » remet en plus une copie de l’écriture dans la grille, à corriger puis enregistrer.</p>
+            <p class="px-u-muted">Une écriture validée ne se modifie plus : sa contrepassation l’annule par l’écriture inverse, datée et validée aussitôt. « Contrepasser et ressaisir » remet en plus une copie de l’écriture dans la grille{% if not open_month %} du premier mois ouvert, {{ entry.period.label|lower }} étant clos{% endif %}, à corriger puis enregistrer.</p>
             <form method="post" action="{{ path('app_accounting_entry_reverse', {dossier: dossier.id, id: entry.id}) }}" class="px-entry__reverse" novalidate data-controller="focus-error">
                 <input type="hidden" name="_token" value="{{ csrf_token('entry-reverse-' ~ entry.id) }}">
                 <twig:Px:Field id="date" label="Date de la contrepassation" :required="true" :error="reverse_error">

@@ -71,6 +71,62 @@ final class EInvoicingComparatorTest extends TestCase
         self::assertCount(4, $comparison->gapsOf('issued'));
     }
 
+    /** The 209, the 212 and the invoices of before the mission to cancel (step 12.2); the student's own number followed. */
+    public function testWhatFollowsAnInvoice(): void
+    {
+        $collected = static fn (string $key, string $number, string $day, array $amounts): array => ['key' => $key, 'number' => $number, 'customer' => 'C1', 'paidOn' => $day, 'amounts' => $amounts];
+        $expected = self::facts([self::issued('FV-1', 'C1')]) + [
+            'cancelled' => [['key' => 'FV-0', 'number' => 'FV-0', 'customer' => 'C0'], ['key' => 'FV-1', 'number' => 'FV-1', 'customer' => 'C1']],
+            'completed' => [['key' => 'FV-5#1', 'number' => 'FV-5', 'customer' => 'C5']],
+            'collected' => [
+                $collected('FV-1#1', 'FV-1', '2026-12-31', ['20' => 78000]),
+                $collected('FV-2#2', 'FV-2', '2026-12-24', ['20' => 100000]),
+                $collected('FV-3#1', 'FV-3', '2026-12-24', ['20' => 50000]),
+                $collected('FV-4#1', 'FV-4', '2026-12-28', ['10' => 11000, '20' => 12000]),
+            ],
+        ];
+        self::assertSame([], EInvoicingComparator::compare($expected, $expected)->gaps);
+
+        $submitted = self::facts([self::issued('FV-7', 'C1')]) + [
+            'cancelled' => [],
+            'completed' => [],
+            'collected' => [
+                $collected('FV-7#1', 'FV-7', '2026-12-31', ['20' => 78000]),
+                $collected('FV-2#1', 'FV-2', '2026-12-31', ['20' => 100000]),
+                $collected('FV-3#1', 'FV-3', '2026-12-24', ['20' => 60000]),
+                $collected('FV-8#1', 'FV-8', '2026-12-24', ['20' => 1000]),
+            ],
+        ];
+        $comparison = EInvoicingComparator::compare($expected, $submitted);
+
+        self::assertSame([
+            ['not_cancelled', 'cancelled|FV-0', 'FV-0 · C0', null, null, null],
+            ['not_completed', 'completed|FV-5#1', 'FV-5 · C5', null, null, null],
+            ['day', 'collected|FV-2#2', 'FV-2 · C1', 'Encaissement du 24/12/2026', '24/12/2026', '31/12/2026'],
+            ['amount', 'collected|FV-3#1', 'FV-3 · C1', 'Encaissement du 24/12/2026', '500,00', '600,00'],
+            ['not_collected', 'collected|FV-4#1', 'FV-4 · C1', 'Encaissement du 28/12/2026', '110,00 à 10'.self::NBSP.'% + 120,00 à 20'.self::NBSP.'%', null],
+            ['extra_collection', null, 'FV-8 · C1', 'Encaissement du 24/12/2026', null, '10,00'],
+        ], self::rows($comparison->gaps));
+        self::assertSame(['issued' => 1, 'received' => 0, 'filings' => 0, 'cancelled' => 1, 'completed' => 1, 'collected' => 4], $comparison->expected);
+        self::assertSame([1, 1, 2], [$comparison->conforming('collected'), $comparison->extraCount(), $comparison->conformingCount()]);
+        self::assertStringEndsWith('statut « Encaissée » non transmis (110,00 à 10'.self::NBSP.'% + 120,00 à 20'.self::NBSP.'%)', GapSentences::einvoicing($comparison->gaps[4]));
+    }
+
+    /** An answer key recorded before step 12.2: nothing is said of what it never held, whatever the copy did. */
+    public function testARecordOfBeforeSaysWhatItSaid(): void
+    {
+        $student = self::facts([self::issued('FV-1', 'C1')]) + [
+            'cancelled' => [['key' => 'FV-0', 'number' => 'FV-0', 'customer' => 'C0']],
+            'completed' => [],
+            'collected' => [['key' => 'FV-1#1', 'number' => 'FV-1', 'customer' => 'C1', 'paidOn' => '2026-12-31', 'amounts' => ['20' => 1]]],
+        ];
+        $read = EInvoicingFacts::outside($student, ['issued' => [], 'received' => [], 'filings' => []]);
+        self::assertSame(self::facts([self::issued('FV-1', 'C1')]), $read);
+        self::assertSame([], EInvoicingComparator::compare(self::facts([self::issued('FV-1', 'C1')]), $student)->gaps);
+        self::assertSame(['issued' => 1, 'received' => 0, 'filings' => 0], EInvoicingComparator::compare(self::facts([self::issued('FV-1', 'C1')]), $read)->expected);
+        self::assertSame(['issued' => [], 'received' => [], 'filings' => [], 'cancelled' => [], 'completed' => [], 'collected' => []], EInvoicingFacts::outside($student, EInvoicingFacts::keys($student)));
+    }
+
     public function testAnExtraDepositRefusedAndNeverCancelledIsTwoGaps(): void
     {
         $comparison = EInvoicingComparator::compare(self::facts(), self::facts([self::issued('FV-5', 'C9', null, true, false)]));

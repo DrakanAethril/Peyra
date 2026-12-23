@@ -1397,9 +1397,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
 - **E-invoicing missions of a case** (step 9B.9b): `fixtures/cases/<slug>/einvoicing_missions.yaml`, read through
   `DemoEInvoicingMissions::from()` on the case's year template (launch key `demo-einv-<hash>-<class>`); `class_level` optional.
   `invoice` is there only for the gesture that makes one (`on_receipts`). Gestures of step 9C.9b: `complete` (209 on each
-  invoice a customer suspended), `deposit_first` (the oldest invoice to deposit only, a student's mistake). The correction
-  compares deposits, cancellations of the mission's own invoices, answers and e-reporting - **neither a 209 nor the 212s**
-  (a task ticks them), and the internal credit note of an invoice the template deposited only in the entries.
+  invoice a customer suspended), `deposit_first` (the oldest invoice to deposit only, a student's mistake). The 209, the 212
+  and the credit note of an invoice the template deposited are compared since step 12.2 (see « Corrected by comparison »).
 
 ## Exam mode (from step 6.1a)
 
@@ -1625,7 +1624,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   when four decimals cannot say the months exactly. What is forced on 1520 or 1530, wholly subject and taxable, is
   what their CSG (2830) and the net taxable stand on (`PayslipSeverance::asPaid()`, review 9B.R1); 3100, 3110 and 3120 forced
   likewise, their exempt part, CSG and L137-12 contribution worked out again from what is paid (step 12.1). Validated, a payslip is **frozen** (`PayslipSnapshot`, the whole
-  Payslip in JSON) and only that is read again; the year to date is the sum of the validated payslips' month
+  Payslip in JSON, its agreement, forfait and, since step 12.2, its header's job, status and classification: `PayslipEmployment::of()`,
+  the fiche for a payslip validated before) and only that is read again; the year to date is the sum of the validated payslips' month
   figures. The month paid is the one after the last `PayrollMonthClosure`, else the dossier's date's. The
   « de / d’ » before a month is `of_period` (`FrenchFormat::ofPeriod()`).
 - **Levels of the payslip** (step 4.4c, realigned at review 4.7a): at G, B and A the tool calculates from the elements
@@ -1694,7 +1694,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   the euro and a return typed otherwise - only the rounding is explained; a gap blocks the preparation at G and B.
   **The turnover is not accounts 70** (step 11.2b): `VatTurnover` (pure) bridges them entry by entry to what falls due - VAT
   waiting on 445800 out, receipts in, cut-offs of the closing out - and `VatLeftWaiting` finds the receipts that left their VAT
-  on 445800 (silent on doubt). A gap has two texts: `VatCheck::explanations()` with amounts, `hints()` without, for a student who
+  on 445800, or moved another VAT than that of invoices paid whole. What cannot be settled is a `VatDoubt` (step 12.2), listed
+  « À vérifier » under the cadrage: never a gap, never a refusal, no amount in its sentence. A gap has two texts: `VatCheck::explanations()` with amounts, `hints()` without, for a student who
   must not read the tool's figures (`Assistance::calculatesVatReturn()`): the cadrage, the liquidation and the portal's E04 follow it.
   `VatSettlement` (pure) is the liquidation entry (VAT accounts in cents, 44567 / 44583 / 44551 in euros, rounding on
   658000 / 758000) and the payment; `VatSettlements` passes both through the gateway (module Tax), pièce
@@ -1863,6 +1864,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   made (`$einvoicingBaseline`, keys left out on both sides). `EInvoicingCorrections` → `EInvoicingComparator` (pure) gives
   typed `EInvoicingGap`s merged into the copy's gaps (view by error, « Même écart ») and a section of the copy; a P1/P3
   activity's proposal counts them (`PositioningProposal::withEInvoicing()`). The student sees none of it.
+  Since 12.2 also the invoices of before the mission to cancel, the 209 and the 212 (`cancelled`, `completed`, `collected`): a key
+  recorded before holds none of the three, nor its baseline: its corrections do not move, recorded again or not (no screen makes its copy again).
 - **The demonstration on the platform** (6.3k1, `fixtures/demo/einvoicing.yaml`, `DemoEInvoicing`): the year template enters the
   reform on 01/09/2026 (PME, by anticipation) and its sales invoices from then are **adopted** - validated invoices of the sales
   module linked to the entry they already had (lines read from its credits: no amount moves) - then deposited, answered and

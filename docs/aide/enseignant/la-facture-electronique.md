@@ -33,7 +33,9 @@ Cinq tâches se cochent d’elles-mêmes : facture déposée, facture refusée a
 
 ## Lire la correction
 
-Le corrigé enregistre ce que votre dossier du corrigé a fait sur la plateforme. Dans la correction d’une copie, la section **Facture électronique** compare, facture par facture : déposée ou non, annulée ou non, réponse donnée à une facture reçue (un motif différent est un écart signalé, vous décidez), période d’e-reporting par période. La vue par erreur dit combien d’autres copies font le même écart. Le niveau proposé pour les activités de P1 et de P3 compte ces écarts ; la décision reste la vôtre.
+Le corrigé enregistre ce que votre dossier du corrigé a fait sur la plateforme. Dans la correction d’une copie, la section **Facture électronique** compare, facture par facture : déposée ou non, annulée ou non (y compris une facture que le dossier modèle avait déposée), statut **Complétée** transmis sur une facture suspendue, encaissements déclarés (jour et montant), réponse donnée à une facture reçue (un motif différent est un écart signalé, vous décidez), période d’e-reporting par période. La vue par erreur dit combien d’autres copies font le même écart. Le niveau proposé pour les activités de P1 et de P3 compte ces écarts ; la décision reste la vôtre.
+
+Un corrigé enregistré avant le 23/12/2026 ne contient ni les statuts **Complétée** ni les encaissements : ses corrections restent telles que vous les avez lues. Pour les comparer aussi, créez une nouvelle mission et jouez son corrigé.
 
 ![La section Facture électronique d’une copie corrigée](la-facture-electronique-correction.png)
 

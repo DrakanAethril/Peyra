@@ -10,6 +10,7 @@ use App\Service\Payroll\Employee\Nir;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElements;
+use App\Service\Payroll\Payslip\PayslipEmployment;
 use App\Service\Payroll\Payslip\PayslipPrintLines;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
 use App\Service\Shared\Pdf\PdfRenderer;
@@ -44,7 +45,7 @@ trait PayrollPdfTrait
             'dossier' => $dossier,
             'company' => $dossier->getCompany(),
             'employee' => $employee,
-            'terms' => $employee->termsAt($day),
+            'employment' => PayslipEmployment::of($payslip),
             'nir' => null === $employee->getNir() ? null : Nir::format($employee->getNir()),
             'month' => $month,
             'pay_day' => $day,

@@ -16,6 +16,7 @@ use App\Enum\ThirdParty\PaymentMethod;
 use App\Repository\Accounting\JournalRepository;
 use App\Repository\Document\DocumentRepository;
 use App\Service\Accounting\Ledger\Ledger;
+use App\Service\Accounting\Lettering\Lettering;
 use App\Service\Banking\BankingRefused;
 use App\Service\Banking\Payment\PaymentRequest;
 use App\Service\Banking\Payment\Payments;
@@ -96,10 +97,42 @@ final class PaymentsTest extends KernelTestCase
         $ledger->validate([$entry, $cheque->getEntry() ?? throw new \LogicException('entry')], 'test');
         self::assertNull($payments->letteringRefusal($transfer));
         self::assertTrue($payments->letter($transfer, 'test')->isPartial());
+        self::assertSame([], $payments->openInvoices($party, PaymentDirection::Receipt), 'The cheque takes the rest.');
         self::assertFalse($payments->letter($cheque, 'test')->isPartial());
         $customerLine = array_values(array_filter($invoice->getLines(), static fn (EntryLine $line): bool => '411000' === $line->getAccount()->getNumber()))[0];
         self::assertTrue($customerLine->isLettered() && !$customerLine->isPartiallyLettered());
         self::assertSame('Le règlement est déjà lettré.', $payments->letteringRefusal($cheque));
+    }
+
+    /** Lettered in part, by the payment or by hand with an entry no payment names, an invoice keeps what is left to pay (step 12.2). */
+    public function testAnInvoiceLetteredInPartIsStillToPay(): void
+    {
+        $dossier = $this->ledgerDossier();
+        $payments = self::getContainer()->get(Payments::class);
+        $lettering = self::getContainer()->get(Lettering::class);
+        $party = $payments->parties($dossier, PaymentDirection::Receipt)[0];
+        $left = static fn (): array => array_map(static fn ($one): array => [$one->entry->getDocument(), $one->remaining()->cents, $one->transferredVat->cents], $payments->openInvoices($party, PaymentDirection::Receipt));
+        $of = static fn (Entry $entry): array => array_values(array_map(static fn (EntryLine $line): int => (int) $line->getId(), array_filter($entry->getLines(), static fn (EntryLine $line): bool => '411000' === $line->getAccount()->getNumber())));
+
+        $first = $this->entry($dossier, 'VTE', '2026-03-02', 'FV-1', ['411000/C0019 D 1200.00', '706000 C 1000.00', '445800 C 200.00'], true);
+        $payment = $payments->record($dossier, new PaymentRequest(PaymentDirection::Receipt, PaymentMethod::Transfer, 'C0019', 'BQ', new \DateTimeImmutable('2026-03-05'), 'VIR 1', Money::cents(48_000), null, [(int) $first->getId()]), 'test');
+        self::getContainer()->get(Ledger::class)->validate([$payment->getEntry() ?? throw new \LogicException('entry')], 'test');
+        self::assertTrue($payments->letter($payment, 'test')->isPartial());
+        self::assertSame([['FV-1', 72_000, 8_000]], $left());
+
+        $second = $this->entry($dossier, 'VTE', '2026-03-03', 'FV-2', ['411000/C0019 D 600.00', '706000 C 500.00', '445800 C 100.00'], true);
+        $byHand = $this->entry($dossier, 'BQ', '2026-03-06', 'VIR 2', ['512000 D 240.00', '411000/C0019 C 240.00', '445800 D 40.00', '445710 C 40.00'], true);
+        self::assertTrue($lettering->letter($dossier, [...$of($second), ...$of($byHand)], 'test')->isPartial());
+        self::assertSame([['FV-1', 72_000, 8_000], ['FV-2', 36_000, 4_000]], $left());
+        self::assertSame([], $payments->unmatchedPayments($dossier, PaymentDirection::Receipt), 'Both receipts settle something.');
+
+        // The rest of the second: 360,00, the VAT left, and the group completed.
+        $rest = $payments->record($dossier, new PaymentRequest(PaymentDirection::Receipt, PaymentMethod::Transfer, 'C0019', 'BQ', new \DateTimeImmutable('2026-03-09'), 'VIR 3', Money::cents(36_000), null, [(int) $second->getId()]), 'test');
+        $entry = $rest->getEntry() ?? throw new \LogicException('entry');
+        self::assertSame([['512000', 36_000, 0], ['411000', 0, 36_000], ['445800', 6_000, 0], ['445710', 0, 6_000]], self::lines($entry));
+        self::getContainer()->get(Ledger::class)->validate([$entry], 'test');
+        self::assertFalse($payments->letter($rest, 'test')->isPartial());
+        self::assertSame([['FV-1', 72_000, 8_000]], $left());
     }
 
     /**

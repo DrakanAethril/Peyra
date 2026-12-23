@@ -30,6 +30,7 @@ use App\Service\Accounting\Ledger\EntryDraft;
 use App\Service\Accounting\Ledger\EntryRefused;
 use App\Service\Accounting\Lettering\Lettering;
 use App\Service\Accounting\Lettering\LetteringResult;
+use App\Service\Accounting\Lettering\LetterSequence;
 use App\Service\Audit\AuditTrail;
 use App\Service\Banking\BankingRefused;
 use App\Service\Dossier\Rights\DossierRights;
@@ -104,8 +105,8 @@ final readonly class Payments
 
     /**
      * The invoices of a third party a payment may settle, the oldest first: the entries whose lines on
-     * its account are not lettered (a customer's debits, a supplier's credits), less what payments
-     * already took of them.
+     * its account are not lettered whole (a customer's debits, a supplier's credits), less what payments
+     * already took of them, and what a partial lettering sets against them (step 12.2).
      *
      * @return list<OpenInvoice>
      */
@@ -150,11 +151,15 @@ final readonly class Payments
             ->andWhere('e.dossier = :dossier')->setParameter('dossier', $dossier)
             ->andWhere('t.kind = :kind')->setParameter('kind', $direction->thirdPartyKind())
             ->andWhere('l.account = t.account')
-            ->andWhere('l.letter IS NULL')
             ->orderBy('e.entryDate')->addOrderBy('e.id');
         if (null !== $only) {
             $query->andWhere('l.thirdParty = :party')->setParameter('party', $only);
         }
+        /** @var list<array{id: int|string, letter: string}> $lettered */
+        $lettered = (clone $query)->select('l.id AS id', 'l.letter AS letter')->andWhere('l.letter IS NOT NULL')->getQuery()->getArrayResult();
+        // SQL does not tell « a » from « A »: the partial letters are sorted out here.
+        $partial = array_map(static fn (array $row): int => (int) $row['id'], array_filter($lettered, static fn (array $row): bool => LetterSequence::isPartial($row['letter'])));
+        [] === $partial ? $query->andWhere('l.letter IS NULL') : $query->andWhere('l.letter IS NULL OR l.id IN (:partial)')->setParameter('partial', array_values($partial));
         /** @var list<EntryLine> $lines */
         $lines = $query->getQuery()->getResult();
         // Keyed by third party then entry: an opening entry names several third parties.
@@ -162,12 +167,23 @@ final readonly class Payments
         $due = [];
         $entries = [];
         $other = [];
+        /** @var array<int, array<string, array{owed: array<int, true>, paid: array<int, Money>, entries: array<int, Entry>}>> $groups */
+        $groups = [];
         foreach ($lines as $line) {
             $party = (int) $line->getThirdParty()?->getId();
+            $letter = $line->getLetter();
+            if (null !== $letter) {
+                $groups[$party][$letter] ??= ['owed' => [], 'paid' => [], 'entries' => []];
+            }
             $owed = PaymentDirection::Receipt === $direction ? $line->getDebit() : $line->getCredit();
             $paid = PaymentDirection::Receipt === $direction ? $line->getCredit() : $line->getDebit();
             if ($paid->isPositive()) {
                 $other[$party] = ($other[$party] ?? Money::zero())->plus($paid);
+                if (null !== $letter) {
+                    $by = (int) $line->getEntry()->getId();
+                    $groups[$party][$letter]['paid'][$by] = ($groups[$party][$letter]['paid'][$by] ?? Money::zero())->plus($paid);
+                    $groups[$party][$letter]['entries'][$by] = $line->getEntry();
+                }
             }
             if (!$owed->isPositive()) {
                 continue;
@@ -175,6 +191,9 @@ final readonly class Payments
             $entry = $line->getEntry();
             $id = (int) $entry->getId();
             $entries[$party][$id] = $entry;
+            if (null !== $letter) {
+                $groups[$party][$letter]['owed'][$id] = true;
+            }
             $totals[$party][$id] = ($totals[$party][$id] ?? Money::zero())->plus($owed);
             $day = $line->getDueDate() ?? $entry->getEntryDate();
             $due[$party][$id] = isset($due[$party][$id]) && $due[$party][$id] < $day ? $due[$party][$id] : $day;
@@ -193,17 +212,46 @@ final readonly class Payments
             $transferred[$party][$id] = ($transferred[$party][$id] ?? Money::zero())->plus($allocation->getVatTransferred());
             $settling[$party][$id][] = $allocation->getPayment();
         }
+        // What a receipt left on another account of the customer (adopt()) is no longer due on this one.
+        foreach (PaymentDirection::Receipt === $direction ? $allocated : [] as $party => $byEntry) {
+            foreach ($byEntry as $id => $taken) {
+                if (0 !== $taken->compareTo($totals[$party][$id] ?? $taken)) {
+                    foreach ($settling[$party][$id] ?? [] as $payment) {
+                        $allocated[$party][$id] = $allocated[$party][$id]->plus(self::withheld($payment));
+                    }
+                }
+            }
+        }
+        // Lettered in part with entries no payment names: what they settled goes to the group's oldest invoices first.
+        foreach ($groups as $party => $byLetter) {
+            foreach ($byLetter as $group) {
+                foreach ($group['owed'] as $id => $_) {
+                    foreach ($settling[$party][$id] ?? [] as $payment) {
+                        unset($group['paid'][(int) $payment->getEntry()?->getId()]);
+                    }
+                }
+                foreach ($group['paid'] as $by => $left) {
+                    $vat = self::movedVat($group['entries'][$by], $direction);
+                    foreach (array_keys($group['owed']) as $id) {
+                        $rest = $totals[$party][$id]->minus($allocated[$party][$id] ?? Money::zero());
+                        $part = $left->compareTo($rest) < 0 ? $left : $rest;
+                        if (!$part->isPositive()) {
+                            continue;
+                        }
+                        $share = PaymentRules::vatTransfer($vat, $left, Money::zero(), Money::zero(), $part);
+                        $allocated[$party][$id] = ($allocated[$party][$id] ?? Money::zero())->plus($part);
+                        $transferred[$party][$id] = ($transferred[$party][$id] ?? Money::zero())->plus($share);
+                        $left = $left->minus($part);
+                        $vat = $vat->minus($share);
+                    }
+                }
+            }
+        }
         $open = [];
         $unmatched = [];
         foreach ($entries as $party => $byEntry) {
             foreach ($byEntry as $id => $entry) {
                 $taken = $allocated[$party][$id] ?? Money::zero();
-                // What a receipt left on another account of the customer (adopt()) is no longer due on this one.
-                if (PaymentDirection::Receipt === $direction && 0 !== $taken->compareTo($totals[$party][$id])) {
-                    foreach ($settling[$party][$id] ?? [] as $payment) {
-                        $taken = $taken->plus(self::withheld($payment));
-                    }
-                }
                 $other[$party] = ($other[$party] ?? Money::zero())->minus($taken);
                 $invoice = new OpenInvoice($entry, $totals[$party][$id], $taken, self::pendingVat($entry, $direction), $transferred[$party][$id] ?? Money::zero(), $due[$party][$id]);
                 if ($invoice->remaining()->isPositive()) {
@@ -696,6 +744,19 @@ final readonly class Payments
         foreach ($entry->getLines() as $line) {
             if (SalesEntries::VAT_ON_RECEIPTS === $line->getAccount()->getNumber()) {
                 $vat = $vat->plus($line->getCredit())->minus($line->getDebit());
+            }
+        }
+
+        return $vat->isPositive() ? $vat : Money::zero();
+    }
+
+    /** The VAT on receipts an entry takes off 445800: a receipt typed by hand, a credit note. */
+    private static function movedVat(Entry $entry, PaymentDirection $direction): Money
+    {
+        $vat = Money::zero();
+        foreach (PaymentDirection::Receipt === $direction ? $entry->getLines() : [] as $line) {
+            if (SalesEntries::VAT_ON_RECEIPTS === $line->getAccount()->getNumber()) {
+                $vat = $vat->plus($line->getDebit())->minus($line->getCredit());
             }
         }
 

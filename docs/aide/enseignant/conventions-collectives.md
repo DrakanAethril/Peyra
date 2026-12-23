@@ -51,7 +51,7 @@ La carte **Contrôles** du bulletin compare le salaire de base au minimum du niv
 
 ![Les contrôles d’un bulletin en convention 1486](convention-bulletin.png)
 
-Un défaut ne bloque la validation qu’en **Contrôles bloquants**. Dans la fiche d’un salarié en CDI, une période d’essai trop longue est refusée en **Guidé** et en **Contrôles bloquants**, signalée en **Avertissements**. En CDD, Peyra ne la contrôle pas. À la sortie d’un salarié, Peyra propose le préavis et calcule l’indemnité, au plus favorable de la loi et de la convention.
+Un défaut ne bloque la validation qu’en **Contrôles bloquants**. Dans la fiche d’un salarié en CDI, une période d’essai trop longue est refusée en **Guidé** et en **Contrôles bloquants**, signalée en **Avertissements**. En CDD, Peyra ne la contrôle pas : la loi (article L1242-10 du Code du travail) la compte en jours par semaine de contrat, avec un plafond. La case de la fiche le rappelle. À la sortie d’un salarié, Peyra propose le préavis et calcule l’indemnité, au plus favorable de la loi et de la convention.
 
 Un dernier jour avant la fin du préavis s’enregistre toujours, car un salarié peut en être dispensé. L’onglet **Fin de contrat** affiche alors **Préavis trop court** : en rouge en **Guidé** et en **Contrôles bloquants**, en orange en **Avertissements**, rien en **Aucun filet**. En 1486, une mise à la retraite à 70 ans demande quatre mois.
 

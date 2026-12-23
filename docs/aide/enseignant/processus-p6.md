@@ -35,7 +35,7 @@ L’écran **Analyse financière** s’ouvre sur l’exercice et se recalcule à
 
 ## Ce que la correction compare
 
-Rien de chiffré : l’analyse et l’étude d’investissement ne passent aucune écriture, et la copie affiche **Rien de saisi pour cette mission**. La correction vous sert de point d’entrée :
+Rien de chiffré : l’analyse et l’étude d’investissement ne passent aucune écriture, et la copie affiche **Aucune écriture attendue, aucune écriture saisie**. La correction vous sert de point d’entrée :
 
 1. Dans la copie, cliquez sur **Ouvrir son dossier** et lisez l’analyse, le **Commentaire** et l’étude.
 2. Refaites la vôtre dans le **dossier du corrigé** (onglet **Corrigé**, **Ouvrir le dossier du corrigé**) pour avoir les valeurs de référence.

@@ -7,9 +7,8 @@
 # FV-2026-0236), one refused and not cancelled (FV-2026-0238), one suspended by the hospital (FV-2026-0228), six receipts
 # from 24 to 28/12 (48 285,00 € TTC, three of them net of a retention) not declared, December's decades of the 1st and
 # the 11th to transmit (the Turin invoice is in the second); the decade of the 21st and December's payments are not
-# over. Four invoices received, one addressed to another company. The correction compares neither the 209 nor the 212:
-# the 209 is a task the student ticks, the collections are ticked by the platform. FV-2026-0238 was deposited by the
-# template: its internal credit note is read in the entries, not among the e-invoicing gaps.
+# over. Four invoices received, one addressed to another company. The correction compares the 209, the six 212
+# and the credit note of FV-2026-0238, which the template deposited (step 12.2); the 209 stays a task the student ticks.
 
 missions:
   - key: issue

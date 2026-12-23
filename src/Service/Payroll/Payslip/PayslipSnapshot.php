@@ -36,10 +36,11 @@ final class PayslipSnapshot
      *                           travail), frozen with it since review 9A.R1 - the dossier's convention may change afterwards
      * @param ?string $forfait   the nature and volume of the employee's forfait (R3243-1), null without one: frozen with
      *                           the payslip (step 9C.8)
+     * @param ?PayslipEmployment $employment the job, the status and the classification printed in its header (step 12.2)
      *
      * @return array<string, mixed>
      */
-    public static function toArray(Payslip $payslip, PayslipYearToDate $before, ?string $agreement = null, ?string $forfait = null): array
+    public static function toArray(Payslip $payslip, PayslipYearToDate $before, ?string $agreement = null, ?string $forfait = null, ?PayslipEmployment $employment = null): array
     {
         $after = self::figures($payslip->yearToDate);
         $was = self::figures($before);
@@ -57,6 +58,7 @@ final class PayslipSnapshot
             'month' => $month,
             'agreement' => $agreement,
             'forfait' => $forfait,
+            'employment' => null === $employment ? null : ['jobTitle' => $employment->jobTitle, 'statusLabel' => $employment->statusLabel, 'classification' => $employment->classification],
         ];
     }
 
@@ -79,6 +81,19 @@ final class PayslipSnapshot
     public static function forfaitOf(array $data): ?string
     {
         return new SnapshotReader($data)->nullableString('forfait');
+    }
+
+    /**
+     * The employment printed on a frozen payslip, null for a payslip validated before step 12.2: PayslipEmployment then
+     * reads the fiche.
+     *
+     * @param array<array-key, mixed> $data
+     */
+    public static function employmentOf(array $data): ?PayslipEmployment
+    {
+        $read = new SnapshotReader($data)->nullableMap('employment');
+
+        return null === $read ? null : new PayslipEmployment($read->string('jobTitle'), $read->string('statusLabel'), $read->string('classification'));
     }
 
     /** @param array<array-key, mixed> $data */

@@ -1,13 +1,13 @@
 {#
  # The electronic invoicing corrected by comparison (step 6.3j2): what the answer key expected on the simulated
- # platform - invoices to deposit, buyer's answers to give, e-reporting periods to file -, how many are conforming,
+ # platform - invoices to deposit, to cancel, to complete, payments to declare (step 12.2), buyer's answers to give, e-reporting periods to file -, how many are conforming,
  # then each gap: the invoice or the period, the line, what was expected and what was found. The teacher decides.
  #}
 <section class="px-stack" aria-label="Facture électronique">
     <h2 class="px-diff__title">Facture électronique</h2>
     {% set parts = [] %}
-    {% for part, label in {issued: 'facture{s} à déposer', received: 'réponse{s} d’acheteur', filings: 'période{s} d’e-reporting'} %}
-        {% set expected = einvoicing.expected[part] %}
+    {% for part, label in {issued: 'facture{s} à déposer', cancelled: 'facture{s} refusée{s} à annuler', completed: 'facture{s} suspendue{s} à compléter', collected: 'encaissement{s} à déclarer', received: 'réponse{s} d’acheteur', filings: 'période{s} d’e-reporting'} %}
+        {% set expected = einvoicing.expected[part] ?? 0 %}
         {% if expected > 0 %}
             {% set parts = parts|merge([einvoicing.conforming(part) ~ ' sur ' ~ expected ~ ' ' ~ label|replace({'{s}': expected > 1 ? 's' : ''}) ~ ' conforme' ~ (einvoicing.conforming(part) > 1 ? 's' : '')]) %}
         {% endif %}

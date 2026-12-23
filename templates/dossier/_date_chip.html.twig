@@ -8,7 +8,7 @@
 <div class="px-datechip" data-controller="popover" data-action="keydown->popover#keydown">
     <button type="button" class="px-chip px-chip--info{{ view.dateMoved ? ' is-flash' : '' }}" aria-haspopup="dialog" aria-expanded="false" aria-controls="px-datechip-panel"
             data-popover-target="button" data-action="popover#toggle">
-        <twig:ux:icon name="calendar" aria-hidden="true"/>Date du dossier · {{ day|date_chip }}
+        <twig:ux:icon name="calendar" aria-hidden="true"/><span class="px-datechip__label">Date du dossier ·</span> {{ day|date_chip }}
     </button>
     <div class="px-popover px-datechip__panel" id="px-datechip-panel" role="dialog" aria-label="Date du dossier" data-popover-target="panel" hidden>
         <p class="px-datechip__day">{{ day|date_long|capitalize }}</p>

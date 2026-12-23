@@ -11,7 +11,7 @@ namespace App\Service\Tax\Vat;
  * - a sale whose VAT waits on 445800 (services on receipts), and a credit note on one: nothing yet;
  * - a payment that moves 445800 to 445710, or a rejected one that moves it back: the base collected;
  * - a cut-off entry of the closing (487, 418, 4198) and its reversal: nothing, it bills nobody;
- * - a receipt that left its invoice's VAT on 445800: the base it should have made due;
+ * - a receipt that left its invoice's VAT on 445800, or moved another amount: the base it should have made due;
  * - any other entry: its accounts 70, and when it has collected VAT its other products (757, 775) and the
  *   advances of 4191 it receives or takes back, less a discount or a bad debt (665, 654).
  *
@@ -104,7 +104,7 @@ final readonly class VatTurnover
             return ['revenue' => $revenue, 'cutOff' => -$revenue];
         }
         if (VatEntryReading::isReceipt($entry)) {
-            return ['collected' => $read];
+            return ['collected' => $read, 'left' => $entry->leftWaitingBase];
         }
         if (0 !== $entry->leftWaitingTax) {
             return ['left' => $entry->leftWaitingBase];

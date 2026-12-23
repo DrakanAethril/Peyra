@@ -154,6 +154,9 @@ final class VatEntryReading
                 } else {
                     $apart[] = self::apart($entry, 'TVA sur les encaissements dont la facture réglée ne dit pas le taux', $tax);
                 }
+                if (0 !== $entry->leftWaitingTax) {
+                    $apart[] = self::apart($entry, 'Encaissement dont la TVA virée au 445710 n’est pas celle de la facture réglée', $entry->leftWaitingTax);
+                }
             } else {
                 $saleBase = self::baseLines($entry, [] === $deductible ? ['6', '7'] : ['7'], true);
                 $advances = array_map(static fn (VatLineFact $line): VatLineFact => new VatLineFact($line->account, $line->credit, $line->debit, $line->country), self::linesOn($entry, static fn (string $a): bool => str_starts_with($a, '4191')));

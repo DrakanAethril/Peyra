@@ -6,8 +6,10 @@ namespace App\Controller\Accounting;
 
 use App\Entity\Accounting\Entry;
 use App\Entity\Dossier\Dossier;
+use App\Entity\Dossier\Period;
 use App\Entity\Identity\User;
 use App\Repository\Accounting\EntryRepository;
+use App\Repository\Dossier\PeriodRepository;
 use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Entry\GridDrafts;
 use App\Service\Accounting\Entry\GridGroup;
@@ -31,7 +33,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
  * An entry on its own (design-ui.md § 4.8: the grid's card, read only): its lines and totals, its
  * state and number, and the gestures of its state (design-ux.md § 6.3) - a draft is changed in the
  * grid, deleted, validated (confirmation bar, § 6.2) or duplicated; a validated entry is reversed
- * (« Contrepasser », or « Contrepasser et ressaisir », which also puts a copy back in the grid) or
+ * (« Contrepasser », or « Contrepasser et ressaisir », which also puts a copy back in the grid, in the first month still open when the entry's
+ * own is closed) or
  * duplicated. A duplicate is a new entry of the grid, pending, never written before F10. Reached
  * from a consultation (`return`), it offers the way back; each line's account opens its consultation.
  * In a group's dossier, the member's profile decides which gestures the journal allows
@@ -86,7 +89,7 @@ final class EntryController extends AbstractController
     }
 
     #[Route('/reverse', name: 'app_accounting_entry_reverse', methods: ['POST'])]
-    public function reverse(Dossier $dossier, int $id, Request $request, EntryRepository $entries, Ledger $ledger, JournalGrid $grid, ClockInterface $clock, #[CurrentUser] User $me): Response
+    public function reverse(Dossier $dossier, int $id, Request $request, EntryRepository $entries, Ledger $ledger, JournalGrid $grid, PeriodRepository $periods, ClockInterface $clock, #[CurrentUser] User $me): Response
     {
         $entry = $this->editable($dossier, $id, $request, $entries, 'reverse');
         $typed = PostValue::trimmed($request, 'date');
@@ -96,10 +99,19 @@ final class EntryController extends AbstractController
             try {
                 $reversal = $ledger->reverse($entry, $on, $me);
                 if ('1' === PostValue::trimmed($request, 'again')) {
-                    $this->copyToGrid($grid, $entry, $me, $clock);
-                    $this->addFlash('status', \sprintf('Écriture %s contrepassée par %s ; sa copie attend dans la grille.', $entry->getNumberLabel(), $reversal->getNumberLabel()));
+                    $month = $entry->getPeriod();
+                    $target = $periods->findFirstOpenFrom($month) ?? $reversal->getPeriod();
+                    $day = match ($target) {
+                        $month => $entry->getEntryDate(),
+                        $reversal->getPeriod() => $on,
+                        default => $target->getStartsOn(),
+                    };
+                    $this->copyToGrid($grid, $entry, $target, $day, $me, $clock);
+                    $this->addFlash('status', \sprintf('Écriture %s contrepassée par %s ; ', $entry->getNumberLabel(), $reversal->getNumberLabel()).($target === $month
+                        ? 'sa copie attend dans la grille.'
+                        : \sprintf('%s est clos : sa copie attend ici, datée du %s.', $month->getLabel(), $day->format('d/m/Y'))));
 
-                    return $this->gridOf($dossier, $entry, true);
+                    return $this->gridOf($dossier, $entry, true, $target);
                 }
                 $this->addFlash('status', \sprintf('Écriture %s contrepassée par %s.', $entry->getNumberLabel(), $reversal->getNumberLabel()));
 
@@ -128,17 +140,17 @@ final class EntryController extends AbstractController
 
             return $this->back($dossier, $entry);
         }
-        $this->copyToGrid($grid, $entry, $me, $clock);
+        $this->copyToGrid($grid, $entry, $entry->getPeriod(), $entry->getEntryDate(), $me, $clock);
         $this->addFlash('status', \sprintf('Copie de l’écriture %s ajoutée à la grille : modifiez-la, puis F10.', $entry->getNumberLabel() ?? $entry->getDocument()));
 
         return $this->gridOf($dossier, $entry, true);
     }
 
-    private function copyToGrid(JournalGrid $grid, Entry $entry, User $me, ClockInterface $clock): void
+    private function copyToGrid(JournalGrid $grid, Entry $entry, Period $month, \DateTimeImmutable $day, User $me, ClockInterface $clock): void
     {
         $journal = $entry->getJournal();
-        $copy = new GridGroup('c'.bin2hex(random_bytes(6)), null, $entry->getEntryDate()->format('Y-m-d'), $entry->getDocument(), GridDrafts::linesOf($entry, $journal->getCounterpartAccount()?->getNumber()));
-        $grid->append($journal, $entry->getPeriod(), $me, $copy, $clock->now());
+        $copy = new GridGroup('c'.bin2hex(random_bytes(6)), null, $day->format('Y-m-d'), $entry->getDocument(), GridDrafts::linesOf($entry, $journal->getCounterpartAccount()?->getNumber()));
+        $grid->append($journal, $month, $me, $copy, $clock->now());
     }
 
     /** The entry, for whoever may make the gesture in its journal and sent the form's token. */
@@ -158,13 +170,13 @@ final class EntryController extends AbstractController
         return $this->redirectToRoute('app_accounting_entry_show', ['dossier' => $dossier->getId(), 'id' => $entry->getId()], Response::HTTP_SEE_OTHER);
     }
 
-    /** The grid of the entry's journal and month; `last` puts the focus on its last entry (a copy). */
-    private function gridOf(Dossier $dossier, Entry $entry, bool $last = false): RedirectResponse
+    /** The grid of the entry's journal and month, or of another month; `last` puts the focus on its last entry (a copy). */
+    private function gridOf(Dossier $dossier, Entry $entry, bool $last = false, ?Period $month = null): RedirectResponse
     {
         return $this->redirectToRoute('app_accounting_entry', [
             'dossier' => $dossier->getId(),
             'journal' => $entry->getJournal()->getCode(),
-            'period' => $entry->getPeriod()->getStartsOn()->format('Y-m-d'),
+            'period' => ($month ?? $entry->getPeriod())->getStartsOn()->format('Y-m-d'),
             ...($last ? ['entry' => -1] : []),
         ], Response::HTTP_SEE_OTHER);
     }

@@ -94,6 +94,7 @@ final class DemoYearTemplateTest extends KernelTestCase
                 }
                 $bench = $returns->workbench($this->dossier, $row['period']);
                 self::assertSame([], $bench->checks($bench->declared())[0]->steps, 'On debits, the turnover is the accounts 70 themselves.');
+                self::assertSame([], $bench->doubts(), 'Nothing to check in a right year.');
                 foreach ($bench->checks($bench->declared()) as $check) {
                     self::assertSame(0, $check->typed + $check->unread, $row['period']->label().' : '.$check->label);
                 }
