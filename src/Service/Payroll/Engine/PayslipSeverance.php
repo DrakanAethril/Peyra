@@ -54,7 +54,9 @@ use Brick\Math\RoundingMode;
  * collective de branche [...] ou, à défaut, par la loi », CGI 80 duodecies, CSS L136-1-1 III 5°) - the amount paid
  * when none is agreed, the least an agreed one may be, the floor of every exemption above; a voluntary retirement
  * pays the higher of the two, the agreement's on its own salary when the clause names it (787: the last monthly
- * salary, lastMonthlySalary()). The explanation shows both calculations.
+ * salary, lastMonthlySalary()). An agreement whose indemnity is by category (1486, step 9C.2) is read at the employee's; one
+ * with its own reference salary multiplies that one (Severance::$conventionalReference), and the law's stays the floor in
+ * euros. The explanation shows both calculations.
  */
 final readonly class PayslipSeverance
 {
@@ -264,7 +266,11 @@ final readonly class PayslipSeverance
         $clauseKey = null;
         $salary = $severance->referenceSalary;
         $clause = $input->agreement?->retirementIndemnity();
-        [$reference, $base] = true === $clause?->isOnLastSalary() ? self::lastMonthlySalary($input) : [$severance->referenceSalary, ''];
+        [$reference, $base] = match (true) {
+            true === $clause?->isOnLastSalary() => self::lastMonthlySalary($input),
+            null !== $clause?->departureReference => AgreementSeverance::reference($clause->departureReference, $severance->referenceSalary, $severance->conventionalReference),
+            default => [$severance->referenceSalary, ''],
+        };
         $agreement = null === $input->agreement || null === $clause ? null : AgreementSeverance::departure($clause, $input->agreement->idcc, $years, $reference, $base);
         if (null !== $input->agreement && null !== $clause && null !== $agreement) {
             $wins = AgreementSeverance::agreementWins($clause->rule, $legal, $agreement['amount']);
@@ -325,8 +331,9 @@ final readonly class PayslipSeverance
 
     /**
      * Under an agreement, what a dismissal, a conventional termination or a mise à la retraite stands on: the higher
-     * of the legal dismissal indemnity and the agreement's (the dismissal clause; a mise à la retraite by its
-     * retirement clause's form, `legal_dismissal` the law's itself), the law's on a tie - with both calculations
+     * of the legal dismissal indemnity and the agreement's (the dismissal clause, at the employee's category when it has one
+     * for each; a mise à la retraite by its retirement clause's form, `legal_dismissal` the law's itself,
+     * `conventional_dismissal` the dismissal clause too), the law's on a tie - with both calculations
      * added to the explanation, and the clause's key when the agreement's is the higher. Without one: the law's.
      *
      * @return array{0: Money, 1: string, 2: ?string}
@@ -339,38 +346,33 @@ final readonly class PayslipSeverance
         }
         if (PayrollBase::MandatoryRetirement === $base) {
             $retirement = $agreement->retirementIndemnity();
-            if (AgreementSeverance::CONVENTIONAL_DISMISSAL === $retirement?->mandatoryForm) {
-                return [$legal, $legalText.self::notBuilt($agreement->idcc), null];
+            if (AgreementSeverance::LEGAL_DISMISSAL === $retirement?->mandatoryForm) {
+                return [$legal, $legalText.\sprintf(' Indemnité conventionnelle de mise à la retraite (IDCC %s) : l’indemnité légale de licenciement, %s.', $agreement->idcc, FrenchFormat::amountInEuros($legal)), null];
             }
-            if (null === $retirement || AgreementSeverance::LEGAL_DISMISSAL !== $retirement->mandatoryForm) {
+            if (AgreementSeverance::CONVENTIONAL_DISMISSAL !== $retirement?->mandatoryForm) {
                 return [$legal, $legalText, null];
             }
-
-            return [$legal, $legalText.\sprintf(' Indemnité conventionnelle de mise à la retraite (IDCC %s) : l’indemnité légale de licenciement, %s.', $agreement->idcc, FrenchFormat::amountInEuros($legal)), null];
+            $legalText .= \sprintf(' Mise à la retraite (IDCC %s) : au moins l’indemnité conventionnelle de licenciement.', $agreement->idcc);
         }
         $clause = $agreement->dismissalIndemnity();
         if (null === $clause) {
             return [$legal, $legalText, null];
         }
-        if ([] !== $clause->byCategory) {
-            return [$legal, $legalText.self::notBuilt($agreement->idcc), null];
+        $terms = $clause->of($input->agreementCategory);
+        if (null === $terms) {
+            return [$legal, $legalText.\sprintf(' La convention collective (IDCC %s) a une indemnité par catégorie : sans niveau sur la fiche du salarié, seule la légale est calculée.', $agreement->idcc), null];
         }
         $employee = $input->employee;
         $hired = $employee->hiredOn ?? throw new \LogicException('A severance indemnity needs the day of hire.');
         $last = $employee->leavesOn ?? throw new \LogicException('A severance indemnity needs the last day of the contract.');
         $atNotice = $hired->setTime(0, 0)->diff(($employee->notifiedOn ?? $last)->setTime(0, 0));
         $atEnd = $hired->setTime(0, 0)->diff($last->setTime(0, 0)->modify('+1 day'));
-        $conventional = AgreementSeverance::dismissal($clause, $agreement->idcc, $atNotice->y * 12 + $atNotice->m, $atEnd->y * 12 + $atEnd->m, $severance->referenceSalary);
+        [$reference, $of] = AgreementSeverance::reference($terms->reference, $severance->referenceSalary, $severance->conventionalReference);
+        $conventional = AgreementSeverance::dismissal($terms, $agreement->idcc, $atNotice->y * 12 + $atNotice->m, $atEnd->y * 12 + $atEnd->m, $reference, $of);
         $wins = AgreementSeverance::agreementWins($clause->rule, $legal, $conventional['amount']);
         $text = $legalText.' '.$conventional['text'].' '.AgreementSeverance::choice($wins, $legal, $conventional['amount']);
 
         return $wins ? [$conventional['amount'], $text, $agreement->key(AgreementClauseType::DismissalIndemnity)] : [$legal, $text, null];
-    }
-
-    /** An indemnity by category (1486) is calculated with 9C.2: the law's is paid meanwhile, and the line says so. */
-    private static function notBuilt(string $idcc): string
-    {
-        return \sprintf(' La convention collective (IDCC %s) a sa propre indemnité, par catégorie : Peyra ne la calcule pas encore, comparez-la à la légale.', $idcc);
     }
 
     /**

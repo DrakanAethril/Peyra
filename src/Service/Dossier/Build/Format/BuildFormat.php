@@ -587,6 +587,7 @@ final class BuildFormat
             'compensatory_leave?' => $leave(),
             'severance?' => FormatNode::object([
                 'reference_salary' => FormatNode::amount(),
+                'conventional_reference?' => FormatNode::amount(),
                 'agreed?' => FormatNode::amount(),
                 'previous_year_gross?' => FormatNode::amount(),
             ]),

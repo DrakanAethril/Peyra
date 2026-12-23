@@ -83,6 +83,11 @@ final class LastPayslipTest extends TestCase
         self::assertNull($elements->toVariables()->severance);
         self::assertNotNull($elements->toVariables($last)->severance);
 
+        // The agreement's own reference salary (1486, step 9C.2), kept only when typed.
+        self::assertArrayNotHasKey('conventionalReference', (array) $elements->toArray()['severance']);
+        $own = PayslipElementsRules::read([], false, ['severance.referenceSalary' => '4800', 'severance.conventionalReference' => '3000'], new LastPayslipEntries(severance: true))['elements'];
+        self::assertSame(300000, PayslipElements::fromArray($own?->toArray() ?? [])->toVariables(new LastPayslipEntries(severance: true))->severance?->conventionalReference?->cents);
+
         $refused = PayslipElementsRules::read([], false, ['compensatoryLeave.hours' => '87,5', 'severance.referenceSalary' => ''], new LastPayslipEntries(compensatoryLeave: true, severance: true));
         self::assertSame(['compensatoryLeave', 'severance.referenceSalary'], array_keys($refused['errors']));
     }

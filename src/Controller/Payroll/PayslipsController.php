@@ -219,6 +219,7 @@ final class PayslipsController extends AbstractController
             'overtime' => $overtime,
             'takes_paid_leave' => $takesPaidLeave,
             'last_entries' => $last,
+            'conventional_reference' => $last->severance && $book->hasConventionalReference($employee, $month),
             'typed' => $typed,
             'absence_methods' => AbsenceMethod::options(),
             // The method the payslip shown was calculated with, printed faintly at its foot.
@@ -464,6 +465,7 @@ final class PayslipsController extends AbstractController
         }
         $severance = $elements->severance;
         $typed['severance.referenceSalary'] = null === $severance ? '' : PayslipElements::french($severance->referenceSalary->toDecimal());
+        $typed['severance.conventionalReference'] = null === $severance?->conventionalReference ? '' : PayslipElements::french($severance->conventionalReference->toDecimal());
         $typed['severance.agreed'] = null === $severance?->agreed ? '' : PayslipElements::french($severance->agreed->toDecimal());
         $typed['severance.previousYearGross'] = null === $severance?->previousYearGross ? '' : PayslipElements::french($severance->previousYearGross->toDecimal());
         $typed['unpaidDays'] = 0 === $elements->unpaidDays ? '' : (string) $elements->unpaidDays;

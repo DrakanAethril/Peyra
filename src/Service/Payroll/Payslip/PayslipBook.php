@@ -24,7 +24,9 @@ use App\Service\Payroll\Agreement\AgreementAnnualMinimum;
 use App\Service\Payroll\Agreement\AgreementMinimum;
 use App\Service\Payroll\Agreement\AgreementModalityCheck;
 use App\Service\Payroll\Agreement\AgreementOvertime;
+use App\Service\Payroll\Agreement\AgreementSeverance;
 use App\Service\Payroll\Agreement\AgreementTerms;
+use App\Service\Payroll\Agreement\Clause\DismissalIndemnityClause;
 use App\Service\Payroll\Agreement\Clause\OvertimeBandsClause;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
@@ -268,6 +270,19 @@ final readonly class PayslipBook
         $clause = AgreementTerms::at($agreement, $this->regulatory->at($day))->overtimeBands();
 
         return [] === ($clause->own ?? []) ? null : $clause;
+    }
+
+    /**
+     * Whether the dossier's agreement gives the indemnities of the end of a contract a reference salary of its own (1486,
+     * step 9C.2): the last payslip then asks it beside the law's.
+     */
+    public function hasConventionalReference(Employee $employee, \DateTimeImmutable $month): bool
+    {
+        $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
+        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at(self::payDay($month)))->dismissalIndemnity();
+        $references = null === $clause ? [] : array_map(static fn (DismissalIndemnityClause $terms): string => $terms->reference, [$clause, ...array_values($clause->byCategory)]);
+
+        return \in_array(AgreementSeverance::AVERAGE_12_MONTHS, $references, true);
     }
 
     /**

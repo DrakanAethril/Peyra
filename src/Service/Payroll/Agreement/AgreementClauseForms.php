@@ -26,7 +26,6 @@ use Brick\Math\BigDecimal;
 final class AgreementClauseForms
 {
     /** The twelfth of the last twelve months, the contract's bonuses included (1486, art. 4.5 and 4.8). */
-    private const string AVERAGE_12_MONTHS = 'average_12_months_with_contract_bonuses';
 
     /** @var list<string> */
     private array $problems = [];
@@ -641,7 +640,7 @@ final class AgreementClauseForms
         if (null !== $terms['cap_months']) {
             $this->number($terms['cap_months'], $path.'.cap_months', positive: true);
         }
-        $this->form($terms['reference'], $path.'.reference', ['best_of_12_or_3', 'legal', self::AVERAGE_12_MONTHS]);
+        $this->form($terms['reference'], $path.'.reference', ['best_of_12_or_3', 'legal', AgreementSeverance::AVERAGE_12_MONTHS]);
         foreach ($this->yearBands($terms[$bands], $path.'.'.$bands, ['months_per_year'], fromZero: true) as $index => $band) {
             $this->number($band['months_per_year'], $path.'.'.$bands.'.'.$index.'.months_per_year', positive: true);
         }
@@ -668,7 +667,7 @@ final class AgreementClauseForms
                 return;
             }
             if (\array_key_exists('reference', $departure)) {
-                $this->form($departure['reference'], 'value.departure.reference', [self::AVERAGE_12_MONTHS]);
+                $this->form($departure['reference'], 'value.departure.reference', [AgreementSeverance::AVERAGE_12_MONTHS]);
             }
             $minimum = $this->integer($departure['seniority_years_min'], 'value.departure.seniority_years_min');
             $from = $this->integer($departure['per_year_from'], 'value.departure.per_year_from', positive: true);

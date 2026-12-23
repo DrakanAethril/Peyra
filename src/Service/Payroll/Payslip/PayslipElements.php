@@ -54,7 +54,7 @@ final readonly class PayslipElements
             $this->paidLeave,
             $this->unpaidDays,
             $last->compensatoryLeave ? $this->compensatoryLeave : null,
-            $last->severance && null !== $this->severance ? new Severance($this->severance->referenceSalary, $last->agreed ? $this->severance->agreed : null, $this->severance->previousYearGross) : null,
+            $last->severance && null !== $this->severance ? new Severance($this->severance->referenceSalary, $last->agreed ? $this->severance->agreed : null, $this->severance->previousYearGross, $this->severance->conventionalReference) : null,
             $this->sickLeave?->from,
             $this->absenceMethod,
             $legalSickPay,
@@ -89,7 +89,7 @@ final readonly class PayslipElements
                 'referenceSalary' => $this->severance->referenceSalary->cents,
                 'agreed' => $this->severance->agreed?->cents,
                 'previousYearGross' => $this->severance->previousYearGross?->cents,
-            ],
+            ] + (null === $this->severance->conventionalReference ? [] : ['conventionalReference' => $this->severance->conventionalReference->cents]),
             'sickLeave' => $this->sickLeave?->toArray(),
             'absenceMethod' => $this->absenceMethod->value,
         ];
@@ -118,6 +118,7 @@ final readonly class PayslipElements
         $severance = $stored['severance'] ?? null;
         $cents = static fn (mixed $value): ?Money => \is_int($value) ? Money::cents($value) : null;
         $reference = \is_array($severance) ? $cents($severance['referenceSalary'] ?? null) : null;
+        $conventional = \is_array($severance) ? $cents($severance['conventionalReference'] ?? null) : null;
         $method = $stored['absenceMethod'] ?? null;
 
         return new self(
@@ -127,7 +128,7 @@ final readonly class PayslipElements
             self::leaveFromArray($stored['paidLeave'] ?? null),
             \is_int($unpaid) ? $unpaid : 0,
             self::leaveFromArray($stored['compensatoryLeave'] ?? null),
-            null === $reference || !$reference->isPositive() ? null : new Severance($reference, $cents($severance['agreed'] ?? null), $cents($severance['previousYearGross'] ?? null)),
+            null === $reference || !$reference->isPositive() ? null : new Severance($reference, $cents($severance['agreed'] ?? null), $cents($severance['previousYearGross'] ?? null), true === $conventional?->isPositive() ? $conventional : null),
             SickLeave::fromArray($stored['sickLeave'] ?? null),
             (\is_string($method) ? AbsenceMethod::tryFrom($method) : null) ?? AbsenceMethod::BEFORE_THE_CHOICE,
         );

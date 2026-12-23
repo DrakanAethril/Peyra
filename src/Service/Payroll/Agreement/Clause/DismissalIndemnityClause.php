@@ -10,7 +10,7 @@ use Brick\Math\BigRational;
  * `dismissal_indemnity`: a seniority threshold in months, bands of months of salary per year of seniority (exact
  * fractions: 1/5, 1/3, 1/2), a cap in months (null: none), the reference salary; `rule` says how it meets the law's.
  * One for `all_categories` (3222, 787), or one per category (1486): `$byCategory` then holds each category's, and the
- * clause itself has no band. With `$byTotalSeniority` (1486's executives) the band the whole seniority falls in gives
+ * clause itself has no band. With `$byTotalSeniority` (1486) the band the whole seniority falls in gives
  * its rate to every year, the first ones included.
  *
  * @phpstan-type IndemnityBand array{fromYears: int, toYears: int|null, monthsPerYear: BigRational}
@@ -30,6 +30,12 @@ final readonly class DismissalIndemnityClause
         public bool $byTotalSeniority = false,
         public array $byCategory = [],
     ) {
+    }
+
+    /** The terms of that category; null when the clause sets them by category and this one is unknown (no level on the fiche). */
+    public function of(?string $category): ?self
+    {
+        return [] === $this->byCategory ? $this : ($this->byCategory[$category ?? ''] ?? null);
     }
 
     public static function read(mixed $value): self

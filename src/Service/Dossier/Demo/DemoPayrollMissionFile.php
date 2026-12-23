@@ -62,7 +62,7 @@ final readonly class DemoPayrollMissionFile
     private const array GROUPS = [
         'paid_leave' => ['paidLeave', ['hours' => 'hours', 'days_taken' => 'daysTaken', 'days_acquired' => 'daysAcquired', 'reference_gross' => 'referenceGross']],
         'compensatory_leave' => ['compensatoryLeave', ['hours' => 'hours', 'days_taken' => 'daysTaken', 'days_acquired' => 'daysAcquired', 'reference_gross' => 'referenceGross']],
-        'severance' => ['severance', ['reference_salary' => 'referenceSalary', 'agreed' => 'agreed', 'previous_year_gross' => 'previousYearGross']],
+        'severance' => ['severance', ['reference_salary' => 'referenceSalary', 'conventional_reference' => 'conventionalReference', 'agreed' => 'agreed', 'previous_year_gross' => 'previousYearGross']],
         'sick_leave' => ['sickLeave', ['from' => 'from', 'to' => 'to']],
     ];
 
