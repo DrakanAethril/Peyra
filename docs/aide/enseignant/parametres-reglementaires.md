@@ -41,4 +41,4 @@ Deux règles à connaître :
 
 Une valeur que vous avez saisie n’est jamais écrasée par une mise à jour de Peyra. Un paramètre nouveau, ou un millésime entier, arrive avec une version de Peyra : c’est l’affaire de la personne qui l’installe, pas un écran.
 
-Pour savoir quels barèmes servent à quelle mission, lisez [Les sept processus](processus-p4.md), en particulier la paie.
+Pour savoir quels barèmes servent à quelle mission, lisez [Les sept processus](processus-p4.md), en particulier la paie. Les salaires minima et les primes d’une branche viennent, eux, de sa [convention collective](conventions-collectives.md).

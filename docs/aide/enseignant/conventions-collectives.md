@@ -1,0 +1,56 @@
+---
+title: "Les conventions collectives"
+summary: "Choisir la convention d’un dossier, ce qu’elle change dans un bulletin, ce que Peyra contrôle, et ses limites pour les trois conventions livrées."
+section: comptabilite-et-paie
+order: 5
+---
+
+Peyra livre trois conventions, celles des trois [sociétés d’exemple](dossier-de-demonstration.md) :
+
+- **3222**, menuiseries, charpentes et constructions industrialisées : Menuiserie Vasseur ;
+- **787**, cabinets d’experts-comptables : Expertise Trois Rivières ;
+- **1486**, bureaux d’études (Syntec) : Alvéole Ingénierie.
+
+Sans convention, la paie suit le seul Code du travail.
+
+## Lire la convention d’un dossier
+
+Dans **Paie et social**, **Paramètres de paie**, onglet **Convention collective** : salaires minima, primes, maladie, préavis, indemnités, chacun avec sa source et sa date de lecture. Un texte marqué « à vérifier » n’a pas pu être confirmé.
+
+![La fiche d’une convention collective](convention-fiche.png)
+
+## Choisir ou changer de convention
+
+1. **Paramètres de paie**, onglet **Établissement**, liste **Convention collective**, puis **Enregistrer** (F10).
+2. Onglet **Plan de paie** : si un bandeau le propose, cliquez sur **Ajouter les rubriques de la convention**.
+3. **Salariés** : ouvrez chaque fiche, choisissez le **Niveau de la convention**, et videz **Classification** pour qu’elle suive.
+
+Ne sautez pas l’étape 3. Un niveau de l’ancienne convention ne compte plus, et Peyra ne le signale pas : le salaire minimum n’est plus contrôlé.
+
+**Les bulletins déjà validés ne changent pas.** Les autres se calculent avec la nouvelle convention. Un étudiant qui a la paie ouverte peut changer ce réglage : pour toute une classe, faites-le dans votre modèle, avant de [distribuer](distribuer.md).
+
+## Ce qu’elle change dans un bulletin
+
+- **Prime d’ancienneté**, à partir de 3 ans, ajoutée toute seule : 3222 (selon le niveau) et 787 (la même à tous les niveaux).
+- **Prime de vacances**, avec les congés payés : 20 % de l’indemnité de congés en 3222, 10 % en 1486.
+- **Heures supplémentaires** : en 787, 10 % de la 36e à la 39e heure de chaque semaine, puis 25 % et 50 %. Tapez les heures de chaque semaine dans **Heures au-delà de la 35e** (« 4 6 2 ») : Peyra les répartit.
+- **Maladie** : après un an d’ancienneté, chaque convention a son maintien. Peyra retient le plus favorable, jour par jour, entre elle et la loi.
+- **Prévoyance de branche** : en 1486, sur deux lignes, 2052 et 2054.
+- **Forfait jours** : en 1486, avec la **Modalité 3**. Peyra refuse alors les heures supplémentaires.
+
+## Ce que Peyra contrôle
+
+La carte **Contrôles** du bulletin compare le salaire de base au minimum du niveau, ou au SMIC s’il est plus haut. En 1486, elle vérifie aussi la modalité, et que l’employeur paie au moins la moitié de la prévoyance et de la santé.
+
+![Les contrôles d’un bulletin en convention 1486](convention-bulletin.png)
+
+Un défaut ne bloque la validation qu’en **Contrôles bloquants**. Une période d’essai trop longue, elle, est refusée dans la fiche du salarié en **Guidé** et en **Contrôles bloquants**, signalée en **Avertissements**. À la sortie d’un salarié, Peyra propose le préavis et calcule l’indemnité, au plus favorable de la loi et de la convention.
+
+## Les limites à connaître avant de corriger
+
+- **Congés payés au départ** : Peyra ajoute le salaire du dernier mois au brut de référence, même si ce mois tombe après la période. C’est favorable au salarié ; un calcul à la main peut donner un peu moins. Dans **Congés : brut de la période de référence avant ce mois**, n’ajoutez pas le dernier mois vous-même.
+- **Temps partiel** : les jours travaillés ne sont pas connus. Peyra compte des journées égales du lundi au vendredi.
+- **787** : la convention remplace les heures supplémentaires par du repos, sauf accord écrit. Peyra les paie et ne compte pas le repos.
+- **1486** : les cotisations de santé de 2026 viennent du contrat de l’entreprise d’exemple, 74 € partagés par moitié, et non de la branche. Un an d’ancienneté est demandé pour tout arrêt, même un accident du travail. Passé dix ans, l’indemnité de licenciement d’un non-cadre compte un tiers de mois pour toutes les années : c’est la lecture la plus favorable du texte.
+
+Un écart avec votre corrigé papier ? F5, sur la ligne du bulletin, montre le calcul. Voir [La paie d’un mois](la-paie-d-un-mois.md) et [P4](processus-p4.md).

@@ -39,6 +39,7 @@ Sur l’écriture au brouillard : **Modifier**, **Supprimer le brouillon** ou **
 - **Mois clos** : il ne prend plus d’écriture. Dans **Immobilisations et clôture**, **Clôture**, **Périodes**, **Clore la période** valide aussi le brouillard du mois. Un étudiant peut le faire. **Rouvrir** est réservé à l’enseignant, et ne porte que sur le dernier mois clos. Les écritures validées restent validées.
 - **Écriture d’un mois clos** : elle se contrepasse encore, à une date d’un mois ouvert.
 - **Exercice clos** : aucun bouton ne le rouvre. Peyra pose avant la clôture un point **Avant clôture de l’exercice**. Il faut y revenir : tout ce qui a été fait ensuite est perdu. Voir [Points de restauration](points-de-restauration.md).
+- **Bulletin, mois de paie** : voir [La paie d’un mois](la-paie-d-un-mois.md#qu-est-ce-qui-se-reprend-et-par-qui).
 - **Rapprochement et lettrage** : voir [Banque et lettrage](banque-et-lettrage.md).
 - **Déclaration de TVA déposée** : voir [La TVA](tva-debits-encaissements-etranger.md).
 
