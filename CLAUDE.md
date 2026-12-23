@@ -1864,7 +1864,7 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   typed `EInvoicingGap`s merged into the copy's gaps (view by error, « Même écart ») and a section of the copy; a P1/P3
   activity's proposal counts them (`PositioningProposal::withEInvoicing()`). The student sees none of it.
   Since 12.2 also the invoices of before the mission to cancel, the 209 and the 212 (`cancelled`, `completed`, `collected`): a key
-  recorded before holds none of the three, nor its baseline, and its corrections do not move until its copy is made again.
+  recorded before holds none of the three, nor its baseline: its corrections do not move, recorded again or not (no screen makes its copy again).
 - **The demonstration on the platform** (6.3k1, `fixtures/demo/einvoicing.yaml`, `DemoEInvoicing`): the year template enters the
   reform on 01/09/2026 (PME, by anticipation) and its sales invoices from then are **adopted** - validated invoices of the sales
   module linked to the entry they already had (lines read from its credits: no amount moves) - then deposited, answered and
