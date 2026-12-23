@@ -45,7 +45,7 @@ Sous le tableau, une liste **À vérifier** peut nommer des écritures que Peyra
 - une prestation facturée au 445710, quand la plupart des autres attendent au 445800 ;
 - la TVA du mois virée par une seule écriture sans client, pour moins que ce que les encaissements ont laissé au 445800.
 
-**Le cadrage ne voit pas tout.** Vérifiez vous-même un rejet d’un autre montant que l’encaissement, et une TVA virée pour trop par une écriture sans client. Dans un dossier où presque tout se facture au 445710, comme Vasseur Menuiserie, une prestation de plus à ce compte n’est pas signalée.
+**Le cadrage ne voit pas tout.** Vérifiez vous-même un rejet d’un autre montant que l’encaissement, et une TVA virée pour trop par une écriture sans client. Dans un dossier où presque tout se facture au 445710, comme Menuiserie Vasseur, une prestation de plus à ce compte n’est pas signalée.
 
 ## Un client à l’étranger
 
