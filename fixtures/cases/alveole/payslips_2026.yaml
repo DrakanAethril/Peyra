@@ -112,7 +112,7 @@ months:
     salaries_paid_on: '2026-11-30'
     contributions_paid_on: '2026-12-15'
 
-  # fermeture du 24 au 31 : 6 jours ouvrables, 35 h ; ceux de A06 et de A12 sont pris sur la période en cours (`since`).
+  # fermeture du 24 au 31 : 6 jours ouvrables, 35 h, 28 h pour A11 ; ceux de A06 et de A12 sont pris sur la période en cours (`since`).
   - month: '2026-12'
     elements:
       A01: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '34800.00'}}
@@ -125,7 +125,7 @@ months:
       A08: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '13800.00'}}
       A09: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '12900.00'}}
       A10: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '15600.00'}}
-      A11: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '10560.00'}}
+      A11: {paid_leave: {hours: '28.00', days_taken: '6', days_acquired: '30', gross_before: '10560.00'}}
       A12: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '15', gross_before: '0.00', since: '2026-06-01'}}
       A13: {removed: ['2010'], paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '8967.00'}}
     post: true

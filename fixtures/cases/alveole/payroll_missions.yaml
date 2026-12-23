@@ -151,6 +151,8 @@ missions:
 
       Déterminez le dernier jour de son contrat, enregistrez la fin du contrat, puis établissez son dernier bulletin. Au 31/05/2026, il lui reste 30 jours ouvrables acquis et non pris (175 heures) ; le brut de la période de référence (01/06/2025 au 31/05/2026, hors prime de vacances) est de 49 252,18 €. Dites si une indemnité de rupture est due.
 
+      Pour le dixième de l’indemnité compensatrice, Peyra ajoute à la base saisie le salaire brut du dernier mois travaillé, même postérieur au 31/05 (solution favorable au salarié) ; la lecture stricte de l’article L3141-24 du code du travail ne retient que la période de référence.
+
       Yanis Belkacem (A12) suit le SMIC du 01/06 (sa fiche est à jour). Théo Garnier (A13) est dispensé de la complémentaire santé : retirez la ligne de son bulletin.
 
       Établissez la paie de juin, clôturez le mois et passez l’écriture de paie.
@@ -214,7 +216,7 @@ missions:
     statement: |-
       Nous sommes le 30/09/2026. Alvéole Ingénierie applique la convention collective des bureaux d’études techniques (Syntec, IDCC 1486). Les paies d’avril à août sont établies et closes ; il reste celle de septembre.
 
-      Inès Morand est embauchée en CDI à temps plein à compter du lundi 07/09/2026 à 9 h comme « Ingénieure débutante », cadre, pour 2 400,00 € brut par mois. Elle travaille 35 heures par semaine, sans autre aménagement. Née le 17/02/2003 à Lyon (69), numéro de sécurité sociale 203026938417300, 8 rue Fictive, 69100 Villeurbanne. Elle prend le matricule A06. La déclaration préalable à l’embauche a été déposée le 02/09/2026 ; la visite d’information et de prévention reste à planifier. Aucun taux de prélèvement à la source n’est encore transmis.
+      Inès Morand est embauchée en CDI à temps plein à compter du lundi 07/09/2026 à 9 h comme « Ingénieure débutante », cadre, pour 2 400,00 € brut par mois. Elle travaille 35 heures par semaine, sans autre aménagement. Née le 17/02/2003 à Lyon (69), numéro de sécurité sociale 203026938417300, 8 rue Fictive, 69100 Villeurbanne. Elle prend le matricule A06. La déclaration préalable à l’embauche a été faite le 02/09/2026 auprès de l’Urssaf, hors de Peyra : ne la déposez pas une seconde fois. La fiche, qui ne la connaît pas, l’affiche « En retard » ; la visite d’information et de prévention reste à planifier. Aucun taux de prélèvement à la source n’est encore transmis.
 
       Elle a obtenu son diplôme d’ingénieur en 2026 ; c’est son premier emploi. La note de la direction : « les ingénieurs diplômés d’une école entrent au second échelon de la position 1, les autres débutants au premier ».
 
@@ -230,7 +232,7 @@ missions:
     modules: [payroll]
     activities: [A4.1, A4.2, A4.3]
     tasks:
-      - { key: embauche, title: "Embaucher Inès Morand", instruction: "Fiche salariée, position de la grille, modalité de temps de travail, période d’essai, contrôle du salaire au minimum, déclaration préalable à l’embauche, visite à planifier.", check: declared }
+      - { key: embauche, title: "Embaucher Inès Morand", instruction: "Fiche salariée, position de la grille, modalité de temps de travail, période d’essai, contrôle du salaire au minimum, visite à planifier (la DPAE est déjà faite, hors de Peyra).", check: declared }
       - { key: paie, title: "Établir la paie de septembre", instruction: "Treize bulletins, dont le premier d’Inès Morand ; mois clos, écriture de paie passée.", check: declared }
     setup:
       - payroll_month:
