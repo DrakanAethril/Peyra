@@ -23,7 +23,7 @@ Voici une mission à créer vous-même, d’après les écrans du dossier **Vass
 
 L’écran **Analyse financière** s’ouvre sur l’exercice et se recalcule à chaque affichage d’après les états financiers. Ses onglets : **Soldes et CAF**, **Bilan fonctionnel**, **Ratios**, **Financement et flux**, **N / N-1** et **Commentaire**. L’étudiant y renseigne des **Retraitements** (crédit-bail, personnel extérieur…), enregistrés avec F10, puis rédige son avis dans **Commentaire**. Un champ vide reprend la valeur lue dans les comptes : l’aide sous le champ dit laquelle.
 
-**À corriger avant de distribuer.** Dans **Vasseur, exercice 2026**, les retraitements du chariot en crédit-bail sont restés ceux du 31 mars. Pour l’année entière (17 500,00 sur cinq ans, depuis le 05/09/2024), saisissez 3 500,00 en **Dotation théorique du crédit-bail** au lieu de 875,00, et 8 127,78 en **Amortissements théoriques cumulés** au lieu de 5 502,78. Ou laissez-les, et demandez à l’étudiant de trouver l’erreur.
+**À corriger avant de distribuer.** Dans **Vasseur, exercice 2026**, les retraitements du chariot en crédit-bail sont restés ceux du 31 mars. Seul un administrateur corrige un modèle fourni ; vous, dupliquez-le d’abord. Pour l’année entière (17 500,00 sur cinq ans, depuis le 05/09/2024), saisissez 3 500,00 en **Dotation théorique du crédit-bail** au lieu de 875,00, et 8 127,78 en **Amortissements théoriques cumulés** au lieu de 5 502,78. Ou laissez-les, et demandez à l’étudiant de trouver l’erreur.
 
 ![L’analyse financière : soldes, CAF et retraitements](p6-analyse-financiere.png)
 
