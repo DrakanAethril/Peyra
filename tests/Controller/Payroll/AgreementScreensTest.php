@@ -136,6 +136,7 @@ final class AgreementScreensTest extends WebTestCase
         self::assertStringContainsString('l’indemnité compensatrice d’un départ comprise', $clause('holiday_bonus'));
         self::assertStringContainsString('Sans carence.', $clause('sick_pay'));
         self::assertStringContainsString('0,74 % de la tranche 1 et 1,13 % de la tranche 2, dont au moins 50 % à la charge de l’employeur', $clause('provident'));
+        self::assertStringContainsString('sa part de la prévoyance de branche compte dans ce minimum', $clause('provident'));
         self::assertStringContainsString('au moins 50 %', $clause('health'));
         self::assertStringContainsString('à vérifier', $clause('health'));
         self::assertStringContainsString('jusqu’au coefficient 250', $clause('trial_period'));

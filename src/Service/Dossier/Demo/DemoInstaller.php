@@ -653,7 +653,7 @@ final readonly class DemoInstaller
             $this->entityManager->persist(new PayrollBody($dossier, $body['kind'], $body['name'], $body['reference'], $body['account']));
         }
         $this->entityManager->flush();
-        $this->payrollPlan->installStandard($dossier, $actor);
+        $this->payrollPlan->installStandard($dossier, $actor, $file->items);
         $this->entityManager->flush();
         $this->payrollPlan->install($dossier, $file->items, [], 'payroll.yaml');
         $this->entityManager->flush();

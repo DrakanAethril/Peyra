@@ -20,6 +20,7 @@ use App\Entity\Payroll\MonthlyPayslip;
 use App\Entity\Payroll\PayrollBody;
 use App\Entity\Payroll\PayrollEstablishment;
 use App\Entity\Payroll\PayrollItem;
+use App\Entity\Payroll\PayrollRate;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\JournalType;
 use App\Enum\Accounting\TemplateBase;
@@ -506,16 +507,18 @@ final readonly class BuildBaseReader
         }
         $standard = [];
         foreach (PayrollPlanInstaller::standardFor($references->payrollPlan['items'] ?? [], $establishment->getAgreement(), $references->regulatoryAt, $copy->getDossierDate()) as $item) {
-            $standard[$item['draft']->code] = true;
+            $standard[$item['draft']->code] = $item['draft'];
         }
         $items = [];
         /** @var list<PayrollItem> $list */
         $list = $this->entityManager->getRepository(PayrollItem::class)->findBy(['dossier' => $copy], ['sortOrder' => 'ASC']);
         foreach ($list as $item) {
-            if (isset($standard[$item->getCode()])) {
+            $draft = PayrollItemDraft::of($item);
+            $known = $standard[$item->getCode()] ?? null;
+            // The dossier's own split of the branch's provident scheme is said; any other standard rubrique is known.
+            if (null !== $known && (!PayrollRate::readsShare($item->getEmployerRate()->getSource(), $item->getEmployerRate()->getReferenceKey()) || $known->employerValue === $draft->employerValue)) {
                 continue;
             }
-            $draft = PayrollItemDraft::of($item);
             $draft->body = '';
             $items[] = ['draft' => BuildBase::props($draft), 'body' => $item->getBody()?->getKind()->value];
         }

@@ -10,7 +10,7 @@ use Brick\Math\BigDecimal;
  * `provident`, `branch_regime: false`: no branch scheme, the dossier's own contracts - a contract required without more
  * (3222), or the guarantees and shares it must give (787). `branch_regime: true` (1486): the scheme's rate of each
  * tranche, all risks and both shares together, the least share the employer pays and the executives' minimum.
- * Information: nothing here is calculated.
+ * A contribution of the plan reads the branch's rate of its tranche, each side its share (step 9C.3); the rest is information.
  *
  * @phpstan-type ProvidentTerms array{seniorityMonths: int, employeeShare: BigDecimal, executivesRate: BigDecimal, deathCapitalMonths: int, deathPerChildMonths: int, incapacityFromDay: int, incapacityRate: BigDecimal}
  * @phpstan-type BranchRates array{tranche1: BigDecimal, tranche2: BigDecimal, employerMinimum: BigDecimal, executivesRate: BigDecimal}
@@ -27,6 +27,21 @@ final readonly class ProvidentClause
         public ?array $imposed = null,
         public ?array $branch = null,
     ) {
+    }
+
+    /** The path a contribution of the plan names its tranche by, and the tranche's name. */
+    public const array TRANCHES = ['tranche_1' => 'tranche 1', 'tranche_2' => 'tranche 2'];
+
+    /** The branch's rate of a tranche (« tranche_1 »), in percent, both shares together; null without a branch scheme. */
+    public function percentOf(?string $tranche): ?BigDecimal
+    {
+        $rate = match ($tranche) {
+            'tranche_1' => $this->branch['tranche1'] ?? null,
+            'tranche_2' => $this->branch['tranche2'] ?? null,
+            default => null,
+        };
+
+        return $rate?->multipliedBy(100)->strippedOfTrailingZeros();
     }
 
     public static function read(mixed $value): self

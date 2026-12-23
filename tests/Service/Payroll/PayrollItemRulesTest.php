@@ -276,6 +276,39 @@ final class PayrollItemRulesTest extends TestCase
         self::assertNotNull(PayrollItemRules::check($draft, null), implode(' ', $draft->errors));
     }
 
+    public function testAContributionOfTheBranchCarriesTheShareOfEachSide(): void
+    {
+        // Step 9C.3: both sides read the clause `provident` for the same tranche; their value is a share, 100 % together.
+        $draft = $this->contribution();
+        $draft->code = '2052';
+        [$draft->employeeSource, $draft->employeeKey, $draft->employeePath, $draft->employeeValue] = ['agreement', 'provident', 'tranche_1', '37,5'];
+        [$draft->employerSource, $draft->employerKey, $draft->employerPath, $draft->employerValue] = ['agreement', 'provident', 'tranche_1', '62,5'];
+        $spec = PayrollItemRules::check($draft, $this->urssaf);
+        self::assertNotNull($spec, implode(' ', $draft->errors));
+        self::assertSame(['37.5', '62.5'], [$spec->employeeRate->getPercent(), $spec->employerRate->getPercent()]);
+
+        $refused = function (array $changes, string $field, string $message) use ($draft): void {
+            $wrong = clone $draft;
+            foreach ($changes as $name => $value) {
+                $wrong->{$name} = $value;
+            }
+            self::assertNull(PayrollItemRules::check($wrong, $this->urssaf));
+            self::assertStringContainsString($message, str_replace("\u{a0}", ' ', (string) $wrong->error($field)));
+        };
+        $refused(['employerValue' => '60'], 'employerValue', 'font ensemble 100 % de la cotisation de branche, pas 97,5 %.');
+        $refused(['employerPath' => 'tranche_2'], 'employerPath', 'lisent la même tranche');
+        $refused(['employerPath' => 'tranche_3'], 'employerPath', 'tranche_1 ou tranche_2');
+        $refused(['ceiling' => 'none'], 'ceiling', 'se plafonne à la tranche');
+        $refused(['employerValue' => ''], 'employerValue', '');
+        $refused(['employerValue' => '62,505'], 'employerValue', 'deux décimales');
+        $refused(['employeeSource' => 'fixed', 'employeeKey' => '', 'employeePath' => '', 'employeeValue' => '0,3'], 'employerSource', 'lisent la même clause');
+        $refused(['employerKey' => 'sick_pay'], 'employerKey', 'lit la clause provident');
+
+        // Paid whole by the employer.
+        [$draft->employeeSource, $draft->employeeKey, $draft->employeePath, $draft->employeeValue, $draft->employerValue] = ['none', '', '', '', '100'];
+        self::assertNotNull(PayrollItemRules::check($draft, $this->urssaf), implode(' ', $draft->errors));
+    }
+
     private function contribution(): PayrollItemDraft
     {
         $draft = new PayrollItemDraft();

@@ -202,7 +202,8 @@ entries:
     note: >-
       Annexe I, taux de l'ensemble des risques avant l'avenant n° 8 : 0,74 % de la tranche A, 1,13 % des tranches B et C (la
       tranche 2 d'aujourd'hui). Répartition fixée dans l'entreprise, la part du salarié ne dépassant pas la moitié. Ces taux
-      valent pour l'entreprise qui adhère au régime de la branche.
+      valent pour l'entreprise qui adhère au régime de la branche. Cadres : la cotisation de la tranche A s'impute sur les 1,50 % dus par
+      l'employeur (annexe I, point 3), elle ne s'y ajoute pas.
   - key: agreement.idcc_1486.provident
     clause: provident
     label: Prévoyance de branche (accord du 27 mars 1997)
@@ -218,7 +219,8 @@ entries:
     verified: true
     note: >-
       Avenant n° 8 du 16 décembre 2025, étendu par arrêté du 21 mai 2026 : 0,85 % de la tranche 1, 1,10 % de la tranche 2 à
-      compter du 1er juillet 2026. Il ne touche pas à la répartition (annexe I : part du salarié d'au plus la moitié).
+      compter du 1er juillet 2026. Il ne touche pas à la répartition (annexe I : part du salarié d'au plus la moitié), ni à
+      l'imputation sur les 1,50 % des cadres. L'avenant n° 9 du 22 octobre 2025 porte sur la complémentaire santé, pas sur ces taux.
   - key: agreement.idcc_1486.health
     clause: health
     label: Complémentaire santé de branche (accord du 7 octobre 2015)

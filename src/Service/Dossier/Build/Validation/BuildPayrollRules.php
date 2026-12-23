@@ -227,7 +227,7 @@ final class BuildPayrollRules
         foreach ($bodies as $body) {
             $this->bodies[] = new PayrollBody($dossier, $body['kind'], $body['name'], $body['reference'], $body['account']);
         }
-        foreach (PayrollPlanInstaller::standardFor($standard['items'], $this->agreement, $this->references->regulatoryAt, $dossier->getDossierDate()) as $item) {
+        foreach (PayrollPlanInstaller::standardFor($standard['items'], $this->agreement, $this->references->regulatoryAt, $dossier->getDossierDate(), $items) as $item) {
             $body = null;
             if (null !== $item['body']) {
                 foreach ($this->bodies as $candidate) {

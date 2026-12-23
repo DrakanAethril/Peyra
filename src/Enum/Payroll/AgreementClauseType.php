@@ -29,6 +29,15 @@ enum AgreementClauseType: string
     case DismissalIndemnity = 'dismissal_indemnity';
     case RetirementIndemnity = 'retirement_indemnity';
 
+    /**
+     * A rate read in this clause is a contribution shared between the employee and the employer (step 9C.3): each side
+     * carries its share, in percent, which the branch leaves to the company.
+     */
+    public function isShared(): bool
+    {
+        return self::Provident === $this;
+    }
+
     public function label(): string
     {
         return match ($this) {
