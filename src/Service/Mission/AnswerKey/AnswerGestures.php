@@ -16,9 +16,11 @@ use App\Enum\Closing\InventoryWorkState;
 use App\Enum\Document\AnomalyNature;
 use App\Enum\Document\AnomalyOutcome;
 use App\Enum\Dossier\BuildGestureKind;
+use App\Enum\Sales\SalesDocumentType;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\JournalRepository;
 use App\Repository\Document\DocumentRepository;
+use App\Repository\Inventory\ArticleRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Service\Accounting\Closing\Closings;
 use App\Service\Accounting\Consultation\Brouillard;
@@ -50,7 +52,11 @@ use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Payroll\Statement\PayrollEntries;
 use App\Service\Payroll\Statement\PayrollPosting;
 use App\Service\Payroll\Statement\PayrollStatementsReader;
+use App\Service\Sales\SalesDocumentDraft;
+use App\Service\Sales\SalesDocuments;
+use App\Service\Sales\SalesPosting;
 use App\Service\Shared\Assistance\Assistance;
+use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 use App\Service\Shared\Portal\PortalFault;
 use App\Service\SqlLab\SqlDatabaseFile;
@@ -66,7 +72,7 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * The gestures an answer key is played with (conception § 17.3.5, step 10.1), each through the door its screen uses -
  * the same for a student's play: the month's VAT (VatReturns, VatSettlements, VatFilings), the dotations
- * (FixedAssetPostings), the inventory (InventoryWorks), the corporate tax (CorporateTaxReturns), « Valider le
+ * (FixedAssetPostings), the inventory (InventoryWorks), a sales invoice (SalesDocuments, SalesPosting), the corporate tax (CorporateTaxReturns), « Valider le
  * brouillard » (Brouillard), the closing (Closings) - named by a word -, and the payroll's - the fiche (EmployeeSheet),
  * « Fin de contrat » (EmployeeExits), the « Éléments du mois » card read by its own rules then « Calculer » and « Valider »
  * (PayslipBook), « Clore le mois » and « Passer l'écriture au brouillard » (PayrollPosting) - written as
@@ -78,6 +84,9 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * @phpstan-import-type PayrollGesture from DemoPayrollMissionFile
  * @phpstan-import-type LiquidationGesture from DemoYearMissionFile
+ * @phpstan-import-type SaleGesture from DemoYearMissionFile
+ * @phpstan-import-type CyclesGesture from DemoYearMissionFile
+ * @phpstan-import-type TypedGesture from DemoYearMissionFile
  * @phpstan-import-type PayrollMonth from DemoPayrollMissionFile
  * @phpstan-import-type PayrollTerms from DemoPayrollMissionFile
  */
@@ -109,6 +118,9 @@ final readonly class AnswerGestures
         private SqlQueries $sqlQueries,
         private SqlDatabaseFile $databases,
         private JournalRepository $journals,
+        private ArticleRepository $articles,
+        private SalesDocuments $salesDocuments,
+        private SalesPosting $salesPosting,
     ) {
     }
 
@@ -143,7 +155,7 @@ final readonly class AnswerGestures
      * The gestures in their order, inside the dossier's context, each flushed; a refusal of a door is thrown with
      * `$origin` (the file they come from), the gesture and what the screen would have said.
      *
-     * @param list<string|PayrollGesture|LiquidationGesture> $gestures
+     * @param list<string|PayrollGesture|TypedGesture> $gestures
      */
     public function play(Dossier $dossier, array $gestures, User $actor, \DateTimeImmutable $now, string $origin): void
     {
@@ -156,6 +168,8 @@ final readonly class AnswerGestures
                     'exit' => $this->leave($dossier, $gesture['number'], $gesture['draft'], $actor, $origin),
                     'payroll_month' => $this->month($dossier, $gesture, $assistance, $actor, $origin),
                     'liquidation' => $this->liquidation($dossier, $gesture, $actor, $origin),
+                    'sale' => $this->sale($dossier, $gesture, $actor, $origin),
+                    'inventory_cycles' => $this->cycles($dossier, $gesture, $actor, $origin),
                 };
             } else {
                 match ($gesture) {
@@ -389,6 +403,54 @@ final readonly class AnswerGestures
         $lines = array_map(static fn (array $line): GridLine => new GridLine($line['account'], '', $label, $line['debit'], $line['credit']), $gesture['lines']);
         $check = $this->vatSettlements->record($dossier, new PieceProposal($journal->getCode(), $period->end->format('Y-m-d'), VatSettlements::document($period), $label, $lines), $actor);
         $this->fail($origin, 'liquidation', $check->posted ? [] : $check->errors);
+    }
+
+    /**
+     * A sales invoice as the fiche saves it: drafted, validated, its entry passed to the brouillard (under
+     * « Comptabiliser » the validation wrote it).
+     *
+     * @param SaleGesture $gesture
+     */
+    private function sale(Dossier $dossier, array $gesture, User $actor, string $origin): void
+    {
+        $draft = new SalesDocumentDraft();
+        [$draft->customer, $draft->date, $draft->reference, $draft->vatOnReceipts] = [$gesture['customer'], $gesture['date'], $gesture['reference'], $gesture['onReceipts']];
+        $rows = [];
+        foreach ($gesture['lines'] as $line) {
+            $article = $this->articles->findOneByCode($dossier, $line['article']) ?? throw $this->refused($origin, 'sale', ['article' => 'Article inconnu : '.$line['article']]);
+            $rows[] = ['article' => $line['article'], 'designation' => $article->getDesignation(), 'unit' => $article->getUnit(), 'quantity' => str_replace('.', ',', $line['quantity']), 'unitPrice' => FrenchFormat::amount(Money::cents($line['price'])), 'discount' => '', 'rate' => $line['rate']];
+        }
+        $draft->readLines($rows);
+        $fields = $this->salesDocuments->check($draft, $dossier, SalesDocumentType::Invoice) ?? throw $this->refused($origin, 'sale', $draft->errors);
+        $document = $this->salesDocuments->create($dossier, SalesDocumentType::Invoice, $fields, $actor);
+        $this->entityManager->flush();
+        $this->fail($origin, 'sale', $this->salesDocuments->validationRefusals($document));
+        $this->salesDocuments->validate($document, $actor);
+        if (null === $document->getEntry()) {
+            $check = $this->salesPosting->post($document, $actor);
+            $this->fail($origin, 'sale', $check->posted ? [] : $check->errors);
+        }
+    }
+
+    /**
+     * The named cycles of the inventory work posted; `stocks` types another final value first, as the person does who
+     * values the stock differently from the hypotheses installed.
+     *
+     * @param CyclesGesture $gesture
+     */
+    private function cycles(Dossier $dossier, array $gesture, User $actor, string $origin): void
+    {
+        $exercise = $this->inventory->exercise($dossier) ?? throw new \LogicException('An exercise to inventory.');
+        if ([] !== $gesture['stocks']) {
+            $posted = array_map(static fn (array $stock): array => ['account' => $stock['account'], 'final' => (string) $stock['final'], 'impairment' => '0'], $gesture['stocks']);
+            $saved = $this->inventory->save($dossier, $exercise, InventoryWorkKind::Stocks, $posted, $actor);
+            $this->fail($origin, 'inventory stocks', array_map(static fn (array $error): string => (string) json_encode($error, \JSON_UNESCAPED_UNICODE), $saved['errors']));
+            $this->entityManager->flush();
+        }
+        foreach ($gesture['cycles'] as $kind) {
+            $this->fail($origin, 'inventory '.$kind->value, $this->inventory->post($dossier, $exercise, $kind, $actor)->errors);
+            $this->entityManager->flush();
+        }
     }
 
     /** Every cycle of the inventory with something to pass, through its assistant (the dotations apart). */

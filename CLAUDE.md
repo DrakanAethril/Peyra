@@ -1387,7 +1387,12 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
 - **Year missions of a case** (step 9B.9): `fixtures/cases/<slug>/year_missions.yaml` and `second_year_missions.yaml`,
   read by `app:dev:dossiers` through `DemoYearMissions::from()` / `DemoSecondYearMissions::from()`, one distribution each.
   A row may name its `template` (`first`, the à-nouveaux, or `year`), its `class_level`, a `setup` of gestures played
-  like a payroll mission's, and an answer gesture `liquidation` (a typed VAT liquidation entry, euros in text).
+  like a payroll mission's, and the answer gestures `liquidation` (a typed VAT liquidation entry, euros in text),
+  `sale` (a sales invoice made, validated and posted through the sales module's doors; `on_receipts` for VAT on
+  receipts) and `inventory` (`cycles` posted from Travaux d'inventaire, `stocks` final values optional). A
+  second-year mission takes `answer.gestures` and `plays[].gestures` beside its queries (step 9C.9: Alvéole's M3,
+  foreign services and the DES, first year at 31/03 with `setup: [validate]`; M4, work in progress and margins,
+  second year on the year template).
 - **E-invoicing missions of a case** (step 9B.9b): `fixtures/cases/<slug>/einvoicing_missions.yaml`, read through
   `DemoEInvoicingMissions::from()` on the case's year template (launch key `demo-einv-<hash>-<class>`); `class_level` optional.
 

@@ -1,0 +1,63 @@
+# Alvéole Ingénierie SAS - M3 « Prestations à l'étranger : factures, TVA et DES » (first year, step 9C.9; the case's
+# missions.md), given on the first template (31/03/2026), where January and February are declared and March is left to do.
+# Three services of March to invoice: one to Geneva and one to Turin that are taxable where the customer is (art. 259-1 of the
+# CGI), one to Turin tied to a building to be erected in Villeurbanne, taxable in France (art. 259 A, 2°; BOI-TVA-CHAMP-20-50-30
+# § 140: a design office's studies of a project on a determined plot). `setup` validates the last entries of March the model
+# leaves in the brouillard, as Trois Rivières' M3, so that the mission's work is the three invoices, the return and its
+# liquidation. Format: App\Service\Dossier\Demo\DemoYearMissionFile.
+
+missions:
+  - title: "Prestations à l’étranger"
+    template: first
+    class_level: first
+    statement: |-
+      Nous sommes le 31/03/2026. Vous tenez la comptabilité d’Alvéole Ingénierie, bureau d’études en génie climatique et fluides à Villeurbanne. La société paie sa TVA sur les encaissements (445800 en attente, 445710 une fois le client payé) et déclare chaque mois ; janvier et février sont liquidés, mars reste à faire. Les règlements de mars sont enregistrés et le brouillard est validé.
+
+      Trois prestations achevées en mars sont à facturer le 31/03, dans cet ordre (les numéros de facture suivent votre saisie) :
+
+      1. Genève Énergie Bâtiment SA (Genève, Suisse, client C0124) : 40 heures d’ingénieur d’études (article HORING, 95,00 € l’heure) d’assistance à la mise au point de sa méthode de simulation, réalisées depuis Villeurbanne.
+      2. Studio Tecnico Valsusa Srl (Turin, Italie, client C0125) : simulation aéraulique du caisson de ventilation de laboratoire qu’il conçoit (article SIMCFD, 1 étude à 5 800,00 €).
+      3. Studio Tecnico Valsusa Srl : études de conception CVC (article ETUCVC, 4 200,00 €) d’un immeuble de bureaux à construire au 12 rue Fictive, à Villeurbanne.
+
+      Ce qui est particulier ici : les clients sont établis hors de France, et le lieu d’imposition d’un service ne se lit pas toujours sur l’adresse du client. Pour chaque prestation, demandez-vous où elle est imposable (articles 259-1 et 259 A du code général des impôts) avant de fixer le taux de la ligne et de vérifier la mention que porte la facture. Le taux de l’article n’est qu’une proposition.
+
+      Studio Tecnico Valsusa a aussi réglé en mars sa facture de janvier : dites ce que ce règlement change, ou non, à la TVA de mars.
+
+      Comptabilisez les trois factures, validez-les au brouillard, établissez la CA3 de mars et passez l’écriture de liquidation (pièce TVA-2026-03). Préparez enfin la déclaration européenne de services de mars : qui doit y figurer, et pourquoi ?
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [sales, accounting, tax]
+    activities: [A3.2, A1.3, A3.1]
+    tasks:
+      - { key: factures, title: "Établir les trois factures", instruction: "Gestion commerciale › Ventes : une facture par prestation, à la date du 31/03, avec le bon taux ; pour une facture portant de la TVA, cochez « TVA sur les encaissements ». Relisez la mention imprimée.", check: declared }
+      - { key: comptes, title: "Comptabiliser et valider", instruction: "Passez l’écriture de chaque facture, puis validez le brouillard.", check: declared }
+      - { key: ca3, title: "Établir la CA3 de mars", instruction: "Fiscalité › TVA › Préparation : quelles opérations en base, lesquelles sur la ligne E2, et pour quel montant ? Comparez avec les factures du mois.", check: declared }
+      - { key: des, title: "Préparer la déclaration européenne de services", instruction: "Fiscalité › TVA › DES : vérifiez le preneur, son numéro de TVA et le montant de mars.", check: declared }
+      - { key: liquidation, title: "Liquider la TVA", instruction: "Passez l’écriture de liquidation (pièce TVA-2026-03), puis validez le brouillard.", check: declared }
+    setup: [validate]
+    answer:
+      - sale: {customer: C0124, date: '2026-03-31', reference: "Assistance à la méthode de simulation", lines: [{article: HORING, quantity: '40', price: '95.00', rate: '0'}]}
+      - sale: {customer: C0125, date: '2026-03-31', reference: "Simulation aéraulique du caisson", lines: [{article: SIMCFD, quantity: '1', price: '5800.00', rate: '0'}]}
+      - sale: {customer: C0125, date: '2026-03-31', reference: "Immeuble de bureaux, 12 rue Fictive, Villeurbanne", on_receipts: true, lines: [{article: ETUCVC, quantity: '1', price: '4200.00', rate: '20'}]}
+      - validate
+      - vat
+      - validate
+    plays:
+      # Handed in with the two mistakes the case expects: French VAT charged to Turin for its caisson (the article's rate
+      # left, and on the debits), none on the study of the building in Villeurbanne (the rule read on the customer's address).
+      - rank: 0
+        gestures:
+          - sale: {customer: C0124, date: '2026-03-31', reference: "Assistance à la méthode de simulation", lines: [{article: HORING, quantity: '40', price: '95.00', rate: '0'}]}
+          - sale: {customer: C0125, date: '2026-03-31', reference: "Simulation aéraulique du caisson", lines: [{article: SIMCFD, quantity: '1', price: '5800.00', rate: '20'}]}
+          - sale: {customer: C0125, date: '2026-03-31', reference: "Immeuble de bureaux, 12 rue Fictive, Villeurbanne", lines: [{article: ETUCVC, quantity: '1', price: '4200.00', rate: '0'}]}
+          - validate
+          - vat
+          - validate
+        declare: [factures, comptes, ca3, des, liquidation]
+        submit: true
+      # Under way: Geneva's invoice alone.
+      - rank: 1
+        gestures:
+          - sale: {customer: C0124, date: '2026-03-31', reference: "Assistance à la méthode de simulation", lines: [{article: HORING, quantity: '40', price: '95.00', rate: '0'}]}
+        submit: false
