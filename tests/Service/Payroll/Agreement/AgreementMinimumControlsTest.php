@@ -23,6 +23,7 @@ use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
 use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Assistance\Assistance;
+use App\Service\Shared\Money;
 use App\Tests\Support\SavesDossiers;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -222,6 +223,36 @@ final class AgreementMinimumControlsTest extends KernelTestCase
         yield 'third year' => ['2003-10-20', '2024-09-01', 170_800, 'au moins égal au minimum légal (1 665,30 €)', 'passed', 'Salaire d’apprenti au moins égal au minimum de la convention (80 % du minimum du niveau IC1.1, 1 708,00 €)'];
         yield 'under 21, of the SMIC' => ['2006-02-10', '2025-09-01', 108_287, 'au moins égal au minimum légal (952,18 €)', 'passed', 'Salaire d’apprenti au moins égal au minimum de la convention (58 % du SMIC, 1 082,87 €)'];
         yield 'at 26, the law is higher' => ['2000-02-10', '2025-09-01', 213_500, 'au moins égal au minimum légal (2 135,00 €)', 'passed', 'Minimum de la convention pour un apprenti (75 % du minimum du niveau IC1.1, 1 601,25 €) sous le minimum légal : la loi s’applique'];
+    }
+
+    /**
+     * Step 12.1: a contract of 2 September 2024, its third year opened on 2 September 2026. At the third year's share the month is
+     * read at it; at the second's, still right on the 1st, what is missing from the 2nd on is to check, never a fault; October is one.
+     */
+    public function testAYearOfContractOpenedInsideTheMonth(): void
+    {
+        [$dossier, $student] = $this->setUpDossier('1486');
+        $draft = self::kevin();
+        [$draft->registrationNumber, $draft->birthDate, $draft->hiredOn] = ['A13', '2003-10-20', '2024-09-02'];
+        [$draft->contractType, $draft->contractEndsOn, $draft->diploma, $draft->agreementLevel, $draft->baseSalary] = ['apprenticeship', '2027-08-31', 'Titre', 'IC1.1', 160_125];
+        $apprentice = $this->employee($dossier, $student, $draft);
+        $read = fn (string $month): array => array_map(static fn (array $item): string => $item['tone'].' '.str_replace(["\u{202F}", "\u{A0}"], ' ', $item['text']), \array_slice($this->controls($apprentice, $month)->items, 0, 3));
+
+        self::assertSame([
+            'passed Salaire d’apprenti au moins égal au minimum légal (1 302,35 €)',
+            'passed Salaire d’apprenti au moins égal au minimum de la convention (75 % du minimum du niveau IC1.1, 1 601,25 €)',
+            'check 3e année du contrat à partir du 02/09/2026 : salaire d’apprenti de 1 601,25 € sous le minimum légal de 1 665,30 € : à revoir dans la fiche du salarié',
+        ], $read('2026-09-01'));
+        self::assertSame(0, $this->controls($apprentice, '2026-09-01')->faults());
+        self::assertSame(2, $this->controls($apprentice, '2026-10-01')->faults());
+
+        $terms = $apprentice->getTerms()[0];
+        $terms->describe($terms->getJobTitle(), $terms->getClassification(), $terms->isExecutive(), $terms->getWorkingTime(), $terms->getMonthlyHours(), Money::cents(170_800), $terms->getAgreementLevel());
+        self::assertSame([
+            'passed Salaire d’apprenti au moins égal au minimum légal (1 665,30 €)',
+            'passed Salaire d’apprenti au moins égal au minimum de la convention (80 % du minimum du niveau IC1.1, 1 708,00 €)',
+        ], \array_slice($read('2026-09-01'), 0, 2));
+        self::assertStringNotContainsString('année du contrat', implode(' ', $read('2026-09-01')));
     }
 
     public function testAnUnknownModalityIsRefused(): void

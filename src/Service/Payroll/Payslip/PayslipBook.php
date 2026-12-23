@@ -46,6 +46,7 @@ use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Regulatory\RegulatorySnapshot;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\FrenchFormat;
+use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -330,15 +331,44 @@ final readonly class PayslipBook
         $regulatory = $regulatoryAt($day);
         $at = PayslipEmployee::at($employee, $day);
         $agreementMinimum = self::agreementMinimum($employee, $agreement, $day, $regulatory, $at->monthlyHours);
-        $apprenticeMinimum = $at->isApprentice() ? PayslipControls::apprenticeMinimum($regulatory, $employee->getBirthDate(), $employee->getHiredOn(), $day, $agreementMinimum?->fullTime) : null;
+        $apprentice = $at->isApprentice() ? self::apprenticeChecks($employee, $day, $at->baseSalary, $agreement, $agreementMinimum, $regulatory) : null;
         $ceiling = new PayslipMonth($day, $at->hiredOn, $at->leavesOn, $elements->unpaidDays)->ceiling($regulatory->decimal('social.pmss'));
 
-        return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprenticeMinimum, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt),
+        return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprentice['minimum'] ?? null, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt),
             null === $agreement ? null : AgreementOvertime::control(AgreementTerms::at($agreement, $regulatory), $payslip, WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime(), $month),
             null === $agreement || $at->isApprentice() ? [] : AgreementModalityCheck::of($agreement, AgreementTerms::at($agreement, $regulatory)->workingTimeForfaits(), $employee->termsAt($day), $regulatory->decimal('social.pmss')),
             null === $agreement ? [] : AgreementSchemes::of(AgreementTerms::at($agreement, $regulatory), $payslip->rows),
-            null === $agreement || null === $apprenticeMinimum || null === $agreementMinimum ? null : AgreementApprenticePay::of($agreement, AgreementTerms::at($agreement, $regulatory)->apprenticePay(), $agreementMinimum, $at->baseSalary, $regulatory->decimal('social.smic_monthly'), $apprenticeMinimum, PayslipControls::apprenticeStanding($employee->getBirthDate(), $employee->getHiredOn(), $day)),
-            null !== $agreementMinimum || null === $agreement || !self::readsAgreementMinimum($employee, $agreement, $day, $regulatory) ? null : AgreementReclassification::uncheckedMinimum($agreement, $employee->termsAt($day)->getAgreementLevel()));
+            $apprentice['agreement'] ?? null,
+            null !== $agreementMinimum || null === $agreement || !self::readsAgreementMinimum($employee, $agreement, $day, $regulatory) ? null : AgreementReclassification::uncheckedMinimum($agreement, $employee->termsAt($day)->getAgreementLevel()),
+            $apprentice['newYear'] ?? null);
+    }
+
+    /**
+     * An apprentice's salary against the law's minimum and the agreement's. When a new year of contract begins inside the
+     * month (step 12.1: a contract of 2 September), the salary is read at the new year's share when it reaches it; otherwise at the
+     * share of the month's first day, which alone makes a fault, and `newYear` says what is missing from the anniversary on.
+     *
+     * @return array{minimum: Money, agreement: array{fault: bool, text: string}|null, newYear: ?string}
+     */
+    private static function apprenticeChecks(Employee $employee, \DateTimeImmutable $day, Money $baseSalary, ?CollectiveAgreement $agreement, ?AgreementMinimum $agreementMinimum, RegulatorySnapshot $regulatory): array
+    {
+        [$bornOn, $hiredOn] = [$employee->getBirthDate(), $employee->getHiredOn()];
+        $checks = static function (bool $yearReached) use ($bornOn, $hiredOn, $day, $baseSalary, $agreement, $agreementMinimum, $regulatory): array {
+            $minimum = PayslipControls::apprenticeMinimum($regulatory, $bornOn, $hiredOn, $day, $agreementMinimum?->fullTime, $yearReached);
+
+            return ['minimum' => $minimum, 'agreement' => null === $agreement || null === $agreementMinimum ? null : AgreementApprenticePay::of($agreement, AgreementTerms::at($agreement, $regulatory)->apprenticePay(), $agreementMinimum, $baseSalary, $regulatory->decimal('social.smic_monthly'), $minimum, PayslipControls::apprenticeStanding($bornOn, $hiredOn, $day, $yearReached))];
+        };
+        $standing = $checks(false);
+        $year = PayslipControls::apprenticeStanding($bornOn, $hiredOn, $day, true)['year'];
+        if ($year === PayslipControls::apprenticeStanding($bornOn, $hiredOn, $day)['year']) {
+            return $standing + ['newYear' => null];
+        }
+        $reached = $checks(true);
+        $missing = array_find([PayslipControls::apprenticeLegal($baseSalary, $reached['minimum']), $reached['agreement']], static fn (?array $check): bool => true === ($check['fault'] ?? null));
+
+        return null === $missing
+            ? $reached + ['newYear' => null]
+            : $standing + ['newYear' => \sprintf('%de année du contrat à partir du %s : %s', $year, FrenchFormat::date($hiredOn->modify(\sprintf('+%d years', $year - 1))), lcfirst($missing['text']))];
     }
 
     /** Whether the month's minimum reads the grid: always, but for an apprentice under 21 whose agreement has no share of its own (their minimum is the SMIC's). */
