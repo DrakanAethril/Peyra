@@ -1,0 +1,311 @@
+# Peyra - convention collective IDCC 1486 (« Syntec », CINOV), repris de
+# design/validated/plan/donnees/conventions/idcc-1486.yaml (recherche du 2026-12-05), avec ses sources, dates de lecture et
+# marques `verified`. Lu et vérifié en entier par App\Service\Payroll\Agreement\AgreementFile (voir idcc-3222.yaml).
+#
+# Relecture du 2026-12-23 (étape 9C.1). Légifrance refuse la lecture automatique : les textes ont été lus sur la reprise
+# qu'en publie fiche-paie.fr (source affichée : Légifrance, base KALI, mêmes numéros de texte), le régime de santé dans
+# l'accord consolidé publié par la fédération patronale. `verified: true` : lu ce jour-là dans l'une de ces copies.
+#
+# Hors fichier : les accords d'apprentissage du 28 juin 2011 (pourcentages du minimum conventionnel plus élevés que la
+# loi), les heures du dimanche et de nuit habituelles (art. 6.3), le plancher de 95 % du minimum chaque mois (art. 7.1).
+
+idcc: '1486'
+title: Convention collective nationale des bureaux d'études techniques, des cabinets d'ingénieurs-conseils et des sociétés de conseils
+short_title: Bureaux d'études techniques, ingénieurs-conseils et sociétés de conseils (Syntec)
+signed_on: 1987-12-15
+legifrance: https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000005635173
+consulted_on: 2026-12-23
+scope: >-
+  Entreprises dont l'activité principale relève des secteurs du numérique, de l'ingénierie, du conseil et de
+  l'événementiel : activités informatiques, conseil de gestion, ingénierie et conseil technique, analyses et essais,
+  études de marché, relations publiques, traduction, organisation de salons. Les codes d'activité que le texte énumère
+  sont ceux de la NAF 2025 (71.12Y pour l'ingénierie, 71.12B dans la nomenclature précédente).
+scope_source: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000044253019
+scope_verified: true
+
+categories:
+  - {code: etam, label: 'Employés, techniciens et agents de maîtrise (ETAM)', executive: false}
+  - {code: executives, label: Ingénieurs et cadres (IC), executive: true}
+
+# Grilles des annexes I et II (l'ancienne position 1.1 au coefficient 230 a disparu). La position 2.1 des IC a deux
+# coefficients : 105 avant 26 ans, 115 à partir de 26 ans (annexe II, lue).
+levels:
+  - {code: E1.1, category: etam, label: 'ETAM position 1.1', coefficient: 240}
+  - {code: E1.2, category: etam, label: 'ETAM position 1.2', coefficient: 250}
+  - {code: E2.1, category: etam, label: 'ETAM position 2.1', coefficient: 275}
+  - {code: E2.2, category: etam, label: 'ETAM position 2.2', coefficient: 310}
+  - {code: E2.3, category: etam, label: 'ETAM position 2.3', coefficient: 355}
+  - {code: E3.1, category: etam, label: 'ETAM position 3.1 (agent de maîtrise)', coefficient: 400}
+  - {code: E3.2, category: etam, label: 'ETAM position 3.2 (agent de maîtrise)', coefficient: 450}
+  - {code: E3.3, category: etam, label: 'ETAM position 3.3 (agent de maîtrise)', coefficient: 500}
+  - {code: IC1.1, category: executives, label: 'IC position 1.1', coefficient: 95}
+  - {code: IC1.2, category: executives, label: 'IC position 1.2', coefficient: 100}
+  - {code: IC2.1-105, category: executives, label: 'IC position 2.1, moins de 26 ans', coefficient: 105}
+  - {code: IC2.1-115, category: executives, label: 'IC position 2.1, 26 ans et plus', coefficient: 115}
+  - {code: IC2.2, category: executives, label: 'IC position 2.2', coefficient: 130}
+  - {code: IC2.3, category: executives, label: 'IC position 2.3', coefficient: 150}
+  - {code: IC3.1, category: executives, label: 'IC position 3.1', coefficient: 170}
+  - {code: IC3.2, category: executives, label: 'IC position 3.2', coefficient: 210}
+  - {code: IC3.3, category: executives, label: 'IC position 3.3', coefficient: 270}
+
+entries:
+  # --- Salaires minimaux (art. 7.1, accord du 26 juin 2024) -----------------------------------------
+  - key: agreement.idcc_1486.minimum_wage
+    clause: minimum_wage
+    label: Salaires minimaux hiérarchiques mensuels
+    value:
+      form: monthly_amount
+      reference_hours: 151.67
+      compared_with: [base_salary]
+      amounts: {E1.1: 1815, E1.2: 1845, E2.1: 1875, E2.2: 1905, E2.3: 2045, E3.1: 2185, E3.2: 2340, E3.3: 2490,
+                IC1.1: 2135, IC1.2: 2240, IC2.1-105: 2315, IC2.1-115: 2530, IC2.2: 2850, IC2.3: 3275, IC3.1: 3650, IC3.2: 4495, IC3.3: 5755}
+    unit: EUR/mois
+    effective_from: 2025-01-01
+    source_url: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000050228699
+    consulted_on: 2026-12-23
+    verified: true
+    note: >-
+      Accord du 26 juin 2024, étendu par arrêté du 8 novembre 2024 (JORF 27 novembre 2024), applicable le 1er janvier 2025.
+      Aucun accord plus récent trouvé au 23/12/2026 : la même grille vaut en 2025 et en 2026. L'art. 7.1 compare le
+      douzième de la rémunération de l'année, hors primes d'assiduité et exceptionnelles, frais, déplacements, heures
+      supplémentaires ; un mois peut descendre à 95 % du minimum (92 % avec un 13e mois). Peyra compare le salaire de base de
+      chaque mois au minimum entier. ETAM 1.1 (1 815) passe sous le SMIC le 01/01/2026, 1.2 (1 845) le 01/06/2026.
+
+  # --- Modalités de durée du travail (accord du 22 juin 1999, art. 2 à 4) -----------------------------
+  - key: agreement.idcc_1486.working_time_forfaits
+    clause: working_time_forfaits
+    label: Modalités de durée du travail
+    value:
+      standard: {code: modalite_1, label: 'Modalité 1, standard', weekly_hours: 35, eligibility: {categories: [etam, executives]}}
+      missions: {code: modalite_2, label: 'Modalité 2, réalisation de missions', weekly_hours: 35, included_variation_percent: 10, max_days: 219,
+                 minimum_percent: 115.00, eligibility: {categories: [executives], min_salary: monthly_ceiling}}
+      autonomy: {code: modalite_3, label: 'Modalité 3, autonomie complète', max_days: 218, minimum_percent: 120.00,
+                 eligibility: {categories: [executives], min_level: IC3.1, or_salary_above: twice_annual_ceiling}}
+    unit: structure
+    effective_from: 2000-01-01
+    source_url: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000005679936
+    consulted_on: 2026-12-23
+    verified: false
+    note: >-
+      Rédactions d'avant le 1er juillet 2024, non lues : seul est connu que la modalité 3 demandait alors la position 3. Cette
+      ligne sert aux conditions d'embauche plus anciennes ; aucun bulletin de Peyra n'est daté de cette période.
+  - key: agreement.idcc_1486.working_time_forfaits
+    clause: working_time_forfaits
+    label: Modalités de durée du travail
+    value:
+      standard: {code: modalite_1, label: 'Modalité 1, standard', weekly_hours: 35, eligibility: {categories: [etam, executives]}}
+      missions: {code: modalite_2, label: 'Modalité 2, réalisation de missions', weekly_hours: 35, included_variation_percent: 10, max_days: 219,
+                 minimum_percent: 115.00, eligibility: {categories: [executives], min_salary: monthly_ceiling}}
+      autonomy: {code: modalite_3, label: 'Modalité 3, autonomie complète', max_days: 218, minimum_percent: 120.00, minimum_percent_by_level: {IC2.3: 122.00},
+                 eligibility: {categories: [executives], min_level: IC2.3, or_salary_above: twice_annual_ceiling}}
+    unit: structure
+    effective_from: 2024-07-01
+    source_url: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000005679936
+    consulted_on: 2026-12-23
+    verified: true
+    note: >-
+      Accord du 22 juin 1999, art. 2 à 4 ; la position 2.3 et ses 122 % viennent de l'avenant n° 2 du 13 décembre 2022, étendu par
+      arrêté du 12 juin 2024 (JORF 20 juin 2024), applicable le 1er juillet 2024. Modalité 2 : le salaire comprend les
+      variations d'horaire dans la limite de 10 % de 35 heures (38 h 30) ; rémunération annuelle d'au moins 115 % du minimum
+      de la catégorie, salaire au moins égal au plafond de la sécurité sociale. Modalité 3 : 218 jours, 120 % du minimum,
+      122 % en position 2.3 ; position 2.3 au moins, ou rémunération annuelle supérieure à deux plafonds annuels, ou
+      mandat social (ce dernier cas n'est pas suivi).
+
+  # --- Prime de vacances (art. 7.3) -------------------------------------------------------------------
+  - key: agreement.idcc_1486.holiday_bonus
+    clause: holiday_bonus
+    label: Prime de vacances
+    value: {form: percent_of_leave_pay, rate: 10.00, paid_with: all_leave_pay}
+    unit: percent
+    effective_from: 2023-05-01
+    source_url: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000044253019
+    consulted_on: 2026-12-23
+    verified: true
+    note: >-
+      Art. 7.3 : au moins 10 % de la masse globale des indemnités de congés payés, répartis entre tous les salariés ; la
+      majoration de 10 % de l'indemnité de chacun est une des répartitions admises. Peyra ne construit que celle-ci, versée sur
+      toute indemnité de congés payés du bulletin, l'indemnité compensatrice comprise (choix de Peyra : le texte ne dit rien
+      du salarié qui part). D'autres primes en tiennent lieu si elles atteignent 10 % et qu'une partie est versée entre le
+      1er mai et le 31 octobre ; ni un 13e mois ni une prime d'objectifs n'en tient lieu.
+
+  # --- Heures supplémentaires et jours fériés (art. 6.2 et 6.3) ----------------------------------------
+  - key: agreement.idcc_1486.overtime_bands
+    clause: overtime_bands
+    label: Heures supplémentaires
+    value: {collective_weekly_hours: 35, bands: legal}
+    unit: structure
+    effective_from: 2023-05-01
+    source_url: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000044253019
+    consulted_on: 2026-12-23
+    verified: true
+    note: >-
+      Art. 6.2 : majorations légales. Contingent annuel de 130 heures pour les ETAM, celui du décret pour les IC (non suivi
+      par Peyra).
+  - key: agreement.idcc_1486.public_holidays
+    clause: public_holidays
+    label: Jour férié travaillé exceptionnellement
+    value: {worked_premium_rate: 100.00, applies_to: [holiday_on_working_day_exceptional], cumulative_with_overtime: true}
+    unit: percent
+    effective_from: 2023-05-01
+    source_url: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000044253019
+    consulted_on: 2026-12-23
+    verified: true
+    note: >-
+      Art. 6.3 : heures d'un dimanche ou d'un jour férié travaillé exceptionnellement majorées de 100 %, indépendamment des
+      majorations des heures supplémentaires. Le travail habituel du dimanche et des jours fériés (25 %) n'est pas suivi.
+
+  # --- Maladie (art. 9.2) -----------------------------------------------------------------------------
+  - key: agreement.idcc_1486.sick_pay
+    clause: sick_pay
+    label: Maintien du salaire en cas de maladie ou d'accident
+    value:
+      seniority_months: 12
+      base: gross
+      deduct: [ijss, provident]
+      rolling_months: 12
+      by_category:
+        etam:
+          carence_days: 0
+          bands:
+            - {from_years: 1, to_years: 5, periods: [{days: 30, rate: 100.00}, {days: 60, rate: 80.00}]}
+            - {from_years: 5, to_years: null, periods: [{days: 60, rate: 100.00}, {days: 30, rate: 80.00}]}
+          cap_days_12_months: 90
+        executives:
+          carence_days: 0
+          bands: [{from_years: 1, to_years: null, periods: [{days: 90, rate: 100.00}]}]
+          cap_days_12_months: 90
+    unit: structure
+    effective_from: 2023-05-01
+    source_url: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000044253019
+    consulted_on: 2026-12-23
+    verified: true
+    note: >-
+      Art. 9.2 : allocations « dues dès le premier jour d'absence », sans carence ; 90 jours sur douze mois consécutifs ;
+      jamais plus que le net qu'aurait perçu le salarié. Un an d'ancienneté pour une maladie ou un accident non
+      professionnels ; pour un accident du travail ou une maladie professionnelle, dès le premier jour de présence
+      (non suivi par Peyra, qui demande un an dans tous les cas).
+
+  # --- Prévoyance et frais de santé -------------------------------------------------------------------
+  - key: agreement.idcc_1486.provident
+    clause: provident
+    label: Prévoyance de branche (accord du 27 mars 1997)
+    value:
+      branch_regime: true
+      rates: {tranche_1: 0.74, tranche_2: 1.13}
+      employer_percent_min: 50.00
+      executives_minimum: {base: tranche_1, employer_rate: 1.50}
+    unit: percent
+    effective_from: 2013-01-01
+    source_url: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000005679919
+    consulted_on: 2026-12-23
+    verified: true
+    note: >-
+      Annexe I, taux de l'ensemble des risques avant l'avenant n° 8 : 0,74 % de la tranche A, 1,13 % des tranches B et C (la
+      tranche 2 d'aujourd'hui). Répartition fixée dans l'entreprise, la part du salarié ne dépassant pas la moitié. Ces taux
+      valent pour l'entreprise qui adhère au régime de la branche.
+  - key: agreement.idcc_1486.provident
+    clause: provident
+    label: Prévoyance de branche (accord du 27 mars 1997)
+    value:
+      branch_regime: true
+      rates: {tranche_1: 0.85, tranche_2: 1.10}
+      employer_percent_min: 50.00
+      executives_minimum: {base: tranche_1, employer_rate: 1.50}
+    unit: percent
+    effective_from: 2026-07-01
+    source_url: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000054091937
+    consulted_on: 2026-12-23
+    verified: true
+    note: >-
+      Avenant n° 8 du 16 décembre 2025, étendu par arrêté du 21 mai 2026 : 0,85 % de la tranche 1, 1,10 % de la tranche 2 à
+      compter du 1er juillet 2026. Il ne touche pas à la répartition (annexe I : part du salarié d'au plus la moitié).
+  - key: agreement.idcc_1486.health
+    clause: health
+    label: Complémentaire santé de branche (accord du 7 octobre 2015)
+    value: {branch_regime: true, contribution: null, employer_percent_min: 50.00}
+    unit: percent
+    effective_from: 2026-01-01
+    source_url: https://www.syntec-ingenierie.fr/app/uploads/2026/06/Accord-du-27-mai-2026-accord-consolide-Copie-1.pdf
+    consulted_on: 2026-12-23
+    verified: false
+    note: >-
+      Part de l'employeur d'au moins 50 % : lue à l'art. 4.1 de l'accord consolidé du 27 mai 2026, dont l'extension n'a pas été
+      confirmée ; c'est aussi la règle légale (L911-7 CSS). Les cotisations de janvier 2026 n'ont pas été lues : le dossier
+      garde celle de son contrat.
+
+  # --- Rupture du contrat (titres 3 et 4) -------------------------------------------------------------
+  - key: agreement.idcc_1486.trial_period
+    clause: trial_period
+    label: Période d'essai
+    value:
+      etam: [{until_coefficient: 250, months: 2, renewal_months: 2}, {from_coefficient: 275, months: 3, renewal_months: 3}]
+      executives: {months: 4, renewal_months: 4}
+    unit: mois
+    effective_from: 2023-05-01
+    source_url: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000044253019
+    consulted_on: 2026-12-23
+    verified: true
+    note: Art. 3.4. Renouvellement exceptionnel, d'une durée au plus égale, avec l'accord écrit des deux parties.
+  - key: agreement.idcc_1486.notice
+    clause: notice
+    label: Préavis
+    value:
+      etam:
+        dismissal: [{from_months: 0, months: 1}, {from_months: 24, months: 2}]
+        resignation: [{from_months: 0, months: 1}, {from_months: 24, months: 2}]
+        retirement: [{from_months: 0, months: 1}, {from_months: 24, months: 2}]
+        from_coefficient: {coefficient: 400, months: 2}
+      executives:
+        dismissal: [{from_months: 0, months: 3}]
+        resignation: [{from_months: 0, months: 3}]
+        retirement: [{from_months: 0, months: 1}, {from_months: 24, months: 2}]
+      rule: longest_with_legal
+    unit: mois
+    effective_from: 2023-05-01
+    source_url: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000044253019
+    consulted_on: 2026-12-23
+    verified: true
+    note: >-
+      Art. 4.2 : ETAM un mois sous deux ans d'ancienneté, deux mois au-delà, deux mois quelle que soit l'ancienneté aux
+      coefficients 400 à 500 ; IC trois mois. Art. 4.6, départ volontaire à la retraite : un mois sous deux ans, deux mois
+      au-delà, toutes catégories. Mise à la retraite à 70 ans : quatre mois (non suivi).
+  - key: agreement.idcc_1486.dismissal_indemnity
+    clause: dismissal_indemnity
+    label: Indemnité conventionnelle de licenciement
+    value:
+      etam:
+        seniority_months: 8
+        bands: [{from_years: 0, to_years: 10, months_per_year: 0.25}, {from_years: 10, to_years: null, months_per_year: 0.333333}]
+        cap_months: null
+        reference: average_12_months_with_contract_bonuses
+      executives:
+        seniority_months: 8
+        bands_by_total_seniority: [{from_years: 0, to_years: 2, months_per_year: 0.25}, {from_years: 2, to_years: null, months_per_year: 0.333333}]
+        cap_months: null
+        reference: average_12_months_with_contract_bonuses
+      rule: highest_with_legal
+    unit: mois
+    effective_from: 2023-05-01
+    source_url: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000044253019
+    consulted_on: 2026-12-23
+    verified: true
+    note: >-
+      Art. 4.5. ETAM : 1/4 de mois par année jusqu'à dix ans, 1/3 « après 10 ans d'ancienneté » (lu ici comme la loi : pour les
+      seules années au-delà de dix). IC : 1/4 de mois par année sous deux ans d'ancienneté, 1/3 par année de présence, toutes
+      comptées, à partir de deux ans. Salaire de référence : douzième des douze derniers mois, primes du contrat
+      comprises, sans les majorations d'heures supplémentaires ni les frais de déplacement. Aucun plafond.
+  - key: agreement.idcc_1486.retirement_indemnity
+    clause: retirement_indemnity
+    label: Indemnité de départ et de mise à la retraite
+    value:
+      departure: {form: base_plus_per_year, seniority_years_min: 5, base_months: 1.0, per_year_months: 0.2, per_year_from: 6, reference: average_12_months_with_contract_bonuses}
+      mandatory: {form: conventional_dismissal}
+      rule: highest_with_legal
+    unit: mois
+    effective_from: 2023-05-01
+    source_url: https://fiche-paie.fr/convention-collective/syntec-1486/texte/kalitext000044253019
+    consulted_on: 2026-12-23
+    verified: true
+    note: >-
+      Art. 4.8 : un mois à cinq ans d'ancienneté, plus 1/5 de mois par année à partir de la sixième, sur le douzième des
+      douze derniers mois ; mise à la retraite au moins égale à l'indemnité conventionnelle de licenciement.

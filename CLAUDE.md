@@ -2143,10 +2143,19 @@ Reach for these rather than re-implement them; each has its test.
   that amount is its `floor` - what a dismissal pays, the least a conventional termination or a mise à la retraite may
   agree, and the « montant conventionnel » of every exemption limit; the explanation shows both and cites the clause
   when it wins (`sourceIn()`).
+  **IDCC 1486** (Syntec, step 9C.1). `EmploymentTerms::$workingTimeModality` names one modality of the clause
+  `working_time_forfaits` (`WorkingTimeModality`), read on the day the terms start: the fiche's « Modalité » field exists only
+  with the clause, `EmployeeRules` drops the code without it. On the « Contrôles » card the modality raises the level's minimum
+  (115, 120, 122 %: `AgreementMinimum`, whose `$fullTime` stays the grid's for an apprentice) and `AgreementModalityCheck`
+  (pure) writes who may have it. A modality **counted in days** keeps the establishment's monthly hours, and
+  `PayslipCalculator` refuses overtime entered or forced under it. The holiday bonus paid `all_leave_pay` also counts 1320 and
+  is made again after it. The clauses of the end of the contract are read and shown, **not applied yet** (9C.2): ranges and
+  `$byCategory` leave `AgreementTrialPeriod`, `AgreementNotice` and `AgreementSeverance` silent, and the legal amount is paid.
+  `provident` (branch rates) and `health` are information until 9C.3. A level's code may hold a dot (« IC2.3 »).
   **Settings and correction** (step 9A.12): a trial beyond the agreement is refused at G and B, saved with a warning on the
   fiche at A (`Assistance::refusesAgreementFaults()` / `signalsAgreementFaults()`), silent at 0. The answer key records, as
   for e-invoicing, the employees its copy changed (`MissionAnswerKey::$payroll` against `$payrollBaseline`, read by
-  `EmployeeFacts`): level, trial, exit (notified, last day), indemnity of the validated exit payslip; `PayrollComparator`
+  `EmployeeFacts`): level, modality (a key recorded before 9C.1 has none and asks nothing), trial, exit (notified, last day), indemnity of the validated exit payslip; `PayrollComparator`
   (pure) compares them - level exactly, the employee by matricule else name - on the teacher's copy screen (« Paie »).
 - **The screens**: Paramètres › Paramètres réglementaires (`/teacher/regulatory`), read by every
   teacher - the rail's « Paramètres » is now everybody's, its administration tabs administrators'

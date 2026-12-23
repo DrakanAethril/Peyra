@@ -45,7 +45,7 @@
 
         {% set article = article + 1 %}
         <h2 class="px-doc__section">Article {{ article }} · Durée du travail</h2>
-        <p class="px-doc__clause">{% if terms.workingTime.value == 'part_time' %}Le salarié travaille à temps partiel, {{ hours|hours }} par mois ; la répartition de cette durée entre les jours de la semaine lui est communiquée par écrit, ainsi que les cas où elle peut être modifiée. Les heures complémentaires sont majorées selon la loi.{% else %}Le salarié travaille à temps plein, selon l’horaire collectif de l’établissement, {{ hours|hours }} par mois. Les heures supplémentaires demandées par l’employeur sont majorées selon la loi.{% endif %}</p>
+        <p class="px-doc__clause">{% if modality and modality.isInDays %}Le salarié relève de la « {{ modality.label }} » de la convention collective : sa durée du travail se compte en jours, {{ modality.maxDays }} au plus par an. Il ne relève pas des heures supplémentaires. Son bulletin garde l’horaire mensuel de l’établissement, {{ hours|hours }}.{% elseif terms.workingTime.value == 'part_time' %}Le salarié travaille à temps partiel, {{ hours|hours }} par mois ; la répartition de cette durée entre les jours de la semaine lui est communiquée par écrit, ainsi que les cas où elle peut être modifiée. Les heures complémentaires sont majorées selon la loi.{% else %}Le salarié travaille à temps plein, selon l’horaire collectif de l’établissement, {{ hours|hours }} par mois. Les heures supplémentaires demandées par l’employeur sont majorées selon la loi.{% if modality %} Il relève de la « {{ modality.label }} » de la convention collective.{% endif %}{% endif %}</p>
 
         {% set article = article + 1 %}
         <h2 class="px-doc__section">Article {{ article }} · Rémunération</h2>

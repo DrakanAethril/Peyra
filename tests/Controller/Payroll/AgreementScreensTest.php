@@ -120,6 +120,42 @@ final class AgreementScreensTest extends WebTestCase
         self::assertStringContainsString('repos de remplacement. Un accord écrit', $clause('overtime_bands'));
     }
 
+    /** Step 9C.1: every form of 1486 on its fiche, and the modality of the working time on the employee's. */
+    public function testTheFicheOf1486ShowsItsFormsAndTheEmployeeHasAModality(): void
+    {
+        [$client, $dossier] = $this->school();
+        $this->attachAgreement($client, $dossier, '1486', 'E2.3');
+
+        $client->request('GET', $this->url($dossier, '/payroll/agreement'));
+        self::assertResponseIsSuccessful();
+        self::assertCount(12, $client->getCrawler()->filter('[id^="clause-"]'));
+        $clause = fn (string $type): string => $this->text($client->getCrawler()->filter('#clause-'.$type));
+        self::assertStringContainsString('forfait de 218 jours par an 120 %, 122 % au niveau IC2.3', $clause('working_time_forfaits'));
+        self::assertStringContainsString('variations comprises dans la limite de 10 %, 219 jours par an au plus 115 %', $clause('working_time_forfaits'));
+        self::assertStringContainsString('ou rémunération annuelle supérieure à deux plafonds annuels', $clause('working_time_forfaits'));
+        self::assertStringContainsString('l’indemnité compensatrice d’un départ comprise', $clause('holiday_bonus'));
+        self::assertStringContainsString('Sans carence.', $clause('sick_pay'));
+        self::assertStringContainsString('0,74 % de la tranche 1 et 1,13 % de la tranche 2, dont au moins 50 % à la charge de l’employeur', $clause('provident'));
+        self::assertStringContainsString('au moins 50 %', $clause('health'));
+        self::assertStringContainsString('à vérifier', $clause('health'));
+        self::assertStringContainsString('jusqu’au coefficient 250', $clause('trial_period'));
+        self::assertStringContainsString('à partir du coefficient 275', $clause('trial_period'));
+        self::assertStringContainsString('à partir du coefficient 400', $clause('notice'));
+        self::assertStringContainsString('L’ancienneté totale donne le taux de toutes les années.', $clause('dismissal_indemnity'));
+        self::assertStringContainsString('sur le douzième des douze derniers mois', $clause('retirement_indemnity'));
+        self::assertStringNotContainsString('dernier salaire', $clause('retirement_indemnity'));
+
+        $page = $this->url($dossier, '/payroll/employees/S010');
+        $crawler = $client->request('GET', $page);
+        $client->submit($crawler->filter('#employee-form')->form(['birthPlace' => 'Montbrison (42)', 'hireTime' => '08:00', 'workingTimeModality' => 'modalite_1']));
+        self::assertResponseRedirects();
+        $crawler = $client->followRedirect();
+        self::assertSame('modalite_1', $crawler->filter('#workingTimeModality option[selected]')->attr('value'));
+        self::assertStringContainsString('Modalité 1, standard', $crawler->filter('#workingTimeModality')->text());
+        $client->request('GET', $page.'/contract.pdf');
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
+    }
+
     private function text(\Symfony\Component\DomCrawler\Crawler $node): string
     {
         return (string) preg_replace('/[\s\x{a0}\x{202f}]+/u', ' ', $node->text());

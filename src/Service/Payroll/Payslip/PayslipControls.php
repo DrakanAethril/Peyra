@@ -43,6 +43,7 @@ final readonly class PayslipControls
      * @param ?AgreementMinimum $agreementMinimum the conventional minimum of the employee's level, null without an agreement, a level or for an apprentice
      * @param ?AgreementAnnualMinimum $annualMinimum the year's check of an annual conventional minimum, null but on the last payslip of the year or of the contract
      * @param array{fault: bool, text: string}|null $overtime the check of the month's overtime against the convention's bands (AgreementOvertime::control(), step 9B.5b), null without
+     * @param list<array{fault: bool, text: string}> $modality the conditions of the terms' modality of the working time (AgreementModalityCheck, step 9C.1)
      */
     public static function of(
         BigDecimal $hourlyRate,
@@ -56,6 +57,7 @@ final readonly class PayslipControls
         ?AgreementMinimum $agreementMinimum = null,
         ?AgreementAnnualMinimum $annualMinimum = null,
         ?array $overtime = null,
+        array $modality = [],
     ): self {
         $items = [];
         if (null !== $apprenticeMinimum) {
@@ -71,10 +73,13 @@ final readonly class PayslipControls
         }
         if (null !== $agreementMinimum) {
             $items[] = match (true) {
-                $agreementMinimum->smicApplies => ['tone' => self::PASSED, 'text' => \sprintf('Minimum conventionnel du niveau %s (%s) sous le SMIC : le SMIC s’applique', $agreementMinimum->level, FrenchFormat::amountInEuros($agreementMinimum->amount))],
-                $agreementMinimum->isMetBy($baseSalary) => ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base au moins égal au minimum conventionnel du niveau %s (%s)', $agreementMinimum->level, FrenchFormat::amountInEuros($agreementMinimum->amount))],
-                default => ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base de %s sous le minimum conventionnel du niveau %s (%s) : à revoir dans la fiche du salarié', FrenchFormat::amountInEuros($baseSalary), $agreementMinimum->level, FrenchFormat::amountInEuros($agreementMinimum->amount))],
+                $agreementMinimum->smicApplies => ['tone' => self::PASSED, 'text' => \sprintf('Minimum conventionnel du niveau %s (%s) sous le SMIC : le SMIC s’applique', $agreementMinimum->levelText(), FrenchFormat::amountInEuros($agreementMinimum->amount))],
+                $agreementMinimum->isMetBy($baseSalary) => ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base au moins égal au minimum conventionnel du niveau %s (%s)', $agreementMinimum->levelText(), FrenchFormat::amountInEuros($agreementMinimum->amount))],
+                default => ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base de %s sous le minimum conventionnel du niveau %s (%s) : à revoir dans la fiche du salarié', FrenchFormat::amountInEuros($baseSalary), $agreementMinimum->levelText(), FrenchFormat::amountInEuros($agreementMinimum->amount))],
             };
+        }
+        foreach ($modality as $check) {
+            $items[] = ['tone' => $check['fault'] ? self::FAULT : self::PASSED, 'text' => $check['text']];
         }
         if (null !== $annualMinimum) {
             $period = \sprintf('du %s au %s', FrenchFormat::date($annualMinimum->from), FrenchFormat::date($annualMinimum->to));

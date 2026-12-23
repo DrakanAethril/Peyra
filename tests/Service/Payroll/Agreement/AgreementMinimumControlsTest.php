@@ -25,6 +25,7 @@ use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Assistance\Assistance;
 use App\Tests\Support\SavesDossiers;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -32,7 +33,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * employee's level beside the SMIC, a fault that stops the validation at level B and is only signalled at
  * G. Kevin Brun, N2E2, paid the SMIC (1 867,02 since 1 June 2026): the agreement of 17 June 2026 gives
  * N2E2 1 872,00 from 1 September; in August the grid of 8 April 2026 gives 1 828,00, under the SMIC. Under IDCC 787
- * (step 9B.2), a twelfth of the annual minimum on each payslip, and the year's on the last one.
+ * (step 9B.2), a twelfth of the annual minimum on each payslip, and the year's on the last one. Under IDCC 1486 (step
+ * 9C.1), the minimum a modality of the working time raises and who may have it; ceiling of 2026: 4 005,00 a month.
  */
 final class AgreementMinimumControlsTest extends KernelTestCase
 {
@@ -97,6 +99,115 @@ final class AgreementMinimumControlsTest extends KernelTestCase
             ['tone' => 'fault', 'text' => "Salaire de base du 01/01/2026 au 31/12/2026 de 38\u{202F}400,00\u{A0}€ sous le minimum conventionnel annuel du niveau 385 (39\u{202F}035,13\u{A0}€) : il manque 635,13\u{A0}€"],
             $this->controls($employee, '2026-12-01')->items[2],
         );
+    }
+
+    public function testTheGridOf1486AgainstTheSmicOfTheMonth(): void
+    {
+        [$dossier, $student] = $this->setUpDossier('1486');
+        // ETAM 1.2 at 1 845,00: over January's SMIC (1 823,03), under June's (1 867,02).
+        $draft = self::kevin();
+        [$draft->agreementLevel, $draft->baseSalary] = ['E1.2', 184_500];
+        $employee = $this->employee($dossier, $student, $draft);
+
+        $january = $this->controls($employee, '2026-01-01');
+        self::assertSame(0, $january->faults());
+        self::assertSame("Salaire de base au moins égal au minimum conventionnel du niveau E1.2 (1\u{202F}845,00\u{A0}€)", $january->items[1]['text']);
+        $june = $this->controls($employee, '2026-06-01');
+        self::assertSame(1, $june->faults());
+        self::assertSame('Salaire horaire de 12,1646 € sous le SMIC (12,31 €) : à revoir dans la fiche du salarié', $june->items[0]['text']);
+        self::assertSame("Minimum conventionnel du niveau E1.2 (1\u{202F}845,00\u{A0}€) sous le SMIC : le SMIC s’applique", $june->items[1]['text']);
+    }
+
+    /**
+     * @param list<array{tone: string, text: string}> $expected the conventional minimum, then the modality's conditions
+     */
+    #[DataProvider('modalities')]
+    public function testAModalityRaisesTheMinimumAndHasItsConditions(string $level, string $modality, int $salary, array $expected): void
+    {
+        [$dossier, $student] = $this->setUpDossier('1486');
+        $draft = self::kevin();
+        [$draft->status, $draft->agreementLevel, $draft->workingTimeModality, $draft->baseSalary] = [str_starts_with($level, 'IC') ? 'executive' : 'non_executive', $level, $modality, $salary];
+
+        $items = $this->controls($this->employee($dossier, $student, $draft), '2026-09-01')->items;
+
+        self::assertSame($expected, array_map(static fn (array $item): array => ['tone' => $item['tone'], 'text' => str_replace(["\u{202F}", "\u{A0}"], ' ', $item['text'])], \array_slice($items, 1, \count($items) - 3)));
+    }
+
+    /** @return iterable<string, array{string, string, int, list<array{tone: string, text: string}>}> */
+    public static function modalities(): iterable
+    {
+        $autonomy = 'Modalité 3, autonomie complète';
+        $missions = 'Modalité 2, réalisation de missions';
+        yield 'standard: the grid as it is, for everybody' => ['IC2.3', 'modalite_1', 330_000, [
+            ['tone' => 'passed', 'text' => 'Salaire de base au moins égal au minimum conventionnel du niveau IC2.3 (3 275,00 €)'],
+        ]];
+        // 3 275,00 × 122 % = 3 995,50.
+        yield 'days, 2.3: 122 %' => ['IC2.3', 'modalite_3', 405_000, [
+            ['tone' => 'passed', 'text' => 'Salaire de base au moins égal au minimum conventionnel du niveau IC2.3 porté à 122 % ('.$autonomy.') (3 995,50 €)'],
+            ['tone' => 'passed', 'text' => $autonomy.' : ouverte au niveau IC2.3 (à partir du niveau IC2.3)'],
+        ]];
+        // 3 650,00 × 120 % = 4 380,00.
+        yield 'days, 3.1: 120 %, one cent short' => ['IC3.1', 'modalite_3', 437_999, [
+            ['tone' => 'fault', 'text' => 'Salaire de base de 4 379,99 € sous le minimum conventionnel du niveau IC3.1 porté à 120 % ('.$autonomy.') (4 380,00 €) : à revoir dans la fiche du salarié'],
+            ['tone' => 'passed', 'text' => $autonomy.' : ouverte au niveau IC3.1 (à partir du niveau IC2.3)'],
+        ]];
+        // Under position 2.3: more than 2 × 48 060,00 a year, 8 010,00 a month. 2 850,00 × 120 % = 3 420,00.
+        yield 'days, 2.2, exactly twice the ceiling' => ['IC2.2', 'modalite_3', 801_000, [
+            ['tone' => 'passed', 'text' => 'Salaire de base au moins égal au minimum conventionnel du niveau IC2.2 porté à 120 % ('.$autonomy.') (3 420,00 €)'],
+            ['tone' => 'fault', 'text' => $autonomy.' : fermée au niveau IC2.2, elle demande le niveau IC2.3 ou un salaire annuel supérieur à deux plafonds annuels de la Sécurité sociale'],
+        ]];
+        yield 'days, 2.2, above twice the ceiling' => ['IC2.2', 'modalite_3', 801_001, [
+            ['tone' => 'passed', 'text' => 'Salaire de base au moins égal au minimum conventionnel du niveau IC2.2 porté à 120 % ('.$autonomy.') (3 420,00 €)'],
+            ['tone' => 'passed', 'text' => $autonomy.' : ouverte par un salaire de base annuel supérieur à deux plafonds annuels de la Sécurité sociale'],
+        ]];
+        // 2 850,00 × 115 % = 3 277,50.
+        yield 'missions: both conditions met' => ['IC2.2', 'modalite_2', 400_500, [
+            ['tone' => 'passed', 'text' => 'Salaire de base au moins égal au minimum conventionnel du niveau IC2.2 porté à 115 % ('.$missions.') (3 277,50 €)'],
+            ['tone' => 'passed', 'text' => $missions.' : salaire de base de 4 005,00 € au moins égal au plafond mensuel de la Sécurité sociale (4 005,00 €)'],
+        ]];
+        yield 'missions: over 115 %, under the ceiling' => ['IC2.2', 'modalite_2', 390_000, [
+            ['tone' => 'passed', 'text' => 'Salaire de base au moins égal au minimum conventionnel du niveau IC2.2 porté à 115 % ('.$missions.') (3 277,50 €)'],
+            ['tone' => 'fault', 'text' => $missions.' : salaire de base de 3 900,00 € sous le plafond mensuel de la Sécurité sociale (4 005,00 €)'],
+        ]];
+        yield 'missions: closed to the ETAM' => ['E3.3', 'modalite_2', 410_000, [
+            ['tone' => 'passed', 'text' => 'Salaire de base au moins égal au minimum conventionnel du niveau E3.3 porté à 115 % ('.$missions.') (2 863,50 €)'],
+            ['tone' => 'fault', 'text' => $missions.' : fermée à la catégorie du niveau E3.3'],
+        ]];
+    }
+
+    public function testAnApprenticeAimingAtAnEngineerLevelOf1486(): void
+    {
+        [$dossier, $student] = $this->setUpDossier('1486');
+        // 22 years old, second year: 61 % (the law's share) of IC 1.1's 2 135,00 = 1 302,35. The branch's own shares are not built.
+        $draft = self::kevin();
+        [$draft->registrationNumber, $draft->birthDate, $draft->hiredOn] = ['A13', '2004-02-10', '2025-09-01'];
+        [$draft->contractType, $draft->contractEndsOn, $draft->diploma, $draft->agreementLevel, $draft->baseSalary] = ['apprenticeship', '2027-08-31', 'Titre', 'IC1.1', 130_235];
+
+        $controls = $this->controls($this->employee($dossier, $student, $draft), '2026-09-01');
+        self::assertSame(['tone' => 'passed', 'text' => "Salaire d’apprenti au moins égal au minimum légal (1\u{202F}302,35\u{A0}€)"], $controls->items[0]);
+        self::assertCount(3, $controls->items);
+    }
+
+    public function testAnUnknownModalityIsRefused(): void
+    {
+        [$dossier] = $this->setUpDossier('1486');
+        $sheet = self::getContainer()->get(EmployeeSheet::class);
+        $draft = self::kevin();
+        [$draft->agreementLevel, $draft->workingTimeModality] = ['E1.2', 'modalite_9'];
+        self::assertNull($sheet->check($draft, $dossier));
+        self::assertSame('Cette modalité n’existe pas dans la convention.', $draft->errors['workingTimeModality'] ?? null);
+    }
+
+    public function testAnAgreementWithoutTheClauseHasNoModality(): void
+    {
+        [$dossier] = $this->setUpDossier('3222');
+        $sheet = self::getContainer()->get(EmployeeSheet::class);
+        $draft = self::kevin();
+        $draft->workingTimeModality = 'modalite_1';
+        $fields = $sheet->check($draft, $dossier);
+        self::assertNotNull($fields);
+        self::assertNull($fields->workingTimeModality);
+        self::assertSame([], $sheet->modalityOptions($dossier, new \DateTimeImmutable('2026-09-01')));
     }
 
     private function controls(Employee $employee, string $month): PayslipControls

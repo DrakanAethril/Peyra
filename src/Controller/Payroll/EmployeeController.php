@@ -155,7 +155,7 @@ final class EmployeeController extends AbstractController
         }
         foreach (['registrationNumber', 'lastName', 'firstName', 'sex', 'birthDate', 'birthPlace', 'nationality', 'nir', 'street', 'postalCode', 'city',
             'withholdingRate', 'contractType', 'hiredOn', 'hireTime', 'trialPeriod', 'contractEndsOn', 'fixedTermReason', 'diploma', 'trainingCentre', 'termsFrom',
-            'jobTitle', 'classification', 'agreementLevel', 'status', 'workingTime', 'monthlyHours'] as $field) {
+            'jobTitle', 'classification', 'agreementLevel', 'workingTimeModality', 'status', 'workingTime', 'monthlyHours'] as $field) {
             $draft->{$field} = PostValue::trimmed($request, $field);
         }
         $draft->baseSalary = PostValue::cents($request, 'baseSalary');
@@ -170,6 +170,7 @@ final class EmployeeController extends AbstractController
         return [
             'agreement' => $agreement,
             'trial_hint' => null === $agreement ? null : $sheet->trialPeriodHint($dossier, DateValue::parse($draft->hiredOn) ?? $today),
+            'modality_options' => $sheet->modalityOptions($dossier, DateValue::parse($draft->termsFrom) ?? $today),
             'level_options' => null === $agreement ? [] : AgreementLevelChoices::options($agreement),
             'status_warning' => null === $agreement ? null : AgreementLevelChoices::statusWarning($agreement, $draft->agreementLevel, 'executive' === $draft->status),
             'trial_warning' => null === $agreement || null === $employee || !$assistance->signalsAgreementFaults() ? null : $sheet->trialPeriodWarning($dossier, $employee),

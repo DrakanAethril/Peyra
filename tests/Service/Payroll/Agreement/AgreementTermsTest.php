@@ -72,7 +72,8 @@ final class AgreementTermsTest extends TestCase
         $terms = $this->termsOn('2026-11-30');
 
         foreach (AgreementClauseType::cases() as $type) {
-            self::assertTrue($terms->has($type), $type->value);
+            // The modalities of the working time and the branch health scheme are 1486's.
+            self::assertSame(!\in_array($type, [AgreementClauseType::WorkingTimeForfaits, AgreementClauseType::Health], true), $terms->has($type), $type->value);
         }
         self::assertSame('3222', $terms->idcc);
         self::assertSame('2026-11-30', $terms->day->format('Y-m-d'));

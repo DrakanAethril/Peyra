@@ -25,10 +25,10 @@ final class AgreementValuesTest extends WebTestCase
         $crawler = $client->request('GET', '/teacher/regulatory?year=2026&domain=agreement');
         self::assertResponseIsSuccessful();
         $chips = $crawler->filter('.px-filters a')->each(static fn ($a): string => trim(preg_replace('/\s+/u', ' ', $a->text()) ?? ''));
-        self::assertContains('Conventions collectives · 23', $chips);
+        self::assertContains('Conventions collectives · 36', $chips);
         self::assertContains('IDCC 3222 · Menuiseries, charpentes et constructions industrialisées · 13', $chips);
-        // In 2026: the three grids of minimum wages (1 March 2025, 1 May 2026, 1 September 2026) and ten other clauses, and 787's ten.
-        self::assertCount(23, $crawler->filter('tbody tr'), '13 of 3222, 10 of 787 (two accords of the point, eight other clauses).');
+        // In 2026: the three grids of minimum wages (1 March 2025, 1 May 2026, 1 September 2026) and ten other clauses, 787's ten and 1486's thirteen.
+        self::assertCount(36, $crawler->filter('tbody tr'), '13 of 3222, 10 of 787 (two accords of the point, eight other clauses), 13 of 1486 (two rates of provident, eleven other clauses).');
         self::assertStringContainsString('agreement.idcc_3222.', $crawler->filter('tbody')->text());
         self::assertStringContainsString('agreement.idcc_0787.', $crawler->filter('tbody')->text());
 
@@ -67,9 +67,9 @@ final class AgreementValuesTest extends WebTestCase
         $paidWith = array_search('leave_taken', $leaves, true);
         self::assertIsInt($paidWith);
 
-        $client->submit($crawler->filter('#regulatory-form')->form(), ['effective_from' => '2027-01-01', 'leaf' => array_replace($leaves, [$paidWith => 'all_leave_pay'])]);
+        $client->submit($crawler->filter('#regulatory-form')->form(), ['effective_from' => '2027-01-01', 'leaf' => array_replace($leaves, [$paidWith => 'in_june'])]);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.px-alert', 'Cette valeur ne respecte pas la forme de sa clause : value.paid_with : forme pas encore construite « all_leave_pay ».');
+        self::assertSelectorTextContains('.px-alert', 'Cette valeur ne respecte pas la forme de sa clause : value.paid_with : forme pas encore construite « in_june ».');
 
         $crawler = $client->request('GET', '/teacher/regulatory/agreement.idcc_3222.holiday_bonus/new');
         $client->submit($crawler->filter('#regulatory-form')->form(), ['effective_from' => '2027-01-01', 'leaf' => array_map(static fn (string $leaf): string => '20' === $leaf ? '25' : $leaf, $leaves)]);

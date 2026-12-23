@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Service\Payroll\Agreement;
 
 use App\Enum\Payroll\AgreementClauseType;
+use App\Service\Payroll\Agreement\Clause\HolidayBonusClause;
 use App\Service\Payroll\Agreement\Clause\OvertimeBandsClause;
 use App\Service\Payroll\Agreement\Clause\SickPayClause;
+use App\Service\Payroll\Agreement\Clause\WorkingTimeModality;
 use App\Service\Regulatory\RegulatoryTree;
 use Brick\Math\BigDecimal;
 
@@ -23,6 +25,9 @@ use Brick\Math\BigDecimal;
  */
 final class AgreementClauseForms
 {
+    /** The twelfth of the last twelve months, the contract's bonuses included (1486, art. 4.5 and 4.8). */
+    private const string AVERAGE_12_MONTHS = 'average_12_months_with_contract_bonuses';
+
     /** @var list<string> */
     private array $problems = [];
 
@@ -49,11 +54,13 @@ final class AgreementClauseForms
         match ($type) {
             AgreementClauseType::MinimumWage => $forms->minimumWage($value),
             AgreementClauseType::SeniorityBonus => $forms->seniorityBonus($value),
+            AgreementClauseType::WorkingTimeForfaits => $forms->workingTimeForfaits($value),
             AgreementClauseType::HolidayBonus => $forms->holidayBonus($value),
             AgreementClauseType::OvertimeBands => $forms->overtimeBands($value),
             AgreementClauseType::PublicHolidays => $forms->publicHolidays($value),
             AgreementClauseType::SickPay => $forms->sickPay($value),
             AgreementClauseType::Provident => $forms->provident($value),
+            AgreementClauseType::Health => $forms->health($value),
             AgreementClauseType::TrialPeriod => $forms->trialPeriod($value),
             AgreementClauseType::Notice => $forms->notice($value),
             AgreementClauseType::DismissalIndemnity => $forms->dismissalIndemnity($value),
@@ -202,7 +209,76 @@ final class AgreementClauseForms
         }
     }
 
-    /** `percent_of_leave_pay`, `paid_with: leave_taken`: a rate of the paid leave pay of the payslip. */
+    /**
+     * `working_time_forfaits` (1486): each modality of the working time under its name - its code, its label, its weekly hours
+     * or its days a year (one of them at least), what it raises the minimum to, and who may have it.
+     */
+    private function workingTimeForfaits(mixed $value): void
+    {
+        $codes = [];
+        foreach ($this->map($value, 'value') ?? [] as $name => $node) {
+            $path = 'value.'.$name;
+            $fields = $this->map($node, $path, ['code', 'label', 'eligibility'], ['weekly_hours', 'included_variation_percent', 'max_days', 'minimum_percent', 'minimum_percent_by_level']);
+            if (null === $fields) {
+                continue;
+            }
+            if (!\is_string($fields['code']) || 1 !== preg_match('/^[a-z][a-z0-9_]{0,15}$/', $fields['code'])) {
+                $this->problems[] = $path.'.code : un code en snake_case, 16 caractères au plus.';
+            } elseif (\in_array($fields['code'], $codes, true)) {
+                $this->problems[] = $path.'.code : code déjà employé.';
+            } else {
+                $codes[] = $fields['code'];
+            }
+            if (!\is_string($fields['label']) || '' === trim($fields['label']) || RegulatoryTree::isNumber($fields['label'])) {
+                $this->problems[] = $path.'.label : un libellé.';
+            }
+            if (!\array_key_exists('weekly_hours', $fields) && !\array_key_exists('max_days', $fields)) {
+                $this->problems[] = $path.' : des heures par semaine (weekly_hours) ou des jours par an (max_days).';
+            }
+            if (\array_key_exists('weekly_hours', $fields)) {
+                $this->number($fields['weekly_hours'], $path.'.weekly_hours', positive: true);
+            }
+            if (\array_key_exists('included_variation_percent', $fields)) {
+                $this->percent($fields['included_variation_percent'], $path.'.included_variation_percent');
+            }
+            if (\array_key_exists('max_days', $fields)) {
+                $this->integer($fields['max_days'], $path.'.max_days', positive: true);
+            }
+            if (\array_key_exists('minimum_percent', $fields)) {
+                $this->raisedPercent($fields['minimum_percent'], $path.'.minimum_percent');
+            }
+            foreach (\array_key_exists('minimum_percent_by_level', $fields) ? $this->map($fields['minimum_percent_by_level'], $path.'.minimum_percent_by_level') ?? [] : [] as $code => $percent) {
+                $levelPath = $path.'.minimum_percent_by_level.'.$code;
+                if ($this->level((string) $code, $levelPath)) {
+                    $this->raisedPercent($percent, $levelPath);
+                }
+            }
+            $this->eligibility($fields['eligibility'], $path.'.eligibility');
+        }
+    }
+
+    private function eligibility(mixed $node, string $path): void
+    {
+        $fields = $this->map($node, $path, ['categories'], ['min_salary', 'min_level', 'or_salary_above']);
+        if (null === $fields) {
+            return;
+        }
+        $this->distinctChoices($fields['categories'], $path.'.categories', $this->categories);
+        if (\array_key_exists('min_salary', $fields)) {
+            $this->form($fields['min_salary'], $path.'.min_salary', [WorkingTimeModality::MONTHLY_CEILING]);
+        }
+        if (\array_key_exists('min_level', $fields)) {
+            \is_string($fields['min_level']) ? $this->level($fields['min_level'], $path.'.min_level') : $this->problems[] = $path.'.min_level : un mot attendu.';
+        }
+        if (\array_key_exists('or_salary_above', $fields)) {
+            $this->form($fields['or_salary_above'], $path.'.or_salary_above', [WorkingTimeModality::TWICE_ANNUAL_CEILING]);
+            if (!\array_key_exists('min_level', $fields)) {
+                $this->problems[] = $path.'.or_salary_above : ce salaire remplace un niveau (min_level), qui manque.';
+            }
+        }
+    }
+
+    /** `percent_of_leave_pay`: a rate of the paid leave pay of the payslip, `leave_taken` (3222) or `all_leave_pay` (1486). */
     private function holidayBonus(mixed $value): void
     {
         if (!$this->formFirst($value, 'value', ['percent_of_leave_pay'])) {
@@ -213,7 +289,7 @@ final class AgreementClauseForms
             return;
         }
         $this->percent($fields['rate'], 'value.rate');
-        $this->form($fields['paid_with'], 'value.paid_with', ['leave_taken']);
+        $this->form($fields['paid_with'], 'value.paid_with', [HolidayBonusClause::LEAVE_TAKEN, HolidayBonusClause::ALL_LEAVE_PAY]);
     }
 
     /**
@@ -341,10 +417,16 @@ final class AgreementClauseForms
 
     /**
      * `branch_regime: false`: no branch scheme, the dossier's own contracts - required without more (3222), or with the
-     * guarantees and the shares the convention imposes (787), which inform and calculate nothing.
+     * guarantees and the shares the convention imposes (787), which inform and calculate nothing. `branch_regime: true`
+     * (1486): a rate per tranche, the least share of the employer, the executives' minimum on tranche 1.
      */
     private function provident(mixed $value): void
     {
+        if (\is_array($value) && \array_key_exists('rates', $value)) {
+            $this->providentBranch($value);
+
+            return;
+        }
         if (\is_array($value) && !\array_key_exists('company_contract', $value) && \array_key_exists('guarantees', $value)) {
             $this->providentGuarantees($value);
 
@@ -360,6 +442,43 @@ final class AgreementClauseForms
             $this->problems[] = 'value.branch_regime : true ou false.';
         }
         $this->form($fields['company_contract'], 'value.company_contract', ['required']);
+    }
+
+    private function providentBranch(mixed $value): void
+    {
+        $fields = $this->map($value, 'value', ['branch_regime', 'rates', 'employer_percent_min', 'executives_minimum']);
+        if (null === $fields) {
+            return;
+        }
+        if (true !== $fields['branch_regime']) {
+            $this->problems[] = 'value.branch_regime : des taux de branche demandent true.';
+        }
+        $rates = $this->map($fields['rates'], 'value.rates', ['tranche_1', 'tranche_2']);
+        foreach ($rates ?? [] as $tranche => $rate) {
+            $this->percent($rate, 'value.rates.'.$tranche);
+        }
+        $this->percent($fields['employer_percent_min'], 'value.employer_percent_min');
+        $executives = $this->map($fields['executives_minimum'], 'value.executives_minimum', ['base', 'employer_rate']);
+        if (null !== $executives) {
+            $this->form($executives['base'], 'value.executives_minimum.base', ['tranche_1']);
+            $this->percent($executives['employer_rate'], 'value.executives_minimum.employer_rate');
+        }
+    }
+
+    /** `health` (1486): a branch scheme whose contribution was not read (null), and the least share of the employer. */
+    private function health(mixed $value): void
+    {
+        $fields = $this->map($value, 'value', ['branch_regime', 'contribution', 'employer_percent_min']);
+        if (null === $fields) {
+            return;
+        }
+        if (true !== $fields['branch_regime']) {
+            $this->problems[] = 'value.branch_regime : forme pas encore construite (sans régime de branche).';
+        }
+        if (null !== $fields['contribution']) {
+            $this->problems[] = 'value.contribution : forme pas encore construite (une cotisation écrite).';
+        }
+        $this->percent($fields['employer_percent_min'], 'value.employer_percent_min');
     }
 
     private function providentGuarantees(mixed $value): void
@@ -389,11 +508,15 @@ final class AgreementClauseForms
         }
     }
 
-    /** Per category: months, and the months of one renewal; `until_coefficient` says the last coefficient of the category's grid it holds for (787). */
+    /** Per category: months, and the months of one renewal; `until_coefficient` says the last coefficient of the category's grid it holds for (787). Or a list of ranges of coefficients, each with its months (1486). */
     private function trialPeriod(mixed $value): void
     {
         foreach ($this->byCategory($value, 'value', complete: true) as $category => $node) {
             $path = 'value.'.$category;
+            if (\is_array($node) && [] !== $node && array_is_list($node)) {
+                $this->trialRanges($node, $path);
+                continue;
+            }
             $terms = $this->map($node, $path, ['months', 'renewal_months'], ['until_coefficient']);
             if (null !== $terms) {
                 $this->integer($terms['months'], $path.'.months', positive: true);
@@ -405,7 +528,35 @@ final class AgreementClauseForms
         }
     }
 
-    /** Per category and ground (dismissal, resignation, and a voluntary retirement's own when the text writes one): months by seniority in months; the longest of it and the law's in a dismissal. */
+    /**
+     * The first range has no lower bound, the last no upper one, each starts above the end of the one before: the grid has no
+     * coefficient in between.
+     *
+     * @param list<mixed> $ranges
+     */
+    private function trialRanges(array $ranges, string $path): void
+    {
+        $until = 0;
+        foreach ($ranges as $index => $node) {
+            $rangePath = $path.'.'.$index;
+            $bounds = [...(0 === $index ? [] : ['from_coefficient']), ...(array_key_last($ranges) === $index ? [] : ['until_coefficient'])];
+            $range = $this->map($node, $rangePath, ['months', 'renewal_months', ...$bounds]);
+            if (null === $range) {
+                return;
+            }
+            $this->integer($range['months'], $rangePath.'.months', positive: true);
+            $this->integer($range['renewal_months'], $rangePath.'.renewal_months');
+            foreach ($bounds as $bound) {
+                $coefficient = $this->integer($range[$bound], $rangePath.'.'.$bound, positive: true);
+                if (null !== $coefficient && $coefficient <= $until) {
+                    $this->problems[] = $rangePath.'.'.$bound.' : les plages de coefficients sont croissantes.';
+                }
+                $until = $coefficient ?? $until;
+            }
+        }
+    }
+
+    /** Per category and ground (dismissal, resignation, and a voluntary retirement's own when the text writes one): months by seniority in months; the longest of it and the law's in a dismissal. `from_coefficient` (1486): one notice from a coefficient on, whatever the seniority. */
     private function notice(mixed $value): void
     {
         if (!\is_array($value) || array_is_list($value)) {
@@ -421,9 +572,17 @@ final class AgreementClauseForms
         unset($value['rule']);
         foreach ($this->byCategory($value, 'value', complete: true) as $category => $node) {
             $path = 'value.'.$category;
-            $grounds = $this->map($node, $path, ['dismissal', 'resignation'], ['retirement']);
+            $grounds = $this->map($node, $path, ['dismissal', 'resignation'], ['retirement', 'from_coefficient']);
             if (null === $grounds) {
                 continue;
+            }
+            if (\array_key_exists('from_coefficient', $grounds)) {
+                $threshold = $this->map($grounds['from_coefficient'], $path.'.from_coefficient', ['coefficient', 'months']);
+                if (null !== $threshold) {
+                    $this->integer($threshold['coefficient'], $path.'.from_coefficient.coefficient', positive: true);
+                    $this->number($threshold['months'], $path.'.from_coefficient.months', positive: true);
+                }
+                unset($grounds['from_coefficient']);
             }
             foreach ($grounds as $ground => $steps) {
                 $stepsPath = $path.'.'.$ground;
@@ -448,10 +607,19 @@ final class AgreementClauseForms
         }
     }
 
-    /** `all_categories`: a threshold, bands of months per year, a cap (null: none), on the best of 1/12 of twelve months or 1/3 of three (3222) or the law's reference salary (787). */
+    /** `all_categories`, or each category its own (1486): a threshold, bands of months per year, a cap (null: none), on the best of 1/12 of twelve months or 1/3 of three (3222), the law's reference salary (787) or the average of twelve months (1486). `bands_by_total_seniority` (1486): one rate for every year, by the whole seniority. */
     private function dismissalIndemnity(mixed $value): void
     {
         if (!$this->formFirst($value, 'value', [])) {
+            return;
+        }
+        if (\is_array($value) && [] !== array_intersect($this->categories, array_map(strval(...), array_keys($value)))) {
+            $this->form($value['rule'] ?? null, 'value.rule', ['highest_with_legal']);
+            unset($value['rule']);
+            foreach ($this->byCategory($value, 'value', complete: true) as $category => $node) {
+                $this->dismissalTerms($node, 'value.'.$category);
+            }
+
             return;
         }
         $fields = $this->map($value, 'value', ['all_categories', 'rule']);
@@ -459,21 +627,27 @@ final class AgreementClauseForms
             return;
         }
         $this->form($fields['rule'], 'value.rule', ['highest_with_legal']);
-        $terms = $this->map($fields['all_categories'], 'value.all_categories', ['seniority_months', 'bands', 'cap_months', 'reference']);
+        $this->dismissalTerms($fields['all_categories'], 'value.all_categories');
+    }
+
+    private function dismissalTerms(mixed $node, string $path): void
+    {
+        $bands = \is_array($node) && \array_key_exists('bands_by_total_seniority', $node) ? 'bands_by_total_seniority' : 'bands';
+        $terms = $this->map($node, $path, ['seniority_months', $bands, 'cap_months', 'reference']);
         if (null === $terms) {
             return;
         }
-        $this->integer($terms['seniority_months'], 'value.all_categories.seniority_months');
+        $this->integer($terms['seniority_months'], $path.'.seniority_months');
         if (null !== $terms['cap_months']) {
-            $this->number($terms['cap_months'], 'value.all_categories.cap_months', positive: true);
+            $this->number($terms['cap_months'], $path.'.cap_months', positive: true);
         }
-        $this->form($terms['reference'], 'value.all_categories.reference', ['best_of_12_or_3', 'legal']);
-        foreach ($this->yearBands($terms['bands'], 'value.all_categories.bands', ['months_per_year'], fromZero: true) as $index => $band) {
-            $this->number($band['months_per_year'], 'value.all_categories.bands.'.$index.'.months_per_year', positive: true);
+        $this->form($terms['reference'], $path.'.reference', ['best_of_12_or_3', 'legal', self::AVERAGE_12_MONTHS]);
+        foreach ($this->yearBands($terms[$bands], $path.'.'.$bands, ['months_per_year'], fromZero: true) as $index => $band) {
+            $this->number($band['months_per_year'], $path.'.'.$bands.'.'.$index.'.months_per_year', positive: true);
         }
     }
 
-    /** Departure by thresholds (the last one reached, 3222) or a base and so much a year (787); mandatory retirement = the legal dismissal indemnity. */
+    /** Departure by thresholds (the last one reached, 3222) or a base and so much a year (787); mandatory retirement = the legal dismissal indemnity, or the convention's (1486). */
     private function retirementIndemnity(mixed $value): void
     {
         $fields = $this->map($value, 'value', ['departure', 'mandatory', 'rule']);
@@ -483,15 +657,18 @@ final class AgreementClauseForms
         $this->form($fields['rule'], 'value.rule', ['highest_with_legal']);
         $mandatory = $this->map($fields['mandatory'], 'value.mandatory', ['form']);
         if (null !== $mandatory) {
-            $this->form($mandatory['form'], 'value.mandatory.form', ['legal_dismissal']);
+            $this->form($mandatory['form'], 'value.mandatory.form', ['legal_dismissal', 'conventional_dismissal']);
         }
         if (!$this->formFirst($fields['departure'], 'value.departure', ['thresholds', 'base_plus_per_year'])) {
             return;
         }
         if (\is_array($fields['departure']) && 'base_plus_per_year' === ($fields['departure']['form'] ?? null)) {
-            $departure = $this->map($fields['departure'], 'value.departure', ['form', 'seniority_years_min', 'base_months', 'per_year_months', 'per_year_from']);
+            $departure = $this->map($fields['departure'], 'value.departure', ['form', 'seniority_years_min', 'base_months', 'per_year_months', 'per_year_from'], ['reference']);
             if (null === $departure) {
                 return;
+            }
+            if (\array_key_exists('reference', $departure)) {
+                $this->form($departure['reference'], 'value.departure.reference', [self::AVERAGE_12_MONTHS]);
             }
             $minimum = $this->integer($departure['seniority_years_min'], 'value.departure.seniority_years_min');
             $from = $this->integer($departure['per_year_from'], 'value.departure.per_year_from', positive: true);
@@ -748,6 +925,15 @@ final class AgreementClauseForms
         $rate = $this->number($node, $path, positive: true);
         if (null !== $rate && $rate->isGreaterThan(100)) {
             $this->problems[] = $path.' : un taux en pourcentage, 100 au plus.';
+        }
+    }
+
+    /** What a minimum is raised to, in percent of it (« 115.00 »): 100 at least, 200 at most. */
+    private function raisedPercent(mixed $node, string $path): void
+    {
+        $percent = $this->number($node, $path, positive: true);
+        if (null !== $percent && ($percent->isLessThan(100) || $percent->isGreaterThan(200))) {
+            $this->problems[] = $path.' : un minimum majoré, de 100 à 200 % du minimum.';
         }
     }
 

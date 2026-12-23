@@ -10,6 +10,7 @@ use App\Service\Accounting\Chart\ReferenceCharts;
 use App\Service\Connector\Mcp\McpToolException;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
 use App\Service\Payroll\Agreement\AgreementTerms;
+use App\Service\Payroll\Agreement\Clause\WorkingTimeModality;
 use App\Service\Payroll\Plan\PayrollPlanFile;
 use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Shared\Referential\Referential;
@@ -126,7 +127,7 @@ final readonly class McpReferences
 
     /**
      * The levels of an agreement (`filter` is its IDCC) and, on the day, the monthly minimum of each when its grid has
-     * one.
+     * one; its modalities of the working time when it has some.
      *
      * @return array<string, mixed>
      */
@@ -141,14 +142,16 @@ final readonly class McpReferences
         if (null === $agreement) {
             throw new McpToolException('« filter » est le code IDCC d’une convention du catalogue (voir `agreements`).');
         }
-        $minimum = AgreementTerms::at($agreement, $this->regulatory->at($day))->minimumWage();
+        $terms = AgreementTerms::at($agreement, $this->regulatory->at($day));
+        $minimum = $terms->minimumWage();
         $levels = [];
         foreach ($agreement->getLevels() as $level) {
             $amount = $minimum?->amountFor($level->code);
             $levels[] = ['code' => $level->code, 'category' => $level->category, 'label' => $level->label, 'coefficient' => $level->coefficient, 'monthlyMinimum' => null === $amount ? null : McpAmount::text($amount)];
         }
 
-        return ['idcc' => $idcc, 'date' => $day->format('Y-m-d'), 'referenceHours' => $minimum?->referenceHours->__toString(), 'levels' => $levels];
+        return ['idcc' => $idcc, 'date' => $day->format('Y-m-d'), 'referenceHours' => $minimum?->referenceHours->__toString(), 'levels' => $levels]
+            + (null === $terms->workingTimeForfaits() ? [] : ['modalities' => array_values(array_map(static fn (WorkingTimeModality $modality): array => ['code' => $modality->code, 'label' => $modality->label], $terms->workingTimeForfaits()->modalities))]);
     }
 
     /** @return array<string, mixed> */

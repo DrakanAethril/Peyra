@@ -64,9 +64,14 @@ class EmploymentTerms implements DossierOwned
     #[ORM\Column(length: 16, nullable: true)]
     private ?string $agreementLevel;
 
-    public function __construct(Employee $employee, \DateTimeImmutable $effectiveFrom, string $jobTitle, string $classification, bool $executive, WorkingTime $workingTime, string $monthlyHours, Money $baseSalary, ?string $agreementLevel = null)
+    /** The code of the way the working time is organised, among the agreement's (clause `working_time_forfaits`, step 9C.1); null without one. */
+    #[ORM\Column(length: 16, nullable: true)]
+    private ?string $workingTimeModality;
+
+    public function __construct(Employee $employee, \DateTimeImmutable $effectiveFrom, string $jobTitle, string $classification, bool $executive, WorkingTime $workingTime, string $monthlyHours, Money $baseSalary, ?string $agreementLevel = null, ?string $workingTimeModality = null)
     {
         $this->agreementLevel = $agreementLevel;
+        $this->workingTimeModality = $workingTimeModality;
         $this->dossier = $employee->getDossier();
         $this->employee = $employee;
         $this->effectiveFrom = $effectiveFrom;
@@ -129,6 +134,11 @@ class EmploymentTerms implements DossierOwned
         return $this->agreementLevel;
     }
 
+    public function getWorkingTimeModality(): ?string
+    {
+        return $this->workingTimeModality;
+    }
+
     /** The hourly rate the fiche shows, at four decimals (« 15.8238 »): the base salary over the monthly hours. */
     public function getHourlyRate(): BigDecimal
     {
@@ -146,9 +156,10 @@ class EmploymentTerms implements DossierOwned
         $this->effectiveFrom = $day;
     }
 
-    public function describe(string $jobTitle, string $classification, bool $executive, WorkingTime $workingTime, string $monthlyHours, Money $baseSalary, ?string $agreementLevel = null): void
+    public function describe(string $jobTitle, string $classification, bool $executive, WorkingTime $workingTime, string $monthlyHours, Money $baseSalary, ?string $agreementLevel = null, ?string $workingTimeModality = null): void
     {
         $this->agreementLevel = $agreementLevel;
+        $this->workingTimeModality = $workingTimeModality;
         $this->jobTitle = $jobTitle;
         $this->classification = $classification;
         $this->executive = $executive;

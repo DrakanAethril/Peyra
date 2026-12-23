@@ -18,11 +18,13 @@ use App\Service\Audit\AuditTrail;
 use App\Service\Payroll\Agreement\AgreementLevelChoices;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Agreement\AgreementTrialPeriod;
+use App\Service\Payroll\Agreement\Clause\WorkingTimeModality;
 use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Payroll\Exit\ExitRules;
 use App\Service\Payroll\Payslip\ValidatedPayslipLocks;
 use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Regulatory\RegulatorySnapshot;
+use App\Service\Shared\DateValue;
 use App\Service\Shared\FrenchFormat;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -105,7 +107,9 @@ final readonly class EmployeeSheet
             // The first terms: they start on the day of hire, wherever it moves.
             $draft->termsFrom = $draft->hiredOn;
         }
-        $fields = EmployeeRules::check($draft, $collectiveHours, $numberHolder, $hiringFields, $agreement);
+        $termsFrom = null === $agreement ? null : DateValue::parse($draft->termsFrom);
+        $modalities = null === $agreement || null === $termsFrom ? null : AgreementTerms::at($agreement, $regulatoryAt($termsFrom))->workingTimeForfaits();
+        $fields = EmployeeRules::check($draft, $collectiveHours, $numberHolder, $hiringFields, $agreement, $modalities);
         if (null !== $fields && $agreementFaults && null !== ($fault = self::trialPeriodFaultOf($agreement, $regulatoryAt, $fields->agreementLevel, $fields->trialPeriod, $fields->contractType, $fields->hiredOn))) {
             $draft->errors['trialPeriod'] = $fault;
 
@@ -177,6 +181,20 @@ final readonly class EmployeeSheet
         return [] === $lines ? null : 'Convention (IDCC '.$agreement->getIdcc().') : '.implode(' ; ', $lines).'.';
     }
 
+    /**
+     * The modalities of the working time the fiche proposes on that day: the agreement's own (step 9C.1), none without the
+     * clause - the field is then absent.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function modalityOptions(Dossier $dossier, \DateTimeImmutable $day): array
+    {
+        $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
+        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at($day))->workingTimeForfaits();
+
+        return array_values(array_map(static fn (WorkingTimeModality $modality): array => ['value' => $modality->code, 'label' => $modality->label], $clause->modalities ?? []));
+    }
+
     /** An exit recorded (step 4.2c) must still hold with the contract as changed: ExitRules read again over it. */
     private static function keepsTheExit(EmployeeDraft $draft, Employee $employee, EmployeeFields $fields): bool
     {
@@ -221,7 +239,7 @@ final readonly class EmployeeSheet
     {
         $employee = new Employee($dossier, $fields->registrationNumber, $fields->lastName, $fields->firstName, $fields->sex, $fields->birthDate, $fields->contractType, $fields->hiredOn);
         self::write($employee, $fields);
-        new EmploymentTerms($employee, $fields->hiredOn, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel);
+        new EmploymentTerms($employee, $fields->hiredOn, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel, $fields->workingTimeModality);
 
         return $employee;
     }
@@ -265,12 +283,12 @@ final readonly class EmployeeSheet
         }
         $terms = $employee->termsStartingOn($fields->termsFrom);
         if (null === $terms) {
-            $created = new EmploymentTerms($employee, $fields->termsFrom, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel);
+            $created = new EmploymentTerms($employee, $fields->termsFrom, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel, $fields->workingTimeModality);
 
             return [$created, \sprintf('nouvelles conditions à compter du %s', FrenchFormat::date($fields->termsFrom))];
         }
         if (self::termsDiffer($terms, $fields)) {
-            $terms->describe($fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel);
+            $terms->describe($fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel, $fields->workingTimeModality);
 
             return [null, \sprintf('conditions du %s corrigées', FrenchFormat::date($fields->termsFrom))];
         }
@@ -342,6 +360,7 @@ final readonly class EmployeeSheet
             || $terms->getWorkingTime() !== $fields->workingTime
             || $terms->getMonthlyHours() !== $fields->monthlyHours
             || $terms->getAgreementLevel() !== $fields->agreementLevel
+            || $terms->getWorkingTimeModality() !== $fields->workingTimeModality
             || !$terms->getBaseSalary()->equals($fields->baseSalary);
     }
 

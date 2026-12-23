@@ -13,4 +13,5 @@
         {% endfor %}
     </tbody>
 </twig:Px:Table>
+{% for category, threshold in clause.fromCoefficient %}<p>{{ sheet.categoryLabel(category) }} : {{ threshold.months|decimal }} mois à partir du coefficient {{ threshold.coefficient }}, quelle que soit l’ancienneté (licenciement et démission).</p>{% endfor %}
 <p>Pas de préavis pour faute grave ou lourde. En licenciement : {{ m.word(clause.rule) }}.</p>

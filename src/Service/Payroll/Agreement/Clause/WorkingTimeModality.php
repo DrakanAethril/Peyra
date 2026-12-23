@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Payroll\Agreement\Clause;
+
+use Brick\Math\BigDecimal;
+
+/**
+ * One modality of `working_time_forfaits`: in hours a week - with, or not, the variations the salary includes and a
+ * limit of days - or, without weekly hours, a number of days a year (a « forfait jours »); what it raises the
+ * conventional minimum to, in percent, a level possibly having its own; and who may have it: categories, a level of
+ * the grid and those after it - or a salary above `orSalaryAbove` instead -, a least salary.
+ */
+final readonly class WorkingTimeModality
+{
+    public const string MONTHLY_CEILING = 'monthly_ceiling';
+    public const string TWICE_ANNUAL_CEILING = 'twice_annual_ceiling';
+
+    /**
+     * @param BigDecimal|null           $minimumPercent 115 for 115 %, null: the minimum as it is
+     * @param array<string, BigDecimal> $percentByLevel by level code
+     * @param list<string>              $categories
+     */
+    public function __construct(
+        public string $code,
+        public string $label,
+        public ?BigDecimal $weeklyHours,
+        public ?BigDecimal $includedVariationPercent,
+        public ?int $maxDays,
+        public ?BigDecimal $minimumPercent,
+        public array $percentByLevel,
+        public array $categories,
+        public ?string $minSalary,
+        public ?string $minLevel,
+        public ?string $orSalaryAbove,
+    ) {
+    }
+
+    public static function read(mixed $value): self
+    {
+        $fields = ClauseValue::map($value);
+        $eligibility = ClauseValue::map($fields['eligibility']);
+        $text = static fn (string $field): ?string => isset($eligibility[$field]) ? ClauseValue::text($eligibility[$field]) : null;
+
+        return new self(
+            ClauseValue::text($fields['code']),
+            ClauseValue::text($fields['label']),
+            isset($fields['weekly_hours']) ? ClauseValue::decimal($fields['weekly_hours']) : null,
+            isset($fields['included_variation_percent']) ? ClauseValue::decimal($fields['included_variation_percent']) : null,
+            isset($fields['max_days']) ? ClauseValue::integer($fields['max_days']) : null,
+            isset($fields['minimum_percent']) ? ClauseValue::decimal($fields['minimum_percent']) : null,
+            array_map(ClauseValue::decimal(...), ClauseValue::map($fields['minimum_percent_by_level'] ?? [])),
+            ClauseValue::texts($eligibility['categories']),
+            $text('min_salary'),
+            $text('min_level'),
+            $text('or_salary_above'),
+        );
+    }
+
+    /** A forfait counted in days: its hours are not, so it has no overtime. */
+    public function isInDays(): bool
+    {
+        return null === $this->weeklyHours;
+    }
+
+    /** What the minimum of that level is raised to, in percent; null: not raised. */
+    public function percentFor(string $level): ?BigDecimal
+    {
+        return $this->percentByLevel[$level] ?? $this->minimumPercent;
+    }
+}

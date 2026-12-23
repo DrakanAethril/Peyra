@@ -5,6 +5,7 @@
     {%- set words = {
         base_salary: 'salaire de base',
         leave_taken: 'versée avec les congés pris',
+        all_leave_pay: 'versée sur toute indemnité de congés payés du bulletin, l’indemnité compensatrice d’un départ comprise',
         legal: 'taux légal',
         ijss: 'indemnités journalières de la Sécurité sociale',
         provident: 'prestations de prévoyance',
@@ -12,6 +13,7 @@
         longest_with_legal: 'la durée la plus longue entre la convention et la loi (licenciement)',
         highest_with_legal: 'le montant le plus élevé entre la convention et la loi',
         best_of_12_or_3: 'la plus favorable des moyennes : douze derniers mois ou trois derniers mois',
+        average_12_months_with_contract_bonuses: 'le douzième des douze derniers mois, primes du contrat comprises',
         holiday_on_working_day_exceptional: 'jour férié travaillé exceptionnellement',
         holiday_on_rest_day: 'jour férié tombant un jour de repos',
         legal_reference: 'le salaire de référence de l’indemnité légale',
@@ -23,6 +25,9 @@
         executives: 'Cadres',
         required: 'obligatoire',
         thresholds: 'par seuils d’ancienneté',
+        conventional_dismissal: 'au moins égale à l’indemnité conventionnelle de licenciement',
+        monthly_ceiling: 'plafond mensuel de la Sécurité sociale',
+        twice_annual_ceiling: 'deux plafonds annuels de la Sécurité sociale',
         legal_dismissal: 'égale à l’indemnité légale de licenciement',
     } -%}
     {{- words[code] ?? code -}}

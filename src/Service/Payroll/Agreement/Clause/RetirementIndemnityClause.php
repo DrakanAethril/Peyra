@@ -9,7 +9,7 @@ use Brick\Math\BigRational;
 /**
  * `retirement_indemnity`: a voluntary departure in months of salary, exact fractions - by thresholds of years, the
  * last one reached (3222), or a base and so much for each complete year from the `departurePerYearFrom`-th
- * (`base_plus_per_year`, 787, on the last monthly salary) -, a mandatory retirement by the form named; `rule` says how it
+ * (`base_plus_per_year`: 787 on the last monthly salary, 1486 on the reference it names) -, a mandatory retirement by the form named; `rule` says how it
  * meets the law's.
  */
 final readonly class RetirementIndemnityClause
@@ -26,6 +26,7 @@ final readonly class RetirementIndemnityClause
         public ?BigRational $departureBaseMonths = null,
         public ?BigRational $departurePerYearMonths = null,
         public ?int $departurePerYearFrom = null,
+        public ?string $departureReference = null,
     ) {
     }
 
@@ -35,7 +36,7 @@ final readonly class RetirementIndemnityClause
      */
     public function isOnLastSalary(): bool
     {
-        return self::BASE_PLUS_PER_YEAR === $this->departureForm;
+        return self::BASE_PLUS_PER_YEAR === $this->departureForm && null === $this->departureReference;
     }
 
     public static function read(mixed $value): self
@@ -56,6 +57,7 @@ final readonly class RetirementIndemnityClause
             isset($departure['base_months']) ? ClauseValue::fraction($departure['base_months']) : null,
             isset($departure['per_year_months']) ? ClauseValue::fraction($departure['per_year_months']) : null,
             isset($departure['per_year_from']) ? ClauseValue::integer($departure['per_year_from']) : null,
+            isset($departure['reference']) ? ClauseValue::text($departure['reference']) : null,
         );
     }
 }

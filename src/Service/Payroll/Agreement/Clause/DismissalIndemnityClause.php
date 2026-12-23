@@ -7,31 +7,52 @@ namespace App\Service\Payroll\Agreement\Clause;
 use Brick\Math\BigRational;
 
 /**
- * `dismissal_indemnity`, `all_categories` (3222, 787): a seniority threshold in months, bands of months of
- * salary per year of seniority (exact fractions: 1/5, 1/3, 1/2), a cap in months (null: none), the reference
- * salary; `rule` says how it meets the law's.
+ * `dismissal_indemnity`: a seniority threshold in months, bands of months of salary per year of seniority (exact
+ * fractions: 1/5, 1/3, 1/2), a cap in months (null: none), the reference salary; `rule` says how it meets the law's.
+ * One for `all_categories` (3222, 787), or one per category (1486): `$byCategory` then holds each category's, and the
+ * clause itself has no band. With `$byTotalSeniority` (1486's executives) the band the whole seniority falls in gives
+ * its rate to every year, the first ones included.
  *
  * @phpstan-type IndemnityBand array{fromYears: int, toYears: int|null, monthsPerYear: BigRational}
  */
 final readonly class DismissalIndemnityClause
 {
-    /** @param list<IndemnityBand> $bands */
+    /**
+     * @param list<IndemnityBand> $bands
+     * @param array<string, self> $byCategory by category code; empty: the same for all
+     */
     public function __construct(
         public string $rule,
         public int $seniorityMonths,
         public array $bands,
         public ?BigRational $capMonths,
         public string $reference,
+        public bool $byTotalSeniority = false,
+        public array $byCategory = [],
     ) {
     }
 
     public static function read(mixed $value): self
     {
         $fields = ClauseValue::map($value);
-        $terms = ClauseValue::map($fields['all_categories']);
+        $rule = ClauseValue::text($fields['rule']);
+        if (isset($fields['all_categories'])) {
+            return self::terms($rule, $fields['all_categories']);
+        }
+        unset($fields['rule']);
+        $byCategory = array_map(static fn (mixed $node): self => self::terms($rule, $node), $fields);
+        $first = reset($byCategory);
+
+        return new self($rule, false === $first ? 0 : $first->seniorityMonths, [], null, false === $first ? '' : $first->reference, byCategory: $byCategory);
+    }
+
+    private static function terms(string $rule, mixed $node): self
+    {
+        $terms = ClauseValue::map($node);
+        $byTotalSeniority = isset($terms['bands_by_total_seniority']);
 
         return new self(
-            ClauseValue::text($fields['rule']),
+            $rule,
             ClauseValue::integer($terms['seniority_months']),
             array_map(static function (mixed $band): array {
                 $band = ClauseValue::map($band);
@@ -41,9 +62,10 @@ final readonly class DismissalIndemnityClause
                     'toYears' => null === $band['to_years'] ? null : ClauseValue::integer($band['to_years']),
                     'monthsPerYear' => ClauseValue::fraction($band['months_per_year']),
                 ];
-            }, ClauseValue::list($terms['bands'])),
+            }, ClauseValue::list($terms[$byTotalSeniority ? 'bands_by_total_seniority' : 'bands'])),
             null === $terms['cap_months'] ? null : ClauseValue::fraction($terms['cap_months']),
             ClauseValue::text($terms['reference']),
+            $byTotalSeniority,
         );
     }
 }

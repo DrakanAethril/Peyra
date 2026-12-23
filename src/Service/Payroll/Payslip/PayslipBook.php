@@ -22,6 +22,7 @@ use App\Repository\Payroll\PayrollMonthClosureRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Payroll\Agreement\AgreementAnnualMinimum;
 use App\Service\Payroll\Agreement\AgreementMinimum;
+use App\Service\Payroll\Agreement\AgreementModalityCheck;
 use App\Service\Payroll\Agreement\AgreementOvertime;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Agreement\Clause\OvertimeBandsClause;
@@ -203,7 +204,8 @@ final readonly class PayslipBook
     {
         $day = self::payDay($month);
         try {
-            $level = null === $agreement ? null : $employee->termsAt($day)->getAgreementLevel();
+            $terms = $employee->termsAt($day);
+            $level = null === $agreement ? null : $terms->getAgreementLevel();
             $input = new PayslipInput(
                 PayslipEmployee::at($employee, $day),
                 $elements->toVariables(self::lastEntries($employee, $month, $plan), $legalSickPay),
@@ -215,6 +217,7 @@ final readonly class PayslipBook
                 null === $agreement ? null : AgreementTerms::at($agreement, $regulatory),
                 $level,
                 null === $agreement || null === $level ? null : $agreement->getLevel($level)?->category,
+                $terms->getWorkingTimeModality(),
             );
 
             return ['payslip' => PayslipCalculator::calculate($input), 'refusal' => null];
@@ -297,7 +300,8 @@ final readonly class PayslipBook
         $ceiling = new PayslipMonth($day, $at->hiredOn, $at->leavesOn, $elements->unpaidDays)->ceiling($regulatory->decimal('social.pmss'));
 
         return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprenticeMinimum, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt),
-            null === $agreement ? null : AgreementOvertime::control(AgreementTerms::at($agreement, $regulatory), $payslip, WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime(), $month));
+            null === $agreement ? null : AgreementOvertime::control(AgreementTerms::at($agreement, $regulatory), $payslip, WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime(), $month),
+            null === $agreement || $at->isApprentice() ? [] : AgreementModalityCheck::of($agreement, AgreementTerms::at($agreement, $regulatory)->workingTimeForfaits(), $employee->termsAt($day), $regulatory->decimal('social.pmss')));
     }
 
     /**
@@ -339,9 +343,10 @@ final readonly class PayslipBook
         if (null === $agreement || null === $level) {
             return null;
         }
-        $clause = AgreementTerms::at($agreement, $regulatory)->minimumWage();
+        $terms = AgreementTerms::at($agreement, $regulatory);
+        $clause = $terms->minimumWage();
 
-        return null === $clause ? null : AgreementMinimum::of($clause, $level, $monthlyHours, $regulatory->decimal('social.smic_hourly'));
+        return null === $clause ? null : AgreementMinimum::of($clause, $level, $monthlyHours, $regulatory->decimal('social.smic_hourly'), $terms->workingTimeForfaits()?->modality($employee->termsAt($day)->getWorkingTimeModality()));
     }
 
     /** Keeps the elements and what was changed by hand on the payslip of the month (created at its first calculation) and marks it calculated; flushed by the caller. */
