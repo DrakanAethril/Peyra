@@ -56,7 +56,7 @@ La règle des immeubles est expliquée au [Bulletin officiel des impôts](https:
 
 ## La DES
 
-**Déclaration européenne de services** liste les services facturés sans TVA à des entreprises de l’Union, par mois. Le client italien y figure ; la Suisse non. Une prestation sur un immeuble n’y va pas : Peyra ne la distingue pas, vérifiez-la. Peyra prépare l’état, il ne dépose rien.
+**Déclaration européenne de services** liste les services facturés sans TVA à des entreprises de l’Union, par mois. Le mois à déclarer est celui où la prestation est achevée, ou l’acompte encaissé ([Bulletin officiel des impôts](https://bofip.impots.gouv.fr/bofip/979-PGP.html)). Peyra ne connaît que la date de la facture : il range la prestation à ce mois, et n’y met pas les acomptes. Si les deux dates tombent dans deux mois différents, c’est à l’étudiant de le voir. Le client italien y figure ; la Suisse non. Une prestation sur un immeuble n’y va pas : Peyra ne la distingue pas, vérifiez-la. Peyra prépare l’état, il ne dépose rien.
 
 ![La déclaration européenne de services d’Alvéole](tva-des.png)
 

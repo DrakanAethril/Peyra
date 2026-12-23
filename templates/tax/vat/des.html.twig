@@ -2,7 +2,8 @@
  # Fiscalité › TVA › Déclaration européenne de services (step 9C.4): the preparatory state, read only,
  # of the services invoiced without VAT to business customers of another member state, month by month over
  # the exercise. Nothing is filed and no file is made. Hidden from a student at level « Aucun filet », as
- # the preparation of the CA3 is. The links to it show only when there is something to declare.
+ # the preparation of the CA3 is. The month declared is the one the tax falls due in the customer's state (service done,
+ # deposit received: BOI-TVA-DECLA-20-20-40 § 160 and 230), which no entry carries: the invoice's is used, and said. The links to it show only when there is something to declare.
  #}
 {% extends 'tax/_layout.html.twig' %}
 
@@ -25,7 +26,7 @@
             </twig:Px:Card>
         {% else %}
             <twig:Px:Alert tone="info" title="Ce qui va sur la DES">
-                Les services facturés sans TVA à des entreprises d’un autre État de l’Union européenne (art. 259-1 du CGI, autoliquidation par le preneur), au mois de la facture, même si la société paie sa TVA sur les encaissements. Une entreprise hors de l’Union (Suisse) n’y figure pas ; les ventes de biens relèvent d’un autre état. Une prestation rattachée à un immeuble (art. 259 A, 2°) n’y va pas non plus : Peyra ne la distingue pas, vérifiez-la. La déclaration se dépose auprès des douanes dans les dix jours ouvrables du mois suivant : Peyra prépare l’état, il ne dépose rien et ne produit aucun fichier.
+                Les services facturés sans TVA à des entreprises d’un autre État de l’Union européenne (art. 259-1 du CGI, autoliquidation par le preneur), même si la société paie sa TVA sur les encaissements. Le mois à déclarer est celui où la taxe est exigible chez le client : la prestation est achevée, ou un acompte est encaissé. Peyra ne connaît que la date de la facture et range la prestation à ce mois : si elle s’est achevée un autre mois, ou pour un acompte, déplacez-la vous-même. Une entreprise hors de l’Union (Suisse) n’y figure pas ; les ventes de biens relèvent d’un autre état. Une prestation rattachée à un immeuble (art. 259 A, 2°) n’y va pas non plus : Peyra ne la distingue pas, vérifiez-la. La déclaration se dépose auprès des douanes dans les dix jours ouvrables du mois suivant : Peyra prépare l’état, il ne dépose rien et ne produit aucun fichier.
             </twig:Px:Alert>
             {% if months is empty %}
                 <twig:Px:Empty icon="file-text" title="Rien à déclarer sur l’exercice." text="Aucune prestation de services validée n’a été facturée sans TVA à une entreprise d’un autre État de l’Union."/>
