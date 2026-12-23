@@ -567,6 +567,10 @@ passage n'ajoute rien, une mission qu'un administrateur supprime (bouton « Supp
 mission dont le modèle est absent ou a été modifié est « en attente » et recherchée au démarrage suivant ; un échec
 n'arrête pas les autres et est repris comme pour les cas.
 
+Mémoire mesurée pendant l'installation (images de production, base remplie) : `php` 340 Mo au plus, `gotenberg` 350 Mo,
+la base 500 Mo, `worker` 50 Mo (125 Mo pendant qu'une classe se prépare), sans arrêt faute de mémoire. Compter 1 Go libre
+sur le serveur avant de livrer (`free -h`), 2 Go pour être tranquille.
+
 ```console
 dc exec php bin/console app:release:install-missions --dry-run   # les missions qui restent
 ```
