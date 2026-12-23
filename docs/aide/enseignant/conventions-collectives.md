@@ -44,7 +44,7 @@ La carte **Contrôles** du bulletin compare le salaire de base au minimum du niv
 
 ![Les contrôles d’un bulletin en convention 1486](convention-bulletin.png)
 
-Un défaut ne bloque la validation qu’en **Contrôles bloquants**. Une période d’essai trop longue, elle, est refusée dans la fiche du salarié en **Guidé** et en **Contrôles bloquants**, signalée en **Avertissements**. À la sortie d’un salarié, Peyra propose le préavis et calcule l’indemnité, au plus favorable de la loi et de la convention.
+Un défaut ne bloque la validation qu’en **Contrôles bloquants**. Dans la fiche d’un salarié en CDI, une période d’essai trop longue est refusée en **Guidé** et en **Contrôles bloquants**, signalée en **Avertissements**. En CDD, Peyra ne la contrôle pas. À la sortie d’un salarié, Peyra propose le préavis et calcule l’indemnité, au plus favorable de la loi et de la convention.
 
 ## Les limites à connaître avant de corriger
 

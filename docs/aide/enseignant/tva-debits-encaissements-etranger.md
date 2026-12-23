@@ -37,7 +37,12 @@ Un écart qui reste vient d’une ligne oubliée ou mal saisie, d’une écritur
 
 En **Guidé** et en **Contrôles bloquants**, un écart empêche de préparer la déclaration. Hors du **Guidé**, l’étudiant lit « à retrouver » et l’endroit où chercher, sans montant ; vous, vous voyez tout.
 
-Un cas échappe au contrôle : le règlement, sans passage de TVA, d’une facture de l’exercice précédent. Vérifiez-le vous-même.
+**Le cadrage ne voit pas tout.** Vérifiez vous-même :
+
+- le règlement, sans passage de TVA, d’une facture de l’exercice précédent, ou d’un client qui a plusieurs factures et n’est pas lettré ;
+- une TVA passée au 445710 pour un montant faux ;
+- un prélèvement rejeté dont la TVA n’est pas revenue au 445800 ;
+- une prestation facturée directement au 445710.
 
 ## Un client à l’étranger
 
@@ -56,6 +61,8 @@ La règle des immeubles est expliquée au [Bulletin officiel des impôts](https:
 ![La déclaration européenne de services d’Alvéole](tva-des.png)
 
 ## Une déclaration déposée
+
+Le portail refuse un mois qui n’est pas terminé : pour déposer décembre 2026, [avancez la date du dossier](points-de-restauration.md#changer-la-date-du-dossier) en janvier 2027. L’étudiant ne peut pas le faire.
 
 Après **Déposer la déclaration**, elle ne se modifie plus. Pour recommencer, il faut un [point de restauration](points-de-restauration.md) posé avant le dépôt : posez-en un avant la séance.
 

@@ -20,7 +20,7 @@ Voici une mission à créer vous-même sur **Vasseur, exercice 2026**, daté du 
 
 Pour les prestations sur les encaissements, les clients étrangers et la DES, voir [La TVA sur les débits, sur les encaissements et avec l’étranger](tva-debits-encaissements-etranger.md).
 
-Le parcours de l’étudiant suit les quatre étapes de la page du mois : **Préparation** (les bases et taxes par code de TVA, et les écritures mises à part, dont la TVA n’est pas déclarée tant qu’elles ne sont pas corrigées), **Cadrage et CA3** (la déclaration ligne par ligne et son rapprochement avec la comptabilité), **Télédéclaration** (le dépôt sur le portail) et **Liquidation** (l’écriture de liquidation, pièce TVA-2026-12).
+Le parcours de l’étudiant suit les quatre étapes de la page du mois : **Préparation** (les bases et taxes par code de TVA, et les écritures mises à part, dont la TVA n’est pas déclarée tant qu’elles ne sont pas corrigées), **Cadrage et CA3** (la déclaration ligne par ligne et son rapprochement avec la comptabilité), **Télédéclaration** (le dépôt sur le portail, refusé tant que le dossier est en décembre : [avancez sa date](points-de-restauration.md#changer-la-date-du-dossier) en janvier 2027) et **Liquidation** (l’écriture de liquidation, pièce TVA-2026-12).
 
 ![La préparation de la TVA de décembre dans le dossier d’un étudiant](p3-tva.png)
 

@@ -26,7 +26,7 @@ Pour une mission, dans son onglet **Réglages**. Pour un seul étudiant, sur sa 
 - **Lettrage** : proposé en **Guidé**. Un lettrage partiel n’est permis qu’en **Avertissements** et **Aucun filet**.
 - **Banque** : le pointage est proposé en **Guidé**, l’écriture d’une ligne sans contrepartie aux deux premiers niveaux. Une ligne du relevé ni pointée ni comptabilisée y bloque aussi la validation du rapprochement.
 - **Règlements** : payer deux fois un fournisseur est refusé aux deux premiers niveaux, signalé en **Avertissements**.
-- **TVA** : la CA3 n’est calculée qu’en **Guidé** ; ailleurs, l’étudiant remplit chaque ligne. La préparation et le cadrage disparaissent en **Aucun filet**. Un écart de cadrage, ou une écriture du mois restée au brouillard, bloque la déclaration aux deux premiers niveaux.
+- **TVA** : la CA3 n’est calculée qu’en **Guidé** ; ailleurs, l’étudiant remplit chaque ligne. La **Préparation**, qui donne les bases et les taxes par taux, et le cadrage restent visibles, sauf en **Aucun filet**. Un écart de cadrage, ou une écriture du mois restée au brouillard, bloque la déclaration aux deux premiers niveaux.
 - **Inventaire, amortissements, impôt sur les sociétés, liasse, coûts et budgets** : calculés, sauf en **Aucun filet**. Les lignes évidentes du résultat fiscal ne sont préremplies qu’en **Guidé**.
 - **Clôture** : les contrôles préalables bloquent aux deux premiers niveaux, avertissent en **Avertissements**, disparaissent en **Aucun filet**.
 - **Paie** : le bulletin est calculé, sauf en **Aucun filet**, où il part vide. Ses contrôles n’empêchent la validation qu’en **Contrôles bloquants**. Voir [La paie d’un mois](la-paie-d-un-mois.md).

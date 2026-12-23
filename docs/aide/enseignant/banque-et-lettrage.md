@@ -9,7 +9,7 @@ Le rapprochement compare le relevé de la banque au compte 512. Le lettrage reli
 
 ## D’où vient le relevé ?
 
-Les dossiers modèles en ont déjà. Pour en fabriquer un sur un dossier modèle : **Pièces**, onglet **Relevés**, choisissez le **Dossier modèle** et le journal de banque, puis **Générer le relevé**. Dans un dossier, **Banque**, **Relevés**, **Importer un relevé** lit un fichier CSV. Un relevé ne se supprime que s’il est encore **À rapprocher**.
+Les dossiers modèles en ont déjà. Pour en fabriquer un dans l’un de vos dossiers modèles : **Pièces**, onglet **Relevés**, choisissez le **Dossier modèle** et le journal de banque, puis **Générer le relevé**. Dans un dossier, **Banque**, **Relevés**, **Importer un relevé** lit un fichier CSV. Un relevé ne se supprime que s’il est encore **À rapprocher** et sans ligne pointée.
 
 ## Pointer le relevé
 

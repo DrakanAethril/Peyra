@@ -173,7 +173,8 @@
         "follow": [
             "BTS CG 2",
             "Dufour Camille"
-        ]
+        ],
+        "eval": "[...document.querySelectorAll('.px-card')].find((card) => card.innerText.trim().startsWith('Aménagements')).scrollIntoView({block: 'start'})"
     },
     {
         "file": "assistance-ca3-enseignant.png",
@@ -404,9 +405,9 @@
     {
         "file": "p6-analyse-financiere.png",
         "login": "prof.martin",
-        "path": "/teacher/library",
+        "path": "/teacher/library?shelf=common&q=Vasseur%2C%20exercice",
         "follow": [
-            "Ouvrir",
+            "Vasseur, exercice 2026 Fourni › Ouvrir",
             "Pilotage",
             "Analyse financière"
         ]
@@ -414,9 +415,9 @@
     {
         "file": "p6-investissement.png",
         "login": "prof.martin",
-        "path": "/teacher/library",
+        "path": "/teacher/library?shelf=common&q=Vasseur%2C%20exercice",
         "follow": [
-            "Ouvrir",
+            "Vasseur, exercice 2026 Fourni › Ouvrir",
             "Pilotage",
             "Investissement",
             "Centre d’usinage à commande numérique"
@@ -612,14 +613,14 @@
   {"file": "saisie-contrepasser.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Vasseur%2C%20%C3%A0-nouveaux", "follow": ["Ouvrir", "Comptabilité", "Consultation", "Recherche d’écritures"], "eval": "(async () => { const link = [...document.querySelectorAll('main table tbody a[href*=\"/accounting/entries/\"]')].find((one) => one.closest('tr').innerText.includes('Validée')); link.click(); await new Promise((r) => setTimeout(r, 2500)); [...document.querySelectorAll('main .px-card')].find((one) => one.innerText.includes('Contrepasser l’écriture'))?.scrollIntoView({block: 'end'}); })()"},
   {"file": "saisie-periodes.png", "login": "prof.martin", "path": "/teacher/classes", "follow": ["BTS CG 2", "Missions", "Travaux d’inventaire et clôture", "Corriger", "CD Camille Dufour › Corriger", "Ouvrir son dossier", "Immobilisations et clôture", "Clôture"], "width": 1600},
   {"file": "banque-rapprochement.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Vasseur%2C%20%C3%A0-nouveaux", "follow": ["Ouvrir", "Banque"], "width": 1440, "height": 900},
-  {"file": "banque-proposition.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Vasseur%2C%20exercice", "follow": ["Ouvrir", "Achats et stocks", "Règlements", "Proposition de paiement"]},
+  {"file": "banque-proposition.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Vasseur%2C%20%C3%A0-nouveaux", "follow": ["Ouvrir", "Achats et stocks", "Règlements", "Proposition de paiement"]},
   {"file": "banque-lettrage.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Vasseur%2C%20%C3%A0-nouveaux", "follow": ["Ouvrir", "Comptabilité", "Consultation", "Lettrage"]},
   {"file": "tva-reglages.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Expertise%20Trois%20Rivi%C3%A8res%2C%20exercice", "follow": ["Expertise Trois Rivières, exercice 2026 Fourni › Ouvrir", "Fiscalité", "Réglages de TVA"]},
   {"file": "tva-preparation.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Expertise%20Trois%20Rivi%C3%A8res%2C%20exercice", "follow": ["Expertise Trois Rivières, exercice 2026 Fourni › Ouvrir", "Fiscalité", "Décembre 2026"]},
   {"file": "tva-cadrage.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Alv%C3%A9ole%20Ing%C3%A9nierie%2C%20exercice", "follow": ["Ouvrir", "Fiscalité", "Décembre 2026", "2 Cadrage et CA3"], "width": 1440},
   {"file": "tva-des.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Alv%C3%A9ole%20Ing%C3%A9nierie%2C%20exercice", "follow": ["Ouvrir", "Fiscalité", "Déclaration européenne de services"]},
   {"file": "paie-bulletins.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Vasseur%2C%20%C3%A0-nouveaux", "follow": ["Ouvrir", "Paie et social", "Bulletins"], "width": 1440},
-  {"file": "paie-ecritures.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Vasseur%2C%20exercice", "follow": ["Ouvrir", "Paie et social", "Écritures de paie"], "width": 1440},
+  {"file": "paie-ecritures.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Vasseur%2C%20%C3%A0-nouveaux", "follow": ["Ouvrir", "Paie et social", "Écritures de paie"], "width": 1440},
   {"file": "convention-fiche.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Expertise%20Trois%20Rivi%C3%A8res%2C%20exercice", "follow": ["Expertise Trois Rivières, exercice 2026 Fourni › Ouvrir", "Paie et social", "Paramètres de paie", "Convention collective"]},
   {"file": "convention-bulletin.png", "login": "prof.martin", "path": "/teacher/classes", "follow": ["BTS CG 2", "Missions", "Paie d’août : congés, prime de vacances et forfaits", "Corriger", "CD Camille Dufour › Corriger", "Ouvrir son dossier", "Paie et social", "Bulletins", "A05"], "width": 1024, "height": 700, "eval": "[...document.querySelectorAll('.px-card')].find((card) => card.innerText.trim().startsWith('Contrôles')).scrollIntoView({block: 'center'})"}
 ]
