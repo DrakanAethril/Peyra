@@ -27,7 +27,8 @@ final class AgreementNotice
      */
     public static function propose(NoticeClause $clause, string $category, ExitReason $reason, ?ExitGround $ground, int $seniorityMonths, ?int $legalMonths): ?array
     {
-        if (true === $ground?->isMisconduct() || !isset($clause->byCategory[$category])) {
+        // A notice by coefficient (1486's ETAM) is read with 9C.2; until then only the law's is proposed for that category.
+        if (true === $ground?->isMisconduct() || !isset($clause->byCategory[$category]) || isset($clause->fromCoefficient[$category])) {
             return null;
         }
         $byGround = $clause->byCategory[$category];

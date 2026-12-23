@@ -31,6 +31,7 @@ final class AgreementSeverance
 {
     public const string HIGHEST_WITH_LEGAL = 'highest_with_legal';
     public const string LEGAL_DISMISSAL = 'legal_dismissal';
+    public const string CONVENTIONAL_DISMISSAL = 'conventional_dismissal';
 
     /**
      * Months of salary of a dismissal indemnity, null when the right is not open.

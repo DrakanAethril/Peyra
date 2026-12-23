@@ -94,10 +94,27 @@ export async function offlineChrome({ width = 1366, height = 768 } = {}) {
         },
         async close() {
             chrome.removeAllListeners('exit');
-            const gone = new Promise((done) => chrome.on('exit', done));
-            chrome.kill();
-            await gone;
-            rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+            const gone = null !== chrome.exitCode || null !== chrome.signalCode ? Promise.resolve() : new Promise((done) => chrome.on('exit', done));
+            // Asked to close, Chrome also ends its helper processes, which still write the profile once it is killed.
+            send('Browser.close').catch(() => {});
+            if (await Promise.race([gone.then(() => false), new Promise((done) => setTimeout(() => done(true), 5000).unref())])) {
+                chrome.kill('SIGKILL');
+                await gone;
+            }
+            for (const end = Date.now() + 10000; ; await sleep(200)) {
+                try {
+                    rmSync(profile, { recursive: true, force: true });
+
+                    return;
+                } catch (error) {
+                    // What the page did is already checked: a temporary folder left behind is said, never a failure.
+                    if (Date.now() >= end) {
+                        console.warn(`Temporary profile not deleted: ${profile} (${error.code})`);
+
+                        return;
+                    }
+                }
+            }
         },
     };
 }

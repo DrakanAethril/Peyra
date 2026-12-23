@@ -44,6 +44,8 @@ final class EmployeeDraft
     public string $classification = '';
     /** The code of the level in the agreement's grid; empty without an agreement. */
     public string $agreementLevel = '';
+    /** The code of the agreement's modality of the working time; empty without one. */
+    public string $workingTimeModality = '';
     /** « executive » or « non_executive ». */
     public string $status = '';
     public string $workingTime = '';
@@ -82,6 +84,7 @@ final class EmployeeDraft
         $draft->jobTitle = $terms->getJobTitle();
         $draft->classification = $terms->getClassification();
         $draft->agreementLevel = $terms->getAgreementLevel() ?? '';
+        $draft->workingTimeModality = $terms->getWorkingTimeModality() ?? '';
         $draft->status = $terms->isExecutive() ? 'executive' : 'non_executive';
         $draft->workingTime = $terms->getWorkingTime()->value;
         $draft->monthlyHours = $terms->getMonthlyHours();

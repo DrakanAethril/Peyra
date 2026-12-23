@@ -1,5 +1,7 @@
 {% import 'payroll/agreement/_words.html.twig' as m %}
-{% if clause.branchRegime %}
+{% if clause.branch %}
+    <p>Régime de branche. Cotisations, tous risques, pour l’entreprise qui y adhère : {{ clause.branch.tranche1|fraction_percent }} de la tranche 1 et {{ clause.branch.tranche2|fraction_percent }} de la tranche 2, dont au moins {{ clause.branch.employerMinimum|fraction_percent }} à la charge de l’employeur. Pour les cadres, l’employeur verse au moins {{ clause.branch.executivesRate|fraction_percent }} de la tranche 1.</p>
+{% elseif clause.branchRegime %}
     <p>Régime de branche applicable à toutes les entreprises.</p>
 {% elseif clause.imposed %}
     {% set terms = clause.imposed %}

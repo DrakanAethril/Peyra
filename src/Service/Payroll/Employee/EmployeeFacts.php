@@ -14,14 +14,15 @@ use App\Service\Payroll\Payslip\PayslipSnapshot;
 
 /**
  * What the compared correction reads of a dossier's employees (lot 9, step 9A.12; conception § 16.4): per employee, the
- * level of their latest terms, the trial period their contract writes, their exit - the day it was notified and the
- * contract's last day, which is the notice's end - and the indemnity of rupture their last payslip pays, once
+ * level and the modality of the working time (step 9C.1; absent from an answer key recorded before) of their latest
+ * terms, the trial period their contract writes, their exit - the day it was notified and the contract's last day,
+ * which is the notice's end - and the indemnity of rupture their last payslip pays, once
  * validated (its rubriques recognised by their base, never their code). Read alike in a mission's answer-key copy -
  * which the answer key records - and in a student's copy, inside the dossier's context. `outside()` is pure: what the
  * copy held when it was made is left out, field by field, as the answer key's entries leave out its baseline.
  *
  * @phpstan-type ExitFact array{reason: string, notifiedOn: ?string, exitOn: string}
- * @phpstan-type EmployeeFact array{number: string, name: string, level: ?string, trialPeriod: ?string, exit: ?ExitFact, indemnity: ?int}
+ * @phpstan-type EmployeeFact array{number: string, name: string, level: ?string, modality?: ?string, trialPeriod: ?string, exit: ?ExitFact, indemnity: ?int}
  */
 final readonly class EmployeeFacts
 {
@@ -49,6 +50,7 @@ final readonly class EmployeeFacts
                 'number' => $employee->getRegistrationNumber(),
                 'name' => $employee->getFullName(),
                 'level' => $latest?->getAgreementLevel(),
+                'modality' => $latest?->getWorkingTimeModality(),
                 'trialPeriod' => $employee->getTrialPeriod(),
                 'exit' => null === $exitOn || null === $reason ? null : ['reason' => $reason->value, 'notifiedOn' => $employee->getExitNotifiedOn()?->format('Y-m-d'), 'exitOn' => $exitOn->format('Y-m-d')],
                 'indemnity' => null === $exitOn ? null : $this->indemnity($employee, $exitOn, $bases),
@@ -78,12 +80,12 @@ final readonly class EmployeeFacts
         foreach ($facts as $fact) {
             $old = $before[$fact['number']] ?? null;
             $changed = $fact;
-            foreach (['level', 'trialPeriod', 'exit', 'indemnity'] as $field) {
-                if (null !== $old && $old[$field] === $fact[$field]) {
+            foreach (['level', 'modality', 'trialPeriod', 'exit', 'indemnity'] as $field) {
+                if (null !== $old && ($old[$field] ?? null) === ($fact[$field] ?? null)) {
                     $changed[$field] = null;
                 }
             }
-            if (null !== $changed['level'] || null !== $changed['trialPeriod'] || null !== $changed['exit'] || null !== $changed['indemnity']) {
+            if (null !== $changed['level'] || null !== ($changed['modality'] ?? null) || null !== $changed['trialPeriod'] || null !== $changed['exit'] || null !== $changed['indemnity']) {
                 $kept[] = $changed;
             }
         }

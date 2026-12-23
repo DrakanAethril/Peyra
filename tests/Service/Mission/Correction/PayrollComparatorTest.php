@@ -47,6 +47,17 @@ final class PayrollComparatorTest extends TestCase
         self::assertSame([1, 0], [$comparison->expectedCount, $comparison->conformingCount]);
     }
 
+    public function testAWrongModalityIsAGapAndAnOldAnswerKeyHasNone(): void
+    {
+        $fact = self::fact('A03', 'Salarié', 'IC2.3');
+        $comparison = PayrollComparator::compare([$fact + ['modality' => 'modalite_3']], [$fact + ['modality' => 'modalite_1']]);
+
+        self::assertSame([['modality', 'modalite_3', 'modalite_1']], array_map(static fn (PayrollGap $gap): array => [$gap->point, $gap->expected, $gap->found], $comparison->gaps));
+        self::assertSame([2, 1], [$comparison->expectedCount, $comparison->conformingCount]);
+        // An answer key recorded before step 9C.1 does not name the modality: it asks nothing about it.
+        self::assertSame([], PayrollComparator::compare([$fact], [$fact + ['modality' => 'modalite_1']])->gaps);
+    }
+
     public function testATrialPeriodLongerThanTheAgreementAllowsIsAGap(): void
     {
         // Article 14: a technicien or agent de maîtrise is on trial for 3 months; « 4 mois » is the cadres' duration.

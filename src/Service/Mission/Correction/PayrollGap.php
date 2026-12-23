@@ -6,7 +6,7 @@ namespace App\Service\Mission\Correction;
 
 /**
  * One gap of a student's payroll against the answer key (lot 9, step 9A.12; conception § 16.4): the employee it is on
- * (« S012 Élodie Masson »), the point compared - `employee` (absent from the copy), `level`, `trialPeriod`, `notice`,
+ * (« S012 Élodie Masson »), the point compared - `employee` (absent from the copy), `level`, `modality`, `trialPeriod`, `notice`,
  * `indemnity` -, what was expected and what was found, already in words (null: nothing there).
  */
 final readonly class PayrollGap
@@ -14,6 +14,7 @@ final readonly class PayrollGap
     public const array POINTS = [
         'employee' => 'Salarié',
         'level' => 'Niveau',
+        'modality' => 'Modalité',
         'trialPeriod' => 'Période d’essai',
         'notice' => 'Préavis',
         'indemnity' => 'Indemnité de rupture',

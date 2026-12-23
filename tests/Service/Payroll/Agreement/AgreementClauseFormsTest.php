@@ -75,8 +75,8 @@ final class AgreementClauseFormsTest extends TestCase
     {
         // That every built type is one of 3222's: AgreementFileTest reads them all in its file.
         $built = array_column(AgreementClauseType::cases(), 'value');
-        foreach (['working_time_forfaits', 'meal_benefit', 'paid_break', 'annual_bonus'] as $later) {
-            self::assertNotContains($later, $built, 'A type enters with the first convention that uses it (1486, 1979, 2216).');
+        foreach (['meal_benefit', 'paid_break', 'annual_bonus'] as $later) {
+            self::assertNotContains($later, $built, 'A type enters with the first convention that uses it (1979, 2216).');
         }
         foreach (AgreementClauseType::cases() as $type) {
             self::assertNotSame('', $type->label());
@@ -140,7 +140,7 @@ final class AgreementClauseFormsTest extends TestCase
         yield 'seniority: reference hours' => ['seniority_bonus', ['reference_hours'], true, 'value.reference_hours : un nombre attendu'];
 
         // holiday_bonus
-        yield 'holiday: all leave pay, a form of Syntec' => ['holiday_bonus', ['paid_with'], 'all_leave_pay', 'value.paid_with : forme pas encore construite « all_leave_pay »'];
+        yield 'holiday: paid with' => ['holiday_bonus', ['paid_with'], 'in_june', 'value.paid_with : forme pas encore construite « in_june »'];
         yield 'holiday: form' => ['holiday_bonus', ['form'], 'flat_amount', 'value.form : forme pas encore construite « flat_amount »'];
         yield 'holiday: rate above 100' => ['holiday_bonus', ['rate'], '120', 'value.rate : un taux en pourcentage, 100 au plus'];
         yield 'holiday: rate zero' => ['holiday_bonus', ['rate'], '0', 'value.rate : un nombre positif'];
@@ -185,7 +185,7 @@ final class AgreementClauseFormsTest extends TestCase
         yield 'provident: a branch scheme, a form of Syntec' => ['provident', ['branch_regime'], true, 'value.branch_regime : forme pas encore construite'];
         yield 'provident: branch regime' => ['provident', ['branch_regime'], 'non', 'value.branch_regime : true ou false'];
         yield 'provident: contract' => ['provident', ['company_contract'], 'optional', 'value.company_contract : forme pas encore construite « optional »'];
-        yield 'provident: rates, a form of Syntec' => ['provident', ['rates'], ['t1' => '1.5'], 'value.rates : champ inconnu'];
+        yield 'provident: rates without a branch scheme' => ['provident', ['rates'], ['t1' => '1.5'], 'value.company_contract : champ inconnu'];
 
         // trial_period
         yield 'trial: up to a coefficient' => ['trial_period', ['workers', 'until_coefficient'], '0', 'value.workers.until_coefficient : un nombre entier positif'];
@@ -216,7 +216,7 @@ final class AgreementClauseFormsTest extends TestCase
         yield 'dismissal: seniority' => ['dismissal_indemnity', ['all_categories', 'seniority_months'], '8.5', 'value.all_categories.seniority_months : un nombre entier attendu'];
 
         // retirement_indemnity
-        yield 'retirement: conventional mandatory, a form of Syntec' => ['retirement_indemnity', ['mandatory', 'form'], 'conventional_dismissal', 'value.mandatory.form : forme pas encore construite « conventional_dismissal »'];
+        yield 'retirement: mandatory' => ['retirement_indemnity', ['mandatory', 'form'], 'thresholds', 'value.mandatory.form : forme pas encore construite « thresholds »'];
         yield 'retirement: rule' => ['retirement_indemnity', ['rule'], 'legal_only', 'value.rule : forme pas encore construite « legal_only »'];
         yield 'retirement: thresholds not increasing' => ['retirement_indemnity', ['departure', 'thresholds', 2, 'years'], '15', 'value.departure.thresholds.2.years : les seuils sont croissants'];
         yield 'retirement: months going down' => ['retirement_indemnity', ['departure', 'thresholds', 3, 'months'], '2', 'value.departure.thresholds.3.months : l’indemnité ne baisse pas'];

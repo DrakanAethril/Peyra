@@ -339,6 +339,9 @@ final readonly class PayslipSeverance
         }
         if (PayrollBase::MandatoryRetirement === $base) {
             $retirement = $agreement->retirementIndemnity();
+            if (AgreementSeverance::CONVENTIONAL_DISMISSAL === $retirement?->mandatoryForm) {
+                return [$legal, $legalText.self::notBuilt($agreement->idcc), null];
+            }
             if (null === $retirement || AgreementSeverance::LEGAL_DISMISSAL !== $retirement->mandatoryForm) {
                 return [$legal, $legalText, null];
             }
@@ -348,6 +351,9 @@ final readonly class PayslipSeverance
         $clause = $agreement->dismissalIndemnity();
         if (null === $clause) {
             return [$legal, $legalText, null];
+        }
+        if ([] !== $clause->byCategory) {
+            return [$legal, $legalText.self::notBuilt($agreement->idcc), null];
         }
         $employee = $input->employee;
         $hired = $employee->hiredOn ?? throw new \LogicException('A severance indemnity needs the day of hire.');
@@ -359,6 +365,12 @@ final readonly class PayslipSeverance
         $text = $legalText.' '.$conventional['text'].' '.AgreementSeverance::choice($wins, $legal, $conventional['amount']);
 
         return $wins ? [$conventional['amount'], $text, $agreement->key(AgreementClauseType::DismissalIndemnity)] : [$legal, $text, null];
+    }
+
+    /** An indemnity by category (1486) is calculated with 9C.2: the law's is paid meanwhile, and the line says so. */
+    private static function notBuilt(string $idcc): string
+    {
+        return \sprintf(' La convention collective (IDCC %s) a sa propre indemnité, par catégorie : Peyra ne la calcule pas encore, comparez-la à la légale.', $idcc);
     }
 
     /**

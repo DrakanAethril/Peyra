@@ -130,6 +130,11 @@
                                 <twig:Px:Select id="agreementLevel" placeholder="Aucun niveau" :options="level_options" value="{{ draft.agreementLevel }}" hint="1" :error="draft.error('agreementLevel')"/>
                             </twig:Px:Field>
                         {% endif %}
+                        {% if modality_options %}
+                            <twig:Px:Field id="workingTimeModality" label="Modalité" :wide="true" hint="La modalité de durée du travail de la convention : elle fixe le minimum à tenir. Un forfait en jours garde ici l’horaire mensuel de l’établissement et ne paie pas d’heures supplémentaires." :error="draft.error('workingTimeModality')">
+                                <twig:Px:Select id="workingTimeModality" placeholder="Aucune modalité" :options="modality_options" value="{{ draft.workingTimeModality }}" hint="1" :error="draft.error('workingTimeModality')"/>
+                            </twig:Px:Field>
+                        {% endif %}
                         <twig:Px:Field id="classification" label="Classification" :wide="true" hint="{{ agreement ? 'Imprimée sur le bulletin ; laissée vide, elle reprend le libellé et le coefficient du niveau.' : 'Aucune convention collective n’est appliquée : niveau interne.' }}" :error="draft.error('classification')">
                             <twig:Px:Input id="classification" value="{{ draft.classification }}" hint="1" :error="draft.error('classification')" maxlength="120" autocomplete="off"/>
                         </twig:Px:Field>
@@ -183,6 +188,7 @@
                 <dl class="px-facts">
                     <dt>Emploi</dt><dd>{{ terms.jobTitle }}</dd>
                     {% if terms.agreementLevel %}<dt>Niveau de la convention</dt><dd class="px-u-code">{{ terms.agreementLevel }}</dd>{% endif %}
+                    {% for option in modality_options|filter(option => option.value == terms.workingTimeModality) %}<dt>Modalité</dt><dd>{{ option.label }}</dd>{% endfor %}
                     <dt>Classification</dt><dd>{{ terms.classification ?: '—' }}</dd>
                     <dt>Statut</dt><dd>{{ terms.statusLabel }}</dd>
                     <dt>Temps de travail</dt><dd>{{ terms.workingTime.label }}, {{ terms.monthlyHours|hours }} par mois</dd>

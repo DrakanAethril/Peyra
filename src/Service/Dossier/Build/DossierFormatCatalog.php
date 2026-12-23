@@ -422,6 +422,8 @@ final class DossierFormatCatalog
         - `salarie.terms[].job` (texte) : l’emploi.
         - `salarie.terms[].classification` (texte, facultatif) : la classification.
         - `salarie.terms[].level` (code, facultatif) : le niveau de la grille de la convention.
+        - `salarie.terms[].modality` (texte, facultatif) : la modalité de durée du travail, quand la convention en a (1486) :
+          son code dans `agreement_levels`.
         - `salarie.terms[].status` (choix) : `non_executive` ou `executive`.
         - `salarie.terms[].time` (choix) : `full_time` ou `part_time`.
         - `salarie.terms[].hours` (quantité, facultatif) : l’horaire mensuel d’un temps partiel.

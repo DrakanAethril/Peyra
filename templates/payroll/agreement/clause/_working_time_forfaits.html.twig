@@ -1,0 +1,14 @@
+<twig:Px:Table caption="Modalités de durée du travail" density="compact">
+    {% import 'payroll/agreement/_words.html.twig' as m %}
+    <thead><tr><th scope="col">Modalité</th><th scope="col">Durée</th><th scope="col">Minimum conventionnel</th><th scope="col">Salariés</th></tr></thead>
+    <tbody>
+        {% for modality in clause.modalities %}
+            <tr>
+                <td>{{ modality.label }}</td>
+                <td>{% if modality.isInDays %}forfait de {{ modality.maxDays }} jours par an{% else %}{{ modality.weeklyHours|decimal }} heures par semaine{% if modality.includedVariationPercent %}, variations comprises dans la limite de {{ modality.includedVariationPercent|decimal }} %{% endif %}{% if modality.maxDays %}, {{ modality.maxDays }} jours par an au plus{% endif %}{% endif %}</td>
+                <td>{% if modality.minimumPercent %}{{ modality.minimumPercent|decimal }} %{% for level, percent in modality.percentByLevel %}, {{ percent|decimal }} % au niveau {{ level }}{% endfor %}{% else %}minimum du niveau{% endif %}</td>
+                <td>{{ modality.categories|map(c => sheet.categoryLabel(c))|join(' ; ') }}{% if modality.minSalary %} ; salaire au moins égal au {{ m.word(modality.minSalary) }}{% endif %}{% if modality.minLevel %} ; niveau {{ modality.minLevel }} ou au-dessus{% if modality.orSalaryAbove %}, ou rémunération annuelle supérieure à {{ m.word(modality.orSalaryAbove) }}{% endif %}{% endif %}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</twig:Px:Table>
