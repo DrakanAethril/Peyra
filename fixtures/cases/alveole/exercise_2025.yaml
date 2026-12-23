@@ -26,7 +26,7 @@ entries:
       - { account: '101300', label: "Capital souscrit - appelé, versé", credit: '150000.00' }
       - { account: '106100', label: "Réserve légale", credit: '15000.00' }
       - { account: '106800', label: "Autres réserves", credit: '30000.00' }
-      - { account: '110000', label: "Report à nouveau - solde créditeur", credit: '17056.01' }
+      - { account: '110000', label: "Report à nouveau - solde créditeur", credit: '13300.44' }
       - { account: '151100', label: "Réclamation d'Immobilière Saône-Monts (affaire A2503) : sous-dimensionnement allégué des chaudières", credit: '18000.00' }
       - { account: '164100', label: "Emprunt Banque Rhodanienne 2019 (agencement et mobilier)", credit: '6947.81' }
       - { account: '345000', label: "Prestations de services en cours", debit: '52780.00' }
@@ -65,8 +65,8 @@ entries:
       - { account: '437200', label: "Complémentaire santé", credit: '888.00' }
       - { account: '437300', label: "Prévoyance", credit: '564.56' }
       - { account: '442100', label: "Prélèvements à la source", credit: '2247.59' }
-      - { account: '428200', label: "Congés acquis depuis le 01/06/2025 et non pris au 31/12/2025", credit: '26410.47' }
-      - { account: '438200', label: "Charges sociales sur congés payés (42.2 %)", credit: '11145.22' }
+      - { account: '428200', label: "Congés acquis depuis le 01/06/2025 et non pris au 31/12/2025, prime de vacances de 10 % comprise", credit: '29051.52' }
+      - { account: '438200', label: "Charges sociales sur congés payés et prime de vacances (42,2 %)", credit: '12259.74' }
       - { account: '445510', label: "TVA de décembre 2025 (encaissements de décembre), CA3 payée le 21/01/2026", credit: '15765.64' }
       - { account: '445800', label: "TVA des situations non encaissées et des retenues de garantie au 31/12/2025 (exigible à l'encaissement)", credit: '24512.50' }
       - { account: '444000', label: "Solde d'IS 2025, payable le 15/05/2026", credit: '2400.00' }

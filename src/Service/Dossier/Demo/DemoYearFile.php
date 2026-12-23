@@ -27,6 +27,9 @@ use Symfony\Component\Yaml\Yaml;
  *
  * Step 9B.7: `inventory`, optional, is the cycles of inventory.yaml this template states otherwise, the year having
  * settled what the first quarter still estimated (an empty list: nothing left to inventory in that cycle).
+ *
+ * Step 9C.7: `financial_analysis`, optional, is financial_analysis.yaml's `retreatments` over the whole year, the first
+ * file's being the quarter's.
  */
 final readonly class DemoYearFile
 {
@@ -49,6 +52,7 @@ final readonly class DemoYearFile
         public ?DemoFixedAssetFile $fixedAssets = null,
         public array $disposals = [],
         public array $inventory = [],
+        public ?DemoFinancialAnalysisFile $financialAnalysis = null,
     ) {
     }
 
@@ -124,6 +128,7 @@ final readonly class DemoYearFile
             isset($data['fixed_assets']) ? DemoFixedAssetFile::fromArray(['fixed_assets' => $data['fixed_assets']], $origin) : null,
             $disposals,
             isset($data['inventory']) ? DemoInventoryFile::fromArray(['exercise' => '', 'works' => $data['inventory']], $origin)->works : [],
+            isset($data['financial_analysis']) ? DemoFinancialAnalysisFile::fromArray(['retreatments' => $data['financial_analysis']], $origin) : null,
         );
     }
 }

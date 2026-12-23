@@ -1,7 +1,11 @@
 # Alvéole Ingénierie SAS - its corporate tax (Fiscalité › Impôt sur les sociétés): only what the books do not say. The tax of 2025,
 # 24 000,00 (taxable profit 96 000,00 at 25 %), is the reference of the 2026 instalments: 24 000 ÷ 4 = 6 000 (IS-2026-AC1 of
-# 16/03/2026, entries.yaml). No deficit is carried from 2025. A holding company owns 80 % of the capital: the SMEs' reduced rate
-# does not apply.
+# 16/03/2026, entries.yaml). No deficit is carried from 2025.
+#
+# The SMEs' reduced rate (15 % up to 42 500,00) does not apply: art. 219, I-b of the CGI wants 75 % of the capital held by natural
+# persons, or by companies themselves held at 75 % by natural persons, one level only (BOI-IS-LIQ-20-10). Here one natural person
+# holds 20 %; the holding company's 80 % do not count, the founding family owning 60 % of it and an industrial group 40 %.
+# The turnover (under 10 M€) and the paid-up capital would do. The student reads it in the dossier's activity and on the holding's card.
 exercise: '2026'
 reference_tax: 24000
 carried_forward: 0
