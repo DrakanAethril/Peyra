@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Dossier\TakeAway;
 
 use App\Entity\Audit\AuditEvent;
+use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Mission\MissionModule;
@@ -22,7 +23,7 @@ final readonly class TakeAwayTrail
 {
     private const array WITHHELD = [
         AuditAction::DocumentArrivalScheduled, AuditAction::DocumentErrorSlipped, AuditAction::DocumentErrorRemoved,
-        AuditAction::DocumentProposalFixed, AuditAction::DocumentDuplicateAdded, AuditAction::DocumentDuplicateWithdrawn,
+        AuditAction::DocumentProposalFixed, AuditAction::DocumentDuplicateAdded, AuditAction::DocumentDuplicateWithdrawn, AuditAction::DocumentWithdrawn,
         AuditAction::MissionCreated, AuditAction::MissionChanged, AuditAction::MissionAnswerKeyRecorded,
         AuditAction::MissionAnswerKeyReviewed, AuditAction::MissionAssessed,
     ];
@@ -47,11 +48,25 @@ final readonly class TakeAwayTrail
     {
     }
 
-    public function table(Dossier $dossier, TakeAwayScope $scope): ExportTable
+    /** @param list<Document> $pieces every pièce of the dossier, arrived or not */
+    public function table(Dossier $dossier, TakeAwayScope $scope, array $pieces): ExportTable
     {
+        [$arrived, $toCome] = [[], []];
+        foreach ($pieces as $piece) {
+            if ($piece->getReceivedOn() > $dossier->getDossierDate()) {
+                $toCome[] = $piece;
+            } else {
+                $arrived[] = $piece->getFileName();
+            }
+        }
+        $ids = array_map(static fn (Document $piece): ?int => $piece->getId(), $toCome);
+        $files = array_diff(array_map(static fn (Document $piece): string => $piece->getFileName(), $toCome), $arrived);
+
         return DossierTrailExport::table(array_values(array_filter(
             $this->events->findDossierAll((int) $dossier->getId(), DossierTrailCriteria::read([])),
-            static fn (AuditEvent $event): bool => self::keeps($event->getAction(), $scope),
+            static fn (AuditEvent $event): bool => self::keeps($event->getAction(), $scope)
+                // A line of a template about a pièce to come names it by its id, or by its file when it was deposited or generated.
+                && !\in_array($event->getDetails()['document'] ?? 0, $ids, true) && !\in_array($event->getDetails()['file'] ?? null, $files, true),
         )));
     }
 

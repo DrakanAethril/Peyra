@@ -217,7 +217,23 @@ final readonly class DossierFiles
         return $this->storage->readStream(self::ownedArchive($dossierId, $key));
     }
 
-    /** The archive a next one replaces, or that nobody waits for any more. */
+    /**
+     * Deletes the archives of a dossier that no asking names any more: the one a next replaces, those of an account
+     * deleted since or of a preparation killed after its upload.
+     *
+     * @param list<string> $kept the keys still named
+     */
+    public function sweepArchives(int $dossierId, array $kept): void
+    {
+        $this->gate->expectOpen();
+        foreach ($this->storage->listContents(rtrim(self::archivePrefix($dossierId), '/'), true)->toArray() as $item) {
+            if ($item->isFile() && !\in_array($item->path(), $kept, true)) {
+                $this->storage->delete($item->path());
+            }
+        }
+    }
+
+    /** An archive nobody waits for any more. */
     public function deleteArchive(int $dossierId, string $key): void
     {
         $this->gate->expectOpen();

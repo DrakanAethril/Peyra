@@ -46,6 +46,22 @@ try {
     await page.until('document.querySelector(".px-table--raw")');
     assert.deepEqual((await page.evaluate('[...document.querySelectorAll(".px-table--raw tbody tr")].map((row) => [...row.cells].map((cell) => cell.textContent))')).map(([account, debit]) => [account, cents(debit)]), expected.balance.map(([account, debit]) => [account, debit]));
 
+    // A query that never ends is stopped, the page answers meanwhile, and the next query runs. A long one stays in its card.
+    const ask = async (sql) => {
+        await page.evaluate(`(() => { const input = document.getElementById('sql'); input.value = ${JSON.stringify(sql)}; input.dispatchEvent(new Event('input')); input.focus(); })()`);
+        await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, modifiers: 2 });
+    };
+    await ask('WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT count(*) FROM c');
+    await page.until('/Requête en cours/.test(document.querySelector("main").textContent)');
+    await show('#/tiers', 'Tiers');
+    await show('#/sql', 'Requêteur SQL');
+    await page.until('/arrêtée au bout de 10 secondes/.test(document.querySelector("[role=alert]")?.textContent)');
+    await ask(`SELECT ${Array.from({ length: 60 }, (_, i) => `${i} AS une_colonne_${i}`).join(', ')}`);
+    await page.until('document.querySelector(".px-table--raw")');
+    assert.equal(await page.evaluate('[...document.querySelectorAll(".px-split--side > .px-stack:first-child, .px-split--side > .px-stack:first-child .px-card")].some((node) => node.scrollWidth > node.clientWidth + 1 || node.getBoundingClientRect().width > 251)'), false);
+    await ask('SELECT nulle_part FROM compte');
+    await page.until('/nulle_part/.test(document.querySelector("[role=alert]")?.textContent)');
+
     for (const [route, title] of [['#/compte?n=411000', '411000'], ['#/tiers', 'Tiers'], ['#/echeances?type=client', 'Échéances des clients'], ['#/pieces', 'Pièces'], ['#/etats', 'États et fichiers'], ['#/recherche?q=acompte', 'Recherche']]) {
         await show(route, title);
     }

@@ -8,6 +8,7 @@ use App\Entity\Document\Document;
 use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\DistributionCopy;
 use App\Entity\Dossier\Dossier;
+use App\Entity\Dossier\DossierMember;
 use App\Entity\Identity\SchoolClass;
 use App\Entity\Identity\SchoolYear;
 use App\Entity\Identity\User;
@@ -19,6 +20,7 @@ use App\Enum\Dossier\DossierKind;
 use App\Enum\Identity\ClassLevel;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\DossierContext;
+use App\Service\Dossier\TakeAway\TakeAwayPreparation;
 use App\Service\Mission\AnswerKey\AnswerKeys;
 use App\Service\Mission\MissionAssignments;
 use App\Service\Mission\MissionSheet;
@@ -95,6 +97,82 @@ final class TakeAwaySecretsTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    /** A template's own inbox shows its pièces to come; its archive, which a teacher may hand to the class, does not. */
+    public function testATemplateKeepsItsPiecesToCome(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $this->standInGotenberg($client);
+        $this->submitLogin($client, 'prof.durand');
+        $durand = $this->account($client, 'prof.durand') ?? throw new \LogicException('Signed in.');
+        $template = $this->ledgerDossier();
+        $this->pieces($template, $durand);
+        $container = $client->getContainer();
+        $trail = $container->get(AuditTrail::class);
+        $trail->inDossier($template, AuditAction::DocumentGenerated, $durand, 'GESTE-VISIBLE', ['file' => 'fa-2026-77.pdf']);
+        $trail->inDossier($template, AuditAction::DocumentGenerated, $durand, 'SECRET-GENEREE', ['file' => 'SECRET-NOM-DU-FICHIER.pdf']);
+        $toCome = $container->get(EntityManagerInterface::class)->getRepository(Document::class)->findOneBy(['dossier' => $template, 'number' => 'SECRET-A-VENIR']) ?? throw new \LogicException('Made above.');
+        $trail->inDossier($template, AuditAction::DocumentReadingChanged, $durand, 'SECRET-LECTURE', ['document' => $toCome->getId()]);
+        $trail->inDossier($template, AuditAction::DocumentWithdrawn, $durand, 'SECRET-RETIREE', ['document' => 0]);
+        $container->get(EntityManagerInterface::class)->flush();
+        $id = (int) $template->getId();
+        $container->get(EntityManagerInterface::class)->clear();
+        $container->get(DossierContext::class)->reset();
+
+        $this->askForArchive($client, $id);
+        $this->prepareArchives($client);
+        $texts = self::texts($this->downloadArchive($client, $id));
+        self::assertCount(2, preg_grep('#^pieces/#', array_keys($texts)) ?: []);
+        self::assertStringContainsString('GESTE-VISIBLE', $texts['piste-audit.xlsx']);
+        foreach ($texts as $name => $text) {
+            self::assertStringNotContainsStringIgnoringCase('SECRET', $text, $name);
+        }
+    }
+
+    /** A shared dossier: an archive each; taken off it, a student gets neither the one that waits nor the one prepared before. */
+    public function testAMemberTakenOffASharedDossierHasNoArchiveLeft(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $this->standInGotenberg($client);
+        $this->submitLogin($client, 'lucas.bernard');
+        $lucas = $this->account($client, 'lucas.bernard') ?? throw new \LogicException('Signed in.');
+        $this->signOut($client);
+        $this->submitLogin($client, 'ines.morel');
+        $ines = $this->account($client, 'ines.morel') ?? throw new \LogicException('Signed in.');
+        $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
+        $shared = $this->savedDossier(DossierKind::Group, null);
+        foreach ([$ines, $lucas] as $student) {
+            $entityManager->persist(new DossierMember($shared, $entityManager->find(User::class, $student->getId()) ?? throw new \LogicException('Signed in.'), new \DateTimeImmutable('2026-11-27 10:00')));
+        }
+        $entityManager->flush();
+        $id = (int) $shared->getId();
+        $client->getContainer()->get(DossierContext::class)->reset();
+        $entityManager->clear();
+
+        $this->askForArchive($client, $id);
+        $this->prepareArchives($client);
+        self::assertStringContainsString('préparé pour Inès Morel', $this->downloadArchive($client, $id)['LISEZ-MOI.txt']);
+        $this->askForArchive($client, $id);
+        $this->signOut($client);
+        $this->submitLogin($client, 'lucas.bernard');
+        $client->request('GET', '/d/'.$id.'/take-away');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('a[href$="archive.zip"]');
+        $client->request('GET', '/d/'.$id.'/take-away/archive.zip');
+        self::assertResponseStatusCodeSame(404);
+
+        $connection = $entityManager->getConnection();
+        $connection->executeStatement('DELETE FROM dossier_member WHERE dossier_id = ? AND student_id = ?', [$id, $ines->getId()]);
+        $entityManager->clear();
+        $this->prepareArchives($client);
+        self::assertSame(['failed', TakeAwayPreparation::CLOSED], $connection->fetchNumeric('SELECT state, failure FROM dossier_take_away WHERE dossier_id = ? AND person_id = ?', [$id, $ines->getId()]));
+        $this->signOut($client);
+        $this->submitLogin($client, 'ines.morel');
+        $client->request('GET', '/d/'.$id.'/take-away/archive.zip');
+        self::assertResponseStatusCodeSame(404);
+    }
+
     /**
      * Inès's dossier and Lucas's, made from a template whose mission has a recorded answer key.
      *
@@ -166,7 +244,7 @@ final class TakeAwaySecretsTest extends WebTestCase
         $first = null;
         foreach ([['FA-2026-77', $copy->getDossierDate()], ['FA-2026-77', $copy->getDossierDate()], ['SECRET-A-VENIR', $copy->getDossierDate()->modify('+1 month')]] as [$number, $day]) {
             $key = $files->storeContents((int) $copy->getId(), 'pieces', 'pdf', '%PDF-1.7 '.$number);
-            $piece = new Document($copy, DocumentType::PurchaseInvoice, $key, 'SECRET-NOM-DU-FICHIER.pdf', 'application/pdf', $day, $teacher);
+            $piece = new Document($copy, DocumentType::PurchaseInvoice, $key, 'SECRET-A-VENIR' === $number ? 'SECRET-NOM-DU-FICHIER.pdf' : 'fa-2026-77-secret.pdf', 'application/pdf', $day, $teacher);
             $piece->read(DocumentType::PurchaseInvoice, null, $number, new \DateTimeImmutable('2026-01-10'), null, null, [], null, null, null);
             $piece->keepAnswerKey(['reading' => ['number' => 'SECRET-BONNE-VALEUR']]);
             if (null === $first) {

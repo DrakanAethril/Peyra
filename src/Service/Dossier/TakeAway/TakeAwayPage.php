@@ -89,9 +89,10 @@ final readonly class TakeAwayPage
             'seal' => $this->drawing('assets/brand/seal-mini.svg'),
             'style' => self::STYLE,
             'guard' => self::GUARD,
-            // `file:` is the disk, `'self'` the archive put on a site: nothing else is reachable, no request leaves.
+            // `file:` is the disk, `'self'` the archive put on a site, `blob:` the worker page.js makes of its own texts:
+            // nothing else is reachable, no request leaves.
             'policy' => \sprintf(
-                "default-src 'none'; script-src 'self' file: 'wasm-unsafe-eval' '%s'; style-src 'self' file: '%s'; font-src data:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'",
+                "default-src 'none'; script-src 'self' file: 'wasm-unsafe-eval' '%s'; style-src 'self' file: '%s'; font-src data:; img-src data:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'",
                 self::hash(self::GUARD),
                 self::hash(self::STYLE),
             ),

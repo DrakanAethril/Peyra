@@ -28,7 +28,9 @@ let db = null;
 let schema = [];
 let index = null;
 /** The Requêteur's state, kept from one screen to the next in this window only. */
-const lab = { sql: '', name: 'requete', last: null, error: null, history: [] };
+const lab = { sql: '', name: 'requete', last: null, error: null, history: [], running: false, show: () => {} };
+/** How long a query may run before it is stopped. */
+const QUERY_SECONDS = 10;
 
 // ---------------------------------------------------------------- Nodes
 
@@ -612,9 +614,11 @@ function sqlLab() {
     const draw = () => view.replaceChildren(...input.value.split('\n').map((line, i) => el('span', { class: 'px-code__line', 'data-n': i + 1 }, line === '' ? ' ' : tokens(line).map(([kind, token]) => (kind === null ? token : el(COLOURS[kind], {}, token))))));
     const show = () => {
         refused.replaceChildren(...(lab.error ? [el('div', { class: 'px-alert px-alert--danger', role: 'alert' }, el('div', { class: 'px-alert__body' }, el('p', {}, lab.error[0]), lab.error[1] && el('p', { class: 'px-u-code px-u-muted' }, `Message de SQLite : ${lab.error[1]}`)))] : []));
-        result.replaceChildren(...(lab.last ? [resultTable(lab.last)] : [el('p', { class: 'px-sql-note px-u-muted' }, 'Écrivez une requête, puis Ctrl Entrée.')]));
+        result.replaceChildren(...(lab.last ? [resultTable(lab.last)] : [!lab.running && el('p', { class: 'px-sql-note px-u-muted' }, 'Écrivez une requête, puis Ctrl Entrée.')].filter(Boolean)));
         save.disabled = lab.last === null;
-        if (lab.error) {
+        if (lab.running) {
+            meta.textContent = 'Requête en cours…';
+        } else if (lab.error) {
             meta.textContent = 'Erreur';
         } else if (lab.last) {
             meta.textContent = `${plural(lab.last.rows.length, 'ligne')}${lab.last.truncated ? ` (les ${count(MAX_ROWS)} premières)` : ''} · ${lab.last.ms} ms`;
@@ -625,7 +629,6 @@ function sqlLab() {
     const run = () => {
         lab.sql = input.value;
         execute(input.value);
-        show();
     };
     const take = (sql, name) => {
         input.value = sql;
@@ -646,6 +649,7 @@ function sqlLab() {
         }
     });
     draw();
+    lab.show = show;
     show();
 
     return {
@@ -668,9 +672,9 @@ function sqlLab() {
 
 const typeName = (type) => (type.startsWith('INTEGER') ? 'entier' : type.startsWith('VARCHAR') ? 'texte' : type.startsWith('DECIMAL') ? 'décimal' : type === 'DATE' ? 'date' : type === 'BOOLEAN' ? '0 ou 1' : type.toLowerCase());
 
-function execute(sql) {
-    lab.last = null;
-    lab.error = null;
+/** Runs a query and shows what it gave. A query asked for while another runs takes its place. */
+async function execute(sql) {
+    Object.assign(lab, { last: null, error: null, running: false });
     let statement = null;
     try {
         const statements = [];
@@ -679,28 +683,155 @@ function execute(sql) {
             item.free();
         }
         const sentence = refusal(statements);
-        if (sentence !== null) {
-            lab.error = [sentence, null];
-
-            return;
-        }
-        const started = performance.now();
-        statement = db.prepare(statements[0]);
-        const found = [];
-        let truncated = false;
-        while (!truncated && statement.step()) {
-            truncated = found.length >= MAX_ROWS;
-            if (!truncated) {
-                found.push(statement.get());
-            }
-        }
-        lab.last = { columns: statement.getColumnNames(), rows: found, truncated, ms: Math.round(performance.now() - started) };
-        lab.history = [sql, ...lab.history.filter((item) => item !== sql)].slice(0, 30);
+        lab.error = sentence === null ? null : [sentence, null];
+        statement = sentence === null ? statements[0] : null;
     } catch (error) {
         lab.error = [explain(error.message), error.message];
+    }
+    engine.stop();
+    if (statement === null) {
+        lab.show();
+
+        return;
+    }
+    lab.running = true;
+    lab.show();
+    const answer = await engine.run(statement);
+    if (answer === null) {
+        return;
+    }
+    lab.running = false;
+    if (answer.late) {
+        lab.error = [`La requête a été arrêtée au bout de ${QUERY_SECONDS} secondes : elle ne finit peut-être jamais (un WITH RECURSIVE sans condition d’arrêt), ou elle croise trop de lignes (une jointure sans ON).`, null];
+    } else if (answer.error !== undefined) {
+        lab.error = [explain(answer.error), answer.error];
+    } else {
+        lab.last = answer;
+        lab.history = [sql, ...lab.history.filter((item) => item !== sql)].slice(0, 30);
+    }
+    lab.show();
+}
+
+/**
+ * The queries typed here run in a worker of their own, on their own copy of the base: SQLite cannot be interrupted, a
+ * worker can be ended - a query that never finishes would otherwise freeze the page. Made of the page's own texts (a
+ * browser gives a file:// page no worker from a file), kept from one query to the next, made again after it was ended.
+ * A browser that refuses it runs the query in the page.
+ */
+const engine = {
+    files: null,
+    worker: null,
+    settle: null,
+    end() {
+        this.worker?.terminate();
+        this.worker = null;
+    },
+    stop() {
+        if (this.settle !== null) {
+            this.end();
+            this.settle(null);
+        }
+    },
+    /** @returns the result, `{ error }`, `{ late: true }`, or null when another query took its place */
+    run(sql) {
+        return new Promise((resolve) => {
+            let timer = null;
+            this.settle = (answer) => {
+                clearTimeout(timer);
+                this.settle = null;
+                resolve(answer);
+            };
+            const inPage = () => {
+                this.end();
+                this.settle?.(runQuery(db, sql, MAX_ROWS));
+            };
+            try {
+                this.worker ??= this.make();
+            } catch {
+                inPage();
+
+                return;
+            }
+            this.worker.onerror = (event) => {
+                event.preventDefault();
+                inPage();
+            };
+            this.worker.onmessage = ({ data }) => {
+                if (data === 'refused') {
+                    inPage();
+                } else if (data === 'ready') {
+                    timer = setTimeout(() => {
+                        this.end();
+                        this.settle?.({ late: true });
+                    }, QUERY_SECONDS * 1000);
+                } else {
+                    // An engine out of memory does not come back: the next query starts another.
+                    data.error !== undefined && this.end();
+                    this.settle?.(data);
+                }
+            };
+            this.worker.postMessage({ sql, rows: MAX_ROWS });
+        });
+    },
+    make() {
+        const source = `var initSqlJsPromise; var initSqlJs = ${this.files.code};\n${runQuery}\n(${serveQueries})();`;
+        const address = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+        const worker = new Worker(address);
+        URL.revokeObjectURL(address);
+        worker.postMessage({ wasm: this.files.wasm, base: this.files.base });
+
+        return worker;
+    },
+};
+
+/** Runs in the worker (or in the page, without one): hence nothing of this file but its arguments. */
+function runQuery(base, sql, most) {
+    let statement = null;
+    try {
+        const started = performance.now();
+        statement = base.prepare(sql);
+        const rows = [];
+        let truncated = false;
+        while (!truncated && statement.step()) {
+            truncated = rows.length >= most;
+            if (!truncated) {
+                rows.push(statement.get());
+            }
+        }
+
+        return { columns: statement.getColumnNames(), rows, truncated, ms: Math.round(performance.now() - started) };
+    } catch (error) {
+        return { error: String(error.message ?? error) };
     } finally {
         statement?.free();
     }
+}
+
+/** The worker's whole life: the engine and the base first, then each query. Hence nothing of this file but runQuery(). */
+function serveQueries() {
+    let opened = null;
+    self.onmessage = async ({ data }) => {
+        if (data.wasm) {
+            opened = self.initSqlJs({ wasmBinary: data.wasm }).then((sqlite) => {
+                const base = new sqlite.Database(data.base);
+                base.exec('PRAGMA query_only = ON');
+
+                return base;
+            });
+
+            return;
+        }
+        let base = null;
+        try {
+            base = await opened;
+        } catch {
+            self.postMessage('refused');
+
+            return;
+        }
+        self.postMessage('ready');
+        self.postMessage(runQuery(base, data.sql, data.rows));
+    };
 }
 
 function resultTable({ columns, rows: found }) {
@@ -929,8 +1060,9 @@ async function open() {
     document.title = `${manifest.societe} · Peyra`;
     document.documentElement.classList.add('is-drawn');
     await Promise.all([load('sqlite.js'), load('moteur.js'), load('base.js')]);
-    const engine = await window.initSqlJs({ wasmBinary: bytes(window.peyra.moteur) });
-    db = new engine.Database(bytes(window.peyra.base));
+    engine.files = { code: String(window.initSqlJs), wasm: bytes(window.peyra.moteur), base: bytes(window.peyra.base) };
+    const sqlite = await window.initSqlJs({ wasmBinary: engine.files.wasm });
+    db = new sqlite.Database(engine.files.base);
     db.exec('PRAGMA query_only = ON');
     delete window.peyra;
     schema = readSchema();

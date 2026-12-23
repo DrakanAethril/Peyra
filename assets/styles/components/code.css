@@ -236,6 +236,12 @@
         transform: rotate(180deg);
     }
 
+    /* The side column of the two Requêteurs: a long query of the history, a long column's name are cut, they do not widen their card. */
+    .px-card:has(> .px-card__body .px-linklist, > .px-card__body .px-tree),
+    .px-card__body:has(.px-linklist, .px-tree) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
     /* Mes requêtes and the history: a list of links in a flush card, and its note when empty. */
     .px-linklist {
         margin: 0;
