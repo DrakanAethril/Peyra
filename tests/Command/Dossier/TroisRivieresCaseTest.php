@@ -100,7 +100,8 @@ final class TroisRivieresCaseTest extends KernelTestCase
                 self::assertSame([$base, $collected, $deductible, $due], [$lines['LA1']['base'], $lines['L16']['tax'], $lines['L23']['tax'], $lines['L28']['tax']], $start);
                 self::assertSame([], $bench->reading->drafts, $start);
                 // No tax is left aside; the prepaid fees taken back on 01/01 carry none.
-                self::assertSame(0, array_sum(array_map(static fn ($entry): int => $entry->tax, $bench->reading->apart)), $start);
+                // Nothing set apart: not even January's reversal of the fees deferred on 31/12 (EXT-2026-04, 487000 to 706100).
+                self::assertSame([], $bench->reading->apart, $start);
             }
         });
     }
