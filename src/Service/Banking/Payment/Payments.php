@@ -181,6 +181,7 @@ final readonly class Payments
         }
         $allocated = [];
         $transferred = [];
+        $settling = [];
         $ids = [];
         foreach ($entries as $byEntry) {
             $ids = [...$ids, ...array_keys($byEntry)];
@@ -190,12 +191,19 @@ final readonly class Payments
             $id = (int) $allocation->getInvoice()->getId();
             $allocated[$party][$id] = ($allocated[$party][$id] ?? Money::zero())->plus($allocation->getAmount());
             $transferred[$party][$id] = ($transferred[$party][$id] ?? Money::zero())->plus($allocation->getVatTransferred());
+            $settling[$party][$id][] = $allocation->getPayment();
         }
         $open = [];
         $unmatched = [];
         foreach ($entries as $party => $byEntry) {
             foreach ($byEntry as $id => $entry) {
                 $taken = $allocated[$party][$id] ?? Money::zero();
+                // What a receipt left on another account of the customer (adopt()) is no longer due on this one.
+                if (PaymentDirection::Receipt === $direction && 0 !== $taken->compareTo($totals[$party][$id])) {
+                    foreach ($settling[$party][$id] ?? [] as $payment) {
+                        $taken = $taken->plus(self::withheld($payment));
+                    }
+                }
                 $other[$party] = ($other[$party] ?? Money::zero())->minus($taken);
                 $invoice = new OpenInvoice($entry, $totals[$party][$id], $taken, self::pendingVat($entry, $direction), $transferred[$party][$id] ?? Money::zero(), $due[$party][$id]);
                 if ($invoice->remaining()->isPositive()) {
@@ -714,6 +722,21 @@ final readonly class Payments
         }
 
         return $ids;
+    }
+
+    /**
+     * What the entry of a receipt settling one invoice credits the customer beyond the money received: a retention
+     * (411700, adopt()). Zero for a receipt recorded here, whose entry credits its very amount.
+     */
+    private static function withheld(Payment $payment): Money
+    {
+        $entry = $payment->getEntry();
+        if (null === $entry || 1 !== \count($payment->getAllocations())) {
+            return Money::zero();
+        }
+        $credited = Money::sum(array_map(static fn (EntryLine $line): Money => $line->getCredit(), self::partyLines($payment->getThirdParty(), $entry)));
+
+        return $credited->compareTo($payment->getAmount()) > 0 ? $credited->minus($payment->getAmount()) : Money::zero();
     }
 
     /** @return list<EntryLine> the entry's lines on the third party's own account */

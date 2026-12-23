@@ -25,8 +25,6 @@ use Brick\Math\BigDecimal;
  */
 final class AgreementClauseForms
 {
-    /** The twelfth of the last twelve months, the contract's bonuses included (1486, art. 4.5 and 4.8). */
-
     /** @var list<string> */
     private array $problems = [];
 
