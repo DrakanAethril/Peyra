@@ -22,4 +22,17 @@ final class DemoPayslipFileTest extends TestCase
         $this->expectExceptionMessage('payslips.yaml : absence_method');
         DemoPayslipFile::fromArray(['absence_method' => 'calendar', 'months' => []], 'payslips.yaml');
     }
+
+    /** The leave of the period still running, taken early (step 9C.6); without `since`, that of the period closed. */
+    public function testAPaidLeaveMaySayThePeriodStillRunning(): void
+    {
+        $leave = ['hours' => '35.00', 'days_taken' => '6', 'days_acquired' => '15', 'gross_before' => '0.00'];
+        $elements = ['A06' => ['paid_leave' => $leave + ['since' => '2026-06-01']], 'A07' => ['paid_leave' => $leave]];
+        $read = DemoPayslipFile::fromArray(['months' => [['month' => '2026-12', 'elements' => $elements]]], 'payslips.yaml')->months[0]['leave'];
+        self::assertSame(['2026-06-01', null], [$read['A06']['since']?->format('Y-m-d'), $read['A07']['since']]);
+
+        $this->expectExceptionMessage('payslips.yaml');
+        $elements['A06']['paid_leave']['since'] = 'juin';
+        DemoPayslipFile::fromArray(['months' => [['month' => '2026-12', 'elements' => $elements]]], 'payslips.yaml');
+    }
 }

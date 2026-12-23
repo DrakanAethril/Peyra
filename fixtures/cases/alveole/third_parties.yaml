@@ -1,5 +1,5 @@
 # Alvéole Ingénierie SAS - its third parties: 26 customers (developers, architects it works with, five public
-# buyers, one customer in Switzerland and one in Italy, the audits paid on the spot), 25 suppliers and 11
+# buyers, one customer in Switzerland and one in Italy, the audits paid on the spot), 25 suppliers and 12
 # others (social bodies, the tax office, customs, the shareholders, the lenders). Everything is fictitious: the SIRENs start with
 # 999 and fail the Luhn check, the Swiss and Italian numbers too, the telephones are in the range Arcep keeps for fiction.
 #
@@ -69,3 +69,4 @@ third_parties:
   - { code: O0009, kind: other, name: "Banque Rhodanienne (simulée)", account: '164100', country: FR, terms: { kind: immediate }, method: direct_debit, note: "Prêteur de l'emprunt E0001 (agencement de 2019) ; banque principale." }
   - { code: O0010, kind: other, name: "Crédit des Canuts (simulé)", account: '164200', country: FR, terms: { kind: immediate }, method: direct_debit, note: "Prêteur de l'emprunt E0002 (investissement de 2026) ; banque des engagements." }
   - { code: O0013, kind: other, name: "Associés - dividendes à payer", account: '457000', country: FR, terms: { kind: immediate }, method: transfer, note: "Dividendes votés à l'assemblée du 25/06/2026 (40 000,00 : 32 000,00 à la holding, 8 000,00 à Laurent Mercadier)." }
+  - { code: O0014, kind: other, name: "Occasions de la Mesure (acquéreur, fictif)", account: '462000', country: FR, terms: { kind: immediate }, method: transfer, note: "Rachète la caméra thermique de 2021 le 15/09/2026 (600,00 hors taxes)." }

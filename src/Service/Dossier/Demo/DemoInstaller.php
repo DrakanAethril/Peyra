@@ -11,6 +11,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Payroll\CollectiveAgreement;
 use App\Entity\Payroll\PayrollBody;
 use App\Entity\Payroll\PayrollEstablishment;
+use App\Entity\Sales\SalesDocument;
 use App\Entity\Sales\SalesSequence;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\AccountOrigin;
@@ -18,6 +19,7 @@ use App\Enum\Accounting\JournalType;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Closing\InventoryWorkKind;
 use App\Enum\Dossier\DossierKind;
+use App\Enum\Sales\SalesDocumentType;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\EntryTemplateRepository;
@@ -432,9 +434,10 @@ final readonly class DemoInstaller
         $this->context->within($dossier, fn () => $this->installFixedAssets($dossier, $fixedAssetFile, $actor));
         $this->context->within($dossier, fn () => $this->installSubscriptions($dossier, $subscriptionFile, $actor, $at));
         $this->context->within($dossier, fn () => $this->installLetterings($dossier, $letteringFile, $actor));
-        // The year's template numbers its invoices on from the last one its entries carry (year_2026.yaml).
-        $numbering = $year ? self::lastNumbers(DemoEntryFile::fromArray(...$this->part('year_2026')), $salesFile->numbering) : $salesFile->numbering;
-        $this->context->within($dossier, fn () => $this->installSales($dossier, $salesFile, $actor, $numbering));
+        $this->context->within($dossier, fn () => $this->installSales($dossier, $salesFile, $actor));
+        if ($year) {
+            $this->context->within($dossier, fn () => $this->carryNumbering($dossier, $salesFile, DemoEntryFile::fromArray(...$this->part('year_2026'))));
+        }
         $this->context->within($dossier, fn () => $this->installStock($dossier, $stockFile, $actor));
         if (!$year) {
             $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor));
@@ -530,6 +533,7 @@ final readonly class DemoInstaller
         });
         $this->installEntries($dossierId, $entryFile, $actor, $drafts);
         $dossier = $this->fresh($dossierId);
+        $this->context->within($dossier, fn () => $this->linkInvoices($dossier));
         $this->context->within($dossier, fn () => $this->installLetterings($dossier, $letterings, $actor, true));
         $this->context->within($dossier, fn () => $this->installBank($dossier, $bankFile, $actor, false));
         $this->context->within($dossier, fn () => $this->fileVatReturns($dossier, $actor, $at));
@@ -543,6 +547,31 @@ final readonly class DemoInstaller
         $dossier = $this->fresh($dossierId);
 
         return $dossier;
+    }
+
+    /**
+     * The year's template numbers its invoices on from the last one its entries carry (year_2026.yaml), once sales.yaml's
+     * own documents have taken their numbers.
+     */
+    private function carryNumbering(Dossier $dossier, DemoSalesFile $file, DemoEntryFile $entries): void
+    {
+        $sequences = $this->entityManager->getRepository(SalesSequence::class);
+        foreach (self::lastNumbers($entries, $file->numbering) as $last) {
+            $sequences->findOneBy(['dossier' => $dossier, 'type' => $last['type'], 'year' => $last['year']])?->carryTo($last['last'], $last['date']);
+        }
+        $this->entityManager->flush();
+    }
+
+    /** The invoices sales.yaml left to post, each linked to the entry the year's file writes under its number. */
+    private function linkInvoices(Dossier $dossier): void
+    {
+        foreach ($this->entityManager->getRepository(SalesDocument::class)->findBy(['dossier' => $dossier, 'type' => SalesDocumentType::Invoice, 'entry' => null]) as $invoice) {
+            $entry = null === $invoice->getNumber() ? null : ($this->entries->findByDocumentReference($dossier, $invoice->getNumber())[0] ?? null);
+            if (null !== $entry) {
+                $invoice->linkEntry($entry);
+            }
+        }
+        $this->entityManager->flush();
     }
 
     /**
@@ -692,6 +721,7 @@ final readonly class DemoInstaller
             $draft->termsFrom = $row['from']->format('Y-m-d');
             $draft->baseSalary = $row['salary']->cents;
             $draft->agreementLevel = $row['level'] ?? $draft->agreementLevel;
+            $draft->classification = $row['classification'] ?? $draft->classification;
             $fields = $this->employees->check($draft, $dossier, $employee)
                 ?? throw new \InvalidArgumentException(\sprintf('year.yaml : terms : %s (%s) : %s', $row['number'], $draft->termsFrom, implode(' ', $draft->errors)));
             $this->employees->update($employee, $fields, $actor);
@@ -745,17 +775,14 @@ final readonly class DemoInstaller
      * used, then the commercial documents through SalesDocuments - drafted, transformed, validated
      * in the file's order. A fault names its place and installs nothing more.
      */
-    /**
-     * @param list<Numbering> $numbering
-     */
-    private function installSales(Dossier $dossier, DemoSalesFile $file, string $actor, array $numbering): void
+    private function installSales(Dossier $dossier, DemoSalesFile $file, string $actor): void
     {
         foreach ($file->articles as $draft) {
             $fields = $this->articleSheet->check($draft, $dossier) ?? throw new \InvalidArgumentException(\sprintf('sales.yaml : article %s : %s', $draft->code, implode(' ', $draft->errors)));
             $this->articleSheet->create($dossier, $fields, $actor);
             $this->entityManager->flush();
         }
-        foreach ($numbering as $sequence) {
+        foreach ($file->numbering as $sequence) {
             $this->entityManager->persist(new SalesSequence($dossier, $sequence['type'], $sequence['year'], $sequence['last'], $sequence['date']));
         }
         $this->entityManager->flush();
