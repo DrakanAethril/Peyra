@@ -21,6 +21,7 @@ use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
+use App\Service\Payroll\Plan\PayrollPlanFile;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
 use App\Service\Payroll\Statement\PaidLeaveProvisions;
 use App\Service\Regulatory\RegulatorySync;
@@ -76,6 +77,25 @@ final class AgreementPlanTest extends KernelTestCase
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         self::assertSame('Heures supplémentaires à 10 %', self::getContainer()->get(PayrollItemRepository::class)->findOneByCode($dossier, '1101')?->getLabel());
         self::assertSame([], $installer->missingAgreement($dossier));
+    }
+
+    public function testTheProvidentSchemeIsInstalledOnlyWhereTheBranchHasOne(): void
+    {
+        // 3222 and 787 carry the clause to say they have no branch scheme (above); 1486 has one: 65, 1150, 1221, 1226, 1350, 2052, 2054.
+        [$dossier] = $this->setUpDossier('1486');
+        $installer = self::getContainer()->get(PayrollPlanInstaller::class);
+        // The dossier's own split of tranche 1 takes the place of the half-and-half one.
+        $side = static fn (string $share): array => ['source' => 'agreement', 'key' => 'provident', 'path' => 'tranche_1', 'value' => $share];
+        $own = PayrollPlanFile::items([['code' => '2052', 'label' => 'Prévoyance de branche tranche 1', 'kind' => 'contribution', 'base' => 'gross', 'ceiling' => 'tranche_1', 'employee' => $side('40'), 'employer' => $side('60'), 'body' => 'provident', 'line' => 'complementary_provident']], 'test');
+
+        self::assertSame(70, $installer->installStandard($dossier, 'test', $own));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::assertSame(['2052'], $installer->missingAgreement($dossier));
+        self::assertSame(1, $installer->install($dossier, $own, [], 'test'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $items = self::getContainer()->get(PayrollItemRepository::class);
+        self::assertSame(['60', '50'], [$items->findOneByCode($dossier, '2052')?->getEmployerRate()->getPercent(), $items->findOneByCode($dossier, '2054')?->getEmployerRate()->getPercent()]);
     }
 
     public function testAnEarlierPlanReceivesTheRubriquesOfTheAgreement(): void

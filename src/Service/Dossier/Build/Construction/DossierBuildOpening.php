@@ -153,7 +153,7 @@ final readonly class DossierBuildOpening
             $this->bodySheet->create($template, $bodyDraft, $kind, $by);
         }
         $this->entityManager->flush();
-        $this->payrollPlan->installStandard($template, $by);
+        $this->payrollPlan->installStandard($template, $by, $file->items);
         try {
             $this->payrollPlan->install($template, $file->items, [], 'Les rubriques du dossier');
         } catch (\InvalidArgumentException $refused) {

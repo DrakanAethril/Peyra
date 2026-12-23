@@ -128,7 +128,8 @@ final class AgreementMinimumControlsTest extends KernelTestCase
         $draft = self::kevin();
         [$draft->status, $draft->agreementLevel, $draft->workingTimeModality, $draft->baseSalary] = [str_starts_with($level, 'IC') ? 'executive' : 'non_executive', $level, $modality, $salary];
 
-        $items = $this->controls($this->employee($dossier, $student, $draft), '2026-09-01')->items;
+        // The branch's provident scheme has its own lines (step 9C.3, PayslipAgreementProvidentTest).
+        $items = array_values(array_filter($this->controls($this->employee($dossier, $student, $draft), '2026-09-01')->items, static fn (array $item): bool => !str_starts_with($item['text'], 'Prévoyance')));
 
         self::assertSame($expected, array_map(static fn (array $item): array => ['tone' => $item['tone'], 'text' => str_replace(["\u{202F}", "\u{A0}"], ' ', $item['text'])], \array_slice($items, 1, \count($items) - 3)));
     }
@@ -185,7 +186,7 @@ final class AgreementMinimumControlsTest extends KernelTestCase
 
         $controls = $this->controls($this->employee($dossier, $student, $draft), '2026-09-01');
         self::assertSame(['tone' => 'passed', 'text' => "Salaire d’apprenti au moins égal au minimum légal (1\u{202F}302,35\u{A0}€)"], $controls->items[0]);
-        self::assertCount(3, $controls->items);
+        self::assertCount(4, $controls->items, 'The minimum, the branch’s provident scheme, the ceiling, the general reduction.');
     }
 
     public function testAnUnknownModalityIsRefused(): void

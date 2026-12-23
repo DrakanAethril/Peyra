@@ -8,7 +8,7 @@ use Brick\Math\BigDecimal;
 
 /**
  * `health` (1486): a branch scheme whose contribution was not read (`contribution: null`) - the dossier's own contract
- * gives it - and the least share the employer pays. Information: nothing here is calculated.
+ * gives it - and the least share the employer pays. The payslip's « Contrôles » compare it (AgreementSchemes).
  */
 final readonly class HealthClause
 {

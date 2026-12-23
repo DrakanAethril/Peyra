@@ -24,6 +24,7 @@ use App\Service\Payroll\Agreement\AgreementAnnualMinimum;
 use App\Service\Payroll\Agreement\AgreementMinimum;
 use App\Service\Payroll\Agreement\AgreementModalityCheck;
 use App\Service\Payroll\Agreement\AgreementOvertime;
+use App\Service\Payroll\Agreement\AgreementSchemes;
 use App\Service\Payroll\Agreement\AgreementSeverance;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Agreement\Clause\DismissalIndemnityClause;
@@ -316,7 +317,8 @@ final readonly class PayslipBook
 
         return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprenticeMinimum, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt),
             null === $agreement ? null : AgreementOvertime::control(AgreementTerms::at($agreement, $regulatory), $payslip, WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime(), $month),
-            null === $agreement || $at->isApprentice() ? [] : AgreementModalityCheck::of($agreement, AgreementTerms::at($agreement, $regulatory)->workingTimeForfaits(), $employee->termsAt($day), $regulatory->decimal('social.pmss')));
+            null === $agreement || $at->isApprentice() ? [] : AgreementModalityCheck::of($agreement, AgreementTerms::at($agreement, $regulatory)->workingTimeForfaits(), $employee->termsAt($day), $regulatory->decimal('social.pmss')),
+            null === $agreement ? [] : AgreementSchemes::of(AgreementTerms::at($agreement, $regulatory), $payslip->rows));
     }
 
     /**

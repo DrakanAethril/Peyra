@@ -44,6 +44,7 @@ final readonly class PayslipControls
      * @param ?AgreementAnnualMinimum $annualMinimum the year's check of an annual conventional minimum, null but on the last payslip of the year or of the contract
      * @param array{fault: bool, text: string}|null $overtime the check of the month's overtime against the convention's bands (AgreementOvertime::control(), step 9B.5b), null without
      * @param list<array{fault: bool, text: string}> $modality the conditions of the terms' modality of the working time (AgreementModalityCheck, step 9C.1)
+     * @param list<array{fault: bool, text: string}> $schemes the employer's shares of the branch's schemes (AgreementSchemes, step 9C.3)
      */
     public static function of(
         BigDecimal $hourlyRate,
@@ -58,6 +59,7 @@ final readonly class PayslipControls
         ?AgreementAnnualMinimum $annualMinimum = null,
         ?array $overtime = null,
         array $modality = [],
+        array $schemes = [],
     ): self {
         $items = [];
         if (null !== $apprenticeMinimum) {
@@ -89,6 +91,9 @@ final readonly class PayslipControls
         }
         if (null !== $overtime) {
             $items[] = ['tone' => $overtime['fault'] ? self::FAULT : self::PASSED, 'text' => $overtime['text']];
+        }
+        foreach ($schemes as $check) {
+            $items[] = ['tone' => $check['fault'] ? self::FAULT : self::PASSED, 'text' => $check['text']];
         }
         $over = $gross->toDecimal()->minus($ceiling);
         $items[] = $over->isPositive()

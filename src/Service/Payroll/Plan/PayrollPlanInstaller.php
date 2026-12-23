@@ -38,6 +38,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * is conventional. It is installed with the plan of a dossier whose agreement carries that clause, never with
  * another's, and « Ajouter les rubriques standard manquantes » does not count it: « Ajouter les rubriques de la
  * convention » adds those of the dossier's agreement that the plan lacks, by code, the same way.
+ * Step 9C.3: the contributions of a branch's provident scheme come with their split at half each; a dossier whose own
+ * rubriques name their code brings its own split instead.
  */
 final readonly class PayrollPlanInstaller
 {
@@ -53,14 +55,18 @@ final readonly class PayrollPlanInstaller
     ) {
     }
 
-    /** @return int the number of items installed */
-    public function installStandard(Dossier $dossier, User|string $by): int
+    /**
+     * @param list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}> $own the dossier's own rubriques, installed next
+     *
+     * @return int the number of items installed
+     */
+    public function installStandard(Dossier $dossier, User|string $by, array $own = []): int
     {
         if ($this->items->countInDossier($dossier) > 0) {
             throw new \LogicException('The plan de paie is not empty.');
         }
         $plan = PayrollPlanFile::readStandard($this->path);
-        $items = $this->standardOf($dossier, $plan['items']);
+        $items = $this->standardOf($dossier, $plan['items'], $own);
         $count = $this->install($dossier, $items, $plan['bodies'], 'standard-plan.yaml');
         $this->auditTrail->inDossier($dossier, AuditAction::PayrollPlanInstalled, $by, \sprintf('Plan de paie standard installé (%d rubriques)', $count), ['dossier' => $dossier->getId(), 'items' => $count]);
 
@@ -69,36 +75,43 @@ final readonly class PayrollPlanInstaller
 
     /**
      * The standard plan's items a dossier receives: every item, its conventional ones only for a clause its agreement
-     * carries - and, for overtime, only for a band of the convention's own (step 9B.5b: 3222 keeps the legal ones).
+     * carries - and, for overtime, only for a band of the convention's own (step 9B.5b: 3222 keeps the legal ones); for the
+     * provident scheme, only when the branch has one (step 9C.3) and the dossier does not bring its own split of it.
      *
      * @param list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}> $items
      * @param ?CollectiveAgreement                                        $agreement    the dossier's
      * @param \Closure(\DateTimeImmutable): RegulatorySnapshot            $regulatoryAt
      * @param \DateTimeImmutable                                          $day          the dossier's date
+     * @param list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}> $own          the dossier's own rubriques
      *
      * @return list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}>
      */
-    public static function standardFor(array $items, ?CollectiveAgreement $agreement, \Closure $regulatoryAt, \DateTimeImmutable $day): array
+    public static function standardFor(array $items, ?CollectiveAgreement $agreement, \Closure $regulatoryAt, \DateTimeImmutable $day, array $own = []): array
     {
         $clauses = array_values($agreement?->getClauses() ?? []);
-        $overtime = null !== $agreement && \in_array(AgreementClauseType::OvertimeBands, $clauses, true) ? AgreementTerms::at($agreement, $regulatoryAt($day))->overtimeBands() : null;
+        $terms = null !== $agreement && [] !== array_intersect([AgreementClauseType::OvertimeBands->value, AgreementClauseType::Provident->value], array_map(static fn (AgreementClauseType $clause): string => $clause->value, $clauses)) ? AgreementTerms::at($agreement, $regulatoryAt($day)) : null;
+        $ownCodes = array_map(static fn (array $item): string => trim($item['draft']->code), $own);
 
-        return array_values(array_filter($items, static function (array $item) use ($clauses, $overtime): bool {
+        return array_values(array_filter($items, static function (array $item) use ($clauses, $terms, $ownCodes): bool {
             $clause = self::clauseOf($item['draft']);
 
-            return !self::isConventional($item['draft']) || (null !== $clause && \in_array($clause, $clauses, true)
-                && (AgreementClauseType::OvertimeBands !== $clause || null !== $overtime?->rateOf($item['draft']->employeePath)));
+            return !self::isConventional($item['draft']) || (null !== $clause && \in_array($clause, $clauses, true) && match ($clause) {
+                AgreementClauseType::OvertimeBands => null !== $terms?->overtimeBands()?->rateOf($item['draft']->employeePath),
+                AgreementClauseType::Provident => null !== $terms?->provident()?->percentOf($item['draft']->employerPath) && !\in_array($item['draft']->code, $ownCodes, true),
+                default => true,
+            });
         }));
     }
 
     /**
      * @param list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}> $items
+     * @param list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}> $own
      *
      * @return list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}>
      */
-    private function standardOf(Dossier $dossier, array $items): array
+    private function standardOf(Dossier $dossier, array $items, array $own = []): array
     {
-        return self::standardFor($items, $this->establishments->findOfDossier($dossier)?->getAgreement(), $this->regulatory->at(...), $dossier->getDossierDate());
+        return self::standardFor($items, $this->establishments->findOfDossier($dossier)?->getAgreement(), $this->regulatory->at(...), $dossier->getDossierDate(), $own);
     }
 
     /**

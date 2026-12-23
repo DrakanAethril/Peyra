@@ -2156,7 +2156,11 @@ Reach for these rather than re-implement them; each has its test.
   `A-VERIFIER.md`), a mise à la retraite `conventional_dismissal`. Its indemnities multiply **their own reference salary**
   (`Severance::$conventionalReference`, asked on the last payslip only when `PayslipBook::hasConventionalReference()`; left
   empty, the law's); the law's indemnity on the law's reference stays the floor in euros.
-  `provident` (branch rates) and `health` are information until 9C.3. A level's code may hold a dot (« IC2.3 »).
+  **The branch's schemes** (step 9C.3): 2052 and 2054 read `provident` for their tranche on the pay day, each side's `value` being its
+  **share** (`PayrollRate::readsShare()`, the two make 100 %, half each when installed; a dossier's own rubriques naming
+  these codes bring its split), installed only where the branch has a scheme (3222 and 787 say they have none).
+  The employer's branch share of tranche 1 **counts in** the executives' 1,50 %: 2050 bears only what is left. `health` is the dossier's
+  own contract; `AgreementSchemes` writes the « Contrôles » lines (at least half paid by the employer for each, 1,50 % held). A level's code may hold a dot (« IC2.3 »).
   **Settings and correction** (step 9A.12): a trial beyond the agreement is refused at G and B, saved with a warning on the
   fiche at A (`Assistance::refusesAgreementFaults()` / `signalsAgreementFaults()`), silent at 0. The answer key records, as
   for e-invoicing, the employees its copy changed (`MissionAnswerKey::$payroll` against `$payrollBaseline`, read by

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity\Payroll;
 
+use App\Enum\Payroll\AgreementClauseType;
 use App\Enum\Payroll\PayrollRateSource;
 use App\Service\Shared\Money;
 use Doctrine\ORM\Mapping as ORM;
@@ -28,7 +29,7 @@ final class PayrollRate
     #[ORM\Column(length: 80, nullable: true)]
     private ?string $referencePath;
 
-    /** A percent as an exact decimal text: « 1.5 » is 1,50 %. */
+    /** A percent as an exact decimal text: « 1.5 » is 1,50 %; for a contribution of the branch, the side's share (« 60 »). */
     #[ORM\Column(length: 12, nullable: true)]
     private ?string $percent;
 
@@ -38,7 +39,7 @@ final class PayrollRate
     public function __construct(PayrollRateSource $source, ?string $referenceKey = null, ?string $referencePath = null, ?string $percent = null, ?Money $amount = null)
     {
         if ($source->needsReference() !== (null !== $referenceKey) || (null === $referenceKey && null !== $referencePath)
-            || $source->needsPercent() !== (null !== $percent) || $source->needsAmount() !== (null !== $amount)) {
+            || ($source->needsPercent() || self::readsShare($source, $referenceKey)) !== (null !== $percent) || $source->needsAmount() !== (null !== $amount)) {
             throw new \InvalidArgumentException('A payroll rate carries what its source needs, and nothing else.');
         }
         $this->source = $source;
@@ -46,6 +47,12 @@ final class PayrollRate
         $this->referencePath = $referencePath;
         $this->percent = $percent;
         $this->amount = $amount;
+    }
+
+    /** A side of a contribution of the branch: its percent is the share it bears of the clause's rate (step 9C.3). */
+    public static function readsShare(PayrollRateSource $source, ?string $key): bool
+    {
+        return PayrollRateSource::Agreement === $source && true === AgreementClauseType::tryFrom((string) $key)?->isShared();
     }
 
     public static function none(): self

@@ -73,6 +73,11 @@ items:
     status: executive
     body: provident
     line: complementary_provident
+  # La prévoyance de la branche (1486, accord du 27 mars 1997) : installée seulement quand la convention a un régime de branche. Le taux
+  # de la tranche est celui de la clause au jour de la paie ; « value » est la part de chacun, moitié-moitié à l'installation, que le dossier
+  # change (le salarié au plus la moitié). Pour un cadre, la rubrique 2050 ne porte plus que ce qui manque au minimum de 1,50 %.
+  - {code: '2052', label: Prévoyance de branche tranche 1, kind: contribution, base: gross, ceiling: tranche_1, employee: {source: agreement, key: provident, path: tranche_1, value: '50'}, employer: {source: agreement, key: provident, path: tranche_1, value: '50'}, body: provident, line: complementary_provident}
+  - {code: '2054', label: Prévoyance de branche tranche 2, kind: contribution, base: gross, ceiling: tranche_2, employee: {source: agreement, key: provident, path: tranche_2, value: '50'}, employer: {source: agreement, key: provident, path: tranche_2, value: '50'}, body: provident, line: complementary_provident}
 
   # --- Accidents du travail -----------------------------------------------------------------------
   - {code: '2100', label: Accidents du travail, kind: contribution, base: gross, employer: {source: work_accident}, body: urssaf, line: work_accident}

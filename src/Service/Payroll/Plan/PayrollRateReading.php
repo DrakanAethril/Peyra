@@ -30,7 +30,9 @@ final class PayrollRateReading
         if (PayrollRateSource::Agreement === $source) {
             $clause = AgreementClauseType::tryFrom((string) $key);
 
-            return ['text' => 'convention', 'source' => $source->label().' : '.($clause?->label() ?? (string) $key), 'missing' => false, 'figure' => false];
+            $share = null === $rate->getPercent() ? '' : ', part de '.FrenchFormat::percent($rate->getPercent());
+
+            return ['text' => 'convention', 'source' => $source->label().' : '.($clause?->label() ?? (string) $key).$share, 'missing' => false, 'figure' => false];
         }
         if (null !== $key) {
             $where = $key.(null === $rate->getReferencePath() ? '' : ' › '.str_replace('.', ' › ', $rate->getReferencePath()));
