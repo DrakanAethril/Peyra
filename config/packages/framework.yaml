@@ -52,6 +52,12 @@ framework:
             policy: sliding_window
             limit: 20
             interval: '1 hour'
+        # « Préparer l'archive » (step 6.4a), keyed "user:<id>", whatever the dossier: each one costs a minute or two of
+        # background work and of Gotenberg.
+        take_away:
+            policy: sliding_window
+            limit: 6
+            interval: '1 hour'
         # The Claude connector's quotas per teacher (conception § 17.7.7, App\Service\Connector\Mcp\McpQuotas),
         # keyed "user:<id>": writes on constructions, validations of chunks, writes on the classes.
         dossier_build_write:
@@ -92,6 +98,8 @@ when@test:
             dossier_build_validate:
                 storage_service: test.rate_limiter_storage
             connector_class_write:
+                storage_service: test.rate_limiter_storage
+            take_away:
                 storage_service: test.rate_limiter_storage
 
 when@prod:

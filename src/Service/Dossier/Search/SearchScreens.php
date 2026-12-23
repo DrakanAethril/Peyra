@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Enum\Accounting\JournalType;
 use App\Repository\Accounting\JournalRepository;
 use App\Security\Voter\DossierRightVoter;
+use App\Service\Dossier\TakeAway\TakeAwayAccess;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
@@ -37,7 +38,7 @@ final readonly class SearchScreens
         'app_accounting_edition_third_party_balance', 'app_accounting_edition_aged_balance',
         'app_accounting_accounts', 'app_accounting_journals', 'app_third_parties', 'app_accounting_templates',
         'app_accounting_subscriptions', 'app_bank_statements', 'app_bank_reconciliation', 'app_bank_rules', 'app_closing_fec', 'app_tax_vat', 'app_tax_vat_settings', 'app_tax_calendar', 'app_tax_portal', 'app_einvoices_issued', 'app_einvoices_received', 'app_einvoices_statuses', 'app_einvoices_ereporting', 'app_einvoicing_settings', 'app_dossier_company', 'app_dossier_users', 'app_dossier_audit',
-        'app_dossier_restore_points', 'app_sql_lab', 'app_sql_lab_schema', 'app_due_schedule', 'app_payment_proposal', 'app_payroll_employees', 'app_payroll_register', 'app_payroll_items', 'app_payroll_bodies', 'app_payroll_establishment',
+        'app_dossier_restore_points', 'app_take_away', 'app_sql_lab', 'app_sql_lab_schema', 'app_due_schedule', 'app_payment_proposal', 'app_payroll_employees', 'app_payroll_register', 'app_payroll_items', 'app_payroll_bodies', 'app_payroll_establishment',
         'app_assets', 'app_assets_dotations', 'app_assets_statement', 'app_inventory', 'app_closing_statements', 'app_closing_periods', 'app_closing_exercise', 'app_tax_corporate', 'app_tax_liasse',
     ];
 
@@ -197,6 +198,7 @@ final readonly class SearchScreens
             $screen('app_dossier_users', 'Utilisateurs et droits', 'Système d’information', 'users', 'profils membres groupe matrice'),
             $screen('app_dossier_audit', 'Piste d’audit', 'Système d’information', 'history', 'historique journal qui quoi quand'),
             $screen('app_dossier_restore_points', 'Points de restauration', 'Système d’information', 'history', 'sauvegarde revenir instantane'),
+            ...(TakeAwayAccess::isOffered($dossier) ? [$screen('app_take_away', 'Emporter le dossier', 'Système d’information', 'package', 'export exporter telecharger archive zip sauvegarde examen e5 base sqlite')] : []),
             $screen('app_sql_lab', 'Requêteur SQL', 'Système d’information', 'database', 'sql requete select base de donnees sqlite'),
             $screen('app_sql_lab_schema', 'Schéma des données', 'Système d’information', 'database', 'sql tables colonnes cles schema relationnel'),
         ];

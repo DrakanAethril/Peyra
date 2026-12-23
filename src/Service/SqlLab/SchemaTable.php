@@ -29,13 +29,15 @@ final readonly class SchemaTable
     /**
      * The CREATE TABLE statement, each column followed by its comment: SQLite keeps the statement
      * as written in `sqlite_master`, so the downloaded base carries its own documentation.
+     *
+     * @param list<string> $absent the tables the base does not have: no key names them
      */
-    public function ddl(): string
+    public function ddl(array $absent = []): string
     {
         $lines = ['CREATE TABLE '.$this->name.' ( -- '.$this->comment];
         $last = \count($this->columns) - 1;
         foreach ($this->columns as $i => $column) {
-            $lines[] = '    '.$column->ddl().($i < $last ? ',' : '').' -- '.$column->comment;
+            $lines[] = '    '.$column->ddl($absent).($i < $last ? ',' : '').' -- '.$column->comment;
         }
         $lines[] = ')';
 

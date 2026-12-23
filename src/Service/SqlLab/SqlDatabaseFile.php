@@ -51,17 +51,22 @@ final readonly class SqlDatabaseFile
     }
 
     /**
-     * The rows written into a fresh base at that path.
+     * The rows written into a fresh base at that path. The tables `absent` do not exist in it, and no key names
+     * them (« Emporter le dossier », step 6.4a).
      *
-     * @param array<string, list<Row>> $rows by table
+     * @param array<string, list<Row>> $rows   by table
+     * @param list<string>             $absent table names
      */
-    public static function fill(string $path, array $rows): void
+    public static function fill(string $path, array $rows, array $absent = []): void
     {
         $pdo = new \PDO('sqlite:'.$path, null, null, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
         $pdo->exec('PRAGMA journal_mode = OFF');
         $pdo->beginTransaction();
         foreach (TeachingSchema::tables() as $table) {
-            $pdo->exec($table->ddl());
+            if (\in_array($table->name, $absent, true)) {
+                continue;
+            }
+            $pdo->exec($table->ddl($absent));
             $names = $table->columnNames();
             $insert = $pdo->prepare(\sprintf('INSERT INTO %s (%s) VALUES (%s)', $table->name, implode(', ', $names), implode(', ', array_fill(0, \count($names), '?'))));
             foreach ($rows[$table->name] ?? [] as $row) {

@@ -1,0 +1,92 @@
+{#
+ # Système d'information › Emporter le dossier (lot 6, step 6.4a): the person's own archive - « Préparer l'archive »,
+ # where its preparation stands (asked again every three seconds while one is under way), « Télécharger » with the
+ # dossier's date, when the data were read and the weight -, then what it holds: only what this person may read
+ # (TakeAwayScope), nothing says that something is left out. A student sitting an exam reads why nothing is offered.
+ #}
+{% extends 'dossier/_layout.html.twig' %}
+
+{% set rail_current = 'si' %}
+{% set dossier_title = 'Emporter le dossier' %}
+{% set here = path('app_take_away', {dossier: dossier.id}) %}
+{% set pending = take_away and take_away.pending %}
+{% set failed = take_away and take_away.state.value == 'failed' %}
+{% set ready = take_away and take_away.hasArchive and not exam_refusal %}
+
+{% block module_tabs %}{% set si_current = 'take_away' %}{{ include('dossier/_si_tabs.html.twig') }}{% endblock %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Emporter le dossier" :trail="[
+        {label: 'Système d’information', href: path('app_dossier_company', {dossier: dossier.id})},
+        {label: 'Emporter le dossier', href: here},
+    ]"/>
+{% endblock %}
+
+{% block page %}
+    {% if exam_refusal %}
+        <twig:Px:Alert tone="info">{{ exam_refusal }}</twig:Px:Alert>
+    {% else %}
+        {% if error %}<twig:Px:Alert tone="warning">{{ error }}</twig:Px:Alert>{% endif %}
+
+        <turbo-frame id="take-away" target="_top" class="px-stack">
+            <div hidden data-controller="live-frame" data-live-frame-frame-value="take-away" data-live-frame-events-value="[]" data-live-frame-poll-value="{{ pending ? 3000 : 0 }}"></div>
+            {% if failed %}<twig:Px:Alert tone="danger" title="L’archive n’a pas pu être préparée">{{ take_away.failure }}</twig:Px:Alert>{% endif %}
+            <twig:Px:Card title="Votre archive" meta="un fichier .zip, pour vous seul">
+                <div class="px-stack">
+                    {% if ready %}
+                        <dl class="px-facts">
+                            <div><dt>Date du dossier</dt><dd class="px-u-code">{{ take_away.dossierDate|date('d/m/Y') }}</dd></div>
+                            <div><dt>Données lues le</dt><dd class="px-u-code">{{ take_away.readAt|date('d/m/Y à H:i') }}</dd></div>
+                            <div><dt>Préparée le</dt><dd class="px-u-code">{{ take_away.preparedAt|date('d/m/Y à H:i') }}</dd></div>
+                            <div><dt>Poids</dt><dd class="px-u-code">{{ (take_away.fileSize / 1048576)|number_format(1, ',', ' ') }} Mo</dd></div>
+                        </dl>
+                        {% if take_away.missingFiles %}
+                            <twig:Px:Alert tone="warning">{{ take_away.missingFiles == 1 ? 'Un fichier n’a pas pu être produit' : take_away.missingFiles ~ ' fichiers n’ont pas pu être produits' }} : LISEZ-MOI.txt {{ take_away.missingFiles == 1 ? 'le nomme' : 'les nomme' }}. Préparez une nouvelle archive pour {{ take_away.missingFiles == 1 ? 'l’obtenir' : 'les obtenir' }}.</twig:Px:Alert>
+                        {% endif %}
+                    {% elseif not pending %}
+                        <p>L’archive rassemble tout le dossier tel qu’il est au moment où vous la demandez. Elle se prépare en arrière-plan : le travail continue.</p>
+                    {% endif %}
+                    {% if pending %}
+                        <div class="px-stack px-stack--tight" role="status">
+                            {% if take_away.filesTotal %}
+                                {% set done = take_away.filesDone ?? 0 %}
+                                <progress class="px-distribution-bar" max="{{ take_away.filesTotal }}" value="{{ done }}" aria-label="Fichiers prêts">{{ done }} sur {{ take_away.filesTotal }}</progress>
+                                <p>{{ ready ? 'Une nouvelle archive se prépare' : 'L’archive se prépare' }} : {{ done }} fichiers sur {{ take_away.filesTotal }}.</p>
+                            {% elseif take_away.state.value == 'preparing' %}
+                                <p>L’archive se prépare : lecture du dossier.</p>
+                            {% elseif before > 0 %}
+                                <p>Demande enregistrée. {{ before == 1 ? 'Une autre archive passe' : before ~ ' autres archives passent' }} avant la vôtre.</p>
+                            {% else %}
+                                <p>Demande enregistrée : la préparation commence dans la minute.</p>
+                            {% endif %}
+                            <p class="px-u-muted">Vous pouvez quitter cette page.{% if ready %} L’archive ci-dessus reste disponible en attendant.{% endif %}</p>
+                        </div>
+                    {% endif %}
+                    {% if ready or not pending %}<div class="px-cluster">
+                        {% if ready %}<twig:Px:Button variant="{{ pending or not failed ? 'primary' : 'secondary' }}" icon="download" href="{{ path('app_take_away_download', {dossier: dossier.id}) }}" data-turbo="false">Télécharger</twig:Px:Button>{% endif %}
+                        {% if not pending %}
+                            <form method="post" action="{{ here }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('take-away-' ~ dossier.id) }}">
+                                <twig:Px:Button type="submit" variant="{{ ready and not failed ? 'secondary' : 'primary' }}" icon="{{ failed ? 'refresh-cw' : 'package' }}">{{ failed ? 'Réessayer' : (ready ? 'Préparer une nouvelle archive' : 'Préparer l’archive') }}</twig:Px:Button>
+                            </form>
+                        {% endif %}
+                    </div>{% endif %}
+                    {% if ready and not pending %}<p class="px-u-muted">Une nouvelle archive remplace celle-ci.</p>{% endif %}
+                </div>
+            </twig:Px:Card>
+        </turbo-frame>
+
+        <twig:Px:Card title="Ce que contient l’archive" :flush="true">
+            <twig:Px:Table caption="Contenu de l’archive">
+                <thead><tr><th scope="col">Dans l’archive</th><th scope="col">Contenu</th></tr></thead>
+                <tbody>
+                    {% for line in contents %}
+                        <tr><td class="px-u-code px-u-nowrap">{{ line.place }}</td><td class="px-u-fill">{{ line.what }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Px:Table>
+        </twig:Px:Card>
+    {% endif %}
+{% endblock %}
+
+{% block facts %}{% if pending %}<span>Archive en préparation</span>{% elseif ready %}<span>Archive du {{ take_away.preparedAt|date('d/m/Y à H:i') }}</span>{% endif %}{% endblock %}

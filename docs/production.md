@@ -654,6 +654,7 @@ un dossier, un compte ou une inscription.
 | `app:fec-import:advance` | chaque minute | reprend les passes d'un import de FEC qu'une requête a laissées ; un import dont une passe échoue s'arrête, il n'est jamais relancé tout seul |
 | `app:sage-deposits:advance` | chaque minute | fabrique les dépôts Sage laissés en attente (la copie de l'étudiant recopiée en lecture seule, les écritures de l'export validées) ; un dépôt qui échoue le dit sur sa ligne, il n'est jamais relancé tout seul ; un dépôt remplacé par le suivant perd son dossier, sa ligne et son fichier restent |
 | `app:dossier-build:advance` | chaque minute | installe les morceaux des constructions « Avec Claude » qu'une requête a laissés, un à la fois, après un point d'étape ; un morceau qui échoue ramène le modèle à ce point et le dit, il n'est jamais relancé tout seul |
+| `app:take-away:advance` | chaque minute | lance la préparation des archives « Emporter le dossier » demandées, dans un processus à part et de faible priorité (`app:take-away:prepare`), et rend la main aussitôt : les autres tâches n'attendent pas |
 | `app:exam:settle` | chaque minute | écrit la fin des candidats d'une épreuve dont le temps est écoulé et qu'aucune page n'a encore écrite (journal de l'épreuve, mission rendue, piste d'audit) ; le dossier est figé à l'échéance qu'elle passe ou non |
 | `app:connector:purge` | chaque jour à 4 h 17 | supprime les codes et jetons du connecteur Claude expirés depuis plus de 30 jours, et les clients enregistrés que personne n'a jamais autorisés ; garde chaque connexion (« Connexions à Claude »), ne touche à aucun dossier |
 
@@ -671,6 +672,10 @@ Elles ne trouvent presque toujours rien à faire : ce sont des filets, pas le tr
   `worker` : une commande lancée à la main et la tâche planifiée ne travaillent jamais en même temps
   sur la même chose. On peut donc lancer à la main, sans risque, `dc exec php bin/console
   app:distribution:advance` pour finir tout de suite ce qui attend.
+- **Les archives « Emporter le dossier »** se préparent une à une dans le conteneur `worker`, 160 Mo de
+  mémoire au plus fort. Une préparation arrêtée (redémarrage du worker) reprend où elle en était. Les
+  pages déjà imprimées sont gardées dans son `/tmp` (400 Mo au plus), les archives finies dans le
+  stockage des documents, sous `archives/` ; elles partent avec leur dossier.
 - **En développement**, le worker est facultatif : `docker compose --profile worker up -d worker`.
 - **Pas d'autre tâche** : la sauvegarde, le renouvellement des certificats et la surveillance ne sont
   pas des tâches de Peyra (« Sauvegarde », « Supervision et alertes »).
