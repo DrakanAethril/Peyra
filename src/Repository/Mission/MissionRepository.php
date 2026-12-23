@@ -30,6 +30,17 @@ final class MissionRepository extends ServiceEntityRepository
             ->getQuery()->getResult();
     }
 
+    /** @return list<Mission> the missions of the common library (step 12.4), by template and title, their templates loaded */
+    public function findCommon(): array
+    {
+        /* @var list<Mission> */
+        return $this->createQueryBuilder('m')
+            ->addSelect('t')->leftJoin('m.template', 't')
+            ->andWhere('m.author IS NULL')
+            ->orderBy('t.company.denomination', 'ASC')->addOrderBy('m.title', 'ASC')->addOrderBy('m.id', 'ASC')
+            ->getQuery()->getResult();
+    }
+
     /** @return list<Mission> the missions played on a template */
     public function findByTemplate(Dossier $template): array
     {

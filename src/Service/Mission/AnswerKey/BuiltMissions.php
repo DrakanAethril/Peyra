@@ -246,7 +246,7 @@ final readonly class BuiltMissions
         $level = $this->connection->getTransactionNestingLevel();
         $this->connection->beginTransaction();
         try {
-            $this->builder->build($mission, $written, $facts, $mission->getAuthor(), $now, 'mission', static function (Document|Dossier $one) use (&$made): void {
+            $this->builder->build($mission, $written, $facts, $mission->getAuthor() ?? throw new \LogicException('A mission written through the connector has its author.'), $now, 'mission', static function (Document|Dossier $one) use (&$made): void {
                 $made[] = $one;
             });
             $mission->played();

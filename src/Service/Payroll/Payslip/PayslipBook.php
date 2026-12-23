@@ -520,7 +520,7 @@ final readonly class PayslipBook
     }
 
     /** Closes the month paid, its payslips all validated; the next month is the one paid. Null when done, else why not. Flushed by the caller. */
-    public function close(Dossier $dossier, User $actor): ?string
+    public function close(Dossier $dossier, User|string $actor): ?string
     {
         $refusals = $this->closingRefusals($dossier);
         if ([] !== $refusals) {

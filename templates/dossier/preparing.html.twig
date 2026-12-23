@@ -1,0 +1,22 @@
+{#
+ # The waiting page of a dossier being prepared for its mission (step 12.4): what the restore's waiting page is
+ # (dossier/restoring.html.twig), with its controller - the state asked every two seconds, then the dashboard.
+ #}
+{% extends 'dossier/_layout.html.twig' %}
+
+{% set rail_current = '' %}
+{% set dossier_title = 'Préparation du dossier' %}
+
+{% block page_head %}{% endblock %}
+
+{% block page %}
+    <div class="px-restoring" role="status" aria-live="polite" data-controller="restoring"
+         data-restoring-state-value="{{ path('app_dossier_preparing_state', {dossier: dossier.id}) }}"
+         data-restoring-page-value="{{ path('app_dossier_preparing', {dossier: dossier.id}) }}">
+        <span class="px-restoring__spinner" aria-hidden="true"></span>
+        <h1 class="px-restoring__title">Préparation du dossier…</h1>
+        <p class="px-restoring__text">La mission « {{ mission.title }} » vient d’être donnée : les travaux des mois précédents s’enregistrent dans ce dossier. Cette page s’ouvre d’elle-même dès qu’il est prêt.</p>
+    </div>
+{% endblock %}
+
+{% block facts %}<span>Dossier en préparation</span>{% endblock %}

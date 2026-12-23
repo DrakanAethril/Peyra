@@ -335,7 +335,7 @@ final readonly class EInvoicePlatform
     }
 
     /** 209 Complétée (step 6.3e): the supplier answers a 208 Suspendue with the documents asked for, a comment saying which. */
-    public function complete(EInvoice $einvoice, string $comment, User $by): ?PortalFault
+    public function complete(EInvoice $einvoice, string $comment, User|string $by): ?PortalFault
     {
         if ('' === trim($comment)) {
             return self::nonConforming('Un statut « Complétée » dit en commentaire quelles pièces sont jointes.');
@@ -460,7 +460,7 @@ final readonly class EInvoicePlatform
      * LifecycleRules, under a lock on the invoice (and on its pièce for a refusal); the supplier answers a 208 the
      * next day of the dossier (deliverSupplierAnswers()). Flushes.
      */
-    public function answer(EInvoice $einvoice, LifecycleStatus $status, ?string $reason, ?string $comment, User $by): ?PortalFault
+    public function answer(EInvoice $einvoice, LifecycleStatus $status, ?string $reason, ?string $comment, User|string $by): ?PortalFault
     {
         $document = $einvoice->getDocument();
         if (EInvoiceDirection::Received !== $einvoice->getDirection() || null === $document || StatusEmitter::Buyer !== $status->emitter()) {
@@ -577,7 +577,7 @@ final readonly class EInvoicePlatform
      * internal (SalesDocuments::cancel()), under a lock on the dossier's row; the sentence that refuses, else the
      * draft. Flushes.
      */
-    public function cancel(EInvoice $einvoice, User $by): SalesDocument|string
+    public function cancel(EInvoice $einvoice, User|string $by): SalesDocument|string
     {
         $document = $einvoice->getSalesDocument() ?? throw new \LogicException('Only an issued invoice is cancelled.');
         $connection = $this->entityManager->getConnection();

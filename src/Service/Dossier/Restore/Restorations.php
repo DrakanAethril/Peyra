@@ -12,6 +12,7 @@ use App\Enum\Dossier\CopyKind;
 use App\Enum\Dossier\RestorePointOrigin;
 use App\Repository\Dossier\DossierRestorationRepository;
 use App\Repository\Dossier\RestorePointRepository;
+use App\Repository\Mission\MissionPreparationRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\Copy\DossierEraser;
@@ -46,6 +47,7 @@ final readonly class Restorations
         private AuditTrail $auditTrail,
         private RestoreQueue $queue,
         private Exercises $exercises,
+        private MissionPreparationRepository $preparations,
     ) {
     }
 
@@ -63,6 +65,9 @@ final readonly class Restorations
         }
         $this->points->expectNoExam($dossier);
         $this->points->expectFree($dossier);
+        if (null !== $this->preparations->findPendingFor($dossier)) {
+            throw new RestoreRefused('Le dossier est en préparation pour sa mission : patientez un instant.');
+        }
         $safety = null;
         if ($keepCurrent) {
             if (RestorePointRules::limitReached($this->pointRepository->countAgainstLimit($dossier))) {

@@ -23,6 +23,7 @@ use App\Service\Mission\MissionAssignments;
 use App\Service\Mission\MissionSheet;
 use App\Service\Mission\Play\MissionPlay;
 use App\Service\Mission\Play\StudentMissions;
+use App\Service\Mission\Preparation\MissionPrelude;
 use App\Service\SqlLab\SqlDatabaseFile;
 use App\Service\SqlLab\SqlQueries;
 use Doctrine\ORM\EntityManagerInterface;
@@ -158,13 +159,27 @@ final readonly class DemoSecondYearMissions
                 return $mission;
             }
         }
+
+        return $this->make($template, $teacher, $row, $index, $now);
+    }
+
+    /**
+     * That mission made on the template, its answer key played and recorded - a teacher's, or the common library's when
+     * a command writes it (step 12.4, DeliveredMissions): its prelude is then kept on it, and played in the answer key's
+     * copy as it will be in each student's dossier.
+     *
+     * @param DemoSecondYearMission $row
+     */
+    public function make(Dossier $template, User|string $teacher, array $row, int $index, \DateTimeImmutable $now, ?MissionPrelude $prelude = null): Mission
+    {
         $mission = $this->sheet->create($template, $row['title'], $teacher, $now);
         $this->sheet->describe($mission, $row['title'], $row['statement'], array_map(static fn ($module): string => $module->value, $row['modules']), $teacher);
         $this->sheet->setTasks($mission, $row['tasks'], $teacher);
         $this->sheet->aimAt($mission, $row['activities'], $teacher);
         $this->sheet->settle($mission, $row['level'], $row['behaviour'], false, $teacher);
+        $mission->startWith($prelude?->toArray());
         $copy = $this->answerKeys->play($mission, $teacher, $now);
-        if ([] !== $row['setup']) {
+        if (null === $prelude && [] !== $row['setup']) {
             $this->context->within($copy, fn () => $this->gestures->play($copy, $row['setup'], $teacher, $now, $this->source->origin('second_year_missions')));
             $this->answerKeys->rebase($mission);
         }
@@ -241,7 +256,7 @@ final readonly class DemoSecondYearMissions
      * @param DemoSecondYearMission $row
      * @param array<string, string> $queries by task key
      */
-    private function saveQueries(Dossier $dossier, array $row, array $queries, User $actor, string $who): void
+    private function saveQueries(Dossier $dossier, array $row, array $queries, User|string $actor, string $who): void
     {
         if ([] === $queries) {
             return;

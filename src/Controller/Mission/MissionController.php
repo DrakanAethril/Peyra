@@ -17,10 +17,12 @@ use App\Repository\Document\DocumentRepository;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Dossier\DistributionRepository;
 use App\Repository\Mission\MissionAssignmentRepository;
+use App\Repository\Mission\MissionPreparationRepository;
 use App\Repository\Mission\MissionProgressRepository;
 use App\Repository\Mission\MissionRepository;
 use App\Security\Voter\DistributionVoter;
 use App\Security\Voter\DossierVoter;
+use App\Security\Voter\MissionVoter;
 use App\Service\Document\Documents;
 use App\Service\Document\Preparation\PiecePreparation;
 use App\Service\Dossier\DossierContext;
@@ -28,6 +30,7 @@ use App\Service\Mission\AnswerKey\AnswerKeyStatus;
 use App\Service\Mission\MissionAssignments;
 use App\Service\Mission\MissionRefused;
 use App\Service\Mission\MissionSheet;
+use App\Service\Mission\Preparation\MissionPrelude;
 use App\Service\Shared\DateValue;
 use App\Service\Shared\PostValue;
 use App\Service\Shared\Referential\Referential;
@@ -55,7 +58,7 @@ final class MissionController extends AbstractController
     #[Route('', name: 'app_mission', methods: ['GET', 'POST'])]
     public function general(int $id, Request $request, MissionRepository $missions, MissionAssignmentRepository $assignments, MissionSheet $sheet, #[CurrentUser] User $me): Response
     {
-        $mission = $this->mission($id, $missions);
+        $mission = $this->tabMission($id, $missions, $request);
         $form = ['title' => $mission->getTitle(), 'statement' => $mission->getStatement(), 'modules' => array_map(static fn (MissionModule $module): string => $module->value, $mission->getModules()), 'sage' => $mission->isOnSage()];
         $given = [] !== $assignments->findByMission($mission);
 
@@ -70,7 +73,7 @@ final class MissionController extends AbstractController
     #[Route('/tasks', name: 'app_mission_tasks', methods: ['GET', 'POST'])]
     public function tasks(int $id, Request $request, MissionRepository $missions, MissionSheet $sheet, #[CurrentUser] User $me): Response
     {
-        $mission = $this->mission($id, $missions);
+        $mission = $this->tabMission($id, $missions, $request);
         $form = ['tasks' => $mission->getTasks()];
 
         return $this->tab($mission, $request, 'tasks', $form, function () use ($request, $mission, $sheet, $me, &$form): void {
@@ -97,12 +100,12 @@ final class MissionController extends AbstractController
     #[Route('/documents', name: 'app_mission_documents', methods: ['GET', 'POST'])]
     public function documents(int $id, Request $request, MissionRepository $missions, DocumentRepository $repository, Documents $documents, PiecePreparation $preparation, DossierContext $context, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
     {
-        $mission = $this->mission($id, $missions);
+        $mission = $this->tabMission($id, $missions, $request);
         $template = $mission->getTemplate();
         $pieces = [];
         $errors = [];
         $counts = [];
-        $editable = null !== $template && $this->isGranted(DossierVoter::EDIT, $template);
+        $editable = null !== $template && $this->isGranted(MissionVoter::EDIT, $mission) && $this->isGranted(DossierVoter::EDIT, $template);
         if (null !== $template && $this->isGranted(DossierVoter::VIEW, $template)) {
             $context->within($template, function () use ($template, $repository, $preparation, &$pieces, &$counts): void {
                 $pieces = array_reverse($repository->findByDossier($template));
@@ -163,7 +166,7 @@ final class MissionController extends AbstractController
     #[Route('/referential', name: 'app_mission_referential', methods: ['GET', 'POST'])]
     public function referential(int $id, Request $request, MissionRepository $missions, MissionSheet $sheet, Referential $referential, #[CurrentUser] User $me): Response
     {
-        $mission = $this->mission($id, $missions);
+        $mission = $this->tabMission($id, $missions, $request);
         $form = ['activities' => $mission->getActivities()];
 
         return $this->tab($mission, $request, 'referential', $form, function () use ($request, $mission, $sheet, $me, &$form): void {
@@ -175,7 +178,7 @@ final class MissionController extends AbstractController
     #[Route('/settings', name: 'app_mission_settings', methods: ['GET', 'POST'])]
     public function settings(int $id, Request $request, MissionRepository $missions, MissionSheet $sheet, #[CurrentUser] User $me): Response
     {
-        $mission = $this->mission($id, $missions);
+        $mission = $this->tabMission($id, $missions, $request);
         $form = ['level' => $mission->getAssistanceLevel()->value, 'behaviour' => $mission->getBehaviour()->value, 'guided' => $mission->isGuidedEntryOpen()];
 
         return $this->tab($mission, $request, 'settings', $form, function () use ($request, $mission, $sheet, $me, &$form): void {
@@ -188,15 +191,16 @@ final class MissionController extends AbstractController
     }
 
     #[Route('/assignments', name: 'app_mission_assignments', methods: ['GET', 'POST'])]
-    public function assignments(int $id, Request $request, MissionRepository $missions, MissionAssignmentRepository $assignments, DistributionRepository $distributions, DistributionCopyRepository $copies, MissionProgressRepository $progresses, AnswerKeyStatus $answerKeys, MissionAssignments $giving, ClockInterface $clock, #[CurrentUser] User $me): Response
+    public function assignments(int $id, Request $request, MissionRepository $missions, MissionAssignmentRepository $assignments, DistributionRepository $distributions, DistributionCopyRepository $copies, MissionProgressRepository $progresses, AnswerKeyStatus $answerKeys, MissionAssignments $giving, MissionPreparationRepository $preparations, ClockInterface $clock, #[CurrentUser] User $me): Response
     {
-        $mission = $this->mission($id, $missions);
+        $mission = $this->mission($id, $missions, MissionVoter::GIVE);
         $now = $clock->now();
-        $given = $assignments->findByMission($mission);
+        // A mission of the common library is given by every teacher: each sees their own gifts alone.
+        $given = array_values(array_filter($assignments->findByMission($mission), fn (MissionAssignment $one): bool => !$mission->isCommon() || $this->isGranted(DistributionVoter::MANAGE, $one->getDistribution())));
         $taken = array_map(static fn (MissionAssignment $one): ?int => $one->getDistribution()->getId(), $given);
         $open = array_values(array_filter($distributions->findByAuthor($me), fn (Distribution $one): bool => null !== $mission->getTemplate() && $one->getTemplate() === $mission->getTemplate() && !\in_array($one->getId(), $taken, true) && $this->isGranted(DistributionVoter::MANAGE, $one)));
         // A built mission proposes its `due_days` (step 10.16a).
-        $days = $mission->getBuiltDueDays();
+        $days = $mission->getDueDays();
         $form = ['distribution' => '', 'dueOn' => null === $days ? null : $now->modify('+'.$days.' days')->setTime(0, 0), 'dueTime' => '18:00'];
         $errors = [];
         $status = Response::HTTP_OK;
@@ -219,7 +223,7 @@ final class MissionController extends AbstractController
                     throw MissionRefused::of(['dueTime' => 'L’heure s’écrit hh:mm, par exemple 18:00.']);
                 }
                 $giving->give($mission, $distribution, $dueAt, $me, $now);
-                $this->addFlash('status', \sprintf('Mission donnée : ses réglages valent pour les dossiers de « %s ».', $distribution?->getTitle()));
+                $this->addFlash('status', \sprintf('Mission donnée : ses réglages valent pour les dossiers de « %s ».', $distribution?->getTitle()).(true === MissionPrelude::of($mission)?->changesTheDossier() ? ' Chaque dossier s’ouvre à son étudiant dès qu’il est préparé.' : ''));
 
                 return $this->redirectToRoute('app_mission_assignments', ['id' => $id], Response::HTTP_SEE_OTHER);
             } catch (MissionRefused $refused) {
@@ -232,6 +236,8 @@ final class MissionController extends AbstractController
             'mission' => $mission,
             'mission_tab' => 'assignments',
             'given' => $given,
+            'preparations' => $preparations->countByAssignment($given),
+            'prelude' => MissionPrelude::of($mission),
             'handed' => $this->handed($given, $copies, $progresses),
             'answer_key_recorded' => $answerKeys->isRecorded($mission),
             'answer_key_refusal' => $answerKeys->giftRefusal($mission),

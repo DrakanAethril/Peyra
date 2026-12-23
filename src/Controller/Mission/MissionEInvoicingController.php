@@ -46,7 +46,7 @@ final class MissionEInvoicingController extends AbstractController
     #[Route('', name: 'app_mission_einvoicing', methods: ['GET', 'POST'])]
     public function index(int $id, Request $request, MissionRepository $missions, MissionSheet $sheet, ThirdPartyRepository $thirdParties, DocumentRepository $documents, VatSettingsRepository $vatSettings, EInvoicingSettingsSheet $settings, LifecycleCodes $lifecycle, CustomerResponseJournal $journal, DossierContext $context, #[CurrentUser] User $me): Response
     {
-        $mission = $this->mission($id, $missions);
+        $mission = $this->tabMission($id, $missions, $request);
         $template = $mission->getTemplate();
         $customers = [];
         $arrivals = [];

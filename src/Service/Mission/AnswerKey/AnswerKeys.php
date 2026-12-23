@@ -18,10 +18,13 @@ use App\Repository\Mission\MissionAnswerKeyRepository;
 use App\Repository\SqlLab\SqlQueryRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Copy\DossierCopier;
+use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\DossierContext;
 use App\Service\EInvoicing\EInvoicingFacts;
 use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Mission\MissionRefused;
+use App\Service\Mission\Preparation\MissionPrelude;
+use App\Service\Mission\Preparation\MissionPreludes;
 use App\Service\Payroll\Employee\EmployeeFacts;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -48,16 +51,19 @@ final readonly class AnswerKeys
         private SqlQueryRepository $sqlQueries,
         private EInvoicingFacts $einvoicing,
         private EmployeeFacts $employees,
+        private MissionPreludes $preludes,
+        private DossierEraser $eraser,
     ) {
     }
 
     /**
      * The teacher's copy of the mission's template - its content as it is handed out, its date -, of
-     * kind AnswerKey: theirs alone, listed nowhere but on the mission. Once per mission.
+     * kind AnswerKey: theirs alone, listed nowhere but on the mission. Once per mission. A mission with a prelude has it
+     * played there, before the starting state is read; the common library's is nobody's, played by a command.
      *
      * @throws MissionRefused
      */
-    public function play(Mission $mission, User $teacher, \DateTimeImmutable $now): Dossier
+    public function play(Mission $mission, User|string $teacher, \DateTimeImmutable $now): Dossier
     {
         $template = $mission->getTemplate() ?? throw MissionRefused::of(['answerKey' => 'Le dossier modèle de cette mission a été supprimé : il n’y a plus où jouer la mission.']);
         if (null !== $this->answerKeys->findOneByMission($mission)?->getDossier()) {
@@ -65,11 +71,21 @@ final readonly class AnswerKeys
         }
 
         return $this->entityManager->wrapInTransaction(function () use ($mission, $template, $teacher, $now): Dossier {
-            $copy = new Dossier(DossierKind::AnswerKey, $template->getCompany(), $template->getDossierDate(), $teacher, null, $now, $teacher);
+            $person = $teacher instanceof User ? $teacher : null;
+            $copy = new Dossier(DossierKind::AnswerKey, $template->getCompany(), $template->getDossierDate(), $person, null, $now, $person);
             $this->entityManager->persist($copy);
             $this->entityManager->flush();
             $report = $this->copier->copy($template, $copy, CopyKind::Template);
             $this->platform->receiveDue($copy, $now); // its suppliers' Factur-X already arrived (step 6.3f)
+            $prelude = MissionPrelude::of($mission);
+            if (true === $prelude?->changesTheDossier()) {
+                try {
+                    $this->preludes->play($copy, $prelude, $teacher, $now); // where the students' dossiers begin too (step 12.4)
+                } catch (\Throwable $refused) {
+                    $this->eraser->deleteFilesOf((int) $copy->getId()); // the transaction takes back the rows alone
+                    throw $refused;
+                }
+            }
             $baseline = array_map(AnswerKeyReading::fingerprint(...), $this->entryRows($copy));
             $platform = EInvoicingFacts::keys($this->context->within($copy, fn (): array => $this->einvoicing->of($copy)));
             $employees = $this->context->within($copy, fn (): array => $this->employees->of($copy));
@@ -92,6 +108,32 @@ final readonly class AnswerKeys
 
             return $copy;
         });
+    }
+
+    /**
+     * The recorded answer key of a mission, given to a copy of that mission (step 12.4): the teacher who duplicates a
+     * delivered mission corrects with it at once, and plays on in their own copy of its dossier. Nothing when the source
+     * has none. The caller holds the transaction.
+     */
+    public function carry(Mission $source, Mission $copy, User $teacher, \DateTimeImmutable $now): void
+    {
+        $answerKey = $this->answerKeys->findOneByMission($source);
+        $played = $answerKey?->getDossier();
+        if (null === $answerKey || null === $played || !$answerKey->isRecorded()) {
+            return;
+        }
+        $dossier = new Dossier(DossierKind::AnswerKey, $played->getCompany(), $played->getDossierDate(), $teacher, null, $now, $teacher);
+        $this->entityManager->persist($dossier);
+        $this->entityManager->flush();
+        $this->copier->copy($played, $dossier, CopyKind::Snapshot);
+        $this->entityManager->persist($answerKey->copyFor($copy, $dossier, $teacher, $now));
+        $this->auditTrail->inDossier($dossier, AuditAction::DossierCreated, $teacher, \sprintf('Dossier du corrigé de la mission « %s » créé, copie de celui de « %s »', $copy->getTitle(), $source->getTitle()), [
+            'dossier' => $dossier->getId(),
+            'kind' => DossierKind::AnswerKey->value,
+            'source' => $played->getId(),
+            'mission' => $copy->getId(),
+        ]);
+        $this->entityManager->flush();
     }
 
     /**
@@ -127,7 +169,7 @@ final readonly class AnswerKeys
      *
      * @throws MissionRefused
      */
-    public function record(Mission $mission, User $teacher, \DateTimeImmutable $now, bool $reviewed = true): MissionAnswerKey
+    public function record(Mission $mission, User|string $teacher, \DateTimeImmutable $now, bool $reviewed = true): MissionAnswerKey
     {
         $answerKey = $this->answerKeys->findOneByMission($mission);
         $copy = $answerKey?->getDossier();

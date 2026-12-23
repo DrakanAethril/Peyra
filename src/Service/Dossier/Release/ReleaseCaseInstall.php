@@ -26,9 +26,6 @@ final readonly class ReleaseCaseInstall
 {
     public const string TASK_PREFIX = 'install-case-';
 
-    /** Under this command's name, which the templates' histories carry: as a case installed by hand. */
-    private const string ACTOR = 'app:demo:install';
-
     public function __construct(
         private DossierCases $cases,
         private DemoInstaller $installer,
@@ -59,9 +56,9 @@ final readonly class ReleaseCaseInstall
             }
             $taskId = $this->tasks->begin(self::TASK_PREFIX.$slug, $now);
             $installer = $this->installer->from($this->cases->find($slug) ?? throw new \LogicException('A case listed is there.'));
-            $lines = [self::line($installer->installTemplate(self::ACTOR, $now), 'Premier modèle')];
+            $lines = [self::line($installer->installTemplate(DeliveredTemplates::ACTOR, $now), 'Premier modèle')];
             if ($installer->hasYearTemplate()) {
-                $lines[] = self::line($installer->installYearTemplate(self::ACTOR, $now), 'Second modèle');
+                $lines[] = self::line($installer->installYearTemplate(DeliveredTemplates::ACTOR, $now), 'Second modèle');
             }
             $this->entityManager->clear();
             $this->tasks->finish($taskId, $now, implode("\n", $lines));
@@ -75,7 +72,7 @@ final readonly class ReleaseCaseInstall
      * A case names its convention, which must be in the base first. Under the lock of `app:regulatory:sync`, which the
      * deployment script runs as soon as the site answers - so, beside this: the two would insert the same rows.
      */
-    private function syncRegulatory(\DateTimeImmutable $now): void
+    public function syncRegulatory(\DateTimeImmutable $now): void
     {
         $lock = $this->locks->createLock('command:app:regulatory:sync');
         $lock->acquire(true);

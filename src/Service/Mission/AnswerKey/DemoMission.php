@@ -33,6 +33,7 @@ use App\Service\Mission\MissionAssignments;
 use App\Service\Mission\MissionSheet;
 use App\Service\Mission\Play\MissionPlay;
 use App\Service\Mission\Play\StudentMissions;
+use App\Service\Mission\Preparation\MissionPrelude;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -70,6 +71,12 @@ final readonly class DemoMission
         private AnswerGestures $gestures,
         private DossierSource $source,
     ) {
+    }
+
+    /** The same door on another source (step 12.4, DeliveredMissions). */
+    public function from(DossierSource $source): self
+    {
+        return clone($this, ['source' => $source]);
     }
 
     /**
@@ -110,7 +117,7 @@ final readonly class DemoMission
         return $mission;
     }
 
-    private function file(): DemoMissionFile
+    public function file(): DemoMissionFile
     {
         return DemoMissionFile::fromArray($this->source->part('mission'), $this->source->origin('mission'));
     }
@@ -129,14 +136,28 @@ final readonly class DemoMission
                 return $mission;
             }
         }
+
+        return $this->make($template, $teacher, $file, $now);
+    }
+
+    /**
+     * That mission made on the template, its answer key played and recorded - a teacher's, or the common library's when
+     * a command writes it (step 12.4, DeliveredMissions): its prelude is then kept on it, and played in the answer key's
+     * copy as it will be in each student's dossier.
+     */
+    public function make(Dossier $template, User|string $teacher, DemoMissionFile $file, \DateTimeImmutable $now, ?MissionPrelude $prelude = null): Mission
+    {
         $mission = $this->sheet->create($template, $file->title, $teacher, $now);
         $this->sheet->describe($mission, $file->title, $file->statement, array_map(static fn ($module): string => $module->value, $file->modules), $teacher);
         $this->sheet->setTasks($mission, $file->tasks, $teacher);
         $this->sheet->aimAt($mission, $file->activities, $teacher);
         $this->sheet->settle($mission, $file->level, $file->behaviour, false, $teacher);
+        $mission->startWith($prelude?->toArray());
         $copy = $this->answerKeys->play($mission, $teacher, $now);
-        $this->dates->move($copy, $file->date, $teacher, $now);
-        $this->entityManager->flush();
+        if (null === $prelude) {
+            $this->dates->move($copy, $file->date, $teacher, $now);
+            $this->entityManager->flush();
+        }
         $this->context->within($copy, fn () => $this->gestures->processPieces($this->missionPieces($copy), $teacher));
         $this->answerKeys->record($mission, $teacher, $now);
 

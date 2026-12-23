@@ -43,6 +43,7 @@ use App\Entity\Mission\MissionAnswerKey;
 use App\Entity\Mission\MissionAssessment;
 use App\Entity\Mission\MissionAssignment;
 use App\Entity\Mission\MissionComment;
+use App\Entity\Mission\MissionPreparation;
 use App\Entity\Mission\MissionProgress;
 use App\Entity\Mission\MissionStart;
 use App\Entity\Mission\SageDeposit;
@@ -92,6 +93,8 @@ final class DossierOwnedEntitiesTest extends KernelTestCase
         // stands on its mission (tasks ticked, handed in) (step 2.9b): a return to a restore point
         // never takes them back, a copy never carries them.
         MissionAnswerKey::class, MissionProgress::class, MissionStart::class, MissionAssessment::class,
+        // The dossier of a class to bring to where its mission begins (step 12.4): the gift's work, erased with the dossier.
+        MissionPreparation::class,
         // A teacher's comment from the follow-up, and a pièce sent to a whole class (step 2.10): above
         // the dossiers like the mission's progress; the pièce each dossier receives is its own Document.
         MissionComment::class, PieceDispatch::class,

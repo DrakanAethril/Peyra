@@ -37,6 +37,7 @@ use App\Service\Mission\MissionSheet;
 use App\Service\Mission\Play\EInvoicingTaskRules;
 use App\Service\Mission\Play\MissionPlay;
 use App\Service\Mission\Play\StudentMissions;
+use App\Service\Mission\Preparation\MissionPrelude;
 use App\Service\Sales\SalesDocumentDraft;
 use App\Service\Sales\SalesDocuments;
 use App\Service\Sales\SalesPosting;
@@ -173,7 +174,7 @@ final readonly class DemoEInvoicingMissions
      * @param list<string>           $gestures
      * @param ?DemoEInvoicingInvoice $invoice
      */
-    public function gestures(Dossier $dossier, array $gestures, User $actor, \DateTimeImmutable $now, Mission $mission, ?array $invoice): void
+    public function gestures(Dossier $dossier, array $gestures, User|string $actor, \DateTimeImmutable $now, Mission $mission, ?array $invoice): void
     {
         $deposited = [];
         foreach ($gestures as $gesture) {
@@ -206,6 +207,20 @@ final readonly class DemoEInvoicingMissions
                 return $mission;
             }
         }
+
+        return $this->make($template, $teacher, $row, $invoice, $now);
+    }
+
+    /**
+     * That mission made on the template, its answer key played and recorded - a teacher's, or the common library's when
+     * a command writes it (step 12.4, DeliveredMissions): its prelude is then kept on it, and played in the answer key's
+     * copy as it will be in each student's dossier.
+     *
+     * @param DemoEInvoicingMission  $row
+     * @param ?DemoEInvoicingInvoice $invoice
+     */
+    public function make(Dossier $template, User|string $teacher, array $row, ?array $invoice, \DateTimeImmutable $now, ?MissionPrelude $prelude = null): Mission
+    {
         $mission = $this->sheet->create($template, $row['title'], $teacher, $now);
         $this->sheet->describe($mission, $row['title'], $row['statement'], array_map(static fn ($module): string => $module->value, $row['modules']), $teacher);
         $this->sheet->setTasks($mission, $row['tasks'], $teacher);
@@ -215,6 +230,7 @@ final readonly class DemoEInvoicingMissions
             'key' => $response['key'], 'customer' => $response['customer'], 'status' => (string) $response['status']->value, 'reason' => $response['reason'],
             'comment' => $response['comment'], 'delay' => (string) $response['delay'], 'count' => '',
         ], $row['responses']), array_values(array_filter(array_unique(array_column($row['responses'], 'customer')))), $teacher);
+        $mission->startWith($prelude?->toArray());
         $copy = $this->answerKeys->play($mission, $teacher, $now);
         $this->context->within($copy, fn () => $this->gestures($copy, $row['answer'], $teacher, $now, $mission, $invoice));
         $this->answerKeys->record($mission, $teacher, $now);
@@ -228,7 +244,7 @@ final readonly class DemoEInvoicingMissions
      *
      * @return list<EInvoice>
      */
-    private function deposit(Dossier $dossier, User $actor, \DateTimeImmutable $now, bool $firstOnly): array
+    private function deposit(Dossier $dossier, User|string $actor, \DateTimeImmutable $now, bool $firstOnly): array
     {
         $settings = $this->entityManager->getRepository(EInvoicingSettings::class)->findOneBy(['dossier' => $dossier]);
         $from = $settings?->getIssuingFrom() ?? throw new \LogicException('einvoicing_missions.yaml : le dossier n’est pas entré dans l’émission.');
@@ -275,7 +291,7 @@ final readonly class DemoEInvoicingMissions
     }
 
     /** Each invoice a customer refused, cancelled by its internal credit note, validated and posted. */
-    private function cancel(Dossier $dossier, User $actor): void
+    private function cancel(Dossier $dossier, User|string $actor): void
     {
         foreach ($this->einvoices->findIssuedOf($dossier) as $einvoice) {
             if (!$this->platform->awaitsCancellation($einvoice)) {
@@ -290,7 +306,7 @@ final readonly class DemoEInvoicingMissions
     }
 
     /** 209 Complétée on each invoice its customer suspended (208), with the comment the status asks for. */
-    private function complete(Dossier $dossier, User $actor): void
+    private function complete(Dossier $dossier, User|string $actor): void
     {
         foreach ($this->einvoices->findIssuedOf($dossier) as $einvoice) {
             $codes = array_map(static fn ($status): LifecycleStatus => $status->getCode(), $this->platform->statusesOf($einvoice));
@@ -310,7 +326,7 @@ final readonly class DemoEInvoicingMissions
      *
      * @param DemoEInvoicingInvoice $spec
      */
-    private function onReceipts(Dossier $dossier, array $spec, User $actor, \DateTimeImmutable $now): void
+    private function onReceipts(Dossier $dossier, array $spec, User|string $actor, \DateTimeImmutable $now): void
     {
         $draft = new SalesDocumentDraft();
         $draft->customer = $spec['customer'];
@@ -331,7 +347,7 @@ final readonly class DemoEInvoicingMissions
     }
 
     /** The 212 Encaissée proposed on each invoice with a receipt to declare. */
-    private function collect(Dossier $dossier, User $actor): void
+    private function collect(Dossier $dossier, User|string $actor): void
     {
         foreach ($this->einvoices->findIssuedOf($dossier) as $einvoice) {
             $proposal = $this->issued->proposedCollection($einvoice);
@@ -346,7 +362,7 @@ final readonly class DemoEInvoicingMissions
     }
 
     /** Every invoice received and not yet answered: approved, the one addressed to another company refused DEST_ERR (unless `$approveAll`). */
-    private function answerReceived(Dossier $dossier, User $actor, bool $approveAll): void
+    private function answerReceived(Dossier $dossier, User|string $actor, bool $approveAll): void
     {
         $own = preg_replace('/\s+/', '', $dossier->getCompany()->getSiren()) ?? '';
         $answers = array_map(static fn (LifecycleStatus $one): int => $one->value, EInvoicingTaskRules::ANSWERS);
@@ -366,7 +382,7 @@ final readonly class DemoEInvoicingMissions
     }
 
     /** Every period of the calendar with something to transmit and not yet transmitted, oldest first - the first only when `$firstOnly`. */
-    private function eReporting(Dossier $dossier, User $actor, bool $firstOnly): void
+    private function eReporting(Dossier $dossier, User|string $actor, bool $firstOnly): void
     {
         $due = [];
         foreach (array_reverse($this->filings->calendar($dossier)) as $row) {
@@ -383,7 +399,7 @@ final readonly class DemoEInvoicingMissions
     }
 
     /** A document validated and, where the behaviour left it waiting, its entry written; answers the entry's id. */
-    private function validated(SalesDocument $document, User $actor): int
+    private function validated(SalesDocument $document, User|string $actor): int
     {
         if (SalesDocumentState::Draft === $document->getState()) {
             $this->salesDocuments->validate($document, $actor);

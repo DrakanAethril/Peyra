@@ -42,8 +42,8 @@ final readonly class ExamPlan
         $faults = [];
         if (null === $mission) {
             $faults['mission'] = 'Choisissez la mission qui sert de sujet.';
-        } elseif ($mission->getAuthor() !== $teacher) {
-            $faults['mission'] = 'Le sujet est une de vos missions.';
+        } elseif (!$mission->isCommon() && $mission->getAuthor() !== $teacher) {
+            $faults['mission'] = 'Le sujet est une de vos missions, ou une mission de la bibliothèque commune.';
         } elseif (null === $mission->getTemplate()) {
             $faults['mission'] = 'Cette mission n’a plus de dossier modèle : elle ne peut pas servir de sujet.';
         } elseif ($mission->isOnSage()) {

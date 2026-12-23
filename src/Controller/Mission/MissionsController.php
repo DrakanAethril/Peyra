@@ -6,15 +6,21 @@ namespace App\Controller\Mission;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
+use App\Enum\Audit\AuditAction;
 use App\Repository\Mission\MissionAssignmentRepository;
 use App\Repository\Mission\MissionRepository;
 use App\Security\Voter\DossierVoter;
+use App\Security\Voter\MissionVoter;
+use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Library\TemplateCard;
 use App\Service\Dossier\Library\TemplateLibrary;
+use App\Service\Mission\AnswerKey\MissionCopies;
+use App\Service\Mission\MissionEraser;
 use App\Service\Mission\MissionRefused;
 use App\Service\Mission\MissionSheet;
 use App\Service\Shared\PostValue;
 use App\Service\Shared\QueryValue;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,7 +31,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
  * Bibliothèque › Missions (step 2.9a; design-ux.md § 2.6, « modèles de mission · composer une
- * mission »): the teacher's missions, a new one on a template they read, a copy of one.
+ * mission »): the teacher's missions, those delivered with Peyra (step 12.4), a new one on a template they read, a copy
+ * of one.
  */
 #[Route('/teacher/library/missions')]
 final class MissionsController extends AbstractController
@@ -40,8 +47,13 @@ final class MissionsController extends AbstractController
         foreach ($mine as $mission) {
             $given[(int) $mission->getId()] = \count($assignments->findByMission($mission));
         }
+        // Delivered with Peyra (step 12.4), by dossier modèle.
+        $common = [];
+        foreach ($missions->findCommon() as $mission) {
+            $common[$mission->getTemplate()?->getLibraryTitle() ?? 'Dossier modèle supprimé'][] = $mission;
+        }
 
-        return $this->render('mission/index.html.twig', ['missions' => $mine, 'given' => $given]);
+        return $this->render('mission/index.html.twig', ['missions' => $mine, 'given' => $given, 'common' => $common]);
     }
 
     #[Route('/new', name: 'app_mission_new', methods: ['GET', 'POST'])]
@@ -85,12 +97,12 @@ final class MissionsController extends AbstractController
     }
 
     #[Route('/{id}/duplicate', name: 'app_mission_duplicate', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function duplicate(int $id, Request $request, MissionRepository $missions, MissionSheet $sheet, ClockInterface $clock, #[CurrentUser] User $me): Response
+    public function duplicate(int $id, Request $request, MissionRepository $missions, MissionCopies $copies, ClockInterface $clock, #[CurrentUser] User $me): Response
     {
-        $mission = $this->mission($id, $missions);
+        $mission = $this->mission($id, $missions, MissionVoter::DUPLICATE);
         $this->refuseBadToken($mission, $request);
         try {
-            $copy = $sheet->duplicate($mission, $me, $clock->now());
+            $copy = $copies->duplicate($mission, $me, $clock->now());
             $this->addFlash('status', \sprintf('Mission dupliquée : « %s ».', $copy->getTitle()));
 
             return $this->redirectToRoute('app_mission', ['id' => $copy->getId()], Response::HTTP_SEE_OTHER);
@@ -99,5 +111,26 @@ final class MissionsController extends AbstractController
 
             return $this->redirectToRoute('app_mission', ['id' => $id], Response::HTTP_SEE_OTHER);
         }
+    }
+
+    /** An administrator takes a mission of the common library away (step 12.4): it does not come back at a later release. */
+    #[Route('/{id}/delete', name: 'app_mission_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function delete(int $id, Request $request, MissionRepository $missions, MissionEraser $eraser, AuditTrail $auditTrail, EntityManagerInterface $entityManager, #[CurrentUser] User $me): Response
+    {
+        $mission = $this->mission($id, $missions, MissionVoter::DELETE);
+        $this->refuseBadToken($mission, $request);
+        $title = $mission->getTitle();
+        $refusal = $eraser->refusal($mission);
+        if (null !== $refusal) {
+            $this->addFlash('status', \sprintf('« %s » n’est pas supprimée : %s.', $title, $refusal));
+
+            return $this->redirectToRoute('app_mission', ['id' => $id], Response::HTTP_SEE_OTHER);
+        }
+        $auditTrail->record(AuditAction::MissionDeleted, $me, 'mission', (string) $id, \sprintf('Mission « %s » supprimée de la bibliothèque commune', $title));
+        $entityManager->flush();
+        $eraser->delete($mission);
+        $this->addFlash('status', \sprintf('Mission « %s » supprimée de la bibliothèque commune.', $title));
+
+        return $this->redirectToRoute('app_library_missions', [], Response::HTTP_SEE_OTHER);
     }
 }

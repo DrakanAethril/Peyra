@@ -114,6 +114,15 @@ class Dossier
     #[ORM\Column(length: 16, nullable: true, enumType: DossierBuildState::class)]
     private ?DossierBuildState $buildState = null;
 
+    /**
+     * A template of the common library Peyra delivers (step 12.4): its source and which of its two templates it is
+     * (« demo:first », « trois-rivieres:year », DemoInstaller::deliveryKey()). The delivered missions find their template
+     * by it, whatever its card says since. Null on every other dossier - a copy included -, and on the templates installed
+     * before step 12.4.
+     */
+    #[ORM\Column(length: 80, nullable: true)]
+    private ?string $deliveredAs = null;
+
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $libraryTitle = null;
 
@@ -132,11 +141,11 @@ class Dossier
         $fits = match ($kind) {
             DossierKind::Student => null !== $owner && $owner->isStudent(),
             DossierKind::Template => null === $owner || $owner->isTeacher(),
-            DossierKind::AnswerKey => null !== $owner && $owner->isTeacher(),
+            DossierKind::AnswerKey => null === $owner || $owner->isTeacher(),
             DossierKind::Group, DossierKind::Snapshot, DossierKind::SageDeposit => null === $owner,
         };
         if (!$fits) {
-            throw new \LogicException('A student’s dossier belongs to a student, a template to a teacher or to nobody, an answer key to a teacher, a group’s dossier, a restore point and a Sage deposit to nobody.');
+            throw new \LogicException('A student’s dossier belongs to a student, a template to a teacher or to nobody, an answer key to a teacher or to nobody (a delivered mission’s), a group’s dossier, a restore point and a Sage deposit to nobody.');
         }
         $this->kind = $kind;
         $this->company = $company;
@@ -297,6 +306,17 @@ class Dossier
             throw new \LogicException('A construction makes a template.');
         }
         $this->buildState = DossierBuildState::Published === $state ? null : $state;
+    }
+
+    public function getDeliveredAs(): ?string
+    {
+        return $this->deliveredAs;
+    }
+
+    /** DemoInstaller is the caller. */
+    public function deliverAs(string $key): void
+    {
+        $this->deliveredAs = $key;
     }
 
     /** The card's title, or the company's name when it has none. */

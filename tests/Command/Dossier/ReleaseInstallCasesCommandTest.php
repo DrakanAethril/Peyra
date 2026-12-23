@@ -17,6 +17,7 @@ use App\Service\Dossier\Distribution\DistributionPlanner;
 use App\Service\Dossier\Distribution\DistributionRunner;
 use App\Service\Dossier\Distribution\Distributions;
 use App\Service\Dossier\Release\ReleaseCaseInstall;
+use App\Service\Dossier\Release\ReleaseVersionInstall;
 use App\Service\Dossier\Source\DossierCases;
 use App\Service\Mission\MissionAssignments;
 use App\Service\Mission\MissionSheet;
@@ -90,9 +91,9 @@ final class ReleaseInstallCasesCommandTest extends WebTestCase
         $entries = $this->directory.'/mini/entries.yaml';
         $right = (string) file_get_contents($entries);
         file_put_contents($entries, str_replace("account: '701000'", "account: '709999'", $right));
+        $tester = $this->tester($this->directory);
         $rows = $this->rowCounts();
         $folders = $this->folders();
-        $tester = $this->tester($this->directory);
 
         self::assertSame(1, $tester->execute([]));
         self::assertStringContainsString('FV-2026-0001', $tester->getDisplay());
@@ -175,7 +176,13 @@ final class ReleaseInstallCasesCommandTest extends WebTestCase
                 ($this->keep)((string) $message);
             }
         };
-        $command = new ReleaseInstallCasesCommand($install, new MockClock('2026-12-22 10:00'), $logger);
+        // Nothing to correct: the version tasks have their own test (ReleaseVersionInstallTest).
+        $versions = $container->get(ReleaseVersionInstall::class);
+        foreach ($versions->pending() as $key) {
+            $tasks = $container->get(ReleaseTasks::class);
+            $tasks->finish($tasks->begin(ReleaseVersionInstall::TASK_PREFIX.$key, new \DateTimeImmutable('2026-12-22')), new \DateTimeImmutable('2026-12-22'), 'à jour');
+        }
+        $command = new ReleaseInstallCasesCommand($install, $versions, new MockClock('2026-12-22 10:00'), $logger);
         $command->setSharedLockFactory($locks);
 
         return new CommandTester($command);

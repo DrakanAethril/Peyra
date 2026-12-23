@@ -18,6 +18,7 @@ use App\Enum\Dossier\RestorePointOrigin;
 use App\Repository\Dossier\DistributionCopyRepository;
 use App\Repository\Dossier\DistributionRepository;
 use App\Repository\Identity\UserRepository;
+use App\Repository\Mission\MissionPreparationRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\Copy\DossierEraser;
@@ -25,6 +26,7 @@ use App\Service\Dossier\DossierDates;
 use App\Service\Dossier\Restore\RestorePoints;
 use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Exam\ExamLocks;
+use App\Service\Mission\Preparation\MissionPreparationBook;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Lock\LockFactory;
@@ -63,6 +65,8 @@ final readonly class Distributions
         private DistributionQueue $queue,
         private LockFactory $locks,
         private ExamLocks $exams,
+        private MissionPreparationBook $preparations,
+        private MissionPreparationRepository $pending,
     ) {
     }
 
@@ -188,6 +192,8 @@ final readonly class Distributions
                 $written[] = $point->getSnapshot()->getId() ?? 0;
                 $this->points->prepare($point, $now);
                 $copy->markReady($dossier, $now);
+                // A mission given meanwhile may begin months later (step 12.4): the dossier waits for it, closed.
+                $this->preparations->atTheCopy($copy, $dossier, $now);
                 $this->entityManager->flush();
             });
         } catch (\Throwable $exception) {
@@ -246,6 +252,9 @@ final readonly class Distributions
         $refusal = $this->exams->distributionRefusal($distribution);
         if (null !== $refusal) {
             throw new DistributionRefused($refusal);
+        }
+        if ($this->pending->hasPendingIn($distribution)) {
+            throw new DistributionRefused('Des dossiers de cette distribution sont en préparation pour leur mission : réessayez dans un instant.');
         }
         $counts = ['moved' => 0, 'unchanged' => 0, 'refused' => 0];
         foreach ($this->copies->findByDistribution($distribution) as $copy) {

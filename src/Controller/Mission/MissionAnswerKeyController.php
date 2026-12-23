@@ -38,7 +38,7 @@ final class MissionAnswerKeyController extends AbstractController
     #[Route('', name: 'app_mission_answer_key', methods: ['GET', 'POST'])]
     public function show(int $id, Request $request, MissionRepository $missions, MissionAnswerKeyRepository $answerKeys, AnswerKeys $doors, #[CurrentUser] User $me): Response
     {
-        $mission = $this->mission($id, $missions);
+        $mission = $this->tabMission($id, $missions, $request);
         $answerKey = $answerKeys->findOneByMission($mission);
         $form = $this->tolerances($answerKey);
         $errors = [];
