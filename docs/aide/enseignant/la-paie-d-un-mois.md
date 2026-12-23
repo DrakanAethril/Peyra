@@ -38,7 +38,7 @@ La ligne « Réduction générale calculée par l’outil » est une information
 
 1. Quand tous les bulletins sont validés, cliquez sur **Clore le mois**, dans **Bulletins**. Un étudiant peut le faire.
 2. Dans **Écritures de paie**, cliquez sur **Passer l’écriture au brouillard**. Elle est datée du dernier jour du mois, sous la pièce PAIE-2026-04 pour avril.
-3. Dans **Règlements**, passez les salaires nets, chaque organisme et le prélèvement à la source. Ils portent la date du dossier.
+3. Dans **Règlements**, passez les salaires nets, chaque organisme et le prélèvement à la source. Ils portent la date du dossier. Attendez la clôture : avant, les montants ne comptent que les bulletins déjà validés, et l’écran le rappelle.
 4. Validez le tout dans **Comptabilité**, **Brouillard**.
 
 ![L’écriture de paie du mois et ses règlements](paie-ecritures.png)
@@ -52,7 +52,7 @@ Avec le comportement comptable **Laisser saisir**, l’étudiant saisit lui-mêm
 - **Bulletin non validé** : l’étudiant corrige et recalcule.
 - **Bulletin validé, mois ouvert** : **Annuler le bulletin**, l’étudiant aussi. Si l’écriture de paie était passée, Peyra la retire : supprimée au brouillard, contrepassée si elle était validée.
 - **Mois clos** : l’enseignant seul, avec **Rouvrir**, dans **Bulletins**. Le dernier mois clos seulement. Si des bulletins du mois suivant sont validés, annulez-les d’abord.
-- **Règlements** : Peyra n’y touche pas. Si le net change, supprimez ou [contrepassez](saisir-valider-corriger.md) l’ancien règlement, puis repassez-le.
+- **Règlements** : Peyra n’y touche pas. Si le net change, **Écritures de paie** signale que **le règlement passé ne correspond plus**, avec les deux montants : supprimez ou [contrepassez](saisir-valider-corriger.md) l’ancien règlement, puis repassez-le.
 
 L’ordre : rouvrir le mois, annuler le bulletin, corriger, valider, clore, repasser l’écriture, puis les règlements. Pour plusieurs mois, un [point de restauration](points-de-restauration.md) est plus simple.
 

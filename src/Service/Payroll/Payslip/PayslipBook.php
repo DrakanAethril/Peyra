@@ -364,7 +364,8 @@ final readonly class PayslipBook
             return $standing + ['newYear' => null];
         }
         $reached = $checks(true);
-        $missing = array_find([PayslipControls::apprenticeLegal($baseSalary, $reached['minimum']), $reached['agreement']], static fn (?array $check): bool => true === ($check['fault'] ?? null));
+        // The agreement's share first: it is only a fault above the law's.
+        $missing = array_find([$reached['agreement'], PayslipControls::apprenticeLegal($baseSalary, $reached['minimum'])], static fn (?array $check): bool => true === ($check['fault'] ?? null));
 
         return null === $missing
             ? $reached + ['newYear' => null]

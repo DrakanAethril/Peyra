@@ -103,7 +103,8 @@ final class AgreementNoticeTest extends TestCase
         self::assertSame('Un préavis de 3 mois notifié le 02/03/2026 court jusqu’au 01/06/2026 ; le dernier jour du contrat est le 31/05/2026.', $shortfall('executives', ExitReason::Resignation, '2026-03-02', '2026-05-31'));
         self::assertNull($shortfall('executives', ExitReason::Resignation, '2026-03-02', '2026-06-01'));
         self::assertNull($shortfall('executives', ExitReason::Resignation, '2026-03-02', '2026-06-02'));
-        // The end of a short month: 31/12 and two months run to the eve of 28/02.
+        // The end of a short month: 31/12 and two months run to 28/02.
+        self::assertStringContainsString('court jusqu’au 28/02/2026', (string) $shortfall('workers', ExitReason::PersonalDismissal, '2025-12-31', '2026-02-27'));
         self::assertNull($shortfall('workers', ExitReason::PersonalDismissal, '2025-12-31', '2026-02-28'));
         // Without an agreement, the law's: two months from two years of seniority, nothing for a resignation.
         self::assertStringContainsString('Un préavis de 2 mois', (string) $shortfall('', ExitReason::PersonalDismissal, '2026-03-02', '2026-04-01'));

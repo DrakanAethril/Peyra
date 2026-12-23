@@ -122,7 +122,9 @@ final class AgreementNotice
         }
         $whole = $months->toScale(0, RoundingMode::Down);
         $days = $months->minus($whole)->multipliedBy(30)->toScale(0, RoundingMode::Down)->toInt();
-        $end = HiringChecklist::addMonths($notifiedOn, $whole->toInt())->modify(\sprintf('+%d days', $days))->modify('-1 day');
+        // From date to date: the eve of the same day, or the month's last day when it has no such day (31/08 and three months: 30/11).
+        $end = HiringChecklist::addMonths($notifiedOn, $whole->toInt());
+        $end = $end->modify(\sprintf('%+d days', $days - ($end->format('j') === $notifiedOn->format('j') ? 1 : 0)));
 
         return $exitOn >= $end ? null : \sprintf(
             'Un préavis de %s notifié le %s court jusqu’au %s ; le dernier jour du contrat est le %s.',

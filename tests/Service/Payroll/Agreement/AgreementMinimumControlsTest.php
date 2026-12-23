@@ -241,7 +241,7 @@ final class AgreementMinimumControlsTest extends KernelTestCase
         self::assertSame([
             'passed Salaire d’apprenti au moins égal au minimum légal (1 302,35 €)',
             'passed Salaire d’apprenti au moins égal au minimum de la convention (75 % du minimum du niveau IC1.1, 1 601,25 €)',
-            'check 3e année du contrat à partir du 02/09/2026 : salaire d’apprenti de 1 601,25 € sous le minimum légal de 1 665,30 € : à revoir dans la fiche du salarié',
+            'check 3e année du contrat à partir du 02/09/2026 : salaire d’apprenti de 1 601,25 € sous le minimum de la convention (80 % du minimum du niveau IC1.1, 1 708,00 €) : à revoir dans la fiche du salarié',
         ], $read('2026-09-01'));
         self::assertSame(0, $this->controls($apprentice, '2026-09-01')->faults());
         self::assertSame(2, $this->controls($apprentice, '2026-10-01')->faults());
