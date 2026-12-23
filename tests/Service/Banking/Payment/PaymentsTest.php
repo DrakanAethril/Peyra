@@ -24,6 +24,7 @@ use App\Service\Banking\Statement\StatementGenerator;
 use App\Service\Shared\Money;
 use App\Service\Shared\Storage\DossierFiles;
 use App\Tests\Support\BuildsLedger;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -99,6 +100,35 @@ final class PaymentsTest extends KernelTestCase
         $customerLine = array_values(array_filter($invoice->getLines(), static fn (EntryLine $line): bool => '411000' === $line->getAccount()->getNumber()))[0];
         self::assertTrue($customerLine->isLettered() && !$customerLine->isPartiallyLettered());
         self::assertSame('Le règlement est déjà lettré.', $payments->letteringRefusal($cheque));
+    }
+
+    /**
+     * A receipt already in the books (steps 9B.7b and 9C.7b): whole, or less the 5 % the buyer keeps on 411700 - the payment is
+     * then what was received, its VAT in proportion (200,00 × 1 140 / 1 200 = 190,00). Another amount is not adopted.
+     */
+    public function testAReceiptOfTheBooksIsAdoptedAtWhatWasReceived(): void
+    {
+        $dossier = $this->ledgerDossier();
+        $payments = self::getContainer()->get(Payments::class);
+        $party = $payments->parties($dossier, PaymentDirection::Receipt)[0];
+        $number = 200;
+        $adopt = function (array $receipt) use ($dossier, $payments, $party, &$number): ?array {
+            ++$number;
+            $invoice = $this->entry($dossier, 'VTE', '2026-03-02', 'FV-2026-0'.$number, ['411000/C0019 D 1200.00', '706000 C 1000.00', '445800 C 200.00'], true);
+            $payment = $payments->adopt($this->entry($dossier, 'BQ', '2026-03-05', 'VIR '.$number, $receipt, true), PaymentMethod::Transfer, $party, $invoice);
+            if (null === $payment) {
+                return null;
+            }
+            self::getContainer()->get(EntityManagerInterface::class)->flush();
+            self::getContainer()->get(EntityManagerInterface::class)->refresh($payment);
+            $allocation = $payment->getAllocations()[0] ?? throw new \LogicException('allocated');
+
+            return [$payment->getAmount()->cents, $allocation->getAmount()->cents, $allocation->getVatTransferred()->cents];
+        };
+
+        self::assertSame([120_000, 120_000, 20_000], $adopt(['512000 D 1200.00', '411000/C0019 C 1200.00']));
+        self::assertSame([114_000, 114_000, 19_000], $adopt(['512000 D 1140.00', '411700/C0019 D 60.00', '411000/C0019 C 1200.00']));
+        self::assertNull($adopt(['512000 D 1140.00', '411000/C0019 C 1140.00']));
     }
 
     /**

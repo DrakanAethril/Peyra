@@ -41,6 +41,20 @@ final class DemoEInvoicingFileTest extends TestCase
         self::assertStringContainsString('receipts.VIR-PHAR-0315', $this->refusal(['receipts' => ['VIR-PHAR-0315' => 'FV-2026-0315']]));
     }
 
+    /** Step 9C.7b: the buyers' contracts, a customer's own answers, and what a mission starts from. */
+    public function testTheCaseWithPublicBuyersReadsItsFourMoreParts(): void
+    {
+        $file = DemoEInvoicingFile::read(__DIR__.'/../../../../fixtures/cases/alveole/einvoicing.yaml');
+
+        self::assertSame('Marché 2024-MOE-03', $file->references['C0116']);
+        self::assertSame([204], array_map(static fn (array $step): int => $step['status']->value, $file->customerAnswers['C0119']));
+        self::assertSame(['FV-2026-0227', 'FV-2026-0236'], $file->toDeposit);
+        self::assertCount(6, $file->toCollect);
+        self::assertStringContainsString('references.C0116', $this->refusal(['references' => ['C0116' => '']]));
+        self::assertStringContainsString('customer_answers.C0116', $this->refusal(['customer_answers' => ['C0116' => ['status' => 204]]]));
+        self::assertStringContainsString('to_collect', $this->refusal(['to_collect' => 'FV-2026-0210']));
+    }
+
     public function testItsPiecesReadThroughTheGeneratorsOwnReader(): void
     {
         $pieces = DemoDocumentFile::read(self::FILE);

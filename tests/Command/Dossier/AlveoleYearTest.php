@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Command\Dossier;
 
 use App\Command\Dossier\DemoInstallCommand;
+use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
+use App\Entity\EInvoicing\EReportingFiling;
 use App\Entity\Identity\User;
 use App\Entity\Sales\SalesDocument;
 use App\Entity\Sales\SalesSequence;
 use App\Enum\Dossier\TemplateLevel;
+use App\Enum\EInvoicing\EReportingKind;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\EntryBasis;
 use App\Enum\Payroll\AbsenceMethod;
@@ -29,6 +32,10 @@ use App\Service\Closing\Statements\FinancialStatementsReader;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Source\DossierCases;
+use App\Service\EInvoicing\Cii\CiiInvoiceReader;
+use App\Service\EInvoicing\EReporting\EReportingFilings;
+use App\Service\EInvoicing\Platform\EInvoicePlatform;
+use App\Service\EInvoicing\Platform\IssuedEInvoices;
 use App\Service\Mission\AnswerKey\AnswerGestures;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
@@ -48,7 +55,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * The second template of the case `fixtures/cases/alveole/` (steps 9C.6 and 9C.7): April to December 2026 in the books at 31/12,
+ * The second template of the case `fixtures/cases/alveole/` (steps 9C.6 to 9C.7b): April to December 2026 in the books at 31/12,
  * before the inventory, which the test replays. The VAT is the case's own; the payslips below were recalculated by hand from the texts, and the bank
  * balances' gaps to the prepared figures are explained in the case's LISEZ-MOI.
  */
@@ -96,9 +103,101 @@ final class AlveoleYearTest extends KernelTestCase
             $statements = $container->get(BankStatementRepository::class)->findBy([]);
             self::assertCount(24, $statements);
             self::assertSame([], array_filter($statements, static fn ($statement): bool => !$statement->isReconciled()));
+            $this->checkTheElectronicInvoicing();
         });
 
         $this->closeTheYear();
+    }
+
+    /**
+     * Step 9C.7b: the 71 invoices from 01/09 on the simulated platform. By hand: 12 audits of private individuals and 3 invoices abroad
+     * stay out; 56 for professionals, 2 left to deposit. Collected: the 44 of September to November less the 6 left to declare.
+     */
+    private function checkTheElectronicInvoicing(): void
+    {
+        $container = self::getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $platform = $container->get(EInvoicePlatform::class);
+        $invoices = array_values(array_filter(
+            $entityManager->getRepository(SalesDocument::class)->findBy(['dossier' => $this->dossier, 'type' => SalesDocumentType::Invoice]),
+            static fn (SalesDocument $document): bool => $document->getDate()->format('Y-m-d') >= '2026-09-01',
+        ));
+        self::assertCount(71, $invoices);
+        $statuses = $outside = $references = [];
+        foreach ($invoices as $invoice) {
+            $number = (string) $invoice->getNumber();
+            $owed = $vat = Money::zero();
+            foreach ($invoice->getEntry()?->getLines() ?? [] as $line) {
+                $owed = str_starts_with($line->getAccount()->getNumber(), '411') ? $owed->plus($line->getDebit()) : $owed;
+                $vat = '445800' === $line->getAccount()->getNumber() ? $vat->plus($line->getCredit()) : $vat;
+            }
+            $totals = $invoice->getTotals();
+            self::assertSame([$owed->cents, $vat->cents], [$totals->includingTax->cents, Money::sum(array_map(static fn ($line): Money => $line->vat, $totals->vatLines))->cents], $number);
+            self::assertSame('FR' === $invoice->getCustomer()->getCountry(), $invoice->isVatOnReceipts(), $number);
+            self::assertSame('services', $invoice->getOperationCategory()?->value, $number);
+            $einvoice = $platform->ofSalesDocument($invoice);
+            if (null === $einvoice) {
+                $outside[$invoice->getCustomer()->getCode()] = ($outside[$invoice->getCustomer()->getCode()] ?? 0) + 1;
+                continue;
+            }
+            $latest = $platform->latestOf($einvoice)?->getCode()->value;
+            $statuses[$latest] = ($statuses[$latest] ?? 0) + 1;
+            $references[$invoice->getCustomer()->getCode()] = CiiInvoiceReader::read($einvoice->getXml())->buyerOrderReference;
+        }
+        ksort($outside);
+        self::assertSame(['C0106' => 1, 'C0116' => 1, 'C0124' => 1, 'C0125' => 2, 'C0126' => 12], $outside);
+        ksort($statuses);
+        self::assertSame([204 => 10, 205 => 3, 207 => 1, 208 => 1, 210 => 1, 212 => 38], $statuses);
+        $references = array_filter($references);
+        ksort($references);
+        self::assertSame(['C0116' => 'Marché 2024-MOE-03', 'C0118' => 'Marché 2025-PI-11', 'C0119' => 'Marché 2024-PI-07'], $references, 'Le marché des acheteurs publics est la référence de l’acheteur (BT-13).');
+        $refused = $platform->issued($this->dossier, 'FV-2026-0238') ?? throw new \LogicException('0238');
+        self::assertSame('LIVR_INCOMP', $platform->latestOf($refused)?->getReasonCode());
+        self::assertTrue($platform->awaitsCancellation($refused), 'Son avoir interne reste à établir.');
+
+        // The public buyers pay 95 %: declared so (9 975,00 of 10 500,00), and nothing is left to declare of the retention.
+        $public = $platform->issued($this->dossier, 'FV-2026-0172') ?? throw new \LogicException('0172');
+        self::assertSame([997_500, '2026-10-26'], [array_sum($platform->latestOf($public)?->getCollected() ?? []), $platform->latestOf($public)?->getPaidOn()?->format('Y-m-d')]);
+        $left = [];
+        foreach ($container->get(IssuedEInvoices::class)->rows($this->dossier) as $row) {
+            if (null !== $row->toDeclare) {
+                $left[$row->einvoice->getNumber()] = $row->toDeclare->cents;
+            }
+        }
+        ksort($left);
+        self::assertSame(['FV-2026-0210' => 997_500, 'FV-2026-0211' => 1_596_000, 'FV-2026-0213' => 855_000, 'FV-2026-0218' => 720_000, 'FV-2026-0219' => 300_000, 'FV-2026-0220' => 360_000], $left);
+
+        // The e-reporting: transactions of the six decades with an audit or an invoice abroad, that of 21/09 four days late, and the
+        // payments of the audits alone. December waits.
+        $filed = array_map(
+            static fn (EReportingFiling $filing): array => [$filing->getKind()->value, $filing->getPeriodStart()->format('m-d'), $filing->isDeposited(), $filing->getFiledOn() > $filing->getDueOn()],
+            $entityManager->getRepository(EReportingFiling::class)->findBy(['dossier' => $this->dossier], ['kind' => 'ASC', 'periodStart' => 'ASC']),
+        );
+        self::assertSame([
+            ['payments', '09-01', true, false], ['payments', '10-01', true, false], ['payments', '11-01', true, false],
+            ['transactions', '09-11', true, false], ['transactions', '09-21', true, true], ['transactions', '10-11', true, false],
+            ['transactions', '10-21', true, false], ['transactions', '11-11', true, false], ['transactions', '11-21', true, false],
+        ], $filed);
+        $filings = $container->get(EReportingFilings::class);
+        $waiting = [];
+        foreach (EReportingKind::cases() as $kind) {
+            foreach ($filings->calendar($this->dossier, $kind) as $row) {
+                if (null === $row['deposited'] && !$filings->content($this->dossier, $row['period'], [], $kind)->isEmpty()) {
+                    $waiting[] = $kind->value.' '.$row['period']->start->format('m-d');
+                }
+            }
+        }
+        sort($waiting);
+        self::assertSame(['payments 12-01', 'transactions 12-01', 'transactions 12-11', 'transactions 12-21'], $waiting);
+
+        $pieces = [];
+        foreach ($entityManager->getRepository(Document::class)->findBy(['dossier' => $this->dossier], ['documentDate' => 'ASC', 'id' => 'ASC']) as $piece) {
+            if (null !== $piece->getEinvoiceXml()) {
+                $pieces[(string) ($piece->getNumber() ?? '')] = $piece->getEntry()?->getDocument();
+            }
+        }
+        self::assertCount(4, $pieces);
+        self::assertSame(['DAL-2611-0007' => 'DAL-2611-0007', 'VIS-2026-0138' => 'VIS-2026-0138', 'LEA-2026-148' => 'LEA-2026-148'], array_filter($pieces));
     }
 
     /**
