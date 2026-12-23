@@ -110,6 +110,8 @@ final class PayrollPostingScreensTest extends WebTestCase
         $payment = $this->only($client, $dossier, 'VIRSAL-2026-03');
         self::assertSame(['BQ', '421000', $owed[0]->getCredit()->cents], [$payment->getJournal()->getCode(), $payment->getLines()[0]->getAccount()->getNumber(), $payment->getLines()[0]->getDebit()->cents]);
 
+        self::assertSelectorTextNotContains('main', 'ne correspond plus');
+
         // Reopened by the teacher, the payslip cancelled: its entry leaves the brouillard, the payment stays.
         $this->signOut($client);
         $this->submitLogin($client, 'prof.martin');
@@ -123,6 +125,19 @@ final class PayrollPostingScreensTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Calculé, à valider');
         self::assertSame([], $this->entries($client, $dossier, 'PAIE-2026-03'));
         self::assertCount(1, $this->entries($client, $dossier, 'VIRSAL-2026-03'));
+
+        // Changed (10 hours unpaid) and validated again, the payslip asks for less than was paid: said, nothing rewritten (step 12.1).
+        $crawler = $client->request('GET', $payslip);
+        $client->submit($crawler->filter('#payslip-elements')->form(['quantity[1200]' => '10']));
+        $crawler = $client->followRedirect();
+        $client->request('POST', $payslip.'/validate', ['_token' => $crawler->filter('form[action$="/validate"] input[name="_token"]')->attr('value')]);
+        self::assertResponseRedirects();
+        $crawler = $client->request('GET', $this->url($dossier, '/payroll/entries?month=2026-03'));
+        $payments = (string) preg_replace('/[\s\x{a0}\x{202f}]+/u', ' ', $crawler->filter('section[aria-labelledby="payroll-payments-title"]')->text());
+        self::assertStringContainsString('Salaires nets de mars 2026 : le règlement passé ne correspond plus', $payments);
+        self::assertStringContainsString('La pièce VIRSAL-2026-03 règle '.preg_replace('/[\s\x{a0}\x{202f}]+/u', ' ', $net).' € ; les bulletins validés demandent ', $payments);
+        self::assertStringContainsString('La paie de mars 2026 n’est pas close : ces montants ne comptent que les bulletins déjà validés', $payments);
+        self::assertSame($owed[0]->getCredit()->cents, $this->only($client, $dossier, 'VIRSAL-2026-03')->getLines()[0]->getDebit()->cents, 'The payment is not rewritten.');
     }
 
     private function moveTo(KernelBrowser $client, Dossier $dossier, string $day): void

@@ -125,7 +125,7 @@ final class PayrollEntriesController extends AbstractController
         foreach ($posting->payments($statements) as $payment) {
             $standing = $posting->standing($dossier, $payment['document']);
             $proposal = [] === $standing && AccountingBehaviour::LetEnter !== $behaviour && null !== $bank ? $posting->paymentProposal($dossier, $payment, $bank) : null;
-            $cards[] = [...$payment, 'entries' => $posting->entries($dossier, $payment['document']), 'standing' => $standing, 'proposal' => $proposal, 'check' => null === $proposal ? null : $posting->check($dossier, $proposal)];
+            $cards[] = [...$payment, 'entries' => $posting->entries($dossier, $payment['document']), 'standing' => $standing, 'otherwise' => PayrollPosting::paidOtherwise($payment, $standing), 'proposal' => $proposal, 'check' => null === $proposal ? null : $posting->check($dossier, $proposal)];
         }
 
         return $cards;
