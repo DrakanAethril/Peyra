@@ -117,11 +117,21 @@ trait TakesAway
             $texts[$name] = html_entity_decode($name."\n".match (true) {
                 str_ends_with($name, '.xlsx') => implode("\n", self::unzip($bytes)),
                 str_ends_with($name, '.sqlite') => self::everyRow($bytes),
+                // The base as the archive's page carries it: read, not only seen as base64.
+                'peyra/base.js' === $name => self::everyRow(self::carried($bytes)),
                 default => $bytes,
             }, \ENT_QUOTES | \ENT_HTML5);
         }
 
         return $texts;
+    }
+
+    /** What a script of data of `peyra/` carries in base64. */
+    private static function carried(string $script): string
+    {
+        self::assertSame(1, preg_match('/^\(window\.peyra \?\?= \{\}\)\.[a-z]+ = "([A-Za-z0-9+\/=]+)";\n$/D', $script, $match));
+
+        return (string) base64_decode($match[1], true);
     }
 
     private static function everyRow(string $bytes): string

@@ -147,7 +147,7 @@ final readonly class TakeAwayReader
                     $plan->add($fec, 'FEC de l’exercice '.$code, 'fec', (string) $answer->getContent());
                 }
             }
-            $plan->contents['exercices'][] = ['code' => $code, 'debut' => $exercise->getStartsOn()->format('Y-m-d'), 'fin' => $exercise->getEndsOn()->format('Y-m-d'), 'fec' => $fec];
+            $plan->contents['exercices'][] = ['code' => $code, 'debut' => $exercise->getStartsOn()->format('Y-m-d'), 'fin' => $exercise->getEndsOn()->format('Y-m-d'), 'fec' => $fec, 'clos' => $exercise->isClosed()];
             if (!$scope->opens(MissionModule::Accounting)) {
                 continue;
             }

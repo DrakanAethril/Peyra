@@ -22,6 +22,7 @@ final class TakeAwayContents
 
         return array_values(array_filter([
             ['place' => 'LISEZ-MOI.txt', 'what' => 'Ce que contient l’archive, et l’heure à laquelle les données ont été lues.'],
+            ['place' => 'index.html', 'what' => 'Le dossier à consulter dans un navigateur, sans connexion. Le dossier peyra/ contient ses fichiers.'],
             ['place' => 'base/', 'what' => 'La base de données du dossier (SQLite), celle du requêteur SQL.'],
             $scope->opens(MissionModule::Closing) ? ['place' => 'fec/', 'what' => 'Le fichier des écritures comptables de chaque exercice.'] : null,
             [] === $states ? null : ['place' => 'etats/', 'what' => ucfirst(implode(' ; ', $states)).' : en PDF, et en tableur quand il existe.'],

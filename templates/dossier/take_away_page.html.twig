@@ -1,0 +1,67 @@
+{#
+ # `index.html` of an archive « Emporter le dossier » (lot 6, step 6.4b): opened by a double click, on file://, without
+ # a server nor a network. The same bytes for every archive: the dossier comes from the data scripts of `peyra/`
+ # (TakeAwayPage), and assets/take_away/page.js draws every screen in this shell - Peyra's own classes (px.css), its icons in
+ # <template>s. What it says before that is written here, in its own style, since it must be read when `peyra/`
+ # is not there: the archive opened in Windows' preview, index.html moved alone, a browser too old.
+ # `policy` allows nothing but the archive's own files; `style` and `guard` are the two texts it names by their hash.
+ #}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="{{ policy }}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<title>Dossier · Peyra</title>
+<link rel="icon" href="{{ icon }}">
+<style>{{ style|raw }}</style>
+<script>{{ guard|raw }}</script>
+<link rel="stylesheet" href="peyra/page.css">
+<link rel="stylesheet" href="peyra/impression.css" media="print">
+<script defer src="peyra/page.js"></script>
+</head>
+<body data-shell="student">
+<div class="boot" id="boot" role="status">
+<div class="boot-wait">
+<h1>Ouverture du dossier…</h1>
+<p>Si cette page ne change pas, l’archive n’est sans doute pas décompressée : fermez cette fenêtre, extrayez tous les fichiers de l’archive (sous Windows : clic droit, « Extraire tout »), puis ouvrez <b>index.html</b> dans le dossier extrait.</p>
+<noscript><p>Cette page a besoin de JavaScript, que votre navigateur n’exécute pas ici. Les fichiers de l’archive se lisent aussi un par un : <b>LISEZ-MOI.txt</b> dit où les trouver.</p></noscript>
+</div>
+<div class="boot-incomplete">
+<h1>Décompressez d’abord l’archive</h1>
+<p>Cette page est ouverte sans les fichiers qui l’accompagnent. C’est ce qui arrive quand on ouvre l’archive sans l’extraire, ou quand on déplace <b>index.html</b> seul.</p>
+<ol>
+<li>Fermez cette fenêtre et retrouvez le fichier .zip.</li>
+<li>Sous Windows : clic droit sur le fichier, « Extraire tout ». Sous macOS : double clic. Sous Linux : clic droit, « Extraire ici ».</li>
+<li>Dans le dossier extrait, ouvrez <b>index.html</b>.</li>
+</ol>
+</div>
+<div class="boot-broken">
+<h1>Cette page n’a pas pu s’ouvrir</h1>
+<p>Ouvrez-la avec une version à jour de Chrome, d’Edge ou de Firefox. Si rien ne change, préparez une nouvelle archive depuis Peyra.</p>
+<p>Les fichiers de l’archive restent lisibles un par un : <b>LISEZ-MOI.txt</b> dit où les trouver.</p>
+</div>
+</div>
+<a class="px-skip" href="#main" id="skip">Aller au contenu</a>
+<div class="px-shell">
+<div class="px-rail is-expanded" id="rail">
+<a class="px-rail__brand" href="#/" aria-label="Peyra, accueil du dossier"><img src="{{ seal }}" alt="" width="24" height="24">{{ source('@brand/wordmark.svg') }}</a>
+<nav class="px-rail__group" id="nav" aria-label="Écrans"></nav>
+</div>
+<div class="px-shell__col">
+<header class="px-topbar">
+<button type="button" class="px-iconbtn px-topbar__menu" id="menu" aria-label="Ouvrir le menu" aria-controls="rail">{{ ux_icon('menu', {'aria-hidden': 'true'}) }}</button>
+<span class="px-switcher px-switcher--static"><span class="px-switcher__name" id="company"></span></span>
+<form class="px-topbar__search" id="search-form" role="search"><label class="px-inputicon"><span class="px-u-sr-only">Rechercher dans le dossier</span>{{ ux_icon('search', {'aria-hidden': 'true'}) }}<input type="search" class="px-input" id="search" placeholder="Compte, tiers, pièce, libellé, montant…" autocomplete="off" spellcheck="false"></label></form>
+<div class="px-topbar__end"><span class="px-chip" id="date"></span></div>
+</header>
+<main class="px-main" id="main" tabindex="-1"><div class="px-page"><p class="px-sql-note px-u-muted" role="status">Chargement de la base du dossier…</p></div></main>
+<footer class="px-statusbar"><span class="px-statusbar__facts" id="facts"></span><span class="px-statusbar__keys" id="keys"></span></footer>
+</div>
+</div>
+{% for name in icons %}<template id="icon-{{ name }}">{{ ux_icon(name, {'aria-hidden': 'true'}) }}</template>
+{% endfor %}
+</body>
+</html>

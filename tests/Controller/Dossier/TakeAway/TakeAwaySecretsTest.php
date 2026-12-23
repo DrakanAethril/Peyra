@@ -71,6 +71,11 @@ final class TakeAwaySecretsTest extends WebTestCase
             self::assertDoesNotMatchRegularExpression('/dossiers\/\d+\//', $text, $name.' : une clé du stockage.');
         }
 
+        // The archive's own page brings nothing else: the base to the byte, the list of the manifest's files.
+        self::assertSame($files['base/dossier.sqlite'], self::carried($files['peyra/base.js']));
+        self::assertStringContainsString('requete-visible', $texts['peyra/donnees.js']);
+        self::assertDoesNotMatchRegularExpression('#"(ventes|paie|fec)/|bulletin|immobilisation|echeancier|GESTE-#i', $texts['peyra/donnees.js']);
+
         // The modules the mission closes: neither their folders, nor their tables, nor their name.
         self::assertSame([], preg_grep('#^(ventes|paie|fec)/|bilan|comptes-annuels|immobilisations|livre-de-paie|echeancier#', array_keys($files)) ?: []);
         $schema = $texts['base/dossier.sqlite'];

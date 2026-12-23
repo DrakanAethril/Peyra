@@ -23,6 +23,20 @@ The tree mirrors `src/` (`tests/Controller/Shared/` tests `src/Controller/Shared
 - **Functional tests** (`WebTestCase`): real HTTP requests, among them the smoke test that asks for
   each main screen as a student, a teacher, an administrator and a refused account.
 
+## The page of an archive, in a real browser
+
+`index.html` of an archive « Emporter le dossier » runs on `file://`, which no `WebTestCase` can open.
+`TakeAwayPageTest` leaves two archives and Peyra's own figures in `var/browser/take-away` (a volume of the
+container), and `tests/browser/take-away.mjs` - plain Node 22, no dependency - opens them in the host's Chrome with
+its network cut. CI does it after the suite. After any change in `assets/take_away/`, `assets/sql_lab/`,
+`TakeAwayPage` or its template:
+
+```console
+docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/phpunit --filter TakeAwayPageTest
+rm -rf /tmp/take-away && docker compose cp php:/app/var/browser/take-away /tmp/take-away
+node tests/browser/take-away.mjs /tmp/take-away
+```
+
 ## Isolation and the directory
 
 Every test runs inside a transaction rolled back at its end (`dama/doctrine-test-bundle`, wired in
