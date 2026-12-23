@@ -129,6 +129,9 @@ final class PaymentsTest extends KernelTestCase
         self::assertSame([120_000, 120_000, 20_000], $adopt(['512000 D 1200.00', '411000/C0019 C 1200.00']));
         self::assertSame([114_000, 114_000, 19_000], $adopt(['512000 D 1140.00', '411700/C0019 D 60.00', '411000/C0019 C 1200.00']));
         self::assertNull($adopt(['512000 D 1140.00', '411000/C0019 C 1140.00']));
+        // Unlettered, the two adopted are settled all the same: the 60,00 kept are due on 411700, not on the invoice (review 9C.R1).
+        self::assertSame(['FV-2026-0203'], array_map(static fn ($open): string => $open->entry->getDocument(), array_values(array_filter($payments->openInvoices($party, PaymentDirection::Receipt), static fn ($open): bool => str_starts_with($open->entry->getDocument(), 'FV-2026-02')))));
+        self::assertSame([(int) $party->getId() => 114_000], array_map(static fn ($amount): int => $amount->cents, $payments->unmatchedPayments($dossier, PaymentDirection::Receipt)), 'The receipt not adopted alone settles nothing.');
     }
 
     /**

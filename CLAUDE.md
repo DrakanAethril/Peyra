@@ -1327,7 +1327,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   mission's hand-in. A gesture that may run twice at once locks its row and reads its state again under the lock.
 - **Due dates (step 2.7)**: the échéancier (`DueSchedule`, `/d/{dossier}/{sales|purchases}/schedule`) reads a balance as the aged
   balance does (`AgedBalance::openParts()`), so both agree; the payment proposal (`PaymentProposals`, Achats › Règlements) reads
-  `Payments::openInvoicesOf()` (unlettered, less allocations, keyed by third party **then** entry: an opening entry names many)
+  `Payments::openInvoicesOf()` (unlettered, less allocations and what an adopted receipt left on 411700, keyed by third party **then** entry: an opening entry
+  names many)
   and only approved invoices (`PaymentApproval`, « bon à payer ») reach its transfer order. `ThirdParty::$doubtful` is a marker only
   (`DoubtfulReceivables`).
 
