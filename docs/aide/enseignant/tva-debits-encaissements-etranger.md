@@ -1,0 +1,56 @@
+---
+title: "La TVA sur les débits, sur les encaissements et avec l’étranger"
+summary: "Pourquoi la base de la CA3 diffère du chiffre d’affaires, ce que devient le 445800, et comment déclarer un client suisse ou italien."
+section: comptabilite-et-paie
+order: 3
+---
+
+Une société déclare sa TVA à la facturation (débits) ou au paiement du client (encaissements, pour les prestations de services). Menuiserie Vasseur vend surtout des biens, taxés à la livraison. Expertise Trois Rivières et Alvéole Ingénierie ont des prestations sur les encaissements.
+
+## Où le voir
+
+**Fiscalité**, **Réglages de TVA** : le **Régime** et l’**Option pour les débits**. La page **Déclarations de TVA** affiche l’**Exigibilité**.
+
+![Les réglages de TVA d’une société](tva-reglages.png)
+
+## Que devient le 445800 ?
+
+1. À la facture, cochez **TVA sur les encaissements** : la TVA va au compte 445800, en attente.
+2. Au règlement, **Nouvel encaissement** (ou **Créer le règlement** depuis la banque) passe la TVA du 445800 au 445710.
+3. Elle entre alors dans la déclaration du mois du règlement.
+
+Un règlement saisi à la main, sans ce passage, laisse la TVA en attente. Une provision reçue est due tout de suite.
+
+## Pourquoi la base n’est-elle pas le chiffre d’affaires ?
+
+Les comptes 70 comptent les factures du mois. La déclaration compte les prestations payées dans le mois. Chez Alvéole, en décembre 2026 : 105 250,00 aux comptes 70, mais 105 237,50 de ventes en France et 6 500,00 à l’étranger dans la **Préparation**.
+
+![La préparation de la TVA d’une société sur les encaissements](tva-preparation.png)
+
+## Un écart de cadrage
+
+**Cadrage avec la comptabilité** compare les comptes à la déclaration, ligne par ligne. Sous chaque écart, Peyra indique l’arrondi, les écritures non retenues, ou une saisie différente du calcul. Ouvrez aussi les **Écritures mises à part**.
+
+En **Guidé** et en **Contrôles bloquants**, un écart empêche de préparer la déclaration. Chez une société sur les encaissements, cela peut arriver alors que la déclaration est juste.
+
+## Un client à l’étranger
+
+La TVA dépend d’abord de ce que l’on vend.
+
+- **Service à une entreprise étrangère** (Alvéole : Turin, Genève) : pas de TVA française (article 259-1 du CGI). La ligne est **E2**, au mois de la facture, même sur les encaissements.
+- **Service sur un immeuble situé en France** : la TVA française reste due, quel que soit le pays du client (article 259 A, 2°). Une étude pour un immeuble à Villeurbanne, commandée par un bureau italien, se facture avec TVA.
+- **Vente de biens** : ligne **F2** dans l’Union, **E1** hors de l’Union.
+
+La règle des immeubles est expliquée au [Bulletin officiel des impôts](https://bofip.impots.gouv.fr/bofip/1490-PGP.html).
+
+## La DES
+
+**Déclaration européenne de services** liste les services facturés sans TVA à des entreprises de l’Union, par mois. Le client italien y figure ; la Suisse non. Une prestation sur un immeuble n’y va pas : Peyra ne la distingue pas, vérifiez-la. Peyra prépare l’état, il ne dépose rien.
+
+![La déclaration européenne de services d’Alvéole](tva-des.png)
+
+## Une déclaration déposée
+
+Après **Déposer la déclaration**, elle ne se modifie plus. Pour recommencer, il faut un [point de restauration](points-de-restauration.md) posé avant le dépôt : posez-en un avant la séance.
+
+Voir aussi [P3](processus-p3.md), [Saisir, valider, corriger](saisir-valider-corriger.md) et [Banque et lettrage](banque-et-lettrage.md).

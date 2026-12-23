@@ -29,10 +29,11 @@ final class DossierHelpTest extends WebTestCase
     private const array SCREENS = [
         '' => null,
         '/documents' => 'processus-p1',
-        '/accounting/entry' => 'processus-p1',
-        '/accounting/brouillard' => 'processus-p1',
+        '/accounting/entry' => 'saisir-valider-corriger',
+        '/accounting/brouillard' => 'saisir-valider-corriger',
+        '/accounting/lettering' => 'banque-et-lettrage',
         '/closing/exercise' => 'processus-p2',
-        '/tax/vat' => 'processus-p3',
+        '/tax/vat' => 'tva-debits-encaissements-etranger',
         '/payroll/employees' => 'processus-p4',
         '/costs' => 'processus-p5',
         '/financial-analysis' => 'processus-p6',
@@ -101,7 +102,7 @@ final class DossierHelpTest extends WebTestCase
         $this->examAs($client, 'prof.durand');
         $crawler = $client->request('GET', '/d/'.$dossier->getId().'/accounting/brouillard');
         self::assertResponseIsSuccessful();
-        self::assertSame('/teacher/help/processus-p1', $crawler->filter(self::MARK)->attr('href'));
+        self::assertSame('/teacher/help/saisir-valider-corriger', $crawler->filter(self::MARK)->attr('href'));
     }
 
     /** @param list<string>|null $screens every screen of the table by default */
