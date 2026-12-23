@@ -537,6 +537,17 @@ dc exec php bin/console app:release:install-cases --dry-run   # « déjà instal
 dc logs php | grep -A8 'Cas '                                 # ce que l'installation a fait
 ```
 
+Une correction livrée après coup dans `fixtures/demo/` ou `fixtures/cases/` **n'entre pas** dans les modèles
+déjà installés, ni dans les dossiers qui en viennent : des bulletins et des écritures y sont validés, des
+corrigés enregistrés. Pour avoir la version corrigée à côté de l'ancienne, un administrateur renomme les
+deux anciennes cartes (Bibliothèque › Dossiers modèles, par exemple « Vasseur, exercice 2026 (avant
+décembre 2026) »), puis relance l'installation ; les distributions et les missions restent sur les anciens modèles.
+
+```console
+dc exec php bin/console app:demo:install                          # Menuiserie Vasseur
+dc exec php bin/console app:demo:install --case trois-rivieres    # un cas
+```
+
 ### Les millésimes réglementaires
 
 Les taux, plafonds, seuils et barèmes que les calculs lisent à la date du dossier sont versionnés

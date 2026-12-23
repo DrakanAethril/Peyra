@@ -2471,8 +2471,8 @@ entries:
     lines:
       - { account: '457000', third_party: A0002, debit: '24000.00' }
       - { account: '442200', label: "prélèvement forfaitaire non libératoire 12,8 %", credit: '3072.00' }
-      - { account: '442300', label: "prélèvements sociaux 17,2 %", credit: '4128.00' }
-      - { account: '512200', credit: '16800.00' }
+      - { account: '442300', label: "prélèvements sociaux 18,6 %", credit: '4464.00' }
+      - { account: '512200', credit: '16464.00' }
   - journal: BQ2
     date: '2026-07-15'
     document: VIR-PEYR-0065
@@ -3165,8 +3165,8 @@ entries:
     validated: true
     lines:
       - { account: '442200', debit: '3072.00' }
-      - { account: '442300', debit: '4128.00' }
-      - { account: '512200', credit: '7200.00' }
+      - { account: '442300', debit: '4464.00' }
+      - { account: '512200', credit: '7536.00' }
   - journal: BQ2
     date: '2026-08-17'
     document: VIR-SCIE-0147

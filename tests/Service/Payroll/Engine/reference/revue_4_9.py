@@ -23,7 +23,9 @@ accident du travail 2,10 %, pas de versement mobilité, complémentaire santé 2
  7. départ volontaire (D1237-1, imposable et soumis) et mise à la retraite (L1237-7, CGI 80 duodecies
     4° : cinq PASS ; contribution patronale L137-12, 30 % puis 40 % pour un terme en 2026) ;
  8. CDD rompu par l'employeur : indemnité de fin de contrat (10 % du brut versé, L1243-8) et
-    dommages-intérêts au moins égaux aux salaires jusqu'au terme (L1243-4), soumis et imposables.
+    dommages-intérêts au moins égaux aux salaires jusqu'au terme (L1243-4), soumis et imposables ;
+    contribution au compte personnel de formation des titulaires de CDD, 1 % du brut à la charge de
+    l'employeur (L6331-6 ; ajoutée à l'étape 9C.9c, où elle entre au plan de paie standard).
 
 Règles communes (rédigées ici) :
 - indemnité légale (R1234-2) : 1/4 de mois par année jusqu'à dix ans, 1/3 au-delà, mois complets au
@@ -131,7 +133,7 @@ def leave_compensation(salary, hours, taken, acquired, reference, month_gross):
 
 
 def payslip(name, year, day, salary, lines, executive=False, rate=D('0'), present=None, smic_due=None,
-            severance=None):
+            severance=None, fixed_term=False):
     """lines : {code: montant} du brut ; severance : dict(subject_in_gross, exempt_outside, tax_exempt,
     csg_base, rc_base) ; smic_due : salaire dû servant à corriger le SMIC (None : le mois entier)."""
     y = YEAR[year]
@@ -159,6 +161,8 @@ def payslip(name, year, day, salary, lines, executive=False, rate=D('0'), presen
     employer += [provident, HEALTH_FLAT, part(gross, AT_RATE), part(t1, D('8.55')), part(gross, y['uncapped_er']),
                  part(t1, D('4.72')), part(t1, D('1.29')), part(four_ceilings, unemployment), part(four_ceilings, D('0.25')),
                  part(gross, D('0.30')), part(t1, D('0.10')), part(gross, D('0.016')), part(gross, D('0.55')), part(gross, D('0.68'))]
+    if fixed_term:   # compte personnel de formation des titulaires de CDD : 1 % (L6331-6)
+        employer.append(part(gross, D('1')))
     employee += [HEALTH_FLAT, part(t1, D('6.90')), part(gross, D('0.40')), part(t1, D('3.15')), part(t1, D('0.86'))]
     if t2 > 0:
         employee += [part(t2, D('8.64')), part(t2, D('1.08')), part(t1 + t2, D('0.14'))]
@@ -333,7 +337,7 @@ for year, day, salary, last, term, before, leave, rate in [
         cursor = month_end + timedelta(days=1)
     lines['1530'] = damages
     sev = {'subject_in_gross': damages, 'exempt_outside': D(0), 'tax_exempt': D(0), 'csg_base': damages, 'rc_base': D(0)}
-    CASES.append(payslip(f'CDD rompu {year}', year, d(day), salary, lines, rate=rate, present=end.day, smic_due=due, severance=sev))
+    CASES.append(payslip(f'CDD rompu {year}', year, d(day), salary, lines, rate=rate, present=end.day, smic_due=due, severance=sev, fixed_term=True))
 
 
 if __name__ == '__main__':
