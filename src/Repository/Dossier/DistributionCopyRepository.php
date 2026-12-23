@@ -8,6 +8,7 @@ use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\DistributionCopy;
 use App\Enum\Dossier\DistributionCopyState;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 
 /** @extends ServiceEntityRepository<DistributionCopy> */
@@ -31,6 +32,19 @@ final class DistributionCopyRepository extends ServiceEntityRepository
             ->setParameter('distribution', $distribution)
             ->orderBy('c.id', 'ASC')
             ->getQuery()
+            ->getResult();
+    }
+
+    /** @return list<DistributionCopy> the same, the copies already in memory read again: another process makes them */
+    public function findAsTheyStand(Distribution $distribution): array
+    {
+        /* @var list<DistributionCopy> */
+        return $this->createQueryBuilder('c')
+            ->andWhere('c.distribution = :distribution')
+            ->setParameter('distribution', $distribution)
+            ->orderBy('c.id', 'ASC')
+            ->getQuery()
+            ->setHint(Query::HINT_REFRESH, true)
             ->getResult();
     }
 

@@ -102,7 +102,8 @@ final readonly class MissionAssignments
             throw MissionRefused::of($errors);
         }
         if (null === $mission->getBuilt()) {
-            $assignment = $this->record($mission, $distribution, $dueAt, $actor, $now, $via);
+            // One transaction: the gift first, then the dossiers it finds made (MissionPreparationBook).
+            $assignment = $this->connection->transactional(fn (): MissionAssignment => $this->record($mission, $distribution, $dueAt, $actor, $now, $via));
             if ($this->pending->hasPendingIn($distribution)) {
                 $this->background->start(PrepareMissionsCommand::NAME);
             }
@@ -132,6 +133,7 @@ final readonly class MissionAssignments
         $assignment = new MissionAssignment($mission, $distribution, $actor, $now, $dueAt);
         $this->entityManager->persist($assignment);
         if (true === MissionPrelude::of($mission)?->changesTheDossier()) {
+            $this->entityManager->flush();
             $this->preparations->atTheGift($assignment, $now);
         } else {
             $this->starts->take($assignment, $now);

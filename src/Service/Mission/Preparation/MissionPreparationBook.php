@@ -19,6 +19,10 @@ use Doctrine\ORM\EntityManagerInterface;
  * Writes which dossiers wait for a mission's prelude (step 12.4), in the transaction that makes them: the gift, for the
  * dossiers already made; the copy, for one made after the gift. So a dossier is never open to its student between the two.
  * The caller flushes; MissionPreparations does the work.
+ *
+ * A mission is often given while a class's dossiers are still being copied, by another process: the gift is written first and
+ * then reads the copies made (atTheGift()), the copy reads the missions given just before it says it is made (atTheCopy()).
+ * Whichever ends first, the other one sees it (review 12.R).
  */
 final readonly class MissionPreparationBook
 {
@@ -43,14 +47,14 @@ final readonly class MissionPreparationBook
         return null;
     }
 
-    /** The ready dossiers of the mission just given; answers how many wait. */
+    /** The ready dossiers of the mission just given, in the transaction that wrote the gift; answers how many wait. */
     public function atTheGift(MissionAssignment $assignment, \DateTimeImmutable $now): int
     {
         if (true !== MissionPrelude::of($assignment->getMission())?->changesTheDossier()) {
             return 0;
         }
         $count = 0;
-        foreach ($this->copies->findByDistribution($assignment->getDistribution()) as $copy) {
+        foreach ($this->copies->findAsTheyStand($assignment->getDistribution()) as $copy) {
             $dossier = $copy->getDossier();
             if (null !== $dossier && DistributionCopyState::Ready === $copy->getState()) {
                 $this->entityManager->persist(new MissionPreparation($assignment, $dossier, $now));
@@ -61,10 +65,10 @@ final readonly class MissionPreparationBook
         return $count;
     }
 
-    /** A dossier just copied, whose distribution was given its missions before. */
+    /** A dossier just copied, whose distribution was given its missions before; called before the copy is written « ready ». */
     public function atTheCopy(DistributionCopy $copy, Dossier $dossier, \DateTimeImmutable $now): void
     {
-        foreach (array_reverse($this->assignments->findBy(['distribution' => $copy->getDistribution()], ['givenAt' => 'DESC', 'id' => 'DESC'])) as $assignment) {
+        foreach ($this->assignments->lockGivenTo($copy->getDistribution()) as $assignment) {
             if (true === MissionPrelude::of($assignment->getMission())?->changesTheDossier()) {
                 $this->entityManager->persist(new MissionPreparation($assignment, $dossier, $now));
             }

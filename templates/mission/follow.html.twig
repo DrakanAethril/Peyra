@@ -68,7 +68,7 @@
                 <twig:Px:Kpi label="Missions rendues" value="{{ counts.submitted }}" note="{{ board.submittedPercent }} %" state="ok"/>
                 {% set blocked = counts.blocked %}
                 <twig:Px:Kpi label="En cours" value="{{ counts.in_progress + blocked }}" note="{{ blocked > 0 ? 'dont ' ~ blocked ~ (blocked > 1 ? ' bloqués' : ' bloqué') : 'aucun bloqué' }}"/>
-                <twig:Px:Kpi label="Pas commencées" value="{{ counts.not_started }}" note="aucune activité depuis la mission"/>
+                <twig:Px:Kpi label="Pas commencées" value="{{ counts.not_started }}" note="{{ counts.preparing > 0 ? 'plus ' ~ counts.preparing ~ ' en préparation' : 'aucune activité depuis la mission' }}"/>
             </div>
             <div class="px-stack">
                 <twig:Px:Card title="Où la classe bute" meta="{{ compared ? 'étudiants concernés sur ' ~ board.count : 'sans corrigé' }}">

@@ -101,7 +101,7 @@ final class MissionFollowController extends AbstractController
             'board' => $view,
             'state' => $state,
             'follow_rows' => $view->filtered($state),
-            'states' => FollowState::cases(),
+            'states' => array_values(array_filter(FollowState::cases(), static fn (FollowState $one): bool => FollowState::Preparing !== $one || $view->count($one) > 0 || $state === $one)),
             'offers' => array_map(static fn ($document): array => ['value' => (string) $document->getId(), 'label' => PieceDispatches::label($document)], $pieces->offers($assignment->getDistribution())),
             'dispatches' => $sent,
             'running' => $running,

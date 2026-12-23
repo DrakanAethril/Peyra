@@ -25,7 +25,7 @@ Le tableau **Avancement de la classe sur la mission** donne une ligne par étudi
 - **Dernier passage** : l’heure de sa dernière action ;
 - **Alertes** et **État** : **Pas commencée**, **En cours**, **Bloqué depuis** une durée, ou **Rendue à** une heure.
 
-Les boutons **Tous**, **Bloqués**, **En cours**, **Pas commencées** et **Rendues** filtrent la liste. Un étudiant bloqué est celui qui n’avance plus depuis un moment : commencez par lui.
+Les boutons **Tous**, **Bloqués**, **En cours**, **Pas commencées** et **Rendues** filtrent la liste. Un étudiant bloqué est celui qui n’avance plus depuis un moment : commencez par lui. Quand la mission commence des mois après son modèle, un bouton **En préparation** compte les dossiers qui ne sont pas encore ouverts.
 
 ## Intervenir
 

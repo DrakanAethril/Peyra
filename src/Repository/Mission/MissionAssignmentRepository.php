@@ -13,6 +13,7 @@ use App\Entity\Mission\MissionAssignment;
 use App\Entity\Mission\MissionPreparation;
 use App\Enum\Mission\MissionPreparationState;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 
 /** @extends ServiceEntityRepository<MissionAssignment> */
@@ -40,6 +41,26 @@ final class MissionAssignmentRepository extends ServiceEntityRepository
             ->andWhere('d.schoolClass = :class')->setParameter('class', $class)
             ->orderBy('a.givenAt', 'DESC')->addOrderBy('a.id', 'DESC')
             ->getQuery()->getResult();
+    }
+
+    /**
+     * The missions a distribution was given, the first given first, read for a dossier being copied (review 12.R): a locking
+     * read, which sees a gift made since the copy began - its transaction reads everything else as it was then - and holds
+     * the next one back until the copy is there for it to find.
+     *
+     * @return list<MissionAssignment>
+     */
+    public function lockGivenTo(Distribution $distribution): array
+    {
+        /* @var list<MissionAssignment> */
+        return $this->createQueryBuilder('a')
+            ->andWhere('a.distribution = :distribution')
+            ->setParameter('distribution', $distribution)
+            ->orderBy('a.givenAt', 'ASC')
+            ->addOrderBy('a.id', 'ASC')
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_READ)
+            ->getResult();
     }
 
     public function findOneFor(Mission $mission, Distribution $distribution): ?MissionAssignment

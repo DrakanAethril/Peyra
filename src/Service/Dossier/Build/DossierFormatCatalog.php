@@ -1099,8 +1099,8 @@ final class DossierFormatCatalog
         1. Les états d’une copie et d’une mission.
         - `copy` : l’état de la copie du dossier modèle pour l’étudiant ou le groupe : `waiting` (en attente), `copying`
           (en copie), `ready` (prête, l’étudiant y travaille), `failed` (en échec : l’écran Distribution la relance).
-        - `state` : où la copie en est sur la mission donnée, comme le suivi en direct le montre : `not_started` (aucune
-          activité sur la mission), `in_progress`, `blocked`, `submitted` (rendue : l’étudiant a rendu la mission). Une
+        - `state` : où la copie en est sur la mission donnée, comme le suivi en direct le montre : `preparing` (son
+          dossier est encore amené au début de la mission), `not_started` (aucune activité sur la mission), `in_progress`, `blocked`, `submitted` (rendue : l’étudiant a rendu la mission). Une
           copie qui n’est pas prête n’a pas d’état (`null`).
         - `tasks` : les tâches faites sur le nombre de tâches de la mission ; avec `studentId`, chaque tâche est `done`,
           `current` (celle en cours) ou `todo`.

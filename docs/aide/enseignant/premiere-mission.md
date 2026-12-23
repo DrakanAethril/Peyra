@@ -24,7 +24,7 @@ Certaines commencent des mois après leur dossier modèle. Peyra prépare alors 
 2. Dans **Dossier modèle**, choisissez le modèle sur lequel elle se joue.
 3. Donnez un **Titre** et cliquez sur **Créer la mission**.
 
-La mission s’ouvre sur sept onglets : **Général**, **Tâches**, **Pièces**, **Corrigé**, **Référentiel**, **Réglages** et **Distributions**. **Enregistrer** garde les changements de l’onglet.
+La mission s’ouvre sur huit onglets : **Général**, **Tâches**, **Pièces**, **Corrigé**, **Référentiel**, **Réglages**, **Facture électronique** et **Distributions**. **Enregistrer** garde les changements de l’onglet.
 
 ## L’énoncé et les modules ouverts
 
