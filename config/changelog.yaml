@@ -13,6 +13,40 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.23.5'
+      date: '2026-12-23'
+      summary: 'Vingt-cinq missions prêtes à donner, corrigé compris, rejoignent la bibliothèque commune, et les dossiers modèles de Vasseur et d’Expertise Trois Rivières sont mis à jour. De nombreux détails de paie, de comptabilité et de TVA sont corrigés.'
+      entries:
+        - type: nouveaute
+          title: 'Vingt-cinq missions communes'
+          detail: 'douze pour Vasseur, six pour Expertise Trois Rivières et sept pour Alvéole Ingénierie. Chaque enseignant peut les donner ou les dupliquer pour les adapter ; l’original ne se modifie pas. Elles apparaissent dans la bibliothèque quelques minutes après la mise à jour.'
+        - type: nouveaute
+          title: 'Missions qui commencent en cours d’année'
+          detail: 'Peyra joue les mois précédents dans chaque dossier avant de l’ouvrir. L’enseignant suit la préparation, l’étudiant voit une page d’attente.'
+        - type: modification
+          title: 'Dossiers modèles mis à jour'
+          detail: 'les versions à jour de Vasseur et d’Expertise Trois Rivières prennent le nom habituel ; les précédentes restent à côté, avec la mention « (ancienne version) ». Les dossiers déjà distribués ne changent pas.'
+        - type: modification
+          title: 'Correction des missions de facture électronique'
+          detail: 'pour les missions enregistrées désormais, elle compare aussi les factures complétées, les encaissements déclarés et l’avoir d’une facture refusée.'
+        - type: modification
+          title: 'Déclaration de TVA : points à vérifier'
+          detail: 'le contrôle signale davantage d’erreurs. Ce qu’il ne peut pas trancher va dans une liste « À vérifier », qui ne bloque pas la déclaration.'
+        - type: modification
+          title: 'Changer de convention collective'
+          detail: 'Peyra nomme les salariés à reclasser, et le bulletin dit quand un minimum n’a pas pu être contrôlé.'
+        - type: fix
+          title: 'Bulletins et départs'
+          detail: 'un bulletin validé garde l’emploi et la classification du mois ; les indemnités de rupture saisies à la main comptent dans la CSG et le net imposable ; la prime de vacances a sa ligne dans le solde de tout compte ; un règlement qui ne correspond plus aux bulletins est signalé.'
+        - type: fix
+          title: 'Saisie et règlements'
+          detail: 'contrepasser une écriture d’un mois clos propose la nouvelle dans le premier mois ouvert, et une facture réglée en partie reste à régler pour son solde.'
+        - type: fix
+          title: 'Requêteur SQL'
+          detail: 'une requête sans fin s’arrête au bout de dix secondes, avec une explication, sans figer la page ni perdre le texte de la requête.'
+        - type: fix
+          title: 'Écrans plus étroits'
+          detail: 'la barre du haut d’un dossier et le tableau des périodes tiennent sur un petit écran.'
     - version: '2026.12.23.4'
       date: '2026-12-23'
       summary: 'L’aide accompagne désormais les enseignants dans les dossiers : un « ? » ouvre l’article de l’écran affiché, avec six nouveaux articles de comptabilité et de paie. Le contrôle de la déclaration de TVA ne refuse plus une déclaration juste.'
