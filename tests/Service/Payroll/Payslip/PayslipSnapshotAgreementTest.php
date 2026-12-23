@@ -15,6 +15,13 @@ final class PayslipSnapshotAgreementTest extends TestCase
         self::assertSame('Menuiseries (IDCC 3222)', PayslipSnapshot::agreementOf(['agreement' => 'Menuiseries (IDCC 3222)']));
     }
 
+    public function testTheFrozenForfaitIsReadAndAnOlderPayslipHasNone(): void
+    {
+        self::assertSame('Forfait annuel en jours : 218 jours par an', PayslipSnapshot::forfaitOf(['forfait' => 'Forfait annuel en jours : 218 jours par an']));
+        self::assertNull(PayslipSnapshot::forfaitOf(['forfait' => null]));
+        self::assertNull(PayslipSnapshot::forfaitOf(['agreement' => null]));
+    }
+
     public function testNoAgreementOrAnOldSnapshotReadsNone(): void
     {
         self::assertNull(PayslipSnapshot::agreementOf(['agreement' => null]));

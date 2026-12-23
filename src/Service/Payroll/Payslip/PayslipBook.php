@@ -259,6 +259,21 @@ final readonly class PayslipBook
     }
 
     /**
+     * The nature and volume of the forfait of the employee's modality on the payslip's day, as the payslip says it
+     * (WorkingTimeModality::forfaitMention()); null without a modality, a forfait or an agreement.
+     */
+    public function forfaitMention(Employee $employee, \DateTimeImmutable $month): ?string
+    {
+        $day = self::payDay($month);
+        $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
+        if (null === $agreement) {
+            return null;
+        }
+
+        return AgreementTerms::at($agreement, $this->regulatory->at($day))->workingTimeForfaits()?->modality($employee->termsAt($day)->getWorkingTimeModality())?->forfaitMention();
+    }
+
+    /**
      * The convention's own bands of overtime the month's payslip follows (step 9B.5b); null without them, and for a
      * part-time employee, whose hours beyond the contract are complementary.
      */
@@ -408,7 +423,7 @@ final readonly class PayslipBook
             }
         }
         $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
-        $payslip->validate(PayslipSnapshot::toArray($result['payslip'], $this->yearToDate($employee, $month), null === $agreement ? null : \sprintf('%s (IDCC %s)', $agreement->getTitle(), $agreement->getIdcc())), $on ?? $dossier->getDossierDate());
+        $payslip->validate(PayslipSnapshot::toArray($result['payslip'], $this->yearToDate($employee, $month), null === $agreement ? null : \sprintf('%s (IDCC %s)', $agreement->getTitle(), $agreement->getIdcc()), $this->forfaitMention($employee, $month)), $on ?? $dossier->getDossierDate());
         $this->auditTrail->inDossier($dossier, AuditAction::PayslipValidated, $actor, \sprintf('Bulletin de %s validé (%s) : net à payer %s', $employee->getFullName(), FrenchFormat::period($month), FrenchFormat::amountInEuros($result['payslip']->totals->netPay)), ['employee' => $employee->getRegistrationNumber(), 'month' => $month->format('Y-m')]);
 
         return null;

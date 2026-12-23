@@ -24,7 +24,7 @@ use Symfony\Component\Yaml\Yaml;
  *
  * - `hire`: one employee as employees.yaml writes them (DemoEmployeeFile::drafts()), through the fiche;
  * - `terms`: a later row of an employee's conditions, as year.yaml's `terms` writes it (`number`, `from`, `salary`, and the
- *   `level` when it changes), saved on the fiche from that day;
+ *   `level` or `classification` when they change), saved on the fiche from that day;
  * - `exit`: an employee's end of contract as the « Fin de contrat » tab takes it (`number`, `reason`, `notified_on`,
  *   `exit_on`, `ground`, `notice_waived_from`, `pension_entitled`);
  * - `payroll_month`: the month of pay open (`month`, checked), the « Éléments du mois » card of each payslip as typed,
@@ -44,7 +44,7 @@ use Symfony\Component\Yaml\Yaml;
  * @phpstan-import-type TaskRow from DemoMissionFile
  *
  * @phpstan-type PayrollHire array{kind: 'hire', drafts: list<EmployeeDraft>}
- * @phpstan-type PayrollTerms array{kind: 'terms', number: string, from: \DateTimeImmutable, salary: Money, level: ?string}
+ * @phpstan-type PayrollTerms array{kind: 'terms', number: string, from: \DateTimeImmutable, salary: Money, level: ?string, classification: ?string}
  * @phpstan-type PayrollExit array{kind: 'exit', number: string, draft: ExitDraft}
  * @phpstan-type PayrollMonth array{kind: 'payroll_month', month: \DateTimeImmutable, typed: array<string, array<string, string>>, removed: array<string, list<string>>, forced: array<string, array<string, PayslipForcing>>, propose: list<string>, post: bool}
  * @phpstan-type PayrollGesture PayrollHire|PayrollTerms|PayrollExit|PayrollMonth
@@ -182,8 +182,9 @@ final readonly class DemoPayrollMissionFile
             throw new \InvalidArgumentException($where.' : {number, from, salary} est attendu (le salaire entre guillemets, « 1872.00 »).');
         }
         $level = self::text($values['level'] ?? null);
+        $classification = self::text($values['classification'] ?? null);
 
-        return ['kind' => 'terms', 'number' => $number, 'from' => $from, 'salary' => Money::euros($salary), 'level' => '' === $level ? null : $level];
+        return ['kind' => 'terms', 'number' => $number, 'from' => $from, 'salary' => Money::euros($salary), 'level' => '' === $level ? null : $level, 'classification' => '' === $classification ? null : $classification];
     }
 
     /** @return PayrollExit */

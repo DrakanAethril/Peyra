@@ -493,6 +493,7 @@ final readonly class AnswerGestures
         $draft->termsFrom = $row['from']->format('Y-m-d');
         $draft->baseSalary = $row['salary']->cents;
         $draft->agreementLevel = $row['level'] ?? $draft->agreementLevel;
+        $draft->classification = $row['classification'] ?? $draft->classification;
         $fields = $this->employees->check($draft, $dossier, $employee)
             ?? throw $this->refused($origin, 'terms '.$row['number'], $draft->errors);
         $this->employees->update($employee, $fields, $actor);

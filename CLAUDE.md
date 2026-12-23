@@ -1380,7 +1380,10 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   given (`MissionStart`): the months before the mission are no part of its answer nor of what is compared.
   A case brings its own file (`fixtures/cases/<slug>/payroll_missions.yaml`, step 9B.8), read by `app:dev:dossiers`
   through the case's installer (`DemoPayrollMissions::from()`); two optional keys: `class_level: second` (default first)
-  and a card's `forced: {code: {base, rate, amount}}`, a line of the payslip forced by hand.
+  and a card's `forced: {code: {base, rate, amount}}`, a line of the payslip forced by hand. Alvéole's (step 9C.8) are M1
+  (`august`, second year) and the two halves of M2 (`resignation`, first year, dated 30/06; `hiring`, second year, 30/09),
+  all on the case's first template: a dossier's date never goes back, so the months before are each mission's `setup`
+  (a `terms` gesture also takes a `classification`).
 - **Year missions of a case** (step 9B.9): `fixtures/cases/<slug>/year_missions.yaml` and `second_year_missions.yaml`,
   read by `app:dev:dossiers` through `DemoYearMissions::from()` / `DemoSecondYearMissions::from()`, one distribution each.
   A row may name its `template` (`first`, the à-nouveaux, or `year`), its `class_level`, a `setup` of gestures played
@@ -2159,7 +2162,11 @@ Reach for these rather than re-implement them; each has its test.
   with the clause, `EmployeeRules` drops the code without it. On the « Contrôles » card the modality raises the level's minimum
   (115, 120, 122 %: `AgreementMinimum`, whose `$fullTime` stays the grid's for an apprentice) and `AgreementModalityCheck`
   (pure) writes who may have it. A modality **counted in days** keeps the establishment's monthly hours, and
-  `PayslipCalculator` refuses overtime entered or forced under it. The holiday bonus paid `all_leave_pay` also counts 1320 and
+  `PayslipCalculator` refuses overtime entered or forced under it. **The payslip says the forfait** (step 9C.8, R3243-1:
+  nature and volume; `WorkingTimeModality::forfaitMention()`, `PayslipBook::forfaitMention()`): days a year for a forfait
+  in days, hours a week and days a year for one in hours with variations, from the clause's `max_days` (no number of days
+  of its own per employee), nothing for the plain week; frozen with the payslip (`forfait`), so one validated before has
+  none. The holiday bonus paid `all_leave_pay` also counts 1320 and
   is made again after it. **Its apprentices** (step 9C.5) follow the extended branch agreement of 28/06/2011, clause
   `apprentice_pay` (`AgreementApprenticePay`, pure): 65, 75 then 80 % of the level's minimum from 21, by year of contract, on the
   « Contrôles » card, the law's share staying the floor. The clause removed, the card is the law's alone again. **The end of its contracts** (step 9C.2) is read at the employee's category and coefficient: the
