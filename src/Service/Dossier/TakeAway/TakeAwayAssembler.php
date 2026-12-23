@@ -21,6 +21,7 @@ final readonly class TakeAwayAssembler
         'fec' => ['fec/', 'le fichier des écritures comptables (FEC) de chaque exercice, sous son nom légal'],
         'etat' => ['etats/', 'les états du dossier, en PDF et en tableur quand les deux existent'],
         'bulletin' => ['paie/', 'les bulletins de paie validés'],
+        'dsn' => ['paie/DSN/', 'les dépôts acceptés du portail social simulé : accusé, fichier technique de simulation, attestation France Travail d’une fin de contrat'],
         'facture' => ['ventes/', 'les factures émises'],
         'piece' => ['pieces/', 'les pièces reçues'],
         'requete' => ['requetes/', 'les requêtes SQL enregistrées dans le dossier'],
@@ -49,7 +50,8 @@ final readonly class TakeAwayAssembler
             'absents' => $plan->absent,
             'manquants' => $missing,
         ];
-        $shown = array_map(static fn (array $file): array => ['chemin' => $file['path'], 'type' => $file['kind'], 'libelle' => $file['label'], 'taille' => (int) filesize($plan->onDisk($file['path']))], $files);
+        // The page lists the filings among the states: it knows no kind of its own for them.
+        $shown = array_map(static fn (array $file): array => ['chemin' => $file['path'], 'type' => 'dsn' === $file['kind'] ? 'etat' : $file['kind'], 'libelle' => $file['label'], 'taille' => (int) filesize($plan->onDisk($file['path']))], $files);
         $files = [...$this->page->write($plan, [...$manifest, 'fichiers' => $shown]), ...$files];
         $readMe = self::readMe($plan, $files, $missing);
 
