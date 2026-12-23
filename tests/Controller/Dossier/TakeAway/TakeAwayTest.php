@@ -51,6 +51,7 @@ final class TakeAwayTest extends WebTestCase
         $files = $this->downloadArchive($client, $id);
 
         $expected = [
+            'index.html', 'peyra/page.js', 'peyra/page.css', 'peyra/impression.css', 'peyra/sqlite.js', 'peyra/moteur.js', 'peyra/base.js', 'peyra/donnees.js', 'peyra/LICENCES.txt',
             'LISEZ-MOI.txt', 'base/dossier.sqlite', 'manifeste.json', 'piste-audit.xlsx',
             'etats/journaux-2026.pdf', 'etats/journaux-2026.xlsx', 'etats/grand-livre-2026.pdf', 'etats/grand-livre-2026.xlsx',
             'etats/balance-generale-2026.pdf', 'etats/balance-generale-2026.xlsx', 'etats/balance-des-tiers-2026.pdf', 'etats/balance-des-tiers-2026.xlsx',

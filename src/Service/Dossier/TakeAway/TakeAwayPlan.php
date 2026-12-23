@@ -11,7 +11,7 @@ namespace App\Service\Dossier\TakeAway;
  * tells beside the list of files.
  *
  * @phpstan-type PlannedFile array{path: string, label: string, kind: string, page: string|null}
- * @phpstan-type Contents array{exercices: list<array<string, string|null>>, pieces: list<array<string, string|int|null>>, requetes: list<array<string, string>>}
+ * @phpstan-type Contents array{exercices: list<array<string, string|bool|null>>, pieces: list<array<string, string|int|null>>, requetes: list<array<string, string>>}
  */
 final class TakeAwayPlan
 {

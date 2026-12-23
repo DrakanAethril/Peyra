@@ -30,6 +30,7 @@ final readonly class TakeAwayPreparation
         private TakeAwayWorkshop $workshop,
         private TakeAwayReader $reader,
         private TakeAwayPrinter $printer,
+        private TakeAwayAssembler $assembler,
         private DossierFiles $files,
         private LoggerInterface $logger,
     ) {
@@ -91,7 +92,7 @@ final readonly class TakeAwayPreparation
             return false;
         }
 
-        $archive = TakeAwayAssembler::assemble($plan, $unprinted);
+        $archive = $this->assembler->assemble($plan, $unprinted);
         $previous = $takeAway->getFileKey();
         $key = $this->files->storeArchive($dossierId, $archive);
         if (!$this->repository->finish($id, $token, $key, (int) filesize($archive), $plan->readAt, $plan->dossierDate, $now(), \count($plan->missing) + \count($unprinted))) {
