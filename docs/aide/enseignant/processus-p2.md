@@ -28,6 +28,15 @@ Joué jusqu’au bout sur Vasseur, le corrigé attend sept écritures : les dota
 
 Dans l’exemple ci-dessus, la copie compte six écritures conformes sur sept : la clôture n’est pas faite, les à-nouveaux manquent.
 
+## Dans quel ordre, et qu’est-ce qui ne se reprend pas ?
+
+1. Les **cessions** d’immobilisations de l’année, sur la fiche de l’immobilisation, **Céder ou mettre au rebut**.
+2. Les **dotations**, puis les **Travaux d’inventaire**.
+3. L’**impôt sur les sociétés**.
+4. La validation du brouillard, puis la **Clôture** de l’exercice.
+
+La clôture est définitive : elle valide le brouillard, passe les à-nouveaux et ferme les périodes. Les extournes des régularisations arrivent au brouillard du nouvel exercice. Si la date du dossier ne l’a pas encore atteint, elles se passent plus tard, dans **Travaux d’inventaire**. Avec le comportement **Laisser saisir**, c’est l’étudiant qui les saisit. Pour revenir en arrière, il ne reste que le point **Avant clôture de l’exercice** : voir [Saisir, valider, corriger](saisir-valider-corriger.md).
+
 ## Pour construire la vôtre
 
 1. Jouez la mission vous-même dans le dossier du corrigé, jusqu’à la clôture, puis enregistrez : voir [Produire le corrigé](corrige-et-tolerances.md).

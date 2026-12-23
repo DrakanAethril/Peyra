@@ -11,7 +11,7 @@
  *     "login": "prof.durand",               the account signed in (/_dev/login-as), none for a public page
  *     "path": "/teacher/classes",           where the visit starts: a stable address, never an id
  *     "follow": ["BTS CG 1", "Dossiers"],   links followed in turn, by their text; "Morel Inès › Menuiserie
- *                                           Vasseur SARL" takes the link inside the table row with a cell « Morel Inès » (or the li that starts with it)
+ *                                           Vasseur SARL" takes the link inside the table row with a cell « Morel Inès » (or the li or card that starts with it)
  *     "width": 1280, "height": 800,         the window (1280 × 800 by default; height 0 = the whole page)
  *     "focus": "…", "keys": "…", "eval": "…" bin/shot's PEYRA_SHOT_FOCUS, _KEYS and _EVAL, played before the capture
  *   }
@@ -41,7 +41,7 @@ const resolver = (step) => `(() => {
     const label = parts.pop();
     const scope = parts.pop();
     const text = (e) => e.innerText.trim().replace(/\\s+/g, ' ');
-    const roots = scope ? [...document.querySelectorAll('tr'), ...document.querySelectorAll('li')].filter((e) => (e.cells ? [...e.cells].some((cell) => text(cell) === scope) : text(e).startsWith(scope))) : [document];
+    const roots = scope ? [...document.querySelectorAll('tr'), ...document.querySelectorAll('li'), ...document.querySelectorAll('section')].filter((e) => (e.cells ? [...e.cells].some((cell) => text(cell) === scope) : text(e).startsWith(scope))) : [document];
     for (const root of roots) {
         for (const link of root.querySelectorAll('a[href]')) {
             if (text(link) === label || link.getAttribute('aria-label') === label) {

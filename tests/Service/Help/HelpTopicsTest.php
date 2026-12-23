@@ -103,9 +103,11 @@ final class HelpTopicsTest extends KernelTestCase
         self::assertSame([], $missing, 'A screen of a dossier without its article: add it to HelpTopics, or to NO_SCREEN if it is no screen.');
         self::assertSame([], array_values(array_diff(self::NO_SCREEN, $seen)), 'Named as no screen, but no such route.');
         self::assertSame([], array_values(array_intersect(self::NO_SCREEN, array_keys(HelpTopics::table()))), 'Both an article and no screen.');
-        self::assertSame('processus-p1', HelpTopics::slugFor('app_accounting_brouillard'));
+        self::assertSame('saisir-valider-corriger', HelpTopics::slugFor('app_accounting_brouillard'));
+        self::assertSame('banque-et-lettrage', HelpTopics::slugFor('app_bank_reconciliation'));
+        self::assertSame('processus-p1', HelpTopics::slugFor('app_sales_documents'));
         self::assertSame('processus-p2', HelpTopics::slugFor('app_closing_exercise'));
-        self::assertSame('processus-p3', HelpTopics::slugFor('app_tax_vat_ca3'));
+        self::assertSame('tva-debits-encaissements-etranger', HelpTopics::slugFor('app_tax_vat_ca3'));
         self::assertSame('processus-p4', HelpTopics::slugFor('app_payroll_payslip'));
         self::assertSame('la-facture-electronique', HelpTopics::slugFor('app_einvoices_issued'));
         self::assertNull(HelpTopics::slugFor('app_dossier_dashboard'));
