@@ -80,11 +80,13 @@ final class DevDossiersCommandTest extends KernelTestCase
         self::assertSame(0, $tester->execute([]));
         // Each student's Menuiserie Vasseur, then a second one for « Avril sur Sage » (step 8.9), then one for each payroll
         // mission of lot 9 (M4-A and M4-B, step 9A.15), the case of the accounting firm for its M1 (step 9B.8) and its M3 (step 9B.9),
-        // and the design office's resignation (step 9C.8).
-        self::assertStringContainsString('14 dossiers créés', $tester->getDisplay());
+        // the design office's resignation (step 9C.8) and its M3 (step 9C.9).
+        self::assertStringContainsString('16 dossiers créés', $tester->getDisplay());
         self::assertStringContainsString('Mission « Paie d’avril : saison fiscale et arrêt maladie » donnée à BTS CG 1', $tester->getDisplay());
         self::assertStringContainsString('Mission « La TVA sur les encaissements » donnée à BTS CG 1', $tester->getDisplay());
+        self::assertStringContainsString('Mission « Prestations à l’étranger » donnée à BTS CG 1', $tester->getDisplay());
         self::assertStringNotContainsString('Rentabilité par pôle', $tester->getDisplay(), 'M4 is a second-year mission.');
+        self::assertStringNotContainsString('En-cours et marges', $tester->getDisplay(), 'Alvéole’s M4 is a second-year mission.');
         self::assertStringNotContainsString('Départ à la retraite', $tester->getDisplay(), 'M2 is a second-year mission.');
         self::assertStringContainsString('Mission « Démission d’un cadre » donnée à BTS CG 1', $tester->getDisplay());
         self::assertStringNotContainsString('Paie d’août', $tester->getDisplay(), 'Alvéole’s M1 is a second-year mission.');
@@ -97,25 +99,26 @@ final class DevDossiersCommandTest extends KernelTestCase
 
         $manon = $entityManager->find(User::class, $manon->getId()) ?? throw new \LogicException('Manon exists.');
         $dossiers = self::getContainer()->get(DossierRepository::class)->findForStudent($manon);
-        self::assertCount(7, $dossiers);
+        self::assertCount(8, $dossiers);
         // The case's dossier sorts before Vasseur's by name: what follows reads Vasseur's.
         $dossiers = self::vasseur($dossiers);
         self::assertSame($year->getId(), $dossiers[0]->getSchoolYear()?->getId(), 'The install clears the entity manager: compared by id.');
         self::assertTrue($dossiers[0]->getSourceTemplate()?->isTemplate());
         $distributions = self::getContainer()->get(DistributionRepository::class)->findBy([], ['id' => 'ASC']);
-        self::assertCount(7, $distributions);
+        self::assertCount(8, $distributions);
         self::assertSame(['demo-sage-'.$class->getId(), 'demo-payroll-october-'.$class->getId(), 'demo-payroll-hire-'.$class->getId()], array_map(static fn ($distribution): ?string => $distribution->getLaunchKey(), \array_slice($distributions, 1, 3)));
         self::assertMatchesRegularExpression('/^demo-payroll-[0-9a-f]{12}-'.$class->getId().'$/', (string) $distributions[4]->getLaunchKey());
         self::assertMatchesRegularExpression('/^demo-payroll-[0-9a-f]{12}-'.$class->getId().'$/', (string) $distributions[5]->getLaunchKey());
         self::assertMatchesRegularExpression('/^demo-mission-[0-9a-f]{12}-'.$class->getId().'$/', (string) $distributions[6]->getLaunchKey());
+        self::assertMatchesRegularExpression('/^demo-mission-[0-9a-f]{12}-'.$class->getId().'$/', (string) $distributions[7]->getLaunchKey());
         self::assertSame('prof.durand', $distributions[0]->getAuthor()?->getLogin(), 'The class’s teacher follows it.');
 
         // Review 2.12b: the mission of lot 2 (mission.yaml) given once, its answer key played - the
         // five invoices of April posted, the doublon set aside -, the dossier moved to 10/04/2026,
         // and the first student of the class handing it in after playing it well.
         $assignments = self::getContainer()->get(MissionAssignmentRepository::class)->findBy([], ['id' => 'ASC']);
-        self::assertCount(7, $assignments);
-        self::assertSame(['Avril, de la pièce à l’écriture', 'Avril sur Sage', 'Octobre : heures supplémentaires et maladie', 'Embauche et premier bulletin', 'Démission d’un cadre', 'Paie d’avril : saison fiscale et arrêt maladie', 'La TVA sur les encaissements'], array_map(static fn ($assignment): string => $assignment->getMission()->getTitle(), $assignments));
+        self::assertCount(8, $assignments);
+        self::assertSame(['Avril, de la pièce à l’écriture', 'Avril sur Sage', 'Octobre : heures supplémentaires et maladie', 'Embauche et premier bulletin', 'Démission d’un cadre', 'Paie d’avril : saison fiscale et arrêt maladie', 'Prestations à l’étranger', 'La TVA sur les encaissements'], array_map(static fn ($assignment): string => $assignment->getMission()->getTitle(), $assignments));
         self::assertSame('Avril, de la pièce à l’écriture', $assignments[0]->getMission()->getTitle());
         $answerKey = self::getContainer()->get(MissionAnswerKeyRepository::class)->findOneByMission($assignments[0]->getMission());
         self::assertTrue($answerKey?->isRecorded());
@@ -173,7 +176,7 @@ final class DevDossiersCommandTest extends KernelTestCase
         // Then the year's template with the two missions of lot 3 (review 3.9), a distribution of its own.
         // The electronic invoicing, Vasseur's then the accounting firm's (step 9B.9b).
         // Then the two mock exams of lot 6 (step 6.5a), each its own distribution and assignment.
-        self::assertSame(['Requêtes SQL sur le dossier', 'Coût de revient et seuil de rentabilité', 'Paie d’août : congés, prime de vacances et forfaits', 'Embauche d’une ingénieure débutante', 'Départ à la retraite et embauche', 'TVA du mois', 'Travaux d’inventaire et clôture', 'Rentabilité par pôle et par client', 'Émettre et suivre ses factures électroniques', 'Recevoir des factures électroniques et transmettre l’e-reporting', 'Émettre et suivre ses factures électroniques', 'Recevoir des factures électroniques et transmettre l’e-reporting', 'Épreuve blanche E42 : clôture de mars', 'Épreuve blanche E5 : analyse et prévisions 2026'], array_map(static fn ($assignment): string => $assignment->getMission()->getTitle(), $assignments));
+        self::assertSame(['Requêtes SQL sur le dossier', 'Coût de revient et seuil de rentabilité', 'Paie d’août : congés, prime de vacances et forfaits', 'Embauche d’une ingénieure débutante', 'Départ à la retraite et embauche', 'TVA du mois', 'Travaux d’inventaire et clôture', 'En-cours et marges par affaire', 'Rentabilité par pôle et par client', 'Émettre et suivre ses factures électroniques', 'Recevoir des factures électroniques et transmettre l’e-reporting', 'Émettre et suivre ses factures électroniques', 'Recevoir des factures électroniques et transmettre l’e-reporting', 'Épreuve blanche E42 : clôture de mars', 'Épreuve blanche E5 : analyse et prévisions 2026'], array_map(static fn ($assignment): string => $assignment->getMission()->getTitle(), $assignments));
         $answerKeys = self::getContainer()->get(MissionAnswerKeyRepository::class);
         self::assertCount(3, $answerKeys->findOneByMission($assignments[0]->getMission())?->getQueries() ?? []);
         $copy = $answerKeys->findOneByMission($assignments[1]->getMission())?->getDossier() ?? throw new \LogicException('The answer key is played.');

@@ -6,6 +6,7 @@ namespace App\Service\Dossier\Demo;
 
 use App\Enum\Accounting\AccountingBehaviour;
 use App\Enum\Accounting\AssistanceLevel;
+use App\Enum\Closing\InventoryWorkKind;
 use App\Enum\Identity\ClassLevel;
 use App\Enum\Mission\MissionModule;
 use App\Enum\Mission\MissionTaskCheck;
@@ -22,8 +23,11 @@ use Symfony\Component\Yaml\Yaml;
  * @phpstan-import-type TaskRow from DemoMissionFile
  *
  * @phpstan-type LiquidationGesture array{kind: 'liquidation', lines: list<array{account: string, debit: int, credit: int}>}
- * @phpstan-type DemoYearPlay array{rank: int, gestures: list<string|LiquidationGesture>, declare: list<string>, submit: bool}
- * @phpstan-type DemoYearMission array{title: string, statement: string, dueDays: int, level: AssistanceLevel, behaviour: AccountingBehaviour, modules: list<MissionModule>, activities: list<string>, tasks: list<TaskRow>, template: string, classLevel: ClassLevel, setup: list<string|LiquidationGesture>, answer: list<string|LiquidationGesture>, plays: list<DemoYearPlay>}
+ * @phpstan-type SaleGesture array{kind: 'sale', customer: string, date: string, reference: string, onReceipts: bool, lines: list<array{article: string, quantity: string, price: int, rate: string}>}
+ * @phpstan-type CyclesGesture array{kind: 'inventory_cycles', cycles: list<InventoryWorkKind>, stocks: list<array{account: string, final: int}>}
+ * @phpstan-type TypedGesture LiquidationGesture|SaleGesture|CyclesGesture
+ * @phpstan-type DemoYearPlay array{rank: int, gestures: list<string|TypedGesture>, declare: list<string>, submit: bool}
+ * @phpstan-type DemoYearMission array{title: string, statement: string, dueDays: int, level: AssistanceLevel, behaviour: AccountingBehaviour, modules: list<MissionModule>, activities: list<string>, tasks: list<TaskRow>, template: string, classLevel: ClassLevel, setup: list<string|TypedGesture>, answer: list<string|TypedGesture>, plays: list<DemoYearPlay>}
  */
 final readonly class DemoYearMissionFile
 {
@@ -117,17 +121,27 @@ final readonly class DemoYearMissionFile
     }
 
     /**
-     * A word of GESTURES, or `{liquidation: {lines: [{account, debit, credit}]}}`: the liquidation of the month typed by
-     * hand, the amounts in euros - what a student who did not read it from the return writes.
+     * A word of GESTURES, or one of three typed gestures (amounts in euros):
      *
-     * @return list<string|LiquidationGesture>
+     * - `{liquidation: {lines: [{account, debit, credit}]}}`, the liquidation of the month typed by hand - what a student
+     *   who did not read it from the return writes;
+     * - `{sale: {customer, date, reference?, on_receipts?, lines: [{article, quantity, price, rate}]}}`, a sales invoice
+     *   drafted, validated and posted (step 9C.9);
+     * - `{inventory: {cycles: [accruals, stocks…], stocks?: [{account, final}]}}`, the named cycles of the inventory work
+     *   posted, `stocks` typing another final value first (a mission that asks for some cycles only, step 9C.9).
+     *
+     * @return list<string|TypedGesture>
      */
     public static function gestures(mixed $values, string $where): array
     {
         $gestures = [];
         foreach (\is_array($values) ? $values : [] as $value) {
             if (\is_array($value)) {
-                $gestures[] = self::liquidation($value, $where);
+                $gestures[] = match (true) {
+                    isset($value['sale']) => self::sale($value['sale'], $where),
+                    isset($value['inventory']) => self::cycles($value['inventory'], $where),
+                    default => self::liquidation($value, $where),
+                };
                 continue;
             }
             $word = self::text($value);
@@ -138,6 +152,45 @@ final readonly class DemoYearMissionFile
         }
 
         return $gestures;
+    }
+
+    /** @return SaleGesture */
+    private static function sale(mixed $typed, string $where): array
+    {
+        $rows = \is_array($typed) ? ($typed['lines'] ?? null) : null;
+        if (!\is_array($typed) || '' === self::text($typed['customer'] ?? null) || 1 !== preg_match('/^\d{4}-\d{2}-\d{2}$/', self::text($typed['date'] ?? null)) || !\is_array($rows) || [] === $rows) {
+            throw new \InvalidArgumentException($where.' : « sale » attend un client, une date (AAAA-MM-JJ) et ses lignes.');
+        }
+        $lines = [];
+        foreach ($rows as $row) {
+            if (!\is_array($row) || '' === self::text($row['article'] ?? null) || '' === self::text($row['quantity'] ?? null)) {
+                throw new \InvalidArgumentException($where.' : chaque ligne de « sale » a un article, une quantité, un prix et un taux.');
+            }
+            $lines[] = ['article' => self::text($row['article']), 'quantity' => self::text($row['quantity']), 'price' => Money::euros(self::text($row['price'] ?? null))->cents, 'rate' => self::text($row['rate'] ?? null)];
+        }
+
+        return ['kind' => 'sale', 'customer' => self::text($typed['customer']), 'date' => self::text($typed['date']), 'reference' => self::text($typed['reference'] ?? null), 'onReceipts' => true === ($typed['on_receipts'] ?? false), 'lines' => $lines];
+    }
+
+    /** @return CyclesGesture */
+    private static function cycles(mixed $typed, string $where): array
+    {
+        $cycles = [];
+        foreach (self::texts(\is_array($typed) ? ($typed['cycles'] ?? null) : null) as $cycle) {
+            $cycles[] = InventoryWorkKind::tryFrom($cycle) ?? throw new \InvalidArgumentException($where.' : cycle d’inventaire inconnu : '.$cycle);
+        }
+        if ([] === $cycles) {
+            throw new \InvalidArgumentException($where.' : « inventory » attend ses cycles.');
+        }
+        $stocks = [];
+        foreach (\is_array($typed) && \is_array($typed['stocks'] ?? null) ? $typed['stocks'] : [] as $row) {
+            if (!\is_array($row) || '' === self::text($row['account'] ?? null)) {
+                throw new \InvalidArgumentException($where.' : « stocks » attend un compte et sa valeur finale.');
+            }
+            $stocks[] = ['account' => self::text($row['account']), 'final' => Money::euros(self::text($row['final'] ?? null))->cents];
+        }
+
+        return ['kind' => 'inventory_cycles', 'cycles' => $cycles, 'stocks' => $stocks];
     }
 
     /**

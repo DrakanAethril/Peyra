@@ -1,0 +1,68 @@
+# Alvéole Ingénierie SAS - M4 « En-cours et marges par affaire » (second year, step 9C.9; the case's missions.md), given on the
+# year's template (31/12/2026), which stops before the inventory work: the student passes the adjustments and the services in
+# progress (no `setup`, so that the mission given from the teacher's screen is the same). The full hourly cost is corrected by a
+# query's result, the entries by the comparison, the margins are declared. The hypotheses installed already carry the value of
+# the services in progress (59 780,00 at the retained 61,00): the statement asks to check them. Format:
+# App\Service\Dossier\Demo\DemoSecondYearMissionFile.
+#
+# Salaries of production 554 316,20 (the payslips of 2026 but A10, A11, A12); indirect charges 167 800,00 (rent 80 % of
+# 74 400,00 = 59 520,00; software 651100 26 760,00 less the 5 400,00 paid for 2027 = 21 360,00; depreciation of the year
+# 38 020,00; vans' lease 9 900,00; management fee 50 % of 78 000,00 = 39 000,00); 11 908 productive hours: 60,64.
+
+missions:
+  - title: "En-cours et marges par affaire"
+    template: year
+    class_level: second
+    statement: |-
+      Nous sommes le 31/12/2026. Avant de clôturer, la direction d’Alvéole Ingénierie veut savoir ce que coûte une heure de production, ce que valent les travaux en cours et quelles affaires gagnent de l’argent. L’impôt sur les sociétés n’est pas demandé.
+
+      Ce qui est particulier à un bureau d’études : il n’a pas de stock de marchandises, mais des heures passées sur des phases non encore facturées (les « en-cours de production de services », comptes 345 et 713400). Les dotations aux amortissements de 2026 ne sont pas encore passées : lisez-les au plan d’amortissement. Le collaborateur précédent a saisi les hypothèses dans Immobilisations et clôture › Travaux d’inventaire : contrôlez-les avant de passer quoi que ce soit.
+
+      La direction a arrêté le coût horaire d’inventaire à 61,00 €. Heures en cours au 31/12/2026 : A2401 110, A2403 150, A2501 120, A2504 95, A2507 210, A2601 140, A2615 155. En-cours au 31/12/2025, par affaire : A2401 6 960,00 € ; A2403 7 540,00 € ; A2501 10 440,00 € ; A2502 5 510,00 € ; A2504 4 930,00 € ; A2505 8 120,00 € ; A2507 9 280,00 €.
+
+      Coût de revient horaire réalisé en 2026 :
+      - coût salarial de production : coût employeur des bulletins de 2026 (table `bulletin`) de tous les salariés, sauf Martine Chabanel (A10), Valérie Guillot (A11) et Yanis Belkacem (A12), qui tiennent la structure ;
+      - charges indirectes de production : 80 % du loyer des bureaux (613200) ; les logiciels (651100) pour la part qui concerne 2026 ; toutes les dotations aux amortissements de l’exercice (celles qui restent à passer et, s’il y en a, celles déjà comptabilisées) ; le crédit-bail des véhicules (612200) ; la moitié de la convention de direction de la holding (6 500,00 € HT par mois) ;
+      - heures productives pointées en 2026 : 11 908.
+
+      Marge de huit affaires (axe Affaires de la comptabilité analytique) : production de l’année = facturé HT en 2026 − facturé d’avance + variation de l’en-cours ; on en retire le coût des heures passées à 61,00 € et toutes les charges que l’axe des affaires porte sur l’affaire. Heures de 2026 : A2401 1 240 ; A2403 1 650 ; A2501 1 500 ; A2503 520 ; A2504 980 ; A2507 1 450 ; A2609 380 ; A2614 860. Deux clients ont été facturés en décembre pour des études de janvier 2027 : Grand Large Promotion (8 000,00 € HT, affaire A2507) et Bellecour Développement (6 000,00 € HT, affaire A2601). Les écritures de régularisation ne portent pas d’affaire : la balance analytique montre encore ces montants.
+
+      Calculez le coût horaire réalisé et comparez-le à celui que la direction a retenu, passez les régularisations et la variation des en-cours, puis établissez la marge des huit affaires : laquelle est déficitaire, et pourquoi ?
+    due_days: 21
+    level: warnings
+    behaviour: propose
+    modules: [accounting, closing, payroll, steering]
+    activities: [A2.3, A5.2, A5.5]
+    tasks:
+      - { key: cout, title: "Coût de revient horaire réalisé", instruction: "Écrivez la requête SQL qui donne en une ligne et une colonne le coût horaire complet de production de 2026, arrondi au centime (le coût salarial vient des tables `bulletin` et `salarie`, les charges indirectes et les heures de votre calcul), et joignez-la à cette tâche.", check: query }
+      - { key: controle, title: "Contrôler les hypothèses d’inventaire", instruction: "Travaux d’inventaire : la valeur finale des en-cours se justifie-t-elle par les heures en cours ? Les produits facturés d’avance y sont-ils ?", check: declared }
+      - { key: ecritures, title: "Passer les régularisations et les en-cours", instruction: "Travaux d’inventaire : « Régularisations » puis « Stocks » ; validez ensuite le brouillard.", check: declared }
+      - { key: marges, title: "Marge des huit affaires", instruction: "Production, coût des heures, charges propres à l’affaire et marge ; commentez la plus faible.", check: declared }
+    answer:
+      gestures:
+        - inventory: {cycles: [accruals, stocks]}
+        - validate
+      queries:
+        cout: |-
+          SELECT ROUND((SUM(b.cout_employeur) + 167800.00) / 11908.0, 2) AS cout_horaire_complet
+          FROM bulletin b JOIN salarie s ON s.id = b.salarie_id
+          WHERE b.mois LIKE '2026%' AND s.matricule NOT IN ('A10', 'A11', 'A12')
+    plays:
+      # Handed in with the mistakes the case expects: the licence paid for 2027 left in the software of 2026 (61,09), the
+      # services in progress valued at their selling price (980 h at 95,00 = 93 100,00).
+      - rank: 0
+        gestures:
+          - inventory: {cycles: [accruals, stocks], stocks: [{account: '345000', final: '93100.00'}]}
+          - validate
+        queries:
+          cout: |-
+            SELECT ROUND((SUM(b.cout_employeur) + 173200.00) / 11908.0, 2) AS cout_horaire_complet
+            FROM bulletin b JOIN salarie s ON s.id = b.salarie_id
+            WHERE b.mois LIKE '2026%' AND s.matricule NOT IN ('A10', 'A11', 'A12')
+        declare: [controle, ecritures, marges]
+        submit: true
+      # Under way: the adjustments passed, neither the services in progress nor the cost.
+      - rank: 1
+        gestures:
+          - inventory: {cycles: [accruals]}
+        submit: false

@@ -168,7 +168,8 @@ final readonly class DemoSecondYearMissions
             $this->context->within($copy, fn () => $this->gestures->play($copy, $row['setup'], $teacher, $now, $this->source->origin('second_year_missions')));
             $this->answerKeys->rebase($mission);
         }
-        $this->context->within($copy, function () use ($mission, $copy, $row, $index, $teacher): void {
+        $this->context->within($copy, function () use ($mission, $copy, $row, $index, $teacher, $now): void {
+            $this->gestures->play($copy, $row['answerGestures'], $teacher, $now, $this->source->origin('second_year_missions'));
             if (null !== $row['costStudy']) {
                 $this->costStudies->write($copy, $row['costStudy'], $teacher, 'second_year_missions.yaml : missions['.$index.'].answer.cost_study');
             }
@@ -189,7 +190,8 @@ final readonly class DemoSecondYearMissions
      */
     private function playAs(MissionAssignment $assignment, array $row, array $play, Dossier $dossier, User $student, \DateTimeImmutable $now): void
     {
-        $this->context->within($dossier, function () use ($row, $play, $dossier, $student): void {
+        $this->context->within($dossier, function () use ($row, $play, $dossier, $student, $now): void {
+            $this->gestures->play($dossier, $play['gestures'], $student, $now, $this->source->origin('second_year_missions'));
             if ($play['study'] && null !== $row['costStudy']) {
                 $study = ['label' => str_replace('(corrigé)', '(mission)', $row['costStudy']['label'])] + $row['costStudy'];
                 $this->costStudies->write($dossier, $study, $student, 'second_year_missions.yaml : '.$row['title'].' : rang '.$play['rank']);
