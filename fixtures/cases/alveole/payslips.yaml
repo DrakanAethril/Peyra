@@ -1,0 +1,48 @@
+# Alvéole Ingénierie SAS - la paie de décembre 2025 à mars 2026, calculée et validée par le moteur à l'installation. Décembre 2025
+# n'écrit rien (ses dettes sont dans la balance d'ouverture) ; les trois mois de 2026 écrivent leur écriture de paie, le virement
+# des salaires et les cotisations.
+#
+# En décembre, la fermeture du 24 au 31 : six jours ouvrables de congés pour tous, sauf Yanis Belkacem (A12), entré en novembre.
+# L'indemnité est la plus favorable du maintien et du dixième, et la prime de vacances (rubrique 1350) en suit : 10 % de
+# l'indemnité versée (art. 7.3 de la convention).
+# `removed` : l'apprenti est dispensé de la complémentaire santé (2010).
+# Une heure d'absence se retient au taux de l'horaire réel du mois (`absence_method`), la méthode que la plateforme propose.
+# Format : App\Service\Dossier\Demo\DemoPayslipFile.
+
+absence_method: real_hours
+
+months:
+  - month: '2025-12'
+    elements:
+      A01: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '69600.00'}}
+      A02: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '55200.00'}}
+      A03: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '48600.00'}}
+      A04: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '49200.00'}}
+      A05: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '34800.00'}}
+      A07: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '33000.00'}}
+      A08: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '27600.00'}}
+      A09: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '25800.00'}}
+      A10: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '31200.00'}}
+      A11: {paid_leave: {hours: '28.00', days_taken: '6', days_acquired: '30', gross_before: '21120.00'}}
+      A13: {removed: ['2010'], paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '22.5', gross_before: '12489.75'}}
+      A14: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '49200.00'}}
+
+  - month: '2026-01'
+    elements:
+      A13: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-01-30'
+    contributions_paid_on: '2026-02-15'
+
+  - month: '2026-02'
+    elements:
+      A13: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-02-27'
+    contributions_paid_on: '2026-03-15'
+
+  - month: '2026-03'
+    elements:
+      A13: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-03-31'

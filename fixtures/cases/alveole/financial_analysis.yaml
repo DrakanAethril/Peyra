@@ -1,0 +1,9 @@
+# Alvéole Ingénierie SAS - its financial analysis (Pilotage › Analyse financière): only what the books do not say. The lease of the
+# two vans (Rhône Auto Bail, F0002: 48 rents of 825,00 from 01/07/2024, original value 2 × 19 800,00 = 39 600,00, depreciated over
+# 5 years as if bought): the theoretical depreciation of the first quarter 2026 is 39 600,00 ÷ 5 × 3/12 = 1 980,00; accumulated at
+# 31/03/2026, 21 months × 660,00 = 13 860,00. The lease payments are left to what the books propose (612). The subcontracted
+# studies (604) are not external staff.
+retreatments:
+  leaseDepreciation: '1980.00'
+  leaseOrigin: '39600.00'
+  leaseAccumulated: '13860.00'

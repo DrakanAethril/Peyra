@@ -1,0 +1,44 @@
+# Alvéole Ingénierie SAS, an engineering office of Villeurbanne (IDCC 1486, Syntec), installed by
+# `app:demo:install --case=alveole` as a template of the common library: at the end of the first quarter of 2026.
+# Everything here is fictitious: the SIREN 999 552 871 and the SIRET fail the Luhn check, the VAT key 43 is computed on that
+# invalid SIREN, the IBAN's key 00 is never valid.
+# The other files of the case sit beside this one, in the shapes of fixtures/demo/.
+
+company:
+  denomination: Alvéole Ingénierie
+  legal_form: sas
+  capital: '150000.00'
+  siret: '99955287100012'
+  vat_number: FR43999552871
+  naf_code: 71.12B
+  activity: >-
+    Bureau d’études techniques en génie climatique et fluides : études de conception, maîtrise d’œuvre d’exécution, audits
+    énergétiques, simulations. Clients promoteurs, architectes, acheteurs publics, un client en Suisse et un en Italie.
+    TVA sur les encaissements.
+  street: 52 avenue Fictive
+  postal_code: '69100'
+  city: Villeurbanne
+  rcs_city: Lyon
+  iban: FR0030004005660001023456789
+  vat_regime: real_normal_monthly
+  profit_tax_regime: is_real_normal
+
+# 2025 is in the books through one entry, its closing balance and its income statement (exercise_2025.yaml),
+# installed before the exercise is closed.
+exercises:
+  - { code: '2025', start: '2025-01-01', end: '2025-12-31', closed: true }
+  - { code: '2026', start: '2026-01-01', end: '2026-12-31', closed: false }
+
+# The dossier's date: the end of the first quarter, whose entries are typed (entries.yaml).
+dossier_date: '2026-03-31'
+
+library:
+  title: Alvéole Ingénierie, à-nouveaux 2026
+  level: first
+  processes: [P1, P2]
+  description: >-
+    Bureau d’études techniques de Villeurbanne, treize salariés dont un apprenti ingénieur (convention IDCC 1486, trois
+    modalités de durée du travail), TVA sur les encaissements au réel normal mensuel, IS. Le premier trimestre 2026 est saisi :
+    situations par affaire, marchés publics avec retenue de garantie, un acompte imputé, des prestations à Genève et à Turin,
+    sous-traitance, crédit-bail, banques, paie, TVA de janvier et février. Restent les brouillards de fin mars, la situation de la
+    commune de Vaulx-sur-Ozon à comptabiliser, la TVA de mars et le lettrage du syndicat du Val d’Ozon.

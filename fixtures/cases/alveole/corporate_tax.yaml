@@ -1,0 +1,8 @@
+# Alvéole Ingénierie SAS - its corporate tax (Fiscalité › Impôt sur les sociétés): only what the books do not say. The tax of 2025,
+# 24 000,00 (taxable profit 96 000,00 at 25 %), is the reference of the 2026 instalments: 24 000 ÷ 4 = 6 000 (IS-2026-AC1 of
+# 16/03/2026, entries.yaml). No deficit is carried from 2025. A holding company owns 80 % of the capital: the SMEs' reduced rate
+# does not apply.
+exercise: '2026'
+reference_tax: 24000
+carried_forward: 0
+sme_capital: false

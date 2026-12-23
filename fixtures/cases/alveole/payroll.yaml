@@ -1,0 +1,32 @@
+# Alvéole Ingénierie SAS - paramètres de paie. Tout est fictif : les organismes, leurs références, le taux d'accident du travail et
+# le versement mobilité (taux d'exemple).
+# Le dossier reçoit le plan de paie standard (fixtures/payroll/standard-plan.yaml), versé à ces organismes, puis ses rubriques propres
+# ci-dessous. Format : App\Service\Dossier\Demo\DemoPayrollFile.
+
+# La convention des bureaux d'études techniques (IDCC 1486, Syntec) : minimum par position et par modalité, prime de vacances
+# (rubrique 1350), garantie maladie, régime de prévoyance, rémunération des apprentis. Il faut `app:regulatory:sync` avant
+# l'installation : il installe la convention.
+agreement: '1486'
+
+establishment:
+  headcount: '13.6'              # effectif moyen annuel 2025 : 11 salariés et plus
+  work_accident_rate: '0.8'      # taux notifié fictif
+  mobility_rate: '2'             # taux d'exemple
+  monthly_hours: '151.67'        # 35 heures par semaine
+
+# Le journal de banque d'où partent les salaires et les cotisations (Banque Rhodanienne).
+bank: BQ1
+
+bodies:
+  - {kind: urssaf, name: Urssaf Rhône-Alpes (simulée), reference: FICTIF-URSSAF-1486}
+  - {kind: retirement, name: Caisse de retraite complémentaire Rhône-Ingénierie (fictive), reference: FICTIF-RC-1486, account: '437100'}
+  - {kind: provident, name: Institution de prévoyance de la branche (fictive), reference: FICTIF-PREV-1486, account: '437300'}
+  - {kind: health, name: Mutuelle des Bureaux d’études Rhône-Alpes (fictive), reference: FICTIF-SANTE-1486, account: '437200'}
+
+items:
+  # Complémentaire santé du contrat de l'entreprise : forfait de 74,00 € par mois, moitié chacun.
+  - {code: '2010', label: Complémentaire santé, kind: contribution, base: flat, employee: {source: amount, value: '37.00'}, employer: {source: amount, value: '37.00'}, body: health, line: complementary_health}
+  # Prévoyance de la branche (accord du 27/03/1997) : le taux est celui de la clause au jour de la paie, l'entreprise en paie 60 % et le
+  # salarié 40 %. Pour un cadre, la rubrique 2050 ne porte que ce qui manque au minimum de 1,50 % de la tranche 1.
+  - {code: '2052', label: Prévoyance de branche tranche 1, kind: contribution, base: gross, ceiling: tranche_1, employee: {source: agreement, key: provident, path: tranche_1, value: '40'}, employer: {source: agreement, key: provident, path: tranche_1, value: '60'}, body: provident, line: complementary_provident}
+  - {code: '2054', label: Prévoyance de branche tranche 2, kind: contribution, base: gross, ceiling: tranche_2, employee: {source: agreement, key: provident, path: tranche_2, value: '40'}, employer: {source: agreement, key: provident, path: tranche_2, value: '60'}, body: provident, line: complementary_provident}

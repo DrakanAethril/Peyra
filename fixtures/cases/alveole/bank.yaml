@@ -1,0 +1,25 @@
+# Alvéole Ingénierie SAS - its bank: the assignment rules, then the statements of its two accounts. Each statement holds the
+# account's movements of its days as the books carry them, but the documents in `omit` - not passed by the bank yet - and
+# plus the `extra` lines - operations the books do not hold yet. January and February are reconciled; March is left to
+# reconcile: the students' work.
+
+rules:
+  - { pattern: 'FRAIS TENUE', account: '627800', label: 'Frais de tenue de compte' }
+  - { pattern: 'COMMISSION VIREMENT', account: '627800', label: 'Commission de virement international' }
+  - { pattern: 'STATION GRATTE-CIEL', account: '606110', vat_rate: '20', label: 'Carburant' }
+
+statements:
+  - { journal: BQ1, number: 1, from: '2026-01-01', to: '2026-01-31', reconciled: true }
+  - { journal: BQ1, number: 2, from: '2026-02-01', to: '2026-02-28', reconciled: true }
+  - { journal: BQ2, number: 1, from: '2026-01-01', to: '2026-01-31', reconciled: true }
+  - { journal: BQ2, number: 2, from: '2026-02-01', to: '2026-02-28', reconciled: true }
+  - journal: BQ1
+    number: 3
+    from: '2026-03-01'
+    to: '2026-03-31'
+    reconciled: false
+    # The transfer to Métrés et Économie Rhône, ordered on 27/03, reaches the bank in April.
+    omit: [VIR-ECON-0011]
+    extra:
+      - { date: '2026-03-20', label: 'COMMISSION VIREMENT INTERNATIONAL TORINO', amount: '-14.50' }
+  - { journal: BQ2, number: 3, from: '2026-03-01', to: '2026-03-31', reconciled: false }
