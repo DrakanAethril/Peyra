@@ -108,7 +108,9 @@ final class HelpTopicsTest extends KernelTestCase
         self::assertSame('processus-p1', HelpTopics::slugFor('app_sales_documents'));
         self::assertSame('processus-p2', HelpTopics::slugFor('app_closing_exercise'));
         self::assertSame('tva-debits-encaissements-etranger', HelpTopics::slugFor('app_tax_vat_ca3'));
-        self::assertSame('processus-p4', HelpTopics::slugFor('app_payroll_payslip'));
+        self::assertSame('processus-p4', HelpTopics::slugFor('app_payroll_employee_exit'));
+        self::assertSame('la-paie-d-un-mois', HelpTopics::slugFor('app_payroll_payslip'));
+        self::assertSame('conventions-collectives', HelpTopics::slugFor('app_payroll_agreement'));
         self::assertSame('la-facture-electronique', HelpTopics::slugFor('app_einvoices_issued'));
         self::assertNull(HelpTopics::slugFor('app_dossier_dashboard'));
     }

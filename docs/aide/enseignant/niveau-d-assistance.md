@@ -29,7 +29,7 @@ Pour une mission, dans son onglet **Réglages**. Pour un seul étudiant, sur sa 
 - **TVA** : la CA3 n’est calculée qu’en **Guidé** ; ailleurs, l’étudiant remplit chaque ligne. La préparation et le cadrage disparaissent en **Aucun filet**. Un écart de cadrage, ou une écriture du mois restée au brouillard, bloque la déclaration aux deux premiers niveaux.
 - **Inventaire, amortissements, impôt sur les sociétés, liasse, coûts et budgets** : calculés, sauf en **Aucun filet**. Les lignes évidentes du résultat fiscal ne sont préremplies qu’en **Guidé**.
 - **Clôture** : les contrôles préalables bloquent aux deux premiers niveaux, avertissent en **Avertissements**, disparaissent en **Aucun filet**.
-- **Paie** : le bulletin est calculé, sauf en **Aucun filet**, où il part vide. Ses contrôles n’empêchent la validation qu’en **Contrôles bloquants**.
+- **Paie** : le bulletin est calculé, sauf en **Aucun filet**, où il part vide. Ses contrôles n’empêchent la validation qu’en **Contrôles bloquants**. Voir [La paie d’un mois](la-paie-d-un-mois.md).
 
 ## Pourquoi mon écran montre-t-il un calcul que l’étudiant n’a pas ?
 

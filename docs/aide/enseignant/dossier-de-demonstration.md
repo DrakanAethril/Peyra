@@ -5,7 +5,7 @@ section: prise-en-main
 order: 3
 ---
 
-Peyra est livré avec trois sociétés fictives, complètes, prêtes à distribuer. Elles tiennent la même comptabilité sur le même exercice 2026, mais pas les mêmes opérations : le choix dépend de ce que vous voulez faire travailler.
+Peyra est livré avec trois sociétés fictives, complètes, prêtes à distribuer. Elles tiennent la même comptabilité sur le même exercice 2026, mais pas les mêmes opérations, ni la même [convention collective](conventions-collectives.md) : le choix dépend de ce que vous voulez faire travailler.
 
 ## Deux dossiers par société
 
