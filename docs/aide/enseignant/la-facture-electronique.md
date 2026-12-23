@@ -39,4 +39,4 @@ Un corrigé enregistré avant le 23/12/2026 ne contient ni les statuts **Complé
 
 ![La section Facture électronique d’une copie corrigée](la-facture-electronique-correction.png)
 
-Deux missions se prêtent bien à ce travail, à créer vous-même sur un dossier d’exercice 2026 : émettre et suivre ses factures électroniques ; recevoir celles des fournisseurs et transmettre l’e-reporting. Voir [Créer votre première mission](premiere-mission.md). Pour la comparaison en général, voir [Corriger par comparaison](correction-par-comparaison.md) ; pour le corrigé, [Corrigé et tolérances](corrige-et-tolerances.md).
+Deux missions sont livrées pour ce travail, corrigé compris, sur l’exercice 2026 de chacune des trois sociétés (**Bibliothèque**, onglet **Missions**, **Bibliothèque commune**) : « Émettre et suivre ses factures électroniques » et « Recevoir des factures électroniques et transmettre l’e-reporting ». Pour créer la vôtre, voir [Créer votre première mission](premiere-mission.md). Pour la comparaison en général, voir [Corriger par comparaison](correction-par-comparaison.md) ; pour le corrigé, [Corrigé et tolérances](corrige-et-tolerances.md).

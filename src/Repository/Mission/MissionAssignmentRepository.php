@@ -10,6 +10,8 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\SchoolClass;
 use App\Entity\Mission\Mission;
 use App\Entity\Mission\MissionAssignment;
+use App\Entity\Mission\MissionPreparation;
+use App\Enum\Mission\MissionPreparationState;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -58,7 +60,10 @@ final class MissionAssignmentRepository extends ServiceEntityRepository
         return is_numeric($count) ? (int) $count : 1;
     }
 
-    /** The mission a dossier plays now: the latest given to the distribution that made it. */
+    /**
+     * The mission a dossier plays now: the latest given to the distribution that made it - once the dossier is ready
+     * for it (MissionPreparation, step 12.4): until then it plays the one before.
+     */
     public function findCurrentFor(Dossier $dossier): ?MissionAssignment
     {
         /* @var MissionAssignment|null */
@@ -66,6 +71,8 @@ final class MissionAssignmentRepository extends ServiceEntityRepository
             ->addSelect('m')->join('a.mission', 'm')
             ->join(DistributionCopy::class, 'c', 'WITH', 'c.distribution = a.distribution')
             ->andWhere('c.dossier = :dossier')->setParameter('dossier', $dossier)
+            ->andWhere('NOT EXISTS (SELECT p.id FROM '.MissionPreparation::class.' p WHERE p.assignment = a AND p.dossier = c.dossier AND p.state <> :ready)')
+            ->setParameter('ready', MissionPreparationState::Ready)
             ->orderBy('a.givenAt', 'DESC')->addOrderBy('a.id', 'DESC')
             ->setMaxResults(1)
             ->getQuery()->getOneOrNullResult();

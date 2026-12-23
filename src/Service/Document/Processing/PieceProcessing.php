@@ -213,7 +213,7 @@ final readonly class PieceProcessing
      * written: its faults, or a failed control of the read data that stops the posting at this
      * level, come back in the check.
      */
-    public function post(Document $document, PieceProposal $entry, User $actor): PieceCheck
+    public function post(Document $document, PieceProposal $entry, User|string $actor): PieceCheck
     {
         if (!$document->getState()->isOpen()) {
             throw new \LogicException('A posted or discarded pièce is not posted again.');
@@ -265,7 +265,7 @@ final readonly class PieceProcessing
     }
 
     /** « Signaler une anomalie »: kept on the pièce; « Rejeter la pièce » sets it aside. */
-    public function reportAnomaly(Document $document, PieceAnomaly $anomaly, User $actor): void
+    public function reportAnomaly(Document $document, PieceAnomaly $anomaly, User|string $actor): void
     {
         $document->reportAnomaly($anomaly);
         $rejected = !$document->getState()->isOpen();

@@ -58,7 +58,7 @@ final readonly class OrphanMissionDeletion
             $found[] = new OrphanMission(
                 $id,
                 $mission->getTitle(),
-                $mission->getAuthor()->getDisplayName(),
+                $mission->getAuthor()?->getDisplayName() ?? 'bibliothèque commune',
                 null === $template ? 'supprimé' : \sprintf('n° %d devenu « %s »', $template->getId() ?? 0, $template->getKind()->label()),
                 $this->keys->copyOf($mission)?->getId(),
                 $this->keys->isRecorded($mission),

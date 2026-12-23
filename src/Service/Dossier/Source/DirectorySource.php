@@ -25,6 +25,18 @@ final readonly class DirectorySource implements DossierSource
         return Yaml::parseFile($this->origin($name));
     }
 
+    public function slug(): string
+    {
+        return basename($this->directory);
+    }
+
+    public function file(string $path): ?string
+    {
+        $bytes = @file_get_contents($this->directory.'/'.$path);
+
+        return false === $bytes ? null : $bytes;
+    }
+
     public function origin(string $name): string
     {
         return $this->directory.'/'.$name.'.yaml';

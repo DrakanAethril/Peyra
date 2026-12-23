@@ -19,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * A mission of the library (step 2.9a; conception § 4, design-ux.md § 3.3 « Mission (composition) »):
- * a teacher's, tied to the template it is played on - its pièces are that template's, with the
+ * a teacher's - or the common library's, delivered with Peyra (step 12.4) -, tied to the template it is played on - its pièces are that template's, with the
  * dossier's date each arrives on -, with its statement, its ordered tasks, the activities of the
  * référentiel it aims at, the modules it opens and its two settings (design-ux.md § 3.4). Given to a
  * distribution of its template (MissionAssignment), it sets them for that distribution's dossiers.
@@ -41,9 +41,26 @@ class Mission
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?Dossier $template;
 
+    /** The teacher whose mission it is; null: a mission of the common library, delivered with Peyra (step 12.4, MissionVoter). */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
-    private User $author;
+    #[ORM\JoinColumn(onDelete: 'RESTRICT')]
+    private ?User $author;
+
+    /**
+     * What a delivered mission is known by (« demo:tva-du-mois »): it is installed once, whatever its title says since.
+     * Null on a teacher's.
+     */
+    #[ORM\Column(length: 120, unique: true, nullable: true)]
+    private ?string $deliveredAs = null;
+
+    /**
+     * What is played in each dossier the mission is given to before a student opens it (step 12.4): the dossier's date
+     * and the gestures of the months before (MissionPrelude, its shape). Null: the dossier stays as its distribution made it.
+     *
+     * @var array<array-key, mixed>|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $prelude = null;
 
     #[ORM\Column(length: 120)]
     private string $title;
@@ -115,7 +132,7 @@ class Mission
     private ?BuiltMissionPlay $builtPlay = null;
 
     /** @param list<MissionModule> $modules */
-    public function __construct(Dossier $template, User $author, string $title, array $modules, AssistanceLevel $level, AccountingBehaviour $behaviour, \DateTimeImmutable $at)
+    public function __construct(Dossier $template, ?User $author, string $title, array $modules, AssistanceLevel $level, AccountingBehaviour $behaviour, \DateTimeImmutable $at)
     {
         $this->template = $template;
         $this->author = $author;
@@ -137,9 +154,40 @@ class Mission
         return $this->template;
     }
 
-    public function getAuthor(): User
+    public function getAuthor(): ?User
     {
         return $this->author;
+    }
+
+    /** Of the common library: every teacher reads, gives and duplicates it, nobody changes it. */
+    public function isCommon(): bool
+    {
+        return null === $this->author;
+    }
+
+    public function getDeliveredAs(): ?string
+    {
+        return $this->deliveredAs;
+    }
+
+    public function deliverAs(string $key): void
+    {
+        if (null !== $this->author) {
+            throw new \LogicException('A delivered mission is nobody’s.');
+        }
+        $this->deliveredAs = $key;
+    }
+
+    /** @return array<array-key, mixed>|null MissionPrelude::of() reads it */
+    public function getPrelude(): ?array
+    {
+        return $this->prelude;
+    }
+
+    /** @param array<array-key, mixed>|null $prelude as MissionPrelude::toArray() writes it */
+    public function startWith(?array $prelude): void
+    {
+        $this->prelude = $prelude;
     }
 
     public function getTitle(): string
@@ -352,10 +400,10 @@ class Mission
         $this->builtPlay = BuiltMissionPlay::Failed;
     }
 
-    /** The days a built mission gives to hand it in (`due_days`), null for a mission written at the screen. */
-    public function getBuiltDueDays(): ?int
+    /** The days the mission proposes to hand it in: a built one's `due_days`, a delivered one's prelude; null for a mission written at the screen. */
+    public function getDueDays(): ?int
     {
-        $days = $this->built['document']['due_days'] ?? null;
+        $days = $this->built['document']['due_days'] ?? $this->prelude['dueDays'] ?? null;
 
         return \is_int($days) ? $days : null;
     }

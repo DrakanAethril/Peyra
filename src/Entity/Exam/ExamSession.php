@@ -108,8 +108,8 @@ class ExamSession
 
     public function __construct(SchoolClass $schoolClass, User $author, Mission $mission, ExamSettings $settings, Distribution $distribution, MissionAssignment $assignment, string $prepareKey, \DateTimeImmutable $createdAt)
     {
-        if (!$author->isTeacher() || $mission->getAuthor() !== $author || $assignment->getDistribution() !== $distribution || $assignment->getMission() !== $mission) {
-            throw new \LogicException('A teacher prepares an exam on their own mission, given to the exam’s distribution.');
+        if (!$author->isTeacher() || (!$mission->isCommon() && $mission->getAuthor() !== $author) || $assignment->getDistribution() !== $distribution || $assignment->getMission() !== $mission) {
+            throw new \LogicException('A teacher prepares an exam on their own mission or a common one, given to the exam’s distribution.');
         }
         $this->schoolClass = $schoolClass;
         $this->author = $author;

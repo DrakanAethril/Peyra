@@ -25,7 +25,11 @@
                     <tbody>
                         {% for one in given %}
                             <tr>
-                                <td class="px-u-fill"><a class="px-link" href="{{ path('app_library_distribution', {id: one.distribution.id}) }}">{{ one.distribution.title }}</a></td>
+                                <td class="px-u-fill"><a class="px-link" href="{{ path('app_library_distribution', {id: one.distribution.id}) }}">{{ one.distribution.title }}</a>
+                                    {% set prepared = preparations[one.id] ?? null %}
+                                    {% if prepared and prepared.pending > 0 %} <twig:Px:Badge tone="info">{{ prepared.pending }} en préparation</twig:Px:Badge>{% endif %}
+                                    {% if prepared and prepared.failed > 0 %} <twig:Px:Badge tone="danger">{{ prepared.failed }} en échec</twig:Px:Badge>{% endif %}
+                                </td>
                                 <td class="px-u-nowrap">{{ one.distribution.schoolClass.name }}</td>
                                 <td class="px-u-num">{{ one.givenAt|date('d/m/Y H:i') }}</td>
                                 <td class="px-u-num">{{ one.dueAt|date('d/m/Y H:i') }}{% if one.dueAt < now %} <twig:Px:Badge tone="neutral">échue</twig:Px:Badge>{% endif %}</td>
@@ -68,6 +72,9 @@
             {% if answer_key_refusal %}<twig:Px:Alert tone="warning">{{ answer_key_refusal }} <a class="px-link" href="{{ path('app_mission_answer_key', {id: mission.id}) }}">Corrigé</a></twig:Px:Alert>
             {% elseif not answer_key_recorded %}<twig:Px:Alert tone="warning">Sans corrigé, la correction comparée ne proposera rien.</twig:Px:Alert>{% endif %}
             {% if errors.review is defined and errors.review != answer_key_refusal %}<twig:Px:Alert tone="danger">{{ errors.review }}</twig:Px:Alert>{% endif %}
+            {% if prelude and prelude.changesTheDossier %}
+                <p>Cette mission commence {% if prelude.date %}au {{ prelude.date|date('d/m/Y') }}{% else %}après des travaux déjà faits{% endif %} : donnée, elle prépare d’abord chaque dossier{% if prelude.date and prelude.gestures is empty %} en l’amenant à cette date{% elseif prelude.date %} en l’amenant à cette date, travaux des mois précédents compris{% endif %}. L’étudiant ouvre le sien dès qu’il est prêt ; vous suivez l’avancement dans « Suivre ».</p>
+            {% endif %}
             {% if distribution_options is empty %}
                 <p class="px-u-muted">Aucune de vos distributions de {{ mission.template ? mission.template.libraryTitle : 'son dossier modèle' }} n’attend cette mission. {% if mission.template %}<a class="px-link" href="{{ path('app_library_distribute', {dossier: mission.template.id}) }}">Distribuer le dossier modèle</a>{% endif %}</p>
             {% else %}

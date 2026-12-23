@@ -15,6 +15,12 @@ interface DossierSource
     /** The part's content, parsed. */
     public function part(string $name): mixed;
 
+    /** The company's short name (« demo », « trois-rivieres »): what a template it delivers is known by (Dossier::$deliveredAs). */
+    public function slug(): string;
+
     /** The part as a fault names it (a file's path). */
     public function origin(string $name): string;
+
+    /** The bytes of another file of the source (`sage/avril.txt`), null when it has none of that name. */
+    public function file(string $path): ?string;
 }

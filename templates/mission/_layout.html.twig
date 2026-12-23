@@ -1,13 +1,16 @@
 {#
  # A mission of the library, tab by tab (step 2.9a; design-ux.md § 3.3 « Mission (composition) »): the
  # head (title, template, Dupliquer, Enregistrer F10 on the tab's form `mission-form`) and the tabs. A
- # tab sets `mission_tab` outside any block and fills `mission_page`.
+ # tab sets `mission_tab` outside any block and fills `mission_page`. A mission of the common library (step 12.4) is read
+ # by every teacher and changed by nobody: its tabs are drawn disabled, « Dupliquer » makes one's own. The server refuses
+ # the posts whatever is drawn (MissionVoter).
  #}
 {% extends 'library/_layout.html.twig' %}
 
 {% set library_tab = 'missions' %}
 {% set library_title = mission.title %}
-{% set status_keys = (save ?? true) ? [{combo: 'F10', verb: 'Enregistrer'}] : [] %}
+{% set editable = is_granted('MISSION_EDIT', mission) %}
+{% set status_keys = (save ?? true) and editable ? [{combo: 'F10', verb: 'Enregistrer'}] : [] %}
 
 {% block page_head %}
     <twig:Px:PageHead title="{{ mission.title }}" :trail="[
@@ -17,7 +20,13 @@
     ]">
         <twig:block name="actions">
             <twig:Px:Button type="submit" icon="copy" form="mission-duplicate">Dupliquer</twig:Px:Button>
-            {% if (save ?? true) %}<twig:Px:Button type="submit" variant="primary" form="mission-form" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>{% endif %}
+            {% if is_granted('MISSION_DELETE', mission) %}
+                <form method="post" action="{{ path('app_mission_delete', {id: mission.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('mission-' ~ mission.id) }}">
+                    <twig:Px:ConfirmButton label="Supprimer" confirmLabel="Supprimer pour tous" variant="secondary" icon="trash-2"/>
+                </form>
+            {% endif %}
+            {% if (save ?? true) and editable %}<twig:Px:Button type="submit" variant="primary" form="mission-form" shortcut="F10 Ctrl+S">Enregistrer</twig:Px:Button>{% endif %}
         </twig:block>
     </twig:Px:PageHead>
 {% endblock %}
@@ -37,13 +46,18 @@
     {% if mission.onSage %}
         {# A mission played on Sage plays nothing of the reform in Peyra (step 6.3j1). #}
         {% set mission_tabs = mission_tabs|filter(tab => tab.label != 'Facture électronique') %}
-        {% set mission_tabs = mission_tabs|slice(0, 5)|merge([{label: 'Correspondances Sage', href: path('app_mission_sage_matches', {id: mission.id}), current: mission_tab == 'sage'}])|merge(mission_tabs|slice(5)) %}
+        {% if editable %}{% set mission_tabs = mission_tabs|slice(0, 5)|merge([{label: 'Correspondances Sage', href: path('app_mission_sage_matches', {id: mission.id}), current: mission_tab == 'sage'}])|merge(mission_tabs|slice(5)) %}{% endif %}
     {% endif %}
     <twig:Px:Tabs label="Mission" :tabs="mission_tabs"/>
     {% if errors is not empty %}
         <twig:Px:Alert tone="danger">La mission n’est pas enregistrée : {{ errors|length > 1 ? errors|length ~ ' champs sont à corriger' : 'un champ est à corriger' }}.</twig:Px:Alert>
     {% endif %}
-    {% block mission_page %}{% endblock %}
+    {% if not editable %}
+        <twig:Px:Alert tone="info">Cette mission est livrée avec Peyra, pour tous les enseignants : donnez-la telle quelle à vos classes, ou dupliquez-la pour modifier votre copie, corrigé compris.</twig:Px:Alert>
+        {% if mission_tab == 'assignments' %}{{ block('mission_page') }}{% else %}<fieldset class="px-readonly" disabled>{{ block('mission_page') }}</fieldset>{% endif %}
+    {% else %}
+        {% block mission_page %}{% endblock %}
+    {% endif %}
     <form method="post" action="{{ path('app_mission_duplicate', {id: mission.id}) }}" id="mission-duplicate" hidden>
         <input type="hidden" name="_token" value="{{ csrf_token('mission-' ~ mission.id) }}">
     </form>

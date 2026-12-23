@@ -30,6 +30,8 @@ Ce que vous devez voir : l’écriture fausse porte **Contrepassée**, la nouvel
 
 Une contrepassation est validée d’office. Elle ne se contrepasse pas : si elle était de trop, ressaisissez l’écriture d’origine.
 
+Pour faire travailler le contrôle avant la validation, donnez la mission livrée « Avril, de la pièce à l’écriture » : des erreurs y sont glissées dans les pièces.
+
 ## Modifier un brouillard
 
 Sur l’écriture au brouillard : **Modifier**, **Supprimer le brouillon** ou **Dupliquer**. Seulement si son mois est ouvert.

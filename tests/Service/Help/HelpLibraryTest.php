@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Service\Help;
 
 use App\Enum\Help\HelpSection;
+use App\Service\Dossier\Source\DossierCases;
+use App\Service\Dossier\Source\DossierSource;
 use App\Service\Help\HelpArticle;
 use App\Service\Help\HelpLibrary;
+use App\Service\Mission\AnswerKey\DeliveredMissions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Routing\Exception\ExceptionInterface as RoutingException;
@@ -76,6 +79,32 @@ final class HelpLibraryTest extends KernelTestCase
                 self::assertFileExists(self::ROOT.'/public'.$image, \sprintf('%s: the picture %s is missing; bin/doc-shots makes it.', $article->slug, $image));
             }
         }
+    }
+
+    /** A « mission livrée » is cited by the name read in Bibliothèque › Missions (step 12.4), and each of them is somewhere. */
+    public function testEveryDeliveredMissionTheHelpNamesExistsAndEachIsNamed(): void
+    {
+        $cases = self::getContainer()->get(DossierCases::class);
+        $titles = [];
+        foreach ([self::getContainer()->get(DossierSource::class), ...array_map(static fn (string $slug): ?DossierSource => $cases->find($slug), $cases->slugs())] as $source) {
+            self::assertNotNull($source);
+            $titles = [...$titles, ...array_column(self::getContainer()->get(DeliveredMissions::class)->of($source), 'title')];
+        }
+        $cited = [];
+        foreach (glob(self::ROOT.'/docs/aide/enseignant/*.md') ?: [] as $file) {
+            $text = (string) file_get_contents($file);
+            foreach (preg_split('/\n\n|\n(?=- )/', $text) ?: [] as $paragraph) {
+                preg_match_all('/« ([^»]+) »/u', $paragraph, $quotes);
+                foreach ($quotes[1] as $quote) {
+                    if (\in_array($quote, $titles, true)) {
+                        $cited[$quote] = true;
+                    } elseif (str_contains($paragraph, 'livrée') && !\in_array($quote, ['(version corrigée)', 'bon', 'mauvais'], true)) {
+                        self::fail(\sprintf('%s nomme « %s » parmi les missions livrées : aucune ne porte ce nom.', basename($file), $quote));
+                    }
+                }
+            }
+        }
+        self::assertSame([], array_values(array_diff(array_unique($titles), array_keys($cited))));
     }
 
     public function testEveryPictureTheCapturesListNamesIsOneAnArticleShows(): void

@@ -26,7 +26,9 @@
         {% endif %}
         <twig:Px:Card title="Dossier du corrigé" meta="{{ recorded ? 'Enregistré le ' ~ answer_key.recordedAt|date('d/m/Y à H:i') ~ (answer_key.reviewedAt ? ' · relu le ' ~ answer_key.reviewedAt|date('d/m/Y à H:i') : ' · à relire') : 'Pas encore enregistré' }}">
             {% if errors.answerKey is defined %}<twig:Px:Alert tone="danger">{{ errors.answerKey }}</twig:Px:Alert>{% endif %}
-            {% if mission.template is null and copy is null %}
+            {% if not editable %}
+                <p>Le corrigé est joué et enregistré par Peyra : il sert à la correction comparée de vos classes. Pour le reprendre ou en régler les tolérances, dupliquez la mission.</p>
+            {% elseif mission.template is null and copy is null %}
                 <p class="px-u-muted">Le dossier modèle de cette mission a été supprimé : il n’y a plus où la jouer.</p>
             {% elseif copy is null %}
                 <p>Jouez la mission comme un étudiant, dans une copie du dossier modèle qui n’est qu’à vous : traitez les pièces, passez les écritures, rapprochez la banque. « Enregistrer comme corrigé » lit ensuite ce dossier : ce que vous y avez fait devient ce que la correction comparée attend.</p>
@@ -48,7 +50,7 @@
             {% endif %}
         </twig:Px:Card>
 
-        {% if mission.onSage and copy is not null %}
+        {% if mission.onSage and copy is not null and editable %}
             <twig:Px:Card title="Importer le corrigé depuis Sage" meta="Export de Sage de l’enseignant">
                 <form method="post" action="{{ path('app_mission_answer_key_sage', {id: mission.id}) }}" enctype="multipart/form-data" id="sage-answer-key-form" class="px-stack" data-turbo="false" novalidate data-controller="focus-error">
                     <input type="hidden" name="_token" value="{{ csrf_token('mission-' ~ mission.id) }}">

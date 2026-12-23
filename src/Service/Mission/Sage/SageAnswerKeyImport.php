@@ -43,7 +43,7 @@ final readonly class SageAnswerKeyImport
      *
      * @throws MissionRefused
      */
-    public function import(Mission $mission, string $bytes, string $fileName, User $teacher): array
+    public function import(Mission $mission, string $bytes, string $fileName, User|string $teacher): array
     {
         if (!$mission->isOnSage()) {
             throw new \LogicException('An answer key is imported from Sage for a mission played on Sage.');

@@ -102,7 +102,7 @@ final readonly class JournalSheet
         return new JournalFields($type, $counterpart);
     }
 
-    public function create(Dossier $dossier, JournalDraft $draft, JournalFields $fields, User $by): Journal
+    public function create(Dossier $dossier, JournalDraft $draft, JournalFields $fields, User|string $by): Journal
     {
         $journal = new Journal($dossier, $draft->code, $draft->label, $fields->type, $fields->counterpart);
         $this->entityManager->persist($journal);

@@ -45,6 +45,8 @@ La **Classification** imprimée suit le nouveau niveau, sauf si quelqu’un l’
 - **Prévoyance de branche** : en 1486, sur deux lignes, 2052 et 2054.
 - **Forfait jours** : en 1486, avec la **Modalité 3**. Peyra refuse alors les heures supplémentaires.
 
+La mission livrée « Paie d’août : congés, prime de vacances et forfaits » (Alvéole Ingénierie) fait travailler ces règles de la 1486.
+
 ## Ce que Peyra contrôle
 
 La carte **Contrôles** du bulletin compare le salaire de base au minimum du niveau, ou au SMIC s’il est plus haut. En 1486, elle vérifie aussi la modalité, et que l’employeur paie au moins la moitié de la prévoyance et de la santé.

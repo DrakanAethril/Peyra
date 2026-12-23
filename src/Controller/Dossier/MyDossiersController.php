@@ -10,6 +10,7 @@ use App\Repository\Dossier\DossierRepository;
 use App\Repository\Exam\ExamCandidateRepository;
 use App\Repository\Identity\EnrolmentRepository;
 use App\Repository\Identity\SchoolYearRepository;
+use App\Repository\Mission\MissionPreparationRepository;
 use App\Service\Dossier\DossierListing;
 use App\Service\Exam\ExamLocks;
 use App\Service\Mission\Play\DossierMissionCards;
@@ -26,12 +27,13 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
  * banner that says a teacher will place them. An exam dossier carries the badge « Épreuve » and where the
  * candidate's time stands, never its statement; a candidacy whose copy is not made yet is « en
  * préparation » (lot 6, step 6.1b). Any other dossier that plays a mission carries it: its rank and title,
- * the due date or the hand-in, the correction once published (DossierMissionCards).
+ * the due date or the hand-in, the correction once published (DossierMissionCards) - or, while it is prepared for its
+ * mission, that it is (step 12.4).
  */
 final class MyDossiersController extends AbstractController
 {
     #[Route('/dossiers', name: 'app_student_dossiers', methods: ['GET'])]
-    public function index(SchoolYearRepository $years, EnrolmentRepository $enrolments, DossierRepository $dossiers, DossierListing $listing, ExamLocks $exams, ExamCandidateRepository $candidates, DossierMissionCards $missions, ClockInterface $clock, #[CurrentUser] User $me): Response
+    public function index(SchoolYearRepository $years, EnrolmentRepository $enrolments, DossierRepository $dossiers, DossierListing $listing, ExamLocks $exams, ExamCandidateRepository $candidates, DossierMissionCards $missions, MissionPreparationRepository $preparations, ClockInterface $clock, #[CurrentUser] User $me): Response
     {
         $year = $years->findCurrent();
         $held = $dossiers->findForStudent($me);
@@ -47,6 +49,7 @@ final class MyDossiersController extends AbstractController
             'groups' => $listing->byYear($held),
             'exam_times' => $examTimes,
             'missions' => $missions->of($outsideExams, $now),
+            'preparations' => $preparations->findUnreadyByDossier(array_map(static fn (Dossier $dossier): int => (int) $dossier->getId(), $outsideExams)),
             'pending_exams' => $candidates->findPendingForStudent($me),
         ]);
     }

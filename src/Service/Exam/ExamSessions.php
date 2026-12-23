@@ -22,6 +22,7 @@ use App\Repository\Exam\ExamCandidateRepository;
 use App\Repository\Exam\ExamEventRepository;
 use App\Repository\Exam\ExamSessionRepository;
 use App\Repository\Exam\ExamSuspensionRepository;
+use App\Repository\Mission\MissionPreparationRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\Copy\DossierEraser;
@@ -70,6 +71,7 @@ final readonly class ExamSessions
         private DossierCopier $copier,
         private DossierEraser $eraser,
         private ExamLocks $examLocks,
+        private MissionPreparationRepository $preparations,
     ) {
     }
 
@@ -115,7 +117,7 @@ final readonly class ExamSessions
                     continue;
                 }
                 $dossier = $candidate->getDossier();
-                if (null === $dossier || DistributionCopyState::Ready !== $candidate->getCopy()->getState()) {
+                if (null === $dossier || DistributionCopyState::Ready !== $candidate->getCopy()->getState() || [] !== $this->preparations->findUnreadyByDossier([(int) $dossier->getId()])) {
                     $notReady[] = $candidate->getStudent()->getDisplayName();
                     continue;
                 }

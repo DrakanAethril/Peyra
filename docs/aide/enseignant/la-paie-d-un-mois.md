@@ -67,4 +67,4 @@ L’ordre : rouvrir le mois, annuler le bulletin, corriger, valider, clore, repa
 
 L’employeur verse 1 % pour la formation des CDD : rubrique **2655 Contribution CPF des CDD**. Les nouveaux dossiers l’ont. Dans un dossier plus ancien, un bandeau du **Plan de paie** (**Paramètres de paie**) propose **Ajouter les rubriques standard manquantes**. Faites-le dans votre modèle, avant de distribuer. Ajoutée dans une seule copie, elle change les charges, et la copie s’écarte du corrigé.
 
-Voir aussi [P4, la mission type](processus-p4.md).
+Voir aussi [P4, la mission type](processus-p4.md). Un mois de paie prêt à donner : « Octobre : heures supplémentaires et maladie », dans **Bibliothèque**, onglet **Missions**, **Bibliothèque commune**.

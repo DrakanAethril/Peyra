@@ -168,7 +168,7 @@ final readonly class McpMissions
      */
     public function proposedDue(Mission $mission, \DateTimeImmutable $now): ?\DateTimeImmutable
     {
-        $days = $mission->getBuiltDueDays();
+        $days = $mission->getDueDays();
 
         return null === $days ? null : $now->modify('+'.$days.' days')->setTime(18, 0);
     }

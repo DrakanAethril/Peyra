@@ -138,7 +138,7 @@ final readonly class PayrollPosting
      * « Comptabiliser » when the closing could not write it. Refused, nothing is written and the check
      * says why.
      */
-    public function post(Dossier $dossier, PayrollMonthStatements $statements, User $actor): PieceCheck
+    public function post(Dossier $dossier, PayrollMonthStatements $statements, User|string $actor): PieceCheck
     {
         if (!$this->isClosed($dossier, $statements->month) || AccountingBehaviour::LetEnter === $this->behaviour($dossier)
             || [] !== $this->standing($dossier, PayrollEntries::monthDocument($statements->month))) {
@@ -253,7 +253,7 @@ final readonly class PayrollPosting
         return $this->record($dossier, $proposal, $actor);
     }
 
-    private function record(Dossier $dossier, PieceProposal $proposal, User $actor): PieceCheck
+    private function record(Dossier $dossier, PieceProposal $proposal, User|string $actor): PieceCheck
     {
         $check = $this->check($dossier, $proposal);
         if (!$check->isWritable() || null === $check->grid) {

@@ -539,13 +539,36 @@ dc logs php | grep -A8 'Cas '                                 # ce que l'install
 
 Une correction livrée après coup dans `fixtures/demo/` ou `fixtures/cases/` **n'entre pas** dans les modèles
 déjà installés, ni dans les dossiers qui en viennent : des bulletins et des écritures y sont validés, des
-corrigés enregistrés. Pour avoir la version corrigée à côté de l'ancienne, un administrateur renomme les
-deux anciennes cartes (Bibliothèque › Dossiers modèles, par exemple « Vasseur, exercice 2026 (avant
-décembre 2026) »), puis relance l'installation ; les distributions et les missions restent sur les anciens modèles.
+corrigés enregistrés. Les versions corrigées de Menuiserie Vasseur et d'Expertise Trois Rivières (décembre 2026) sont
+installées **à côté** par la même tâche, une seule fois, après les cas : la nouvelle carte prend le nom, et celle
+d'origine devient « … (ancienne version) » dans la même transaction, seulement si personne ne l'a modifiée. Le reste du
+modèle d'origine, ses distributions, ses copies, ses missions et ses points de restauration ne changent pas. Trois cas
+particuliers, dits dans la sortie : une carte d'origine renommée par un administrateur garde ce nom ; un modèle
+d'origine modifié n'est **pas** renommé (« DOUTE »), et la nouvelle carte s'appelle « … (version corrigée) » ; un modèle
+d'origine supprimé n'est pas remplacé. Alvéole Ingénierie n'a pas changé.
 
 ```console
-dc exec php bin/console app:demo:install                          # Menuiserie Vasseur
-dc exec php bin/console app:demo:install --case trois-rivieres    # un cas
+dc logs php | grep -A20 'version corrigée'                    # ce qui a été fait de chaque carte
+```
+
+Pour une correction plus tardive, un administrateur renomme les anciennes cartes (Bibliothèque › Dossiers modèles),
+puis relance `app:demo:install` (Menuiserie Vasseur) ou `app:demo:install --case trois-rivieres`.
+
+### Les missions de la bibliothèque commune (une seule fois chacune)
+
+Les missions des trois sociétés (`fixtures/`) s'installent avec leur corrigé dans Bibliothèque › Missions,
+« Bibliothèque commune », juste après les modèles et de la même façon : à côté du site, en production seulement, à
+faible priorité (`app:release:install-missions`). Mesuré : trois minutes pour les quatre versions corrigées, une pour les
+missions, sur une machine de développement. Elles n'ont pas d'auteur : chaque
+enseignant les lit, les donne à ses classes et les duplique, personne ne les modifie. **Rien n'est donné à une classe.**
+
+Chaque mission a sa ligne dans `release_task` et sa transaction : aucune n'apparaît sans son corrigé, un second
+passage n'ajoute rien, une mission qu'un administrateur supprime (bouton « Supprimer » de la mission) ne revient pas. Une
+mission dont le modèle est absent ou a été modifié est « en attente » et recherchée au démarrage suivant ; un échec
+n'arrête pas les autres et est repris comme pour les cas.
+
+```console
+dc exec php bin/console app:release:install-missions --dry-run   # les missions qui restent
 ```
 
 ### Les millésimes réglementaires
@@ -661,6 +684,7 @@ un dossier, un compte ou une inscription.
 | Commande | Quand | Ce qu'elle fait |
 |---|---|---|
 | `app:restore-points:advance` | chaque minute | termine les points de restauration encore en préparation et les retours à un point en cours qu'une requête a laissés (un worker redémarré) |
+| `app:mission:advance` | chaque minute | lance la préparation des dossiers dont la mission commence après leur date (mois précédents rejoués), dans un processus à part et de faible priorité (`app:mission:prepare`) ; un dossier préparé l'est en entier ou n'a pas changé ; un échec est dit à l'enseignant, qui le relance |
 | `app:distribution:advance` | chaque minute | fait les dossiers d'une distribution laissés en attente, un par passage, puis sert les pièces envoyées à une classe encore en attente |
 | `app:fec-import:advance` | chaque minute | reprend les passes d'un import de FEC qu'une requête a laissées ; un import dont une passe échoue s'arrête, il n'est jamais relancé tout seul |
 | `app:sage-deposits:advance` | chaque minute | fabrique les dépôts Sage laissés en attente (la copie de l'étudiant recopiée en lecture seule, les écritures de l'export validées) ; un dépôt qui échoue le dit sur sa ligne, il n'est jamais relancé tout seul ; un dépôt remplacé par le suivant perd son dossier, sa ligne et son fichier restent |

@@ -357,7 +357,17 @@ enum AuditAction: string
 
     case MissionChanged = 'mission.changed';
 
+    /** A mission of the common library taken away by an administrator (step 12.4). */
+    case MissionDeleted = 'mission.deleted';
+
     case MissionGiven = 'mission.given';
+
+    /** A dossier brought to where a mission begins: its date and the months before (step 12.4), or not. */
+    case MissionPrepared = 'mission.prepared';
+
+    case MissionPreparationFailed = 'mission.preparation_failed';
+
+    case MissionPreparationRetried = 'mission.preparation_retried';
 
     /** A mission's answer key recorded from the teacher's copy (step 2.9b). */
     case MissionAnswerKeyRecorded = 'mission.answer_key_recorded';
@@ -617,7 +627,11 @@ enum AuditAction: string
             self::SalesDocumentPosted => 'Document commercial comptabilisé',
             self::MissionCreated => 'Mission créée',
             self::MissionChanged => 'Mission modifiée',
+            self::MissionDeleted => 'Mission supprimée',
             self::MissionGiven => 'Mission donnée',
+            self::MissionPrepared => 'Dossier préparé pour une mission',
+            self::MissionPreparationFailed => 'Préparation d’un dossier en échec',
+            self::MissionPreparationRetried => 'Préparation d’un dossier relancée',
             self::MissionAnswerKeyRecorded => 'Corrigé de mission enregistré',
             self::MissionAnswerKeyReviewed => 'Corrigé de mission relu',
             self::MissionTaskDeclared => 'Tâche de mission cochée ou rouverte',

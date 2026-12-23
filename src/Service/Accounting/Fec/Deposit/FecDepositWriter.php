@@ -59,7 +59,7 @@ final readonly class FecDepositWriter
      *
      * @throws FecDepositRefused
      */
-    public function write(Dossier $deposit, array $accounts, array $journals, array $thirdParties, array $entries, User $by): int
+    public function write(Dossier $deposit, array $accounts, array $journals, array $thirdParties, array $entries, User|string $by): int
     {
         return $this->context->within($deposit, function () use ($deposit, $accounts, $journals, $thirdParties, $entries, $by): int {
             foreach ($accounts as $read) {

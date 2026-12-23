@@ -38,7 +38,7 @@ final readonly class DossierDates
      *
      * @throws ExamRefused once the dossier's exam candidate started (lot 6, step 6.1c)
      */
-    public function move(Dossier $dossier, \DateTimeImmutable $to, User $by, \DateTimeImmutable $at): ?DossierDateChange
+    public function move(Dossier $dossier, \DateTimeImmutable $to, User|string $by, \DateTimeImmutable $at): ?DossierDateChange
     {
         $refusal = $this->exams->refusal($dossier);
         if (null !== $refusal) {
