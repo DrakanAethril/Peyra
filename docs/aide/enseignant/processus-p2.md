@@ -11,10 +11,10 @@ P2 conduit l’étudiant des écritures de l’année aux comptes annuels : A2.3
 
 ## La mission type : « Travaux d’inventaire et clôture »
 
-Voici une mission à créer vous-même sur le dossier modèle **Vasseur, exercice 2026**, daté du 31 décembre 2026 (les exercices 2026 des deux autres sociétés conviennent aussi). Elle vise A2.3, A2.4 et A3.3.
+Cette mission est livrée avec Peyra, corrigé compris : **Bibliothèque**, onglet **Missions**, **Bibliothèque commune**. Donnez-la telle quelle, ou dupliquez-la pour l’adapter. Elle se joue sur **Vasseur, exercice 2026**, daté du 31 décembre 2026 ; pour les deux autres sociétés, créez la vôtre. Elle vise A2.3, A2.4 et A3.3.
 
 - **Tâches** : **Dotations aux amortissements**, **Travaux d’inventaire**, **Impôt sur les sociétés**, **Valider le brouillard** (cochée d’elle-même quand plus aucune écriture n’attend) et **Clôturer l’exercice**.
-- **Pièces** : aucune pièce à saisir. Le travail part des immobilisations, des stocks, des créances et des emprunts du dossier. Votre énoncé donne le cas particulier, par exemple un client douteux à déprécier de 50 % du hors taxes.
+- **Pièces** : aucune pièce à saisir. Le travail part des immobilisations, des stocks, des créances et des emprunts du dossier. L’énoncé donne le cas particulier : un client douteux à déprécier.
 - **Modules ouverts** : **Comptabilité**, **Immobilisations et clôture** et **Fiscalité**.
 - **Niveau d’assistance** : **Avertissements**, comportement **Proposer**. Dans **Travaux d’inventaire**, chaque ligne (**Stocks**, **Créances clients**, **Régularisations**, **Emprunts**…) ouvre un assistant qui propose son écriture ; l’étudiant la contrôle avant de la passer. L’état de chaque travail se lit d’un coup d’œil : **Passée**, **À passer**, **Rien à passer**, **Aucune donnée**. Pour changer de niveau, voir [Le niveau d’assistance, écran par écran](niveau-d-assistance.md).
 

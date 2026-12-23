@@ -11,7 +11,9 @@ P4 comprend A4.1 (veille sociale), A4.2 (formalités et information des salarié
 
 ## La mission type : « La paie du mois »
 
-Voici une mission à créer vous-même sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026 : la paie d’avril. Elle vise A4.3.
+Trois missions sur la paie d’un mois sont livrées avec Peyra, corrigé compris (**Bibliothèque**, onglet **Missions**, **Bibliothèque commune**) : « Octobre : heures supplémentaires et maladie » (Menuiserie Vasseur), « Paie d’avril : saison fiscale et arrêt maladie » (Expertise Trois Rivières) et « Paie d’août : congés, prime de vacances et forfaits » (Alvéole Ingénierie). Données à une classe, elles préparent elles-mêmes les mois précédents dans chaque dossier.
+
+Pour la vôtre, voici un modèle à créer sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026 : la paie d’avril. Elle vise A4.3.
 
 - **Pièces** : aucune. Les onze salariés, leurs conditions de contrat et leurs bulletins précédents sont dans le dossier.
 - **Consigne** : les éléments du mois, salarié par salarié (heures supplémentaires, absences, congés avec leurs jours et leur brut de référence).
@@ -30,7 +32,7 @@ Le déroulé complet, du bulletin aux règlements, et ce qui se reprend : [La pa
 
 ## Une embauche
 
-Une mission à créer vous-même, qui vise A4.2. Module ouvert : **Paie et social**.
+Trois missions livrées contiennent une embauche : « Embauche et premier bulletin » (Menuiserie Vasseur), « Embauche d’une ingénieure débutante » (Alvéole Ingénierie) et « Départ à la retraite et embauche » (Expertise Trois Rivières). Elles visent A4.2. Dans la vôtre, ouvrez le module **Paie et social**. L’étudiant suit ce chemin :
 
 1. **Salariés**, **Nouveau salarié** : l’état civil, le contrat, le **Niveau de la convention**, le salaire. La **Période d’essai** rappelle sous la case ce que permet la convention.
 2. Onglet **Formalités** de la fiche : **Déclarer sur le portail social**, puis **Déposer la DPAE**. Le portail est simulé, et refuse un dépôt incomplet en donnant le motif (« Lieu de naissance du salarié absent »).
@@ -40,6 +42,8 @@ Une mission à créer vous-même, qui vise A4.2. Module ouvert : **Paie et socia
 Un changement de salaire ou d’emploi se saisit sur la fiche, avec une nouvelle date dans **À compter du** : les conditions précédentes restent dans l’**Historique**.
 
 ## Une fin de contrat
+
+Deux missions livrées la font travailler : « Démission d’un cadre » (Alvéole Ingénierie) et « Départ à la retraite et embauche » (Expertise Trois Rivières).
 
 Dans la fiche d’un salarié, l’onglet **Fin de contrat** enregistre une sortie : le **Motif** (**Démission**, **Licenciement pour motif personnel** ou **économique**, **Rupture conventionnelle**, **Départ volontaire à la retraite**, **Mise à la retraite**, **Rupture pendant la période d’essai**), la date de notification, le **Dernier jour du contrat**, une **Qualification** (**Faute grave**, **Faute lourde**) et, si l’employeur dispense, **Préavis non effectué, payé à compter du**. Une fois la sortie enregistrée, Peyra propose le préavis, celui de la convention ou de la loi s’il est plus long. Il calcule les indemnités sur le dernier bulletin, où l’étudiant saisit les congés restants et le salaire de référence. Il produit le certificat de travail, puis le reçu pour solde de tout compte quand ce bulletin est validé.
 

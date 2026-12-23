@@ -46,7 +46,7 @@ Revenez à un point de restauration ou à l’état de départ : voir [Points de
 C’est un geste de l’enseignant : à la distribution, puis depuis le suivi. Elle ne suit jamais le calendrier.
 
 **Où trouver une mission type par processus ?**
-Chaque processus a son article, qui décrit la mission à créer : dans la rubrique **Les sept processus et leurs missions** du sommaire de l’aide : [P1](processus-p1.md) à [P7](processus-p7.md).
+Les missions livrées, corrigé compris, sont dans **Bibliothèque**, onglet **Missions**, **Bibliothèque commune** : voir [Partir d’une mission livrée](premiere-mission.md#partir-d-une-mission-livree). Chaque processus a aussi son article, dans la rubrique **Les sept processus et leurs missions** du sommaire de l’aide : [P1](processus-p1.md) à [P7](processus-p7.md).
 
 ## Données et simulation
 

@@ -19,6 +19,8 @@ Les dossiers modèles en ont déjà. Pour en fabriquer un dans l’un de vos dos
 
 En **Guidé**, Peyra propose des pointages : **Pointer les propositions**.
 
+Pour un sujet prêt, avec le relevé de mars à rapprocher : la mission livrée « Épreuve blanche E42 : clôture de mars ».
+
 ## Une ligne du relevé sans écriture
 
 Elle porte **À comptabiliser**. Sélectionnez-la, puis :

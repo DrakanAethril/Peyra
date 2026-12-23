@@ -11,9 +11,9 @@ P1 est le cœur de la première année : le client, le fournisseur, la banque. S
 
 ## La mission type : « Avril, de la pièce à l’écriture »
 
-Voici une mission à créer vous-même sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026. Elle vise A1.2 (Contrôle des documents commerciaux) et A1.5 (Enregistrement et suivi des opérations relatives aux fournisseurs).
+Cette mission est livrée avec Peyra, corrigé compris : **Bibliothèque**, onglet **Missions**, **Bibliothèque commune**. Donnez-la telle quelle, ou dupliquez-la pour l’adapter. Elle se joue sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026, et amène chaque dossier au 10 avril. Elle vise A1.2 (Contrôle des documents commerciaux) et A1.5 (Enregistrement et suivi des opérations relatives aux fournisseurs).
 
-- **Pièces** : quelques factures d’achat d’avril, que vous fabriquez avec le générateur et qui arrivent dans la boîte de réception. Dans l’onglet **Pièces** de la mission, la colonne **Erreurs à repérer** marque celles où vous avez glissé une erreur : un compte faux dans l’écriture proposée, un taux de TVA faux, une facture arrivée deux fois. Une pièce n’apparaît dans un dossier qu’à sa date d’arrivée : avancez la date du dossier en avril au moment de distribuer.
+- **Pièces** : quelques factures d’achat d’avril, déjà dans le dossier modèle, qui arrivent dans la boîte de réception. Dans l’onglet **Pièces** de la mission, la colonne **Erreurs à repérer** marque celles où une erreur est glissée : un compte faux dans l’écriture proposée, un taux de TVA faux, une facture arrivée deux fois. Une pièce n’apparaît dans un dossier qu’à sa date d’arrivée.
 - **Tâches** : **Contrôler les pièces d’avril**, **Enregistrer les factures** (cochée quand toutes les pièces arrivées sont comptabilisées ou écartées) et **Signaler les anomalies**.
 - **Modules ouverts** : **Pièces**, **Achats et stocks** et **Comptabilité**.
 - **Niveau d’assistance** : **Avertissements**, avec le comportement **Proposer** : Peyra propose l’écriture de chaque pièce, l’étudiant la contrôle et la corrige avant de l’enregistrer. Pour changer de niveau, voir [Le niveau d’assistance, écran par écran](niveau-d-assistance.md).
@@ -34,6 +34,8 @@ Peyra compare deux choses. D’abord les **écritures** : les soldes par compte 
 
 ## D’autres missions de ce processus
 
+- **La même, sur Sage** : « Avril sur Sage », livrée elle aussi. L’étudiant enregistre dans Sage puis dépose son export : voir [Une mission sur Sage](mission-sur-sage.md).
+- **Une épreuve à blanc** : « Épreuve blanche E42 : clôture de mars » : voir [Faire passer une épreuve](faire-passer-une-epreuve.md).
 - **Écritures, corrections et clôture d’un mois** : voir [Saisir, valider, corriger](saisir-valider-corriger.md).
 - **Ventes et clients** (A1.3, A1.4) : ouvrez **Ventes** ; l’encours et les relances se lisent aussi par le requêteur, voir [P7](processus-p7.md).
 - **Banque** (A1.6) : ouvrez **Banque** et rapprochez le relevé. Pour fabriquer le relevé d’un dossier modèle, cliquez sur **Pièces**, puis sur l’onglet **Relevés** (**Générateur de relevés**), choisissez le **Dossier modèle** et le journal de banque : vous y décochez une opération que la banque n’a pas encore passée, l’étudiant la retrouve dans son état de rapprochement. Pour le pointage, les règlements et le lettrage, voir [Banque et lettrage](banque-et-lettrage.md).

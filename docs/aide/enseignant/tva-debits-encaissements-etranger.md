@@ -55,6 +55,8 @@ La TVA dépend d’abord de ce que l’on vend.
 - **Service sur un immeuble situé en France** : la TVA française reste due, quel que soit le pays du client (article 259 A, 2°). Une étude pour un immeuble à Villeurbanne, commandée par un bureau italien, se facture avec TVA.
 - **Vente de biens** : ligne **F2** dans l’Union, **E1** hors de l’Union.
 
+La mission livrée « Prestations à l’étranger » (Alvéole Ingénierie) fait travailler ces cas.
+
 La règle des immeubles est expliquée au [Bulletin officiel des impôts](https://bofip.impots.gouv.fr/bofip/1490-PGP.html).
 
 ## La DES

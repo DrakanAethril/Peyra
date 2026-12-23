@@ -11,9 +11,9 @@ P5 comprend A5.1 (structure des coûts), A5.2 (coûts de revient), A5.3 (prévis
 
 ## La mission type : « Coût de revient et seuil de rentabilité »
 
-Voici une mission à créer vous-même sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026. Elle vise A5.1 et A5.2.
+Cette mission est livrée avec Peyra, corrigé compris : **Bibliothèque**, onglet **Missions**, **Bibliothèque commune**. Donnez-la telle quelle, ou dupliquez-la pour l’adapter. Elle se joue sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026. Elle vise A5.1 et A5.2.
 
-- **Pièces** : aucune. Votre énoncé donne tout : les centres d’analyse, leurs clés de répartition, les unités d’œuvre, deux produits (la fenêtre PF001 et l’escalier PF009), leurs nomenclatures et leurs heures.
+- **Pièces** : aucune. L’énoncé donne tout : les centres d’analyse, leurs clés de répartition, les unités d’œuvre, deux produits (la fenêtre PF001 et l’escalier PF009), leurs nomenclatures et leurs heures.
 - **Tâches** : **Répartir les charges indirectes**, **Coûts de PF001 et de PF009**, **Coûts partiels et seuil de rentabilité**. Les trois se cochent par **Tâche terminée**.
 - **Modules ouverts** : **Comptabilité** et **Pilotage**.
 - **Niveau d’assistance** : **Avertissements**, comportement **Proposer**.
@@ -26,9 +26,11 @@ L’étudiant crée une étude dans **Pilotage › Coûts**, en trois étapes : 
 
 Cette mission n’attend **aucune écriture** : la correction de la copie dit **Aucune écriture attendue, aucune écriture saisie**, ce qui ne veut pas dire que l’étudiant n’a rien fait. Peyra ne compare pas une étude de coûts à un corrigé chiffré ; l’outil calcule, et c’est à vous de lire. Procédez ainsi :
 
-1. Dans l’onglet **Corrigé** de la mission, cliquez sur **Ouvrir le dossier du corrigé** : c’est là que vous avez bâti votre propre étude, avec les clés de l’énoncé.
+1. Dans l’onglet **Corrigé** de la mission, cliquez sur **Ouvrir le dossier du corrigé** : l’étude de référence y est faite, avec les clés de l’énoncé. Pour la mission livrée, dupliquez-la d’abord : le dossier du corrigé de votre copie est à vous.
 2. Depuis la copie de l’étudiant, cliquez sur **Ouvrir son dossier**, puis **Pilotage › Coûts** : son étude s’affiche, calculée par le même outil.
 3. Comparez les coûts de revient et le seuil, puis positionnez l’étudiant sur A5.1 et A5.2 : voir [Corriger par comparaison](correction-par-comparaison.md).
+
+Pour les deux autres sociétés, deux missions livrées : « Rentabilité par pôle et par client » (Expertise Trois Rivières) et « En-cours et marges par affaire » (Alvéole Ingénierie).
 
 ## Les budgets
 

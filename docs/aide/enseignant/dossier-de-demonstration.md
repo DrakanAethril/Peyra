@@ -67,4 +67,4 @@ Dans un dossier, le bouton **Aide de cet écran**, à côté de vos initiales, o
 
 ## Ensuite
 
-[Distribuez un dossier](distribuer.md), puis [créez votre première mission](premiere-mission.md). Les missions types sont décrites processus par processus, à commencer par [P1](processus-p1.md).
+[Distribuez un dossier](distribuer.md), puis donnez une mission livrée : dans **Bibliothèque**, onglet **Missions**, **Bibliothèque commune**, chaque société a les siennes, corrigé compris. Pour commencer, prenez « Avril, de la pièce à l’écriture ». Vous pouvez aussi [créer la vôtre](premiere-mission.md). Les missions types sont décrites processus par processus, à commencer par [P1](processus-p1.md).

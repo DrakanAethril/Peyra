@@ -15,9 +15,9 @@ Chaque carte donne la société, l’auteur, le niveau, les processus couverts, 
 
 ## Deux cartes pour un dossier : laquelle prendre
 
-Quand un modèle fourni est corrigé, la nouvelle version s’installe à côté de l’ancienne, sans la remplacer : les dossiers déjà distribués et les missions en cours ne bougent pas. L’ancienne carte porte alors une mention dans son titre, par exemple « avant décembre 2026 ».
+Quand un modèle fourni est corrigé, la nouvelle version s’installe à côté de l’ancienne, sans la remplacer : les dossiers déjà distribués et les missions en cours ne bougent pas. L’ancienne carte porte alors **(ancienne version)** dans son titre. Si quelqu’un l’avait modifiée, elle garde son titre et c’est la nouvelle qui porte **(version corrigée)**.
 
-- Pour une **nouvelle distribution**, prenez la carte sans mention.
+- Pour une **nouvelle distribution**, prenez la carte sans mention, ou celle qui porte « (version corrigée) ». Les missions livrées se jouent sur elle.
 - Pour une **mission déjà commencée**, restez sur l’ancienne carte : la mission et son corrigé y sont attachés.
 
 ## Qui peut quoi
@@ -25,6 +25,8 @@ Quand un modèle fourni est corrigé, la nouvelle version s’installe à côté
 - **Un modèle fourni** (Bibliothèque commune) : tous les enseignants le lisent, le distribuent et le dupliquent ; seuls les administrateurs le modifient.
 - **Votre modèle** : vous en faites tout, y compris le partager et le supprimer.
 - **Un modèle partagé avec vous** : en **lecture**, vous le lisez, le distribuez et le dupliquez ; en **modification**, vous changez en plus son contenu et sa fiche. Dans les deux cas, vous ne le partagez pas plus loin et vous ne le supprimez pas : cela reste à son auteur.
+
+Les **missions livrées** (onglet **Missions**, **Bibliothèque commune**) suivent la même règle : tous les enseignants les lisent, les donnent à leurs classes et les dupliquent ; personne ne les modifie. Un administrateur peut en retirer une.
 
 ## Partager un de vos modèles
 

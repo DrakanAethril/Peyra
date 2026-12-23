@@ -11,9 +11,9 @@ P7 comprend A7.1 (recherche d’information), A7.2 (gestion des informations de 
 
 ## La mission type : « Requêtes SQL sur le dossier »
 
-Voici une mission à créer vous-même sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026. Elle vise A7.1, A7.2 et A1.4 (le risque client).
+Cette mission est livrée avec Peyra, corrigé compris : **Bibliothèque**, onglet **Missions**, **Bibliothèque commune**. Donnez-la telle quelle, ou dupliquez-la pour l’adapter. Elle se joue sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026. Elle vise A7.1, A7.2 et A1.4 (le risque client).
 
-- **Pièces** : aucune. La base est celle du dossier, exercice 2025 compris : votre énoncé demande de ne retenir que 2026.
+- **Pièces** : aucune. La base est celle du dossier, exercice 2025 compris : l’énoncé demande de ne retenir que 2026.
 - **Tâches** : **Clients les plus exposés**, **Factures échues non réglées** et **Délai moyen de paiement** se cochent d’elles-mêmes dès qu’une requête SQL y est jointe ; **Relances et délai légal** est cochée par l’étudiant.
 - **Modules ouverts** : **Comptabilité**.
 - **Niveau d’assistance** : **Avertissements**, comportement **Proposer**.
@@ -30,7 +30,7 @@ Le résultat comparé est celui que le navigateur de l’étudiant a obtenu : li
 
 ![La correction d’une copie : requête et résultat du corrigé, requête et résultat de l’étudiant](p7-correction-requetes.png)
 
-Pour fixer le corrigé, jouez la mission dans le dossier du corrigé : joignez votre requête à chaque tâche comme le fait l’étudiant, puis enregistrez le corrigé : voir [Produire le corrigé](corrige-et-tolerances.md).
+Pour fixer le corrigé d’une mission à vous, jouez-la dans le dossier du corrigé : joignez votre requête à chaque tâche comme le fait l’étudiant, puis enregistrez le corrigé : voir [Produire le corrigé](corrige-et-tolerances.md).
 
 ## Les contrôles de cohérence
 
