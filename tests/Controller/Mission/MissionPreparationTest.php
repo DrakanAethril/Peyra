@@ -93,6 +93,8 @@ final class MissionPreparationTest extends WebTestCase
         self::assertStringNotContainsString('corrigé', mb_strtolower($this->client->getCrawler()->filter('main')->text()));
         $this->client->request('POST', $base.'/company');
         self::assertResponseStatusCodeSame(409);
+        $this->client->request('POST', $base.'/payroll/social-portal/monthly/2026-03');
+        self::assertResponseStatusCodeSame(409);
         self::assertNull(self::getContainer()->get(MissionAssignmentRepository::class)->findCurrentFor($this->dossier('lucas.bernard')), 'La mission ne règle pas encore le dossier.');
         try {
             self::getContainer()->get(Distributions::class)->moveDate($this->distribution($distribution), new \DateTimeImmutable('2026-05-01'), $this->durand(), new \DateTimeImmutable(), static fn (): bool => true);

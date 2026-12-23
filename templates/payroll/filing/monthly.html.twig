@@ -1,0 +1,72 @@
+{#
+ # The DSN of a month on the simulated social portal (lot 13, § 6.2): what leaves - read on the payslips now -, what the
+ # portal would find at G and B, then « Déposer la DSN » or « Annule et remplace » - Ctrl Entrée after the confirmation
+ # bar. A blocking anomaly shown takes the button's place; the server asks again. `latest` names the month's last filing
+ # this page read: another made since is shown instead of a second one.
+ #}
+{% extends 'payroll/_layout.html.twig' %}
+
+{% set payroll_tab = 'declarations' %}
+{% set period = month|date('Y-m') %}
+{% set current = sheet ? sheet.current : null %}
+{% set can_file = sheet and sheet.content and not sheet.impediment and not rejects and is_granted('PAYROLL_ENTER', dossier) %}
+{% set dossier_title = 'Dépôt de la DSN ' ~ month|of_period %}
+{% set status_keys = can_file ? [{combo: 'Ctrl+Enter', verb: 'Déposer'}] : [] %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Portail social · DSN {{ month|of_period }}" :trail="[
+        {label: 'Paie et social', href: path('app_payroll_employees', {dossier: dossier.id})},
+        {label: 'Déclarations', href: path('app_payroll_declarations', {dossier: dossier.id})},
+        {label: 'DSN ' ~ month|of_period, href: path('app_payroll_declarations', {dossier: dossier.id, month: period})},
+        {label: 'Dépôt', href: path('app_social_portal_monthly', {dossier: dossier.id, month: period})},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path('app_payroll_declarations', {dossier: dossier.id, month: period}) }}" variant="quiet" icon="chevron-left">Revenir à la DSN</twig:Px:Button>
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% embed 'portal/_frame.html.twig' with {portal: 'Portail social', portal_title: 'Déclaration sociale nominative ' ~ month|of_period, portal_meta: 'Dépôt au ' ~ dossier.dossierDate|date_fr} %}
+        {% block portal_body %}
+            {% if refusal %}
+                <twig:Px:Alert tone="danger">Rien n’a été déposé. {{ refusal }}</twig:Px:Alert>
+            {% endif %}
+            {% if missing %}
+                {% if not refusal %}<twig:Px:Alert tone="warning">La DSN ne s’établit pas : une valeur réglementaire manque ({{ missing }}).</twig:Px:Alert>{% endif %}
+            {% else %}
+                {% if sheet.impediment and sheet.impediment != refusal %}
+                    <twig:Px:Alert tone="info">{{ sheet.impediment }}</twig:Px:Alert>
+                {% endif %}
+                {% if sheet.content and not sheet.impediment and previews and anomalies %}
+                    <twig:Px:Alert tone="{{ rejects ? 'danger' : 'warning' }}">
+                        <strong>{{ rejects ? 'La DSN ne part pas' : 'La DSN serait acceptée' }}</strong> : {{ anomalies|length > 1 ? anomalies|length ~ ' anomalies' : 'une anomalie' }}.{{ rejects and not sheet.tooLate ? ' Corrigez ce qui bloque, puis revenez déposer.' }}{{ stopped ? ' Rien n’a été enregistré.' }}
+                        {{ include('payroll/filing/_anomalies.html.twig') }}
+                    </twig:Px:Alert>
+                {% endif %}
+                {% if sheet.content %}
+                    {% if current and not sheet.impediment %}
+                        <p>Cette DSN annulera et remplacera, en entier, le dépôt <span class="px-u-code">{{ current.number }}</span> du {{ current.filedOn|date_fr }}.</p>
+                    {% endif %}
+                    {{ include('payroll/filing/_declared.html.twig', {content: sheet.content, due_on: sheet.dueOn}) }}
+                    <p class="px-u-muted">Ces montants viennent des bulletins validés, tels qu’ils sont aujourd’hui. Le dépôt ne passe aucune écriture : les cotisations se règlent dans Écritures de paie.</p>
+                {% endif %}
+                {% if can_file %}
+                    <p class="px-u-until-desktop px-u-muted">Saisie disponible sur ordinateur.</p>
+                    <div class="px-portal__actions px-u-from-desktop" data-controller="confirm-bar">
+                        <div class="px-portal__actions" data-confirm-bar-target="actions">
+                            <twig:Px:Button variant="primary" icon="send" shortcut="Ctrl+Enter" data-action="confirm-bar#open">{{ current ? 'Annule et remplace' : 'Déposer la DSN' }}</twig:Px:Button>
+                        </div>
+                        <form class="px-confirmbar" method="post" action="{{ path('app_social_portal_monthly', {dossier: dossier.id, month: period}) }}" role="alertdialog" aria-labelledby="dsn-confirm-text" hidden data-confirm-bar-target="bar" data-action="keydown->confirm-bar#keydown">
+                            <input type="hidden" name="_token" value="{{ csrf_token('social-filing-' ~ dossier.id ~ '-' ~ period) }}">
+                            <input type="hidden" name="latest" value="{{ sheet.last ? sheet.last.number }}">
+                            <p id="dsn-confirm-text">{{ current ? 'Déposer une DSN ' ~ month|of_period ~ ' qui annule et remplace ' ~ current.number : 'Déposer la DSN ' ~ month|of_period }} ? {{ sheet.today < sheet.dueOn ? 'Jusqu’au ' ~ sheet.replaceableUntil|date_fr ~ ', elle pourra être remplacée.' : sheet.reached ~ ' : elle ne pourra pas être remplacée.' }}</p>
+                            <twig:Px:Button variant="quiet" data-action="confirm-bar#close">Annuler</twig:Px:Button>
+                            <twig:Px:Button type="submit" variant="primary" data-confirm-bar-target="confirm">Déposer</twig:Px:Button>
+                        </form>
+                    </div>
+                {% endif %}
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

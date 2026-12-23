@@ -756,6 +756,21 @@
         }
     }
 
+    /* What is typed on a computer only, and the sentence that takes its place under 1024 px (lot 13, § 6). */
+    .px-u-until-desktop {
+        display: none;
+    }
+
+    @media (max-width: 1023.98px) {
+        .px-u-from-desktop {
+            display: none;
+        }
+
+        .px-u-until-desktop {
+            display: block;
+        }
+    }
+
     .px-topbar__menu {
         display: none;
     }

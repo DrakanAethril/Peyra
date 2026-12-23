@@ -1,0 +1,48 @@
+{#
+ # A filing on the simulated social portal (lot 13, § 6.3): accepted - its number, its report, what is paid at the due
+ # date, « Accusé (PDF) » - or rejected - why, and that it counts for nothing. All of it from the filing itself, as it
+ # left that day.
+ #}
+{% extends 'payroll/_layout.html.twig' %}
+
+{% set payroll_tab = 'declarations' %}
+{% set period = month|date('Y-m') %}
+{% set dossier_title = (filing.accepted ? 'Accusé ' : 'Rejet ') ~ filing.number %}
+{% set can_file = sheet and not sheet.impediment and is_granted('PAYROLL_ENTER', dossier) %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Portail social · {{ filing.accepted ? 'Accusé de réception' : 'Rejet' }}" :trail="[
+        {label: 'Paie et social', href: path('app_payroll_employees', {dossier: dossier.id})},
+        {label: 'Déclarations', href: path('app_payroll_declarations', {dossier: dossier.id})},
+        {label: 'DSN ' ~ month|of_period, href: path('app_payroll_declarations', {dossier: dossier.id, month: period})},
+        {label: filing.number, href: path('app_social_portal_filing', {dossier: dossier.id, number: filing.number})},
+    ]">
+        <twig:block name="actions">
+            <twig:Px:Button href="{{ path('app_payroll_declarations', {dossier: dossier.id, month: period}) }}" variant="quiet" icon="chevron-left">Revenir à la DSN</twig:Px:Button>
+            {% if filing.accepted %}<twig:Px:Button href="{{ path('app_social_portal_filing_pdf', {dossier: dossier.id, number: filing.number}) }}" icon="printer" target="_blank" data-turbo="false">Accusé (PDF)</twig:Px:Button>{% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {% embed 'portal/_frame.html.twig' with {portal: 'Portail social', portal_title: 'Déclaration sociale nominative ' ~ month|of_period, portal_meta: 'N° ' ~ filing.number} %}
+        {% block portal_body %}
+            {% if filing.accepted %}
+                <twig:Px:Alert tone="{{ filing.late ? 'warning' : 'success' }}">DSN reçue le {{ filing.filedOn|date_fr }} et acceptée sous le n° <span class="px-u-code">{{ filing.number }}</span>{{ filing.late ? ', après l’échéance du ' ~ filing.dueOn|date_fr }}.{% if filing.replacesNumber %} Elle annule et remplace <a class="px-link px-link--text px-u-code" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: filing.replacesNumber}) }}">{{ filing.replacesNumber }}</a>.{% endif %}</twig:Px:Alert>
+            {% else %}
+                <twig:Px:Alert tone="danger"><strong>DSN rejetée</strong> le {{ filing.filedOn|date_fr }}, sous le n° <span class="px-u-code">{{ filing.number }}</span>. Ce dépôt ne compte pas{% if sheet and sheet.current %} : la <a class="px-link px-link--text px-u-code" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: sheet.current.number}) }}">{{ sheet.current.number }}</a> est en vigueur{% endif %}.{% if can_file %}{% if not sheet.tooLate %} Corrigez, puis déposez à nouveau{{ sheet.today <= sheet.dueOn ? ' au plus tard le ' ~ sheet.dueOn|date_fr }}.{% endif %}{% endif %}</twig:Px:Alert>
+            {% endif %}
+            {% if replacement %}
+                <twig:Px:Alert tone="info">Remplacé par <a class="px-link px-link--text px-u-code" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: replacement.number}) }}">{{ replacement.number }}</a>, déposé le {{ replacement.filedOn|date_fr }} : ce dépôt ne vaut plus.</twig:Px:Alert>
+            {% endif %}
+            <twig:Px:Card title="Compte rendu métier" :headingLevel="3">
+                <twig:block name="content">{{ include('payroll/filing/_anomalies.html.twig') }}</twig:block>
+            </twig:Px:Card>
+            {{ include('payroll/filing/_declared.html.twig', {due_on: filing.dueOn}) }}
+            {% if filing.accepted and not replacement %}
+                {{ include('payroll/filing/_payments.html.twig', {due_on: filing.dueOn}) }}
+                <p class="px-u-muted">Le dépôt n’a passé aucune écriture : réglez ces sommes dans <a class="px-link px-link--text" href="{{ path('app_payroll_entries', {dossier: dossier.id, month: period}) }}">Écritures de paie</a>. L’accusé se conserve : il prouve le dépôt.</p>
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

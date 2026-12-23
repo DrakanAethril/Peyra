@@ -1,0 +1,21 @@
+{# What leaves at the due date after an accepted DSN (lot 13, § 2.1), to the cent. Takes `content`, `due_on`, `pdf`. #}
+{% set pdf = pdf|default(false) %}
+{% set num = pdf ? 'px-doc__num' : 'px-u-num' %}
+{% set cells %}
+    <thead><tr><th scope="col">Versement</th><th scope="col" class="{{ pdf ? 'px-doc__num' : 'px-u-right' }}">Montant</th></tr></thead>
+    <tbody>
+        {% for payment in content.payments %}
+            <tr><td>{{ payment.label }}</td><td class="{{ num }}">{{ payment.amount|amount }}</td></tr>
+        {% else %}
+            <tr><td colspan="2">Rien à verser pour ce mois.</td></tr>
+        {% endfor %}
+    </tbody>
+    <tfoot><tr><th scope="row">Total au {{ due_on|date_fr }}</th><td class="{{ num }}">{{ content.due|amount }}</td></tr></tfoot>
+{% endset %}
+{% if pdf %}
+    <table class="px-doc__table"><colgroup><col style="width: 80%"><col></colgroup>{{ cells }}</table>
+{% else %}
+    <twig:Px:Card title="À payer à l’échéance" :headingLevel="3" :flush="true">
+        <twig:block name="content"><twig:Px:Table caption="Versements à l’échéance" density="compact">{{ cells }}</twig:Px:Table></twig:block>
+    </twig:Px:Card>
+{% endif %}
