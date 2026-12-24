@@ -177,6 +177,8 @@ final class ContractEndFilingTest extends KernelTestCase
             array_splice($data['months'], 2, 1);
             $data['missing'] = [['from' => '2026-06-01', 'to' => '2026-06-01']];
             self::assertSame(['Mois sans bulletin dans le dossier, non repris : juin 2026.'], FranceTravailAttestation::of(FiledContractEnd::fromArray($data))->missing);
+            $data['missing'] = [['from' => '2024-04-01', 'to' => '2025-11-01']];
+            self::assertSame(['Mois antérieurs au dossier, non repris : d’avril 2024 à novembre 2025.'], FranceTravailAttestation::of(FiledContractEnd::fromArray($data))->missing);
         });
     }
 
