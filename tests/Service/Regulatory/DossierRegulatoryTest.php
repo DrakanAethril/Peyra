@@ -169,7 +169,7 @@ final class DossierRegulatoryTest extends KernelTestCase
             $new = $calculate()->totals;
             self::assertSame(74_800, $new->withholdingAllowance?->cents);
             self::assertTrue($new->withholdingTax->compareTo($six->withholdingTax) < 0);
-            self::assertEquals($read->totals, $book->resultOf($yanis)['payslip']?->totals);
+            self::assertEquals($read->totals, $book->resultOf($yanis)['payslip']->totals);
             self::assertSame($validated, $yanis->getFrozen());
         });
     }
