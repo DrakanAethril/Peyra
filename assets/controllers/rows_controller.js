@@ -4,7 +4,8 @@ import { Controller } from '@hotwired/stimulus';
  * Keyboard reading of a list (design-ux.md § 5.1, « Listes »; design-ui.md § 4.7): one row in the
  * tab order (tabindex="0" on the current one), ↑ ↓ Home End move it, Enter opens the row's link,
  * Space ticks the row's box when it has one (a change event tells the selection). Rows that take
- * part carry data-rows-target="row".
+ * part carry data-rows-target="row". A list whose rows are only read marks the one clicked with
+ * data-action="click->rows#pick".
  */
 export default class extends Controller {
     static targets = ['row'];
@@ -40,6 +41,14 @@ export default class extends Controller {
                     box.dispatchEvent(new Event('change', { bubbles: true }));
                 }
             }
+        }
+    }
+
+    pick(event) {
+        const row = event.target instanceof Element ? event.target.closest('[data-rows-target~="row"]') : null;
+        // A text being selected to be copied is left alone.
+        if (row && window.getSelection()?.isCollapsed !== false) {
+            this.move(row);
         }
     }
 

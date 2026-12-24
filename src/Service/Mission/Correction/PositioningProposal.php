@@ -53,13 +53,14 @@ final class PositioningProposal
 
     /**
      * With the payroll compared (review 9A.R1), for the activities of P4: each level, trial period, notice and indemnity
-     * the answer key carried is one thing to do more, conforming when no gap is on it.
+     * the answer key carried is one thing to do more, conforming when no gap is on it. So is each filing it expects on the
+     * social portal (step 13.5); one beyond them, or rejected, weighs nothing.
      */
-    public static function withPayroll(DossierComparison $comparison, PayrollComparison $payroll): ?PositioningLevel
+    public static function withPayroll(DossierComparison $comparison, ?PayrollComparison $payroll, ?SocialFilingComparison $social = null): ?PositioningLevel
     {
         return self::propose(
-            $comparison->entries->expectedCount + $payroll->expectedCount,
-            $comparison->entries->conformingCount() + $payroll->conformingCount,
+            $comparison->entries->expectedCount + ($payroll->expectedCount ?? 0) + ($social?->expectedCount() ?? 0),
+            $comparison->entries->conformingCount() + ($payroll->conformingCount ?? 0) + ($social?->conformingCount() ?? 0),
             $comparison->pieces->toFind(),
             $comparison->pieces->spotted(),
             \count($comparison->entries->extraEntries()),

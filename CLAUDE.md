@@ -112,7 +112,7 @@ Application commands (`src/Command/`). **Nine are scheduled** (`app:restore-poin
 | `app:release:reset-dossiers [--dry-run]` | **Run once by the production entrypoint**, after the migrations, `APP_ENV=prod` only (step 9A.P, the user's decision of 2026-12-08: production was still on trial): withdraws every distribution through `Distributions::withdraw()` / `ExamSessions::delete()` (a started exam too, inside `ExamLocks::liftedForReleaseReset()`, which nothing else may call - `ExamLocksLiftTest`), deletes the handed-out dossiers left (`DossierEraser`), then the demonstration's templates (`DemoInstaller::findInstalled()`: denomination and library title, a half-installed one included) through `TemplateDeletion`, and installs both again as `app:demo:install`. Marked done in `release_task` (`ReleaseTask`); a failure is logged at error, never stops the start, and the next start resumes. Missions stay, without their template: `app:release:delete-orphan-missions` deletes them |
 | `app:release:delete-orphan-missions [--dry-run]` | **Run once by the production entrypoint, after `app:release:reset-dossiers`** (step 10.P, the user's decision of 2026-12-08), same `ReleaseTasks` bookkeeping: deletes every mission whose template is gone or no longer a template through `MissionEraser` (its answer key's copy by `DossierEraser`, its row; no screen calls it), never one whose template exists; an orphan still given or an exam's subject is kept and named. `--dry-run` names each orphan and its fate |
 | `app:release:install-cases [--dry-run]` | **Run by the production entrypoint at every start, beside the site** (step 9B.P, `ReleaseCaseInstall`): in the background, only for the container that serves (`frankenphp`), `nice`, three tries a minute apart, then the next start. Installs in the common library each case of `fixtures/cases/` whose `ReleaseTask` (`install-case-<slug>`) is not done, both its templates, `app:regulatory:sync` first; a template already there is left as it is, one deleted since is not brought back, nothing else is touched. A new case folder installs itself at the next deploy. **Each template is one transaction under a lock** (`DemoInstaller::whole()` / `once()`, for every caller): a failure or a killed container leaves no dossier, and a second installer waits instead of making a double. A failure is logged at error. Then `ReleaseVersionInstall` (step 12.4), one task per template: the corrected Vasseur and Trois Rivières beside the ones production had (`Dossier::$deliveredAs` marks what this version installs), the original's card renamed « … (ancienne version) » in the same transaction, only when `DeliveredTemplates` recognises it by its trail and nobody touched it |
-| `app:release:install-missions [--dry-run]` | **Run by the production entrypoint after the previous one**, same way (step 12.4, `ReleaseMissionInstall`): every mission of `fixtures/` (`DeliveredMissions`) in the common library with its answer key, one task and one transaction each. A common mission has no author (`Mission::isCommon()`): `MissionVoter` lets every teacher read, give and duplicate it, nobody edit it, an administrator delete it (it does not come back). Nothing is given to a class |
+| `app:release:install-missions [--dry-run]` | **Run by the production entrypoint after the previous one**, same way (step 12.4, `ReleaseMissionInstall`): every mission of `fixtures/` (`DeliveredMissions`) in the common library with its answer key, one task and one transaction each. While one is missing it runs `app:regulatory:sync`'s service first (step 13.6): a mission may read a value `deploy-prod.sh` syncs only later. A common mission has no author (`Mission::isCommon()`): `MissionVoter` lets every teacher read, give and duplicate it, nobody edit it, an administrator delete it (it does not come back). Nothing is given to a class |
 | `app:mission:advance`, `app:mission:prepare` | The first **scheduled every minute**, launches the second in a process of its own (`BackgroundCommands`). A mission that begins after its template (`Mission::$prelude`) is given at once, and each dossier is brought there - date, months before, restore point « Départ de la mission » - in one transaction (`MissionPreparations`); until then nobody opens it (`MissionPreparationListener`). A failure leaves the dossier as it was, the teacher relaunches |
 | `app:dev:dossiers` | **Development and test only.** Distributes Menuiserie Vasseur (the common library's template, installed first if missing) to each class of the current year - every student who holds no copy of it yet; the distribution's author is the class's first teacher by name, a class without one is left out (a distribution always has its author: its follow-up is theirs) -, then as one shared dossier to `ines.morel` (Comptable fournisseurs), `theo.garnier` (Comptable clients) and `chloe.fabre` (Chef comptable) when enrolled in one class; the copies are made at once. Each distribution is then given the mission of `fixtures/demo/mission.yaml` (`DemoMission`, in `Service/Mission/AnswerKey/` because it reads the right entries): its teacher's mission, the answer key played and recorded, the dossiers moved to 10/04/2026; in a class, the first three students by name play it (the first well and hands in, the second takes every proposal and hands in, the third halfway) - the follow-up and the correction show on data. A second-year class also receives the year's template with the two missions of lot 3 (`year_missions.yaml`, `DemoYearMissions`: « TVA du mois », « Travaux d'inventaire et clôture », answers as gestures through the screens' doors). A second-year class gets instead the two missions of lot 5 (`fixtures/demo/second_year_missions.yaml`, `DemoSecondYearMissions`, review 5.8): the SQL one, then the costs (the latest given decides the modules open); MissionSheet gives tasks keys of its own, so the file's are read by the tasks' order. A first-year class also receives the template a second time, « Vasseur sur Sage » (launch key `demo-sage-<class>`), with « Avril sur Sage » (`DemoSageMission`, step 8.9): its answer key imported from `tests/Fixtures/Sage`'s right export, the first student deposits it, the teacher deposits the one with errors for the second through the batch, `SCIEHF` decided as F0001 then reimported. A second-year class then sits the two mock exams of lot 6 (`fixtures/demo/exams.yaml`, `DemoExamFile`, `DemoExams`, step 6.5a): each subject a mission of the class's first teacher with its answer key played and recorded, then prepared through `ExamSessions` (prepare key `DemoExams::prepareKey()`, so a second run prepares nothing): « Épreuve blanche E42 » started three hours before, in real time, and finished - the candidates' pages answered every 80 s, Camille Dufour at + 33 % from her fiche, Nathan Mercier silent six minutes then five minutes given back, the first by name hands in, the others reach their deadline, the ends settled -, « Épreuve blanche E5 » prepared and waiting for its start; an exam's distribution is never given the lot's missions. Sign the students in first: their first sign-in places them |
 | `app:distribution:advance` | **Scheduled every minute.** Makes the dossiers of the distributions a request left waiting (a worker restarted), one copy per pass under its own lock, then serves the pièces sent to a class (step 2.10, `PieceDispatchRunner`) still pending; usually finds nothing |
@@ -1520,7 +1520,7 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   motive, explanation at level G: `Assistance::explainsPortalRejections()`) and nothing kept, or
   accepted as a `HiringDeclaration` (frozen content, number, late or not) with the Urssaf
   affiliation that day. The grey frame is `templates/portal/_frame.html.twig` (+ `portal.css`),
-  to `embed`: the tax portal and the DSN reuse it. The delays are regulatory values
+  to `embed`: the tax portal and the DSN's filings reuse it. The delays are regulatory values
   (`social.hiring.*`, `HiringDelays`): **installing the demonstration needs `app:regulatory:sync`
   first**, and a test that installs it syncs.
 - At G and B the fiche requires the DPAE's fields (`Assistance::requiresHiringDeclarationFields()`:
@@ -1535,7 +1535,7 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   (`stateAt()`); the register writes the day once it has come. `EmployeeSheet` re-reads the exit
   against a changed contract and refuses terms after it. The work certificate is a PDF
   (`JobPeriods`: same job merged). The reçu pour solde de tout compte and the France Travail
-  attestation read payslips: steps 4.4 and 4.6.
+  attestation read payslips (the second comes from the end of contract reported, step 13.3).
 
 ## Payslip engine (built from step 4.3a)
 
@@ -1645,10 +1645,45 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   are the pure `PayrollEntries`, handed to `AccountingGateway` by `PayrollPosting` and found again **by their pièce**
   (`PAIE-2026-03`, `VIRSAL-…`, `COT-…`; a pièce standing is never proposed again); a module takes its entry back with
   `AccountingGateway::withdraw()` (draft deleted, validated reversed). `PaidLeaveProvisions::at()` is the provision for paid leave.
-- **Declarations** (step 4.6, `src/Service/Payroll/Declaration/`): the DSN is a **preparatory state, read only** (`DsnPreparation`,
-  pure, with its checks; screen and PDF) - no deposit, no file in the cahier technique's format (README § 9 bis). The withholding
+- **Declarations** (step 4.6, `src/Service/Payroll/Declaration/`): the DSN read on the validated payslips (`DsnPreparation`,
+  pure, with its checks, which a construction reads: **never add one**; screen and PDF). The withholding
   tax is paid back like a body's contributions (`PAS-2026-03`, from the account the plan's tax rubrique credits); every payment
   falls due at `social.dsn.due_day` (`SocialDueDate`, by headcount); the échéancier social reads their pièces (`SocialSchedule`).
+- **The DSN filed on the simulated social portal** (lot 13, step 13.1, `src/Service/Payroll/Filing/`, `SocialFilingController`,
+  `/payroll/social-portal/monthly/{month}` and `/filings/{number}`): `SocialFilings` is the one writer, under the dossier's lock -
+  the page sends the last filing it showed, so two clicks make one. A `SocialFiling` is append-only: its `content`
+  (`MonthlyFilingContent`) freezes **all** the declaration says, matricules and numbers, never a database id, so that the technical
+  file can be written from it later; read a filing there, never on the fiche. « Replaced » and « late » are read, never stored, and
+  a month nobody filed is only « Non déposée », however late. `MonthlyFilingControls` (pure) is the closed list of anomalies
+  (`SocialAnomalyCode`, R blocking, A told): a sentence names who and what, **never the amount or date to find**. At G and B they
+  show first and a blocking one stops the deposit; at A and 0 it leaves and the rejection is kept
+  (`Assistance::previewsSocialAnomalies()`, `linksSocialCorrections()`). Replaced until the eve of the due date. No entry is passed.
+- **Events reported** (step 13.2, `SocialEventController`, `/payroll/declarations/events` and `/payroll/social-portal/{sick-leave,return,contract-end}`):
+  same entity, same writer, same numbers. `SocialEventReader` builds a `FiledEvent` from the fiche, the exit and the validated payslips; an end of contract
+  (`FiledContractEnd`) freezes everything the attestation and the technical file read. Due `social.dsn.event_due_days` working days later (`WorkingDays::after()`).
+  A filing accepted stands when the exit is cancelled or the payslip un-validated: the screens say what changed (`SocialEvents`), the DSN of the month stops repeating it.
+  **No sentence nor field gives the date expected**, and « À signaler » (`UnreportedEvents`, G and B) only names what the student recorded, never an older month.
+- **France Travail attestation** (step 13.3, `FranceTravailAttestation`, pure; `…/filings/{number}/attestation.pdf`): read from an accepted end of
+  contract's frozen content and nothing else - no pay calculated, no fiche read; a month without a payslip is said, never filled in; a replaced filing
+  keeps its own, marked. The window is 25 months, 37 from the age of 55 (Unédic, notice DAJ 1250, March 2025; 53 before 1 April 2025). Peyra's own sheet, never the official form; « Simulation pédagogique, sans valeur » on the screens and on every page.
+- **The technical file** (step 13.4, `src/Service/Payroll/Filing/Neodes/`, `SocialFilingFileController`, `…/filings/{number}/file` and `file.txt`):
+  the norm is NEODeS P26V01. `NeodesFiles` writes a filing's **frozen content only** into a `NeodesFile`, the one list the page, the preview before the
+  deposit (G and B, no download) and the bytes (Latin-1, CR-LF) come from. A rubrique exists only if `NeodesRubrics` names it, with its place per nature
+  copied from the usages table: `NeodesWriter` throws on any other, and `tests/Fixtures/Payroll/dsn_p26v01.tsv` holds the norm's own order, lengths and
+  patterns against which every file is checked. **Never write a rubrique that was not read in the cahier technique**: what Peyra does not hold is said by
+  `omit()`, in plain words. An amount is the payslip's; only the Urssaf's and the DGFiP's payments are rounded to the euro, in the file alone.
+  One is not printed on the payslip: « Montant net versé » (`S21.G00.50.004`), which the norm defines from the net taxable (`NeodesPay::paid()`).
+  **Never a real DSN**: `PEYRA SIMULATION`, sending code `01` with no path to `02`, `SIMULATION-…` names, no network call (`NeodesFilesTest`).
+  The monthly screen and its PDF print the same numbers (`_dsn_blocks.html.twig`), checked against `NeodesRubrics`.
+- **Compared, ticked, followed, taken away** (step 13.5): `SocialFilingRepository::findHeads()` is the one reading across dossiers - never the content, one query for
+  a class - and `SocialFilingHeads` (pure) says what is in force, replaced, rejected with no follow-up. The answer key keeps the facts of its accepted filings
+  (`SocialFilingFacts`, those of the starting point apart); null, a key of before, compares nothing. `SocialFilingComparator` (pure): filed or not, in time or not - the day of the
+  **first** filing of a chain of replacements -, the days typed; **never an amount**; a rejection and a filing beyond the key are told without counting. It weighs on P4's proposals only, the
+  student is only told that the teacher reads their filings. Tasks `dsn_filed` and `event_reported` (`SocialFilingDetections`) say « fait » (an event rejected for the wrong employee is answered by the one accepted next, `isTakenUp()`), and count a **student's** filing only: a copy keeps its
+  template's filings under whoever made them. Classe › Déclarations has a third card (`ClassSocialFilings`); an archive has `paie/DSN/` once a filing was accepted, and nothing otherwise.
+- **The four missions of the DSN** (step 13.6), in the same `payroll_missions.yaml` files: `dsn` and `fixed-term-end` (Vasseur), `sick-leave` (Trois Rivières), `rejected-dsn`
+  (Alvéole). Four gestures more, read by `DemoPayrollMissionFile`, played by `AnswerGestures` through `SocialFilings` and `EmployeeSheet`: `nir`, `dsn` (`month`), `event` (`nature`,
+  `number`, dates) and `replace` (a `dsn` or an `event` over the one in force). A rejection fails the installation unless the gesture says `rejected: true`. Not opened to `peyra-dossier/1`.
 
 ## Corporate tax (built at step 3.7a)
 
@@ -2135,7 +2170,7 @@ Reach for these rather than re-implement them; each has its test.
   each clause in force through **one fragment per clause type** (`templates/payroll/agreement/clause/_<type>.html.twig`):
   a type or form that enters with a later convention adds its own fragment, or the fiche fails on it. The DSN's
   preparatory state carries the IDCC (`DsnPreparation::NO_AGREEMENT` « 9999 » without one) and, per contract, the
-  category and the level; the cahier technique's rubric numbers are still not written (A-VERIFIER).
+  category and the level, each under its rubrique's number (`S21.G00.40.017`, `.002`, `.041`; step 13.4).
   A **conventional rubrique** is one whose rate has `PayrollRateSource::Agreement` (key = the clause type, its base
   names the clauses, `PayrollBase::agreementClauses()`): 1015, the seniority bonus by grid (`AgreementSeniority`, pure;
   mode `minimum` against 1010), or in points (787, `AgreementSeniorityBonus`: due whole beside 1010, kept through six unpaid

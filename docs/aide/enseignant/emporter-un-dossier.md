@@ -30,6 +30,7 @@ Si la page demande de décompresser l’archive, c’est qu’elle a été ouver
 
 - la page de consultation : balance, grand livre, journaux, tiers et échéances, pièces, recherche, et un requêteur SQL ;
 - les états en PDF et en tableur, le FEC, les bulletins de paie, les factures émises et les pièces reçues ;
+- les déclarations sociales acceptées, s’il y en a : l’accusé, le fichier et l’attestation France Travail, dans le dossier `paie/DSN/` ;
 - la base de données du dossier, les requêtes enregistrées et la piste d’audit.
 
 Le fichier `LISEZ-MOI.txt` donne la date du dossier et l’heure à laquelle les données ont été lues. Si un PDF n’a pas pu être produit, il y est nommé : préparez une nouvelle archive pour l’obtenir.

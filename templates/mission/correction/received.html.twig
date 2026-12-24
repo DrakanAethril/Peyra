@@ -36,8 +36,9 @@
                 <p class="px-u-muted">
                     {{ gaps.conforming }} écriture{{ gaps.conforming > 1 ? 's' }} conforme{{ gaps.conforming > 1 ? 's' }} sur {{ gaps.expected }}{% if gaps.toFind > 0 %} · erreurs repérées : {{ gaps.spotted }} sur {{ gaps.toFind }}{% endif %}.
                 </p>
+                {% if gaps.social %}<p class="px-u-muted">Vos dépôts sur le portail social sont lus par votre enseignant : son positionnement et son commentaire en tiennent compte, cette liste non.</p>{% endif %}
                 {% if gaps.gaps is empty %}
-                    <p>Aucun écart.</p>
+                    <p>{{ gaps.social ? 'Aucun écart dans les écritures.' : 'Aucun écart.' }}</p>
                 {% else %}
                     <twig:Px:Checks :items="gaps.gaps|map(text => {state: 'warning', text: text})"/>
                 {% endif %}

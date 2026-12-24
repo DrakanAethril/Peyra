@@ -7,7 +7,7 @@ order: 2
 
 ## Voir une classe
 
-Cliquez sur **Classes** dans le menu, puis sur le nom d’une classe. Quatre onglets s’offrent à vous : **Étudiants**, **Dossiers**, **Missions** et **Déclarations**. L’onglet **Étudiants** liste la classe avec, pour chacun, son identifiant, la façon dont il a été placé (**Annuaire**, **À la main** ou **Passage de classe**, avec la date) et sa dernière connexion.
+Cliquez sur **Classes** dans le menu, puis sur le nom d’une classe. Cinq onglets s’offrent à vous : **Étudiants**, **Dossiers**, **Missions**, **Déclarations** et **Épreuves**. L’onglet **Étudiants** liste la classe avec, pour chacun, son identifiant, la façon dont il a été placé (**Annuaire**, **À la main** ou **Passage de classe**, avec la date) et sa dernière connexion. L’onglet **Déclarations** réunit ce que la classe a déposé sur les portails simulés : les déclarations de TVA, l’e-reporting et les déclarations sociales. Pour l’onglet **Épreuves**, voir [Faire passer une épreuve](faire-passer-une-epreuve.md).
 
 ![La classe BTS CG 1 et ses étudiants](classes-etudiants.png)
 

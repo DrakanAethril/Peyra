@@ -1,0 +1,23 @@
+{# The filings of a month, the latest first (lot 13, § 6.1): one replaced is struck and says by which. Takes `sheet`, `month`. #}
+<twig:Px:Card title="Historique des dépôts" :flush="true">
+    <twig:block name="content">
+        <twig:Px:Table caption="Dépôts de la DSN {{ month|of_period }}" density="compact">
+            <thead>
+                <tr><th scope="col">Numéro</th><th scope="col">Déposée le</th><th scope="col">Nature</th><th scope="col">Réponse du portail</th><th scope="col">Anomalies</th><th scope="col">Situation</th></tr>
+            </thead>
+            <tbody>
+                {% for filing in sheet.filings|reverse %}
+                    {% set replacement = sheet.replacementOf(filing) %}
+                    <tr>
+                        <td class="px-u-code"><a class="px-table__drill" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: filing.number}) }}">{% if replacement %}<s>{{ filing.number }}</s>{% else %}{{ filing.number }}{% endif %}</a></td>
+                        <td>{{ filing.filedOn|date_fr }}{{ filing.accepted and filing.late ? ' · en retard' : '' }}</td>
+                        <td>{{ filing.type.label }}{% if filing.replacesNumber %} <span class="px-u-code">{{ filing.replacesNumber }}</span>{% endif %}</td>
+                        <td><twig:Px:Badge :of="filing.status"/></td>
+                        <td class="px-u-code">{{ filing.anomalies|map(a => a.code.value)|join(', ') ?: '—' }}</td>
+                        <td>{% if replacement %}Remplacé par <span class="px-u-code">{{ replacement.number }}</span>{% else %}{{ filing.accepted ? 'En vigueur' : 'Ne compte pas' }}{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Px:Table>
+    </twig:block>
+</twig:Px:Card>

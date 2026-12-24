@@ -30,6 +30,7 @@ Pour une mission, dans son onglet **Réglages**. Pour un seul étudiant, sur sa 
 - **Inventaire, amortissements, impôt sur les sociétés, liasse, coûts et budgets** : calculés, sauf en **Aucun filet**. Les lignes évidentes du résultat fiscal ne sont préremplies qu’en **Guidé**.
 - **Clôture** : les contrôles préalables bloquent aux deux premiers niveaux, avertissent en **Avertissements**, disparaissent en **Aucun filet**.
 - **Paie** : le bulletin est calculé, sauf en **Aucun filet**, où il part vide. Ses contrôles n’empêchent la validation qu’en **Contrôles bloquants**. Voir [La paie d’un mois](la-paie-d-un-mois.md).
+- **DSN et signalements** : aux deux premiers niveaux, les anomalies se lisent avant le dépôt, et une anomalie grave empêche de déposer. Aux deux autres, le dépôt part et peut revenir rejeté. L’explication de la règle n’est donnée qu’en **Guidé**. Voir [La DSN et les signalements](la-dsn-et-les-signalements.md).
 
 ## Pourquoi mon écran montre-t-il un calcul que l’étudiant n’a pas ?
 

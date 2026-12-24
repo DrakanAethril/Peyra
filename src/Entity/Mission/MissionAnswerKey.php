@@ -9,6 +9,7 @@ use App\Entity\Identity\User;
 use App\Repository\Mission\MissionAnswerKeyRepository;
 use App\Service\EInvoicing\EInvoicingFacts;
 use App\Service\Payroll\Employee\EmployeeFacts;
+use App\Service\Payroll\Filing\SocialFilingFacts;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -42,6 +43,9 @@ use Doctrine\ORM\Mapping as ORM;
  * - `payroll` (lot 9, step 9A.12): the employees whose level, trial period, exit or indemnity of the last payslip the
  *   copy changed since it was made (`payrollBaseline`, the same reading then), each field it did not change null, as
  *   EmployeeFacts reads them; null when recorded before that step.
+ * - `socialFilings` (lot 13): the filings on the simulated social portal the copy added to those it held when it was
+ *   made (`socialFilingBaseline`), as SocialFilingFacts reads them, the accepted ones alone; null when recorded before
+ *   step 13.5: nothing is then compared.
  * - Tolerances: `equivalentAccounts` (groups of account numbers accepted for one another) and
  *   `dateWindowDays` (an entry dated that many days before or after the expected date still matches).
  *
@@ -50,6 +54,7 @@ use Doctrine\ORM\Mapping as ORM;
  * @phpstan-import-type Facts from EInvoicingFacts
  * @phpstan-import-type FactKeys from EInvoicingFacts
  * @phpstan-import-type EmployeeFact from EmployeeFacts
+ * @phpstan-import-type SocialFact from SocialFilingFacts
  *
  * @phpstan-type ExpectedEntry array{fingerprint: string, journal: string, date: string, document: string, label: string, state: string, lines: list<ExpectedLine>}
  * @phpstan-type ExpectedPiece array{number: string, type: string, duplicate: bool, thirdParty: ?string, state: string, entry: ?int}
@@ -106,6 +111,14 @@ class MissionAnswerKey
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $payroll = null;
 
+    /** @var list<SocialFact>|null the filings the copy held when it was made; null when played before step 13.5 */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $socialFilingBaseline = null;
+
+    /** @var list<SocialFact>|null */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $socialFilings = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $recordedAt = null;
 
@@ -139,14 +152,16 @@ class MissionAnswerKey
      * @param list<string>       $baseline
      * @param FactKeys           $einvoicingBaseline
      * @param list<EmployeeFact> $payrollBaseline
+     * @param list<SocialFact>   $socialFilingBaseline
      */
-    public function __construct(Mission $mission, Dossier $dossier, array $baseline, array $einvoicingBaseline, array $payrollBaseline, \DateTimeImmutable $createdAt)
+    public function __construct(Mission $mission, Dossier $dossier, array $baseline, array $einvoicingBaseline, array $payrollBaseline, array $socialFilingBaseline, \DateTimeImmutable $createdAt)
     {
         $this->mission = $mission;
         $this->dossier = $dossier;
         $this->baseline = $baseline;
         $this->einvoicingBaseline = $einvoicingBaseline;
         $this->payrollBaseline = $payrollBaseline;
+        $this->socialFilingBaseline = $socialFilingBaseline;
         $this->createdAt = $createdAt;
     }
 
@@ -230,6 +245,18 @@ class MissionAnswerKey
         return $this->payroll;
     }
 
+    /** @return list<SocialFact> the filings the copy held when it was made: none before step 13.5, when no released version had the portal */
+    public function getSocialFilingBaseline(): array
+    {
+        return $this->socialFilingBaseline ?? [];
+    }
+
+    /** @return list<SocialFact>|null what the answer key expects on the social portal; null when recorded before step 13.5 */
+    public function getSocialFilings(): ?array
+    {
+        return $this->socialFilings;
+    }
+
     public function isRecorded(): bool
     {
         return null !== $this->recordedAt;
@@ -265,13 +292,15 @@ class MissionAnswerKey
      * @param list<string>       $baseline
      * @param FactKeys           $einvoicingBaseline
      * @param list<EmployeeFact> $payrollBaseline
+     * @param list<SocialFact>   $socialFilingBaseline
      */
-    public function playIn(Dossier $dossier, array $baseline, array $einvoicingBaseline, array $payrollBaseline): void
+    public function playIn(Dossier $dossier, array $baseline, array $einvoicingBaseline, array $payrollBaseline, array $socialFilingBaseline): void
     {
         $this->dossier = $dossier;
         $this->baseline = $baseline;
         $this->einvoicingBaseline = $einvoicingBaseline;
         $this->payrollBaseline = $payrollBaseline;
+        $this->socialFilingBaseline = $socialFilingBaseline;
     }
 
     /**
@@ -280,14 +309,16 @@ class MissionAnswerKey
      * @param array<string, string> $queries    by task key
      * @param Facts                 $einvoicing
      * @param list<EmployeeFact>    $payroll
+     * @param list<SocialFact>      $socialFilings
      */
-    public function record(array $entries, array $pieces, array $queries, array $einvoicing, array $payroll, User|string $by, \DateTimeImmutable $at, bool $reviewed = true): void
+    public function record(array $entries, array $pieces, array $queries, array $einvoicing, array $payroll, array $socialFilings, User|string $by, \DateTimeImmutable $at, bool $reviewed = true): void
     {
         $this->entries = $entries;
         $this->pieces = $pieces;
         $this->queries = $queries;
         $this->einvoicing = $einvoicing;
         $this->payroll = $payroll;
+        $this->socialFilings = $socialFilings;
         $this->recordedBy = $by instanceof User ? $by : null;
         $this->recordedAt = $at;
         $this->reviewedAt = $reviewed ? $at : null;

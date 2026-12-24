@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  * through StudentCorrection alone, which hands out their gaps in words, never the answer key. The electronic
  * invoicing's (step 6.3j2, EInvoicingCorrections and what it builds) is the teacher's alone too, and so is the payroll's (lot 9,
  * step 9A.12, PayrollCorrections and what it builds: the levels, trial periods, notices and indemnities the answer key
- * recorded, `getPayroll`).
+ * recorded, `getPayroll`) and the social filings' (lot 13, step 13.5, SocialFilingCorrections, `getSocialFilings`).
  *
  * The customers' answers a mission programs (lot 6, step 6.3e) - CustomerResponse, the schedule that makes them
  * due, the platform's journal of what it did with them - are read by the mission, the platform's door that
@@ -57,7 +57,7 @@ final class AnswerKeyStaysHomeTest extends TestCase
         'src/Service/Connector/Mcp/Tool/MissionGetTool.php',
     ];
 
-    private const string NAMES = '/\b(getAnswerKey|keepAnswerKey|answerKey|getDuplicateOf|markDuplicateOf|duplicateOf|getGeneration|generatedFrom|MissionAnswerKey|MissionAnswerKeyRepository|AnswerKeys|AnswerKeyReading|getEInvoicing|getEInvoicingBaseline|getPayroll|getPayrollBaseline)\b|\.generation\b|\banswer_key\./';
+    private const string NAMES = '/\b(getAnswerKey|keepAnswerKey|answerKey|getDuplicateOf|markDuplicateOf|duplicateOf|getGeneration|generatedFrom|MissionAnswerKey|MissionAnswerKeyRepository|AnswerKeys|AnswerKeyReading|getEInvoicing|getEInvoicingBaseline|getPayroll|getPayrollBaseline|getSocialFilings|getSocialFilingBaseline)\b|\.generation\b|\banswer_key\./';
 
     public function testOnlyThePreparationReadsTheAnswerKey(): void
     {
@@ -95,7 +95,7 @@ final class AnswerKeyStaysHomeTest extends TestCase
         'src/Service/Connector/Mcp/Reading/McpClasses.php',
     ];
 
-    private const string CORRECTION_NAMES = '/\b(DossierCorrections|MissionCorrections|CorrectionBoard|CorrectionCopy|EntryDiff|DossierComparison|EInvoicingCorrections|EInvoicingComparator|EInvoicingComparison|PayrollCorrections|PayrollComparator|PayrollComparison)\b/';
+    private const string CORRECTION_NAMES = '/\b(DossierCorrections|MissionCorrections|CorrectionBoard|CorrectionCopy|EntryDiff|DossierComparison|EInvoicingCorrections|EInvoicingComparator|EInvoicingComparison|PayrollCorrections|PayrollComparator|PayrollComparison|SocialFilingCorrections|SocialFilingComparator|SocialFilingComparison)\b/';
 
     public function testOnlyTheTeachersCorrectionScreenReadsTheComparison(): void
     {
@@ -126,6 +126,8 @@ final class AnswerKeyStaysHomeTest extends TestCase
         self::assertStringContainsString('StudentCorrection', $received);
         self::assertSame(1, preg_match(self::CORRECTION_NAMES, 'PayrollCorrections $payroll'));
         self::assertSame(1, preg_match(self::CORRECTION_NAMES, 'PayrollComparator::compare($expected, $found)'));
+        self::assertSame(1, preg_match(self::CORRECTION_NAMES, 'SocialFilingCorrections $social'));
+        self::assertSame(1, preg_match(self::CORRECTION_NAMES, 'SocialFilingComparator::compare($expected, $found)'));
     }
 
     /** Where the programmed answers may be named: the mission (and its copy), the platform's door, its journal. */
@@ -173,7 +175,7 @@ final class AnswerKeyStaysHomeTest extends TestCase
 
     public function testTheScannerFindsEachName(): void
     {
-        foreach (['$document->getAnswerKey()', '{{ document.answerKey }}', '$d->getDuplicateOf()', '{{ document.generation.faults }}', '$d->getGeneration()', 'use App\\Entity\\Mission\\MissionAnswerKey;', 'MissionAnswerKeyRepository $keys', 'AnswerKeys $doors', '{{ answer_key.entries }}', '$key->getEInvoicing()', '$key->getPayroll()', '$key->getPayrollBaseline()'] as $source) {
+        foreach (['$document->getAnswerKey()', '{{ document.answerKey }}', '$d->getDuplicateOf()', '{{ document.generation.faults }}', '$d->getGeneration()', 'use App\\Entity\\Mission\\MissionAnswerKey;', 'MissionAnswerKeyRepository $keys', 'AnswerKeys $doors', '{{ answer_key.entries }}', '$key->getEInvoicing()', '$key->getPayroll()', '$key->getPayrollBaseline()', '$key->getSocialFilings()', '$key->getSocialFilingBaseline()'] as $source) {
             self::assertSame(1, preg_match(self::NAMES, $source), $source);
         }
         self::assertSame(0, preg_match(self::NAMES, '{{ document.generated ? "Lecture automatique" : "" }}'));

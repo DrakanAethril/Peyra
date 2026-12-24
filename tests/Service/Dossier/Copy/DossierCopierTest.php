@@ -30,6 +30,7 @@ use App\Enum\EInvoicing\LifecycleStatus;
 use App\Enum\EInvoicing\StatusEmitter;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\EntryBasis;
+use App\Enum\Payroll\SocialAnomalyCode;
 use App\Enum\Sales\SalesDocumentType;
 use App\Enum\Tax\VatRegime;
 use App\Enum\ThirdParty\PaymentMethod;
@@ -69,6 +70,7 @@ use App\Service\Tax\Portal\VatFilings;
 use App\Service\Tax\Vat\VatReturns;
 use App\Tests\Support\CanonicalDossierExport;
 use App\Tests\Support\DossierFixtures;
+use App\Tests\Support\SocialFilingFixtures;
 use Brick\Math\BigDecimal;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -84,6 +86,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 final class DossierCopierTest extends KernelTestCase
 {
+    use SocialFilingFixtures;
+
     private Dossier $source;
     private User $teacher;
 
@@ -186,6 +190,10 @@ final class DossierCopierTest extends KernelTestCase
             $preparation->save(['F0006|HAR-2026-0041' => 'LB'], new \DateTimeImmutable('2026-02-27'), $this->teacher);
             $entityManager->persist($preparation);
             $entityManager->persist(new EReportingFiling($this->source, EReportingKind::Transactions, new \DateTimeImmutable('2026-02-01'), new \DateTimeImmutable('2026-02-10'), 'ER-2026-000001', new EReportingContent('999412736', true, [], []), new \DateTimeImmutable('2026-02-27'), new \DateTimeImmutable('2026-02-20'), [new PortalFault('REJ_PER', 'Période non terminée.', 'Essai.')], $this->teacher));
+            // The DSN of a month filed on the simulated social portal, then rejected once replaced (step 13.1): rows of their own, naming each other by number.
+            $entityManager->persist(self::monthlyFiling($this->source, '2026-02-10'));
+            $entityManager->persist(self::monthlyFiling($this->source, '2026-02-12', 2, [SocialAnomalyCode::NirMissing], 'DSN-2026-000001'));
+            $entityManager->persist(self::leaveFiling($this->source, 'DSN-2026-000003'));
         });
         self::getContainer()->get(DossierDates::class)->move($this->source, new \DateTimeImmutable('2026-02-28'), $this->teacher, $at);
         $entityManager->flush();

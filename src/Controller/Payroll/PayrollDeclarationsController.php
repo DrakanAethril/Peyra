@@ -7,10 +7,15 @@ namespace App\Controller\Payroll;
 use App\Entity\Dossier\Dossier;
 use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Edition\Editions;
+use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Payroll\Declaration\DsnStatements;
 use App\Service\Payroll\Declaration\SocialSchedule;
-use App\Service\Payroll\Statement\PayrollStatementsReader;
+use App\Service\Payroll\Filing\SocialAnomaly;
+use App\Service\Payroll\Filing\SocialCorrections;
+use App\Service\Payroll\Filing\SocialFilings;
+use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Regulatory\MissingRegulatoryValue;
+use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Pdf\PdfRenderer;
 use App\Service\Shared\QueryValue;
@@ -21,11 +26,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Paie et social › Déclarations (step 4.6; design-ux.md § 3.2, lot 4 § 4.6 reduced on 2026-11-28): the
- * preparatory state of a month's DSN - read only, never deposited - in its blocks, each amount leading to
- * the validated payslip it comes from, with its consistency checks and its PDF; then the échéancier
- * social, what the months leave to pay to the bodies and the tax office and where each payment stands at
- * the dossier's date (paid from Écritures de paie). Read with PAYROLL_READ.
+ * Paie et social › Déclarations (step 4.6; lot 13, § 6.1): the DSN of a month, read on its validated payslips - whether
+ * it was filed on the simulated portal (SocialFilingController), its consistency checks, what the portal would find at
+ * G and B, its blocks, each amount leading to the payslip it comes from, the month's filings and a PDF; then the
+ * échéancier social, what the months leave to pay to the bodies and the tax office and where each payment stands at the
+ * dossier's date (paid from Écritures de paie). Read with PAYROLL_READ.
  */
 #[Route('/d/{dossier}/payroll/declarations', requirements: ['dossier' => '\d+'])]
 final class PayrollDeclarationsController extends AbstractController
@@ -33,28 +38,28 @@ final class PayrollDeclarationsController extends AbstractController
     use PayrollPdfTrait;
 
     #[Route('', name: 'app_payroll_declarations', methods: ['GET'])]
-    public function dsn(Dossier $dossier, Request $request, PayrollStatementsReader $reader, DsnStatements $dsn): Response
+    public function dsn(Dossier $dossier, Request $request, SocialFilings $filings, SocialCorrections $corrections, AssistanceLevels $levels, PayslipBook $book, DsnStatements $dsn): Response
     {
-        return $this->render('payroll/declaration/dsn.html.twig', $this->read($dossier, $request, $reader, $dsn));
+        return $this->render('payroll/declaration/dsn.html.twig', $this->read($dossier, $request, $filings, $corrections, $levels, $book, $dsn));
     }
 
     #[Route('/dsn.pdf', name: 'app_payroll_declarations_pdf', methods: ['GET'])]
-    public function printed(Dossier $dossier, Request $request, PayrollStatementsReader $reader, DsnStatements $dsn, PdfRenderer $renderer): Response
+    public function printed(Dossier $dossier, Request $request, SocialFilings $filings, SocialCorrections $corrections, AssistanceLevels $levels, PayslipBook $book, DsnStatements $dsn, PdfRenderer $renderer): Response
     {
-        $context = $this->read($dossier, $request, $reader, $dsn);
+        $context = $this->read($dossier, $request, $filings, $corrections, $levels, $book, $dsn);
         $month = $context['month'];
         if (!$month instanceof \DateTimeImmutable || null === $context['preparation']) {
-            throw new NotFoundHttpException('No preparatory state that month.');
+            throw new NotFoundHttpException('Nothing to declare that month.');
         }
 
         return self::pdf($renderer, 'payroll/declaration/dsn.pdf.html.twig', [...$context, 'pdf' => true, 'orientation' => 'landscape', 'report_header' => [
             'company' => $dossier->getCompany()->getName(),
-            'title' => 'État préparatoire de la DSN',
+            'title' => 'DSN '.FrenchFormat::ofPeriod($month),
             'fiscalYear' => 'Paie '.$month->format('Y'),
             'period' => ucfirst(FrenchFormat::period($month)).' · bulletins validés',
             'dossierDate' => $dossier->getDossierDate(),
             'student' => Editions::student($dossier),
-        ]], 'etat preparatoire dsn '.$month->format('Y-m'), $dossier);
+        ]], 'dsn '.$month->format('Y-m'), $dossier);
     }
 
     #[Route('/schedule', name: 'app_payroll_declarations_schedule', methods: ['GET'])]
@@ -70,26 +75,29 @@ final class PayrollDeclarationsController extends AbstractController
         return $this->render('payroll/declaration/schedule.html.twig', ['dossier' => $dossier, 'declaration_current' => 'schedule', 'dues' => $dues, 'missing' => $missing]);
     }
 
-    /** @return array<string, mixed> the month shown (`?month=2026-03`, else the latest with a validated payslip) and its preparatory state */
-    private function read(Dossier $dossier, Request $request, PayrollStatementsReader $reader, DsnStatements $dsn): array
+    /** @return array<string, mixed> the month shown (`?month=2026-03`, else the latest with a validated payslip or a filing) and its DSN */
+    private function read(Dossier $dossier, Request $request, SocialFilings $filings, SocialCorrections $corrections, AssistanceLevels $levels, PayslipBook $book, DsnStatements $dsn): array
     {
         $this->denyUnlessReads($dossier);
-        $months = $reader->months($dossier);
-        $asked = QueryValue::trimmed($request, 'month');
-        $month = $months[0] ?? null;
-        foreach ($months as $candidate) {
-            if ($candidate->format('Y-m') === $asked) {
-                $month = $candidate;
-            }
+        $months = $filings->months($dossier);
+        $asked = \DateTimeImmutable::createFromFormat('!Y-m-d', QueryValue::trimmed($request, 'month').'-01') ?: null;
+        $known = array_map(static fn (\DateTimeImmutable $month): string => $month->format('Y-m'), $months);
+        $month = null !== $asked && $asked <= $dossier->getDossierDate() ? $asked : $months[0] ?? $book->month($dossier);
+        if (!\in_array($month->format('Y-m'), $known, true)) {
+            $months[] = $month;
+            usort($months, static fn (\DateTimeImmutable $one, \DateTimeImmutable $other): int => $other <=> $one);
         }
-        [$preparation, $dueOn, $missing] = [null, null, null];
-        if (null !== $month) {
+        [$preparation, $sheet, $missing] = [null, null, null];
+        if (\in_array($month->format('Y-m'), $known, true)) {
             try {
-                [$preparation, $dueOn] = [$dsn->of($dossier, $month), $dsn->dueOn($dossier, $month)];
+                $statements = $dsn->of($dossier, $month);
+                $preparation = [] === $statements->individuals ? null : $statements;
+                $sheet = $filings->sheet($dossier, $month, $preparation);
             } catch (MissingRegulatoryValue $missingValue) {
                 $missing = $missingValue->getMessage();
             }
         }
+        $previews = null !== $sheet?->content && null === $sheet->impediment() && Assistance::at($levels->for($dossier))->previewsSocialAnomalies();
 
         return [
             'dossier' => $dossier,
@@ -97,7 +105,10 @@ final class PayrollDeclarationsController extends AbstractController
             'months' => $months,
             'month' => $month,
             'preparation' => $preparation,
-            'due_on' => $dueOn,
+            'sheet' => $sheet,
+            'previews' => $previews,
+            'anomalies' => $previews ? $corrections->of($dossier, $month, array_values(array_filter($sheet->anomalies, static fn (SocialAnomaly $anomaly): bool => !$anomaly->code->isAboutDelay() && !($anomaly->code->isAboutEvents() && $sheet->today > $sheet->dueOn)))) : [],
+            'due_on' => $sheet?->dueOn,
             'missing' => $missing,
             'company' => $dossier->getCompany(),
             'establishment' => $dsn->establishment($dossier),

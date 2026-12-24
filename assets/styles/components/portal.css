@@ -83,4 +83,57 @@
             color: var(--px-text-muted);
         }
     }
+
+    /*
+     * The technical file of a filing, line by line (step 13.4): the line as the file has it, then what it says. A long
+     * line wraps in its cell: the page never scrolls sideways for a street or a job title.
+     */
+    .px-neodes {
+        & thead th:nth-child(1) {
+            width: 1%;
+        }
+
+        & thead th:nth-child(2) {
+            width: 45%;
+        }
+
+        & tbody td {
+            padding-block: var(--px-space-4);
+            vertical-align: baseline;
+            overflow-wrap: anywhere;
+        }
+
+        & tr[data-rows-target] {
+            cursor: pointer;
+        }
+    }
+
+    .px-neodes__line {
+        color: var(--px-text-strong);
+        font-family: var(--px-font-mono);
+        font-size: var(--px-fs-12);
+    }
+
+    .px-neodes__purpose > * {
+        color: var(--px-text-muted);
+    }
+
+    /* The block's name keeps its accents and its case: only the label above a column is in capitals. */
+    .px-neodes__block > * {
+        letter-spacing: normal;
+        text-align: start;
+        text-transform: none;
+    }
+
+    /* The number of the DSN's rubrique a column is written in, under its heading (step 13.4). */
+    .px-rubric {
+        display: block;
+        color: var(--px-text-muted);
+        font-family: var(--px-font-mono);
+        font-size: var(--px-fs-11);
+        font-weight: var(--px-fw-regular);
+        letter-spacing: normal;
+        text-transform: none;
+        white-space: nowrap;
+    }
 }

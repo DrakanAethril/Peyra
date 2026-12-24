@@ -862,6 +862,20 @@ entries:
       l'Urssaf) ni le report d'une échéance tombant un samedi, un dimanche ou un jour férié ne sont pris
       en compte. Règle stable, reprise telle quelle pour 2025 et 2026.
 
+  - key: social.dsn.event_due_days
+    label: DSN - délai de signalement d'un arrêt de travail, d'une reprise anticipée ou d'une fin de contrat
+    value: 5
+    unit: jours ouvrés
+    effective_from: 2025-01-01
+    source_url: https://entreprendre.service-public.gouv.fr/vosdroits/F34059
+    consulted_on: 2026-12-23
+    verified: true
+    note: >-
+      « Cette DSN doit être transmise dans les 5 jours ouvrés » : le lendemain de l'événement - ou du jour
+      où l'employeur l'apprend, pour un arrêt de travail - est le premier jour compté. Le cahier technique
+      écrit « ouvrables » pour la reprise anticipée ; la fiche 673 de net-entreprises dit cinq jours ouvrés
+      pour les trois, et c'est elle que Peyra suit. Règle stable, reprise telle quelle pour 2025 et 2026.
+
   # --- TVA : taux (lot 2, étape 2.2b : les taux qu'un enseignant propose pour une erreur glissée ;
   # la TVA du lot 3 les lit aussi) ------------------------------------------------------------------
   - key: fiscal.vat.rates

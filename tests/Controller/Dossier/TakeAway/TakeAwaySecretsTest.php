@@ -28,6 +28,7 @@ use App\Service\Shared\Storage\DossierFiles;
 use App\Service\SqlLab\SqlResult;
 use App\Tests\Support\BuildsLedger;
 use App\Tests\Support\SignsIn;
+use App\Tests\Support\SocialFilingFixtures;
 use App\Tests\Support\TakesAway;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -44,6 +45,7 @@ final class TakeAwaySecretsTest extends WebTestCase
 {
     use BuildsLedger;
     use SignsIn;
+    use SocialFilingFixtures;
     use TakesAway;
 
     public function testNothingTheMissionHidesIsInAnyFile(): void
@@ -69,6 +71,7 @@ final class TakeAwaySecretsTest extends WebTestCase
         foreach ($texts as $name => $text) {
             self::assertStringNotContainsStringIgnoringCase('SECRET', $text, $name);
             self::assertDoesNotMatchRegularExpression('/\bcorrig[ée]|\bsolution\b|erreurs? (à repérer|glissée|volontaire)|doublon|admise?s? à l.examen/iu', $text, $name);
+            self::assertStringNotContainsString('DSN-2026-000009', $text, $name.' : un dépôt social, la paie fermée par la mission.');
             self::assertStringNotContainsString('prof.durand', $text, $name.' : un identifiant de compte.');
             self::assertDoesNotMatchRegularExpression('/dossiers\/\d+\//', $text, $name.' : une clé du stockage.');
         }
@@ -199,6 +202,7 @@ final class TakeAwaySecretsTest extends WebTestCase
         $this->prepareLedger($copy);
         $this->entry($copy, 'ACH', '2026-01-12', 'FA-77', ['607000 D 100.00', '401000/F0001 C 100.00'], true, 'ECRITURE-VISIBLE');
         $this->pieces($copy, $durand);
+        $entityManager->persist(self::leaveFiling($copy, 'DSN-2026-000009'));
         $entityManager->persist(new SqlQuery($copy, 'Requête visible', 'SELECT code FROM tiers', new SqlResult(['code'], [['F0001']]), $at));
         $trail = $container->get(AuditTrail::class);
         $trail->inDossier($copy, AuditAction::EntryDrafted, $ines, 'GESTE-VISIBLE');

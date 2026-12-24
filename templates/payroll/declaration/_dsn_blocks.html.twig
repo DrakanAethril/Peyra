@@ -1,8 +1,10 @@
 {#
- # The blocks of the DSN's preparatory state (step 4.6), on screen and on paper (`pdf`): the establishment,
+ # The blocks of the DSN of a month (step 4.6), on screen and on paper (`pdf`): the establishment,
  # the individuals and their contracts, their remuneration and withholding tax - each amount opening the
  # validated payslip it comes from -, the contributions by body - each total opening the payslips it sums -,
- # and the payments due. Takes `preparation`, `company`, `establishment`, `due_on`.
+ # and the payments due. Under a heading, the numbers of the rubriques its figures are written in, those of the
+ # technical file (NeodesRubrics, step 13.4); a heading without one is not in the file. Takes `preparation`, `company`,
+ # `establishment`, `due_on`.
  #}
 {% set pdf = pdf|default(false) %}
 {% set num = pdf ? 'px-doc__num' : 'px-u-num' %}
@@ -13,30 +15,33 @@
 {% macro payslip(amount, number, period, pdf) -%}
     {%- if pdf or amount.isZero -%}{{ amount|amount }}{%- else -%}<a class="px-table__drill" href="{{ path('app_payroll_employee_payslip_pdf', {dossier: app.request.attributes.get('dossier').id, number: number, month: period}) }}" target="_blank" data-turbo="false" title="Bulletin {{ number }}">{{ amount|amount }}</a>{%- endif -%}
 {%- endmacro %}
+{% macro at() -%}
+    {%- for rubric in varargs %}<small class="px-rubric">{{ rubric }}</small>{% endfor -%}
+{%- endmacro %}
 {% import _self as m %}
 
 {% set establishment_cells %}
     <tbody>
-        <tr><th scope="row">Raison sociale</th><td>{{ company.denomination }}</td><th scope="row">Mois déclaré</th><td>{{ statements.month|period|capitalize }}</td></tr>
-        <tr><th scope="row">SIRET</th><td class="px-u-code">{{ company.siret }}</td><th scope="row">Échéance de dépôt et de paiement</th><td>{{ due_on ? due_on|date_fr : '—' }}</td></tr>
-        <tr><th scope="row">Code NAF</th><td class="px-u-code">{{ company.nafCode ?? '—' }}</td><th scope="row">Effectif</th><td>{{ establishment ? establishment.headcount|replace({'.': ','}) : '—' }}</td></tr>
-        <tr><th scope="row">Adresse</th><td>{{ company.street }}{{ company.street2 ? ', ' ~ company.street2 : '' }}, {{ company.postalCode }} {{ company.city }}</td><th scope="row">Salariés déclarés</th><td>{{ preparation.individuals|length }}</td></tr>
-        <tr><th scope="row">Convention collective principale</th><td class="px-u-code">{{ preparation.agreementCode }}{{ preparation.agreementCode == '9999' ? ' · aucune convention' : '' }}</td><th scope="row"></th><td></td></tr>
+        <tr><th scope="row">Raison sociale{{ m.at('S10.G00.01.003') }}</th><td>{{ company.denomination }}</td><th scope="row">Mois déclaré{{ m.at('S20.G00.05.005') }}</th><td>{{ statements.month|period|capitalize }}</td></tr>
+        <tr><th scope="row">SIRET{{ m.at('S21.G00.11.001', 'S21.G00.06.001') }}</th><td class="px-u-code">{{ company.siret }}</td><th scope="row">Échéance de dépôt et de paiement</th><td>{{ due_on ? due_on|date_fr : '—' }}</td></tr>
+        <tr><th scope="row">Code NAF{{ m.at('S21.G00.11.002') }}</th><td class="px-u-code">{{ company.nafCode ?? '—' }}</td><th scope="row">Effectif</th><td>{{ establishment ? establishment.headcount|replace({'.': ','}) : '—' }}</td></tr>
+        <tr><th scope="row">Adresse{{ m.at('S21.G00.11.003') }}</th><td>{{ company.street }}{{ company.street2 ? ', ' ~ company.street2 : '' }}, {{ company.postalCode }} {{ company.city }}</td><th scope="row">Salariés déclarés</th><td>{{ preparation.individuals|length }}</td></tr>
+        <tr><th scope="row">Convention collective principale{{ m.at('S21.G00.11.022', 'S21.G00.06.015') }}</th><td class="px-u-code">{{ preparation.agreementCode }}{{ preparation.agreementCode == '9999' ? ' · aucune convention' : '' }}</td><th scope="row"></th><td></td></tr>
     </tbody>
 {% endset %}
 
 {% set individual_cells %}
     <thead>
         <tr>
-            <th scope="col">Matricule</th>
-            <th scope="col">Salarié</th>
-            <th scope="col">NIR</th>
-            <th scope="col">Naissance</th>
-            <th scope="col">Contrat</th>
-            <th scope="col">Statut</th>
-            <th scope="col">Temps de travail</th>
-            <th scope="col">Emploi</th>
-            <th scope="col">Fin de contrat</th>
+            <th scope="col">Matricule{{ m.at('S21.G00.30.019') }}</th>
+            <th scope="col">Salarié{{ m.at('S21.G00.30.002', 'S21.G00.30.004') }}</th>
+            <th scope="col">NIR{{ m.at('S21.G00.30.001') }}</th>
+            <th scope="col">Naissance{{ m.at('S21.G00.30.006', 'S21.G00.30.007') }}</th>
+            <th scope="col">Contrat{{ m.at('S21.G00.40.007', 'S21.G00.40.001') }}</th>
+            <th scope="col">Statut{{ m.at('S21.G00.40.003') }}</th>
+            <th scope="col">Temps de travail{{ m.at('S21.G00.40.014', 'S21.G00.40.013') }}</th>
+            <th scope="col">Emploi{{ m.at('S21.G00.40.006') }}</th>
+            <th scope="col">Fin de contrat{{ m.at('S21.G00.62.001', 'S21.G00.62.002') }}</th>
         </tr>
     </thead>
     <tbody>
@@ -61,9 +66,9 @@
         <tr>
             <th scope="col">Matricule</th>
             <th scope="col">Salarié</th>
-            <th scope="col">Convention applicable</th>
-            <th scope="col">Statut conventionnel</th>
-            <th scope="col">Positionnement dans la convention</th>
+            <th scope="col">Convention applicable{{ m.at('S21.G00.40.017') }}</th>
+            <th scope="col">Statut conventionnel{{ m.at('S21.G00.40.002') }}</th>
+            <th scope="col">Positionnement dans la convention{{ m.at('S21.G00.40.041') }}</th>
         </tr>
     </thead>
     <tbody>
@@ -85,12 +90,12 @@
         <tr>
             <th scope="col">Matricule</th>
             <th scope="col">Salarié</th>
-            <th scope="col" class="{{ num_head }}">Brut</th>
+            <th scope="col" class="{{ num_head }}">Brut{{ m.at('S21.G00.51.013') }}</th>
             <th scope="col" class="{{ num_head }}">Cotisations salariales</th>
-            <th scope="col" class="{{ num_head }}">Net social</th>
-            <th scope="col" class="{{ num_head }}">Net imposable</th>
-            <th scope="col" class="{{ num_head }}">Taux PAS</th>
-            <th scope="col" class="{{ num_head }}">Prélèvement à la source</th>
+            <th scope="col" class="{{ num_head }}">Net social{{ m.at('S21.G00.58.004') }}</th>
+            <th scope="col" class="{{ num_head }}">Net imposable{{ m.at('S21.G00.50.002') }}</th>
+            <th scope="col" class="{{ num_head }}">Taux PAS{{ m.at('S21.G00.50.006') }}</th>
+            <th scope="col" class="{{ num_head }}">Prélèvement à la source{{ m.at('S21.G00.50.009') }}</th>
             <th scope="col" class="{{ num_head }}">Net versé</th>
         </tr>
     </thead>
@@ -128,7 +133,7 @@
     <thead>
         <tr>
             <th scope="col">Organisme</th>
-            <th scope="col">Référence</th>
+            <th scope="col">Référence{{ m.at('S21.G00.20.001') }}</th>
             <th scope="col" class="{{ num_head }}">Part salariale</th>
             <th scope="col" class="{{ num_head }}">Part patronale</th>
             <th scope="col" class="{{ num_head }}">Total dû</th>
@@ -161,7 +166,7 @@
             <th scope="col">Versement</th>
             <th scope="col">Compte</th>
             <th scope="col">Échéance</th>
-            <th scope="col" class="{{ num_head }}">Montant</th>
+            <th scope="col" class="{{ num_head }}">Montant{{ m.at('S21.G00.20.005') }}</th>
             <th scope="col">Pièce</th>
             <th scope="col">État au {{ dossier.dossierDate|date_fr }}</th>
         </tr>

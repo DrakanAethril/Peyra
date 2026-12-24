@@ -2,7 +2,8 @@
 # congés, prime de vacances et forfaits » (second year) and M2 « Démission d’un cadre et embauche d’une débutante », two missions
 # as its two dates and classes ask: the resignation (first year, 30/06) and the hiring (second year, 30/09). All are given on the
 # first template (31/03/2026): a dossier's date never goes back, so the months before are their `setup`, the payslips of the
-# year's template to the cent (year.yaml, payslips_2026.yaml). Format: App\Service\Dossier\Demo\DemoPayrollMissionFile (as
+# year's template to the cent (year.yaml, payslips_2026.yaml). M4 « DSN de septembre : un rejet à traiter » (second year, 09/10,
+# lot 13) starts where the hiring ends, but for her NIR. Format: App\Service\Dossier\Demo\DemoPayrollMissionFile (as
 # fixtures/demo/payroll_missions.yaml). The reference gross of the paid leave is the period's from 01/06/2025 to 31/05/2026.
 #
 # Théo Garnier (A13), apprentice, is dispensed from the health scheme: rubrique 2010 is taken off his payslip each month.
@@ -237,13 +238,13 @@ missions:
     setup:
       - payroll_month:
             month: '2026-04'
-            elements:
+            elements: &april_elements
               A05: {quantity: {'1100': '12'}}
               A08: {quantity: {'1100': '10'}}
               A13: {removed: ['2010']}
       - payroll_month:
             month: '2026-05'
-            elements:
+            elements: &may_elements
               A05: {quantity: {'1100': '8'}}
               A08: {quantity: {'1100': '6'}}
               A13: {removed: ['2010']}
@@ -251,12 +252,12 @@ missions:
       - exit: {number: A14, reason: resignation, notified_on: '2026-03-02', exit_on: '2026-06-01'}
       - payroll_month:
             month: '2026-06'
-            elements:
+            elements: &june_elements
               A13: {removed: ['2010']}
               A14: {compensatory_leave: {hours: '175.00', days_taken: '30', days_acquired: '30', reference_gross: '49252.18'}}
       - payroll_month:
             month: '2026-07'
-            elements:
+            elements: &july_elements
               A01: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '69673.82'}}
               A02: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '55258.55'}}
               A03: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '48651.55'}}
@@ -270,7 +271,7 @@ missions:
               A13: {removed: ['2010'], paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '18574.50'}}
       - payroll_month:
             month: '2026-08'
-            elements:
+            elements: &august_elements
               A01: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '69673.82'}}
               A02: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '55258.55'}}
               A03: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '48651.55'}}
@@ -335,3 +336,52 @@ missions:
               month: '2026-09'
         declare: [embauche, paie]
         submit: true
+
+  # M4 (lot 13, step 13.6): the DSN of September while Inès Morand's fiche has no NIR - her number came after the hiring,
+  # a common case. Neither the fiche nor the payslip asks for it; the portal does. The checks of the DSN say it before any
+  # deposit: completing the fiche first is as right as a rejection, then a second deposit. Due on 15/10.
+  - key: rejected-dsn
+    class_level: second
+    title: "DSN de septembre : un rejet à traiter"
+    statement: |-
+      Nous sommes le 09/10/2026. Vous tenez la paie d’Alvéole Ingénierie, bureau d’études de moins de 50 salariés. Les paies d’avril à septembre sont établies et closes, treize bulletins en septembre. La DSN de septembre (déclaration sociale nominative) reste à déposer, avant son échéance. Celles des mois précédents l’ont été par l’ancien logiciel : ne vous en occupez pas.
+      Inès Morand (matricule A06) a été embauchée le 07/09/2026. Elle attendait alors son numéro de sécurité sociale, et sa fiche a été créée sans lui. Elle vient de l’envoyer au service paie, avec une copie de son attestation de droits : 2 03 02 69 384 173 00.
+      Le portail social ne prend une DSN que si chaque salarié y a son numéro de sécurité sociale. Lisez les contrôles de la DSN de septembre (Paie et social › Déclarations). Vous pouvez compléter la fiche d’abord, ou déposer et traiter le rejet : les deux chemins conviennent, et un rejet n’est pas une faute s’il est traité à temps.
+      À la fin, une DSN de septembre doit être acceptée sur le portail social simulé, avant l’échéance. Lisez son accusé : le compte rendu doit être sans anomalie. Rien n’est transmis à l’extérieur, et aucune écriture n’est demandée.
+    date: '2026-10-09'
+    due_days: 7
+    level: warnings
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.2, A4.3]
+    tasks:
+      - { key: fiche, title: "Compléter la fiche d’Inès Morand", instruction: "Numéro de sécurité sociale, dans la fiche du salarié ; avant le dépôt, ou après un rejet.", check: declared }
+      - { key: depot, title: "Faire accepter la DSN de septembre", instruction: "Dépôt sur le portail social ; s’il est rejeté, lisez pourquoi, corrigez, déposez à nouveau avant l’échéance.", check: dsn_filed }
+      - { key: accuse, title: "Lire l’accusé de réception", instruction: "Numéro, compte rendu, sommes versées à l’échéance.", check: declared }
+    setup:
+      - payroll_month: {month: '2026-04', elements: *april_elements}
+      - payroll_month: {month: '2026-05', elements: *may_elements}
+      - terms: {number: A12, from: '2026-06-01', salary: '1867.02'}
+      - exit: {number: A14, reason: resignation, notified_on: '2026-03-02', exit_on: '2026-06-01'}
+      - payroll_month: {month: '2026-06', elements: *june_elements}
+      - payroll_month: {month: '2026-07', elements: *july_elements}
+      - payroll_month: {month: '2026-08', elements: *august_elements}
+      - terms: {number: A13, from: '2026-09-01', salary: '1708.00', classification: "Apprenti, 21 ans et plus : 80 % du minimum conventionnel de l’emploi visé"}
+      - hire:
+          <<: *morand
+          nir: ''
+      - payroll_month: {month: '2026-09', elements: {A13: {removed: ['2010']}}}
+    answer:
+      - nir: {number: A06, nir: '203026938417300'}
+      - dsn: {month: '2026-09'}
+    plays:
+      # Filed first, rejected, completed, filed again.
+      - rank: 0
+        gestures:
+          - dsn: {month: '2026-09', rejected: true}
+          - nir: {number: A06, nir: '203026938417300'}
+          - dsn: {month: '2026-09'}
+        declare: [fiche, accuse]
+        submit: true
+      # The rejection left as it is.
+      - { rank: 1, gestures: [{dsn: {month: '2026-09', rejected: true}}], declare: [], submit: true }

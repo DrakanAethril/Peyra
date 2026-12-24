@@ -206,7 +206,7 @@ final class DossierIsolationTest extends WebTestCase
 
     private function sample(string $requirement): string
     {
-        foreach ([...explode('|', $requirement), '1', 'A1', 'a', '2026-01-01', '2026-01', '202601', '20260131', '2026', 't1', 'a.b', 'csv', 'x', 'AB', 'A', 'ab'] as $candidate) {
+        foreach ([...explode('|', $requirement), '1', 'A1', 'a', '2026-01-01', '2026-01', 'DSN-2026-000001', '202601', '20260131', '2026', 't1', 'a.b', 'csv', 'x', 'AB', 'A', 'ab'] as $candidate) {
             if (1 === preg_match('#^(?:'.$requirement.')$#', $candidate)) {
                 return $candidate;
             }

@@ -13,6 +13,38 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.24'
+      date: '2026-12-24'
+      summary: 'La DSN se dépose maintenant sur un portail social simulé, qui l’accepte ou la rejette en disant pourquoi. Quatre missions et un article d’aide l’accompagnent.'
+      entries:
+        - type: nouveaute
+          title: 'Déposer la DSN'
+          detail: 'dans Paie et social, Déclarations, l’étudiant dépose la DSN du mois et lit l’accusé ou le rejet. Il corrige, puis dépose à nouveau. Rien n’est transmis à l’extérieur.'
+        - type: nouveaute
+          title: 'Signaler un arrêt de travail, une reprise anticipée ou une fin de contrat'
+          detail: 'chaque signalement a son délai. Celui de fin de contrat donne une attestation France Travail en PDF, marquée « sans valeur ».'
+        - type: nouveaute
+          title: 'Lire le fichier de la DSN'
+          detail: 'chaque ligne du fichier, avec sa traduction en clair.'
+        - type: nouveaute
+          title: 'Quatre missions communes, corrigé compris'
+          detail: '« Déposer la DSN d’août », « Fin de CDD : signalement et attestation », « Signaler un arrêt de travail » et « DSN de septembre : un rejet à traiter ». Elles apparaissent dans la bibliothèque quelques minutes après la mise à jour.'
+        - type: nouveaute
+          title: 'Aide'
+          detail: 'l’article « La DSN et les signalements » explique les règles, et ce qui diffère de la réalité.'
+        - type: modification
+          title: 'Niveau d’assistance'
+          detail: 'en Guidé et en Contrôles bloquants, les anomalies de la DSN se lisent avant le dépôt. En Avertissements et en Aucun filet, l’étudiant les découvre après.'
+        - type: modification
+          title: 'Correction'
+          detail: 'la DSN et les signalements sont comparés au corrigé, quand il en contient. Les missions qui existaient déjà se corrigent comme avant.'
+        - type: modification
+          title: 'Suivi de la classe'
+          detail: 'l’onglet Déclarations montre aussi les DSN et les signalements déposés.'
+        - type: modification
+          title: 'Emporter un dossier'
+          detail: 'l’archive contient les déclarations sociales acceptées.'
+
     - version: '2026.12.23.5'
       date: '2026-12-23'
       summary: 'Vingt-cinq missions prêtes à donner, corrigé compris, rejoignent la bibliothèque commune, et les dossiers modèles de Vasseur et d’Expertise Trois Rivières sont mis à jour. De nombreux détails de paie, de comptabilité et de TVA sont corrigés.'

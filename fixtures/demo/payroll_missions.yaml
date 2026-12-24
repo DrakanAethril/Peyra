@@ -15,7 +15,15 @@
 #     `amount`, `rate` by rubrique; `paid_leave` and `compensatory_leave` {hours, days_taken, days_acquired,
 #     reference_gross}; `severance` {reference_salary, conventional_reference, agreed, previous_year_gross}; `unpaid_days`; `sick_leave` {from,
 #     to}; `removed`), every payslip calculated and validated at the mission's level, the month closed, its entry passed
-#     to the brouillard unless `post: false` (« Laisser saisir » asks for `post: false`).
+#     to the brouillard unless `post: false` (« Laisser saisir » asks for `post: false`);
+#   - dsn: {month: '2026-08'} - the DSN of a month filed on the simulated social portal (lot 13, step 13.6), at the
+#     mission's date: an answer key files before the due date, else it asks nothing of the class's delay;
+#   - event: {nature: contract_end, number: S011, last_worked_on: '2026-09-30'} - an event reported there, with the dates
+#     of its form (sick_leave: `first_day`, `last_worked_on`, `worked_on_first_day: true`, `expected_end`, `noticed_on`;
+#     return: `return_on`; contract_end: `last_worked_on`, `interview_on`, `ended_by`);
+#   - replace: {event: {…}} or {dsn: {…}} - « Annule et remplace » of the one in force;
+#   - nir: {number: S012, nir: '298104214740200'} - the number a fiche lacked, completed there.
+#     A deposit the portal rejects is a refusal, unless it says `rejected: true` (a play that shows a rejection).
 #
 # A mission carries a `key` (one distribution each: app:dev:dossiers gives them to the first-year classes by key) and a
 # `setup`, played before it is given - in the answer key's copy, rebased, and in every dossier of the distribution -
@@ -45,7 +53,7 @@ missions:
       - { key: variables, title: "Saisir les variables du mois", instruction: "Heures supplémentaires de Mehdi Benali ; arrêt de Damien Fournier (premier et dernier jour, 56 heures d’absence maladie), maintien proposé, indemnités journalières saisies.", check: declared }
       - { key: bulletins, title: "Établir les dix bulletins", instruction: "Calculez et validez chaque bulletin ; contrôlez ceux de Mehdi Benali (réduction salariale, déduction patronale) et de Damien Fournier (absence, maintien, plafond au net).", check: declared }
       - { key: paie, title: "Clore le mois et passer l’écriture", instruction: "Journal de paie, écriture de paie au brouillard.", check: declared }
-    setup:
+    setup: &until_september
       - terms: {number: S006, from: '2026-05-01', salary: '1828.00'}
       - terms: {number: S009, from: '2026-05-01', salary: '1824.00'}
       - terms: {number: S006, from: '2026-06-01', salary: '1867.02'}
@@ -142,3 +150,72 @@ missions:
     plays:
       - { rank: 0, gestures: *hire, declare: [sortie, embauche, paie], submit: true }
       - { rank: 1, gestures: [{hire: *masson}], declare: [sortie, embauche], submit: false }
+
+  # The simulated social portal (lot 13, step 13.6): the DSN of August filed on 10/09, before its due date of 15/09.
+  - key: dsn
+    title: "Déposer la DSN d’août"
+    statement: |-
+      Nous sommes le 10/09/2026. Vous tenez la paie de Menuiserie Vasseur, onze salariés, dont un apprenti. Les paies d’avril à août sont établies et closes ; aucune DSN n’a encore été déposée dans Peyra. Les mois d’avril à juillet l’ont été par l’ancien logiciel : ne vous occupez que d’août.
+      La DSN, déclaration sociale nominative, dit chaque mois aux organismes sociaux et aux impôts ce que contiennent les bulletins : qui a été payé, combien, et quelles cotisations sont dues. Une entreprise de moins de 50 salariés la dépose le 15 du mois suivant au plus tard.
+      Ouvrez Paie et social › Déclarations et choisissez le mois d’août. Avant de déposer, lisez les contrôles et vérifiez trois points avec le livre de paie (onglet Éditions) : le nombre de salariés déclarés, le total des salaires bruts et le montant du prélèvement à la source. Déposez ensuite la DSN sur le portail social simulé. Rien n’est transmis à l’extérieur.
+      Lisez enfin l’accusé de réception : son numéro, son compte rendu, et la carte « À payer à l’échéance ». Relevez ce qui est versé, à quel organisme et à quelle date : vous en rendrez compte en classe. Le dépôt ne passe aucune écriture ; aucune n’est demandée ici.
+    date: '2026-09-10'
+    due_days: 7
+    level: guided
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.3]
+    tasks:
+      - { key: controles, title: "Contrôler la DSN avant de la déposer", instruction: "Déclarations, DSN du mois, août 2026 : contrôles de cohérence, nombre de salariés, bruts et prélèvement à la source comparés au livre de paie.", check: declared }
+      - { key: depot, title: "Déposer la DSN d’août", instruction: "Bouton « Déposer la DSN », avant l’échéance.", check: dsn_filed }
+      - { key: accuse, title: "Lire l’accusé de réception", instruction: "Compte rendu, puis ce qui part à l’échéance : organismes, montants, date.", check: declared }
+    setup:
+      - terms: {number: S006, from: '2026-05-01', salary: '1828.00'}
+      - terms: {number: S009, from: '2026-05-01', salary: '1824.00'}
+      - terms: {number: S006, from: '2026-06-01', salary: '1867.02'}
+      - terms: {number: S009, from: '2026-06-01', salary: '1867.02'}
+      - terms: {number: S004, from: '2026-06-01', salary: '802.82'}
+      - terms: {number: S004, from: '2026-09-01', salary: '952.18'}
+      - terms: {number: S006, from: '2026-09-01', salary: '1872.00'}
+      - terms: {number: S009, from: '2026-09-01', salary: '1868.00'}
+      - payroll_month: {month: '2026-04', elements: *april}
+      - payroll_month: {month: '2026-05', elements: *april}
+      - payroll_month: {month: '2026-06', elements: *april}
+      - payroll_month: {month: '2026-07', elements: *april}
+      - payroll_month: {month: '2026-08', elements: *april}
+    answer: &dsn
+      - dsn: {month: '2026-08'}
+    plays:
+      - { rank: 0, gestures: *dsn, declare: [controles, accuse], submit: true }
+      # Handed in without the deposit: the correction says it is missing.
+      - { rank: 1, gestures: [], declare: [controles], submit: true }
+
+  # Yanis Chabert's fixed term ended on 30/09, his last payslip validated: reported on 02/10, before the due date of 07/10.
+  - key: fixed-term-end
+    title: "Fin de CDD : signalement et attestation"
+    statement: |-
+      Nous sommes le 02/10/2026. Vous tenez la paie de Menuiserie Vasseur. Le contrat à durée déterminée de Yanis Chabert (matricule S011), menuisier poseur, a pris fin à son terme, le 30/09/2026. Il était présent sur le chantier jusqu’au soir du dernier jour. Sa sortie est enregistrée, et les paies d’avril à septembre sont établies et closes, son dernier bulletin compris.
+      L’employeur doit signaler toute fin de contrat, en plus de la DSN du mois, dans les cinq jours ouvrés. Ce signalement ouvre les droits au chômage du salarié. Il produit aussi l’attestation France Travail, à lui remettre à la fin du contrat.
+      Relisez sa fin de contrat : fiche du salarié, onglet Fin de contrat. Signalez-la ensuite sur le portail social simulé (Paie et social › Déclarations › Signalements), puis ouvrez l’attestation depuis l’accusé. Rien n’est transmis à l’extérieur.
+      Contrôlez l’attestation avec ses six bulletins (fiche du salarié, onglet Bulletins). Les salaires bruts, mois par mois, sont-ils ceux des bulletins ? Quelles sommes sont versées à la rupture, et pourquoi ne sont-elles pas dans le salaire de septembre ? Préparez votre réponse pour la classe.
+    date: '2026-10-02'
+    due_days: 7
+    level: blocking
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.2]
+    tasks:
+      - { key: sortie, title: "Relire la sortie enregistrée", instruction: "Fiche de Yanis Chabert, onglet Fin de contrat : motif, dernier jour du contrat, date limite du signalement.", check: declared }
+      - { key: signalement, title: "Signaler la fin de contrat", instruction: "Déclarations, Signalements, « Fin de contrat ».", check: event_reported }
+      - { key: attestation, title: "Contrôler l’attestation France Travail", instruction: "Six mois de salaires comparés aux bulletins ; sommes versées à la rupture.", check: declared }
+    setup: *until_september
+    answer: &fixed_term_end
+      - event: {nature: contract_end, number: S011, last_worked_on: '2026-09-30'}
+    plays:
+      - { rank: 0, gestures: *fixed_term_end, declare: [sortie, attestation], submit: true }
+      # The last day worked taken for the eve of the last day of the contract: accepted, and a gap at the correction.
+      - rank: 1
+        gestures:
+          - event: {nature: contract_end, number: S011, last_worked_on: '2026-09-29'}
+        declare: [sortie]
+        submit: true

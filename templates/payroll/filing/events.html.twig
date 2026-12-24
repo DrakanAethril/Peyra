@@ -1,0 +1,77 @@
+{#
+ # Paie et social › Déclarations › Signalements (lot 13, § 6.5): what the dossier reported on the simulated social portal
+ # about an employee, the latest first - one replaced is struck and says by which -, and at G and B « À signaler », the
+ # exits recorded and the sick leaves typed that nobody reported, of the current month and of the one just over.
+ #}
+{% extends 'payroll/_layout.html.twig' %}
+
+{% set payroll_tab = 'declarations' %}
+{% set dossier_title = 'Signalements' %}
+{% set can_report = is_granted('PAYROLL_ENTER', dossier) %}
+
+{% block page_head %}
+    <twig:Px:PageHead title="Signalements" :trail="[
+        {label: 'Paie et social', href: path('app_payroll_employees', {dossier: dossier.id})},
+        {label: 'Déclarations', href: path('app_payroll_declarations', {dossier: dossier.id})},
+        {label: 'Signalements', href: path('app_payroll_declarations_events', {dossier: dossier.id})},
+    ]">
+        <twig:block name="actions">
+            {% if can_report %}
+                <span class="px-u-from-desktop"><twig:Px:Button href="{{ path('app_social_portal_sick_leave', {dossier: dossier.id}) }}" icon="send">Arrêt de travail</twig:Px:Button></span>
+                <span class="px-u-from-desktop"><twig:Px:Button href="{{ path('app_social_portal_contract_end', {dossier: dossier.id}) }}" icon="send">Fin de contrat</twig:Px:Button></span>
+            {% endif %}
+        </twig:block>
+    </twig:Px:PageHead>
+{% endblock %}
+
+{% block page %}
+    {{ include('payroll/declaration/_tabs.html.twig') }}
+    {% if can_report %}<p class="px-u-until-desktop px-u-muted">Saisie disponible sur ordinateur.</p>{% endif %}
+    {% if unreported %}
+        <twig:Px:Card title="À signaler">
+            <twig:block name="content">
+                <ul class="px-stack px-stack--tight">
+                    {% for row in unreported %}
+                        <li>
+                            {{ row.nature.value == 'contract_end' ? 'Sortie enregistrée' : 'Absence maladie saisie au bulletin' }} · {{ row.employee.sortName }}
+                            {% if can_report %}<a class="px-link px-link--text px-u-from-desktop" href="{{ path(row.nature.value == 'contract_end' ? 'app_social_portal_contract_end' : 'app_social_portal_sick_leave', {dossier: dossier.id, employee: row.employee.registrationNumber}) }}">Signaler</a>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </twig:block>
+        </twig:Px:Card>
+    {% endif %}
+    {% if events.filings is empty %}
+        <twig:Px:Empty icon="send" title="Aucun signalement." text="Un arrêt de travail ou une fin de contrat se signale ici, dans les cinq jours ouvrés."/>
+    {% else %}
+        <twig:Px:Card title="Signalements déposés" :flush="true">
+            <twig:block name="content">
+                <twig:Px:Table caption="Signalements déposés" density="compact">
+                    <thead>
+                        <tr><th scope="col">Numéro</th><th scope="col">Événement</th><th scope="col">Salarié</th><th scope="col">Dates</th><th scope="col">Déposé le</th><th scope="col">Échéance</th><th scope="col">État</th>{% if can_report %}<th scope="col" class="px-u-from-desktop"><span class="px-u-sr-only">Action</span></th>{% endif %}</tr>
+                    </thead>
+                    <tbody>
+                        {% for filing in events.filings|reverse %}
+                            {% set content = events.content(filing) %}
+                            {% set nature = filing.nature.value %}
+                            {% set replacement = events.replacementOf(filing) %}
+                            <tr>
+                                <td class="px-u-code"><a class="px-table__drill" href="{{ path('app_social_portal_filing', {dossier: dossier.id, number: filing.number}) }}">{% if replacement %}<s>{{ filing.number }}</s>{% else %}{{ filing.number }}{% endif %}</a></td>
+                                <td>{{ filing.nature.label }}{% if nature == 'contract_end' and filing.accepted %}<br><a class="px-link px-link--text" href="{{ path('app_social_portal_filing_attestation', {dossier: dossier.id, number: filing.number}) }}" target="_blank" data-turbo="false">Attestation (PDF)</a>{{ replacement ? ' remplacée' }}{% endif %}</td>
+                                <td>{{ content.person.name }}</td>
+                                <td>{% if nature == 'sick_leave' %}du {{ content.leave.firstDay|date_fr }} au {{ content.leave.expectedEnd|date_fr }}{% else %}le {{ content.happenedOn|date_fr }}{% endif %}</td>
+                                <td>{{ filing.filedOn|date_fr }}{{ filing.accepted and filing.late ? ' · en retard' }}</td>
+                                <td>{{ filing.dueOn|date_fr }}</td>
+                                <td><twig:Px:Badge :of="filing.status"/>{% if replacement %} Remplacé par <span class="px-u-code">{{ replacement.number }}</span>{% endif %}</td>
+                                {% if can_report %}<td class="px-u-from-desktop">{% if nature == 'sick_leave' and events.isInForce(filing) and not events.returnFrom(filing) %}<a class="px-link px-link--text" href="{{ path('app_social_portal_return', {dossier: dossier.id, leave: filing.number}) }}">Reprise anticipée</a>{% endif %}</td>{% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Px:Table>
+            </twig:block>
+        </twig:Px:Card>
+        {% if events.filings|filter(f => f.accepted and f.nature.value == 'contract_end') is not empty %}
+            <p class="px-u-muted">Attestation France Travail : Simulation pédagogique, sans valeur.</p>
+        {% endif %}
+    {% endif %}
+{% endblock %}

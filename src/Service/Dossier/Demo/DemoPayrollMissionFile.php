@@ -9,9 +9,11 @@ use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Identity\ClassLevel;
 use App\Enum\Mission\MissionModule;
 use App\Enum\Mission\MissionTaskCheck;
+use App\Enum\Payroll\SocialFilingNature;
 use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Engine\PayslipForcing;
 use App\Service\Payroll\Exit\ExitDraft;
+use App\Service\Payroll\Filing\EventDraft;
 use App\Service\Shared\DateValue;
 use App\Service\Shared\Money;
 use Symfony\Component\Yaml\Yaml;
@@ -32,7 +34,15 @@ use Symfony\Component\Yaml\Yaml;
  *   `unpaid_days`, `sick_leave`; `removed`: the rubriques taken off by hand; `forced`: a line forced by hand, by rubrique,
  *   `{base, rate, amount}` as the line prints them - a student's mistake, step 9B.8), every payslip of the month calculated and
  *   validated, the month closed, and its entry passed unless `post: false`; `propose`: the registration numbers whose
- *   « Proposer le maintien » is pressed on the « Absences » card after the card is typed (step 9A.15).
+ *   « Proposer le maintien » is pressed on the « Absences » card after the card is typed (step 9A.15);
+ * - `nir`: the number an employee's fiche lacked, completed there (`number`, `nir`);
+ * - `dsn`: the DSN of a month filed on the simulated social portal (`month`; step 13.6);
+ * - `event`: an event reported there, its dates as the form takes them (`nature`: sick_leave, return or contract_end;
+ *   `number`; `first_day`, `last_worked_on`, `worked_on_first_day`, `expected_end`, `noticed_on`; `return_on`; `interview_on`,
+ *   `ended_by`);
+ * - `replace`: one of those two, « annule et remplace » of the one in force (`{dsn: …}` or `{event: …}`).
+ * A filing the portal rejects is a refusal, unless its gesture says `rejected: true` - a play that shows one, its assistance
+ * level keeping it. These four are not `peyra-dossier/1`'s (BuildGestureKind).
  *
  * A mission may carry a `class_level` (`first`, the default, or `second`: the classes app:dev:dossiers gives it to),
  * a `key` (what DemoPayrollMissions::give() is asked for, one distribution each) and a `setup`:
@@ -47,13 +57,16 @@ use Symfony\Component\Yaml\Yaml;
  * @phpstan-type PayrollTerms array{kind: 'terms', number: string, from: \DateTimeImmutable, salary: Money, level: ?string, classification: ?string}
  * @phpstan-type PayrollExit array{kind: 'exit', number: string, draft: ExitDraft}
  * @phpstan-type PayrollMonth array{kind: 'payroll_month', month: \DateTimeImmutable, typed: array<string, array<string, string>>, removed: array<string, list<string>>, forced: array<string, array<string, PayslipForcing>>, propose: list<string>, post: bool}
- * @phpstan-type PayrollGesture PayrollHire|PayrollTerms|PayrollExit|PayrollMonth
+ * @phpstan-type PayrollNir array{kind: 'nir', number: string, nir: string}
+ * @phpstan-type PayrollDsn array{kind: 'dsn', month: \DateTimeImmutable, replaces: bool, rejected: bool}
+ * @phpstan-type PayrollEvent array{kind: 'event', draft: EventDraft, replaces: bool, rejected: bool}
+ * @phpstan-type PayrollGesture PayrollHire|PayrollTerms|PayrollExit|PayrollMonth|PayrollNir|PayrollDsn|PayrollEvent
  * @phpstan-type DemoPayrollPlay array{rank: int, gestures: list<PayrollGesture>, declare: list<string>, submit: bool}
  * @phpstan-type DemoPayrollMission array{key: string, classLevel: ClassLevel, title: string, statement: string, date: \DateTimeImmutable, dueDays: int, level: AssistanceLevel, behaviour: AccountingBehaviour, modules: list<MissionModule>, activities: list<string>, tasks: list<TaskRow>, setup: list<PayrollGesture>, answer: list<PayrollGesture>, plays: list<DemoPayrollPlay>}
  */
 final readonly class DemoPayrollMissionFile
 {
-    public const array GESTURES = ['hire', 'terms', 'exit', 'payroll_month'];
+    public const array GESTURES = ['hire', 'terms', 'exit', 'payroll_month', 'nir', 'dsn', 'event', 'replace'];
 
     /** The card's rubrique fields, by the kind its field key starts with (PayslipElementField). */
     private const array FIELD_KINDS = ['quantity', 'amount', 'rate'];
@@ -67,6 +80,9 @@ final readonly class DemoPayrollMissionFile
     ];
 
     private const array EXIT = ['reason' => 'reason', 'notified_on' => 'notifiedOn', 'exit_on' => 'exitOn', 'ground' => 'ground', 'notice_waived_from' => 'noticeWaivedFrom'];
+
+    /** An event's dates and answers: YAML key → the form's field (EventDraft::FIELDS). */
+    private const array EVENT = ['first_day' => 'firstDay', 'last_worked_on' => 'lastWorkedOn', 'worked_on_first_day' => 'workedOnFirstDay', 'expected_end' => 'expectedEnd', 'noticed_on' => 'noticedOn', 'return_on' => 'returnOn', 'interview_on' => 'interviewOn', 'ended_by' => 'endedBy'];
 
     /** @param list<DemoPayrollMission> $missions */
     private function __construct(public array $missions)
@@ -168,6 +184,10 @@ final readonly class DemoPayrollMissionFile
             'terms' => self::terms($values, $where),
             'exit' => self::exit($values, $where),
             'payroll_month' => self::month($values, $behaviour, $where),
+            'nir' => self::nir($values, $where),
+            'dsn' => self::dsn($values, $where),
+            'event' => self::event($values, $where),
+            'replace' => self::replacement($values, $where),
             default => throw new \InvalidArgumentException($where.' : un geste parmi '.implode(', ', self::GESTURES).' est attendu.'),
         };
     }
@@ -209,6 +229,60 @@ final readonly class DemoPayrollMissionFile
         }
 
         return ['kind' => 'exit', 'number' => self::text($values['number']), 'draft' => $draft];
+    }
+
+    /** @return PayrollNir */
+    private static function nir(mixed $values, string $where): array
+    {
+        $number = \is_array($values) ? self::text($values['number'] ?? null) : '';
+        $nir = \is_array($values) ? ($values['nir'] ?? null) : null;
+        if (!\is_array($values) || 2 !== \count($values) || '' === $number || !\is_string($nir) || '' === trim($nir)) {
+            throw new \InvalidArgumentException($where.' : {number, nir} est attendu (le numéro de sécurité sociale entre guillemets).');
+        }
+
+        return ['kind' => 'nir', 'number' => $number, 'nir' => trim($nir)];
+    }
+
+    /** @return PayrollDsn */
+    private static function dsn(mixed $values, string $where): array
+    {
+        $month = \is_array($values) ? DateValue::parse(self::text($values['month'] ?? null).'-01') : null;
+        if (!\is_array($values) || null === $month || [] !== array_diff(array_map(strval(...), array_keys($values)), ['month', 'rejected'])) {
+            throw new \InvalidArgumentException($where.' : {month} est attendu (« 2026-08 »), et « rejected: true » si le portail la rejette.');
+        }
+
+        return ['kind' => 'dsn', 'month' => $month, 'replaces' => false, 'rejected' => true === ($values['rejected'] ?? false)];
+    }
+
+    /** @return PayrollEvent */
+    private static function event(mixed $values, string $where): array
+    {
+        $nature = \is_array($values) ? SocialFilingNature::tryFrom(self::text($values['nature'] ?? null)) : null;
+        if (!\is_array($values) || null === $nature || SocialFilingNature::Monthly === $nature || '' === self::text($values['number'] ?? null)) {
+            throw new \InvalidArgumentException($where.' : une nature (sick_leave, return ou contract_end) et le matricule du salarié sont attendus.');
+        }
+        $draft = new EventDraft($nature, self::text($values['number']));
+        foreach (array_diff_key($values, ['nature' => true, 'number' => true, 'rejected' => true]) as $key => $value) {
+            $field = self::EVENT[$key] ?? null;
+            if (null === $field || !\in_array($field, EventDraft::FIELDS[$nature->value], true) || !(\is_string($value) || 'workedOnFirstDay' === $field && \is_bool($value))) {
+                throw new \InvalidArgumentException($where.'.'.$key.' : clé inconnue pour ce signalement, ou valeur qui n’est pas un texte.');
+            }
+            $draft->values[$field] = \is_bool($value) ? ($value ? '1' : '') : $value;
+        }
+
+        return ['kind' => 'event', 'draft' => $draft, 'replaces' => false, 'rejected' => true === ($values['rejected'] ?? false)];
+    }
+
+    /** @return PayrollDsn|PayrollEvent */
+    private static function replacement(mixed $values, string $where): array
+    {
+        $kind = \is_array($values) && 1 === \count($values) ? array_key_first($values) : null;
+
+        return match (true) {
+            \is_array($values) && 'dsn' === $kind => ['replaces' => true] + self::dsn($values['dsn'], $where.'.dsn'),
+            \is_array($values) && 'event' === $kind => ['replaces' => true] + self::event($values['event'], $where.'.event'),
+            default => throw new \InvalidArgumentException($where.' : « dsn » ou « event », seul dans son dictionnaire, est attendu.'),
+        };
     }
 
     /** @return PayrollMonth */

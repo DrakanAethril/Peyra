@@ -38,7 +38,7 @@ Chaque candidat ouvre Peyra et trouve une page d’attente : « L’épreuve com
 - le **rendu (PDF)**, horodaté ;
 - **Lever le gel** si besoin : une copie de travail, l’original restant celui que lit la correction.
 
-**Corriger** ouvre la correction par comparaison avec le corrigé de la mission (voir [Corriger par comparaison](correction-par-comparaison.md)).
+**Corriger** ouvre la correction par comparaison avec le corrigé de la mission (voir [Corriger par comparaison](correction-par-comparaison.md)). Une DSN ou un signalement n’est compté que si le corrigé en contient un.
 
 Le **Journal** retrace l’épreuve minute par minute : préparation, départ, absences et retours, prolongations, rendus, fins de temps. Il s’exporte en PDF, CSV ou Excel.
 

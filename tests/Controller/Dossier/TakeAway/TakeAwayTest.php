@@ -11,10 +11,12 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Dossier\TakeAway;
 use App\Entity\Identity\User;
 use App\Enum\Dossier\TakeAwayState;
+use App\Enum\Payroll\SocialAnomalyCode;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Dossier\TakeAwayRepository;
 use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\Demo\DemoInstaller;
+use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Source\DossierCases;
 use App\Service\Dossier\TakeAway\TakeAwayLauncher;
 use App\Service\Dossier\TakeAway\TakeAwayPlan;
@@ -24,6 +26,7 @@ use App\Service\Dossier\TakeAway\TakeAwayReader;
 use App\Service\Dossier\TakeAway\TakeAwayWorkshop;
 use App\Service\Regulatory\RegulatorySync;
 use App\Tests\Support\SignsIn;
+use App\Tests\Support\SocialFilingFixtures;
 use App\Tests\Support\TakesAway;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -41,6 +44,7 @@ use Symfony\Component\Lock\LockFactory;
 final class TakeAwayTest extends WebTestCase
 {
     use SignsIn;
+    use SocialFilingFixtures;
     use TakesAway;
 
     public function testItHoldsTheWholeDossierAndSaysWhatItsScreensSay(): void
@@ -118,6 +122,60 @@ final class TakeAwayTest extends WebTestCase
         $container->get(DossierEraser::class)->deleteDossier($container->get(EntityManagerInterface::class)->find(Dossier::class, $id) ?? throw new \LogicException('Installed.'));
         self::assertSame([], $this->stored($client, $id));
         self::assertEquals(0, $container->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM dossier_take_away WHERE dossier_id = ?', [$id]));
+    }
+
+    /** What the social portal accepted goes with the payroll (step 13.5); a rejection is no filing, and a dossier without any says nothing of it. */
+    public function testTheFilingsOfTheSocialPortalGoWithThePayroll(): void
+    {
+        [$client, $id] = $this->mini();
+        $this->askForArchive($client, $id);
+        $this->prepareArchives($client);
+        $without = $this->downloadArchive($client, $id);
+        foreach (self::texts($without) as $name => $text) {
+            if (!str_starts_with($name, 'peyra/')) {
+                self::assertStringNotContainsString('DSN', $text, $name);
+            }
+        }
+
+        $container = $client->getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $dossier = $entityManager->find(Dossier::class, $id) ?? throw new \LogicException('Installed.');
+        $container->get(DossierContext::class)->within($dossier, static function () use ($entityManager, $dossier): void {
+            foreach ([
+                self::monthlyFiling($dossier, '2026-04-02'),
+                self::monthlyFiling($dossier, '2026-04-10', 2, [], 'DSN-2026-000001'),
+                self::monthlyFiling($dossier, '2026-04-12', 3, [SocialAnomalyCode::NirMissing]),
+                self::contractEndFiling($dossier),
+            ] as $filing) {
+                $entityManager->persist($filing);
+            }
+            $entityManager->flush();
+        });
+        $this->askForArchive($client, $id);
+        $this->prepareArchives($client);
+        $files = $this->downloadArchive($client, $id);
+
+        $added = array_values(array_diff(array_keys($files), array_keys($without)));
+        sort($added);
+        self::assertSame([
+            'paie/DSN/DSN-2026-000001-accuse.pdf', 'paie/DSN/DSN-2026-000002-accuse.pdf',
+            'paie/DSN/DSN-2026-000010-accuse.pdf', 'paie/DSN/DSN-2026-000010-attestation.pdf',
+            'paie/DSN/SIMULATION-DSN-2026-000001.txt', 'paie/DSN/SIMULATION-DSN-2026-000002.txt', 'paie/DSN/SIMULATION-DSN-2026-000010.txt',
+        ], $added);
+        self::assertSame([], array_diff(array_keys($without), array_keys($files)));
+        self::assertStringContainsString('Simulation', $files['paie/DSN/DSN-2026-000010-attestation.pdf']);
+        $client->request('GET', '/d/'.$id.'/payroll/social-portal/filings/DSN-2026-000002/file.txt');
+        self::assertResponseIsSuccessful();
+        self::assertSame($client->getInternalResponse()->getContent(), $files['paie/DSN/SIMULATION-DSN-2026-000002.txt']);
+        self::assertStringContainsString('paie/DSN/', $files['LISEZ-MOI.txt']);
+        self::assertStringNotContainsString('N’ONT PAS PU', $files['LISEZ-MOI.txt']);
+        self::assertSame($without['base/dossier.sqlite'], $files['base/dossier.sqlite'], 'La base du requêteur ne change pas.');
+        $manifest = json_decode($files['manifeste.json'], true);
+        self::assertIsArray($manifest);
+        self::assertIsArray($manifest['fichiers']);
+        self::assertCount(7, array_keys(array_column($manifest['fichiers'], 'type'), 'dsn', true));
+        self::assertStringContainsString('Accusé de dépôt DSN-2026-000002', $files['peyra/donnees.js']);
     }
 
     public function testAStoppedPreparationGoesOnWhereItWas(): void

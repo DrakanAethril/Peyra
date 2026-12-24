@@ -39,9 +39,11 @@ Dans **Tâches**, chaque tâche a un **Intitulé**, une **Consigne** et un régl
 - **Cochée par l’étudiant (« Tâche terminée »)** ;
 - **Toutes les pièces arrivées sont comptabilisées ou écartées** ;
 - **Le brouillard est vide : plus aucune écriture à valider** ;
-- **Tous les relevés bancaires sont rapprochés**.
+- **Tous les relevés bancaires sont rapprochés** ;
+- **DSN du mois déposée et acceptée, aucun rejet laissé sans nouveau dépôt** ;
+- **Signalement déposé et accepté (arrêt de travail, reprise, fin de contrat), aucun rejet laissé sans nouveau dépôt**.
 
-Les trois derniers se cochent seuls, dès que le dossier est dans l’état voulu. **Monter** et **Descendre** changent l’ordre ; la ligne **Nouvelle tâche** en ajoute une.
+D’autres réglages suivent une requête SQL jointe ([P7](processus-p7.md)) et la [facture électronique](la-facture-electronique.md). Sauf la première, ces tâches se cochent seules, dès que le dossier est dans l’état voulu. **Monter** et **Descendre** changent l’ordre ; la ligne **Nouvelle tâche** en ajoute une.
 
 ![Les tâches d’une mission](mission-taches.png)
 

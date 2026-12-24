@@ -8,7 +8,8 @@ namespace App\Service\Shared\Portal;
  * A deadline of the simulated portals that falls on a Saturday, a Sunday or a public holiday is carried
  * to the next working day (review 3.9: the corporate tax's first instalment of 2026, due on Sunday 15
  * March, is paid on Monday 16 March and on time). Pure: the French public holidays, the movable ones
- * from Easter (Easter Monday, Ascension, Whit Monday).
+ * from Easter (Easter Monday, Ascension, Whit Monday). A delay counted in working days starts the day after
+ * the event (after(), lot 13: the five of an event reported on the social portal).
  */
 final class WorkingDays
 {
@@ -16,6 +17,22 @@ final class WorkingDays
     {
         while (!self::isWorking($day)) {
             $day = $day->modify('+1 day');
+        }
+
+        return $day;
+    }
+
+    /** The last day of a delay of that many working days, the day after `$day` being the first that may count: five after 07/04/2026 end on 14/04. */
+    public static function after(\DateTimeImmutable $day, int $days): \DateTimeImmutable
+    {
+        if ($days < 1) {
+            throw new \InvalidArgumentException('A delay is of one working day at least.');
+        }
+        while ($days > 0) {
+            $day = $day->modify('+1 day');
+            if (self::isWorking($day)) {
+                --$days;
+            }
         }
 
         return $day;

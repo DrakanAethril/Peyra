@@ -24,10 +24,10 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
  * The simulated social portal (design-ux.md A13: its own grey frame, « Simulation : rien n'est
- * transmis »), its DPAE for now (step 4.2b): the declaration as the portal receives it from the
+ * transmis »), its DPAE (step 4.2b): the declaration as the portal receives it from the
  * fiche, « Déposer la DPAE » (Ctrl Entrée after the confirmation bar, PAYROLL_ENTER) - rejected
  * with its motives (explained at level G) and nothing kept, or accepted with its acknowledgement,
- * shown and printed as a PDF. The DSN joins it at step 4.6.
+ * shown and printed as a PDF. The DSN's filings are SocialFilingController's.
  */
 #[Route('/d/{dossier}/payroll/social-portal/dpae/{number}', requirements: ['dossier' => '\d+', 'number' => '[A-Z0-9]{1,10}'])]
 final class SocialPortalController extends AbstractController

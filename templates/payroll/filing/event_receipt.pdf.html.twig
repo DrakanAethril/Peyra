@@ -1,0 +1,25 @@
+{# The acknowledgement of an accepted event as a PDF (lot 13, § 6.3): what the simulated portal received that day. #}
+{% extends 'doc/_document.html.twig' %}
+
+{% block title %}Accusé de réception signalement {{ filing.number }}{% endblock %}
+
+{% block body %}
+    <article class="px-doc">
+        <p class="px-doc__subtitle">Portail social (simulé) · Simulation : rien n’a été transmis</p>
+        <h1 class="px-doc__title">Accusé de réception d’un signalement · {{ filing.nature.label }}</h1>
+        <p class="px-doc__subtitle">N° {{ filing.number }} · reçu le {{ filing.filedOn|date_fr }}{{ filing.late ? ', après l’échéance' }}{{ filing.replacesNumber ? ' · annule et remplace ' ~ filing.replacesNumber }}</p>
+
+        <h2 class="px-doc__section">Signalement reçu</h2>
+        {{ include('payroll/filing/_event_declared.html.twig', {nature: filing.nature, due_on: filing.dueOn}) }}
+
+        <h2 class="px-doc__section">Compte rendu métier</h2>
+        {% for anomaly in filing.anomalies %}
+            <p class="px-doc__clause"><strong>{{ anomaly.code.value }}</strong> {{ anomaly.motive }}</p>
+        {% else %}
+            <p class="px-doc__clause">Aucune anomalie. Cela ne garantit pas que les montants sont justes.</p>
+        {% endfor %}
+
+        <p class="px-doc__clause">L’accusé se conserve : il prouve le dépôt.</p>
+        <p class="px-doc__legal">Document fictif établi par Peyra, PGI pédagogique, pour un dossier d’entraînement : la société et les salariés sont inventés. Aucune déclaration n’a été adressée à un organisme social ni aux impôts.</p>
+    </article>
+{% endblock %}
