@@ -6,7 +6,6 @@ namespace App\Tests\Service\Payroll\Agreement;
 
 use App\Enum\Payroll\AgreementClauseType;
 use App\Service\Payroll\Agreement\AgreementClauseForms;
-use App\Service\Payroll\Agreement\AgreementPending;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Tests\Service\Payroll\Engine\AgreementFixture;
 use App\Tests\Service\Payroll\Engine\StandardPlanFixture;
@@ -34,7 +33,7 @@ final class AgreementClauseForms1979Test extends TestCase
         // Avenant n° 30, art. 2.1: level IV is the agents de maîtrise's, level III still the employees'.
         self::assertSame(['employees', 'supervisors', 'executives'], array_map(static fn (string $level): ?string => self::agreement('1979')->getLevel($level)?->category, ['III-3', 'IV-1', 'V-1']));
         $unverified = array_values(array_filter($file->entries, static fn ($entry): bool => !$entry->entry->verified));
-        self::assertSame(['agreement.idcc_1979.meal_benefit'], array_map(static fn ($entry): string => $entry->entry->key, $unverified), 'The contributions on the compensatory indemnity were not read.');
+        self::assertSame([], array_map(static fn ($entry): string => $entry->entry->key, $unverified), 'The last one, the meals, was read on 2026-12-24 (BOSS, « Avantages en nature », § 20, 225 and 240).');
     }
 
     public function testEveryClauseIsTyped(): void
@@ -65,7 +64,8 @@ final class AgreementClauseForms1979Test extends TestCase
         // Art. 18.5: 0.86 % of tranche 1 for everybody, half each.
         $provident = $terms->provident();
         self::assertSame(['0.0086', '0.5', '0.015'], array_map(static fn (?BigDecimal $rate): string => (string) $rate?->strippedOfTrailingZeros(), [$provident->allStaff['rate'] ?? null, $provident->allStaff['employerShare'] ?? null, $provident->allStaff['executivesRate'] ?? null]));
-        self::assertNull($provident?->percentOf('tranche_1'), 'No contribution of the plan reads it before step 9D.5.');
+        // One tranche only (step 9D.5): the rubrique of tranche 2 is not installed.
+        self::assertSame(['0.86', null], [(string) $provident?->percentOf('tranche_1'), $provident?->percentOf('tranche_2')]);
 
         // Art. 30, 32 and 33.
         self::assertSame([['fromMonths' => 0, 'months' => null, 'days' => 8], 15], [$terms->notice()?->byCategory['employees']['dismissal'][0], $terms->notice()?->byCategory['employees']['resignation'][1]['days']]);
@@ -84,18 +84,6 @@ final class AgreementClauseForms1979Test extends TestCase
         $value = fn (string $day): string => (string) $this->terms($day)->mealBenefit()?->mealValue(self::regulatoryOn($day))?->toDecimal();
 
         self::assertSame(['4.25', '4.35'], [$value('2026-05-31'), $value('2026-06-01')]);
-    }
-
-    /** What the payslip does not calculate yet is a fault of its card; the conventions delivered before have none. */
-    public function testWhatIsNotCalculatedYetIsSaid(): void
-    {
-        self::assertSame(
-            ['fault' => true, 'text' => 'Bulletin incomplet : Peyra ne calcule pas encore la prévoyance de branche de la convention (IDCC 1979)'],
-            AgreementPending::of($this->terms('2026-09-30')),
-        );
-        foreach (['3222', '0787', '1486'] as $delivered) {
-            self::assertNull(AgreementPending::of(AgreementTerms::at(self::agreement($delivered), self::withAgreement('2026-09-30', $delivered))), $delivered);
-        }
     }
 
     /** @param list<int|string> $path */

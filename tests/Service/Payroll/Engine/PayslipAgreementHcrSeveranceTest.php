@@ -55,6 +55,9 @@ final class PayslipAgreementHcrSeveranceTest extends TestCase
         // Four years eleven months: 2 000,00 × 1/4 × 59/12 = 2 458,33.
         $row = $this->leaving(ExitReason::PersonalDismissal, 'II-2', '2021-11-01', '2000.00');
         self::assertSame(['2458.33', 'social.severance.exemption'], [self::amount($row), $row?->explanation->source?->key]);
+        self::assertStringContainsString('La convention collective (IDCC 1979) renvoie à l’indemnité légale.', (string) $row?->explanation->base);
+        // H14 of the case (step 9D.5): 4 years 11 months at the end of the notice, 2 371,86 × 1/4 × 59/12 = 2 915,41.
+        self::assertSame('2915.41', self::amount($this->leaving(ExitReason::PersonalDismissal, 'I-3', '2021-11-01', '2371.86')));
         // Twenty years: 2 400,00 × (10/4 + 10/3) = 14 000,00.
         self::assertSame('14000.00', self::amount($this->leaving(ExitReason::MandatoryRetirement, 'III-2', '2006-10-01', '2400.00')));
         self::assertSame('14000.00', self::amount($this->leaving(ExitReason::MandatoryRetirement, 'V-1', '2006-10-01', '2400.00')));

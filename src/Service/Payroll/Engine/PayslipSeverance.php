@@ -412,7 +412,7 @@ final readonly class PayslipSeverance
             return [$legal, $legalText.\sprintf(' La convention collective (IDCC %s) a une indemnité par catégorie : sans niveau sur la fiche du salarié, seule la légale est calculée.', $agreement->idcc), null];
         }
         if ($terms->legal) {
-            return [$legal, $legalText, null];
+            return [$legal, $legalText.\sprintf(' La convention collective (IDCC %s) renvoie à l’indemnité légale.', $agreement->idcc), null];
         }
         $employee = $input->employee;
         $hired = $employee->hiredOn ?? throw new \LogicException('A severance indemnity needs the day of hire.');

@@ -58,8 +58,8 @@ final class PayslipStructuralHoursTest extends TestCase
         // The SMIC of a full time, whole, and that of the 25,33 h: 1 823,03 + 304,47 = 2 127,50.
         // (3 × 2 127,50 ÷ 2 442,60 − 1) ÷ 2 = 0,8065; 0,02 + 0,3781 × 0,8065^1,75 = 0,2795; × 2 442,60 = 682,71.
         self::assertSame(['2127.50', '682.71'], [$this->amount($payslip->generalReduction?->smic), $this->amount($payslip->generalReduction?->amount)]);
-        // 395,05 − deductible CSG 395,05 × 98,25 % × 6,80 % (26,39).
-        self::assertSame('368.66', $this->amount($payslip->totals->exemptOvertime));
+        // 395,05 − deductible CSG 395,05 × 98,25 % × 6,80 % (26,39) − the provident of the branch, 0,43 % (1,70; step 9D.5).
+        self::assertSame('366.96', $this->amount($payslip->totals->exemptOvertime));
     }
 
     public function testAMonthOf2025(): void
