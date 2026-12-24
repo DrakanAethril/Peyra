@@ -120,7 +120,7 @@ final class AgreementNotice
         }
         $days = self::daysOf($clause, $category, $reason, $ground, self::seniorityMonths($hiredOn, $notifiedOn));
         if (null !== $days && null === LegalNotice::months($reason, $ground, $hiredOn, $notifiedOn, $regulatory)) {
-            return \sprintf('Préavis proposé : %d jours (conventionnel, convention IDCC %s ; la loi ne fixe rien), à compter de la notification ; le dernier jour du contrat est sa fin, effectué ou non.', $days, $idcc);
+            return \sprintf('Préavis proposé : %d jours (conventionnel, convention IDCC %s ; la loi ne fixe rien), à compter de la notification, ce jour compris ; le dernier jour du contrat est sa fin, effectué ou non.', $days, $idcc);
         }
         $proposal = self::propose($clause, $category, $reason, $ground, self::seniorityMonths($hiredOn, $notifiedOn), LegalNotice::months($reason, $ground, $hiredOn, $notifiedOn, $regulatory), $coefficient, $ageAtExit);
         if (null === $proposal) {

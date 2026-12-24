@@ -86,8 +86,9 @@ final class HautesFourmesMissionsTest extends KernelTestCase
         [$mission, $distribution, $dossiers] = self::givePayroll('seasonal');
         self::replayPayroll($mission, $distribution, $dossiers[2], 'seasonal');
         self::onDossier($dossiers[2], static function (Dossier $dossier, PayslipBook $book): void {
-            // H12's tenth of the season (942,12, no end-of-contract indemnity); H06's sick pay, the engine's (missions.md says 955,23).
-            self::assertSame(['3259.26', '2247.67', '965.98', '678.01'], self::grossAndNet($book, $dossier, '2026-09-01', ['H12', 'H06']));
+            // H12's tenth of the season (942,12, no end-of-contract indemnity); H06's sick pay: 93,60 h at 90 % less the
+            // allowances of the sixteen days kept (15 to 30/09), 16 x 42,97 = 687,52.
+            self::assertSame(['3259.26', '2247.67', '1137.86', '810.99'], self::grossAndNet($book, $dossier, '2026-09-01', ['H12', 'H06']));
         });
 
         foreach (['c', 'a'] as $letter) {

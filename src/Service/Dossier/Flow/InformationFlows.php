@@ -10,6 +10,7 @@ use App\Enum\Accounting\AccountingModule;
 use App\Enum\Accounting\EntryOrigin;
 use App\Enum\Accounting\EntryState;
 use App\Repository\Dossier\ExerciseRepository;
+use App\Security\Voter\DossierRightVoter;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -24,8 +25,8 @@ final readonly class InformationFlows
     public const array OUTPUTS = [
         ['Éditions', 'balance, grand livre, journaux', 'app_accounting_edition_trial_balance'],
         ['États financiers', 'bilan, compte de résultat, SIG', 'app_closing_statements'],
-        ['Déclarations de TVA', 'préparation, CA3, portail fiscal', 'app_tax_vat'],
-        ['Pilotage', 'analytique, analyse, tableau de bord', 'app_indicators'],
+        ['Déclarations de TVA', 'préparation, CA3, portail fiscal', 'app_tax_vat', DossierRightVoter::TAX_READ],
+        ['Pilotage', 'analytique, analyse, tableau de bord', 'app_indicators', DossierRightVoter::ANALYTICS_READ],
         ['FEC', 'fichier des écritures comptables', 'app_closing_fec'],
         ['Requêteur SQL', 'base SQLite du dossier', 'app_sql_lab'],
     ];

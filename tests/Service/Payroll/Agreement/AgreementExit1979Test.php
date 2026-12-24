@@ -39,7 +39,7 @@ final class AgreementExit1979Test extends TestCase
     /** @return iterable<string, array{string, ExitReason, string, string}> category, reason, hired on, what the sentence says of a notification on 02/03/2026 */
     public static function notices(): iterable
     {
-        yield 'employee dismissed after three months' => ['employees', ExitReason::PersonalDismissal, '2025-12-02', 'Préavis proposé : 8 jours (conventionnel, convention IDCC 1979 ; la loi ne fixe rien), à compter de la notification ; le dernier jour du contrat est sa fin, effectué ou non.'];
+        yield 'employee dismissed after three months' => ['employees', ExitReason::PersonalDismissal, '2025-12-02', 'Préavis proposé : 8 jours (conventionnel, convention IDCC 1979 ; la loi ne fixe rien), à compter de la notification, ce jour compris ; le dernier jour du contrat est sa fin, effectué ou non.'];
         yield 'employee resigning after a year' => ['employees', ExitReason::Resignation, '2025-03-02', 'Préavis proposé : 15 jours (conventionnel'];
         yield 'employee retiring after three months' => ['employees', ExitReason::Retirement, '2025-12-02', 'Préavis proposé : 8 jours (conventionnel'];
         yield 'agent de maîtrise dismissed after three months' => ['supervisors', ExitReason::PersonalDismissal, '2025-12-02', 'Préavis proposé : 15 jours (conventionnel'];

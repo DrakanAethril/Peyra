@@ -144,7 +144,7 @@ entries:
       meals_per_day: [{max_daily_hours: 5, meals: 1}, {above_daily_hours: 5, meals: 2}]
     unit: structure
     effective_from: 1997-12-07
-    source_url: https://boss.gouv.fr/portail/accueil/avantages-en-nature-et-frais-pro/avantages-en-nature.html
+    source_url: https://boss.gouv.fr/portail/accueil/autres-elements-de-remuneration/avantages-en-nature.html
     consulted_on: 2026-12-24
     verified: true
     note: >-

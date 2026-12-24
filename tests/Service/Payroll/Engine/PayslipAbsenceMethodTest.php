@@ -7,6 +7,7 @@ namespace App\Tests\Service\Payroll\Engine;
 use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\ContractType;
 use App\Enum\Payroll\PayslipUnit;
+use App\Enum\Payroll\PublicHolidayEntry;
 use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipCalculator;
@@ -102,6 +103,19 @@ final class PayslipAbsenceMethodTest extends TestCase
         // 2 300,00 − 690,00 + 394,14 = 2 004,14.
         self::assertSame('2004.14', (string) $payslip->gross->toDecimal());
         self::assertStringContainsString('hors un jour férié chômé', $payslip->row('1210')->explanation->rate ?? '');
+    }
+
+    /** The same month with the 11th worked (an inn, IDCC 1979): the figures do not move, the origin no longer says « chômé » (review 9D.R1). */
+    public function testAHolidayWorkedIsNotSaidOff(): void
+    {
+        $payslip = $this->payslip('2026-11-30', '2300.00', new PayslipVariables(
+            quantities: ['1210' => BigDecimal::of('42')],
+            absenceMethod: AbsenceMethod::RealHours,
+            publicHolidays: ['2026-11-11' => PublicHolidayEntry::WorkedRest],
+        ));
+
+        $this->assertRow($payslip, '1210', '42', '16.4286', '-690.00');
+        self::assertStringContainsString(', hors un jour férié) = ', $payslip->row('1210')->explanation->rate ?? '');
     }
 
     /** @return array{0: int, 1: int, 2: string, 3: string} */

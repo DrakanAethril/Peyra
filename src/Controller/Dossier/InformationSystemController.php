@@ -13,6 +13,7 @@ use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Audit\DossierTrailCriteria;
 use App\Service\Audit\DossierTrailExport;
 use App\Service\Dossier\Flow\InformationFlows;
+use App\Service\Mission\MissionModuleAccess;
 use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\Export\ExportFormat;
 use App\Service\Shared\Export\TableExport;
@@ -75,12 +76,20 @@ final class InformationSystemController extends AbstractController
     }
 
     #[Route('/flows', name: 'app_dossier_flows', methods: ['GET'])]
-    public function flows(Dossier $dossier, InformationFlows $flows): Response
+    public function flows(Dossier $dossier, InformationFlows $flows, MissionModuleAccess $modules): Response
     {
+        // A screen the mission or the person's profile closes is drawn without a link (review 9D.R1): it answers a 404.
+        $outputs = array_map(function (array $output) use ($dossier, $modules): array {
+            $path = $this->generateUrl($output[2], ['dossier' => $dossier->getId()]);
+            $open = $modules->allowsPath($dossier, $path) && (!isset($output[3]) || $this->isGranted($output[3], $dossier));
+
+            return ['label' => $output[0], 'detail' => $output[1], 'path' => $open ? $path : null];
+        }, InformationFlows::OUTPUTS);
+
         return $this->render('information_system/flows.html.twig', [
             'dossier' => $dossier,
             'flows' => $flows->read($dossier),
-            'outputs' => InformationFlows::OUTPUTS,
+            'outputs' => $outputs,
         ]);
     }
 

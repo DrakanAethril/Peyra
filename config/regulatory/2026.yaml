@@ -569,7 +569,9 @@ entries:
       Article D241-7 du code de la sécurité sociale, version en vigueur depuis le 11 novembre 2026 : le seuil (I) et le « salaire
       minimum calculé pour un an » (II) sont ceux du SMIC « applicable au 1er janvier 2026 ». Lu dans les données ouvertes de
       la DILA (LEGI, mises à jour jusqu'au 23 décembre 2026). Le II bis, nouveau, retient un salaire minimum plus bas dans les
-      entreprises des branches d'une liste fixée par arrêté, dont les minima sont restés sous le SMIC : Peyra ne l'applique pas.
+      entreprises des branches d'une liste fixée par arrêté, dont les minima sont restés sous le SMIC : il vaut pour les périodes
+      d'emploi à compter du 1er janvier 2027 (décret n° 2026-1037 du 6 novembre 2026, lu dans des commentaires de la presse
+      sociale), donc pour aucune paie de 2026. Peyra ne l'applique pas.
   - key: social.rgdu.covered_contributions
     label: RGDU - cotisations et taux couverts (métropole)
     value: {health: 13.00, old_age: 10.66, family: 5.25, work_accident_mutualised: 0.49, agirc_arrco: 6.01, fnal: "0,10 (< 50) / 0,50 (>= 50)", csa: 0.30, unemployment: 4.00}
