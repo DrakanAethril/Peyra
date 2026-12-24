@@ -46,6 +46,7 @@ use App\Service\Shared\Money;
 use App\Service\Tax\Corporate\CorporateTaxReturns;
 use App\Service\Tax\Liasse\Liasses;
 use App\Service\Tax\Vat\VatReturns;
+use App\Tests\Support\ChecksTheBudget;
 use App\Tests\Support\FilesDecemberVat;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -61,6 +62,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class TroisRivieresYearTest extends KernelTestCase
 {
+    use ChecksTheBudget;
     use FilesDecemberVat;
 
     /**
@@ -105,6 +107,8 @@ final class TroisRivieresYearTest extends KernelTestCase
             self::assertSame([], $container->get(EntryRepository::class)->findDrafts(), 'Tout est validé au 31/12.');
             $reading = $container->get(FinancialStatementsReader::class)->read($this->dossier, EntryScope::Validated);
             self::assertTrue($reading->report()->isBalanced(), 'Le bilan s’équilibre.');
+            // The budget. By hand: 1 044 002,40 of sales less 963 207,90 of charges, 25 % of tax; the depreciation is the register's.
+            $this->assertTheBudget(['sales' => 104_400_240, 'net' => 6_059_587, 'payables' => 794_308, 'liabilities' => 9_249_271, 'depreciation' => 2_983_000, 'closingCash' => 15_605_676, 'lowestCash' => 5_101_199]);
 
             // Every return of January to November filed, with no gap to the books, the turnover brought from the
             // accounts 70 to what was collected (step 11.2b).

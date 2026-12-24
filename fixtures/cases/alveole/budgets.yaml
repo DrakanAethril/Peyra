@@ -4,10 +4,16 @@
 #   (exercise_2025.yaml); its split by quarter (the summer is slow) and the two years before are the scenario's.
 # - The products are the four lines of work at their average budgeted price: the situations of the design studies and of the
 #   works supervision, the energy audits, the simulations. A service is not stored: no stock, no material.
-# - Cash: VAT at 20 %; an invoice is collected the month after, a supplier paid the month after. The opening balance sheet is
-#   the office's at 01/01/2026 grouped by heading: the services in progress are among the other assets, the retentions among
-#   the receivables but not collected in the year. External charges, personnel (contributions included) and the April
-#   investment on its loan follow the scenario's monthly targets.
+# - Cash: VAT at 20 %; an invoice is collected the month after. The tool pays the external charges and the personnel in their own
+#   month, where the suppliers and the social bodies give one: their opening debts (77 784,00 and 26 963,94) stay, renewed from
+#   month to month; of the opening tax debts, December's VAT is paid in January, the balance of the income tax in May. The
+#   opening balance sheet is the office's at 01/01/2026 grouped by heading: the services in progress are among the other assets,
+#   the retentions among the receivables but not collected in the year. External charges, personnel (contributions included)
+#   and the investments of April and September, the first on a loan, follow the scenario's monthly targets; the depreciation is
+#   that of the assets of the opening balance alone (22 766,67): the tool adds the investments'. It has no line for the
+#   dividends nor for the instalments of the income tax, which the year pays: its closing cash is above the books'.
+# - Variances: the first quarter as the books have it, 395 650,00; the situation of the clinic invoiced in advance in
+#   December 2025 is January's.
 # Same shape as fixtures/demo/budgets.yaml.
 budgets:
   - label: Budget 2026
@@ -48,11 +54,11 @@ budgets:
       opening: { fixedAssets: '71450.84', stocks: '0.00', receivables: '147075.00', otherAssets: '58594.00', cash: '228730.75', equity: '298165.44', loans: '6947.81', payables: '77784.00', liabilities: '122953.34' }
       lines:
         receivables: '118725.00; 9975.00'
-        payables: '77784.00'
-        liabilities: '42729.58; 0; 0; 0; 2400.00'
+        payables: '0'
+        liabilities: '15765.64; 0; 0; 0; 2400.00'
         external: '87569.29; 65588.80; 66786.80; 72216.80; 64374.80; 65726.80; 63756.80; 63406.80; 66156.80; 70576.80; 66256.80; 66016.80'
         personnel: '54932.52; 54932.54; 54932.55; 55560.11; 55335.14; 56513.21; 50963.47; 53372.13; 51688.31; 51269.80; 51634.81; 54353.70'
-        depreciation: '3168.00; 3168.00; 3168.00; 3168.00; 3168.00; 3168.00; 3168.00; 3168.00; 3169.00; 3169.00; 3169.00; 3169.00'
+        depreciation: '2749.17; 2749.17; 1915.83; 1705.83; 1705.83; 1705.83; 1705.83; 1705.83; 1705.83; 1705.84; 1705.84; 1705.84'
         loan: '0; 0; 0; 50000'
         repayment: '989.36; 990.44; 991.51; 992.58; 1967.57; 1971.40; 1974.97; 982.22; 985.00; 987.79; 990.59; 993.39'
         interest: '7.53; 6.45; 5.38; 4.31; 144.90; 141.07; 137.22; 133.36; 130.58; 127.79; 124.99; 122.19'
@@ -66,7 +72,7 @@ budgets:
       months: '3'
       actuals:
         - { article: ETUCVC, quantity: '19', revenue: '121750.00' }
-        - { article: MOEEXE, quantity: '20', revenue: '189500.00' }
+        - { article: MOEEXE, quantity: '21', revenue: '201500.00' }
         - { article: AUDTER, quantity: '7', revenue: '47400.00' }
         - { article: SIMSTD, quantity: '3', revenue: '25000.00' }
       article: AUDTER
