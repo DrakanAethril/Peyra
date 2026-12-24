@@ -68,7 +68,7 @@ final class BuildPayrollRules
         'birthDate' => 'birth_date', 'birthPlace' => 'birth_place', 'nationality' => 'nationality', 'nir' => 'nir',
         'street' => 'street', 'postalCode' => 'postal_code', 'city' => 'city', 'withholdingRate' => 'withholding_rate',
         'contractType' => 'contract.type', 'hiredOn' => 'contract.hired_on', 'hireTime' => 'contract.hire_time',
-        'trialPeriod' => 'contract.trial', 'contractEndsOn' => 'contract.ends_on', 'fixedTermReason' => 'contract.reason',
+        'trialPeriod' => 'contract.trial', 'contractEndsOn' => 'contract.ends_on', 'contractInitialTerm' => 'contract.initial_term', 'fixedTermReason' => 'contract.reason',
         'seasonal' => 'contract.seasonal', 'seasonMonthsBefore' => 'contract.season_months_before', 'diploma' => 'contract.diploma', 'trainingCentre' => 'contract.training_centre',
     ];
 

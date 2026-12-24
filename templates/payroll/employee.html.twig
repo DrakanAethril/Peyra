@@ -110,6 +110,9 @@
                         <twig:Px:Field id="contractEndsOn" label="Fin du contrat" :required="true" :error="draft.error('contractEndsOn')" data-employee-contract-target="field" data-when="contractType:fixed_term,apprenticeship">
                             <twig:Px:DateInput id="contractEndsOn" :reference="dossier.dossierDate" :value="draft.date('contractEndsOn')" :error="draft.error('contractEndsOn')"/>
                         </twig:Px:Field>
+                        <twig:Px:Field id="contractInitialTerm" label="Terme initial" hint="À remplir si le CDD a été prolongé, ou s’il n’a pas de terme précis (alors la fin de sa période minimale). Vide : la fin du contrat. Deux mois au plus : abattement sur l’impôt au taux neutre." :error="draft.error('contractInitialTerm')" data-employee-contract-target="field" data-when="contractType:fixed_term">
+                            <twig:Px:DateInput id="contractInitialTerm" :reference="dossier.dossierDate" :value="draft.date('contractInitialTerm')" hint="1" :error="draft.error('contractInitialTerm')"/>
+                        </twig:Px:Field>
                         <twig:Px:Field id="fixedTermReason" label="Motif de recours au CDD" :required="true" :wide="true" :error="draft.error('fixedTermReason')" data-employee-contract-target="field" data-when="contractType:fixed_term">
                             <twig:Px:Input id="fixedTermReason" value="{{ draft.fixedTermReason }}" :error="draft.error('fixedTermReason')" maxlength="160" autocomplete="off" placeholder="Accroissement temporaire d’activité"/>
                         </twig:Px:Field>
@@ -196,7 +199,7 @@
                     <dt>Naissance</dt><dd>{{ employee.birthDate|date_fr }}{% if employee.birthPlace %} à {{ employee.birthPlace }}{% endif %} · {{ employee.nationality }}</dd>
                     <dt>Sécurité sociale</dt><dd class="px-u-code">{{ draft.nirShown ?: '—' }}</dd>
                     <dt>Adresse</dt><dd>{{ [employee.street, [employee.postalCode, employee.city]|filter(v => v)|join(' ')]|filter(v => v)|join(', ') ?: '—' }}</dd>
-                    <dt>Contrat</dt><dd>{{ employee.contractType.longLabel }}, entrée le {{ employee.hiredOn|date_fr }}{% if employee.hireTime %} à {{ employee.hireTime }}{% endif %}{% if employee.contractEndsOn %}, fin le {{ employee.contractEndsOn|date_fr }}{% endif %}</dd>
+                    <dt>Contrat</dt><dd>{{ employee.contractType.longLabel }}, entrée le {{ employee.hiredOn|date_fr }}{% if employee.hireTime %} à {{ employee.hireTime }}{% endif %}{% if employee.contractEndsOn %}, fin le {{ employee.contractEndsOn|date_fr }}{% endif %}{% if employee.contractInitialTerm %}, terme initial le {{ employee.contractInitialTerm|date_fr }}{% endif %}</dd>
                     <dt>Période d’essai</dt><dd>{{ employee.trialPeriod ?: 'Aucune' }}</dd>
                     {% if employee.fixedTermReason %}<dt>Motif</dt><dd>{{ employee.fixedTermReason }}{% if employee.seasonal %} · emploi saisonnier{% if employee.seasonMonthsBefore %}, {{ employee.seasonMonthsBefore }} mois sous des contrats saisonniers précédents{% endif %}{% endif %}</dd>{% endif %}
                     {% if employee.diploma %}<dt>Diplôme préparé</dt><dd>{{ employee.diploma }}{% if employee.trainingCentre %} · {{ employee.trainingCentre }}{% endif %}</dd>{% endif %}

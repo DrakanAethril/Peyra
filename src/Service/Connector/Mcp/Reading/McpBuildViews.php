@@ -352,6 +352,7 @@ final readonly class McpBuildViews
             'employerContributions' => McpAmount::text($totals->employerContributions),
             'netTaxable' => McpAmount::text($totals->netTaxable),
             'netBeforeTax' => McpAmount::text($totals->netBeforeTax),
+            'withholdingBase' => McpAmount::text($totals->withholdingBase()),
             'withholdingRate' => (string) $totals->withholdingRate,
             'withholdingTax' => McpAmount::text($totals->withholdingTax),
             'netPay' => McpAmount::text($totals->netPay),

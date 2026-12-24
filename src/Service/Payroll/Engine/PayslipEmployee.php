@@ -62,6 +62,8 @@ final readonly class PayslipEmployee
         public ?int $seasonMonthsBefore = null,
         /** The days a year of a forfait in days (EmploymentTerms::$forfaitDays, step 9E.5): no hour is counted, neither overtime nor paid break. */
         public ?int $forfaitDays = null,
+        /** The first term of a contract renewed, or the minimum period of one with no precise term (step 14.1); null: contractEndsOn is it. */
+        public ?\DateTimeImmutable $contractInitialTerm = null,
     ) {
         $this->monthlyHours = BigDecimal::of($monthlyHours);
         $this->structuralHours = BigDecimal::zero();
@@ -80,7 +82,7 @@ final readonly class PayslipEmployee
 
         $rate = $employee->getWithholdingRate();
 
-        return new self($employee->getFullName(), $terms->isExecutive(), $employee->getContractType(), $terms->getMonthlyHours(), $terms->getBaseSalary(), null === $rate ? null : BigDecimal::of($rate), $employee->getHiredOn(), $employee->getExitOn(), $employee->getExitReason(), $employee->getExitNotifiedOn(), $employee->getContractEndsOn(), $employee->getExitGround(), $employee->getExitNoticeWaivedFrom(), $employee->isExitPensionEntitled(), $employee->getBirthDate(), $employee->isSeasonal() ? $employee->getSeasonMonthsBefore() : null, $terms->getForfaitDays());
+        return new self($employee->getFullName(), $terms->isExecutive(), $employee->getContractType(), $terms->getMonthlyHours(), $terms->getBaseSalary(), null === $rate ? null : BigDecimal::of($rate), $employee->getHiredOn(), $employee->getExitOn(), $employee->getExitReason(), $employee->getExitNotifiedOn(), $employee->getContractEndsOn(), $employee->getExitGround(), $employee->getExitNoticeWaivedFrom(), $employee->isExitPensionEntitled(), $employee->getBirthDate(), $employee->isSeasonal() ? $employee->getSeasonMonthsBefore() : null, $terms->getForfaitDays(), $employee->getContractInitialTerm());
     }
 
     public function isApprentice(): bool

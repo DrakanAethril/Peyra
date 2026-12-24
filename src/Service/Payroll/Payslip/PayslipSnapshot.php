@@ -329,6 +329,8 @@ final class PayslipSnapshot
             'employerCost' => $totals->employerCost->cents,
             'explanations' => array_map(self::explanation(...), $totals->explanations),
             'apprenticeExempt' => $totals->apprenticeExempt?->cents,
+            // Written only when there is one: a payslip without it is frozen as before the rule.
+            ...(null === $totals->withholdingAllowance ? [] : ['withholdingAllowance' => $totals->withholdingAllowance->cents]),
         ];
     }
 
@@ -353,6 +355,7 @@ final class PayslipSnapshot
             $read->money('employerCost'),
             $explanations,
             $read->nullableMoney('apprenticeExempt'),
+            $read->nullableMoney('withholdingAllowance'),
         );
     }
 

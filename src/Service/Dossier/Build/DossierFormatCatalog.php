@@ -417,6 +417,8 @@ final class DossierFormatCatalog
         - `salarie.contract.hire_time` (texte, facultatif) : l’heure d’embauche (`"08:00"`).
         - `salarie.contract.trial` (texte, facultatif) : la période d’essai (`"2 mois"`).
         - `salarie.contract.ends_on` (date, facultatif) : le terme d’un CDD ou d’un apprentissage.
+        - `salarie.contract.initial_term` (date, facultatif) : le terme initial d’un CDD prolongé depuis, ou la fin de la
+          période minimale d’un CDD sans terme précis ; il dit si l’abattement des contrats courts s’applique au taux neutre.
         - `salarie.contract.reason` (texte, facultatif) : le motif d’un CDD.
         - `salarie.contract.seasonal` (booléen, facultatif) : un CDD saisonnier, sans indemnité de fin de contrat ni
           contribution CPF des CDD ; le motif seul ne le dit pas.

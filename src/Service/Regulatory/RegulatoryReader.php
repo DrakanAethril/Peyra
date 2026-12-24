@@ -35,8 +35,9 @@ final readonly class RegulatoryReader
      * @internal DossierRegulatory is the caller
      *
      * @param ?\DateTimeImmutable $notedOn the files' values that take effect after that day are left out, an administrator's never
+     * @param list<string>        $without the keys left out whatever their day and their origin
      */
-    public function read(\DateTimeImmutable $day, ?\DateTimeImmutable $notedOn = null): RegulatorySnapshot
+    public function read(\DateTimeImmutable $day, ?\DateTimeImmutable $notedOn = null, array $without = []): RegulatorySnapshot
     {
         $inForce = [];
         // In reading order: for each key, the last row taking effect by that day is the one in force.
@@ -46,6 +47,6 @@ final readonly class RegulatoryReader
             }
         }
 
-        return new RegulatorySnapshot($day, $inForce);
+        return new RegulatorySnapshot($day, array_diff_key($inForce, array_flip($without)));
     }
 }
