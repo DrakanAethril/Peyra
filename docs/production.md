@@ -592,7 +592,9 @@ classe. Une fois des classes au travail, la question se repose à l'utilisateur 
 
 Les missions des sociétés livrées (`fixtures/`) s'installent avec leur corrigé dans Bibliothèque › Missions,
 « Bibliothèque commune », juste après les modèles et de la même façon : à côté du site, en production seulement, à
-faible priorité (`app:release:install-missions`). Mesuré : une minute sur une machine de développement. Elles n'ont pas
+faible priorité (`app:release:install-missions`). Elles sont 35 : 14 pour Menuiserie Vasseur, 7 pour Expertise Trois
+Rivières, 8 pour Alvéole Ingénierie et 6 pour l'Auberge des Hautes-Fourmes. Mesuré (à 29 missions) : une minute sur une
+machine de développement. Elles n'ont pas
 d'auteur : chaque enseignant les lit, les donne à ses classes et les duplique, personne ne les modifie. **Rien n'est
 donné à une classe.**
 

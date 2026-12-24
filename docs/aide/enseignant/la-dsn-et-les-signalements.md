@@ -90,7 +90,7 @@ Seuls les versements à l’Urssaf et aux impôts y sont arrondis à l’euro, c
 - Peyra veut une reprise après le dernier jour travaillé. En réalité, elle peut tomber ce jour-là.
 - En réalité, un signalement envoyé en mode d’essai ne donne pas d’attestation. Celle de Peyra porte « Simulation pédagogique, sans valeur ».
 
-## Quatre missions livrées
+## Cinq missions livrées
 
 Elles sont dans **Bibliothèque**, onglet **Missions**, **Bibliothèque commune**, livrées avec leur corrigé :
 
@@ -98,5 +98,6 @@ Elles sont dans **Bibliothèque**, onglet **Missions**, **Bibliothèque commune*
 - « Fin de CDD : signalement et attestation » (Menuiserie Vasseur, **Contrôles bloquants**).
 - « Signaler un arrêt de travail » (Expertise Trois Rivières, **Avertissements**) : le dernier jour travaillé suit un jour férié.
 - « DSN de septembre : un rejet à traiter » (Alvéole Ingénierie, **Avertissements**) : un numéro de sécurité sociale manque. L’étudiant complète la fiche avant de déposer, ou après un rejet : les deux conviennent.
+- « Saisonniers et arrêt maladie : la paie de septembre » (Auberge des Hautes-Fourmes, **Avertissements**) : la fin d’un contrat saisonnier et un arrêt de travail à signaler.
 
 Ce que la correction en lit : [P4 · Gestion des relations sociales](processus-p4.md#ce-que-la-correction-compare). Les dépôts de toute une classe : onglet **Déclarations** de la classe, carte **Déclarations sociales**.

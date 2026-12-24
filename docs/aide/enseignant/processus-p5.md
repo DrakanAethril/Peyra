@@ -30,7 +30,7 @@ Cette mission n’attend **aucune écriture** : la correction de la copie dit **
 2. Depuis la copie de l’étudiant, cliquez sur **Ouvrir son dossier**, puis **Pilotage › Coûts** : son étude s’affiche, calculée par le même outil.
 3. Comparez les coûts de revient et le seuil, puis positionnez l’étudiant sur A5.1 et A5.2 : voir [Corriger par comparaison](correction-par-comparaison.md).
 
-Pour deux autres sociétés, deux missions livrées : « Rentabilité par pôle et par client » (Expertise Trois Rivières) et « En-cours et marges par affaire » (Alvéole Ingénierie).
+Pour deux autres sociétés, deux missions livrées : « Rentabilité par pôle et par client » (Expertise Trois Rivières) et « En-cours et marges par affaire » (Alvéole Ingénierie). À l’Auberge des Hautes-Fourmes, « Inventaire et ratio de coût matière » part de l’inventaire de fin d’année pour calculer un ratio de coût des denrées.
 
 ## Les budgets
 
