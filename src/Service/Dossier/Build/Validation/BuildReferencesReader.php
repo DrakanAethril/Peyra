@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Dossier\Build\Validation;
 
+use App\Entity\Dossier\Dossier;
 use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Repository\Regulatory\RegulatoryValueRepository;
 use App\Service\Accounting\Chart\ReferenceCharts;
@@ -36,7 +37,8 @@ final readonly class BuildReferencesReader
     ) {
     }
 
-    public function read(): BuildReferences
+    /** $of: the template a construction or its missions go into, whose regulatory values it may have noted down (step 9D.5b); null for a new one. */
+    public function read(?Dossier $of = null): BuildReferences
     {
         $charts = [];
         foreach ($this->charts->all() as $chart) {
@@ -63,8 +65,8 @@ final readonly class BuildReferencesReader
         }
 
         $snapshots = [];
-        $regulatoryAt = function (\DateTimeImmutable $day) use (&$snapshots): RegulatorySnapshot {
-            return $snapshots[$day->format('Y-m-d')] ??= $this->regulatory->at($day);
+        $regulatoryAt = function (\DateTimeImmutable $day) use (&$snapshots, $of): RegulatorySnapshot {
+            return $snapshots[$day->format('Y-m-d')] ??= (null === $of ? $this->regulatory->at($day) : $this->regulatory->of($of)->at($day));
         };
 
         return new BuildReferences($charts, $this->regulatoryValues->installedMillesimes(), $agreements, $activities, $items, self::phoneRoots($this->fiction), $regulatoryAt, payrollPlan: $plan, collectiveAgreements: $collectiveAgreements);

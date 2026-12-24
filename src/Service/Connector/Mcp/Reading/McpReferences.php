@@ -111,7 +111,7 @@ final readonly class McpReferences
             $rows[] = ['key' => $key, 'label' => $value->getLabel(), 'value' => $whole ? $text : mb_strcut($text, 0, self::SHORT_VALUE).'…', 'truncated' => !$whole, 'unit' => $value->getUnit(), 'verified' => $value->isVerified()];
         }
 
-        return ['date' => $day->format('Y-m-d'), 'note' => '`filter` garde les clés qui le contiennent (« smic », « fiscal.vat ») ; une clé donnée entière en `filter` donne sa valeur entière.', ...McpPage::of($rows, $page, 20)];
+        return ['date' => $day->format('Y-m-d'), 'note' => '`filter` garde les clés qui le contiennent (« smic », « fiscal.vat ») ; une clé donnée entière en `filter` donne sa valeur entière. Ce sont les valeurs d’un dossier nouveau ; quelques modèles plus anciens et leurs copies gardent en décembre 2026 celles relevées le 30/11/2026 (SMIC de 12,31 €).', ...McpPage::of($rows, $page, 20)];
     }
 
     /** @return array<string, mixed> */

@@ -42,6 +42,8 @@
         </twig:Px:Card>
     </div>
 
+    {{ include('regulatory/_noted_templates.html.twig') }}
+
     <twig:Px:Card title="Valeurs datées" meta="la plus récente d’abord ; un calcul lit celle de la date du dossier" :flush="true">
         <twig:Px:Table caption="Valeurs datées de « {{ latest.label }} »">
             <thead>

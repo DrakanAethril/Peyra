@@ -66,7 +66,7 @@ final readonly class HiringFormalities
     {
         $dossier = $employee->getDossier();
 
-        return self::listOf($employee, $this->firstExerciseStart($dossier), $this->declaration($employee)?->getDeclaredOn(), $this->affiliationDays($employee), $today, $this->delays($today));
+        return self::listOf($employee, $this->firstExerciseStart($dossier), $this->declaration($employee)?->getDeclaredOn(), $this->affiliationDays($employee), $today, $this->delays($dossier, $today));
     }
 
     /**
@@ -77,7 +77,7 @@ final readonly class HiringFormalities
     public function checklists(Dossier $dossier, array $employees, \DateTimeImmutable $today): array
     {
         $start = $this->firstExerciseStart($dossier);
-        $delays = $this->delays($today);
+        $delays = $this->delays($dossier, $today);
         $bodies = $this->bodies($dossier);
         $declarations = $this->declarations->findByEmployee($dossier);
         $affiliations = $this->affiliations->findByEmployee($dossier);
@@ -90,9 +90,9 @@ final readonly class HiringFormalities
         return $lists;
     }
 
-    public function delays(\DateTimeImmutable $day): HiringDelays
+    public function delays(Dossier $dossier, \DateTimeImmutable $day): HiringDelays
     {
-        return HiringDelays::from($this->regulatory->at($day));
+        return HiringDelays::from($this->regulatory->of($dossier)->at($day));
     }
 
     /** @return list<array{0: string, 1: string}> the DPAE as the portal receives it: the employer, the employee, the hire */
@@ -121,7 +121,7 @@ final readonly class HiringFormalities
     /** @return list<PortalFault> what the portal would refuse in a deposit that day; empty: it accepts */
     public function faults(Employee $employee, \DateTimeImmutable $on): array
     {
-        return DpaeControls::check($employee->getDossier()->getCompany()->getNafCode(), $employee->getBirthPlace(), $employee->getHireTime(), $employee->getHiredOn(), $on, $this->delays($on)->dpaeEarliestDays);
+        return DpaeControls::check($employee->getDossier()->getCompany()->getNafCode(), $employee->getBirthPlace(), $employee->getHireTime(), $employee->getHiredOn(), $on, $this->delays($employee->getDossier(), $on)->dpaeEarliestDays);
     }
 
     /**

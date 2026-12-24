@@ -37,7 +37,7 @@ final class PayrollAgreementController extends AbstractController
         $missing = null;
         if (null !== $agreement) {
             try {
-                $sheet = AgreementSheet::of($agreement, $regulatory->at($dossier->getDossierDate()));
+                $sheet = AgreementSheet::of($agreement, $regulatory->of($dossier)->at($dossier->getDossierDate()));
             } catch (MissingRegulatoryValue $missingValue) {
                 $missing = $missingValue->getMessage();
             }

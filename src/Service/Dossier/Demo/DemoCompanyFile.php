@@ -15,7 +15,7 @@ use Symfony\Component\Yaml\Yaml;
 
 /**
  * `fixtures/demo/company.yaml` read and checked whole: the company, the exercises, the date the
- * dossier starts at. A fault names its key and installs nothing.
+ * dossier starts at, and the day its regulatory values were noted down when it keeps them (step 9D.5b). A fault names its key and installs nothing.
  *
  * @phpstan-type DemoExercise array{code: string, start: \DateTimeImmutable, end: \DateTimeImmutable, closed: bool}
  */
@@ -25,7 +25,7 @@ final readonly class DemoCompanyFile
      * @param list<DemoExercise>                                                                            $exercises
      * @param array{title: string, description: string, level: TemplateLevel, processes: list<BtsProcess>} $library
      */
-    private function __construct(public Company $company, public array $exercises, public \DateTimeImmutable $dossierDate, public array $library)
+    private function __construct(public Company $company, public array $exercises, public \DateTimeImmutable $dossierDate, public array $library, public ?\DateTimeImmutable $regulatoryAsOf = null)
     {
     }
 
@@ -85,6 +85,7 @@ final readonly class DemoCompanyFile
             $exercises,
             self::date($data, 'dossier_date'),
             self::library(self::map($data, 'library')),
+            isset($data['regulatory_as_of']) ? self::date($data, 'regulatory_as_of') : null,
         );
     }
 

@@ -129,7 +129,7 @@ final readonly class DossierBuilds
         }
 
         // The template read and judged first: the copy (and its files) is made only for a template that prolongs.
-        $references = $this->references->read();
+        $references = $this->references->read($source);
         $raw = $this->bases->read($source, $references);
         try {
             $base = BuildBase::fromArray($raw);

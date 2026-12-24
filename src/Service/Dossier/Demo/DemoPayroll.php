@@ -177,7 +177,7 @@ final readonly class DemoPayroll
         if (null !== $spec['since']) {
             return new PaidLeave($spec['hours'], $spec['daysTaken'], $spec['daysAcquired'], $this->referenceGross($dossier, $employee, $spec['grossBefore'], $spec['since'], $month));
         }
-        $values = $this->regulatory->at($payDay);
+        $values = $this->regulatory->of($dossier)->at($payDay);
         $end = PaidLeaveProvision::periodStart($payDay, $values->integer('social.paid_leave.reference_period', 'start_month'), $values->integer('social.paid_leave.reference_period', 'start_day'));
 
         return new PaidLeave($spec['hours'], $spec['daysTaken'], $spec['daysAcquired'], $this->referenceGross($dossier, $employee, $spec['grossBefore'], $end->modify('-1 year'), $end));

@@ -210,7 +210,7 @@ final readonly class BuiltMissions
      */
     private function check(Dossier $template, mixed $document, ?Mission $replaced): array
     {
-        $references = $this->references->read();
+        $references = $this->references->read($template);
         try {
             $base = BuildBase::fromArray($this->bases->read($template, $references));
         } catch (BuildFault $fault) {

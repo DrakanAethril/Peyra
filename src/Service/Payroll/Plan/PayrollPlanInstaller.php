@@ -122,7 +122,7 @@ final readonly class PayrollPlanInstaller
      */
     private function standardOf(Dossier $dossier, array $items, array $own = []): array
     {
-        return self::standardFor($items, $this->establishments->findOfDossier($dossier)?->getAgreement(), $this->regulatory->at(...), $dossier->getDossierDate(), $own);
+        return self::standardFor($items, $this->establishments->findOfDossier($dossier)?->getAgreement(), $this->regulatory->of($dossier)->at(...), $dossier->getDossierDate(), $own);
     }
 
     /**

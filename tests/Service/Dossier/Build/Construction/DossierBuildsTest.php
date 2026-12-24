@@ -64,6 +64,7 @@ final class DossierBuildsTest extends KernelTestCase
 
         self::assertSame(DossierBuildState::Building, $template->getBuildState());
         self::assertTrue($template->isBuildReadOnly());
+        self::assertNull($template->getRegulatoryAsOf(), 'Un dossier construit lit toutes les valeurs réglementaires (étape 9D.5b).');
         self::assertSame('FR54999300125', $template->getCompany()->getVatNumber(), 'Peyra calcule la clé du numéro de TVA.');
 
         $this->advance($build);

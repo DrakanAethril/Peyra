@@ -84,7 +84,7 @@ final readonly class SalesDocuments
     /** @return list<string> the VAT rates in force at the dossier's date (« 20 », « 5.5 »), offered on the lines; none when none is installed */
     public function ratesInForce(Dossier $dossier): array
     {
-        $snapshot = $this->regulatory->at($dossier->getDossierDate());
+        $snapshot = $this->regulatory->of($dossier)->at($dossier->getDossierDate());
         if (!$snapshot->has('fiscal.vat.rates')) {
             return [];
         }
@@ -314,7 +314,7 @@ final readonly class SalesDocuments
             return null;
         }
 
-        return ForeignServiceMention::of($customer->getCountry(), $customer->isIndividual(), $lines, VatBooks::euCountries($this->regulatory->at($document->getDate())));
+        return ForeignServiceMention::of($customer->getCountry(), $customer->isIndividual(), $lines, VatBooks::euCountries($this->regulatory->of($document->getDossier())->at($document->getDate())));
     }
 
     /** The delivery address to print: only when it differs from the customer's address (frozen on a validated document). */

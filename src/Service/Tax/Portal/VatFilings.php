@@ -56,9 +56,9 @@ final readonly class VatFilings
         return $this->filings->findOfDossier($dossier);
     }
 
-    public function dueOn(VatPeriod $period): \DateTimeImmutable
+    public function dueOn(Dossier $dossier, VatPeriod $period): \DateTimeImmutable
     {
-        return FiscalCalendar::dueOn($period, $this->regulatory->at($period->end)->integer('fiscal.vat.ca3_due_day'));
+        return FiscalCalendar::dueOn($period, $this->regulatory->of($dossier)->at($period->end)->integer('fiscal.vat.ca3_due_day'));
     }
 
     /**
@@ -76,7 +76,7 @@ final readonly class VatFilings
         $rows = [];
         foreach ($this->returns->periods($dossier) as $row) {
             $filing = null === $row['return'] ? null : ($byReturn[(int) $row['return']->getId()] ?? null);
-            $dueOn = $this->dueOn($row['period']);
+            $dueOn = $this->dueOn($dossier, $row['period']);
             $rows[] = [
                 'period' => $row['period'],
                 'return' => $row['return'],
@@ -124,7 +124,7 @@ final readonly class VatFilings
             return $faults;
         }
         $number = \sprintf('CA3-%s-%06d', $on->format('Y'), $this->filings->countOfDossier($dossier) + 1);
-        $filing = new VatFiling($return, $number, $on, $this->dueOn($bench->period), array_map(static fn (Ca3Value $value): array => $value->toArray(), $declared), $declared[$bench->form->role('net_vat_due')]->tax ?? 0);
+        $filing = new VatFiling($return, $number, $on, $this->dueOn($dossier, $bench->period), array_map(static fn (Ca3Value $value): array => $value->toArray(), $declared), $declared[$bench->form->role('net_vat_due')]->tax ?? 0);
         $return->file();
         $this->entityManager->persist($filing);
         $this->audit->inDossier($dossier, AuditAction::VatReturnFiled, $by, \sprintf('Déclaration de TVA %s déposée sur le portail fiscal (accusé %s%s)', mb_strtolower($bench->period->label()), $number, $filing->isLate() ? ', hors délai' : ''), ['period' => $bench->period->key(), 'receipt' => $number, 'net_vat_due' => $filing->getAmountDue()]);

@@ -40,7 +40,7 @@ final readonly class EInvoicingSettingsSheet
     /** The legal days of a size at the dossier's date; null when the dated values are not installed. */
     public function calendar(Dossier $dossier, CompanySize $size): ?EInvoicingCalendar
     {
-        $snapshot = $this->regulatory->at($dossier->getDossierDate());
+        $snapshot = $this->regulatory->of($dossier)->at($dossier->getDossierDate());
         try {
             $issuing = \DateTimeImmutable::createFromFormat('!Y-m-d', $snapshot->text('fiscal.einvoicing.issuing_from', $size->value));
             $eReporting = \DateTimeImmutable::createFromFormat('!Y-m-d', $snapshot->text('fiscal.einvoicing.ereporting_from', $size->value));

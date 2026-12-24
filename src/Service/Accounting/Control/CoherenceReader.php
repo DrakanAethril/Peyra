@@ -69,7 +69,7 @@ final readonly class CoherenceReader
             CoherenceChecks::thirdPartyBalances($balances),
             CoherenceChecks::numbering($this->numbers($exercise)),
             CoherenceChecks::documents($this->documents($exercise)),
-            CoherenceChecks::vat($this->vatEntries($exercise), $this->rates($at)),
+            CoherenceChecks::vat($this->vatEntries($exercise), $this->rates($exercise->getDossier(), $at)),
             CoherenceChecks::duplicates($people),
         ]);
     }
@@ -172,9 +172,9 @@ final readonly class CoherenceReader
     }
 
     /** @return list<BigDecimal> */
-    private function rates(\DateTimeImmutable $at): array
+    private function rates(Dossier $dossier, \DateTimeImmutable $at): array
     {
-        $snapshot = $this->regulatory->at($at);
+        $snapshot = $this->regulatory->of($dossier)->at($at);
         if (!$snapshot->has('fiscal.vat.rates')) {
             return [];
         }

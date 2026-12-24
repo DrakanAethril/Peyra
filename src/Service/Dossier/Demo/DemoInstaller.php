@@ -454,6 +454,7 @@ final readonly class DemoInstaller
         $missionFile = $this->isEmpty('mission') ? null : DemoMissionFile::fromArray(...$this->part('mission'));
         $sqlQueryFile = DemoSqlQueryFile::fromArray(...$this->part('sql_queries'));
         $dossier = new Dossier(DossierKind::Template, $file->company, $file->dossierDate, null, null, $at, null);
+        $dossier->notesRegulatoryValuesOf($file->regulatoryAsOf);
         $dossier->describeInLibrary($file->library['title'], $file->library['description'], $file->library['level'], $file->library['processes']);
         $this->entityManager->persist($dossier);
         // An id first: the exercises enter the dossier's context.
@@ -699,7 +700,7 @@ final readonly class DemoInstaller
         $date = $dossier->getDossierDate();
         foreach ($this->vatReturns->periods($dossier) as $row) {
             $period = $row['period'];
-            $due = $this->vatFilings->dueOn($period);
+            $due = $this->vatFilings->dueOn($dossier, $period);
             if ($due > $date) {
                 continue;
             }
