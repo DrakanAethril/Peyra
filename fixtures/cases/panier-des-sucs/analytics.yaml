@@ -1,0 +1,98 @@
+# Comptabilité analytique du Panier des Sucs : un axe, ses rayons ; les ventilations par défaut des comptes, appliquées à chaque ligne
+# passée par le Ledger, trois clés, les comptes non incorporables, deux opérations du premier trimestre et une étude de coûts. Lu
+# par App\Service\Dossier\Demo\DemoAnalyticsFile.
+
+axes:
+  - code: RAYONS
+    label: Rayons du magasin
+    sections:
+      - { code: EPICERIE, label: Épicerie }
+      - { code: FRAIS, label: Frais libre-service et traiteur }
+      - { code: FRUITS_LEGUMES, label: Fruits et légumes }
+      - { code: BOUCHERIE, label: Boucherie traditionnelle }
+      - { code: CAVE, label: Cave }
+      - { code: BAZAR, label: "Bazar, hygiène et droguerie" }
+      - { code: SERVICES, label: Commandes en ligne et point relais }
+      - { code: STRUCTURE, label: Structure et caisses }
+
+keys:
+  - { code: SURFACES, label: Surfaces de vente, spec: "EPICERIE:40 FRAIS:18 FRUITS_LEGUMES:10 BOUCHERIE:12 CAVE:10 BAZAR:10" }
+  - { code: ENERGIE, label: Énergie (froid et éclairage), spec: "FRAIS:45 BOUCHERIE:25 EPICERIE:12 FRUITS_LEGUMES:10 CAVE:4 BAZAR:4" }
+  - { code: STOCKS, label: Valeur des stocks au 31/12/2025, spec: "EPICERIE:41 FRAIS:8 FRUITS_LEGUMES:2 BOUCHERIE:7 CAVE:28 BAZAR:14" }
+
+# Les salaires ne sont pas ventilés par la paie : l'étude de coûts valorise les heures à un taux.
+accounts:
+  - { account: '707100', spec: EPICERIE }
+  - { account: '607100', spec: EPICERIE }
+  - { account: '707200', spec: FRAIS }
+  - { account: '607200', spec: FRAIS }
+  - { account: '707300', spec: FRUITS_LEGUMES }
+  - { account: '607300', spec: FRUITS_LEGUMES }
+  - { account: '707400', spec: BOUCHERIE }
+  - { account: '607400', spec: BOUCHERIE }
+  - { account: '707500', spec: CAVE }
+  - { account: '607500', spec: CAVE }
+  - { account: '707600', spec: BAZAR }
+  - { account: '607600', spec: BAZAR }
+  - { account: '706100', spec: SERVICES }
+  - { account: '708800', spec: SERVICES }
+  - { account: '603700', spec: STOCKS }
+  - { account: '609700', spec: "EPICERIE:60 FRAIS:24 CAVE:9 BAZAR:7" }
+  - { account: '602600', spec: "BOUCHERIE:35 FRUITS_LEGUMES:25 FRAIS:20 EPICERIE:20" }
+  - { account: '606100', spec: ENERGIE }
+  - { account: '606300', spec: STRUCTURE }
+  - { account: '611000', spec: "FRUITS_LEGUMES:40 BOUCHERIE:35 FRAIS:15 EPICERIE:10" }
+  - { account: '612200', spec: "BOUCHERIE:50 FRAIS:50" }
+  - { account: '613200', spec: SURFACES }
+  - { account: '615200', spec: SURFACES }
+  - { account: '615500', spec: "FRAIS:60 BOUCHERIE:40" }
+  - { account: '616100', spec: SURFACES }
+  - { account: '622600', spec: STRUCTURE }
+  - { account: '623100', spec: STRUCTURE }
+  - { account: '626000', spec: STRUCTURE }
+  - { account: '627800', spec: STRUCTURE }
+  - { account: '651100', spec: STRUCTURE }
+  - { account: '651600', spec: STRUCTURE }
+  - { account: '658000', non_incorporable: true }
+  - { account: '658200', non_incorporable: true }
+  - { account: '695000', non_incorporable: true }
+
+movements:
+  - kind: supplementary
+    date: '2026-03-31'
+    label: Rémunération des capitaux propres, 1er trimestre (268 937,13 × 5 % / 4)
+    lines:
+      - { section: STRUCTURE, amount: '3361.71' }
+  - kind: reallocation
+    date: '2026-03-31'
+    account: '607300'
+    label: Légumes pris par le traiteur pour ses salades composées, mars
+    lines:
+      - { section: FRUITS_LEGUMES, amount: '-260.00' }
+      - { section: FRAIS, amount: '260.00' }
+
+# Une étude de coûts complets de janvier et février, les deux mois dont toutes les recettes sont comptabilisées : ce que coûte un
+# article moyen de chaque rayon, sa marchandise, sa part des charges du rayon et de la structure (répartie selon les ventes) et le
+# temps de l'équipe, au coût horaire moyen de 15,80 (51 479,00 de paie ÷ 3 260 heures). Quantités : ventes du rayon ÷ prix moyen ;
+# l'activité normale est le sixième de l'année. Quantités et heures de l'étude.
+cost_studies:
+  - label: Coût d'un article moyen par rayon, janvier et février 2026
+    axis: RAYONS
+    start: '2026-01-01'
+    end: '2026-02-28'
+    labour_rate: '15.80'
+    centres:
+      - { section: STRUCTURE, role: auxiliary, key: "EPICERIE:36 FRAIS:22 FRUITS_LEGUMES:13 BOUCHERIE:14 CAVE:9 BAZAR:6" }
+      - { section: EPICERIE, role: production, unit: "article", quantity: '57130', variable: '85', normal: '64340' }
+      - { section: FRAIS, role: production, unit: "article", quantity: '25270', variable: '85', normal: '28060' }
+      - { section: FRUITS_LEGUMES, role: production, unit: "kg", quantity: '15960', variable: '85', normal: '17660' }
+      - { section: BOUCHERIE, role: production, unit: "kg", quantity: '3530', variable: '85', normal: '3900' }
+      - { section: CAVE, role: production, unit: "bouteille", quantity: '6150', variable: '85', normal: '7040' }
+      - { section: BAZAR, role: production, unit: "article", quantity: '5280', variable: '85', normal: '5690' }
+    products:
+      - { article: V045, produced: '57130', sold: '57130', price: '2.30', hours: '0.02', units: "EPICERIE:1" }
+      - { article: V046, produced: '25270', sold: '25270', price: '3.10', hours: '0.03', units: "FRAIS:1" }
+      - { article: V047, produced: '15960', sold: '15960', price: '2.85', hours: '0.02', units: "FRUITS_LEGUMES:1" }
+      - { article: V048, produced: '3530', sold: '3530', price: '14.80', hours: '0.2', units: "BOUCHERIE:1" }
+      - { article: V049, produced: '6150', sold: '6150', price: '5.60', hours: '0.03', units: "CAVE:1" }
+      - { article: V050, produced: '5280', sold: '5280', price: '3.90', hours: '0.03', units: "BAZAR:1" }

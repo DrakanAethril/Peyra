@@ -1,0 +1,49 @@
+# Le Panier des Sucs SAS, an independent supermarket of Yssingeaux (IDCC 2216, commerce à prédominance alimentaire), installed by
+# `app:demo:install --case=panier-des-sucs` as a template of the common library: at the end of the first quarter of 2026.
+# Everything here is fictitious: the SIREN 999 642 216 and the SIRET fail the Luhn check, the VAT key 67 is computed on that
+# invalid SIREN, the IBAN's key 00 is never valid.
+# The other files of the case sit beside this one, in the shapes of fixtures/demo/.
+#
+# No `regulatory_as_of`: its December 2026 reads the minimum wage in force on 01/12/2026, as its operations were prepared with it.
+
+company:
+  denomination: Le Panier des Sucs
+  legal_form: sas
+  capital: '120000.00'
+  siret: '99964221600012'
+  vat_number: FR67999642216
+  naf_code: 47.11C
+  activity: >-
+    Supérette alimentaire indépendante de 380 m², associée d'une coopérative d'achat : épicerie, frais et traiteur, fruits et
+    légumes, boucherie traditionnelle, cave, petit bazar ; commandes en ligne retirées au magasin, point relais, une dizaine de
+    clients en compte. Ouverte tous les jours, le dimanche matin seulement, fermée les jours fériés. TVA à trois taux, d'après les
+    débits. Capital libéré, détenu à 65 % par Gérald Pélisse, président non rémunéré, et à 35 % par Monique Pélisse. Murs loués,
+    chambre froide en crédit-bail, fonds de commerce acheté en 2011.
+  street: 9 avenue Fictive
+  postal_code: '43200'
+  city: Yssingeaux
+  rcs_city: Le Puy-en-Velay
+  iban: FR0011807000432001234567801
+  vat_regime: real_normal_monthly
+  profit_tax_regime: is_real_normal
+
+# 2025 is in the books through one entry, its closing balance and its income statement (exercise_2025.yaml),
+# installed before the exercise is closed.
+exercises:
+  - { code: '2025', start: '2025-01-01', end: '2025-12-31', closed: true }
+  - { code: '2026', start: '2026-01-01', end: '2026-12-31', closed: false }
+
+# The dossier's date: the end of the first quarter, whose entries are typed (entries.yaml).
+dossier_date: '2026-03-31'
+
+library:
+  title: Le Panier des Sucs, à-nouveaux 2026
+  level: first
+  processes: [P1, P2]
+  description: >-
+    Supérette d'Yssingeaux, treize salariés dont un apprenti et un directeur au forfait jours (convention IDCC 2216, commerce à
+    prédominance alimentaire, pause payée de 5 %), TVA d'après les débits au réel normal mensuel, à trois taux, IS. Le premier
+    trimestre 2026 est saisi : tickets Z par rayon et par taux, cartes, espèces, chèques et titres-restaurant à l'encaissement,
+    relevés de la coopérative, consignes de la brasserie, crédit-bail, stock par famille, banques, paie, TVA de janvier et février.
+    Restent les brouillards de fin mars, la semaine du 16 au 22 mars et sa remise, l'avoir de remise de fin d'année de la
+    coopérative, une facture de mars à comptabiliser, la TVA de mars et le lettrage de l'EHPAD, de la brasserie et de la coopérative.

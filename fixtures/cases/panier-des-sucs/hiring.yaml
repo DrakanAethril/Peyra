@@ -1,0 +1,4 @@
+# Le Panier des Sucs SAS - les formalités d'embauche au 31/03/2026 : la déclaration préalable de P09, hôtesse de caisse embauchée le 02/03.
+# Le remplacement d'été (P15) et l'étudiant du samedi (P12) viennent avec l'année.
+declarations:
+  - {number: P09, on: '2026-02-27'}

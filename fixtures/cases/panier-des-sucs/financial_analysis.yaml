@@ -1,0 +1,8 @@
+# Le Panier des Sucs SAS - its financial analysis (Pilotage › Analyse financière): only what the books do not say. The lease of the
+# butchery's cold room (Crédit-bail Matériel Ligérien, F0014: 72 rents of 1 150,00 from 10/04/2023, original value 62 000,00,
+# depreciated over 10 years as if bought): the theoretical depreciation of the first quarter 2026 is 62 000,00 ÷ 10 × 3/12 =
+# 1 550,00; accumulated at 31/03/2026, three years: 18 600,00. The lease payments are left to what the books propose (612).
+retreatments:
+  leaseDepreciation: '1550.00'
+  leaseOrigin: '62000.00'
+  leaseAccumulated: '18600.00'

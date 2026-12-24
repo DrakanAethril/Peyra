@@ -1,0 +1,27 @@
+# Le Panier des Sucs SAS - an investment study (Pilotage › Investissement), the one mission M8 works on: the renewal of the
+# refrigerated cabinets and of the butchery's window, 96 500,00 without VAT, over eight years. The yearly gain is the scenario's:
+# 7 800,00 of electricity, 3 200,00 of losses avoided and 6 500,00 of margin on what more is sold, 17 500,00 in all, discounted at 6 %, tax
+# at 25 %: a net present value of 3 730. Financed by a loan of 90 000,00 at 3,60 % (E0002, 84 months) and 6 500,00 of the firm's own
+# cash, or by a fictitious lease: 84 rents of 1 395,00, option 965,00. The loan's screen pays back over whole years: seven.
+# Amounts in euros with two decimals, rates in percent.
+studies:
+  - label: Renouvellement des meubles froids
+    project:
+      amount: '96500.00'
+      years: '8'
+      residual: '0.00'
+      working_capital: '0.00'
+      discount_rate: '6'
+      tax_rate: '25'
+      revenues: ['17500.00', '17500.00', '17500.00', '17500.00', '17500.00', '17500.00', '17500.00', '17500.00']
+      charges: ['0.00', '0.00', '0.00', '0.00', '0.00', '0.00', '0.00', '0.00']
+    financing:
+      loan_capital: '90000.00'
+      loan_rate: '3.6'
+      loan_years: '7'
+      loan_mode: annuity
+      rent: '16740.00'
+      lease_years: '7'
+      option: '965.00'
+      contribution: '6500.00'
+      opening_cash: '29000.00'

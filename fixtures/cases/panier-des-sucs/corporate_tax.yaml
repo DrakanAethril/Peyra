@@ -1,0 +1,8 @@
+# Le Panier des Sucs SAS - its corporate tax (Fiscalité › Impôt sur les sociétés): only what the books do not say. The tax of
+# 2025, 7 650,00, is the reference of the 2026 instalments: 7 650 ÷ 4 = 1 912,50 (IS-2026-AC1 of 16/03/2026, entries.yaml). No
+# deficit is carried from 2025. The capital is fully paid up and held by two natural persons, the turnover under 10 M€: the
+# SMEs' reduced rate applies up to 42 500,00.
+exercise: '2026'
+reference_tax: 7650
+carried_forward: 0
+sme_capital: true

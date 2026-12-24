@@ -1,0 +1,53 @@
+# Le Panier des Sucs SAS - la paie de décembre 2025 à mars 2026, calculée et validée par le moteur à l'installation. Décembre 2025
+# n'écrit rien (ses dettes sont dans la balance d'ouverture) ; les trois mois de 2026 écrivent leur écriture de paie, le virement
+# des salaires et les cotisations.
+#
+# La pause de 5 % et la prime annuelle de décembre viennent du moteur, d'après la convention ; ne sont saisis que les heures, les congés, les
+# absences. 1100 : heures supplémentaires ; 1120 : heures complémentaires dans la limite du dixième. `removed` : l'apprenti est dispensé de
+# la complémentaire santé (2010), la prime annuelle du directeur est comprise dans son forfait (1030).
+# Une heure d'absence se retient au taux de l'horaire réel du mois (`absence_method`), la méthode que la plateforme propose.
+# Format : App\Service\Dossier\Demo\DemoPayslipFile. Écrit par le script de préparation du cas.
+
+absence_method: real_hours
+
+months:
+  # Décembre 2025 : la prime annuelle (1030), comprise dans le forfait de P01, et les heures des fêtes de P03 et P08.
+  - month: '2025-12'
+    elements:
+      P01: {removed: ['1030']}
+      P03: {quantities: {'1100': '6'}}
+      P08: {quantities: {'1120': '10'}}
+      P13: {removed: ['2010']}
+
+  # Mois normal, sans congé.
+  - month: '2026-01'
+    elements:
+      P13: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-01-30'
+    contributions_paid_on: '2026-02-16'
+
+  # Une semaine de congés (six jours ouvrables) pour les groupes A et B, sur la période 2024-2025.
+  - month: '2026-02'
+    elements:
+      P02: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '26945.16'}}
+      P03: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '26371.80'}}
+      P04: {paid_leave: {hours: '28.00', days_taken: '6', days_acquired: '30', gross_before: '20485.92'}}
+      P05: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '23161.32'}}
+      P06: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '22932.00'}}
+      P07: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '22932.00'}}
+      P08: {paid_leave: {hours: '30.00', days_taken: '6', days_acquired: '30', gross_before: '19656.00'}}
+      P10: {paid_leave: {hours: '30.00', days_taken: '6', days_acquired: '30', gross_before: '19656.00'}}
+      P11: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '22740.84'}}
+      P13: {removed: ['2010']}
+      P14: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '23696.40'}}
+    post: true
+    salaries_paid_on: '2026-02-27'
+    contributions_paid_on: '2026-03-16'
+
+  # P09 est embauchée le lundi 02/03, premier jour ouvré du mois : son salaire est entier.
+  - month: '2026-03'
+    elements:
+      P13: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-03-30'

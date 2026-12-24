@@ -1,0 +1,76 @@
+# Le Panier des Sucs SAS - its entry templates (« modèles d'écriture »): the entries that come back every month (the rent, the till
+# software) and the shop's own operations: the till report with its departments and its three rates, the cards credited by the
+# bank, the deposit of the cash and the cheques each Monday, the meal vouchers refunded less a commission, the credit note of
+# the cooperative's year-end discount. Called with F6 in the entry grid. Checked by TemplateRules, as the fiche; same shape as
+# fixtures/demo/templates.yaml.
+
+templates:
+  - code: LOYER
+    label: "Loyer des murs"
+    journal: ACH
+    base: ht
+    rate: '20'
+    lines:
+      - { account: '613200', side: debit, amount: ht, label: "Loyer {mois}" }
+      - { account: '445660', side: debit, amount: tva, label: "Loyer {mois}" }
+      - { account: 401SCIM, side: credit, amount: ttc, label: "Loyer {mois}" }
+  - code: CAISSE
+    label: "Logiciel de caisse certifié et site de commande"
+    journal: ACH
+    base: ht
+    rate: '20'
+    lines:
+      - { account: '651100', side: debit, amount: ht, label: "Logiciel de caisse {mois}" }
+      - { account: '445660', side: debit, amount: tva, label: "Logiciel de caisse {mois}" }
+      - { account: 401CAIS, side: credit, amount: ttc, label: "Logiciel de caisse {mois}" }
+  - code: TICKETZ
+    label: "Ticket Z (rayons du magasin, trois taux de TVA)"
+    journal: VTE
+    lines:
+      - { account: '511600', side: debit, amount: typed, label: "Cartes" }
+      - { account: '530000', side: debit, amount: typed, label: "Espèces" }
+      - { account: '511210', side: debit, amount: typed, label: "Chèques" }
+      - { account: '511230', side: debit, amount: typed, label: "Titres-restaurant" }
+      - { account: '707100', side: credit, amount: typed, label: "Épicerie, 5,5 %" }
+      - { account: '707200', side: credit, amount: typed, label: "Frais libre-service et traiteur, 5,5 %" }
+      - { account: '707300', side: credit, amount: typed, label: "Fruits et légumes" }
+      - { account: '707400', side: credit, amount: typed, label: "Boucherie, 5,5 %" }
+      - { account: '707200', side: credit, amount: typed, label: "Frais libre-service et traiteur, 10 %" }
+      - { account: '707400', side: credit, amount: typed, label: "Boucherie, 10 %" }
+      - { account: '707100', side: credit, amount: typed, label: "Épicerie, 20 %" }
+      - { account: '707500', side: credit, amount: typed, label: "Cave" }
+      - { account: '707600', side: credit, amount: typed, label: "Bazar, hygiène, droguerie" }
+      - { account: '706100', side: credit, amount: typed, label: "Commandes en ligne" }
+      - { account: '445713', side: credit, amount: typed, label: "TVA à 5,5 %" }
+      - { account: '445711', side: credit, amount: typed, label: "TVA à 10 %" }
+      - { account: '445712', side: credit, amount: typed, label: "TVA à 20 %" }
+  - code: TELECB
+    label: "Télécollecte des cartes créditée par la banque"
+    journal: BQ1
+    lines:
+      - { account: '511600', side: credit, amount: typed, label: "Télécollecte" }
+  - code: REMISE
+    label: "Remise des espèces et des chèques à la banque"
+    journal: BQ1
+    lines:
+      - { account: '530000', side: credit, amount: typed, label: "Espèces déposées" }
+      - { account: '511210', side: credit, amount: typed, label: "Chèques remis" }
+  - code: TITRES
+    label: "Titres-restaurant remboursés, commission retenue"
+    journal: BQ1
+    lines:
+      - { account: '627800', side: debit, amount: typed, label: "Commission de 3,5 %" }
+      - { account: '445660', side: debit, amount: typed, label: "TVA sur la commission" }
+      - { account: '511230', side: credit, amount: typed, label: "Titres-restaurant" }
+  - code: RFA
+    label: "Avoir de remise de fin d'année de la coopérative"
+    journal: ACH
+    lines:
+      - { account: 401COOP, side: debit, amount: typed, label: "Remise de fin d'année" }
+      - { account: '609700', side: credit, amount: typed, label: "Remise de fin d'année" }
+      - { account: '445660', side: credit, amount: typed, label: "TVA à reverser sur la remise" }
+  - code: REGLFOUR
+    label: "Règlement d'un fournisseur"
+    journal: BQ1
+    lines:
+      - { account: '401000', side: debit, amount: typed, label: "Règlement fournisseur" }
