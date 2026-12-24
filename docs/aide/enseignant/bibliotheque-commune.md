@@ -7,7 +7,7 @@ order: 1
 
 ## Ce que montre la bibliothèque
 
-**Bibliothèque** liste les dossiers modèles que vous pouvez lire. Quatre onglets les trient : **Tous**, **Mes modèles** (ceux dont vous êtes l’auteur), **Partagés avec moi** et **Fournis**. Les modèles **Fournis** viennent de la **Bibliothèque commune** : trois sociétés, avec pour chacune un dossier au 31 mars 2026 et un dossier d’exercice entier. [Laquelle choisir](dossier-de-demonstration.md) dit ce que chacune permet de montrer.
+**Bibliothèque** liste les dossiers modèles que vous pouvez lire. Quatre onglets les trient : **Tous**, **Mes modèles** (ceux dont vous êtes l’auteur), **Partagés avec moi** et **Fournis**. Les modèles **Fournis** viennent de la **Bibliothèque commune** : cinq sociétés, avec pour chacune un dossier au 31 mars 2026 et un dossier d’exercice entier. [Laquelle choisir](dossier-de-demonstration.md) dit ce que chacune permet de montrer.
 
 ![Les modèles fournis d’une société, trouvés par son nom](partage-bibliotheque.png)
 

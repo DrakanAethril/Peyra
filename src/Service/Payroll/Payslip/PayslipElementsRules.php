@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Payroll\Payslip;
 
 use App\Enum\Payroll\AbsenceMethod;
+use App\Enum\Payroll\SickLeaveNature;
 use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\Severance;
 use App\Service\Shared\DateValue;
@@ -88,7 +89,13 @@ final class PayslipElementsRules
             } elseif ($lastDay < $first) {
                 $errors['sickLeave'] = 'Le dernier jour de l’arrêt est le premier jour ou un jour suivant.';
             } else {
-                $sickLeave = new SickLeave($first, $lastDay);
+                $nature = trim($typed['sickLeave.nature'] ?? '');
+                $nature = '' === $nature ? SickLeaveNature::Illness : SickLeaveNature::tryFrom($nature);
+                if (null === $nature) {
+                    $errors['sickLeave'] = 'La nature de l’arrêt est une de celles de la liste.';
+                } else {
+                    $sickLeave = new SickLeave($first, $lastDay, $nature);
+                }
             }
         }
 

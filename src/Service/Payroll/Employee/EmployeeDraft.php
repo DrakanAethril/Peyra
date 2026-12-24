@@ -50,6 +50,8 @@ final class EmployeeDraft
     public string $agreementLevel = '';
     /** The code of the agreement's modality of the working time; empty without one. */
     public string $workingTimeModality = '';
+    /** The days a year of a forfait in days; empty: a contract in hours. */
+    public string $forfaitDays = '';
     /** « executive » or « non_executive ». */
     public string $status = '';
     public string $workingTime = '';
@@ -91,6 +93,7 @@ final class EmployeeDraft
         $draft->classification = $terms->getClassification();
         $draft->agreementLevel = $terms->getAgreementLevel() ?? '';
         $draft->workingTimeModality = $terms->getWorkingTimeModality() ?? '';
+        $draft->forfaitDays = (string) $terms->getForfaitDays();
         $draft->status = $terms->isExecutive() ? 'executive' : 'non_executive';
         $draft->workingTime = $terms->getWorkingTime()->value;
         $draft->monthlyHours = $terms->getMonthlyHours();

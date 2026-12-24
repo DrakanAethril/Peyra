@@ -1,0 +1,11 @@
+# Le Panier des Sucs SAS - the day-to-day of the end of March, installed after the entries, the letterings, the sales and the
+# bank, through the payments' door, which writes their entries into the brouillard:
+#
+# - the transfer of the Golf du Meygal for its deliveries of February;
+# - the transfer to Cabinet Sucs Expertise for February's fee, due on 30/03.
+
+payments:
+  - { direction: receipt, method: transfer, third_party: C0110, journal: BQ1, date: '2026-03-31', reference: 'VIR-GOLF-0017', amount: '1024.79', invoices: [FV-2026-0017] }
+  - { direction: disbursement, method: transfer, third_party: F0017, journal: BQ1, date: '2026-03-31', reference: 'VIR-COMP-202602', amount: '1380.00', invoices: [CSE-2026-02] }
+
+stock_counts: []

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Agreement;
 
+use App\Enum\Payroll\SickLeaveNature;
 use App\Enum\Payroll\SickPayOrigin;
 use App\Service\Payroll\Agreement\Clause\SickPayClause;
 use App\Service\Shared\Portal\WorkingDays;
@@ -22,7 +23,8 @@ use Brick\Math\BigDecimal;
  * days over twelve months. A clause over the calendar year whose waiting days count in its period (787, art. 7.3, step
  * 9B.4) reads two limits apart: thirty calendar days of each arrest, elapsed from its first day whether paid or not, and
  * thirty days paid a calendar year - the counter, which starts again on 1 January, during an arrest too. A guarantee
- * of the net is a rate of 100 % here: the whole net, against 90 % of the gross then two thirds for the law. Pure: no database, no clock.
+ * of the net is a rate of 100 % here: the whole net, against 90 % of the gross then two thirds for the law. What the arrest
+ * comes from (step 9E.6) lifts the waiting days: the law's for a work accident (D1226-3), a clause's as it says. Pure: no database, no clock.
  */
 final class AgreementSickPay
 {
@@ -38,6 +40,7 @@ final class AgreementSickPay
         \DateTimeImmutable $firstDay,
         \DateTimeImmutable $lastDay,
         SickPayCounters $counters,
+        SickLeaveNature $nature = SickLeaveNature::Illness,
     ): SickPayProposal {
         if ($lastDay < $firstDay) {
             throw new \InvalidArgumentException('An arrest ends on or after its first day.');
@@ -49,7 +52,7 @@ final class AgreementSickPay
         $legalPeriods = array_map(static fn (array $period): int => $period[0], $legalSchedule);
         $legalDays = self::schedule(
             SickPayOrigin::Legal,
-            $legal->waitingDays,
+            SickLeaveNature::WorkAccident === $nature ? 0 : $legal->waitingDays,
             false,
             $legalSchedule,
             $counters->legal,
@@ -61,12 +64,12 @@ final class AgreementSickPay
         );
 
         $terms = $clause?->termsOf($category);
-        $periods = $clause?->periodsFor($category, $months) ?? [];
+        $periods = $clause?->periodsFor($category, $months, $nature) ?? [];
         $agreementSchedule = array_map(static fn (array $period): array => [$period['days'], $period['rate']], $periods);
         $agreementPeriods = array_map(static fn (array $period): int => $period['days'], $periods);
         $agreementDays = self::schedule(
             SickPayOrigin::Agreement,
-            null === $terms ? 0 : $terms['carenceDays'],
+            null === $clause || null === $terms || $clause->liftsCarence($nature, $firstDay, $lastDay) ? 0 : $terms['carenceDays'],
             $terms['carenceWorkedDays'] ?? false,
             $agreementSchedule,
             $counters->agreement,

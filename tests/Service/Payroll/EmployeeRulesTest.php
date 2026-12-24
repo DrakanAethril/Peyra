@@ -63,6 +63,25 @@ final class EmployeeRulesTest extends TestCase
         self::assertSame('2 décimales au plus.', $draft->error('monthlyHours'));
     }
 
+    /** A forfait in days (2216, step 9E.5): 216 at most, an executive's, full time; without an agreement that has one, nothing is kept. */
+    public function testAForfaitInDays(): void
+    {
+        $check = static function (string $days, string $status = 'executive', string $time = 'full_time', ?int $most = 216): int|string|null {
+            $draft = self::thomas();
+            [$draft->forfaitDays, $draft->status, $draft->workingTime, $draft->monthlyHours] = [$days, $status, $time, '104'];
+            $fields = EmployeeRules::check($draft, self::COLLECTIVE, static fn (): null => null, forfaitDays: $most);
+
+            return null === $fields ? $draft->error('forfaitDays') : $fields->forfaitDays;
+        };
+
+        self::assertSame(216, $check(' 216 '));
+        self::assertNull($check(''));
+        self::assertNull($check('216', most: null));
+        self::assertSame('De 1 à 216 jours par an, ou rien pour un contrat en heures.', $check('218'));
+        self::assertSame('Le forfait en jours de la convention est celui d’un cadre.', $check('216', 'non_executive'));
+        self::assertSame('Un forfait en jours garde l’horaire de l’établissement : temps plein, le nombre de jours dit le reste.', $check('216', time: 'part_time'));
+    }
+
     /** A collective time of 39 hours (IDCC 1979): 35 hours is a full time too, a part time works less (Code du travail, L3123-1). */
     public function testWhereTheCollectiveTimeIsAboveTheLegalOne(): void
     {

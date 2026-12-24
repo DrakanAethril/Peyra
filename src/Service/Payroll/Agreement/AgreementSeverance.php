@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Agreement;
 
+use App\Enum\Payroll\ExitReason;
+use App\Enum\Payroll\PayslipUnit;
 use App\Service\Payroll\Agreement\Clause\DismissalIndemnityClause;
 use App\Service\Payroll\Agreement\Clause\RetirementIndemnityClause;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
+use Brick\Math\BigDecimal;
 use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
 
@@ -21,9 +24,12 @@ use Brick\Math\RoundingMode;
  *   proportion, at most the cap - or one rate for every year, given by the whole seniority (`$byTotalSeniority`, 1486: « pour
  *   une ancienneté égale ou supérieure à 2 ans : 1/3 de mois pour chaque année de présence ») -; on the reference salary the
  *   clause names (`best_of_12_or_3`: the law's, entered on the last payslip; `average_12_months_with_contract_bonuses`:
- *   its own, entered beside it, reference());
+ *   its own, entered beside it, reference()). 2216's executives (step 9E.6) take one rate for a seniority under five years at the
+ *   notification, the bands beyond, and past forty years so much more a year, out of the cap; an economic dismissal from fifty
+ *   years of age is raised by 20 %, the law's indemnity of the other categories too (economicExtra(), raised());
  * - **a voluntary retirement**: the months of salary of the last threshold reached in completed years, or a base and so
- *   much for each complete year beyond (`base_plus_per_year`, 787, step 9B.3: on the last monthly salary);
+ *   much for each complete year beyond (`base_plus_per_year`, 787, step 9B.3: on the last monthly salary), or bands of the
+ *   category, by completed years and capped (`bands_by_category`, 2216, step 9E.6);
  * - **a mise à la retraite**: the form `legal_dismissal` is the legal dismissal indemnity itself, `conventional_dismissal` at
  *   least the agreement's (1486).
  *
@@ -35,12 +41,15 @@ final class AgreementSeverance
     public const string HIGHEST_WITH_LEGAL = 'highest_with_legal';
     public const string LEGAL_DISMISSAL = 'legal_dismissal';
     public const string CONVENTIONAL_DISMISSAL = 'conventional_dismissal';
+    /** In months: the seniority under which a clause may have its own rate, and the one beyond which it may add to its cap. */
+    private const int FIVE_YEARS = 60;
+    private const int FORTY_YEARS = 480;
     public const string AVERAGE_12_MONTHS = 'average_12_months_with_contract_bonuses';
 
     /**
      * Months of salary of a dismissal indemnity, null when the right is not open.
      *
-     * @return ?array{months: BigRational, uncapped: BigRational, bands: list<array{monthsPerYear: BigRational, seniorityMonths: int}>}
+     * @return ?array{months: BigRational, uncapped: BigRational, bands: list<array{monthsPerYear: BigRational, seniorityMonths: int}>, outsideCap: ?array{monthsPerYear: BigRational, seniorityMonths: int}}
      */
     public static function dismissalMonths(DismissalIndemnityClause $clause, int $seniorityAtNotification, int $seniorityAtEnd): ?array
     {
@@ -49,7 +58,7 @@ final class AgreementSeverance
         }
         $total = BigRational::zero();
         $bands = [];
-        foreach ($clause->bands as $band) {
+        foreach (self::scale($clause, $seniorityAtNotification) as $band) {
             $from = $band['fromYears'] * 12;
             $to = null === $band['toYears'] ? $seniorityAtEnd : min($seniorityAtEnd, $band['toYears'] * 12);
             $within = max(0, $to - $from);
@@ -63,7 +72,69 @@ final class AgreementSeverance
             $bands[] = ['monthsPerYear' => $band['monthsPerYear'], 'seniorityMonths' => $within];
         }
 
-        return ['months' => null !== $clause->capMonths && $total->isGreaterThan($clause->capMonths) ? $clause->capMonths : $total, 'uncapped' => $total, 'bands' => $bands];
+        $months = null !== $clause->capMonths && $total->isGreaterThan($clause->capMonths) ? $clause->capMonths : $total;
+        $outside = null === $clause->beyond40Years || $seniorityAtEnd <= self::FORTY_YEARS ? null : ['monthsPerYear' => $clause->beyond40Years, 'seniorityMonths' => $seniorityAtEnd - self::FORTY_YEARS];
+
+        return ['months' => null === $outside ? $months : $months->plus($outside['monthsPerYear']->multipliedBy($outside['seniorityMonths'])->dividedBy(12)), 'uncapped' => $total, 'bands' => $bands, 'outsideCap' => $outside];
+    }
+
+    /**
+     * The bands of that seniority at the notification: the clause's own rate for every year under five years of it, when it has one.
+     *
+     * @return list<array{fromYears: int, toYears: int|null, monthsPerYear: BigRational}>
+     */
+    private static function scale(DismissalIndemnityClause $clause, int $seniorityAtNotification): array
+    {
+        return null !== $clause->below5Years && $seniorityAtNotification < self::FIVE_YEARS ? [['fromYears' => 0, 'toYears' => null, 'monthsPerYear' => $clause->below5Years]] : $clause->bands;
+    }
+
+    /**
+     * The raise of an economic dismissal, as a fraction, when the employee has reached the clause's age on the day of the notification;
+     * null without one. The four cases that take it away (2216: a reclassification accepted, unemployment benefit until retirement,
+     * an early retirement, a full pension) are not on the fiche: the payslip asks to check them.
+     */
+    public static function economicExtra(?DismissalIndemnityClause $terms, ?ExitReason $reason, ?\DateTimeImmutable $bornOn, ?\DateTimeImmutable $notifiedOn): ?BigDecimal
+    {
+        $extra = $terms?->economicExtra;
+
+        return null === $extra || null === $bornOn || null === $notifiedOn || ExitReason::EconomicDismissal !== $reason || $bornOn->diff($notifiedOn)->y < $extra['fromAge'] ? null : $extra['rate'];
+    }
+
+    /**
+     * The category a dismissed employee lost less than the clause's years before the notification (2216, annex III, 7.3: an executive
+     * keeps the indemnity earned on that day), null when he lost none, or found it again.
+     *
+     * @param list<array{from: \DateTimeImmutable, category: ?string}> $terms by date
+     *
+     * @return ?array{on: \DateTimeImmutable, years: int}
+     */
+    public static function formerStatus(?DismissalIndemnityClause $clause, ?ExitReason $reason, array $terms, \DateTimeImmutable $notifiedOn): ?array
+    {
+        if (null === $clause || !\in_array($reason, [ExitReason::PersonalDismissal, ExitReason::EconomicDismissal], true)) {
+            return null;
+        }
+        [$held, $lost] = [null, null];
+        foreach ($terms as ['from' => $from, 'category' => $category]) {
+            if ($from > $notifiedOn) {
+                break;
+            }
+            $years = $clause->of($category)?->formerStatusYears;
+            [$held, $lost] = [$years, null !== $years ? null : (null === $held ? $lost : ['on' => $from, 'years' => $held])];
+        }
+
+        return null === $lost || $lost['on']->modify(\sprintf('+%d years', $lost['years'])) <= $notifiedOn ? null : $lost;
+    }
+
+    /**
+     * An indemnity raised by economicExtra(), and the words that say it.
+     *
+     * @return array{amount: Money, text: string}
+     */
+    public static function raised(Money $amount, BigDecimal $extra, int $age): array
+    {
+        $raised = Money::euros($amount->toDecimal()->multipliedBy($extra->plus(1)), RoundingMode::HalfUp);
+
+        return ['amount' => $raised, 'text' => \sprintf('Licenciement économique à %d ans : indemnité conventionnelle majorée de %s, %s.', $age, PayslipUnit::Percent->format($extra->multipliedBy(100)->strippedOfTrailingZeros()), FrenchFormat::amountInEuros($raised))];
     }
 
     /**
@@ -73,8 +144,21 @@ final class AgreementSeverance
      *
      * @return ?array{months: BigRational, fromYears: int}
      */
-    public static function departureMonths(RetirementIndemnityClause $clause, int $completedYears): ?array
+    public static function departureMonths(RetirementIndemnityClause $clause, int $completedYears, ?string $category = null): ?array
     {
+        if ([] !== $clause->departureByCategory) {
+            $terms = $clause->departureByCategory[$category ?? ''] ?? null;
+            if (null === $terms || $completedYears < $terms['seniorityYearsMin']) {
+                return null;
+            }
+            $total = BigRational::zero();
+            foreach ($terms['bands'] as $band) {
+                $within = max(0, min($completedYears, $band['toYears'] ?? $completedYears) - $band['fromYears']);
+                $total = $total->plus($band['monthsPerYear']->multipliedBy($within));
+            }
+
+            return ['months' => $total->isGreaterThan($terms['capMonths']) ? $terms['capMonths'] : $total, 'fromYears' => $terms['seniorityYearsMin']];
+        }
         if ($completedYears < $clause->departureSeniorityYearsMin) {
             return null;
         }
@@ -141,12 +225,16 @@ final class AgreementSeverance
         $cap = null !== $clause->capMonths && $months['uncapped']->isGreaterThan($clause->capMonths)
             ? \sprintf(' = %s mois, plafonnés à %s mois : %s × %s', self::months($months['uncapped']), self::months($clause->capMonths), FrenchFormat::amountInEuros($reference), self::months($clause->capMonths))
             : '';
+        if (null !== $months['outsideCap']) {
+            $cap .= \sprintf(' ; plus, hors plafond, %s × %d mois ÷ 12 au-delà de 40 ans', self::fraction($months['outsideCap']['monthsPerYear']), $months['outsideCap']['seniorityMonths']);
+        }
         $scale = implode(', ', array_map(static fn (array $band): string => match (true) {
             null !== $band['toYears'] && $clause->byTotalSeniority => \sprintf('%s sous %d ans d’ancienneté', self::fraction($band['monthsPerYear']), $band['toYears']),
             null !== $band['toYears'] => \sprintf('%s de %d à %d ans', self::fraction($band['monthsPerYear']), $band['fromYears'], $band['toYears']),
             $clause->byTotalSeniority => \sprintf('%s à partir de %d ans, toutes les années comptées', self::fraction($band['monthsPerYear']), $band['fromYears']),
+            0 === $band['fromYears'] => \sprintf('%s sous 5 ans d’ancienneté à la notification', self::fraction($band['monthsPerYear'])),
             default => \sprintf('%s au-delà de %d ans', self::fraction($band['monthsPerYear']), $band['fromYears']),
-        }, $clause->bands));
+        }, self::scale($clause, $seniorityAtNotification)));
 
         return ['amount' => $amount, 'text' => \sprintf(
             'Indemnité conventionnelle de licenciement (IDCC %s) : %s × (%s) ÷ 12%s = %s (au moins %d mois d’ancienneté à la notification ; mois de salaire par année : %s, les mois complets au prorata%s ; %s).',
@@ -169,13 +257,14 @@ final class AgreementSeverance
      *
      * @return ?array{amount: Money, months: BigRational, text: string}
      */
-    public static function departure(RetirementIndemnityClause $clause, string $idcc, int $completedYears, Money $reference, string $base = ''): ?array
+    public static function departure(RetirementIndemnityClause $clause, string $idcc, int $completedYears, Money $reference, string $base = '', ?string $category = null): ?array
     {
-        $months = self::departureMonths($clause, $completedYears);
+        $months = self::departureMonths($clause, $completedYears, $category);
         if (null === $months) {
             return null;
         }
         $amount = self::amount($reference, $months['months']);
+        $terms = $clause->departureByCategory[$category ?? ''] ?? null;
 
         return ['amount' => $amount, 'months' => $months['months'], 'text' => \sprintf(
             'Indemnité conventionnelle de départ à la retraite (IDCC %s) : %s × %s mois = %s (%d ans d’ancienneté ; %s%s).',
@@ -184,9 +273,9 @@ final class AgreementSeverance
             self::months($months['months']),
             FrenchFormat::amountInEuros($amount),
             $completedYears,
-            null !== $clause->departureBaseMonths && null !== $clause->departurePerYearMonths
+            null !== $terms ? \sprintf('%s mois par année complète, au plus %s mois', implode(', ', array_map(static fn (array $band): string => \sprintf(null === $band['toYears'] ? '%s au-delà de %d ans' : '%s de %d à %d ans', self::fraction($band['monthsPerYear']), $band['fromYears'], $band['toYears'] ?? 0), $terms['bands'])), self::months($terms['capMonths'])) : (null !== $clause->departureBaseMonths && null !== $clause->departurePerYearMonths
                 ? \sprintf('%s mois à partir de %d ans, plus %s mois par année complète au-delà', self::months($clause->departureBaseMonths), $clause->departureSeniorityYearsMin, self::months($clause->departurePerYearMonths))
-                : implode(', ', array_map(static fn (array $threshold): string => \sprintf('%s mois à partir de %d ans', self::months($threshold['months']), $threshold['years']), $clause->departureThresholds)),
+                : implode(', ', array_map(static fn (array $threshold): string => \sprintf('%s mois à partir de %d ans', self::months($threshold['months']), $threshold['years']), $clause->departureThresholds))),
             '' === $base ? '' : ' ; '.$base,
         )];
     }

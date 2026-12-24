@@ -35,6 +35,7 @@ final class DemonstrationFilingsTest extends KernelTestCase
         yield 'Expertise Trois Rivières' => ['trois-rivieres', ['2026-04' => ['A02 T07'], '2026-06' => ['A04 T10'], '2026-09' => ['A04 T08']]];
         yield 'Alvéole Ingénierie' => ['alveole', ['2026-06' => ['A04 A14'], '2026-10' => ['A02 A09'], '2026-11' => ['A02 A09']]];
         yield 'Auberge des Hautes-Fourmes' => ['hautes-fourmes', ['2026-08' => ['A04 H13'], '2026-09' => ['A04 H12', 'A02 H06'], '2026-12' => ['A04 H14']]];
+        yield 'Le Panier des Sucs' => ['panier-des-sucs', ['2026-04' => ['A02 P06'], '2026-05' => ['A02 P06'], '2026-06' => ['A02 P06', 'A04 P14'], '2026-08' => ['A04 P15']]];
     }
 
     /** @param array<string, list<string>> $unreported */

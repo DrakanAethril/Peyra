@@ -2,6 +2,10 @@
 {% if clause.allStaff %}
     <p>Régime de branche pour tout le personnel, cadres compris : {{ clause.allStaff.rate|fraction_percent }} de la tranche 1, dont {{ clause.allStaff.employerShare|fraction_percent }} à la charge de l’employeur. Pour un cadre, l’employeur verse au moins {{ clause.allStaff.executivesRate|fraction_percent }} de la tranche 1 : sa part de la prévoyance de branche y compte.</p>
     <p>La rubrique 2052 du plan de paie lit ce taux, à parts égales ; pour un cadre, la rubrique 2050 porte le reste du minimum.</p>
+{% elseif clause.nonExecutives %}
+    {% set terms = clause.nonExecutives %}
+    <p>Régime de branche des non-cadres, dès le premier jour du mois où ils atteignent {{ terms.seniorityMonths }} mois d’ancienneté : {{ terms.rate|fraction_percent }} des tranches 1 et 2, dont {{ terms.employerRate|fraction_percent }} à la charge de l’employeur et {{ terms.employeeRate|fraction_percent }} à celle du salarié. Les rubriques 2052 et 2054 du plan de paie lisent ces taux au jour de la paie.</p>
+    <p>Pour un cadre, l’employeur verse au moins {{ terms.executivesRate|fraction_percent }} de la tranche 1 : la rubrique 2050.</p>
 {% elseif clause.branch %}
     <p>Régime de branche. Cotisations, tous risques, pour l’entreprise qui y adhère : {{ clause.branch.tranche1|fraction_percent }} de la tranche 1 et {{ clause.branch.tranche2|fraction_percent }} de la tranche 2, dont au moins {{ clause.branch.employerMinimum|fraction_percent }} à la charge de l’employeur. Les rubriques 2052 et 2054 du plan de paie lisent ces taux au jour de la paie ; la répartition est celle du dossier, à régler sur ces rubriques.</p>
     <p>Pour un cadre, l’employeur verse au moins {{ clause.branch.executivesRate|fraction_percent }} de la tranche 1 : sa part de la prévoyance de branche compte dans ce minimum, la rubrique 2050 porte le reste.</p>

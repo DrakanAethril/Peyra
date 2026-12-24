@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Engine;
 
 use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\PublicHolidayEntry;
+use App\Enum\Payroll\SickLeaveNature;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
 
@@ -47,6 +48,8 @@ final readonly class PayslipVariables
         public ?SickPayFloor $legalSickPay = null,
         /** @var array<string, PublicHolidayEntry> what the month's public holidays were, by day « Y-m-d », when not as usual (step 9D.4) */
         public array $publicHolidays = [],
+        /** What that arrest comes from (step 9E.6): a work accident has its own seniority. */
+        public SickLeaveNature $sickLeaveNature = SickLeaveNature::Illness,
     ) {
         if ($unpaidDays < 0) {
             throw new \InvalidArgumentException('A number of days of absence is not negative.');

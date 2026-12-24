@@ -16,12 +16,17 @@
             <twig:Px:Field id="sick-to" label="Dernier jour">
                 <twig:Px:DateInput id="sick-to" name="sickLeave[to]" :reference="pay_day" :value="typed['sickLeave.to'] ? date(typed['sickLeave.to']) : null"/>
             </twig:Px:Field>
+            {% if sick_natures is not empty %}
+                <twig:Px:Field id="sick-nature" label="Nature" hint="Selon la nature, la convention peut supprimer la carence.">
+                    <twig:Px:Select id="sick-nature" name="sickLeave[nature]" :options="sick_natures|map(n => {value: n.value, label: n.label})" value="{{ typed['sickLeave.nature'] ?: 'illness' }}" hint="1"/>
+                </twig:Px:Field>
+            {% endif %}
         </div>
         {% if proposes %}
             <p><twig:Px:Button type="submit" name="propose" value="1">Proposer le maintien</twig:Px:Button></p>
         {% endif %}
     {% elseif typed['sickLeave.from'] %}
-        <p>Arrêt du {{ date(typed['sickLeave.from'])|date_fr }} au {{ date(typed['sickLeave.to'])|date_fr }}.</p>
+        <p>Arrêt du {{ date(typed['sickLeave.from'])|date_fr }} au {{ date(typed['sickLeave.to'])|date_fr }}{% for nature in sick_natures|filter(n => n.value == typed['sickLeave.nature']) %} : {{ nature.label }}{% endfor %}.</p>
     {% else %}
         <p class="px-u-muted">Aucun arrêt de travail ce mois.</p>
     {% endif %}
@@ -35,7 +40,7 @@
                     {% for line in sick_pay.lines %}
                         <tr>
                             <td>{{ line.from|date('d/m') }} – {{ line.to|date('d/m') }}<br><small class="px-u-muted">{{ line.days }} j, {{ line.workingDays }} ouvré{{ line.workingDays > 1 ? 's' : '' }}</small></td>
-                            <td><span class="px-u-code">{{ line.code ?? '—' }}</span> · {{ line.origin.value == 'agreement' and sick_pay.netGuarantee ? 'net garanti' : line.rate|percent }}<br><small class="px-u-muted">{{ line.right }}{% if line.origin.value == 'agreement' %} · proposé par la convention{% endif %}</small></td>
+                            <td><span class="px-u-code">{{ line.code ?? '—' }}</span> · {{ line.origin.value == 'agreement' and sick_pay.netGuarantee ? ('net garanti' ~ (line.rate.isEqualTo(100) ? '' : ' à ' ~ (line.rate|percent))) : line.rate|percent }}<br><small class="px-u-muted">{{ line.right }}{% if line.origin.value == 'agreement' %} · proposé par la convention{% endif %}</small></td>
                             <td class="px-u-num">{{ line.hours|hours }}</td>
                         </tr>
                     {% else %}
@@ -43,6 +48,7 @@
                     {% endfor %}
                 </tbody>
             </twig:Px:Table>
+            {% if sick_pay.lateCarence %}<p>L’arrêt dépasse deux mois : la convention lève la carence. Si le bulletin du premier mois l’a retenue, ses jours sont à régulariser.</p>{% endif %}
             {% if sick_pay_verdict and sick_pay.netGuarantee %}<p>{{ sick_pay_verdict }}</p>{% endif %}
             <p><small class="px-u-muted">Absence du mois : {{ sick_pay.absenceDays }} jour{{ sick_pay.absenceDays > 1 ? 's' : '' }} ouvré{{ sick_pay.absenceDays > 1 ? 's' : '' }}, {{ sick_pay.absenceHours|hours }} à {{ sick_pay.dailyHours|hours }} par jour, à saisir sur la rubrique d’absence maladie. Ancienneté au premier jour : {{ (sick_pay.seniorityMonths // 12) }} an{{ sick_pay.seniorityMonths >= 24 ? 's' : '' }} et {{ sick_pay.seniorityMonths % 12 }} mois. Jours déjà indemnisés sur les douze mois précédents (bulletins validés) : légal {{ sick_pay.counters.legal is empty ? 0 : sick_pay.counters.legal|join(' + ') }}, conventionnel {{ sick_pay.calendarYear ? 'depuis le 1er janvier ' }}{{ sick_pay.counters.agreement is empty ? 0 : sick_pay.counters.agreement|join(' + ') }}.</small></p>
         {% endif %}

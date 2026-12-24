@@ -1,0 +1,34 @@
+# Le Panier des Sucs SAS - what is lettered already (Tiers › Lettrage), each third party automatically by amount: the suppliers and
+# the customers whose invoices the quarter settled. Three are left to the students: the EHPAD, whose payment of February is the
+# invoice less a credit note (42,03), the brewery, paid less the crates returned (180,00), and the cooperative, whose debit of 26/03
+# is net of a credit note the books miss.
+
+letterings:
+  - { account: '401000', third_party: F0002, by: amount }
+  - { account: '401000', third_party: F0003, by: amount }
+  - { account: '401000', third_party: F0004, by: amount }
+  - { account: '401000', third_party: F0005, by: amount }
+  - { account: '401000', third_party: F0007, by: amount }
+  - { account: '401000', third_party: F0008, by: amount }
+  - { account: '401000', third_party: F0009, by: amount }
+  - { account: '401000', third_party: F0010, by: amount }
+  - { account: '401000', third_party: F0011, by: amount }
+  - { account: '401000', third_party: F0012, by: amount }
+  - { account: '401000', third_party: F0013, by: amount }
+  - { account: '401000', third_party: F0014, by: amount }
+  - { account: '401000', third_party: F0015, by: amount }
+  - { account: '401000', third_party: F0017, by: amount }
+  - { account: '401000', third_party: F0018, by: amount }
+  - { account: '401000', third_party: F0019, by: amount }
+  - { account: '401000', third_party: F0020, by: amount }
+  - { account: '401000', third_party: F0021, by: amount }
+  - { account: '411000', third_party: C0102, by: amount }
+  - { account: '411000', third_party: C0103, by: amount }
+  - { account: '411000', third_party: C0104, by: amount }
+  - { account: '411000', third_party: C0105, by: amount }
+  - { account: '411000', third_party: C0107, by: amount }
+  - { account: '411000', third_party: C0108, by: amount }
+  - { account: '411000', third_party: C0109, by: amount }
+  - { account: '411000', third_party: C0110, by: amount }
+  - { account: '411000', third_party: C0111, by: amount }
+  - { account: '411000', third_party: C0112, by: amount }

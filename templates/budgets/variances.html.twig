@@ -19,7 +19,7 @@
         <div class="px-stack">
             <div class="px-split">
                 <twig:Px:Card title="Ventes réalisées" :flush="true">
-                    <div class="px-fieldgrid">
+                    <div class="px-fieldgrid px-cost-fields">
                         <twig:Px:Field id="months-analysed" label="Mois analysés" hint="Les premiers mois du budget, de 1 à {{ budget.months }}." :required="true" :error="errors.months ?? null">
                             <twig:Px:Input id="months-analysed" name="months" value="{{ form.months ?? '' }}" hint="1" :required="true" :error="errors.months ?? null" class="px-u-num" inputmode="numeric" maxlength="2" autocomplete="off"/>
                         </twig:Px:Field>

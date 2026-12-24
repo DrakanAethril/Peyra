@@ -114,6 +114,19 @@ final class PayslipValidationTest extends TestCase
         self::assertNotContains('Prélèvement à la source', $after);
     }
 
+    /** Step 9E.R1a: 151,67 h and an hourly rate say nothing of a forfait in days; the amounts stay. */
+    public function testAForfaitInDaysPrintsNoHours(): void
+    {
+        $payslip = $this->payslip(PayslipAdjustments::none());
+        $salary = PayslipPrintLines::of($payslip, 'Forfait annuel en jours : 216 jours par an')['gross'][0];
+        self::assertSame(['Salaire de base', null, 'en jours', null, '2400.00'], [$salary['label'], $salary['base'], $salary['baseText'] ?? null, $salary['employeeRate'], (string) $salary['employeeAmount']?->toDecimal()]);
+        self::assertSame('1000', PayslipPrintLines::daysLine($payslip, 'Forfait annuel en jours : 218 jours par an'));
+
+        $hours = PayslipPrintLines::of($payslip, 'Forfait heures : 38 h 30 par semaine au plus')['gross'][0];
+        self::assertSame(['151.67', false], [(string) $hours['base'], isset($hours['baseText'])]);
+        self::assertEquals(PayslipPrintLines::of($payslip), PayslipPrintLines::of($payslip, 'Forfait heures : 38 h 30 par semaine au plus'));
+    }
+
     private function payslip(PayslipAdjustments $adjustments, ?PayslipYearToDate $before = null): Payslip
     {
         $employee = new PayslipEmployee('Thomas Lefèvre', false, ContractType::Permanent, '151.67', Money::euros('2400.00'), BigDecimal::of('3.5'));

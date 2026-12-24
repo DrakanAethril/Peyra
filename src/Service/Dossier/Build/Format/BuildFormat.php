@@ -32,6 +32,7 @@ use App\Enum\Payroll\PayslipLine;
 use App\Enum\Payroll\PublicHolidayEntry;
 use App\Enum\Payroll\SalaryCondition;
 use App\Enum\Payroll\Sex;
+use App\Enum\Payroll\SickLeaveNature;
 use App\Enum\Payroll\WorkingTime;
 use App\Enum\Shared\BtsProcess;
 use App\Enum\ThirdParty\PaymentMethod;
@@ -499,6 +500,7 @@ final class BuildFormat
                 'classification?' => FormatNode::text(120),
                 'level?' => FormatNode::code(20),
                 'modality?' => FormatNode::text(16),
+                'forfait_days?' => FormatNode::code(3),
                 'status' => FormatNode::choice(['non_executive', 'executive']),
                 'time' => FormatNode::choice(WorkingTime::class),
                 'hours?' => FormatNode::quantity(),
@@ -595,7 +597,7 @@ final class BuildFormat
                 'previous_year_gross?' => FormatNode::amount(),
             ]),
             'unpaid_days?' => FormatNode::quantity(),
-            'sick_leave?' => FormatNode::object(['from' => FormatNode::date(), 'to' => FormatNode::date()]),
+            'sick_leave?' => FormatNode::object(['from' => FormatNode::date(), 'to' => FormatNode::date(), 'nature?' => FormatNode::choice(SickLeaveNature::class)]),
             'public_holidays?' => FormatNode::map('<date>', '/^\d{4}-\d{2}-\d{2}$/', FormatNode::choice(PublicHolidayEntry::class), 11),
             'removed?' => FormatNode::list(FormatNode::code(10), 20),
             'intended_fault?' => FormatNode::code(10),

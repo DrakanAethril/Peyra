@@ -1,0 +1,25 @@
+# Le Panier des Sucs SAS - the hypotheses of the inventory work of 2026 (Immobilisations et clôture › Travaux d'inventaire), as the form
+# posts them; their entries are proposed once the dossier's date reaches 31/12/2026. The shop's own subjects: the year-end discount
+# the cooperative owes on the year's purchases (1,2 % of 989 742,84, the credit note comes in March), the stock counted on
+# New Year's Eve (97 180,00, where the till software expects 104 960,00: the difference is the unknown shrinkage, inside the
+# variation of stock) and what is written down on it (Christmas goods 2 880,00 at 50 %, short dates 1 020,00 at 100 %), the insurance
+# paid on 01/10, the electricity and the waste collection of December not invoiced yet, the vouchers of December whose
+# commission the refund will withhold in January, the paid leave.
+# The paid leave is the scenario's (operations-2026.md, 3.3): the days left by each at 31/12, then 18,7 % of contributions.
+# Amounts and percentages in euros (« 3840.00 », « 50.00 »), days ISO.
+exercise: '2026'
+works:
+  accruals:
+    - { nature: cca, label: "Assurance multirisque du magasin 01/10/2026 - 30/09/2027", account: '616100', amount: '8100.00', from: '2026-10-01', to: '2027-09-30' }
+    - { nature: aar, label: "Remise de fin d'année 2026 de la coopérative, 1,2 % des achats", account: '609700', amount: '11876.91', vat: '1029.85', thirdParty: F0001 }
+    - { nature: fnp, label: "Électricité de décembre", account: '606100', amount: '3840.00', vat: '768.00' }
+    - { nature: fnp, label: "Collecte des déchets de décembre", account: '611000', amount: '420.00', vat: '84.00' }
+    - { nature: fnp, label: "Commission sur les titres-restaurant de décembre", account: '627800', amount: '517.46', vat: '103.49' }
+    - { nature: cap, label: "Congés payés acquis et non pris au 31/12", account: '641200', amount: '22196.85', counterpart: '428200' }
+    - { nature: cap, label: "Charges sociales sur congés payés (18,7 %)", account: '645100', amount: '4150.81', counterpart: '438200' }
+  stocks:
+    - { account: '370000', final: '97180.00', impairment: '2460.00' }
+  receivables: []
+  loans:
+    - { label: "E0001 Banque du Velay 2017 (agencements du magasin)", account: '164100', capital: '150000.00', rate: '1.30', start: '2017-04-10', months: '1', periods: '120', mode: annuity }
+    - { label: "E0002 Caisse coopérative de la Loire 2026 (meubles froids)", account: '164200', capital: '90000.00', rate: '3.60', start: '2026-06-10', months: '1', periods: '84', mode: annuity }

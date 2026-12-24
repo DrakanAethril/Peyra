@@ -44,6 +44,8 @@ final readonly class EmployeeFields
         public ?string $workingTimeModality = null,
         /** A seasonal contract's months worked before under others (Employee::$seasonMonthsBefore); null: not seasonal. */
         public ?int $seasonMonthsBefore = null,
+        /** The days a year of a forfait in days; null: a contract in hours. */
+        public ?int $forfaitDays = null,
     ) {
     }
 }

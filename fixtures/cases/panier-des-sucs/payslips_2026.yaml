@@ -1,0 +1,126 @@
+# Le Panier des Sucs SAS - la paie d'avril à décembre 2026, calculée et validée par le moteur à l'installation, dans le second dossier
+# modèle (year.yaml). Salaires versés le 30 ou le dernier jour ouvré qui précède, cotisations le 15 du mois suivant (celles de décembre
+# restent dues).
+#
+# Les congés de l'été et de l'automne sont ceux acquis du 01/06/2025 au 31/05/2026 : `gross_before` est le brut de juin à novembre 2025, avant le
+# premier bulletin du dossier ; DemoPayroll ajoute les bulletins validés. L'indemnité est la plus favorable du maintien et du dixième.
+# Même lecture des heures, des primes et des lignes retirées que payslips.yaml. Écrit par le script de préparation du cas.
+# Format : App\Service\Dossier\Demo\DemoPayslipFile.
+
+absence_method: real_hours
+
+months:
+  # Les cotisations de mars, payées le 15/04 : le mois lui-même est dans payslips.yaml.
+  - month: '2026-03'
+    contributions_only: true
+    contributions_paid_on: '2026-04-15'
+
+  # Arrêt maladie de P06 du 13/04 au 05/06 : sept jours de carence, puis le net maintenu (« Proposer le maintien ») ; les IJSS sont saisies.
+  - month: '2026-04'
+    elements:
+      P06: {sick_leave: {from: '2026-04-13', to: '2026-06-05'}, quantities: {'1210': '98.00'}, amounts: {'1221': '346.17'}}
+      P13: {removed: ['2010']}
+    propose: [P06]
+    post: true
+    salaries_paid_on: '2026-04-30'
+    contributions_paid_on: '2026-05-15'
+
+  # Suite de l'arrêt : trente-cinq jours à 100 % du net, puis 90 %. P14 donne sa démission le 15/05.
+  - month: '2026-05'
+    elements:
+      P06: {sick_leave: {from: '2026-04-13', to: '2026-06-05'}, quantities: {'1210': '119.00'}, amounts: {'1221': '755.28', '1220': '220.29'}}
+      P13: {removed: ['2010']}
+    propose: [P06]
+    post: true
+    salaries_paid_on: '2026-05-29'
+    contributions_paid_on: '2026-06-15'
+
+  # Fin de l'arrêt le 05/06. SMIC du 01/06. P14 sort le 15/06 : trente-deux jours de congés payés, pas de prime annuelle.
+  - month: '2026-06'
+    elements:
+      P06: {sick_leave: {from: '2026-04-13', to: '2026-06-05'}, quantities: {'1210': '35.00'}, amounts: {'1226': '157.35'}}
+      P13: {removed: ['2010']}
+      P14: {compensatory_leave: {hours: '186.67', days_taken: '32', days_acquired: '32', gross_before: '11848.20', since: '2025-12-01'}}
+    propose: [P06]
+    post: true
+    salaries_paid_on: '2026-06-30'
+    contributions_paid_on: '2026-07-15'
+
+  # Trois semaines de congés du groupe A (17 jours ouvrables, le 14 juillet férié). P10 est en congé sans solde tout le mois : bulletin à zéro,
+  # sans complémentaire santé. P15 le remplace.
+  - month: '2026-07'
+    elements:
+      P02: {paid_leave: {hours: '98.00', days_taken: '17', days_acquired: '30', gross_before: '13472.58'}}
+      P04: {paid_leave: {hours: '78.40', days_taken: '17', days_acquired: '30', gross_before: '10242.96'}}
+      P06: {paid_leave: {hours: '98.00', days_taken: '17', days_acquired: '30', gross_before: '11466.00'}}
+      P08: {paid_leave: {hours: '84.00', days_taken: '17', days_acquired: '30', gross_before: '9828.00'}}
+      P10: {quantities: {'1200': '132.00'}, unpaid_days: '31', removed: ['2010']}
+      P11: {paid_leave: {hours: '98.00', days_taken: '17', days_acquired: '30', gross_before: '11370.42'}}
+      P13: {removed: ['2010']}
+      P15: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-07-30'
+    contributions_paid_on: '2026-08-17'
+
+  # Grille du 01/08 (avenant n° 99). Congés du groupe B et de l'apprenti (17 jours, le 15 août férié), quatre semaines pour P10. P15 sort le
+  # 31/08 : cinq jours de congés et l'indemnité de fin de contrat (10 % du brut, art. L. 1243-8).
+  - month: '2026-08'
+    elements:
+      P03: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', gross_before: '13185.90'}}
+      P05: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', gross_before: '11580.66'}}
+      P07: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', gross_before: '11466.00'}}
+      P10: {paid_leave: {hours: '120.00', days_taken: '23', days_acquired: '30', gross_before: '9828.00'}}
+      P13: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '23', gross_before: '2440.47'}, removed: ['2010']}
+      P15: {compensatory_leave: {hours: '25.00', days_taken: '5', days_acquired: '5', gross_before: '0.00', since: '2026-07-01'}, amounts: {'1500': '1680.32'}, removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-08-28'
+    contributions_paid_on: '2026-09-15'
+
+  # P09 passe en 2 B le 02/09 ; P12, étudiant, commence le samedi 05/09 ; l'apprenti entre en deuxième année (51 % du SMIC).
+  - month: '2026-09'
+    elements:
+      P12: {removed: ['2010']}
+      P13: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-09-30'
+    contributions_paid_on: '2026-10-15'
+
+  # Une semaine de congés du groupe A, du 26 au 31/10.
+  - month: '2026-10'
+    elements:
+      P02: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '13472.58'}}
+      P04: {paid_leave: {hours: '28.00', days_taken: '6', days_acquired: '30', gross_before: '10242.96'}}
+      P06: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '11466.00'}}
+      P08: {paid_leave: {hours: '30.00', days_taken: '6', days_acquired: '30', gross_before: '9828.00'}}
+      P11: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '11370.42'}}
+      P12: {removed: ['2010']}
+      P13: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-10-30'
+    contributions_paid_on: '2026-11-16'
+
+  # Une semaine de congés du groupe B, du 02 au 07/11.
+  - month: '2026-11'
+    elements:
+      P03: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '13185.90'}}
+      P05: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '11580.66'}}
+      P07: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', gross_before: '11466.00'}}
+      P12: {removed: ['2010']}
+      P13: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-11-30'
+    contributions_paid_on: '2026-12-15'
+
+  # SMIC du 01/12. Prime annuelle (1030) : un mois de salaire et de pause, au douzième du brut des douze mois pour P10, absent plus de dix jours ;
+  # comprise dans le forfait de P01. Heures des fêtes : 1100 (P02, P03), 1120 et 1130 (P08).
+  - month: '2026-12'
+    elements:
+      P01: {removed: ['1030']}
+      P02: {quantities: {'1100': '6'}}
+      P03: {quantities: {'1100': '8'}}
+      P08: {quantities: {'1120': '13', '1130': '3'}}
+      P10: {quantities: {'1030': '22.00'}, amounts: {'1030': '18243.25'}}
+      P12: {removed: ['2010']}
+      P13: {removed: ['2010']}
+    post: true
+    salaries_paid_on: '2026-12-30'

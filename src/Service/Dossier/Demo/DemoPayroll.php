@@ -101,6 +101,7 @@ final readonly class DemoPayroll
                     $elements->amounts,
                     $elements->rates,
                     isset($entry['leave'][$number]) ? $this->paidLeave($dossier, $employee, $month, $payDay, $entry['leave'][$number]) : null,
+                    unpaidDays: $elements->unpaidDays,
                     compensatoryLeave: isset($entry['leftLeaves'][$number]) ? $this->leftLeave($dossier, $employee, $month, $entry['leftLeaves'][$number]) : null,
                     severance: $entry['severances'][$number] ?? null,
                     sickLeave: $entry['sickLeaves'][$number] ?? null,

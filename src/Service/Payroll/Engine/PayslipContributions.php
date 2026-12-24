@@ -561,15 +561,21 @@ final class PayslipContributions
             case PayrollRateSource::Agreement:
                 $agreement = $this->input->agreement;
                 $tranche = (string) $rate->getReferencePath();
-                $whole = $agreement?->provident()?->percentOf($tranche);
-                if (null === $agreement || null === $whole) {
+                $scheme = $agreement?->provident();
+                $whole = $scheme?->percentOf($tranche);
+                $employee = $this->input->employee;
+                if (null === $agreement || null === $scheme || null === $whole || !$scheme->isDueFor($employee->executive, $employee->hiredOn, $this->input->regulatory->day, $employee->leavesOn)) {
                     return null;
                 }
                 $key = $agreement->key(AgreementClauseType::Provident);
                 $share = (string) $rate->getPercent();
-                $value = $whole->multipliedBy($share)->dividedByExact(100)->strippedOfTrailingZeros();
-                $source = PayslipSource::of($this->input->regulatory, $key, 'rates.'.$tranche);
-                $origin = \sprintf('%s : %s de la %s depuis le %s, dont %s dans ce dossier = %s.', $this->input->regulatory->value($key)->getLabel(), $percent->format($whole), ProvidentClause::TRANCHES[$tranche], FrenchFormat::date($source->effectiveFrom), $percent->format(BigDecimal::of($share)), $percent->format($value));
+                $written = $scheme->writtenPercent($rate === $spec->employerRate);
+                $value = $written ?? $whole->multipliedBy($share)->dividedByExact(100)->strippedOfTrailingZeros();
+                $source = PayslipSource::of($this->input->regulatory, $key, null === $written ? 'rates.'.$tranche : 'non_executives.rate');
+                $of = \sprintf('%s : %s de la %s depuis le %s', $this->input->regulatory->value($key)->getLabel(), $percent->format($whole), ProvidentClause::TRANCHES[$tranche], FrenchFormat::date($source->effectiveFrom));
+                $origin = $of.(null !== $written
+                    ? \sprintf(', dont %s à la charge %s, selon la convention.', $percent->format($written), $rate === $spec->employerRate ? 'de l’employeur' : 'du salarié')
+                    : \sprintf(', dont %s dans ce dossier = %s.', $percent->format(BigDecimal::of($share)), $percent->format($value)));
                 break;
             case PayrollRateSource::Regulatory:
                 $key = (string) $rate->getReferenceKey();
@@ -700,7 +706,7 @@ final class PayslipContributions
 
     private function smic(): Money
     {
-        return $this->smic ??= $this->formula()->smic($this->input->employee->baseHours(), $this->fullTimeHours(), $this->premiumHours, $this->presence);
+        return $this->smic ??= $this->formula()->smic($this->input->employee->baseHours(), $this->fullTimeHours(), $this->premiumHours, $this->presence, $this->input->employee->forfaitDays);
     }
 
     /**
@@ -738,7 +744,7 @@ final class PayslipContributions
             Money::zero(),
             new PayslipExplanation(
                 $formula,
-                \sprintf('Rémunération brute du mois : %s. %s', PayslipUnit::Euros->format($this->gross), $this->formula()->smicExplanation($this->input->employee->baseHours(), $this->fullTimeHours(), $this->premiumHours, $this->presence, $reduction->smic)),
+                \sprintf('Rémunération brute du mois : %s. %s', PayslipUnit::Euros->format($this->gross), $this->formula()->smicExplanation($this->input->employee->baseHours(), $this->fullTimeHours(), $this->premiumHours, $this->presence, $reduction->smic, $this->input->employee->forfaitDays)),
                 'Coefficient de la réduction générale du millésime : '.$coefficient->format($reduction->coefficient).($regularised ? ', calculé sur l’année.' : '.'),
                 $reduction->source,
                 $reduction->steps,

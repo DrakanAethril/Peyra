@@ -12,7 +12,8 @@ namespace App\Enum\Payroll;
  * A type enters the code with the first convention that uses it (lot 9, « Où entre chaque type »):
  * the eleven of IDCC 3222, then the working time of 1486 (`working_time_forfaits`) and its health scheme
  * (`health`, beside `provident`: one clause of each type a day), step 9C.1, and its apprentices' pay
- * (`apprentice_pay`), step 9C.5, and the meals of 1979's staff (`meal_benefit`), step 9D.1.
+ * (`apprentice_pay`), step 9C.5, and the meals of 1979's staff (`meal_benefit`), step 9D.1; the paid break (`paid_break`) and the
+ * annual bonus (`annual_bonus`) of 2216, step 9E.1.
  */
 enum AgreementClauseType: string
 {
@@ -24,6 +25,8 @@ enum AgreementClauseType: string
     case OvertimeBands = 'overtime_bands';
     case PublicHolidays = 'public_holidays';
     case MealBenefit = 'meal_benefit';
+    case PaidBreak = 'paid_break';
+    case AnnualBonus = 'annual_bonus';
     case SickPay = 'sick_pay';
     case Provident = 'provident';
     case Health = 'health';
@@ -52,6 +55,8 @@ enum AgreementClauseType: string
             self::OvertimeBands => 'Heures supplémentaires',
             self::PublicHolidays => 'Jours fériés',
             self::MealBenefit => 'Nourriture du personnel',
+            self::PaidBreak => 'Temps de pause rémunéré',
+            self::AnnualBonus => 'Prime annuelle',
             self::SickPay => 'Maintien de salaire en cas de maladie',
             self::Provident => 'Prévoyance et frais de santé',
             self::Health => 'Complémentaire santé',

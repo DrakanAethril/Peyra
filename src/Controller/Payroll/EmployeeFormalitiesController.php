@@ -80,7 +80,7 @@ final class EmployeeFormalitiesController extends AbstractController
         $category = null === $agreement ? null : AgreementLevelChoices::categoryOf($agreement, $levelCode);
         $clauses = null === $agreement ? null : AgreementTerms::at($agreement, $regulatory->of($dossier)->at($employee->getHiredOn()));
         $trial = null === $category ? null : $clauses?->trialPeriod();
-        $renewal = null === $trial ? null : AgreementTrialPeriod::renewalMonths($trial, $category->code, null === $levelCode ? null : $agreement->getLevel($levelCode)?->coefficient, $levelCode);
+        $renewal = null === $trial ? null : AgreementTrialPeriod::renewalMonths($trial, $category->code, null === $levelCode ? null : $agreement->getLevel($levelCode)?->coefficient, $levelCode, $employee->getTrialPeriod());
         $bodies = array_values(array_filter($formalities->bodies($dossier), static fn ($body): bool => \in_array($body->getKind(), [PayrollBodyKind::Retirement, PayrollBodyKind::Provident], true)));
 
         return self::pdf($renderer, 'payroll/hiring/contract.pdf.html.twig', [

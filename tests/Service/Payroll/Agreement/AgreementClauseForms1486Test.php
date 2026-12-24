@@ -38,7 +38,7 @@ final class AgreementClauseForms1486Test extends TestCase
     {
         $terms = AgreementTerms::at(self::agreement('1486'), self::withAgreement('2026-09-30', '1486'));
         foreach (AgreementClauseType::cases() as $type) {
-            self::assertSame(!\in_array($type, [AgreementClauseType::SeniorityBonus, AgreementClauseType::MealBenefit], true), $terms->has($type), $type->value.': every type but a seniority bonus and the meals.');
+            self::assertSame(!\in_array($type, [AgreementClauseType::SeniorityBonus, AgreementClauseType::MealBenefit, AgreementClauseType::PaidBreak, AgreementClauseType::AnnualBonus], true), $terms->has($type), $type->value.': every type but a seniority bonus, the meals, and what 2216 brings.');
         }
 
         // Accord of 28 June 2011, art. 1: under 21 of the SMIC; the level of an engineer's school is the job's category.

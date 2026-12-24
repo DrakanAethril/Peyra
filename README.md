@@ -14,9 +14,8 @@ l'application.
 
 ## État du projet
 
-**Construit lot par lot, pas encore livré.** Rien n'est déployé : le dépôt est prêt pour une première
-livraison (pile de production, guide de l'administrateur, journal des versions) et l'application n'a
-pas encore servi en classe. Peyra est développé pour l'Institution Beaupeyrat, qui l'utilisera ;
+**Construit lot par lot et livré au fil des lots**, chaque version avec sa note dans le journal des versions. L'application
+n'a pas encore servi en classe. Peyra est développé pour l'Institution Beaupeyrat, qui l'utilisera ;
 l'application ne lui appartient pas (voir Licence).
 
 ## Démarrer en développement

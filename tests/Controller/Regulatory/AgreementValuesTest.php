@@ -22,13 +22,14 @@ final class AgreementValuesTest extends WebTestCase
     {
         $client = $this->installed($this->signedIn('prof.durand'));
 
-        $crawler = $client->request('GET', '/teacher/regulatory?year=2026&domain=agreement');
+        // A hundred rows a page: the conventions' values no longer fit in the fifty shown by default.
+        $crawler = $client->request('GET', '/teacher/regulatory?year=2026&domain=agreement&per=100');
         self::assertResponseIsSuccessful();
         $chips = $crawler->filter('.px-filters a')->each(static fn ($a): string => trim(preg_replace('/\s+/u', ' ', $a->text()) ?? ''));
-        self::assertContains('Conventions collectives · 50', $chips);
+        self::assertContains('Conventions collectives · 60', $chips);
         self::assertContains('IDCC 3222 · Menuiseries, charpentes et constructions industrialisées · 13', $chips);
-        // In 2026: the three grids of minimum wages (1 March 2025, 1 May 2026, 1 September 2026) and ten other clauses, 787's ten, 1486's fourteen and 1979's thirteen.
-        self::assertCount(50, $crawler->filter('tbody tr'), "13 of 3222, 10 of 787 (two accords of the point, eight other clauses), 14 of 1486 (two rates of provident, twelve other clauses, the apprentices' pay among them), 13 of 1979 (two grids, eleven other clauses).");
+        // In 2026: the three grids of minimum wages (1 March 2025, 1 May 2026, 1 September 2026) and ten other clauses, 787's ten, 1486's fourteen, 1979's thirteen and 2216's ten.
+        self::assertCount(60, $crawler->filter('tbody tr'), "13 of 3222, 10 of 787 (two accords of the point, eight other clauses), 14 of 1486 (two rates of provident, twelve other clauses, the apprentices' pay among them), 13 of 1979 (two grids, eleven other clauses), 10 of 2216 (two grids, eight other clauses).");
         self::assertStringContainsString('agreement.idcc_3222.', $crawler->filter('tbody')->text());
         self::assertStringContainsString('agreement.idcc_0787.', $crawler->filter('tbody')->text());
 

@@ -41,6 +41,7 @@ final class DemonstrationFilesTest extends KernelTestCase
         yield 'Expertise Trois Rivières' => ['trois-rivieres'];
         yield 'Alvéole Ingénierie' => ['alveole'];
         yield 'Auberge des Hautes-Fourmes' => ['hautes-fourmes'];
+        yield 'Le Panier des Sucs' => ['panier-des-sucs'];
     }
 
     #[DataProvider('companies')]
@@ -75,6 +76,8 @@ final class DemonstrationFilesTest extends KernelTestCase
         yield 'a resignation' => ['alveole', 'A14', '2026-06-01', '059'];
         yield 'a seasonal contract' => ['hautes-fourmes', 'H12', '2026-09-30', '031'];
         yield 'a dismissal' => ['hautes-fourmes', 'H14', '2026-12-15', '020'];
+        yield 'a resignation in a shop' => ['panier-des-sucs', 'P14', '2026-06-15', '059'];
+        yield 'a summer contract' => ['panier-des-sucs', 'P15', '2026-08-31', '031'];
     }
 
     /** The end of a contract carries its last two months, as the payslips say them; the DSN of the month repeats it. */
@@ -113,6 +116,25 @@ final class DemonstrationFilesTest extends KernelTestCase
             $leave = $this->report($dossier, SocialFilingNature::SickLeave, 'H06', ['firstDay' => '2026-09-08', 'lastWorkedOn' => '2026-09-07', 'expectedEnd' => '2026-09-30', 'noticedOn' => '2026-09-08']);
             self::assertFollowsTheNorm($leave, SocialFilingNature::SickLeave, 'leave');
             $this->assertRepeated($dossier, '2026-09-30', 'S21.G00.60', ['002' => '07092026']);
+        });
+    }
+
+    /**
+     * A whole month without pay (step 9E.R1a), P10's July: the contract is suspended, reason 501, from the 1st to the 31st (cahier technique
+     * P26V01, S21.G00.65); her pay is declared at zero, and the bases the payslip does not print are said.
+     */
+    public function testAMonthWithoutPay(): void
+    {
+        $dossier = $this->yearTemplate('panier-des-sucs');
+        self::getContainer()->get(DossierContext::class)->within($dossier, function () use ($dossier): void {
+            $file = self::getContainer()->get(NeodesFiles::class)->ofMonth($dossier, self::getContainer()->get(SocialFilings::class)->sheet($dossier, new \DateTimeImmutable('2026-07-01')));
+            self::assertNotNull($file);
+            $hers = array_values(array_filter($file->blocks, static fn ($block): bool => 'P10' === $block->employee));
+            self::assertSame([['001' => '501', '002' => '01072026', '003' => '31072026']], self::values($hers, 'S21.G00.65'));
+            self::assertCount(1, self::values($file->blocks, 'S21.G00.65'));
+            self::assertSame([], self::values($hers, 'S21.G00.78'));
+            self::assertSame('0.00', self::values($hers, 'S21.G00.51')[0]['013']);
+            self::assertSame([['Marcon Sylvie']], array_values(array_map(static fn ($omission): array => $omission->names, array_filter($file->omissions, static fn ($omission): bool => ['S21.G00.78'] === $omission->rubrics))));
         });
     }
 
@@ -165,9 +187,10 @@ final class DemonstrationFilesTest extends KernelTestCase
             self::assertSame(array_unique($types), $types, $what);
             $net = array_column(self::values($blocks, 'S21.G00.58'), '004', '003');
             self::assertSame($totals->netSocial->cents, Money::euros($net['03'])->cents, $what);
-            // An apprentice's payslip carries no CSG: its base is not written either.
+            // An apprentice's payslip carries no CSG: its base is not written either. A month without pay has no contribution, hence no base.
             $csg = array_filter($content->items, static fn (FiledItem $item): bool => PayrollBase::CsgBase === $item->base && array_any($payslip->rows, static fn (PayslipRow $row): bool => $row->code === $item->code));
-            self::assertSame([] === $csg ? ['02', '03', '07'] : ['02', '03', '04', '07'], array_column(self::values($blocks, 'S21.G00.78'), '001'), $what);
+            $bases = $payslip->gross->isZero() ? [] : ([] === $csg ? ['02', '03', '07'] : ['02', '03', '04', '07']);
+            self::assertSame($bases, array_column(self::values($blocks, 'S21.G00.78'), '001'), $what);
         }
     }
 

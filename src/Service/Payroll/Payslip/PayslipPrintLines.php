@@ -7,6 +7,7 @@ namespace App\Service\Payroll\Payslip;
 use App\Enum\Payroll\PayrollItemKind;
 use App\Enum\Payroll\PayslipSection;
 use App\Enum\Payroll\PayslipUnit;
+use App\Service\Payroll\Agreement\Clause\WorkingTimeModality;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipRow;
 use App\Service\Shared\Money;
@@ -20,14 +21,32 @@ use Brick\Math\BigDecimal;
  * share a base and are all percents (then the sum of their rates) -, then the items not subject and
  * the deductions from the net but the withholding tax, which the foot of the page prints.
  *
- * @phpstan-type PrintLine array{label: string, base: ?BigDecimal, baseUnit: ?PayslipUnit, employeeRate: ?BigDecimal, employeeRateUnit: ?PayslipUnit, employeeAmount: ?Money, employerRate: ?BigDecimal, employerRateUnit: ?PayslipUnit, employerAmount: ?Money}
+ * Under a forfait in days (step 9E.R1a) the base salary has no hours and no hourly rate to print: « en jours », its volume being the
+ * mention of the header. The payslip keeps both, which value its absences.
+ *
+ * @phpstan-type PrintLine array{label: string, base: ?BigDecimal, baseText?: string, baseUnit: ?PayslipUnit, employeeRate: ?BigDecimal, employeeRateUnit: ?PayslipUnit, employeeAmount: ?Money, employerRate: ?BigDecimal, employerRateUnit: ?PayslipUnit, employerAmount: ?Money}
  * @phpstan-type PrintBlock array{heading: string, lines: list<PrintLine>}
  */
 final class PayslipPrintLines
 {
-    /** @return array{gross: list<PrintLine>, contributions: list<PrintBlock>, after: list<PrintBlock>} */
-    public static function of(Payslip $payslip): array
+    /** What the base salary's line prints for its hours under a forfait in days. */
+    public const string IN_DAYS = 'en jours';
+
+    /** The code of the line that pays the base salary of a forfait in days (its mention, WorkingTimeModality), null for any other payslip. */
+    public static function daysLine(Payslip $payslip, ?string $forfait): ?string
     {
+        if (!WorkingTimeModality::saysDays($forfait)) {
+            return null;
+        }
+
+        // The plan's first element of gross pay: the salary of the contract, its hours at the hourly rate.
+        return array_find($payslip->rows, static fn (PayslipRow $row): bool => PayrollItemKind::Gross === $row->kind && PayslipUnit::Hours === $row->baseUnit && PayslipUnit::EurosPerHour === $row->employeeRateUnit && $row->employeeAmount->isPositive())?->code;
+    }
+
+    /** @return array{gross: list<PrintLine>, contributions: list<PrintBlock>, after: list<PrintBlock>} */
+    public static function of(Payslip $payslip, ?string $forfait = null): array
+    {
+        $daysLine = self::daysLine($payslip, $forfait);
         $gross = [];
         $groups = [];
         $loose = [];
@@ -35,7 +54,7 @@ final class PayslipPrintLines
         $deductions = [];
         foreach ($payslip->rows as $row) {
             if (PayrollItemKind::Gross === $row->kind) {
-                $gross[] = self::single($row);
+                $gross[] = $daysLine === $row->code ? ['base' => null, 'baseUnit' => null, 'employeeRate' => null, 'employeeRateUnit' => null, 'baseText' => self::IN_DAYS] + self::single($row) : self::single($row);
             } elseif (PayrollItemKind::Contribution === $row->kind) {
                 if (null === $row->line) {
                     $loose[] = self::single($row);

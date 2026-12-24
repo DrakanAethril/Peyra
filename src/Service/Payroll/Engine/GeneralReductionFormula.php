@@ -31,6 +31,8 @@ abstract class GeneralReductionFormula
     protected const int SCALE = 20;
 
     public const string REGIME_KEY = 'social.general_reduction.regime';
+    /** The days of a forfait whose SMIC of reference is whole (D241-7 IV). */
+    public const string FORFAIT_DAYS_KEY = 'social.general_reduction.forfait_days';
 
     final public function __construct(protected readonly RegulatorySnapshot $regulatory)
     {
@@ -66,13 +68,18 @@ abstract class GeneralReductionFormula
 
     /**
      * The SMIC of reference of the month (see the class), corrected in a month with an absence by the ratio
-     * of the salary due to the salary of the whole month (PayslipPresence::ratio(), step 4.3d), rounded once.
+     * of the salary due to the salary of the whole month (PayslipPresence::ratio(), step 4.3d), rounded once. Under a forfait
+     * of fewer days than the text's 218, by the ratio of its days to them (step 9E.5); 218 and more, whole.
      *
      * @param array{due: BigDecimal, full: BigDecimal, text: string}|null $presence
      */
-    public function smic(BigDecimal $contractHours, BigDecimal $collectiveHours, BigDecimal $premiumHours, ?array $presence = null): Money
+    public function smic(BigDecimal $contractHours, BigDecimal $collectiveHours, BigDecimal $premiumHours, ?array $presence = null, ?int $forfaitDays = null): Money
     {
         $monthly = $this->regulatory->decimal($this->parametersKey(), 'smic_monthly_reference');
+        $days = $this->forfait($forfaitDays);
+        if (null !== $days) {
+            [$contractHours, $collectiveHours] = [$contractHours->multipliedBy($days['forfait']), $collectiveHours->multipliedBy($days['whole'])];
+        }
         $hourly = $this->regulatory->decimal($this->parametersKey(), 'smic_hourly_reference');
         $prorated = null === $presence
             ? Money::euros($monthly->multipliedBy($contractHours)->dividedBy($collectiveHours, 2, RoundingMode::HalfUp))
@@ -86,13 +93,17 @@ abstract class GeneralReductionFormula
      *
      * @param array{due: BigDecimal, full: BigDecimal, text: string}|null $presence
      */
-    public function smicExplanation(BigDecimal $contractHours, BigDecimal $collectiveHours, BigDecimal $premiumHours, ?array $presence, Money $smic): string
+    public function smicExplanation(BigDecimal $contractHours, BigDecimal $collectiveHours, BigDecimal $premiumHours, ?array $presence, Money $smic, ?int $forfaitDays = null): string
     {
         $monthly = $this->regulatory->decimal($this->parametersKey(), 'smic_monthly_reference');
         $hourly = $this->regulatory->decimal($this->parametersKey(), 'smic_hourly_reference');
         $text = \sprintf('SMIC de référence du mois : %s', PayslipUnit::Euros->format($monthly));
         if (!$contractHours->isEqualTo($collectiveHours)) {
             $text .= \sprintf(' × %s ÷ %s', PayslipUnit::Hours->format($contractHours), PayslipUnit::Hours->format($collectiveHours));
+        }
+        $days = $this->forfait($forfaitDays);
+        if (null !== $days) {
+            $text .= \sprintf(' × %d ÷ %d (forfait annuel en jours, D241-7 IV du code de la sécurité sociale)', $days['forfait'], $days['whole']);
         }
         if (null !== $presence) {
             $text .= \sprintf(' × %s ÷ %s (%s, D241-7 IV du code de la sécurité sociale)', PayslipUnit::Euros->format($presence['due']), PayslipUnit::Euros->format($presence['full']), $presence['text']);
@@ -102,6 +113,17 @@ abstract class GeneralReductionFormula
         }
 
         return $text.' = '.FrenchFormat::amountInEuros($smic).' ('.$this->regulatory->text($this->parametersKey(), 'smic_reference').').';
+    }
+
+    /** @return array{forfait: int, whole: int}|null null in hours, or when the forfait reaches the days whose SMIC is whole */
+    private function forfait(?int $forfaitDays): ?array
+    {
+        if (null === $forfaitDays) {
+            return null;
+        }
+        $whole = $this->regulatory->integer(self::FORFAIT_DAYS_KEY);
+
+        return $forfaitDays < $whole ? ['forfait' => $forfaitDays, 'whole' => $whole] : null;
     }
 
     /** The reduction of the month, or null when the remuneration reaches the exit threshold (or is nil). */

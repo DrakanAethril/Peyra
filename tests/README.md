@@ -80,7 +80,7 @@ docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/console doctrine:
 ## The demonstration and the cases in the test database
 
 Some forty tests work on the demonstration (Menuiserie Vasseur, both templates) or on a case of
-`fixtures/cases/` (both templates too). Each one asks `DemoInstaller::installTemplate()`, which does
+`fixtures/cases/` (both templates too). Nearly all ask `DemoInstaller::installTemplate()`, which does
 nothing when it is already there, then `findTemplate()`. Installing one takes 40 to 80 s; installed
 once into the test database, the tests find them and skip that. So, after the migrations:
 
@@ -89,9 +89,11 @@ docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/console app:regul
 docker compose exec -e APP_ENV=test -e XDEBUG_MODE=off php bin/console app:demo:install --case all --no-interaction
 ```
 
-Without it the suite still passes, only slower: each of those tests installs what it needs inside its
-own transaction. A test database prepared before a change to the installer or to `fixtures/` still holds the
-templates of before: prepare it again (below). CI always starts from an empty one. With it, two things hold the database the run started from:
+Do it before running these tests, not only for the time it saves: most of them install what they need
+inside their own transaction, but some only look for the delivered templates, and fail without them
+(`DossierRegulatoryTest`: three of its seven tests). A test database prepared before a change to the
+installer or to `fixtures/` still holds the templates of before: prepare it again (below). CI always
+starts from an empty one. With it, two things hold the database the run started from:
 
 - the rows: DAMA rolls back each test's transaction;
 - the files: its pièces live in the test storage, `var/test-storage<TEST_TOKEN>` (outside the cache,
@@ -135,6 +137,8 @@ file of its own: ParaTest does not load the file that happens to declare it firs
 
 CI (`.github/workflows/ci.yaml`) runs the same commands with `TEST_TOKEN=ci`, so its migrations land
 in `peyra_testci`: replaying its sequence on a workstation leaves your own `peyra_test` alone.
+It cuts the suite between four machines; `python3 .github/scripts/test_shard.py write --shard 2 --of 4` writes the second
+share, which `vendor/bin/paratest --configuration=phpunit.shard.xml` then runs.
 
 ```console
 docker compose exec -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:database:create --if-not-exists

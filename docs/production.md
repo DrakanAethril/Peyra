@@ -518,9 +518,9 @@ dc exec php bin/console app:release:delete-orphan-missions --dry-run   # « déj
 
 ### Les cas d'entreprise de la bibliothèque (une seule fois chacun)
 
-Les cas livrés avec le dépôt (`fixtures/cases/` : Expertise Trois Rivières, Alvéole Ingénierie et Auberge des Hautes-Fourmes, deux modèles chacun) s'installent
-seuls dans la bibliothèque commune au premier démarrage qui les porte, après les migrations et en
-production seulement (`app:release:install-cases`). C'est long (une à deux minutes par cas, une centaine de
+Les cas livrés avec le dépôt (`fixtures/cases/` : Expertise Trois Rivières, Alvéole Ingénierie, Auberge des
+Hautes-Fourmes et Le Panier des Sucs, deux modèles chacun) s'installent seuls dans la bibliothèque commune au
+premier démarrage qui les porte, après les migrations et en production seulement (`app:release:install-cases`). C'est long (une à deux minutes par cas, une centaine de
 PDF) : l'installation tourne **à côté du site**, qui répond sans l'attendre ; les modèles apparaissent
 dans la bibliothèque chacun une fois complet. Rien de ce qui existe n'est touché : ni Menuiserie
 Vasseur, ni les distributions, ni les missions, ni les modèles des enseignants.
@@ -551,8 +551,9 @@ missions, à côté du site et en production seulement, le point d'entrée lance
 quatre modèles « … (ancienne version) » de Menuiserie Vasseur et d'Expertise Trois Rivières partent, avec tout ce qui en
 vient — les modèles que des enseignants en ont copiés, les distributions et leurs dossiers, les épreuves, les missions et
 leurs corrigés, les points de restauration, les dépôts Sage, les archives à emporter, les fichiers du stockage. Restent
-les comptes, les classes, les réglages, les versions actuelles et ce qui en vient, Alvéole Ingénierie, Auberge des Hautes-Fourmes, les missions
-communes, et ce qu'un enseignant a créé sans partir d'une ancienne version. La piste d'audit n'est jamais effacée.
+les comptes, les classes, les réglages, les versions actuelles et ce qui en vient, Alvéole Ingénierie, Auberge des
+Hautes-Fourmes, Le Panier des Sucs, les missions communes, et ce qu'un enseignant a créé sans partir d'une ancienne
+version. La piste d'audit n'est jamais effacée.
 
 Une ancienne version se reconnaît à la trace de son installation, pas à son titre : renommée ou modifiée, elle part
 quand même ; déjà supprimée, ce qu'elle a laissé part. Quand la version actuelle s'appelait « … (version corrigée) »,
@@ -592,8 +593,8 @@ classe. Une fois des classes au travail, la question se repose à l'utilisateur 
 
 Les missions des sociétés livrées (`fixtures/`) s'installent avec leur corrigé dans Bibliothèque › Missions,
 « Bibliothèque commune », juste après les modèles et de la même façon : à côté du site, en production seulement, à
-faible priorité (`app:release:install-missions`). Elles sont 35 : 14 pour Menuiserie Vasseur, 7 pour Expertise Trois
-Rivières, 8 pour Alvéole Ingénierie et 6 pour l'Auberge des Hautes-Fourmes. Mesuré (à 29 missions) : une minute sur une
+faible priorité (`app:release:install-missions`). Elles sont 41 : 14 pour Menuiserie Vasseur, 7 pour Expertise Trois
+Rivières, 8 pour Alvéole Ingénierie, 6 pour l'Auberge des Hautes-Fourmes et 6 pour Le Panier des Sucs. Mesuré (à 29 missions) : une minute sur une
 machine de développement. Elles n'ont pas
 d'auteur : chaque enseignant les lit, les donne à ses classes et les duplique, personne ne les modifie. **Rien n'est
 donné à une classe.**
@@ -607,7 +608,7 @@ Tant qu'une mission manque, la commande installe d'abord les millésimes réglem
 `app:regulatory:sync`, que `deploy-prod.sh` ne lance qu'ensuite) : une mission peut ainsi lire une valeur nouvelle. Une
 valeur saisie par un administrateur n'est pas touchée.
 
-Mémoire mesurée pendant l'installation (images de production, base remplie) : `php` 340 Mo au plus, `gotenberg` 350 Mo,
+Mémoire mesurée pendant l'installation (images de production, base remplie) : `php` 355 Mo au plus, `gotenberg` 360 Mo,
 la base 500 Mo, `worker` 50 Mo (125 Mo pendant qu'une classe se prépare), sans arrêt faute de mémoire. Compter 1 Go libre
 sur le serveur avant de livrer (`free -h`), 2 Go pour être tranquille.
 

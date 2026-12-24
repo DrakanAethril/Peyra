@@ -16,7 +16,8 @@ use App\Service\Payroll\Plan\PayrollItemSpec;
  * A pure function of the plan; the card adds the whole days of absence without any pay. On the last
  * payslip of a fixed-term contract at its term (step 4.4c, LastPayslipEntries) the end-of-contract
  * indemnity's rubrique takes the contract's gross pay of the months before; the leave not taken and the
- * severance are the card's own groups of fields.
+ * severance are the card's own groups of fields. In the month of an agreement's annual bonus (step 9E.3), the absences its text does
+ * not leave aside and the base pay of the twelve months.
  */
 final class PayslipElementFields
 {
@@ -33,6 +34,14 @@ final class PayslipElementFields
                 case PayrollBase::FixedTermEnd:
                     if (true === $last?->fixedTermGross) {
                         $fields[] = new PayslipElementField($spec->code, $spec->label.' : brut du contrat des mois précédents', PayslipElementField::AMOUNT, '€');
+                    }
+                    break;
+                case PayrollBase::AnnualBonus:
+                    if (true === $last?->bonusInPart) {
+                        $fields[] = new PayslipElementField($spec->code, $spec->label.' : brut de base de la période de référence, si ce n’est pas celui de la fiche', PayslipElementField::AMOUNT, '€');
+                    } elseif (true === $last?->annualBonus) {
+                        $fields[] = new PayslipElementField($spec->code, $spec->label.' : jours d’absence non neutres des douze mois', PayslipElementField::QUANTITY, 'jours');
+                        $fields[] = new PayslipElementField($spec->code, $spec->label.' : brut de base des douze mois, s’ils sont trop nombreux', PayslipElementField::AMOUNT, '€');
                     }
                     break;
                 case PayrollBase::EnteredHours:

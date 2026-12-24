@@ -1,0 +1,28 @@
+# Le Panier des Sucs SAS - its bank: the assignment rules, then the statements of its two accounts. Each statement holds the
+# account's movements of its days as the books carry them, but the documents in `omit` - not passed by the bank yet -, and
+# plus the `extra` lines - operations the books do not hold yet. January and February are reconciled; March is left to
+# reconcile: the students' work.
+
+rules:
+  - { pattern: 'FRAIS TENUE', account: '627800', label: 'Frais de tenue de compte' }
+  - { pattern: 'COMMISSION CARTES', account: '627800', label: 'Commission sur les paiements par carte' }
+  - { pattern: 'STATION YSSINGEAUX', account: '606100', vat_rate: '20', label: 'Carburant du véhicule de livraison' }
+
+statements:
+  - { journal: BQ1, number: 1, from: '2026-01-01', to: '2026-01-31', reconciled: true }
+  - { journal: BQ1, number: 2, from: '2026-02-01', to: '2026-02-28', reconciled: true }
+  - { journal: BQ2, number: 1, from: '2026-01-01', to: '2026-01-31', reconciled: true }
+  - { journal: BQ2, number: 2, from: '2026-02-01', to: '2026-02-28', reconciled: true }
+  - journal: BQ1
+    number: 3
+    from: '2026-03-01'
+    to: '2026-03-31'
+    reconciled: false
+    # The transfer to Cave des Coteaux du Velay, ordered on 31/03, reaches the bank in April.
+    omit: [VIR-CAVE-260040]
+    # What the books miss: the deposits of Monday 23/03, the takings of the week of 16/03 to 22/03, whose till reports are
+    # still to enter (cash 9 563,81 and cheques 1 138,55 on one slip).
+    extra:
+      - { date: '2026-03-23', label: 'TELECOLLECTE CARTES DU 16 AU 22/03', amount: '32107.05' }
+      - { date: '2026-03-23', label: 'REMISE ESPECES ET CHEQUES', amount: '10702.36' }
+  - { journal: BQ2, number: 3, from: '2026-03-01', to: '2026-03-31', reconciled: false }

@@ -26,7 +26,9 @@ use Brick\Math\RoundingMode;
  * - A sale whose VAT waits on 445800 declares nothing before it is paid (services on receipts); goods, taxed on
  *   delivery, and any sale of a company on debits are set apart, as is a receipt that left that VAT waiting.
  * - A cut-off entry of the closing (revenue against 487, 418 or 4198) bills nobody: it declares nothing.
- * - Several VAT lines in one entry are matched to their bases by trying each split of its base lines.
+ * - Several VAT lines in one entry are matched to their bases by trying each split of its base lines. When two rates share a line - an
+ *   account credited once for sales at both (step 9E.R1a) -, no split reads: the bases are then those the taxes themselves give, if one
+ *   choice of rates alone, a different one for each tax, adds up to the whole.
  */
 final class VatEntryReading
 {
@@ -291,7 +293,12 @@ final class VatEntryReading
                 return [array_map(static fn (VatLineFact $line, int $tax): VatItem => self::item($entry, $operation, null, 0, $tax, [], [$line]), $vatLines, $taxes), null];
             }
 
-            return [[], 'Plusieurs lignes de TVA que l’outil ne sait pas rattacher à leurs bases'];
+            $shared = self::shared(self::total($baseLines), $taxes, $rates);
+            if (null === $shared) {
+                return [[], 'Plusieurs lignes de TVA que l’outil ne sait pas rattacher à leurs bases'];
+            }
+
+            return [array_map(static fn (VatLineFact $line, int $tax, array $part): VatItem => self::item($entry, $operation, $part[0], $part[1], $tax, $baseLines, [$line]), $vatLines, $taxes, $shared), null];
         }
         $items = [];
         foreach ($vatLines as $index => $line) {
@@ -337,6 +344,46 @@ final class VatEntryReading
         }
 
         return null;
+    }
+
+    /**
+     * The rate and the base of each tax when their bases are booked together: every tax at a rate of its own, its base the tax over the
+     * rate, the lowest rate - whose tax says its base the least precisely - taking what is left of the whole; each must read as any
+     * other would (rateOf()). Null when no choice of rates does, or two do: nobody knows which.
+     *
+     * @param list<int>                 $taxes
+     * @param array<string, BigDecimal> $rates
+     *
+     * @return list<array{string, int}>|null
+     */
+    private static function shared(int $total, array $taxes, array $rates): ?array
+    {
+        $rates = array_filter($rates, static fn (BigDecimal $rate): bool => $rate->isPositive());
+        $choices = [[]];
+        foreach ($taxes as $ignored) {
+            $longer = [];
+            foreach ($choices as $choice) {
+                foreach (array_diff(array_map(strval(...), array_keys($rates)), $choice) as $key) {
+                    $longer[] = [...$choice, $key];
+                }
+            }
+            $choices = $longer;
+        }
+        $answers = [];
+        foreach ($choices as $choice) {
+            $bases = array_map(static fn (string $key, int $tax): int => BigDecimal::of($tax)->dividedBy($rates[$key], 0, RoundingMode::HalfUp)->toInt(), $choice, $taxes);
+            $lowest = array_key_first($choice);
+            foreach ($choice as $index => $key) {
+                $lowest = $rates[$key]->isLessThan($rates[$choice[$lowest]]) ? $index : $lowest;
+            }
+            $bases[$lowest] += $total - array_sum($bases);
+            $read = array_map(static fn (int $base, int $tax): ?string => self::rateOf($base, $tax, 1, $rates), $bases, $taxes);
+            if ($read === $choice) {
+                $answers[] = array_map(static fn (string $key, int $base): array => [$key, $base], $choice, $bases);
+            }
+        }
+
+        return 1 === \count($answers) ? $answers[0] : null;
     }
 
     /**

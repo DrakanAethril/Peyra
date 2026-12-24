@@ -71,13 +71,8 @@ final class AgreementClauseFormsTest extends TestCase
             YAML,
     ];
 
-    public function testTheElevenTypesOf3222AndNoOther(): void
+    public function testEveryTypeHasALabel(): void
     {
-        // That every built type is one of 3222's: AgreementFileTest reads them all in its file.
-        $built = array_column(AgreementClauseType::cases(), 'value');
-        foreach (['paid_break', 'annual_bonus'] as $later) {
-            self::assertNotContains($later, $built, 'A type enters with the first convention that uses it (2216).');
-        }
         foreach (AgreementClauseType::cases() as $type) {
             self::assertNotSame('', $type->label());
         }

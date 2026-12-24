@@ -1,0 +1,54 @@
+# Le Panier des Sucs SAS - the accounts its plan adds to the reference chart (PCG 2026, copied at six digits by
+# app:demo:install), and the reference accounts it names in its own words. Everything else is the reference chart's.
+
+accounts:
+  - { number: '164100', label: "Emprunt Banque du Velay 2017 (agencements)" }
+  - { number: '164200', label: "Emprunt Caisse coopérative de la Loire 2026 (meubles froids)" }
+  - { number: '207000', label: "Fonds commercial" }
+  - { number: '215400', label: "Matériel de froid commercial et de boucherie" }
+  - { number: '218100', label: "Installations générales, agencements, aménagements" }
+  - { number: '261000', label: "Parts de la coopérative d'achat" }
+  - { number: '275100', label: "Dépôt de garantie du bail" }
+  - { number: '280500', label: "Amortissements des logiciels" }
+  - { number: '281540', label: "Amortissements du matériel de froid et de boucherie" }
+  - { number: '281810', label: "Amortissements des agencements" }
+  - { number: '281820', label: "Amortissements du matériel de transport" }
+  - { number: '281830', label: "Amortissements du matériel informatique" }
+  - { number: '281840', label: "Amortissements du mobilier" }
+  - { number: '370000', label: "Stocks de marchandises" }
+  - { number: '397000', label: "Dépréciations des stocks de marchandises" }
+  - { number: '409600', label: "Fournisseurs - emballages consignés à rendre" }
+  - { number: '409800', label: "Fournisseurs - remises à obtenir" }
+  - { number: '437100', label: "Retraite complémentaire" }
+  - { number: '437200', label: "Complémentaire santé" }
+  - { number: '437300', label: "Prévoyance" }
+  - { number: '445711', label: "TVA collectée à 10 %" }
+  - { number: '445712', label: "TVA collectée à 20 %" }
+  - { number: '445713', label: "TVA collectée à 5,5 %" }
+  - { number: '455100', label: "Compte courant de Gérald Pélisse" }
+  - { number: '511210', label: "Chèques à encaisser" }
+  - { number: '511230', label: "Titres-restaurant à l'encaissement" }
+  - { number: '511600', label: "Paiements par carte à l'encaissement" }
+  - { number: '512100', label: "Banque du Velay" }
+  - { number: '512200', label: "Caisse coopérative de la Loire" }
+  - { number: '602600', label: "Emballages (sacs, barquettes, papier de boucherie)" }
+  - { number: '603700', label: "Variation des stocks de marchandises" }
+  - { number: '607100', label: "Achats - épicerie" }
+  - { number: '607200', label: "Achats - frais libre-service et traiteur" }
+  - { number: '607300', label: "Achats - fruits et légumes" }
+  - { number: '607400', label: "Achats - boucherie" }
+  - { number: '607500', label: "Achats - cave" }
+  - { number: '607600', label: "Achats - bazar, hygiène, droguerie" }
+  - { number: '609700', label: "Remises de fin d'année obtenues sur marchandises" }
+  - { number: '611000', label: "Collecte des déchets et biodéchets" }
+  - { number: '612200', label: "Crédit-bail de la chambre froide" }
+  - { number: '613200', label: "Loyer des murs" }
+  - { number: '641300', label: "Primes et gratifications" }
+  - { number: '706100', label: "Préparation des commandes en ligne" }
+  - { number: '707100', label: "Ventes - épicerie" }
+  - { number: '707200', label: "Ventes - frais libre-service et traiteur" }
+  - { number: '707300', label: "Ventes - fruits et légumes" }
+  - { number: '707400', label: "Ventes - boucherie" }
+  - { number: '707500', label: "Ventes - cave" }
+  - { number: '707600', label: "Ventes - bazar, hygiène, droguerie" }
+  - { number: '708800', label: "Commissions de point relais" }

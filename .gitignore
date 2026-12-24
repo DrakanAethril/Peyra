@@ -52,3 +52,6 @@
 
 # Python bytecode of the reference scripts (tests/**/reference/*.py), never committed (review 9A.R1).
 __pycache__/
+
+# The share of the suite a CI machine runs (.github/scripts/test_shard.py)
+/phpunit.shard.xml

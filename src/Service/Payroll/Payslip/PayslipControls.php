@@ -48,6 +48,8 @@ final readonly class PayslipControls
      * @param list<array{fault: bool, text: string}> $schemes the employer's shares of the branch's schemes (AgreementSchemes, step 9C.3)
      * @param ?string $uncheckedMinimum why the conventional minimum could not be checked (AgreementReclassification, step 12.1): to check, never a fault; null when it was, or without an agreement
      * @param ?string $newContractYear what an apprentice's salary lacks from the anniversary of the contract inside the month (step 12.1): to check, never a fault; null when it lacks nothing
+     * @param list<string> $severance what the fiche cannot say of an indemnity (step 9E.6): the exceptions to the raise of an economic dismissal, the status of executive lost not long ago; to check, never a fault
+     * @param ?string $bonusAbsences the year's absences the annual bonus lacks (AnnualBonusProposal::control()): to check, never a fault; null when it lacks none
      * @param array{found: bool, text: string}|null $meals the meals the agreement owes (MealProposal::control(), step 9D.3): to check when the payslip has none; null when it owes none
      */
     public static function of(
@@ -68,8 +70,10 @@ final readonly class PayslipControls
         ?string $uncheckedMinimum = null,
         ?string $newContractYear = null,
         ?array $meals = null,
+        array $severance = [],
+        ?string $bonusAbsences = null,
     ): self {
-        $items = [];
+        $items = array_map(static fn (string $text): array => ['tone' => self::TO_CHECK, 'text' => $text], $severance);
         if (null !== $apprenticeMinimum) {
             $legal = self::apprenticeLegal($baseSalary, $apprenticeMinimum);
             $items[] = ['tone' => $legal['fault'] ? self::FAULT : self::PASSED, 'text' => $legal['text']];
@@ -81,11 +85,19 @@ final readonly class PayslipControls
                 : ['tone' => self::FAULT, 'text' => \sprintf('Salaire horaire de %s € sous le SMIC (%s €) : à revoir dans la fiche du salarié', FrenchFormat::number($hourlyRate), FrenchFormat::number($smicHourly))];
         }
         if (null !== $agreementMinimum) {
-            $structural = null !== $agreementMinimum->structuralHours;
+            // What the base salary is compared with: the structural overtime at its rate (1979), or the paid break (2216).
+            [$passedWith, $faultWith] = match (true) {
+                null !== $agreementMinimum->structuralHours => [', heures structurelles comptées au taux de base,', 'avec les heures structurelles au taux de base'],
+                null !== $agreementMinimum->break => [' et temps de pause', 'avec le temps de pause'],
+                default => ['', ''],
+            };
             $items[] = match (true) {
+                null !== $agreementMinimum->forfaitDays => $agreementMinimum->isMetBy($baseSalary)
+                    ? ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base au moins égal au douzième du minimum annuel d’un forfait de %d jours au niveau %s (%s)', $agreementMinimum->forfaitDays, $agreementMinimum->level, $agreementMinimum->amountText())]
+                    : ['tone' => self::TO_CHECK, 'text' => \sprintf('Salaire de base de %s sous le douzième du minimum annuel d’un forfait de %d jours au niveau %s (%s) : ce minimum compte tous les éléments de salaire, il est contrôlé au dernier bulletin de l’année', FrenchFormat::amountInEuros($baseSalary), $agreementMinimum->forfaitDays, $agreementMinimum->level, $agreementMinimum->amountText())],
                 $agreementMinimum->smicApplies => ['tone' => self::PASSED, 'text' => \sprintf('Minimum conventionnel du niveau %s (%s) sous le SMIC : le SMIC s’applique', $agreementMinimum->levelText(), $agreementMinimum->amountText())],
-                $agreementMinimum->isMetBy($baseSalary) => ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base%s au moins égal au minimum conventionnel du niveau %s (%s)', $structural ? ', heures structurelles comptées au taux de base,' : '', $agreementMinimum->levelText(), $agreementMinimum->amountText())],
-                default => ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base de %s%s sous le minimum conventionnel du niveau %s (%s) : à revoir dans la fiche du salarié', FrenchFormat::amountInEuros($baseSalary), $structural ? \sprintf(', soit %s avec les heures structurelles au taux de base,', FrenchFormat::amountInEuros($agreementMinimum->counted($baseSalary))) : '', $agreementMinimum->levelText(), $agreementMinimum->amountText())],
+                $agreementMinimum->isMetBy($baseSalary) => ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base%s au moins égal au minimum conventionnel du niveau %s (%s)', $passedWith, $agreementMinimum->levelText(), $agreementMinimum->amountText())],
+                default => ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base de %s%s sous le minimum conventionnel du niveau %s (%s) : à revoir dans la fiche du salarié', FrenchFormat::amountInEuros($baseSalary), '' === $faultWith ? '' : \sprintf(', soit %s %s,', FrenchFormat::amountInEuros($agreementMinimum->counted($baseSalary)), $faultWith), $agreementMinimum->levelText(), $agreementMinimum->amountText())],
             };
         }
         if (null !== $uncheckedMinimum) {
@@ -99,12 +111,21 @@ final readonly class PayslipControls
         }
         if (null !== $annualMinimum) {
             $period = \sprintf('du %s au %s', FrenchFormat::date($annualMinimum->from), FrenchFormat::date($annualMinimum->to));
-            $items[] = $annualMinimum->isMet()
+            $short = FrenchFormat::amountInEuros($annualMinimum->minimum->minus($annualMinimum->pay()));
+            $forfait = \sprintf('un forfait de %d jours au niveau %s (%s)', $annualMinimum->forfaitDays, $annualMinimum->level, FrenchFormat::amountInEuros($annualMinimum->minimum));
+            $items[] = null !== $annualMinimum->forfaitDays ? match (true) {
+                $annualMinimum->isMet() => ['tone' => self::PASSED, 'text' => \sprintf('Salaire %s, primes comprises (%s), au moins égal au minimum annuel d’%s', $period, FrenchFormat::amountInEuros($annualMinimum->pay()), $forfait)],
+                null === $annualMinimum->otherPay => ['tone' => self::TO_CHECK, 'text' => \sprintf('Salaire de base %s de %s sous le minimum annuel d’%s : les primes de l’année doivent apporter %s', $period, FrenchFormat::amountInEuros($annualMinimum->pay()), $forfait, $short)],
+                default => ['tone' => self::FAULT, 'text' => \sprintf('Salaire %s, primes comprises, de %s sous le minimum annuel d’%s : il manque %s', $period, FrenchFormat::amountInEuros($annualMinimum->pay()), $forfait, $short)],
+            } : ($annualMinimum->isMet()
                 ? ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base %s (%s) au moins égal au minimum conventionnel annuel du niveau %s (%s)', $period, FrenchFormat::amountInEuros($annualMinimum->baseSalary), $annualMinimum->level, FrenchFormat::amountInEuros($annualMinimum->minimum))]
-                : ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base %s de %s sous le minimum conventionnel annuel du niveau %s (%s) : il manque %s', $period, FrenchFormat::amountInEuros($annualMinimum->baseSalary), $annualMinimum->level, FrenchFormat::amountInEuros($annualMinimum->minimum), FrenchFormat::amountInEuros($annualMinimum->minimum->minus($annualMinimum->baseSalary)))];
+                : ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base %s de %s sous le minimum conventionnel annuel du niveau %s (%s) : il manque %s', $period, FrenchFormat::amountInEuros($annualMinimum->baseSalary), $annualMinimum->level, FrenchFormat::amountInEuros($annualMinimum->minimum), $short)]);
         }
         if (null !== $overtime) {
             $items[] = ['tone' => $overtime['fault'] ? self::FAULT : self::PASSED, 'text' => $overtime['text']];
+        }
+        if (null !== $bonusAbsences) {
+            $items[] = ['tone' => self::TO_CHECK, 'text' => $bonusAbsences];
         }
         if (null !== $meals) {
             $items[] = ['tone' => $meals['found'] ? self::PASSED : self::TO_CHECK, 'text' => $meals['text']];

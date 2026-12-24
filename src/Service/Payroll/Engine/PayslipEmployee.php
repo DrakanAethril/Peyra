@@ -28,6 +28,8 @@ use Brick\Math\RoundingMode;
  * (169) hold structural overtime (17.33) the base salary does not pay (under()). The hourly rate is the base salary's on the
  * other hours; the pay of a month is the two together, and an hour or a day of absence is worth its share of it (L3121-31).
  * Without structural hours the two rates and the two salaries are one.
+ * Step 9E.1: the paid break of the contract's hours (IDCC 2216) is of that pay too, an hour of absence takes its break with it; its time is no
+ * hour of the contract, and the hourly rate stays the base salary's.
  */
 final readonly class PayslipEmployee
 {
@@ -36,6 +38,8 @@ final readonly class PayslipEmployee
     public BigDecimal $structuralHours;
     /** What the payslip pays for them: the engine's to say (PayslipCalculator). */
     public Money $structuralPay;
+    /** What the payslip pays for the break of the contract's hours: the engine's to say too. */
+    public Money $breakPay;
 
     public function __construct(
         public string $name,
@@ -56,10 +60,13 @@ final readonly class PayslipEmployee
         public ?\DateTimeImmutable $bornOn = null,
         /** A seasonal contract's whole months of earlier ones in the company (Employee::$seasonMonthsBefore); null: not seasonal. */
         public ?int $seasonMonthsBefore = null,
+        /** The days a year of a forfait in days (EmploymentTerms::$forfaitDays, step 9E.5): no hour is counted, neither overtime nor paid break. */
+        public ?int $forfaitDays = null,
     ) {
         $this->monthlyHours = BigDecimal::of($monthlyHours);
         $this->structuralHours = BigDecimal::zero();
         $this->structuralPay = Money::zero();
+        $this->breakPay = Money::zero();
         if (!$this->monthlyHours->isPositive() || $baseSalary->isNegative() || true === $withholdingRate?->isNegative()
             || (null !== $hiredOn && null !== $leavesOn && $leavesOn < $hiredOn)) {
             throw new \InvalidArgumentException('An employee of a payslip works some hours for a salary that is not negative.');
@@ -73,7 +80,7 @@ final readonly class PayslipEmployee
 
         $rate = $employee->getWithholdingRate();
 
-        return new self($employee->getFullName(), $terms->isExecutive(), $employee->getContractType(), $terms->getMonthlyHours(), $terms->getBaseSalary(), null === $rate ? null : BigDecimal::of($rate), $employee->getHiredOn(), $employee->getExitOn(), $employee->getExitReason(), $employee->getExitNotifiedOn(), $employee->getContractEndsOn(), $employee->getExitGround(), $employee->getExitNoticeWaivedFrom(), $employee->isExitPensionEntitled(), $employee->getBirthDate(), $employee->isSeasonal() ? $employee->getSeasonMonthsBefore() : null);
+        return new self($employee->getFullName(), $terms->isExecutive(), $employee->getContractType(), $terms->getMonthlyHours(), $terms->getBaseSalary(), null === $rate ? null : BigDecimal::of($rate), $employee->getHiredOn(), $employee->getExitOn(), $employee->getExitReason(), $employee->getExitNotifiedOn(), $employee->getContractEndsOn(), $employee->getExitGround(), $employee->getExitNoticeWaivedFrom(), $employee->isExitPensionEntitled(), $employee->getBirthDate(), $employee->isSeasonal() ? $employee->getSeasonMonthsBefore() : null, $terms->getForfaitDays());
     }
 
     public function isApprentice(): bool
@@ -98,6 +105,11 @@ final readonly class PayslipEmployee
         return clone($this, ['structuralPay' => $pay]);
     }
 
+    public function withBreakPay(Money $pay): self
+    {
+        return clone($this, ['breakPay' => $pay]);
+    }
+
     /** The hours the base salary pays: the contract's, less the structural ones (151.67 of 169). */
     public function baseHours(): BigDecimal
     {
@@ -110,10 +122,10 @@ final readonly class PayslipEmployee
         return $this->baseSalary->toDecimal()->dividedBy($this->baseHours(), 4, RoundingMode::HalfUp);
     }
 
-    /** The pay of a whole month: the base salary and the structural hours. */
+    /** The pay of a whole month: the base salary, the structural hours and the paid break. */
     public function monthlySalary(): Money
     {
-        return $this->baseSalary->plus($this->structuralPay);
+        return $this->baseSalary->plus($this->structuralPay)->plus($this->breakPay);
     }
 
     /** An average hour of the month, premium included, four decimals: the pay of the month ÷ the contract's hours. */

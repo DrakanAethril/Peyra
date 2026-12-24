@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Payslip;
 
 use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\PublicHolidayEntry;
+use App\Enum\Payroll\SickLeaveNature;
 use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Engine\Severance;
@@ -63,6 +64,7 @@ final readonly class PayslipElements
             $this->absenceMethod,
             $legalSickPay,
             $this->publicHolidays,
+            $this->sickLeave->nature ?? SickLeaveNature::Illness,
         );
     }
 
@@ -78,6 +80,15 @@ final readonly class PayslipElements
         $quantities = array_diff_key($this->quantities, array_flip($codes));
 
         return new self($hours + $quantities, $this->amounts, $this->rates, $this->paidLeave, $this->unpaidDays, $this->compensatoryLeave, $this->severance, $this->sickLeave, $this->absenceMethod, $this->publicHolidays);
+    }
+
+    /** The same elements with the number and the amount of one rubrique replaced by a proposal's (the annual bonus's, step 9E.3). */
+    public function withProposed(string $code, ?BigDecimal $quantity, ?Money $amount): self
+    {
+        $quantities = array_diff_key($this->quantities, [$code => null]);
+        $amounts = array_diff_key($this->amounts, [$code => null]);
+
+        return new self((null === $quantity ? [] : [$code => $quantity]) + $quantities, (null === $amount ? [] : [$code => $amount]) + $amounts, $this->rates, $this->paidLeave, $this->unpaidDays, $this->compensatoryLeave, $this->severance, $this->sickLeave, $this->absenceMethod, $this->publicHolidays);
     }
 
     /** @return array<string, mixed> what the JSON column keeps: decimals as text, amounts in cents */
