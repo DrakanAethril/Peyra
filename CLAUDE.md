@@ -2082,7 +2082,8 @@ Reach for these rather than re-implement them; each has its test.
   « 1.234,56 ») or throws `AmountParseError` with the sentence to print; it never computes.
 - **French formats**: `FrenchFormat` behind Twig filters (`App\Twig\FormatExtension`): `amount`,
   `amount_cell` (empty for zero), `amount_eur`, `balance` (« D »/« C »), `whole_euros`, `percent`,
-  `quantity`, `hours`, `date_fr`, `day_month(year)`, `date_chip`, `period`, `clock`, `duration`.
+  `quantity`, `hours`, `date_fr`, `day_month(year)`, `date_chip`, `period`, `clock`, `duration`;
+  `unbroken` keeps a typed text's amounts on one line (a mission's statement), at display only.
   Thousands are U+202F, a unit follows U+00A0, a minus is U+2212. No ICU, no locale, no clock.
 - **Fields**: `Px:AmountInput` (display field + hidden cents, arithmetic on leaving the field) and
   `Px:DateInput` (« JJ/MM/AAAA » + hidden ISO day; `reference` is the dossier's date, never the

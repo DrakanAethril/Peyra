@@ -135,6 +135,16 @@ final class FormatExtension
         return null === $minutes ? '' : FrenchFormat::duration($minutes);
     }
 
+    /**
+     * A text a person typed (a mission's statement), so that no line ends inside « 104 960,00 € » nor before a French punctuation
+     * mark: plain spaces become no-break ones, nothing else changes.
+     */
+    #[AsTwigFilter('unbroken')]
+    public static function unbroken(?string $text): string
+    {
+        return preg_replace(['/(?<=\d) (?=\d{3}(?!\d))/u', '/ (?=[€%:;?!»])|(?<=«) /u'], ["\u{202F}", "\u{00A0}"], $text ?? '') ?? (string) $text;
+    }
+
     private static function money(Money|int $amount): Money
     {
         return $amount instanceof Money ? $amount : Money::cents($amount);

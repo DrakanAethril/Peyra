@@ -51,7 +51,7 @@ La **Classification** imprimée suit le nouveau niveau, sauf si quelqu’un l’
 - **Prévoyance de branche** : en 1486 et en 2216, sur deux lignes, 2052 et 2054 ; en 1979, sur la seule ligne 2052, pour tout le personnel, cadres compris.
 - **Forfait jours** : en 1486, avec la **Modalité 3** ; en 2216, avec le nombre de jours écrit au contrat d’un cadre. Peyra refuse alors les heures supplémentaires.
 
-La mission livrée « Paie d’août : congés, prime de vacances et forfaits » (Alvéole Ingénierie) fait travailler ces règles de la 1486. Pour la 1979, « Paie de juillet : 39 heures, repas et 14 juillet » (Auberge des Hautes-Fourmes) fait travailler les heures au-delà de 35 heures, les repas et le jour férié travaillé.
+La mission livrée « Paie d’août : congés, prime de vacances et forfaits » (Alvéole Ingénierie) fait travailler ces règles de la 1486. Pour la 1979, « Paie de juillet : 39 heures, repas et 14 juillet » (Auberge des Hautes-Fourmes) fait travailler les heures au-delà de 35 heures, les repas et le jour férié travaillé. Pour la 2216, « Paie de décembre : prime annuelle, pause payée et heures des fêtes » et « Arrêt maladie et passage du niveau A au niveau B » (Le Panier des Sucs).
 
 ## Ce que Peyra contrôle
 
@@ -72,5 +72,6 @@ Un dernier jour avant la fin du préavis s’enregistre toujours, car un salari�
 - **787** : la convention remplace les heures supplémentaires par du repos, sauf accord écrit. Peyra les paie et ne compte pas le repos.
 - **1486** : les cotisations de santé de 2026 viennent du contrat de l’entreprise d’exemple, 74 € partagés par moitié, et non de la branche. Un an d’ancienneté est demandé pour tout arrêt, même un accident du travail. Passé dix ans, l’indemnité de licenciement d’un non-cadre compte un tiers de mois pour toutes les années : c’est la lecture la plus favorable du texte.
 - **1979** : Peyra compte les repas dans le taux des heures supplémentaires, comme l’Urssaf. Le point est discuté : un tribunal a jugé le contraire le 16 décembre 2025, en première instance (Dijon, RG 25/00259). Les six jours fériés garantis restent six l’année où le droit s’ouvre, celle d’un départ et pour un temps partiel sur moins de cinq jours : le texte réduit ce dernier cas, à vous de le corriger. Un préavis en jours compte le jour de la notification.
+- **2216** : un accident de trajet se saisit en maladie. Quand un arrêt dépasse deux mois, la carence tombe, mais un bulletin déjà validé ne se corrige pas seul : la carte dit les jours à régulariser. Pour un licenciement économique dès 50 ans, Peyra ajoute la majoration de 20 % et demande de vérifier les cas où elle n’est pas due.
 
 Un écart avec votre corrigé papier ? F5, sur la ligne du bulletin, montre le calcul. Voir [La paie d’un mois](la-paie-d-un-mois.md) et [P4](processus-p4.md).

@@ -4,6 +4,8 @@
 # template holds them (payslips_2026.yaml, year.yaml), December being validated there already. The paid leave's reference gross
 # is what the year's payslips hold (the gross of the validated payslips included). Format: App\Service\Dossier\Demo\DemoPayrollMissionFile.
 #
+# The report of the sick leave (M2) gives the eve of its first day as the last day worked, a Sunday here (the rule of the DSN,
+# App\Service\Payroll\Filing\EventFilingControls, A06): the statement only says that P06 worked until the Saturday.
 # P01's annual bonus is inside his forfait (1030 removed); P12 and P13 are dispensed from the health scheme (2010 removed).
 
 missions:
@@ -198,13 +200,13 @@ missions:
     statement: |-
       Nous sommes le 30/04/2026. Vous tenez la paie du Panier des Sucs (convention du commerce à prédominance alimentaire, IDCC 2216). La paie de mars est établie et close.
 
-      Arrêt maladie. Gilles Ollier (P06), employé commercial présent depuis le 05/02/2018, est en arrêt de travail pour maladie à partir du lundi 13/04. Son avis d’arrêt, reçu le même jour, va jusqu’au 05/06. Il n’a pas été hospitalisé et ce n’est pas un accident du travail. Son dernier jour de travail est le samedi 11/04. En avril, son absence représente 98 heures. L’assurance maladie lui verse 31,47 € brut d’indemnités journalières par jour, à partir du 4e jour d’arrêt.
+      Arrêt maladie. Gilles Ollier (P06), employé commercial présent depuis le 05/02/2018, est en arrêt de travail pour maladie à partir du lundi 13/04. Son avis d’arrêt, reçu le même jour, va jusqu’au 05/06. Il n’a pas été hospitalisé et ce n’est pas un accident du travail. Il a travaillé jusqu’au samedi 11/04. En avril, son absence représente 98 heures. L’assurance maladie lui verse 31,47 € brut d’indemnités journalières par jour, à partir du 4e jour d’arrêt.
 
       Établissez la paie d’avril, treize bulletins. Pour le bulletin de P06, lisez dans Paie et social › Paramètres de paie › Convention ce que l’employeur doit maintenir, à partir de quel jour et pendant combien de temps. Utilisez « Proposer le maintien » sur la carte « Absences ». L’employeur déduit du salaire maintenu les indemnités journalières des seuls jours qu’il maintient en avril : calculez leur montant et saisissez-le. Enzo Gounon (P13, apprenti) est dispensé de la complémentaire santé : retirez la ligne de son bulletin.
 
-      Clôturez le mois, passez l’écriture de paie et, dans Paie et social › Déclarations, déposez le signalement de l’arrêt de travail.
+      Clôturez le mois, passez l’écriture de paie et, dans Paie et social › Déclarations, déposez le signalement de l’arrêt de travail, puis lisez son accusé de réception.
 
-      Passage au niveau B. Inès Rouchon (P09), hôtesse de caisse, a été embauchée le 02/03 au niveau 2 A. Sa fiche et la fiche de la convention disent comment et à quelle date elle passe au niveau 2 B. Enregistrez ce passage dès maintenant sur sa fiche, à la date où il prend effet, avec le salaire de base au SMIC horaire en vigueur à ce jour (12,31 € depuis le 01/06/2026). Expliquez pourquoi ce passage ne change pas son taux horaire.
+      Passage au niveau B. Inès Rouchon (P09), hôtesse de caisse, a été embauchée le 02/03 au niveau 2 A. Sa fiche et la fiche de la convention disent comment et à quelle date elle passe au niveau 2 B. Enregistrez ce passage dès maintenant sur sa fiche, à la date où il prend effet, avec le salaire de base au SMIC horaire en vigueur à cette date (12,31 € depuis le 01/06/2026). Expliquez pourquoi ce passage ne change pas son taux horaire.
     date: '2026-04-30'
     due_days: 14
     level: warnings
@@ -223,7 +225,7 @@ missions:
             elements:
               P06: {quantity: {'1210': '98.00'}, amount: {'1221': '346.17'}, sick_leave: {from: '2026-04-13', to: '2026-06-05'}}
               P13: {removed: ['2010']}
-      - event: {nature: sick_leave, number: P06, first_day: '2026-04-13', last_worked_on: '2026-04-11', expected_end: '2026-06-05', noticed_on: '2026-04-13'}
+      - event: {nature: sick_leave, number: P06, first_day: '2026-04-13', last_worked_on: '2026-04-12', expected_end: '2026-06-05', noticed_on: '2026-04-13'}
       - terms: {number: P09, from: '2026-09-02', salary: '1280.24', level: '2B'}
     plays:
       # Handed in, right.
@@ -235,7 +237,7 @@ missions:
                 elements:
                   P06: {quantity: {'1210': '98.00'}, amount: {'1221': '346.17'}, sick_leave: {from: '2026-04-13', to: '2026-06-05'}}
                   P13: {removed: ['2010']}
-          - event: {nature: sick_leave, number: P06, first_day: '2026-04-13', last_worked_on: '2026-04-11', expected_end: '2026-06-05', noticed_on: '2026-04-13'}
+          - event: {nature: sick_leave, number: P06, first_day: '2026-04-13', last_worked_on: '2026-04-12', expected_end: '2026-06-05', noticed_on: '2026-04-13'}
           - terms: {number: P09, from: '2026-09-02', salary: '1280.24', level: '2B'}
         declare: [bulletins, niveau, paie]
         submit: true

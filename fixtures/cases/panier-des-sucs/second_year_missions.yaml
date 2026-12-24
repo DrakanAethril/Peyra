@@ -1,4 +1,4 @@
-# Le Panier des Sucs SAS - M4 « Inventaire, démarque et remise de fin d'année » (second year, step 9E.D; the case's
+# Le Panier des Sucs SAS - M4 « Inventaire, démarque et remise de fin d’année » (second year, step 9E.D; the case's
 # missions.md), given on the year's template (31/12/2026), where November's count is booked and December is left (the
 # hypotheses installed carry the final values: the statement's count sheets check them). The remise of the cooperative is
 # typed by hand: the « Régularisations » assistant would post every other accrual with it. The mark-up rate is compared by the
@@ -9,7 +9,7 @@
 # the remise, 27,23 % after (661 069,07 on 2 427 478,66 of goods sold).
 
 missions:
-  - title: "Inventaire, démarque et remise de fin d'année"
+  - title: "Inventaire, démarque et remise de fin d’année"
     template: year
     class_level: second
     statement: |-

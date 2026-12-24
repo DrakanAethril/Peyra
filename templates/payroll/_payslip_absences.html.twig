@@ -17,7 +17,7 @@
                 <twig:Px:DateInput id="sick-to" name="sickLeave[to]" :reference="pay_day" :value="typed['sickLeave.to'] ? date(typed['sickLeave.to']) : null"/>
             </twig:Px:Field>
             {% if sick_natures is not empty %}
-                <twig:Px:Field id="sick-nature" label="Nature" hint="La convention lève la carence selon elle.">
+                <twig:Px:Field id="sick-nature" label="Nature" hint="Selon la nature, la convention peut supprimer la carence.">
                     <twig:Px:Select id="sick-nature" name="sickLeave[nature]" :options="sick_natures|map(n => {value: n.value, label: n.label})" value="{{ typed['sickLeave.nature'] ?: 'illness' }}" hint="1"/>
                 </twig:Px:Field>
             {% endif %}
