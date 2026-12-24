@@ -108,7 +108,7 @@ final class Agreement2216ControlsTest extends KernelTestCase
         $proposal = $propose();
 
         self::assertSame([1, '15.00', '23229.65', true], [$proposal->payslips, (string) $proposal->days, (string) $proposal->gross->toDecimal(), $proposal->isBeyond()]);
-        self::assertSame(['check Prime annuelle : les bulletins validés comptent 15,00 jours d’absence non rémunérée, plus que les 10 jours de la convention ; saisissez-les, la prime est alors le douzième du brut de base des douze mois'], $controls(new PayslipElements()));
+        self::assertSame(['check Prime annuelle : les bulletins validés comptent 15 jours d’absence non rémunérée, plus que les 10 jours de la convention ; saisissez-les, la prime est alors le douzième du brut de base des douze mois'], $controls(new PayslipElements()));
         $elements = $proposal->fill(new PayslipElements());
         self::assertSame([], $controls($elements));
         self::assertSame('1935.80', (string) ($book->calculate($employee, $december, $elements, $book->plan($dossier))['payslip'] ?? null)?->row('1030')?->employeeAmount->toDecimal());

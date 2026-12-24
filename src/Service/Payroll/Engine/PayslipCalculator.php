@@ -606,7 +606,7 @@ final class PayslipCalculator
         }
         $clause = $bonus->clause;
         $absent = $input->variables->quantity($spec->code) ?? BigDecimal::zero();
-        $days = FrenchFormat::quantity($absent);
+        $days = FrenchFormat::number($absent);
         $source = PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::AnnualBonus), null);
         $notes = ['Prime d’une fois par an : elle entre dans le brut, pas dans le dixième des congés payés ni dans le SMIC de référence de la réduction générale.'];
         if ($absent->isGreaterThan($clause->neutralDays)) {

@@ -98,7 +98,7 @@ final readonly class AnnualBonusProposal
 
     public function daysText(): string
     {
-        return FrenchFormat::quantity($this->days);
+        return FrenchFormat::number($this->days);
     }
 
     /** The elements with the absences and the year's base pay of the proposal. */

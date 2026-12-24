@@ -57,7 +57,7 @@ final class PayslipAnnualBonusTest extends TestCase
         self::assertSame(['2054.32', '100', '2054.32'], $payslip('10', '23229.65'), 'The year’s pay is not read within the ten days.');
         self::assertSame(['1935.80', '100', '1935.80'], $payslip('15', '23229.65'));
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Prime annuelle : avec 15,00 jours d’absence, plus que les 10 de la convention, elle est le douzième du brut de base des douze mois, à saisir dans les éléments du mois.');
+        $this->expectExceptionMessage('Prime annuelle : avec 15 jours d’absence, plus que les 10 de la convention, elle est le douzième du brut de base des douze mois, à saisir dans les éléments du mois.');
         $payslip('15');
     }
 
