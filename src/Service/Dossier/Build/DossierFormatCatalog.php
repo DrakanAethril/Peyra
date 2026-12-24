@@ -351,7 +351,8 @@ final class DossierFormatCatalog
           `flat`, `overtime_pay`, `overtime_hours`, `provident_employer`, `benefits_in_kind`, `net_taxable`,
           `entry_exit_days`, `sick_pay`, `fixed_term_end`, `leave_compensation`, `dismissal`, `conventional_break`,
           `severance_csg`, `conventional_exempt`, `notice_pay`, `mandatory_retirement`, `severance_subject`,
-          `retirement_departure`, `fixed_term_damages`, `agreement_seniority`, `holiday_bonus` ou `fixed_term_gross`.
+          `retirement_departure`, `fixed_term_damages`, `agreement_seniority`, `holiday_bonus`, `fixed_term_gross`
+          ou `structural_hours`.
         - `payroll.items[].ceiling` (choix, facultatif) : `none`, `tranche_1`, `tranche_2`, `tranches_1_2`, `four_ceilings`.
         - `payroll.items[].employee` (objet, facultatif) : la part salariale.
         - `payroll.items[].employee.source` (choix) : la source du taux : `none`, `regulatory`, `fixed`, `amount`,
@@ -428,7 +429,8 @@ final class DossierFormatCatalog
           son code dans `agreement_levels`.
         - `salarie.terms[].status` (choix) : `non_executive` ou `executive`.
         - `salarie.terms[].time` (choix) : `full_time` ou `part_time`.
-        - `salarie.terms[].hours` (quantité, facultatif) : l’horaire mensuel d’un temps partiel.
+        - `salarie.terms[].hours` (quantité, facultatif) : l’horaire mensuel d’un temps partiel ; sous une
+          convention dont l’horaire collectif dépasse la durée légale (1979, `"169"`), `"151.67"` pour un temps plein à 35 heures.
         - `salarie.terms[].salary` (montant) : le salaire de base mensuel brut.
         MD;
 

@@ -18,6 +18,7 @@ use App\Service\Dossier\DossierContext;
 use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Employee\EmployeeSheet;
 use App\Service\Payroll\Employee\EmploymentHistory;
+use App\Service\Payroll\Engine\PayslipEmployee;
 use App\Tests\Support\SavesDossiers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -59,7 +60,7 @@ final class EmployeeSheetTest extends KernelTestCase
         self::assertSame(225_000, $julien->termsAt(new \DateTimeImmutable('2026-03-31'))->getBaseSalary()->cents);
         self::assertSame(238_000, $julien->termsAt(new \DateTimeImmutable('2026-04-01'))->getBaseSalary()->cents);
         self::assertSame(225_000, $julien->termsAt(new \DateTimeImmutable('2010-01-01'))->getBaseSalary()->cents, 'Before the hire: the first terms.');
-        self::assertSame('14.8348', (string) $julien->getTerms()[0]->getHourlyRate(), '2 250,00 / 151,67 = 14,83484…');
+        self::assertSame('14.8348', (string) PayslipEmployee::at($julien, $julien->getHiredOn())->hourlyRate(), '2 250,00 / 151,67 = 14,83484…');
 
         $history = EmploymentHistory::of($julien, $dossier->getDossierDate());
         self::assertSame(['current', 'upcoming'], array_column($history, 'when'));

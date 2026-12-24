@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Payroll\Agreement\Clause;
 
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 
 /**
  * `overtime_bands`: the collective weekly hours and the premium of overtime. `bands: legal` (3222) is the Code du
@@ -39,6 +40,8 @@ final readonly class OvertimeBandsClause
         public ?BigDecimal $structuralHours = null,
         public ?int $annualQuotaHours = null,
         public array $replacementRest = [],
+        /** The first hour of a week a contract does not hold already: the 36th, the 40th with structural hours (beyond()). */
+        public int $firstEnteredHour = self::FIRST_HOUR,
     ) {
     }
 
@@ -74,6 +77,17 @@ final readonly class OvertimeBandsClause
     }
 
     /**
+     * The monthly hours of a full time at the legal duration in an establishment whose collective time is longer (step 9D.2): part
+     * time starts below the legal duration, not below the collective one (L3123-1). Null where the two are one.
+     */
+    public function legalFullTime(?string $collectiveHours): ?string
+    {
+        $legal = $this->legalMonthlyHours();
+
+        return null === $legal || null === $collectiveHours || $legal->isGreaterThanOrEqualTo($collectiveHours) ? null : (string) $legal;
+    }
+
+    /**
      * The structural overtime inside the monthly hours of a contract: what goes beyond the legal month (17.33 of 169; none for
      * 151.67 or a part-time contract). The contract's base salary pays the others.
      */
@@ -82,6 +96,15 @@ final readonly class OvertimeBandsClause
         $legal = $this->legalMonthlyHours();
 
         return null === $legal || $contractHours->isLessThanOrEqualTo($legal) ? BigDecimal::zero() : $contractHours->minus($legal);
+    }
+
+    /**
+     * The clause for a contract of these monthly hours (step 9D.2): its structural hours are paid every month, so the overtime
+     * entered on the payslip starts after them, at the 40th hour of a week for a contract of 169 hours (12/52 of it a week).
+     */
+    public function beyond(BigDecimal $contractHours): self
+    {
+        return $this->structuralHoursOf($contractHours)->isZero() ? $this : clone($this, ['firstEnteredHour' => $contractHours->multipliedBy(12)->dividedBy(52, 0, RoundingMode::HalfUp)->toInt() + 1]);
     }
 
     /** The convention's premium of the band a path names, a fraction; null when it has none there. */

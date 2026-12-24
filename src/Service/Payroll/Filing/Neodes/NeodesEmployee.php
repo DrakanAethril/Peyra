@@ -252,9 +252,10 @@ final class NeodesEmployee
         if (self::countsDays($contract)) {
             $writer->omit('La durée du travail et l’activité d’un forfait en jours : Peyra ne tient pas les jours travaillés du mois', ['S21.G00.40.011', 'S21.G00.40.012', 'S21.G00.40.013', 'S21.G00.53'], $name);
         } else {
+            // The reference leaves structural overtime out: the contract alone has it (net-entreprises, fiches 2391 and 1975; step 9D.2).
             $forfait = str_starts_with((string) $contract->forfait, 'Forfait heures');
             $writer->put('011', $forfait ? '21' : '10', $forfait ? 'Forfait en heures' : 'Heures');
-            $reference = $forfait || (null === $employer->monthlyHours && !$partTime) ? $contract->monthlyHours : $employer->monthlyHours;
+            $reference = $forfait || (null === $employer->monthlyHours && !$partTime) ? $contract->monthlyHours : ($employer->legalHours ?? $employer->monthlyHours);
             if (null === $reference) {
                 $writer->omit('La durée du travail de l’entreprise, absente de l’établissement', ['S21.G00.40.012']);
             } else {

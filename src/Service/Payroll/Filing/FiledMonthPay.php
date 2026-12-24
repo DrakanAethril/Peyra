@@ -18,7 +18,7 @@ use Brick\Math\RoundingMode;
  * contract in the month, the gross pay and the salary - the gross less the sums of the end of the contract -, the hours,
  * the absences, and the lines they come from. Hours with two decimals:
  *
- * - `contractHours`, the contract's for a whole month; `overtimeHours`, overtime and complementary hours;
+ * - `contractHours`, the contract's for a whole month, its structural overtime included (169 h, step 9D.2); `overtimeHours`, overtime and complementary hours;
  * - `absenceHours`, unpaid or sick, taken off the salary - kept by the employer or not, `rows` says it;
  * - `outsideHours`, the part of the month outside the contract, in the proportion taken off the salary;
  * - hours(), what is left: contract, plus overtime, less absences, less outside.
@@ -64,8 +64,9 @@ final readonly class FiledMonthPay
             if (FiledHours::Outside === $kind) {
                 $outside = $outside->plus($row->employeeAmount->abs());
             } elseif (null !== $kind) {
-                $hours[$kind->value] = $hours[$kind->value]->plus($row->base->abs());
-                $basic = FiledHours::Contract === $kind ? $basic->plus($row->employeeAmount) : $basic;
+                $counted = $kind->isSalary() ? FiledHours::Contract->value : $kind->value;
+                $hours[$counted] = $hours[$counted]->plus($row->base->abs());
+                $basic = $kind->isSalary() ? $basic->plus($row->employeeAmount) : $basic;
             }
         }
         $outsideHours = $basic->isPositive() ? $hours['contract']->multipliedBy($outside->cents)->dividedBy($basic->cents, 2, RoundingMode::HalfUp) : BigDecimal::zero();

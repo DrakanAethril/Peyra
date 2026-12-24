@@ -35,4 +35,9 @@ final readonly class PayslipInput
         public ?string $workingTimeModality = null,
     ) {
     }
+
+    public function withEmployee(PayslipEmployee $employee): self
+    {
+        return clone($this, ['employee' => $employee]);
+    }
 }

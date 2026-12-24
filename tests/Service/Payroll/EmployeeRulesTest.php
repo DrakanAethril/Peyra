@@ -63,6 +63,25 @@ final class EmployeeRulesTest extends TestCase
         self::assertSame('2 décimales au plus.', $draft->error('monthlyHours'));
     }
 
+    /** A collective time of 39 hours (IDCC 1979): 35 hours is a full time too, a part time works less (Code du travail, L3123-1). */
+    public function testWhereTheCollectiveTimeIsAboveTheLegalOne(): void
+    {
+        $check = static function (string $workingTime, string $hours): array {
+            $draft = self::thomas();
+            [$draft->workingTime, $draft->monthlyHours] = [$workingTime, $hours];
+            $fields = EmployeeRules::check($draft, '169.00', static fn (): ?string => null, legalHours: '151.67');
+
+            return [$fields?->workingTime, $fields?->monthlyHours, $draft->error('monthlyHours')];
+        };
+
+        self::assertSame([WorkingTime::FullTime, '169.00', null], $check('full_time', ''));
+        self::assertSame([WorkingTime::FullTime, '169.00', null], $check('full_time', '169'));
+        self::assertSame([WorkingTime::FullTime, '151.67', null], $check('full_time', '151,67'));
+        self::assertSame([null, null, 'Un temps plein fait ici 169,00 h par mois, l’horaire collectif, ou 151,67 h, la durée légale.'], $check('full_time', '160'));
+        self::assertSame([WorkingTime::PartTime, '104', null], $check('part_time', '104'));
+        self::assertSame([null, null, 'Un temps partiel travaille moins que la durée légale (151,67 h par mois) ; à cet horaire, le salarié est à temps plein.'], $check('part_time', '151,67'));
+    }
+
     public function testNoWorkingTimeWithoutAnEstablishment(): void
     {
         $draft = self::thomas();

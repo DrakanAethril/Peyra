@@ -11,11 +11,13 @@ use App\Entity\Payroll\PayrollEstablishment;
 use App\Repository\Payroll\MonthlyPayslipRepository;
 use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Service\Payroll\Agreement\AgreementLevelChoices;
+use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Employee\Nir;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
 use App\Service\Payroll\Statement\PayrollStatementsReader;
 use App\Service\Regulatory\MissingRegulatoryValue;
+use App\Service\Regulatory\RegulatoryReader;
 
 /**
  * Reads what the DSN's preparatory state of a month shows (step 4.6) - its validated payslips as they
@@ -30,6 +32,7 @@ final readonly class DsnStatements
         private PayslipBook $book,
         private SocialSchedule $schedule,
         private PayrollEstablishmentRepository $establishments,
+        private RegulatoryReader $regulatory,
     ) {
     }
 
@@ -84,6 +87,15 @@ final readonly class DsnStatements
     public function establishment(Dossier $dossier): ?PayrollEstablishment
     {
         return $this->establishments->findOfDossier($dossier);
+    }
+
+    /** The month of the legal duration on that day, where the establishment's collective time is longer (1979, step 9D.2). */
+    public function legalHours(Dossier $dossier, \DateTimeImmutable $day): ?string
+    {
+        $establishment = $this->establishment($dossier);
+        $agreement = $establishment?->getAgreement();
+
+        return null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at($day))->overtimeBands()?->legalFullTime($establishment->getMonthlyHours());
     }
 
     /** @throws MissingRegulatoryValue */

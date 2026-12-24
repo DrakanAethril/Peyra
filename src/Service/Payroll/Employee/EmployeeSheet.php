@@ -21,6 +21,7 @@ use App\Service\Payroll\Agreement\AgreementLevelChoices;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Agreement\AgreementTrialPeriod;
 use App\Service\Payroll\Agreement\Clause\WorkingTimeModality;
+use App\Service\Payroll\Engine\PayslipEmployee;
 use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Payroll\Exit\ExitRules;
 use App\Service\Payroll\Payslip\ValidatedPayslipLocks;
@@ -155,8 +156,8 @@ final readonly class EmployeeSheet
             $draft->termsFrom = $draft->hiredOn;
         }
         $termsFrom = null === $agreement ? null : DateValue::parse($draft->termsFrom);
-        $modalities = null === $agreement || null === $termsFrom ? null : AgreementTerms::at($agreement, $regulatoryAt($termsFrom))->workingTimeForfaits();
-        $fields = EmployeeRules::check($draft, $collectiveHours, $numberHolder, $hiringFields, $agreement, $modalities);
+        $terms = null === $agreement || null === $termsFrom ? null : AgreementTerms::at($agreement, $regulatoryAt($termsFrom));
+        $fields = EmployeeRules::check($draft, $collectiveHours, $numberHolder, $hiringFields, $agreement, $terms?->workingTimeForfaits(), $terms?->overtimeBands()?->legalFullTime($collectiveHours));
         if (null !== $fields && $agreementFaults && null !== ($fault = self::trialPeriodFaultOf($agreement, $regulatoryAt, $fields->agreementLevel, $fields->trialPeriod, $fields->contractType, $fields->hiredOn))) {
             $draft->errors['trialPeriod'] = $fault;
 
@@ -240,6 +241,26 @@ final readonly class EmployeeSheet
         $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at($day))->workingTimeForfaits();
 
         return array_values(array_map(static fn (WorkingTimeModality $modality): array => ['value' => $modality->code, 'label' => $modality->label], $clause->modalities ?? []));
+    }
+
+    /** The monthly hours of a full time at the legal duration on that day, where the establishment's collective time is longer (step 9D.2). */
+    public function legalFullTime(Dossier $dossier, \DateTimeImmutable $day): ?string
+    {
+        $establishment = $this->establishments->findOfDossier($dossier);
+        $agreement = $establishment?->getAgreement();
+
+        return null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at($day))->overtimeBands()?->legalFullTime($establishment->getMonthlyHours());
+    }
+
+    /**
+     * What the payslip engine reads of the employee's terms on that day: their structural hours, the hours the base salary
+     * pays, the hourly rate - under the agreement as it stands on the dossier's date.
+     */
+    public function payOn(Employee $employee, \DateTimeImmutable $day): PayslipEmployee
+    {
+        $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
+
+        return PayslipEmployee::at($employee, $day)->under(null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at($employee->getDossier()->getDossierDate())));
     }
 
     /** An exit recorded (step 4.2c) must still hold with the contract as changed: ExitRules read again over it. */

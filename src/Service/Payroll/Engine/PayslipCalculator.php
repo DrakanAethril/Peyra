@@ -71,6 +71,10 @@ use Brick\Math\RoundingMode;
  *   engine run again without the arrest, then with what the cap takes off.
  * - step 9C.1: under a forfait counted in days, overtime is refused; the holiday bonus paid on all leave pay (1486)
  *   counts the compensatory indemnity too.
+ * - step 9D.2: under a collective time above the legal one (1979, 39 hours a week), the contract's structural overtime is a
+ *   line of its own, paid every month at the hourly rate raised by the clause's premium; the base salary pays the other hours. An hour
+ *   or a day of absence, the salary kept on leave or sickness and the notice are then worth their share of the two together
+ *   (L3121-31, L3141-24 II), PayslipEmployee::averageRate().
  * - step 9B.4: the conventional sick pay that guarantees the net (PayslipNetGuarantee), its gross looked for to the cent.
  */
 final class PayslipCalculator
@@ -114,6 +118,7 @@ final class PayslipCalculator
         $closing = [];
         $adjustments = $input->adjustments;
         $inKind = self::benefitsInKind($ordered, $input);
+        $input = self::withStructuralHours($input, $ordered, $inKind);
         $taken = [];
         foreach ($ordered as $spec) {
             if (PayrollItemKind::Gross !== $spec->kind || !$adjustments->takes($spec, $input->employee->executive)) {
@@ -173,6 +178,28 @@ final class PayslipCalculator
         $net = PayslipNet::calculate($input, $ordered, $lines, $gross, $contributions['overtimePay'], $contributions['reduction'], $contributions['smic'], $contributions['ceiling']);
 
         return new Payslip([...$lines, ...$net['rows']], $gross, $contributions['reduction'], $net['totals'], $net['yearToDate']);
+    }
+
+    /**
+     * The month with the structural overtime of the contract (step 9D.2): its hours, and what the payslip pays for them, a value
+     * forced by hand included, which the rates of the absences read.
+     *
+     * @param list<PayrollItemSpec> $ordered
+     */
+    private static function withStructuralHours(PayslipInput $input, array $ordered, Money $inKind): PayslipInput
+    {
+        $input = $input->withEmployee($input->employee->under($input->agreement));
+        if ($input->employee->structuralHours->isZero()) {
+            return $input;
+        }
+        $pay = Money::zero();
+        foreach ($ordered as $spec) {
+            if (PayrollItemKind::Gross === $spec->kind && PayrollBase::StructuralHours === $spec->base && $input->adjustments->takes($spec, $input->employee->executive)) {
+                $pay = $pay->plus($input->adjustments->apply($spec, self::grossRow($spec, $input, $inKind))->employeeAmount ?? Money::zero());
+            }
+        }
+
+        return $input->withEmployee($input->employee->withStructuralPay($pay));
     }
 
     /**
@@ -265,15 +292,18 @@ final class PayslipCalculator
                 $rate = self::hourlyRate($spec, $input, $inKind);
                 if (PayrollRateSource::HourlyRate === $spec->employeeRate->getSource()) {
                     // Mensualisation: the salary of the contract, whatever the hourly rate rounds to.
-                    return self::row($spec, $employee->monthlyHours, PayslipUnit::Hours, $rate['rate'], PayslipUnit::EurosPerHour, $employee->baseSalary, new PayslipExplanation(
-                        \sprintf('Salaire mensualisé : %s pour %s (%s × %s)', FrenchFormat::amountInEuros($employee->baseSalary), PayslipUnit::Hours->format($employee->monthlyHours), PayslipUnit::Hours->format($employee->monthlyHours), PayslipUnit::EurosPerHour->format($rate['rate'])),
-                        'Horaire mensuel du contrat : '.PayslipUnit::Hours->format($employee->monthlyHours).'.',
+                    return self::row($spec, $employee->baseHours(), PayslipUnit::Hours, $rate['rate'], PayslipUnit::EurosPerHour, $employee->baseSalary, new PayslipExplanation(
+                        \sprintf('Salaire mensualisé : %s pour %s (%s × %s)', FrenchFormat::amountInEuros($employee->baseSalary), PayslipUnit::Hours->format($employee->baseHours()), PayslipUnit::Hours->format($employee->baseHours()), PayslipUnit::EurosPerHour->format($rate['rate'])),
+                        'Horaire mensuel du contrat : '.PayslipUnit::Hours->format($employee->monthlyHours).($employee->structuralHours->isZero() ? '.' : \sprintf(', dont %s supplémentaires structurelles, payées sur leur ligne.', PayslipUnit::Hours->format($employee->structuralHours))),
                         $rate['origin'],
                         $rate['source'],
                     ));
                 }
 
-                return self::times($spec, $employee->monthlyHours, PayslipUnit::Hours, 'Horaire mensuel du contrat.', $rate['rate'], PayslipUnit::EurosPerHour, $rate['origin'], $rate['source']);
+                return self::times($spec, $employee->baseHours(), PayslipUnit::Hours, 'Horaire mensuel du contrat.', $rate['rate'], PayslipUnit::EurosPerHour, $rate['origin'], $rate['source']);
+
+            case PayrollBase::StructuralHours:
+                return $employee->structuralHours->isZero() ? null : self::agreementOvertimeRow($spec, $input, $employee->structuralHours, $inKind);
 
             case PayrollBase::EnteredHours:
                 $hours = $variables->quantity($spec->code);
@@ -358,11 +388,11 @@ final class PayslipCalculator
      * The pay of the paid leave taken: the better of the salary kept - the hours at the rate of the payslip's
      * absences (absenceRate()), what they take off the salary - and the tenth of the reference period's gross
      * pay for the days taken out of the days acquired. The compensatory indemnity (`$month`) takes nothing off
-     * the salary: its hours stay at the contract's hourly rate.
+     * the salary: its hours stay at the contract's average rate.
      */
     private static function paidLeavePay(PayrollItemSpec $spec, PayslipInput $input, PaidLeave $leave, ?Money $month = null): PayslipRow
     {
-        $absence = null === $month ? self::absenceRate($input) : ['rate' => $input->employee->hourlyRate(), 'origin' => self::contractRateOrigin($input->employee)];
+        $absence = null === $month ? self::absenceRate($input) : ['rate' => $input->employee->averageRate(), 'origin' => self::averageRateOrigin($input->employee)];
         $hourly = $absence['rate'];
         $kept = PayslipUnit::EurosPerHour->times($leave->hours, $hourly);
         $tenth = self::percent($spec, $input) ?? throw new \LogicException(\sprintf('Rubrique %s : la règle du dixième n’a pas de taux.', $spec->code));
@@ -413,7 +443,7 @@ final class PayslipCalculator
         }
         $employee = $input->employee;
         $days = BigDecimal::of($month->outsideDays());
-        $daily = $employee->baseSalary->toDecimal()->dividedBy($month->days, 4, RoundingMode::HalfUp);
+        $daily = $employee->monthlySalary()->toDecimal()->dividedBy($month->days, 4, RoundingMode::HalfUp);
         $amount = PayslipUnit::EurosPerUnit->times($days, $daily);
         $period = [];
         if ($month->from > $month->first) {
@@ -426,7 +456,7 @@ final class PayslipCalculator
         return self::row($spec, $days, PayslipUnit::Days, $daily, PayslipUnit::EurosPerUnit, Money::euros($amount)->negated(), new PayslipExplanation(
             self::formula($days, PayslipUnit::Days, $daily, PayslipUnit::EurosPerUnit, $amount).', en déduction',
             \sprintf('Jours calendaires du mois hors contrat (%s) : %d jours sur %d, le contrat en couvre %d.', implode(', ', $period), $month->outsideDays(), $month->days, $month->presentDays),
-            \sprintf('Taux journalier : salaire du contrat ÷ jours du mois = %s ÷ %d = %s.', FrenchFormat::amountInEuros($employee->baseSalary), $month->days, PayslipUnit::EurosPerUnit->format($daily)),
+            \sprintf('Taux journalier : salaire du contrat%s ÷ jours du mois = %s ÷ %d = %s.', self::withStructuralPay($employee), FrenchFormat::amountInEuros($employee->monthlySalary()), $month->days, PayslipUnit::EurosPerUnit->format($daily)),
         ));
     }
 
@@ -574,8 +604,8 @@ final class PayslipCalculator
     }
 
     /**
-     * The overtime of a band of the convention's own (step 9B.5b, clause `overtime_bands`): the hours entered at the hourly
-     * rate that counts the month's benefits in kind, raised by the band's premium - the legal overtime's formula with
+     * The overtime of a band of the convention's own (step 9B.5b, clause `overtime_bands`): the hours entered, or the
+     * contract's structural ones (step 9D.2), at the hourly rate that counts the month's benefits in kind, raised by the band's premium - the legal overtime's formula with
      * another premium. None without the band.
      */
     private static function agreementOvertimeRow(PayrollItemSpec $spec, PayslipInput $input, BigDecimal $hours, Money $inKind): ?PayslipRow
@@ -591,14 +621,15 @@ final class PayslipCalculator
         $rate = $hourly->multipliedBy($premium->plus(1))->toScale(4, RoundingMode::HalfUp);
         $amount = PayslipUnit::EurosPerHour->times($hours, $rate);
         ['from' => $from, 'to' => $to] = $clause->own[(string) $path];
-        $notes = [null === $to ? \sprintf('Heures de chaque semaine à partir de la %de.', $from) : \sprintf('Heures de la %de à la %de de chaque semaine%s.', $from, $to, null === $clause->lastHour() ? '' : ' ; au-delà, le taux légal')];
+        $structural = PayrollBase::StructuralHours === $spec->base;
+        $notes = [$structural ? \sprintf('Durée collective de %s heures par semaine : les heures au-delà de la 35e sont supplémentaires chaque semaine, donc payées chaque mois.', FrenchFormat::number($clause->collectiveWeeklyHours)) : (null === $to ? \sprintf('Heures de chaque semaine à partir de la %de.', $from) : \sprintf('Heures de la %de à la %de de chaque semaine%s.', $from, $to, null === $clause->lastHour() ? '' : ' ; au-delà, le taux légal'))];
         if ($clause->paidOnWrittenAgreement) {
             $notes[] = 'La convention les remplace par un repos, sauf accord écrit entre l’employeur et le salarié : elles sont payées ici au titre de cet accord.';
         }
 
         return self::row($spec, $hours, PayslipUnit::Hours, $rate, PayslipUnit::EurosPerHour, Money::euros($amount), new PayslipExplanation(
             self::formula($hours, PayslipUnit::Hours, $rate, PayslipUnit::EurosPerHour, $amount),
-            'Heures saisies dans les éléments du mois.',
+            $structural ? \sprintf('Heures supplémentaires comprises dans l’horaire du contrat : %s − %s.', PayslipUnit::Hours->format($input->employee->monthlyHours), PayslipUnit::Hours->format($input->employee->baseHours())) : 'Heures saisies dans les éléments du mois.',
             \sprintf('%s majoré de %s : %s × (1 + %s) = %s. Majoration de la convention collective, IDCC %s.', $origin, PayslipUnit::Percent->format($percent), PayslipUnit::EurosPerHour->format($hourly), PayslipUnit::Percent->format($percent), PayslipUnit::EurosPerHour->format($rate), $input->agreement->idcc),
             PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::OvertimeBands), $path),
             $notes,
@@ -695,14 +726,14 @@ final class PayslipCalculator
             return null;
         }
         $days = BigDecimal::of((int) $start->diff($end)->days + 1);
-        $daily = $employee->baseSalary->toDecimal()->dividedBy($month->days, 4, RoundingMode::HalfUp);
+        $daily = $employee->monthlySalary()->toDecimal()->dividedBy($month->days, 4, RoundingMode::HalfUp);
         $amount = PayslipUnit::EurosPerUnit->times($days, $daily);
         $money = Money::euros($amount);
 
         return self::row($spec, $days, PayslipUnit::Days, $daily, PayslipUnit::EurosPerUnit, $spec->subtracts ? $money->negated() : $money, new PayslipExplanation(
             self::formula($days, PayslipUnit::Days, $daily, PayslipUnit::EurosPerUnit, $amount).($spec->subtracts ? ', en déduction' : ''),
             \sprintf('Préavis non effectué à la demande de l’employeur, du %s à sa fin le %s : %s jours calendaires dans le mois.', FrenchFormat::date($from), FrenchFormat::date($last), FrenchFormat::number($days)),
-            \sprintf('Taux journalier : salaire du contrat ÷ jours du mois = %s ÷ %d = %s. %s', FrenchFormat::amountInEuros($employee->baseSalary), $month->days, PayslipUnit::EurosPerUnit->format($daily), $spec->subtracts ? 'Ces jours ne sont pas travaillés : l’indemnité compensatrice de préavis les paie.' : 'L’indemnité compensatrice de préavis paie le salaire que le salarié aurait perçu (article L1234-5 du code du travail) : soumise comme un salaire, elle compte dans le dixième des congés.'),
+            \sprintf('Taux journalier : salaire du contrat%s ÷ jours du mois = %s ÷ %d = %s. %s', self::withStructuralPay($employee), FrenchFormat::amountInEuros($employee->monthlySalary()), $month->days, PayslipUnit::EurosPerUnit->format($daily), $spec->subtracts ? 'Ces jours ne sont pas travaillés : l’indemnité compensatrice de préavis les paie.' : 'L’indemnité compensatrice de préavis paie le salaire que le salarié aurait perçu (article L1234-5 du code du travail) : soumise comme un salaire, elle compte dans le dixième des congés.'),
         ));
     }
 
@@ -785,10 +816,18 @@ final class PayslipCalculator
             PayrollRateSource::HourlyRateWithPremium => (static function () use ($input, $side, $inKind): array {
                 $key = (string) $side->getReferenceKey();
                 $premium = $input->regulatory->decimal($key, ...$side->pathSegments());
+                $by = 'Majoration réglementaire du millésime.';
+                // The convention's own band from the 44th hour (1979, step 9D.2): 1110 is its rubrique too.
+                $own = 'social.overtime.premium' === $key ? $input->agreement?->overtimeBands()?->rateOf($side->getReferencePath()) : null;
+                if (null !== $own) {
+                    $key = $input->agreement->key(AgreementClauseType::OvertimeBands);
+                    $premium = $own->multipliedBy(100)->strippedOfTrailingZeros();
+                    $by = \sprintf('Majoration de la convention collective, IDCC %s.', $input->agreement->idcc);
+                }
                 [$hourly, $origin] = self::premiumBase($input->employee, $inKind);
                 $rate = $hourly->multipliedBy($premium->plus(100))->dividedBy(100, 4, RoundingMode::HalfUp);
 
-                return ['rate' => $rate, 'origin' => \sprintf('%s majoré de %s : %s × (1 + %s) = %s. %s', $origin, PayslipUnit::Percent->format($premium), PayslipUnit::EurosPerHour->format($hourly), PayslipUnit::Percent->format($premium), PayslipUnit::EurosPerHour->format($rate), 'Majoration réglementaire du millésime.'), 'source' => PayslipSource::of($input->regulatory, $key, $side->getReferencePath())];
+                return ['rate' => $rate, 'origin' => \sprintf('%s majoré de %s : %s × (1 + %s) = %s. %s', $origin, PayslipUnit::Percent->format($premium), PayslipUnit::EurosPerHour->format($hourly), PayslipUnit::Percent->format($premium), PayslipUnit::EurosPerHour->format($rate), $by), 'source' => PayslipSource::of($input->regulatory, $key, $side->getReferencePath())];
             })(),
             PayrollRateSource::Fixed => (static function () use ($input, $hourly, $side): array {
                 $percent = BigDecimal::of((string) $side->getPercent());
@@ -803,7 +842,8 @@ final class PayslipCalculator
     /**
      * The hourly rate an hour of absence comes off at, and the salary kept for an absence is paid at, by the method the
      * payslip names (AbsenceMethod): the contract's hourly rate (salary ÷ monthly hours), or the month's real one
-     * (salary ÷ the hours of its working days, PayslipMonth::realHours()), four decimals both.
+     * (salary ÷ the hours of its working days, PayslipMonth::realHours()), four decimals both. The salary is the pay of the whole
+     * month, structural overtime included (step 9D.2).
      *
      * @return array{rate: BigDecimal, origin: string, source: null}
      */
@@ -811,10 +851,10 @@ final class PayslipCalculator
     {
         $employee = $input->employee;
         if (AbsenceMethod::AverageHours === $input->variables->absenceMethod) {
-            return ['rate' => $employee->hourlyRate(), 'origin' => self::contractRateOrigin($employee), 'source' => null];
+            return ['rate' => $employee->averageRate(), 'origin' => self::averageRateOrigin($employee), 'source' => null];
         }
         $real = PayslipMonth::of($input)->realHours($employee->monthlyHours);
-        $rate = $employee->baseSalary->toDecimal()->dividedBy($real['hours'], 4, RoundingMode::HalfUp);
+        $rate = $employee->monthlySalary()->toDecimal()->dividedBy($real['hours'], 4, RoundingMode::HalfUp);
 
         $holidays = match ($real['holidays']) {
             0 => '',
@@ -822,7 +862,7 @@ final class PayslipCalculator
             default => \sprintf(', hors %d jours fériés chômés', $real['holidays']),
         };
 
-        return ['rate' => $rate, 'origin' => \sprintf('Taux horaire réel du mois : %s ÷ %s (%d jours ouvrés × %s%s) = %s', FrenchFormat::amountInEuros($employee->baseSalary), PayslipUnit::Hours->format($real['hours']), $real['days'], PayslipUnit::Hours->format($real['daily']), $holidays, PayslipUnit::EurosPerHour->format($rate)), 'source' => null];
+        return ['rate' => $rate, 'origin' => \sprintf('Taux horaire réel du mois%s : %s ÷ %s (%d jours ouvrés × %s%s) = %s', self::withStructuralPay($employee), FrenchFormat::amountInEuros($employee->monthlySalary()), PayslipUnit::Hours->format($real['hours']), $real['days'], PayslipUnit::Hours->format($real['daily']), $holidays, PayslipUnit::EurosPerHour->format($rate)), 'source' => null];
     }
 
     /**
@@ -836,9 +876,9 @@ final class PayslipCalculator
         if ($inKind->isZero()) {
             return [$employee->hourlyRate(), self::contractRateOrigin($employee)];
         }
-        $hourly = $employee->baseSalary->plus($inKind)->toDecimal()->dividedBy($employee->monthlyHours, 4, RoundingMode::HalfUp);
+        $hourly = $employee->baseSalary->plus($inKind)->toDecimal()->dividedBy($employee->baseHours(), 4, RoundingMode::HalfUp);
 
-        return [$hourly, \sprintf('Taux horaire avantages en nature compris : (%s + %s) ÷ %s = %s', FrenchFormat::amountInEuros($employee->baseSalary), FrenchFormat::amountInEuros($inKind), PayslipUnit::Hours->format($employee->monthlyHours), PayslipUnit::EurosPerHour->format($hourly))];
+        return [$hourly, \sprintf('Taux horaire avantages en nature compris : (%s + %s) ÷ %s = %s', FrenchFormat::amountInEuros($employee->baseSalary), FrenchFormat::amountInEuros($inKind), PayslipUnit::Hours->format($employee->baseHours()), PayslipUnit::EurosPerHour->format($hourly))];
     }
 
     /**
@@ -918,7 +958,20 @@ final class PayslipCalculator
 
     private static function contractRateOrigin(PayslipEmployee $employee): string
     {
-        return \sprintf('Taux horaire du contrat : %s ÷ %s = %s', FrenchFormat::amountInEuros($employee->baseSalary), PayslipUnit::Hours->format($employee->monthlyHours), PayslipUnit::EurosPerHour->format($employee->hourlyRate()));
+        return \sprintf('Taux horaire du contrat : %s ÷ %s = %s', FrenchFormat::amountInEuros($employee->baseSalary), PayslipUnit::Hours->format($employee->baseHours()), PayslipUnit::EurosPerHour->format($employee->hourlyRate()));
+    }
+
+    private static function averageRateOrigin(PayslipEmployee $employee): string
+    {
+        return $employee->structuralHours->isZero()
+            ? self::contractRateOrigin($employee)
+            : \sprintf('Taux horaire moyen%s : %s ÷ %s = %s', self::withStructuralPay($employee), FrenchFormat::amountInEuros($employee->monthlySalary()), PayslipUnit::Hours->format($employee->monthlyHours), PayslipUnit::EurosPerHour->format($employee->averageRate()));
+    }
+
+    /** What the texts add after « salaire » when the month's pay holds structural overtime. */
+    private static function withStructuralPay(PayslipEmployee $employee): string
+    {
+        return $employee->structuralPay->isZero() ? '' : ', heures structurelles comprises';
     }
 
     private static function regulatoryOrigin(PayslipInput $input, string $key, ?string $path, string $value): string

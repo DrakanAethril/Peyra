@@ -83,6 +83,6 @@ final readonly class MonthlyFilingReader
             }
         }
 
-        return new MonthlyFilingContent($month, $payDay, FiledEmployer::of($dossier->getCompany(), $this->statements->establishment($dossier), $preparation->agreementCode), $individuals, $bodies, $payments, array_values($items), $leaves, $ends);
+        return new MonthlyFilingContent($month, $payDay, FiledEmployer::of($dossier->getCompany(), $this->statements->establishment($dossier), $preparation->agreementCode, $this->statements->legalHours($dossier, $payDay)), $individuals, $bodies, $payments, array_values($items), $leaves, $ends);
     }
 }

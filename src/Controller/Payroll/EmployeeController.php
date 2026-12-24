@@ -181,6 +181,8 @@ final class EmployeeController extends AbstractController
             'draft' => $draft,
             'employee' => $employee,
             'shown_terms' => $shown,
+            'shown_pay' => null === $employee || null === $shown ? null : $sheet->payOn($employee, $shown->getEffectiveFrom()),
+            'legal_hours' => $sheet->legalFullTime($dossier, DateValue::parse($draft->termsFrom) ?? $today),
             'hiring_fields' => $assistance->requiresHiringDeclarationFields(),
             'current_terms' => $employee?->termsAt($today),
             'history' => null === $employee ? [] : EmploymentHistory::of($employee, $today),

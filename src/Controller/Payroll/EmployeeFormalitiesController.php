@@ -15,6 +15,7 @@ use App\Service\Payroll\Agreement\AgreementLevelChoices;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Agreement\AgreementTrialPeriod;
 use App\Service\Payroll\Employee\Nir;
+use App\Service\Payroll\Engine\PayslipEmployee;
 use App\Service\Payroll\Hiring\HiringFormalities;
 use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Shared\DateValue;
@@ -95,6 +96,9 @@ final class EmployeeFormalitiesController extends AbstractController
             'modality' => $clauses?->workingTimeForfaits()?->modality($employee->getTerms()[0]->getWorkingTimeModality()),
             'trial_renewal_months' => $renewal,
             'collective_hours' => $establishments->findOfDossier($dossier)?->getMonthlyHours(),
+            // A collective time above the legal one (1979, step 9D.2): the hours of the contract are the fiche's, part of them overtime.
+            'overtime' => null === $clauses?->overtimeBands()?->structuralHours ? null : $clauses->overtimeBands(),
+            'pay' => PayslipEmployee::at($employee, $employee->getTerms()[0]->getEffectiveFrom())->under($clauses),
             'bodies' => $bodies,
         ], 'contrat de travail '.$employee->getRegistrationNumber(), $dossier);
     }

@@ -526,7 +526,7 @@ final class PayslipsController extends AbstractController
      */
     private static function proposeOvertime(OvertimeBandsClause $clause, string $typed, PayslipElements $elements, array $plan, array &$errors): ?PayslipElements
     {
-        $read = AgreementOvertime::weeks($typed);
+        $read = AgreementOvertime::weeks($typed, $clause->firstEnteredHour);
         if (null !== $read['error']) {
             $errors['overtimeWeeks'] = $read['error'];
 

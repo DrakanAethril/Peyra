@@ -85,6 +85,8 @@ final class PayslipContributions
     private readonly BigDecimal $overtimeHours;
     private readonly BigDecimal $premiumHours;
     private readonly BigDecimal $premiumPay;
+    /** How the structural overtime of a month with an absence was counted (step 9D.2), empty without. */
+    private readonly string $structuralText;
     /** @var list<string> */
     private readonly array $premiumCodes;
     private ?GeneralReductionFormula $formula = null;
@@ -127,12 +129,15 @@ final class PayslipContributions
         $pay = BigDecimal::zero();
         $codes = [];
         $kinds = [];
+        $structural = [];
+        $structuralText = '';
         foreach ($input->plan as $spec) {
             if (PayrollItemKind::Gross === $spec->kind && PayrollRateSource::HourlyRateWithPremium === $spec->employeeRate->getSource()) {
                 $kinds[$spec->code] = $spec->employeeRate->getReferenceKey();
             } elseif (PayrollItemKind::Gross === $spec->kind && PayrollRateSource::Agreement === $spec->employeeRate->getSource() && AgreementClauseType::OvertimeBands->value === $spec->employeeRate->getReferenceKey()) {
                 // A band of the convention's own (step 9B.5b): overtime like the law's, at another premium.
                 $kinds[$spec->code] = self::OVERTIME_PREMIUM;
+                $structural[$spec->code] = PayrollBase::StructuralHours === $spec->base;
             }
         }
         foreach ($grossRows as $row) {
@@ -140,17 +145,26 @@ final class PayslipContributions
             if ((self::OVERTIME_PREMIUM !== $key && self::COMPLEMENTARY_PREMIUM !== $key) || null === $row->base) {
                 continue;
             }
-            $premium = $premium->plus($row->base);
-            $pay = $pay->plus($row->employeeAmount->toDecimal());
+            $hours = $row->base;
+            $paid = $row->employeeAmount->toDecimal();
+            if (null !== $this->presence && ($structural[$row->code] ?? false)) {
+                // Structural overtime of a month whose salary is not all due: held to be done in the ratio of the pay due (step 9D.2).
+                $hours = PayslipPresence::prorated($row->base, $this->presence);
+                $paid = PayslipPresence::prorated($paid, $this->presence);
+                $structuralText = \sprintf(' Heures structurelles (%s) comptées au %s : %s et %s au lieu de %s et %s.', $row->code, $this->presence['text'], PayslipUnit::Hours->format($hours), PayslipUnit::Euros->format($paid), PayslipUnit::Hours->format($row->base), PayslipUnit::Euros->format($row->employeeAmount->toDecimal()));
+            }
+            $premium = $premium->plus($hours);
+            $pay = $pay->plus($paid);
             $codes[] = $row->code;
             if (self::OVERTIME_PREMIUM === $key) {
-                $overtime = $overtime->plus($row->base);
+                $overtime = $overtime->plus($hours);
             }
         }
         $this->overtimeHours = $overtime;
         $this->premiumHours = $premium;
         $this->premiumPay = $pay;
         $this->premiumCodes = $codes;
+        $this->structuralText = $structuralText;
     }
 
     /**
@@ -325,7 +339,7 @@ final class PayslipContributions
 
                 return ['value' => $shares, 'unit' => $euros, 'origin' => 'Part patronale des cotisations de prévoyance et de complémentaire santé du bulletin : '.$euros->format($shares).'.'];
             })(),
-            PayrollBase::OvertimePay => ['value' => $this->premiumPay, 'unit' => $euros, 'origin' => \sprintf('Rémunération des heures supplémentaires et complémentaires du mois, majorations comprises (rubriques %s) : %s.', implode(', ', $this->premiumCodes), $euros->format($this->premiumPay))],
+            PayrollBase::OvertimePay => ['value' => $this->premiumPay, 'unit' => $euros, 'origin' => \sprintf('Rémunération des heures supplémentaires et complémentaires du mois, majorations comprises (rubriques %s) : %s.', implode(', ', $this->premiumCodes), $euros->format($this->premiumPay)).$this->structuralText],
             PayrollBase::SeveranceCsg => (function () use ($euros): array {
                 $severance = PayslipSeverance::asPaid($this->input, $this->input->plan, [...$this->grossRows, ...$this->notSubject]);
                 $value = null === $severance ? BigDecimal::zero() : $severance->csgBase->toDecimal();
@@ -343,7 +357,7 @@ final class PayslipContributions
 
                 return ['value' => $value, 'unit' => $euros, 'origin' => 'Salaire brut du mois d’un titulaire de contrat à durée déterminée : '.$euros->format($value).'. À retirer du bulletin d’un salarié que la loi en dispense : contrat saisonnier, contrat aidé (contrat d’accompagnement dans l’emploi), contrat de professionnalisation.'];
             })(),
-            PayrollBase::OvertimeHours => ['value' => $this->overtimeHours, 'unit' => PayslipUnit::Hours, 'origin' => 'Heures supplémentaires du mois (les heures complémentaires n’y ouvrent pas droit) : '.PayslipUnit::Hours->format($this->overtimeHours).'.'],
+            PayrollBase::OvertimeHours => ['value' => $this->overtimeHours, 'unit' => PayslipUnit::Hours, 'origin' => 'Heures supplémentaires du mois (les heures complémentaires n’y ouvrent pas droit) : '.PayslipUnit::Hours->format($this->overtimeHours).'.'.$this->structuralText],
             default => throw new \LogicException(\sprintf('Rubrique %s : une cotisation ne repose pas sur « %s ».', $spec->code, $spec->base->label())),
         };
     }
@@ -683,7 +697,16 @@ final class PayslipContributions
 
     private function smic(): Money
     {
-        return $this->smic ??= $this->formula()->smic($this->input->employee->monthlyHours, $this->input->establishment->monthlyHours, $this->premiumHours, $this->presence);
+        return $this->smic ??= $this->formula()->smic($this->input->employee->baseHours(), $this->fullTimeHours(), $this->premiumHours, $this->presence);
+    }
+
+    /**
+     * The month of a full time the SMIC of reference is measured against (D241-7 IV): the establishment's, or the legal one under
+     * a collective time above it (step 9D.2) - what a contract has beyond it is overtime, counted apart.
+     */
+    private function fullTimeHours(): BigDecimal
+    {
+        return $this->input->agreement?->overtimeBands()?->legalMonthlyHours() ?? $this->input->establishment->monthlyHours;
     }
 
     private function generalReductionRow(PayrollItemSpec $spec): ?PayslipRow
@@ -712,7 +735,7 @@ final class PayslipContributions
             Money::zero(),
             new PayslipExplanation(
                 $formula,
-                \sprintf('Rémunération brute du mois : %s. %s', PayslipUnit::Euros->format($this->gross), $this->formula()->smicExplanation($this->input->employee->monthlyHours, $this->input->establishment->monthlyHours, $this->premiumHours, $this->presence, $reduction->smic)),
+                \sprintf('Rémunération brute du mois : %s. %s', PayslipUnit::Euros->format($this->gross), $this->formula()->smicExplanation($this->input->employee->baseHours(), $this->fullTimeHours(), $this->premiumHours, $this->presence, $reduction->smic)),
                 'Coefficient de la réduction générale du millésime : '.$coefficient->format($reduction->coefficient).($regularised ? ', calculé sur l’année.' : '.'),
                 $reduction->source,
                 $reduction->steps,
