@@ -24,10 +24,11 @@ use Brick\Math\BigDecimal;
  *   nothing (Nir); a withholding rate from 0 to 100 % or nothing (the neutral rate);
  * - a contract: its type and the day of hire; a fixed-term contract its end and its ground, an
  *   apprenticeship its end and its diploma - the end after the hire; what a type does not name is
- *   dropped;
+ *   dropped; a fixed-term contract may be seasonal, with the months of the seasons before (step 9D.4);
  * - terms from a day on or after the hire: a job, a status (an apprentice is not « cadre »), the
  *   working time - full time works the establishment's collective monthly time, part time fewer
- *   hours, typed - and a base salary above zero;
+ *   hours, typed - and a base salary above zero; where the collective time is above the legal one (1979, step 9D.2), a full time
+ *   works either, and part time starts below the legal one (L3123-1);
  * - an hour of hire (« 8h30 » becomes « 08:30 ») and a trial period as the contract writes it, or
  *   nothing - unless the assistance level asks the DPAE's fields (step 4.2b): then the birth place
  *   and the hour of hire are required.
@@ -40,8 +41,9 @@ final class EmployeeRules
      * @param bool                      $hiringFields    the DPAE's fields are required (Assistance::requiresHiringDeclarationFields())
      * @param ?CollectiveAgreement      $agreement       the dossier's agreement (lot 9): the level is one of its grid, and fills an empty classification; none, no level
      * @param ?WorkingTimeForfaitsClause $modalities     the agreement's modalities of the working time on the day the terms start (step 9C.1); none, no modality
+     * @param ?string                    $legalHours     the full time at the legal duration, where the collective one is longer (OvertimeBandsClause::legalFullTime())
      */
-    public static function check(EmployeeDraft $draft, ?string $collectiveHours, callable $numberHolder, bool $hiringFields = false, ?CollectiveAgreement $agreement = null, ?WorkingTimeForfaitsClause $modalities = null): ?EmployeeFields
+    public static function check(EmployeeDraft $draft, ?string $collectiveHours, callable $numberHolder, bool $hiringFields = false, ?CollectiveAgreement $agreement = null, ?WorkingTimeForfaitsClause $modalities = null, ?string $legalHours = null): ?EmployeeFields
     {
         $draft->errors = [];
         foreach (['lastName', 'firstName', 'birthPlace', 'trialPeriod', 'nationality', 'street', 'postalCode', 'city', 'fixedTermReason', 'diploma', 'trainingCentre', 'jobTitle', 'classification'] as $field) {
@@ -97,7 +99,9 @@ final class EmployeeRules
             self::text($draft, 'fixedTermReason', 160, 'Un CDD indique son motif de recours (remplacement, accroissement temporaire d’activité…).');
         } else {
             $draft->fixedTermReason = '';
+            $draft->seasonal = '';
         }
+        $seasonMonths = self::seasonMonths($draft);
         if (ContractType::Apprenticeship === $type) {
             self::text($draft, 'diploma', 120, 'Indiquez le diplôme préparé.');
             self::text($draft, 'trainingCentre', 120, null);
@@ -124,7 +128,7 @@ final class EmployeeRules
         } elseif ($executive && ContractType::Apprenticeship === $type) {
             $draft->errors['status'] = 'Un apprenti est non-cadre.';
         }
-        $hours = self::hours($draft, $collectiveHours);
+        $hours = self::hours($draft, $collectiveHours, $legalHours);
         if (null === $draft->baseSalary) {
             $draft->errors['baseSalary'] = 'Indiquez le salaire de base mensuel.';
         } elseif ($draft->baseSalary <= 0) {
@@ -166,7 +170,25 @@ final class EmployeeRules
             Money::cents($draft->baseSalary),
             $level,
             $modality,
+            $seasonMonths,
         );
+    }
+
+    /** Null for a contract that is not seasonal, else the whole months of the seasons before, zero when nothing is typed. */
+    private static function seasonMonths(EmployeeDraft $draft): ?int
+    {
+        $draft->seasonMonthsBefore = trim($draft->seasonMonthsBefore);
+        if ('yes' !== $draft->seasonal) {
+            $draft->seasonal = '';
+            $draft->seasonMonthsBefore = '';
+
+            return null;
+        }
+        if ('' !== $draft->seasonMonthsBefore && 1 !== preg_match('/^\d{1,3}$/', $draft->seasonMonthsBefore)) {
+            $draft->errors['seasonMonthsBefore'] = 'Un nombre de mois entiers (4), ou rien pour une première saison.';
+        }
+
+        return (int) $draft->seasonMonthsBefore;
     }
 
     /** The level kept: none without an agreement, one of its grid with one; an empty classification takes the level's. */
@@ -209,7 +231,7 @@ final class EmployeeRules
     }
 
     /** @return ?array{0: WorkingTime, 1: string} the working time and the monthly hours as an exact decimal text */
-    private static function hours(EmployeeDraft $draft, ?string $collectiveHours): ?array
+    private static function hours(EmployeeDraft $draft, ?string $collectiveHours, ?string $legalHours): ?array
     {
         $workingTime = WorkingTime::tryFrom($draft->workingTime);
         if (null === $workingTime) {
@@ -222,7 +244,7 @@ final class EmployeeRules
 
             return null;
         }
-        if (WorkingTime::FullTime === $workingTime) {
+        if (WorkingTime::FullTime === $workingTime && (null === $legalHours || '' === trim($draft->monthlyHours))) {
             $draft->monthlyHours = $collectiveHours;
 
             return [$workingTime, $collectiveHours];
@@ -244,8 +266,22 @@ final class EmployeeRules
 
             return null;
         }
-        if (!$hours->isPositive() || $hours->isGreaterThanOrEqualTo(BigDecimal::of($collectiveHours))) {
-            $draft->errors['monthlyHours'] = \sprintf('Un temps partiel travaille moins que l’horaire collectif (%s h par mois).', str_replace('.', ',', $collectiveHours));
+        if (WorkingTime::FullTime === $workingTime) {
+            foreach ([$collectiveHours, $legalHours] as $fullTime) {
+                if ($hours->isEqualTo($fullTime)) {
+                    $draft->monthlyHours = $fullTime;
+
+                    return [$workingTime, $fullTime];
+                }
+            }
+            $draft->errors['monthlyHours'] = \sprintf('Un temps plein fait ici %s h par mois, l’horaire collectif, ou %s h, la durée légale.', str_replace('.', ',', $collectiveHours), str_replace('.', ',', $legalHours));
+
+            return null;
+        }
+        if (!$hours->isPositive() || $hours->isGreaterThanOrEqualTo(BigDecimal::of($legalHours ?? $collectiveHours))) {
+            $draft->errors['monthlyHours'] = null === $legalHours
+                ? \sprintf('Un temps partiel travaille moins que l’horaire collectif (%s h par mois).', str_replace('.', ',', $collectiveHours))
+                : \sprintf('Un temps partiel travaille moins que la durée légale (%s h par mois) ; à cet horaire, le salarié est à temps plein.', str_replace('.', ',', $legalHours));
 
             return null;
         }

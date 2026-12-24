@@ -342,6 +342,7 @@ final class BuildValidatorTest extends TestCase
         }, 'months[0].elements.S002', null, null, ['paie-2026-01' => static fn (array $d): array => self::set($d, ['exits'], [['number' => 'S002', 'reason' => 'resignation', 'notified_on' => '2026-01-05', 'exit_on' => '2026-01-31']])]];
         yield 'payroll.card' => [BuildRefusalCode::PayrollCard, 'paie-2026-01', static fn (array $d): array => self::set($d, ['months', 0, 'elements', 'S002', 'quantity'], ['1000' => '4']), 'months[0].elements.S002.quantity.1000'];
         // 30 days of unpaid absence in a February of 28: the card's rule (0 to 31) lets it through, the engine does not.
+        yield 'payroll.card (a public holiday the agreement does not guarantee)' => [BuildRefusalCode::PayrollCard, 'paie-2026-01', static fn (array $d): array => self::set($d, ['months', 0, 'elements', 'S002', 'public_holidays'], ['2026-01-01' => 'worked_paid']), 'months[0].elements.S002.public_holidays.2026-01-01'];
         yield 'payroll.calculation' => [BuildRefusalCode::PayrollCalculation, 'paie-2026-02', static fn (array $d): array => self::set($d, ['months', 0, 'elements', 'S001', 'unpaid_days'], '30'), 'months[0].elements.S001'];
         // 900,00 € for 104 hours: 8,65 € an hour, under the SMIC of February 2026.
         yield 'payroll.controls' => [BuildRefusalCode::PayrollControls, 'paie-2026-02', static fn (array $d): array => self::set($d, ['terms', 0, 'salary'], '900.00'), 'months[0].elements.S002'];

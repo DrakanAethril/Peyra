@@ -1,0 +1,81 @@
+# Comptabilité analytique de l'Auberge des Hautes-Fourmes : un axe, ses activités ; les ventilations par défaut des comptes, appliquées à
+# chaque ligne passée par le Ledger, deux clés, les comptes non incorporables, deux opérations du premier trimestre et une étude de
+# coûts. Lu par App\Service\Dossier\Demo\DemoAnalyticsFile.
+
+axes:
+  - code: ACTIVITES
+    label: Activités de l'auberge
+    sections:
+      - { code: HEBERGEMENT, label: Hébergement et petits-déjeuners }
+      - { code: RESTAURATION, label: Restaurant }
+      - { code: BAR, label: Bar et terrasse }
+      - { code: BOUTIQUE, label: Boutique de produits du terroir }
+      - { code: SEMINAIRES, label: Salles de séminaire }
+      - { code: STRUCTURE, label: Structure et accueil }
+
+keys:
+  - { code: MURS, label: Surfaces des murs, spec: "HEBERGEMENT:55 RESTAURATION:35 BAR:5 BOUTIQUE:5" }
+  - { code: ENERGIE, label: Énergie et eau, spec: "HEBERGEMENT:50 RESTAURATION:45 BAR:5" }
+
+# Les salaires ne sont pas ventilés par la paie : l'étude de coûts valorise les heures à un taux.
+accounts:
+  - { account: '706100', spec: HEBERGEMENT }
+  - { account: '706200', spec: HEBERGEMENT }
+  - { account: '706300', spec: RESTAURATION }
+  - { account: '706400', spec: SEMINAIRES }
+  - { account: '707100', spec: "RESTAURATION:70 BAR:30" }
+  - { account: '707200', spec: "RESTAURATION:55 BAR:45" }
+  - { account: '707300', spec: BOUTIQUE }
+  - { account: '601100', spec: "RESTAURATION:88 HEBERGEMENT:12" }
+  - { account: '603100', spec: "RESTAURATION:88 HEBERGEMENT:12" }
+  - { account: '607100', spec: "RESTAURATION:55 BAR:45" }
+  - { account: '607300', spec: BOUTIQUE }
+  - { account: '603700', spec: "RESTAURATION:55 BAR:45" }
+  - { account: '606100', spec: ENERGIE }
+  - { account: '606300', spec: "HEBERGEMENT:60 RESTAURATION:40" }
+  - { account: '613200', spec: MURS }
+  - { account: '613500', spec: "HEBERGEMENT:75 RESTAURATION:25" }
+  - { account: '615200', spec: MURS }
+  - { account: '615500', spec: RESTAURATION }
+  - { account: '616100', spec: MURS }
+  - { account: '622200', spec: HEBERGEMENT }
+  - { account: '622600', spec: STRUCTURE }
+  - { account: '623100', spec: "HEBERGEMENT:70 RESTAURATION:30" }
+  - { account: '626000', spec: STRUCTURE }
+  - { account: '627800', spec: STRUCTURE }
+  - { account: '651100', spec: STRUCTURE }
+  - { account: '651600', spec: RESTAURATION }
+  - { account: '658200', non_incorporable: true }
+  - { account: '695000', non_incorporable: true }
+
+movements:
+  - kind: supplementary
+    date: '2026-03-31'
+    label: Rémunération des capitaux propres, 1er trimestre (162 000,00 × 5 % / 4)
+    lines:
+      - { section: STRUCTURE, amount: '2025.00' }
+  - kind: reallocation
+    date: '2026-03-31'
+    account: '601100'
+    label: Denrées des pauses du séminaire des 18 et 19/03, prises à la cuisine
+    lines:
+      - { section: RESTAURATION, amount: '-215.00' }
+      - { section: SEMINAIRES, amount: '215.00' }
+
+# Une étude de coûts complets sur les activités de février et mars, les deux mois ouverts entiers du trimestre : la structure se
+# répartit sur l'hébergement et le restaurant, dont les unités d'œuvre sont la nuitée et le couvert (l'activité normale est le
+# sixième de l'année : 3 435 nuitées et 11 216 couverts). Heures valorisées au coût horaire moyen de l'équipe (17,50). Quantités
+# et heures de l'étude.
+cost_studies:
+  - label: Coûts d'une nuitée et d'un couvert, février et mars 2026
+    axis: ACTIVITES
+    start: '2026-02-01'
+    end: '2026-03-31'
+    labour_rate: '17.50'
+    centres:
+      - { section: STRUCTURE, role: auxiliary, key: "HEBERGEMENT:45 RESTAURATION:55" }
+      - { section: HEBERGEMENT, role: production, unit: "nuitée", quantity: '420', variable: '35', normal: '573' }
+      - { section: RESTAURATION, role: production, unit: "couvert", quantity: '1530', variable: '65', normal: '1869' }
+    products:
+      - { article: V001, produced: '420', sold: '420', price: '72.00', hours: '1.1', units: "HEBERGEMENT:1" }
+      - { article: V007, produced: '1530', sold: '1530', price: '29.00', hours: '0.9', units: "RESTAURATION:1" }

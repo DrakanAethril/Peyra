@@ -76,7 +76,7 @@ final readonly class VatReturns
         $rows = [];
         foreach (VatPeriods::over($exercise->getStartsOn(), $exercise->getEndsOn(), $months) as $period) {
             $return = $this->returns->findOneBy(['dossier' => $dossier, 'periodStart' => $period->start]);
-            $form = null === $return ? null : Ca3Form::of($this->regulatory->at($period->end));
+            $form = null === $return ? null : Ca3Form::of($this->regulatory->of($dossier)->at($period->end));
             $declared = $return?->getDeclared() ?? [];
             $rows[] = [
                 'period' => $period,
@@ -115,7 +115,7 @@ final readonly class VatReturns
         if (null === $exercise) {
             return [];
         }
-        $regulatory = $this->regulatory->at($exercise->getEndsOn());
+        $regulatory = $this->regulatory->of($dossier)->at($exercise->getEndsOn());
         $euCountries = VatBooks::euCountries($regulatory);
         [$facts, $customers] = $this->books->salesTo($dossier, $exercise->getStartsOn(), $exercise->getEndsOn(), array_values(array_diff($euCountries, ['FR'])));
         $reading = VatEntryReading::read($facts, VatBooks::rates($regulatory), $euCountries);
@@ -125,7 +125,7 @@ final readonly class VatReturns
 
     public function workbench(Dossier $dossier, VatPeriod $period, int $refund = 0): VatWorkbench
     {
-        $regulatory = $this->regulatory->at($period->end);
+        $regulatory = $this->regulatory->of($dossier)->at($period->end);
         $form = Ca3Form::of($regulatory);
         $settings = $this->settingsOf($dossier);
         $facts = $this->books->facts($dossier, $period, $regulatory, $settings->isServicesOnDebits());

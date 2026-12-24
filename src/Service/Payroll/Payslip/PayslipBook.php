@@ -32,6 +32,7 @@ use App\Service\Payroll\Agreement\AgreementSeverance;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Agreement\Clause\DismissalIndemnityClause;
 use App\Service\Payroll\Agreement\Clause\OvertimeBandsClause;
+use App\Service\Payroll\Agreement\PublicHolidayRights;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Engine\PayslipCalculator;
@@ -138,7 +139,7 @@ final readonly class PayslipBook
     /** @param list<PayrollItemSpec> $plan */
     public static function lastEntries(Employee $employee, \DateTimeImmutable $month, array $plan): LastPayslipEntries
     {
-        return LastPayslipEntries::of($employee->getExitReason(), $employee->getExitOn(), $month, $plan, $employee->getExitGround());
+        return LastPayslipEntries::of($employee->getExitReason(), $employee->getExitOn(), $month, $plan, $employee->getExitGround(), $employee->isSeasonal());
     }
 
     /** The employee's year to date before that month: their validated payslips of the calendar year, summed. */
@@ -187,9 +188,9 @@ final readonly class PayslipBook
             return ['payslip' => null, 'refusal' => 'L’établissement n’est pas renseigné : Paie et social › Paramètres de paie › Établissement.'];
         }
         try {
-            $regulatory = $this->regulatory->at(self::payDay($month));
+            $regulatory = $this->regulatory->of($employee->getDossier())->at(self::payDay($month));
             $yearToDate = $this->yearToDate($employee, $month);
-            $legalSickPay = SickPayProposals::legalFloor($employee, $establishment->getAgreement(), $month, $elements->sickLeave, fn (): array => SickPayProposals::pastArrests($this->payslips, $employee, $month), $this->regulatory->at(...));
+            $legalSickPay = SickPayProposals::legalFloor($employee, $establishment->getAgreement(), $month, $elements->sickLeave, fn (): array => SickPayProposals::pastArrests($this->payslips, $employee, $month), $this->regulatory->of($employee->getDossier())->at(...));
         } catch (\InvalidArgumentException|\LogicException $error) {
             return ['payslip' => null, 'refusal' => $error->getMessage()];
         }
@@ -258,7 +259,7 @@ final readonly class PayslipBook
      */
     public function controls(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, Payslip $payslip, PayslipEntryCheck $check): PayslipControls
     {
-        return self::controlsOf($employee, $month, $elements, $payslip, $check->gaps(), $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->at(...));
+        return self::controlsOf($employee, $month, $elements, $payslip, $check->gaps(), $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->of($employee->getDossier())->at(...));
     }
 
     /**
@@ -273,12 +274,13 @@ final readonly class PayslipBook
             return null;
         }
 
-        return AgreementTerms::at($agreement, $this->regulatory->at($day))->workingTimeForfaits()?->modality($employee->termsAt($day)->getWorkingTimeModality())?->forfaitMention();
+        return AgreementTerms::at($agreement, $this->regulatory->of($employee->getDossier())->at($day))->workingTimeForfaits()?->modality($employee->termsAt($day)->getWorkingTimeModality())?->forfaitMention();
     }
 
     /**
      * The convention's own bands of overtime the month's payslip follows (step 9B.5b); null without them, and for a
-     * part-time employee, whose hours beyond the contract are complementary.
+     * part-time employee, whose hours beyond the contract are complementary. With structural hours (1979, step 9D.2), the hours
+     * entered start after them (OvertimeBandsClause::beyond()).
      */
     public function overtimeBands(Employee $employee, \DateTimeImmutable $month): ?OvertimeBandsClause
     {
@@ -287,9 +289,92 @@ final readonly class PayslipBook
         if (null === $agreement || WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime()) {
             return null;
         }
-        $clause = AgreementTerms::at($agreement, $this->regulatory->at($day))->overtimeBands();
+        $clause = AgreementTerms::at($agreement, $this->regulatory->of($employee->getDossier())->at($day))->overtimeBands();
 
-        return [] === ($clause->own ?? []) ? null : $clause;
+        return null === $clause || [] === $clause->own ? null : $clause->beyond(BigDecimal::of($employee->termsAt($day)->getMonthlyHours()));
+    }
+
+    /**
+     * The public holidays of the month under an agreement that guarantees some (1979, step 9D.4), null otherwise or in a month
+     * without one.
+     */
+    public function publicHolidays(Employee $employee, \DateTimeImmutable $month): ?PublicHolidayMonth
+    {
+        return self::publicHolidaysOf($employee, $month, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->of($employee->getDossier())->at(...));
+    }
+
+    /**
+     * publicHolidays() on the dossier's agreement, given.
+     *
+     * @param \Closure(\DateTimeImmutable): RegulatorySnapshot $regulatoryAt
+     */
+    public static function publicHolidaysOf(Employee $employee, \DateTimeImmutable $month, ?CollectiveAgreement $agreement, \Closure $regulatoryAt): ?PublicHolidayMonth
+    {
+        if (null === $agreement) {
+            return null;
+        }
+        $day = self::payDay($month);
+        $rights = PublicHolidayRights::of(AgreementTerms::at($agreement, $regulatoryAt($day))->publicHolidays(), PayslipEmployee::at($employee, $day));
+
+        return PublicHolidayMonth::of($rights, new PayslipMonth($day, $employee->getHiredOn(), $employee->getExitOn()));
+    }
+
+    /** The guaranteed public holidays the year's validated payslips before that month granted (step 9D.4), null without such a guarantee. */
+    public function publicHolidayCount(Employee $employee, \DateTimeImmutable $month): ?PublicHolidayCount
+    {
+        return $this->publicHolidayCountOn($employee, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->payslips->findValidatedBetween($employee, $month->modify('first day of january this year'), $month), self::payDay($month));
+    }
+
+    /**
+     * The same for every employee with a payslip validated in the year of that day, up to that day, by name.
+     *
+     * @return list<array{employee: Employee, count: PublicHolidayCount}>
+     */
+    public function publicHolidayCounts(Dossier $dossier, \DateTimeImmutable $day): array
+    {
+        $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
+        if (null === $agreement || null === AgreementTerms::at($agreement, $this->regulatory->of($dossier)->at($day))->publicHolidays()?->guaranteed) {
+            return [];
+        }
+        $payslips = [];
+        foreach ($this->payslips->findValidatedOfYear($dossier, $day) as $payslip) {
+            $payslips[(int) $payslip->getEmployee()->getId()][] = $payslip;
+        }
+        $counts = [];
+        foreach ($payslips as $own) {
+            $count = $this->publicHolidayCountOn($own[0]->getEmployee(), $agreement, $own, self::payDay($own[\count($own) - 1]->getMonth()));
+            if (null !== $count) {
+                $counts[] = ['employee' => $own[0]->getEmployee(), 'count' => $count];
+            }
+        }
+
+        return $counts;
+    }
+
+    /** @param list<MonthlyPayslip> $payslips */
+    private function publicHolidayCountOn(Employee $employee, ?CollectiveAgreement $agreement, array $payslips, \DateTimeImmutable $day): ?PublicHolidayCount
+    {
+        $rights = null === $agreement ? null : PublicHolidayRights::of(AgreementTerms::at($agreement, $this->regulatory->of($employee->getDossier())->at($day))->publicHolidays(), PayslipEmployee::at($employee, $day));
+
+        return null === $rights ? null : PublicHolidayCount::of($rights, array_map(static fn (MonthlyPayslip $payslip): array => [
+            'month' => PublicHolidayMonth::of($rights, new PayslipMonth($payslip->getMonth(), $employee->getHiredOn(), $employee->getExitOn())),
+            'entries' => PayslipElements::fromArray($payslip->getElements())->publicHolidays,
+        ], $payslips));
+    }
+
+    /**
+     * The meals the agreement owes the employee this month (MealProposal, step 9D.3), from the elements entered; null without the
+     * clause or its rubriques.
+     *
+     * @param list<PayrollItemSpec> $plan
+     */
+    public function meals(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, array $plan): ?MealProposal
+    {
+        $day = self::payDay($month);
+        $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
+        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->of($employee->getDossier())->at($day))->mealBenefit();
+
+        return null === $clause ? null : MealProposal::of($clause, new PayslipMonth($day, $employee->getHiredOn(), $employee->getExitOn()), BigDecimal::of($employee->termsAt($day)->getMonthlyHours()), $elements, $plan);
     }
 
     /**
@@ -299,7 +384,7 @@ final readonly class PayslipBook
     public function hasConventionalReference(Employee $employee, \DateTimeImmutable $month): bool
     {
         $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
-        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at(self::payDay($month)))->dismissalIndemnity();
+        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->of($employee->getDossier())->at(self::payDay($month)))->dismissalIndemnity();
         $references = null === $clause ? [] : array_map(static fn (DismissalIndemnityClause $terms): string => $terms->reference, [$clause, ...array_values($clause->byCategory)]);
 
         return \in_array(AgreementSeverance::AVERAGE_12_MONTHS, $references, true);
@@ -317,7 +402,7 @@ final readonly class PayslipBook
         }
         $employee = $payslip->getEmployee();
 
-        return self::controlsOf($employee, $payslip->getMonth(), PayslipElements::fromArray($payslip->getElements()), PayslipSnapshot::fromArray($frozen), 0, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->at(...));
+        return self::controlsOf($employee, $payslip->getMonth(), PayslipElements::fromArray($payslip->getElements()), PayslipSnapshot::fromArray($frozen), 0, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->of($employee->getDossier())->at(...));
     }
 
     /**
@@ -329,18 +414,19 @@ final readonly class PayslipBook
     {
         $day = self::payDay($month);
         $regulatory = $regulatoryAt($day);
-        $at = PayslipEmployee::at($employee, $day);
-        $agreementMinimum = self::agreementMinimum($employee, $agreement, $day, $regulatory, $at->monthlyHours);
+        $at = PayslipEmployee::at($employee, $day)->under(null === $agreement ? null : AgreementTerms::at($agreement, $regulatory));
+        $agreementMinimum = self::levelMinimum($employee, $agreement, $employee->termsAt($day)->getAgreementLevel(), $day, $regulatory);
         $apprentice = $at->isApprentice() ? self::apprenticeChecks($employee, $day, $at->baseSalary, $agreement, $agreementMinimum, $regulatory) : null;
         $ceiling = new PayslipMonth($day, $at->hiredOn, $at->leavesOn, $elements->unpaidDays)->ceiling($regulatory->decimal('social.pmss'));
 
         return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprentice['minimum'] ?? null, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt),
-            null === $agreement ? null : AgreementOvertime::control(AgreementTerms::at($agreement, $regulatory), $payslip, WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime(), $month),
+            null === $agreement ? null : AgreementOvertime::control(AgreementTerms::at($agreement, $regulatory), $payslip, WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime(), $month, $at->monthlyHours),
             null === $agreement || $at->isApprentice() ? [] : AgreementModalityCheck::of($agreement, AgreementTerms::at($agreement, $regulatory)->workingTimeForfaits(), $employee->termsAt($day), $regulatory->decimal('social.pmss')),
             null === $agreement ? [] : AgreementSchemes::of(AgreementTerms::at($agreement, $regulatory), $payslip->rows),
             $apprentice['agreement'] ?? null,
             null !== $agreementMinimum || null === $agreement || !self::readsAgreementMinimum($employee, $agreement, $day, $regulatory) ? null : AgreementReclassification::uncheckedMinimum($agreement, $employee->termsAt($day)->getAgreementLevel()),
-            $apprentice['newYear'] ?? null);
+            $apprentice['newYear'] ?? null,
+            null === $agreement || null === AgreementTerms::at($agreement, $regulatory)->mealBenefit() ? null : MealProposal::control($agreement->getIdcc(), $payslip));
     }
 
     /**
@@ -353,10 +439,15 @@ final readonly class PayslipBook
     private static function apprenticeChecks(Employee $employee, \DateTimeImmutable $day, Money $baseSalary, ?CollectiveAgreement $agreement, ?AgreementMinimum $agreementMinimum, RegulatorySnapshot $regulatory): array
     {
         [$bornOn, $hiredOn] = [$employee->getBirthDate(), $employee->getHiredOn()];
-        $checks = static function (bool $yearReached) use ($bornOn, $hiredOn, $day, $baseSalary, $agreement, $agreementMinimum, $regulatory): array {
-            $minimum = PayslipControls::apprenticeMinimum($regulatory, $bornOn, $hiredOn, $day, $agreementMinimum?->fullTime, $yearReached);
+        $checks = static function (bool $yearReached) use ($employee, $bornOn, $hiredOn, $day, $baseSalary, $agreement, $agreementMinimum, $regulatory): array {
+            $minimum = PayslipControls::apprenticeMinimum($regulatory, $bornOn, $hiredOn, $day, true === $agreementMinimum?->aboveSmic ? $agreementMinimum->fullTime : null, $yearReached);
+            $standing = PayslipControls::apprenticeStanding($bornOn, $hiredOn, $day, $yearReached);
+            $pay = null === $agreement ? null : AgreementTerms::at($agreement, $regulatory)->apprenticePay();
+            // The level of that year of contract when the agreement gives one (1979), whatever the fiche's.
+            $yearLevel = $pay?->levelOf($standing['year']);
+            $levelMinimum = null === $yearLevel ? $agreementMinimum : self::levelMinimum($employee, $agreement, $yearLevel, $day, $regulatory);
 
-            return ['minimum' => $minimum, 'agreement' => null === $agreement || null === $agreementMinimum ? null : AgreementApprenticePay::of($agreement, AgreementTerms::at($agreement, $regulatory)->apprenticePay(), $agreementMinimum, $baseSalary, $regulatory->decimal('social.smic_monthly'), $minimum, PayslipControls::apprenticeStanding($bornOn, $hiredOn, $day, $yearReached))];
+            return ['minimum' => $minimum, 'agreement' => null === $agreement || null === $levelMinimum ? null : AgreementApprenticePay::of($agreement, $pay, $levelMinimum, $baseSalary, $regulatory->decimal('social.smic_monthly'), $minimum, $standing)];
         };
         $standing = $checks(false);
         $year = PayslipControls::apprenticeStanding($bornOn, $hiredOn, $day, true)['year'];
@@ -412,17 +503,16 @@ final readonly class PayslipBook
         return AgreementAnnualMinimum::of($months);
     }
 
-    /** The minimum of the employee's level in the dossier's agreement on that day, null without an agreement, a level or a grid in force. */
-    private static function agreementMinimum(Employee $employee, ?CollectiveAgreement $agreement, \DateTimeImmutable $day, RegulatorySnapshot $regulatory, BigDecimal $monthlyHours): ?AgreementMinimum
+    /** The minimum of a level of the dossier's agreement for the employee's contract on that day, null without an agreement, a level or a grid in force. */
+    private static function levelMinimum(Employee $employee, ?CollectiveAgreement $agreement, ?string $level, \DateTimeImmutable $day, RegulatorySnapshot $regulatory): ?AgreementMinimum
     {
-        $level = $employee->termsAt($day)->getAgreementLevel();
         if (null === $agreement || null === $level) {
             return null;
         }
         $terms = AgreementTerms::at($agreement, $regulatory);
         $clause = $terms->minimumWage();
 
-        return null === $clause ? null : AgreementMinimum::of($clause, $level, $monthlyHours, $regulatory->decimal('social.smic_hourly'), $terms->workingTimeForfaits()?->modality($employee->termsAt($day)->getWorkingTimeModality()));
+        return null === $clause ? null : AgreementMinimum::of($clause, $level, BigDecimal::of($employee->termsAt($day)->getMonthlyHours()), $regulatory->decimal('social.smic_hourly'), $terms->workingTimeForfaits()?->modality($employee->termsAt($day)->getWorkingTimeModality()), $terms->overtimeBands());
     }
 
     /** Keeps the elements and what was changed by hand on the payslip of the month (created at its first calculation) and marks it calculated; flushed by the caller. */

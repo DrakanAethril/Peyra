@@ -14,6 +14,7 @@ use App\Entity\EInvoicing\EInvoicingSettings;
 use App\Entity\EInvoicing\EReportingFiling;
 use App\Entity\EInvoicing\EReportingPreparation;
 use App\Entity\Identity\User;
+use App\Entity\Sales\TillReport;
 use App\Entity\Tax\CorporateTaxReturn;
 use App\Entity\Tax\LiasseFiling;
 use App\Entity\Tax\VatFiling;
@@ -48,6 +49,7 @@ use App\Service\Banking\Payment\PaymentRequest;
 use App\Service\Banking\Payment\Payments;
 use App\Service\Banking\Proposal\PaymentProposals;
 use App\Service\Document\Documents;
+use App\Service\Document\VatLine;
 use App\Service\Dossier\Copy\CopyPlan;
 use App\Service\Dossier\Copy\DossierCopier;
 use App\Service\Dossier\Copy\DossierEraser;
@@ -190,6 +192,8 @@ final class DossierCopierTest extends KernelTestCase
             $preparation->save(['F0006|HAR-2026-0041' => 'LB'], new \DateTimeImmutable('2026-02-27'), $this->teacher);
             $entityManager->persist($preparation);
             $entityManager->persist(new EReportingFiling($this->source, EReportingKind::Transactions, new \DateTimeImmutable('2026-02-01'), new \DateTimeImmutable('2026-02-10'), 'ER-2026-000001', new EReportingContent('999412736', true, [], []), new \DateTimeImmutable('2026-02-27'), new \DateTimeImmutable('2026-02-20'), [new PortalFault('REJ_PER', 'Période non terminée.', 'Essai.')], $this->teacher));
+            // A till's day (step 9D.B): the demonstration has no till that keeps them.
+            $entityManager->persist(new TillReport($this->source, 'Z-2026-0001', new \DateTimeImmutable('2026-02-27'), ['S' => [new VatLine('10', Money::cents(10_000), Money::cents(1_000))]], Money::cents(1_200), null));
             // The DSN of a month filed on the simulated social portal, then rejected once replaced (step 13.1): rows of their own, naming each other by number.
             $entityManager->persist(self::monthlyFiling($this->source, '2026-02-10'));
             $entityManager->persist(self::monthlyFiling($this->source, '2026-02-12', 2, [SocialAnomalyCode::NirMissing], 'DSN-2026-000001'));
@@ -207,6 +211,7 @@ final class DossierCopierTest extends KernelTestCase
             $entityManager->flush();
             $documents->secondArrival($first, $this->teacher);
             $entityManager->flush();
+            @unlink($path);
             // A supplier's Factur-X the platform made available (step 6.3f): the pièce carries its XML, the received invoice shares its file.
             $facturX = tempnam(sys_get_temp_dir(), 'facturx');
             \assert(\is_string($facturX));
@@ -215,6 +220,7 @@ final class DossierCopierTest extends KernelTestCase
             $piece = $documents->deposit($this->source, new UploadedFile($facturX, 'FA-2611-0457.pdf', null, null, true), DocumentType::PurchaseInvoice, $this->teacher);
             $piece->carryEInvoice($xml);
             $entityManager->flush();
+            @unlink($facturX);
             $received = EInvoice::received($piece, 'FA-2611-0457', new \DateTimeImmutable('2026-11-12'), '512904337', '999412736', $xml, 'FX-2026-000002', new \DateTimeImmutable('2026-02-28'), new \DateTimeImmutable('2026-11-28 10:00'));
             $entityManager->persist($received);
             $entityManager->persist(new EInvoiceStatus($received, LifecycleStatus::Deposited, new \DateTimeImmutable('2026-02-28'), StatusEmitter::Platform));

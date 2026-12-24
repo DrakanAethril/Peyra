@@ -20,6 +20,8 @@
         {% set keep = {year: year, domain: domain ? domain.value : null, idcc: idcc, q: search ?: null} %}
         <twig:Px:Tabs label="Millésimes" :tabs="millesimes|map(m => {label: 'Millésime ' ~ m, href: path('app_regulatory', keep|merge({year: m})), current: m == year})"/>
 
+        {{ include('regulatory/_noted_templates.html.twig') }}
+
         <twig:Px:Card :flush="true">
             <twig:Px:Filters action="{{ path('app_regulatory') }}" search="{{ search }}" searchLabel="Clé ou libellé">
                 <twig:Px:FilterChip label="Tous les domaines" href="{{ path('app_regulatory', keep|merge({domain: null})) }}" :count="counts['']" :current="domain is null"/>

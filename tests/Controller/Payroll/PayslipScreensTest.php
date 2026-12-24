@@ -87,6 +87,16 @@ final class PayslipScreensTest extends WebTestCase
 
         $client->request('GET', $this->url($dossier, '/payroll/payslips/S999'));
         self::assertResponseStatusCodeSame(404);
+
+        // Step 9D.5b: beside the controls, a dossier that keeps the values noted on an earlier day says so.
+        self::assertStringNotContainsString('Ce dossier garde', $crawler->filter('main')->text());
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $kept = $em->find(Dossier::class, $dossier->getId());
+        self::assertNotNull($kept);
+        $kept->notesRegulatoryValuesOf(new \DateTimeImmutable('2026-02-28'));
+        $em->flush();
+        $crawler = $client->request('GET', $this->url($dossier, '/payroll/payslips/S010'));
+        self::assertStringContainsString('Ce dossier garde jusqu’à la fin de 2026 les valeurs réglementaires relevées le 28/02/2026, SMIC compris.', $crawler->filter('main')->text());
     }
 
     /**

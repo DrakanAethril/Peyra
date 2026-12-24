@@ -43,7 +43,7 @@
         <table class="px-doc__table">
             <colgroup><col style="width: 20%"><col style="width: 30%"><col style="width: 20%"><col></colgroup>
             <tbody>
-                <tr><th scope="row">Nature du contrat</th><td>{{ contract.type.longLabel }}</td><th scope="row">Emploi</th><td>{{ contract.jobTitle }}{% if contract.classification %} · {{ contract.classification }}{% endif %} · {{ contract.executive ? 'cadre' : 'non cadre' }}</td></tr>
+                <tr><th scope="row">Nature du contrat</th><td>{{ contract.type.longLabel }}{% if contract.seasonal %}, emploi saisonnier{% endif %}</td><th scope="row">Emploi</th><td>{{ contract.jobTitle }}{% if contract.classification %} · {{ contract.classification }}{% endif %} · {{ contract.executive ? 'cadre' : 'non cadre' }}</td></tr>
                 <tr><th scope="row">Entrée</th><td>{{ contract.hiredOn|date_fr }}</td><th scope="row">Fin du contrat</th><td>{{ end.on|date_fr }}</td></tr>
                 <tr><th scope="row">Dernier jour travaillé et payé</th><td>{{ end.lastWorkedOn|date_fr }}</td><th scope="row">Ancienneté</th><td>{{ served_text }}</td></tr>
                 <tr><th scope="row">Horaire du salarié</th><td>{{ contract.workingTime.label }}, {{ contract.monthlyHours|hours }} par mois</td><th scope="row">Horaire de l’entreprise</th><td>{{ employer.monthlyHours ? employer.monthlyHours|hours ~ ' par mois' : 'Non renseigné' }}</td></tr>

@@ -158,6 +158,42 @@ final class AgreementScreensTest extends WebTestCase
         self::assertResponseHeaderSame('Content-Type', 'application/pdf');
     }
 
+    /** Steps 9D.1 to 9D.5: every form of 1979 on its fiche, on 15/03/2026. */
+    public function testTheFicheOf1979ShowsItsForms(): void
+    {
+        [$client, $dossier] = $this->school();
+        $this->attachAgreement($client, $dossier, '1979', 'III-2');
+
+        $client->request('GET', $this->url($dossier, '/payroll/agreement'));
+        self::assertResponseIsSuccessful();
+        self::assertCount(12, $client->getCrawler()->filter('[id^="clause-"]'));
+        $clause = fn (string $type): string => $this->text($client->getCrawler()->filter('#clause-'.$type));
+        self::assertStringContainsString('13,54', $clause('minimum_wage'));
+        self::assertStringNotContainsString('13,81', $clause('minimum_wage'), 'The grid of 1 November 2026 is not yet in force.');
+        self::assertStringContainsString('4,25 €', $clause('meal_benefit'), 'The minimum garanti of the day, 4,35 from 1 June.');
+        self::assertStringContainsString('0,86 %', $clause('provident'));
+        self::assertStringContainsString('17,33 h supplémentaires chaque mois', $clause('overtime_bands'));
+        self::assertStringNotContainsString('pas encore', $clause('overtime_bands'));
+        // The meals are paid since step 9D.3; what no official source read settles is said.
+        self::assertStringContainsString('propose le nombre de repas', $clause('meal_benefit'));
+        // Read on the BOSS (step 9D.5): no more « à vérifier »; the days at the CFA, and the debated point of the overtime rate.
+        self::assertStringNotContainsStringIgnoringCase('à vérifier', $clause('meal_benefit'));
+        self::assertStringContainsString('ni les jours de CFA d’un apprenti', $clause('meal_benefit'));
+        self::assertStringContainsString('86-45.353', $clause('meal_benefit'));
+        self::assertStringContainsString('RG 25/00259', $clause('meal_benefit'));
+        self::assertStringContainsString('il ne tient ni le contingent ni le repos de remplacement', $clause('overtime_bands'));
+        self::assertStringNotContainsString('pas encore', $clause('meal_benefit'));
+        self::assertStringContainsString('chaque jour férié du mois se choisit parmi les éléments du mois', $clause('public_holidays'));
+        self::assertStringNotContainsString('pas encore', $clause('public_holidays'));
+        self::assertStringNotContainsString('pas encore', $this->text($client->getCrawler()->filter('main')));
+        self::assertStringContainsString('8 jours', $clause('notice'));
+        self::assertStringContainsString('I-1', $clause('trial_period'));
+
+        $payslip = $this->url($dossier, '/payroll/payslips/S010');
+        $client->submit($client->request('GET', $payslip)->filter('#payslip-elements')->form());
+        self::assertStringNotContainsString('Bulletin incomplet', $this->text($client->followRedirect()->filter('main')));
+    }
+
     /**
      * Step 9C.2: under 1486 the exit tab proposes the notice at the level's coefficient (an ETAM at 400: two months before two
      * years of seniority, art. 4.2), and the last payslip asks the agreement's own reference salary beside the law's.

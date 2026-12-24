@@ -10,6 +10,7 @@ use App\Entity\Dossier\Exercise;
 use App\Entity\Identity\User;
 use App\Entity\Mission\Mission;
 use App\Entity\Payroll\Employee;
+use App\Entity\Sales\SalesDocument;
 use App\Enum\Accounting\JournalType;
 use App\Enum\Closing\InventoryWorkKind;
 use App\Enum\Closing\InventoryWorkState;
@@ -27,6 +28,10 @@ use App\Service\Accounting\Closing\Closings;
 use App\Service\Accounting\Consultation\Brouillard;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Accounting\Entry\GridLine;
+use App\Service\Accounting\Ledger\EntryDraft;
+use App\Service\Accounting\Ledger\EntryLineDraft;
+use App\Service\Accounting\Ledger\EntryRefused;
+use App\Service\Accounting\Ledger\Ledger;
 use App\Service\Assets\FixedAssetPostings;
 use App\Service\Closing\Inventory\InventoryFieldType;
 use App\Service\Closing\Inventory\InventoryWorks;
@@ -92,6 +97,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * @phpstan-import-type LiquidationGesture from DemoYearMissionFile
  * @phpstan-import-type SaleGesture from DemoYearMissionFile
  * @phpstan-import-type CyclesGesture from DemoYearMissionFile
+ * @phpstan-import-type EntryGesture from DemoYearMissionFile
+ * @phpstan-import-type PostInvoiceGesture from DemoYearMissionFile
  * @phpstan-import-type TypedGesture from DemoYearMissionFile
  * @phpstan-import-type PayrollMonth from DemoPayrollMissionFile
  * @phpstan-import-type PayrollTerms from DemoPayrollMissionFile
@@ -131,6 +138,7 @@ final readonly class AnswerGestures
         private SalesDocuments $salesDocuments,
         private SalesPosting $salesPosting,
         private SocialFilings $socialFilings,
+        private Ledger $ledger,
     ) {
     }
 
@@ -182,6 +190,8 @@ final readonly class AnswerGestures
                     'event' => $this->reportEvent($dossier, $gesture, $actor, $origin),
                     'liquidation' => $this->liquidation($dossier, $gesture, $actor, $origin),
                     'sale' => $this->sale($dossier, $gesture, $actor, $origin),
+                    'entry' => $this->entry($dossier, $gesture, $actor, $origin),
+                    'post_invoice' => $this->postInvoice($dossier, $gesture, $actor, $origin),
                     'inventory_cycles' => $this->cycles($dossier, $gesture, $actor, $origin),
                 };
             } else {
@@ -446,6 +456,34 @@ final readonly class AnswerGestures
     }
 
     /**
+     * An entry typed by hand, through the Ledger like the grid's, left in the brouillard.
+     *
+     * @param EntryGesture $gesture
+     */
+    private function entry(Dossier $dossier, array $gesture, User|string $actor, string $origin): void
+    {
+        $lines = array_map(static fn (array $line): EntryLineDraft => new EntryLineDraft($line['account'], $line['thirdParty'], $gesture['label'], 0 === $line['debit'] ? null : Money::cents($line['debit']), 0 === $line['credit'] ? null : Money::cents($line['credit'])), $gesture['lines']);
+        try {
+            $this->ledger->draft($dossier, new EntryDraft($gesture['journal'], new \DateTimeImmutable($gesture['date']), $gesture['document'], $gesture['label'], $lines), $actor);
+        } catch (EntryRefused $refusal) {
+            throw $this->refused($origin, 'entry '.$gesture['document'], $refusal->errors);
+        }
+    }
+
+    /**
+     * « Comptabiliser » on a validated invoice's fiche.
+     *
+     * @param PostInvoiceGesture $gesture
+     */
+    private function postInvoice(Dossier $dossier, array $gesture, User|string $actor, string $origin): void
+    {
+        $document = $this->entityManager->getRepository(SalesDocument::class)->findOneBy(['number' => $gesture['number']])
+            ?? throw $this->refused($origin, 'post_invoice', ['number' => 'Aucune facture ne porte le numéro '.$gesture['number'].'.']);
+        $check = $this->salesPosting->post($document, $actor);
+        $this->fail($origin, 'post_invoice', $check->posted ? [] : $check->errors);
+    }
+
+    /**
      * The named cycles of the inventory work posted; `stocks` types another final value first, as the person does who
      * values the stock differently from the hypotheses installed.
      *
@@ -701,7 +739,7 @@ final readonly class AnswerGestures
                     throw $this->refused($origin, $where.' '.$number, [$key => 'La carte « Éléments du mois » n’a pas ce champ.']);
                 }
             }
-            $read = PayslipElementsRules::read($fields, PayslipElementFields::takesPaidLeave($plan), $typed, $last);
+            $read = PayslipElementsRules::read($fields, PayslipElementFields::takesPaidLeave($plan), $typed, $last, $this->book->publicHolidays($employee, $month));
             if (null === $read['elements']) {
                 throw $this->refused($origin, $where.' '.$number, $read['errors']);
             }

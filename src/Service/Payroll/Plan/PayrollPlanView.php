@@ -29,7 +29,7 @@ final readonly class PayrollPlanView
     /** @return array<string, list<PlanRow>> by family (PayrollItemKind's value), in the payslip's order */
     public function families(Dossier $dossier): array
     {
-        $snapshot = $this->regulatory->at($dossier->getDossierDate());
+        $snapshot = $this->regulatory->of($dossier)->at($dossier->getDossierDate());
         $establishment = $this->establishments->findOfDossier($dossier);
         $families = [];
         foreach ($this->items->findPlan($dossier) as $item) {
@@ -46,7 +46,7 @@ final readonly class PayrollPlanView
     /** @return array{employee: Reading, employer: Reading} the readings of one rubrique, for its fiche */
     public function readings(Dossier $dossier, PayrollItem $item): array
     {
-        $snapshot = $this->regulatory->at($dossier->getDossierDate());
+        $snapshot = $this->regulatory->of($dossier)->at($dossier->getDossierDate());
         $establishment = $this->establishments->findOfDossier($dossier);
 
         return [

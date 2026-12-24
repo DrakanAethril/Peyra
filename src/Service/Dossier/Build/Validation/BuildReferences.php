@@ -15,7 +15,7 @@ use App\Service\Regulatory\RegulatorySnapshot;
  * (the accounts a dossier receives, padded to six digits, by date of effect), the millésimes of regulatory values
  * installed, the collective agreements of the catalogue with their levels, the activities of the référentiel, the
  * rubriques of the standard plan de paie, the roots of the telephone numbers reserved for fiction, the regulatory values
- * in force on a day (`regulatoryAt`, RegulatoryReader::at(): the VAT rates, the declining coefficients, the agreements'
+ * in force on a day (`regulatoryAt`, RegulatoryReader: the VAT rates, the declining coefficients, the agreements'
  * clauses), the standard plan de paie as its file reads (`payrollPlan`) and the agreements themselves (`collectiveAgreements`,
  * by IDCC) the payroll's engine reads (family 6) - and the state of the construction: the chunks accepted (not rewound), in their order, and how many chunks it has received in all.
  * BuildReferencesReader builds it from the database and the files; a test builds it by hand.

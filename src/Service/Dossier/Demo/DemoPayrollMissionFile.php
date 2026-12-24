@@ -14,6 +14,7 @@ use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Engine\PayslipForcing;
 use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Payroll\Filing\EventDraft;
+use App\Service\Payroll\Payslip\PublicHolidayMonth;
 use App\Service\Shared\DateValue;
 use App\Service\Shared\Money;
 use Symfony\Component\Yaml\Yaml;
@@ -31,7 +32,7 @@ use Symfony\Component\Yaml\Yaml;
  *   `exit_on`, `ground`, `notice_waived_from`, `pension_entitled`);
  * - `payroll_month`: the month of pay open (`month`, checked), the « Éléments du mois » card of each payslip as typed,
  *   by registration number (`quantity`, `amount`, `rate` by rubrique; `paid_leave`, `compensatory_leave`, `severance`,
- *   `unpaid_days`, `sick_leave`; `removed`: the rubriques taken off by hand; `forced`: a line forced by hand, by rubrique,
+ *   `unpaid_days`, `sick_leave`, `public_holidays` by day (step 9D.4); `removed`: the rubriques taken off by hand; `forced`: a line forced by hand, by rubrique,
  *   `{base, rate, amount}` as the line prints them - a student's mistake, step 9B.8), every payslip of the month calculated and
  *   validated, the month closed, and its entry passed unless `post: false`; `propose`: the registration numbers whose
  *   « Proposer le maintien » is pressed on the « Absences » card after the card is typed (step 9A.15);
@@ -78,6 +79,9 @@ final readonly class DemoPayrollMissionFile
         'severance' => ['severance', ['reference_salary' => 'referenceSalary', 'conventional_reference' => 'conventionalReference', 'agreed' => 'agreed', 'previous_year_gross' => 'previousYearGross']],
         'sick_leave' => ['sickLeave', ['from' => 'from', 'to' => 'to']],
     ];
+
+    /** The public holidays of the month (step 9D.4): a table by day, each a value of PublicHolidayEntry. */
+    private const string PUBLIC_HOLIDAYS = 'public_holidays';
 
     private const array EXIT = ['reason' => 'reason', 'notified_on' => 'notifiedOn', 'exit_on' => 'exitOn', 'ground' => 'ground', 'notice_waived_from' => 'noticeWaivedFrom'];
 
@@ -330,6 +334,10 @@ final readonly class DemoPayrollMissionFile
                     [$prefix, $parts] = self::GROUPS[$key];
                     foreach (self::map($value, $at.'.'.$key) as $part => $text) {
                         $typed[(string) $number][$prefix.'.'.($parts[$part] ?? throw new \InvalidArgumentException($at.'.'.$key.'.'.$part.' : clé inconnue.'))] = $text;
+                    }
+                } elseif (self::PUBLIC_HOLIDAYS === $key) {
+                    foreach (self::map($value, $at.'.'.$key) as $day => $choice) {
+                        $typed[(string) $number][PublicHolidayMonth::KEY.$day] = $choice;
                     }
                 } elseif ('unpaid_days' === $key && \is_string($value)) {
                     $typed[(string) $number]['unpaidDays'] = $value;

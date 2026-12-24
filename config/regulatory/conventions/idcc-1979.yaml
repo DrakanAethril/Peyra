@@ -1,0 +1,319 @@
+# Peyra - convention collective IDCC 1979 (hôtels, cafés, restaurants, « HCR »), repris de
+# design/validated/plan/donnees/conventions/idcc-1979.yaml (recherche du 2026-12-05), avec ses sources, dates de lecture et
+# marques `verified`. Lu et vérifié en entier par App\Service\Payroll\Agreement\AgreementFile (voir idcc-3222.yaml).
+#
+# Relecture du 2026-12-24 (étape 9D.1). Légifrance refuse la lecture automatique : les textes ont été lus dans la base KALI
+# publiée en données ouvertes par la DILA (https://echanges.dila.gouv.fr/OPENDATA/KALI/, à jour du 23/12/2026) ; ce sont les
+# textes de Légifrance, aux mêmes numéros (KALITEXT, KALIARTI). `verified: true` : lu ce jour-là. Aucun avenant de 2026 ne
+# change la grille, la durée du travail ou la prévoyance, hors l'avenant n° 36 (grille du 1er novembre 2026).
+#
+# Hors fichier : le contingent des saisonniers (90 h par trimestre), la prime de tutorat, le forfait en jours des cadres, le
+# temps d'habillage, l'indemnité de départ à la retraite des employés et des agents de maîtrise (celle de la loi, art. 33).
+
+idcc: '1979'
+title: Convention collective nationale des hôtels, cafés, restaurants (HCR)
+short_title: Hôtels, cafés, restaurants (HCR)
+signed_on: 1997-04-30
+legifrance: https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000005635534
+consulted_on: 2026-12-24
+scope: >-
+  Hôtels, restaurants traditionnels, cafés-tabacs, débits de boissons, traiteurs organisateurs de réceptions,
+  bowlings (NAF 55.10Z, 56.10A, 56.10B hors chaînes d'au moins trois établissements de même enseigne,
+  56.21Z, 56.30Z, 93.11Z) - article 1 de l'avenant n° 36 du 4 juin 2026.
+scope_source: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000055076779
+scope_verified: true
+
+categories:
+  - {code: employees, label: 'Employés (niveaux I à III)', executive: false}
+  - {code: supervisors, label: Agents de maîtrise (niveau IV), executive: false}
+  - {code: executives, label: Cadres (niveau V), executive: true}
+
+# Avenant n° 30 du 31 mai 2022, art. 2.1 : cinq niveaux de trois échelons, le niveau IV étant celui des agents de maîtrise ; les cadres
+# sont au niveau V (avenant n° 1 du 13 juillet 2004, art. 13). Les niveaux I à III restent donc aux employés.
+levels:
+  - {code: I-1, category: employees, label: 'Niveau I, échelon 1', coefficient: null}
+  - {code: I-2, category: employees, label: 'Niveau I, échelon 2', coefficient: null}
+  - {code: I-3, category: employees, label: 'Niveau I, échelon 3', coefficient: null}
+  - {code: II-1, category: employees, label: 'Niveau II, échelon 1', coefficient: null}
+  - {code: II-2, category: employees, label: 'Niveau II, échelon 2', coefficient: null}
+  - {code: II-3, category: employees, label: 'Niveau II, échelon 3', coefficient: null}
+  - {code: III-1, category: employees, label: 'Niveau III, échelon 1', coefficient: null}
+  - {code: III-2, category: employees, label: 'Niveau III, échelon 2', coefficient: null}
+  - {code: III-3, category: employees, label: 'Niveau III, échelon 3', coefficient: null}
+  - {code: IV-1, category: supervisors, label: 'Niveau IV, échelon 1', coefficient: null}
+  - {code: IV-2, category: supervisors, label: 'Niveau IV, échelon 2', coefficient: null}
+  - {code: IV-3, category: supervisors, label: 'Niveau IV, échelon 3', coefficient: null}
+  - {code: V-1, category: executives, label: 'Niveau V, échelon 1', coefficient: null}
+  - {code: V-2, category: executives, label: 'Niveau V, échelon 2', coefficient: null}
+  - {code: V-3, category: executives, label: 'Niveau V, échelon 3', coefficient: null}
+
+entries:
+  # --- Salaires minima horaires --------------------------------------------------------------------
+  - key: agreement.idcc_1979.minimum_wage
+    clause: minimum_wage
+    label: Salaires minima conventionnels (taux horaires bruts)
+    value:
+      form: hourly_rate
+      compared_with: [base_salary, structural_overtime]   # les 4 heures structurelles payées au taux du minimum, majorées à part
+      rates: {I-1: 12.00, I-2: 12.08, I-3: 12.18, II-1: 12.28, II-2: 12.55, II-3: 13.17, III-1: 13.32, III-2: 13.54, III-3: 14.00,
+              IV-1: 14.40, IV-2: 14.77, IV-3: 15.40, V-1: 18.43, V-2: 21.78, V-3: 28.12}
+    unit: EUR/heure
+    effective_from: 2024-12-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000050394790
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Avenant n° 33 du 19 juin 2024, étendu par arrêté du 5 novembre 2024 (JORF 9 novembre 2024), applicable le 1er jour
+      du mois suivant cette publication, soit le 1er décembre 2024 (déduit). En 2026, le SMIC horaire dépasse I-1 dès
+      janvier (12,02) et les niveaux I-1 à II-1 à partir de juin (12,31) : il s'applique alors.
+  - key: agreement.idcc_1979.minimum_wage
+    clause: minimum_wage
+    label: Salaires minima conventionnels (taux horaires bruts)
+    value:
+      form: hourly_rate
+      compared_with: [base_salary, structural_overtime]
+      rates: {I-1: 12.31, I-2: 12.37, I-3: 12.47, II-1: 12.58, II-2: 12.80, II-3: 13.43, III-1: 13.59, III-2: 13.81, III-3: 14.28,
+              IV-1: 14.69, IV-2: 15.07, IV-3: 15.71, V-1: 18.80, V-2: 22.22, V-3: 28.68}
+    unit: EUR/heure
+    effective_from: 2026-11-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000055076779
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Avenant n° 36 du 4 juin 2026, étendu par arrêté du 12 octobre 2026 (JORF 15 octobre 2026), applicable le 1er jour du
+      mois suivant, soit le 1er novembre 2026 (déduit). Légifrance affiche « 14 69 € » pour IV-1 : lu 14,69 €. Les mêmes taux
+      valent en métropole et dans les DROM ; aucune différence selon l'effectif.
+
+  # --- Durée du travail et heures supplémentaires (avenant n° 2 du 5 février 2007) -------------------
+  - key: agreement.idcc_1979.overtime_bands
+    clause: overtime_bands
+    label: Durée collective de 39 heures et majoration des heures supplémentaires
+    value:
+      collective_weekly_hours: 39
+      monthly_hours: 169.00              # 39 × 52 ÷ 12 ; 151,67 h au taux normal et 17,33 h structurelles majorées de 10 %
+      structural_overtime_hours: 17.33
+      bands: [{from_hour: 36, to_hour: 39, rate: 10.00}, {from_hour: 40, to_hour: 43, rate: 20.00}, {from_hour: 44, to_hour: null, rate: 50.00}]
+      annual_quota_hours: 360            # établissements permanents ; 90 h par trimestre civil pour un saisonnier
+      replacement_rest: [110.00, 120.00, 150.00]
+    unit: percent
+    effective_from: 2007-04-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005670080
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Avenant n° 2, en vigueur le 1er avril 2007. Art. 3 (39 heures, les entreprises pouvant retenir moins), art. 4 (36e à
+      39e heure +10 %, 40e à 43e +20 %, 44e et au-delà +50 %), art. 5.1 (repos de remplacement de 110, 120 et 150 %), art. 5.3
+      (contingent de 360 h, 90 h par trimestre civil pour un établissement saisonnier). Les heures au-delà de 35 h restent des heures supplémentaires au sens
+      légal : réduction salariale et déduction patronale s'y appliquent (rubriques 2910, 2920).
+
+  # --- Jours fériés (avenant n° 6 du 15 décembre 2009, art. 6 ; avenant n° 2, art. 11.3) ----------------------
+  - key: agreement.idcc_1979.public_holidays
+    clause: public_holidays
+    label: Jours fériés garantis
+    value:
+      seniority_months: 12
+      seasonal: {seniority_months: 9, days: prorata_contract_rounded_up}
+      days_besides_may_first: 10
+      guaranteed_days: 6
+      guaranteed: {if_worked: rest_day_or_pay, on_rest_day: rest_day_or_pay}
+      ordinary: {if_worked: rest_day_or_pay, on_rest_day: none}
+      settled_within_months: 6
+      apprentice_minor_worked: doubled_daily_pay
+    unit: structure
+    effective_from: 2010-03-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000022070654
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Avenant n° 6, art. 6, étendu par arrêté du 19 février 2010. Après un an d'ancienneté, dix jours en plus du 1er mai, dont six
+      garantis : chômés et payés, ou compensés en temps, ou indemnisés, même s'ils tombent un jour de repos. Les quatre autres :
+      chômés sans perte de salaire, un jour de compensation s'ils sont travaillés, rien s'ils tombent un jour de repos. Avant un an,
+      aucun droit de la convention, pas même au prorata. Compte arrêté en fin d'année civile ; le reste se prend ou se paie
+      dans les six mois. Saisonniers : neuf mois d'ancienneté, au prorata du contrat arrondi à l'entier supérieur, reste payé en fin
+      de contrat. Temps partiel : mêmes droits, le jour garanti tombant un jour de repos au prorata si le travail tient sur moins de
+      cinq jours par semaine. Apprenti mineur : salaire de base de la journée doublé. Le 1er mai suit l'art. 26.1 et la loi.
+
+  # --- Nourriture (art. 35 ; code du travail, D3231-10 et D3231-13) -------------------------------------
+  - key: agreement.idcc_1979.meal_benefit
+    clause: meal_benefit
+    label: Nourriture du personnel
+    value:
+      valuation: {regulatory_key: social.minimum_garanti, multiple: 1}   # un minimum garanti par repas
+      fed_or_compensated: true            # l'employeur nourrit le salarié présent au moment des repas ou lui verse une indemnité compensatrice
+      compensatory_indemnity: {value: same_as_benefit, subject_to_contributions: true}
+      meals_per_day: [{max_daily_hours: 5, meals: 1}, {above_daily_hours: 5, meals: 2}]
+    unit: structure
+    effective_from: 1997-12-07
+    source_url: https://boss.gouv.fr/portail/accueil/autres-elements-de-remuneration/avantages-en-nature.html
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      La convention (art. 35) renvoie à l'évaluation réglementaire de la nourriture ; un repas vaut un minimum garanti,
+      deux par jour (D3231-10, circulaire Cnav 2026-16). Réponse ministérielle n° 12083 (JO Assemblée nationale du 24 février
+      2026) : l'employeur nourrit le salarié présent aux heures des repas ou l'indemnise (D3231-13) ; l'usage constant est de deux repas
+      au-delà de cinq heures de présence. Rien n'est dû pendant les congés payés et la maladie (réponse n° 41224 de 2000). Bulletin
+      officiel de la sécurité sociale, « Avantages en nature », lu le 24 décembre 2026 : un repas en hôtel, café ou restaurant vaut un
+      minimum garanti (§ 240) ; l'indemnité compensatrice suit les règles d'attribution du repas, et ni repas ni indemnité ne sont dus les
+      jours de CFA d'un apprenti (§ 225) ; toutes les sommes et avantages en argent sont soumis à cotisations (§ 20), aucun paragraphe n'en
+      excluant l'indemnité.
+
+  # --- Maladie (art. 29) ------------------------------------------------------------------------------
+  - key: agreement.idcc_1979.sick_pay
+    clause: sick_pay
+    label: Maintien du salaire en cas de maladie
+    value:
+      seniority_months: 12
+      base: gross
+      deduct: [ijss, provident]
+      rolling_months: 12
+      by_category:
+        all:
+          carence_days: 7
+          bands:
+            - {from_years: 1, to_years: 6, periods: [{days: 30, rate: 90.00}, {days: 30, rate: 66.67}]}
+            - {from_years: 6, to_years: 11, periods: [{days: 40, rate: 90.00}, {days: 40, rate: 66.67}]}
+            - {from_years: 11, to_years: 16, periods: [{days: 50, rate: 90.00}, {days: 50, rate: 66.67}]}
+            - {from_years: 16, to_years: 21, periods: [{days: 60, rate: 90.00}, {days: 60, rate: 66.67}]}
+            - {from_years: 21, to_years: 26, periods: [{days: 70, rate: 90.00}, {days: 70, rate: 66.67}]}
+            - {from_years: 26, to_years: 31, periods: [{days: 80, rate: 90.00}, {days: 80, rate: 66.67}]}
+            - {from_years: 31, to_years: null, periods: [{days: 90, rate: 90.00}, {days: 90, rate: 66.67}]}
+    unit: structure
+    effective_from: 1997-04-30
+    source_url: https://code.travail.gouv.fr/contribution/1979-en-cas-darret-maladie-du-salarie-lemployeur-doit-il-assurer-le-maintien-de-salaire
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Fiche du ministère pour les HCR (mise à jour le 14/02/2024) : le régime légal (D1226-1 et D1226-2) s'applique - un an
+      d'ancienneté, 7 jours de carence en maladie (aucune pour un accident du travail), 90 % puis deux tiers, dix jours de plus par
+      période et par tranche de cinq ans. L'art. 29 de la convention, plus faible (trois ans d'ancienneté, du 11e jour), ne joue plus. « 1 à 5 ans » lu jusqu'à moins de 6 ans, comme la loi.
+      Le taux de deux tiers est stocké arrondi : le moteur calcule 2/3 exact comme pour la rubrique légale 1225.
+
+  # --- Apprentis (avenant n° 35 du 27 février 2025) ----------------------------------------------------------
+  - key: agreement.idcc_1979.apprentice_pay
+    clause: apprentice_pay
+    label: Rémunération minimale des apprentis
+    value:
+      form: percent_of_grid_by_year
+      levels: [I-1, I-2, I-3]
+      under_18: [35, 45, 59]
+      from_18: [45, 55, 71]
+      from_21: [55, 70, 82]
+      from_26: [100, 100, 100]
+    unit: percent
+    effective_from: 2025-08-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000052007124
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Avenant n° 35, étendu, en vigueur le 1er août 2025, art. 2 : l'apprenti est au niveau I, échelon 1, 2 ou 3 selon l'année de
+      contrat ; en pourcentage du minimum de cet échelon ou, s'il est plus élevé, du SMIC. Lu comme valant pour les contrats
+      signés depuis cette date et pour les autres. La part de la loi reste un plancher.
+
+  # --- Prévoyance et frais de santé ---------------------------------------------------------------------
+  - key: agreement.idcc_1979.provident
+    clause: provident
+    label: Prévoyance de branche
+    value:
+      branch_regime: true
+      all_staff: {base: tranche_1, rate: 0.86, employer_percent: 50.00}
+      executives_minimum: {base: tranche_1, employer_rate: 1.50}
+    unit: percent
+    effective_from: 2021-07-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000044201741
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Avenant n° 1 du 13 juillet 2004, art. 18.5, dans la rédaction de l'avenant n° 2 du 10 mai 2021 : 0,86 % du salaire limité à la
+      tranche A (la tranche 1 d'aujourd'hui), moitié à la charge de l'employeur, moitié à celle du salarié, pour l'ensemble du personnel,
+      cadres compris ; la part de l'employeur compte dans les 1,50 % de la tranche 1 dus pour un cadre.
+  - key: agreement.idcc_1979.health
+    clause: health
+    label: Régime professionnel de frais de santé
+    value: {branch_regime: true, contribution: null, employer_percent_min: 50.00}
+    unit: percent
+    effective_from: 2020-09-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000023406107
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Accord du 6 octobre 2010, art. 12 : forfait mensuel, 50 % employeur et 50 % salarié, jamais réduit pour un mois incomplet ni un
+      temps partiel. Les montants plafonnés (14 € et 14 €) ne valaient que jusqu'au 31 décembre 2021 ; depuis, la cotisation est celle
+      convenue avec l'assureur : le contrat du dossier. L'avenant n° 10 du 4 mars 2026, étendu par arrêté du 11 décembre
+      2026, ne change que le tableau des prestations. Dispense possible : CDD d'un mois au plus, apprenti ou temps partiel dont la
+      cotisation atteindrait 10 % du salaire.
+
+  # --- Rupture du contrat (art. 13 et 30 à 33) --------------------------------------------------------------
+  - key: agreement.idcc_1979.notice
+    clause: notice
+    label: Préavis
+    value:
+      employees:
+        dismissal: [{from_months: 0, days: 8}, {from_months: 6, months: 1}, {from_months: 24, months: 2}]
+        resignation: [{from_months: 0, days: 8}, {from_months: 6, days: 15}, {from_months: 24, months: 1}]
+        retirement: [{from_months: 0, days: 8}, {from_months: 6, months: 1}, {from_months: 24, months: 2}]
+      supervisors:
+        dismissal: [{from_months: 0, days: 15}, {from_months: 6, months: 1}, {from_months: 24, months: 2}]
+        resignation: [{from_months: 0, days: 15}, {from_months: 6, months: 1}, {from_months: 24, months: 2}]
+        retirement: [{from_months: 0, days: 15}, {from_months: 6, months: 1}, {from_months: 24, months: 2}]
+      executives:
+        dismissal: [{from_months: 0, months: 1}, {from_months: 6, months: 3}]
+        resignation: [{from_months: 0, months: 1}, {from_months: 6, months: 3}]
+        retirement: [{from_months: 0, months: 1}, {from_months: 6, months: 2}]
+      rule: longest_with_legal
+    unit: structure
+    effective_from: 1997-12-07
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005670044
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Art. 30 (démission et licenciement) ; art. 33 : le départ volontaire à la retraite suit le préavis d'un licenciement, sans dépasser
+      deux mois, et la mise à la retraite celui d'un licenciement.
+  - key: agreement.idcc_1979.trial_period
+    clause: trial_period
+    label: Période d'essai
+    value:
+      employees: {months: 2, renewal_months: 2, not_renewable_levels: [I-1]}
+      supervisors: {months: 3, renewal_months: 3}
+      executives: {months: 4, renewal_months: 4}
+    unit: mois
+    effective_from: 2009-07-01
+    source_url: https://code.travail.gouv.fr/contribution/1979-quelle-est-la-duree-maximale-de-la-periode-dessai-sans-et-avec-renouvellement
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      L'art. 13 de la convention dit un, deux et trois mois, renouvelables une fois. Une durée plus courte que la loi ne vaut que dans un
+      accord postérieur au 26 juin 2008 (L1221-22) : les durées de la loi s'appliquent, deux, trois et quatre mois (L1221-19), au plus
+      le double avec le renouvellement (L1221-21). C'est ce que dit la fiche du ministère pour les HCR. De l'art. 13 restent le
+      renouvellement, avec un accord écrit, et son interdiction au niveau I, échelon 1. Un contrat peut toujours prévoir moins.
+  - key: agreement.idcc_1979.dismissal_indemnity
+    clause: dismissal_indemnity
+    label: Indemnité de licenciement
+    value: {all_categories: {form: legal}, rule: highest_with_legal}
+    unit: structure
+    effective_from: 1997-12-07
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005670044
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      L'art. 32 a une indemnité, toujours plus faible que celle de la loi : à partir de deux ans d'ancienneté, 1/10 de mois par année et
+      1/15 de plus au-delà de dix ans, contre 1/4 et 1/3 dès huit mois (L1234-9, R1234-2). La loi s'applique donc toujours.
+  - key: agreement.idcc_1979.retirement_indemnity
+    clause: retirement_indemnity
+    label: Indemnité de départ et de mise à la retraite des cadres
+    value:
+      categories: [executives]
+      departure:
+        form: thresholds
+        seniority_years_min: 5
+        thresholds: [{years: 5, months: 1}, {years: 10, months: 2}, {years: 15, months: 2.5}, {years: 20, months: 3}, {years: 25, months: 3.5}, {years: 30, months: 4.5}]
+      mandatory: {form: legal_dismissal}
+      rule: highest_with_legal
+    unit: mois
+    effective_from: 2004-07-13
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005670064
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Avenant n° 1 du 13 juillet 2004, art. 14, pour les seuls cadres ; moyenne des douze ou des trois derniers mois, la plus favorable.
+      Employés et agents de maîtrise : l'art. 33 donne les montants de la loi (1/2 mois à dix ans, 1 à quinze, 1,5 à vingt, 2 à
+      trente). Mise à la retraite : l'indemnité légale de licenciement.

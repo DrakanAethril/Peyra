@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Payroll\Filing;
 
 use App\Entity\Payroll\PayrollRate;
+use App\Enum\Payroll\AgreementClauseType;
 use App\Enum\Payroll\FiledHours;
 use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollCeiling;
@@ -35,6 +36,12 @@ final readonly class FiledItem
         $key = static fn (PayrollRate $rate): ?string => null === $rate->getReferenceKey() ? null : $rate->getReferenceKey().(null === $rate->getReferencePath() ? '' : '#'.$rate->getReferencePath());
 
         return new self($spec->code, $spec->base, $spec->ceiling, $key($spec->employeeRate), $key($spec->employerRate), $body, FiledHours::of($spec));
+    }
+
+    /** The meals an agreement's clause values and the employer provides (step 9D.3), read on the frozen key of the rate. */
+    public function isMealProvided(): bool
+    {
+        return PayrollBase::EnteredCount === $this->base && AgreementClauseType::MealBenefit->value === $this->employeeRateKey;
     }
 
     /** @return array<string, mixed> */

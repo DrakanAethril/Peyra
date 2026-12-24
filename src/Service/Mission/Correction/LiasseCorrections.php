@@ -68,7 +68,7 @@ final readonly class LiasseCorrections
             return null;
         }
 
-        $forms = LiasseForms::of($this->regulatory->at(($reference ?? $filed)['end']), LiasseForms::disposalsIn(($filed['values'] ?? []) + ($reference['values'] ?? [])));
+        $forms = LiasseForms::of($this->regulatory->of($dossier)->at(($reference ?? $filed)['end']), LiasseForms::disposalsIn(($filed['values'] ?? []) + ($reference['values'] ?? [])));
         $compared = null === $filed || null === $reference ? ['rows' => [], 'compared' => 0] : self::rows($forms, $filed['values'], $reference['values']);
 
         return [

@@ -1,0 +1,82 @@
+# Auberge des Hautes-Fourmes SARL - M4 « Inventaire des denrées et des boissons, ratio de coût matière » (second year, step 9D.C;
+# the case's missions.md), given on the year's template (31/12/2026), where November's counts are booked and December is left
+# (the hypotheses installed carry the final values: the statement's count sheets check them). The ratio is compared by the
+# result of a query. Format: App\Service\Dossier\Demo\DemoSecondYearMissionFile.
+#
+# Food: 6 664,40 + 104 585,76 - 8 260,00 = 102 990,16 for 367 556,00 of kitchen sales (706200 and 706300): 28,0 %. Drinks and
+# shop: 21 090,40 + 44 050,92 - 26 180,00 = 38 961,32 for 135 476,00 (707100 to 707300): 28,8 %. 11 216 covers, 8,08 a cover.
+
+missions:
+  - title: "Inventaire et ratio de coût matière"
+    template: year
+    class_level: second
+    statement: |-
+      Nous sommes le 31/12/2026. L’Auberge des Hautes-Fourmes clôt son exercice. L’inventaire de fin novembre est comptabilisé : il reste celui du 31/12. Voici les fiches de comptage, au coût d’achat moyen.
+
+      Cuisine (compte 310000, denrées) :
+      - viandes et charcuterie : 118 kg à 17,60 € ;
+      - poissons et fruits de mer surgelés : 30 kg à 16,80 € ;
+      - fruits et légumes : 240 kg à 2,70 € ;
+      - produits laitiers, œufs et fromages : 136 kg à 9,60 € ;
+      - café, thé et infusions : 38 kg à 14,20 € ;
+      - épicerie sèche et surgelés (un lot) : 3 186,00 €.
+
+      Cave et boutique (compte 370000, boissons et boutique) :
+      - vins et champagnes : 1 420 bouteilles à 13,80 € ;
+      - apéritifs et alcools : 104 bouteilles à 19,80 € ;
+      - bières : 520 litres à 2,30 € ;
+      - eaux, jus et sodas : 640 bouteilles à 0,95 € ;
+      - boutique, confitures, miels et fourmes (un lot) : 2 720,80 €.
+
+      Un lot de saint-pourçain madérisé est toujours en cave. Il est invendable au prix d’un vin. Il porte déjà une dépréciation de 486,00 € (compte 397000).
+
+      Le collaborateur précédent a saisi les hypothèses dans Immobilisations et clôture › Travaux d’inventaire. Contrôlez-les avec vos fiches, puis passez les variations de décembre et validez le brouillard. Calculez ensuite la consommation de l’année (stock au 01/01 + achats − stock au 31/12) et le ratio de coût matière des denrées : la consommation divisée par le chiffre d’affaires de cuisine (petits-déjeuners et restauration), en pourcentage. Faites de même pour les boissons et la boutique. Enfin, l’auberge a servi 11 216 couverts dans l’année et 88 % de la consommation de denrées revient au restaurant : calculez le coût matière d’un couvert. Dites aussi s’il faut garder la dépréciation.
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [accounting, closing]
+    activities: [A2.3, A5.2, A5.5]
+    tasks:
+      - { key: inventaire, title: "Valoriser l’inventaire et passer les variations", instruction: "Travaux d’inventaire : « Stocks », puis validez le brouillard.", check: declared }
+      - { key: ratio, title: "Ratio de coût matière des denrées", instruction: "Écrivez dans le Requêteur SQL la requête qui donne en une ligne et une colonne ce ratio, en pourcentage arrondi à une décimale, sur l’exercice 2026, et joignez-la à cette tâche.", check: query }
+      - { key: analyse, title: "Boissons, boutique et couvert", instruction: "Ratio des boissons et de la boutique, coût matière d’un couvert.", check: declared }
+      - { key: depreciation, title: "La dépréciation du vin madérisé", instruction: "Faut-il la garder ? Pourquoi ?", check: declared }
+    answer:
+      gestures:
+        - inventory: {cycles: [stocks]}
+        - validate
+      queries:
+        ratio: |-
+          SELECT ROUND(100.0 * SUM(CASE WHEN l.compte IN ('601100', '603100') THEN l.debit - l.credit ELSE 0 END)
+                 / SUM(CASE WHEN l.compte IN ('706200', '706300') THEN l.credit - l.debit ELSE 0 END), 1) AS ratio_denrees
+          FROM ligne_ecriture l JOIN ecriture e ON e.id = l.ecriture_id
+          WHERE e.date BETWEEN '2026-01-01' AND '2026-12-31'
+    plays:
+      # Handed in with the mistakes to expect: December's variations passed the wrong way round, and a ratio that takes the
+      # purchases for the consumption (no stock variation).
+      - rank: 0
+        gestures:
+          - entry:
+              journal: OD
+              date: '2026-12-31'
+              document: INV-STK-2026
+              label: "Variation des stocks de décembre"
+              lines:
+                - { account: '603100', debit: '1360.00' }
+                - { account: '310000', credit: '1360.00' }
+                - { account: '603700', debit: '1580.00' }
+                - { account: '370000', credit: '1580.00' }
+          - validate
+        queries:
+          ratio: |-
+            SELECT ROUND(100.0 * SUM(CASE WHEN l.compte = '601100' THEN l.debit - l.credit ELSE 0 END)
+                   / SUM(CASE WHEN l.compte IN ('706200', '706300') THEN l.credit - l.debit ELSE 0 END), 1) AS ratio_denrees
+            FROM ligne_ecriture l JOIN ecriture e ON e.id = l.ecriture_id
+            WHERE e.date BETWEEN '2026-01-01' AND '2026-12-31'
+        declare: [inventaire, analyse, depreciation]
+        submit: true
+      # Under way: the variations passed, nothing calculated.
+      - rank: 1
+        gestures:
+          - inventory: {cycles: [stocks]}
+        submit: false

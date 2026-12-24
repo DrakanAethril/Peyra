@@ -31,6 +31,7 @@ use App\Service\Payroll\Payslip\PayslipElementsRules;
 use App\Service\Payroll\Payslip\PayslipLineCells;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
 use App\Service\Payroll\Payslip\PayslipView;
+use App\Service\Payroll\Payslip\PublicHolidayMonth;
 use App\Service\Payroll\Payslip\SickLeave;
 use App\Service\Payroll\Payslip\SickPayProposals;
 use App\Service\Payroll\Plan\PayrollItemSpec;
@@ -143,7 +144,9 @@ final class PayslipsController extends AbstractController
         $current = null === $payslip ? ['payslip' => null, 'refusal' => null] : $book->resultOf($payslip);
         // The hours of overtime week by week (step 9B.5b): only where the tool calculates, never at level 0.
         $overtime = false === $assistance?->calculatesPayslip() ? null : $book->overtimeBands($employee, $month);
-        $typed = $this->typed($fields, $elements);
+        // What each public holiday of the month was (step 9D.4), under an agreement that guarantees some.
+        $holidays = $book->publicHolidays($employee, $month);
+        $typed = $this->typed($fields, $elements) + ($holidays?->typed($elements->publicHolidays) ?? []);
         $cells = [];
         $errors = [];
 
@@ -153,7 +156,10 @@ final class PayslipsController extends AbstractController
             }
             $typed = $this->posted($request, $fields);
             $cells = PostValue::stringsByKey($request, 'cell');
-            $read = PayslipElementsRules::read($fields, $takesPaidLeave, $typed, $last);
+            foreach (PostValue::stringsByKey($request, 'publicHolidays') as $day => $choice) {
+                $typed[PublicHolidayMonth::KEY.$day] = $choice;
+            }
+            $read = PayslipElementsRules::read($fields, $takesPaidLeave, $typed, $last, $holidays);
             $errors = $read['errors'];
             $proposed = null;
             if ($request->request->has('propose') && null !== $read['elements']) {
@@ -166,6 +172,12 @@ final class PayslipsController extends AbstractController
             }
             if (null !== $overtime && null !== $read['elements'] && '' !== $typed['overtimeWeeks']) {
                 $read['elements'] = self::proposeOvertime($overtime, $typed['overtimeWeeks'], $read['elements'], $plan, $errors) ?? $read['elements'];
+            }
+            // « Nourri » or « Indemnisé » beside the meals proposed (step 9D.3), counted on the absences just entered.
+            $served = PostValue::trimmed($request, 'proposeMeals');
+            if ('' !== $served && null !== $read['elements']) {
+                $meals = false === $assistance?->calculatesPayslip() ? null : $book->meals($employee, $month, $read['elements'], $plan);
+                $read['elements'] = $meals?->fill($read['elements'], 'provided' === $served) ?? throw new NotFoundHttpException('No meal is proposed here.');
             }
             $lines = PayslipLineCells::read($current['payslip']->rows ?? [], $plan, $adjustments, $cells, PostValue::stringsByKey($request, 'shown'));
             $errors += $lines['errors'];
@@ -219,6 +231,9 @@ final class PayslipsController extends AbstractController
             'next' => $employees[$index + 1] ?? null,
             'fields' => $fields,
             'overtime' => $overtime,
+            'meals' => false === $assistance?->calculatesPayslip() ? null : $book->meals($employee, $month, $elements, $plan),
+            'public_holidays' => $holidays,
+            'holiday_count' => null === $holidays ? null : $book->publicHolidayCount($employee, $month),
             'takes_paid_leave' => $takesPaidLeave,
             'last_entries' => $last,
             'conventional_reference' => $last->severance && $book->hasConventionalReference($employee, $month),
@@ -526,7 +541,7 @@ final class PayslipsController extends AbstractController
      */
     private static function proposeOvertime(OvertimeBandsClause $clause, string $typed, PayslipElements $elements, array $plan, array &$errors): ?PayslipElements
     {
-        $read = AgreementOvertime::weeks($typed);
+        $read = AgreementOvertime::weeks($typed, $clause->firstEnteredHour);
         if (null !== $read['error']) {
             $errors['overtimeWeeks'] = $read['error'];
 

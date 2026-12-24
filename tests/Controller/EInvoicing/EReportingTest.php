@@ -8,6 +8,7 @@ use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
 use App\Entity\EInvoicing\EReportingFiling;
 use App\Entity\EInvoicing\EReportingPreparation;
+use App\Entity\Sales\TillReport;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Document\DocumentType;
@@ -60,6 +61,9 @@ final class EReportingTest extends WebTestCase
         self::assertStringContainsString('HAR-2026-0041', self::flat($tables->eq(1)->text()));
         self::assertStringContainsString('DE999999999', self::flat($tables->eq(1)->text()));
         self::assertSelectorTextContains('body', 'client particulier'); // level G: why the line is there
+        // The till's day (step 9D.B): its own line, named by its number, that leads nowhere - and why it is there.
+        self::assertStringContainsString('Z-2026-0061 Ticket Z de la caisse', self::flat($tables->eq(0)->text()));
+        self::assertSelectorNotExists('a:contains("Z-2026-0061")');
         self::assertSelectorTextContains('.px-portal__faults', 'REJ_PER');
 
         // F10: Hartmann's category, LB proposed, changed to LBPS.
@@ -155,6 +159,7 @@ final class EReportingTest extends WebTestCase
         $piece->read(DocumentType::PurchaseInvoice, $hartmann, 'HAR-2026-0041', new \DateTimeImmutable('2026-03-12'), null, null, [new VatLine('0', Money::cents(156_000), Money::zero())], Money::cents(156_000), Money::zero(), Money::cents(156_000));
         $piece->posted($entry);
         $entityManager->persist($piece);
+        $entityManager->persist(new TillReport($dossier, 'Z-2026-0061', new \DateTimeImmutable('2026-03-14'), ['S' => [new VatLine('10', Money::cents(50_000), Money::cents(5_000))]], Money::cents(1_200), null));
         $entityManager->flush();
         $container->get(DossierContext::class)->leave();
     }

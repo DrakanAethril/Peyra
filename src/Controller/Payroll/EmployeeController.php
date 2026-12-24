@@ -156,7 +156,7 @@ final class EmployeeController extends AbstractController
             throw new NotFoundHttpException('Not yours to change.');
         }
         foreach (['registrationNumber', 'lastName', 'firstName', 'sex', 'birthDate', 'birthPlace', 'nationality', 'nir', 'street', 'postalCode', 'city',
-            'withholdingRate', 'contractType', 'hiredOn', 'hireTime', 'trialPeriod', 'contractEndsOn', 'fixedTermReason', 'diploma', 'trainingCentre', 'termsFrom',
+            'withholdingRate', 'contractType', 'hiredOn', 'hireTime', 'trialPeriod', 'contractEndsOn', 'fixedTermReason', 'seasonal', 'seasonMonthsBefore', 'diploma', 'trainingCentre', 'termsFrom',
             'jobTitle', 'classification', 'agreementLevel', 'workingTimeModality', 'status', 'workingTime', 'monthlyHours'] as $field) {
             $draft->{$field} = PostValue::trimmed($request, $field);
         }
@@ -181,6 +181,8 @@ final class EmployeeController extends AbstractController
             'draft' => $draft,
             'employee' => $employee,
             'shown_terms' => $shown,
+            'shown_pay' => null === $employee || null === $shown ? null : $sheet->payOn($employee, $shown->getEffectiveFrom()),
+            'legal_hours' => $sheet->legalFullTime($dossier, DateValue::parse($draft->termsFrom) ?? $today),
             'hiring_fields' => $assistance->requiresHiringDeclarationFields(),
             'current_terms' => $employee?->termsAt($today),
             'history' => null === $employee ? [] : EmploymentHistory::of($employee, $today),

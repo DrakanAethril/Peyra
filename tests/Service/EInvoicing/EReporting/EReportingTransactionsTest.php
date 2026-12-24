@@ -107,6 +107,18 @@ final class EReportingTransactionsTest extends TestCase
         self::assertSame('20', $chosen->international[1]->byRate[0]->rate);
     }
 
+    /** A till's day (step 9D.B), 01/09/2026 at the Auberge: 1 396,00 at 10 % and 216,00 of alcohol served on the spot at 20 %, services; 18,00 of the shop at 5,5 %, goods. */
+    public function testATillsDayGivesOneLineByCategoryAndRate(): void
+    {
+        $till = self::sale('Z-2026-0217', '2026-09-01', null, [['10', 139600, 13960], ['20', 21600, 4320], ['5.5', 1800, 99]], [['10', 139600, 'S'], ['20', 21600, 'S'], ['5.5', 1800, 'B']], EReportingSale::TILL);
+
+        self::assertSame([
+            ['2026-09-01', 'TLB1', '5.5', '18.00', '0.99', ['Z-2026-0217']],
+            ['2026-09-01', 'TPS1', '20', '216.00', '43.20', ['Z-2026-0217']],
+            ['2026-09-01', 'TPS1', '10', '1396.00', '139.60', ['Z-2026-0217']],
+        ], self::b2c(EReportingTransactions::of([$till], [], [], '999631979', true)));
+    }
+
     public function testNothingToTransmit(): void
     {
         $domestic = self::sale('FV-2026-0210', '2026-09-08', 'B', [['20', 100000, 20000]], [['20', 100000, 'B']], EReportingSale::INVOICE, false);

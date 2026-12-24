@@ -1,0 +1,137 @@
+# Auberge des Hautes-Fourmes SARL - its sales and purchases: what it sells (rooms, meals, drinks, the shop, the meeting rooms; the tourist
+# tax is no revenue and has no article), what it buys, the eleven families its cellar and its cold room are followed by; the numbering
+# its books already used, and the documents under way at the end of March. Same shape as fixtures/demo/sales.yaml.
+#
+# - `articles`: V… are sold - most of them through the till, whose daily report is the entry -, A… bought at the day's price, the
+#   others kept in stock at their average cost (stock.yaml): one card per family, as the auberge counts them.
+# - `numbering`: the last invoice of the books (FV-2026-0002 of 20/03) and the last credit note (AV-2026-001 of 08/01).
+# - `documents`: a quote turned into an order still in draft, another waiting for its answer, a price request for the beds of
+#   the renovation, cleaning products ordered and received, not invoiced yet, an order of wine for Easter; and the business lunch
+#   of 26/03, validated: its entry is proposed on its fiche, not posted: the students pass it.
+articles:
+  - { code: V001, designation: "Nuitée en chambre double « Forez »", unit: "nuit", price: "76.00", rate: "10", account: "706100", stock: false }
+  - { code: V002, designation: "Nuitée en chambre supérieure « Livradois »", unit: "nuit", price: "92.00", rate: "10", account: "706100", stock: false }
+  - { code: V003, designation: "Nuitée en chambre familiale (quatre personnes)", unit: "nuit", price: "108.00", rate: "10", account: "706100", stock: false }
+  - { code: V004, designation: "Lit d'appoint", unit: "nuit", price: "15.00", rate: "10", account: "706100", stock: false }
+  - { code: V005, designation: "Petit-déjeuner buffet", unit: "personne", price: "11.00", rate: "10", account: "706200", stock: false }
+  - { code: V006, designation: "Menu du jour (déjeuner en semaine)", unit: "couvert", price: "17.00", rate: "10", account: "706300", stock: false }
+  - { code: V007, designation: "Menu du terroir", unit: "couvert", price: "28.00", rate: "10", account: "706300", stock: false }
+  - { code: V008, designation: "Menu « Hautes-Fourmes »", unit: "couvert", price: "41.00", rate: "10", account: "706300", stock: false }
+  - { code: V009, designation: "Menu enfant", unit: "couvert", price: "11.00", rate: "10", account: "706300", stock: false }
+  - { code: V010, designation: "Plat à la carte (prix moyen)", unit: "plat", price: "19.00", rate: "10", account: "706300", stock: false }
+  - { code: V011, designation: "Supplément demi-pension (dîner du menu du terroir)", unit: "personne", price: "26.00", rate: "10", account: "706300", stock: false }
+  - { code: V012, designation: "Panier pique-nique de randonnée (préparé, à emporter)", unit: "panier", price: "12.00", rate: "10", account: "706300", stock: false }
+  - { code: V013, designation: "Boisson non alcoolisée (soda, jus, eau minérale) consommée sur place", unit: "verre", price: "3.50", rate: "10", account: "707100", stock: false }
+  - { code: V014, designation: "Café, thé, infusion", unit: "tasse", price: "2.10", rate: "10", account: "707100", stock: false }
+  - { code: V015, designation: "Vin au verre", unit: "verre", price: "5.00", rate: "20", account: "707200", stock: false }
+  - { code: V016, designation: "Bouteille de vin (prix moyen)", unit: "bouteille", price: "27.00", rate: "20", account: "707200", stock: false }
+  - { code: V017, designation: "Bière pression (25 cl)", unit: "verre", price: "3.75", rate: "20", account: "707200", stock: false }
+  - { code: V018, designation: "Apéritif ou digestif", unit: "verre", price: "6.50", rate: "20", account: "707200", stock: false }
+  - { code: V019, designation: "Pot de confiture du Haut-Livradois (boutique, à emporter)", unit: "pot", price: "5.40", rate: "5.5", account: "707300", stock: false }
+  - { code: V020, designation: "Fourme d'Ambert, demi-meule de 1 kg (boutique, à emporter)", unit: "pièce", price: "13.80", rate: "5.5", account: "707300", stock: false }
+  - { code: V021, designation: "Miel de montagne 500 g (boutique, à emporter)", unit: "pot", price: "8.50", rate: "5.5", account: "707300", stock: false }
+  - { code: V022, designation: "Location de la salle de séminaire « Dore » (journée)", unit: "jour", price: "250.00", rate: "20", account: "706400", stock: false }
+  - { code: V023, designation: "Location de la petite salle « Fourme » (demi-journée)", unit: "demi-journée", price: "90.00", rate: "20", account: "706400", stock: false }
+  - { code: V024, designation: "Journée d'étude : pauses et déjeuner (part restauration, par personne)", unit: "personne", price: "34.00", rate: "10", account: "706300", stock: false }
+  - { code: V025, designation: "Journée d'étude : salle et équipements (part location, par personne)", unit: "personne", price: "16.00", rate: "20", account: "706400", stock: false }
+  - { code: A001, designation: "Viandes et charcuterie", unit: "kg", rate: "5.5", stock: false }
+  - { code: A002, designation: "Poissons et fruits de mer", unit: "kg", rate: "5.5", stock: false }
+  - { code: A003, designation: "Fruits et légumes", unit: "kg", rate: "5.5", stock: false }
+  - { code: A004, designation: "Produits laitiers, œufs et fromages de la cuisine", unit: "kg", rate: "5.5", stock: false }
+  - { code: A005, designation: "Épicerie sèche et surgelés", unit: "lot", rate: "5.5", stock: false }
+  - { code: A006, designation: "Pain et viennoiseries", unit: "lot", rate: "5.5", stock: false }
+  - { code: A007, designation: "Café, thé, infusions", unit: "kg", rate: "5.5", stock: false }
+  - { code: A008, designation: "Vins et champagnes", unit: "bouteille", rate: "20", stock: false }
+  - { code: A009, designation: "Bières en fût et en bouteille", unit: "litre", rate: "20", stock: false }
+  - { code: A010, designation: "Apéritifs et alcools", unit: "bouteille", rate: "20", stock: false }
+  - { code: A011, designation: "Eaux, jus et sodas", unit: "bouteille", rate: "5.5", stock: false }
+  - { code: A012, designation: "Confitures et miels pour la boutique", unit: "pot", rate: "5.5", stock: false }
+  - { code: A013, designation: "Fourmes d'Ambert pour la boutique", unit: "pièce", rate: "5.5", stock: false }
+  - { code: A014, designation: "Produits d'accueil des chambres", unit: "lot", rate: "20", stock: false }
+  - { code: A015, designation: "Produits d'entretien et de plonge", unit: "lot", rate: "20", stock: false }
+  - { code: A016, designation: "Petit matériel de cuisine et vaisselle", unit: "lot", rate: "20", stock: false }
+  - { code: A017, designation: "Électricité", unit: "kWh", rate: "20", stock: false }
+  - { code: A018, designation: "Propane", unit: "kg", rate: "20", stock: false }
+  - { code: A019, designation: "Eau et assainissement", unit: "m3", rate: "5.5", stock: false }
+  - { code: A020, designation: "Location et entretien du linge", unit: "mois", rate: "20", stock: false }
+  - { code: A021, designation: "Commission de la plateforme de réservation (Irlande, autoliquidation)", unit: "mois", rate: "20", stock: false }
+  - { code: A022, designation: "Commission des chèques-vacances (1 %)", unit: "remise", rate: "20", stock: false }
+  - { code: A023, designation: "Commission des titres-restaurant (3,5 %)", unit: "remise", rate: "20", stock: false }
+  - { code: A024, designation: "Commission sur paiements par carte", unit: "mois", rate: "0", stock: false }
+  - { code: A025, designation: "Abonnement PMS et caisse certifiée", unit: "mois", rate: "20", stock: false }
+  - { code: A026, designation: "Maintenance de la cuisine", unit: "intervention", rate: "20", stock: false }
+  - { code: A027, designation: "Loyer des murs", unit: "mois", rate: "20", stock: false }
+  - { code: A028, designation: "Honoraires comptables", unit: "mois", rate: "20", stock: false }
+  - { code: A029, designation: "Téléphonie et internet", unit: "mois", rate: "20", stock: false }
+  - { code: A030, designation: "Publicité et référencement", unit: "mois", rate: "20", stock: false }
+  - { code: A031, designation: "Assurance multirisque hôtelière", unit: "an", rate: "0", stock: false }
+  - { code: A032, designation: "Ensemble de literie d'hôtel, 160 × 200", unit: "ensemble", rate: "20", stock: false }
+  - { code: VIANDE, designation: "Viandes et charcuterie en chambre froide", unit: "kg", purchase_price: "17.20", rate: "5.5", stock: true, minimum: "30" }
+  - { code: POISSO, designation: "Poissons et fruits de mer surgelés", unit: "kg", purchase_price: "16.50", rate: "5.5", stock: true, minimum: "10" }
+  - { code: LEGUME, designation: "Fruits et légumes", unit: "kg", purchase_price: "2.60", rate: "5.5", stock: true, minimum: "60" }
+  - { code: LAITAG, designation: "Produits laitiers, œufs et fromages", unit: "kg", purchase_price: "9.40", rate: "5.5", stock: true, minimum: "30" }
+  - { code: EPICER, designation: "Épicerie sèche et surgelés", unit: "kg", purchase_price: "2.20", rate: "5.5", stock: true, minimum: "300" }
+  - { code: CAFETH, designation: "Café, thé, infusions", unit: "kg", purchase_price: "14.00", rate: "5.5", stock: true, minimum: "10" }
+  - { code: VINCHA, designation: "Vins et champagnes de la cave", unit: "bouteille", purchase_price: "13.50", rate: "20", stock: true, minimum: "400" }
+  - { code: ALCOOL, designation: "Apéritifs et alcools", unit: "bouteille", purchase_price: "19.50", rate: "20", stock: true, minimum: "30" }
+  - { code: BIEREF, designation: "Bières, fûts et bouteilles", unit: "litre", purchase_price: "2.25", rate: "20", stock: true, minimum: "200" }
+  - { code: SODEAU, designation: "Eaux, jus et sodas", unit: "bouteille", purchase_price: "0.92", rate: "5.5", stock: true, minimum: "200" }
+  - { code: BOUTIQ, designation: "Boutique : confitures, miels, fourmes", unit: "pièce", purchase_price: "5.93", rate: "5.5", stock: true, minimum: "60" }
+
+numbering:
+  - { type: invoice, year: 2026, last: 2, date: '2026-03-20' }
+  - { type: credit_note, year: 2026, last: 1, date: '2026-01-08' }
+
+documents:
+  - type: quote
+    customer: C0111
+    date: '2026-03-24'
+    reference: "Journée d'étude du 28/05, 18 personnes"
+    validate: true
+    lines:
+      - { article: V024, quantity: '18', price: '34.00', rate: '10' }
+      - { article: V025, quantity: '18', price: '16.00', discount: '5', rate: '20' }
+  - type: order
+    made_from: 0
+    validate: false
+  - type: quote
+    customer: C0110
+    date: '2026-03-26'
+    reference: "Étape du 13/06, 22 cyclotouristes en demi-pension"
+    validate: true
+    lines:
+      - { article: V001, quantity: '11', price: '76.00', rate: '10' }
+      - { article: V005, quantity: '22', price: '11.00', rate: '10' }
+      - { article: V011, quantity: '22', price: '26.00', rate: '10' }
+  - type: price_request
+    customer: F0025
+    date: '2026-03-23'
+    reference: "Literie de six chambres de l'aile nord"
+    validate: true
+    lines:
+      - { article: A032, quantity: '6', rate: '20' }
+  - type: purchase_order
+    customer: F0022
+    date: '2026-03-24'
+    validate: true
+    lines:
+      - { article: A015, quantity: '2', price: '95.00', rate: '20' }
+  - type: receipt
+    made_from: 4
+    date: '2026-03-27'
+    validate: true
+  - type: purchase_order
+    customer: F0008
+    date: '2026-03-27'
+    reference: "Vins du week-end de Pâques"
+    validate: true
+    lines:
+      - { article: VINCHA, quantity: '72', price: '13.50', rate: '20' }
+  - type: invoice
+    customer: C0101
+    date: '2026-03-31'
+    reference: "Repas d'affaires du 26/03, 28 couverts"
+    validate: true
+    lines:
+      - { article: V008, quantity: '28', price: '37.00', rate: '10' }
+      - { article: V015, quantity: '58', price: '5.00', rate: '20' }

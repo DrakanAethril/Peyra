@@ -1,2 +1,38 @@
 {% import 'payroll/agreement/_words.html.twig' as m %}
+{% if clause.guaranteed %}
+{% set days = clause.guaranteed %}
+{# Said here: a macro is not reachable inside a component. #}
+{% set words = {guaranteedWorked: m.word(days.guaranteed.ifWorked), guaranteedRest: m.word(days.guaranteed.onRestDay), ordinaryWorked: m.word(days.ordinary.ifWorked), ordinaryRest: m.word(days.ordinary.onRestDay)} %}
+<p>Après {{ days.seniorityMonths }} mois d’ancienneté, {{ days.daysBesidesMayFirst }} jours fériés par an en plus du 1er mai, dont {{ days.days }} garantis. Avant, la convention ne donne rien. Pour un saisonnier : après {{ days.seasonalSeniorityMonths }} mois, au prorata de son contrat, arrondi à l’entier supérieur.</p>
+<twig:Px:Table caption="Droits d’un jour férié" density="compact">
+    <thead><tr><th scope="col">Jour férié</th><th scope="col">S’il est travaillé</th><th scope="col">S’il tombe un jour de repos</th></tr></thead>
+    <tbody>
+        <tr><td>Garanti</td><td>{{ words.guaranteedWorked }}</td><td>{{ words.guaranteedRest }}</td></tr>
+        <tr><td>Autre</td><td>{{ words.ordinaryWorked }}</td><td>{{ words.ordinaryRest }}</td></tr>
+    </tbody>
+</twig:Px:Table>
+<p>Le compte est arrêté en fin d’année ; le reste se prend ou se paie dans les {{ days.settledWithinMonths }} mois. Un apprenti mineur qui travaille un jour férié reçoit le double de son salaire de la journée. Le 1er mai suit la loi.</p>
+<p>Sur le bulletin, chaque jour férié du mois se choisit parmi les éléments du mois : chômé, travaillé ou de repos, et sa compensation, une journée payée en plus ou un repos. Un jour garanti encore dû en fin d’année, ou au terme d’un contrat saisonnier, se paie en ajoutant la rubrique 1155 au bulletin (Inser). Pour un temps partiel réparti sur moins de cinq jours, la convention réduit ce nombre : Peyra ne connaît pas les jours travaillés, le compte est à corriger.</p>
+{% if holiday_counts is not empty %}
+{% set year_end = date(day|date('Y') ~ '-12-31') %}
+<twig:Px:Table caption="Jours fériés garantis de {{ day|date('Y') }}, d’après les bulletins validés" density="compact">
+    <thead><tr><th scope="col">Salarié</th><th scope="col">Droit ouvert le</th><th scope="col" class="px-u-right">Garantis</th><th scope="col" class="px-u-right">Chômés</th><th scope="col" class="px-u-right">Payés en plus</th><th scope="col" class="px-u-right">Repos</th><th scope="col" class="px-u-right">Restent</th></tr></thead>
+    <tbody>
+        {% for row in holiday_counts %}
+            {% set count = row.count %}
+            <tr>
+                <td>{{ row.employee.sortName }}</td>
+                <td>{{ count.rights.opensOn|date_fr }}</td>
+                {% if count.rights.opensOn > year_end %}
+                    <td class="px-u-muted" colspan="5">aucun droit cette année</td>
+                {% else %}
+                    <td class="px-u-num">{{ count.rights.guaranteedDays }}</td><td class="px-u-num">{{ count.off }}</td><td class="px-u-num">{{ count.paid }}</td><td class="px-u-num">{{ count.rest }}</td><td class="px-u-num"><b>{{ count.remaining }}</b></td>
+                {% endif %}
+            </tr>
+        {% endfor %}
+    </tbody>
+</twig:Px:Table>
+{% endif %}
+{% else %}
 <p>Heures travaillées un jour férié majorées de {{ clause.workedPremiumRate|fraction_percent }} du taux horaire habituel : {{ clause.appliesTo|map(c => m.word(c))|join(' ; ') }}. {{ clause.cumulativeWithOvertime ? 'Cumulable avec les heures supplémentaires.' : 'Pas de cumul avec la majoration des heures supplémentaires (sauf le 1er mai, régime légal).' }}</p>
+{% endif %}

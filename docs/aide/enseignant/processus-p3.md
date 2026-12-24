@@ -18,7 +18,7 @@ Cette mission est livrée avec Peyra, corrigé compris : **Bibliothèque**, ongl
 - **Modules ouverts** : **Comptabilité** et **Fiscalité**.
 - **Niveau d’assistance** : **Avertissements**, comportement **Proposer**. L’étudiant remplit alors la CA3 lui-même ; Peyra ne la calcule pour lui qu’en **Guidé** : voir [Le niveau d’assistance, écran par écran](niveau-d-assistance.md).
 
-Deux autres missions livrées font travailler les cas particuliers : « La TVA sur les encaissements » (Expertise Trois Rivières) et « Prestations à l’étranger » (Alvéole Ingénierie), chacune sur la TVA de mars. Voir [La TVA sur les débits, sur les encaissements et avec l’étranger](tva-debits-encaissements-etranger.md).
+Trois autres missions livrées font travailler les cas particuliers : « La TVA sur les encaissements » (Expertise Trois Rivières), « Prestations à l’étranger » (Alvéole Ingénierie) et « Ticket Z, taxe de séjour et TVA de mars » (Auberge des Hautes-Fourmes : trois taux et une commission autoliquidée), chacune sur la TVA de mars. Voir [La TVA sur les débits, sur les encaissements et avec l’étranger](tva-debits-encaissements-etranger.md).
 
 Le parcours de l’étudiant suit les quatre étapes de la page du mois : **Préparation** (les bases et taxes par code de TVA, et les écritures mises à part, dont la TVA n’est pas déclarée tant qu’elles ne sont pas corrigées), **Cadrage et CA3** (la déclaration ligne par ligne et son rapprochement avec la comptabilité), **Télédéclaration** (le dépôt sur le portail, refusé tant que le dossier est en décembre : [avancez sa date](points-de-restauration.md#changer-la-date-du-dossier) en janvier 2027) et **Liquidation** (l’écriture de liquidation, pièce TVA-2026-12).
 

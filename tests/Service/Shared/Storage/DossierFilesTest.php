@@ -6,6 +6,7 @@ namespace App\Tests\Service\Shared\Storage;
 
 use App\Command\Shared\TestParallelDatabasesCommand;
 use App\Service\Shared\Storage\DossierFiles;
+use App\Service\Shared\Storage\StorageGate;
 use App\Service\Shared\Storage\UploadPolicy;
 use App\Service\Shared\Storage\UploadRefusal;
 use League\Flysystem\Filesystem;
@@ -83,6 +84,45 @@ final class DossierFilesTest extends KernelTestCase
         self::assertSame('facture', $files->read(1, $a), 'The original stays.');
         self::assertSame('autre dossier', $files->read(10, $other));
         self::assertSame([], $files->copyAll(3, 4), 'A dossier without files copies nothing.');
+    }
+
+    /** A release that deletes dossiers in one transaction (step 9D.P): their files wait for it to be committed, and nothing else does. */
+    public function testADeletionHeldBackDeletesNothingAndNamesTheDossiers(): void
+    {
+        $this->directory = sys_get_temp_dir().'/peyra-files-'.bin2hex(random_bytes(6));
+        $gate = new StorageGate();
+        $files = new DossierFiles(new Filesystem(new LocalFilesystemAdapter($this->directory)), $gate);
+        $piece = $files->storeContents(1, 'pieces', 'pdf', 'facture');
+        $archive = $files->storeArchive(2, __FILE__);
+        $written = '';
+
+        $held = $gate->holdingDeletionsBack(static function () use ($files, &$written): void {
+            self::assertSame(0, $files->deleteAll(1));
+            $files->deleteArchives(1);
+            $files->deleteArchives(2);
+            $written = $files->storeContents(3, 'pieces', 'pdf', 'autre');
+        });
+
+        self::assertSame([1, 2], $held, 'each dossier once');
+        self::assertTrue($files->exists(1, $piece));
+        self::assertTrue($files->exists(3, $written), 'only deletions wait');
+        self::assertFileExists($this->directory.'/'.$archive);
+
+        self::assertSame(1, $files->deleteAll(1), 'done at once again afterwards');
+        $files->deleteArchives(2);
+        self::assertFalse($files->exists(1, $piece));
+        self::assertFileDoesNotExist($this->directory.'/'.$archive);
+    }
+
+    public function testAWorkThatFailsNoLongerHoldsDeletionsBack(): void
+    {
+        $gate = new StorageGate();
+        try {
+            $gate->holdingDeletionsBack(static fn () => throw new \RuntimeException('coupure'));
+            self::fail('The failure goes through.');
+        } catch (\RuntimeException) {
+        }
+        self::assertFalse($gate->holdsBack(1));
     }
 
     public function testAnUploadGoesThroughThePolicyThenToTheConfiguredStorage(): void

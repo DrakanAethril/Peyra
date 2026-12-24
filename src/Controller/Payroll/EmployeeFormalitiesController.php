@@ -15,6 +15,7 @@ use App\Service\Payroll\Agreement\AgreementLevelChoices;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Agreement\AgreementTrialPeriod;
 use App\Service\Payroll\Employee\Nir;
+use App\Service\Payroll\Engine\PayslipEmployee;
 use App\Service\Payroll\Hiring\HiringFormalities;
 use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Shared\DateValue;
@@ -77,9 +78,9 @@ final class EmployeeFormalitiesController extends AbstractController
         $agreement = $establishments->findOfDossier($dossier)?->getAgreement();
         $levelCode = $employee->getTerms()[0]->getAgreementLevel();
         $category = null === $agreement ? null : AgreementLevelChoices::categoryOf($agreement, $levelCode);
-        $clauses = null === $agreement ? null : AgreementTerms::at($agreement, $regulatory->at($employee->getHiredOn()));
+        $clauses = null === $agreement ? null : AgreementTerms::at($agreement, $regulatory->of($dossier)->at($employee->getHiredOn()));
         $trial = null === $category ? null : $clauses?->trialPeriod();
-        $renewal = null === $trial ? null : AgreementTrialPeriod::renewalMonths($trial, $category->code, null === $levelCode ? null : $agreement->getLevel($levelCode)?->coefficient);
+        $renewal = null === $trial ? null : AgreementTrialPeriod::renewalMonths($trial, $category->code, null === $levelCode ? null : $agreement->getLevel($levelCode)?->coefficient, $levelCode);
         $bodies = array_values(array_filter($formalities->bodies($dossier), static fn ($body): bool => \in_array($body->getKind(), [PayrollBodyKind::Retirement, PayrollBodyKind::Provident], true)));
 
         return self::pdf($renderer, 'payroll/hiring/contract.pdf.html.twig', [
@@ -95,6 +96,9 @@ final class EmployeeFormalitiesController extends AbstractController
             'modality' => $clauses?->workingTimeForfaits()?->modality($employee->getTerms()[0]->getWorkingTimeModality()),
             'trial_renewal_months' => $renewal,
             'collective_hours' => $establishments->findOfDossier($dossier)?->getMonthlyHours(),
+            // A collective time above the legal one (1979, step 9D.2): the hours of the contract are the fiche's, part of them overtime.
+            'overtime' => null === $clauses?->overtimeBands()?->structuralHours ? null : $clauses->overtimeBands(),
+            'pay' => PayslipEmployee::at($employee, $employee->getTerms()[0]->getEffectiveFrom())->under($clauses),
             'bodies' => $bodies,
         ], 'contrat de travail '.$employee->getRegistrationNumber(), $dossier);
     }

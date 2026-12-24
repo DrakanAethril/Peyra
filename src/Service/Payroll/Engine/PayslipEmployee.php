@@ -8,6 +8,7 @@ use App\Entity\Payroll\Employee;
 use App\Enum\Payroll\ContractType;
 use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
+use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -22,10 +23,19 @@ use Brick\Math\RoundingMode;
  * of its early termination), what qualifies the exit (ExitGround), the day the employer waived the notice from, and
  * whether a conventional termination's employee is entitled to a pension. A value, so that the engine stays a
  * function of its arguments; tests write it by hand.
+ *
+ * Step 9D.2: under a collective time above the legal one (IDCC 1979, 39 hours a week), the monthly hours of the contract
+ * (169) hold structural overtime (17.33) the base salary does not pay (under()). The hourly rate is the base salary's on the
+ * other hours; the pay of a month is the two together, and an hour or a day of absence is worth its share of it (L3121-31).
+ * Without structural hours the two rates and the two salaries are one.
  */
 final readonly class PayslipEmployee
 {
     public BigDecimal $monthlyHours;
+    /** The structural overtime inside the monthly hours. */
+    public BigDecimal $structuralHours;
+    /** What the payslip pays for them: the engine's to say (PayslipCalculator). */
+    public Money $structuralPay;
 
     public function __construct(
         public string $name,
@@ -42,8 +52,14 @@ final readonly class PayslipEmployee
         public ?ExitGround $exitGround = null,
         public ?\DateTimeImmutable $noticeWaivedFrom = null,
         public bool $pensionEntitled = false,
+        /** The guaranteed public holidays read it (step 9D.4): an apprentice under 18 is paid twice the one they work. */
+        public ?\DateTimeImmutable $bornOn = null,
+        /** A seasonal contract's whole months of earlier ones in the company (Employee::$seasonMonthsBefore); null: not seasonal. */
+        public ?int $seasonMonthsBefore = null,
     ) {
         $this->monthlyHours = BigDecimal::of($monthlyHours);
+        $this->structuralHours = BigDecimal::zero();
+        $this->structuralPay = Money::zero();
         if (!$this->monthlyHours->isPositive() || $baseSalary->isNegative() || true === $withholdingRate?->isNegative()
             || (null !== $hiredOn && null !== $leavesOn && $leavesOn < $hiredOn)) {
             throw new \InvalidArgumentException('An employee of a payslip works some hours for a salary that is not negative.');
@@ -57,7 +73,7 @@ final readonly class PayslipEmployee
 
         $rate = $employee->getWithholdingRate();
 
-        return new self($employee->getFullName(), $terms->isExecutive(), $employee->getContractType(), $terms->getMonthlyHours(), $terms->getBaseSalary(), null === $rate ? null : BigDecimal::of($rate), $employee->getHiredOn(), $employee->getExitOn(), $employee->getExitReason(), $employee->getExitNotifiedOn(), $employee->getContractEndsOn(), $employee->getExitGround(), $employee->getExitNoticeWaivedFrom(), $employee->isExitPensionEntitled());
+        return new self($employee->getFullName(), $terms->isExecutive(), $employee->getContractType(), $terms->getMonthlyHours(), $terms->getBaseSalary(), null === $rate ? null : BigDecimal::of($rate), $employee->getHiredOn(), $employee->getExitOn(), $employee->getExitReason(), $employee->getExitNotifiedOn(), $employee->getContractEndsOn(), $employee->getExitGround(), $employee->getExitNoticeWaivedFrom(), $employee->isExitPensionEntitled(), $employee->getBirthDate(), $employee->isSeasonal() ? $employee->getSeasonMonthsBefore() : null);
     }
 
     public function isApprentice(): bool
@@ -65,9 +81,44 @@ final readonly class PayslipEmployee
         return ContractType::Apprenticeship === $this->contractType;
     }
 
-    /** The hourly rate of the contract, four decimals as the fiche and the payslip show it: salary ÷ monthly hours. */
+    /** A fixed-term contract for a seasonal job (L1242-2, 3°): no end-of-contract indemnity, no CPF-CDD contribution. */
+    public function isSeasonal(): bool
+    {
+        return ContractType::FixedTerm === $this->contractType && null !== $this->seasonMonthsBefore;
+    }
+
+    /** The employee under the clauses of the agreement: its structural hours, read on the contract's. */
+    public function under(?AgreementTerms $agreement): self
+    {
+        return clone($this, ['structuralHours' => $agreement?->overtimeBands()?->structuralHoursOf($this->monthlyHours) ?? BigDecimal::zero()]);
+    }
+
+    public function withStructuralPay(Money $pay): self
+    {
+        return clone($this, ['structuralPay' => $pay]);
+    }
+
+    /** The hours the base salary pays: the contract's, less the structural ones (151.67 of 169). */
+    public function baseHours(): BigDecimal
+    {
+        return $this->monthlyHours->minus($this->structuralHours);
+    }
+
+    /** The hourly rate of the contract, four decimals as the fiche and the payslip show it: base salary ÷ the hours it pays. */
     public function hourlyRate(): BigDecimal
     {
-        return $this->baseSalary->toDecimal()->dividedBy($this->monthlyHours, 4, RoundingMode::HalfUp);
+        return $this->baseSalary->toDecimal()->dividedBy($this->baseHours(), 4, RoundingMode::HalfUp);
+    }
+
+    /** The pay of a whole month: the base salary and the structural hours. */
+    public function monthlySalary(): Money
+    {
+        return $this->baseSalary->plus($this->structuralPay);
+    }
+
+    /** An average hour of the month, premium included, four decimals: the pay of the month ÷ the contract's hours. */
+    public function averageRate(): BigDecimal
+    {
+        return $this->monthlySalary()->toDecimal()->dividedBy($this->monthlyHours, 4, RoundingMode::HalfUp);
     }
 }

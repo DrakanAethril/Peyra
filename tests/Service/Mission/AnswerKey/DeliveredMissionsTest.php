@@ -12,7 +12,7 @@ use App\Service\Mission\Release\ReleaseMissionInstall;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * The missions of the three shipped companies (step 12.4), by the name a teacher reads: the help cites them. A key is
+ * The missions of the shipped companies (step 12.4), by the name a teacher reads: the help cites them. A key is
  * for good - production marks each mission and each task with it -, so a title or a key changed in the fixtures shows here.
  */
 final class DeliveredMissionsTest extends KernelTestCase
@@ -55,6 +55,14 @@ final class DeliveredMissionsTest extends KernelTestCase
             'Émettre et suivre ses factures électroniques',
             'Recevoir des factures électroniques et transmettre l’e-reporting',
         ], array_values($this->titles($cases->find('alveole'))));
+        self::assertSame([
+            'Paie de juillet : 39 heures, repas et 14 juillet',
+            'Saisonniers et arrêt maladie : la paie de septembre',
+            'Ticket Z, taxe de séjour et TVA de mars',
+            'Inventaire et ratio de coût matière',
+            'Facturer un séminaire à une entreprise',
+            'E-reporting des tickets Z et factures reçues',
+        ], array_values($this->titles($cases->find('hautes-fourmes'))));
     }
 
     /** The file a teacher's Sage answer key is read from is the one the correction was measured on. */

@@ -24,28 +24,35 @@ final readonly class FiledEmployer
         public ?string $mobilityRate,
         public ?string $monthlyHours,
         public string $agreementCode,
+        /** The month of the legal duration, where the establishment's collective time is longer (step 9D.2); frozen only then. */
+        public ?string $legalHours = null,
     ) {
     }
 
-    public static function of(Company $company, ?PayrollEstablishment $establishment, string $agreementCode): self
+    public static function of(Company $company, ?PayrollEstablishment $establishment, string $agreementCode, ?string $legalHours = null): self
     {
         return new self(
             $company->getDenomination(), $company->getSiret(), $company->getNafCode(), $company->getStreet(), $company->getStreet2(), $company->getPostalCode(), $company->getCity(),
-            $establishment?->getHeadcount(), $establishment?->getWorkAccidentRate(), $establishment?->getMobilityRate(), $establishment?->getMonthlyHours(), $agreementCode,
+            $establishment?->getHeadcount(), $establishment?->getWorkAccidentRate(), $establishment?->getMobilityRate(), $establishment?->getMonthlyHours(), $agreementCode, $legalHours,
         );
     }
 
     /** @return array<string, ?string> */
     public function toArray(): array
     {
-        return get_object_vars($this);
+        $fields = get_object_vars($this);
+        if (null === $this->legalHours) {
+            unset($fields['legalHours']);
+        }
+
+        return $fields;
     }
 
     public static function read(SnapshotReader $read): self
     {
         return new self(
             $read->string('name'), $read->string('siret'), $read->nullableString('nafCode'), $read->string('street'), $read->nullableString('street2'), $read->string('postalCode'), $read->string('city'),
-            $read->nullableString('headcount'), $read->nullableString('workAccidentRate'), $read->nullableString('mobilityRate'), $read->nullableString('monthlyHours'), $read->string('agreementCode'),
+            $read->nullableString('headcount'), $read->nullableString('workAccidentRate'), $read->nullableString('mobilityRate'), $read->nullableString('monthlyHours'), $read->string('agreementCode'), $read->nullableString('legalHours'),
         );
     }
 }

@@ -63,6 +63,25 @@ final class EmployeeRulesTest extends TestCase
         self::assertSame('2 décimales au plus.', $draft->error('monthlyHours'));
     }
 
+    /** A collective time of 39 hours (IDCC 1979): 35 hours is a full time too, a part time works less (Code du travail, L3123-1). */
+    public function testWhereTheCollectiveTimeIsAboveTheLegalOne(): void
+    {
+        $check = static function (string $workingTime, string $hours): array {
+            $draft = self::thomas();
+            [$draft->workingTime, $draft->monthlyHours] = [$workingTime, $hours];
+            $fields = EmployeeRules::check($draft, '169.00', static fn (): ?string => null, legalHours: '151.67');
+
+            return [$fields?->workingTime, $fields?->monthlyHours, $draft->error('monthlyHours')];
+        };
+
+        self::assertSame([WorkingTime::FullTime, '169.00', null], $check('full_time', ''));
+        self::assertSame([WorkingTime::FullTime, '169.00', null], $check('full_time', '169'));
+        self::assertSame([WorkingTime::FullTime, '151.67', null], $check('full_time', '151,67'));
+        self::assertSame([null, null, 'Un temps plein fait ici 169,00 h par mois, l’horaire collectif, ou 151,67 h, la durée légale.'], $check('full_time', '160'));
+        self::assertSame([WorkingTime::PartTime, '104', null], $check('part_time', '104'));
+        self::assertSame([null, null, 'Un temps partiel travaille moins que la durée légale (151,67 h par mois) ; à cet horaire, le salarié est à temps plein.'], $check('part_time', '151,67'));
+    }
+
     public function testNoWorkingTimeWithoutAnEstablishment(): void
     {
         $draft = self::thomas();
@@ -98,6 +117,34 @@ final class EmployeeRulesTest extends TestCase
         self::assertNotNull($fields);
         self::assertNull($fields->contractEndsOn);
         self::assertNull($fields->fixedTermReason);
+    }
+
+    /** A seasonal contract (step 9D.4) is said by its own field, never by its ground; the months of the seasons before count. */
+    public function testASeasonalContract(): void
+    {
+        $draft = self::thomas();
+        [$draft->contractType, $draft->hiredOn, $draft->termsFrom, $draft->contractEndsOn, $draft->fixedTermReason] = ['fixed_term', '2026-06-01', '2026-06-01', '2026-09-30', 'Emploi à caractère saisonnier (L1242-2, 3°)'];
+        $draft->seasonMonthsBefore = '4';
+        $fields = self::check($draft);
+        self::assertNotNull($fields);
+        self::assertNull($fields->seasonMonthsBefore, 'The ground alone does not say it.');
+
+        $draft->seasonal = 'yes';
+        $months = [];
+        foreach (['', '8'] as $typed) {
+            $draft->seasonMonthsBefore = $typed;
+            $months[] = self::check($draft)?->seasonMonthsBefore;
+        }
+        self::assertSame([0, 8], $months, 'A first season, then after others.');
+        $draft->seasonMonthsBefore = '3,5';
+        self::assertNull(self::check($draft));
+        self::assertSame('Un nombre de mois entiers (4), ou rien pour une première saison.', $draft->error('seasonMonthsBefore'));
+
+        // Only a fixed-term contract is seasonal.
+        [$draft->contractType, $draft->seasonal, $draft->seasonMonthsBefore] = ['permanent', 'yes', '4'];
+        $fields = self::check($draft);
+        self::assertNotNull($fields);
+        self::assertNull($fields->seasonMonthsBefore);
     }
 
     public function testAnApprenticeIsNotCadreAndPreparesADiploma(): void

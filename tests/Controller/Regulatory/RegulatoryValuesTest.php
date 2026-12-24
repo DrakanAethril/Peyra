@@ -7,9 +7,11 @@ namespace App\Tests\Controller\Regulatory;
 use App\Entity\Audit\AuditEvent;
 use App\Entity\Regulatory\RegulatoryValue;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Dossier\DossierKind;
 use App\Enum\Regulatory\RegulatoryOrigin;
 use App\Repository\Regulatory\RegulatoryValueRepository;
 use App\Tests\Support\RegulatoryFixtures;
+use App\Tests\Support\SavesDossiers;
 use App\Tests\Support\SignsIn;
 use App\Tests\Support\StartsWithoutRegulatoryValues;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,6 +25,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class RegulatoryValuesTest extends WebTestCase
 {
+    use SavesDossiers;
     use SignsIn;
     use StartsWithoutRegulatoryValues;
 
@@ -126,6 +129,32 @@ final class RegulatoryValuesTest extends WebTestCase
         $events = $this->em($client)->getRepository(AuditEvent::class)->findBy(['subjectId' => 'social.smic_hourly'], ['id' => 'ASC']);
         self::assertSame(["SMIC horaire brut : 12,55\u{00A0}€/heure au 01/01/2027", "SMIC horaire brut : 12,56\u{00A0}€/heure au 01/01/2027 (correction)"], array_map(static fn (AuditEvent $e): string => $e->getSummary(), $events));
         self::assertSame(AuditAction::RegulatoryValueAdded, $events[0]->getAction());
+    }
+
+    /** Step 9D.5b: the screens say which common templates keep the values noted before December, where it can surprise. */
+    public function testTheScreensNameTheTemplatesThatKeepTheirNotedValues(): void
+    {
+        $client = $this->signedIn('prof.durand');
+        $this->seed($client);
+        $em = $this->em($client);
+        $em->createQuery('UPDATE App\Entity\Dossier\Dossier d SET d.regulatoryAsOf = NULL')->execute();
+        $template = $this->savedDossier(DossierKind::Template, null, null, 'Atelier Relevé');
+        $template->notesRegulatoryValuesOf(new \DateTimeImmutable('2026-11-30'));
+        $em->flush();
+        $sentence = 'Atelier Relevé garde, dans ses copies aussi, les valeurs relevées le 30/11/2026 jusqu’à la fin de 2026';
+
+        $crawler = $client->request('GET', '/teacher/regulatory?year=2026');
+        self::assertStringContainsString($sentence, $crawler->filter('main')->text());
+        $crawler = $client->request('GET', '/teacher/regulatory?year=2025');
+        self::assertStringNotContainsString('Atelier Relevé', $crawler->filter('main')->text());
+        $crawler = $client->request('GET', '/teacher/regulatory/social.smic_hourly');
+        self::assertStringNotContainsString('Atelier Relevé', $crawler->filter('main')->text(), 'Aucune valeur de cette clé après le relevé.');
+
+        $em = $this->em($client);
+        $em->persist(RegulatoryFixtures::fromFile('social.smic_hourly', '2026-12-01', '12.51', unit: 'EUR/heure', label: 'SMIC horaire brut'));
+        $em->flush();
+        $crawler = $client->request('GET', '/teacher/regulatory/social.smic_hourly');
+        self::assertStringContainsString($sentence, $crawler->filter('main')->text());
     }
 
     public function testAStructureKeepsItsShape(): void

@@ -6,9 +6,9 @@
         {% for category, grounds in clause.byCategory %}
             <tr>
                 <td>{{ sheet.categoryLabel(category) }}</td>
-                <td>{% for step in grounds.dismissal %}{{ step.months|decimal }} mois{% if step.fromMonths > 0 %} dès {{ step.fromMonths }} mois d’ancienneté{% endif %}{{ not loop.last ? ', ' : '' }}{% endfor %}</td>
-                <td>{% for step in grounds.resignation %}{{ step.months|decimal }} mois{% if step.fromMonths > 0 %} dès {{ step.fromMonths }} mois d’ancienneté{% endif %}{{ not loop.last ? ', ' : '' }}{% endfor %}</td>
-                {% if retirement %}<td>{% for step in grounds.retirement ?? grounds.resignation %}{{ step.months|decimal }} mois{% if step.fromMonths > 0 %} dès {{ step.fromMonths }} mois d’ancienneté{% endif %}{{ not loop.last ? ', ' : '' }}{% endfor %}</td>{% endif %}
+                <td>{% for step in grounds.dismissal %}{{ step.days ? step.days ~ ' jours' : step.months|decimal ~ ' mois' }}{% if step.fromMonths > 0 %} dès {{ step.fromMonths }} mois d’ancienneté{% endif %}{{ not loop.last ? ', ' : '' }}{% endfor %}</td>
+                <td>{% for step in grounds.resignation %}{{ step.days ? step.days ~ ' jours' : step.months|decimal ~ ' mois' }}{% if step.fromMonths > 0 %} dès {{ step.fromMonths }} mois d’ancienneté{% endif %}{{ not loop.last ? ', ' : '' }}{% endfor %}</td>
+                {% if retirement %}<td>{% for step in grounds.retirement ?? grounds.resignation %}{{ step.days ? step.days ~ ' jours' : step.months|decimal ~ ' mois' }}{% if step.fromMonths > 0 %} dès {{ step.fromMonths }} mois d’ancienneté{% endif %}{{ not loop.last ? ', ' : '' }}{% endfor %}</td>{% endif %}
             </tr>
         {% endfor %}
     </tbody>

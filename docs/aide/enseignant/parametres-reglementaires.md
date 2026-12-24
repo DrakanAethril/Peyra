@@ -9,7 +9,7 @@ Les calculs de Peyra (paie, TVA, impôt sur les sociétés, liasse) ne portent a
 
 ## Lire les valeurs d’une année
 
-Ouvrez **Paramètres** : l’onglet **Paramètres réglementaires** s’ouvre sur le **Millésime** de l’année en cours. Un millésime liste chaque valeur qui s’applique au moins un jour de cette année : le SMIC de janvier et celui de juin font deux lignes.
+Ouvrez **Paramètres** : l’onglet **Paramètres réglementaires** s’ouvre sur le **Millésime** de l’année en cours. Un millésime liste chaque valeur qui s’applique au moins un jour de cette année : les SMIC de janvier, de juin et de décembre 2026 font trois lignes.
 
 ![Les valeurs réglementaires du millésime 2026](reglementaire-liste.png)
 
@@ -20,6 +20,8 @@ Ouvrez **Paramètres** : l’onglet **Paramètres réglementaires** s’ouvre su
 ## Une valeur et son historique
 
 Cliquez sur un paramètre : la fiche montre la valeur **En vigueur aujourd’hui** et, dessous, les **Valeurs datées**, la plus récente d’abord, chacune avec sa source et la date de son installation. Quand un calcul a besoin de ce paramètre, il prend la ligne qui s’applique à la date du dossier : un dossier de mars 2026 lit le SMIC de mars, pas celui de juin.
+
+Menuiserie Vasseur, Expertise Trois Rivières et Alvéole Ingénierie, et toutes leurs copies, gardent pour décembre 2026 les valeurs relevées le 30 novembre : leur paie se calcule encore au SMIC de 12,31 €, celui de leurs missions et de leurs corrigés. Un dossier nouveau lit le SMIC de décembre, 12,51 €. À partir de janvier 2027, tous les dossiers lisent les mêmes valeurs. Une valeur saisie par un administrateur, elle, s’applique à tous les dossiers.
 
 ![La fiche d’un paramètre : valeur en vigueur et valeurs datées](reglementaire-valeur.png)
 

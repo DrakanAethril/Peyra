@@ -2,7 +2,8 @@
  # Système d'information › Flux d'information (step 5.7, P7): the schema of the dossier's flows - each
  # source of entries (the modules through the accounting engine's one door, the keyboard, the
  # à-nouveaux, the reversals) with how many entries of the exercise it brought, the books in the
- # middle, what reads them on the right, each leading to its screen - then the same as a table.
+ # middle, what reads them on the right, each leading to its screen unless the mission or the profile closes it - then the
+ # same as a table.
  # `flows` (InformationFlows::read()) and `outputs` come from the controller.
  #}
 {% extends 'dossier/_layout.html.twig' %}
@@ -29,7 +30,7 @@
     <twig:Px:Card>
         <figure class="px-chart px-flow">
             <figcaption>D’où viennent les écritures de l’exercice, et qui les lit ?</figcaption>
-            <svg viewBox="0 0 960 {{ height }}" role="group" aria-label="Schéma des flux : {{ sources|filter(s => s.count > 0)|map(s => s.label ~ ' ' ~ s.count ~ ' écritures')|join(', ') }} vers la comptabilité, lue par {{ outputs|map(o => o[0])|join(', ') }}.">
+            <svg viewBox="0 0 960 {{ height }}" role="group" aria-label="Schéma des flux : {{ sources|filter(s => s.count > 0)|map(s => s.label ~ ' ' ~ s.count ~ ' écritures')|join(', ') }} vers la comptabilité, lue par {{ outputs|map(o => o.label)|join(', ') }}.">
                 {% for source in sources %}
                     {% set y = 10 + loop.index0 * row %}
                     <line class="px-flow__link{{ source.count > 0 ? ' is-active' : '' }}" x1="270" y1="{{ y + 16 }}" x2="380" y2="{{ middle }}"/>
@@ -45,11 +46,11 @@
                 {% for output in outputs %}
                     {% set y = 10 + loop.index0 * out_row + (out_row - 32) / 2 %}
                     <line class="px-flow__link is-active" x1="580" y1="{{ middle }}" x2="690" y2="{{ y + 16 }}"/>
-                    <a href="{{ path(output[2], {dossier: dossier.id}) }}">
-                        <rect class="px-flow__box" x="690" y="{{ y }}" width="268" height="32" rx="4"/>
-                        <text class="px-flow__label" x="702" y="{{ y + 14 }}">{{ output[0] }}</text>
-                        <text x="702" y="{{ y + 27 }}">{{ output[1] }}</text>
-                    </a>
+                    {% if output.path %}<a href="{{ output.path }}">{% endif %}
+                        <rect class="px-flow__box{{ output.path ? '' : ' is-empty' }}" x="690" y="{{ y }}" width="268" height="32" rx="4"/>
+                        <text class="px-flow__label" x="702" y="{{ y + 14 }}">{{ output.label }}</text>
+                        <text x="702" y="{{ y + 27 }}">{{ output.path ? output.detail : 'écran fermé dans ce dossier' }}</text>
+                    {% if output.path %}</a>{% endif %}
                 {% endfor %}
             </svg>
             <details>

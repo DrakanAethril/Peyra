@@ -51,7 +51,7 @@ final readonly class FixedAssetPlans
         $coefficient = null;
         if (DepreciationMethod::Declining === $method || $asset->isFiscalDeclining()) {
             try {
-                $coefficient = DecliningCoefficients::for($this->regulatory->at($asset->getAcquiredOn()), (int) $asset->getYears());
+                $coefficient = DecliningCoefficients::for($this->regulatory->of($asset->getDossier())->at($asset->getAcquiredOn()), (int) $asset->getYears());
             } catch (MissingRegulatoryValue) {
                 return new FixedAssetPlan([], fault: \sprintf('Le coefficient du dégressif en vigueur le %s manque aux paramètres réglementaires : le plan n’est pas calculé.', $asset->getAcquiredOn()->format('d/m/Y')));
             }

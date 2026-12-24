@@ -11,6 +11,8 @@ use App\Enum\Payroll\PayrollCeiling;
 use App\Enum\Payroll\PayrollItemKind;
 use App\Enum\Payroll\PayslipLine;
 use App\Service\Payroll\Engine\Payslip;
+use App\Service\Payroll\Engine\PayslipPresence;
+use App\Service\Payroll\Engine\PayslipRow;
 use App\Service\Payroll\Filing\FiledExit;
 use App\Service\Payroll\Filing\FiledItem;
 use App\Service\Payroll\Filing\FiledMonthPay;
@@ -28,6 +30,12 @@ use Brick\Math\RoundingMode;
  *
  * The gross pay (type 001) is the pay unemployment benefits stand on (002) plus the sums declared apart in blocks 52: the
  * norm keeps them out of it, the notice paid and not worked included.
+ *
+ * Structural overtime (step 9D.2; net-entreprises, fiche 3350) is part of the base salary (010) and has a type of its own (018), in a
+ * month with an absence for what is held to be done of it, as the payslip counts it (PayslipPresence::prorated()).
+ *
+ * The meals an agreement owes and the employer provides (step 9D.3) are part of the gross pay, and declared again on their own
+ * (block 54, type 02); the indemnity of a meal not provided is gross pay like any other.
  */
 final class NeodesPay
 {
@@ -111,6 +119,13 @@ final class NeodesPay
             }
         }
         $block('010', 'Salaire de base', self::baseSalary($payslip, $items) ?? $contract->baseSalary);
+        $hours = static fn (string $code): ?FiledHours => ($items['r'.$code] ?? null)?->hours;
+        $ratio = PayslipPresence::ratioOf($payslip->rows, static fn (string $code): bool => $hours($code)?->isSalary() ?? false, static fn (string $code): bool => \in_array($hours($code), [FiledHours::Absence, FiledHours::Outside], true) || PayrollBase::SickPay === ($items['r'.$code] ?? null)?->base);
+        foreach ($payslip->rows as $row) {
+            if (FiledHours::Structural === $hours($row->code) && null !== $row->base) {
+                $block('018', 'Heures supplémentaires structurelles', Money::euros(PayslipPresence::prorated($row->employeeAmount->toDecimal(), $ratio)), PayslipPresence::prorated($row->base, $ratio));
+            }
+        }
         foreach ($payslip->rows as $row) {
             if (FiledHours::Overtime === ($items['r'.$row->code] ?? null)?->hours && null !== $row->base && $row->employeeAmount->isPositive()) {
                 $block('017', 'Heures supplémentaires ou complémentaires', $row->employeeAmount, $row->base);
@@ -121,6 +136,15 @@ final class NeodesPay
             $writer->put('001', $type, self::SUM_NAMES[$type]);
             $writer->amount('002', $amount);
             $writer->put('006', $number);
+        }
+        $meals = Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, array_values(array_filter($payslip->rows, static fn (PayslipRow $row): bool => ($items['r'.$row->code] ?? null)?->isMealProvided() ?? false))));
+        if ($meals->isPositive()) {
+            $writer->open('S21.G00.54');
+            $writer->put('001', '02', 'Avantage en nature : repas');
+            $writer->amount('002', $meals);
+            $writer->date('003', $pay->from);
+            $writer->date('004', $pay->to);
+            $writer->put('005', $number);
         }
         if ($monthly) {
             foreach (['01' => ['Heures supplémentaires exonérées d’impôt', $payslip->totals->exemptOvertime], '03' => ['Montant net social', $payslip->totals->netSocial]] as $type => [$name, $amount]) {
@@ -231,13 +255,9 @@ final class NeodesPay
     /** @param array<string, FiledItem> $items */
     private static function baseSalary(Payslip $payslip, array $items): ?Money
     {
-        foreach ($payslip->rows as $row) {
-            if (FiledHours::Contract === ($items['r'.$row->code] ?? null)?->hours) {
-                return $row->employeeAmount;
-            }
-        }
+        $salary = array_filter($payslip->rows, static fn (PayslipRow $row): bool => ($items['r'.$row->code] ?? null)?->hours?->isSalary() ?? false);
 
-        return null;
+        return [] === $salary ? null : Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, array_values($salary)));
     }
 
     /**

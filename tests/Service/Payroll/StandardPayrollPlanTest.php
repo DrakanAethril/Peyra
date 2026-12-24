@@ -34,25 +34,30 @@ final class StandardPayrollPlanTest extends TestCase
     {
         $specs = $this->specs();
 
-        self::assertCount(74, $specs);
+        self::assertCount(79, $specs);
         $codes = array_map(static fn (PayrollItemSpec $spec): string => $spec->code, $specs);
         self::assertSame($codes, array_values(array_unique($codes)), 'Each code once.');
         $families = array_count_values(array_map(static fn (PayrollItemSpec $spec): string => $spec->kind->value, $specs));
-        self::assertSame(['gross' => 29, 'contribution' => 37, 'not_subject' => 5, 'deduction' => 3], $families);
-        // The conventional rubriques (steps 9A.6, 9A.7, 9A.9a, 9B.5b, 9C.3): a rate read in a clause of the collective agreement, its type as the key.
+        self::assertSame(['gross' => 34, 'contribution' => 37, 'not_subject' => 5, 'deduction' => 3], $families);
+        // The conventional rubriques (steps 9A.6, 9A.7, 9A.9a, 9B.5b, 9C.3, 9D.2, 9D.3, 9D.4): a rate read in a clause of the collective agreement, its type as the key.
         $conventional = array_filter($specs, static fn (PayrollItemSpec $spec): bool => PayrollRateSource::Agreement === $spec->employeeRate->getSource());
         self::assertSame([
+            ['1105', 'overtime_bands', PayrollBase::StructuralHours],
             ['1015', 'seniority_bonus', PayrollBase::AgreementSeniority],
             ['1101', 'overtime_bands', PayrollBase::EnteredHours],
+            ['1102', 'overtime_bands', PayrollBase::EnteredHours],
             ['1150', 'public_holidays', PayrollBase::EnteredHours],
+            ['1155', 'public_holidays', PayrollBase::PublicHolidayDays],
             ['1221', 'sick_pay', PayrollBase::SickPay],
             ['1226', 'sick_pay', PayrollBase::SickPay],
             ['1350', 'holiday_bonus', PayrollBase::HolidayBonus],
+            ['1411', 'meal_benefit', PayrollBase::EnteredCount],
+            ['1420', 'meal_benefit', PayrollBase::EnteredCount],
             ['2052', 'provident', PayrollBase::Gross],
             ['2054', 'provident', PayrollBase::Gross],
         ], array_values(array_map(static fn (PayrollItemSpec $spec): array => [$spec->code, $spec->employeeRate->getReferenceKey(), $spec->base], $conventional)));
         // The benefits in kind the deduction 4000 takes back off the net.
-        self::assertSame(['1400', '1410'], array_values(array_map(static fn (PayrollItemSpec $spec): string => $spec->code, array_filter($specs, static fn (PayrollItemSpec $spec): bool => $spec->benefitInKind))));
+        self::assertSame(['1400', '1410', '1411'], array_values(array_map(static fn (PayrollItemSpec $spec): string => $spec->code, array_filter($specs, static fn (PayrollItemSpec $spec): bool => $spec->benefitInKind))));
     }
 
     public function testEveryRegulatoryValueReadsInBothMillesimes(): void

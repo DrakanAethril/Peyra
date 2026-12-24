@@ -3,6 +3,9 @@
 <h3 class="px-u-title">{{ sheet.categoryLabel(category) }}</h3>
 {{ include('payroll/agreement/clause/_dismissal_indemnity.html.twig', {clause: terms, sheet: sheet}) }}
 {% else %}
+{% if clause.legal %}
+<p>L’indemnité de la loi, pour toutes les catégories.</p>
+{% else %}
 <p>À partir de {{ clause.seniorityMonths }} mois d’ancienneté, sur {{ m.word(clause.reference == 'legal' ? 'legal_reference' : clause.reference) }}. {{ clause.capMonths ? 'Plafond : ' ~ clause.capMonths ~ ' mois de salaire.' : 'Sans plafond.' }} Règle : {{ m.word(clause.rule) }}.{% if clause.byTotalSeniority %} L’ancienneté totale donne le taux de toutes les années.{% endif %}</p>
 <twig:Px:Table caption="Indemnité conventionnelle de licenciement" density="compact">
     <thead><tr><th scope="col">Ancienneté</th><th scope="col" class="px-u-right">Mois de salaire par année</th></tr></thead>
@@ -12,4 +15,5 @@
         {% endfor %}
     </tbody>
 </twig:Px:Table>
+{% endif %}
 {% endfor %}

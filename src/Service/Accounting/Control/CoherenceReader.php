@@ -69,7 +69,7 @@ final readonly class CoherenceReader
             CoherenceChecks::thirdPartyBalances($balances),
             CoherenceChecks::numbering($this->numbers($exercise)),
             CoherenceChecks::documents($this->documents($exercise)),
-            CoherenceChecks::vat($this->vatEntries($exercise), $this->rates($at)),
+            CoherenceChecks::vat($this->vatEntries($exercise), $this->rates($exercise->getDossier(), $at)),
             CoherenceChecks::duplicates($people),
         ]);
     }
@@ -149,7 +149,7 @@ final readonly class CoherenceReader
     private function vatEntries(Exercise $exercise): array
     {
         $rows = self::arrays($this->entityManager->createQueryBuilder()
-            ->select('e.id AS id', 'j.code AS journal', 'e.document AS document', 'a.number AS number', 'SUM(l.debit) AS debit', 'SUM(l.credit) AS credit')
+            ->select('e.id AS id', 'j.code AS journal', 'e.document AS document', 'a.number AS number', 'l.debit AS debit', 'l.credit AS credit')
             ->from(EntryLine::class, 'l')
             ->join('l.entry', 'e')
             ->join('e.journal', 'j')
@@ -158,8 +158,8 @@ final readonly class CoherenceReader
             ->andWhere('j.type IN (:types)')
             ->setParameter('exercise', $exercise)
             ->setParameter('types', [JournalType::Purchases, JournalType::Sales])
-            ->groupBy('e.id', 'j.code', 'e.document', 'a.number')
             ->orderBy('e.id', 'ASC')
+            ->addOrderBy('l.id', 'ASC')
             ->getQuery()->getScalarResult());
         $entries = [];
         foreach ($rows as $row) {
@@ -172,9 +172,9 @@ final readonly class CoherenceReader
     }
 
     /** @return list<BigDecimal> */
-    private function rates(\DateTimeImmutable $at): array
+    private function rates(Dossier $dossier, \DateTimeImmutable $at): array
     {
-        $snapshot = $this->regulatory->at($at);
+        $snapshot = $this->regulatory->of($dossier)->at($at);
         if (!$snapshot->has('fiscal.vat.rates')) {
             return [];
         }

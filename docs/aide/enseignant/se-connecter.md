@@ -44,4 +44,4 @@ Peyra est un PGI d’entraînement. Vos étudiants y tiennent la comptabilité e
 - **Les données sont fictives.** Les sociétés, leurs salariés et leurs tiers sont inventés. Les seules personnes réelles sont vos étudiants et vous : leurs noms et la trace de leur travail, que leurs enseignants lisent.
 - **Chaque dossier a sa propre date**, que vous avancez quand vous le décidez. Elle ne suit pas le calendrier.
 
-Pour la suite, lisez [Vos classes](classes.md), puis [Les dossiers d’exemple : trois sociétés, laquelle choisir](dossier-de-demonstration.md).
+Pour la suite, lisez [Vos classes](classes.md), puis [Les dossiers d’exemple : quatre sociétés, laquelle choisir](dossier-de-demonstration.md).

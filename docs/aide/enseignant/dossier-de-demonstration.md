@@ -1,16 +1,16 @@
 ---
-title: "Les dossiers d’exemple : trois sociétés, laquelle choisir"
-summary: Une menuiserie, un cabinet d’expertise comptable, un bureau d’études. Ce que chaque société fournie permet de montrer, et par où commencer la visite.
+title: "Les dossiers d’exemple : quatre sociétés, laquelle choisir"
+summary: Une menuiserie, un cabinet d’expertise comptable, un bureau d’études, une auberge. Ce que chaque société fournie permet de montrer, et par où commencer la visite.
 section: prise-en-main
 order: 3
 ---
 
-Peyra est livré avec trois sociétés fictives, complètes, prêtes à distribuer. Elles partagent le même exercice 2026 et le même travail comptable, mais pas les mêmes opérations, ni la même [convention collective](conventions-collectives.md) : le choix dépend de ce que vous voulez faire travailler.
+Peyra est livré avec quatre sociétés fictives, complètes, prêtes à distribuer. Elles partagent le même exercice 2026 et le même travail comptable, mais pas les mêmes opérations, ni la même [convention collective](conventions-collectives.md) : le choix dépend de ce que vous voulez faire travailler.
 
 ## Deux dossiers par société
 
 - **À-nouveaux 2026** : première année, processus P1 et P2. Le dossier est au 31 mars 2026 ; le premier trimestre est saisi, des écritures de fin mars attendent au brouillard, la TVA de mars reste à liquider.
-- **Exercice 2026** : deuxième année, processus P2 et P3. Le dossier est au 31 décembre 2026, avant les travaux d’inventaire ; il reste la déclaration de TVA de décembre et la clôture. Chez Trois Rivières et Alvéole, l’écriture de liquidation de décembre est déjà passée ; chez Vasseur, elle reste à faire.
+- **Exercice 2026** : deuxième année, processus P2 et P3. Le dossier est au 31 décembre 2026, avant les travaux d’inventaire ; il reste la déclaration de TVA de décembre et la clôture. Chez Trois Rivières, Alvéole et l’Auberge, l’écriture de liquidation de décembre est déjà passée ; chez Vasseur, elle reste à faire.
 
 ![Les deux dossiers d’une même société dans la bibliothèque](demo-bibliotheque.png)
 
@@ -47,9 +47,30 @@ Prenez-la pour la TVA des services vendus à l’étranger, les prestations en c
 
 ![La balance analytique d’Alvéole Ingénierie, affaire par affaire](demo-affaires.png)
 
+## Auberge des Hautes-Fourmes SARL : trois taux de TVA et la saison
+
+Un hôtel-restaurant du Livradois, douze salariés et deux saisonniers, convention IDCC 1979. Elle seule montre :
+
+- des **recettes de caisse** à 10 %, 20 % et 5,5 %, avec une **taxe de séjour** qui n’est pas du chiffre d’affaires ;
+- la **commission d’une plateforme irlandaise**, dont la TVA est autoliquidée ;
+- dans l’exercice entier, des **tickets Z transmis en e-reporting**, jour par jour (voir [La facture électronique dans Peyra](la-facture-electronique.md)) ;
+- des salariés à **39 heures**, nourris, des jours fériés travaillés, un licenciement ;
+- dans l’exercice entier, une **rénovation par composants** financée par emprunt, et le crédit de TVA qu’elle crée.
+
+Prenez-la pour la TVA à plusieurs taux, la paie de la restauration et l’investissement.
+
+Six missions sont livrées avec elle, corrigé compris :
+
+- « Paie de juillet : 39 heures, repas et 14 juillet » (deuxième année, P4) ;
+- « Saisonniers et arrêt maladie : la paie de septembre » (deuxième année, P4) ;
+- « Ticket Z, taxe de séjour et TVA de mars » (première année, P1 et P3) ;
+- « Inventaire et ratio de coût matière » (deuxième année, P2 et P5) ;
+- « Facturer un séminaire à une entreprise » (deuxième année, P1) ;
+- « E-reporting des tickets Z et factures reçues » (deuxième année, P1 et P3).
+
 ## Visiter un dossier en dix minutes
 
-1. Dans **Bibliothèque**, onglet **Fournis**, cliquez sur **Ouvrir** sur la carte choisie. **Fiche** donne ses chiffres et sa description complète. Si un même dossier a deux cartes, voir [laquelle prendre](bibliotheque-commune.md#deux-cartes-pour-un-dossier-laquelle-prendre).
+1. Dans **Bibliothèque**, onglet **Fournis**, cliquez sur **Ouvrir** sur la carte choisie. **Fiche** donne ses chiffres et sa description complète.
 2. **Tableau de bord** : la **Date du dossier**, la **Période** ouverte et ce qui reste **À traiter**.
 
 ![Le tableau de bord d’un dossier d’exemple](demo-tableau-de-bord.png)

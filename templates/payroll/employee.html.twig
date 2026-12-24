@@ -110,6 +110,12 @@
                         <twig:Px:Field id="fixedTermReason" label="Motif de recours au CDD" :required="true" :wide="true" :error="draft.error('fixedTermReason')" data-employee-contract-target="field" data-when="contractType:fixed_term">
                             <twig:Px:Input id="fixedTermReason" value="{{ draft.fixedTermReason }}" :error="draft.error('fixedTermReason')" maxlength="160" autocomplete="off" placeholder="Accroissement temporaire d’activité"/>
                         </twig:Px:Field>
+                        <twig:Px:Field id="seasonal" label="Emploi saisonnier" hint="Oui : ni indemnité de fin de contrat, ni contribution CPF des CDD. Le motif seul ne le dit pas à la paie." data-employee-contract-target="field" data-when="contractType:fixed_term">
+                            <twig:Px:Select id="seasonal" :options="[{value: '', label: 'Non'}, {value: 'yes', label: 'Oui'}]" value="{{ draft.seasonal }}" hint="1"/>
+                        </twig:Px:Field>
+                        <twig:Px:Field id="seasonMonthsBefore" label="Mois des saisons précédentes" hint="Mois entiers déjà travaillés dans l’entreprise sous contrat saisonnier : ils comptent dans l’ancienneté. Vide : première saison." :error="draft.error('seasonMonthsBefore')" data-employee-contract-target="field" data-when="contractType:fixed_term">
+                            <twig:Px:Input id="seasonMonthsBefore" value="{{ draft.seasonMonthsBefore }}" hint="1" :error="draft.error('seasonMonthsBefore')" class="px-u-num" maxlength="3" autocomplete="off" placeholder="0"/>
+                        </twig:Px:Field>
                         <twig:Px:Field id="diploma" label="Diplôme préparé" :required="true" :wide="true" :error="draft.error('diploma')" data-employee-contract-target="field" data-when="contractType:apprenticeship">
                             <twig:Px:Input id="diploma" value="{{ draft.diploma }}" :error="draft.error('diploma')" maxlength="120" autocomplete="off"/>
                         </twig:Px:Field>
@@ -145,17 +151,17 @@
                         <twig:Px:Field id="status" label="Statut" :required="true" :error="draft.error('status')">
                             <twig:Px:Select id="status" placeholder="Choisir…" :options="status_options" value="{{ draft.status }}" :required="true" :error="draft.error('status')"/>
                         </twig:Px:Field>
-                        <twig:Px:Field id="workingTime" label="Temps de travail" :required="true" hint="{{ collective_hours ? 'Temps plein : ' ~ (collective_hours|hours) ~ ' par mois.' : '' }}" :error="draft.error('workingTime')">
+                        <twig:Px:Field id="workingTime" label="Temps de travail" :required="true" hint="{{ collective_hours ? 'Temps plein : ' ~ (collective_hours|hours) ~ ' par mois' ~ (legal_hours ? ', ou ' ~ (legal_hours|hours) ~ ' à 35 heures par semaine.' : '.') : '' }}" :error="draft.error('workingTime')">
                             <twig:Px:Select id="workingTime" placeholder="Choisir…" :options="time_options" value="{{ draft.workingTime }}" :required="true" hint="{{ collective_hours ? '1' : '' }}" :error="draft.error('workingTime')" data-action="employee-contract#toggle"/>
                         </twig:Px:Field>
-                        <twig:Px:Field id="monthlyHours" label="Horaire mensuel" :required="true" hint="En heures : 104 pour 24 heures par semaine." :error="draft.error('monthlyHours')" data-employee-contract-target="field" data-when="workingTime:part_time">
+                        <twig:Px:Field id="monthlyHours" label="Horaire mensuel" :required="true" hint="{{ legal_hours ? 'Vide, un temps plein prend l’horaire collectif. Un temps partiel : 104 pour 24 heures par semaine.' : 'En heures : 104 pour 24 heures par semaine.' }}" :error="draft.error('monthlyHours')" data-employee-contract-target="field" data-when="workingTime:part_time{{ legal_hours ? ',full_time' : '' }}">
                             <twig:Px:Input id="monthlyHours" value="{{ draft.monthlyHours|replace({'.': ','}) }}" hint="1" :error="draft.error('monthlyHours')" class="px-u-num" autocomplete="off"/>
                         </twig:Px:Field>
                         <twig:Px:Field id="baseSalary" label="Salaire de base mensuel" :required="true" :error="draft.error('baseSalary')">
                             <twig:Px:AmountInput id="baseSalary" :value="draft.baseSalary" unit="€" :required="true" :error="draft.error('baseSalary')"/>
                         </twig:Px:Field>
                     </div>
-                    {% if shown_terms %}<p class="px-u-muted">Taux horaire : <span class="px-u-num">{{ shown_terms.hourlyRate|quantity(4) }}</span> € ({{ shown_terms.baseSalary|amount }} ÷ {{ shown_terms.monthlyHours|hours }}).</p>{% endif %}
+                    {% if shown_terms %}<p class="px-u-muted">Taux horaire : <span class="px-u-num">{{ shown_pay.hourlyRate|quantity(4) }}</span> € ({{ shown_terms.baseSalary|amount }} ÷ {{ shown_pay.baseHours|hours }}).{% if not shown_pay.structuralHours.isZero %} Les {{ shown_pay.structuralHours|hours }} structurelles sont payées en plus, majorées.{% endif %}</p>{% endif %}
                 </twig:Px:Card>
 
                 <twig:Px:Card title="Prélèvement à la source">
@@ -184,7 +190,7 @@
                     <dt>Adresse</dt><dd>{{ [employee.street, [employee.postalCode, employee.city]|filter(v => v)|join(' ')]|filter(v => v)|join(', ') ?: '—' }}</dd>
                     <dt>Contrat</dt><dd>{{ employee.contractType.longLabel }}, entrée le {{ employee.hiredOn|date_fr }}{% if employee.hireTime %} à {{ employee.hireTime }}{% endif %}{% if employee.contractEndsOn %}, fin le {{ employee.contractEndsOn|date_fr }}{% endif %}</dd>
                     <dt>Période d’essai</dt><dd>{{ employee.trialPeriod ?: 'Aucune' }}</dd>
-                    {% if employee.fixedTermReason %}<dt>Motif</dt><dd>{{ employee.fixedTermReason }}</dd>{% endif %}
+                    {% if employee.fixedTermReason %}<dt>Motif</dt><dd>{{ employee.fixedTermReason }}{% if employee.seasonal %} · emploi saisonnier{% if employee.seasonMonthsBefore %}, {{ employee.seasonMonthsBefore }} mois sous des contrats saisonniers précédents{% endif %}{% endif %}</dd>{% endif %}
                     {% if employee.diploma %}<dt>Diplôme préparé</dt><dd>{{ employee.diploma }}{% if employee.trainingCentre %} · {{ employee.trainingCentre }}{% endif %}</dd>{% endif %}
                 </dl>
             </twig:Px:Card>
@@ -197,7 +203,7 @@
                     <dt>Statut</dt><dd>{{ terms.statusLabel }}</dd>
                     <dt>Temps de travail</dt><dd>{{ terms.workingTime.label }}, {{ terms.monthlyHours|hours }} par mois</dd>
                     <dt>Salaire de base</dt><dd class="px-u-num">{{ terms.baseSalary|amount_eur }}</dd>
-                    <dt>Taux horaire</dt><dd class="px-u-num">{{ terms.hourlyRate|quantity(4) }}</dd>
+                    <dt>Taux horaire</dt><dd class="px-u-num">{{ shown_pay.hourlyRate|quantity(4) }}{% if not shown_pay.structuralHours.isZero %} (sur {{ shown_pay.baseHours|hours }}){% endif %}</dd>
                     <dt>Prélèvement à la source</dt><dd>{{ employee.withholdingRate is not null ? employee.withholdingRate|percent : 'Aucun taux transmis : taux neutre' }}</dd>
                 </dl>
             </twig:Px:Card>

@@ -11,6 +11,7 @@ use App\Entity\Payroll\PayrollBody;
 use App\Entity\Payroll\PayrollItem;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Payroll\AgreementClauseType;
+use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollBodyKind;
 use App\Enum\Payroll\PayrollRateSource;
 use App\Repository\Payroll\PayrollBodyRepository;
@@ -43,6 +44,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final readonly class PayrollPlanInstaller
 {
+    /** The value of a meal for everybody but the staff of hotels, cafés and restaurants. */
+    private const string COMMON_MEAL = 'social.benefit_in_kind.meal';
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private PayrollItemRepository $items,
@@ -75,8 +79,11 @@ final readonly class PayrollPlanInstaller
 
     /**
      * The standard plan's items a dossier receives: every item, its conventional ones only for a clause its agreement
-     * carries - and, for overtime, only for a band of the convention's own (step 9B.5b: 3222 keeps the legal ones); for the
-     * provident scheme, only when the branch has one (step 9C.3) and the dossier does not bring its own split of it.
+     * carries - and, for overtime, only for a band of the convention's own (step 9B.5b: 3222 keeps the legal ones), the structural hours for a collective
+     * time above the legal one (step 9D.2); for the
+     * provident scheme, only when the branch has one (step 9C.3) and the dossier does not bring its own split of it;
+     * for a public holiday worked, only when the clause gives it a premium (not 1979's guaranteed days, which have a rubrique of their own, step 9D.4). Under an agreement that values
+     * the meals itself (1979, step 9D.3), the rubrique of the common value (1410) is left out: it would pay a meal at another price.
      *
      * @param list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}> $items
      * @param ?CollectiveAgreement                                        $agreement    the dossier's
@@ -89,14 +96,18 @@ final readonly class PayrollPlanInstaller
     public static function standardFor(array $items, ?CollectiveAgreement $agreement, \Closure $regulatoryAt, \DateTimeImmutable $day, array $own = []): array
     {
         $clauses = array_values($agreement?->getClauses() ?? []);
-        $terms = null !== $agreement && [] !== array_intersect([AgreementClauseType::OvertimeBands->value, AgreementClauseType::Provident->value], array_map(static fn (AgreementClauseType $clause): string => $clause->value, $clauses)) ? AgreementTerms::at($agreement, $regulatoryAt($day)) : null;
+        $terms = null !== $agreement && [] !== array_intersect([AgreementClauseType::OvertimeBands->value, AgreementClauseType::PublicHolidays->value, AgreementClauseType::Provident->value], array_map(static fn (AgreementClauseType $clause): string => $clause->value, $clauses)) ? AgreementTerms::at($agreement, $regulatoryAt($day)) : null;
         $ownCodes = array_map(static fn (array $item): string => trim($item['draft']->code), $own);
 
         return array_values(array_filter($items, static function (array $item) use ($clauses, $terms, $ownCodes): bool {
             $clause = self::clauseOf($item['draft']);
+            if (self::COMMON_MEAL === $item['draft']->employeeKey && \in_array(AgreementClauseType::MealBenefit, $clauses, true)) {
+                return false;
+            }
 
             return !self::isConventional($item['draft']) || (null !== $clause && \in_array($clause, $clauses, true) && match ($clause) {
-                AgreementClauseType::OvertimeBands => null !== $terms?->overtimeBands()?->rateOf($item['draft']->employeePath),
+                AgreementClauseType::OvertimeBands => null !== $terms?->overtimeBands()?->rateOf($item['draft']->employeePath) && (PayrollBase::StructuralHours->value !== $item['draft']->base || null !== $terms->overtimeBands()->structuralHours),
+                AgreementClauseType::PublicHolidays => PayrollBase::PublicHolidayDays->value === $item['draft']->base ? null !== $terms?->publicHolidays()?->guaranteed : null !== $terms?->publicHolidays()?->workedPremiumRate,
                 AgreementClauseType::Provident => null !== $terms?->provident()?->percentOf($item['draft']->employerPath) && !\in_array($item['draft']->code, $ownCodes, true),
                 default => true,
             });
@@ -111,7 +122,7 @@ final readonly class PayrollPlanInstaller
      */
     private function standardOf(Dossier $dossier, array $items, array $own = []): array
     {
-        return self::standardFor($items, $this->establishments->findOfDossier($dossier)?->getAgreement(), $this->regulatory->at(...), $dossier->getDossierDate(), $own);
+        return self::standardFor($items, $this->establishments->findOfDossier($dossier)?->getAgreement(), $this->regulatory->of($dossier)->at(...), $dossier->getDossierDate(), $own);
     }
 
     /**
@@ -132,7 +143,7 @@ final readonly class PayrollPlanInstaller
 
         return array_values(array_map(
             static fn (array $item): string => $item['draft']->code,
-            array_filter(PayrollPlanFile::readStandard($this->path)['items'], static fn (array $item): bool => !isset($codes[$item['draft']->code]) && !self::isConventional($item['draft'])),
+            array_filter($this->standardOf($dossier, PayrollPlanFile::readStandard($this->path)['items']), static fn (array $item): bool => !isset($codes[$item['draft']->code]) && !self::isConventional($item['draft'])),
         ));
     }
 

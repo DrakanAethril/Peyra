@@ -61,6 +61,8 @@ final class LastPayslipTest extends TestCase
         self::assertEquals(new LastPayslipEntries(compensatoryLeave: true), LastPayslipEntries::of(ExitReason::PersonalDismissal, $exit, $september, $plan, ExitGround::SeriousMisconduct));
         self::assertEquals(new LastPayslipEntries(compensatoryLeave: true, fixedTermGross: true), LastPayslipEntries::of(ExitReason::EarlyTermination, $exit, $september, $plan, ExitGround::EmployerInitiative));
         self::assertEquals(new LastPayslipEntries(compensatoryLeave: true), LastPayslipEntries::of(ExitReason::EarlyTermination, $exit, $september, $plan));
+        // A seasonal contract asks nothing of an indemnity it does not give (L1243-10, step 9D.4).
+        self::assertEquals(new LastPayslipEntries(compensatoryLeave: true), LastPayslipEntries::of(ExitReason::FixedTermEnd, $exit, $september, $plan, null, true));
         // The month before the last, or no exit: nothing more.
         self::assertFalse(LastPayslipEntries::of(ExitReason::FixedTermEnd, $exit, new \DateTimeImmutable('2026-08-01'), $plan)->any());
         self::assertFalse(LastPayslipEntries::of(null, null, $september, $plan)->any());

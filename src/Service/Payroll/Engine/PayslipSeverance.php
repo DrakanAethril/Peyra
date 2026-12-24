@@ -305,6 +305,10 @@ final readonly class PayslipSeverance
         $clauseKey = null;
         $salary = $severance->referenceSalary;
         $clause = $input->agreement?->retirementIndemnity();
+        if (null !== $input->agreement && null !== $clause && !$clause->appliesTo($input->agreementCategory)) {
+            $text .= null === $input->agreementCategory ? \sprintf(' La convention collective (IDCC %s) a une indemnité propre à certaines catégories : sans niveau sur la fiche du salarié, seule la légale est calculée.', $input->agreement->idcc) : '';
+            $clause = null;
+        }
         [$reference, $base] = match (true) {
             true === $clause?->isOnLastSalary() => self::lastMonthlySalary($input),
             null !== $clause?->departureReference => AgreementSeverance::reference($clause->departureReference, $severance->referenceSalary, $severance->conventionalReference),
@@ -352,6 +356,9 @@ final readonly class PayslipSeverance
         $employee = $input->employee;
         $salary = $employee->baseSalary;
         $parts = ['salaire de base '.FrenchFormat::amountInEuros($salary)];
+        if ($employee->structuralPay->isPositive()) {
+            $parts[] = 'heures supplémentaires structurelles '.FrenchFormat::amountInEuros($employee->structuralPay);
+        }
         $company = $input->variables->rate(AgreementSeniority::COMPANY_BONUS);
         $companyBonus = null === $company ? Money::zero() : Money::euros(PayslipUnit::Percent->times($salary->toDecimal(), $company));
         if ($companyBonus->isPositive()) {
@@ -363,7 +370,7 @@ final readonly class PayslipSeverance
         }
 
         return [
-            $salary->plus($companyBonus)->plus($conventional),
+            $employee->monthlySalary()->plus($companyBonus)->plus($conventional),
             \sprintf('dernier salaire mensuel brut : %s, sans l’indemnité compensatrice de congés payés ; une prime annuelle, semestrielle ou trimestrielle s’y ajouterait pour sa part mensuelle : forcez alors le montant', implode(' + ', $parts)),
         ];
     }
@@ -385,6 +392,9 @@ final readonly class PayslipSeverance
         }
         if (PayrollBase::MandatoryRetirement === $base) {
             $retirement = $agreement->retirementIndemnity();
+            if (false === $retirement?->appliesTo($input->agreementCategory)) {
+                return [$legal, $legalText, null];
+            }
             if (AgreementSeverance::LEGAL_DISMISSAL === $retirement?->mandatoryForm) {
                 return [$legal, $legalText.\sprintf(' Indemnité conventionnelle de mise à la retraite (IDCC %s) : l’indemnité légale de licenciement, %s.', $agreement->idcc, FrenchFormat::amountInEuros($legal)), null];
             }
@@ -400,6 +410,9 @@ final readonly class PayslipSeverance
         $terms = $clause->of($input->agreementCategory);
         if (null === $terms) {
             return [$legal, $legalText.\sprintf(' La convention collective (IDCC %s) a une indemnité par catégorie : sans niveau sur la fiche du salarié, seule la légale est calculée.', $agreement->idcc), null];
+        }
+        if ($terms->legal) {
+            return [$legal, $legalText.\sprintf(' La convention collective (IDCC %s) renvoie à l’indemnité légale.', $agreement->idcc), null];
         }
         $employee = $input->employee;
         $hired = $employee->hiredOn ?? throw new \LogicException('A severance indemnity needs the day of hire.');
@@ -426,7 +439,7 @@ final readonly class PayslipSeverance
         if (null === $term || $term <= $last) {
             return null;
         }
-        $salary = $employee->baseSalary;
+        $salary = $employee->monthlySalary();
         $total = Money::zero();
         $parts = [];
         $day = $last->modify('+1 day');

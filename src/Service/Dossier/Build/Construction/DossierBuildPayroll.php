@@ -131,7 +131,7 @@ final readonly class DossierBuildPayroll
         foreach ($this->book->employeesOf($template, $month) as $employee) {
             $number = $employee->getRegistrationNumber();
             $last = PayslipBook::lastEntries($employee, $month, $plan);
-            $read = PayslipElementsRules::read(PayslipElementFields::of($plan, $last), PayslipElementFields::takesPaidLeave($plan), $gesture['typed'][$number] ?? [], $last);
+            $read = PayslipElementsRules::read(PayslipElementFields::of($plan, $last), PayslipElementFields::takesPaidLeave($plan), $gesture['typed'][$number] ?? [], $last, $this->book->publicHolidays($employee, $month));
             $elements = $read['elements'] ?? throw DossierBuildInstallFailed::door($what.' ('.$number.')', $read['errors']);
             if (\in_array($number, $gesture['propose'], true)) {
                 $elements = $this->proposed($employee, $month, $elements, $plan, $what.' ('.$number.')');

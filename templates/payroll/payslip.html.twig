@@ -130,11 +130,36 @@
                                     {% set field_error = errors['overtimeWeeks'] ?? null %}
                                     {# Not kept: calculating shares these hours among the overtime rubriques below. #}
                                     <tr>
-                                        <th scope="row"><label for="el-overtime-weeks">Heures au-delà de la 35<sup>e</sup>, semaine par semaine</label><p class="px-field__hint" id="el-overtime-weeks_hint">Exemple : 4 6 2. Remplit les heures supplémentaires.</p>{% if field_error %}<p class="px-field__error" id="el-overtime-weeks_error">{{ field_error }}</p>{% endif %}</th>
+                                        <th scope="row"><label for="el-overtime-weeks">Heures au-delà de la {{ overtime.firstEnteredHour - 1 }}<sup>e</sup>, semaine par semaine</label><p class="px-field__hint" id="el-overtime-weeks_hint">Exemple : 4 6 2. Remplit les heures supplémentaires.{% if overtime.firstEnteredHour > 36 %} Les heures structurelles sont déjà sur le bulletin.{% endif %}</p>{% if field_error %}<p class="px-field__error" id="el-overtime-weeks_error">{{ field_error }}</p>{% endif %}</th>
                                         <td class="px-u-num"><twig:Px:Input id="el-overtime-weeks" name="overtimeWeeks" value="{{ typed['overtimeWeeks'] }}" size="sm" :error="field_error is not null" class="px-u-num" autocomplete="off" placeholder="h h h" aria-describedby="el-overtime-weeks_hint"/></td>
                                     </tr>
                                 {% endif %}
+                                {% for date, holiday in public_holidays.days|default({}) %}
+                                    {% set holiday_key = 'publicHolidays.' ~ date %}
+                                    {% set field_error = errors[holiday_key] ?? null %}
+                                    <tr class="px-payslip__method">
+                                        <td colspan="2"><div class="px-payslip__method-field">
+                                            <label for="el-holiday-{{ date }}">{{ holiday.name }}, {{ holiday.day|date_fr }} (férié)</label>
+                                            <twig:Px:Select id="el-holiday-{{ date }}" name="publicHolidays[{{ date }}]" :options="public_holidays.options(date)" value="{{ typed[holiday_key] ?? holiday.default.value }}" size="sm" :error="field_error" :disabled="not can_edit"/>
+                                            {% if field_error %}<p class="px-field__error" id="el-holiday-{{ date }}_error">{{ field_error }}</p>{% endif %}
+                                            {% if loop.last and holiday_count %}
+                                                {% set rights = holiday_count.rights %}
+                                                <p class="px-field__hint">{% if rights.opensOn > pay_day %}Aucun jour garanti avant le {{ rights.opensOn|date_fr }} : l’ancienneté demandée n’est pas atteinte.{% else %}Jours garantis de l’année : {{ holiday_count.granted }} sur {{ rights.guaranteedDays }} avant ce mois.{% endif %}</p>
+                                            {% endif %}
+                                        </div></td>
+                                    </tr>
+                                {% endfor %}
                                 {% for field in fields %}
+                                    {% if meals and can_edit and field.code == meals.benefit %}
+                                        {# The number stays to change on the two rubriques below: Peyra does not know the real schedule. #}
+                                        <tr class="px-payslip__method">
+                                            <td colspan="2"><div class="px-payslip__method-field">
+                                                <p>Repas dus : {{ meals.days }} jour{{ meals.days > 1 ? 's' }} × {{ meals.mealsPerDay }}{% if meals.partDayMeals %} + {{ meals.partDayMeals }} (jour incomplet){% endif %} = <b>{{ meals.meals }}</b></p>
+                                                <p class="px-field__hint">Du lundi au vendredi, hors congés, absences et jours fériés, sauf ceux saisis comme travaillés. Un apprenti n’a ni repas ni indemnité les jours de CFA : retirez-les. À corriger ci-dessous aussi pour un autre horaire ou un repos pris.</p>
+                                                <p><twig:Px:Button type="submit" size="sm" name="proposeMeals" value="provided">Salarié nourri</twig:Px:Button> <twig:Px:Button type="submit" size="sm" name="proposeMeals" value="compensated">Repas indemnisés</twig:Px:Button></p>
+                                            </div></td>
+                                        </tr>
+                                    {% endif %}
                                     {% set field_id = 'el-' ~ field.kind ~ '-' ~ field.code %}
                                     {% set field_error = errors[field.key] ?? null %}
                                     <tr>
@@ -194,6 +219,7 @@
                     {% set blocking = assistance and assistance.blocksPayslipControls %}
                     <twig:Px:Card title="Contrôles" meta="{{ controls.faults == 0 ? (controls.minimumUnchecked ? 'minimum non contrôlé' : 'aucun défaut') : (controls.faults > 1 ? controls.faults ~ ' défauts' : 'un défaut') ~ (blocking ? ', bloquant' : ', signalé') }}">
                         <twig:Px:Checks :items="controls.items|map(c => {state: c.tone == 'passed' ? 'passed' : (c.tone == 'fault' and blocking ? 'blocking' : 'warning'), text: c.text})"/>
+                        {% if dossier.keepsNotedRegulatoryValuesOn(pay_day) %}<p class="px-u-muted">Ce dossier garde jusqu’à la fin de {{ dossier.regulatoryAsOf|date('Y') }} les valeurs réglementaires relevées le {{ dossier.regulatoryAsOf|date_fr }}, SMIC compris.</p>{% endif %}
                     </twig:Px:Card>
                 {% endif %}
             </div>

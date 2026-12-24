@@ -45,11 +45,11 @@
                                     <tr>
                                         <td>{{ anomaly.text }}</td>
                                         <td class="px-u-right px-u-nowrap">
-                                            {% if anomaly.subject == 'account' %}
+                                            {% if anomaly.subject == 'account' and mission_opens(dossier, 'accounting') %}
                                                 <a class="px-link" href="{{ path('app_accounting_consultation', {dossier: dossier.id, account: anomaly.reference, return: here}) }}">Consulter</a>
                                             {% elseif anomaly.subject == 'third_party' %}
                                                 <a class="px-link" href="{{ path('app_third_party', {dossier: dossier.id, code: anomaly.reference}) }}">Fiche du tiers</a>
-                                            {% elseif anomaly.subject == 'entry' %}
+                                            {% elseif anomaly.subject == 'entry' and mission_opens(dossier, 'accounting') %}
                                                 <a class="px-link" href="{{ path('app_accounting_entry_show', {dossier: dossier.id, id: anomaly.reference, return: here}) }}">Écriture</a>
                                             {% endif %}
                                         </td>

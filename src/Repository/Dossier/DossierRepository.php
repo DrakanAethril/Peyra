@@ -10,6 +10,7 @@ use App\Entity\Identity\SchoolYear;
 use App\Entity\Identity\User;
 use App\Enum\Dossier\DossierKind;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /** @extends ServiceEntityRepository<Dossier> */
@@ -41,6 +42,32 @@ final class DossierRepository extends ServiceEntityRepository
             ->addOrderBy('d.id', 'ASC')
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * The common library's templates that keep the regulatory values noted down on a day (Dossier::getRegulatoryAsOf(),
+     * step 9D.5b), of that year or of any, by name: the screens of the values name them.
+     *
+     * @return list<Dossier>
+     */
+    public function findCommonTemplatesNotedIn(?int $year = null): array
+    {
+        $query = $this->createQueryBuilder('d')
+            ->andWhere('d.kind = :template')
+            ->andWhere('d.owner IS NULL')
+            ->andWhere('d.regulatoryAsOf IS NOT NULL')
+            ->setParameter('template', DossierKind::Template)
+            ->orderBy('d.company.denomination', 'ASC')
+            ->addOrderBy('d.id', 'ASC');
+        if (null !== $year) {
+            $query
+                ->andWhere('d.regulatoryAsOf BETWEEN :first AND :last')
+                ->setParameter('first', new \DateTimeImmutable($year.'-01-01'), Types::DATE_IMMUTABLE)
+                ->setParameter('last', new \DateTimeImmutable($year.'-12-31'), Types::DATE_IMMUTABLE);
+        }
+
+        /* @var list<Dossier> */
+        return $query->getQuery()->getResult();
     }
 
     /**

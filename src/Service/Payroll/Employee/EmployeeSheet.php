@@ -21,6 +21,7 @@ use App\Service\Payroll\Agreement\AgreementLevelChoices;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Agreement\AgreementTrialPeriod;
 use App\Service\Payroll\Agreement\Clause\WorkingTimeModality;
+use App\Service\Payroll\Engine\PayslipEmployee;
 use App\Service\Payroll\Exit\ExitDraft;
 use App\Service\Payroll\Exit\ExitRules;
 use App\Service\Payroll\Payslip\ValidatedPayslipLocks;
@@ -90,7 +91,7 @@ final readonly class EmployeeSheet
             $employee,
             $establishment?->getMonthlyHours(),
             $establishment?->getAgreement(),
-            $this->regulatory->at(...),
+            $this->regulatory->of($dossier)->at(...),
             function (string $number) use ($dossier, $employee): ?string {
                 $holder = $this->employees->findOneByNumber($dossier, $number);
 
@@ -155,8 +156,8 @@ final readonly class EmployeeSheet
             $draft->termsFrom = $draft->hiredOn;
         }
         $termsFrom = null === $agreement ? null : DateValue::parse($draft->termsFrom);
-        $modalities = null === $agreement || null === $termsFrom ? null : AgreementTerms::at($agreement, $regulatoryAt($termsFrom))->workingTimeForfaits();
-        $fields = EmployeeRules::check($draft, $collectiveHours, $numberHolder, $hiringFields, $agreement, $modalities);
+        $terms = null === $agreement || null === $termsFrom ? null : AgreementTerms::at($agreement, $regulatoryAt($termsFrom));
+        $fields = EmployeeRules::check($draft, $collectiveHours, $numberHolder, $hiringFields, $agreement, $terms?->workingTimeForfaits(), $terms?->overtimeBands()?->legalFullTime($collectiveHours));
         if (null !== $fields && $agreementFaults && null !== ($fault = self::trialPeriodFaultOf($agreement, $regulatoryAt, $fields->agreementLevel, $fields->trialPeriod, $fields->contractType, $fields->hiredOn))) {
             $draft->errors['trialPeriod'] = $fault;
 
@@ -182,7 +183,7 @@ final readonly class EmployeeSheet
      */
     private function trialPeriodFault(Dossier $dossier, ?string $level, ?string $trialPeriod, ContractType $contractType, \DateTimeImmutable $hiredOn): ?string
     {
-        return self::trialPeriodFaultOf($this->establishments->findOfDossier($dossier)?->getAgreement(), $this->regulatory->at(...), $level, $trialPeriod, $contractType, $hiredOn);
+        return self::trialPeriodFaultOf($this->establishments->findOfDossier($dossier)?->getAgreement(), $this->regulatory->of($dossier)->at(...), $level, $trialPeriod, $contractType, $hiredOn);
     }
 
     /** @param \Closure(\DateTimeImmutable): RegulatorySnapshot $regulatoryAt */
@@ -194,7 +195,7 @@ final readonly class EmployeeSheet
         }
         $clause = AgreementTerms::at($agreement, $regulatoryAt($hiredOn))->trialPeriod();
 
-        return null === $clause ? null : AgreementTrialPeriod::fault($clause, $category->code, $category->label, $trialPeriod, $hiredOn, null === $level ? null : $agreement->getLevel($level)?->coefficient);
+        return null === $clause ? null : AgreementTrialPeriod::fault($clause, $category->code, $category->label, $trialPeriod, $hiredOn, null === $level ? null : $agreement->getLevel($level)?->coefficient, $level);
     }
 
     /**
@@ -213,7 +214,7 @@ final readonly class EmployeeSheet
     public function trialPeriodHint(Dossier $dossier, \DateTimeImmutable $day): ?string
     {
         $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
-        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at($day))->trialPeriod();
+        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->of($dossier)->at($day))->trialPeriod();
         if (null === $agreement || null === $clause) {
             return null;
         }
@@ -237,9 +238,29 @@ final readonly class EmployeeSheet
     public function modalityOptions(Dossier $dossier, \DateTimeImmutable $day): array
     {
         $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
-        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at($day))->workingTimeForfaits();
+        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->of($dossier)->at($day))->workingTimeForfaits();
 
         return array_values(array_map(static fn (WorkingTimeModality $modality): array => ['value' => $modality->code, 'label' => $modality->label], $clause->modalities ?? []));
+    }
+
+    /** The monthly hours of a full time at the legal duration on that day, where the establishment's collective time is longer (step 9D.2). */
+    public function legalFullTime(Dossier $dossier, \DateTimeImmutable $day): ?string
+    {
+        $establishment = $this->establishments->findOfDossier($dossier);
+        $agreement = $establishment?->getAgreement();
+
+        return null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->of($dossier)->at($day))->overtimeBands()?->legalFullTime($establishment->getMonthlyHours());
+    }
+
+    /**
+     * What the payslip engine reads of the employee's terms on that day: their structural hours, the hours the base salary
+     * pays, the hourly rate - under the agreement as it stands on the dossier's date.
+     */
+    public function payOn(Employee $employee, \DateTimeImmutable $day): PayslipEmployee
+    {
+        $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
+
+        return PayslipEmployee::at($employee, $day)->under(null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->of($employee->getDossier())->at($employee->getDossier()->getDossierDate())));
     }
 
     /** An exit recorded (step 4.2c) must still hold with the contract as changed: ExitRules read again over it. */
@@ -402,7 +423,7 @@ final readonly class EmployeeSheet
         $employee->identify($fields->registrationNumber, $fields->lastName, $fields->firstName, $fields->sex, $fields->birthDate, $fields->birthPlace, $fields->nationality, $fields->nir);
         $employee->locate($fields->street, $fields->postalCode, $fields->city);
         $employee->withhold($fields->withholdingRate);
-        $employee->contract($fields->contractType, $fields->hiredOn, $fields->hireTime, $fields->trialPeriod, $fields->contractEndsOn, $fields->fixedTermReason, $fields->diploma, $fields->trainingCentre);
+        $employee->contract($fields->contractType, $fields->hiredOn, $fields->hireTime, $fields->trialPeriod, $fields->contractEndsOn, $fields->fixedTermReason, $fields->diploma, $fields->trainingCentre, $fields->seasonMonthsBefore);
     }
 
     private static function termsDiffer(EmploymentTerms $terms, EmployeeFields $fields): bool
@@ -429,6 +450,7 @@ final readonly class EmployeeSheet
             'hireTime' => (string) $employee->getHireTime(), 'trialPeriod' => (string) $employee->getTrialPeriod(),
             'contractEndsOn' => (string) $employee->getContractEndsOn()?->format('Y-m-d'), 'fixedTermReason' => (string) $employee->getFixedTermReason(),
             'diploma' => (string) $employee->getDiploma(), 'trainingCentre' => (string) $employee->getTrainingCentre(),
+            'seasonMonthsBefore' => (string) $employee->getSeasonMonthsBefore(),
         ];
     }
 }

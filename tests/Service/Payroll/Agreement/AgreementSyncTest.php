@@ -141,14 +141,14 @@ final class AgreementSyncTest extends KernelTestCase
     public function testAConventionWithAFaultInstallsNothingAtAll(): void
     {
         file_put_contents($this->directory.'/2026.yaml', "millesime: 2026\nentries:\n  - {key: social.smic_hourly, label: SMIC horaire, value: 12.02, unit: EUR/heure, effective_from: 2026-01-01, verified: false}\n");
-        file_put_contents($this->directory.'/conventions/idcc-3222.yaml', str_replace('form: monthly_amount', 'form: hourly_rate', $this->file));
+        file_put_contents($this->directory.'/conventions/idcc-3222.yaml', str_replace('form: monthly_amount', 'form: daily_rate', $this->file));
 
         try {
             $this->sync()->run(new \DateTimeImmutable('2026-12-06 10:00'));
             self::fail('The convention carries a form not built yet.');
         } catch (InvalidRegulatoryFile $error) {
             self::assertSame('idcc-3222.yaml', $error->fileName);
-            self::assertStringContainsString('forme pas encore construite « hourly_rate »', $error->getMessage());
+            self::assertStringContainsString('forme pas encore construite « daily_rate »', $error->getMessage());
         }
         self::assertSame([], $this->rows(), 'Not even the valid millésime.');
         self::assertSame([], $this->agreements()->findAll());

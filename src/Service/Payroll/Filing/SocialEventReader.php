@@ -54,7 +54,7 @@ final readonly class SocialEventReader
     public function dueDays(Dossier $dossier): ?int
     {
         try {
-            return $this->regulatory->at($dossier->getDossierDate())->integer(self::DUE_DAYS);
+            return $this->regulatory->of($dossier)->at($dossier->getDossierDate())->integer(self::DUE_DAYS);
         } catch (MissingRegulatoryValue) {
             return null;
         }
@@ -117,7 +117,7 @@ final readonly class SocialEventReader
             $content instanceof FiledSickLeave => self::overlapImpediment($content, $events, $replaces),
             default => null,
         };
-        $dueOn = WorkingDays::after($content->knownOn(), $this->regulatory->at($today)->integer(self::DUE_DAYS));
+        $dueOn = WorkingDays::after($content->knownOn(), $this->regulatory->of($dossier)->at($today)->integer(self::DUE_DAYS));
 
         return new EventSheet($draft->nature, $today, $employee, $leave, $replaces, $last, $impediment, $content, $dueOn, EventFilingControls::of($content, $today, $dueOn));
     }
@@ -294,7 +294,7 @@ final readonly class SocialEventReader
         $conventional = DsnStatements::conventional($establishment?->getAgreement(), $terms);
 
         return [
-            FiledEmployer::of($dossier->getCompany(), $establishment, $conventional['agreementCode']),
+            FiledEmployer::of($dossier->getCompany(), $establishment, $conventional['agreementCode'], $this->statements->legalHours($dossier, $day)),
             FiledPerson::person($employee, FiledContract::of($employee, $terms, $conventional, $forfait), FiledExit::between($employee, $day, $day)),
         ];
     }

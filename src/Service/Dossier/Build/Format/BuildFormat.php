@@ -29,6 +29,7 @@ use App\Enum\Payroll\PayrollItemKind;
 use App\Enum\Payroll\PayrollRateSource;
 use App\Enum\Payroll\PayrollStatusCondition;
 use App\Enum\Payroll\PayslipLine;
+use App\Enum\Payroll\PublicHolidayEntry;
 use App\Enum\Payroll\SalaryCondition;
 use App\Enum\Payroll\Sex;
 use App\Enum\Payroll\WorkingTime;
@@ -487,6 +488,8 @@ final class BuildFormat
                 'trial?' => FormatNode::text(40),
                 'ends_on?' => FormatNode::date(),
                 'reason?' => FormatNode::text(200),
+                'seasonal?' => FormatNode::boolean(),
+                'season_months_before?' => FormatNode::code(3),
                 'diploma?' => FormatNode::text(120),
                 'training_centre?' => FormatNode::text(120),
             ]),
@@ -593,6 +596,7 @@ final class BuildFormat
             ]),
             'unpaid_days?' => FormatNode::quantity(),
             'sick_leave?' => FormatNode::object(['from' => FormatNode::date(), 'to' => FormatNode::date()]),
+            'public_holidays?' => FormatNode::map('<date>', '/^\d{4}-\d{2}-\d{2}$/', FormatNode::choice(PublicHolidayEntry::class), 11),
             'removed?' => FormatNode::list(FormatNode::code(10), 20),
             'intended_fault?' => FormatNode::code(10),
         ])->named('carte', CatalogPart::Payroll);

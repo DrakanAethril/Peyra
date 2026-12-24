@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Dossier\Demo;
 
 use App\Enum\Payroll\AbsenceMethod;
+use App\Enum\Payroll\PublicHolidayEntry;
 use App\Service\Payroll\Engine\Severance;
 use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\SickLeave;
@@ -167,7 +168,16 @@ final readonly class DemoPayslipFile
             return $out;
         };
 
-        return new PayslipElements($read('quantities'), array_map(static fn (BigDecimal $amount): Money => Money::euros($amount), $read('amounts')), $read('rates'));
+        $holidays = [];
+        foreach (\is_array($fields['public_holidays'] ?? null) ? $fields['public_holidays'] : [] as $day => $choice) {
+            $entry = \is_string($choice) ? PublicHolidayEntry::tryFrom($choice) : null;
+            if (null === $entry || null === DateValue::parse((string) $day)) {
+                throw new \InvalidArgumentException(\sprintf('%s : public_holidays %s : un jour et un choix de la carte sont attendus.', $where, $day));
+            }
+            $holidays[(string) $day] = $entry;
+        }
+
+        return new PayslipElements($read('quantities'), array_map(static fn (BigDecimal $amount): Money => Money::euros($amount), $read('amounts')), $read('rates'), publicHolidays: $holidays);
     }
 
     /** @return LeaveSpec */

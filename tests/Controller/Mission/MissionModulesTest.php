@@ -73,5 +73,15 @@ final class MissionModulesTest extends WebTestCase
             $client->request('GET', '/d/'.$id.$path);
             self::assertResponseStatusCodeSame($status, $path);
         }
+
+        // « Flux d'information » draws the six readings of the books, and leads only to the open ones (review 9D.R1).
+        $crawler = $client->request('GET', '/d/'.$id.'/flows');
+        self::assertStringContainsString('Déclarations de TVA', $crawler->filter('.px-flow')->text());
+        $links = $crawler->filter('.px-flow a')->each(static fn ($link): string => (string) $link->attr('href'));
+        self::assertSame(['/d/'.$id.'/accounting/editions/trial-balance', '/d/'.$id.'/sql'], $links);
+        foreach ($links as $link) {
+            $client->request('GET', $link);
+            self::assertResponseIsSuccessful($link);
+        }
     }
 }

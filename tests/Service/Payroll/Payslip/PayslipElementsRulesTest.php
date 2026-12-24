@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Payroll\Employee;
 use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\ContractType;
+use App\Enum\Payroll\PublicHolidayEntry;
 use App\Enum\Payroll\Sex;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElementField;
@@ -32,7 +33,7 @@ final class PayslipElementsRulesTest extends TestCase
             'rate.1010', 'amount.1020', 'quantity.1100', 'quantity.1110', 'quantity.1120', 'quantity.1130', 'quantity.1200', 'quantity.1210',
             'quantity.1220', 'amount.1220', 'quantity.1225', 'amount.1225', 'amount.1400', 'quantity.1410', 'quantity.3000', 'amount.3010', 'amount.4100',
         ], array_map(static fn (PayslipElementField $f): string => $f->key(), $fields));
-        self::assertSame('Maintien de salaire maladie : indemnités journalières reçues', $fields[9]->label);
+        self::assertSame('Maintien de salaire maladie : indemnités journalières des jours maintenus', $fields[9]->label);
         self::assertTrue(PayslipElementFields::takesPaidLeave(self::standardPlan()));
     }
 
@@ -58,6 +59,21 @@ final class PayslipElementsRulesTest extends TestCase
         $back = PayslipElements::fromArray(json_decode((string) json_encode($elements->toArray()), true));
         self::assertEquals($elements->toArray(), $back->toArray(), 'The JSON column gives the same elements back.');
         self::assertSame('150,50', $back->shown(new PayslipElementField('1020', 'Prime', PayslipElementField::AMOUNT, '€')));
+    }
+
+    /** The public holidays of step 9D.4: kept by day, only when there are some; a day without a guarantee of the agreement is refused. */
+    public function testThePublicHolidays(): void
+    {
+        $elements = new PayslipElements(publicHolidays: ['2026-07-14' => PublicHolidayEntry::WorkedPaid]);
+        self::assertSame(['2026-07-14' => 'worked_paid'], $elements->toArray()['publicHolidays'] ?? null);
+        self::assertEquals($elements, PayslipElements::fromArray(json_decode((string) json_encode($elements->toArray()), true)));
+        self::assertSame($elements->publicHolidays, $elements->toVariables()->publicHolidays);
+        self::assertArrayNotHasKey('publicHolidays', (new PayslipElements())->toArray());
+        self::assertSame([], PayslipElements::fromArray(['publicHolidays' => ['14 juillet' => 'worked', '2026-07-14' => 'party', '2026-05-01' => 3]])->publicHolidays);
+
+        $read = PayslipElementsRules::read([], false, ['publicHolidays.2026-07-14' => 'worked_paid']);
+        self::assertNull($read['elements']);
+        self::assertSame(['publicHolidays.2026-07-14' => 'Ce jour n’est pas un jour férié du mois que la convention garantit.'], $read['errors']);
     }
 
     public function testWhatTheCardRefuses(): void

@@ -33,12 +33,13 @@
                 <dt>Texte</dt><dd><a class="px-link" href="{{ agreement.legifrance }}" target="_blank" rel="noopener">Légifrance</a> · lu le {{ agreement.consultedOn|date_fr }}</dd>
                 <dt>En vigueur au</dt><dd>{{ dossier.dossierDate|date_fr }} (date du dossier)</dd>
             </dl>
+            {% if dossier.keepsNotedRegulatoryValuesOn(dossier.dossierDate) %}<p class="px-u-muted">Ce dossier garde jusqu’à la fin de {{ dossier.regulatoryAsOf|date('Y') }} les valeurs réglementaires relevées le {{ dossier.regulatoryAsOf|date_fr }}, SMIC compris.</p>{% endif %}
         </twig:Px:Card>
 
         {% for entry in sheet.clauses %}
             <twig:Px:Card title="{{ entry.type.label }}" meta="{{ entry.label }}" id="clause-{{ entry.type.value }}">
                 <twig:block name="content">
-                    {{ include('payroll/agreement/clause/_' ~ entry.type.value ~ '.html.twig', {clause: entry.clause, sheet: sheet}) }}
+                    {{ include('payroll/agreement/clause/_' ~ entry.type.value ~ '.html.twig', {clause: entry.clause, sheet: sheet, holiday_counts: holiday_counts, day: dossier.dossierDate}) }}
                     <p class="px-u-muted">
                         En vigueur depuis le {{ entry.effectiveFrom|date_fr }}
                         {% if entry.sourceUrl %} · <a class="px-link" href="{{ entry.sourceUrl }}" target="_blank" rel="noopener">source</a>{% endif %}

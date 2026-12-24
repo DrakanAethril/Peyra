@@ -10,6 +10,7 @@ use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\PayrollMonthClosure;
 use App\Enum\Accounting\AccountingModule;
 use App\Enum\Audit\AuditAction;
+use App\Enum\Payroll\PublicHolidayEntry;
 use App\Repository\Accounting\JournalRepository;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\Payroll\MonthlyPayslipRepository;
@@ -24,7 +25,9 @@ use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElements;
+use App\Service\Payroll\Payslip\PayslipElementsRules;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
+use App\Service\Payroll\Payslip\PublicHolidayMonth;
 use App\Service\Payroll\Payslip\SickPayProposals;
 use App\Service\Payroll\Statement\PaidLeaveProvision;
 use App\Service\Payroll\Statement\PayrollEntries;
@@ -102,6 +105,7 @@ final readonly class DemoPayroll
                     severance: $entry['severances'][$number] ?? null,
                     sickLeave: $entry['sickLeaves'][$number] ?? null,
                     absenceMethod: $file->absenceMethod,
+                    publicHolidays: $this->publicHolidays($employee, $month, $elements),
                 );
                 if (\in_array($number, $entry['propose'], true)) {
                     $elements = $this->proposed($dossier, $employee, $month, $elements);
@@ -121,6 +125,21 @@ final readonly class DemoPayroll
         }
 
         return $written;
+    }
+
+    /** @return array<string, PublicHolidayEntry> the public holidays of the file, read by the card's own rule (step 9D.4) */
+    private function publicHolidays(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements): array
+    {
+        if ([] === $elements->publicHolidays) {
+            return [];
+        }
+        $typed = [];
+        foreach ($elements->publicHolidays as $day => $entry) {
+            $typed[PublicHolidayMonth::KEY.$day] = $entry->value;
+        }
+        $read = PayslipElementsRules::read([], false, $typed, null, $this->book->publicHolidays($employee, $month));
+
+        return $read['elements']->publicHolidays ?? throw new \InvalidArgumentException(\sprintf('payslips.yaml : %s, %s : public_holidays : %s', $month->format('Y-m'), $employee->getRegistrationNumber(), implode(' ', $read['errors'])));
     }
 
     /** The fiche receives a rate of withholding tax, through its own door: the month's payslip reads it. */
@@ -158,7 +177,7 @@ final readonly class DemoPayroll
         if (null !== $spec['since']) {
             return new PaidLeave($spec['hours'], $spec['daysTaken'], $spec['daysAcquired'], $this->referenceGross($dossier, $employee, $spec['grossBefore'], $spec['since'], $month));
         }
-        $values = $this->regulatory->at($payDay);
+        $values = $this->regulatory->of($dossier)->at($payDay);
         $end = PaidLeaveProvision::periodStart($payDay, $values->integer('social.paid_leave.reference_period', 'start_month'), $values->integer('social.paid_leave.reference_period', 'start_day'));
 
         return new PaidLeave($spec['hours'], $spec['daysTaken'], $spec['daysAcquired'], $this->referenceGross($dossier, $employee, $spec['grossBefore'], $end->modify('-1 year'), $end));

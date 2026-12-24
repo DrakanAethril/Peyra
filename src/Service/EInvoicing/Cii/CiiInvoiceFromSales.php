@@ -48,7 +48,7 @@ final readonly class CiiInvoiceFromSales
 
     public function of(SalesDocument $document): CiiInvoice
     {
-        $euCountries = VatBooks::euCountries($this->regulatory->at($document->getDate()));
+        $euCountries = VatBooks::euCountries($this->regulatory->of($document->getDossier())->at($document->getDate()));
 
         return self::map($document, $document->getDossier()->getCompany(), $euCountries, $this->codes);
     }

@@ -60,6 +60,12 @@ final class WorkingDays
         ];
     }
 
+    /** @return array<string, string> the public holidays of a year with their names, by « mm-dd » */
+    public static function holidayNames(int $year): array
+    {
+        return array_combine(self::holidays($year), ['Jour de l’an', '1er mai', '8 mai', '14 juillet', 'Assomption', 'Toussaint', '11 novembre', 'Noël', 'Lundi de Pâques', 'Ascension', 'Lundi de Pentecôte']);
+    }
+
     /** Easter Sunday of the Gregorian calendar (the anonymous algorithm, Meeus/Jones/Butcher). */
     public static function easter(int $year): \DateTimeImmutable
     {

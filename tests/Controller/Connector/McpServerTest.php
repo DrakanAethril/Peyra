@@ -233,6 +233,9 @@ final class McpServerTest extends WebTestCase
         self::assertGreaterThan(0, $agreements->count('agreements'));
         $levels = $this->tool('reference_get', ['what' => 'agreement_levels', 'date' => '2026-02-14', 'filter' => $agreements->string('agreements.0.idcc')]);
         self::assertGreaterThan(0, $levels->count('levels'));
+        // 1979 gives rates of an hour (step 9D.1): I-1 at 12,00 since 1 December 2024.
+        $hourly = $this->tool('reference_get', ['what' => 'agreement_levels', 'date' => '2026-02-14', 'filter' => '1979']);
+        self::assertSame(['I-1', '12.00'], [$hourly->string('levels.0.code'), $hourly->string('levels.0.hourlyMinimum')]);
         self::assertGreaterThan(0, $this->tool('reference_get', ['what' => 'payroll_items'])->count('items'));
         $activities = $this->tool('reference_get', ['what' => 'referential', 'filter' => 'P1']);
         self::assertGreaterThan(0, $activities->count('activities'));

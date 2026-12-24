@@ -461,11 +461,6 @@
     margin-top: 3mm;
 }
 
-/* A run of text kept on one line (a social security number). */
-.px-doc__nowrap {
-    white-space: nowrap;
-}
-
 /* The payslip's sections (design-ui.md § 4.18): an intertitle in 7 pt capitals on the head grey. */
 .px-doc__table--payslip .px-doc__group > th {
     padding: 0.5mm 1.5mm;
