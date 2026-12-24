@@ -36,6 +36,24 @@ final readonly class ReleaseTasks
         return $task->getId() ?? throw new \LogicException('The task was saved.');
     }
 
+    /** Adds to what a task that is not done yet says it did or has to do, written with the caller's work: a run that stops keeps it. */
+    public function note(string $name, \DateTimeImmutable $now, string $note): void
+    {
+        $this->begin($name, $now);
+        $this->find($name)?->note($note);
+        $this->entityManager->flush();
+    }
+
+    /** Lets a task be done again, as if it never was. */
+    public function forget(string $name): void
+    {
+        $task = $this->find($name);
+        if (null !== $task) {
+            $this->entityManager->remove($task);
+            $this->entityManager->flush();
+        }
+    }
+
     /** Marks the task done, with what it did in a few lines; read afresh, the caller may have cleared the unit of work. */
     public function finish(int $id, \DateTimeImmutable $now, string $report): void
     {

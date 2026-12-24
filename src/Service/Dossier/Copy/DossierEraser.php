@@ -118,6 +118,7 @@ final readonly class DossierEraser
     public function deleteFilesOf(int $dossierId): void
     {
         $this->files->deleteAll($dossierId);
+        $this->files->deleteArchives($dossierId);
     }
 
     /**

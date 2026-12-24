@@ -17,8 +17,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * The company cases installed in the common library, once each (step 9B.P, ReleaseCaseInstall), then the corrected
- * versions of the templates it had before, beside them (step 12.4, ReleaseVersionInstall). The production
+ * The company cases installed in the common library, once each (step 9B.P, ReleaseCaseInstall), then the present
+ * versions of the templates a production of before 2026.12.23.5 has (ReleaseVersionInstall). The production
  * container's entrypoint runs it beside the site, which does not wait for it, at every start - never in development,
  * test or CI; every case done, it does nothing. A failure is logged at error level and leaves the task to be done.
  */
@@ -40,9 +40,9 @@ final class ReleaseInstallCasesCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $pending = [...$this->install->pending(), ...array_map(static fn (string $key): string => 'version corrigée de '.$key, $this->versions->pending())];
+        $pending = [...$this->install->pending(), ...array_map(static fn (string $key): string => 'version actuelle de '.$key, $this->versions->pending())];
         if ([] === $pending) {
-            $io->note('Chaque cas d’entreprise, chaque version corrigée a déjà été installé : rien n’est fait.');
+            $io->note('Chaque cas d’entreprise, chaque version actuelle a déjà été installé : rien n’est fait.');
 
             return Command::SUCCESS;
         }
@@ -59,7 +59,7 @@ final class ReleaseInstallCasesCommand extends Command
         }
 
         try {
-            // First the cases the library lacks, then the corrected versions of those it had before (step 12.4).
+            // First the cases the library lacks, then the present versions of those it had before.
             foreach ($this->install->run($this->clock->now()) as $slug => $lines) {
                 $io->success(['Cas '.$slug, ...$lines]);
             }
