@@ -120,8 +120,8 @@ final class PanierDesSucsYearTest extends KernelTestCase
             }
         }
         self::assertSame([...array_fill(0, 11, VatReturnState::Filed), VatReturnState::ToPrepare], $states);
-        self::assertSame([1], $due);
-        self::assertSame([2], $credits);
+        self::assertSame([2_844, 1_661, 3_274, 2_017, 0, 0, 0, 0, 0, 0, 0], $due);
+        self::assertSame([0, 0, 0, 0, 16_817, 14_350, 12_225, 9_789, 7_682, 5_771, 3_909, 256], $credits);
         $late = array_filter(self::getContainer()->get(VatFilingRepository::class)->findBy(['dossier' => $this->dossier]), static fn (VatFiling $filing): bool => $filing->isLate() || $filing->getPaidOn() > $filing->getDueOn());
         self::assertSame([], array_map(static fn (VatFiling $filing): string => $filing->getNumber(), $late));
     }
@@ -160,7 +160,7 @@ final class PanierDesSucsYearTest extends KernelTestCase
                     }
                 }
                 'P10 2026-07' === $at ? self::assertSame(0, $result->gross->cents, $at) : self::assertGreaterThan(0, $minimum, $at);
-                $bonus += '2026-12' === $month ? $result->row('1030')?->amount->cents ?? 0 : 0;
+                $bonus += '2026-12' === $month ? $result->row('1030')?->employeeAmount->cents ?? 0 : 0;
             }
             $taken[$number] = $days;
         }
@@ -178,7 +178,11 @@ final class PanierDesSucsYearTest extends KernelTestCase
         ], $net);
         // The December bonus: a month's salary and break, a twelfth of the year for P10; nothing for P01, P09 and P12.
         self::assertSame(1_820_557, $bonus);
-        self::assertSame(['P01' => 0.0], $taken);
+        // Twenty-nine working days of leave in the calendar year; the apprentice's first summer, P14 gone in June, the three newcomers.
+        $all = array_fill_keys(['P02', 'P03', 'P04', 'P05', 'P06', 'P07', 'P08', 'P10', 'P11'], 29.0);
+        $some = ['P01' => 0.0, 'P09' => 0.0, 'P12' => 0.0, 'P13' => 17.0, 'P14' => 6.0, 'P15' => 0.0] + $all;
+        ksort($some);
+        self::assertSame($some, $taken);
     }
 
     /**
@@ -242,14 +246,16 @@ final class PanierDesSucsYearTest extends KernelTestCase
         ksort($lowest);
         // The case aims at 147 269,87 and 11 319,17: INSTALLATION.md, « Les banques ».
         self::assertSame([
-            '512100' => [0, '2026-01-15', 12_689_181],
-            '512200' => [0, '2026-01-15', 1_115_417],
-            '530000' => [0, '2026-01-05', 0],
+            '512100' => [66_030, '2026-01-15', 12_689_181],
+            '512200' => [841_393, '2026-08-31', 1_115_417],
+            '530000' => [150_000, '2026-01-05', 912_343],
         ], $lowest);
     }
 
     /**
-     * The inventory of inventory.yaml and year.yaml replayed on the template, which stays before it.
+     * The inventory of inventory.yaml replayed on the template, which stays before it. The case prepared 50 221,03 before tax, 8 305,26 of
+     * tax and 41 915,77. It left out the waste collection of December (420,00), the commission on January's vouchers (338,69) and the
+     * interest accrued on the two loans (172,43): 49 289,91. Tax: 42 500 at 15 % and 6 790 at 25 %, 8 072,50, 8 073.
      */
     private function closeTheYear(): void
     {
@@ -263,8 +269,8 @@ final class PanierDesSucsYearTest extends KernelTestCase
             $container->get(AnswerGestures::class)->play($this->dossier, ['dotations', 'inventory', 'corporate_tax', 'validate'], $teacher, new \DateTimeImmutable('2026-12-24 10:10'), 'inventaire du cas');
 
             $expected = [
-                '370000' => 9_718_000, '397000' => -246_000, '409800' => 1_290_901, '409600' => 0, '486000' => 607_500, '408100' => 0, '428200' => -2_219_685,
-                '438200' => -415_081, '445860' => 0, '168800' => 0, '444000' => 0, '164100' => -399_187, '164200' => 0, '681110' => 0, '681120' => 0, '695000' => 0,
+                '370000' => 9_718_000, '397000' => -246_000, '409800' => 1_290_901, '409600' => 52_200, '486000' => 607_500, '408100' => -573_295, '428200' => -2_219_685,
+                '438200' => -415_081, '445860' => -7_661, '168800' => -17_243, '444000' => -42_300, '164100' => -399_187, '164200' => -8_333_442, '681110' => 280_000, '681120' => 4_404_131, '695000' => 807_300,
             ];
             self::assertSame($expected, array_combine(array_keys($expected), array_map($this->balance(...), array_map(strval(...), array_keys($expected)))));
             $report = $container->get(FinancialStatementsReader::class)->read($this->dossier, EntryScope::Validated)->report();
@@ -280,8 +286,8 @@ final class PanierDesSucsYearTest extends KernelTestCase
             foreach ($liasse->checks as $check) {
                 self::assertTrue($check->holds(), $check->rule->label.' : '.$check->gap());
             }
-            self::assertSame(0, $report->netResult()->amount->cents);
-            self::assertSame([1, 2, 3], [$tax->result->value('XN'), $tax->tax->reducedBase, $tax->tax->tax]);
+            self::assertSame(4_121_691, $report->netResult()->amount->cents);
+            self::assertSame([49_290, 42_500, 8_073], [$tax->result->value('XN'), $tax->tax->reducedBase, $tax->tax->tax]);
             $this->fileDecemberUnderBlockingControls($this->dossier);
         });
     }
