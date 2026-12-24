@@ -48,6 +48,7 @@ final readonly class PayslipControls
      * @param list<array{fault: bool, text: string}> $schemes the employer's shares of the branch's schemes (AgreementSchemes, step 9C.3)
      * @param ?string $uncheckedMinimum why the conventional minimum could not be checked (AgreementReclassification, step 12.1): to check, never a fault; null when it was, or without an agreement
      * @param ?string $newContractYear what an apprentice's salary lacks from the anniversary of the contract inside the month (step 12.1): to check, never a fault; null when it lacks nothing
+     * @param array{fault: bool, text: string}|null $pending what the agreement gives and the payslip does not calculate yet (AgreementPending, step 9D.1); null when it calculates everything
      */
     public static function of(
         BigDecimal $hourlyRate,
@@ -66,8 +67,9 @@ final readonly class PayslipControls
         ?array $apprentice = null,
         ?string $uncheckedMinimum = null,
         ?string $newContractYear = null,
+        ?array $pending = null,
     ): self {
-        $items = [];
+        $items = null === $pending ? [] : [['tone' => $pending['fault'] ? self::FAULT : self::PASSED, 'text' => $pending['text']]];
         if (null !== $apprenticeMinimum) {
             $legal = self::apprenticeLegal($baseSalary, $apprenticeMinimum);
             $items[] = ['tone' => $legal['fault'] ? self::FAULT : self::PASSED, 'text' => $legal['text']];
@@ -79,10 +81,11 @@ final readonly class PayslipControls
                 : ['tone' => self::FAULT, 'text' => \sprintf('Salaire horaire de %s € sous le SMIC (%s €) : à revoir dans la fiche du salarié', FrenchFormat::number($hourlyRate), FrenchFormat::number($smicHourly))];
         }
         if (null !== $agreementMinimum) {
+            $structural = null !== $agreementMinimum->structuralHours;
             $items[] = match (true) {
-                $agreementMinimum->smicApplies => ['tone' => self::PASSED, 'text' => \sprintf('Minimum conventionnel du niveau %s (%s) sous le SMIC : le SMIC s’applique', $agreementMinimum->levelText(), FrenchFormat::amountInEuros($agreementMinimum->amount))],
-                $agreementMinimum->isMetBy($baseSalary) => ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base au moins égal au minimum conventionnel du niveau %s (%s)', $agreementMinimum->levelText(), FrenchFormat::amountInEuros($agreementMinimum->amount))],
-                default => ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base de %s sous le minimum conventionnel du niveau %s (%s) : à revoir dans la fiche du salarié', FrenchFormat::amountInEuros($baseSalary), $agreementMinimum->levelText(), FrenchFormat::amountInEuros($agreementMinimum->amount))],
+                $agreementMinimum->smicApplies => ['tone' => self::PASSED, 'text' => \sprintf('Minimum conventionnel du niveau %s (%s) sous le SMIC : le SMIC s’applique', $agreementMinimum->levelText(), $agreementMinimum->amountText())],
+                $agreementMinimum->isMetBy($baseSalary) => ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base%s au moins égal au minimum conventionnel du niveau %s (%s)', $structural ? ', heures structurelles comptées au taux de base,' : '', $agreementMinimum->levelText(), $agreementMinimum->amountText())],
+                default => ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base de %s%s sous le minimum conventionnel du niveau %s (%s) : à revoir dans la fiche du salarié', FrenchFormat::amountInEuros($baseSalary), $structural ? \sprintf(', soit %s avec les heures structurelles au taux de base,', FrenchFormat::amountInEuros($agreementMinimum->counted($baseSalary))) : '', $agreementMinimum->levelText(), $agreementMinimum->amountText())],
             };
         }
         if (null !== $uncheckedMinimum) {

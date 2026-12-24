@@ -194,7 +194,7 @@ final readonly class EmployeeSheet
         }
         $clause = AgreementTerms::at($agreement, $regulatoryAt($hiredOn))->trialPeriod();
 
-        return null === $clause ? null : AgreementTrialPeriod::fault($clause, $category->code, $category->label, $trialPeriod, $hiredOn, null === $level ? null : $agreement->getLevel($level)?->coefficient);
+        return null === $clause ? null : AgreementTrialPeriod::fault($clause, $category->code, $category->label, $trialPeriod, $hiredOn, null === $level ? null : $agreement->getLevel($level)?->coefficient, $level);
     }
 
     /**

@@ -7,6 +7,7 @@ namespace App\Service\Payroll\Agreement;
 use App\Entity\Payroll\CollectiveAgreement;
 use App\Enum\Payroll\AgreementClauseType;
 use App\Service\Regulatory\RegulatorySnapshot;
+use App\Service\Shared\Money;
 
 /**
  * What the fiche of a collective agreement shows on one day (conception § 16.1, step 9A.5): each clause of
@@ -27,6 +28,8 @@ final readonly class AgreementSheet
         public AgreementTerms $terms,
         public array $clauses,
         public array $notInForce,
+        /** What a meal is worth that day, under an agreement that has the clause (1979). */
+        public ?Money $mealValue = null,
     ) {
     }
 
@@ -56,7 +59,7 @@ final readonly class AgreementSheet
             ];
         }
 
-        return new self($agreement, $terms, $clauses, array_values(array_unique($notInForce, \SORT_REGULAR)));
+        return new self($agreement, $terms, $clauses, array_values(array_unique($notInForce, \SORT_REGULAR)), $terms->mealBenefit()?->mealValue($snapshot));
     }
 
     /** The label of a category, « — » when the code is not one of the agreement's. */

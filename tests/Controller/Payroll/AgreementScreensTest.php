@@ -158,6 +158,32 @@ final class AgreementScreensTest extends WebTestCase
         self::assertResponseHeaderSame('Content-Type', 'application/pdf');
     }
 
+    /** Step 9D.1: every form of 1979 on its fiche, on 15/03/2026, and what the payslip does not calculate yet is said there. */
+    public function testTheFicheOf1979ShowsItsForms(): void
+    {
+        [$client, $dossier] = $this->school();
+        $this->attachAgreement($client, $dossier, '1979', 'III-2');
+
+        $client->request('GET', $this->url($dossier, '/payroll/agreement'));
+        self::assertResponseIsSuccessful();
+        self::assertCount(12, $client->getCrawler()->filter('[id^="clause-"]'));
+        $clause = fn (string $type): string => $this->text($client->getCrawler()->filter('#clause-'.$type));
+        self::assertStringContainsString('13,54', $clause('minimum_wage'));
+        self::assertStringNotContainsString('13,81', $clause('minimum_wage'), 'The grid of 1 November 2026 is not yet in force.');
+        self::assertStringContainsString('4,25 €', $clause('meal_benefit'), 'The minimum garanti of the day, 4,35 from 1 June.');
+        self::assertStringContainsString('à vérifier', $clause('meal_benefit'));
+        self::assertStringContainsString('0,86 %', $clause('provident'));
+        foreach (['overtime_bands', 'public_holidays', 'meal_benefit', 'provident'] as $pending) {
+            self::assertStringContainsString('Peyra ne calcule pas encore', $clause($pending), $pending);
+        }
+        self::assertStringContainsString('8 jours', $clause('notice'));
+        self::assertStringContainsString('I-1', $clause('trial_period'));
+
+        $payslip = $this->url($dossier, '/payroll/payslips/S010');
+        $client->submit($client->request('GET', $payslip)->filter('#payslip-elements')->form());
+        self::assertStringContainsString('Bulletin incomplet : Peyra ne calcule pas encore', $this->text($client->followRedirect()->filter('main')));
+    }
+
     /**
      * Step 9C.2: under 1486 the exit tab proposes the notice at the level's coefficient (an ETAM at 400: two months before two
      * years of seniority, art. 4.2), and the last payslip asks the agreement's own reference salary beside the law's.

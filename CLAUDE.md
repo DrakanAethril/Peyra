@@ -2246,6 +2246,13 @@ Reach for these rather than re-implement them; each has its test.
   these codes bring its split), installed only where the branch has a scheme (3222 and 787 say they have none).
   The employer's branch share of tranche 1 **counts in** the executives' 1,50 %: 2050 bears only what is left. `health` is the dossier's
   own contract; `AgreementSchemes` writes the « Contrôles » lines (at least half paid by the employer for each, 1,50 % held). A level's code may hold a dot (« IC2.3 »).
+  **IDCC 1979** (HCR, step 9D.1). A full time is 39 hours a week, 169 a month: the fiche's monthly hours are the whole contract's, the **base salary
+  pays 151.67 of them**, and the 17.33 others (`OvertimeBandsClause::structuralHoursOf()`) are structural overtime, never stored apart. The grid
+  is a rate of an hour (`MinimumWageClause::isHourly()`): `AgreementMinimum` shows rate × hours of the contract and compares
+  the base salary's rate, the SMIC control too. A notice may be in days (`NoticeStep`: said, never compared with the last day yet);
+  the apprentices' share is of the level of their year of contract (`levelOf()`). **What a payslip does not calculate yet is a fault of its card**
+  (`AgreementPending`, one line per clause: overtime, meals, public holidays, provident scheme), so none validates at B before steps 9D.2 to 9D.5
+  remove their line.
   **Settings and correction** (step 9A.12): a trial beyond the agreement is refused at G and B, saved with a warning on the
   fiche at A (`Assistance::refusesAgreementFaults()` / `signalsAgreementFaults()`), silent at 0. The answer key records, as
   for e-invoicing, the employees its copy changed (`MissionAnswerKey::$payroll` against `$payrollBaseline`, read by

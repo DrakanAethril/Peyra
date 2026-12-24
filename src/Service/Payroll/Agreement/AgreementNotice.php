@@ -22,7 +22,10 @@ use Brick\Math\RoundingMode;
  * dismissal or a resignation has one duration whatever the seniority; a voluntary retirement keeps its own steps.
  * From the age the clause names (1486, art. 4.6: 70), a mise à la retraite has its own notice; the age is read on the last day of the
  * contract, where the conditions of a mise à la retraite are (Cass. soc., 10 October 2007, n° 06-42.781). A proposal: the last day
- * typed is the notice's end, and shortfall() says when it comes too early.
+ * typed is the notice's end, and shortfall() says when it comes too early. A notice in days (1979: 8 or 15 days under six
+ * months) is said, its end not checked yet (step 9D.5): propose() answers null for it, daysOf() its days.
+ *
+ * @phpstan-import-type NoticeStep from NoticeClause
  */
 final class AgreementNotice
 {
@@ -36,22 +39,11 @@ final class AgreementNotice
         if (true === $ground?->isMisconduct() || !isset($clause->byCategory[$category])) {
             return null;
         }
-        $byGround = $clause->byCategory[$category];
-        $steps = match ($reason) {
-            ExitReason::PersonalDismissal, ExitReason::EconomicDismissal, ExitReason::MandatoryRetirement => $byGround['dismissal'],
-            ExitReason::Resignation => $byGround['resignation'],
-            ExitReason::Retirement => $byGround['retirement'] ?? $byGround['resignation'],
-            default => null,
-        };
+        $steps = self::steps($clause, $category, $reason);
         if (null === $steps) {
             return null;
         }
-        $months = null;
-        foreach ($steps as $step) {
-            if ($step['fromMonths'] <= $seniorityMonths) {
-                $months = $step['months'];
-            }
-        }
+        $months = self::reached($steps, $seniorityMonths)['months'] ?? null;
         $threshold = $clause->fromCoefficient[$category] ?? null;
         if (null !== $threshold && null !== $coefficient && $coefficient >= $threshold['coefficient'] && ExitReason::Retirement !== $reason) {
             $months = $threshold['months'];
@@ -67,6 +59,44 @@ final class AgreementNotice
         $legalWins = null !== $legal && self::LONGEST_WITH_LEGAL === $clause->rule && BigDecimal::of($legal)->isGreaterThanOrEqualTo($months);
 
         return ['months' => $legalWins ? BigDecimal::of($legal) : $months, 'origin' => $legalWins ? 'legal' : 'agreement', 'agreementMonths' => $months, 'legalMonths' => $legal];
+    }
+
+    /** The calendar days of the notice when the text gives it in days at that seniority, null when it gives months or nothing. */
+    public static function daysOf(NoticeClause $clause, string $category, ExitReason $reason, ?ExitGround $ground, int $seniorityMonths): ?int
+    {
+        $steps = true === $ground?->isMisconduct() ? null : self::steps($clause, $category, $reason);
+
+        return null === $steps ? null : self::reached($steps, $seniorityMonths)['days'] ?? null;
+    }
+
+    /** @return list<NoticeStep>|null the steps of the category for that reason */
+    private static function steps(NoticeClause $clause, string $category, ExitReason $reason): ?array
+    {
+        $byGround = $clause->byCategory[$category] ?? null;
+
+        return null === $byGround ? null : match ($reason) {
+            ExitReason::PersonalDismissal, ExitReason::EconomicDismissal, ExitReason::MandatoryRetirement => $byGround['dismissal'],
+            ExitReason::Resignation => $byGround['resignation'],
+            ExitReason::Retirement => $byGround['retirement'] ?? $byGround['resignation'],
+            default => null,
+        };
+    }
+
+    /**
+     * @param list<NoticeStep> $steps
+     *
+     * @return NoticeStep|null the last step that seniority reaches
+     */
+    private static function reached(array $steps, int $seniorityMonths): ?array
+    {
+        $reached = null;
+        foreach ($steps as $step) {
+            if ($step['fromMonths'] <= $seniorityMonths) {
+                $reached = $step;
+            }
+        }
+
+        return $reached;
     }
 
     /** Whole months of seniority on the day of the notification. */
@@ -86,6 +116,10 @@ final class AgreementNotice
         $legal = LegalNotice::proposal($reason, $ground, $hiredOn, $notifiedOn, $regulatory);
         if (null === $clause || null === $category || null === $notifiedOn) {
             return $legal;
+        }
+        $days = self::daysOf($clause, $category, $reason, $ground, self::seniorityMonths($hiredOn, $notifiedOn));
+        if (null !== $days) {
+            return \sprintf('Préavis de la convention (IDCC %s) : %d jours, à compter de la notification. Peyra ne compare pas encore le dernier jour du contrat à un préavis en jours : vérifiez-le.', $idcc, $days);
         }
         $proposal = self::propose($clause, $category, $reason, $ground, self::seniorityMonths($hiredOn, $notifiedOn), LegalNotice::months($reason, $ground, $hiredOn, $notifiedOn, $regulatory), $coefficient, $ageAtExit);
         if (null === $proposal) {

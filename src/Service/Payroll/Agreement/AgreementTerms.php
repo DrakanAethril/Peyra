@@ -10,6 +10,7 @@ use App\Service\Payroll\Agreement\Clause\ApprenticePayClause;
 use App\Service\Payroll\Agreement\Clause\DismissalIndemnityClause;
 use App\Service\Payroll\Agreement\Clause\HealthClause;
 use App\Service\Payroll\Agreement\Clause\HolidayBonusClause;
+use App\Service\Payroll\Agreement\Clause\MealBenefitClause;
 use App\Service\Payroll\Agreement\Clause\MinimumWageClause;
 use App\Service\Payroll\Agreement\Clause\NoticeClause;
 use App\Service\Payroll\Agreement\Clause\OvertimeBandsClause;
@@ -60,6 +61,7 @@ final readonly class AgreementTerms
                 AgreementClauseType::HolidayBonus => HolidayBonusClause::read($tree),
                 AgreementClauseType::OvertimeBands => OvertimeBandsClause::read($tree),
                 AgreementClauseType::PublicHolidays => PublicHolidaysClause::read($tree),
+                AgreementClauseType::MealBenefit => MealBenefitClause::read($tree),
                 AgreementClauseType::SickPay => SickPayClause::read($tree),
                 AgreementClauseType::Provident => ProvidentClause::read($tree),
                 AgreementClauseType::Health => HealthClause::read($tree),
@@ -123,6 +125,11 @@ final readonly class AgreementTerms
     public function publicHolidays(): ?PublicHolidaysClause
     {
         return $this->clause(AgreementClauseType::PublicHolidays, PublicHolidaysClause::class);
+    }
+
+    public function mealBenefit(): ?MealBenefitClause
+    {
+        return $this->clause(AgreementClauseType::MealBenefit, MealBenefitClause::class);
     }
 
     public function sickPay(): ?SickPayClause

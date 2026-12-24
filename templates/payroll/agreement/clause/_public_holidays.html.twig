@@ -1,2 +1,18 @@
 {% import 'payroll/agreement/_words.html.twig' as m %}
+{% if clause.guaranteed %}
+{% set days = clause.guaranteed %}
+{# Said here: a macro is not reachable inside a component. #}
+{% set words = {guaranteedWorked: m.word(days.guaranteed.ifWorked), guaranteedRest: m.word(days.guaranteed.onRestDay), ordinaryWorked: m.word(days.ordinary.ifWorked), ordinaryRest: m.word(days.ordinary.onRestDay)} %}
+<p>Après {{ days.seniorityMonths }} mois d’ancienneté, {{ days.daysBesidesMayFirst }} jours fériés par an en plus du 1er mai, dont {{ days.days }} garantis. Avant, la convention ne donne rien. Pour un saisonnier : après {{ days.seasonalSeniorityMonths }} mois, au prorata de son contrat, arrondi à l’entier supérieur.</p>
+<twig:Px:Table caption="Droits d’un jour férié" density="compact">
+    <thead><tr><th scope="col">Jour férié</th><th scope="col">S’il est travaillé</th><th scope="col">S’il tombe un jour de repos</th></tr></thead>
+    <tbody>
+        <tr><td>Garanti</td><td>{{ words.guaranteedWorked }}</td><td>{{ words.guaranteedRest }}</td></tr>
+        <tr><td>Autre</td><td>{{ words.ordinaryWorked }}</td><td>{{ words.ordinaryRest }}</td></tr>
+    </tbody>
+</twig:Px:Table>
+<p>Le compte est arrêté en fin d’année ; le reste se prend ou se paie dans les {{ days.settledWithinMonths }} mois. Un apprenti mineur qui travaille un jour férié reçoit le double de son salaire de la journée. Le 1er mai suit la loi.</p>
+<p>Peyra ne calcule pas encore ces droits sur le bulletin.</p>
+{% else %}
 <p>Heures travaillées un jour férié majorées de {{ clause.workedPremiumRate|fraction_percent }} du taux horaire habituel : {{ clause.appliesTo|map(c => m.word(c))|join(' ; ') }}. {{ clause.cumulativeWithOvertime ? 'Cumulable avec les heures supplémentaires.' : 'Pas de cumul avec la majoration des heures supplémentaires (sauf le 1er mai, régime légal).' }}</p>
+{% endif %}

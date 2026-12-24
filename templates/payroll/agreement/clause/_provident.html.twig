@@ -2,6 +2,9 @@
 {% if clause.branch %}
     <p>Régime de branche. Cotisations, tous risques, pour l’entreprise qui y adhère : {{ clause.branch.tranche1|fraction_percent }} de la tranche 1 et {{ clause.branch.tranche2|fraction_percent }} de la tranche 2, dont au moins {{ clause.branch.employerMinimum|fraction_percent }} à la charge de l’employeur. Les rubriques 2052 et 2054 du plan de paie lisent ces taux au jour de la paie ; la répartition est celle du dossier, à régler sur ces rubriques.</p>
     <p>Pour un cadre, l’employeur verse au moins {{ clause.branch.executivesRate|fraction_percent }} de la tranche 1 : sa part de la prévoyance de branche compte dans ce minimum, la rubrique 2050 porte le reste.</p>
+{% elseif clause.allStaff %}
+    <p>Régime de branche pour tout le personnel, cadres compris : {{ clause.allStaff.rate|fraction_percent }} de la tranche 1, dont {{ clause.allStaff.employerShare|fraction_percent }} à la charge de l’employeur. Pour un cadre, l’employeur verse au moins {{ clause.allStaff.executivesRate|fraction_percent }} de la tranche 1 : sa part de la prévoyance de branche y compte.</p>
+    <p>Peyra ne calcule pas encore cette cotisation sur le bulletin.</p>
 {% elseif clause.branchRegime %}
     <p>Régime de branche applicable à toutes les entreprises.</p>
 {% elseif clause.imposed %}

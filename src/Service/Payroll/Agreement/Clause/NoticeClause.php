@@ -7,13 +7,13 @@ namespace App\Service\Payroll\Agreement\Clause;
 use Brick\Math\BigDecimal;
 
 /**
- * `notice` (3222): per category and ground, the months of notice by seniority in months; `rule`
+ * `notice` (3222): per category and ground, the months of notice - or its calendar days (1979), one of the two - by seniority in months; `rule`
  * says how it meets the law's. `retirement`, optional (787, art. 6.2.4.1): the notice of a voluntary departure for
  * retirement when the text writes its own; the resignation's otherwise. `from_coefficient`, optional (1486, art. 4.2):
  * from that coefficient on, a dismissal or a resignation has that notice whatever the seniority. `mandatory_retirement`,
  * optional (1486, art. 4.6): from that age on, a mise à la retraite has that notice; the dismissal's otherwise.
  *
- * @phpstan-type NoticeStep array{fromMonths: int, months: BigDecimal}
+ * @phpstan-type NoticeStep array{fromMonths: int, months: ?BigDecimal, days: ?int}
  */
 final readonly class NoticeClause
 {
@@ -36,7 +36,7 @@ final readonly class NoticeClause
         $steps = static fn (mixed $list): array => array_map(static function (mixed $step): array {
             $step = ClauseValue::map($step);
 
-            return ['fromMonths' => ClauseValue::integer($step['from_months']), 'months' => ClauseValue::decimal($step['months'])];
+            return ['fromMonths' => ClauseValue::integer($step['from_months']), 'months' => isset($step['months']) ? ClauseValue::decimal($step['months']) : null, 'days' => isset($step['days']) ? ClauseValue::integer($step['days']) : null];
         }, ClauseValue::list($list));
         $byCategory = [];
         $fromCoefficient = [];

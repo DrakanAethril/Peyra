@@ -4,6 +4,7 @@
 {% macro word(code) -%}
     {%- set words = {
         base_salary: 'salaire de base',
+        structural_overtime: 'heures structurelles au taux de base',
         leave_taken: 'versée avec les congés pris',
         all_leave_pay: 'versée sur toute indemnité de congés payés du bulletin, l’indemnité compensatrice d’un départ comprise',
         legal: 'taux légal',
@@ -16,6 +17,8 @@
         average_12_months_with_contract_bonuses: 'le douzième des douze derniers mois, primes du contrat comprises',
         holiday_on_working_day_exceptional: 'jour férié travaillé exceptionnellement',
         holiday_on_rest_day: 'jour férié tombant un jour de repos',
+        rest_day_or_pay: 'un jour de repos, ou une journée payée en plus',
+        none: 'rien',
         legal_reference: 'le salaire de référence de l’indemnité légale',
         net_guarantee: 'salaire net qu’aurait perçu le salarié',
         maintained_absence: 'une absence dont le salaire est maintenu',

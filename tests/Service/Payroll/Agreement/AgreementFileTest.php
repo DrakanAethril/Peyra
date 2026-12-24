@@ -67,7 +67,7 @@ final class AgreementFileTest extends TestCase
 
         self::assertCount(13, $agreement->entries);
         $types = array_map(static fn ($entry): string => $entry->clause->value, $agreement->entries);
-        self::assertSame(array_map(static fn (AgreementClauseType $type): string => $type->value, array_values(array_filter(AgreementClauseType::cases(), static fn (AgreementClauseType $type): bool => !\in_array($type, [AgreementClauseType::ApprenticePay, AgreementClauseType::WorkingTimeForfaits, AgreementClauseType::Health], true)))), array_values(array_unique($types)), 'Every type of the catalogue but the three only 1486 has, in the file’s order.');
+        self::assertSame(array_map(static fn (AgreementClauseType $type): string => $type->value, array_values(array_filter(AgreementClauseType::cases(), static fn (AgreementClauseType $type): bool => !\in_array($type, [AgreementClauseType::ApprenticePay, AgreementClauseType::WorkingTimeForfaits, AgreementClauseType::Health, AgreementClauseType::MealBenefit], true)))), array_values(array_unique($types)), 'Every type of the catalogue but the three 1486 brings and 1979’s meals, in the file’s order.');
         foreach ($agreement->entries as $entry) {
             self::assertTrue($entry->entry->verified, $entry->entry->key.' was read on Légifrance.');
             self::assertNotNull($entry->entry->sourceUrl);
@@ -99,13 +99,13 @@ final class AgreementFileTest extends TestCase
               - key: agreement.idcc_3222.minimum_wage
                 clause: minimum_wage
                 label: Minimum horaire
-                value: {form: hourly_rate, reference_hours: 151.67}
+                value: {form: daily_rate, reference_hours: 151.67}
                 unit: EUR/an
                 effective_from: 2026-03-01
                 verified: false
             YAML);
 
-        self::assertSame(['entrée 1 (agreement.idcc_3222.minimum_wage) : value.form : forme pas encore construite « hourly_rate ».'], $problems);
+        self::assertSame(['entrée 1 (agreement.idcc_3222.minimum_wage) : value.form : forme pas encore construite « daily_rate ».'], $problems);
     }
 
     public function testATypeNotBuiltYetRefusesTheFile(): void

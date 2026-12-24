@@ -97,7 +97,19 @@ entries:
     source_url: https://boss.gouv.fr/portail/accueil/table-des-parametres.html
     consulted_on: 2026-11-27
     verified: true
-    note: Table des paramètres du BOSS (CSV 202601, code AEN_REPA_MG). Le MG a été revalorisé au 1er juin 2026 avec le SMIC (repas HCR passé de 4,25 € à 4,35 € sur urssaf.fr), mais la valeur exacte du MG au 01/06/2026 n'a pas été lue.
+    note: Table des paramètres du BOSS (CSV 202601, code AEN_REPA_MG).
+  - key: social.minimum_garanti
+    label: Minimum garanti (MG)
+    value: 4.35
+    unit: EUR
+    effective_from: 2026-06-01
+    source_url: https://legislation.lassuranceretraite.fr/Pdf/circulaire_cnav_2026_16_12062026.pdf
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Circulaire Cnav 2026-16 du 12 juin 2026 : 4,35 € au 1er juin 2026 (arrêté du 22 mai 2026, JO du 24 mai 2026) ; un repas
+      des hôtels, cafés et restaurants vaut un MG (D3231-10). Le BOSS et urssaf.fr étaient injoignables le jour de la lecture. Le
+      décret n° 2026-1082 du 25 novembre 2026 relève le SMIC et le MG au 1er décembre 2026 (12,51 € et 4,39 €) : pas encore repris ici.
 
   # --- Plafond de la sécurité sociale -------------------------------------------------------------
   - key: social.pss_annual
