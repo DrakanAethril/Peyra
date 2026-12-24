@@ -45,7 +45,8 @@ terms:
   - {number: P11, from: '2026-12-01', salary: '1897.35'}
   - {number: P13, from: '2026-12-01', salary: '967.65'}
 
-# The summer's replacement and the student of the Saturdays: no rate of withholding tax is sent for them, the neutral scale applies.
+# The summer's replacement and the student of the Saturdays. The tax office sent a rate of 0 % for P15: the neutral scale would need the
+# half minimum wage a contract of two months or less takes off its base (CGI, art. 204 H, III), which the engine does not calculate. None is sent for P12.
 hires:
   - number: P15
     last_name: "Deleage"
@@ -57,6 +58,7 @@ hires:
     street: 16 impasse Fictive
     postal_code: '43200'
     city: Yssingeaux
+    withholding_rate: '0'
     contract: {type: fixed_term, hired_on: '2026-07-01', hire_time: '09:00', trial: 9 jours, ends_on: '2026-08-31', reason: "Remplacement de Sylvie Marcon (P10), absente (congé sans solde en juillet, congés payés en août) (L1242-2, 1°), du 01/07 au 31/08/2026"}
     terms:
       - {from: '2026-07-01', job: "Hôtesse de caisse, remplaçante d'été", level: '2A', status: non_executive, time: part_time, hours: '130.00', salary: '1600.30'}

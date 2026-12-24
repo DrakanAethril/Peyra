@@ -28,7 +28,7 @@ months:
   # Suite de l'arrêt : trente-cinq jours à 100 % du net, puis 90 %. P14 donne sa démission le 15/05.
   - month: '2026-05'
     elements:
-      P06: {sick_leave: {from: '2026-04-13', to: '2026-06-05'}, quantities: {'1210': '119.00'}, amounts: {'1221': '786.75', '1220': '188.82'}}
+      P06: {sick_leave: {from: '2026-04-13', to: '2026-06-05'}, quantities: {'1210': '119.00'}, amounts: {'1221': '755.28', '1220': '220.29'}}
       P13: {removed: ['2010']}
     propose: [P06]
     post: true

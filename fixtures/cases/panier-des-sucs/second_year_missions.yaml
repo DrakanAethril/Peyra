@@ -5,7 +5,7 @@
 # result of a query. Format: App\Service\Dossier\Demo\DemoSecondYearMissionFile.
 #
 # Stock: 99 600,00 -> 97 180,00 (theoretical 104 960,00: shrinkage 7 780,00); written down 2 460,00, 2 180,00 reversed.
-# Remise: 771 999,17 at 5,5 % and 217 743,68 at 20 % of purchases, 1,2 % = 11 876,91, VAT 1 032,10. Mark-up rate: 26,74 % before
+# Remise: 773 298,62 at 5,5 % and 216 444,23 at 20 % of purchases, 1,2 % = 11 876,91, VAT 1 029,85. Mark-up rate: 26,74 % before
 # the remise, 27,23 % after (661 069,07 on 2 427 478,66 of goods sold).
 
 missions:
@@ -34,7 +34,7 @@ missions:
 
       Dépréciation : les articles de Noël invendus (coût 2 880,00 €) sont dépréciés à 50 %, le lot de foie gras et de chocolats à date courte (coût 1 020,00 €) à 100 %. La dépréciation de 2025 (compte 397000) est à reprendre.
 
-      Remise de fin d’année de la coopérative : 1,2 % des achats hors taxes de l’année. Elle n’arrivera qu’en mars 2027. Le relevé annuel de la coopérative donne les achats par taux : 771 999,17 € à 5,5 % et 217 743,68 € à 20 %.
+      Remise de fin d’année de la coopérative : 1,2 % des achats hors taxes de l’année. Elle n’arrivera qu’en mars 2027. Le relevé annuel de la coopérative donne les achats par taux : 773 298,62 € à 5,5 % et 216 444,23 € à 20 %.
 
       1. Comparez l’inventaire au stock théorique : la différence est la démarque inconnue. Contrôlez ensuite, dans Immobilisations et clôture › Travaux d’inventaire, les hypothèses des stocks, puis passez leurs écritures.
       2. Saisissez à la main, dans la grille de saisie (journal des opérations diverses, référence AAR-RFA-2026), l’avoir à recevoir de la remise, TVA comprise. N’utilisez pas l’assistant « Régularisations » : les autres régularisations de fin d’année ne font pas partie de cette mission.
@@ -58,9 +58,9 @@ missions:
             document: AAR-RFA-2026
             label: "Coopérative - remise de fin d'année 2026 à recevoir"
             lines:
-              - { account: '409800', third_party: F0001, debit: '12909.01' }
+              - { account: '409800', third_party: F0001, debit: '12906.76' }
               - { account: '609700', credit: '11876.91' }
-              - { account: '445860', credit: '1032.10' }
+              - { account: '445860', credit: '1029.85' }
         - validate
       queries:
         marque: |-

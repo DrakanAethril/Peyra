@@ -47,7 +47,7 @@ missions:
             month: '2026-05'
             propose: [P06]
             elements:
-              P06: {quantity: {'1210': '119.00'}, amount: {'1221': '786.75', '1220': '188.82'}, sick_leave: {from: '2026-04-13', to: '2026-06-05'}}
+              P06: {quantity: {'1210': '119.00'}, amount: {'1221': '755.28', '1220': '220.29'}, sick_leave: {from: '2026-04-13', to: '2026-06-05'}}
               P13: {removed: ['2010']}
       - terms: {number: P05, from: '2026-06-01', salary: '1867.02'}
       - terms: {number: P06, from: '2026-06-01', salary: '1867.02'}
@@ -76,6 +76,7 @@ missions:
             street: 16 impasse Fictive
             postal_code: '43200'
             city: Yssingeaux
+            withholding_rate: '0'
             contract: {type: fixed_term, hired_on: '2026-07-01', hire_time: '09:00', trial: 9 jours, ends_on: '2026-08-31', reason: "Remplacement de Sylvie Marcon (P10), absente (congé sans solde en juillet, congés payés en août) (L1242-2, 1°), du 01/07 au 31/08/2026"}
             terms:
               - {from: '2026-07-01', job: "Hôtesse de caisse, remplaçante d'été", level: '2A', status: non_executive, time: part_time, hours: '130.00', salary: '1600.30'}

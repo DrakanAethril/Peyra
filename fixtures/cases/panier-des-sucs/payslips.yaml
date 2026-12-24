@@ -45,7 +45,7 @@ months:
     salaries_paid_on: '2026-02-27'
     contributions_paid_on: '2026-03-16'
 
-  # P09 est embauchée le lundi 02/03, premier jour ouvré du mois : son salaire est entier.
+  # P09 est embauchée le lundi 02/03 : le dimanche 01/03, hors de son contrat, retire un trente et unième de son salaire (1230, au calendaire).
   - month: '2026-03'
     elements:
       P13: {removed: ['2010']}

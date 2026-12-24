@@ -11,7 +11,7 @@ exercise: '2026'
 works:
   accruals:
     - { nature: cca, label: "Assurance multirisque du magasin 01/10/2026 - 30/09/2027", account: '616100', amount: '8100.00', from: '2026-10-01', to: '2027-09-30' }
-    - { nature: aar, label: "Remise de fin d'année 2026 de la coopérative, 1,2 % des achats", account: '609700', amount: '11876.91', vat: '1032.10', thirdParty: F0001 }
+    - { nature: aar, label: "Remise de fin d'année 2026 de la coopérative, 1,2 % des achats", account: '609700', amount: '11876.91', vat: '1029.85', thirdParty: F0001 }
     - { nature: fnp, label: "Électricité de décembre", account: '606100', amount: '3840.00', vat: '768.00' }
     - { nature: fnp, label: "Collecte des déchets de décembre", account: '611000', amount: '420.00', vat: '84.00' }
     - { nature: fnp, label: "Commission sur les titres-restaurant de décembre", account: '627800', amount: '517.46', vat: '103.49' }
