@@ -1,0 +1,49 @@
+# Auberge des Hautes-Fourmes SARL, a hotel and restaurant of Ambert (IDCC 1979, hôtels, cafés, restaurants), installed by
+# `app:demo:install --case=hautes-fourmes` as a template of the common library: at the end of the first quarter of 2026.
+# Everything here is fictitious: the SIREN 999 631 979 and the SIRET fail the Luhn check, the VAT key 08 is computed on that
+# invalid SIREN, the IBAN's key 00 is never valid.
+# The other files of the case sit beside this one, in the shapes of fixtures/demo/.
+#
+# No `regulatory_as_of`: its December 2026 reads the values in force on 01/12/2026 (minimum wage, minimum garanti), as its
+# operations were prepared with them.
+
+company:
+  denomination: Auberge des Hautes-Fourmes
+  legal_form: sarl
+  capital: '40000.00'
+  siret: '99963197900012'
+  vat_number: FR08999631979
+  naf_code: 55.10Z
+  activity: >-
+    Hôtel deux étoiles de 18 chambres, restaurant traditionnel de 60 couverts avec bar et terrasse, petits séminaires, boutique de
+    produits du terroir à emporter. Fermeture annuelle du 5 au 31 janvier, haute saison de juin à septembre. TVA d'après les débits.
+    Capital libéré, détenu à 60 % par Rémi Chabrerie, gérant, et à 40 % par Sylvie Chabrerie. Murs loués, fonds de commerce
+    acheté en 2008.
+  street: 3 route Fictive
+  postal_code: '63600'
+  city: Ambert
+  rcs_city: Clermont-Ferrand
+  iban: FR0010807000630001234567801
+  vat_regime: real_normal_monthly
+  profit_tax_regime: is_real_normal
+
+# 2025 is in the books through one entry, its closing balance and its income statement (exercise_2025.yaml),
+# installed before the exercise is closed.
+exercises:
+  - { code: '2025', start: '2025-01-01', end: '2025-12-31', closed: true }
+  - { code: '2026', start: '2026-01-01', end: '2026-12-31', closed: false }
+
+# The dossier's date: the end of the first quarter, whose entries are typed (entries.yaml).
+dossier_date: '2026-03-31'
+
+library:
+  title: Auberge des Hautes-Fourmes, à-nouveaux 2026
+  level: first
+  processes: [P1, P2]
+  description: >-
+    Hôtel-restaurant d'Ambert, onze salariés et un apprenti (convention IDCC 1979, HCR, 39 heures par semaine, personnel nourri),
+    TVA d'après les débits au réel normal mensuel, à trois taux, IS. Le premier trimestre 2026 est saisi : tickets Z, taxe de
+    séjour, chèques-vacances et titres-restaurant à l'encaissement, commission irlandaise autoliquidée, arrhes de séminaires,
+    stocks de denrées et de boissons, banques, paie, TVA de janvier et février. Restent les brouillards de fin mars, le ticket Z
+    du 21 mars et sa remise, la commission et les chèques-vacances de février, un repas d'affaires à comptabiliser, la TVA de
+    mars et le lettrage des Autocars du Haut-Livradois et d'Auvergne Distribution Gros.

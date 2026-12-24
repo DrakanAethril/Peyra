@@ -1,0 +1,49 @@
+# Auberge des Hautes-Fourmes SARL - the accounts its plan adds to the reference chart (PCG 2026, copied at six digits by
+# app:demo:install), and the reference accounts it names in its own words. Everything else is the reference chart's.
+
+accounts:
+  - { number: '164100', label: "Emprunt Banque du Livradois 2019 (cuisine et salle)" }
+  - { number: '164200', label: "Emprunt Banque coopérative des Monts 2026 (rénovation des chambres)" }
+  - { number: '207000', label: "Fonds commercial" }
+  - { number: '215400', label: "Matériel de cuisine professionnelle" }
+  - { number: '218100', label: "Installations générales, agencements, aménagements" }
+  - { number: '231800', label: "Rénovation des chambres en cours" }
+  - { number: '280500', label: "Amortissements des logiciels" }
+  - { number: '281540', label: "Amortissements du matériel de cuisine" }
+  - { number: '281810', label: "Amortissements des agencements" }
+  - { number: '281820', label: "Amortissements du matériel de transport" }
+  - { number: '281830', label: "Amortissements du matériel informatique" }
+  - { number: '281840', label: "Amortissements du mobilier" }
+  - { number: '310000', label: "Stocks de denrées alimentaires" }
+  - { number: '370000', label: "Stocks de boissons et de la boutique" }
+  - { number: '397000', label: "Dépréciations des stocks de boissons" }
+  - { number: '431100', label: "Cotisations personnelles du gérant" }
+  - { number: '437100', label: "Retraite complémentaire" }
+  - { number: '437200', label: "Complémentaire santé" }
+  - { number: '437300', label: "Prévoyance" }
+  - { number: '445711', label: "TVA collectée à 10 %" }
+  - { number: '445712', label: "TVA collectée à 20 %" }
+  - { number: '445713', label: "TVA collectée à 5,5 %" }
+  - { number: '467100', label: "Taxe de séjour collectée à reverser" }
+  - { number: '511210', label: "Chèques à encaisser" }
+  - { number: '511220', label: "Chèques-vacances à l'encaissement" }
+  - { number: '511230', label: "Titres-restaurant à l'encaissement" }
+  - { number: '511600', label: "Paiements par carte à l'encaissement" }
+  - { number: '512100', label: "Banque du Livradois" }
+  - { number: '512200', label: "Banque coopérative des Monts" }
+  - { number: '601100', label: "Achats de denrées alimentaires" }
+  - { number: '603100', label: "Variation des stocks de denrées" }
+  - { number: '603700', label: "Variation des stocks de boissons et de la boutique" }
+  - { number: '607100', label: "Achats de boissons" }
+  - { number: '607300', label: "Achats de la boutique" }
+  - { number: '613200', label: "Loyer des murs" }
+  - { number: '613500', label: "Location et entretien du linge" }
+  - { number: '641400', label: "Avantages en nature : nourriture" }
+  - { number: '649000', label: "Avantage en nature nourriture retenu sur les nets" }
+  - { number: '706100', label: "Hébergement" }
+  - { number: '706200', label: "Petits-déjeuners" }
+  - { number: '706300', label: "Restauration" }
+  - { number: '706400', label: "Location de salles de séminaire" }
+  - { number: '707100', label: "Boissons sans alcool sur place" }
+  - { number: '707200', label: "Boissons alcoolisées" }
+  - { number: '707300', label: "Boutique à emporter" }
