@@ -42,7 +42,7 @@ final readonly class DemoDocumentFile
 
     /**
      * One pièce as the generator's form takes it: supplier, number, date, `due`, `order`, `delivery`,
-     * `shipping`, its lines (`unit` and `discount` optional) and the generator's `faults` (`duplicate`: the pièce arrives twice) and its `format` (`facturx`: the pièce carries its XML, step 6.3k) - shared with the
+     * `shipping`, its lines (`unit` and `discount` optional) and the generator's `faults` (`duplicate`: the pièce arrives twice) and its `format` (`facturx`: the pièce carries its XML, step 6.3k), its `category` (an OperationCategory, `goods` without it) - shared with the
      * mission's pièces (DemoMissionFile).
      */
     public static function orderOf(mixed $piece, string $where): InvoiceOrder
@@ -53,6 +53,7 @@ final readonly class DemoDocumentFile
         $parameters = [
             'kind' => self::text($piece['kind'] ?? ''),
             'format' => self::text($piece['format'] ?? ''),
+            'category' => self::text($piece['category'] ?? ''),
             'supplier' => self::text($piece['supplier'] ?? null),
             'number' => self::text($piece['number'] ?? null),
             'date' => self::text($piece['date'] ?? null),

@@ -304,6 +304,7 @@ final readonly class DemoEInvoicing
         $draft->operationCategory = ($goods && $services ? OperationCategory::Both : ($services ? OperationCategory::Services : OperationCategory::Goods))->value;
         $draft->readLines(array_map(static fn (array $row, ?string $own): array => [...$row, 'rate' => $rate ?? $own ?? ''], $rows, $rates));
         $fields = $this->salesDocuments->check($draft, $dossier, SalesDocumentType::Invoice) ?? throw new \InvalidArgumentException($where.' : '.implode(' ', $draft->errors));
+
         return $this->validated($dossier, SalesDocumentType::Invoice, $fields, $entry, $due, $deposits, $actor, $where);
     }
 

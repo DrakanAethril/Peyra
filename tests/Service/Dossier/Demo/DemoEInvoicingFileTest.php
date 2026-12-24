@@ -82,6 +82,9 @@ final class DemoEInvoicingFileTest extends TestCase
 
         self::assertSame(['CW-INV-261001', 'HAR-2026-0231', 'FA-2611-0457', 'PRL-26-02874', 'FM-2026-0911'], array_map(static fn ($order): string => $order->number, $pieces->orders));
         self::assertSame(['', '', 'facturx', 'facturx', 'facturx'], array_map(static fn ($order): string => $order->format, $pieces->orders));
+        self::assertSame([''], array_values(array_unique(array_map(static fn ($order): string => $order->category, $pieces->orders))), 'Goods, unless the file says otherwise.');
+        // The Irish commission and the telephone are services, the jams and the cleaning products goods (step 9D.B).
+        self::assertSame(['services', 'services', 'services', 'services', 'services', '', ''], array_map(static fn ($order): string => $order->category, DemoDocumentFile::read(\dirname(__DIR__, 5).'/fixtures/cases/hautes-fourmes/einvoicing.yaml')->orders));
     }
 
     public function testAnUnknownStatusOrABadDayRefusesTheFile(): void

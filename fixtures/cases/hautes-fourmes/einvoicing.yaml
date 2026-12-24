@@ -69,11 +69,11 @@ late:
   '2026-10-11': 3
 
 pieces:
-  - { supplier: F0016, number: RPE-IE-2609-88143, date: '2026-09-03', due: '2026-09-10', lines: [{ designation: "Commission de 17 % sur les nuitées réservées en août 2026. Reverse charge : TVA due par le preneur", quantity: '1', price: '2877.76', rate: '0' }] }
-  - { supplier: F0016, number: RPE-IE-2610-89434, date: '2026-10-05', due: '2026-10-12', lines: [{ designation: "Commission de 17 % sur les nuitées réservées en septembre 2026. Reverse charge : TVA due par le preneur", quantity: '1', price: '1942.08', rate: '0' }] }
-  - { supplier: F0016, number: RPE-IE-2611-90725, date: '2026-11-03', due: '2026-11-10', lines: [{ designation: "Commission de 17 % sur les nuitées réservées en octobre 2026. Reverse charge : TVA due par le preneur", quantity: '1', price: '1266.16', rate: '0' }] }
-  - { supplier: F0016, number: RPE-IE-2612-92016, date: '2026-12-03', due: '2026-12-10', lines: [{ designation: "Commission de 17 % sur les nuitées réservées en novembre 2026. Reverse charge : TVA due par le preneur", quantity: '1', price: '660.96', rate: '0' }] }
-  - { supplier: F0014, number: ATP-2611-05461, date: '2026-11-09', due: '2026-11-10', format: facturx, lines: [{ designation: "Téléphonie, fibre et wifi des chambres, novembre 2026", unit: mois, quantity: '1', price: '145.00', rate: '20' }] }
+  - { supplier: F0016, number: RPE-IE-2609-88143, date: '2026-09-03', due: '2026-09-10', category: services, lines: [{ designation: "Commission de 17 % sur les nuitées réservées en août 2026. Reverse charge : TVA due par le preneur", quantity: '1', price: '2877.76', rate: '0' }] }
+  - { supplier: F0016, number: RPE-IE-2610-89434, date: '2026-10-05', due: '2026-10-12', category: services, lines: [{ designation: "Commission de 17 % sur les nuitées réservées en septembre 2026. Reverse charge : TVA due par le preneur", quantity: '1', price: '1942.08', rate: '0' }] }
+  - { supplier: F0016, number: RPE-IE-2611-90725, date: '2026-11-03', due: '2026-11-10', category: services, lines: [{ designation: "Commission de 17 % sur les nuitées réservées en octobre 2026. Reverse charge : TVA due par le preneur", quantity: '1', price: '1266.16', rate: '0' }] }
+  - { supplier: F0016, number: RPE-IE-2612-92016, date: '2026-12-03', due: '2026-12-10', category: services, lines: [{ designation: "Commission de 17 % sur les nuitées réservées en novembre 2026. Reverse charge : TVA due par le preneur", quantity: '1', price: '660.96', rate: '0' }] }
+  - { supplier: F0014, number: ATP-2611-05461, date: '2026-11-09', due: '2026-11-10', category: services, format: facturx, lines: [{ designation: "Téléphonie, fibre et wifi des chambres, novembre 2026", unit: mois, quantity: '1', price: '145.00', rate: '20' }] }
   - { supplier: F0009, number: CHL-26-185, date: '2026-11-12', due: '2026-12-12', format: facturx, lines: [{ designation: "Confitures et miels pour la boutique, novembre 2026", unit: lot, quantity: '1', price: '297.00', rate: '5.5' }] }
   - supplier: F0022
     number: HSL-26-0251
@@ -89,6 +89,7 @@ open_pieces:
     number: BDL-2612-0087
     date: '2026-12-22'
     due: '2027-01-21'
+    category: services
     format: facturx
     faults: [other_company]
     lines:
