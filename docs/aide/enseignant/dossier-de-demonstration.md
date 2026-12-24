@@ -75,6 +75,7 @@ Une supérette d’Yssingeaux, treize salariés dont un apprenti et un étudiant
 - des **tickets Z** par rayon et par taux de TVA, avec l’écart de caisse, les cartes, les chèques et les titres-restaurant à encaisser ;
 - les relevés d’une **coopérative d’achat** et sa **remise de fin d’année**, les **consignes** d’une brasserie ;
 - la **marge par rayon** et la **démarque**, avec un stock compté chaque mois ;
+- dans l’exercice entier, des **tickets Z à trois taux** transmis en e-reporting et des **clients en compte**, assujettis ou non (voir [La facture électronique dans Peyra](la-facture-electronique.md)) ;
 - la **pause payée**, la **prime annuelle** de décembre et le contrat d’un **étudiant du samedi**.
 
 Prenez-la pour la marge, le stock d’un commerce et la paie de la distribution. Ses missions ne sont pas encore livrées.
