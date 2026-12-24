@@ -1,0 +1,31 @@
+# Auberge des Hautes-Fourmes SARL - its bank: the assignment rules, then the statements of its two accounts. Each statement holds the
+# account's movements of its days as the books carry them, but the documents in `omit` - not passed by the bank yet -, and
+# plus the `extra` lines - operations the books do not hold yet. January and February are reconciled; March is left to
+# reconcile: the students' work.
+
+rules:
+  - { pattern: 'FRAIS TENUE', account: '627800', label: 'Frais de tenue de compte' }
+  - { pattern: 'COMMISSION CARTES', account: '627800', label: 'Commission sur les paiements par carte' }
+  - { pattern: 'STATION AMBERT', account: '606100', vat_rate: '20', label: 'Carburant du véhicule' }
+
+statements:
+  - { journal: BQ1, number: 1, from: '2026-01-01', to: '2026-01-31', reconciled: true }
+  - { journal: BQ1, number: 2, from: '2026-02-01', to: '2026-02-28', reconciled: true }
+  - { journal: BQ2, number: 1, from: '2026-01-01', to: '2026-01-31', reconciled: true }
+  - { journal: BQ2, number: 2, from: '2026-02-01', to: '2026-02-28', reconciled: true }
+  - journal: BQ1
+    number: 3
+    from: '2026-03-01'
+    to: '2026-03-31'
+    reconciled: false
+    # The transfer to Cave Delormel, ordered on 31/03, reaches the bank in April.
+    omit: [VIR-CAVE-260061]
+    # What the books miss: the platform's debit, the refund of February's holiday vouchers (1 % withheld, with its VAT), the
+    # three deposits of Monday 23/03, among them the takings of Saturday 21/03, whose till report is still to enter.
+    extra:
+      - { date: '2026-03-10', label: 'PRLV RESAPLUME EUROPE LTD RPE-IE-2603-80412', amount: '-758.88' }
+      - { date: '2026-03-20', label: 'VIR ANCV REMBOURSEMENT CHEQUES-VACANCES 02/2026', amount: '3526.96' }
+      - { date: '2026-03-23', label: 'TELECOLLECTE CARTES DU 20 AU 22/03', amount: '5576.15' }
+      - { date: '2026-03-23', label: 'VERSEMENT ESPECES', amount: '1750.00' }
+      - { date: '2026-03-23', label: 'REMISE DE CHEQUES', amount: '890.00' }
+  - { journal: BQ2, number: 3, from: '2026-03-01', to: '2026-03-31', reconciled: false }

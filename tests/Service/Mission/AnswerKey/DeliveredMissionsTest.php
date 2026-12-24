@@ -55,6 +55,7 @@ final class DeliveredMissionsTest extends KernelTestCase
             'Émettre et suivre ses factures électroniques',
             'Recevoir des factures électroniques et transmettre l’e-reporting',
         ], array_values($this->titles($cases->find('alveole'))));
+        self::assertSame([], $this->titles($cases->find('hautes-fourmes')), 'Step 9D.C.');
     }
 
     /** The file a teacher's Sage answer key is read from is the one the correction was measured on. */

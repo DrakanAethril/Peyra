@@ -30,6 +30,9 @@ use Symfony\Component\Yaml\Yaml;
  *
  * Step 9C.7: `financial_analysis`, optional, is financial_analysis.yaml's `retreatments` over the whole year, the first
  * file's being the quarter's.
+ *
+ * Step 9D.7: `stock`, optional, is stock.yaml's movements after the first quarter, for a company that counts its stock
+ * each month: without them the stock screen would still show the end of March.
  */
 final readonly class DemoYearFile
 {
@@ -53,6 +56,7 @@ final readonly class DemoYearFile
         public array $disposals = [],
         public array $inventory = [],
         public ?DemoFinancialAnalysisFile $financialAnalysis = null,
+        public ?DemoStockFile $stock = null,
     ) {
     }
 
@@ -129,6 +133,7 @@ final readonly class DemoYearFile
             $disposals,
             isset($data['inventory']) ? DemoInventoryFile::fromArray(['exercise' => '', 'works' => $data['inventory']], $origin)->works : [],
             isset($data['financial_analysis']) ? DemoFinancialAnalysisFile::fromArray(['retreatments' => $data['financial_analysis']], $origin) : null,
+            isset($data['stock']) ? DemoStockFile::fromArray(['movements' => $data['stock']], $origin) : null,
         );
     }
 }

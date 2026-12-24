@@ -1,0 +1,181 @@
+# Auberge des Hautes-Fourmes SARL - les douze salariés au 31/03/2026 : onze en CDI, dont deux à temps partiel, et un apprenti de moins de
+# 18 ans. Tout est fictif : les NIR ont la clé « 00 », jamais valide.
+#
+# La durée collective est de 39 heures par semaine : `hours` 169,00, soit 151,67 h au taux du contrat - c'est ce que paie `salary` - et
+# 17,33 h « structurelles » que le moteur ajoute, majorées de 10 % (rubrique 1105). Le plongeur travaille 25 heures (108,33), une femme de
+# chambre 30 heures (130,00), l'apprenti 35 heures (151,67).
+# Chaque ligne de conditions porte l'échelon de la convention IDCC 1979 (`level`). Le commis, l'aide-cuisinier, le plongeur et la femme de
+# chambre sont « au minimum » : le plus élevé du SMIC et de la grille à chaque date. L'apprenti reçoit l'échelon de l'emploi visé ;
+# sa rémunération suit l'avenant n° 35 (35 % la première année).
+# La première ligne commence à l'embauche et porte les conditions de décembre 2025 (reprise du dossier) : l'historique antérieur
+# n'est pas reconstitué. Écrit par le script de préparation du cas. Format : App\Service\Dossier\Demo\DemoEmployeeFile.
+
+employees:
+  - number: H01
+    last_name: "Planchon"
+    first_name: "Serge"
+    sex: M
+    birth_date: '1974-03-22'
+    nir: '174036300611800'
+    street: 2 chemin Fictif
+    postal_code: '63600'
+    city: Ambert
+    withholding_rate: '4.9'
+    contract: {type: permanent, hired_on: '2012-03-01'}
+    terms:
+      - {from: '2012-03-01', job: "Chef de cuisine", level: 'IV-3', status: non_executive, time: full_time, hours: '169.00', salary: '2502.56'}
+
+  - number: H02
+    last_name: "Rochias"
+    first_name: "Damien"
+    sex: M
+    birth_date: '1987-07-09'
+    nir: '187076311320400'
+    street: 3 chemin Fictif
+    postal_code: '63600'
+    city: Ambert
+    withholding_rate: '3.2'
+    contract: {type: permanent, hired_on: '2018-04-03'}
+    terms:
+      - {from: '2018-04-03', job: "Second de cuisine", level: 'III-2', status: non_executive, time: full_time, hours: '169.00', salary: '2153.71'}
+
+  - number: H03
+    last_name: "Fourneyron"
+    first_name: "Kévin"
+    sex: M
+    birth_date: '2001-11-30'
+    nir: '101116317831100'
+    street: 4 chemin Fictif
+    postal_code: '63600'
+    city: Ambert
+    withholding_rate: '0.8'
+    contract: {type: permanent, hired_on: '2024-05-06'}
+    terms:
+      - {from: '2024-05-06', job: "Commis de cuisine", level: 'I-3', status: non_executive, time: full_time, hours: '169.00', salary: '1847.34'}
+
+  - number: H04
+    last_name: "Bravard"
+    first_name: "Lucien"
+    sex: M
+    birth_date: '1966-02-14'
+    nir: '166026300642700'
+    street: 5 chemin Fictif
+    postal_code: '63600'
+    city: Ambert
+    withholding_rate: '0'
+    contract: {type: permanent, hired_on: '2023-10-02'}
+    terms:
+      - {from: '2023-10-02', job: "Plongeur", level: 'I-1', status: non_executive, time: part_time, hours: '108.33', salary: '1299.96'}
+      - {from: '2026-01-01', job: "Plongeur", level: 'I-1', status: non_executive, time: part_time, hours: '108.33', salary: '1302.13'}
+
+  - number: H05
+    last_name: "Jouve"
+    first_name: "Nolan"
+    sex: M
+    birth_date: '2009-02-02'
+    nir: '109026300653300'
+    street: 6 chemin Fictif
+    postal_code: '63600'
+    city: Ambert
+    contract: {type: apprenticeship, hired_on: '2025-09-01', ends_on: '2027-08-31', diploma: "CAP Cuisine", training_centre: "CFA de Clermont-Ferrand (fictif)"}
+    terms:
+      - {from: '2025-09-01', job: "Apprenti cuisinier", classification: "Apprenti de moins de 18 ans, 1re année : 35 % du minimum de l’échelon I-1 ou du SMIC", level: 'I-3', status: non_executive, time: full_time, hours: '151.67', salary: '637.01'}
+      - {from: '2026-01-01', job: "Apprenti cuisinier", classification: "Apprenti de moins de 18 ans, 1re année : 35 % du minimum de l’échelon I-1 ou du SMIC", level: 'I-3', status: non_executive, time: full_time, hours: '151.67', salary: '638.06'}
+
+  - number: H06
+    last_name: "Vernière"
+    first_name: "Pascal"
+    sex: M
+    birth_date: '1979-05-17'
+    nir: '179056302464200'
+    street: 7 chemin Fictif
+    postal_code: '63600'
+    city: Ambert
+    withholding_rate: '3.6'
+    contract: {type: permanent, hired_on: '2015-06-15'}
+    terms:
+      - {from: '2015-06-15', job: "Maître d'hôtel", level: 'III-3', status: non_executive, time: full_time, hours: '169.00', salary: '2199.22'}
+
+  - number: H07
+    last_name: "Brugère"
+    first_name: "Inès"
+    sex: F
+    birth_date: '1996-08-21'
+    nir: '296086311375100'
+    street: 8 chemin Fictif
+    postal_code: '63600'
+    city: Ambert
+    withholding_rate: '1.4'
+    contract: {type: permanent, hired_on: '2021-04-01'}
+    terms:
+      - {from: '2021-04-01', job: "Serveuse", level: 'II-1', status: non_executive, time: full_time, hours: '169.00', salary: '1911.04'}
+
+  - number: H08
+    last_name: "Dumontel"
+    first_name: "Camille"
+    sex: F
+    birth_date: '1993-12-05'
+    nir: '293126300686200'
+    street: 9 chemin Fictif
+    postal_code: '63600'
+    city: Ambert
+    withholding_rate: '1.9'
+    contract: {type: permanent, hired_on: '2019-02-11'}
+    terms:
+      - {from: '2019-02-11', job: "Réceptionniste", level: 'II-2', status: non_executive, time: full_time, hours: '169.00', salary: '1926.21'}
+
+  - number: H09
+    last_name: "Gourbeyre"
+    first_name: "Martine"
+    sex: F
+    birth_date: '1970-10-12'
+    nir: '270106317897300'
+    street: 10 chemin Fictif
+    postal_code: '63600'
+    city: Ambert
+    withholding_rate: '2.6'
+    contract: {type: permanent, hired_on: '2016-03-07'}
+    terms:
+      - {from: '2016-03-07', job: "Gouvernante", level: 'III-1', status: non_executive, time: full_time, hours: '169.00', salary: '2062.71'}
+
+  - number: H10
+    last_name: "Chassaing"
+    first_name: "Yannick"
+    sex: M
+    birth_date: '1990-04-28'
+    nir: '190046302408400'
+    street: 11 chemin Fictif
+    postal_code: '63600'
+    city: Ambert
+    withholding_rate: '2.2'
+    contract: {type: permanent, hired_on: '2020-06-02'}
+    terms:
+      - {from: '2020-06-02', job: "Barman", level: 'II-3', status: non_executive, time: full_time, hours: '169.00', salary: '2047.55'}
+
+  - number: H11
+    last_name: "Mosnier"
+    first_name: "Sandrine"
+    sex: F
+    birth_date: '1984-06-03'
+    nir: '284066300619500'
+    street: 12 chemin Fictif
+    postal_code: '63600'
+    city: Ambert
+    withholding_rate: '0'
+    contract: {type: permanent, hired_on: '2022-04-04'}
+    terms:
+      - {from: '2022-04-04', job: "Femme de chambre", level: 'I-2', status: non_executive, time: part_time, hours: '130.00', salary: '1570.40'}
+
+  - number: H14
+    last_name: "Grangeon"
+    first_name: "Thomas"
+    sex: M
+    birth_date: '1998-01-25'
+    nir: '198016317842800'
+    street: 15 chemin Fictif
+    postal_code: '63600'
+    city: Ambert
+    withholding_rate: '0.9'
+    contract: {type: permanent, hired_on: '2022-01-10'}
+    terms:
+      - {from: '2022-01-10', job: "Aide-cuisinier", level: 'I-3', status: non_executive, time: full_time, hours: '169.00', salary: '1847.34'}

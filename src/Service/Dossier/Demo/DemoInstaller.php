@@ -567,6 +567,9 @@ final readonly class DemoInstaller
                 $this->installFixedAssets($dossier, $file->fixedAssets, $actor);
             }
             $this->installDisposals($dossier, $file, $actor);
+            if (null !== $file->stock) {
+                $this->installStock($dossier, $file->stock, $actor);
+            }
             $this->payroll->install($dossier, $payslipFile, $payrollBank, $actor);
             $outcome = $this->subscriptionRun->generate($dossier, $dossier->getDossierDate(), $actor, $at);
             if ([] !== $outcome->faults) {

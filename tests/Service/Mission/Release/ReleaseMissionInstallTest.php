@@ -201,7 +201,7 @@ final class ReleaseMissionInstallTest extends KernelTestCase
         return self::getContainer()->get(ReleaseMissionInstall::class);
     }
 
-    /** @return array<string, string> every delivered mission's key, of the three companies */
+    /** @return array<string, string> every delivered mission's key, of the delivered companies */
     private function keys(): array
     {
         $container = self::getContainer();

@@ -1,0 +1,84 @@
+# Auberge des Hautes-Fourmes SARL - its entry templates (« modèles d'écriture »): the entries that come back every month (the rent, the
+# booking software) and the auberge's own operations: the till report of the day with its three rates and the tourist tax, the
+# cards credited by the bank, the holiday and meal vouchers refunded less their commissions, the platform's commission whose VAT the
+# auberge accounts for itself, a deposit on a seminar. Called with F6 in the entry grid. Checked by TemplateRules, as the
+# fiche; same shape as fixtures/demo/templates.yaml.
+
+templates:
+  - code: LOYER
+    label: "Loyer des murs"
+    journal: ACH
+    base: ht
+    rate: '20'
+    lines:
+      - { account: '613200', side: debit, amount: ht, label: "Loyer {mois}" }
+      - { account: '445660', side: debit, amount: tva, label: "Loyer {mois}" }
+      - { account: 401SCIP, side: credit, amount: ttc, label: "Loyer {mois}" }
+  - code: PMS
+    label: "Logiciel de réservation et caisse certifiée"
+    journal: ACH
+    base: ht
+    rate: '20'
+    lines:
+      - { account: '651100', side: debit, amount: ht, label: "Logiciel de réservation {mois}" }
+      - { account: '445660', side: debit, amount: tva, label: "Logiciel de réservation {mois}" }
+      - { account: 401LOGH, side: credit, amount: ttc, label: "Logiciel de réservation {mois}" }
+  - code: TICKETZ
+    label: "Ticket Z du jour (trois taux de TVA et taxe de séjour)"
+    journal: VTE
+    lines:
+      - { account: '511600', side: debit, amount: typed, label: "Cartes" }
+      - { account: '530000', side: debit, amount: typed, label: "Espèces" }
+      - { account: '511210', side: debit, amount: typed, label: "Chèques" }
+      - { account: '511220', side: debit, amount: typed, label: "Chèques-vacances" }
+      - { account: '511230', side: debit, amount: typed, label: "Titres-restaurant" }
+      - { account: '706100', side: credit, amount: typed, label: "Nuitées" }
+      - { account: '706200', side: credit, amount: typed, label: "Petits-déjeuners" }
+      - { account: '706300', side: credit, amount: typed, label: "Restaurant" }
+      - { account: '707100', side: credit, amount: typed, label: "Boissons sans alcool" }
+      - { account: '707200', side: credit, amount: typed, label: "Boissons alcoolisées" }
+      - { account: '707300', side: credit, amount: typed, label: "Boutique" }
+      - { account: '445711', side: credit, amount: typed, label: "TVA à 10 %" }
+      - { account: '445712', side: credit, amount: typed, label: "TVA à 20 %" }
+      - { account: '445713', side: credit, amount: typed, label: "TVA à 5,5 %" }
+      - { account: '467100', side: credit, amount: typed, label: "Taxe de séjour" }
+  - code: TELECB
+    label: "Télécollecte des cartes créditée par la banque"
+    journal: BQ1
+    lines:
+      - { account: '511600', side: credit, amount: typed, label: "Télécollecte" }
+  - code: ANCV
+    label: "Chèques-vacances remboursés, commission retenue"
+    journal: BQ1
+    lines:
+      - { account: '627800', side: debit, amount: typed, label: "Commission de 1 %" }
+      - { account: '445660', side: debit, amount: typed, label: "TVA sur la commission" }
+      - { account: '511220', side: credit, amount: typed, label: "Chèques-vacances" }
+  - code: TITRES
+    label: "Titres-restaurant remboursés, commission retenue"
+    journal: BQ1
+    lines:
+      - { account: '627800', side: debit, amount: typed, label: "Commission de 3,5 %" }
+      - { account: '445660', side: debit, amount: typed, label: "TVA sur la commission" }
+      - { account: '511230', side: credit, amount: typed, label: "Titres-restaurant" }
+  - code: PLATEFOR
+    label: "Commission de la plateforme (Irlande, TVA autoliquidée)"
+    journal: ACH
+    lines:
+      - { account: '622200', side: debit, amount: typed, label: "Commission sur les nuitées" }
+      - { account: '445660', side: debit, amount: typed, label: "TVA déductible autoliquidée" }
+      - { account: '445200', side: credit, amount: typed, label: "TVA due intracommunautaire" }
+      - { account: 401RESA, side: credit, amount: typed, label: "Commission sur les nuitées" }
+  - code: ARRHES10
+    label: "Arrhes d'un séjour, TVA de 10 % exigible à l'encaissement"
+    journal: BQ1
+    base: ttc
+    rate: '10'
+    lines:
+      - { account: '419100', side: credit, amount: ht, label: "Arrhes reçues" }
+      - { account: '445711', side: credit, amount: tva, label: "Arrhes reçues" }
+  - code: REGLFOUR
+    label: "Règlement d'un fournisseur"
+    journal: BQ1
+    lines:
+      - { account: '401000', side: debit, amount: typed, label: "Règlement fournisseur" }

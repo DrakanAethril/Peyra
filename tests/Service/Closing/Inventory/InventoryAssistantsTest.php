@@ -90,6 +90,24 @@ final class InventoryAssistantsTest extends TestCase
         self::assertSame(['account'], array_keys((new StocksAssistant())->check($context, [self::line(['account' => '391000'])])[0]));
     }
 
+    /** Counted each month (step 9D.A): opened at 6 664,40, brought to 6 900,00 in November, 8 260,00 on 31/12: 1 360,00, not 1 595,60. */
+    public function testStocksStartFromTheLastCountOfTheYear(): void
+    {
+        $context = new InventoryContext(
+            new \DateTimeImmutable('2026-01-01'),
+            new \DateTimeImmutable('2026-12-31'),
+            static fn (string $number): string => $number,
+            ['310000' => Money::euros('6664.40')],
+            stocks: ['310000' => Money::euros('6900'), '370000' => Money::zero()],
+        );
+        $computation = (new StocksAssistant())->compute($context, [self::line(['account' => '310000', 'final' => 826_000])]);
+
+        self::assertSame([
+            ['603100', '', 690_000, 0], ['310000', '', 0, 690_000], ['310000', '', 826_000, 0], ['603100', '', 0, 826_000],
+        ], self::lines($computation->lines));
+        self::assertStringContainsString("310000 : 6\u{202F}900,00 €", $computation->notes[0]);
+    }
+
     public function testReceivablesInDoubtAreTransferredAndDepreciatedOnTheirAmountExcludingVat(): void
     {
         $lines = [
