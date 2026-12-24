@@ -124,7 +124,8 @@ final class AgreementOvertime
 
     /**
      * The check of the month's overtime on the « Contrôles » card; null without overtime, or without bands of the
-     * convention's own.
+     * convention's own. Null too with structural hours (1979), whose overtime the payslip does not calculate before step
+     * 9D.2: AgreementPending says so.
      *
      * @param \DateTimeImmutable $month any day of the month
      *
@@ -133,7 +134,7 @@ final class AgreementOvertime
     public static function control(AgreementTerms $terms, Payslip $payslip, bool $partTime, \DateTimeImmutable $month): ?array
     {
         $clause = $terms->overtimeBands();
-        if (null === $clause || [] === $clause->own) {
+        if (null === $clause || [] === $clause->own || null !== $clause->structuralHours) {
             return null;
         }
         $zero = BigDecimal::zero();

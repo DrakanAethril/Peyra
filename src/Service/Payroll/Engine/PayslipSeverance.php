@@ -305,6 +305,10 @@ final readonly class PayslipSeverance
         $clauseKey = null;
         $salary = $severance->referenceSalary;
         $clause = $input->agreement?->retirementIndemnity();
+        if (null !== $input->agreement && null !== $clause && !$clause->appliesTo($input->agreementCategory)) {
+            $text .= null === $input->agreementCategory ? \sprintf(' La convention collective (IDCC %s) a une indemnité propre à certaines catégories : sans niveau sur la fiche du salarié, seule la légale est calculée.', $input->agreement->idcc) : '';
+            $clause = null;
+        }
         [$reference, $base] = match (true) {
             true === $clause?->isOnLastSalary() => self::lastMonthlySalary($input),
             null !== $clause?->departureReference => AgreementSeverance::reference($clause->departureReference, $severance->referenceSalary, $severance->conventionalReference),
@@ -385,6 +389,9 @@ final readonly class PayslipSeverance
         }
         if (PayrollBase::MandatoryRetirement === $base) {
             $retirement = $agreement->retirementIndemnity();
+            if (false === $retirement?->appliesTo($input->agreementCategory)) {
+                return [$legal, $legalText, null];
+            }
             if (AgreementSeverance::LEGAL_DISMISSAL === $retirement?->mandatoryForm) {
                 return [$legal, $legalText.\sprintf(' Indemnité conventionnelle de mise à la retraite (IDCC %s) : l’indemnité légale de licenciement, %s.', $agreement->idcc, FrenchFormat::amountInEuros($legal)), null];
             }
@@ -400,6 +407,9 @@ final readonly class PayslipSeverance
         $terms = $clause->of($input->agreementCategory);
         if (null === $terms) {
             return [$legal, $legalText.\sprintf(' La convention collective (IDCC %s) a une indemnité par catégorie : sans niveau sur la fiche du salarié, seule la légale est calculée.', $agreement->idcc), null];
+        }
+        if ($terms->legal) {
+            return [$legal, $legalText, null];
         }
         $employee = $input->employee;
         $hired = $employee->hiredOn ?? throw new \LogicException('A severance indemnity needs the day of hire.');

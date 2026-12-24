@@ -75,8 +75,8 @@ final class AgreementClauseFormsTest extends TestCase
     {
         // That every built type is one of 3222's: AgreementFileTest reads them all in its file.
         $built = array_column(AgreementClauseType::cases(), 'value');
-        foreach (['meal_benefit', 'paid_break', 'annual_bonus'] as $later) {
-            self::assertNotContains($later, $built, 'A type enters with the first convention that uses it (1979, 2216).');
+        foreach (['paid_break', 'annual_bonus'] as $later) {
+            self::assertNotContains($later, $built, 'A type enters with the first convention that uses it (2216).');
         }
         foreach (AgreementClauseType::cases() as $type) {
             self::assertNotSame('', $type->label());
@@ -118,7 +118,8 @@ final class AgreementClauseFormsTest extends TestCase
         $absent = new \stdClass();
 
         // minimum_wage
-        yield 'minimum: hourly rate, a form of HCR' => ['minimum_wage', ['form'], 'hourly_rate', 'forme pas encore construite « hourly_rate »'];
+        yield 'minimum: a form nobody builds' => ['minimum_wage', ['form'], 'daily_rate', 'forme pas encore construite « daily_rate »'];
+        yield 'minimum: amounts under the hourly form' => ['minimum_wage', ['form'], 'hourly_rate', 'value.amounts : champ inconnu'];
         yield 'minimum: reference hours' => ['minimum_wage', ['reference_hours'], 'cent', 'value.reference_hours : un nombre attendu'];
         yield 'minimum: zero hours' => ['minimum_wage', ['reference_hours'], '0', 'value.reference_hours : un nombre positif'];
         yield 'minimum: compared with the paid break, a form of 2216' => ['minimum_wage', ['compared_with', 1], 'paid_break', 'value.compared_with.1 : forme pas encore construite « paid_break »'];
@@ -153,7 +154,7 @@ final class AgreementClauseFormsTest extends TestCase
         yield 'overtime: no band' => ['overtime_bands', ['bands'], [], 'value.bands : une liste non vide'];
         yield 'overtime: payment' => ['overtime_bands', ['payment'], 'rest', 'value.payment : forme pas encore construite « rest »'];
         yield 'overtime: unknown word' => ['overtime_bands', ['bands'], 'hcr', 'value.bands : forme pas encore construite « hcr »'];
-        yield 'overtime: structural hours, a form of HCR' => ['overtime_bands', ['structural_hours'], '4', 'value.structural_hours : champ inconnu'];
+        yield 'overtime: structural hours without the month’s' => ['overtime_bands', ['structural_overtime_hours'], '17.33', 'vont ensemble'];
         yield 'overtime: weekly hours' => ['overtime_bands', ['collective_weekly_hours'], 'trente-cinq', 'value.collective_weekly_hours : un nombre attendu'];
         yield 'overtime: minimum rate' => ['overtime_bands', ['minimum_rate'], '250', 'value.minimum_rate : un taux en pourcentage'];
 
@@ -162,7 +163,7 @@ final class AgreementClauseFormsTest extends TestCase
         yield 'holidays: applies to' => ['public_holidays', ['applies_to', 0], 'sunday', 'value.applies_to.0 : forme pas encore construite « sunday »'];
         yield 'holidays: twice the same' => ['public_holidays', ['applies_to', 1], 'holiday_on_working_day_exceptional', 'value.applies_to : un élément n’y figure qu’une fois'];
         yield 'holidays: cumulative' => ['public_holidays', ['cumulative_with_overtime'], 'non', 'value.cumulative_with_overtime : true ou false'];
-        yield 'holidays: guaranteed days, a form of HCR' => ['public_holidays', ['guaranteed_days'], '6', 'value.guaranteed_days : champ inconnu'];
+        yield 'holidays: a premium beside guaranteed days' => ['public_holidays', ['guaranteed_days'], '6', 'value.worked_premium_rate : champ inconnu'];
 
         // sick_pay
         yield 'sick: an unknown base' => ['sick_pay', ['base'], 'base_salary', 'value.base : forme pas encore construite « base_salary »'];
@@ -201,11 +202,11 @@ final class AgreementClauseFormsTest extends TestCase
         yield 'notice: first step after 0' => ['notice', ['workers', 'dismissal', 0, 'from_months'], '6', 'value.workers.dismissal.0.from_months : la première durée vaut dès 0 mois'];
         yield 'notice: steps not increasing' => ['notice', ['workers', 'dismissal', 1], ['from_months' => '0', 'months' => '3'], 'value.workers.dismissal.1.from_months : les seuils d’ancienneté sont croissants'];
         yield 'notice: months' => ['notice', ['executives', 'resignation', 0, 'months'], 'trois', 'value.executives.resignation.0.months : un nombre attendu'];
-        yield 'notice: days, a form of HCR' => ['notice', ['workers', 'dismissal', 0, 'days'], '8', 'value.workers.dismissal.0.days : champ inconnu'];
+        yield 'notice: days and months together' => ['notice', ['workers', 'dismissal', 0, 'days'], '8', 'value.workers.dismissal.0.months : champ inconnu'];
         yield 'notice: unknown ground' => ['notice', ['workers', 'transfer'], [['from_months' => '0', 'months' => '1']], 'value.workers.transfer : champ inconnu'];
 
         // dismissal_indemnity
-        yield 'dismissal: the legal form, a form of HCR' => ['dismissal_indemnity', ['form'], 'legal', 'value.form : forme pas encore construite « legal »'];
+        yield 'dismissal: the legal form outside the categories' => ['dismissal_indemnity', ['form'], 'legal', 'value.form : forme pas encore construite « legal »'];
         yield 'dismissal: by category, a form of Syntec' => ['dismissal_indemnity', ['by_category'], ['executives' => []], 'value.by_category : champ inconnu'];
         yield 'dismissal: rule' => ['dismissal_indemnity', ['rule'], 'conventional', 'value.rule : forme pas encore construite « conventional »'];
         yield 'dismissal: reference' => ['dismissal_indemnity', ['all_categories', 'reference'], 'last_month', 'value.all_categories.reference : forme pas encore construite « last_month »'];

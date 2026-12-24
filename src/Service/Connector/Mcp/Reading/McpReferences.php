@@ -127,7 +127,7 @@ final readonly class McpReferences
 
     /**
      * The levels of an agreement (`filter` is its IDCC) and, on the day, the monthly minimum of each when its grid has
-     * one; its modalities of the working time when it has some.
+     * one - or the minimum of an hour, when the grid gives hourly rates (1979); its modalities of the working time when it has some.
      *
      * @return array<string, mixed>
      */
@@ -147,10 +147,12 @@ final readonly class McpReferences
         $levels = [];
         foreach ($agreement->getLevels() as $level) {
             $amount = $minimum?->amountFor($level->code);
-            $levels[] = ['code' => $level->code, 'category' => $level->category, 'label' => $level->label, 'coefficient' => $level->coefficient, 'monthlyMinimum' => null === $amount ? null : McpAmount::text($amount)];
+            $rate = $minimum?->rateFor($level->code);
+            $levels[] = ['code' => $level->code, 'category' => $level->category, 'label' => $level->label, 'coefficient' => $level->coefficient, 'monthlyMinimum' => null === $amount ? null : McpAmount::text($amount)]
+                + (null === $rate ? [] : ['hourlyMinimum' => McpAmount::text($rate)]);
         }
 
-        return ['idcc' => $idcc, 'date' => $day->format('Y-m-d'), 'referenceHours' => $minimum?->referenceHours->__toString(), 'levels' => $levels]
+        return ['idcc' => $idcc, 'date' => $day->format('Y-m-d'), 'referenceHours' => $minimum?->referenceHours?->__toString(), 'levels' => $levels]
             + (null === $terms->workingTimeForfaits() ? [] : ['modalities' => array_values(array_map(static fn (WorkingTimeModality $modality): array => ['code' => $modality->code, 'label' => $modality->label], $terms->workingTimeForfaits()->modalities))]);
     }
 

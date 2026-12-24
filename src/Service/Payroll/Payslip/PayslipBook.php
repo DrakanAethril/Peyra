@@ -26,6 +26,7 @@ use App\Service\Payroll\Agreement\AgreementApprenticePay;
 use App\Service\Payroll\Agreement\AgreementMinimum;
 use App\Service\Payroll\Agreement\AgreementModalityCheck;
 use App\Service\Payroll\Agreement\AgreementOvertime;
+use App\Service\Payroll\Agreement\AgreementPending;
 use App\Service\Payroll\Agreement\AgreementReclassification;
 use App\Service\Payroll\Agreement\AgreementSchemes;
 use App\Service\Payroll\Agreement\AgreementSeverance;
@@ -48,6 +49,7 @@ use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -278,7 +280,8 @@ final readonly class PayslipBook
 
     /**
      * The convention's own bands of overtime the month's payslip follows (step 9B.5b); null without them, and for a
-     * part-time employee, whose hours beyond the contract are complementary.
+     * part-time employee, whose hours beyond the contract are complementary. Null too with structural hours (1979), until step
+     * 9D.2 has a line for each of its bands.
      */
     public function overtimeBands(Employee $employee, \DateTimeImmutable $month): ?OvertimeBandsClause
     {
@@ -289,7 +292,7 @@ final readonly class PayslipBook
         }
         $clause = AgreementTerms::at($agreement, $this->regulatory->at($day))->overtimeBands();
 
-        return [] === ($clause->own ?? []) ? null : $clause;
+        return [] === ($clause->own ?? []) || null !== $clause->structuralHours ? null : $clause;
     }
 
     /**
@@ -330,17 +333,31 @@ final readonly class PayslipBook
         $day = self::payDay($month);
         $regulatory = $regulatoryAt($day);
         $at = PayslipEmployee::at($employee, $day);
-        $agreementMinimum = self::agreementMinimum($employee, $agreement, $day, $regulatory, $at->monthlyHours);
+        $agreementMinimum = self::levelMinimum($employee, $agreement, $employee->termsAt($day)->getAgreementLevel(), $day, $regulatory);
         $apprentice = $at->isApprentice() ? self::apprenticeChecks($employee, $day, $at->baseSalary, $agreement, $agreementMinimum, $regulatory) : null;
         $ceiling = new PayslipMonth($day, $at->hiredOn, $at->leavesOn, $elements->unpaidDays)->ceiling($regulatory->decimal('social.pmss'));
 
-        return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprentice['minimum'] ?? null, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt),
+        return PayslipControls::of(self::baseRate($at, $agreement, $regulatory), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprentice['minimum'] ?? null, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt),
             null === $agreement ? null : AgreementOvertime::control(AgreementTerms::at($agreement, $regulatory), $payslip, WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime(), $month),
             null === $agreement || $at->isApprentice() ? [] : AgreementModalityCheck::of($agreement, AgreementTerms::at($agreement, $regulatory)->workingTimeForfaits(), $employee->termsAt($day), $regulatory->decimal('social.pmss')),
             null === $agreement ? [] : AgreementSchemes::of(AgreementTerms::at($agreement, $regulatory), $payslip->rows),
             $apprentice['agreement'] ?? null,
             null !== $agreementMinimum || null === $agreement || !self::readsAgreementMinimum($employee, $agreement, $day, $regulatory) ? null : AgreementReclassification::uncheckedMinimum($agreement, $employee->termsAt($day)->getAgreementLevel()),
-            $apprentice['newYear'] ?? null);
+            $apprentice['newYear'] ?? null,
+            null === $agreement ? null : AgreementPending::of(AgreementTerms::at($agreement, $regulatory)));
+    }
+
+    /**
+     * The hourly rate the SMIC is compared with: the base salary over the hours it pays - the contract's, less the structural
+     * overtime a collective time above the legal one puts in them (1979: 151.67 of 169), paid apart.
+     */
+    private static function baseRate(PayslipEmployee $employee, ?CollectiveAgreement $agreement, RegulatorySnapshot $regulatory): BigDecimal
+    {
+        $structural = null === $agreement ? null : AgreementTerms::at($agreement, $regulatory)->overtimeBands()?->structuralHoursOf($employee->monthlyHours);
+
+        return true === $structural?->isPositive()
+            ? $employee->baseSalary->toDecimal()->dividedBy($employee->monthlyHours->minus($structural), 4, RoundingMode::HalfUp)
+            : $employee->hourlyRate();
     }
 
     /**
@@ -353,10 +370,15 @@ final readonly class PayslipBook
     private static function apprenticeChecks(Employee $employee, \DateTimeImmutable $day, Money $baseSalary, ?CollectiveAgreement $agreement, ?AgreementMinimum $agreementMinimum, RegulatorySnapshot $regulatory): array
     {
         [$bornOn, $hiredOn] = [$employee->getBirthDate(), $employee->getHiredOn()];
-        $checks = static function (bool $yearReached) use ($bornOn, $hiredOn, $day, $baseSalary, $agreement, $agreementMinimum, $regulatory): array {
-            $minimum = PayslipControls::apprenticeMinimum($regulatory, $bornOn, $hiredOn, $day, $agreementMinimum?->fullTime, $yearReached);
+        $checks = static function (bool $yearReached) use ($employee, $bornOn, $hiredOn, $day, $baseSalary, $agreement, $agreementMinimum, $regulatory): array {
+            $minimum = PayslipControls::apprenticeMinimum($regulatory, $bornOn, $hiredOn, $day, true === $agreementMinimum?->aboveSmic ? $agreementMinimum->fullTime : null, $yearReached);
+            $standing = PayslipControls::apprenticeStanding($bornOn, $hiredOn, $day, $yearReached);
+            $pay = null === $agreement ? null : AgreementTerms::at($agreement, $regulatory)->apprenticePay();
+            // The level of that year of contract when the agreement gives one (1979), whatever the fiche's.
+            $yearLevel = $pay?->levelOf($standing['year']);
+            $levelMinimum = null === $yearLevel ? $agreementMinimum : self::levelMinimum($employee, $agreement, $yearLevel, $day, $regulatory);
 
-            return ['minimum' => $minimum, 'agreement' => null === $agreement || null === $agreementMinimum ? null : AgreementApprenticePay::of($agreement, AgreementTerms::at($agreement, $regulatory)->apprenticePay(), $agreementMinimum, $baseSalary, $regulatory->decimal('social.smic_monthly'), $minimum, PayslipControls::apprenticeStanding($bornOn, $hiredOn, $day, $yearReached))];
+            return ['minimum' => $minimum, 'agreement' => null === $agreement || null === $levelMinimum ? null : AgreementApprenticePay::of($agreement, $pay, $levelMinimum, $baseSalary, $regulatory->decimal('social.smic_monthly'), $minimum, $standing)];
         };
         $standing = $checks(false);
         $year = PayslipControls::apprenticeStanding($bornOn, $hiredOn, $day, true)['year'];
@@ -412,17 +434,16 @@ final readonly class PayslipBook
         return AgreementAnnualMinimum::of($months);
     }
 
-    /** The minimum of the employee's level in the dossier's agreement on that day, null without an agreement, a level or a grid in force. */
-    private static function agreementMinimum(Employee $employee, ?CollectiveAgreement $agreement, \DateTimeImmutable $day, RegulatorySnapshot $regulatory, BigDecimal $monthlyHours): ?AgreementMinimum
+    /** The minimum of a level of the dossier's agreement for the employee's contract on that day, null without an agreement, a level or a grid in force. */
+    private static function levelMinimum(Employee $employee, ?CollectiveAgreement $agreement, ?string $level, \DateTimeImmutable $day, RegulatorySnapshot $regulatory): ?AgreementMinimum
     {
-        $level = $employee->termsAt($day)->getAgreementLevel();
         if (null === $agreement || null === $level) {
             return null;
         }
         $terms = AgreementTerms::at($agreement, $regulatory);
         $clause = $terms->minimumWage();
 
-        return null === $clause ? null : AgreementMinimum::of($clause, $level, $monthlyHours, $regulatory->decimal('social.smic_hourly'), $terms->workingTimeForfaits()?->modality($employee->termsAt($day)->getWorkingTimeModality()));
+        return null === $clause ? null : AgreementMinimum::of($clause, $level, BigDecimal::of($employee->termsAt($day)->getMonthlyHours()), $regulatory->decimal('social.smic_hourly'), $terms->workingTimeForfaits()?->modality($employee->termsAt($day)->getWorkingTimeModality()), $terms->overtimeBands());
     }
 
     /** Keeps the elements and what was changed by hand on the payslip of the month (created at its first calculation) and marks it calculated; flushed by the caller. */

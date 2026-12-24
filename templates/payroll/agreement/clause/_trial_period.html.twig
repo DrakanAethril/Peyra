@@ -2,7 +2,7 @@
     <thead><tr><th scope="col">Catégorie</th><th scope="col" class="px-u-right">Essai</th><th scope="col" class="px-u-right">Renouvellement</th></tr></thead>
     <tbody>
         {% for category, row in clause.byCategory %}
-            <tr><td>{{ sheet.categoryLabel(category) }}</td><td class="px-u-num">{{ row.months }} mois{% if row.untilCoefficient is defined %} (jusqu’au coefficient {{ row.untilCoefficient }}){% endif %}</td><td class="px-u-num">{{ row.renewalMonths }} mois</td></tr>
+            <tr><td>{{ sheet.categoryLabel(category) }}</td><td class="px-u-num">{{ row.months }} mois{% if row.untilCoefficient is defined %} (jusqu’au coefficient {{ row.untilCoefficient }}){% endif %}</td><td class="px-u-num">{{ row.renewalMonths }} mois{% if row.notRenewableLevels is defined %} (aucun au niveau {{ row.notRenewableLevels|join(', ') }}){% endif %}</td></tr>
         {% endfor %}
         {% for category, ranges in clause.rangesByCategory %}{% for range in ranges %}
             <tr><td>{{ sheet.categoryLabel(category) }}, {{ range.fromCoefficient is null ? 'jusqu’au coefficient ' ~ range.untilCoefficient : (range.untilCoefficient is null ? 'à partir du coefficient ' ~ range.fromCoefficient : 'coefficients ' ~ range.fromCoefficient ~ ' à ' ~ range.untilCoefficient) }}</td><td class="px-u-num">{{ range.months }} mois</td><td class="px-u-num">{{ range.renewalMonths }} mois</td></tr>

@@ -1,10 +1,14 @@
+{% if clause.levels is not empty %}
+<p>Rémunération minimale d’un apprenti par année de contrat : en pourcentage du plus élevé du SMIC et du minimum du niveau de cette année de contrat ({{ clause.levels|join(', puis ') }}). La part de la loi reste un plancher.</p>
+{% else %}
 <p>Rémunération minimale d’un apprenti par année de contrat : en pourcentage du SMIC avant 21 ans, du plus élevé du SMIC et du minimum du niveau de l’emploi visé à partir de 21 ans. La part de la loi reste un plancher.</p>
+{% endif %}
 <twig:Px:Table caption="Rémunération des apprentis par âge et année de contrat" density="compact">
-    <thead><tr><th scope="col">Âge et emploi visé</th><th scope="col" class="px-u-right">1re année</th><th scope="col" class="px-u-right">2e année</th><th scope="col" class="px-u-right">3e année</th></tr></thead>
+    <thead><tr><th scope="col">{{ clause.levels is empty ? 'Âge et emploi visé' : 'Âge' }}</th><th scope="col" class="px-u-right">1re année</th><th scope="col" class="px-u-right">2e année</th><th scope="col" class="px-u-right">3e année</th></tr></thead>
     <tbody>
         <tr><td>Moins de 18 ans</td>{% for percent in clause.under18 %}<td class="px-u-num">{{ percent }} %</td>{% endfor %}</tr>
-        {% for label, rows in {'18 à 20 ans': clause.from18, '21 ans et plus': clause.from21} %}{% for category, years in rows %}
-            <tr><td>{{ label }}, {{ sheet.categoryLabel(category) }}</td>{% for percent in years %}<td class="px-u-num">{{ percent }} %</td>{% endfor %}</tr>
+        {% for label, rows in clause.from26 is empty ? {'18 à 20 ans': clause.from18, '21 ans et plus': clause.from21} : {'18 à 20 ans': clause.from18, '21 à 25 ans': clause.from21, '26 ans et plus': clause.from26} %}{% for category, years in rows %}
+            <tr><td>{{ label }}{% if clause.levels is empty %}, {{ sheet.categoryLabel(category) }}{% endif %}</td>{% for percent in years %}<td class="px-u-num">{{ percent }} %</td>{% endfor %}</tr>
         {% endfor %}{% endfor %}
     </tbody>
 </twig:Px:Table>

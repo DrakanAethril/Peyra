@@ -540,17 +540,19 @@ final class PayslipCalculator
      * The premium of the hours worked on a public holiday (step 9A.7, clause `public_holidays`): the hours entered at the
      * contract's hourly rate (« taux horaire habituel ») times the clause's premium, four decimals - the premium alone,
      * the hours themselves being paid by the salary. Which hours are also overtime is not read here: the clause says
-     * whether the two premiums add up, and the line's note says it. None without the clause.
+     * whether the two premiums add up, and the line's note says it. None without the clause, nor for a clause without a premium
+     * (1979's guaranteed days).
      */
     private static function publicHolidayRow(PayrollItemSpec $spec, PayslipInput $input, BigDecimal $hours): ?PayslipRow
     {
         $clause = $input->agreement?->publicHolidays();
-        if (null === $input->agreement || null === $clause) {
+        $premium = $clause?->workedPremiumRate;
+        if (null === $input->agreement || null === $clause || null === $premium) {
             return null;
         }
         $hourly = $input->employee->hourlyRate();
-        $percent = $clause->workedPremiumRate->multipliedBy(100)->strippedOfTrailingZeros();
-        $rate = $hourly->multipliedBy($clause->workedPremiumRate)->toScale(4, RoundingMode::HalfUp);
+        $percent = $premium->multipliedBy(100)->strippedOfTrailingZeros();
+        $rate = $hourly->multipliedBy($premium)->toScale(4, RoundingMode::HalfUp);
         $amount = PayslipUnit::EurosPerHour->times($hours, $rate);
         $days = array_map(static fn (string $day): string => match ($day) {
             'holiday_on_working_day_exceptional' => 'un jour férié travaillé exceptionnellement',
@@ -589,7 +591,7 @@ final class PayslipCalculator
         $rate = $hourly->multipliedBy($premium->plus(1))->toScale(4, RoundingMode::HalfUp);
         $amount = PayslipUnit::EurosPerHour->times($hours, $rate);
         ['from' => $from, 'to' => $to] = $clause->own[(string) $path];
-        $notes = [null === $to ? \sprintf('Heures de chaque semaine à partir de la %de.', $from) : \sprintf('Heures de la %de à la %de de chaque semaine ; au-delà, le taux légal.', $from, $to)];
+        $notes = [null === $to ? \sprintf('Heures de chaque semaine à partir de la %de.', $from) : \sprintf('Heures de la %de à la %de de chaque semaine%s.', $from, $to, null === $clause->lastHour() ? '' : ' ; au-delà, le taux légal')];
         if ($clause->paidOnWrittenAgreement) {
             $notes[] = 'La convention les remplace par un repos, sauf accord écrit entre l’employeur et le salarié : elles sont payées ici au titre de cet accord.';
         }

@@ -12,6 +12,7 @@ use App\Service\Payroll\Agreement\Clause\TrialPeriodClause;
  * semaines », « 30 jours ») goes beyond the agreement's initial period. The renewal is not a field of the fiche: the
  * contract states it, and the fiche says it. A category whose text gives one period per range of coefficients (1486,
  * art. 3.4: the ETAM) is read at the level's coefficient; without one, its ranges are all listed and nothing is refused.
+ * A level whose trial the text does not renew (1979, art. 13: I-1) has no renewal; the proposal of its category names it.
  */
 final class AgreementTrialPeriod
 {
@@ -20,7 +21,9 @@ final class AgreementTrialPeriod
     {
         $terms = self::terms($clause, $category, $coefficient);
         if (null !== $terms) {
-            return self::sentence($terms);
+            $never = $terms['notRenewableLevels'] ?? [];
+
+            return self::sentence($terms).([] === $never ? '' : \sprintf(', sauf au niveau %s, non renouvelable', implode(', ', $never)));
         }
         $ranges = $clause->rangesByCategory[$category] ?? [];
 
@@ -28,15 +31,18 @@ final class AgreementTrialPeriod
     }
 
     /** The months of the renewal the contract may state, null when the category has none or is unknown. */
-    public static function renewalMonths(TrialPeriodClause $clause, string $category, ?int $coefficient = null): ?int
+    public static function renewalMonths(TrialPeriodClause $clause, string $category, ?int $coefficient = null, ?string $level = null): ?int
     {
+        if (\in_array($level, self::terms($clause, $category, $coefficient)['notRenewableLevels'] ?? [], true)) {
+            return null;
+        }
         $months = self::terms($clause, $category, $coefficient)['renewalMonths'] ?? 0;
 
         return $months > 0 ? $months : null;
     }
 
     /** The fault of a written duration (a month count, weeks or days from the day of hire), null when it holds. */
-    public static function fault(TrialPeriodClause $clause, string $category, string $categoryLabel, string $written, \DateTimeImmutable $hiredOn, ?int $coefficient = null): ?string
+    public static function fault(TrialPeriodClause $clause, string $category, string $categoryLabel, string $written, \DateTimeImmutable $hiredOn, ?int $coefficient = null, ?string $level = null): ?string
     {
         $terms = self::terms($clause, $category, $coefficient);
         if (null === $terms) {
@@ -55,13 +61,13 @@ final class AgreementTrialPeriod
             return null;
         }
 
-        return \sprintf('La convention limite l’essai des %s à %s ; cette durée le dépasse.', mb_lcfirst($categoryLabel), self::sentence($terms));
+        return \sprintf('La convention limite l’essai des %s à %s ; cette durée le dépasse.', mb_lcfirst($categoryLabel), self::sentence(\in_array($level, $terms['notRenewableLevels'] ?? [], true) ? ['renewalMonths' => 0] + $terms : $terms));
     }
 
     /**
      * The category's period, or the one of the range its coefficient falls in; null without either.
      *
-     * @return ?array{months: int, renewalMonths: int, fromCoefficient?: ?int, untilCoefficient?: ?int}
+     * @return ?array{months: int, renewalMonths: int, fromCoefficient?: ?int, untilCoefficient?: ?int, notRenewableLevels?: list<string>}
      */
     private static function terms(TrialPeriodClause $clause, string $category, ?int $coefficient): ?array
     {
@@ -77,7 +83,7 @@ final class AgreementTrialPeriod
         return null;
     }
 
-    /** @param array{months: int, renewalMonths: int, fromCoefficient?: ?int, untilCoefficient?: ?int} $terms */
+    /** @param array{months: int, renewalMonths: int, fromCoefficient?: ?int, untilCoefficient?: ?int, notRenewableLevels?: list<string>} $terms */
     private static function sentence(array $terms): string
     {
         return $terms['months'].' mois'

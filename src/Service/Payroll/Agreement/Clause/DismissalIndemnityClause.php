@@ -11,12 +11,14 @@ use Brick\Math\BigRational;
  * fractions: 1/5, 1/3, 1/2), a cap in months (null: none), the reference salary; `rule` says how it meets the law's.
  * One for `all_categories` (3222, 787), or one per category (1486): `$byCategory` then holds each category's, and the
  * clause itself has no band. With `$byTotalSeniority` (1486) the band the whole seniority falls in gives
- * its rate to every year, the first ones included.
+ * its rate to every year, the first ones included. `form: legal` (1979) is the law's indemnity and nothing else: `$legal`.
  *
  * @phpstan-type IndemnityBand array{fromYears: int, toYears: int|null, monthsPerYear: BigRational}
  */
 final readonly class DismissalIndemnityClause
 {
+    public const string LEGAL = 'legal';
+
     /**
      * @param list<IndemnityBand> $bands
      * @param array<string, self> $byCategory by category code; empty: the same for all
@@ -29,6 +31,7 @@ final readonly class DismissalIndemnityClause
         public string $reference,
         public bool $byTotalSeniority = false,
         public array $byCategory = [],
+        public bool $legal = false,
     ) {
     }
 
@@ -55,6 +58,9 @@ final readonly class DismissalIndemnityClause
     private static function terms(string $rule, mixed $node): self
     {
         $terms = ClauseValue::map($node);
+        if (isset($terms['form'])) {
+            return new self($rule, 0, [], null, self::LEGAL, legal: true);
+        }
         $byTotalSeniority = isset($terms['bands_by_total_seniority']);
 
         return new self(

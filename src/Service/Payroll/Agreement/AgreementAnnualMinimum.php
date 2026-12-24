@@ -54,7 +54,7 @@ final readonly class AgreementAnnualMinimum
                 continue;
             }
             $present = BigRational::ofFraction($month['presentDays'], $month['days']);
-            $minimum = $minimum->plus($present->multipliedBy($annual->toDecimal())->multipliedBy($month['monthlyHours'])->dividedBy($month['clause']->referenceHours)->dividedBy(12));
+            $minimum = $minimum->plus($present->multipliedBy($annual->toDecimal())->multipliedBy($month['monthlyHours'])->dividedBy($month['clause']->monthlyReferenceHours())->dividedBy(12));
             $twelfths = $twelfths->plus($present->multipliedBy(AgreementMinimum::prorated($month['clause'], $monthly, $month['monthlyHours'])->toDecimal()));
             $salary = $salary->plus($present->multipliedBy($month['baseSalary']->toDecimal()));
             $first ??= $month;
