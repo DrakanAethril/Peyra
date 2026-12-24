@@ -53,6 +53,7 @@ Un hôtel-restaurant du Livradois, douze salariés et deux saisonniers, conventi
 
 - des **recettes de caisse** à 10 %, 20 % et 5,5 %, avec une **taxe de séjour** qui n’est pas du chiffre d’affaires ;
 - la **commission d’une plateforme irlandaise**, dont la TVA est autoliquidée ;
+- dans l’exercice entier, des **tickets Z transmis en e-reporting**, jour par jour (voir [La facture électronique dans Peyra](la-facture-electronique.md)) ;
 - des salariés à **39 heures**, nourris, des jours fériés travaillés, un licenciement ;
 - dans l’exercice entier, une **rénovation par composants** financée par emprunt, et le crédit de TVA qu’elle crée.
 

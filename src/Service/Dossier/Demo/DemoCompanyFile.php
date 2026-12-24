@@ -25,7 +25,7 @@ final readonly class DemoCompanyFile
      * @param list<DemoExercise>                                                                            $exercises
      * @param array{title: string, description: string, level: TemplateLevel, processes: list<BtsProcess>} $library
      */
-    private function __construct(public Company $company, public array $exercises, public \DateTimeImmutable $dossierDate, public array $library, public ?\DateTimeImmutable $regulatoryAsOf = null)
+    private function __construct(public Company $company, public array $exercises, public \DateTimeImmutable $dossierDate, public array $library, public ?\DateTimeImmutable $regulatoryAsOf = null, public bool $servicesOnDebits = false)
     {
     }
 
@@ -86,6 +86,7 @@ final readonly class DemoCompanyFile
             self::date($data, 'dossier_date'),
             self::library(self::map($data, 'library')),
             isset($data['regulatory_as_of']) ? self::date($data, 'regulatory_as_of') : null,
+            true === ($company['services_on_debits'] ?? false),
         );
     }
 

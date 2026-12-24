@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Service\Dossier\Demo;
 
 use App\Enum\EInvoicing\LifecycleStatus;
+use App\Enum\EInvoicing\OperationCategory;
+use App\Service\Shared\Money;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -14,9 +16,14 @@ use Symfony\Component\Yaml\Yaml;
  * on the invoices adopted from the entries. The file's `pieces` are read by
  * DemoDocumentFile. A firm on VAT on receipts adds four optional parts (step 9B.7b): `summaries`, `non_taxable`,
  * `receipts` and `collect_until`. One with public buyers adds `references` and `customer_answers`; `to_deposit` and
- * `to_collect` name the invoices a mission starts from, wherever they stand in the year (step 9C.7b).
+ * `to_collect` name the invoices a mission starts from, wherever they stand in the year (step 9C.7b). A hotel, its till
+ * and its seminars add three (step 9D.B): an article's `rate` and `category`, for an entry at several rates and for what is
+ * drunk on the spot, a service whatever its account; `advances`, the deposits received; `till_reports`, its « tickets Z ».
  *
  * @phpstan-type Answer array{status: LifecycleStatus, after: int, until: ?\DateTimeImmutable, reason: ?string, comment: ?string}
+ * @phpstan-type SoldArticle array{article: string, designation: string, rate: ?string, category: ?OperationCategory}
+ * @phpstan-type Advance array{designation: string, category: OperationCategory, invoice: ?string}
+ * @phpstan-type TillDay array{number: string, date: \DateTimeImmutable, entry: string, sales: array<array-key, Money>, for_others: Money}
  */
 final readonly class DemoEInvoicingFile
 {
@@ -24,7 +31,7 @@ final readonly class DemoEInvoicingFile
      * @param list<Answer>                  $answers    applied to every deposited invoice dated up to their `until`
      * @param array<string, list<Answer>>   $exceptions an invoice's number => the answers that replace those
      * @param array<string, int>            $late       the first day of a period => the days its transmission is late
-     * @param array<array-key, array{article: string, designation: string}> $articles a revenue account, or an analytic section of 701000 => its article
+     * @param array<array-key, SoldArticle> $articles a revenue account, or an analytic section of 701000 => its article
      * @param list<string>                  $summaries  customers whose entries sum up many small files: never adopted
      * @param list<string>                  $nonTaxable customers outside VAT: kept as private ones (no SIREN), their invoices go to the e-reporting
      * @param array<string, list<string>>   $receipts   a bank entry's document => the adopted invoices it settles whole
@@ -33,6 +40,8 @@ final readonly class DemoEInvoicingFile
      * @param array<string, list<Answer>>   $customerAnswers a customer's code => the answers that replace `answers`
      * @param list<string>                  $toDeposit  invoices left out of the platform whatever their day
      * @param list<string>                  $toCollect  invoices whose receipt is left undeclared whatever its day
+     * @param array<string, Advance>        $advances   the document of the entry that received a deposit => the invoice that deducts it (null: still to come)
+     * @param list<TillDay>                 $tillReports the days of the till: sales excluding tax by revenue account, and what was taken for others
      */
     private function __construct(
         public \DateTimeImmutable $issuingFrom,
@@ -53,6 +62,8 @@ final readonly class DemoEInvoicingFile
         public array $customerAnswers = [],
         public array $toDeposit = [],
         public array $toCollect = [],
+        public array $advances = [],
+        public array $tillReports = [],
     ) {
     }
 
@@ -81,11 +92,26 @@ final readonly class DemoEInvoicingFile
         }
         $articles = [];
         foreach (\is_array($data['articles'] ?? null) ? $data['articles'] : [] as $key => $row) {
-            $articles[$key] = ['article' => self::text(\is_array($row) ? ($row['article'] ?? null) : null, $origin, 'articles.'.$key.'.article'), 'designation' => self::text(\is_array($row) ? ($row['designation'] ?? null) : null, $origin, 'articles.'.$key.'.designation')];
+            $category = \is_array($row) ? ($row['category'] ?? null) : null;
+            $articles[$key] = [
+                'article' => self::text(\is_array($row) ? ($row['article'] ?? null) : null, $origin, 'articles.'.$key.'.article'),
+                'designation' => self::text(\is_array($row) ? ($row['designation'] ?? null) : null, $origin, 'articles.'.$key.'.designation'),
+                'rate' => \is_array($row) && isset($row['rate']) ? self::text($row['rate'], $origin, 'articles.'.$key.'.rate') : null,
+                'category' => null === $category ? null : self::category($category, $origin, 'articles.'.$key.'.category'),
+            ];
         }
         $receipts = [];
         foreach (\is_array($data['receipts'] ?? null) ? $data['receipts'] : [] as $entry => $invoices) {
             $receipts[(string) $entry] = self::texts($invoices, $origin, 'receipts.'.$entry);
+        }
+        $advances = [];
+        foreach (\is_array($data['advances'] ?? null) ? $data['advances'] : [] as $entry => $row) {
+            $row = \is_array($row) ? $row : [];
+            $advances[(string) $entry] = [
+                'designation' => self::text($row['designation'] ?? null, $origin, 'advances.'.$entry.'.designation'),
+                'category' => self::category($row['category'] ?? null, $origin, 'advances.'.$entry.'.category'),
+                'invoice' => isset($row['invoice']) ? self::text($row['invoice'], $origin, 'advances.'.$entry.'.invoice') : null,
+            ];
         }
 
         return new self(
@@ -107,7 +133,45 @@ final readonly class DemoEInvoicingFile
             self::answersBy($data, 'customer_answers', $origin),
             self::texts($data['to_deposit'] ?? [], $origin, 'to_deposit'),
             self::texts($data['to_collect'] ?? [], $origin, 'to_collect'),
+            $advances,
+            self::tillReports($data['till_reports'] ?? [], $origin),
         );
+    }
+
+    /** @return list<TillDay> */
+    private static function tillReports(mixed $list, string $origin): array
+    {
+        if (!\is_array($list) || !array_is_list($list)) {
+            throw new \InvalidArgumentException($origin.' : till_reports : une liste est attendue.');
+        }
+        $reports = [];
+        foreach ($list as $index => $row) {
+            $where = 'till_reports['.$index.']';
+            if (!\is_array($row) || !\is_array($row['sales'] ?? null) || [] === $row['sales']) {
+                throw new \InvalidArgumentException($origin.' : '.$where.' : des ventes par compte de produits sont attendues.');
+            }
+            $reports[] = [
+                'number' => self::text($row['number'] ?? null, $origin, $where.'.number'),
+                'date' => self::day($row['date'] ?? null, $origin, $where.'.date'),
+                'entry' => self::text($row['entry'] ?? null, $origin, $where.'.entry'),
+                'sales' => array_map(static fn (mixed $amount): Money => self::money($amount, $origin, $where.'.sales'), $row['sales']),
+                'for_others' => self::money($row['for_others'] ?? '0.00', $origin, $where.'.for_others'),
+            ];
+        }
+
+        return $reports;
+    }
+
+    private static function money(mixed $value, string $origin, string $where): Money
+    {
+        $euros = \is_string($value) ? $value : '';
+
+        return 1 === preg_match('/^\d{1,13}\.\d{2}$/', $euros) ? Money::cents((int) str_replace('.', '', $euros)) : throw new \InvalidArgumentException($origin.' : '.$where.' : un montant en euros, deux décimales, entre guillemets, est attendu.');
+    }
+
+    private static function category(mixed $value, string $origin, string $where): OperationCategory
+    {
+        return (\is_string($value) ? OperationCategory::tryFrom($value) : null) ?? throw new \InvalidArgumentException($origin.' : '.$where.' : « goods », « services » ou « both » est attendu.');
     }
 
     /**

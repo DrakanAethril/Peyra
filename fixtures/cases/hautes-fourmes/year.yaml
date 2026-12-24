@@ -18,7 +18,8 @@ library:
     stocks comptés chaque mois, douze mois de paie (heures au-delà de 39, jours fériés travaillés, deux saisonniers, un arrêt de
     travail, un licenciement, la grille du 1er novembre), six chambres rénovées par composants sur un emprunt et le crédit de TVA qui
     en vient, le résultat 2025 affecté, la TVA déclarée chaque mois sur l’espace professionnel simulé (décembre reste à faire).
-    Impôt sur les sociétés au taux réduit des PME. Daté du 31/12/2026, avant les travaux d’inventaire.
+    Impôt sur les sociétés au taux réduit des PME. Factures électroniques émises dès le 01/09/2026, un an avant l’obligation d’une PME ;
+    tickets Z transmis en e-reporting, jour par jour et par taux. Daté du 31/12/2026, avant les travaux d’inventaire.
 
 # The later terms this template alone carries: the « minimum » employees (H03, H04, H11, H14) follow the minimum wage of 01/06 and
 # 01/12 and the agreement's grid of 01/11; the apprentice the minimum wage too, and his second year on 01/09; H08 is raised to

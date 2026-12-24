@@ -8,12 +8,14 @@ use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
 use App\Entity\EInvoicing\EInvoice;
 use App\Entity\Sales\SalesDocument;
+use App\Entity\Sales\TillReport;
 use App\Enum\Document\DocumentState;
 use App\Enum\Document\DocumentType;
 use App\Enum\Sales\SalesDocumentState;
 use App\Enum\Sales\SalesDocumentType;
 use App\Repository\Banking\PaymentRepository;
 use App\Repository\Inventory\ArticleRepository;
+use App\Repository\Sales\TillReportRepository;
 use App\Service\Document\VatLine;
 use App\Service\EInvoicing\OperationCategories;
 use App\Service\Regulatory\RegulatorySnapshot;
@@ -34,6 +36,8 @@ use Doctrine\ORM\EntityManagerInterface;
  *   note of internal cancellation, which voids a document nobody received -, their customer with them, each
  *   line's letter from its article's revenue account; a final invoice's bases net of the deposits it deducts,
  *   which were reported when issued;
+ * - the days of the till dated in the period (« tickets Z », TillReport, step 9D.B): sales to customers who are not
+ *   named, each category and rate its own;
  * - the posted purchase invoices (pièces) of a supplier established outside France dated in the period: their
  *   bases and VAT by rate from the VAT reading of their entry (an acquisition, LB; a service of a supplier not
  *   established, PS), else from the pièce; the category the reading proposes, else the charge accounts' (goods
@@ -49,6 +53,7 @@ final readonly class EReportingSources
         private EntityManagerInterface $entityManager,
         private ArticleRepository $articles,
         private PaymentRepository $payments,
+        private TillReportRepository $tillReports,
     ) {
     }
 
@@ -147,15 +152,15 @@ final readonly class EReportingSources
             ->addOrderBy('d.number')
             ->getQuery()
             ->getResult();
+        $sales = array_map(self::tillSale(...), $this->tillReports->findBetween($dossier, $from, $to));
         if ([] === $documents) {
-            return [];
+            return $sales;
         }
         $accounts = [];
         foreach ($this->articles->findByDossier($dossier) as $article) {
             $accounts[$article->getCode()] = $article->getRevenueAccount();
         }
 
-        $sales = [];
         foreach ($documents as $document) {
             $customer = $document->getCustomer();
             $sales[] = new EReportingSale(
@@ -182,6 +187,24 @@ final readonly class EReportingSources
         }
 
         return $sales;
+    }
+
+    /** A day of the till: a sale to private customers, its category line by line. */
+    private static function tillSale(TillReport $report): EReportingSale
+    {
+        return new EReportingSale(
+            null,
+            $report->getNumber(),
+            EReportingSale::TILL,
+            $report->getDay(),
+            'Clientèle de passage',
+            true,
+            'FR',
+            null,
+            null,
+            $report->vatLines(),
+            array_map(static fn (array $sale): array => ['rate' => $sale['rate'], 'net' => $sale['base'], 'letter' => $sale['category']], $report->getSales()),
+        );
     }
 
     /** @return list<EReportingPurchase> */
