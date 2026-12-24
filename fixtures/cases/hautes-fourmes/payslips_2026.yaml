@@ -1,0 +1,195 @@
+# Auberge des Hautes-Fourmes SARL - la paie d'avril à décembre 2026, calculée et validée par le moteur à l'installation, dans le second dossier
+# modèle (year.yaml). Salaires versés le 30 ou le dernier jour ouvré qui précède, cotisations le 15 du mois suivant (celles de décembre
+# restent dues).
+#
+# Les congés pris en novembre sont ceux acquis du 01/06/2025 au 31/05/2026 : `gross_before` est le brut de juin à novembre 2025, avant le premier
+# bulletin du dossier ; DemoPayroll ajoute les bulletins validés. L'indemnité est la plus favorable du maintien et du dixième.
+# Même lecture des repas, des heures et des jours fériés que payslips.yaml. Écrit par le script de préparation du cas.
+# Format : App\Service\Dossier\Demo\DemoPayslipFile.
+
+absence_method: real_hours
+
+months:
+  # Les cotisations de mars, payées le 15/04 : le mois lui-même est dans payslips.yaml.
+  - month: '2026-03'
+    contributions_only: true
+    contributions_paid_on: '2026-04-15'
+
+  # Mois normal.
+  - month: '2026-04'
+    elements:
+      H01: {quantities: {'1411': '42'}}
+      H02: {quantities: {'1411': '42'}}
+      H03: {quantities: {'1411': '42'}}
+      H04: {quantities: {'1411': '21'}}
+      H05: {quantities: {'1411': '32'}, removed: ['2010']}
+      H06: {quantities: {'1411': '42'}}
+      H07: {quantities: {'1411': '42'}}
+      H08: {quantities: {'1411': '42'}}
+      H09: {quantities: {'1411': '42'}}
+      H10: {quantities: {'1411': '42'}}
+      H11: {quantities: {'1411': '42'}}
+      H14: {quantities: {'1411': '42'}}
+    post: true
+    salaries_paid_on: '2026-04-30'
+    contributions_paid_on: '2026-05-15'
+
+  # Mois normal ; le 1er mai est chômé et payé.
+  - month: '2026-05'
+    elements:
+      H01: {quantities: {'1411': '34'}}
+      H02: {quantities: {'1411': '34'}}
+      H03: {quantities: {'1411': '34'}}
+      H04: {quantities: {'1411': '17'}}
+      H05: {quantities: {'1411': '24'}, removed: ['2010']}
+      H06: {quantities: {'1411': '34'}}
+      H07: {quantities: {'1411': '34'}}
+      H08: {quantities: {'1411': '34'}}
+      H09: {quantities: {'1411': '34'}}
+      H10: {quantities: {'1411': '34'}}
+      H11: {quantities: {'1411': '34'}}
+      H14: {quantities: {'1411': '34'}}
+    post: true
+    salaries_paid_on: '2026-05-29'
+    contributions_paid_on: '2026-06-15'
+
+  # SMIC et minimum garanti du 01/06 ; H12 commence sa saison ; premières heures au-delà de 39.
+  - month: '2026-06'
+    elements:
+      H01: {quantities: {'1102': '6', '1411': '44'}}
+      H02: {quantities: {'1411': '44'}}
+      H03: {quantities: {'1411': '44'}}
+      H04: {quantities: {'1411': '22'}}
+      H05: {quantities: {'1411': '34'}, removed: ['2010']}
+      H06: {quantities: {'1411': '44'}}
+      H07: {quantities: {'1411': '44'}}
+      H08: {quantities: {'1411': '44'}}
+      H09: {quantities: {'1411': '44'}}
+      H10: {quantities: {'1102': '4', '1411': '44'}}
+      H11: {quantities: {'1411': '44'}}
+      H12: {quantities: {'1411': '44'}}
+      H14: {quantities: {'1411': '44'}}
+    post: true
+    salaries_paid_on: '2026-06-30'
+    contributions_paid_on: '2026-07-15'
+
+  # Pleine saison : heures à 20 % et à 50 %, heures complémentaires de H04 ; le 14 juillet est travaillé par H01, H05 et H10. H13 commence.
+  # Le CDD de deux mois de H13 lui vaut la dispense de la complémentaire santé (2010).
+  - month: '2026-07'
+    elements:
+      H01: {quantities: {'1102': '12', '1110': '4', '1411': '46'}, public_holidays: {'2026-07-14': worked_paid}}
+      H02: {quantities: {'1411': '44'}}
+      H03: {quantities: {'1411': '44'}}
+      H04: {quantities: {'1120': '8', '1411': '22'}}
+      H05: {quantities: {'1411': '46'}, public_holidays: {'2026-07-14': worked_paid}, removed: ['2010']}
+      H06: {quantities: {'1411': '44'}}
+      H07: {quantities: {'1102': '6', '1411': '44'}}
+      H08: {quantities: {'1411': '44'}}
+      H09: {quantities: {'1411': '44'}}
+      H10: {quantities: {'1102': '6', '1110': '2', '1411': '46'}, public_holidays: {'2026-07-14': worked_paid}}
+      H11: {quantities: {'1411': '44'}}
+      H12: {quantities: {'1102': '4', '1411': '44'}}
+      H13: {quantities: {'1411': '44'}, removed: ['2010']}
+      H14: {quantities: {'1102': '8', '1411': '44'}}
+    post: true
+    salaries_paid_on: '2026-07-30'
+    contributions_paid_on: '2026-08-17'
+
+  # Le 15 août est travaillé par H02. Fin du CDD saisonnier de H13 : les cinq jours acquis sont payés, sans indemnité de fin de contrat.
+  - month: '2026-08'
+    elements:
+      H01: {quantities: {'1102': '14', '1110': '6', '1411': '42'}}
+      H02: {quantities: {'1411': '42'}, public_holidays: {'2026-08-15': worked_paid}}
+      H03: {quantities: {'1411': '42'}}
+      H04: {quantities: {'1120': '10', '1411': '21'}}
+      H05: {quantities: {'1411': '42'}, removed: ['2010']}
+      H06: {quantities: {'1411': '42'}}
+      H07: {quantities: {'1102': '6', '1411': '42'}}
+      H08: {quantities: {'1411': '42'}}
+      H09: {quantities: {'1411': '42'}}
+      H10: {quantities: {'1102': '8', '1110': '3', '1411': '42'}}
+      H11: {quantities: {'1411': '42'}}
+      H12: {quantities: {'1102': '6', '1411': '42'}}
+      H13: {quantities: {'1411': '42'}, compensatory_leave: {hours: '29.17', days_taken: '5', days_acquired: '5', gross_before: '0.00', since: '2026-06-01'}, removed: ['2010']}
+      H14: {quantities: {'1102': '8', '1411': '42'}}
+    post: true
+    salaries_paid_on: '2026-08-28'
+    contributions_paid_on: '2026-09-15'
+
+  # Arrêt de H06 du 08/09 au 30/09 : 132,60 h, sept jours de carence, 90 % (loi, plus favorable que la convention) ; ses heures maintenues viennent de
+  # « Proposer le maintien », les IJSS sont saisies. Fin du CDD saisonnier de H12 : dix jours. L'apprenti entre en deuxième année (45 %).
+  - month: '2026-09'
+    elements:
+      H01: {quantities: {'1411': '44'}}
+      H02: {quantities: {'1411': '44'}}
+      H03: {quantities: {'1411': '44'}}
+      H04: {quantities: {'1411': '22'}}
+      H05: {quantities: {'1411': '34'}, removed: ['2010']}
+      H06: {quantities: {'1210': '132.60', '1411': '10'}, amounts: {'1220': '859.40'}, sick_leave: {from: '2026-09-08', to: '2026-09-30'}}
+      H07: {quantities: {'1411': '44'}}
+      H08: {quantities: {'1411': '44'}}
+      H09: {quantities: {'1411': '44'}}
+      H10: {quantities: {'1102': '4', '1411': '44'}}
+      H11: {quantities: {'1411': '44'}}
+      H12: {quantities: {'1411': '44'}, compensatory_leave: {hours: '65.00', days_taken: '10', days_acquired: '10', gross_before: '0.00', since: '2026-06-01'}}
+      H14: {quantities: {'1411': '44'}}
+    propose: [H06]
+    post: true
+    salaries_paid_on: '2026-09-30'
+    contributions_paid_on: '2026-10-15'
+
+  # Mois normal ; H14 travaille son préavis depuis le 15/10.
+  - month: '2026-10'
+    elements:
+      H01: {quantities: {'1411': '44'}}
+      H02: {quantities: {'1411': '44'}}
+      H03: {quantities: {'1411': '44'}}
+      H04: {quantities: {'1411': '22'}}
+      H05: {quantities: {'1411': '34'}, removed: ['2010']}
+      H06: {quantities: {'1411': '44'}}
+      H07: {quantities: {'1411': '44'}}
+      H08: {quantities: {'1411': '44'}}
+      H09: {quantities: {'1411': '44'}}
+      H10: {quantities: {'1411': '44'}}
+      H11: {quantities: {'1411': '44'}}
+      H14: {quantities: {'1411': '44'}}
+    post: true
+    salaries_paid_on: '2026-10-30'
+    contributions_paid_on: '2026-11-16'
+
+  # Nouvelle grille du 01/11 (avenant n° 36). Une semaine de congés du 16 au 21/11, sur la période 2025-2026.
+  - month: '2026-11'
+    elements:
+      H01: {quantities: {'1411': '30'}, paid_leave: {hours: '39.00', days_taken: '6', days_acquired: '30', gross_before: '18052.21'}}
+      H02: {quantities: {'1411': '30'}, paid_leave: {hours: '39.00', days_taken: '6', days_acquired: '30', gross_before: '15696.01'}}
+      H03: {quantities: {'1411': '30'}, paid_leave: {hours: '39.00', days_taken: '6', days_acquired: '30', gross_before: '13626.75'}}
+      H04: {quantities: {'1411': '15'}, paid_leave: {hours: '25.00', days_taken: '6', days_acquired: '30', gross_before: '8310.38'}}
+      H05: {quantities: {'1411': '20'}, paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '23', gross_before: '2324.59'}, removed: ['2010']}
+      H06: {quantities: {'1411': '30'}, paid_leave: {hours: '39.00', days_taken: '6', days_acquired: '30', gross_before: '16003.40'}}
+      H07: {quantities: {'1411': '30'}, paid_leave: {hours: '39.00', days_taken: '6', days_acquired: '30', gross_before: '14056.99'}}
+      H08: {quantities: {'1411': '30'}, paid_leave: {hours: '39.00', days_taken: '6', days_acquired: '30', gross_before: '14159.47'}}
+      H09: {quantities: {'1411': '30'}, paid_leave: {hours: '39.00', days_taken: '6', days_acquired: '30', gross_before: '15081.39'}}
+      H10: {quantities: {'1411': '30'}, paid_leave: {hours: '39.00', days_taken: '6', days_acquired: '30', gross_before: '14979.01'}}
+      H11: {quantities: {'1411': '30'}, paid_leave: {hours: '30.00', days_taken: '6', days_acquired: '30', gross_before: '10443.64'}}
+      H14: {quantities: {'1411': '30'}, paid_leave: {hours: '39.00', days_taken: '6', days_acquired: '30', gross_before: '13626.75'}}
+    post: true
+    salaries_paid_on: '2026-11-30'
+    contributions_paid_on: '2026-12-15'
+
+  # SMIC et minimum garanti du 01/12. H14 sort le 15/12 : 41 jours de congés (24 de la période 2025-2026, 17 de la suivante) et l'indemnité légale de licenciement.
+  - month: '2026-12'
+    elements:
+      H01: {quantities: {'1102': '6', '1411': '44'}}
+      H02: {quantities: {'1411': '44'}}
+      H03: {quantities: {'1411': '44'}}
+      H04: {quantities: {'1411': '22'}}
+      H05: {quantities: {'1411': '34'}, removed: ['2010']}
+      H06: {quantities: {'1411': '44'}}
+      H07: {quantities: {'1411': '44'}}
+      H08: {quantities: {'1411': '44'}}
+      H09: {quantities: {'1411': '44'}}
+      H10: {quantities: {'1102': '6', '1411': '44'}}
+      H11: {quantities: {'1411': '44'}}
+      H14: {quantities: {'1411': '22'}, compensatory_leave: {hours: '266.50', days_taken: '41', days_acquired: '47', gross_before: '13626.75', since: '2025-06-01'}, severance: {reference_salary: '2400.55'}}
+    post: true
+    salaries_paid_on: '2026-12-30'
