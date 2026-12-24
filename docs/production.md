@@ -539,28 +539,62 @@ dc logs php | grep -A8 'Cas '                                 # ce que l'install
 
 Une correction livrée après coup dans `fixtures/demo/` ou `fixtures/cases/` **n'entre pas** dans les modèles
 déjà installés, ni dans les dossiers qui en viennent : des bulletins et des écritures y sont validés, des
-corrigés enregistrés. Les versions corrigées de Menuiserie Vasseur et d'Expertise Trois Rivières (décembre 2026) sont
-installées **à côté** par la même tâche, une seule fois, après les cas : la nouvelle carte prend le nom, et celle
-d'origine devient « … (ancienne version) » dans la même transaction, seulement si personne ne l'a modifiée. Le reste du
-modèle d'origine, ses distributions, ses copies, ses missions et ses points de restauration ne changent pas. Trois cas
-particuliers, dits dans la sortie : une carte d'origine renommée par un administrateur garde ce nom ; un modèle
-d'origine modifié n'est **pas** renommé (« DOUTE »), et la nouvelle carte s'appelle « … (version corrigée) » ; un modèle
-d'origine supprimé n'est pas remplacé. Alvéole Ingénierie n'a pas changé.
+corrigés enregistrés. Voir « Changer un modèle livré », plus bas.
+
+La même tâche installe ensuite les versions actuelles de Menuiserie Vasseur et d'Expertise Trois Rivières dans une
+base d'avant la version 2026.12.23.5, qui n'a que les anciennes ; une base plus récente les a déjà.
+
+### L'effacement des anciennes versions (une seule fois)
+
+Décision de l'utilisateur du 2026-12-24 : une seule version de chaque société. Juste après les cas et avant les
+missions, à côté du site et en production seulement, le point d'entrée lance `app:release:delete-former-versions` : les
+quatre modèles « … (ancienne version) » de Menuiserie Vasseur et d'Expertise Trois Rivières partent, avec tout ce qui en
+vient — les modèles que des enseignants en ont copiés, les distributions et leurs dossiers, les épreuves, les missions et
+leurs corrigés, les points de restauration, les dépôts Sage, les archives à emporter, les fichiers du stockage. Restent
+les comptes, les classes, les réglages, les versions actuelles et ce qui en vient, Alvéole Ingénierie, les missions
+communes, et ce qu'un enseignant a créé sans partir d'une ancienne version. La piste d'audit n'est jamais effacée.
+
+Une ancienne version se reconnaît à la trace de son installation, pas à son titre : renommée ou modifiée, elle part
+quand même ; déjà supprimée, ce qu'elle a laissé part. Quand la version actuelle s'appelait « … (version corrigée) »,
+elle reprend le titre simple. Deux cas où rien ne part :
+
+- **la version actuelle n'est pas dans la bibliothèque** : l'ancienne est gardée, et la tâche regarde de nouveau à chaque
+  démarrage. Pour remettre la version actuelle : `app:demo:install` (Vasseur) ou `app:demo:install --case trois-rivieres`,
+  l'ancienne carte ayant un autre titre ;
+- **un doute** (rien ne dit de quel modèle, supprimé depuis, vient une distribution, une mission ou un dossier) : la
+  ligne est gardée, et nommée dans la sortie et dans `release_task`.
+
+Chaque modèle part avec tout ce qui en vient dans une seule transaction : un conteneur arrêté en route le laisse entier,
+et le passage suivant reprend. Les fichiers partent une fois la base écrite ; si le stockage ne répond pas, le site
+fonctionne et les fichiers partent au passage suivant (trois essais à une minute d'intervalle, puis le démarrage suivant).
 
 ```console
-dc logs php | grep -A20 'version corrigée'                    # ce qui a été fait de chaque carte
+dc exec php bin/console app:release:delete-former-versions --dry-run   # « déjà effacées le … », ou tout ce qui partirait et ce qui serait gardé
+dc logs php | grep -A40 'anciennes versions\|ancienne version'           # ce qui a été fait
 ```
 
-Pour une correction plus tardive, un administrateur renomme les anciennes cartes (Bibliothèque › Dossiers modèles),
-puis relance `app:demo:install` (Menuiserie Vasseur) ou `app:demo:install --case trois-rivieres`.
+La même sortie nomme les valeurs réglementaires au 01/12/2026 qu'un administrateur a saisies ; la tâche n'y touche pas.
+
+### Changer un modèle livré
+
+Depuis le 2026-12-24, un modèle livré qui change est **remplacé** : la bibliothèque n'en montre jamais deux versions, et
+Peyra n'a pas de mécanique qui le fasse seule. Changer `fixtures/` ne suffit donc pas : l'étape qui le change écrit aussi,
+dans la même version, sa tâche d'une seule fois, sur le modèle de `app:release:delete-former-versions`, qui dans cet ordre :
+
+1. installe la nouvelle version sous le même titre ;
+2. refait dessus les missions communes jouées sur l'ancienne ;
+3. efface l'ancienne et tout ce qui en vient.
+
+Le troisième point efface le travail fait sur les dossiers distribués : il vaut tant que Peyra n'est pas utilisé en
+classe. Une fois des classes au travail, la question se repose à l'utilisateur avant d'écrire la tâche.
 
 ### Les missions de la bibliothèque commune (une seule fois chacune)
 
 Les missions des trois sociétés (`fixtures/`) s'installent avec leur corrigé dans Bibliothèque › Missions,
 « Bibliothèque commune », juste après les modèles et de la même façon : à côté du site, en production seulement, à
-faible priorité (`app:release:install-missions`). Mesuré : trois minutes pour les quatre versions corrigées, une pour les
-missions, sur une machine de développement. Elles n'ont pas d'auteur : chaque
-enseignant les lit, les donne à ses classes et les duplique, personne ne les modifie. **Rien n'est donné à une classe.**
+faible priorité (`app:release:install-missions`). Mesuré : une minute sur une machine de développement. Elles n'ont pas
+d'auteur : chaque enseignant les lit, les donne à ses classes et les duplique, personne ne les modifie. **Rien n'est
+donné à une classe.**
 
 Chaque mission a sa ligne dans `release_task` et sa transaction : aucune n'apparaît sans son corrigé, un second
 passage n'ajoute rien, une mission qu'un administrateur supprime (bouton « Supprimer » de la mission) ne revient pas. Une

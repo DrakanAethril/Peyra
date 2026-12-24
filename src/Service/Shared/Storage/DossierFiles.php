@@ -27,6 +27,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  * automatically (CLAUDE.md).
  *
  * While a dossier is rehearsed (StorageGate closed, step 10.10), every write and every deletion is refused.
+ * While a release deletes dossiers in one transaction, the deletion of their files waits (StorageGate, step 9D.P).
  */
 final readonly class DossierFiles
 {
@@ -175,6 +176,9 @@ final readonly class DossierFiles
     public function deleteAll(int $dossierId): int
     {
         $this->gate->expectOpen();
+        if ($this->gate->holdsBack($dossierId)) {
+            return 0;
+        }
         $prefix = rtrim(self::prefix($dossierId), '/');
         $count = 0;
         foreach ($this->storage->listContents($prefix, true) as $item) {
@@ -244,6 +248,9 @@ final readonly class DossierFiles
     public function deleteArchives(int $dossierId): void
     {
         $this->gate->expectOpen();
+        if ($this->gate->holdsBack($dossierId)) {
+            return;
+        }
         $prefix = rtrim(self::archivePrefix($dossierId), '/');
         foreach ($this->storage->listContents($prefix, true) as $item) {
             if ($item->isFile()) {

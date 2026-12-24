@@ -30,7 +30,7 @@ class ReleaseTask
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $doneAt = null;
 
-    /** What the run that finished did, in a few lines. */
+    /** What the run that finished did, in a few lines; before, what a run that stopped had noted (note()). */
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $report = null;
 
@@ -68,6 +68,11 @@ class ReleaseTask
     public function getReport(): ?string
     {
         return $this->report;
+    }
+
+    public function note(string $report): void
+    {
+        $this->report = $report;
     }
 
     public function markDone(\DateTimeImmutable $at, string $report): void

@@ -51,16 +51,18 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 				|| echo 'ERREUR : la suppression des missions orphelines a échoué (voir ci-dessus) ; le site démarre, elle reprendra au prochain démarrage.'
 		fi
 
-		# The company cases and their corrected versions installed in the common library, once each (steps 9B.P
-		# and 12.4), then the missions delivered with them. Minutes long - a hundred PDFs, thirty answer keys
-		# played - so beside the site, never before it: started in the background, only by the container that
-		# serves (`frankenphp`), at a low priority, one process after the other so that the second starts with
-		# its memory whole. Each template, each mission is one transaction: a container stopped meanwhile leaves
-		# none of it. Each command is tried three times, a minute apart (Gotenberg starts at the same moment);
-		# then the next start takes it up again. Everything done, they answer in a second.
+		# The company cases and the present versions of Vasseur and Trois Rivières installed in the common
+		# library, once each (steps 9B.P and 12.4); their former versions deleted with everything made from them
+		# (step 9D.P), once the present ones are there; then the missions delivered with them. Minutes long - a
+		# hundred PDFs, thirty answer keys played - so beside the site, never before it: started in the
+		# background, only by the container that serves (`frankenphp`), at a low priority, one process after the
+		# other so that each starts with its memory whole. Each template, each deletion, each mission is one
+		# transaction: a container stopped meanwhile leaves it whole or none of it. Each command is tried three
+		# times, a minute apart (Gotenberg starts at the same moment); then the next start takes it up again.
+		# Everything done, they answer in a second.
 		if [ "$APP_ENV" = 'prod' ] && [ "$1" = 'frankenphp' ]; then
 			(
-				for TASK in install-cases install-missions; do
+				for TASK in install-cases delete-former-versions install-missions; do
 					for ATTEMPT in 1 2 3; do
 						if nice -n 10 php -d memory_limit=512M bin/console "app:release:$TASK" --no-interaction; then
 							break

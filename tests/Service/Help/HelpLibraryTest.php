@@ -98,7 +98,7 @@ final class HelpLibraryTest extends KernelTestCase
                 foreach ($quotes[1] as $quote) {
                     if (\in_array($quote, $titles, true)) {
                         $cited[$quote] = true;
-                    } elseif (str_contains($paragraph, 'livrée') && !\in_array($quote, ['(version corrigée)', 'bon', 'mauvais'], true)) {
+                    } elseif (str_contains($paragraph, 'livrée') && !\in_array($quote, ['bon', 'mauvais'], true)) {
                         self::fail(\sprintf('%s nomme « %s » parmi les missions livrées : aucune ne porte ce nom.', basename($file), $quote));
                     }
                 }

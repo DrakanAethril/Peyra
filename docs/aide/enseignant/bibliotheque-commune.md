@@ -13,13 +13,6 @@ order: 1
 
 Chaque carte donne la société, l’auteur, le niveau, les processus couverts, la date du dossier et le nombre d’utilisations. **Fiche** ouvre la fiche du modèle, **Distribuer** l’envoie à une classe (voir [Distribuer un dossier](distribuer.md)), **Ouvrir** entre dans le dossier.
 
-## Deux cartes pour un dossier : laquelle prendre
-
-Quand un modèle fourni est corrigé, la nouvelle version s’installe à côté de l’ancienne, sans la remplacer : les dossiers déjà distribués et les missions en cours ne bougent pas. L’ancienne carte porte alors **(ancienne version)** dans son titre. Si quelqu’un l’avait modifiée, elle garde son titre et c’est la nouvelle qui porte **(version corrigée)**.
-
-- Pour une **nouvelle distribution**, prenez la carte sans mention, ou celle qui porte « (version corrigée) ». Les missions livrées se jouent sur elle.
-- Pour une **mission déjà commencée**, restez sur l’ancienne carte : la mission et son corrigé y sont attachés.
-
 ## Qui peut quoi
 
 - **Un modèle fourni** (Bibliothèque commune) : tous les enseignants le lisent, le distribuent et le dupliquent ; seuls les administrateurs le modifient.
