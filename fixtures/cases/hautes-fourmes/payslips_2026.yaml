@@ -117,7 +117,7 @@ months:
     contributions_paid_on: '2026-09-15'
 
   # Arrêt de H06 du 08/09 au 30/09 : 132,60 h, sept jours de carence, 90 % (loi, plus favorable que la convention) ; ses heures maintenues viennent de
-  # « Proposer le maintien », les IJSS sont saisies. Fin du CDD saisonnier de H12 : dix jours. L'apprenti entre en deuxième année (45 %).
+  # « Proposer le maintien », les IJSS des 16 jours maintenus (15 au 30/09, 42,97 € par jour) sont saisies. Fin du CDD saisonnier de H12 : dix jours. L'apprenti entre en deuxième année (45 %).
   - month: '2026-09'
     elements:
       H01: {quantities: {'1411': '44'}}
@@ -125,7 +125,7 @@ months:
       H03: {quantities: {'1411': '44'}}
       H04: {quantities: {'1411': '22'}}
       H05: {quantities: {'1411': '34'}, removed: ['2010']}
-      H06: {quantities: {'1210': '132.60', '1411': '10'}, amounts: {'1220': '859.40'}, sick_leave: {from: '2026-09-08', to: '2026-09-30'}}
+      H06: {quantities: {'1210': '132.60', '1411': '10'}, amounts: {'1220': '687.52'}, sick_leave: {from: '2026-09-08', to: '2026-09-30'}}
       H07: {quantities: {'1411': '44'}}
       H08: {quantities: {'1411': '44'}}
       H09: {quantities: {'1411': '44'}}

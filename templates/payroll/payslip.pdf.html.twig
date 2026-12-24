@@ -34,14 +34,16 @@
                 <p class="px-doc__party-name">{{ company.name }}</p>
                 <p>{{ company.street }}{% if company.street2 %}, {{ company.street2 }}{% endif %}, {{ company.postalCode }} {{ company.city }}</p>
                 <p>SIRET {{ company.siret }}{% if company.nafCode %} · APE {{ company.nafCode }}{% endif %}</p>
-                <p>Cotisations versées à l’Urssaf · convention collective : {{ agreement ?? 'aucune' }}</p>
+                <p>Cotisations versées à l’Urssaf</p>
+                <p>{{ agreement ?? 'Aucune convention collective' }}</p>
             </div>
             <div>
                 <p class="px-doc__party-name">{{ employee.fullName }}</p>
                 <p>Matricule {{ employee.registrationNumber }} · {{ employment.jobTitle }}</p>
                 <p>{{ employment.statusLabel }}{% if employment.classification %} · {{ employment.classification }}{% endif %}</p>
                 {% if forfait %}<p>{{ forfait }}</p>{% endif %}
-                <p>Entré{{ employee.sex.value == 'F' ? 'e' : '' }} le {{ employee.hiredOn|date_fr }}{% if employee.nir %} · <span class="px-doc__nowrap">n° de sécurité sociale {{ nir }}</span>{% endif %}</p>
+                <p>Entré{{ employee.sex.value == 'F' ? 'e' : '' }} le {{ employee.hiredOn|date_fr }}</p>
+                {% if employee.nir %}<p>N° de sécurité sociale {{ nir }}</p>{% endif %}
             </div>
         </header>
         <p class="px-doc__band">Bulletin de paie · du 1<sup>er</sup> au {{ pay_day|date('j') }} {{ month|period }} · paiement le {{ pay_day|date_fr }} par virement</p>

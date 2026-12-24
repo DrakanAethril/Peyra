@@ -211,6 +211,7 @@ final class DossierCopierTest extends KernelTestCase
             $entityManager->flush();
             $documents->secondArrival($first, $this->teacher);
             $entityManager->flush();
+            @unlink($path);
             // A supplier's Factur-X the platform made available (step 6.3f): the pièce carries its XML, the received invoice shares its file.
             $facturX = tempnam(sys_get_temp_dir(), 'facturx');
             \assert(\is_string($facturX));
@@ -219,6 +220,7 @@ final class DossierCopierTest extends KernelTestCase
             $piece = $documents->deposit($this->source, new UploadedFile($facturX, 'FA-2611-0457.pdf', null, null, true), DocumentType::PurchaseInvoice, $this->teacher);
             $piece->carryEInvoice($xml);
             $entityManager->flush();
+            @unlink($facturX);
             $received = EInvoice::received($piece, 'FA-2611-0457', new \DateTimeImmutable('2026-11-12'), '512904337', '999412736', $xml, 'FX-2026-000002', new \DateTimeImmutable('2026-02-28'), new \DateTimeImmutable('2026-11-28 10:00'));
             $entityManager->persist($received);
             $entityManager->persist(new EInvoiceStatus($received, LifecycleStatus::Deposited, new \DateTimeImmutable('2026-02-28'), StatusEmitter::Platform));

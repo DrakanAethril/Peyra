@@ -13,6 +13,7 @@ use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollItemKind;
 use App\Enum\Payroll\PayrollRateSource;
 use App\Enum\Payroll\PayslipUnit;
+use App\Enum\Payroll\PublicHolidayEntry;
 use App\Service\Payroll\Agreement\AgreementSeniority;
 use App\Service\Payroll\Agreement\AgreementSickPay;
 use App\Service\Payroll\Agreement\Clause\HolidayBonusClause;
@@ -1024,10 +1025,12 @@ final class PayslipCalculator
         $real = PayslipMonth::of($input)->realHours($employee->monthlyHours);
         $rate = $employee->monthlySalary()->toDecimal()->dividedBy($real['hours'], 4, RoundingMode::HalfUp);
 
+        // « Chômé » is said of holidays nobody worked: 1 January worked in an inn is out of the working days all the same (review 9D.R1).
+        $off = !array_any($input->variables->publicHolidays, static fn (PublicHolidayEntry $entry): bool => $entry->isWorked());
         $holidays = match ($real['holidays']) {
             0 => '',
-            1 => ', hors un jour férié chômé',
-            default => \sprintf(', hors %d jours fériés chômés', $real['holidays']),
+            1 => ', hors un jour férié'.($off ? ' chômé' : ''),
+            default => \sprintf(', hors %d jours fériés%s', $real['holidays'], $off ? ' chômés' : ''),
         };
 
         return ['rate' => $rate, 'origin' => \sprintf('Taux horaire réel du mois%s : %s ÷ %s (%d jours ouvrés × %s%s) = %s', self::withStructuralPay($employee), FrenchFormat::amountInEuros($employee->monthlySalary()), PayslipUnit::Hours->format($real['hours']), $real['days'], PayslipUnit::Hours->format($real['daily']), $holidays, PayslipUnit::EurosPerHour->format($rate)), 'source' => null];

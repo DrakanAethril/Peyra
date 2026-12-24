@@ -55,7 +55,7 @@ final class PayslipElementFields
                     break;
                 case PayrollBase::SickPay:
                     $fields[] = new PayslipElementField($spec->code, $spec->label.' : heures maintenues', PayslipElementField::QUANTITY, 'h');
-                    $fields[] = new PayslipElementField($spec->code, $spec->label.' : indemnités journalières reçues', PayslipElementField::AMOUNT, '€');
+                    $fields[] = new PayslipElementField($spec->code, $spec->label.' : indemnités journalières des jours maintenus', PayslipElementField::AMOUNT, '€');
                     break;
                 default:
                     break;
