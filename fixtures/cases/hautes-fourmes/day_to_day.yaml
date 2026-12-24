@@ -1,0 +1,11 @@
+# Auberge des Hautes-Fourmes SARL - the day-to-day of the end of March, installed after the entries, the letterings, the sales and the
+# bank, through the payments' door, which writes their entries into the brouillard:
+#
+# - the transfer of the Ski-club du Haut-Forez for its group of February;
+# - the transfer to Dore Expertise Comptable for February's fee, due on 31/03.
+
+payments:
+  - { direction: receipt, method: transfer, third_party: C0114, journal: BQ1, date: '2026-03-31', reference: 'VIR-SKIC-0001', amount: '3801.60', invoices: [FV-2026-0001] }
+  - { direction: disbursement, method: transfer, third_party: F0020, journal: BQ1, date: '2026-03-31', reference: 'VIR-COMP-202602', amount: '1140.00', invoices: [DEC-2026-02] }
+
+stock_counts: []

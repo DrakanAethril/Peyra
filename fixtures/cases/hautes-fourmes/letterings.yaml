@@ -1,0 +1,31 @@
+# Auberge des Hautes-Fourmes SARL - what is lettered already (Tiers › Lettrage), each third party automatically by amount: the
+# suppliers and the customers whose invoices the quarter settled. Two are left to the students: Autocars du Haut-Livradois,
+# whose payment is the invoice less a credit note (171,60), and Auvergne Distribution Gros, whose crockery and grocery
+# invoices are paid apart.
+
+letterings:
+  - { account: '401000', third_party: F0001, by: amount }
+  - { account: '401000', third_party: F0002, by: amount }
+  - { account: '401000', third_party: F0003, by: amount }
+  - { account: '401000', third_party: F0004, by: amount }
+  - { account: '401000', third_party: F0006, by: amount }
+  - { account: '401000', third_party: F0007, by: amount }
+  - { account: '401000', third_party: F0008, by: amount }
+  - { account: '401000', third_party: F0009, by: amount }
+  - { account: '401000', third_party: F0010, by: amount }
+  - { account: '401000', third_party: F0011, by: amount }
+  - { account: '401000', third_party: F0012, by: amount }
+  - { account: '401000', third_party: F0014, by: amount }
+  - { account: '401000', third_party: F0015, by: amount }
+  - { account: '401000', third_party: F0016, by: amount }
+  - { account: '401000', third_party: F0019, by: amount }
+  - { account: '401000', third_party: F0020, by: amount }
+  - { account: '401000', third_party: F0021, by: amount }
+  - { account: '401000', third_party: F0022, by: amount }
+  - { account: '401000', third_party: F0023, by: amount }
+  - { account: '411000', third_party: C0101, by: amount }
+  - { account: '411000', third_party: C0102, by: amount }
+  - { account: '411000', third_party: C0103, by: amount }
+  - { account: '411000', third_party: C0104, by: amount }
+  - { account: '411000', third_party: C0106, by: amount }
+  - { account: '411000', third_party: C0113, by: amount }

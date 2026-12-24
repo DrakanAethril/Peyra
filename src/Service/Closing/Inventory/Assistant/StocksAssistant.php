@@ -17,9 +17,9 @@ use App\Service\Shared\Money;
 
 /**
  * Stocks (step 3.5), pure, by the method of the « inventaire intermittent »: each stock account (31 to
- * 35, 37) cancels its initial stock - what it opened the exercise on - against its variation account
- * (6031, 6032, 6037; 7133, 7134, 7135) and records the final stock typed; every stock account that
- * opened on a balance takes part, at a nil final stock unless a line gives one. The depreciation is
+ * 35, 37) cancels its initial stock - what it opened the exercise on, or its last count when the year already counted it
+ * (step 9D.A) - against its variation account (6031, 6032, 6037; 7133, 7134, 7135) and records the final stock typed; every stock
+ * account that holds a balance takes part, at a nil final stock unless a line gives one. The depreciation is
  * renewed: what each depreciation account (39 + the stock's number) opened on is written back (7817),
  * the depreciation typed at the last day is charged (6817).
  */
@@ -43,7 +43,7 @@ final class StocksAssistant implements InventoryAssistant
 
     public function explanation(): string
     {
-        return 'Une ligne par compte de stock : le stock final et la dépréciation au dernier jour de l’exercice, tels que l’inventaire les donne. Le stock initial est lu dans les à-nouveaux ; un compte de stock ouvert sur un solde et absent des lignes est soldé. La dépréciation antérieure est reprise en entier, la nouvelle est dotée.';
+        return 'Une ligne par compte de stock : le stock final et la dépréciation au dernier jour de l’exercice, tels que l’inventaire les donne. Le stock initial est lu dans les à-nouveaux, ou dans le dernier comptage passé dans l’exercice ; un compte de stock ouvert sur un solde et absent des lignes est soldé. La dépréciation antérieure est reprise en entier, la nouvelle est dotée.';
     }
 
     public function fields(InventoryContext $context): array
@@ -104,6 +104,7 @@ final class StocksAssistant implements InventoryAssistant
 
         $entry = new EntryLines();
         $rows = [];
+        $counted = [];
         $totals = ['initial' => Money::zero(), 'final' => Money::zero()];
         /** @var array<string, Money> $impairments by depreciation account */
         $impairments = [];
@@ -114,7 +115,10 @@ final class StocksAssistant implements InventoryAssistant
                 continue;
             }
             $variation = $context->account($variation);
-            $initial = $context->opening($account);
+            $initial = $context->stock($account);
+            if (!$initial->equals($context->opening($account))) {
+                $counted[] = \sprintf('%s : %s €', $account, FrenchFormat::amount($initial));
+            }
             $entry->debit($variation, $initial)->credit($account, $initial);
             $entry->debit($account, $values['final'])->credit($variation, $values['final']);
             $depreciation = $context->account(self::depreciationAccountOf($account));
@@ -142,6 +146,9 @@ final class StocksAssistant implements InventoryAssistant
             $after = $after->plus($new);
         }
         $notes = null === $context->stockValue ? [] : [\sprintf('L’état du stock des articles suivis vaut %s € au %s (Achats et stocks › État du stock).', FrenchFormat::amount($context->stockValue), FrenchFormat::date($context->end))];
+        if ([] !== $counted) {
+            $notes[] = 'Le stock a déjà bougé dans l’exercice : la variation part du solde du compte, et non de son à-nouveau ('.implode(', ', $counted).').';
+        }
 
         return new InventoryComputation([
             new InventoryTable('Stocks au '.FrenchFormat::date($context->end), [
@@ -162,13 +169,14 @@ final class StocksAssistant implements InventoryAssistant
         return str_starts_with($account, '3') ? (self::VARIATION[$account[1] ?? ''] ?? null) : null;
     }
 
-    /** @return list<string> the stock accounts that opened the exercise on a balance */
+    /** @return list<string> the stock accounts that opened the exercise on a balance, or hold one before the count */
     private static function openedAccounts(InventoryContext $context): array
     {
         $accounts = [];
-        foreach ($context->opening as $number => $balance) {
-            if (null !== self::variation((string) $number) && !$balance->isZero()) {
-                $accounts[] = (string) $number;
+        foreach ($context->opening + $context->stocks as $number => $_) {
+            $number = (string) $number;
+            if (null !== self::variation($number) && !($context->opening($number)->isZero() && $context->stock($number)->isZero())) {
+                $accounts[] = $number;
             }
         }
         sort($accounts, \SORT_STRING);

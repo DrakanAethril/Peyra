@@ -1,0 +1,86 @@
+# Auberge des Hautes-Fourmes SARL - la paie de décembre 2025 à mars 2026, calculée et validée par le moteur à l'installation. Décembre 2025
+# n'écrit rien (ses dettes sont dans la balance d'ouverture) ; les trois mois de 2026 écrivent leur écriture de paie, le virement
+# des salaires et les cotisations.
+#
+# Chacun est nourri deux fois par jour travaillé (le plongeur, cinq heures par service, une fois) : 1411 en compte les repas, un avantage en
+# nature au minimum garanti, ajouté au brut et repris sur le net (4000). Les jours de CFA de l'apprenti n'en donnent aucun : son nombre
+# est compté à la main, le bouton « Compter les jours travaillés » ne connaît pas son calendrier. 1420 : les repas non fournis.
+# 1102 : heures de la 40e à la 43e, majorées de 20 % (convention) ; les heures de la 36e à la 39e viennent du contrat (1105).
+# `removed` : l'apprenti est dispensé de la complémentaire santé (2010).
+# Une heure d'absence se retient au taux de l'horaire réel du mois (`absence_method`), la méthode que la plateforme propose.
+# Format : App\Service\Dossier\Demo\DemoPayslipFile. Écrit par le script de préparation du cas.
+
+absence_method: real_hours
+
+months:
+  - month: '2025-12'
+    elements:
+      H01: {quantities: {'1102': '6', '1411': '44'}}
+      H02: {quantities: {'1411': '44'}}
+      H03: {quantities: {'1411': '44'}}
+      H04: {quantities: {'1411': '22'}}
+      H05: {quantities: {'1411': '34'}, removed: ['2010']}
+      H06: {quantities: {'1411': '44'}}
+      H07: {quantities: {'1411': '44'}}
+      H08: {quantities: {'1411': '44'}}
+      H09: {quantities: {'1411': '44'}}
+      H10: {quantities: {'1102': '6', '1411': '44'}}
+      H11: {quantities: {'1411': '44'}}
+      H14: {quantities: {'1411': '44'}}
+
+  # Trois jours travaillés (le 1er janvier compris, jour férié garanti compensé par un repos), puis la fermeture du 05 au 31 : 24 jours ouvrables de congés. L'apprenti, mineur, ne
+  # travaille pas le 1er janvier ; il est au CFA pendant la fermeture.
+  - month: '2026-01'
+    elements:
+      H01: {quantities: {'1411': '6'}, public_holidays: {'2026-01-01': worked_rest}, paid_leave: {hours: '156.00', days_taken: '24', days_acquired: '30', gross_before: '35952.40'}}
+      H02: {quantities: {'1411': '6'}, public_holidays: {'2026-01-01': worked_rest}, paid_leave: {hours: '156.00', days_taken: '24', days_acquired: '30', gross_before: '31240.02'}}
+      H03: {quantities: {'1411': '6'}, public_holidays: {'2026-01-01': worked_rest}, paid_leave: {hours: '156.00', days_taken: '24', days_acquired: '30', gross_before: '27101.54'}}
+      H04: {quantities: {'1411': '3'}, public_holidays: {'2026-01-01': worked_rest}, paid_leave: {hours: '100.00', days_taken: '24', days_acquired: '30', gross_before: '16553.24'}}
+      H05: {quantities: {'1411': '4'}, removed: ['2010']}
+      H06: {quantities: {'1411': '6'}, public_holidays: {'2026-01-01': worked_rest}, paid_leave: {hours: '156.00', days_taken: '24', days_acquired: '30', gross_before: '31854.78'}}
+      H07: {quantities: {'1411': '6'}, public_holidays: {'2026-01-01': worked_rest}, paid_leave: {hours: '156.00', days_taken: '24', days_acquired: '30', gross_before: '27961.97'}}
+      H08: {quantities: {'1411': '6'}, public_holidays: {'2026-01-01': worked_rest}, paid_leave: {hours: '156.00', days_taken: '24', days_acquired: '30', gross_before: '28166.92'}}
+      H09: {quantities: {'1411': '6'}, public_holidays: {'2026-01-01': worked_rest}, paid_leave: {hours: '156.00', days_taken: '24', days_acquired: '30', gross_before: '30010.77'}}
+      H10: {quantities: {'1411': '6'}, public_holidays: {'2026-01-01': worked_rest}, paid_leave: {hours: '156.00', days_taken: '24', days_acquired: '30', gross_before: '29806.01'}}
+      H11: {quantities: {'1411': '6'}, public_holidays: {'2026-01-01': worked_rest}, paid_leave: {hours: '120.00', days_taken: '24', days_acquired: '30', gross_before: '20752.24'}}
+      H14: {quantities: {'1411': '6'}, public_holidays: {'2026-01-01': worked_rest}, paid_leave: {hours: '156.00', days_taken: '24', days_acquired: '30', gross_before: '27101.54'}}
+    post: true
+    salaries_paid_on: '2026-01-30'
+    contributions_paid_on: '2026-02-16'
+
+  # Vingt jours travaillés, deux repas par jour (un pour H04).
+  - month: '2026-02'
+    elements:
+      H01: {quantities: {'1411': '40'}}
+      H02: {quantities: {'1411': '40'}}
+      H03: {quantities: {'1411': '40'}}
+      H04: {quantities: {'1411': '20'}}
+      H05: {quantities: {'1411': '40'}, removed: ['2010']}
+      H06: {quantities: {'1411': '40'}}
+      H07: {quantities: {'1411': '40'}}
+      H08: {quantities: {'1411': '40'}}
+      H09: {quantities: {'1411': '40'}}
+      H10: {quantities: {'1411': '40'}}
+      H11: {quantities: {'1411': '40'}}
+      H14: {quantities: {'1411': '40'}}
+    post: true
+    salaries_paid_on: '2026-02-27'
+    contributions_paid_on: '2026-03-16'
+
+  # Cuisine fermée le 17/03 : les repas du jour ne sont pas fournis, ils sont indemnisés (1420). H05 est au CFA du 09 au 13.
+  - month: '2026-03'
+    elements:
+      H01: {quantities: {'1411': '42', '1420': '2'}}
+      H02: {quantities: {'1411': '42', '1420': '2'}}
+      H03: {quantities: {'1411': '42', '1420': '2'}}
+      H04: {quantities: {'1411': '21', '1420': '1'}}
+      H05: {quantities: {'1411': '32', '1420': '2'}, removed: ['2010']}
+      H06: {quantities: {'1411': '42', '1420': '2'}}
+      H07: {quantities: {'1411': '42', '1420': '2'}}
+      H08: {quantities: {'1411': '42', '1420': '2'}}
+      H09: {quantities: {'1411': '42', '1420': '2'}}
+      H10: {quantities: {'1411': '42', '1420': '2'}}
+      H11: {quantities: {'1411': '42', '1420': '2'}}
+      H14: {quantities: {'1411': '42', '1420': '2'}}
+    post: true
+    salaries_paid_on: '2026-03-30'

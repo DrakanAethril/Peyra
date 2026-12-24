@@ -40,6 +40,7 @@ final class DemonstrationFilesTest extends KernelTestCase
         yield 'Menuiserie Vasseur' => [null];
         yield 'Expertise Trois Rivières' => ['trois-rivieres'];
         yield 'Alvéole Ingénierie' => ['alveole'];
+        yield 'Auberge des Hautes-Fourmes' => ['hautes-fourmes'];
     }
 
     #[DataProvider('companies')]
@@ -72,6 +73,8 @@ final class DemonstrationFilesTest extends KernelTestCase
         yield 'a retirement' => ['trois-rivieres', 'T08', '2026-09-30', '039'];
         yield 'another fixed-term contract' => ['trois-rivieres', 'T10', '2026-06-30', '031'];
         yield 'a resignation' => ['alveole', 'A14', '2026-06-01', '059'];
+        yield 'a seasonal contract' => ['hautes-fourmes', 'H12', '2026-09-30', '031'];
+        yield 'a dismissal' => ['hautes-fourmes', 'H14', '2026-12-15', '020'];
     }
 
     /** The end of a contract carries its last two months, as the payslips say them; the DSN of the month repeats it. */
@@ -99,6 +102,17 @@ final class DemonstrationFilesTest extends KernelTestCase
             self::assertFollowsTheNorm($return, SocialFilingNature::EarlyReturn, 'return');
             self::assertSame(['1', '2'], [self::values($leave->blocks, 'S20.G00.05')[0]['004'], self::values($return->blocks, 'S20.G00.05')[0]['004']], 'The events of the dossier follow each other.');
             $this->assertRepeated($dossier, '2026-11-30', 'S21.G00.60', ['002' => '09112026', '010' => '17112026']);
+        });
+    }
+
+    /** The sick leave of the hotel's waiter, 8 to 30 September: reported, then repeated by the DSN of the month. */
+    public function testASickLeaveOfTheHotel(): void
+    {
+        $dossier = $this->yearTemplate('hautes-fourmes');
+        self::getContainer()->get(DossierContext::class)->within($dossier, function () use ($dossier): void {
+            $leave = $this->report($dossier, SocialFilingNature::SickLeave, 'H06', ['firstDay' => '2026-09-08', 'lastWorkedOn' => '2026-09-07', 'expectedEnd' => '2026-09-30', 'noticedOn' => '2026-09-08']);
+            self::assertFollowsTheNorm($leave, SocialFilingNature::SickLeave, 'leave');
+            $this->assertRepeated($dossier, '2026-09-30', 'S21.G00.60', ['002' => '07092026']);
         });
     }
 
