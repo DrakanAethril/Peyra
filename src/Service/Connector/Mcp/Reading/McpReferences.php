@@ -149,7 +149,7 @@ final readonly class McpReferences
             $amount = $minimum?->amountFor($level->code);
             $rate = $minimum?->rateFor($level->code);
             $levels[] = ['code' => $level->code, 'category' => $level->category, 'label' => $level->label, 'coefficient' => $level->coefficient, 'monthlyMinimum' => null === $amount ? null : McpAmount::text($amount)]
-                + (null === $rate ? [] : ['hourlyMinimum' => McpAmount::text($rate)]);
+                + (null === $rate ? [] : ['hourlyMinimum' => (string) $rate]);
         }
 
         return ['idcc' => $idcc, 'date' => $day->format('Y-m-d'), 'referenceHours' => $minimum?->referenceHours?->__toString(), 'levels' => $levels]

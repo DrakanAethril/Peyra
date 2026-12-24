@@ -23,9 +23,11 @@ use App\Repository\Payroll\PayrollMonthClosureRepository;
 use App\Service\Audit\AuditTrail;
 use App\Service\Payroll\Agreement\AgreementAnnualMinimum;
 use App\Service\Payroll\Agreement\AgreementApprenticePay;
+use App\Service\Payroll\Agreement\AgreementLevelChoices;
 use App\Service\Payroll\Agreement\AgreementMinimum;
 use App\Service\Payroll\Agreement\AgreementModalityCheck;
 use App\Service\Payroll\Agreement\AgreementOvertime;
+use App\Service\Payroll\Agreement\AgreementPending;
 use App\Service\Payroll\Agreement\AgreementReclassification;
 use App\Service\Payroll\Agreement\AgreementSchemes;
 use App\Service\Payroll\Agreement\AgreementSeverance;
@@ -426,7 +428,18 @@ final readonly class PayslipBook
             $apprentice['agreement'] ?? null,
             null !== $agreementMinimum || null === $agreement || !self::readsAgreementMinimum($employee, $agreement, $day, $regulatory) ? null : AgreementReclassification::uncheckedMinimum($agreement, $employee->termsAt($day)->getAgreementLevel()),
             $apprentice['newYear'] ?? null,
-            null === $agreement || null === AgreementTerms::at($agreement, $regulatory)->mealBenefit() ? null : MealProposal::control($agreement->getIdcc(), $payslip));
+            null === $agreement || null === AgreementTerms::at($agreement, $regulatory)->mealBenefit() ? null : MealProposal::control($agreement->getIdcc(), $payslip),
+            null === $agreement ? null : self::pending($employee, $month, $elements, $agreement, $regulatory));
+    }
+
+    /** @return array{fault: bool, text: string}|null what the agreement gives this payslip that Peyra does not calculate yet */
+    private static function pending(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, CollectiveAgreement $agreement, RegulatorySnapshot $regulatory): ?array
+    {
+        $day = self::payDay($month);
+        $exit = $employee->getExitOn();
+        $leaves = null !== $exit && $exit >= $month && $exit <= $day && true !== $employee->getExitGround()?->isMisconduct();
+
+        return AgreementPending::of(AgreementTerms::at($agreement, $regulatory), AgreementLevelChoices::categoryOf($agreement, $employee->termsAt($day)->getAgreementLevel()), $elements, $leaves ? $employee->getExitReason() : null, $employee->getBirthDate()->diff($exit ?? $day)->y);
     }
 
     /**
@@ -512,7 +525,7 @@ final readonly class PayslipBook
         $terms = AgreementTerms::at($agreement, $regulatory);
         $clause = $terms->minimumWage();
 
-        return null === $clause ? null : AgreementMinimum::of($clause, $level, BigDecimal::of($employee->termsAt($day)->getMonthlyHours()), $regulatory->decimal('social.smic_hourly'), $terms->workingTimeForfaits()?->modality($employee->termsAt($day)->getWorkingTimeModality()), $terms->overtimeBands());
+        return null === $clause ? null : AgreementMinimum::of($clause, $level, BigDecimal::of($employee->termsAt($day)->getMonthlyHours()), $regulatory->decimal('social.smic_hourly'), $terms->workingTimeForfaits()?->modality($employee->termsAt($day)->getWorkingTimeModality()), $terms->overtimeBands(), $terms->paidBreak());
     }
 
     /** Keeps the elements and what was changed by hand on the payslip of the month (created at its first calculation) and marks it calculated; flushed by the caller. */

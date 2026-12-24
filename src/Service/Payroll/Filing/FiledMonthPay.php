@@ -64,8 +64,11 @@ final readonly class FiledMonthPay
             if (FiledHours::Outside === $kind) {
                 $outside = $outside->plus($row->employeeAmount->abs());
             } elseif (null !== $kind) {
-                $counted = $kind->isSalary() ? FiledHours::Contract->value : $kind->value;
-                $hours[$counted] = $hours[$counted]->plus($row->base->abs());
+                // The paid break is salary, not hours of work.
+                if (FiledHours::PaidBreak !== $kind) {
+                    $counted = $kind->isSalary() ? FiledHours::Contract->value : $kind->value;
+                    $hours[$counted] = $hours[$counted]->plus($row->base->abs());
+                }
                 $basic = $kind->isSalary() ? $basic->plus($row->employeeAmount) : $basic;
             }
         }

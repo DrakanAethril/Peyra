@@ -18,23 +18,28 @@ use Brick\Math\RoundingMode;
  *   its own annual amount. The monthly amount is its twelfth, to the cent (`monthly_check: annual_divided_by_12`);
  * - `hourly_rate` (1979): an hour's, for the hours of the contract whatever they are - so without reference hours nor a
  *   monthly amount; `structural_overtime` among the elements compared counts the hours a collective time above the legal one
- *   makes every week, at the base rate (AgreementMinimum).
+ *   makes every week, at the base rate (AgreementMinimum);
+ * - `hourly_rate` with a paid break (2216, step 9E.2): the rates, and the monthly amounts the grid guarantees for the reference hours
+ *   and their break, the only ones to compare with a pay; the annual ones, and those of a forfait in days by months in the
+ *   level, are read and shown.
  */
 final readonly class MinimumWageClause
 {
     public const string ANNUAL_POINTS = 'annual_points';
     public const string HOURLY_RATE = 'hourly_rate';
     public const string STRUCTURAL_OVERTIME = 'structural_overtime';
+    public const string PAID_BREAK = 'paid_break';
 
     /**
      * @param list<string>            $comparedWith « base_salary »…
      * @param array<array-key, Money> $amounts      a month's, by level code
      * @param array<array-key, Money> $annual       a year's, by level code; empty for a monthly form
-     * @param array<array-key, Money> $rates        an hour's, by level code; empty but for `hourly_rate`
+     * @param array<array-key, BigDecimal> $rates   an hour's, by level code; empty but for `hourly_rate`
+     * @param array<array-key, list<array{fromMonths: int, amount: Money}>> $forfaitAnnual a year's of a forfait in days, by level code and months in it
      */
     public function __construct(
         public string $form,
-        /** Null for `hourly_rate`. */
+        /** Null for an `hourly_rate` without a paid break. */
         public ?BigDecimal $referenceHours,
         public array $comparedWith,
         public array $amounts,
@@ -43,6 +48,10 @@ final readonly class MinimumWageClause
         public ?Money $baseValue = null,
         public ?Money $hierarchicalValue = null,
         public array $rates = [],
+        /** The paid break of the reference hours, inside the amounts; null: the text has none. */
+        public ?BigDecimal $breakHours = null,
+        public ?int $forfaitDays = null,
+        public array $forfaitAnnual = [],
     ) {
     }
 
@@ -52,8 +61,22 @@ final readonly class MinimumWageClause
         $fields = ClauseValue::map($value);
         $form = ClauseValue::text($fields['form']);
         $comparedWith = ClauseValue::texts($fields['compared_with']);
+        if (isset($fields['paid_break_hours'])) {
+            $forfait = isset($fields['forfait_days_annual_minimum']) ? ClauseValue::map($fields['forfait_days_annual_minimum']) : null;
+            $amounts = static fn (string $field): array => array_map(ClauseValue::money(...), ClauseValue::map($fields[$field] ?? []));
+
+            return new self($form, ClauseValue::decimal($fields['reference_hours']), $comparedWith, $amounts('monthly_guaranteed'), $amounts('annual_guaranteed'),
+                rates: array_map(self::rate(...), ClauseValue::map($fields['rates'])),
+                breakHours: ClauseValue::decimal($fields['paid_break_hours']),
+                forfaitDays: null === $forfait ? null : ClauseValue::integer($forfait['days']),
+                forfaitAnnual: null === $forfait ? [] : array_map(static fn (mixed $steps): array => array_map(static function (mixed $step): array {
+                    $step = ClauseValue::map($step);
+
+                    return ['fromMonths' => ClauseValue::integer($step['from_months']), 'amount' => ClauseValue::money($step['amount'])];
+                }, ClauseValue::list($steps)), ClauseValue::map($forfait['amounts'])));
+        }
         if (self::HOURLY_RATE === $form) {
-            return new self($form, null, $comparedWith, [], rates: array_map(ClauseValue::money(...), ClauseValue::map($fields['rates'])));
+            return new self($form, null, $comparedWith, [], rates: array_map(self::rate(...), ClauseValue::map($fields['rates'])));
         }
         $hours = ClauseValue::decimal($fields['reference_hours']);
         if (self::ANNUAL_POINTS !== $form) {
@@ -89,10 +112,17 @@ final readonly class MinimumWageClause
         return self::HOURLY_RATE === $this->form;
     }
 
-    /** The level's minimum for one hour, null for another form. */
-    public function rateFor(string $level): ?Money
+    /** The level's minimum for one hour, to the cent or to the thousandth as the text writes it (2216: 13.608), null for another form. */
+    public function rateFor(string $level): ?BigDecimal
     {
         return $this->rates[$level] ?? null;
+    }
+
+    private static function rate(mixed $node): BigDecimal
+    {
+        $rate = ClauseValue::decimal($node);
+
+        return $rate->toScale(max(2, $rate->getScale()));
     }
 
     /** The level's monthly minimum for the reference hours: the twelfth of an annual one; null for an hourly form. */

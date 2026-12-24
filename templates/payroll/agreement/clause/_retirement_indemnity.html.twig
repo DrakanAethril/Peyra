@@ -1,6 +1,18 @@
 {% import 'payroll/agreement/_words.html.twig' as m %}
 {% if clause.categories is not null %}<p>Pour ces seules catégories : {{ clause.categories|map(c => sheet.categoryLabel(c))|join(', ') }}. Pour les autres, l’indemnité de la loi.</p>{% endif %}
+{% if clause.departureByCategory is not empty %}
+<p>Départ volontaire à la retraite, sur {{ m.word(clause.departureReference) }}. Mise à la retraite par l’employeur : indemnité {{ m.word(clause.mandatoryForm) }}. Règle : {{ m.word(clause.rule) }}. Peyra ne calcule pas encore cette allocation : le bulletin de départ propose l’indemnité de la loi et le dit.</p>
+<twig:Px:Table caption="Allocation de départ volontaire à la retraite" density="compact">
+    <thead><tr><th scope="col">Catégorie</th><th scope="col">Dès</th><th scope="col">Mois de salaire par année</th><th scope="col" class="px-u-right">Plafond</th></tr></thead>
+    <tbody>
+        {% for category, terms in clause.departureByCategory %}
+            <tr><td>{{ sheet.categoryLabel(category) }}</td><td>{{ terms.seniorityYearsMin }} ans d’ancienneté</td><td>{% for band in terms.bands %}{{ band.monthsPerYear }} {{ band.toYears ? 'jusqu’à ' ~ band.toYears ~ ' ans' : 'au-delà de ' ~ band.fromYears ~ ' ans' }}{{ loop.last ? '' : ', ' }}{% endfor %}</td><td class="px-u-num">{{ terms.capMonths }} mois</td></tr>
+        {% endfor %}
+    </tbody>
+</twig:Px:Table>
+{% else %}
 <p>Départ volontaire à la retraite, à partir de {{ clause.departureSeniorityYearsMin }} ans d’ancienneté : {{ clause.departureBaseMonths ? clause.departureBaseMonths ~ ' mois de salaire, plus ' ~ clause.departurePerYearMonths ~ ' mois par année complète dès la ' ~ clause.departurePerYearFrom ~ 'e, sur ' ~ (clause.departureReference ? m.word(clause.departureReference) : 'le dernier salaire mensuel brut, prime d’ancienneté comprise') ~ '.' : 'montant du dernier seuil atteint.' }} Mise à la retraite par l’employeur : indemnité {{ m.word(clause.mandatoryForm) }}. Règle : {{ m.word(clause.rule) }}.</p>
+{% endif %}
 {% if clause.departureThresholds is not empty %}
 <twig:Px:Table caption="Indemnité de départ volontaire à la retraite" density="compact">
     <thead><tr><th scope="col">Ancienneté</th><th scope="col" class="px-u-right">Mois de salaire</th></tr></thead>

@@ -13,8 +13,11 @@ use Brick\Math\BigDecimal;
  * 4e jour habituellement travaillé », step 9A.16) -, an optional cap of days over the same window, and bands of
  * seniority each giving its periods.
  *
+ * 2216 (step 9E.1): the net over twelve rolling months, a waiting period lifted in the cases `no_carence_when` names, a shorter seniority
+ * and extra days for a work accident. Read and shown, not calculated yet (`isCalculated()`, step 9E.5).
+ *
  * @phpstan-type SickPayPeriod array{days: int, rate: BigDecimal}
- * @phpstan-type SickPayBand array{fromYears: int, toYears: int|null, periods: list<SickPayPeriod>}
+ * @phpstan-type SickPayBand array{fromYears: int, toYears: int|null, periods: list<SickPayPeriod>, workAccidentExtraDays?: int}
  * @phpstan-type SickPayCategory array{carenceDays: int, carenceWorkedDays: bool, carenceIncluded: bool, capDays12Months: int|null, bands: list<SickPayBand>}
  */
 final readonly class SickPayClause
@@ -35,10 +38,13 @@ final readonly class SickPayClause
     public const string CALENDAR_YEAR = 'calendar_year';
     /** The key of `by_category` whose terms hold for every category. */
     public const string ALL_CATEGORIES = 'all';
+    /** The cases a clause may lift the waiting period in. */
+    public const array CARENCE_LIFTED = ['hospitalisation', 'absence_over_2_months', 'work_accident'];
 
     /**
      * @param list<string>                   $deduct     « ijss », « provident »
      * @param int|null                       $rollingMonths null: the calendar year
+     * @param list<string>                   $carenceLifted among CARENCE_LIFTED
      * @param array<string, SickPayCategory> $byCategory by category code, or « all » alone; `carenceIncluded`: a period's days count the waiting days; a rate is a fraction (1 for 100 %)
      */
     public function __construct(
@@ -48,7 +54,16 @@ final readonly class SickPayClause
         public ?int $rollingMonths,
         public array $byCategory,
         public ?int $providentTakesOverOnDay = null,
+        public array $carenceLifted = [],
+        /** The seniority of a work accident, when the text sets one of its own. */
+        public ?int $workAccidentSeniorityMonths = null,
     ) {
+    }
+
+    /** False for the terms PayslipSickPay does not know yet: the complement is then entered, and the payslip says so. */
+    public function isCalculated(): bool
+    {
+        return [] === $this->carenceLifted && null === $this->workAccidentSeniorityMonths;
     }
 
     public function guaranteesNet(): bool
@@ -123,7 +138,7 @@ final readonly class SickPayClause
 
                             return ['days' => ClauseValue::integer($period['days']), 'rate' => ClauseValue::rate($period['rate'])];
                         }, ClauseValue::list($band['periods'])),
-                    ];
+                    ] + (isset($band['work_accident_extra_days']) ? ['workAccidentExtraDays' => ClauseValue::integer($band['work_accident_extra_days'])] : []);
                 }, ClauseValue::list($terms['bands'])),
             ];
         }
@@ -135,6 +150,8 @@ final readonly class SickPayClause
             self::CALENDAR_YEAR === $fields['rolling_months'] ? null : ClauseValue::integer($fields['rolling_months']),
             $byCategory,
             isset($fields['provident_takes_over_on_day']) ? ClauseValue::integer($fields['provident_takes_over_on_day']) : null,
+            isset($fields['no_carence_when']) ? ClauseValue::texts($fields['no_carence_when']) : [],
+            isset($fields['work_accident_seniority_months']) ? ClauseValue::integer($fields['work_accident_seniority_months']) : null,
         );
     }
 }

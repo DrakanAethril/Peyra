@@ -109,6 +109,8 @@ final readonly class PayrollPlanInstaller
                 AgreementClauseType::OvertimeBands => null !== $terms?->overtimeBands()?->rateOf($item['draft']->employeePath) && (PayrollBase::StructuralHours->value !== $item['draft']->base || null !== $terms->overtimeBands()->structuralHours),
                 AgreementClauseType::PublicHolidays => PayrollBase::PublicHolidayDays->value === $item['draft']->base ? null !== $terms?->publicHolidays()?->guaranteed : null !== $terms?->publicHolidays()?->workedPremiumRate,
                 AgreementClauseType::Provident => null !== $terms?->provident()?->percentOf($item['draft']->employerPath) && !\in_array($item['draft']->code, $ownCodes, true),
+                // A sick pay Peyra only shows yet has no rubrique to pay it (step 9E.1).
+                AgreementClauseType::SickPay => null === $terms || !$terms->has($clause) || null !== $terms->sickPay(),
                 default => true,
             });
         }));

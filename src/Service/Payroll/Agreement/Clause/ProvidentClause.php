@@ -11,11 +11,13 @@ use Brick\Math\BigDecimal;
  * (3222), or the guarantees and shares it must give (787). `branch_regime: true` (1486): the scheme's rate of each
  * tranche, all risks and both shares together, the least share the employer pays and the executives' minimum.
  * `all_staff` (1979): one rate on tranche 1 for everybody, cadres included, and the employer's share of it: the branch scheme of that
- * one tranche (step 9D.5). A contribution of the plan reads the branch's rate of its tranche, each side its share (step 9C.3); the rest is information.
+ * one tranche (step 9D.5). `non_executives` (2216, step 9E.4): one rate on both tranches for them alone, each side's written by the text,
+ * from the month the employee reaches the seniority. A contribution of the plan reads the branch's rate of its tranche, each side its share (step 9C.3); the rest is information.
  *
  * @phpstan-type ProvidentTerms array{seniorityMonths: int, employeeShare: BigDecimal, executivesRate: BigDecimal, deathCapitalMonths: int, deathPerChildMonths: int, incapacityFromDay: int, incapacityRate: BigDecimal}
  * @phpstan-type AllStaffRate array{rate: BigDecimal, employerShare: BigDecimal, executivesRate: BigDecimal}
  * @phpstan-type BranchRates array{tranche1: BigDecimal, tranche2: ?BigDecimal, employerMinimum: BigDecimal, executivesRate: BigDecimal}
+ * @phpstan-type NonExecutivesRate array{rate: BigDecimal, employerRate: BigDecimal, employeeRate: BigDecimal, executivesRate: BigDecimal, seniorityMonths: int}
  */
 final readonly class ProvidentClause
 {
@@ -23,6 +25,7 @@ final readonly class ProvidentClause
      * @param ProvidentTerms|null $imposed what the contract must give; rates are fractions
      * @param BranchRates|null    $branch  the branch scheme's, fractions; the executives' on tranche 1, paid by the employer
      * @param AllStaffRate|null $allStaff the branch scheme's when it is the same for everybody, fractions
+     * @param NonExecutivesRate|null $nonExecutives the branch scheme's when it leaves the executives out, fractions
      */
     public function __construct(
         public bool $branchRegime,
@@ -30,6 +33,7 @@ final readonly class ProvidentClause
         public ?array $imposed = null,
         public ?array $branch = null,
         public ?array $allStaff = null,
+        public ?array $nonExecutives = null,
     ) {
     }
 
@@ -65,6 +69,17 @@ final readonly class ProvidentClause
                 'employerMinimum' => $all['employerShare'],
                 'executivesRate' => $all['executivesRate'],
             ], allStaff: $all);
+        }
+        if (isset($fields['non_executives'])) {
+            $terms = ClauseValue::map($fields['non_executives']);
+
+            return new self(ClauseValue::boolean($fields['branch_regime']), 'required', nonExecutives: [
+                'rate' => ClauseValue::rate($terms['rate']),
+                'employerRate' => ClauseValue::rate($terms['employer_rate']),
+                'employeeRate' => ClauseValue::rate($terms['employee_rate']),
+                'executivesRate' => ClauseValue::rate(ClauseValue::map($fields['executives_minimum'])['employer_rate']),
+                'seniorityMonths' => ClauseValue::integer($fields['seniority_months']),
+            ]);
         }
         if (isset($fields['rates'])) {
             $rates = ClauseValue::map($fields['rates']);

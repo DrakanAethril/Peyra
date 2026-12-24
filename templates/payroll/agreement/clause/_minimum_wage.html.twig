@@ -1,9 +1,12 @@
 {#
  # The minimum of each level of the grid, for the clause's reference hours. monthly_amount: a month's; annual_points: a
- # year's, from the coefficient and the two values of the point, and its twelfth; hourly_rate: an hour's.
+ # year's, from the coefficient and the two values of the point, and its twelfth; hourly_rate: an hour's,
+ # and with a paid break (2216) the month and the year they guarantee, those of a forfait in days, and what a level becomes.
  #}
 {% import 'payroll/agreement/_words.html.twig' as m %}
-{% if clause.annual %}
+{% if clause.breakHours is not null %}
+<p>Minimum mensuel de chaque niveau pour {{ clause.referenceHours|hours }} effectives et {{ clause.breakHours|hours }} de pause payée, au prorata des heures du contrat ; comparé au {{ clause.comparedWith|map(w => m.word(w))|join(' et au ') }}. Quand le taux d’une heure est plus bas que le SMIC, le SMIC s’applique. Le minimum annuel, prime annuelle comprise, est montré, pas contrôlé.</p>
+{% elseif clause.annual %}
 <p>Minimum annuel de chaque niveau pour {{ clause.referenceHours|hours }} par mois, au prorata des heures du contrat : les {{ clause.basePoints }} premiers points du coefficient à la valeur de base ({{ clause.baseValue|amount }} €), les suivants à la valeur hiérarchique ({{ clause.hierarchicalValue|amount }} €). Comparé au {{ clause.comparedWith|map(w => m.word(w))|join(', ') }} : au douzième sur chaque bulletin, puis sur l’année au dernier bulletin de l’année ou du contrat. Quand il est plus bas que le SMIC, le SMIC s’applique.</p>
 {% elseif clause.isHourly %}
 <p>Minimum de chaque niveau pour une heure, multiplié par les heures du contrat ; comparé au {{ clause.comparedWith|map(w => m.word(w))|join(' et aux ') }}, sans leur majoration. Quand il est plus bas que le SMIC, le SMIC s’applique.</p>
@@ -12,19 +15,24 @@
 {% endif %}
 <twig:Px:Table caption="Grille et minima conventionnels" density="compact">
     <thead>
-        <tr><th scope="col">Niveau</th><th scope="col">Catégorie</th><th scope="col">Intitulé</th><th scope="col" class="px-u-right">Coefficient</th>{% if clause.annual %}<th scope="col" class="px-u-right">Minimum annuel</th>{% endif %}<th scope="col" class="px-u-right">Minimum {{ clause.isHourly ? 'd’une heure' : 'mensuel' }}</th></tr>
+        <tr><th scope="col">Niveau</th><th scope="col">Catégorie</th><th scope="col">Intitulé</th>{% if clause.breakHours is null %}<th scope="col" class="px-u-right">Coefficient</th>{% else %}<th scope="col" class="px-u-right">Taux d’une heure</th>{% endif %}{% if clause.annual %}<th scope="col" class="px-u-right">Minimum annuel</th>{% endif %}<th scope="col" class="px-u-right">Minimum {{ clause.isHourly and clause.breakHours is null ? 'd’une heure' : 'mensuel' }}</th></tr>
     </thead>
     <tbody>
         {% for level in sheet.agreement.levels %}
             <tr>
                 <td class="px-u-code">{{ level.code }}</td>
                 <td>{{ sheet.categoryLabel(level.category) }}</td>
-                <td>{{ level.label }}</td>
-                <td class="px-u-num">{{ level.coefficient ?? '—' }}</td>
+                <td>{{ level.label }}{% if level.becomes %}, puis {{ level.becomes.level }} après {{ level.becomes.after_months }} mois{% if level.becomes.after_promotion is defined %} ({{ level.becomes.after_promotion.after_months }} mois après une promotion depuis le niveau {{ level.becomes.after_promotion.from }}){% endif %}{% endif %}</td>
+                {% set rate = clause.rateFor(level.code) %}
+                <td class="px-u-num">{{ clause.breakHours is null ? level.coefficient ?? '—' : (rate ? rate|quantity(rate.scale) : '—') }}</td>
                 {% if clause.annual %}<td class="px-u-num">{{ clause.annualFor(level.code) ? clause.annualFor(level.code)|amount : '—' }}</td>{% endif %}
-                {% set minimum = clause.isHourly ? clause.rateFor(level.code) : clause.amountFor(level.code) %}
-                <td class="px-u-num">{{ minimum ? minimum|amount : '—' }}</td>
+                {% set minimum = clause.amountFor(level.code) %}
+                <td class="px-u-num">{{ minimum ? minimum|amount : (rate and clause.breakHours is null ? rate|quantity(rate.scale) : '—') }}</td>
             </tr>
         {% endfor %}
     </tbody>
 </twig:Px:Table>
+{% if clause.forfaitDays %}
+<p>Minimum annuel d’un cadre au forfait de {{ clause.forfaitDays }} jours :
+{% for level, steps in clause.forfaitAnnual %}niveau {{ level }}, {% for step in steps %}{{ step.amount|amount }} €{{ step.fromMonths ? ' à partir de ' ~ step.fromMonths ~ ' mois dans le niveau' : '' }}{{ loop.last ? '' : ', ' }}{% endfor %}{{ loop.last ? '.' : ' ; ' }}{% endfor %} Peyra ne le contrôle pas encore : le bulletin d’un cadre le dit.</p>
+{% endif %}

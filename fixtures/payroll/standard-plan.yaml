@@ -32,6 +32,8 @@ items:
   # Les heures supplémentaires comprises dans l'horaire du contrat (1979 : 39 h par semaine), payées chaque mois : installée
   # seulement quand la clause a une durée collective au-delà de la durée légale.
   - {code: '1105', order: 1001, label: Heures supplémentaires structurelles, kind: gross, base: structural_hours, employee: {source: agreement, key: overtime_bands, path: from_36}}
+  # La pause payée d'une convention (2216, art. 5.2.1) : celle des heures du contrat, partie du salaire du mois, et plus bas celle des heures en plus.
+  - {code: '1050', order: 1002, label: Temps de pause rémunéré, kind: gross, base: paid_break, employee: {source: agreement, key: paid_break}}
   - {code: '1010', label: Prime d’ancienneté, kind: gross, base: base_salary, employee: {source: entered}}
   - {code: '1015', label: Prime d’ancienneté conventionnelle, kind: gross, base: agreement_seniority, employee: {source: agreement, key: seniority_bonus}}
   - {code: '1020', label: Prime exceptionnelle, kind: gross, base: entered_amount}
@@ -42,6 +44,7 @@ items:
   - {code: '1110', label: Heures supplémentaires à 50 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.premium, path: from_44}}
   - {code: '1120', label: Heures complémentaires à 10 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.complementary_premium, path: up_to_one_tenth}}
   - {code: '1130', label: Heures complémentaires à 25 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.complementary_premium, path: beyond_one_tenth}}
+  - {code: '1051', order: 1131, label: Temps de pause des heures en plus, kind: gross, base: extra_hours_break, employee: {source: agreement, key: paid_break}}
   - {code: '1150', label: Majoration jour férié travaillé, kind: gross, base: entered_hours, employee: {source: agreement, key: public_holidays}}
   # Une convention qui garantit des jours fériés (1979, avenant n° 6, art. 6) : la journée payée en plus, à la place de la majoration de 1150.
   - {code: '1155', label: Jour férié payé en plus, kind: gross, base: public_holiday_days, employee: {source: agreement, key: public_holidays}}

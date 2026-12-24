@@ -23,7 +23,9 @@ use Doctrine\ORM\Mapping as ORM;
  * day through App\Service\Payroll\Agreement\AgreementTerms.
  *
  * @phpstan-type CategoryRow array{code: string, label: string, executive: bool}
- * @phpstan-type LevelRow array{code: string, category: string, label: string, coefficient: int|null}
+ * @phpstan-type LevelRow array{code: string, category: string, label: string, coefficient: int|null, becomes?: NextLevel}
+ *
+ * @phpstan-import-type NextLevel from AgreementLevel
  */
 #[ORM\Entity(repositoryClass: CollectiveAgreementRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_collective_agreement_idcc', columns: ['idcc'])]
@@ -101,7 +103,7 @@ class CollectiveAgreement
             throw new \LogicException(\sprintf('The file of IDCC %s cannot update the agreement %s.', $definition->idcc, $this->idcc));
         }
         $categories = array_map(static fn (AgreementCategory $c): array => ['code' => $c->code, 'label' => $c->label, 'executive' => $c->executive], $definition->categories);
-        $levels = array_map(static fn (AgreementLevel $l): array => ['code' => $l->code, 'category' => $l->category, 'label' => $l->label, 'coefficient' => $l->coefficient], $definition->levels);
+        $levels = array_map(static fn (AgreementLevel $l): array => ['code' => $l->code, 'category' => $l->category, 'label' => $l->label, 'coefficient' => $l->coefficient] + (null === $l->becomes ? [] : ['becomes' => $l->becomes]), $definition->levels);
         $clauses = self::clauseTypes($definition);
         if (isset($this->syncedAt)
             && [$definition->title, $definition->shortTitle, $definition->signedOn?->format('Y-m-d'), $definition->legifrance, $definition->consultedOn->format('Y-m-d'), $definition->scope, $definition->scopeSource, $definition->scopeVerified, $categories, $levels, $clauses]
@@ -189,7 +191,7 @@ class CollectiveAgreement
     /** @return list<AgreementLevel> the grid, in the file's order */
     public function getLevels(): array
     {
-        return array_map(static fn (array $row): AgreementLevel => new AgreementLevel($row['code'], $row['category'], $row['label'], $row['coefficient']), $this->levels);
+        return array_map(static fn (array $row): AgreementLevel => new AgreementLevel($row['code'], $row['category'], $row['label'], $row['coefficient'], $row['becomes'] ?? null), $this->levels);
     }
 
     /** @return list<string> */

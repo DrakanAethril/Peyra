@@ -309,6 +309,10 @@ final readonly class PayslipSeverance
             $text .= null === $input->agreementCategory ? \sprintf(' La convention collective (IDCC %s) a une indemnité propre à certaines catégories : sans niveau sur la fiche du salarié, seule la légale est calculée.', $input->agreement->idcc) : '';
             $clause = null;
         }
+        if (null !== $input->agreement && false === $clause?->isCalculated()) {
+            $text .= self::notCalculated($input->agreement->idcc, 'l’allocation de départ à la retraite');
+            $clause = null;
+        }
         [$reference, $base] = match (true) {
             true === $clause?->isOnLastSalary() => self::lastMonthlySalary($input),
             null !== $clause?->departureReference => AgreementSeverance::reference($clause->departureReference, $severance->referenceSalary, $severance->conventionalReference),
@@ -358,6 +362,9 @@ final readonly class PayslipSeverance
         $parts = ['salaire de base '.FrenchFormat::amountInEuros($salary)];
         if ($employee->structuralPay->isPositive()) {
             $parts[] = 'heures supplémentaires structurelles '.FrenchFormat::amountInEuros($employee->structuralPay);
+        }
+        if ($employee->breakPay->isPositive()) {
+            $parts[] = 'temps de pause '.FrenchFormat::amountInEuros($employee->breakPay);
         }
         $company = $input->variables->rate(AgreementSeniority::COMPANY_BONUS);
         $companyBonus = null === $company ? Money::zero() : Money::euros(PayslipUnit::Percent->times($salary->toDecimal(), $company));
@@ -411,6 +418,9 @@ final readonly class PayslipSeverance
         if (null === $terms) {
             return [$legal, $legalText.\sprintf(' La convention collective (IDCC %s) a une indemnité par catégorie : sans niveau sur la fiche du salarié, seule la légale est calculée.', $agreement->idcc), null];
         }
+        if (!$terms->isCalculated()) {
+            return [$legal, $legalText.self::notCalculated($agreement->idcc, 'l’indemnité de licenciement'), null];
+        }
         if ($terms->legal) {
             return [$legal, $legalText.\sprintf(' La convention collective (IDCC %s) renvoie à l’indemnité légale.', $agreement->idcc), null];
         }
@@ -425,6 +435,11 @@ final readonly class PayslipSeverance
         $text = $legalText.' '.$conventional['text'].' '.AgreementSeverance::choice($wins, $legal, $conventional['amount']);
 
         return $wins ? [$conventional['amount'], $text, $agreement->key(AgreementClauseType::DismissalIndemnity)] : [$legal, $text, null];
+    }
+
+    private static function notCalculated(string $idcc, string $what): string
+    {
+        return \sprintf(' Peyra ne calcule pas encore %s de la convention collective (IDCC %s), qui peut être plus élevée : seule la légale est calculée.', $what, $idcc);
     }
 
     /**

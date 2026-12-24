@@ -8,6 +8,7 @@ use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\AgreementClauseType;
 use App\Enum\Payroll\ExitGround;
 use App\Enum\Payroll\ExitReason;
+use App\Enum\Payroll\FiledHours;
 use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollItemKind;
 use App\Enum\Payroll\PayrollRateSource;
@@ -83,6 +84,9 @@ use Brick\Math\RoundingMode;
  *   the rate of overtime, never an absence's.
  * - step 9D.4: the public holidays an agreement compensates (1979), or 1 May worked: a day of the contract at its average hourly rate
  *   for each one paid once more. A seasonal contract has no end-of-contract indemnity (L1243-10).
+ * - step 9E.1: the paid break of an agreement (2216), 5 % of the contract's hours at the base rate, a line of its own: part of the salary of
+ *   the month, so that an absence, the leave and the notice count it, but no work - neither overtime nor SMIC of reference; the overtime
+ *   and complementary hours have theirs on another line, without their premium.
  * - step 9B.4: the conventional sick pay that guarantees the net (PayslipNetGuarantee), its gross looked for to the cent.
  */
 final class PayslipCalculator
@@ -126,13 +130,13 @@ final class PayslipCalculator
         $closing = [];
         $adjustments = $input->adjustments;
         $inKind = self::benefitsInKind($ordered, $input);
-        $input = self::withStructuralHours($input, $ordered, $inKind);
+        $input = self::withMonthlyPay($input, $ordered, $inKind);
         $taken = [];
         foreach ($ordered as $spec) {
             if (PayrollItemKind::Gross !== $spec->kind || !$adjustments->takes($spec, $input->employee->executive)) {
                 continue;
             }
-            if (PayrollBase::AgreementSeniority === $spec->base || PayrollBase::HolidayBonus === $spec->base || PayrollBase::FixedTermEnd === $spec->base || PayrollBase::LeaveCompensation === $spec->base || $spec->base->isSeveranceGross()) {
+            if (PayrollBase::AgreementSeniority === $spec->base || PayrollBase::HolidayBonus === $spec->base || PayrollBase::FixedTermEnd === $spec->base || PayrollBase::LeaveCompensation === $spec->base || PayrollBase::ExtraHoursBreak === $spec->base || $spec->base->isSeveranceGross()) {
                 $closing[] = $spec;
                 continue;
             }
@@ -150,7 +154,7 @@ final class PayslipCalculator
         $outsideTenth = array_map(static fn (PayrollItemSpec $spec): string => $spec->code, array_values(array_filter($ordered, static fn (PayrollItemSpec $spec): bool => $spec->base->isOutsideLeaveTenth())));
         // Paid on all leave pay (1486), the holiday bonus is made again once the compensatory leave is known.
         $bonusAgain = HolidayBonusClause::ALL_LEAVE_PAY === $input->agreement?->holidayBonus()?->paidWith ? [PayrollBase::HolidayBonus] : [];
-        foreach ([PayrollBase::AgreementSeniority, PayrollBase::HolidayBonus, PayrollBase::FixedTermEnd, PayrollBase::LeaveCompensation, ...$bonusAgain, PayrollBase::SeveranceSubject, PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages] as $base) {
+        foreach ([PayrollBase::ExtraHoursBreak, PayrollBase::AgreementSeniority, PayrollBase::HolidayBonus, PayrollBase::FixedTermEnd, PayrollBase::LeaveCompensation, ...$bonusAgain, PayrollBase::SeveranceSubject, PayrollBase::RetirementDeparture, PayrollBase::EarlyTerminationDamages] as $base) {
             foreach ($closing as $spec) {
                 if ($base !== $spec->base) {
                     continue;
@@ -158,6 +162,7 @@ final class PayslipCalculator
                 $rows = array_values(array_filter($rows, static fn (PayslipRow $row): bool => $row->code !== $spec->code));
                 $soFar = Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, $rows));
                 $row = $adjustments->apply($spec, match ($base) {
+                    PayrollBase::ExtraHoursBreak => self::extraHoursBreakRow($spec, $input, $rows, $ordered),
                     PayrollBase::AgreementSeniority => self::agreementSeniorityRow($spec, $input, $rows),
                     PayrollBase::HolidayBonus => self::holidayBonusRow($spec, $input, $rows, $ordered),
                     PayrollBase::FixedTermEnd => self::fixedTermRow($spec, $input, $soFar),
@@ -189,25 +194,29 @@ final class PayslipCalculator
     }
 
     /**
-     * The month with the structural overtime of the contract (step 9D.2): its hours, and what the payslip pays for them, a value
-     * forced by hand included, which the rates of the absences read.
+     * The month with what the payslip pays besides the base salary for the contract's hours, a value forced by hand included, which
+     * the rates of the absences read: the structural overtime (step 9D.2), the paid break (step 9E.1).
      *
      * @param list<PayrollItemSpec> $ordered
      */
-    private static function withStructuralHours(PayslipInput $input, array $ordered, Money $inKind): PayslipInput
+    private static function withMonthlyPay(PayslipInput $input, array $ordered, Money $inKind): PayslipInput
     {
         $input = $input->withEmployee($input->employee->under($input->agreement));
-        if ($input->employee->structuralHours->isZero()) {
-            return $input;
-        }
-        $pay = Money::zero();
-        foreach ($ordered as $spec) {
-            if (PayrollItemKind::Gross === $spec->kind && PayrollBase::StructuralHours === $spec->base && $input->adjustments->takes($spec, $input->employee->executive)) {
-                $pay = $pay->plus($input->adjustments->apply($spec, self::grossRow($spec, $input, $inKind))->employeeAmount ?? Money::zero());
+        $payOf = static function (PayrollBase $base) use ($input, $ordered, $inKind): Money {
+            $pay = Money::zero();
+            foreach ($ordered as $spec) {
+                if (PayrollItemKind::Gross === $spec->kind && $base === $spec->base && $input->adjustments->takes($spec, $input->employee->executive)) {
+                    $pay = $pay->plus($input->adjustments->apply($spec, self::grossRow($spec, $input, $inKind))->employeeAmount ?? Money::zero());
+                }
             }
+
+            return $pay;
+        };
+        if (!$input->employee->structuralHours->isZero()) {
+            $input = $input->withEmployee($input->employee->withStructuralPay($payOf(PayrollBase::StructuralHours)));
         }
 
-        return $input->withEmployee($input->employee->withStructuralPay($pay));
+        return null === $input->agreement?->paidBreak() ? $input : $input->withEmployee($input->employee->withBreakPay($payOf(PayrollBase::PaidBreak)));
     }
 
     /**
@@ -312,6 +321,9 @@ final class PayslipCalculator
 
             case PayrollBase::StructuralHours:
                 return $employee->structuralHours->isZero() ? null : self::agreementOvertimeRow($spec, $input, $employee->structuralHours, $inKind);
+
+            case PayrollBase::PaidBreak:
+                return self::breakRow($spec, $input, $employee->monthlyHours, 'du contrat');
 
             case PayrollBase::EnteredHours:
                 $hours = $variables->quantity($spec->code);
@@ -652,6 +664,49 @@ final class PayslipCalculator
             PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::PublicHolidays), null),
             $notes,
         ));
+    }
+
+    /**
+     * The paid break of so many hours of work (step 9E.1, clause `paid_break`), at the hourly rate of the contract; none without the clause.
+     */
+    private static function breakRow(PayrollItemSpec $spec, PayslipInput $input, BigDecimal $worked, string $which): ?PayslipRow
+    {
+        $clause = $input->agreement?->paidBreak();
+        $hours = $clause?->hoursOf($worked);
+        if (null === $input->agreement || null === $clause || null === $hours || $hours->isZero()) {
+            return null;
+        }
+
+        return self::times(
+            $spec,
+            $hours,
+            PayslipUnit::Hours,
+            \sprintf('Pause payée : %s × %s, les heures %s. Convention collective, IDCC %s.', PayslipUnit::Percent->format($clause->rate->multipliedBy(100)->strippedOfTrailingZeros()), PayslipUnit::Hours->format($worked), $which, $input->agreement->idcc),
+            $input->employee->hourlyRate(),
+            PayslipUnit::EurosPerHour,
+            self::contractRateOrigin($input->employee).'. La pause n’est pas du travail effectif : elle n’a pas de majoration et ne compte ni dans les heures supplémentaires ni dans le SMIC de référence.',
+            PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::PaidBreak), null),
+        );
+    }
+
+    /**
+     * The break of the hours the payslip pays on top of the contract's, as its lines count them: overtime and complementary
+     * hours are work, so they have one too (step 9E.1).
+     *
+     * @param list<PayslipRow>      $rows
+     * @param list<PayrollItemSpec> $ordered
+     */
+    private static function extraHoursBreakRow(PayrollItemSpec $spec, PayslipInput $input, array $rows, array $ordered): ?PayslipRow
+    {
+        $codes = array_map(static fn (PayrollItemSpec $item): string => $item->code, array_filter($ordered, static fn (PayrollItemSpec $item): bool => FiledHours::Overtime === FiledHours::of($item)));
+        $worked = BigDecimal::zero();
+        foreach ($rows as $row) {
+            if (null !== $row->base && \in_array($row->code, $codes, true)) {
+                $worked = $worked->plus($row->base);
+            }
+        }
+
+        return self::breakRow($spec, $input, $worked, 'supplémentaires et complémentaires');
     }
 
     /**
@@ -1027,15 +1082,18 @@ final class PayslipCalculator
 
     private static function averageRateOrigin(PayslipEmployee $employee): string
     {
-        return $employee->structuralHours->isZero()
+        return $employee->structuralHours->isZero() && $employee->breakPay->isZero()
             ? self::contractRateOrigin($employee)
             : \sprintf('Taux horaire moyen%s : %s ÷ %s = %s', self::withStructuralPay($employee), FrenchFormat::amountInEuros($employee->monthlySalary()), PayslipUnit::Hours->format($employee->monthlyHours), PayslipUnit::EurosPerHour->format($employee->averageRate()));
     }
 
-    /** What the texts add after « salaire » when the month's pay holds structural overtime. */
+    /** What the texts add after « salaire » when the month's pay holds structural overtime, or a paid break. */
     private static function withStructuralPay(PayslipEmployee $employee): string
     {
-        return $employee->structuralPay->isZero() ? '' : ', heures structurelles comprises';
+        return match (true) {
+            !$employee->breakPay->isZero() => $employee->structuralPay->isZero() ? ', temps de pause compris' : ', heures structurelles et temps de pause compris',
+            default => $employee->structuralPay->isZero() ? '' : ', heures structurelles comprises',
+        };
     }
 
     private static function regulatoryOrigin(PayslipInput $input, string $key, ?string $path, string $value): string

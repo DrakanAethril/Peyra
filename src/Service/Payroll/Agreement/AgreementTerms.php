@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Agreement;
 
 use App\Entity\Payroll\CollectiveAgreement;
 use App\Enum\Payroll\AgreementClauseType;
+use App\Service\Payroll\Agreement\Clause\AnnualBonusClause;
 use App\Service\Payroll\Agreement\Clause\ApprenticePayClause;
 use App\Service\Payroll\Agreement\Clause\DismissalIndemnityClause;
 use App\Service\Payroll\Agreement\Clause\HealthClause;
@@ -14,6 +15,7 @@ use App\Service\Payroll\Agreement\Clause\MealBenefitClause;
 use App\Service\Payroll\Agreement\Clause\MinimumWageClause;
 use App\Service\Payroll\Agreement\Clause\NoticeClause;
 use App\Service\Payroll\Agreement\Clause\OvertimeBandsClause;
+use App\Service\Payroll\Agreement\Clause\PaidBreakClause;
 use App\Service\Payroll\Agreement\Clause\ProvidentClause;
 use App\Service\Payroll\Agreement\Clause\PublicHolidaysClause;
 use App\Service\Payroll\Agreement\Clause\RetirementIndemnityClause;
@@ -55,6 +57,8 @@ final readonly class AgreementTerms
             }
             $clauses[$type->value] = match ($type) {
                 AgreementClauseType::MinimumWage => MinimumWageClause::read($tree, $agreement->getLevels()),
+                AgreementClauseType::PaidBreak => PaidBreakClause::read($tree),
+                AgreementClauseType::AnnualBonus => AnnualBonusClause::read($tree),
                 AgreementClauseType::ApprenticePay => ApprenticePayClause::read($tree),
                 AgreementClauseType::SeniorityBonus => SeniorityBonusClause::read($tree),
                 AgreementClauseType::WorkingTimeForfaits => WorkingTimeForfaitsClause::read($tree),
@@ -97,6 +101,16 @@ final readonly class AgreementTerms
         return $this->clause(AgreementClauseType::MinimumWage, MinimumWageClause::class);
     }
 
+    public function paidBreak(): ?PaidBreakClause
+    {
+        return $this->clause(AgreementClauseType::PaidBreak, PaidBreakClause::class);
+    }
+
+    public function annualBonus(): ?AnnualBonusClause
+    {
+        return $this->clause(AgreementClauseType::AnnualBonus, AnnualBonusClause::class);
+    }
+
     public function apprenticePay(): ?ApprenticePayClause
     {
         return $this->clause(AgreementClauseType::ApprenticePay, ApprenticePayClause::class);
@@ -132,9 +146,12 @@ final readonly class AgreementTerms
         return $this->clause(AgreementClauseType::MealBenefit, MealBenefitClause::class);
     }
 
+    /** The clause Peyra calculates; null also for one it only shows yet (AgreementPending says so on the payslip). */
     public function sickPay(): ?SickPayClause
     {
-        return $this->clause(AgreementClauseType::SickPay, SickPayClause::class);
+        $clause = $this->clause(AgreementClauseType::SickPay, SickPayClause::class);
+
+        return true === $clause?->isCalculated() ? $clause : null;
     }
 
     public function provident(): ?ProvidentClause

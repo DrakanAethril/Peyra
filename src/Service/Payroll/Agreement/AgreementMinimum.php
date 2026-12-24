@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Agreement;
 
 use App\Service\Payroll\Agreement\Clause\MinimumWageClause;
 use App\Service\Payroll\Agreement\Clause\OvertimeBandsClause;
+use App\Service\Payroll\Agreement\Clause\PaidBreakClause;
 use App\Service\Payroll\Agreement\Clause\WorkingTimeModality;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
@@ -23,6 +24,10 @@ use Brick\Math\RoundingMode;
  * structural overtime of such a contract (OvertimeBandsClause::structuralHoursOf()) is compared at the base rate, without its
  * premium: the rate of the base salary over the hours it pays has then to reach the grid's. It is rounded to the cent like the
  * SMIC control's, for the same reason: 1 867,02 € for « 151,67 h » (151 2/3) is 12,31 € an hour, not less.
+ *
+ * An hourly rate with a paid break (2216, step 9E.2): the month the grid guarantees for the reference hours and their break,
+ * prorated on the contract's hours, compared with the base salary and its own break - both unrounded, so that a small part-time
+ * contract at the grid's rate is never a cent short.
  */
 final readonly class AgreementMinimum
 {
@@ -37,12 +42,14 @@ final readonly class AgreementMinimum
         public ?BigDecimal $raisedTo = null,
         public ?string $modality = null,
         /** The grid's rate, for an hourly form; null for a monthly one. */
-        public ?Money $rate = null,
+        public ?BigDecimal $rate = null,
         public ?BigDecimal $hours = null,
         /** The structural overtime inside `$hours`; null without any. */
         public ?BigDecimal $structuralHours = null,
         /** An hourly rate over the SMIC's, not merely equal to it: an apprentice's share is then of the grid's. Always true for a monthly form, read on its amount. */
         public bool $aboveSmic = true,
+        /** The paid break the salary is compared with, inside `$amount`; null: none. */
+        public ?PaidBreakClause $break = null,
     ) {
     }
 
@@ -50,13 +57,18 @@ final readonly class AgreementMinimum
      * Null when the grid has no minimum for that level. The terms' modality may raise it; `$fullTime` stays the grid's.
      *
      * @param ?OvertimeBandsClause $overtime the agreement's hours, which say what part of a contract is structural overtime
+     * @param ?PaidBreakClause $break the agreement's paid break, for a grid that counts it
      */
-    public static function of(MinimumWageClause $clause, string $level, BigDecimal $monthlyHours, BigDecimal $smicHourly, ?WorkingTimeModality $modality = null, ?OvertimeBandsClause $overtime = null): ?self
+    public static function of(MinimumWageClause $clause, string $level, BigDecimal $monthlyHours, BigDecimal $smicHourly, ?WorkingTimeModality $modality = null, ?OvertimeBandsClause $overtime = null, ?PaidBreakClause $break = null): ?self
     {
         if ($clause->isHourly()) {
             $rate = $clause->rateFor($level);
             if (null === $rate) {
                 return null;
+            }
+            $guaranteed = $clause->amountFor($level);
+            if (null !== $guaranteed && null !== $break) {
+                return new self($level, self::times($rate, $clause->monthlyReferenceHours()), self::prorated($clause, $guaranteed, $monthlyHours), $rate->isLessThan($smicHourly), aboveSmic: $rate->isGreaterThan($smicHourly), break: $break);
             }
             $structural = \in_array(MinimumWageClause::STRUCTURAL_OVERTIME, $clause->comparedWith, true) ? $overtime?->structuralHoursOf($monthlyHours) : null;
 
@@ -64,11 +76,11 @@ final readonly class AgreementMinimum
                 $level,
                 self::times($rate, $overtime?->legalMonthlyHours() ?? $monthlyHours),
                 self::times($rate, $monthlyHours),
-                $rate->toDecimal()->isLessThan($smicHourly),
+                $rate->isLessThan($smicHourly),
                 rate: $rate,
                 hours: $monthlyHours,
                 structuralHours: true === $structural?->isPositive() ? $structural : null,
-                aboveSmic: $rate->toDecimal()->isGreaterThan($smicHourly),
+                aboveSmic: $rate->isGreaterThan($smicHourly),
             );
         }
         $fullTime = $clause->amountFor($level);
@@ -93,7 +105,7 @@ final readonly class AgreementMinimum
     {
         return null === $this->rate || null === $this->hours
             ? FrenchFormat::amountInEuros($this->amount)
-            : \sprintf('%s × %s = %s', FrenchFormat::amountInEuros($this->rate), FrenchFormat::hours($this->hours), FrenchFormat::amountInEuros($this->amount));
+            : \sprintf('%s × %s = %s', FrenchFormat::quantity($this->rate, $this->rate->getScale()).FrenchFormat::NBSP.'€', FrenchFormat::hours($this->hours), FrenchFormat::amountInEuros($this->amount));
     }
 
     /** A full-time minimum on the hours of a contract, to the cent. */
@@ -104,21 +116,29 @@ final readonly class AgreementMinimum
 
     public function isMetBy(Money $baseSalary): bool
     {
+        if (null !== $this->break) {
+            return $baseSalary->toDecimal()->multipliedBy($this->break->rate->plus(1))->isGreaterThanOrEqualTo($this->amount->toDecimal());
+        }
+
         return null === $this->rate || null === $this->hours
             ? $baseSalary->compareTo($this->amount) >= 0
-            : $baseSalary->toDecimal()->dividedBy($this->hours->minus($this->structuralHours ?? 0), 2, RoundingMode::HalfUp)->isGreaterThanOrEqualTo($this->rate->toDecimal());
+            : $baseSalary->toDecimal()->dividedBy($this->hours->minus($this->structuralHours ?? 0), 2, RoundingMode::HalfUp)->isGreaterThanOrEqualTo($this->rate);
     }
 
-    /** What is compared: the base salary, and the structural overtime at its rate when the contract has some. */
+    /** What is compared: the base salary, and the structural overtime at its rate when the contract has some, or the paid break. */
     public function counted(Money $baseSalary): Money
     {
+        if (null !== $this->break) {
+            return Money::euros($baseSalary->toDecimal()->multipliedBy($this->break->rate->plus(1)), RoundingMode::HalfUp);
+        }
+
         return null === $this->hours || null === $this->structuralHours
             ? $baseSalary
             : Money::euros($baseSalary->toDecimal()->multipliedBy($this->hours)->dividedBy($this->hours->minus($this->structuralHours), 2, RoundingMode::HalfUp));
     }
 
-    private static function times(Money $rate, BigDecimal $hours): Money
+    private static function times(BigDecimal $rate, BigDecimal $hours): Money
     {
-        return Money::euros($rate->toDecimal()->multipliedBy($hours), RoundingMode::HalfUp);
+        return Money::euros($rate->multipliedBy($hours), RoundingMode::HalfUp);
     }
 }

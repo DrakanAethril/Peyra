@@ -1,0 +1,293 @@
+# Peyra - convention collective IDCC 2216 (commerce de détail et de gros à prédominance alimentaire), repris de
+# design/validated/plan/donnees/conventions/idcc-2216.yaml (recherche du 2026-12-05), avec ses sources, dates de lecture et
+# marques `verified`. Lu et vérifié en entier par App\Service\Payroll\Agreement\AgreementFile (voir idcc-3222.yaml).
+#
+# Relecture du 2026-12-24 (étape 9E.1). Légifrance refuse la lecture automatique : les textes ont été lus dans la base KALI
+# publiée en données ouvertes par la DILA (https://echanges.dila.gouv.fr/OPENDATA/KALI/, à jour du 23/12/2026) ; ce sont les
+# textes de Légifrance, aux mêmes numéros (KALITEXT, KALIARTI). `verified: true` : lu ce jour-là.
+#
+# Validé et montré, pas encore calculé (App\Service\Payroll\Agreement\AgreementPending) : le minimum annuel des cadres au
+# forfait en jours, le maintien de salaire en cas de maladie, l'indemnité de licenciement des cadres et la majoration de 20 % du
+# licenciement économique, l'allocation de départ à la retraite.
+#
+# Hors fichier : le travail de nuit et du dimanche, les jours fériés (art. 5.14 : six jours chômés et payés par an en plus du
+# 1er mai, les autres jours travaillés donnant un repos ou leur paiement), les congés d'ancienneté, le repos de remplacement des
+# majorations (art. 5.10), l'indemnité de rupture au bénéfice des cadres déclassés (annexe III, art. 7.3).
+
+idcc: '2216'
+title: Convention collective nationale du commerce de détail et de gros à prédominance alimentaire
+short_title: Commerce de détail et de gros à prédominance alimentaire
+signed_on: 2001-07-12
+legifrance: https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000005635085
+consulted_on: 2026-12-24
+scope: >-
+  Commerce de détail et de gros à prédominance alimentaire : alimentation générale, supérettes, supermarchés, hypermarchés
+  (NAF 47.11B, 47.11C, 47.11D, 47.11F), centrales d'achats et commerce de gros alimentaire non spécialisé (NAF 46.17A, 46.39B),
+  sauf les entreprises de moins de 11 salariés qui relèvent de la convention du commerce de détail des fruits et légumes,
+  épicerie et produits laitiers - article 1.1.
+scope_source: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005640939
+scope_verified: true
+
+# Avenant n° 92 (KALITEXT000050974870) : cadres, niveaux 7 à 9 ; annexes I (employés et ouvriers) et II (agents de maîtrise).
+categories:
+  - {code: employees, label: Employés et ouvriers (niveaux 1 à 4), executive: false}
+  - {code: supervisors, label: Agents de maîtrise (niveaux 5 et 6), executive: false}
+  - {code: executives, label: Cadres (niveaux 7 à 9), executive: true}
+
+# Niveaux de la grille (titre IV, avenant n° 64) ; A : période d'accueil, B : après la durée indiquée, plus courte quand le
+# niveau A suit une promotion dans l'entreprise (art. 2 des avenants de salaires). La période d'accueil n'est pas due par un
+# apprenti gardé dans un emploi en rapport avec sa formation (art. 4.4) : donnez-lui le niveau B.
+levels:
+  - {code: 1A, category: employees, label: 'Niveau 1 A (période d''accueil)', coefficient: null, becomes: {level: 1B, after_months: 4}}
+  - {code: 1B, category: employees, label: 'Niveau 1 B', coefficient: null}
+  - {code: 2A, category: employees, label: 'Niveau 2 A (période d''accueil)', coefficient: null, becomes: {level: 2B, after_months: 6, after_promotion: {from: 1B, after_months: 3}}}
+  - {code: 2B, category: employees, label: 'Niveau 2 B', coefficient: null}
+  - {code: 3A, category: employees, label: 'Niveau 3 A (période d''accueil)', coefficient: null, becomes: {level: 3B, after_months: 12, after_promotion: {from: 2B, after_months: 6}}}
+  - {code: 3B, category: employees, label: 'Niveau 3 B', coefficient: null}
+  - {code: 4A, category: employees, label: 'Niveau 4 A (période d''accueil)', coefficient: null, becomes: {level: 4B, after_months: 18, after_promotion: {from: 3B, after_months: 12}}}
+  - {code: 4B, category: employees, label: 'Niveau 4 B', coefficient: null}
+  - {code: '5', category: supervisors, label: 'Niveau 5', coefficient: null}
+  - {code: '6', category: supervisors, label: 'Niveau 6', coefficient: null}
+  - {code: '7', category: executives, label: 'Niveau 7', coefficient: null}
+  - {code: '8', category: executives, label: 'Niveau 8', coefficient: null}
+  - {code: '9', category: executives, label: 'Niveau 9 (hors grille)', coefficient: null}
+
+entries:
+  # --- Salaires minima (avenants n° 95 et n° 99) ----------------------------------------------------
+  - key: agreement.idcc_2216.minimum_wage
+    clause: minimum_wage
+    label: Salaires minima conventionnels (35 h effectives et 7,58 h de pause)
+    value:
+      form: hourly_rate
+      compared_with: [base_salary, paid_break]
+      reference_hours: 151.67
+      paid_break_hours: 7.58
+      levels_without_minimum: ['9']
+      rates: {1A: 11.89, 1B: 11.90, 2A: 11.91, 2B: 12.00, 3A: 12.01, 3B: 12.12, 4A: 12.14, 4B: 12.76, '5': 13.461, '6': 14.229, '7': 18.471, '8': 24.825}
+      monthly_guaranteed: {1A: 1893.48, 1B: 1895.08, 2A: 1896.67, 2B: 1911.00, 3A: 1912.59, 3B: 1930.11, 4A: 1933.30, 4B: 2032.03, '5': 2143.66, '6': 2265.97, '7': 2941.51, '8': 3953.38}
+      annual_guaranteed: {1A: 24615, 1B: 24636, 2A: 24657, 2B: 24843, 3A: 24864, 3B: 25091, 4A: 25133, 4B: 26416, '5': 27868, '6': 29458, '7': 38240, '8': 51394}
+      forfait_days_annual_minimum:
+        days: 216
+        amounts: {'7': [{from_months: 0, amount: 39800}, {from_months: 36, amount: 41340}], '8': [{from_months: 0, amount: 53515}, {from_months: 36, amount: 55560}]}
+    unit: EUR/heure
+    effective_from: 2025-08-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000051947555
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Avenant n° 95 du 4 avril 2025, étendu par arrêté du 27 juin 2025 (JORF 3 juillet 2025), applicable le 1er jour du mois
+      suivant, soit le 1er août 2025 (déduit). Seul le mensuel garanti se compare au salaire réel : taux × (151,67 h et 7,58 h de
+      pause). L'annuel garanti comprend la prime annuelle (art. 3.6) d'un salarié qui y a droit. Art. 3 : minimum annuel des
+      cadres au forfait de 216 jours, avant et après 36 mois dans le niveau. En 2026, 1 A à 3 A sont sous le SMIC horaire.
+  - key: agreement.idcc_2216.minimum_wage
+    clause: minimum_wage
+    label: Salaires minima conventionnels (35 h effectives et 7,58 h de pause)
+    value:
+      form: hourly_rate
+      compared_with: [base_salary, paid_break]
+      reference_hours: 151.67
+      paid_break_hours: 7.58
+      levels_without_minimum: ['9']
+      rates: {1A: 12.02, 1B: 12.03, 2A: 12.04, 2B: 12.13, 3A: 12.14, 3B: 12.25, 4A: 12.27, 4B: 12.90, '5': 13.608, '6': 14.384, '7': 18.672, '8': 25.096}
+      monthly_guaranteed: {1A: 1914.19, 1B: 1915.78, 2A: 1917.37, 2B: 1931.70, 3A: 1933.30, 3B: 1950.81, 4A: 1954.00, 4B: 2054.33, '5': 2167.03, '6': 2290.67, '7': 2973.57, '8': 3996.47}
+      annual_guaranteed: {1A: 24884, 1B: 24905, 2A: 24926, 2B: 25112, 3A: 25133, 3B: 25361, 4A: 25402, 4B: 26706, '5': 28171, '6': 29779, '7': 38656, '8': 51954}
+      forfait_days_annual_minimum:
+        days: 216
+        amounts: {'7': [{from_months: 0, amount: 40230}, {from_months: 36, amount: 41790}], '8': [{from_months: 0, amount: 54100}, {from_months: 36, amount: 56170}]}
+    unit: EUR/heure
+    effective_from: 2026-08-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000054434579
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Avenant n° 99 du 17 avril 2026, étendu par arrêté du 6 juillet 2026 (JORF 10 juillet 2026), applicable le 1er août
+      2026 (déduit). Depuis le SMIC de juin 2026 (12,31 €), les niveaux 1 à 4 A sont sous le SMIC horaire : il s'applique à
+      l'heure de travail effectif, la pause payée venant en plus.
+
+  # --- Temps de travail -----------------------------------------------------------------------------
+  - key: agreement.idcc_2216.paid_break
+    clause: paid_break
+    label: Temps de pause rémunéré
+    value: {form: percent_of_hours, rate: 5.00, worked_time: false}
+    unit: percent
+    effective_from: 2019-05-03
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005640939
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Art. 5.2.1, b (KALIARTI000039115917, avenant n° 71) : « une pause payée est attribuée à raison de 5 % du temps de travail
+      effectif ». Elle n'est pas du travail effectif et figure sur une ligne distincte du bulletin. Les heures supplémentaires et
+      complémentaires, travail effectif, l'ouvrent aussi. Pas pour les conducteurs soumis au règlement (CE) n° 561/2006.
+  - key: agreement.idcc_2216.annual_bonus
+    clause: annual_bonus
+    label: Prime annuelle
+    value:
+      form: month_of_base
+      rate: 100.00
+      reference_month: 11
+      payment_month: 12
+      seniority_months: 12
+      contract_in_force: true
+      absences: {neutral_days_per_year: 10, beyond: twelfth_of_base_pay_12_months}
+      part_time: average_contract_hours_12_months
+      excluded_from_leave_pay: true
+    unit: percent
+    effective_from: 2019-05-03
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005640939
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Art. 3.6 (KALIARTI000039111919) et 6.4.3 pour le temps partiel. Neutres : congés payés, maternité, paternité, adoption,
+      circonstances de famille, délégation, maladie ou accident du travail complété par l'employeur, et dix jours autorisés par an.
+      Au-delà : 1/12 du brut de base des douze mois avant celui du versement. Peyra la verse en une fois en décembre. Le mois
+      de base comprend la pause payée (lecture de Peyra). Au prorata, sans contrat en cours, pour une retraite, un décès, un
+      licenciement économique ou un congé non rémunéré : pas encore calculé. D'autres primes de l'année peuvent en tenir lieu.
+
+  # --- Maladie ----------------------------------------------------------------------------------------
+  - key: agreement.idcc_2216.sick_pay
+    clause: sick_pay
+    label: Complément de salaire en cas de maladie ou d'accident
+    value:
+      seniority_months: 12
+      work_accident_seniority_months: 1
+      base: net_guarantee
+      deduct: [ijss, provident]
+      rolling_months: 12
+      no_carence_when: [hospitalisation, absence_over_2_months, work_accident]
+      by_category:
+        employees:
+          carence_days: 7
+          bands:
+            - {from_years: 1, to_years: 5, periods: [{days: 30, rate: 100.00}, {days: 15, rate: 90.00}]}
+            - {from_years: 5, to_years: 10, periods: [{days: 35, rate: 100.00}, {days: 40, rate: 90.00}]}
+            - {from_years: 10, to_years: 15, periods: [{days: 90, rate: 100.00}]}
+            - {from_years: 15, to_years: 20, periods: [{days: 90, rate: 100.00}, {days: 30, rate: 60.00}]}
+            - {from_years: 20, to_years: null, periods: [{days: 120, rate: 100.00}, {days: 60, rate: 65.00}]}
+        supervisors:
+          carence_days: 7
+          bands:
+            - {from_years: 1, to_years: 5, periods: [{days: 55, rate: 100.00}], work_accident_extra_days: 5}
+            - {from_years: 5, to_years: 10, periods: [{days: 75, rate: 100.00}], work_accident_extra_days: 15}
+            - {from_years: 10, to_years: 15, periods: [{days: 90, rate: 100.00}], work_accident_extra_days: 30}
+            - {from_years: 15, to_years: 20, periods: [{days: 105, rate: 100.00}], work_accident_extra_days: 15}
+            - {from_years: 20, to_years: 25, periods: [{days: 125, rate: 100.00}], work_accident_extra_days: 55}
+            - {from_years: 25, to_years: 30, periods: [{days: 135, rate: 100.00}], work_accident_extra_days: 45}
+            - {from_years: 30, to_years: null, periods: [{days: 160, rate: 100.00}], work_accident_extra_days: 20}
+        executives:
+          carence_days: 0
+          bands:
+            - {from_years: 1, to_years: 5, periods: [{days: 90, rate: 100.00}], work_accident_extra_days: 30}
+            - {from_years: 5, to_years: 10, periods: [{days: 120, rate: 100.00}], work_accident_extra_days: 30}
+            - {from_years: 10, to_years: 30, periods: [{days: 150, rate: 100.00}], work_accident_extra_days: 60}
+            - {from_years: 30, to_years: null, periods: [{days: 155, rate: 100.00}], work_accident_extra_days: 55}
+    unit: structure
+    effective_from: 2019-09-03
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005640939
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Art. 7.4 (KALIARTI000041495545) et art. 3 des annexes I, II et III (KALIARTI000041517472, KALIARTI000041517504,
+      KALIARTI000041517541). Maintien de la rémunération nette mensuelle, la CSG et la CRDS restant au salarié. La carence de
+      7 jours calendaires tombe pour une hospitalisation, un arrêt de plus de deux mois, un accident du travail ou une maladie
+      professionnelle ; un mois d'ancienneté suffit alors pour ces deux derniers. Ancienneté lue au premier jour de l'absence.
+
+  # --- Prévoyance ---------------------------------------------------------------------------------------
+  - key: agreement.idcc_2216.provident
+    clause: provident
+    label: Prévoyance des non-cadres (décès, invalidité)
+    value:
+      branch_regime: true
+      seniority_months: 12
+      non_executives: {base: tranches_1_2, rate: 0.56, employer_rate: 0.31, employee_rate: 0.25}
+      executives_minimum: {base: tranche_1, employer_rate: 1.50}
+    unit: percent
+    effective_from: 2019-01-01
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000038544997
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Art. 13.1 et 13.9 (KALIARTI000038609964, avenant n° 69 du 14 décembre 2018) : 0,56 % des tranches 1 et 2, 0,31 % à la charge
+      de l'employeur et 0,25 % du salarié, tout non-cadre quel que soit son contrat, dès le 1er jour du mois où il atteint un an
+      d'ancienneté. La tranche 2 s'arrête ici à quatre plafonds, celle du plan de paie à huit. Cadres : art. 2.1 de l'ANI du 17
+      novembre 2017.
+
+  # --- Rupture du contrat ----------------------------------------------------------------------------------
+  - key: agreement.idcc_2216.trial_period
+    clause: trial_period
+    label: Période d'essai
+    value:
+      employees: {months: 2, renewal_months: 0}
+      supervisors: {months: 3, renewal_months: 2}
+      executives: {months: 4, renewal_months: 4, months_by_agreement: 6}
+    unit: mois
+    effective_from: 2019-09-03
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005642626
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Art. 2 des annexes : I (KALIARTI000041517469), deux mois sans renouvellement ; II (KALIARTI000041517501), trois mois,
+      prolongés une fois de deux mois au plus ; III (KALIARTI000023307103, depuis 2010), quatre mois, six par accord particulier,
+      renouvelable une fois, huit mois en tout.
+  - key: agreement.idcc_2216.notice
+    clause: notice
+    label: Préavis
+    value:
+      employees: {dismissal: [{from_months: 0, months: 1}, {from_months: 24, months: 2}], resignation: [{from_months: 0, months: 1}]}
+      supervisors: {dismissal: [{from_months: 0, months: 2}], resignation: [{from_months: 0, months: 2}]}
+      executives: {dismissal: [{from_months: 0, months: 3}], resignation: [{from_months: 0, months: 3}], retirement: [{from_months: 0, months: 6}], mandatory_retirement: {from_age: 67, months: 6}}
+      rule: longest_with_legal
+    unit: mois
+    effective_from: 2019-09-03
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005642626
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Art. 5 et 8.1 des annexes I (KALIARTI000041517480), II (KALIARTI000041517514) et III (KALIARTI000041517551,
+      KALIARTI000041517566). Départ ou mise à la retraite d'un cadre : six mois quel que soit l'âge ; 67 ans est l'âge de la loi
+      sous lequel aucune mise à la retraite n'est possible.
+  - key: agreement.idcc_2216.dismissal_indemnity
+    clause: dismissal_indemnity
+    label: Indemnité de licenciement
+    value:
+      employees: {form: legal, economic_dismissal_extra: {from_age: 50, percent: 20.00}}
+      supervisors: {form: legal, economic_dismissal_extra: {from_age: 50, percent: 20.00}}
+      executives:
+        seniority_months: 8
+        below_5_years: {months_per_year: 0.25}
+        bands: [{from_years: 0, to_years: 10, months_per_year: 0.3}, {from_years: 10, to_years: 20, months_per_year: 0.4}, {from_years: 20, to_years: null, months_per_year: 0.5}]
+        cap_months: 12
+        beyond_40_years: {months_per_year: 0.333333, outside_cap: true}
+        economic_dismissal_extra: {from_age: 50, percent: 20.00}
+        reference: best_of_12_or_3
+      rule: highest_with_legal
+    unit: mois
+    effective_from: 2019-09-03
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005642692
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Art. 7 des annexes I (KALIARTI000041517490), II (KALIARTI000041517524) et III (KALIARTI000041517561). Non-cadres : 1/4 de
+      mois par année jusqu'à 10 ans, 1/3 au-delà, dès 8 mois, soit l'indemnité de la loi. Cadres : les 40 ans sont des années de
+      présence. Majoration de 20 % d'un licenciement économique : plus de 50 ans (50 ans et plus pour un cadre), sauf quatre cas
+      (reclassement, chômage jusqu'à la retraite, préretraite, retraite à taux plein). Pas de doublement conventionnel pour
+      inaptitude d'origine professionnelle : l'article 7 renvoie à celui de la loi (L1226-14).
+  - key: agreement.idcc_2216.retirement_indemnity
+    clause: retirement_indemnity
+    label: Allocation de départ à la retraite
+    value:
+      departure:
+        form: bands_by_category
+        reference: best_of_12_or_3
+        employees: {seniority_years_min: 10, bands: [{from_years: 0, to_years: 10, months_per_year: 0.1}, {from_years: 10, to_years: null, months_per_year: 0.15}], cap_months: 4}
+        supervisors: {seniority_years_min: 10, bands: [{from_years: 0, to_years: 10, months_per_year: 0.1}, {from_years: 10, to_years: null, months_per_year: 0.15}], cap_months: 4}
+        executives: {seniority_years_min: 5, bands: [{from_years: 0, to_years: 10, months_per_year: 0.1}, {from_years: 10, to_years: 20, months_per_year: 0.15}, {from_years: 20, to_years: null, months_per_year: 0.25}], cap_months: 6}
+      mandatory: {form: conventional_dismissal}
+      rule: highest_with_legal
+    unit: mois
+    effective_from: 2019-09-03
+    source_url: https://www.legifrance.gouv.fr/conv_coll/id/KALITEXT000005642626
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Art. 8 des annexes I (KALIARTI000041517493), II (KALIARTI000041517529) et III (KALIARTI000041517566), sur le salaire
+      « plein tarif » de l'article 6 : le douzième des douze derniers mois ou le tiers des trois derniers.
