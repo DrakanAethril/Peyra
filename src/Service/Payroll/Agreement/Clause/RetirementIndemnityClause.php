@@ -11,8 +11,7 @@ use Brick\Math\BigRational;
  * last one reached (3222), or a base and so much for each complete year from the `departurePerYearFrom`-th
  * (`base_plus_per_year`: 787 on the last monthly salary, 1486 on the reference it names) -, a mandatory retirement by the form named; `rule` says how it
  * meets the law's. `categories` (1979: the cadres) are the only ones it is for; the law's indemnity holds for the others.
- * `bands_by_category` (2216, step 9E.1): per category, bands of months per year of seniority, a seniority and a cap; read and shown,
- * not calculated yet (`isCalculated()`, step 9E.6).
+ * `bands_by_category` (2216, step 9E.1): per category, bands of months per completed year of seniority, a seniority and a cap.
  *
  * @phpstan-type DepartureTerms array{seniorityYearsMin: int, bands: list<array{fromYears: int, toYears: int|null, monthsPerYear: BigRational}>, capMonths: BigRational}
  */
@@ -39,12 +38,6 @@ final readonly class RetirementIndemnityClause
         public ?array $categories = null,
         public array $departureByCategory = [],
     ) {
-    }
-
-    /** False for the voluntary departure PayslipSeverance does not know yet: the law's indemnity is then proposed, and the payslip says so. */
-    public function isCalculated(): bool
-    {
-        return [] === $this->departureByCategory;
     }
 
     /** Whether it is for that category; an unknown one (no level on the fiche) has no right of its own. */

@@ -1,7 +1,7 @@
 {% import 'payroll/agreement/_words.html.twig' as m %}
 {% if clause.categories is not null %}<p>Pour ces seules catégories : {{ clause.categories|map(c => sheet.categoryLabel(c))|join(', ') }}. Pour les autres, l’indemnité de la loi.</p>{% endif %}
 {% if clause.departureByCategory is not empty %}
-<p>Départ volontaire à la retraite, sur {{ m.word(clause.departureReference) }}. Mise à la retraite par l’employeur : indemnité {{ m.word(clause.mandatoryForm) }}. Règle : {{ m.word(clause.rule) }}. Peyra ne calcule pas encore cette allocation : le bulletin de départ propose l’indemnité de la loi et le dit.</p>
+<p>Départ volontaire à la retraite, sur {{ m.word(clause.departureReference) }}. Mise à la retraite par l’employeur : indemnité {{ m.word(clause.mandatoryForm) }}. Règle : {{ m.word(clause.rule) }}. Les années complètes comptent.</p>
 <twig:Px:Table caption="Allocation de départ volontaire à la retraite" density="compact">
     <thead><tr><th scope="col">Catégorie</th><th scope="col">Dès</th><th scope="col">Mois de salaire par année</th><th scope="col" class="px-u-right">Plafond</th></tr></thead>
     <tbody>

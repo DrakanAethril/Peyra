@@ -7,7 +7,6 @@
 <p>L’indemnité de la loi{{ category is defined ? '' : ', pour toutes les catégories' }}.</p>
 {% else %}
 <p>À partir de {{ clause.seniorityMonths }} mois d’ancienneté, sur {{ m.word(clause.reference == 'legal' ? 'legal_reference' : clause.reference) }}. {{ clause.capMonths ? 'Plafond : ' ~ clause.capMonths ~ ' mois de salaire.' : 'Sans plafond.' }} Règle : {{ m.word(clause.rule) }}.{% if clause.byTotalSeniority %} L’ancienneté totale donne le taux de toutes les années.{% endif %}{% if clause.below5Years %} Moins de cinq ans : {{ clause.below5Years }} mois par année.{% endif %}{% if clause.beyond40Years %} Au-delà de quarante ans de présence : {{ clause.beyond40Years }} mois par année, en plus du plafond.{% endif %}</p>
-{% if not clause.isCalculated %}<p>Peyra ne calcule pas encore cette indemnité : le bulletin de départ propose celle de la loi et le dit.</p>{% endif %}
 <twig:Px:Table caption="Indemnité conventionnelle de licenciement" density="compact">
     <thead><tr><th scope="col">Ancienneté</th><th scope="col" class="px-u-right">Mois de salaire par année</th></tr></thead>
     <tbody>
@@ -17,5 +16,5 @@
     </tbody>
 </twig:Px:Table>
 {% endif %}
-{% if clause.economicExtra %}<p>Licenciement économique à partir de {{ clause.economicExtra.fromAge }} ans : l’indemnité est majorée de {{ clause.economicExtra.rate|fraction_percent }}, sauf exceptions de la convention. Peyra ne l’ajoute pas encore : le bulletin le dit.</p>{% endif %}
+{% if clause.economicExtra %}<p>Licenciement économique à partir de {{ clause.economicExtra.fromAge }} ans : l’indemnité est majorée de {{ clause.economicExtra.rate|fraction_percent }}, sauf reclassement accepté, chômage jusqu’à la retraite, préretraite ou pension sans abattement. Peyra l’ajoute, et le bulletin demande de vérifier ces quatre cas.</p>{% endif %}
 {% endfor %}

@@ -56,7 +56,8 @@ use Brick\Math\RoundingMode;
  * pays the higher of the two, the agreement's on its own salary when the clause names it (787: the last monthly
  * salary, lastMonthlySalary()). An agreement whose indemnity is by category (1486, step 9C.2) is read at the employee's; one
  * with its own reference salary multiplies that one (Severance::$conventionalReference), and the law's stays the floor in
- * euros. The explanation shows both calculations.
+ * euros. The explanation shows both calculations. An economic dismissal from an age on is raised by the clause (2216, step 9E.6),
+ * the law's indemnity too for the categories the agreement sends back to it.
  */
 final readonly class PayslipSeverance
 {
@@ -309,8 +310,8 @@ final readonly class PayslipSeverance
             $text .= null === $input->agreementCategory ? \sprintf(' La convention collective (IDCC %s) a une indemnité propre à certaines catégories : sans niveau sur la fiche du salarié, seule la légale est calculée.', $input->agreement->idcc) : '';
             $clause = null;
         }
-        if (null !== $input->agreement && false === $clause?->isCalculated()) {
-            $text .= self::notCalculated($input->agreement->idcc, 'l’allocation de départ à la retraite');
+        if (null !== $input->agreement && null !== $clause && [] !== $clause->departureByCategory && null === $input->agreementCategory) {
+            $text .= \sprintf(' La convention collective (IDCC %s) a une allocation par catégorie : sans niveau sur la fiche du salarié, seule la légale est calculée.', $input->agreement->idcc);
             $clause = null;
         }
         [$reference, $base] = match (true) {
@@ -318,7 +319,7 @@ final readonly class PayslipSeverance
             null !== $clause?->departureReference => AgreementSeverance::reference($clause->departureReference, $severance->referenceSalary, $severance->conventionalReference),
             default => [$severance->referenceSalary, ''],
         };
-        $agreement = null === $input->agreement || null === $clause ? null : AgreementSeverance::departure($clause, $input->agreement->idcc, $years, $reference, $base);
+        $agreement = null === $input->agreement || null === $clause ? null : AgreementSeverance::departure($clause, $input->agreement->idcc, $years, $reference, $base, $input->agreementCategory);
         if (null !== $input->agreement && null !== $clause && null !== $agreement) {
             $wins = AgreementSeverance::agreementWins($clause->rule, $legal, $agreement['amount']);
             $text .= ' '.$agreement['text'].' '.AgreementSeverance::choice($wins, $legal, $agreement['amount']);
@@ -418,28 +419,27 @@ final readonly class PayslipSeverance
         if (null === $terms) {
             return [$legal, $legalText.\sprintf(' La convention collective (IDCC %s) a une indemnité par catégorie : sans niveau sur la fiche du salarié, seule la légale est calculée.', $agreement->idcc), null];
         }
-        if (!$terms->isCalculated()) {
-            return [$legal, $legalText.self::notCalculated($agreement->idcc, 'l’indemnité de licenciement'), null];
-        }
-        if ($terms->legal) {
-            return [$legal, $legalText.\sprintf(' La convention collective (IDCC %s) renvoie à l’indemnité légale.', $agreement->idcc), null];
-        }
         $employee = $input->employee;
+        $extra = AgreementSeverance::economicExtra($terms, $employee->exitReason, $employee->bornOn, $employee->notifiedOn ?? $employee->leavesOn);
+        $raise = static fn (Money $amount): array => null === $extra || null === $employee->bornOn ? ['amount' => $amount, 'text' => ''] : AgreementSeverance::raised($amount, $extra, $employee->bornOn->diff($employee->notifiedOn ?? $employee->leavesOn ?? $employee->bornOn)->y);
+        if ($terms->legal) {
+            $raised = $raise($legal);
+            $text = $legalText.\sprintf(' La convention collective (IDCC %s) renvoie à l’indemnité légale.', $agreement->idcc);
+
+            return $raised['amount']->compareTo($legal) > 0 ? [$raised['amount'], $text.' '.$raised['text'], $agreement->key(AgreementClauseType::DismissalIndemnity)] : [$legal, $text, null];
+        }
         $hired = $employee->hiredOn ?? throw new \LogicException('A severance indemnity needs the day of hire.');
         $last = $employee->leavesOn ?? throw new \LogicException('A severance indemnity needs the last day of the contract.');
         $atNotice = $hired->setTime(0, 0)->diff(($employee->notifiedOn ?? $last)->setTime(0, 0));
         $atEnd = $hired->setTime(0, 0)->diff($last->setTime(0, 0)->modify('+1 day'));
         [$reference, $of] = AgreementSeverance::reference($terms->reference, $severance->referenceSalary, $severance->conventionalReference);
         $conventional = AgreementSeverance::dismissal($terms, $agreement->idcc, $atNotice->y * 12 + $atNotice->m, $atEnd->y * 12 + $atEnd->m, $reference, $of);
+        $raised = $raise($conventional['amount']);
+        $conventional = ['amount' => $raised['amount'], 'text' => trim($conventional['text'].' '.$raised['text'])];
         $wins = AgreementSeverance::agreementWins($clause->rule, $legal, $conventional['amount']);
         $text = $legalText.' '.$conventional['text'].' '.AgreementSeverance::choice($wins, $legal, $conventional['amount']);
 
         return $wins ? [$conventional['amount'], $text, $agreement->key(AgreementClauseType::DismissalIndemnity)] : [$legal, $text, null];
-    }
-
-    private static function notCalculated(string $idcc, string $what): string
-    {
-        return \sprintf(' Peyra ne calcule pas encore %s de la convention collective (IDCC %s), qui peut être plus élevée : seule la légale est calculée.', $what, $idcc);
     }
 
     /**

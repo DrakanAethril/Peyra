@@ -15,7 +15,7 @@ use Brick\Math\BigRational;
  * its rate to every year, the first ones included. `form: legal` (1979) is the law's indemnity and nothing else: `$legal`.
  *
  * 2216 (step 9E.1) adds a rate of its own below five years, another beyond forty years of presence, out of the cap, and a raise of an
- * economic dismissal from an age on: read and shown, not calculated yet (`isCalculated()`, step 9E.6).
+ * economic dismissal from an age on (AgreementSeverance, step 9E.6).
  *
  * @phpstan-type IndemnityBand array{fromYears: int, toYears: int|null, monthsPerYear: BigRational}
  * @phpstan-type EconomicExtra array{fromAge: int, rate: BigDecimal}
@@ -44,12 +44,6 @@ final readonly class DismissalIndemnityClause
         public ?BigRational $beyond40Years = null,
         public ?array $economicExtra = null,
     ) {
-    }
-
-    /** False for bands PayslipSeverance does not know yet: the law's indemnity is then proposed, and the payslip says so. */
-    public function isCalculated(): bool
-    {
-        return null === $this->below5Years && null === $this->beyond40Years;
     }
 
     /** The terms of that category; null when the clause sets them by category and this one is unknown (no level on the fiche). */
