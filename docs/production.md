@@ -610,6 +610,13 @@ de cotisations changent le plus souvent au 1er janvier, parfois en cours d'anné
 4. Après le déploiement, `dc exec php bin/console app:regulatory:sync --dry-run` ne doit plus rien
    annoncer à installer ; les valeurs « conservées » sont celles qu'un administrateur a saisies.
 
+**Le SMIC du 1er décembre 2026** (12,51 €, et 4,39 € pour le minimum garanti) ne vaut que pour les
+dossiers créés depuis sa livraison. Menuiserie Vasseur, Expertise Trois Rivières, Alvéole Ingénierie,
+leurs copies à venir et tous les dossiers qui existaient déjà gardent les valeurs relevées le
+30/11/2026 jusqu'au 31/12/2026 : leurs missions et leurs corrigés ne changent pas. Une valeur saisie
+par un administrateur s'applique, elle, à tous les dossiers, ceux-là compris : ne saisissez pas à la
+main le SMIC de décembre 2026.
+
 ## Passage d'année
 
 À la rentrée, dans cet ordre (les écrans sont ceux de Paramètres › Administration, réservés aux

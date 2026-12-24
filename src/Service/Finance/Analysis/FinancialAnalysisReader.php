@@ -59,7 +59,7 @@ final readonly class FinancialAnalysisReader
         $previous = null === $previousExercise ? null : StatementFigures::of($reading->report(), true);
         $opening = null === $previous ? $this->statements->opening($dossier, EntryScope::WithDrafts) : null;
         $before = $previous ?? (null === $opening ? null : StatementFigures::of($opening));
-        $snapshot = $this->regulatory->at($dossier->getDossierDate());
+        $snapshot = $this->regulatory->of($dossier)->at($dossier->getDossierDate());
         $vat = $snapshot->has('fiscal.vat.rates') ? $snapshot->decimal('fiscal.vat.rates', 'normal') : null;
         $days = FinancialRatios::commercialDays($reading->exercise()->getStartsOn(), $reading->at());
         $ratios = FinancialRatios::compute($figures, $functional, $management->cafFromResult, $retreatments, $before, $previous?->lines('RA', 'RB'), $vat, $days);

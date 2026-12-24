@@ -367,7 +367,7 @@ final readonly class FixedAssetPostings
     public function regularisationYears(FixedAsset $asset, \DateTimeImmutable $on): int
     {
         try {
-            return $this->regulatory->at($on)->integer('fiscal.vat.asset_regularisation_years', VatRegularisation::isBuilding($asset->getAccount()->getNumber()) ? 'building' : 'movable');
+            return $this->regulatory->of($asset->getDossier())->at($on)->integer('fiscal.vat.asset_regularisation_years', VatRegularisation::isBuilding($asset->getAccount()->getNumber()) ? 'building' : 'movable');
         } catch (MissingRegulatoryValue) {
             return 0;
         }

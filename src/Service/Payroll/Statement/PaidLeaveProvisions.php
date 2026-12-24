@@ -35,7 +35,7 @@ final readonly class PaidLeaveProvisions
      */
     public function at(Dossier $dossier, \DateTimeImmutable $day): array
     {
-        $values = $this->regulatory->at($day);
+        $values = $this->regulatory->of($dossier)->at($day);
         $start = PaidLeaveProvision::periodStart($day, $values->integer('social.paid_leave.reference_period', 'start_month'), $values->integer('social.paid_leave.reference_period', 'start_day'));
         $outsideTenth = [];
         foreach ($this->items->findPlan($dossier) as $item) {

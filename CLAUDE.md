@@ -349,7 +349,7 @@ never by discipline.
 - **No business calculation reads the server clock.** Each dossier has its own date, moved by the
   teacher; real timestamps serve the audit trail only.
 - **Regulatory parameters are dated values** (millésimes), read at the dossier's date
-  (`RegulatoryReader::at()`, see « Regulatory values and audit trail »).
+  (`RegulatoryReader::of($dossier)->at()`, see « Regulatory values and audit trail »).
 - **Nothing leaves**: tax, social and e-invoicing portals are simulated inside the application.
   No call to a real service.
 - **The correction is a pure function over primitives**, tested as such (§ 6). The answer key never
@@ -2132,10 +2132,19 @@ Reach for these rather than re-implement them; each has its test.
   of brackets) of them - **numbers kept as exact decimal texts** (« 6.9 », « 0.3193 ») stored as JSON
   strings: decoding never yields a float. A leaf whose text is a plain decimal is a number; any
   other text is a text (a date is « 2027-01-01 »).
-- **Reading**: `RegulatoryReader::at($dossierDate)` gives a `RegulatorySnapshot`, typed by key and
+- **Reading**: `RegulatoryReader::of($dossier)->at($day)` gives a `RegulatorySnapshot`, typed by key and
   path: `decimal()`, `rate()` (a value in percent as a fraction), `money()` (refuses more than two
   decimals), `integer()`, `text()`. Absent or of the wrong kind: `MissingRegulatoryValue`, never a
   default. No rate is written in the code (lots 3 and 4).
+- **Which values a dossier reads** (step 9D.5b): `Dossier::$regulatoryAsOf`, the day its values were noted
+  down, null for a new dossier (it reads everything). When it is set (2026-11-30 for Vasseur, Trois Rivières
+  and Alvéole, `regulatory_as_of` in their `company.yaml`, and for every dossier that existed at that
+  migration), a value of the **files** that takes effect after it is not read for the days up to the end of
+  that calendar year; an **administrator's** value always is, and everything is from the 1st of January.
+  A copy inherits it (`takeContentOf()`). So a decree late in a year reaches the new dossiers without
+  touching a company whose missions and answer keys are written. **`RegulatoryReader::at()` alone is for a
+  reading no dossier holds** (the connector's references, a construction from nothing); `tests/Architecture/RegulatoryDoorTest`
+  names the only classes that may call it.
 - **The millésime files** `config/regulatory/<année>.yaml` follow the prepared data's schema (plan,
   `donnees/reglementaire/LISEZ-MOI.md`); `RegulatoryFile` checks a file whole and names every fault.
   The social values of 2025 and 2026 are in (step 4.1, from the prepared data); the fiscal ones

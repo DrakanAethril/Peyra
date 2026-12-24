@@ -53,6 +53,17 @@ entries:
     consulted_on: 2026-11-27
     verified: true
     note: Revalorisation automatique en cours d'année (inflation ≥ 2 %). Confirmé aussi sur service-public.fr F2300 (vérifié le 01/06/2026).
+  - key: social.smic_hourly
+    label: SMIC horaire brut
+    value: 12.51
+    unit: EUR/heure
+    effective_from: 2026-12-01
+    source_url: https://www.legifrance.gouv.fr/eli/decret/2026/11/25/TRSX2630843D/jo/texte
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Décret n° 2026-1082 du 25 novembre 2026 (JO du 26), article 1er. La réduction générale de décembre garde le SMIC du
+      1er janvier 2026 (D241-7 du code de la sécurité sociale).
   - key: social.smic_monthly
     label: SMIC mensuel brut (35 h, 151,67 h)
     value: 1823.03
@@ -71,6 +82,16 @@ entries:
     consulted_on: 2026-11-27
     verified: true
     note: Annuel correspondant 22 404,20 € (service-public.fr F2300).
+  - key: social.smic_monthly
+    label: SMIC mensuel brut (35 h, 151,67 h)
+    value: 1897.35
+    unit: EUR/mois
+    effective_from: 2026-12-01
+    source_url: https://www.legifrance.gouv.fr/eli/decret/2026/11/25/TRSX2630843D/jo/texte
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Notice du décret n° 2026-1082 du 25 novembre 2026 (JO du 26) : 1 897,35 € pour 35 heures par semaine.
   - key: social.smic_hourly_minor
     label: SMIC horaire minoré des jeunes de moins de 18 ans sans 6 mois de pratique
     value: {age_17_to_18: 10.82, under_17: 9.62}
@@ -89,6 +110,17 @@ entries:
     consulted_on: 2026-11-27
     verified: true
     note: ""
+  - key: social.smic_hourly_minor
+    label: SMIC horaire minoré des jeunes de moins de 18 ans sans 6 mois de pratique
+    value: {age_17_to_18: 11.26, under_17: 10.01}
+    unit: EUR/heure
+    effective_from: 2026-12-01
+    source_url: https://www.legifrance.gouv.fr/eli/decret/2026/11/25/TRSX2630843D/jo/texte
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      SMIC de 12,51 € (décret n° 2026-1082 du 25 novembre 2026) moins 10 % (17-18 ans) et 20 % (moins de 17 ans), abattements
+      de l'article D3231-3 du code du travail : 11,259 et 10,008, arrondis au centime comme les valeurs de janvier et de juin.
   - key: social.minimum_garanti
     label: Minimum garanti (MG)
     value: 4.25
@@ -108,8 +140,18 @@ entries:
     verified: true
     note: >-
       Circulaire Cnav 2026-16 du 12 juin 2026 : 4,35 € au 1er juin 2026 (arrêté du 22 mai 2026, JO du 24 mai 2026) ; un repas
-      des hôtels, cafés et restaurants vaut un MG (D3231-10). Le BOSS et urssaf.fr étaient injoignables le jour de la lecture. Le
-      décret n° 2026-1082 du 25 novembre 2026 relève le SMIC et le MG au 1er décembre 2026 (12,51 € et 4,39 €) : pas encore repris ici.
+      des hôtels, cafés et restaurants vaut un MG (D3231-10). Le BOSS et urssaf.fr étaient injoignables le jour de la lecture.
+  - key: social.minimum_garanti
+    label: Minimum garanti (MG)
+    value: 4.39
+    unit: EUR
+    effective_from: 2026-12-01
+    source_url: https://www.legifrance.gouv.fr/eli/decret/2026/11/25/TRSX2630843D/jo/texte
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Décret n° 2026-1082 du 25 novembre 2026 (JO du 26), article 2 ; un repas des hôtels, cafés et restaurants vaut un MG
+      (D3231-10).
 
   # --- Plafond de la sécurité sociale -------------------------------------------------------------
   - key: social.pss_annual
@@ -512,6 +554,22 @@ entries:
       a pris fin entre le 1er et le 30 juin 2026. Contradiction apparente avec l'actualité Urssaf « nouvelle
       année » (« les éventuelles revalorisations sont prises en compte ») : la page réduction générale, plus
       précise, fait foi ici.
+  - key: social.rgdu.smic_reference
+    label: RGDU - SMIC de référence et seuil après la revalorisation de décembre 2026
+    value:
+      before_2026_06: "3 × SMIC annuel au 1er janvier 2026 (12,02 €)"
+      from_2026_06: "2,9293 × SMIC annuel au 1er juin 2026 (12,31 €) - formule équivalente"
+      from_2026_12: "toujours le SMIC du 1er janvier 2026 (12,02 €), pas celui du 1er décembre (12,51 €)"
+    unit: text
+    effective_from: 2026-12-01
+    source_url: https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055077174
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Article D241-7 du code de la sécurité sociale, version en vigueur depuis le 11 novembre 2026 : le seuil (I) et le « salaire
+      minimum calculé pour un an » (II) sont ceux du SMIC « applicable au 1er janvier 2026 ». Lu dans les données ouvertes de
+      la DILA (LEGI, mises à jour jusqu'au 23 décembre 2026). Le II bis, nouveau, retient un salaire minimum plus bas dans les
+      entreprises des branches d'une liste fixée par arrêté, dont les minima sont restés sous le SMIC : Peyra ne l'applique pas.
   - key: social.rgdu.covered_contributions
     label: RGDU - cotisations et taux couverts (métropole)
     value: {health: 13.00, old_age: 10.66, family: 5.25, work_accident_mutualised: 0.49, agirc_arrco: 6.01, fnal: "0,10 (< 50) / 0,50 (>= 50)", csa: 0.30, unemployment: 4.00}
@@ -689,6 +747,17 @@ entries:
     consulted_on: 2026-11-27
     verified: true
     note: Page vérifiée le 08/09/2026. 50 % du SMIC = 911,52 € de janvier à mai 2026, 933,51 € à partir de juin 2026. Salaire exonéré d'impôt sur le revenu dans la limite du SMIC annuel.
+  - key: social.apprentice.employee_exemption
+    label: Apprentis - exonération des cotisations salariales et de CSG/CRDS
+    value: {contracts_from_2025_03_01: "part du salaire ≤ 50 % du SMIC (948,68 € au 01/12/2026)", contracts_until_2025_02_28: "cotisations salariales ≤ 79 % du SMIC, exonération totale de CSG/CRDS"}
+    unit: percent of SMIC
+    effective_from: 2026-12-01
+    source_url: https://www.service-public.fr/particuliers/vosdroits/F2918
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      La part de 50 % est celle de la page (vérifiée le 08/09/2026) ; le montant est calculé sur le SMIC mensuel du 1er
+      décembre 2026, 1 897,35 € (décret n° 2026-1082 du 25 novembre 2026).
   - key: social.apprentice.minimum_pay
     label: Apprentis - rémunération minimale en % du SMIC
     value:

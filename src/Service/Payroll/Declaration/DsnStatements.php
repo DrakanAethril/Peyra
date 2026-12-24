@@ -95,7 +95,7 @@ final readonly class DsnStatements
         $establishment = $this->establishment($dossier);
         $agreement = $establishment?->getAgreement();
 
-        return null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at($day))->overtimeBands()?->legalFullTime($establishment->getMonthlyHours());
+        return null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->of($dossier)->at($day))->overtimeBands()?->legalFullTime($establishment->getMonthlyHours());
     }
 
     /** @throws MissingRegulatoryValue */

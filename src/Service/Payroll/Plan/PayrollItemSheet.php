@@ -63,7 +63,7 @@ final readonly class PayrollItemSheet
             $draft->errors['account'] = \sprintf('Le compte %s n’est pas au plan comptable du dossier.', $spec->account);
         }
         if (null !== $spec) {
-            $snapshot = $this->regulatory->at($dossier->getDossierDate());
+            $snapshot = $this->regulatory->of($dossier)->at($dossier->getDossierDate());
             foreach (['employee' => $spec->employeeRate, 'employer' => $spec->employerRate] as $side => $rate) {
                 $refusal = self::unreadable($rate, $snapshot);
                 if (null !== $refusal) {

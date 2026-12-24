@@ -283,7 +283,7 @@ final readonly class DossierBuildAssembly
         if (!$owed->isPositive()) {
             return;
         }
-        $day = CorporateTaxSchedule::balanceDueOn(CorporateTaxRules::of($this->regulatory->at($closed)), $closed);
+        $day = CorporateTaxSchedule::balanceDueOn(CorporateTaxRules::of($this->regulatory->of($template)->at($closed)), $closed);
         $previous = $this->exercises->findAt($template, $closed);
         $code = $previous?->getCode() ?? $closed->format('Y');
         $document = null === $previous ? 'IS-'.$code.'-SOLDE' : CorporateTaxReturns::balanceDocument($previous);
@@ -538,7 +538,7 @@ final readonly class DossierBuildAssembly
         $before = $month->modify('-1 day');
         if ($month == $start->modify('first day of this month')) {
             $period = new VatPeriod($before->modify('first day of this month'), $before);
-            $day = null === $vat ? $this->vatFilings->dueOn($period) : self::day($month, $vat->int('day'));
+            $day = null === $vat ? $this->vatFilings->dueOn($template, $period) : self::day($month, $vat->int('day'));
             $document = VatSettlements::document($period);
             if (!$due->isPositive() || $day > $end || [] !== $this->entries->findByDocumentReference($template, $document)) {
                 return;
@@ -559,7 +559,7 @@ final readonly class DossierBuildAssembly
             if (($catchUp ? $period->end > $before : $period->end != $before) || VatReturnState::Prepared !== $row['state']) {
                 continue;
             }
-            $day = null === $vat ? $this->vatFilings->dueOn($period) : self::day($month, $vat->int('day'));
+            $day = null === $vat ? $this->vatFilings->dueOn($template, $period) : self::day($month, $vat->int('day'));
             $day = max($day, $month);
             if ($day > $end) {
                 continue;

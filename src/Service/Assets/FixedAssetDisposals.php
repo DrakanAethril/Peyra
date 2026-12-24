@@ -45,7 +45,7 @@ final readonly class FixedAssetDisposals
         $rate = null;
         if (null !== $on) {
             try {
-                $rate = $this->regulatory->at($on)->rate('fiscal.vat.rates', 'normal');
+                $rate = $this->regulatory->of($dossier)->at($on)->rate('fiscal.vat.rates', 'normal');
             } catch (MissingRegulatoryValue) {
                 $rate = null;
             }

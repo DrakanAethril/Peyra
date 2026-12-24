@@ -56,7 +56,7 @@ final readonly class SickPayProposals
     {
         $past = self::pastArrests($this->payslips, $employee, $month);
 
-        return self::proposeOf($employee, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $month, $leave, $past, $this->regulatory->at(...));
+        return self::proposeOf($employee, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $month, $leave, $past, $this->regulatory->of($employee->getDossier())->at(...));
     }
 
     /**

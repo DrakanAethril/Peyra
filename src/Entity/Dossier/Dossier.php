@@ -90,6 +90,15 @@ class Dossier
     #[ORM\Column(length: 32, nullable: true)]
     private ?string $chartCode = null;
 
+    /**
+     * The day its regulatory values were noted down (step 9D.5b): what the files make take effect later in the same calendar
+     * year is not read in it (DossierRegulatory). Peyra's three companies and the dossiers made before that step have
+     * 30/11/2026, and keep in December the minimum wage their missions and answer keys were written with. Null, the rule:
+     * every value is read. Every copy inherits it.
+     */
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $regulatoryAsOf = null;
+
     /** The last time its student (or a member of its group) opened it: « dernier passage ». */
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $lastVisitedAt = null;
@@ -262,15 +271,33 @@ class Dossier
         $this->chartCode = $code;
     }
 
+    public function getRegulatoryAsOf(): ?\DateTimeImmutable
+    {
+        return $this->regulatoryAsOf;
+    }
+
+    /** Whether that day is one its noted values apply to: after them, in the same calendar year; from the 1st of January, never. */
+    public function keepsNotedRegulatoryValuesOn(\DateTimeImmutable $day): bool
+    {
+        return null !== $this->regulatoryAsOf && $day > $this->regulatoryAsOf && $day->format('Y') === $this->regulatoryAsOf->format('Y');
+    }
+
+    /** DemoInstaller is the caller, before anything is calculated in it: a dossier never changes its values afterwards. */
+    public function notesRegulatoryValuesOf(?\DateTimeImmutable $day): void
+    {
+        $this->regulatoryAsOf = $day?->setTime(0, 0);
+    }
+
     /**
      * What a copy carries of the dossier's own row (App\Service\Dossier\Copy\DossierCopier): the
-     * company's fiche and the chart its plan came from. Never its kind, owner, year, origin, date
-     * nor its library card: those say what the copy is, not what it holds.
+     * company's fiche, the chart its plan came from and the day its regulatory values were noted
+     * down. Never its kind, owner, year, origin, date nor its library card: those say what the copy is, not what it holds.
      */
     public function takeContentOf(self $source): void
     {
         $this->company = $source->company;
         $this->chartCode = $source->chartCode;
+        $this->regulatoryAsOf = $source->regulatoryAsOf;
     }
 
     public function isImporting(): bool

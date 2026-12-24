@@ -82,7 +82,7 @@ final readonly class Liasses
             }
             $lines2059 = $declared2059;
         }
-        $forms = LiasseForms::of($this->regulatory->at($exercise->getEndsOn()), array_values($lines2059));
+        $forms = LiasseForms::of($this->regulatory->of($dossier)->at($exercise->getEndsOn()), array_values($lines2059));
         $fedDisposals = array_values(array_filter($disposals, static fn (LiasseDisposal $disposal): bool => isset($lines2059[$disposal->code])));
         $annex = null === $mapping->annex ? null : $this->annex->feed($dossier, $exercise, $mapping->annex, $report, $fedDisposals);
         $feed = LiasseFeed::compute($forms, $mapping, $report, $annex);

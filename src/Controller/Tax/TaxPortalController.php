@@ -100,7 +100,7 @@ final class TaxPortalController extends AbstractController
             'dossier' => $dossier,
             'bench' => $bench,
             'declared' => $bench->declared(),
-            'due_on' => $filings->dueOn($bench->period),
+            'due_on' => $filings->dueOn($dossier, $bench->period),
             'faults' => $faults,
             'explained' => $assistance->explainsPortalRejections(),
         ], new Response(status: $status));

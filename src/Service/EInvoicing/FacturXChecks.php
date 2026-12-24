@@ -42,7 +42,7 @@ final readonly class FacturXChecks
     /** @return list<string> the French VAT rates at the dossier's date, « 20 », « 5.5 »… */
     public function vatRates(Dossier $dossier): array
     {
-        $snapshot = $this->regulatory->at($dossier->getDossierDate());
+        $snapshot = $this->regulatory->of($dossier)->at($dossier->getDossierDate());
         $rates = [];
         $tree = $snapshot->value('fiscal.einvoicing.vat_rates')->getTree();
         foreach (array_keys(\is_array($tree) ? $tree : []) as $index) {

@@ -39,7 +39,7 @@ final readonly class DashboardReader
             return new DashboardReading($span, 'Aucun exercice ne contient la date du dossier : ouvrez-en un dans la fiche société.');
         }
         [$window, $previousWindow] = $windows;
-        $snapshot = $this->regulatory->at($dossier->getDossierDate());
+        $snapshot = $this->regulatory->of($dossier)->at($dossier->getDossierDate());
         $vat = $snapshot->has('fiscal.vat.rates') ? $snapshot->decimal('fiscal.vat.rates', 'normal') : null;
         $numbers = [];
         foreach ($this->accounts->findPlan($dossier) as $account) {

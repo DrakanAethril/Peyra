@@ -219,6 +219,7 @@
                     {% set blocking = assistance and assistance.blocksPayslipControls %}
                     <twig:Px:Card title="Contrôles" meta="{{ controls.faults == 0 ? (controls.minimumUnchecked ? 'minimum non contrôlé' : 'aucun défaut') : (controls.faults > 1 ? controls.faults ~ ' défauts' : 'un défaut') ~ (blocking ? ', bloquant' : ', signalé') }}">
                         <twig:Px:Checks :items="controls.items|map(c => {state: c.tone == 'passed' ? 'passed' : (c.tone == 'fault' and blocking ? 'blocking' : 'warning'), text: c.text})"/>
+                        {% if dossier.keepsNotedRegulatoryValuesOn(pay_day) %}<p class="px-u-muted">Ce dossier garde jusqu’à la fin de {{ dossier.regulatoryAsOf|date('Y') }} les valeurs réglementaires relevées le {{ dossier.regulatoryAsOf|date_fr }}, SMIC compris.</p>{% endif %}
                     </twig:Px:Card>
                 {% endif %}
             </div>

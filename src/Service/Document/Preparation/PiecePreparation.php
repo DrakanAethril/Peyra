@@ -422,7 +422,7 @@ final readonly class PiecePreparation
     /** @return list<string> the canonical VAT rates in force at the dossier's date; none when none is installed */
     private function ratesInForce(Dossier $dossier): array
     {
-        $snapshot = $this->regulatory->at($dossier->getDossierDate());
+        $snapshot = $this->regulatory->of($dossier)->at($dossier->getDossierDate());
         if (!$snapshot->has('fiscal.vat.rates')) {
             return [];
         }

@@ -159,7 +159,7 @@ final class InventoryWorks
             static fn (string $number): string => $lookup->nearest($number),
             $opening,
             $thirdPartyOf,
-            InventoryWorkKind::Receivables === $kind ? $this->vatRates($exercise->getEndsOn()) : [],
+            InventoryWorkKind::Receivables === $kind ? $this->vatRates($exercise->getDossier(), $exercise->getEndsOn()) : [],
             InventoryWorkKind::Stocks === $kind ? $this->stockValue($dossier, $exercise->getEndsOn()) : null,
             InventoryWorkKind::Reversals === $kind ? $this->linesToReverse($dossier, $exercise) : [],
         );
@@ -340,9 +340,9 @@ final class InventoryWorks
     }
 
     /** @return list<string> the VAT rates of the millésime at the day (« 20 », « 5.5 »), the normal rate first */
-    private function vatRates(\DateTimeImmutable $day): array
+    private function vatRates(Dossier $dossier, \DateTimeImmutable $day): array
     {
-        $snapshot = $this->regulatory->at($day);
+        $snapshot = $this->regulatory->of($dossier)->at($day);
         if (!$snapshot->has('fiscal.vat.rates')) {
             return [];
         }

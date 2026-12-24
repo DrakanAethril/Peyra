@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Controller\Regulatory;
 
+use App\Entity\Dossier\Dossier;
 use App\Entity\Payroll\CollectiveAgreement;
 use App\Enum\Regulatory\RegulatoryDomain;
+use App\Repository\Dossier\DossierRepository;
 use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Service\Regulatory\RegulatoryCatalogue;
 use App\Service\Regulatory\RegulatoryListing;
+use App\Service\Regulatory\RegulatoryVersion;
 use App\Service\Shared\ListPage;
 use App\Service\Shared\QueryValue;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -30,7 +33,7 @@ final class RegulatoryValuesController extends AbstractController
     public const string KEY = '[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+';
 
     #[Route('', name: 'app_regulatory', methods: ['GET'])]
-    public function index(Request $request, RegulatoryCatalogue $catalogue, CollectiveAgreementRepository $agreements, ClockInterface $clock): Response
+    public function index(Request $request, RegulatoryCatalogue $catalogue, CollectiveAgreementRepository $agreements, DossierRepository $dossiers, ClockInterface $clock): Response
     {
         $histories = $catalogue->histories();
         $millesimes = RegulatoryListing::years($histories);
@@ -64,19 +67,26 @@ final class RegulatoryValuesController extends AbstractController
             'idcc' => $idcc,
             'convention_counts' => RegulatoryListing::agreementCounts($histories, $year, $search, $idccs),
             'search' => $search,
+            'noted_templates' => $dossiers->findCommonTemplatesNotedIn($year),
         ]);
     }
 
     #[Route('/{key}', name: 'app_regulatory_show', requirements: ['key' => self::KEY], methods: ['GET'])]
-    public function show(string $key, RegulatoryCatalogue $catalogue, ClockInterface $clock): Response
+    public function show(string $key, RegulatoryCatalogue $catalogue, DossierRepository $dossiers, ClockInterface $clock): Response
     {
         $history = $catalogue->history($key) ?? throw new NotFoundHttpException('No such regulatory value.');
         $today = $clock->now();
+        // Said where it can surprise: on a value that has a row after the day some templates noted theirs.
+        $noted = array_filter($dossiers->findCommonTemplatesNotedIn(), static fn (Dossier $template): bool => [] !== array_filter(
+            $history->during((int) $template->getRegulatoryAsOf()?->format('Y')),
+            static fn (RegulatoryVersion $version): bool => $template->keepsNotedRegulatoryValuesOn($version->value->getEffectiveFrom()),
+        ));
 
         return $this->render('regulatory/show.html.twig', [
             'history' => $history,
             'latest' => $history->latest(),
             'in_force' => $history->inForceOn(new \DateTimeImmutable($today->format('Y-m-d'))),
+            'noted_templates' => array_values($noted),
         ]);
     }
 }

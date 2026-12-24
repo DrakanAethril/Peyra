@@ -65,7 +65,7 @@ final readonly class DossierBuildHistory
     {
         $base = $build->getBase();
 
-        return $this->references->read()->withBase(null === $base ? null : BuildBase::fromArray($base));
+        return $this->references->read($build->getTemplate())->withBase(null === $base ? null : BuildBase::fromArray($base));
     }
 
     /** @return list<array{0: BuildDocument, 1: BuildPreview}> its installed chunks and their previews, by rank */

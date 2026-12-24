@@ -61,7 +61,7 @@ final readonly class EReportingFilings
     {
         $key = $kind->regulatoryKey();
         $regime = $this->vat->settingsOf($dossier)->getRegime()->value;
-        $regulatory = $this->regulatory->at($dossier->getDossierDate());
+        $regulatory = $this->regulatory->of($dossier)->at($dossier->getDossierDate());
         $tree = $regulatory->value($key)->getTree();
         $days = \is_array($tree) && \is_array($tree[$regime] ?? null) && \is_array($tree[$regime]['due_days'] ?? null) ? $tree[$regime]['due_days'] : [];
 
@@ -106,7 +106,7 @@ final readonly class EReportingFilings
                     $days[] = $sale->date;
                 }
             }
-            foreach ($this->sources->purchases($dossier, $entry, $today, $this->regulatory->at($today)) as $purchase) {
+            foreach ($this->sources->purchases($dossier, $entry, $today, $this->regulatory->of($dossier)->at($today)) as $purchase) {
                 $days[] = $purchase->date;
             }
         }
@@ -307,7 +307,7 @@ final readonly class EReportingFilings
     {
         [$from, $to] = $this->span($dossier, $period);
 
-        return null === $from ? [] : $this->sources->purchases($dossier, $from, $to, $this->regulatory->at($to));
+        return null === $from ? [] : $this->sources->purchases($dossier, $from, $to, $this->regulatory->of($dossier)->at($to));
     }
 
     /** @return array{?\DateTimeImmutable, \DateTimeImmutable} the period's days from the entry into the e-reporting; null when it is all before */

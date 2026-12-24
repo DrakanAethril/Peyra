@@ -80,6 +80,6 @@ final readonly class SocialSchedule
     {
         $headcount = $this->establishments->findOfDossier($dossier)?->getHeadcount();
 
-        return SocialDueDate::from($this->regulatory->at(PayslipBook::payDay($month)))->of($month, null === $headcount ? BigDecimal::zero() : BigDecimal::of($headcount));
+        return SocialDueDate::from($this->regulatory->of($dossier)->at(PayslipBook::payDay($month)))->of($month, null === $headcount ? BigDecimal::zero() : BigDecimal::of($headcount));
     }
 }

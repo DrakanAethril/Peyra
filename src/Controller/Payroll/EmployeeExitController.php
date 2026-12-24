@@ -161,7 +161,7 @@ final class EmployeeExitController extends AbstractController
         }
         $notifiedOn = $employee->getExitNotifiedOn();
         $agreement = $establishments->findOfDossier($dossier)?->getAgreement();
-        $snapshot = $regulatory->at($dossier->getDossierDate());
+        $snapshot = $regulatory->of($dossier)->at($dossier->getDossierDate());
         $clause = null;
         $category = null;
         $coefficient = null;
@@ -169,7 +169,7 @@ final class EmployeeExitController extends AbstractController
             $level = $employee->termsAt($notifiedOn)->getAgreementLevel();
             $category = AgreementLevelChoices::categoryOf($agreement, $level)?->code;
             $coefficient = null === $level ? null : $agreement->getLevel($level)?->coefficient;
-            $clause = null === $category ? null : AgreementTerms::at($agreement, $regulatory->at($notifiedOn))->notice();
+            $clause = null === $category ? null : AgreementTerms::at($agreement, $regulatory->of($dossier)->at($notifiedOn))->notice();
         }
 
         $age = $employee->getBirthDate()->diff($exitOn)->y;

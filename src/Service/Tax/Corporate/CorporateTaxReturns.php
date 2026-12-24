@@ -340,7 +340,7 @@ final class CorporateTaxReturns implements ResetInterface
 
     private function build(Dossier $dossier, Exercise $exercise, bool $prefill): ?CorporateTaxWorkbench
     {
-        $snapshot = $this->regulatory->at($exercise->getEndsOn());
+        $snapshot = $this->regulatory->of($dossier)->at($exercise->getEndsOn());
         $forms = CorporateTaxForms::of($snapshot);
         $rules = CorporateTaxRules::of($snapshot);
         $read = $this->books->read($dossier, $exercise, $forms);

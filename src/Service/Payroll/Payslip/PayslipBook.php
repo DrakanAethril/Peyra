@@ -188,9 +188,9 @@ final readonly class PayslipBook
             return ['payslip' => null, 'refusal' => 'L’établissement n’est pas renseigné : Paie et social › Paramètres de paie › Établissement.'];
         }
         try {
-            $regulatory = $this->regulatory->at(self::payDay($month));
+            $regulatory = $this->regulatory->of($employee->getDossier())->at(self::payDay($month));
             $yearToDate = $this->yearToDate($employee, $month);
-            $legalSickPay = SickPayProposals::legalFloor($employee, $establishment->getAgreement(), $month, $elements->sickLeave, fn (): array => SickPayProposals::pastArrests($this->payslips, $employee, $month), $this->regulatory->at(...));
+            $legalSickPay = SickPayProposals::legalFloor($employee, $establishment->getAgreement(), $month, $elements->sickLeave, fn (): array => SickPayProposals::pastArrests($this->payslips, $employee, $month), $this->regulatory->of($employee->getDossier())->at(...));
         } catch (\InvalidArgumentException|\LogicException $error) {
             return ['payslip' => null, 'refusal' => $error->getMessage()];
         }
@@ -259,7 +259,7 @@ final readonly class PayslipBook
      */
     public function controls(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, Payslip $payslip, PayslipEntryCheck $check): PayslipControls
     {
-        return self::controlsOf($employee, $month, $elements, $payslip, $check->gaps(), $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->at(...));
+        return self::controlsOf($employee, $month, $elements, $payslip, $check->gaps(), $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->of($employee->getDossier())->at(...));
     }
 
     /**
@@ -274,7 +274,7 @@ final readonly class PayslipBook
             return null;
         }
 
-        return AgreementTerms::at($agreement, $this->regulatory->at($day))->workingTimeForfaits()?->modality($employee->termsAt($day)->getWorkingTimeModality())?->forfaitMention();
+        return AgreementTerms::at($agreement, $this->regulatory->of($employee->getDossier())->at($day))->workingTimeForfaits()?->modality($employee->termsAt($day)->getWorkingTimeModality())?->forfaitMention();
     }
 
     /**
@@ -289,7 +289,7 @@ final readonly class PayslipBook
         if (null === $agreement || WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime()) {
             return null;
         }
-        $clause = AgreementTerms::at($agreement, $this->regulatory->at($day))->overtimeBands();
+        $clause = AgreementTerms::at($agreement, $this->regulatory->of($employee->getDossier())->at($day))->overtimeBands();
 
         return null === $clause || [] === $clause->own ? null : $clause->beyond(BigDecimal::of($employee->termsAt($day)->getMonthlyHours()));
     }
@@ -300,7 +300,7 @@ final readonly class PayslipBook
      */
     public function publicHolidays(Employee $employee, \DateTimeImmutable $month): ?PublicHolidayMonth
     {
-        return self::publicHolidaysOf($employee, $month, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->at(...));
+        return self::publicHolidaysOf($employee, $month, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->of($employee->getDossier())->at(...));
     }
 
     /**
@@ -333,7 +333,7 @@ final readonly class PayslipBook
     public function publicHolidayCounts(Dossier $dossier, \DateTimeImmutable $day): array
     {
         $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
-        if (null === $agreement || null === AgreementTerms::at($agreement, $this->regulatory->at($day))->publicHolidays()?->guaranteed) {
+        if (null === $agreement || null === AgreementTerms::at($agreement, $this->regulatory->of($dossier)->at($day))->publicHolidays()?->guaranteed) {
             return [];
         }
         $payslips = [];
@@ -354,7 +354,7 @@ final readonly class PayslipBook
     /** @param list<MonthlyPayslip> $payslips */
     private function publicHolidayCountOn(Employee $employee, ?CollectiveAgreement $agreement, array $payslips, \DateTimeImmutable $day): ?PublicHolidayCount
     {
-        $rights = null === $agreement ? null : PublicHolidayRights::of(AgreementTerms::at($agreement, $this->regulatory->at($day))->publicHolidays(), PayslipEmployee::at($employee, $day));
+        $rights = null === $agreement ? null : PublicHolidayRights::of(AgreementTerms::at($agreement, $this->regulatory->of($employee->getDossier())->at($day))->publicHolidays(), PayslipEmployee::at($employee, $day));
 
         return null === $rights ? null : PublicHolidayCount::of($rights, array_map(static fn (MonthlyPayslip $payslip): array => [
             'month' => PublicHolidayMonth::of($rights, new PayslipMonth($payslip->getMonth(), $employee->getHiredOn(), $employee->getExitOn())),
@@ -372,7 +372,7 @@ final readonly class PayslipBook
     {
         $day = self::payDay($month);
         $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
-        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at($day))->mealBenefit();
+        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->of($employee->getDossier())->at($day))->mealBenefit();
 
         return null === $clause ? null : MealProposal::of($clause, new PayslipMonth($day, $employee->getHiredOn(), $employee->getExitOn()), BigDecimal::of($employee->termsAt($day)->getMonthlyHours()), $elements, $plan);
     }
@@ -384,7 +384,7 @@ final readonly class PayslipBook
     public function hasConventionalReference(Employee $employee, \DateTimeImmutable $month): bool
     {
         $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
-        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at(self::payDay($month)))->dismissalIndemnity();
+        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->of($employee->getDossier())->at(self::payDay($month)))->dismissalIndemnity();
         $references = null === $clause ? [] : array_map(static fn (DismissalIndemnityClause $terms): string => $terms->reference, [$clause, ...array_values($clause->byCategory)]);
 
         return \in_array(AgreementSeverance::AVERAGE_12_MONTHS, $references, true);
@@ -402,7 +402,7 @@ final readonly class PayslipBook
         }
         $employee = $payslip->getEmployee();
 
-        return self::controlsOf($employee, $payslip->getMonth(), PayslipElements::fromArray($payslip->getElements()), PayslipSnapshot::fromArray($frozen), 0, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->at(...));
+        return self::controlsOf($employee, $payslip->getMonth(), PayslipElements::fromArray($payslip->getElements()), PayslipSnapshot::fromArray($frozen), 0, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->of($employee->getDossier())->at(...));
     }
 
     /**
