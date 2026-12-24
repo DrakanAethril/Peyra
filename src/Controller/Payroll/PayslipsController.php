@@ -30,6 +30,7 @@ use App\Service\Payroll\Payslip\PayslipElementFields;
 use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\PayslipElementsRules;
 use App\Service\Payroll\Payslip\PayslipLineCells;
+use App\Service\Payroll\Payslip\PayslipPrintLines;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
 use App\Service\Payroll\Payslip\PayslipView;
 use App\Service\Payroll\Payslip\PublicHolidayMonth;
@@ -223,6 +224,8 @@ final class PayslipsController extends AbstractController
         // The « Contrôles » card of a calculated payslip (G, B, A, and a template, which the teacher checks too).
         $controls = null === $check || $check->typedByStudent || false === $assistance?->controlsPayslip() ? null : $book->controls($employee, $month, $elements, $current['payslip'], $check);
 
+        $forfait = true === $payslip?->isValidated() ? PayslipSnapshot::forfaitOf($payslip->getFrozen() ?? []) : $book->forfaitMention($employee, $month);
+
         return $this->render('payroll/payslip.html.twig', [
             'dossier' => $dossier,
             'month' => $month,
@@ -252,7 +255,9 @@ final class PayslipsController extends AbstractController
             'errors' => $errors,
             'has_establishment' => $book->hasEstablishment($dossier),
             // The forfait of a validated payslip is the one frozen with it, else the fiche's on the pay day.
-            'forfait' => true === $payslip?->isValidated() ? PayslipSnapshot::forfaitOf($payslip->getFrozen() ?? []) : $book->forfaitMention($employee, $month),
+            'forfait' => $forfait,
+            // The base salary of a forfait in days shows no hours, unless its cells are open.
+            'days_line' => null === $current['payslip'] ? null : PayslipPrintLines::daysLine($current['payslip'], $forfait),
             'result' => $current['payslip'],
             'refusal' => $current['refusal'],
             'payslip_view' => null === $current['payslip'] ? null : PayslipView::of($current['payslip']),

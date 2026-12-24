@@ -17,7 +17,7 @@
 {% macro line(line) %}
     <tr>
         <td>{{ line.label }}</td>
-        <td class="px-doc__num">{{ line.base is null ? '' : (line.baseUnit ? line.baseUnit.format(line.base) : line.base) }}</td>
+        <td class="px-doc__num">{{ line.base is null ? line.baseText ?? '' : (line.baseUnit ? line.baseUnit.format(line.base) : line.base) }}</td>
         <td class="px-doc__num">{{ line.employeeRate is null ? '' : (line.employeeRateUnit ? line.employeeRateUnit.format(line.employeeRate) : line.employeeRate) }}</td>
         <td class="px-doc__num">{{ line.employeeAmount is null ? '' : line.employeeAmount|amount }}</td>
         <td class="px-doc__num">{{ line.employerRate is null ? '' : (line.employerRateUnit ? line.employerRateUnit.format(line.employerRate) : line.employerRate) }}</td>

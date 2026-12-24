@@ -36,6 +36,7 @@ use App\Service\Payroll\Agreement\AgreementSeverance;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Agreement\Clause\DismissalIndemnityClause;
 use App\Service\Payroll\Agreement\Clause\OvertimeBandsClause;
+use App\Service\Payroll\Agreement\Clause\WorkingTimeModality;
 use App\Service\Payroll\Agreement\PublicHolidayRights;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
@@ -340,7 +341,7 @@ final readonly class PayslipBook
         $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
         $days = $employee->termsAt($day)->getForfaitDays();
         if (null !== $days) {
-            return \sprintf('Forfait annuel en jours : %d jours par an', $days);
+            return WorkingTimeModality::daysMention($days);
         }
         if (null === $agreement) {
             return null;

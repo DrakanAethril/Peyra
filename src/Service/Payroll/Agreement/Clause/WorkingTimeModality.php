@@ -18,6 +18,8 @@ final readonly class WorkingTimeModality
 {
     public const string MONTHLY_CEILING = 'monthly_ceiling';
     public const string TWICE_ANNUAL_CEILING = 'twice_annual_ceiling';
+    /** How the mention of a forfait in days starts, frozen with the payslips and the filings: never reworded. */
+    private const string IN_DAYS = 'Forfait annuel en jours';
 
     /**
      * @param BigDecimal|null           $minimumPercent 115 for 115 %, null: the minimum as it is
@@ -66,6 +68,18 @@ final readonly class WorkingTimeModality
         return null === $this->weeklyHours;
     }
 
+    /** The mention of a forfait of so many days a year. */
+    public static function daysMention(int $days): string
+    {
+        return \sprintf('%s : %d jours par an', self::IN_DAYS, $days);
+    }
+
+    /** Whether a mention, a frozen payslip's for one, is that of a forfait in days. */
+    public static function saysDays(?string $mention): bool
+    {
+        return str_starts_with((string) $mention, self::IN_DAYS);
+    }
+
     /**
      * The nature and volume of the forfait, a mention of the payslip (R3243-1 of the code du travail): days a year for a
      * forfait in days, hours a week for one in hours whose salary includes variations; null for the plain week, which is
@@ -74,7 +88,7 @@ final readonly class WorkingTimeModality
     public function forfaitMention(): ?string
     {
         if ($this->isInDays()) {
-            return null === $this->maxDays ? null : \sprintf('Forfait annuel en jours : %d jours par an', $this->maxDays);
+            return null === $this->maxDays ? null : self::daysMention($this->maxDays);
         }
         if (null === $this->includedVariationPercent || null === $this->weeklyHours) {
             return null;

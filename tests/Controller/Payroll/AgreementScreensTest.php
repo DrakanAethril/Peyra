@@ -235,6 +235,18 @@ final class AgreementScreensTest extends WebTestCase
         self::assertResponseRedirects();
         // 2 730,00 and 7,58 h of break at 17,9996: 2 866,44.
         self::assertStringContainsString('2 866,44', $this->text($client->followRedirect()->filter('main')));
+        self::assertStringContainsString('151,67', $this->text($client->getCrawler()->filter('tr[data-code="1000"]')));
+
+        // Under a forfait in days (step 9E.R1a) the base salary shows neither hours nor an hourly rate, and there is no paid break.
+        $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
+        $entityManager->getConnection()->executeStatement('UPDATE employment_terms SET forfait_days = 216, executive = 1 WHERE employee_id IN (SELECT id FROM employee WHERE dossier_id = ? AND registration_number = ?)', [$dossier->getId(), 'S010']);
+        $entityManager->clear();
+        $client->submit($client->request('GET', $payslip)->filter('#payslip-elements')->form());
+        $row = $this->text($client->followRedirect()->filter('tr[data-code="1000"]'));
+        self::assertStringContainsString('en jours', $row);
+        self::assertStringContainsString('2 730,00', $row);
+        self::assertStringNotContainsString('151,67', $row);
+        self::assertStringNotContainsString('17,99', $row);
     }
 
     /**

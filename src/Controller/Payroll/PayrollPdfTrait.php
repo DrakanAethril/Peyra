@@ -51,7 +51,7 @@ trait PayrollPdfTrait
             'pay_day' => $day,
             'payslip' => $payslip,
             'result' => $result,
-            'lines' => PayslipPrintLines::of($result),
+            'lines' => PayslipPrintLines::of($result, PayslipSnapshot::forfaitOf($payslip->getFrozen() ?? [])),
             'duplicate' => null !== $payslip->getSentOn(),
             'absence_method' => PayslipElements::fromArray($payslip->getElements())->absenceMethod,
             'agreement' => PayslipSnapshot::agreementOf($payslip->getFrozen() ?? []),
