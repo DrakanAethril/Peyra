@@ -18,6 +18,7 @@ use App\Service\Dossier\DossierContext;
 use App\Service\Identity\SchoolClasses;
 use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Employee\EmployeeSheet;
+use App\Service\Payroll\Engine\PayslipEmployee;
 use App\Service\Regulatory\RegulatorySync;
 use App\Tests\Support\BuildsSchool;
 use App\Tests\Support\SavesDossiers;
@@ -113,6 +114,7 @@ final class AgreementHiringExitScreensTest extends WebTestCase
                 'pdf' => true, 'dossier' => $dossier, 'company' => $dossier->getCompany(), 'employee' => $employee, 'nir' => null, 'terms' => $terms,
                 'collective_hours' => '151.67', 'bodies' => [], 'agreement' => $agreement, 'agreement_level' => $agreement->getLevel('N3E2'),
                 'agreement_category' => $agreement->getCategories()[0], 'trial_renewal_months' => 1, 'modality' => null,
+                'overtime' => null, 'pay' => PayslipEmployee::at($employee, $terms->getEffectiveFrom()),
             ]);
         });
         $text = (string) preg_replace('/\s+/u', ' ', strip_tags($html));

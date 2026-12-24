@@ -90,7 +90,7 @@ final class AgreementClauseForms1979Test extends TestCase
     public function testWhatIsNotCalculatedYetIsSaid(): void
     {
         self::assertSame(
-            ['fault' => true, 'text' => 'Bulletin incomplet : Peyra ne calcule pas encore les heures structurelles et les majorations d’heures, la nourriture, les jours fériés garantis et la prévoyance de branche de la convention (IDCC 1979)'],
+            ['fault' => true, 'text' => 'Bulletin incomplet : Peyra ne calcule pas encore la nourriture, les jours fériés garantis et la prévoyance de branche de la convention (IDCC 1979)'],
             AgreementPending::of($this->terms('2026-09-30')),
         );
         foreach (['3222', '0787', '1486'] as $delivered) {

@@ -50,7 +50,7 @@ final class AgreementHourlyMinimumControlsTest extends KernelTestCase
 
         $items = self::shown($this->controls($this->employee($dossier, $student, $draft), $month));
 
-        self::assertStringStartsWith('fault Bulletin incomplet : Peyra ne calcule pas encore', $items[0], 'Said first, until steps 9D.2 to 9D.5.');
+        self::assertStringStartsWith('fault Bulletin incomplet : Peyra ne calcule pas encore', $items[0], 'Said first, until steps 9D.3 to 9D.5.');
         self::assertSame([$smic, $tone.' '.$minimum], [$items[1], $items[2]]);
     }
 
@@ -103,13 +103,13 @@ final class AgreementHourlyMinimumControlsTest extends KernelTestCase
         self::assertSame('fault Salaire d’apprenti de 840,16 € sous le minimum de la convention (45 % du minimum du niveau I-2, 844,27 €) : à revoir dans la fiche du salarié', $agreementLine('2026-11-01'));
     }
 
-    /** Its own overtime bands (1101), no premium for a public holiday worked (1150); the scheme of the branch waits for step 9D.5. */
+    /** Its own overtime bands (1101, 1102) and its structural hours (1105), no premium for a public holiday worked (1150); the scheme of the branch waits for step 9D.5. */
     public function testThePlanOfTheConvention(): void
     {
         [$dossier] = $this->setUpDossier();
         $items = self::getContainer()->get(PayrollItemRepository::class);
 
-        self::assertSame(['1101'], array_values(array_filter(['1015', '1101', '1150', '1350', '2052', '2054'], static fn (string $code): bool => null !== $items->findOneByCode($dossier, $code))));
+        self::assertSame(['1101', '1102', '1105'], array_values(array_filter(['1015', '1101', '1102', '1105', '1150', '1350', '2052', '2054'], static fn (string $code): bool => null !== $items->findOneByCode($dossier, $code))));
         self::assertSame([], self::getContainer()->get(PayrollPlanInstaller::class)->missingAgreement($dossier));
     }
 

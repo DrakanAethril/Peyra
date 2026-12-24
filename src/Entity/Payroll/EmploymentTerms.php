@@ -8,8 +8,6 @@ use App\Entity\Dossier\DossierOwned;
 use App\Entity\Dossier\DossierOwnedTrait;
 use App\Enum\Payroll\WorkingTime;
 use App\Service\Shared\Money;
-use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -137,12 +135,6 @@ class EmploymentTerms implements DossierOwned
     public function getWorkingTimeModality(): ?string
     {
         return $this->workingTimeModality;
-    }
-
-    /** The hourly rate the fiche shows, at four decimals (« 15.8238 »): the base salary over the monthly hours. */
-    public function getHourlyRate(): BigDecimal
-    {
-        return $this->baseSalary->toDecimal()->dividedBy($this->monthlyHours, 4, RoundingMode::HalfUp);
     }
 
     /** « Cadre » or « Non-cadre ». */

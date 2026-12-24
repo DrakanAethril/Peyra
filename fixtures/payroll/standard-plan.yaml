@@ -29,11 +29,15 @@ bodies:
 items:
   # --- Éléments de brut -------------------------------------------------------------------------
   - {code: '1000', label: Salaire de base, kind: gross, base: contract_hours, employee: {source: hourly_rate}}
+  # Les heures supplémentaires comprises dans l'horaire du contrat (1979 : 39 h par semaine), payées chaque mois : installée
+  # seulement quand la clause a une durée collective au-delà de la durée légale.
+  - {code: '1105', order: 1001, label: Heures supplémentaires structurelles, kind: gross, base: structural_hours, employee: {source: agreement, key: overtime_bands, path: from_36}}
   - {code: '1010', label: Prime d’ancienneté, kind: gross, base: base_salary, employee: {source: entered}}
   - {code: '1015', label: Prime d’ancienneté conventionnelle, kind: gross, base: agreement_seniority, employee: {source: agreement, key: seniority_bonus}}
   - {code: '1020', label: Prime exceptionnelle, kind: gross, base: entered_amount}
-  # La tranche propre à la convention (787, art. 8.2.3.2) : installée seulement quand la clause l'écrit, avant les heures au taux légal.
+  # Les tranches propres à la convention (787, art. 8.2.3.2 ; 1979, avenant n° 2, art. 4) : installées seulement quand la clause les écrit, avant les heures au taux légal.
   - {code: '1101', order: 1099, label: Heures supplémentaires à 10 %, kind: gross, base: entered_hours, employee: {source: agreement, key: overtime_bands, path: from_36}}
+  - {code: '1102', order: 1099, label: Heures supplémentaires à 20 %, kind: gross, base: entered_hours, employee: {source: agreement, key: overtime_bands, path: from_40}}
   - {code: '1100', label: Heures supplémentaires à 25 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.premium, path: hours_36_to_43}}
   - {code: '1110', label: Heures supplémentaires à 50 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.premium, path: from_44}}
   - {code: '1120', label: Heures complémentaires à 10 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.complementary_premium, path: up_to_one_tenth}}

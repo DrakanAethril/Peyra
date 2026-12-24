@@ -130,7 +130,7 @@
                                     {% set field_error = errors['overtimeWeeks'] ?? null %}
                                     {# Not kept: calculating shares these hours among the overtime rubriques below. #}
                                     <tr>
-                                        <th scope="row"><label for="el-overtime-weeks">Heures au-delà de la 35<sup>e</sup>, semaine par semaine</label><p class="px-field__hint" id="el-overtime-weeks_hint">Exemple : 4 6 2. Remplit les heures supplémentaires.</p>{% if field_error %}<p class="px-field__error" id="el-overtime-weeks_error">{{ field_error }}</p>{% endif %}</th>
+                                        <th scope="row"><label for="el-overtime-weeks">Heures au-delà de la {{ overtime.firstEnteredHour - 1 }}<sup>e</sup>, semaine par semaine</label><p class="px-field__hint" id="el-overtime-weeks_hint">Exemple : 4 6 2. Remplit les heures supplémentaires.{% if overtime.firstEnteredHour > 36 %} Les heures structurelles sont déjà sur le bulletin.{% endif %}</p>{% if field_error %}<p class="px-field__error" id="el-overtime-weeks_error">{{ field_error }}</p>{% endif %}</th>
                                         <td class="px-u-num"><twig:Px:Input id="el-overtime-weeks" name="overtimeWeeks" value="{{ typed['overtimeWeeks'] }}" size="sm" :error="field_error is not null" class="px-u-num" autocomplete="off" placeholder="h h h" aria-describedby="el-overtime-weeks_hint"/></td>
                                     </tr>
                                 {% endif %}

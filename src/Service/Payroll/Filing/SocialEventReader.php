@@ -294,7 +294,7 @@ final readonly class SocialEventReader
         $conventional = DsnStatements::conventional($establishment?->getAgreement(), $terms);
 
         return [
-            FiledEmployer::of($dossier->getCompany(), $establishment, $conventional['agreementCode']),
+            FiledEmployer::of($dossier->getCompany(), $establishment, $conventional['agreementCode'], $this->statements->legalHours($dossier, $day)),
             FiledPerson::person($employee, FiledContract::of($employee, $terms, $conventional, $forfait), FiledExit::between($employee, $day, $day)),
         ];
     }

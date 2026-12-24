@@ -49,7 +49,6 @@ use App\Service\Shared\Assistance\Assistance;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -280,8 +279,8 @@ final readonly class PayslipBook
 
     /**
      * The convention's own bands of overtime the month's payslip follows (step 9B.5b); null without them, and for a
-     * part-time employee, whose hours beyond the contract are complementary. Null too with structural hours (1979), until step
-     * 9D.2 has a line for each of its bands.
+     * part-time employee, whose hours beyond the contract are complementary. With structural hours (1979, step 9D.2), the hours
+     * entered start after them (OvertimeBandsClause::beyond()).
      */
     public function overtimeBands(Employee $employee, \DateTimeImmutable $month): ?OvertimeBandsClause
     {
@@ -292,7 +291,7 @@ final readonly class PayslipBook
         }
         $clause = AgreementTerms::at($agreement, $this->regulatory->at($day))->overtimeBands();
 
-        return [] === ($clause->own ?? []) || null !== $clause->structuralHours ? null : $clause;
+        return null === $clause || [] === $clause->own ? null : $clause->beyond(BigDecimal::of($employee->termsAt($day)->getMonthlyHours()));
     }
 
     /**
@@ -332,32 +331,19 @@ final readonly class PayslipBook
     {
         $day = self::payDay($month);
         $regulatory = $regulatoryAt($day);
-        $at = PayslipEmployee::at($employee, $day);
+        $at = PayslipEmployee::at($employee, $day)->under(null === $agreement ? null : AgreementTerms::at($agreement, $regulatory));
         $agreementMinimum = self::levelMinimum($employee, $agreement, $employee->termsAt($day)->getAgreementLevel(), $day, $regulatory);
         $apprentice = $at->isApprentice() ? self::apprenticeChecks($employee, $day, $at->baseSalary, $agreement, $agreementMinimum, $regulatory) : null;
         $ceiling = new PayslipMonth($day, $at->hiredOn, $at->leavesOn, $elements->unpaidDays)->ceiling($regulatory->decimal('social.pmss'));
 
-        return PayslipControls::of(self::baseRate($at, $agreement, $regulatory), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprentice['minimum'] ?? null, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt),
-            null === $agreement ? null : AgreementOvertime::control(AgreementTerms::at($agreement, $regulatory), $payslip, WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime(), $month),
+        return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprentice['minimum'] ?? null, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt),
+            null === $agreement ? null : AgreementOvertime::control(AgreementTerms::at($agreement, $regulatory), $payslip, WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime(), $month, $at->monthlyHours),
             null === $agreement || $at->isApprentice() ? [] : AgreementModalityCheck::of($agreement, AgreementTerms::at($agreement, $regulatory)->workingTimeForfaits(), $employee->termsAt($day), $regulatory->decimal('social.pmss')),
             null === $agreement ? [] : AgreementSchemes::of(AgreementTerms::at($agreement, $regulatory), $payslip->rows),
             $apprentice['agreement'] ?? null,
             null !== $agreementMinimum || null === $agreement || !self::readsAgreementMinimum($employee, $agreement, $day, $regulatory) ? null : AgreementReclassification::uncheckedMinimum($agreement, $employee->termsAt($day)->getAgreementLevel()),
             $apprentice['newYear'] ?? null,
             null === $agreement ? null : AgreementPending::of(AgreementTerms::at($agreement, $regulatory)));
-    }
-
-    /**
-     * The hourly rate the SMIC is compared with: the base salary over the hours it pays - the contract's, less the structural
-     * overtime a collective time above the legal one puts in them (1979: 151.67 of 169), paid apart.
-     */
-    private static function baseRate(PayslipEmployee $employee, ?CollectiveAgreement $agreement, RegulatorySnapshot $regulatory): BigDecimal
-    {
-        $structural = null === $agreement ? null : AgreementTerms::at($agreement, $regulatory)->overtimeBands()?->structuralHoursOf($employee->monthlyHours);
-
-        return true === $structural?->isPositive()
-            ? $employee->baseSalary->toDecimal()->dividedBy($employee->monthlyHours->minus($structural), 4, RoundingMode::HalfUp)
-            : $employee->hourlyRate();
     }
 
     /**

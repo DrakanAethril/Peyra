@@ -173,7 +173,9 @@ final class AgreementScreensTest extends WebTestCase
         self::assertStringContainsString('4,25 €', $clause('meal_benefit'), 'The minimum garanti of the day, 4,35 from 1 June.');
         self::assertStringContainsString('à vérifier', $clause('meal_benefit'));
         self::assertStringContainsString('0,86 %', $clause('provident'));
-        foreach (['overtime_bands', 'public_holidays', 'meal_benefit', 'provident'] as $pending) {
+        self::assertStringContainsString('17,33 h supplémentaires chaque mois', $clause('overtime_bands'));
+        self::assertStringNotContainsString('pas encore', $clause('overtime_bands'));
+        foreach (['public_holidays', 'meal_benefit', 'provident'] as $pending) {
             self::assertStringContainsString('Peyra ne calcule pas encore', $clause($pending), $pending);
         }
         self::assertStringContainsString('8 jours', $clause('notice'));

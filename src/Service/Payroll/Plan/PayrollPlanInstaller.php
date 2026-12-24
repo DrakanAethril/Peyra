@@ -11,6 +11,7 @@ use App\Entity\Payroll\PayrollBody;
 use App\Entity\Payroll\PayrollItem;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Payroll\AgreementClauseType;
+use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollBodyKind;
 use App\Enum\Payroll\PayrollRateSource;
 use App\Repository\Payroll\PayrollBodyRepository;
@@ -75,7 +76,8 @@ final readonly class PayrollPlanInstaller
 
     /**
      * The standard plan's items a dossier receives: every item, its conventional ones only for a clause its agreement
-     * carries - and, for overtime, only for a band of the convention's own (step 9B.5b: 3222 keeps the legal ones); for the
+     * carries - and, for overtime, only for a band of the convention's own (step 9B.5b: 3222 keeps the legal ones), the structural hours for a collective
+     * time above the legal one (step 9D.2); for the
      * provident scheme, only when the branch has one (step 9C.3) and the dossier does not bring its own split of it;
      * for a public holiday worked, only when the clause gives it a premium (not 1979's guaranteed days).
      *
@@ -97,7 +99,7 @@ final readonly class PayrollPlanInstaller
             $clause = self::clauseOf($item['draft']);
 
             return !self::isConventional($item['draft']) || (null !== $clause && \in_array($clause, $clauses, true) && match ($clause) {
-                AgreementClauseType::OvertimeBands => null !== $terms?->overtimeBands()?->rateOf($item['draft']->employeePath),
+                AgreementClauseType::OvertimeBands => null !== $terms?->overtimeBands()?->rateOf($item['draft']->employeePath) && (PayrollBase::StructuralHours->value !== $item['draft']->base || null !== $terms->overtimeBands()->structuralHours),
                 AgreementClauseType::PublicHolidays => null !== $terms?->publicHolidays()?->workedPremiumRate,
                 AgreementClauseType::Provident => null !== $terms?->provident()?->percentOf($item['draft']->employerPath) && !\in_array($item['draft']->code, $ownCodes, true),
                 default => true,

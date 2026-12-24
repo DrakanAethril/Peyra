@@ -356,6 +356,9 @@ final readonly class PayslipSeverance
         $employee = $input->employee;
         $salary = $employee->baseSalary;
         $parts = ['salaire de base '.FrenchFormat::amountInEuros($salary)];
+        if ($employee->structuralPay->isPositive()) {
+            $parts[] = 'heures supplémentaires structurelles '.FrenchFormat::amountInEuros($employee->structuralPay);
+        }
         $company = $input->variables->rate(AgreementSeniority::COMPANY_BONUS);
         $companyBonus = null === $company ? Money::zero() : Money::euros(PayslipUnit::Percent->times($salary->toDecimal(), $company));
         if ($companyBonus->isPositive()) {
@@ -367,7 +370,7 @@ final readonly class PayslipSeverance
         }
 
         return [
-            $salary->plus($companyBonus)->plus($conventional),
+            $employee->monthlySalary()->plus($companyBonus)->plus($conventional),
             \sprintf('dernier salaire mensuel brut : %s, sans l’indemnité compensatrice de congés payés ; une prime annuelle, semestrielle ou trimestrielle s’y ajouterait pour sa part mensuelle : forcez alors le montant', implode(' + ', $parts)),
         ];
     }
@@ -436,7 +439,7 @@ final readonly class PayslipSeverance
         if (null === $term || $term <= $last) {
             return null;
         }
-        $salary = $employee->baseSalary;
+        $salary = $employee->monthlySalary();
         $total = Money::zero();
         $parts = [];
         $day = $last->modify('+1 day');

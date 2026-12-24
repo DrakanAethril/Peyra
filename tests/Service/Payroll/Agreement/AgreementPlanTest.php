@@ -76,6 +76,9 @@ final class AgreementPlanTest extends KernelTestCase
         self::assertSame(70, $installer->installStandard($dossier, 'test'));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         self::assertSame('Heures supplémentaires à 10 %', self::getContainer()->get(PayrollItemRepository::class)->findOneByCode($dossier, '1101')?->getLabel());
+        // The band from the 40th hour and the structural hours are those of 1979 (step 9D.2).
+        self::assertNull(self::getContainer()->get(PayrollItemRepository::class)->findOneByCode($dossier, '1102'));
+        self::assertNull(self::getContainer()->get(PayrollItemRepository::class)->findOneByCode($dossier, '1105'));
         self::assertSame([], $installer->missingAgreement($dossier));
     }
 

@@ -82,7 +82,8 @@ final class PayslipLineCells
     }
 
     /**
-     * A rubrique the law makes due is not removed from a payslip: the salary of the contract, the
+     * A rubrique the law makes due is not removed from a payslip: the salary of the contract and its structural
+     * overtime, the
      * withholding tax, a contribution whose rate is the law's (or the establishment's work accident and
      * mobility rates), the general reduction. The others - bonuses, absences, a scheme of the dossier's
      * own - are removed with Ctrl+Suppr. The contribution on fixed-term contracts is removed too (step 9B.10b): the
@@ -90,7 +91,7 @@ final class PayslipLineCells
      */
     public static function removable(PayrollItemSpec $spec): bool
     {
-        if (PayrollBase::ContractHours === $spec->base || PayrollBase::NetTaxable === $spec->base) {
+        if (\in_array($spec->base, [PayrollBase::ContractHours, PayrollBase::StructuralHours, PayrollBase::NetTaxable], true)) {
             return false;
         }
         if (PayrollItemKind::Contribution !== $spec->kind || PayrollBase::FixedTermGross === $spec->base) {

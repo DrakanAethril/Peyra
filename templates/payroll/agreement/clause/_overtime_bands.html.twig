@@ -6,5 +6,4 @@
 {% if clause.paidOnWrittenAgreement %}<p>Ces heures donnent un repos de remplacement. Un accord écrit entre l’employeur et le salarié permet de les payer. Peyra les paie, sans compteur de repos.</p>{% endif %}
 {% if clause.replacementRest is not empty %}<p>Un repos peut les remplacer : {% for rest in clause.replacementRest %}{{ rest|fraction_percent }}{{ loop.last ? '' : ', ' }}{% endfor %} des heures, tranche par tranche.</p>{% endif %}
 {% if clause.annualQuotaHours %}<p>Contingent : {{ clause.annualQuotaHours }} heures supplémentaires par an et par salarié.</p>{% endif %}
-{% if clause.structuralHours %}<p>Peyra ne calcule pas encore les heures structurelles ni ces majorations sur le bulletin.</p>{% endif %}
 {% endif %}
