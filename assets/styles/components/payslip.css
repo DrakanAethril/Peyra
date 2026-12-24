@@ -105,7 +105,15 @@
         display: grid;
         gap: var(--px-space-4);
         max-height: 360px;
+        padding: var(--px-space-4);
         overflow: auto;
+
+        /* A list to read, the code first: the longest names of an item wrap instead of being cut. */
+        & > .px-btn {
+            justify-content: flex-start;
+            text-align: start;
+            white-space: normal;
+        }
     }
 
     /* A long list of employees scrolls in its card: the elements of the month, which take the focus, open without scrolling the page. */

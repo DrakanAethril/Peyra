@@ -1,4 +1,4 @@
-# Le Panier des Sucs SAS - M3 « La TVA d'un commerce à trois taux » (first year, step 9E.D; the case's missions.md), given on the
+# Le Panier des Sucs SAS - M3 « La TVA d’un commerce à trois taux » (first year, step 9E.D; the case's missions.md), given on the
 # first template (31/03/2026). The end of March is left to the student: the till reports of the week of 16/03, the cooperative's
 # credit note for 2025, the Golf du Meygal's invoice already issued (FV-2026-0028), then March's return. `setup` validates the
 # entries the model leaves in the brouillard, so that the mission's work is those entries, the return and its liquidation.
@@ -8,7 +8,7 @@
 # 707100 line with the VAT on 445710, and the return could not read the rates. Return of March: taxable 152 685,42 at 5,5 %, 9 243,70 at 10 %, 37 235,88 at 20 %; deductible 13 494,53; to pay 3 274,73.
 
 missions:
-  - title: "La TVA d'un commerce à trois taux"
+  - title: "La TVA d’un commerce à trois taux"
     template: first
     class_level: first
     statement: |-

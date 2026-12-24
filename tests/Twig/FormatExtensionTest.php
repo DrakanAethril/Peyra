@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Twig;
 
 use App\Service\Shared\Money;
+use App\Twig\FormatExtension;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
 
@@ -33,5 +35,14 @@ final class FormatExtensionTest extends KernelTestCase
             "3{$t}248,40|2{$t}622,00||2{$t}622,00{$s}€|138,00{$s}C||20{$s}%|12/11/2026|12/11|12 nov. 2026|novembre 2026|1{$s}h{$s}42|3{$t}956|151,67{$s}h|2,40",
             $html,
         );
+    }
+
+    #[TestWith(['Le stock : 1 104 960,00 €, à 5,5 % ?', 'Le stock{s}: 1{t}104{t}960,00{s}€, à 5,5{s}%{s}?'])]
+    #[TestWith(['le 12 mars 2026, 6 480 unités (« Stocks »)', 'le 12 mars 2026, 6{t}480 unités («{s}Stocks{s}»)'])]
+    #[TestWith(["Rayons :\n- 40 2026 et 12 34\n- fin", "Rayons{s}:\n- 40 2026 et 12 34\n- fin"])]
+    #[TestWith([null, ''])]
+    public function testATypedTextNeverBreaksInsideAnAmount(?string $typed, string $shown): void
+    {
+        self::assertSame(strtr($shown, ['{s}' => "\u{00A0}", '{t}' => "\u{202F}"]), FormatExtension::unbroken($typed));
     }
 }

@@ -36,7 +36,7 @@
     </div>
     <twig:Px:Drawer id="mission-panel" title="{{ play.mission.title }}">
         <div class="px-stack">
-            {% if play.mission.statement %}<p>{{ play.mission.statement|nl2br }}</p>{% endif %}
+            {% if play.mission.statement %}<p>{{ play.mission.statement|unbroken|nl2br }}</p>{% endif %}
             <p class="px-u-muted">
                 À rendre le {{ play.assignment.dueAt|date('d/m/Y à H:i') }}{% if play.late %} <twig:Px:Badge tone="danger">en retard</twig:Px:Badge>{% endif %}<br>
                 Assistance : {{ play.level.label|lower }} · écritures : {{ play.mission.behaviour.label|lower }}
@@ -46,7 +46,7 @@
                     {% for task in play.tasks %}
                         <li>
                             <span class="px-mission-tasks__head"><twig:Px:Badge :of="task.status"/> {{ task.title }}</span>
-                            {% if task.instruction %}<span>{{ task.instruction|nl2br }}</span>{% endif %}
+                            {% if task.instruction %}<span>{{ task.instruction|unbroken|nl2br }}</span>{% endif %}
                             {% if task.check.value == 'declared' %}
                                 {% if play.canPlay and not play.submitted %}
                                     <form method="post" action="{{ path('app_mission_play_task', {dossier: dossier.id, key: task.key}) }}" class="px-cluster">

@@ -270,7 +270,7 @@ entries:
       mois par année jusqu'à 10 ans, 1/3 au-delà, dès 8 mois, soit l'indemnité de la loi. Cadres : les 40 ans sont des années de
       présence. Majoration de 20 % d'un licenciement économique : plus de 50 ans (50 ans et plus pour un cadre), sauf quatre cas
       (reclassement, chômage jusqu'à la retraite, préretraite, retraite à taux plein). Pas de doublement conventionnel pour
-      inaptitude d'origine professionnelle : l'article 7 renvoie à celui de la loi (L1226-14). `former_status_years` (annexe III,
+      inaptitude d'origine professionnelle : l'article 7 renvoie à celui de la loi (L1226-14). Changement d'emploi (annexe III,
       art. 7.3) : un cadre licencié dans les deux ans d'un changement d'emploi qui lui a fait perdre cette qualité garde l'indemnité
       acquise à cette date ; le bulletin demande de la vérifier.
   - key: agreement.idcc_2216.retirement_indemnity

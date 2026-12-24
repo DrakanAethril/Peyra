@@ -49,7 +49,7 @@ Prenez-la pour la TVA des services vendus à l’étranger, les prestations en c
 
 ## Auberge des Hautes-Fourmes SARL : trois taux de TVA et la saison
 
-Un hôtel-restaurant du Livradois, douze salariés et deux saisonniers, convention IDCC 1979. Elle seule montre :
+Un hôtel-restaurant du Livradois, douze salariés et deux saisonniers, convention IDCC 1979. Elle montre :
 
 - des **recettes de caisse** à 10 %, 20 % et 5,5 %, avec une **taxe de séjour** qui n’est pas du chiffre d’affaires ;
 - la **commission d’une plateforme irlandaise**, dont la TVA est autoliquidée ;
@@ -70,7 +70,7 @@ Six missions sont livrées avec elle, corrigé compris :
 
 ## Le Panier des Sucs SAS : le magasin, ses tickets de caisse et son stock
 
-Une supérette d’Yssingeaux, treize salariés dont un apprenti et un étudiant du samedi, convention IDCC 2216. Elle seule montre :
+Une supérette d’Yssingeaux, treize salariés dont un apprenti et un étudiant du samedi, convention IDCC 2216. Elle montre :
 
 - des **tickets Z** par rayon et par taux de TVA, avec l’écart de caisse, les cartes, les chèques et les titres-restaurant à encaisser ;
 - les relevés d’une **coopérative d’achat** et sa **remise de fin d’année**, les **consignes** d’une brasserie ;
@@ -84,8 +84,8 @@ Six missions sont livrées avec elle, corrigé compris :
 
 - « Paie de décembre : prime annuelle, pause payée et heures des fêtes » (deuxième année, P4) ;
 - « Arrêt maladie et passage du niveau A au niveau B » (deuxième année, P4) ;
-- « La TVA d'un commerce à trois taux » (première année, P1 et P3) ;
-- « Inventaire, démarque et remise de fin d'année » (deuxième année, P2 et P5) ;
+- « La TVA d’un commerce à trois taux » (première année, P1 et P3) ;
+- « Inventaire, démarque et remise de fin d’année » (deuxième année, P2 et P5) ;
 - « Facturer un client en compte » (deuxième année, P1) ;
 - « E-reporting des tickets Z et factures reçues » (deuxième année, P1 et P3).
 
