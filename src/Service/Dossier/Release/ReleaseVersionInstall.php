@@ -17,7 +17,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * former one with what was made from it (step 9D.P: a delivered template is replaced, never kept beside the new one). A
  * production already past 2026.12.23.5 has them; one restored from before still needs them here, or its missions would be
  * installed on the former templates. A template deleted from the library since is not brought back. Alvéole Ingénierie is
- * not here: its templates are the same since production installed them; nor Auberge des Hautes-Fourmes, which has no former one.
+ * not here: its templates are the same since production installed them; nor Auberge des Hautes-Fourmes and Le Panier
+ * des Sucs, which have no former one.
  *
  * One `ReleaseTask` per template: done, a present version somebody deleted since is not brought back either.
  */

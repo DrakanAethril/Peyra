@@ -41,6 +41,7 @@ final class DemonstrationFilesTest extends KernelTestCase
         yield 'Expertise Trois Rivières' => ['trois-rivieres'];
         yield 'Alvéole Ingénierie' => ['alveole'];
         yield 'Auberge des Hautes-Fourmes' => ['hautes-fourmes'];
+        yield 'Le Panier des Sucs' => ['panier-des-sucs'];
     }
 
     #[DataProvider('companies')]
@@ -75,6 +76,8 @@ final class DemonstrationFilesTest extends KernelTestCase
         yield 'a resignation' => ['alveole', 'A14', '2026-06-01', '059'];
         yield 'a seasonal contract' => ['hautes-fourmes', 'H12', '2026-09-30', '031'];
         yield 'a dismissal' => ['hautes-fourmes', 'H14', '2026-12-15', '020'];
+        yield 'a resignation in a shop' => ['panier-des-sucs', 'P14', '2026-06-15', '059'];
+        yield 'a summer contract' => ['panier-des-sucs', 'P15', '2026-08-31', '031'];
     }
 
     /** The end of a contract carries its last two months, as the payslips say them; the DSN of the month repeats it. */
@@ -165,9 +168,10 @@ final class DemonstrationFilesTest extends KernelTestCase
             self::assertSame(array_unique($types), $types, $what);
             $net = array_column(self::values($blocks, 'S21.G00.58'), '004', '003');
             self::assertSame($totals->netSocial->cents, Money::euros($net['03'])->cents, $what);
-            // An apprentice's payslip carries no CSG: its base is not written either.
+            // An apprentice's payslip carries no CSG: its base is not written either. A month without pay has no contribution, hence no base.
             $csg = array_filter($content->items, static fn (FiledItem $item): bool => PayrollBase::CsgBase === $item->base && array_any($payslip->rows, static fn (PayslipRow $row): bool => $row->code === $item->code));
-            self::assertSame([] === $csg ? ['02', '03', '07'] : ['02', '03', '04', '07'], array_column(self::values($blocks, 'S21.G00.78'), '001'), $what);
+            $bases = $payslip->gross->isZero() ? [] : ([] === $csg ? ['02', '03', '07'] : ['02', '03', '04', '07']);
+            self::assertSame($bases, array_column(self::values($blocks, 'S21.G00.78'), '001'), $what);
         }
     }
 

@@ -28,7 +28,7 @@ Dans **À placer**, **Sortis de la filière** : il garde son compte et ses dossi
 Seuls les administrateurs modifient les modèles fournis. Ouvrez sa **Fiche** dans la bibliothèque et cliquez sur **Dupliquer** : la copie est à vous : voir [La bibliothèque commune](bibliotheque-commune.md).
 
 **Quel dossier d’exemple choisir ?**
-Celui de la société qui permet de montrer votre sujet : voir [Quatre sociétés, laquelle choisir](dossier-de-demonstration.md).
+Celui de la société qui permet de montrer votre sujet : voir [Cinq sociétés, laquelle choisir](dossier-de-demonstration.md).
 
 **Pourquoi mon écran montre-t-il un calcul que l’étudiant n’a pas ?**
 Vous voyez toujours les calculs qui servent à corriger, quel que soit le niveau de l’étudiant : voir [Le niveau d’assistance, écran par écran](niveau-d-assistance.md). Pensez-y avant de projeter.

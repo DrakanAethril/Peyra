@@ -518,9 +518,9 @@ dc exec php bin/console app:release:delete-orphan-missions --dry-run   # « déj
 
 ### Les cas d'entreprise de la bibliothèque (une seule fois chacun)
 
-Les cas livrés avec le dépôt (`fixtures/cases/` : Expertise Trois Rivières, Alvéole Ingénierie et Auberge des Hautes-Fourmes, deux modèles chacun) s'installent
-seuls dans la bibliothèque commune au premier démarrage qui les porte, après les migrations et en
-production seulement (`app:release:install-cases`). C'est long (une à deux minutes par cas, une centaine de
+Les cas livrés avec le dépôt (`fixtures/cases/` : Expertise Trois Rivières, Alvéole Ingénierie, Auberge des
+Hautes-Fourmes et Le Panier des Sucs, deux modèles chacun) s'installent seuls dans la bibliothèque commune au
+premier démarrage qui les porte, après les migrations et en production seulement (`app:release:install-cases`). C'est long (une à deux minutes par cas, une centaine de
 PDF) : l'installation tourne **à côté du site**, qui répond sans l'attendre ; les modèles apparaissent
 dans la bibliothèque chacun une fois complet. Rien de ce qui existe n'est touché : ni Menuiserie
 Vasseur, ni les distributions, ni les missions, ni les modèles des enseignants.
@@ -551,8 +551,9 @@ missions, à côté du site et en production seulement, le point d'entrée lance
 quatre modèles « … (ancienne version) » de Menuiserie Vasseur et d'Expertise Trois Rivières partent, avec tout ce qui en
 vient — les modèles que des enseignants en ont copiés, les distributions et leurs dossiers, les épreuves, les missions et
 leurs corrigés, les points de restauration, les dépôts Sage, les archives à emporter, les fichiers du stockage. Restent
-les comptes, les classes, les réglages, les versions actuelles et ce qui en vient, Alvéole Ingénierie, Auberge des Hautes-Fourmes, les missions
-communes, et ce qu'un enseignant a créé sans partir d'une ancienne version. La piste d'audit n'est jamais effacée.
+les comptes, les classes, les réglages, les versions actuelles et ce qui en vient, Alvéole Ingénierie, Auberge des
+Hautes-Fourmes, Le Panier des Sucs, les missions communes, et ce qu'un enseignant a créé sans partir d'une ancienne
+version. La piste d'audit n'est jamais effacée.
 
 Une ancienne version se reconnaît à la trace de son installation, pas à son titre : renommée ou modifiée, elle part
 quand même ; déjà supprimée, ce qu'elle a laissé part. Quand la version actuelle s'appelait « … (version corrigée) »,
