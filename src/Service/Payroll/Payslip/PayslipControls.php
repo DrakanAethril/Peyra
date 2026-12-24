@@ -49,6 +49,7 @@ final readonly class PayslipControls
      * @param ?string $uncheckedMinimum why the conventional minimum could not be checked (AgreementReclassification, step 12.1): to check, never a fault; null when it was, or without an agreement
      * @param ?string $newContractYear what an apprentice's salary lacks from the anniversary of the contract inside the month (step 12.1): to check, never a fault; null when it lacks nothing
      * @param array{fault: bool, text: string}|null $pending what the agreement gives this payslip and Peyra does not calculate yet (AgreementPending), first of the card; null: nothing
+     * @param ?string $bonusAbsences the year's absences the annual bonus lacks (AnnualBonusProposal::control()): to check, never a fault; null when it lacks none
      * @param array{found: bool, text: string}|null $meals the meals the agreement owes (MealProposal::control(), step 9D.3): to check when the payslip has none; null when it owes none
      */
     public static function of(
@@ -70,6 +71,7 @@ final readonly class PayslipControls
         ?string $newContractYear = null,
         ?array $meals = null,
         ?array $pending = null,
+        ?string $bonusAbsences = null,
     ): self {
         $items = null === $pending ? [] : [['tone' => self::FAULT, 'text' => $pending['text']]];
         if (null !== $apprenticeMinimum) {
@@ -112,6 +114,9 @@ final readonly class PayslipControls
         }
         if (null !== $overtime) {
             $items[] = ['tone' => $overtime['fault'] ? self::FAULT : self::PASSED, 'text' => $overtime['text']];
+        }
+        if (null !== $bonusAbsences) {
+            $items[] = ['tone' => self::TO_CHECK, 'text' => $bonusAbsences];
         }
         if (null !== $meals) {
             $items[] = ['tone' => $meals['found'] ? self::PASSED : self::TO_CHECK, 'text' => $meals['text']];

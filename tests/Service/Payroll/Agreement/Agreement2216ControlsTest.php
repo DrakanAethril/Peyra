@@ -12,6 +12,7 @@ use App\Enum\Accounting\AssistanceLevel;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\EntryBasis;
+use App\Enum\Payroll\AbsenceMethod;
 use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Repository\Payroll\PayrollItemRepository;
 use App\Service\Dossier\DossierContext;
@@ -26,12 +27,13 @@ use App\Service\Payroll\Plan\PayrollPlanInstaller;
 use App\Service\Regulatory\RegulatorySync;
 use App\Service\Shared\Assistance\Assistance;
 use App\Tests\Support\SavesDossiers;
+use Brick\Math\BigDecimal;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * The minimum, the plan and the level that follows of a dossier under IDCC 2216 (steps 9E.1 and 9E.2). The grid guarantees a month,
+ * The minimum, the plan, the level that follows and the annual bonus's absences of a dossier under IDCC 2216 (steps 9E.1 to 9E.3). The grid guarantees a month,
  * paid break included, for 35 hours of work: avenant n° 95 from 1 August 2025 (3 B 1 930,11, 5 2 143,66), n° 99 from 1 August 2026 (3 B
  * 1 950,81, 4 B 2 054,33, 5 2 167,03); compared with the base salary and its 5 % of break. SMIC: 12,02 € in January 2026, 12,31
  * since June. Amounts worked out by hand.
@@ -83,13 +85,40 @@ final class Agreement2216ControlsTest extends KernelTestCase
         self::assertSame('Un contrôle du bulletin est en défaut : revoyez-le avant de valider.', $book->validate($payslip, $student, Assistance::at(AssistanceLevel::Blocking)));
     }
 
-    /** The break and the complementary hours' break; no line for a sick pay that is not calculated. */
+    /**
+     * July without pay for 105 hours: December asks for them and proposes the fifteen days and the twelve months' base pay - eleven at
+     * 1 956,54 and 97,78 of break, July at what its payslip paid -, one twelfth of which is the bonus.
+     */
+    public function testTheAbsencesOfTheAnnualBonus(): void
+    {
+        [$dossier, $student] = $this->setUpDossier();
+        $employee = $this->employee($dossier, $student, self::lena('4B', 195_654));
+        $book = self::getContainer()->get(PayslipBook::class);
+        [$july, $december] = [new \DateTimeImmutable('2026-07-01'), new \DateTimeImmutable('2026-12-01')];
+        $controls = fn (PayslipElements $elements): array => array_values(array_filter(self::shown($this->controls($employee, '2026-12-01', $elements)), static fn (string $control): bool => str_contains($control, 'Prime annuelle')));
+        $proposal = $book->annualBonusProposal($employee, $december, $book->plan($dossier)) ?? throw new \LogicException('December has a bonus.');
+        self::assertSame([0, '0', '24651.84', false], [$proposal->payslips, (string) $proposal->days, (string) $proposal->gross->toDecimal(), $proposal->isBeyond()]);
+        self::assertNull($book->annualBonusProposal($employee, $july, $book->plan($dossier)));
+
+        $payslip = $book->record($employee, $july, new PayslipElements(['1200' => BigDecimal::of('105')], absenceMethod: AbsenceMethod::AverageHours), PayslipAdjustments::none());
+        self::assertNull($book->validate($payslip, 'professeur'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $proposal = $book->annualBonusProposal($employee, $december, $book->plan($dossier)) ?? throw new \LogicException('December has a bonus.');
+
+        self::assertSame([1, '15.00', '23229.65', true], [$proposal->payslips, (string) $proposal->days, (string) $proposal->gross->toDecimal(), $proposal->isBeyond()]);
+        self::assertSame(['check Prime annuelle : les bulletins validés comptent 15,00 jours d’absence non rémunérée, plus que les 10 jours de la convention ; saisissez-les, la prime est alors le douzième du brut de base des douze mois'], $controls(new PayslipElements()));
+        $elements = $proposal->fill(new PayslipElements());
+        self::assertSame([], $controls($elements));
+        self::assertSame('1935.80', (string) ($book->calculate($employee, $december, $elements, $book->plan($dossier))['payslip'] ?? null)?->row('1030')?->employeeAmount->toDecimal());
+    }
+
+    /** The annual bonus, the break and the complementary hours' break; no line for a sick pay that is not calculated. */
     public function testThePlanOfTheConvention(): void
     {
         [$dossier] = $this->setUpDossier();
         $items = self::getContainer()->get(PayrollItemRepository::class);
 
-        self::assertSame(['1050', '1051'], array_values(array_filter(['1015', '1050', '1051', '1101', '1102', '1105', '1150', '1155', '1221', '1226', '1350', '1411'], static fn (string $code): bool => null !== $items->findOneByCode($dossier, $code))));
+        self::assertSame(['1030', '1050', '1051'], array_values(array_filter(['1015', '1030', '1050', '1051', '1101', '1102', '1105', '1150', '1155', '1221', '1226', '1350', '1411'], static fn (string $code): bool => null !== $items->findOneByCode($dossier, $code))));
         self::assertSame([], self::getContainer()->get(PayrollPlanInstaller::class)->missingAgreement($dossier));
     }
 
@@ -140,12 +169,11 @@ final class Agreement2216ControlsTest extends KernelTestCase
         return array_map(static fn (array $item): string => $item['tone'].' '.str_replace(["\u{202F}", "\u{A0}"], ' ', $item['text']), $controls->items);
     }
 
-    private function controls(Employee $employee, string $month): PayslipControls
+    private function controls(Employee $employee, string $month, PayslipElements $elements = new PayslipElements()): PayslipControls
     {
         $book = self::getContainer()->get(PayslipBook::class);
         $first = new \DateTimeImmutable($month);
         $plan = $book->plan($employee->getDossier());
-        $elements = new PayslipElements();
         $payslip = $book->calculate($employee, $first, $elements, $plan)['payslip'] ?? throw new \LogicException('The payslip calculates.');
         $check = $book->entryCheck($employee, $first, $elements, PayslipAdjustments::none(), $payslip, $plan, Assistance::at(AssistanceLevel::Blocking));
 

@@ -6,6 +6,7 @@ namespace App\Tests\Service\Payroll\Engine;
 
 use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\ContractType;
+use App\Service\Payroll\Agreement\AgreementAnnualBonus;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
@@ -29,12 +30,18 @@ trait Agreement2216Fixture
     use StandardPlanFixture;
 
     /** @param array<int|string, string> $quantities */
-    private function payslip(string $day, string $salary, string $hours, array $quantities = [], ?PayslipAdjustments $adjustments = null, bool $executive = false, string $hiredOn = '2026-02-02', ContractType $contract = ContractType::Permanent, ?PayslipYearToDate $yearToDate = null, ?PayslipVariables $variables = null, ?PayslipEmployee $employee = null): Payslip
+    private function payslip(string $day, string $salary, string $hours, array $quantities = [], ?PayslipAdjustments $adjustments = null, bool $executive = false, string $hiredOn = '2026-02-02', ContractType $contract = ContractType::Permanent, ?PayslipYearToDate $yearToDate = null, ?PayslipVariables $variables = null, ?PayslipEmployee $employee = null, ?AgreementAnnualBonus $bonus = null): Payslip
     {
         $employee ??= new PayslipEmployee('Salarié', $executive, $contract, $hours, Money::euros($salary), BigDecimal::of('3'), new \DateTimeImmutable($hiredOn));
         $variables ??= new PayslipVariables(quantities: array_map(BigDecimal::of(...), $quantities), absenceMethod: AbsenceMethod::AverageHours);
 
-        return PayslipCalculator::calculate(new PayslipInput($employee, $variables, self::withAgreement($day, '2216'), self::standardPlan(true), new PayslipEstablishment('15', '2.1', null, '151.67'), $yearToDate ?? PayslipYearToDate::none(), $adjustments ?? PayslipAdjustments::none(), $this->terms2216($day)));
+        return PayslipCalculator::calculate(new PayslipInput($employee, $variables, self::withAgreement($day, '2216'), self::standardPlan(true), new PayslipEstablishment('15', '2.1', null, '151.67'), $yearToDate ?? PayslipYearToDate::none(), $adjustments ?? PayslipAdjustments::none(), $this->terms2216($day), annualBonus: $bonus));
+    }
+
+    /** The bonus of December 2026 on a month of base pay and its break. */
+    private function bonus(string $base, string $break, ?string $averageHours = null): AgreementAnnualBonus
+    {
+        return new AgreementAnnualBonus($this->terms2216('2026-12-31')->annualBonus() ?? throw new \LogicException(), new \DateTimeImmutable('2026-11-01'), Money::euros($base), Money::euros($break), null === $averageHours ? null : BigDecimal::of($averageHours));
     }
 
     private function terms2216(string $day): AgreementTerms

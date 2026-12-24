@@ -26,6 +26,8 @@ final readonly class LastPayslipEntries
         public bool $fixedTermGross = false,
         public bool $severance = false,
         public bool $agreed = false,
+        /** The annual bonus of the agreement is due this month (step 9E.3): not the end of a contract, but asked the same way. */
+        public bool $annualBonus = false,
     ) {
     }
 
@@ -59,6 +61,12 @@ final readonly class LastPayslipEntries
         );
     }
 
+    public function withAnnualBonus(bool $due): self
+    {
+        return clone($this, ['annualBonus' => $due]);
+    }
+
+    /** Something more for the end of a contract. */
     public function any(): bool
     {
         return $this->compensatoryLeave || $this->fixedTermGross || $this->severance;

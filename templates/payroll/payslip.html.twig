@@ -160,6 +160,16 @@
                                             </div></td>
                                         </tr>
                                     {% endif %}
+                                    {% if annual_bonus and can_edit and field.code == annual_bonus.code and field.kind == 'quantity' %}
+                                        {# Sickness is the student's to judge: neutral only when the employer completes it. #}
+                                        <tr class="px-payslip__method">
+                                            <td colspan="2"><div class="px-payslip__method-field">
+                                                <p>Prime annuelle, bulletins validés des douze mois avant ce mois ({{ annual_bonus.payslips }} sur 12) : <b>{{ annual_bonus.daysText }}</b> jour{{ annual_bonus.days.toFloat >= 2 ? 's' }} d’absence non rémunérée{% if annual_bonus.isBeyond %}, brut de base de <b>{{ annual_bonus.gross|amount }}</b>{% endif %}.</p>
+                                                <p class="px-field__hint">Jusqu’à {{ annual_bonus.neutralDays }} jours, la prime est entière ; au-delà, elle est le douzième du brut de base. Ajoutez les arrêts que l’employeur n’a pas complétés ; un mois sans bulletin compte au salaire de la fiche.</p>
+                                                {% if annual_bonus.days.toFloat > 0 %}<p><twig:Px:Button type="submit" size="sm" name="proposeBonus" value="1">Reprendre ces absences</twig:Px:Button></p>{% endif %}
+                                            </div></td>
+                                        </tr>
+                                    {% endif %}
                                     {% set field_id = 'el-' ~ field.kind ~ '-' ~ field.code %}
                                     {% set field_error = errors[field.key] ?? null %}
                                     <tr>

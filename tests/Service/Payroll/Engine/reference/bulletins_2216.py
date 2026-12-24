@@ -68,3 +68,14 @@ if __name__ == '__main__':
     base, rest = salary('12.25', '130'); h = f4(base / 130)
     more = [c(13 * f4(h * D('1.10'))), c(3 * f4(h * D('1.25')))]; rest2 = c(D('0.80') * h)
     show('30 h + 16 h', [base, rest, *more, rest2], slip([base, rest, *more, rest2], D(130), extra=D(16), exempt=sum(more), **new))
+    # December 2026, a year and more in the company: provident due. Level 3 B, 30 hours a week, eleven months at the same pay, then the
+    # month with the bonus of November (base and break): the general reduction of the year is made again.
+    cum = ZERO
+    for _ in range(11): cum = slip([base, rest], D(130), cum=cum)['cum']
+    print('eleven months', {k: str(v) for k, v in cum.items()})
+    bonus = base + rest; show('30 h, December', [base, rest, bonus], slip([base, rest, bonus], D(130), cum=cum))
+    # Level 4 B, full time, 15 days of unpaid leave in July (105 h): beyond ten, the twelfth of the base pay of the twelve months.
+    away = c(105 * f4(sum(full) / FULL)); year = 12 * sum(full) - away; cum = ZERO
+    for m in range(1, 12): cum = slip([*full, -away] if m == 7 else full, FULL, due=(sum(full) - away) / sum(full) if m == 7 else D(1), cum=cum)['cum']
+    print('eleven months', {k: str(v) for k, v in cum.items()}, 'twelve months of base pay', year)
+    twelfth = c(year / 12); show('full time, December', [*full, twelfth], slip([*full, twelfth], FULL, cum=cum))

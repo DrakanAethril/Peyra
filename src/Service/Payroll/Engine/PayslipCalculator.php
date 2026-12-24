@@ -371,6 +371,9 @@ final class PayslipCalculator
                     'Sans taux : la rubrique est un montant.',
                 ));
 
+            case PayrollBase::AnnualBonus:
+                return self::annualBonusRow($spec, $input);
+
             case PayrollBase::PublicHolidayDays:
                 return self::publicHolidayDaysRow($spec, $input);
 
@@ -587,6 +590,47 @@ final class PayslipCalculator
             PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::HolidayBonus), null),
             ['Soumise à cotisations comme un salaire ; versée sur les congés eux-mêmes, elle n’entre pas dans le dixième des congés payés.'],
         ));
+    }
+
+    /**
+     * The annual bonus of the agreement (step 9E.3; 2216, art. 3.6): in the month of payment, the clause's rate of a month of
+     * base pay (AgreementAnnualBonus), the paid break counted when the payslip pays one - or, when the absences entered go beyond
+     * the days the text leaves aside, the twelfth of the base pay of the twelve months, entered too. Subject to contributions
+     * like a salary, out of the tenth of the paid leave and of the SMIC of reference.
+     */
+    private static function annualBonusRow(PayrollItemSpec $spec, PayslipInput $input): ?PayslipRow
+    {
+        $bonus = $input->annualBonus;
+        if (null === $input->agreement || null === $bonus) {
+            return null;
+        }
+        $clause = $bonus->clause;
+        $absent = $input->variables->quantity($spec->code) ?? BigDecimal::zero();
+        $days = FrenchFormat::quantity($absent);
+        $source = PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::AnnualBonus), null);
+        $notes = ['Prime d’une fois par an : elle entre dans le brut, pas dans le dixième des congés payés ni dans le SMIC de référence de la réduction générale.'];
+        if ($absent->isGreaterThan($clause->neutralDays)) {
+            $year = $input->variables->amount($spec->code) ?? throw new \InvalidArgumentException(\sprintf('Prime annuelle : avec %s jours d’absence, plus que les %d de la convention, elle est le douzième du brut de base des douze mois, à saisir dans les éléments du mois.', $days, $clause->neutralDays));
+            $twelfth = Money::euros($year->toDecimal()->dividedBy(12, 2, RoundingMode::HalfUp));
+
+            return self::times($spec, $twelfth->toDecimal(), PayslipUnit::Euros, \sprintf('Brut de base des douze mois avant le versement : %s ÷ 12.', FrenchFormat::amountInEuros($year)), BigDecimal::of(100), PayslipUnit::Percent, \sprintf('Convention collective (IDCC %s) : %s jours d’absence non neutres dépassent les %d admis, la prime est ce douzième.', $input->agreement->idcc, $days, $clause->neutralDays), $source, notes: $notes);
+        }
+        $breaks = $input->employee->breakPay->isPositive();
+        $percent = $clause->rate->multipliedBy(100)->strippedOfTrailingZeros();
+        $reference = FrenchFormat::ofPeriod($bonus->reference);
+
+        return self::times(
+            $spec,
+            ($breaks ? $bonus->month() : $bonus->base)->toDecimal(),
+            PayslipUnit::Euros,
+            (null === $bonus->averageHours ? 'Salaire de base '.$reference : \sprintf('Temps partiel, %s par mois en moyenne sur les douze mois avant le versement, au taux horaire %s', PayslipUnit::Hours->format($bonus->averageHours), $reference))
+                .($breaks ? \sprintf(' : %s, et son temps de pause : %s.', FrenchFormat::amountInEuros($bonus->base), FrenchFormat::amountInEuros($bonus->break)) : \sprintf(' : %s.', FrenchFormat::amountInEuros($bonus->base))),
+            $percent,
+            PayslipUnit::Percent,
+            \sprintf('Convention collective (IDCC %s) : %s du salaire mensuel de base, après %d mois d’ancienneté.', $input->agreement->idcc, PayslipUnit::Percent->format($percent), $clause->seniorityMonths),
+            $source,
+            notes: $absent->isZero() ? $notes : [\sprintf('%s jours d’absence saisis, dans les %d que la convention laisse de côté.', $days, $clause->neutralDays), ...$notes],
+        );
     }
 
     /**
@@ -1052,7 +1096,8 @@ final class PayslipCalculator
         throw new \LogicException(\sprintf('Rubrique %s : « %s » ne donne pas un montant unitaire.', $spec->code, $side->getSource()->label()));
     }
 
-    private static function times(PayrollItemSpec $spec, BigDecimal $base, PayslipUnit $baseUnit, string $baseOrigin, BigDecimal $rate, PayslipUnit $rateUnit, string $rateOrigin, ?PayslipSource $source): PayslipRow
+    /** @param list<string> $notes */
+    private static function times(PayrollItemSpec $spec, BigDecimal $base, PayslipUnit $baseUnit, string $baseOrigin, BigDecimal $rate, PayslipUnit $rateUnit, string $rateOrigin, ?PayslipSource $source, array $notes = []): PayslipRow
     {
         $amount = $rateUnit->times($base, $rate);
         $money = Money::euros($amount);
@@ -1062,6 +1107,7 @@ final class PayslipCalculator
             $baseOrigin,
             $rateOrigin,
             $source,
+            $notes,
         ));
     }
 

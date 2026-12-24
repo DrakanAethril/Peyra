@@ -41,7 +41,7 @@ final readonly class FinalSettlement
         $salary = $payslip->gross;
         foreach ($payslip->rows as $row) {
             $base = $bases[$row->code] ?? null;
-            if (null === $base || !$row->employeeAmount->isPositive() || !(\in_array($base, [PayrollBase::LeaveCompensation, PayrollBase::FixedTermEnd, PayrollBase::NoticePay, PayrollBase::HolidayBonus], true) || $base->isSeveranceGross() || $base->isSeveranceExempt())) {
+            if (null === $base || !$row->employeeAmount->isPositive() || !(\in_array($base, [PayrollBase::LeaveCompensation, PayrollBase::FixedTermEnd, PayrollBase::NoticePay, PayrollBase::HolidayBonus, PayrollBase::AnnualBonus], true) || $base->isSeveranceGross() || $base->isSeveranceExempt())) {
                 continue;
             }
             $gross = !$base->isSeveranceExempt();

@@ -692,7 +692,7 @@ final readonly class AnswerGestures
         }
         foreach ($employees as $employee) {
             $number = $employee->getRegistrationNumber();
-            $last = PayslipBook::lastEntries($employee, $month, $plan);
+            $last = PayslipBook::lastEntries($employee, $month, $plan, $this->book->annualBonus($employee, $month));
             $fields = PayslipElementFields::of($plan, $last);
             $typed = $gesture['typed'][$number] ?? [];
             $offered = array_map(static fn ($field): string => $field->key(), $fields);

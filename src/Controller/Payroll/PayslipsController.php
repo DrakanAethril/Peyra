@@ -134,7 +134,7 @@ final class PayslipsController extends AbstractController
         [$employees, $index] = $this->place($book, $dossier, $month, $number);
         $employee = $employees[$index];
         $plan = $book->plan($dossier);
-        $last = PayslipBook::lastEntries($employee, $month, $plan);
+        $last = PayslipBook::lastEntries($employee, $month, $plan, $book->annualBonus($employee, $month));
         $fields = PayslipElementFields::of($plan, $last);
         $takesPaidLeave = PayslipElementFields::takesPaidLeave($plan);
         $payslip = $book->payslipOf($employee, $month);
@@ -178,6 +178,11 @@ final class PayslipsController extends AbstractController
             if ('' !== $served && null !== $read['elements']) {
                 $meals = false === $assistance?->calculatesPayslip() ? null : $book->meals($employee, $month, $read['elements'], $plan);
                 $read['elements'] = $meals?->fill($read['elements'], 'provided' === $served) ?? throw new NotFoundHttpException('No meal is proposed here.');
+            }
+            // « Reprendre » beside the annual bonus (step 9E.3): the absences of the validated payslips and, beyond the text's days, their base pay.
+            if ($request->request->has('proposeBonus') && null !== $read['elements']) {
+                $absences = false === $assistance?->calculatesPayslip() ? null : $book->annualBonusProposal($employee, $month, $plan);
+                $read['elements'] = $absences?->fill($read['elements']) ?? throw new NotFoundHttpException('No annual bonus is proposed here.');
             }
             $lines = PayslipLineCells::read($current['payslip']->rows ?? [], $plan, $adjustments, $cells, PostValue::stringsByKey($request, 'shown'));
             $errors += $lines['errors'];
@@ -232,6 +237,7 @@ final class PayslipsController extends AbstractController
             'fields' => $fields,
             'overtime' => $overtime,
             'meals' => false === $assistance?->calculatesPayslip() ? null : $book->meals($employee, $month, $elements, $plan),
+            'annual_bonus' => false === $assistance?->calculatesPayslip() ? null : $book->annualBonusProposal($employee, $month, $plan),
             'public_holidays' => $holidays,
             'holiday_count' => null === $holidays ? null : $book->publicHolidayCount($employee, $month),
             'takes_paid_leave' => $takesPaidLeave,

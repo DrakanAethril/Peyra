@@ -34,17 +34,18 @@ final class StandardPayrollPlanTest extends TestCase
     {
         $specs = $this->specs();
 
-        self::assertCount(81, $specs);
+        self::assertCount(82, $specs);
         $codes = array_map(static fn (PayrollItemSpec $spec): string => $spec->code, $specs);
         self::assertSame($codes, array_values(array_unique($codes)), 'Each code once.');
         $families = array_count_values(array_map(static fn (PayrollItemSpec $spec): string => $spec->kind->value, $specs));
-        self::assertSame(['gross' => 36, 'contribution' => 37, 'not_subject' => 5, 'deduction' => 3], $families);
-        // The conventional rubriques (steps 9A.6, 9A.7, 9A.9a, 9B.5b, 9C.3, 9D.2, 9D.3, 9D.4, 9E.1): a rate read in a clause of the collective agreement, its type as the key.
+        self::assertSame(['gross' => 37, 'contribution' => 37, 'not_subject' => 5, 'deduction' => 3], $families);
+        // The conventional rubriques (steps 9A.6, 9A.7, 9A.9a, 9B.5b, 9C.3, 9D.2, 9D.3, 9D.4, 9E.1, 9E.3): a rate read in a clause of the collective agreement, its type as the key.
         $conventional = array_filter($specs, static fn (PayrollItemSpec $spec): bool => PayrollRateSource::Agreement === $spec->employeeRate->getSource());
         self::assertSame([
             ['1105', 'overtime_bands', PayrollBase::StructuralHours],
             ['1050', 'paid_break', PayrollBase::PaidBreak],
             ['1015', 'seniority_bonus', PayrollBase::AgreementSeniority],
+            ['1030', 'annual_bonus', PayrollBase::AnnualBonus],
             ['1101', 'overtime_bands', PayrollBase::EnteredHours],
             ['1102', 'overtime_bands', PayrollBase::EnteredHours],
             ['1051', 'paid_break', PayrollBase::ExtraHoursBreak],

@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Enum\Payroll\PayrollBase;
 use App\Security\Voter\DossierRightVoter;
 use App\Service\Payroll\Declaration\PayrollVariablesExport;
+use App\Service\Payroll\Payslip\LastPayslipEntries;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElementFields;
 use App\Service\Payroll\Plan\PayrollItemSpec;
@@ -39,12 +40,14 @@ final class PayrollVariablesExportController extends AbstractController
         $plan = $book->plan($dossier);
         $employees = [];
         $endOfContract = false;
+        $bonus = false;
         foreach ($book->employeesOf($dossier, $month) as $employee) {
             $employees[] = ['employee' => $employee, 'payslip' => $payslips[(int) $employee->getId()] ?? null];
             $endOfContract = $endOfContract || PayslipBook::lastEntries($employee, $month, $plan)->any();
+            $bonus = $bonus || null !== $book->annualBonus($employee, $month);
         }
         $fixedTermCodes = array_values(array_map(static fn (PayrollItemSpec $spec): string => $spec->code, array_filter($plan, static fn (PayrollItemSpec $spec): bool => PayrollBase::FixedTermEnd === $spec->base)));
-        $table = PayrollVariablesExport::table($month, PayslipBook::payDay($month), PayslipElementFields::of($plan), PayslipElementFields::takesPaidLeave($plan), $employees, $endOfContract, $fixedTermCodes);
+        $table = PayrollVariablesExport::table($month, PayslipBook::payDay($month), PayslipElementFields::of($plan, LastPayslipEntries::none()->withAnnualBonus($bonus)), PayslipElementFields::takesPaidLeave($plan), $employees, $endOfContract, $fixedTermCodes);
 
         return TableExport::response($table, ExportFormat::Xlsx, 'variables de paie '.$month->format('Y-m').' '.$dossier->getName());
     }

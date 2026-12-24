@@ -37,6 +37,8 @@ items:
   - {code: '1010', label: Prime d’ancienneté, kind: gross, base: base_salary, employee: {source: entered}}
   - {code: '1015', label: Prime d’ancienneté conventionnelle, kind: gross, base: agreement_seniority, employee: {source: agreement, key: seniority_bonus}}
   - {code: '1020', label: Prime exceptionnelle, kind: gross, base: entered_amount}
+  # La prime annuelle d'une convention (2216, art. 3.6) : au seul bulletin du mois de versement.
+  - {code: '1030', label: Prime annuelle, kind: gross, base: annual_bonus, employee: {source: agreement, key: annual_bonus}}
   # Les tranches propres à la convention (787, art. 8.2.3.2 ; 1979, avenant n° 2, art. 4) : installées seulement quand la clause les écrit, avant les heures au taux légal.
   - {code: '1101', order: 1099, label: Heures supplémentaires à 10 %, kind: gross, base: entered_hours, employee: {source: agreement, key: overtime_bands, path: from_36}}
   - {code: '1102', order: 1099, label: Heures supplémentaires à 20 %, kind: gross, base: entered_hours, employee: {source: agreement, key: overtime_bands, path: from_40}}

@@ -78,6 +78,7 @@ enum PayrollBase: string
     case PublicHolidayDays = 'public_holiday_days';
     case PaidBreak = 'paid_break';
     case ExtraHoursBreak = 'extra_hours_break';
+    case AnnualBonus = 'annual_bonus';
 
     public function label(): string
     {
@@ -118,6 +119,7 @@ enum PayrollBase: string
             self::PublicHolidayDays => 'Jours fériés payés en plus',
             self::PaidBreak => 'Temps de pause des heures du contrat',
             self::ExtraHoursBreak => 'Temps de pause des heures en plus',
+            self::AnnualBonus => 'Mois de base de la prime annuelle',
         };
     }
 
@@ -154,6 +156,7 @@ enum PayrollBase: string
             self::StructuralHours => [AgreementClauseType::OvertimeBands],
             self::PublicHolidayDays => [AgreementClauseType::PublicHolidays],
             self::PaidBreak, self::ExtraHoursBreak => [AgreementClauseType::PaidBreak],
+            self::AnnualBonus => [AgreementClauseType::AnnualBonus],
             self::SickPay => [AgreementClauseType::SickPay],
             self::Gross => [AgreementClauseType::Provident],
             default => [],
@@ -161,12 +164,13 @@ enum PayrollBase: string
     }
 
     /**
-     * Gross pay the tenth of the paid leave does not count (step 9A.7): the holiday bonus, paid on the leave pay itself.
+     * Gross pay the tenth of the paid leave does not count (step 9A.7): the holiday bonus, paid on the leave pay itself, and the annual
+     * bonus, which its text leaves out (2216, art. 3.6, step 9E.3).
      * The compensatory leave of the last month and the provision for paid leave leave it out of their reference.
      */
     public function isOutsideLeaveTenth(): bool
     {
-        return self::HolidayBonus === $this;
+        return \in_array($this, [self::HolidayBonus, self::AnnualBonus], true);
     }
 
     /** Only the gross salary is cut into brackets of the ceiling (tranche 1, tranche 2…). */

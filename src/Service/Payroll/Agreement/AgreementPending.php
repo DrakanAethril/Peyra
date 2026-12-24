@@ -23,10 +23,11 @@ final class AgreementPending
      * @param ?AgreementCategory $category the employee's level's; null without a level on the fiche
      * @param ?ExitReason        $exit     why the contract ends this month; null: it does not, or the exit pays nothing (a misconduct)
      * @param int                $age      in years, on the last day of the contract or of the month
+     * @param bool               $bonusInPart the contract ends before the annual bonus, which is owed in proportion (AgreementAnnualBonus::isOwedInPart())
      *
      * @return array{fault: bool, text: string}|null null when the payslip calculates every clause it depends on
      */
-    public static function of(AgreementTerms $terms, ?AgreementCategory $category, PayslipElements $elements, ?ExitReason $exit, int $age): ?array
+    public static function of(AgreementTerms $terms, ?AgreementCategory $category, PayslipElements $elements, ?ExitReason $exit, int $age, bool $bonusInPart = false): ?array
     {
         $dismissal = $terms->dismissalIndemnity()?->of($category?->code);
         $isDismissed = \in_array($exit, [ExitReason::PersonalDismissal, ExitReason::EconomicDismissal, ExitReason::ConventionalTermination, ExitReason::MandatoryRetirement], true);
@@ -36,6 +37,7 @@ final class AgreementPending
             $isDismissed && false === $dismissal?->isCalculated() ? 'l’indemnité de licenciement des cadres' : null,
             ExitReason::EconomicDismissal === $exit && null !== $dismissal?->economicExtra && $age >= $dismissal->economicExtra['fromAge'] ? 'la majoration d’un licenciement économique' : null,
             ExitReason::Retirement === $exit && false === $terms->retirementIndemnity()?->isCalculated() ? 'l’allocation de départ à la retraite' : null,
+            $bonusInPart ? 'la prime annuelle au prorata d’un départ' : null,
         ]));
 
         return [] === $pending ? null : ['fault' => true, 'text' => \sprintf('Bulletin incomplet : Peyra ne calcule pas encore %s de la convention (IDCC %s)', self::enumerate($pending), $terms->idcc)];

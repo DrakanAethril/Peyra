@@ -373,7 +373,7 @@ final class BuildPayrollRules
         foreach ($paid as $number => $employee) {
             $number = (string) $number;
             $here = $at.'.elements.'.$number;
-            $last = PayslipBook::lastEntries($employee, $month, $this->plan);
+            $last = PayslipBook::lastEntries($employee, $month, $this->plan, PayslipBook::annualBonusOf($employee, $month, $this->agreement, $this->references->regulatoryAt));
             $fields = PayslipElementFields::of($this->plan, $last);
             $typed = $gesture['typed'][$number] ?? [];
             $offered = array_map(static fn ($field): string => $field->key(), $fields);

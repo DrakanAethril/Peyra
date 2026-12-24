@@ -35,6 +35,15 @@ final class AgreementPendingTest extends TestCase
         self::assertSame(null === $expected ? null : ['fault' => true, 'text' => 'Bulletin incomplet : Peyra ne calcule pas encore '.$expected.' de la convention (IDCC 2216)'], $pending);
     }
 
+    /** The annual bonus of a contract that ended before December, owed in proportion (art. 3.6.2). */
+    public function testTheBonusOfAContractThatEnded(): void
+    {
+        $terms = AgreementTerms::at(self::agreement('2216'), self::withAgreement('2026-09-30', '2216'));
+
+        self::assertSame(['fault' => true, 'text' => 'Bulletin incomplet : Peyra ne calcule pas encore l’allocation de départ à la retraite et la prime annuelle au prorata d’un départ de la convention (IDCC 2216)'],
+            AgreementPending::of($terms, new AgreementCategory('employees', 'employees', false), new PayslipElements(), ExitReason::Retirement, 64, true));
+    }
+
     /** @return iterable<string, array{string, string, bool, ?ExitReason, int, ?string}> */
     public static function payslips(): iterable
     {

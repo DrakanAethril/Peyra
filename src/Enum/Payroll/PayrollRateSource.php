@@ -81,7 +81,7 @@ enum PayrollRateSource: string
                 PayrollBase::SickPay => \in_array($this, [self::Regulatory, self::Fixed, self::Agreement], true),
                 PayrollBase::BaseSalary => \in_array($this, [self::Entered, self::Fixed, self::Regulatory], true),
                 PayrollBase::EnteredCount => \in_array($this, [self::Regulatory, self::Amount, self::Agreement], true),
-                PayrollBase::AgreementSeniority, PayrollBase::HolidayBonus, PayrollBase::StructuralHours, PayrollBase::PublicHolidayDays, PayrollBase::PaidBreak, PayrollBase::ExtraHoursBreak => self::Agreement === $this,
+                PayrollBase::AgreementSeniority, PayrollBase::HolidayBonus, PayrollBase::StructuralHours, PayrollBase::PublicHolidayDays, PayrollBase::PaidBreak, PayrollBase::ExtraHoursBreak, PayrollBase::AnnualBonus => self::Agreement === $this,
                 default => false,
             },
             PayrollItemKind::Contribution => match ($base) {

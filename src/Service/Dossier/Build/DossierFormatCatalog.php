@@ -352,7 +352,7 @@ final class DossierFormatCatalog
           `entry_exit_days`, `sick_pay`, `fixed_term_end`, `leave_compensation`, `dismissal`, `conventional_break`,
           `severance_csg`, `conventional_exempt`, `notice_pay`, `mandatory_retirement`, `severance_subject`,
           `retirement_departure`, `fixed_term_damages`, `agreement_seniority`, `holiday_bonus`, `fixed_term_gross`,
-          `structural_hours`, `public_holiday_days`, `paid_break` ou `extra_hours_break`.
+          `structural_hours`, `public_holiday_days`, `paid_break`, `extra_hours_break` ou `annual_bonus`.
         - `payroll.items[].ceiling` (choix, facultatif) : `none`, `tranche_1`, `tranche_2`, `tranches_1_2`, `four_ceilings`.
         - `payroll.items[].employee` (objet, facultatif) : la part salariale.
         - `payroll.items[].employee.source` (choix) : la source du taux : `none`, `regulatory`, `fixed`, `amount`,
