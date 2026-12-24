@@ -14,6 +14,7 @@ use App\Entity\Payroll\PayrollMonthClosure;
 use App\Enum\Audit\AuditAction;
 use App\Enum\Payroll\ContractType;
 use App\Enum\Payroll\PayslipStatus;
+use App\Enum\Payroll\PayslipUnit;
 use App\Enum\Payroll\WorkingTime;
 use App\Repository\Payroll\EmployeeRepository;
 use App\Repository\Payroll\MonthlyPayslipRepository;
@@ -28,7 +29,6 @@ use App\Service\Payroll\Agreement\AgreementLevelChoices;
 use App\Service\Payroll\Agreement\AgreementMinimum;
 use App\Service\Payroll\Agreement\AgreementModalityCheck;
 use App\Service\Payroll\Agreement\AgreementOvertime;
-use App\Service\Payroll\Agreement\AgreementPending;
 use App\Service\Payroll\Agreement\AgreementReclassification;
 use App\Service\Payroll\Agreement\AgreementSchemes;
 use App\Service\Payroll\Agreement\AgreementSeverance;
@@ -142,7 +142,7 @@ final readonly class PayslipBook
     /** @param list<PayrollItemSpec> $plan */
     public static function lastEntries(Employee $employee, \DateTimeImmutable $month, array $plan, ?AgreementAnnualBonus $bonus = null): LastPayslipEntries
     {
-        return LastPayslipEntries::of($employee->getExitReason(), $employee->getExitOn(), $month, $plan, $employee->getExitGround(), $employee->isSeasonal())->withAnnualBonus(null !== $bonus);
+        return LastPayslipEntries::of($employee->getExitReason(), $employee->getExitOn(), $month, $plan, $employee->getExitGround(), $employee->isSeasonal())->withAnnualBonus(null !== $bonus, null !== $bonus?->until);
     }
 
     /** The annual bonus the dossier's agreement pays the employee on that month's payslip (step 9E.3), null when none is due. */
@@ -396,6 +396,14 @@ final readonly class PayslipBook
         return $this->publicHolidayCountOn($employee, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->payslips->findValidatedBetween($employee, $month->modify('first day of january this year'), $month), self::payDay($month));
     }
 
+    /** Whether the dossier's agreement pays a sick leave by what it comes from (2216, step 9E.6): the « Absences » card asks it. */
+    public function readsSickLeaveNature(Dossier $dossier, \DateTimeImmutable $day): bool
+    {
+        $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
+
+        return null !== $agreement && true === AgreementTerms::at($agreement, $this->regulatory->of($dossier)->at($day))->sickPay()?->readsTheNature();
+    }
+
     /**
      * The same for every employee with a payslip validated in the year of that day, up to that day, by name.
      *
@@ -500,21 +508,21 @@ final readonly class PayslipBook
             null !== $agreementMinimum || null === $agreement || !self::readsAgreementMinimum($employee, $agreement, $day, $regulatory) ? null : AgreementReclassification::uncheckedMinimum($agreement, $employee->termsAt($day)->getAgreementLevel()),
             $apprentice['newYear'] ?? null,
             null === $agreement || null === AgreementTerms::at($agreement, $regulatory)->mealBenefit() ? null : MealProposal::control($agreement->getIdcc(), $payslip),
-            null === $agreement ? null : self::pending($employee, $month, $elements, $agreement, $regulatory),
+            null === $agreement ? null : self::economicExtra($employee, $month, $agreement, $regulatory),
             $bonusAbsences);
     }
 
-    /** @return array{fault: bool, text: string}|null what the agreement gives this payslip that Peyra does not calculate yet */
-    private static function pending(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, CollectiveAgreement $agreement, RegulatorySnapshot $regulatory): ?array
+    /** The raise the agreement gives an economic dismissal and the cases that take it away, on the contract's last payslip; null without one. */
+    private static function economicExtra(Employee $employee, \DateTimeImmutable $month, CollectiveAgreement $agreement, RegulatorySnapshot $regulatory): ?string
     {
-        $day = self::payDay($month);
         $exit = $employee->getExitOn();
-        $leaves = null !== $exit && $exit >= $month && $exit <= $day && true !== $employee->getExitGround()?->isMisconduct();
+        if (null === $exit || $exit < $month || $exit > self::payDay($month)) {
+            return null;
+        }
+        $terms = AgreementTerms::at($agreement, $regulatory)->dismissalIndemnity()?->of(AgreementLevelChoices::categoryOf($agreement, $employee->termsAt($exit)->getAgreementLevel())?->code);
+        $extra = AgreementSeverance::economicExtra($terms, $employee->getExitReason(), $employee->getBirthDate(), $employee->getExitNotifiedOn() ?? $exit);
 
-        $terms = AgreementTerms::at($agreement, $regulatory);
-        $bonus = $terms->annualBonus();
-
-        return AgreementPending::of($terms, AgreementLevelChoices::categoryOf($agreement, $employee->termsAt($day)->getAgreementLevel()), $elements, $leaves ? $employee->getExitReason() : null, $employee->getBirthDate()->diff($exit ?? $day)->y, $leaves && null !== $bonus && AgreementAnnualBonus::isOwedInPart($bonus, $employee));
+        return null === $extra ? null : \sprintf('Licenciement économique : indemnité majorée de %s par la convention (IDCC %s), sauf reclassement accepté, allocation chômage jusqu’à la retraite à taux plein, préretraite possible ou pension sans abattement ; dans un de ces cas, forcez l’indemnité sans la majoration', PayslipUnit::Percent->format($extra->multipliedBy(100)->strippedOfTrailingZeros()), $agreement->getIdcc());
     }
 
     /**

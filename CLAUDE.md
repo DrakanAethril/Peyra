@@ -2260,9 +2260,7 @@ Reach for these rather than re-implement them; each has its test.
   pays 151.67 of them**, and the 17.33 others (`OvertimeBandsClause::structuralHoursOf()`) are structural overtime, never stored apart. The grid
   is a rate of an hour (`MinimumWageClause::isHourly()`): `AgreementMinimum` shows rate × hours of the contract and compares
   the base salary's rate, the SMIC control too. A notice may be in days (`NoticeStep`: said, never compared with the last day yet);
-  the apprentices' share is of the level of their year of contract (`levelOf()`). **What a payslip does not calculate yet is a fault of its card**
-  (`AgreementPending`, one line per clause: the provident scheme), so none validates at B before step 9D.5
-  removes its line. **Structural hours** (step 9D.2): 1105 pays them every month (`PayrollBase::StructuralHours`, read from the contract, not removable),
+  the apprentices' share is of the level of their year of contract (`levelOf()`). **Structural hours** (step 9D.2): 1105 pays them every month (`PayrollBase::StructuralHours`, read from the contract, not removable),
   1101 / 1102 / 1110 the others at the clause's rates, typed from the 40th hour of a week for 39 hours (`OvertimeBandsClause::beyond()`).
   `PayslipEmployee::hourlyRate()` divides the base salary by the hours it pays, `averageRate()` the whole monthly pay by 169: every absence and
   paid leave is at the second. With the pay kept whole they count whole in 2910, 2920 and the SMIC of reference, otherwise in the ratio of the pay due
@@ -2283,7 +2281,13 @@ Reach for these rather than re-implement them; each has its test.
   November's pay, a part-time contract at its twelve months' average hours; beyond ten days of absence **entered on the payslip**, the twelfth of the
   year's base pay, both proposed from the validated payslips by `AnnualBonusProposal`. It stays out of the leave's tenth
   (`isOutsideLeaveTenth()`). The non-executives' provident scheme starts in the month of their first year (`ProvidentClause::isDueFor()`), at
-  the two shares the text writes. What is left to 9E.5 and 9E.6 (forfait, sick pay, the exits' indemnities, the bonus in proportion) is `AgreementPending`'s.
+  the two shares the text writes. A **forfait in days** is the contract's (`EmploymentTerms::$forfaitDays`, step 9E.5): the SMIC of reference is × days ÷ 218
+  (D241-7, IV), the year's minimum of the text is checked by its twelfth each month and whole in December or on the last payslip.
+  **Sick pay** (9E.6) guarantees the net like 787's, with periods at 90, 65 or 60 % of it (`PayslipNetGuarantee`: the share left out is of the net those
+  hours bring); `SickLeaveNature`, asked only where the clause reads it, lifts the seven waiting days (stay in hospital, work accident, arrest of more than two
+  months). An executive's dismissal goes by bands of seniority, an economic one adds 20 % from the 50th birthday (`AgreementSeverance`); the cases the text
+  leaves out are a control « à vérifier ». A retirement or an economic dismissal pays the bonus in proportion (`AnnualBonusProposal`). Not done, and
+  named in the YAML's header: the executive downgraded, the indemnity already paid before a rehiring, the bonus of an employee who died.
   **Settings and correction** (step 9A.12): a trial beyond the agreement is refused at G and B, saved with a warning on the
   fiche at A (`Assistance::refusesAgreementFaults()` / `signalsAgreementFaults()`), silent at 0. The answer key records, as
   for e-invoicing, the employees its copy changed (`MissionAnswerKey::$payroll` against `$payrollBaseline`, read by

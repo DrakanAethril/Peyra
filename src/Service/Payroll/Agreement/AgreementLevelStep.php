@@ -33,7 +33,7 @@ final readonly class AgreementLevelStep
         $current = $employee->termsAt($day);
         $held = $current->getAgreementLevel();
         $level = null === $agreement || null === $held ? null : $agreement->getLevel($held);
-        $next = null === $level?->becomes ? null : $agreement?->getLevel($level->becomes['level']);
+        $next = null === $level?->becomes ? null : $agreement->getLevel($level->becomes['level']);
         if (null === $level || null === $level->becomes || null === $next || ContractType::Apprenticeship === $employee->getContractType()) {
             return null;
         }

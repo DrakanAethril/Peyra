@@ -474,8 +474,8 @@ entries:
     verified: true
     note: >-
       Article D241-7, IV, du code de la sécurité sociale : pour un salarié dont la durée du travail est fixée en jours (L3121-64,
-      I, 3° du code du travail), « dans le cas où ce nombre est inférieur à 218, le montant du salaire minimum annuel ainsi
-      déterminé est corrigé du rapport entre le nombre de jours travaillés et la durée légale du travail de 218 jours ».
+      I, 3° du code du travail), « dans le cas où ce nombre est inférieur à 218, le SMIC annuel est corrigé du rapport entre
+      le nombre de jours travaillés et la durée légale du travail de 218 jours » (versions des 31 décembre 2023 et 7 avril 2025).
   - key: social.general_reduction.covered_contributions
     label: Réduction générale 2025 - composition de T (calcul de contrôle)
     value: {health: 7.00, old_age: 10.57, family: 3.45, work_accident_mutualised: "0,46 puis 0,50", agirc_arrco: 6.01, fnal: "0,10 / 0,50", csa: 0.30, unemployment: "4,05 puis 4,00"}

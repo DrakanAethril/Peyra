@@ -21,7 +21,12 @@ use Brick\Math\RoundingMode;
  * 3.6): what a month of base pay is worth, from the fiche alone. None in another month, before the seniority asked on the day of the
  * payment, or without a contract in force that day. The base salary is the one of the month of reference - for a part-time
  * employee the hourly rate of that month for the average hours of the contract over the twelve months before the payment (art.
- * 6.4.3) - and its paid break is counted beside it. The absences are the payslip's to say (PayslipCalculator). Pure.
+ * 6.4.3) - and its paid break is counted beside it. The absences are the payslip's to say (PayslipCalculator).
+ *
+ * A contract that ends before the payment for a reason that keeps the bonus (art. 3.6.2: a retirement either way, an economic
+ * dismissal; a death is no reason of exit in Peyra) pays it in proportion on its last payslip (step 9E.6): a twelfth of the base pay
+ * of the period of reference, from the month of the last payment - a year ending the month before the next - to the contract's last day,
+ * read on the fiche by calendar days; the payslip keeps the figure entered in its place. Pure.
  */
 final readonly class AgreementAnnualBonus
 {
@@ -37,6 +42,8 @@ final readonly class AgreementAnnualBonus
         public Money $break,
         /** The average hours of a part-time contract; null when the salary of the month of reference is taken as it is. */
         public ?BigDecimal $averageHours = null,
+        /** The last day of the period of reference of a bonus in proportion: `$reference` is then its first one, `$base` its base pay, break included. */
+        public ?\DateTimeImmutable $until = null,
     ) {
     }
 
@@ -46,6 +53,9 @@ final readonly class AgreementAnnualBonus
         $clause = $terms?->annualBonus();
         $payDay = $month->modify('last day of this month');
         $exit = $employee->getExitOn();
+        if (null !== $terms && null !== $clause && null !== $exit && $exit >= $month && $exit <= $payDay && self::isOwedInPart($clause, $employee)) {
+            return self::inPart($clause, $terms->paidBreak(), $employee, $exit);
+        }
         if (null === $agreement || null === $terms || null === $clause || (int) $month->format('n') !== $clause->paymentMonth || !self::hasSeniority($clause, $employee, $payDay) || (null !== $exit && $exit < $payDay)) {
             return null;
         }
@@ -60,8 +70,46 @@ final readonly class AgreementAnnualBonus
         return new self($clause, $reference, Money::euros($paid->hourlyRate()->multipliedBy($average), RoundingMode::HalfUp), self::breakOf($terms->paidBreak(), $average, $paid), $average);
     }
 
-    /** Whether the contract ends before the payment for a reason that keeps the bonus in proportion: Peyra does not calculate that part. */
-    public static function isOwedInPart(AnnualBonusClause $clause, Employee $employee): bool
+    private static function inPart(AnnualBonusClause $clause, ?PaidBreakClause $break, Employee $employee, \DateTimeImmutable $exit): self
+    {
+        // The last month of payment that began on or before the exit; one that ends in it is paid for the twelve months before.
+        $payment = (int) $exit->format('n') === $clause->paymentMonth;
+        $from = $exit->setDate((int) $exit->format('Y') - ($payment || (int) $exit->format('n') < $clause->paymentMonth ? 1 : 0), $clause->paymentMonth, 1)->setTime(0, 0);
+        $until = $payment ? $exit->modify('last day of previous month')->setTime(0, 0) : $exit->setTime(0, 0);
+        $from = max($from, $employee->getHiredOn()->setTime(0, 0));
+
+        return new self($clause, $from, self::basePay($break, $employee, $from, $until), Money::zero(), until: $until);
+    }
+
+    /** The base salary and its paid break over some days, as the fiche says them: each month by its calendar days, to the cent. */
+    public static function basePay(?PaidBreakClause $break, Employee $employee, \DateTimeImmutable $from, \DateTimeImmutable $to): Money
+    {
+        $total = Money::zero();
+        $worth = [];
+        for ($first = $from->modify('first day of this month'); $first <= $to; $first = $first->modify('+1 month')) {
+            $cents = 0;
+            $days = (int) $first->format('t');
+            for ($d = 0; $d < $days; ++$d) {
+                $day = $first->modify(\sprintf('+%d days', $d));
+                if ($day < $from || $day > $to) {
+                    continue;
+                }
+                $paid = $employee->termsAt($day);
+                $worth[spl_object_id($paid)] ??= (static function () use ($break, $employee, $day): Money {
+                    $at = PayslipEmployee::at($employee, $day);
+
+                    return $at->baseSalary->plus(self::breakOf($break, $at->monthlyHours, $at));
+                })();
+                $cents += $worth[spl_object_id($paid)]->cents;
+            }
+            $total = $total->plus(Money::euros(BigDecimal::of($cents)->dividedBy($days * 100, 2, RoundingMode::HalfUp)));
+        }
+
+        return $total;
+    }
+
+    /** Whether the contract ends before the payment for a reason that keeps the bonus in proportion. */
+    private static function isOwedInPart(AnnualBonusClause $clause, Employee $employee): bool
     {
         $exit = $employee->getExitOn();
 

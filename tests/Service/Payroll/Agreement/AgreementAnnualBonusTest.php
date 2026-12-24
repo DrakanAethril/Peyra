@@ -63,8 +63,8 @@ final class AgreementAnnualBonusTest extends TestCase
             $employee->leave($reason, new \DateTimeImmutable('2026-06-01'), new \DateTimeImmutable($exitOn));
         }
 
-        self::assertSame($paid, null !== self::bonus($employee, $month));
-        self::assertSame($inPart, AgreementAnnualBonus::isOwedInPart(self::terms()->annualBonus() ?? throw new \LogicException(), $employee));
+        $bonus = self::bonus($employee, $month);
+        self::assertSame([$paid, $inPart], [null !== $bonus, null !== $bonus?->until]);
     }
 
     /** @return iterable<string, array{string, string, ?ExitReason, ?string, bool, bool}> hire, month, exit, paid, owed in part */
@@ -76,9 +76,43 @@ final class AgreementAnnualBonusTest extends TestCase
         yield 'November' => ['2022-05-02', '2026-11-01', null, null, false, false];
         yield 'resigned on 15 December' => ['2022-05-02', '2026-12-01', ExitReason::Resignation, '2026-12-15', false, false];
         yield 'resigned on 31 December' => ['2022-05-02', '2026-12-01', ExitReason::Resignation, '2026-12-31', true, false];
-        yield 'retired in August' => ['2022-05-02', '2026-08-01', ExitReason::Retirement, '2026-08-31', false, true];
+        yield 'retired in August' => ['2022-05-02', '2026-08-01', ExitReason::Retirement, '2026-08-31', true, true];
+        yield 'retired in August, the month before' => ['2022-05-02', '2026-07-01', ExitReason::Retirement, '2026-08-31', false, false];
+        yield 'dismissed in August' => ['2022-05-02', '2026-08-01', ExitReason::PersonalDismissal, '2026-08-31', false, false];
         yield 'retired on 31 December' => ['2022-05-02', '2026-12-01', ExitReason::Retirement, '2026-12-31', true, false];
         yield 'an economic dismissal in the first year' => ['2026-01-05', '2026-08-01', ExitReason::EconomicDismissal, '2026-08-31', false, false];
+    }
+
+    /**
+     * Art. 3.6.2: the base pay of the period of reference, whose twelfth is paid - 2 054,32 a month, break included; 15 days of August
+     * are 2 054,32 × 15 ÷ 31 = 994,03.
+     */
+    #[DataProvider('departures')]
+    public function testABonusInProportion(string $hiredOn, string $exitOn, string $from, string $until, string $basePay): void
+    {
+        $employee = self::employee($hiredOn, [$hiredOn => ['151.67', '1956.54']]);
+        $employee->leave(ExitReason::Retirement, new \DateTimeImmutable('2026-06-01'), new \DateTimeImmutable($exitOn));
+        $bonus = self::bonus($employee, substr($exitOn, 0, 8).'01');
+
+        self::assertSame([$from, $until, $basePay], [$bonus?->reference->format('Y-m-d'), $bonus?->until?->format('Y-m-d'), (string) $bonus?->base->toDecimal()]);
+    }
+
+    /** @return iterable<string, array{string, string, string, string, string}> hire, exit, period of reference, base pay */
+    public static function departures(): iterable
+    {
+        yield 'nine months' => ['2022-05-02', '2026-08-31', '2025-12-01', '2026-08-31', '18488.88'];
+        yield 'eight and a half' => ['2022-05-02', '2026-08-15', '2025-12-01', '2026-08-15', '17428.59'];
+        yield 'in December, before the payment' => ['2022-05-02', '2026-12-15', '2025-12-01', '2026-11-30', '24651.84'];
+        yield 'in January, since the last payment' => ['2022-05-02', '2027-01-31', '2026-12-01', '2027-01-31', '4108.64'];
+        yield 'hired inside the period' => ['2026-01-01', '2027-01-31', '2026-12-01', '2027-01-31', '4108.64'];
+    }
+
+    /** In proportion, its base pay alone is asked. */
+    public function testTheElementsOfABonusInProportion(): void
+    {
+        $keys = array_values(array_map(static fn (PayslipElementField $field): string => $field->key(), array_filter(PayslipElementFields::of(self::standardPlan(true), LastPayslipEntries::none()->withAnnualBonus(true, true)), static fn (PayslipElementField $field): bool => '1030' === $field->code)));
+
+        self::assertSame(['amount.1030'], $keys);
     }
 
     /** The two fields are asked in the month of the bonus alone. */

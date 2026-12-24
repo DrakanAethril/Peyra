@@ -41,9 +41,11 @@ La **Classification** imprimée suit le nouveau niveau, sauf si quelqu’un l’
 - **Prime d’ancienneté**, à partir de 3 ans, ajoutée toute seule : 3222 (selon le niveau) et 787 (la même à tous les niveaux).
 - **Prime de vacances**, avec les congés payés : 20 % de l’indemnité de congés en 3222, 10 % en 1486.
 - **Heures supplémentaires** : en 787, 10 % de la 36e à la 39e heure de chaque semaine, puis 25 % et 50 %. Tapez les heures de chaque semaine dans **Heures au-delà de la 35e** (« 4 6 2 ») : Peyra les répartit.
-- **Maladie** : après un an d’ancienneté, chaque convention a son maintien. Peyra retient le plus favorable, jour par jour, entre elle et la loi.
-- **Prévoyance de branche** : en 1486, sur deux lignes, 2052 et 2054 ; en 1979, sur la seule ligne 2052, pour tout le personnel, cadres compris.
-- **Forfait jours** : en 1486, avec la **Modalité 3**. Peyra refuse alors les heures supplémentaires.
+- **Maladie** : après un an d’ancienneté, chaque convention a son maintien. Peyra retient le plus favorable, jour par jour, entre elle et la loi. En 787 et en 2216, le salaire net est maintenu : Peyra cherche le brut qui le donne. En 2216, la carte demande la **nature** de l’arrêt : une hospitalisation ou un accident du travail supprime les sept jours de carence.
+- **Pause payée**, en 2216 : 5 % des heures en plus du salaire de base, sur la ligne 1050.
+- **Prime annuelle**, en 2216 : un mois de salaire en décembre après un an d’ancienneté, sur la ligne 1030. Au-delà de dix jours d’absence, ou pour un départ à la retraite ou un licenciement économique, Peyra propose la part de l’année.
+- **Prévoyance de branche** : en 1486 et en 2216, sur deux lignes, 2052 et 2054 ; en 1979, sur la seule ligne 2052, pour tout le personnel, cadres compris.
+- **Forfait jours** : en 1486, avec la **Modalité 3** ; en 2216, avec le nombre de jours écrit au contrat d’un cadre. Peyra refuse alors les heures supplémentaires.
 
 La mission livrée « Paie d’août : congés, prime de vacances et forfaits » (Alvéole Ingénierie) fait travailler ces règles de la 1486.
 

@@ -160,13 +160,19 @@
                                             </div></td>
                                         </tr>
                                     {% endif %}
-                                    {% if annual_bonus and can_edit and field.code == annual_bonus.code and field.kind == 'quantity' %}
+                                    {% if annual_bonus and can_edit and field.code == annual_bonus.code and field.kind == (annual_bonus.inPart ? 'amount' : 'quantity') %}
                                         {# Sickness is the student's to judge: neutral only when the employer completes it. #}
                                         <tr class="px-payslip__method">
                                             <td colspan="2"><div class="px-payslip__method-field">
+                                                {% if annual_bonus.inPart %}
+                                                <p>Prime annuelle au prorata du départ : <b>{{ annual_bonus.gross|amount }}</b> de brut de base sur la période de référence d’après les bulletins validés ({{ annual_bonus.inPart|amount }} d’après la fiche).</p>
+                                                <p class="px-field__hint">Elle en est le douzième. Sans montant saisi, celui de la fiche est retenu ; un arrêt complété par l’employeur ne la réduit pas.</p>
+                                                <p><twig:Px:Button type="submit" size="sm" name="proposeBonus" value="1">Reprendre ce montant</twig:Px:Button></p>
+                                                {% else %}
                                                 <p>Prime annuelle, bulletins validés des douze mois avant ce mois ({{ annual_bonus.payslips }} sur 12) : <b>{{ annual_bonus.daysText }}</b> jour{{ annual_bonus.days.toFloat >= 2 ? 's' }} d’absence non rémunérée{% if annual_bonus.isBeyond %}, brut de base de <b>{{ annual_bonus.gross|amount }}</b>{% endif %}.</p>
                                                 <p class="px-field__hint">Jusqu’à {{ annual_bonus.neutralDays }} jours, la prime est entière ; au-delà, elle est le douzième du brut de base. Ajoutez les arrêts que l’employeur n’a pas complétés ; un mois sans bulletin compte au salaire de la fiche.</p>
                                                 {% if annual_bonus.days.toFloat > 0 %}<p><twig:Px:Button type="submit" size="sm" name="proposeBonus" value="1">Reprendre ces absences</twig:Px:Button></p>{% endif %}
+                                                {% endif %}
                                             </div></td>
                                         </tr>
                                     {% endif %}

@@ -6,13 +6,10 @@
 # publiée en données ouvertes par la DILA (https://echanges.dila.gouv.fr/OPENDATA/KALI/, à jour du 23/12/2026) ; ce sont les
 # textes de Légifrance, aux mêmes numéros (KALITEXT, KALIARTI). `verified: true` : lu ce jour-là.
 #
-# Validé et montré, pas encore calculé (App\Service\Payroll\Agreement\AgreementPending) : le minimum annuel des cadres au
-# forfait en jours, le maintien de salaire en cas de maladie, l'indemnité de licenciement des cadres et la majoration de 20 % du
-# licenciement économique, l'allocation de départ à la retraite.
-#
 # Hors fichier : le travail de nuit et du dimanche, les jours fériés (art. 5.14 : six jours chômés et payés par an en plus du
 # 1er mai, les autres jours travaillés donnant un repos ou leur paiement), les congés d'ancienneté, le repos de remplacement des
-# majorations (art. 5.10), l'indemnité de rupture au bénéfice des cadres déclassés (annexe III, art. 7.3).
+# majorations (art. 5.10), l'indemnité de rupture au bénéfice des cadres déclassés (annexe III, art. 7.3), la déduction de celle
+# déjà reçue avant une réembauche (annexe III, art. 7.5), la prime annuelle d'un salarié décédé (Peyra n'a pas ce motif de sortie).
 
 idcc: '2216'
 title: Convention collective nationale du commerce de détail et de gros à prédominance alimentaire
@@ -141,7 +138,8 @@ entries:
       circonstances de famille, délégation, maladie ou accident du travail complété par l'employeur, et dix jours autorisés par an.
       Au-delà : 1/12 du brut de base des douze mois avant celui du versement. Peyra la verse en une fois en décembre. Le mois
       de base comprend la pause payée (lecture de Peyra). Au prorata, sans contrat en cours, pour une retraite, un décès, un
-      licenciement économique ou un congé non rémunéré : pas encore calculé. D'autres primes de l'année peuvent en tenir lieu.
+      licenciement économique ou un congé non rémunéré : 1/12 du brut de base de la période de référence, du mois du dernier
+      versement au départ. D'autres primes de l'année peuvent en tenir lieu.
 
   # --- Maladie ----------------------------------------------------------------------------------------
   - key: agreement.idcc_2216.sick_pay
@@ -189,7 +187,8 @@ entries:
       Art. 7.4 (KALIARTI000041495545) et art. 3 des annexes I, II et III (KALIARTI000041517472, KALIARTI000041517504,
       KALIARTI000041517541). Maintien de la rémunération nette mensuelle, la CSG et la CRDS restant au salarié. La carence de
       7 jours calendaires tombe pour une hospitalisation, un arrêt de plus de deux mois, un accident du travail ou une maladie
-      professionnelle ; un mois d'ancienneté suffit alors pour ces deux derniers. Ancienneté lue au premier jour de l'absence.
+      professionnelle ; un mois d'ancienneté suffit alors pour ces deux derniers, sur la première tranche (lecture de Peyra : le
+      texte ne donne pas de durée sous un an). Ancienneté lue au premier jour de l'absence. Un accident de trajet suit la maladie.
 
   # --- Prévoyance ---------------------------------------------------------------------------------------
   - key: agreement.idcc_2216.provident
@@ -290,4 +289,5 @@ entries:
     verified: true
     note: >-
       Art. 8 des annexes I (KALIARTI000041517493), II (KALIARTI000041517529) et III (KALIARTI000041517566), sur le salaire
-      « plein tarif » de l'article 6 : le douzième des douze derniers mois ou le tiers des trois derniers.
+      « plein tarif » de l'article 6 : le douzième des douze derniers mois ou le tiers des trois derniers. Années complètes (le texte
+      ne dit rien d'une année incomplète, à la différence du licenciement).

@@ -209,9 +209,9 @@ final class AgreementScreensTest extends WebTestCase
         self::assertStringContainsString('0,31 %', $clause('provident'));
         self::assertStringContainsString('aucun', $clause('trial_period'));
         self::assertStringContainsString('6 par accord entre les parties', $clause('trial_period'));
-        self::assertStringContainsString('pas encore', $clause('sick_pay'));
-        self::assertStringContainsString('licenciement économique ou un congé non rémunéré : pas encore calculé', $clause('annual_bonus'));
-        self::assertStringNotContainsString('pas encore', $clause('provident').$clause('paid_break').$clause('trial_period'));
+        self::assertStringContainsString('La carence tombe dans ces cas', $clause('sick_pay'));
+        self::assertStringContainsString('elle est due au prorata sur le dernier bulletin', $clause('annual_bonus'));
+        self::assertStringNotContainsString('pas encore', $this->text($client->getCrawler()->filter('main')));
 
         $fiche = $this->url($dossier, '/payroll/employees/S010');
         $crawler = $client->request('GET', $fiche);
@@ -221,6 +221,7 @@ final class AgreementScreensTest extends WebTestCase
 
         $payslip = $this->url($dossier, '/payroll/payslips/S010');
         self::assertStringNotContainsString('jours d’absence non neutres', $this->text($client->request('GET', $payslip)->filter('main')), 'March has no bonus.');
+        self::assertCount(3, $client->getCrawler()->filter('#sick-nature option'), 'The carence of 2216 depends on the nature of the leave.');
         $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
         $open = $entityManager->getRepository(Dossier::class)->find($dossier->getId()) ?? throw new \LogicException('The dossier is saved.');
         $client->getContainer()->get(DossierContext::class)->within($open, static fn () => $client->getContainer()->get(PayrollPlanInstaller::class)->installAgreement($open, 'test'));

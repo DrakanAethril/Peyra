@@ -13,6 +13,7 @@ use App\Enum\Dossier\DossierKind;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\EntryBasis;
 use App\Enum\Payroll\AbsenceMethod;
+use App\Enum\Payroll\ExitReason;
 use App\Repository\Payroll\CollectiveAgreementRepository;
 use App\Repository\Payroll\PayrollItemRepository;
 use App\Service\Dossier\DossierContext;
@@ -146,13 +147,43 @@ final class Agreement2216ControlsTest extends KernelTestCase
         self::assertSame('1935.80', (string) ($book->calculate($employee, $december, $elements, $book->plan($dossier))['payslip'] ?? null)?->row('1030')?->employeeAmount->toDecimal());
     }
 
-    /** The annual bonus, the break and the complementary hours' break, the non-executives' provident scheme; no line for a sick pay that is not calculated. */
+    /**
+     * An economic dismissal of 31 July, at 52: from December to July eight months at 2 054,32 (1 956,54 and 97,78 of break) make
+     * 16 434,56, a twelfth of which is 1 369,55; the validated payslip of June, 105 hours without pay, leaves 15 012,37 - proposed,
+     * never put in - and the raise of the convention is to check.
+     */
+    public function testTheLastPayslipOfAnEconomicDismissal(): void
+    {
+        [$dossier, $student] = $this->setUpDossier();
+        $draft = self::lena('4B', 195_654);
+        $draft->birthDate = '1974-04-18';
+        $employee = $this->employee($dossier, $student, $draft);
+        $book = self::getContainer()->get(PayslipBook::class);
+        [$june, $july] = [new \DateTimeImmutable('2026-06-01'), new \DateTimeImmutable('2026-07-01')];
+        $payslip = $book->record($employee, $june, new PayslipElements(['1200' => BigDecimal::of('105')], absenceMethod: AbsenceMethod::AverageHours), PayslipAdjustments::none());
+        self::assertNull($book->validate($payslip, 'professeur'));
+        $employee->leave(ExitReason::EconomicDismissal, new \DateTimeImmutable('2026-05-29'), new \DateTimeImmutable('2026-07-31'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $controls = fn (PayslipElements $elements): array => array_values(array_filter(self::shown($this->controls($employee, '2026-07-01', $elements)), static fn (string $control): bool => str_starts_with($control, 'check') && !str_contains($control, 'Réduction générale')));
+        self::assertSame([
+            'check Licenciement économique : indemnité majorée de 20,00 % par la convention (IDCC 2216), sauf reclassement accepté, allocation chômage jusqu’à la retraite à taux plein, préretraite possible ou pension sans abattement ; dans un de ces cas, forcez l’indemnité sans la majoration',
+            'check Prime annuelle au prorata : la fiche donne 16 434,56 € de brut de base sur la période de référence, les bulletins validés 15 012,37 € ; reprenez ce montant si les absences ne sont pas de celles que la convention laisse de côté',
+        ], $controls(new PayslipElements()));
+        $bonus = static fn (PayslipElements $elements): string => (string) ($book->calculate($employee, $july, $elements, $book->plan($dossier))['payslip'] ?? null)?->row('1030')?->employeeAmount->toDecimal();
+        self::assertSame('1369.55', $bonus(new PayslipElements()));
+        $elements = ($book->annualBonusProposal($employee, $july, $book->plan($dossier)) ?? throw new \LogicException('The bonus is due in proportion.'))->fill(new PayslipElements());
+        self::assertSame('1251.03', $bonus($elements));
+        self::assertCount(1, $controls($elements));
+    }
+
+    /** The annual bonus, the break and the complementary hours' break, the sick pay of the two periods, the non-executives' provident scheme. */
     public function testThePlanOfTheConvention(): void
     {
         [$dossier] = $this->setUpDossier();
         $items = self::getContainer()->get(PayrollItemRepository::class);
 
-        self::assertSame(['1030', '1050', '1051', '2052', '2054'], array_values(array_filter(['1015', '1030', '1050', '1051', '1101', '1102', '1105', '1150', '1155', '1221', '1226', '1350', '1411', '2052', '2054'], static fn (string $code): bool => null !== $items->findOneByCode($dossier, $code))));
+        self::assertSame(['1030', '1050', '1051', '1221', '1226', '2052', '2054'], array_values(array_filter(['1015', '1030', '1050', '1051', '1101', '1102', '1105', '1150', '1155', '1221', '1226', '1350', '1411', '2052', '2054'], static fn (string $code): bool => null !== $items->findOneByCode($dossier, $code))));
         self::assertSame([], self::getContainer()->get(PayrollPlanInstaller::class)->missingAgreement($dossier));
     }
 

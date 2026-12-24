@@ -146,12 +146,9 @@ final readonly class AgreementTerms
         return $this->clause(AgreementClauseType::MealBenefit, MealBenefitClause::class);
     }
 
-    /** The clause Peyra calculates; null also for one it only shows yet (AgreementPending says so on the payslip). */
     public function sickPay(): ?SickPayClause
     {
-        $clause = $this->clause(AgreementClauseType::SickPay, SickPayClause::class);
-
-        return true === $clause?->isCalculated() ? $clause : null;
+        return $this->clause(AgreementClauseType::SickPay, SickPayClause::class);
     }
 
     public function provident(): ?ProvidentClause

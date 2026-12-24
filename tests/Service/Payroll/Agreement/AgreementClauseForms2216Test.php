@@ -58,9 +58,8 @@ final class AgreementClauseForms2216Test extends TestCase
         $bonus = $terms->annualBonus();
         self::assertSame(['1', 11, 12, 12, 10], [(string) $bonus?->rate->strippedOfTrailingZeros(), $bonus?->referenceMonth, $bonus?->paymentMonth, $bonus?->seniorityMonths, $bonus?->neutralDays]);
 
-        // Read and shown, not calculated yet: the engine is not given it.
-        self::assertNull($terms->sickPay());
-        self::assertTrue($terms->has(AgreementClauseType::SickPay));
+        // Art. 7.4 and annexes, art. 3: Agreement2216SickPayTest.
+        self::assertTrue($terms->sickPay()?->readsTheNature());
 
         // Art. 13.9.
         $provident = $terms->provident()?->nonExecutives;
@@ -70,10 +69,9 @@ final class AgreementClauseForms2216Test extends TestCase
         self::assertSame([['months' => 2, 'renewalMonths' => 0], ['months' => 3, 'renewalMonths' => 2], ['months' => 4, 'renewalMonths' => 4, 'monthsByAgreement' => 6]], array_values($terms->trialPeriod()->byCategory ?? []));
         $dismissal = $terms->dismissalIndemnity();
         self::assertSame([true, false], [$dismissal?->of('employees')?->legal, $dismissal?->of('executives')?->legal]);
-        self::assertSame([true, false], [$dismissal?->of('supervisors')?->isCalculated(), $dismissal?->of('executives')?->isCalculated()]);
         self::assertSame(['1/4', '1/3', 50, '0.2'], [(string) $dismissal?->of('executives')?->below5Years, (string) $dismissal?->of('executives')?->beyond40Years, $dismissal?->of('employees')?->economicExtra['fromAge'] ?? null, (string) ($dismissal?->of('employees')?->economicExtra['rate'] ?? null)?->strippedOfTrailingZeros()]);
         $departure = $terms->retirementIndemnity();
-        self::assertSame([false, 5, 10, 6], [$departure?->isCalculated(), $departure?->departureSeniorityYearsMin, $departure?->departureByCategory['employees']['seniorityYearsMin'], $departure?->departureByCategory['executives']['capMonths']->toInt()]);
+        self::assertSame([5, 10, 6], [$departure?->departureSeniorityYearsMin, $departure?->departureByCategory['employees']['seniorityYearsMin'], $departure?->departureByCategory['executives']['capMonths']->toInt()]);
     }
 
     /** @param list<int|string> $path */

@@ -607,7 +607,7 @@ final class AgreementClauseForms
     /**
      * Base `gross` (3222) or `net_guarantee` (787), over rolling months or the calendar year: per category - or for
      * `all` of them -, a waiting period and periods by bands of seniority. `no_carence_when` (2216): the cases without a waiting
-     * period; the periods may then keep a share of the net, and the days a work accident adds are the band's (not calculated yet, step 9E.6).
+     * period, and the days a work accident adds are the band's. The periods of a guarantee of the net may keep a share of it (step 9E.6).
      */
     private function sickPay(mixed $value): void
     {
@@ -657,9 +657,6 @@ final class AgreementClauseForms
                 if (\array_key_exists('work_accident_extra_days', $band)) {
                     $this->integer($band['work_accident_extra_days'], $path.'.bands.'.$index.'.work_accident_extra_days', positive: true);
                 }
-                if (!$lifted && SickPayClause::NET_GUARANTEE === $fields['base'] && \is_array($band['periods'])) {
-                    $this->wholeNet($band['periods'], $path.'.bands.'.$index.'.periods');
-                }
                 foreach ($this->list($band['periods'], $path.'.bands.'.$index.'.periods') ?? [] as $rank => $period) {
                     $periodPath = $path.'.bands.'.$index.'.periods.'.$rank;
                     $period = $this->map($period, $periodPath, ['days', 'rate']);
@@ -669,19 +666,6 @@ final class AgreementClauseForms
                     }
                 }
             }
-        }
-    }
-
-    /**
-     * A guarantee of the net is the whole of it, over one period: a share of the net, or a second period, is not built.
-     *
-     * @param array<array-key, mixed> $periods
-     */
-    private function wholeNet(array $periods, string $path): void
-    {
-        $rate = 1 === \count($periods) && \is_array($period = reset($periods)) ? $period['rate'] ?? null : null;
-        if (!\is_string($rate) || !RegulatoryTree::isNumber($rate) || !BigDecimal::of($rate)->isEqualTo(100)) {
-            $this->problems[] = $path.' : une garantie du net a une seule période, à 100.';
         }
     }
 
