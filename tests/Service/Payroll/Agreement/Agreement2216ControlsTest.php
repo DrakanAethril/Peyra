@@ -1,0 +1,196 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Service\Payroll\Agreement;
+
+use App\Entity\Dossier\Dossier;
+use App\Entity\Identity\User;
+use App\Entity\Payroll\Employee;
+use App\Entity\Payroll\PayrollEstablishment;
+use App\Enum\Accounting\AssistanceLevel;
+use App\Enum\Dossier\DossierKind;
+use App\Enum\Identity\AccountKind;
+use App\Enum\Identity\EntryBasis;
+use App\Repository\Payroll\CollectiveAgreementRepository;
+use App\Repository\Payroll\PayrollItemRepository;
+use App\Service\Dossier\DossierContext;
+use App\Service\Payroll\Agreement\AgreementLevelStep;
+use App\Service\Payroll\Employee\EmployeeDraft;
+use App\Service\Payroll\Employee\EmployeeSheet;
+use App\Service\Payroll\Engine\PayslipAdjustments;
+use App\Service\Payroll\Payslip\PayslipBook;
+use App\Service\Payroll\Payslip\PayslipControls;
+use App\Service\Payroll\Payslip\PayslipElements;
+use App\Service\Payroll\Plan\PayrollPlanInstaller;
+use App\Service\Regulatory\RegulatorySync;
+use App\Service\Shared\Assistance\Assistance;
+use App\Tests\Support\SavesDossiers;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * The minimum, the plan and the level that follows of a dossier under IDCC 2216 (steps 9E.1 and 9E.2). The grid guarantees a month,
+ * paid break included, for 35 hours of work: avenant n° 95 from 1 August 2025 (3 B 1 930,11, 5 2 143,66), n° 99 from 1 August 2026 (3 B
+ * 1 950,81, 4 B 2 054,33, 5 2 167,03); compared with the base salary and its 5 % of break. SMIC: 12,02 € in January 2026, 12,31
+ * since June. Amounts worked out by hand.
+ */
+final class Agreement2216ControlsTest extends KernelTestCase
+{
+    use SavesDossiers;
+
+    #[DataProvider('minimums')]
+    public function testTheMinimumAgainstTheSalaryAndItsBreak(string $level, string $hours, int $salary, string $month, string $expected): void
+    {
+        [$dossier, $student] = $this->setUpDossier();
+        $draft = self::lena($level, $salary);
+        if ('' !== $hours) {
+            [$draft->workingTime, $draft->monthlyHours] = ['part_time', $hours];
+        }
+
+        self::assertSame($expected, self::shown($this->controls($this->employee($dossier, $student, $draft), $month))[1]);
+    }
+
+    /** @return iterable<string, array{string, string, int, string, string}> level, hours of a part-time contract, salary, month, the convention's line */
+    public static function minimums(): iterable
+    {
+        // 13,461 × 151,67 = 2 041,63, with its break 2 143,71.
+        yield 'level 5 on 31 July' => ['5', '', 204_163, '2026-07-01', 'passed Salaire de base et temps de pause au moins égal au minimum conventionnel du niveau 5 (2 143,66 €)'];
+        yield 'the same salary on 1 August' => ['5', '', 204_163, '2026-08-01', 'fault Salaire de base de 2 041,63 €, soit 2 143,71 € avec le temps de pause, sous le minimum conventionnel du niveau 5 (2 167,03 €) : à revoir dans la fiche du salarié'];
+        // 13,608 × 151,67 = 2 063,93, with its break 2 167,13.
+        yield 'raised on 1 August' => ['5', '', 206_393, '2026-08-01', 'passed Salaire de base et temps de pause au moins égal au minimum conventionnel du niveau 5 (2 167,03 €)'];
+        // 12,12 × 151,67 = 1 838,24, over the SMIC of January (12,02), under the one of June (12,31).
+        yield '3 B in May' => ['3B', '', 183_824, '2026-05-01', 'passed Salaire de base et temps de pause au moins égal au minimum conventionnel du niveau 3B (1 930,11 €)'];
+        yield '3 B in June' => ['3B', '', 186_702, '2026-06-01', 'passed Minimum conventionnel du niveau 3B (1 930,11 €) sous le SMIC : le SMIC s’applique'];
+        yield '3 B in August' => ['3B', '', 186_702, '2026-08-01', 'passed Minimum conventionnel du niveau 3B (1 950,81 €) sous le SMIC : le SMIC s’applique'];
+        // 24 hours a week, 104 a month: 2 054,33 × 104 ÷ 151,67 = 1 408,65; 12,90 × 104 = 1 341,60, with its break 1 408,68.
+        yield '4 B, 24 hours' => ['4B', '104', 134_160, '2026-08-01', 'passed Salaire de base et temps de pause au moins égal au minimum conventionnel du niveau 4B (1 408,65 €)'];
+        yield '4 B, 24 hours, under' => ['4B', '104', 134_000, '2026-08-01', 'fault Salaire de base de 1 340,00 €, soit 1 407,00 € avec le temps de pause, sous le minimum conventionnel du niveau 4B (1 408,65 €) : à revoir dans la fiche du salarié'];
+    }
+
+    /** What the agreement gives and Peyra does not calculate yet is said first and stops the validation at B. */
+    public function testAnExecutivesPayslipIsNotComplete(): void
+    {
+        [$dossier, $student] = $this->setUpDossier();
+        $draft = self::lena('7', 350_000);
+        $draft->status = 'executive';
+        $employee = $this->employee($dossier, $student, $draft);
+        self::assertSame('fault Bulletin incomplet : Peyra ne calcule pas encore le minimum annuel d’un cadre au forfait en jours de la convention (IDCC 2216)', self::shown($this->controls($employee, '2026-10-01'))[0]);
+
+        $book = self::getContainer()->get(PayslipBook::class);
+        $payslip = $book->record($employee, new \DateTimeImmutable('2026-10-01'), new PayslipElements(), PayslipAdjustments::none());
+        self::assertSame('Un contrôle du bulletin est en défaut : revoyez-le avant de valider.', $book->validate($payslip, $student, Assistance::at(AssistanceLevel::Blocking)));
+    }
+
+    /** The break and the complementary hours' break; no line for a sick pay that is not calculated. */
+    public function testThePlanOfTheConvention(): void
+    {
+        [$dossier] = $this->setUpDossier();
+        $items = self::getContainer()->get(PayrollItemRepository::class);
+
+        self::assertSame(['1050', '1051'], array_values(array_filter(['1015', '1050', '1051', '1101', '1102', '1105', '1150', '1155', '1221', '1226', '1350', '1411'], static fn (string $code): bool => null !== $items->findOneByCode($dossier, $code))));
+        self::assertSame([], self::getContainer()->get(PayrollPlanInstaller::class)->missingAgreement($dossier));
+    }
+
+    /** « Passer au niveau 2 B le 02/09/2026 »: the months count from the day the level was given, never from the hire. */
+    public function testTheLevelThatFollows(): void
+    {
+        [$dossier, $student] = $this->setUpDossier();
+        $agreement = self::getContainer()->get(CollectiveAgreementRepository::class)->findOneByIdcc('2216');
+        $today = new \DateTimeImmutable('2026-08-20');
+        $step = static function (Employee $employee) use ($agreement, $today): ?string {
+            $found = AgreementLevelStep::of($agreement, $employee, $today);
+
+            return null === $found ? null : $found->title().' le '.$found->on->format('d/m/Y').', '.$found->months.' mois après le '.$found->givenOn->format('d/m/Y');
+        };
+        $draft = self::lena('2A', 186_702);
+        [$draft->registrationNumber, $draft->hiredOn] = ['P09', '2026-03-02'];
+        $hired = $this->employee($dossier, $student, $draft);
+        self::assertSame('Passer au niveau 2 B le 02/09/2026, 6 mois après le 02/03/2026', $step($hired));
+        self::assertNull(AgreementLevelStep::of(null, $hired, $today));
+
+        // A raise inside the level moves nothing; the level B already written, there is nothing left to propose.
+        $this->terms($dossier, $student, $hired, '2026-06-01', '2A', 190_000);
+        self::assertSame('Passer au niveau 2 B le 02/09/2026, 6 mois après le 02/03/2026', $step($hired));
+        $this->terms($dossier, $student, $hired, '2026-09-02', '2B', 192_000);
+        self::assertNull($step($hired));
+
+        // Promoted from 1 B on 1 June: three months. A level B leads nowhere.
+        $draft = self::lena('1B', 186_702);
+        [$draft->registrationNumber, $draft->hiredOn] = ['P10', '2025-01-02'];
+        $promoted = $this->employee($dossier, $student, $draft);
+        self::assertNull($step($promoted));
+        $this->terms($dossier, $student, $promoted, '2026-06-01', '2A', 188_000);
+        self::assertSame('Passer au niveau 2 B le 01/09/2026, 3 mois après le 01/06/2026', $step($promoted));
+    }
+
+    private function terms(Dossier $dossier, User $student, Employee $employee, string $from, string $level, int $salary): void
+    {
+        $draft = EmployeeDraft::of($employee, $employee->termsAt(new \DateTimeImmutable($from)));
+        [$draft->termsFrom, $draft->agreementLevel, $draft->baseSalary] = [$from, $level, $salary];
+        $sheet = self::getContainer()->get(EmployeeSheet::class);
+        $sheet->update($employee, $sheet->check($draft, $dossier, $employee) ?? throw new \LogicException(implode(' ', $draft->errors)), $student);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+    }
+
+    /** @return list<string> tone and text of each control */
+    private static function shown(PayslipControls $controls): array
+    {
+        return array_map(static fn (array $item): string => $item['tone'].' '.str_replace(["\u{202F}", "\u{A0}"], ' ', $item['text']), $controls->items);
+    }
+
+    private function controls(Employee $employee, string $month): PayslipControls
+    {
+        $book = self::getContainer()->get(PayslipBook::class);
+        $first = new \DateTimeImmutable($month);
+        $plan = $book->plan($employee->getDossier());
+        $elements = new PayslipElements();
+        $payslip = $book->calculate($employee, $first, $elements, $plan)['payslip'] ?? throw new \LogicException('The payslip calculates.');
+        $check = $book->entryCheck($employee, $first, $elements, PayslipAdjustments::none(), $payslip, $plan, Assistance::at(AssistanceLevel::Blocking));
+
+        return $book->controls($employee, $first, $elements, $payslip, $check);
+    }
+
+    private function employee(Dossier $dossier, User $student, EmployeeDraft $draft): Employee
+    {
+        $sheet = self::getContainer()->get(EmployeeSheet::class);
+        $employee = $sheet->create($dossier, $sheet->check($draft, $dossier) ?? throw new \LogicException(implode(' ', $draft->errors)), $student);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        return $employee;
+    }
+
+    private static function lena(string $level, int $baseSalary): EmployeeDraft
+    {
+        $draft = new EmployeeDraft();
+        [$draft->registrationNumber, $draft->lastName, $draft->firstName, $draft->sex, $draft->birthDate] = ['P07', 'Aubry', 'Léna', 'F', '1999-04-18'];
+        [$draft->contractType, $draft->hiredOn] = ['permanent', '2022-05-02'];
+        [$draft->jobTitle, $draft->status, $draft->workingTime, $draft->agreementLevel] = ['Hôtesse de caisse', 'non_executive', 'full_time', $level];
+        $draft->baseSalary = $baseSalary;
+
+        return $draft;
+    }
+
+    /** @return array{0: Dossier, 1: User} */
+    private function setUpDossier(): array
+    {
+        self::bootKernel();
+        $container = self::getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $container->get(RegulatorySync::class)->run(new \DateTimeImmutable('2026-12-06 10:00'));
+        $entityManager->flush();
+        $student = new User('uid:ines', 'ines.morel', 'Inès Morel', AccountKind::Student, EntryBasis::StudentGroup, ['student', 'cg-1'], new \DateTimeImmutable('2026-01-01'));
+        $entityManager->persist($student);
+        $dossier = $this->savedDossier(DossierKind::Student, $student);
+        $container->get(DossierContext::class)->enter($dossier);
+        $establishment = new PayrollEstablishment($dossier, '8.69', '2.1', null, '151.67');
+        $establishment->applyAgreement($container->get(CollectiveAgreementRepository::class)->findOneByIdcc('2216'));
+        $entityManager->persist($establishment);
+        $entityManager->flush();
+        $container->get(PayrollPlanInstaller::class)->installStandard($dossier, 'test');
+        $entityManager->flush();
+
+        return [$dossier, $student];
+    }
+}

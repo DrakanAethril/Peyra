@@ -16,6 +16,7 @@ use App\Repository\Payroll\PayrollEstablishmentRepository;
 use App\Security\Voter\DossierRightVoter;
 use App\Service\Accounting\Entry\AssistanceLevels;
 use App\Service\Payroll\Agreement\AgreementLevelChoices;
+use App\Service\Payroll\Agreement\AgreementLevelStep;
 use App\Service\Payroll\Agreement\AgreementReclassification;
 use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Employee\EmployeeSheet;
@@ -175,6 +176,7 @@ final class EmployeeController extends AbstractController
             'modality_options' => $sheet->modalityOptions($dossier, DateValue::parse($draft->termsFrom) ?? $today),
             'level_options' => null === $agreement ? [] : AgreementLevelChoices::options($agreement),
             'reclassify' => null === $employee ? null : AgreementReclassification::among($agreement, [$employee], $today)[0] ?? null,
+            'level_step' => null === $employee ? null : AgreementLevelStep::of($agreement, $employee, $today),
             'status_warning' => null === $agreement ? null : AgreementLevelChoices::statusWarning($agreement, $draft->agreementLevel, 'executive' === $draft->status),
             'trial_warning' => null === $agreement || null === $employee || !$assistance->signalsAgreementFaults() ? null : $sheet->trialPeriodWarning($dossier, $employee),
             'dossier' => $dossier,

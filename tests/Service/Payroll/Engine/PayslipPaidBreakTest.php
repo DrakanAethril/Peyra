@@ -13,7 +13,6 @@ use App\Service\Payroll\Engine\PayslipForcing;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Shared\Money;
-use Brick\Math\BigDecimal;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

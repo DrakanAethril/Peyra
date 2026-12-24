@@ -216,20 +216,35 @@ final class AgreementFile
     /** @return NextLevel|null null when it does not hold its form */
     private static function becomes(mixed $node): ?array
     {
-        $step = static fn (mixed $node, string $field, array $optional = []): bool => \is_array($node)
-            && [] === array_diff(array_map(strval(...), array_keys($node)), [$field, 'after_months', ...$optional])
-            && \is_string($node[$field] ?? null) && \is_int($node['after_months'] ?? null) && $node['after_months'] > 0;
-        if (!$step($node, 'level', ['after_promotion'])) {
+        $next = self::months($node, 'level', ['after_promotion']);
+        if (null === $next || !\is_array($node)) {
             return null;
         }
-        $becomes = ['level' => $node['level'], 'after_months' => $node['after_months']];
+        $becomes = ['level' => $next[0], 'after_months' => $next[1]];
         if (!\array_key_exists('after_promotion', $node)) {
             return $becomes;
         }
+        $promotion = self::months($node['after_promotion'], 'from');
 
-        return $step($node['after_promotion'], 'from')
-            ? $becomes + ['after_promotion' => ['from' => $node['after_promotion']['from'], 'after_months' => $node['after_promotion']['after_months']]]
-            : null;
+        return null === $promotion ? null : $becomes + ['after_promotion' => ['from' => $promotion[0], 'after_months' => $promotion[1]]];
+    }
+
+    /**
+     * A level under `$field` and a number of months, no other field than the optional ones.
+     *
+     * @param list<string> $optional
+     *
+     * @return array{string, int}|null
+     */
+    private static function months(mixed $node, string $field, array $optional = []): ?array
+    {
+        if (!\is_array($node) || [] !== array_diff(array_map(strval(...), array_keys($node)), [$field, 'after_months', ...$optional])) {
+            return null;
+        }
+        $level = $node[$field] ?? null;
+        $months = $node['after_months'] ?? null;
+
+        return \is_string($level) && \is_int($months) && $months > 0 ? [$level, $months] : null;
     }
 
     /**
