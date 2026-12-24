@@ -135,6 +135,8 @@ file of its own: ParaTest does not load the file that happens to declare it firs
 
 CI (`.github/workflows/ci.yaml`) runs the same commands with `TEST_TOKEN=ci`, so its migrations land
 in `peyra_testci`: replaying its sequence on a workstation leaves your own `peyra_test` alone.
+It cuts the suite between four machines; `python3 .github/scripts/test_shard.py write --shard 2 --of 4` writes the second
+share, which `vendor/bin/paratest --configuration=phpunit.shard.xml` then runs.
 
 ```console
 docker compose exec -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:database:create --if-not-exists
