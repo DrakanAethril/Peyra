@@ -35,6 +35,8 @@ final readonly class FiledContract
         public string $agreementCode,
         public ?string $conventionalStatus,
         public ?string $positioning,
+        /** A seasonal contract (step 9D.4), as the fiche says it. */
+        public bool $seasonal = false,
     ) {
     }
 
@@ -44,7 +46,7 @@ final readonly class FiledContract
         return new self(
             $employee->getContractType(), $employee->getHiredOn(), $employee->getContractEndsOn(), $employee->getFixedTermReason(), $employee->getDiploma(), $employee->getTrialPeriod(),
             $terms->getJobTitle(), $terms->getClassification(), $terms->isExecutive(), $terms->getWorkingTime(), $terms->getMonthlyHours(), $terms->getBaseSalary(), $terms->getWorkingTimeModality(),
-            $forfait, $conventional['agreementCode'], $conventional['conventionalStatus'], $conventional['positioning'],
+            $forfait, $conventional['agreementCode'], $conventional['conventionalStatus'], $conventional['positioning'], $employee->isSeasonal(),
         );
     }
 
@@ -69,7 +71,8 @@ final readonly class FiledContract
             'agreementCode' => $this->agreementCode,
             'conventionalStatus' => $this->conventionalStatus,
             'positioning' => $this->positioning,
-        ];
+            // Written only for a seasonal contract: every other filing stays as it was.
+        ] + ($this->seasonal ? ['seasonal' => true] : []);
     }
 
     public static function read(SnapshotReader $read): self
@@ -77,7 +80,7 @@ final readonly class FiledContract
         return new self(
             ContractType::from($read->string('type')), FiledDates::of($read, 'hiredOn'), FiledDates::nullable($read, 'endsOn'), $read->nullableString('fixedTermReason'), $read->nullableString('diploma'), $read->nullableString('trialPeriod'),
             $read->string('jobTitle'), $read->string('classification'), $read->bool('executive'), WorkingTime::from($read->string('workingTime')), $read->string('monthlyHours'), $read->money('baseSalary'), $read->nullableString('workingTimeModality'),
-            $read->nullableString('forfait'), $read->string('agreementCode'), $read->nullableString('conventionalStatus'), $read->nullableString('positioning'),
+            $read->nullableString('forfait'), $read->string('agreementCode'), $read->nullableString('conventionalStatus'), $read->nullableString('positioning'), $read->flag('seasonal'),
         );
     }
 }

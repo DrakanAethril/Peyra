@@ -33,6 +33,8 @@ namespace App\Enum\Payroll;
  * the contract's hourly rate times the clause's premium.
  * Step 9D.2 adds the structural hours of a contract under a collective time above the legal one (1979: 17.33 of 169 a month),
  * overtime every month, at the hourly rate raised by the clause's premium.
+ * Step 9D.4 adds the public holidays paid once more (rubrique 1155): the days chosen on the payslip, in hours of the contract's day,
+ * at its average hourly rate.
  * Step 9B.10b adds the gross pay of a fixed-term contract, nil under any other: the employer's 1 % for the training
  * account of the holders of such contracts (CPF-CDD, L6331-6 of the code du travail) - an apprentice's contract is not one.
  */
@@ -71,6 +73,7 @@ enum PayrollBase: string
     case HolidayBonus = 'holiday_bonus';
     case FixedTermGross = 'fixed_term_gross';
     case StructuralHours = 'structural_hours';
+    case PublicHolidayDays = 'public_holiday_days';
 
     public function label(): string
     {
@@ -108,6 +111,7 @@ enum PayrollBase: string
             self::HolidayBonus => 'Indemnité de congés payés du bulletin (prime de vacances)',
             self::FixedTermGross => 'Salaire brut d’un CDD',
             self::StructuralHours => 'Heures structurelles du contrat',
+            self::PublicHolidayDays => 'Jours fériés payés en plus',
         };
     }
 
@@ -142,6 +146,7 @@ enum PayrollBase: string
             self::EnteredHours => [AgreementClauseType::PublicHolidays, AgreementClauseType::OvertimeBands],
             self::EnteredCount => [AgreementClauseType::MealBenefit],
             self::StructuralHours => [AgreementClauseType::OvertimeBands],
+            self::PublicHolidayDays => [AgreementClauseType::PublicHolidays],
             self::SickPay => [AgreementClauseType::SickPay],
             self::Gross => [AgreementClauseType::Provident],
             default => [],

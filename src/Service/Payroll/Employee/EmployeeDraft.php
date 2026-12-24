@@ -36,6 +36,10 @@ final class EmployeeDraft
     public string $trialPeriod = '';
     public string $contractEndsOn = '';
     public string $fixedTermReason = '';
+    /** « yes » for a seasonal contract; anything else is not one. */
+    public string $seasonal = '';
+    /** The whole months worked under earlier seasonal contracts in the company; empty: a first season. */
+    public string $seasonMonthsBefore = '';
     public string $diploma = '';
     public string $trainingCentre = '';
     /** The day the terms below start; a new employee's start on the day of hire. */
@@ -78,6 +82,8 @@ final class EmployeeDraft
         $draft->trialPeriod = $employee->getTrialPeriod() ?? '';
         $draft->contractEndsOn = $employee->getContractEndsOn()?->format('Y-m-d') ?? '';
         $draft->fixedTermReason = $employee->getFixedTermReason() ?? '';
+        $draft->seasonal = $employee->isSeasonal() ? 'yes' : '';
+        $draft->seasonMonthsBefore = $employee->isSeasonal() && 0 !== $employee->getSeasonMonthsBefore() ? (string) $employee->getSeasonMonthsBefore() : '';
         $draft->diploma = $employee->getDiploma() ?? '';
         $draft->trainingCentre = $employee->getTrainingCentre() ?? '';
         $draft->termsFrom = $terms->getEffectiveFrom()->format('Y-m-d');

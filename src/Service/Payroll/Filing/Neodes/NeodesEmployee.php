@@ -122,6 +122,7 @@ final class NeodesEmployee
         $writer->put('020', '200', 'Régime général');
         $recourse = match (true) {
             $apprentice => ['11', 'Apprentissage'],
+            $contract->seasonal => ['03', 'Emploi saisonnier'],
             ContractType::FixedTerm === $contract->type => array_find(self::SITUATIONS, static fn (array $code, string $pattern): bool => 1 === preg_match($pattern, (string) $contract->fixedTermReason)),
             default => null,
         };

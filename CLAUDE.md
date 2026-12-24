@@ -2251,8 +2251,8 @@ Reach for these rather than re-implement them; each has its test.
   is a rate of an hour (`MinimumWageClause::isHourly()`): `AgreementMinimum` shows rate × hours of the contract and compares
   the base salary's rate, the SMIC control too. A notice may be in days (`NoticeStep`: said, never compared with the last day yet);
   the apprentices' share is of the level of their year of contract (`levelOf()`). **What a payslip does not calculate yet is a fault of its card**
-  (`AgreementPending`, one line per clause: public holidays, provident scheme), so none validates at B before steps 9D.4 and 9D.5
-  remove their line. **Structural hours** (step 9D.2): 1105 pays them every month (`PayrollBase::StructuralHours`, read from the contract, not removable),
+  (`AgreementPending`, one line per clause: the provident scheme), so none validates at B before step 9D.5
+  removes its line. **Structural hours** (step 9D.2): 1105 pays them every month (`PayrollBase::StructuralHours`, read from the contract, not removable),
   1101 / 1102 / 1110 the others at the clause's rates, typed from the 40th hour of a week for 39 hours (`OvertimeBandsClause::beyond()`).
   `PayslipEmployee::hourlyRate()` divides the base salary by the hours it pays, `averageRate()` the whole monthly pay by 169: every absence and
   paid leave is at the second. With the pay kept whole they count whole in 2910, 2920 and the SMIC of reference, otherwise in the ratio of the pay due
@@ -2261,6 +2261,11 @@ Reach for these rather than re-implement them; each has its test.
   **Meals** (step 9D.3): 1411 (benefit in kind, taken back off the net by 4000) and 1420 (the indemnity) replace 1410 there, a number at the
   clause's value on the pay day; `MealProposal` proposes it from the days worked, always typed. The benefit counts in the rate of overtime
   (`premiumBase()`, ÷ 151.67), never in an absence's; 1411 alone is declared apart in the DSN (block 54, type 02).
+  **Guaranteed public holidays** (step 9D.4): `PublicHolidayRights` is the whole rule, read on the holiday's own day (one year of seniority, nine months and
+  a share of the days for a seasonal contract, nothing before; 1 May and an apprentice under 18 always paid twice). The card has one choice per
+  holiday of the month (`PublicHolidayMonth`, `PublicHolidayEntry`; only what differs from the usual is kept); a day paid once more is 1155, at `averageRate()`, a
+  rest is only counted (`PublicHolidayCount`, from the validated payslips). 1150 stays the premium of the other agreements. A **seasonal contract**
+  is `Employee::$seasonMonthsBefore` (null: not seasonal), never guessed from the ground: no 1500, no 2655, recourse 03 in the DSN.
   **Settings and correction** (step 9A.12): a trial beyond the agreement is refused at G and B, saved with a warning on the
   fiche at A (`Assistance::refusesAgreementFaults()` / `signalsAgreementFaults()`), silent at 0. The answer key records, as
   for e-invoicing, the employees its copy changed (`MissionAnswerKey::$payroll` against `$payrollBaseline`, read by

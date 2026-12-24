@@ -353,6 +353,9 @@ final class PayslipContributions
                 return ['value' => $value, 'unit' => $euros, 'origin' => 'Part de l’indemnité de rupture conventionnelle ou de mise à la retraite exclue de l’assiette des cotisations sociales : '.$euros->format($value).'.'];
             })(),
             PayrollBase::FixedTermGross => (function () use ($euros): array {
+                if ($this->input->employee->isSeasonal()) {
+                    return ['value' => BigDecimal::zero(), 'unit' => $euros, 'origin' => 'Contrat saisonnier : la contribution n’est pas due (article L6331-6 du code du travail).'];
+                }
                 $value = ContractType::FixedTerm === $this->input->employee->contractType ? $this->gross : BigDecimal::zero();
 
                 return ['value' => $value, 'unit' => $euros, 'origin' => 'Salaire brut du mois d’un titulaire de contrat à durée déterminée : '.$euros->format($value).'. À retirer du bulletin d’un salarié que la loi en dispense : contrat saisonnier, contrat aidé (contrat d’accompagnement dans l’emploi), contrat de professionnalisation.'];

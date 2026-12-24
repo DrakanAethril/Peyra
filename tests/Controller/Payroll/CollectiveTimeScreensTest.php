@@ -83,7 +83,7 @@ final class CollectiveTimeScreensTest extends WebTestCase
         self::assertStringContainsString('187,00', self::text($crawler->filter('tr[data-code="1411"]')));
         self::assertStringContainsString('187,00', self::text($crawler->filter('tr[data-code="4000"]')));
         self::assertStringContainsString('44 repas fournis', self::text($crawler->filter('main')));
-        self::assertStringContainsString('ne calcule pas encore les jours fériés garantis et la prévoyance', self::text($crawler->filter('main')));
+        self::assertStringContainsString('ne calcule pas encore la prévoyance de branche', self::text($crawler->filter('main')));
 
         // Two days not paid typed in the same gesture: the proposal counts them.
         $form = $crawler->selectButton('Repas indemnisés')->form();

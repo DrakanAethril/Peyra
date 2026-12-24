@@ -22,7 +22,8 @@ use Brick\Math\BigDecimal;
  * leave acquired and not taken is read like the leave taken, and a dismissal's or a conventional
  * termination's indemnity needs its reference salary; the amount agreed and the previous year's gross
  * pay are optional, and the agreement's own reference salary (1486, step 9C.2). A sick leave (step 9A.9a) is its first and its last day, both or none. The method of the
- * absences (2026-12-08) is one of the list's, the default one when nothing is posted.
+ * absences (2026-12-08) is one of the list's, the default one when nothing is posted. The public holidays are read by
+ * PublicHolidayMonth, under an agreement that guarantees some (step 9D.4).
  */
 final class PayslipElementsRules
 {
@@ -35,7 +36,7 @@ final class PayslipElementsRules
      *
      * @return array{elements: ?PayslipElements, errors: array<string, string>}
      */
-    public static function read(array $fields, bool $takesPaidLeave, array $typed, ?LastPayslipEntries $last = null): array
+    public static function read(array $fields, bool $takesPaidLeave, array $typed, ?LastPayslipEntries $last = null, ?PublicHolidayMonth $holidays = null): array
     {
         $last ??= LastPayslipEntries::none();
         $errors = [];
@@ -107,8 +108,15 @@ final class PayslipElementsRules
             $errors['absenceMethod'] = 'Une méthode de la liste : horaire réel du mois ou horaire mensuel moyen.';
         }
 
+        foreach (array_keys($typed) as $key) {
+            if (str_starts_with($key, PublicHolidayMonth::KEY) && !isset($holidays->days[substr($key, \strlen(PublicHolidayMonth::KEY))])) {
+                $errors[$key] = 'Ce jour n’est pas un jour férié du mois que la convention garantit.';
+            }
+        }
+        $publicHolidays = $holidays?->read($typed, $errors) ?? [];
+
         return [] === $errors && null !== $method
-            ? ['elements' => new PayslipElements($quantities, $amounts, $rates, $paidLeave, $unpaidDays, $compensatoryLeave, $severance, $sickLeave, $method), 'errors' => []]
+            ? ['elements' => new PayslipElements($quantities, $amounts, $rates, $paidLeave, $unpaidDays, $compensatoryLeave, $severance, $sickLeave, $method, $publicHolidays), 'errors' => []]
             : ['elements' => null, 'errors' => $errors];
     }
 

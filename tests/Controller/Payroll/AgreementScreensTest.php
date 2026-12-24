@@ -179,9 +179,9 @@ final class AgreementScreensTest extends WebTestCase
         self::assertStringContainsString('propose le nombre de repas', $clause('meal_benefit'));
         self::assertStringContainsString('À vérifier : l’indemnité est comptée ici dans l’assiette des cotisations', $clause('meal_benefit'));
         self::assertStringNotContainsString('pas encore', $clause('meal_benefit'));
-        foreach (['public_holidays', 'provident'] as $pending) {
-            self::assertStringContainsString('Peyra ne calcule pas encore', $clause($pending), $pending);
-        }
+        self::assertStringContainsString('chaque jour férié du mois se choisit parmi les éléments du mois', $clause('public_holidays'));
+        self::assertStringNotContainsString('pas encore', $clause('public_holidays'));
+        self::assertStringContainsString('Peyra ne calcule pas encore', $clause('provident'));
         self::assertStringContainsString('8 jours', $clause('notice'));
         self::assertStringContainsString('I-1', $clause('trial_period'));
 

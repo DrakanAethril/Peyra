@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Service\Payroll\Payslip;
 
 use App\Enum\Payroll\ContractType;
+use App\Enum\Payroll\PublicHolidayEntry;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\PayslipCalculator;
@@ -59,6 +60,20 @@ final class MealProposalTest extends TestCase
         yield 'gone on the 10th: 8 days' => [16, '169', [], null, '2024-09-02', '2026-07-10'];
     }
 
+    /**
+     * The meals of a public holiday worked (step 9D.4): the 14th worked makes 23 days, 46 meals, whatever its compensation; at rest or off,
+     * the 22 others. 15 August 2026 is a Saturday, beyond the five days of the count: 21 days, 42 meals.
+     */
+    public function testAPublicHolidayWorkedGivesItsMeals(): void
+    {
+        $meals = fn (string $month, string $day, PublicHolidayEntry $entry): int => $this->proposal('169', new PayslipElements(publicHolidays: [$day => $entry]), month: $month)->meals();
+
+        self::assertSame([46, 46, 46, 44], array_map(static fn (PublicHolidayEntry $entry): int => $meals('2026-07-31', '2026-07-14', $entry), [PublicHolidayEntry::Worked, PublicHolidayEntry::WorkedPaid, PublicHolidayEntry::WorkedRest, PublicHolidayEntry::Rest]));
+        self::assertSame(42, $meals('2026-08-31', '2026-08-15', PublicHolidayEntry::WorkedPaid));
+        // With a week of leave: 5 days fewer.
+        self::assertSame(36, $this->proposal('169', new PayslipElements(paidLeave: new PaidLeave('39', '5', '25', Money::euros('25000.00')), publicHolidays: ['2026-07-14' => PublicHolidayEntry::WorkedPaid]))->meals());
+    }
+
     public function testTheButtonsFillOneRubrique(): void
     {
         $elements = $this->elements(['1102' => '6', '1420' => '3'], null);
@@ -99,14 +114,14 @@ final class MealProposalTest extends TestCase
         return new PayslipElements(array_map(BigDecimal::of(...), $entered), paidLeave: null === $leave ? null : new PaidLeave($leave, '5', '25', Money::euros('25000.00')));
     }
 
-    private function proposal(string $hours, PayslipElements $elements, string $hiredOn = '2024-09-02', ?string $exitOn = null): MealProposal
+    private function proposal(string $hours, PayslipElements $elements, string $hiredOn = '2024-09-02', ?string $exitOn = null, string $month = '2026-07-31'): MealProposal
     {
-        return $this->proposalOf($hours, $elements, $hiredOn, $exitOn) ?? throw new \LogicException('The plan has both rubriques.');
+        return $this->proposalOf($hours, $elements, $hiredOn, $exitOn, month: $month) ?? throw new \LogicException('The plan has both rubriques.');
     }
 
-    private function proposalOf(string $hours, PayslipElements $elements, string $hiredOn = '2024-09-02', ?string $exitOn = null, string $without = ''): ?MealProposal
+    private function proposalOf(string $hours, PayslipElements $elements, string $hiredOn = '2024-09-02', ?string $exitOn = null, string $without = '', string $month = '2026-07-31'): ?MealProposal
     {
-        $day = new \DateTimeImmutable('2026-07-31');
+        $day = new \DateTimeImmutable($month);
         $clause = AgreementTerms::at(self::agreement('1979'), self::withAgreement('2026-07-31', '1979'))->mealBenefit() ?? throw new \LogicException('1979 has the clause.');
         $plan = array_values(array_filter(self::demoPlan(true), static fn (PayrollItemSpec $spec): bool => $without !== $spec->code));
 

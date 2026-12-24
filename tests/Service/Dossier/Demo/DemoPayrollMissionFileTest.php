@@ -131,12 +131,12 @@ final class DemoPayrollMissionFileTest extends TestCase
 
     public function testTheCardsGroupsBecomeItsFields(): void
     {
-        $gesture = "payroll_month: {month: '2026-10', post: false, elements: {S009: {quantity: {'1221': '21'}, amount: {'1240': '64.80'}, sick_leave: {from: '2026-10-12', to: '2026-10-21'}, unpaid_days: '1'},"
+        $gesture = "payroll_month: {month: '2026-10', post: false, elements: {S009: {quantity: {'1221': '21'}, amount: {'1240': '64.80'}, sick_leave: {from: '2026-10-12', to: '2026-10-21'}, unpaid_days: '1', public_holidays: {'2026-10-01': worked_paid}},"
             ." S010: {compensatory_leave: {hours: '70', days_taken: '10', days_acquired: '10', reference_gross: '26000.00'}, severance: {reference_salary: '2600.00'}}}}";
         $month = $this->read($gesture)->missions[0]['answer'][0];
         self::assertSame('payroll_month', $month['kind']);
         self::assertFalse($month['post']);
-        self::assertSame(['quantity.1221' => '21', 'amount.1240' => '64.80', 'sickLeave.from' => '2026-10-12', 'sickLeave.to' => '2026-10-21', 'unpaidDays' => '1'], $month['typed']['S009']);
+        self::assertSame(['quantity.1221' => '21', 'amount.1240' => '64.80', 'sickLeave.from' => '2026-10-12', 'sickLeave.to' => '2026-10-21', 'unpaidDays' => '1', 'publicHolidays.2026-10-01' => 'worked_paid'], $month['typed']['S009']);
         self::assertSame(['compensatoryLeave.hours' => '70', 'compensatoryLeave.daysTaken' => '10', 'compensatoryLeave.daysAcquired' => '10', 'compensatoryLeave.referenceGross' => '26000.00', 'severance.referenceSalary' => '2600.00'], $month['typed']['S010']);
     }
 

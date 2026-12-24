@@ -351,8 +351,8 @@ final class DossierFormatCatalog
           `flat`, `overtime_pay`, `overtime_hours`, `provident_employer`, `benefits_in_kind`, `net_taxable`,
           `entry_exit_days`, `sick_pay`, `fixed_term_end`, `leave_compensation`, `dismissal`, `conventional_break`,
           `severance_csg`, `conventional_exempt`, `notice_pay`, `mandatory_retirement`, `severance_subject`,
-          `retirement_departure`, `fixed_term_damages`, `agreement_seniority`, `holiday_bonus`, `fixed_term_gross`
-          ou `structural_hours`.
+          `retirement_departure`, `fixed_term_damages`, `agreement_seniority`, `holiday_bonus`, `fixed_term_gross`,
+          `structural_hours` ou `public_holiday_days`.
         - `payroll.items[].ceiling` (choix, facultatif) : `none`, `tranche_1`, `tranche_2`, `tranches_1_2`, `four_ceilings`.
         - `payroll.items[].employee` (objet, facultatif) : la part salariale.
         - `payroll.items[].employee.source` (choix) : la source du taux : `none`, `regulatory`, `fixed`, `amount`,
@@ -418,6 +418,10 @@ final class DossierFormatCatalog
         - `salarie.contract.trial` (texte, facultatif) : la période d’essai (`"2 mois"`).
         - `salarie.contract.ends_on` (date, facultatif) : le terme d’un CDD ou d’un apprentissage.
         - `salarie.contract.reason` (texte, facultatif) : le motif d’un CDD.
+        - `salarie.contract.seasonal` (booléen, facultatif) : un CDD saisonnier, sans indemnité de fin de contrat ni
+          contribution CPF des CDD ; le motif seul ne le dit pas.
+        - `salarie.contract.season_months_before` (code, facultatif) : les mois entiers des contrats saisonniers précédents
+          dans l’entreprise, comptés dans l’ancienneté (`"8"`).
         - `salarie.contract.diploma` (texte, facultatif) : le diplôme préparé par un apprenti.
         - `salarie.contract.training_centre` (texte, facultatif) : son CFA, fictif.
         - `salarie.terms` (liste) : les conditions datées ; la première commence à l’embauche.
@@ -540,6 +544,11 @@ final class DossierFormatCatalog
         - `carte.sick_leave` (objet, facultatif) : un arrêt maladie.
         - `carte.sick_leave.from` (date) : son premier jour.
         - `carte.sick_leave.to` (date) : son dernier jour.
+        - `carte.public_holidays` (table, facultatif) : sous une convention qui garantit des jours fériés (IDCC 1979), ce que
+          fut chaque jour férié du mois quand il n’a pas été chômé en semaine ni de repos le week-end : `off` (chômé, payé),
+          `rest` (jour de repos), `worked` (travaillé, sans compensation due), `worked_paid` ou `rest_paid` (une journée
+          payée en plus), `worked_rest` ou `rest_rest` (compensé par un repos) ; `{"2026-07-14": "worked_paid"}`. Les
+          compensations demandent l’ancienneté de la convention, sauf le 1er mai et un apprenti mineur (`worked_paid`).
         - `carte.removed` (liste, facultatif) : les rubriques retirées de ce bulletin.
         - `carte.intended_fault` (code, facultatif) : la clé de la mission qui fera trouver l’écart de ce bulletin.
 

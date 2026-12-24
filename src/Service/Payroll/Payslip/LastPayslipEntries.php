@@ -17,7 +17,7 @@ use App\Service\Payroll\Plan\PayrollItemSpec;
  * salary of a dismissal's or a conventional termination's indemnity, and for the latter the amount
  * agreed. Step 4.8a: the reference salary of a retirement's indemnity (voluntary or a mise à la retraite, the
  * latter's agreed amount too), none for a dismissal for a misconduct, and the fixed-term contract's gross pay of
- * one broken early by the employer. Anything else stays out of the card and out of the engine's input.
+ * one broken early by the employer. A seasonal contract has no end-of-contract indemnity (step 9D.4). Anything else stays out of the card and out of the engine's input.
  */
 final readonly class LastPayslipEntries
 {
@@ -35,7 +35,7 @@ final readonly class LastPayslipEntries
     }
 
     /** @param list<PayrollItemSpec> $plan */
-    public static function of(?ExitReason $reason, ?\DateTimeImmutable $exitOn, \DateTimeImmutable $month, array $plan, ?ExitGround $ground = null): self
+    public static function of(?ExitReason $reason, ?\DateTimeImmutable $exitOn, \DateTimeImmutable $month, array $plan, ?ExitGround $ground = null, bool $seasonal = false): self
     {
         if (null === $reason || null === $exitOn || $exitOn < $month || $exitOn > PayslipBook::payDay($month)) {
             return self::none();
@@ -53,7 +53,7 @@ final readonly class LastPayslipEntries
 
         return new self(
             \in_array(PayrollBase::LeaveCompensation, $bases, true),
-            $fixedTerm && \in_array(PayrollBase::FixedTermEnd, $bases, true),
+            $fixedTerm && !$seasonal && \in_array(PayrollBase::FixedTermEnd, $bases, true),
             $severance,
             $severance && \in_array($reason, [ExitReason::ConventionalTermination, ExitReason::MandatoryRetirement], true),
         );

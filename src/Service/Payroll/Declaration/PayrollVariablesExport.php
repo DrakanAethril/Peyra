@@ -7,6 +7,7 @@ namespace App\Service\Payroll\Declaration;
 use App\Entity\Payroll\Employee;
 use App\Entity\Payroll\MonthlyPayslip;
 use App\Enum\Payroll\PayslipStatus;
+use App\Enum\Payroll\PublicHolidayEntry;
 use App\Service\Payroll\Payslip\PayslipElementField;
 use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Shared\Export\Column;
@@ -77,6 +78,12 @@ final class PayrollVariablesExport
             $columns[] = new Column('Indemnité de rupture : salaire de référence de la convention', ColumnKind::Amount);
         }
 
+        // What the public holidays were (step 9D.4), only when a payslip of the month says it.
+        $holidays = [] !== array_filter($employees, static fn (array $row): bool => null !== $row['payslip'] && [] !== PayslipElements::fromArray($row['payslip']->getElements())->publicHolidays);
+        if ($holidays) {
+            $columns[] = new Column('Jours fériés');
+        }
+
         $table = new ExportTable('Variables '.$month->format('Y-m'), $columns);
         foreach ($employees as ['employee' => $employee, 'payslip' => $payslip]) {
             $terms = $employee->termsAt($payDay);
@@ -91,7 +98,7 @@ final class PayrollVariablesExport
                 $terms->getJobTitle(),
                 $terms->getClassification(),
                 $terms->getStatusLabel(),
-                $employee->getContractType()->label(),
+                $employee->getContractType()->label().($employee->isSeasonal() ? ' saisonnier' : ''),
                 $employee->getHiredOn(),
                 $employee->getContractEndsOn(),
                 $employee->getExitOn(),
@@ -131,6 +138,10 @@ final class PayrollVariablesExport
             }
             if ($conventional) {
                 $cells[] = $elements->severance?->conventionalReference;
+            }
+            if ($holidays) {
+                $entries = array_map(static fn (string $day, PublicHolidayEntry $entry): string => FrenchFormat::date(new \DateTimeImmutable($day)).' : '.lcfirst($entry->label()), array_keys($elements->publicHolidays), array_values($elements->publicHolidays));
+                $cells[] = [] === $entries ? null : implode(' ; ', $entries);
             }
             $table->add($cells);
         }

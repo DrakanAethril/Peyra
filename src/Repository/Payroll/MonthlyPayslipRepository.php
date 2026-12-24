@@ -82,6 +82,20 @@ final class MonthlyPayslipRepository extends ServiceEntityRepository
             ->getQuery()->getResult();
     }
 
+    /** @return list<MonthlyPayslip> the validated payslips of that day's year, up to its month, their employees loaded, by the employees' names then by month */
+    public function findValidatedOfYear(Dossier $dossier, \DateTimeImmutable $day): array
+    {
+        /* @var list<MonthlyPayslip> */
+        return $this->createQueryBuilder('p')
+            ->addSelect('e')->join('p.employee', 'e')
+            ->where('p.dossier = :dossier')->andWhere('p.status = :validated')
+            ->andWhere('p.month >= :from')->andWhere('p.month <= :to')
+            ->setParameter('dossier', $dossier)->setParameter('validated', PayslipStatus::Validated)
+            ->setParameter('from', $day->modify('first day of january this year'), Types::DATE_IMMUTABLE)->setParameter('to', $day, Types::DATE_IMMUTABLE)
+            ->orderBy('e.lastName')->addOrderBy('e.firstName')->addOrderBy('e.registrationNumber')->addOrderBy('p.month')
+            ->getQuery()->getResult();
+    }
+
     /** @return list<\DateTimeImmutable> the months that have a validated payslip, the latest first */
     public function findValidatedMonthsOf(Dossier $dossier): array
     {

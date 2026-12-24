@@ -52,6 +52,10 @@ final readonly class PayslipEmployee
         public ?ExitGround $exitGround = null,
         public ?\DateTimeImmutable $noticeWaivedFrom = null,
         public bool $pensionEntitled = false,
+        /** The guaranteed public holidays read it (step 9D.4): an apprentice under 18 is paid twice the one they work. */
+        public ?\DateTimeImmutable $bornOn = null,
+        /** A seasonal contract's whole months of earlier ones in the company (Employee::$seasonMonthsBefore); null: not seasonal. */
+        public ?int $seasonMonthsBefore = null,
     ) {
         $this->monthlyHours = BigDecimal::of($monthlyHours);
         $this->structuralHours = BigDecimal::zero();
@@ -69,12 +73,18 @@ final readonly class PayslipEmployee
 
         $rate = $employee->getWithholdingRate();
 
-        return new self($employee->getFullName(), $terms->isExecutive(), $employee->getContractType(), $terms->getMonthlyHours(), $terms->getBaseSalary(), null === $rate ? null : BigDecimal::of($rate), $employee->getHiredOn(), $employee->getExitOn(), $employee->getExitReason(), $employee->getExitNotifiedOn(), $employee->getContractEndsOn(), $employee->getExitGround(), $employee->getExitNoticeWaivedFrom(), $employee->isExitPensionEntitled());
+        return new self($employee->getFullName(), $terms->isExecutive(), $employee->getContractType(), $terms->getMonthlyHours(), $terms->getBaseSalary(), null === $rate ? null : BigDecimal::of($rate), $employee->getHiredOn(), $employee->getExitOn(), $employee->getExitReason(), $employee->getExitNotifiedOn(), $employee->getContractEndsOn(), $employee->getExitGround(), $employee->getExitNoticeWaivedFrom(), $employee->isExitPensionEntitled(), $employee->getBirthDate(), $employee->isSeasonal() ? $employee->getSeasonMonthsBefore() : null);
     }
 
     public function isApprentice(): bool
     {
         return ContractType::Apprenticeship === $this->contractType;
+    }
+
+    /** A fixed-term contract for a seasonal job (L1242-2, 3°): no end-of-contract indemnity, no CPF-CDD contribution. */
+    public function isSeasonal(): bool
+    {
+        return ContractType::FixedTerm === $this->contractType && null !== $this->seasonMonthsBefore;
     }
 
     /** The employee under the clauses of the agreement: its structural hours, read on the contract's. */

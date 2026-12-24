@@ -10,6 +10,7 @@ use App\Entity\Payroll\EmploymentTerms;
 use App\Entity\Payroll\MonthlyPayslip;
 use App\Enum\Payroll\ContractType;
 use App\Enum\Payroll\ExitReason;
+use App\Enum\Payroll\PublicHolidayEntry;
 use App\Enum\Payroll\Sex;
 use App\Enum\Payroll\WorkingTime;
 use App\Service\Payroll\Declaration\PayrollVariablesExport;
@@ -34,6 +35,8 @@ final class PayrollVariablesExportTest extends TestCase
         $payslip = new MonthlyPayslip($yanis, $month);
         $payslip->calculated(new PayslipElements(amounts: ['1500' => Money::euros('9750.00')], compensatoryLeave: new PaidLeave('87.5', '15', '15', Money::euros('9750.00')))->toArray(), [], false);
 
+        self::assertNotContains('Jours fériés', array_map(static fn ($column): string => $column->title, PayrollVariablesExport::table($month, new \DateTimeImmutable('2026-09-30'), [], false, [['employee' => $yanis, 'payslip' => $payslip]])->columns));
+
         $table = PayrollVariablesExport::table($month, new \DateTimeImmutable('2026-09-30'), [], false, [['employee' => $yanis, 'payslip' => $payslip]], true, ['1500']);
         $columns = array_map(static fn ($column): string => $column->title, $table->columns);
         $row = $table->rows()[0];
@@ -44,5 +47,21 @@ final class PayrollVariablesExportTest extends TestCase
         self::assertEquals(Money::euros('9750.00'), $at('Congés : brut de référence avant ce mois'));
         self::assertNull($at('Indemnité de rupture : salaire de référence'));
         self::assertNotContains('Fin de CDD : brut du contrat des mois précédents', array_map(static fn ($column): string => $column->title, PayrollVariablesExport::table($month, new \DateTimeImmutable('2026-09-30'), [], false, [['employee' => $yanis, 'payslip' => $payslip]])->columns));
+    }
+
+    /** What the public holidays were (step 9D.4), and a contract that is seasonal, said to whoever prepares the pay. */
+    public function testThePublicHolidaysAndTheSeason(): void
+    {
+        $dossier = (new \ReflectionClass(Dossier::class))->newInstanceWithoutConstructor();
+        $employee = new Employee($dossier, 'H13', 'Faure', 'Léo', Sex::Male, new \DateTimeImmutable('2004-02-14'), ContractType::FixedTerm, new \DateTimeImmutable('2026-07-01'));
+        $employee->contract(ContractType::FixedTerm, new \DateTimeImmutable('2026-07-01'), null, null, new \DateTimeImmutable('2026-08-31'), 'Saison d’été', null, null, 8);
+        $employee->addTerms(new EmploymentTerms($employee, new \DateTimeImmutable('2026-07-01'), 'Commis', '', false, WorkingTime::FullTime, '151.67', Money::euros('1900.00')));
+        $payslip = new MonthlyPayslip($employee, new \DateTimeImmutable('2026-07-01'));
+        $payslip->calculated(new PayslipElements(publicHolidays: ['2026-07-14' => PublicHolidayEntry::Worked])->toArray(), [], false);
+        $table = PayrollVariablesExport::table(new \DateTimeImmutable('2026-07-01'), new \DateTimeImmutable('2026-07-31'), [], false, [['employee' => $employee, 'payslip' => $payslip]]);
+        $columns = array_map(static fn ($column): string => $column->title, $table->columns);
+
+        self::assertSame('14/07/2026 : travaillé, sans compensation due', $table->rows()[0][array_search('Jours fériés', $columns, true)]);
+        self::assertContains(ContractType::FixedTerm->label().' saisonnier', $table->rows()[0]);
     }
 }

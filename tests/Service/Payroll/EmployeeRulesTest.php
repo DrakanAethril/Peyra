@@ -119,6 +119,34 @@ final class EmployeeRulesTest extends TestCase
         self::assertNull($fields->fixedTermReason);
     }
 
+    /** A seasonal contract (step 9D.4) is said by its own field, never by its ground; the months of the seasons before count. */
+    public function testASeasonalContract(): void
+    {
+        $draft = self::thomas();
+        [$draft->contractType, $draft->hiredOn, $draft->termsFrom, $draft->contractEndsOn, $draft->fixedTermReason] = ['fixed_term', '2026-06-01', '2026-06-01', '2026-09-30', 'Emploi à caractère saisonnier (L1242-2, 3°)'];
+        $draft->seasonMonthsBefore = '4';
+        $fields = self::check($draft);
+        self::assertNotNull($fields);
+        self::assertNull($fields->seasonMonthsBefore, 'The ground alone does not say it.');
+
+        $draft->seasonal = 'yes';
+        $months = [];
+        foreach (['', '8'] as $typed) {
+            $draft->seasonMonthsBefore = $typed;
+            $months[] = self::check($draft)?->seasonMonthsBefore;
+        }
+        self::assertSame([0, 8], $months, 'A first season, then after others.');
+        $draft->seasonMonthsBefore = '3,5';
+        self::assertNull(self::check($draft));
+        self::assertSame('Un nombre de mois entiers (4), ou rien pour une première saison.', $draft->error('seasonMonthsBefore'));
+
+        // Only a fixed-term contract is seasonal.
+        [$draft->contractType, $draft->seasonal, $draft->seasonMonthsBefore] = ['permanent', 'yes', '4'];
+        $fields = self::check($draft);
+        self::assertNotNull($fields);
+        self::assertNull($fields->seasonMonthsBefore);
+    }
+
     public function testAnApprenticeIsNotCadreAndPreparesADiploma(): void
     {
         $draft = self::thomas();

@@ -69,7 +69,7 @@ final class BuildPayrollRules
         'street' => 'street', 'postalCode' => 'postal_code', 'city' => 'city', 'withholdingRate' => 'withholding_rate',
         'contractType' => 'contract.type', 'hiredOn' => 'contract.hired_on', 'hireTime' => 'contract.hire_time',
         'trialPeriod' => 'contract.trial', 'contractEndsOn' => 'contract.ends_on', 'fixedTermReason' => 'contract.reason',
-        'diploma' => 'contract.diploma', 'trainingCentre' => 'contract.training_centre',
+        'seasonal' => 'contract.seasonal', 'seasonMonthsBefore' => 'contract.season_months_before', 'diploma' => 'contract.diploma', 'trainingCentre' => 'contract.training_centre',
     ];
 
     /** The draft's fields of a row of terms. */
@@ -382,7 +382,7 @@ final class BuildPayrollRules
                     $this->fault(BuildRefusalCode::PayrollCard, $here.'.'.$field, \sprintf('La carte « Éléments du mois » de %s n’a pas le champ %s en %s.', $number, $field, $key), 'Une rubrique se saisit dans le champ que sa carte offre : une quantité pour une rubrique en heures, un montant pour une prime fixe, un taux pour un pourcentage ; reference_get, `payroll_items`, le dit.');
                 }
             }
-            $read = PayslipElementsRules::read($fields, PayslipElementFields::takesPaidLeave($this->plan), $typed, $last);
+            $read = PayslipElementsRules::read($fields, PayslipElementFields::takesPaidLeave($this->plan), $typed, $last, PayslipBook::publicHolidaysOf($employee, $month, $this->agreement, $this->references->regulatoryAt));
             $elements = $read['elements'];
             if (null === $elements) {
                 $field = (string) array_key_first($read['errors']);

@@ -42,6 +42,8 @@ final readonly class EmployeeFields
         public Money $baseSalary,
         public ?string $agreementLevel = null,
         public ?string $workingTimeModality = null,
+        /** A seasonal contract's months worked before under others (Employee::$seasonMonthsBefore); null: not seasonal. */
+        public ?int $seasonMonthsBefore = null,
     ) {
     }
 }

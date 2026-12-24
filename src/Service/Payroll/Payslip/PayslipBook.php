@@ -33,6 +33,7 @@ use App\Service\Payroll\Agreement\AgreementSeverance;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Agreement\Clause\DismissalIndemnityClause;
 use App\Service\Payroll\Agreement\Clause\OvertimeBandsClause;
+use App\Service\Payroll\Agreement\PublicHolidayRights;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Engine\PayslipCalculator;
@@ -139,7 +140,7 @@ final readonly class PayslipBook
     /** @param list<PayrollItemSpec> $plan */
     public static function lastEntries(Employee $employee, \DateTimeImmutable $month, array $plan): LastPayslipEntries
     {
-        return LastPayslipEntries::of($employee->getExitReason(), $employee->getExitOn(), $month, $plan, $employee->getExitGround());
+        return LastPayslipEntries::of($employee->getExitReason(), $employee->getExitOn(), $month, $plan, $employee->getExitGround(), $employee->isSeasonal());
     }
 
     /** The employee's year to date before that month: their validated payslips of the calendar year, summed. */
@@ -292,6 +293,74 @@ final readonly class PayslipBook
         $clause = AgreementTerms::at($agreement, $this->regulatory->at($day))->overtimeBands();
 
         return null === $clause || [] === $clause->own ? null : $clause->beyond(BigDecimal::of($employee->termsAt($day)->getMonthlyHours()));
+    }
+
+    /**
+     * The public holidays of the month under an agreement that guarantees some (1979, step 9D.4), null otherwise or in a month
+     * without one.
+     */
+    public function publicHolidays(Employee $employee, \DateTimeImmutable $month): ?PublicHolidayMonth
+    {
+        return self::publicHolidaysOf($employee, $month, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->at(...));
+    }
+
+    /**
+     * publicHolidays() on the dossier's agreement, given.
+     *
+     * @param \Closure(\DateTimeImmutable): RegulatorySnapshot $regulatoryAt
+     */
+    public static function publicHolidaysOf(Employee $employee, \DateTimeImmutable $month, ?CollectiveAgreement $agreement, \Closure $regulatoryAt): ?PublicHolidayMonth
+    {
+        if (null === $agreement) {
+            return null;
+        }
+        $day = self::payDay($month);
+        $rights = PublicHolidayRights::of(AgreementTerms::at($agreement, $regulatoryAt($day))->publicHolidays(), PayslipEmployee::at($employee, $day));
+
+        return PublicHolidayMonth::of($rights, new PayslipMonth($day, $employee->getHiredOn(), $employee->getExitOn()));
+    }
+
+    /** The guaranteed public holidays the year's validated payslips before that month granted (step 9D.4), null without such a guarantee. */
+    public function publicHolidayCount(Employee $employee, \DateTimeImmutable $month): ?PublicHolidayCount
+    {
+        return $this->publicHolidayCountOn($employee, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->payslips->findValidatedBetween($employee, $month->modify('first day of january this year'), $month), self::payDay($month));
+    }
+
+    /**
+     * The same for every employee with a payslip validated in the year of that day, up to that day, by name.
+     *
+     * @return list<array{employee: Employee, count: PublicHolidayCount}>
+     */
+    public function publicHolidayCounts(Dossier $dossier, \DateTimeImmutable $day): array
+    {
+        $agreement = $this->establishments->findOfDossier($dossier)?->getAgreement();
+        if (null === $agreement || null === AgreementTerms::at($agreement, $this->regulatory->at($day))->publicHolidays()?->guaranteed) {
+            return [];
+        }
+        $payslips = [];
+        foreach ($this->payslips->findValidatedOfYear($dossier, $day) as $payslip) {
+            $payslips[(int) $payslip->getEmployee()->getId()][] = $payslip;
+        }
+        $counts = [];
+        foreach ($payslips as $own) {
+            $count = $this->publicHolidayCountOn($own[0]->getEmployee(), $agreement, $own, self::payDay($own[\count($own) - 1]->getMonth()));
+            if (null !== $count) {
+                $counts[] = ['employee' => $own[0]->getEmployee(), 'count' => $count];
+            }
+        }
+
+        return $counts;
+    }
+
+    /** @param list<MonthlyPayslip> $payslips */
+    private function publicHolidayCountOn(Employee $employee, ?CollectiveAgreement $agreement, array $payslips, \DateTimeImmutable $day): ?PublicHolidayCount
+    {
+        $rights = null === $agreement ? null : PublicHolidayRights::of(AgreementTerms::at($agreement, $this->regulatory->at($day))->publicHolidays(), PayslipEmployee::at($employee, $day));
+
+        return null === $rights ? null : PublicHolidayCount::of($rights, array_map(static fn (MonthlyPayslip $payslip): array => [
+            'month' => PublicHolidayMonth::of($rights, new PayslipMonth($payslip->getMonth(), $employee->getHiredOn(), $employee->getExitOn())),
+            'entries' => PayslipElements::fromArray($payslip->getElements())->publicHolidays,
+        ], $payslips));
     }
 
     /**

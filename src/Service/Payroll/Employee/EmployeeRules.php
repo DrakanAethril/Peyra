@@ -24,7 +24,7 @@ use Brick\Math\BigDecimal;
  *   nothing (Nir); a withholding rate from 0 to 100 % or nothing (the neutral rate);
  * - a contract: its type and the day of hire; a fixed-term contract its end and its ground, an
  *   apprenticeship its end and its diploma - the end after the hire; what a type does not name is
- *   dropped;
+ *   dropped; a fixed-term contract may be seasonal, with the months of the seasons before (step 9D.4);
  * - terms from a day on or after the hire: a job, a status (an apprentice is not « cadre »), the
  *   working time - full time works the establishment's collective monthly time, part time fewer
  *   hours, typed - and a base salary above zero; where the collective time is above the legal one (1979, step 9D.2), a full time
@@ -99,7 +99,9 @@ final class EmployeeRules
             self::text($draft, 'fixedTermReason', 160, 'Un CDD indique son motif de recours (remplacement, accroissement temporaire d’activité…).');
         } else {
             $draft->fixedTermReason = '';
+            $draft->seasonal = '';
         }
+        $seasonMonths = self::seasonMonths($draft);
         if (ContractType::Apprenticeship === $type) {
             self::text($draft, 'diploma', 120, 'Indiquez le diplôme préparé.');
             self::text($draft, 'trainingCentre', 120, null);
@@ -168,7 +170,25 @@ final class EmployeeRules
             Money::cents($draft->baseSalary),
             $level,
             $modality,
+            $seasonMonths,
         );
+    }
+
+    /** Null for a contract that is not seasonal, else the whole months of the seasons before, zero when nothing is typed. */
+    private static function seasonMonths(EmployeeDraft $draft): ?int
+    {
+        $draft->seasonMonthsBefore = trim($draft->seasonMonthsBefore);
+        if ('yes' !== $draft->seasonal) {
+            $draft->seasonal = '';
+            $draft->seasonMonthsBefore = '';
+
+            return null;
+        }
+        if ('' !== $draft->seasonMonthsBefore && 1 !== preg_match('/^\d{1,3}$/', $draft->seasonMonthsBefore)) {
+            $draft->errors['seasonMonthsBefore'] = 'Un nombre de mois entiers (4), ou rien pour une première saison.';
+        }
+
+        return (int) $draft->seasonMonthsBefore;
     }
 
     /** The level kept: none without an agreement, one of its grid with one; an empty classification takes the level's. */

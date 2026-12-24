@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Service\Dossier\Demo;
 
 use App\Enum\Payroll\AbsenceMethod;
+use App\Enum\Payroll\PublicHolidayEntry;
 use App\Service\Dossier\Demo\DemoPayslipFile;
 use PHPUnit\Framework\TestCase;
 
@@ -21,6 +22,16 @@ final class DemoPayslipFileTest extends TestCase
     {
         $this->expectExceptionMessage('payslips.yaml : absence_method');
         DemoPayslipFile::fromArray(['absence_method' => 'calendar', 'months' => []], 'payslips.yaml');
+    }
+
+    /** What the public holidays of the month were (step 9D.4), by day. */
+    public function testThePublicHolidays(): void
+    {
+        $months = static fn (string $day, string $choice): array => ['months' => [['month' => '2026-07', 'elements' => ['H10' => ['public_holidays' => [$day => $choice]]]]]];
+        self::assertSame(['2026-07-14' => PublicHolidayEntry::WorkedPaid], DemoPayslipFile::fromArray($months('2026-07-14', 'worked_paid'), 'payslips.yaml')->months[0]['elements']['H10']->publicHolidays);
+
+        $this->expectExceptionMessage('public_holidays 2026-07-14');
+        DemoPayslipFile::fromArray($months('2026-07-14', 'party'), 'payslips.yaml');
     }
 
     /** The leave of the period still running, taken early (step 9C.6); without `since`, that of the period closed. */

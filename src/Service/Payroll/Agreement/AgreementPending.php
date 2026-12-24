@@ -23,10 +23,7 @@ final class AgreementPending
     /** @return list<string> */
     private static function list(AgreementTerms $terms): array
     {
-        return array_values(array_filter([
-            null === $terms->publicHolidays()?->guaranteed ? null : 'les jours fériés garantis',
-            null === $terms->provident()?->allStaff ? null : 'la prévoyance de branche',
-        ]));
+        return null === $terms->provident()?->allStaff ? [] : ['la prévoyance de branche'];
     }
 
     /** @param non-empty-list<string> $words */

@@ -82,7 +82,7 @@ final readonly class PayrollPlanInstaller
      * carries - and, for overtime, only for a band of the convention's own (step 9B.5b: 3222 keeps the legal ones), the structural hours for a collective
      * time above the legal one (step 9D.2); for the
      * provident scheme, only when the branch has one (step 9C.3) and the dossier does not bring its own split of it;
-     * for a public holiday worked, only when the clause gives it a premium (not 1979's guaranteed days). Under an agreement that values
+     * for a public holiday worked, only when the clause gives it a premium (not 1979's guaranteed days, which have a rubrique of their own, step 9D.4). Under an agreement that values
      * the meals itself (1979, step 9D.3), the rubrique of the common value (1410) is left out: it would pay a meal at another price.
      *
      * @param list<array{draft: PayrollItemDraft, body: ?PayrollBodyKind}> $items
@@ -107,7 +107,7 @@ final readonly class PayrollPlanInstaller
 
             return !self::isConventional($item['draft']) || (null !== $clause && \in_array($clause, $clauses, true) && match ($clause) {
                 AgreementClauseType::OvertimeBands => null !== $terms?->overtimeBands()?->rateOf($item['draft']->employeePath) && (PayrollBase::StructuralHours->value !== $item['draft']->base || null !== $terms->overtimeBands()->structuralHours),
-                AgreementClauseType::PublicHolidays => null !== $terms?->publicHolidays()?->workedPremiumRate,
+                AgreementClauseType::PublicHolidays => PayrollBase::PublicHolidayDays->value === $item['draft']->base ? null !== $terms?->publicHolidays()?->guaranteed : null !== $terms?->publicHolidays()?->workedPremiumRate,
                 AgreementClauseType::Provident => null !== $terms?->provident()?->percentOf($item['draft']->employerPath) && !\in_array($item['draft']->code, $ownCodes, true),
                 default => true,
             });

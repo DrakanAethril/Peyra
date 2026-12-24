@@ -52,6 +52,12 @@ final readonly class SnapshotReader
         return \is_bool($value) ? $value : throw self::fault($key);
     }
 
+    /** A fact written only when it is true. */
+    public function flag(string $key): bool
+    {
+        return null !== ($this->data[$key] ?? null) && $this->bool($key);
+    }
+
     public function money(string $key): Money
     {
         return Money::cents($this->int($key));

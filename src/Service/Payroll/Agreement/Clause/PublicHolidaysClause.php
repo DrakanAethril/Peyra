@@ -8,8 +8,8 @@ use Brick\Math\BigDecimal;
 
 /**
  * `public_holidays`: the premium of a public holiday worked, when it applies, and whether it adds to overtime (3222, 1486);
- * or, without a premium, so many days guaranteed a year from a seniority (1979, avenant n° 6, art. 6): read and shown
- * (step 9D.1), counted on the payslip with step 9D.4.
+ * or, without a premium, so many days guaranteed a year from a seniority (1979, avenant n° 6, art. 6), which PublicHolidayRights
+ * turns into what an employee may ask of a holiday.
  *
  * @phpstan-type GuaranteedDays array{seniorityMonths: int, seasonalSeniorityMonths: int, daysBesidesMayFirst: int, days: int, settledWithinMonths: int, guaranteed: array{ifWorked: string, onRestDay: string}, ordinary: array{ifWorked: string, onRestDay: string}}
  */
