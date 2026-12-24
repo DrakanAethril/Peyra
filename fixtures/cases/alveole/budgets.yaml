@@ -14,6 +14,8 @@
 #   dividends nor for the instalments of the income tax, which the year pays: its closing cash is above the books'.
 # - Variances: the first quarter as the books have it, 395 650,00; the situation of the clinic invoiced in advance in
 #   December 2025 is January's.
+# - Tracking: no product is followed on an analytic section. The year's sales are allocated to the cases (axis AFFAIRES), not to the
+#   services: a section of the services would show nothing sold.
 # Same shape as fixtures/demo/budgets.yaml.
 budgets:
   - label: Budget 2026
@@ -80,4 +82,3 @@ budgets:
       elements:
         - { label: Temps des thermiciens, kind: direct, std_quantity: '62', std_price: '34.00', actual_quantity: '455', actual_cost: '15697.50', fixed: '0', normal: '0' }
         - { label: Service Audits (heures productives), kind: centre, std_quantity: '62', std_price: '27.00', actual_quantity: '455', actual_cost: '12480.00', fixed: '7200.00', normal: '450' }
-    tracking: { ETUCVC: ETUDES, AUDTER: AUDITS }
