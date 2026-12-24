@@ -137,9 +137,10 @@ entries:
       Art. 3.6 (KALIARTI000039111919) et 6.4.3 pour le temps partiel. Neutres : congés payés, maternité, paternité, adoption,
       circonstances de famille, délégation, maladie ou accident du travail complété par l'employeur, et dix jours autorisés par an.
       Au-delà : 1/12 du brut de base des douze mois avant celui du versement. Peyra la verse en une fois en décembre. Le mois
-      de base comprend la pause payée (lecture de Peyra). Au prorata, sans contrat en cours, pour une retraite, un décès, un
-      licenciement économique ou un congé non rémunéré : 1/12 du brut de base de la période de référence, du mois du dernier
-      versement au départ. D'autres primes de l'année peuvent en tenir lieu.
+      de base comprend la pause payée : l'annuel garanti des avenants de salaires, prime comprise, est treize fois le mensuel
+      garanti, pause comprise. Au prorata, sans contrat en cours, pour une retraite, un décès, un licenciement économique ou un
+      congé non rémunéré (art. 3.6.2) : 1/12 du brut de base de la période de référence, du mois du dernier versement au départ.
+      D'autres primes de l'année peuvent en tenir lieu.
 
   # --- Maladie ----------------------------------------------------------------------------------------
   - key: agreement.idcc_2216.sick_pay
