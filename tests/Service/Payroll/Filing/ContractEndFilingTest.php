@@ -162,7 +162,7 @@ final class ContractEndFilingTest extends KernelTestCase
 
             /** @var array{age: int, missing: list<array{from: string, to: string}>, months: list<array{sickLeave: ?array{from: string, to: string}, unpaidDays: int, rows: list<array<string, mixed>>}>} $data */
             $data = $end->toArray();
-            $data['age'] = 53;
+            $data['age'] = 55;
             $data['months'][2]['sickLeave'] = ['from' => '2026-06-08', 'to' => '2026-06-12'];
             $data['months'][2]['unpaidDays'] = 2;
             $data['months'][2]['rows'][] = ['code' => '1200', 'label' => 'Absence maladie', 'base' => PayrollBase::EnteredHours->value, 'quantity' => '35.00', 'amount' => -45000, 'gross' => true];
@@ -177,6 +177,8 @@ final class ContractEndFilingTest extends KernelTestCase
             array_splice($data['months'], 2, 1);
             $data['missing'] = [['from' => '2026-06-01', 'to' => '2026-06-01']];
             self::assertSame(['Mois sans bulletin dans le dossier, non repris : juin 2026.'], FranceTravailAttestation::of(FiledContractEnd::fromArray($data))->missing);
+            $data['missing'] = [['from' => '2024-04-01', 'to' => '2025-11-01']];
+            self::assertSame(['Mois antérieurs au dossier, non repris : d’avril 2024 à novembre 2025.'], FranceTravailAttestation::of(FiledContractEnd::fromArray($data))->missing);
         });
     }
 

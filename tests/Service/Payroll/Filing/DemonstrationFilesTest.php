@@ -6,6 +6,7 @@ namespace App\Tests\Service\Payroll\Filing;
 
 use App\Entity\Dossier\Dossier;
 use App\Enum\Payroll\PayrollBase;
+use App\Enum\Payroll\PayslipLine;
 use App\Enum\Payroll\SocialFilingNature;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
@@ -131,7 +132,9 @@ final class DemonstrationFilesTest extends KernelTestCase
             $paid = self::values($blocks, 'S21.G00.50');
             self::assertCount(1, $paid, $what);
             self::assertTrue(Money::euros($paid[0]['002'])->equals($totals->netTaxable), $what);
-            self::assertTrue(Money::euros($paid[0]['004'])->equals($totals->netBeforeTax), $what);
+            // The norm's « montant net versé » is not the payslip's net to pay: the net taxable, less the CSG and CRDS not deductible and the employer's health share.
+            $lines = static fn (PayslipLine $line, bool $employer): int => array_sum(array_map(static fn (PayslipRow $row): int => $line !== $row->line ? 0 : (int) ($employer ? $row->employerAmount?->cents : $row->employeeAmount->cents), $payslip->rows));
+            self::assertSame($totals->netTaxable->isZero() ? $payslip->gross->minus($totals->employeeContributions)->cents : $totals->netTaxable->cents - $lines(PayslipLine::CsgCrdsNonDeductible, false) - $lines(PayslipLine::ComplementaryHealth, true), Money::euros($paid[0]['004'])->cents, $what);
             self::assertTrue(Money::euros($paid[0]['009'])->equals($totals->withholdingTax), $what);
             // The norm's own check: the tax is the amount times the rate, within a euro.
             self::assertLessThanOrEqual(100, abs(Money::euros($paid[0]['009'])->cents - (int) round((float) $paid[0]['013'] * (float) $paid[0]['006'])), $what);

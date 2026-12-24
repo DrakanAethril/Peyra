@@ -11,7 +11,7 @@ use App\Service\Shared\Money;
  * The end of a contract reported (lot 13, §§ 2.2, 2.3 and 5.1): the end, the seniority, the age, and the pay the
  * France Travail attestation (step 13.3) and the technical file (step 13.4) read from here and nowhere else:
  *
- * - `months`, each validated payslip of the last 25 months of the contract - 37 from the age of 53 -, the oldest first;
+ * - `months`, each validated payslip of the last 25 months of the contract - 37 from the age of 55 (Unédic, notice DAJ 1250, March 2025: 53 before 1 April 2025) -, the oldest first;
  * - `missing`, the months of that window under contract without one: before the dossier, or never validated;
  * - `lastPay` and `previousPay`, the whole payslips of the last month (the settlement's) and of the one before, null
  *   when that one has none; `items`, what their rubriques stand on.
@@ -20,7 +20,7 @@ final readonly class FiledContractEnd extends FiledEvent
 {
     public const int MONTHS = 25;
     public const int MONTHS_FOR_SENIORS = 37;
-    public const int SENIOR_AGE = 53;
+    public const int SENIOR_AGE = 55;
 
     /**
      * @param array{years: int, months: int, days: int}                             $seniority

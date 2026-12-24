@@ -91,7 +91,7 @@ final readonly class FranceTravailAttestation
         return array_map(static fn (array $run): string => \sprintf(
             '%s, non repris : %s.',
             null === $first || $run['to'] < $first ? 'Mois antérieurs au dossier' : 'Mois sans bulletin dans le dossier',
-            $run['from'] == $run['to'] ? FrenchFormat::period($run['from']) : \sprintf('de %s à %s', FrenchFormat::period($run['from']), FrenchFormat::period($run['to'])),
+            $run['from'] == $run['to'] ? FrenchFormat::period($run['from']) : \sprintf('%s à %s', FrenchFormat::ofPeriod($run['from']), FrenchFormat::period($run['to'])),
         ), $content->missing);
     }
 }
