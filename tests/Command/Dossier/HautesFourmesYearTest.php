@@ -80,6 +80,9 @@ final class HautesFourmesYearTest extends KernelTestCase
             $this->checkThePayroll();
             $this->checkTheRecalculatedPayslips();
             $this->checkTheTreasury();
+            // year.yaml's `stock`: the cards of the articles follow the counts of April to November, worth what the books hold.
+            $stock = array_sum(array_map(static fn (StockLine $line): int => $line->position->value->cents, $container->get(StockReader::class)->state($this->dossier, $this->dossier->getDossierDate())));
+            self::assertSame($this->balance('310000') + $this->balance('370000'), $stock);
             $statements = $container->get(BankStatementRepository::class)->findBy([]);
             self::assertCount(24, $statements);
             self::assertSame([], array_filter($statements, static fn ($statement): bool => !$statement->isReconciled()));
@@ -223,7 +226,7 @@ final class HautesFourmesYearTest extends KernelTestCase
         foreach (self::getContainer()->get(EntryRepository::class)->findBy([]) as $entry) {
             foreach ($entry->getLines() as $line) {
                 $number = $line->getAccount()->getNumber();
-                if ($entry->getEntryDate()->format('Y') === '2026' && \in_array($number, ['512100', '512200', '530000'], true)) {
+                if ('2026' === $entry->getEntryDate()->format('Y') && \in_array($number, ['512100', '512200', '530000'], true)) {
                     $day = $entry->getEntryDate()->format('Y-m-d');
                     $days[$number][$day] = ($days[$number][$day] ?? 0) + $line->getDebit()->cents - $line->getCredit()->cents;
                 }

@@ -105,6 +105,17 @@ final class DemonstrationFilesTest extends KernelTestCase
         });
     }
 
+    /** The sick leave of the hotel's waiter, 8 to 30 September: reported, then repeated by the DSN of the month. */
+    public function testASickLeaveOfTheHotel(): void
+    {
+        $dossier = $this->yearTemplate('hautes-fourmes');
+        self::getContainer()->get(DossierContext::class)->within($dossier, function () use ($dossier): void {
+            $leave = $this->report($dossier, SocialFilingNature::SickLeave, 'H06', ['firstDay' => '2026-09-08', 'lastWorkedOn' => '2026-09-07', 'expectedEnd' => '2026-09-30', 'noticedOn' => '2026-09-08']);
+            self::assertFollowsTheNorm($leave, SocialFilingNature::SickLeave, 'leave');
+            $this->assertRepeated($dossier, '2026-09-30', 'S21.G00.60', ['002' => '07092026']);
+        });
+    }
+
     /** @param array<string, string> $expected */
     private function assertRepeated(Dossier $dossier, string $day, string $block, array $expected): void
     {
