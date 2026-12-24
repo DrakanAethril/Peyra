@@ -129,7 +129,7 @@ enum PayrollBase: string
     /**
      * The clauses of the collective agreement a conventional base may read (its rate's key), none for any other base. Hours
      * entered read, when their rate is a clause's, the premium of a public holiday worked (step 9A.7) or of a band of
-     * overtime (step 9B.5b); sick pay, the rate of a period of the conventional maintenance (step 9A.9a); the gross pay, a
+     * overtime (step 9B.5b); a number entered, the value of a meal (step 9D.3); sick pay, the rate of a period of the conventional maintenance (step 9A.9a); the gross pay, a
      * contribution of the branch's provident scheme (step 9C.3).
      *
      * @return list<AgreementClauseType>
@@ -140,6 +140,7 @@ enum PayrollBase: string
             self::AgreementSeniority => [AgreementClauseType::SeniorityBonus],
             self::HolidayBonus => [AgreementClauseType::HolidayBonus],
             self::EnteredHours => [AgreementClauseType::PublicHolidays, AgreementClauseType::OvertimeBands],
+            self::EnteredCount => [AgreementClauseType::MealBenefit],
             self::StructuralHours => [AgreementClauseType::OvertimeBands],
             self::SickPay => [AgreementClauseType::SickPay],
             self::Gross => [AgreementClauseType::Provident],

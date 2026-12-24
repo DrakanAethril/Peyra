@@ -58,6 +58,10 @@ items:
   - {code: '1350', label: Prime de vacances, kind: gross, base: holiday_bonus, employee: {source: agreement, key: holiday_bonus}}
   - {code: '1400', label: Avantage en nature véhicule, kind: gross, benefit_in_kind: true, base: entered_amount}
   - {code: '1410', label: Avantage en nature nourriture, kind: gross, benefit_in_kind: true, base: entered_count, employee: {source: regulatory, key: social.benefit_in_kind.meal, path: per_meal}}
+  # La nourriture d'une convention qui la doit (1979, art. 35), au minimum garanti du jour de la paie : installées seulement avec la clause, à la
+  # place de 1410, dont la valeur n'est pas celle des hôtels, cafés et restaurants. 1411 est reprise au net par 4000 ; 1420 est due au salarié non nourri.
+  - {code: '1411', label: Avantage en nature nourriture (convention), kind: gross, benefit_in_kind: true, base: entered_count, employee: {source: agreement, key: meal_benefit}}
+  - {code: '1420', label: Indemnité compensatrice de nourriture, kind: gross, base: entered_count, employee: {source: agreement, key: meal_benefit, path: compensatory_indemnity}, account: '641400'}
   - {code: '1500', label: Indemnité de fin de contrat (CDD), kind: gross, base: fixed_term_end, employee: {source: regulatory, key: social.end_of_contract.fixed_term_indemnity, path: rate}, account: '641400'}
   # Les indemnités de rupture soumises à cotisations (étape 4.8a) : la part d'une indemnité de licenciement, de rupture
   # conventionnelle ou de mise à la retraite au-delà de la limite d'exonération, l'indemnité de départ volontaire à la

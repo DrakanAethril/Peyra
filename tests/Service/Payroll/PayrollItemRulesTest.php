@@ -257,6 +257,26 @@ final class PayrollItemRulesTest extends TestCase
         self::assertSame('Une rubrique sur « heures du mois » lit la clause public_holidays ou overtime_bands.', $holiday->error('employeeKey'));
     }
 
+    public function testTheMealsOfAnAgreementAreANumberAtItsValue(): void
+    {
+        // Step 9D.3: 1411 the benefit in kind, no path; 1420 the indemnity, named by its path.
+        $draft = new PayrollItemDraft();
+        [$draft->code, $draft->label, $draft->kind, $draft->base, $draft->benefitInKind] = ['1411', 'Avantage en nature nourriture', PayrollItemKind::Gross->value, PayrollBase::EnteredCount->value, true];
+        [$draft->employeeSource, $draft->employeeKey] = [PayrollRateSource::Agreement->value, 'meal_benefit'];
+        self::assertNotNull(PayrollItemRules::check($draft, null), implode(' ', $draft->errors));
+
+        [$draft->code, $draft->benefitInKind, $draft->employeePath] = ['1420', false, 'compensatory_indemnity'];
+        self::assertNotNull(PayrollItemRules::check($draft, null), implode(' ', $draft->errors));
+
+        $draft->employeePath = 'indemnity';
+        self::assertNull(PayrollItemRules::check($draft, null));
+        self::assertSame('La nourriture n’a pas de chemin pour l’avantage en nature, compensatory_indemnity pour l’indemnité.', $draft->error('employeePath'));
+
+        [$draft->employeePath, $draft->employeeKey] = ['', 'overtime_bands'];
+        self::assertNull(PayrollItemRules::check($draft, null));
+        self::assertNotNull($draft->error('employeeKey'));
+    }
+
     public function testTheConventionalSickPayNamesItsPeriod(): void
     {
         // Step 9A.9a: 1221 and 1226 read the clause sick_pay, their path the period (first_period, second_period).

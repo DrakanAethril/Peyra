@@ -49,6 +49,7 @@ final readonly class PayslipControls
      * @param ?string $uncheckedMinimum why the conventional minimum could not be checked (AgreementReclassification, step 12.1): to check, never a fault; null when it was, or without an agreement
      * @param ?string $newContractYear what an apprentice's salary lacks from the anniversary of the contract inside the month (step 12.1): to check, never a fault; null when it lacks nothing
      * @param array{fault: bool, text: string}|null $pending what the agreement gives and the payslip does not calculate yet (AgreementPending, step 9D.1); null when it calculates everything
+     * @param array{found: bool, text: string}|null $meals the meals the agreement owes (MealProposal::control(), step 9D.3): to check when the payslip has none; null when it owes none
      */
     public static function of(
         BigDecimal $hourlyRate,
@@ -68,6 +69,7 @@ final readonly class PayslipControls
         ?string $uncheckedMinimum = null,
         ?string $newContractYear = null,
         ?array $pending = null,
+        ?array $meals = null,
     ): self {
         $items = null === $pending ? [] : [['tone' => $pending['fault'] ? self::FAULT : self::PASSED, 'text' => $pending['text']]];
         if (null !== $apprenticeMinimum) {
@@ -105,6 +107,9 @@ final readonly class PayslipControls
         }
         if (null !== $overtime) {
             $items[] = ['tone' => $overtime['fault'] ? self::FAULT : self::PASSED, 'text' => $overtime['text']];
+        }
+        if (null !== $meals) {
+            $items[] = ['tone' => $meals['found'] ? self::PASSED : self::TO_CHECK, 'text' => $meals['text']];
         }
         foreach ($schemes as $check) {
             $items[] = ['tone' => $check['fault'] ? self::FAULT : self::PASSED, 'text' => $check['text']];

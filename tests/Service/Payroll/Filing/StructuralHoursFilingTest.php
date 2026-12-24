@@ -14,6 +14,7 @@ use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\ExitReason;
 use App\Enum\Payroll\SocialFilingNature;
 use App\Repository\Payroll\CollectiveAgreementRepository;
+use App\Service\Accounting\Entry\GridLine;
 use App\Service\Dossier\DossierContext;
 use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Employee\EmployeeSheet;
@@ -30,6 +31,8 @@ use App\Service\Payroll\Filing\SocialFilings;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Plan\PayrollPlanInstaller;
+use App\Service\Payroll\Statement\PayrollEntries;
+use App\Service\Payroll\Statement\PayrollStatementsReader;
 use App\Service\Regulatory\RegulatorySync;
 use App\Tests\Support\NeodesNorm;
 use App\Tests\Support\SavesDossiers;
@@ -46,11 +49,16 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * - H02, the same, 39 hours not worked nor paid: 2 304,90 ÷ 169 = 13,6385, 531,90; due 1 773,00; 17,33 h → 13,33; 257,35 → 197,96;
  * - H05, a full time of 35 hours: 1 900,00 and 4 hours at 12,5272 × 1,10 = 13,7799, 55,12;
  * - H06, 104 hours a month, 1 300,00.
+ *
+ * And the meals of the same convention (step 9D.3), at the 4,25 of March 2026: those provided are declared apart (block 54, type 02), the
+ * indemnity of the others is gross pay alone.
  */
 final class StructuralHoursFilingTest extends KernelTestCase
 {
     use NeodesNorm;
     use SavesDossiers;
+
+    private const array MEALS = ['H01' => ['1411' => '44'], 'H02' => ['1411' => '42', '1420' => '2'], 'H06' => ['1420' => '22']];
 
     public function testTheMonth(): void
     {
@@ -124,6 +132,63 @@ final class StructuralHoursFilingTest extends KernelTestCase
         self::assertSame(['018' => '257.35'], array_intersect_key(array_column($this->blocks($file, 'S21.G00.51')['H01'], '013', '011'), ['018' => true]));
     }
 
+    /**
+     * March 2026 has 22 working days, 44 meals for 39 hours a week, 22 for days of 4,80 h. H01 is fed: 44 × 4,25 = 187,00; H02 but for
+     * the day the kitchen closed: 42 × 4,25 = 178,50 and 2 × 4,25 = 8,50 of indemnity; H06 is not: 22 × 4,25 = 93,50.
+     */
+    public function testTheMealsProvidedAreDeclaredApart(): void
+    {
+        [$dossier] = $this->setUpMonth(meals: self::MEALS);
+        $sheet = self::getContainer()->get(SocialFilings::class)->sheet($dossier, new \DateTimeImmutable('2026-03-01'));
+        self::assertSame([], array_map(static fn (SocialAnomaly $anomaly): string => $anomaly->motive, array_filter($sheet->anomalies, static fn (SocialAnomaly $anomaly): bool => $anomaly->code->isBlocking())));
+        $file = self::getContainer()->get(NeodesFiles::class)->ofMonth($dossier, $sheet);
+        self::assertNotNull($file);
+        self::assertFollowsTheNorm($file, SocialFilingNature::Monthly, 'the meals');
+
+        self::assertSame([
+            'H01' => [['001' => '02', '002' => '187.00', '003' => '01032026', '004' => '31032026', '005' => 'H01-20220502']],
+            'H02' => [['001' => '02', '002' => '178.50', '003' => '01032026', '004' => '31032026', '005' => 'H02-20220502']],
+        ], $this->blocks($file, 'S21.G00.54'));
+        // The gross pay holds them. H01: (2 047,55 + 187,00) ÷ 151,67 = 14,7330, × 1,10 = 16,2063, × 17,33 h = 280,86; with the salary and the
+        // meals, 2 515,41. H06: 1 300,00 + 93,50.
+        $pays = array_map(static fn (array $pays): array => array_column($pays, '013', '011'), $this->blocks($file, 'S21.G00.51'));
+        self::assertSame(['2515.41', '2328.41', '280.86'], [$pays['H01']['001'], $pays['H01']['010'], $pays['H01']['018']]);
+        self::assertSame('1393.50', $pays['H06']['001']);
+
+        // The filing kept writes the same file, from its frozen content.
+        self::assertNotNull($sheet->content);
+        $read = MonthlyFilingContent::fromArray(json_decode(json_encode($sheet->content->toArray(), \JSON_THROW_ON_ERROR), true, flags: \JSON_THROW_ON_ERROR));
+        self::assertSame($file->bytes(), NeodesFiles::write(SocialFilingNature::Monthly, $read, 1, $sheet->today, null, '')->bytes());
+    }
+
+    public function testTheEndOfTheContractDeclaresTheMealsToo(): void
+    {
+        [$dossier, $student] = $this->setUpMonth('2026-03-31', self::MEALS);
+        $dossier->moveDate(new \DateTimeImmutable('2026-03-31'), new \DateTimeImmutable('2026-12-06 10:00'));
+        $draft = new EventDraft(SocialFilingNature::ContractEnd, 'H01');
+        $draft->values = ['lastWorkedOn' => '2026-03-31'];
+        $outcome = self::getContainer()->get(SocialFilings::class)->report($dossier, $draft, null, $student);
+        $file = self::getContainer()->get(NeodesFiles::class)->ofFiling($outcome->filing ?? throw new \LogicException($outcome->refusal.implode(' ', $draft->errors)));
+
+        self::assertFollowsTheNorm($file, SocialFilingNature::ContractEnd, 'the meals');
+        self::assertSame(['H01' => ['187.00']], array_map(static fn (array $blocks): array => array_column($blocks, '002'), $this->blocks($file, 'S21.G00.54')));
+    }
+
+    /** The entry of the month: 641400 for what the meals add to the pay, 649000 for those already eaten, taken back off the net. */
+    public function testTheMealsInTheEntryOfTheMonth(): void
+    {
+        [$dossier] = $this->setUpMonth(meals: self::MEALS);
+        $statements = self::getContainer()->get(PayrollStatementsReader::class)->of($dossier, new \DateTimeImmutable('2026-03-01'));
+        $entry = PayrollEntries::month($statements, 'OD');
+        $lines = array_map(static fn (GridLine $line): string => $line->account.' '.($line->debit > 0 ? 'D '.$line->debit : 'C '.$line->credit), $entry->lines);
+
+        // 187,00 + 178,50 + 8,50 + 93,50 = 467,50; 187,00 + 178,50 = 365,50.
+        self::assertContains('641400 D 46750', $lines);
+        self::assertContains('649000 C 36550', $lines);
+        self::assertContains('421000 C '.$statements->totals()['netPay']->cents, $lines);
+        self::assertSame($entry->totalDebit(), $entry->totalCredit());
+    }
+
     /** @return array<string, list<array<string, string>>> the blocks of that name by employee, their values by the end of the rubrique */
     private function blocks(NeodesFile $file, string $name): array
     {
@@ -143,8 +208,12 @@ final class StructuralHoursFilingTest extends KernelTestCase
         return array_combine(array_map(static fn (NeodesLine $line): string => substr($line->rubric, -3), $block->lines), array_map(static fn (NeodesLine $line): string => $line->written, $block->lines));
     }
 
-    /** @return array{Dossier, User} H01 resigns on that day, if any */
-    private function setUpMonth(?string $exitOn = null): array
+    /**
+     * @param array<string, array<int|string, string>> $meals by employee and rubrique
+     *
+     * @return array{Dossier, User} H01 resigns on that day, if any
+     */
+    private function setUpMonth(?string $exitOn = null, array $meals = []): array
     {
         self::bootKernel();
         $container = self::getContainer();
@@ -179,7 +248,7 @@ final class StructuralHoursFilingTest extends KernelTestCase
                 $employee->leave(ExitReason::Resignation, new \DateTimeImmutable('2026-03-01'), new \DateTimeImmutable($exitOn));
             }
             $entityManager->flush();
-            $payslip = $book->record($employee, new \DateTimeImmutable('2026-03-01'), new PayslipElements(array_map(BigDecimal::of(...), $quantities), absenceMethod: AbsenceMethod::AverageHours), PayslipAdjustments::none());
+            $payslip = $book->record($employee, new \DateTimeImmutable('2026-03-01'), new PayslipElements(array_map(BigDecimal::of(...), $quantities + ($meals[$number] ?? [])), absenceMethod: AbsenceMethod::AverageHours), PayslipAdjustments::none());
             self::assertNull($book->validate($payslip, $student));
             $entityManager->flush();
         }

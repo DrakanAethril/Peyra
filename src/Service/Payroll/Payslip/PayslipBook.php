@@ -295,6 +295,21 @@ final readonly class PayslipBook
     }
 
     /**
+     * The meals the agreement owes the employee this month (MealProposal, step 9D.3), from the elements entered; null without the
+     * clause or its rubriques.
+     *
+     * @param list<PayrollItemSpec> $plan
+     */
+    public function meals(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, array $plan): ?MealProposal
+    {
+        $day = self::payDay($month);
+        $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
+        $clause = null === $agreement ? null : AgreementTerms::at($agreement, $this->regulatory->at($day))->mealBenefit();
+
+        return null === $clause ? null : MealProposal::of($clause, new PayslipMonth($day, $employee->getHiredOn(), $employee->getExitOn()), BigDecimal::of($employee->termsAt($day)->getMonthlyHours()), $elements, $plan);
+    }
+
+    /**
      * Whether the dossier's agreement gives the indemnities of the end of a contract a reference salary of its own (1486,
      * step 9C.2): the last payslip then asks it beside the law's.
      */
@@ -343,7 +358,8 @@ final readonly class PayslipBook
             $apprentice['agreement'] ?? null,
             null !== $agreementMinimum || null === $agreement || !self::readsAgreementMinimum($employee, $agreement, $day, $regulatory) ? null : AgreementReclassification::uncheckedMinimum($agreement, $employee->termsAt($day)->getAgreementLevel()),
             $apprentice['newYear'] ?? null,
-            null === $agreement ? null : AgreementPending::of(AgreementTerms::at($agreement, $regulatory)));
+            null === $agreement ? null : AgreementPending::of(AgreementTerms::at($agreement, $regulatory)),
+            null === $agreement || null === AgreementTerms::at($agreement, $regulatory)->mealBenefit() ? null : MealProposal::control($agreement->getIdcc(), $payslip));
     }
 
     /**

@@ -65,6 +65,54 @@ final class CollectiveTimeScreensTest extends WebTestCase
         self::assertStringContainsString('Horaire mensuel169,00 h', $main);
     }
 
+    /**
+     * The meals of March 2026 (step 9D.3), 22 working days: proposed, taken by a button, changed by hand. 44 × 4,25 = 187,00; with
+     * two days off, 40; then 42 provided and 2 compensated, 178,50 and 8,50.
+     */
+    public function testTheMealsAreProposedAndMayBeChanged(): void
+    {
+        [$client, $dossier] = $this->school();
+        $url = '/d/'.$dossier->getId().'/payroll/payslips/H07';
+        $crawler = $client->request('GET', $url);
+        self::assertStringContainsString('Repas dus : 22 jours × 2 = 44', self::text($crawler->filter('#payslip-elements')));
+
+        $form = $crawler->selectButton('Salarié nourri')->form();
+        $client->submit($form);
+        self::assertResponseRedirects($url);
+        $crawler = $client->followRedirect();
+        self::assertStringContainsString('187,00', self::text($crawler->filter('tr[data-code="1411"]')));
+        self::assertStringContainsString('187,00', self::text($crawler->filter('tr[data-code="4000"]')));
+        self::assertStringContainsString('44 repas fournis', self::text($crawler->filter('main')));
+        self::assertStringContainsString('ne calcule pas encore les jours fériés garantis et la prévoyance', self::text($crawler->filter('main')));
+
+        // Two days not paid typed in the same gesture: the proposal counts them.
+        $form = $crawler->selectButton('Repas indemnisés')->form();
+        $form['quantity[1200]'] = '15,6';
+        $client->submit($form);
+        $crawler = $client->followRedirect();
+        self::assertCount(0, $crawler->filter('tr[data-code="1411"]'));
+        self::assertStringContainsString('170,00', self::text($crawler->filter('tr[data-code="1420"]')));
+        self::assertStringContainsString('Repas dus : 20 jours × 2 = 40', self::text($crawler->filter('#payslip-elements')));
+
+        $form = $crawler->filter('#payslip-elements')->form();
+        $form['quantity[1200]'] = '';
+        $form['quantity[1411]'] = '42';
+        $form['quantity[1420]'] = '2';
+        $client->submit($form);
+        $crawler = $client->followRedirect();
+        self::assertStringContainsString('178,50', self::text($crawler->filter('tr[data-code="1411"]')));
+        self::assertStringContainsString('8,50', self::text($crawler->filter('tr[data-code="1420"]')));
+        self::assertStringContainsString('42 repas fournis et 2 repas indemnisés', self::text($crawler->filter('main')));
+
+        // Nothing is written by itself: without a number, the card says so.
+        $form = $crawler->filter('#payslip-elements')->form();
+        [$form['quantity[1411]'], $form['quantity[1420]']] = ['', ''];
+        $client->submit($form);
+        $crawler = $client->followRedirect();
+        self::assertCount(0, $crawler->filter('tr[data-code="1411"], tr[data-code="1420"], tr[data-code="4000"]'));
+        self::assertStringContainsString('aucun repas sur le bulletin', self::text($crawler->filter('main')));
+    }
+
     public function testTheFicheTakesBothFullTimes(): void
     {
         [$client, $dossier] = $this->school();

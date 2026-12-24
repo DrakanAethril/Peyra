@@ -167,6 +167,12 @@ final class PayslipsController extends AbstractController
             if (null !== $overtime && null !== $read['elements'] && '' !== $typed['overtimeWeeks']) {
                 $read['elements'] = self::proposeOvertime($overtime, $typed['overtimeWeeks'], $read['elements'], $plan, $errors) ?? $read['elements'];
             }
+            // « Nourri » or « Indemnisé » beside the meals proposed (step 9D.3), counted on the absences just entered.
+            $served = PostValue::trimmed($request, 'proposeMeals');
+            if ('' !== $served && null !== $read['elements']) {
+                $meals = false === $assistance?->calculatesPayslip() ? null : $book->meals($employee, $month, $read['elements'], $plan);
+                $read['elements'] = $meals?->fill($read['elements'], 'provided' === $served) ?? throw new NotFoundHttpException('No meal is proposed here.');
+            }
             $lines = PayslipLineCells::read($current['payslip']->rows ?? [], $plan, $adjustments, $cells, PostValue::stringsByKey($request, 'shown'));
             $errors += $lines['errors'];
             $adjustments = $this->addedOrRemoved($request, $plan, $lines['adjustments'], $errors, true === $assistance?->startsPayslipEmpty());
@@ -219,6 +225,7 @@ final class PayslipsController extends AbstractController
             'next' => $employees[$index + 1] ?? null,
             'fields' => $fields,
             'overtime' => $overtime,
+            'meals' => false === $assistance?->calculatesPayslip() ? null : $book->meals($employee, $month, $elements, $plan),
             'takes_paid_leave' => $takesPaidLeave,
             'last_entries' => $last,
             'conventional_reference' => $last->severance && $book->hasConventionalReference($employee, $month),

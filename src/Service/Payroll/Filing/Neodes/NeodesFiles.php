@@ -56,7 +56,7 @@ final readonly class NeodesFiles
         $writer = new NeodesWriter($nature);
         $month = $content instanceof MonthlyFilingContent ? $content->month : null;
         NeodesEmployer::write($writer, $content->employer, $sequence, $on, $month, null === $replaced ? null : ['on' => $replaced->getFiledOn(), 'sequence' => $replaced->getSequence()]);
-        self::leaveOut($writer);
+        self::leaveOut($writer, array_any($content instanceof FiledContractEnd || $content instanceof MonthlyFilingContent ? $content->items : [], static fn (FiledItem $item): bool => $item->isMealProvided()));
         if ($content instanceof MonthlyFilingContent) {
             NeodesEmployer::payments($writer, $content);
             self::month($writer, $content);
@@ -124,8 +124,8 @@ final readonly class NeodesFiles
         }
     }
 
-    /** What no file of that nature carries, whatever the company: Peyra does not ask for it, or the norm needs more than a dossier holds. */
-    private static function leaveOut(NeodesWriter $writer): void
+    /** What no file of that nature carries, whatever the company but for the meals an agreement provides (`$meals`): Peyra does not ask for it, or the norm needs more than a dossier holds. */
+    private static function leaveOut(NeodesWriter $writer, bool $meals): void
     {
         $monthly = SocialFilingNature::Monthly === $writer->nature;
         if (!$monthly && SocialFilingNature::ContractEnd !== $writer->nature) {
@@ -143,7 +143,7 @@ final readonly class NeodesFiles
             $writer->omit('Les contrats de prévoyance et de mutuelle', ['S21.G00.15', 'S21.G00.70']);
         }
         $writer->omit('Les primes du mois, une par une : elles sont comprises dans le brut', ['S21.G00.52, types 026 à 028']);
-        $writer->omit('Les avantages en nature et les frais remboursés', ['S21.G00.54']);
+        $writer->omit($meals ? 'Les avantages en nature autres que les repas, et les frais remboursés' : 'Les avantages en nature et les frais remboursés', ['S21.G00.54']);
         $writer->omit('Les suspensions du contrat autres que la maladie', ['S21.G00.65']);
     }
 
