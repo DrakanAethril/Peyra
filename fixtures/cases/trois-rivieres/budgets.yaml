@@ -16,6 +16,8 @@
 #   targets; the depreciation is that of the assets of the opening balance alone (23 830,00): the tool adds the
 #   investments'. It has no line for the dividends nor for the instalments of the income tax, which the year pays:
 #   its closing cash is above the books'.
+# - Tracking: no product is followed on an analytic section. The year's sales are allocated to the clients' files (axis
+#   DOSSIERS), not to the poles: a section of the poles would show nothing sold.
 # Same shape as fixtures/demo/budgets.yaml.
 budgets:
   - label: Budget 2026
@@ -86,4 +88,3 @@ budgets:
       elements:
         - { label: Temps des collaborateurs du social, kind: direct, std_quantity: '1.1', std_price: '31.00', actual_quantity: '412', actual_cost: '12978.00', fixed: '0', normal: '0' }
         - { label: Pôle social (heures productives), kind: centre, std_quantity: '1.1', std_price: '18.00', actual_quantity: '412', actual_cost: '7540.00', fixed: '4320.00', normal: '400' }
-    tracking: { EXPABO: EXPERTISE, SOCABO: SOCIAL, JURAGO: JURIDIQUE, CACMAN: AUDIT }
