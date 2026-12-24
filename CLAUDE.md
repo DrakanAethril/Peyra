@@ -2263,10 +2263,9 @@ Reach for these rather than re-implement them; each has its test.
   **IDCC 1979** (HCR, step 9D.1). A full time is 39 hours a week, 169 a month: the fiche's monthly hours are the whole contract's, the **base salary
   pays 151.67 of them**, and the 17.33 others (`OvertimeBandsClause::structuralHoursOf()`) are structural overtime, never stored apart. The grid
   is a rate of an hour (`MinimumWageClause::isHourly()`): `AgreementMinimum` shows rate × hours of the contract and compares
-  the base salary's rate, the SMIC control too. A notice may be in days (`NoticeStep`: said, never compared with the last day yet);
-  the apprentices' share is of the level of their year of contract (`levelOf()`). **What a payslip does not calculate yet is a fault of its card**
-  (`AgreementPending`, one line per clause: the provident scheme), so none validates at B before step 9D.5
-  removes its line. **Structural hours** (step 9D.2): 1105 pays them every month (`PayrollBase::StructuralHours`, read from the contract, not removable),
+  the base salary's rate, the SMIC control too. A notice may be in days (`NoticeStep`, `AgreementNotice::daysOf()`: compared
+  with the last day, the day of the notification the first of them); the apprentices' share is of the level of their year of contract (`levelOf()`).
+  **Structural hours** (step 9D.2): 1105 pays them every month (`PayrollBase::StructuralHours`, read from the contract, not removable),
   1101 / 1102 / 1110 the others at the clause's rates, typed from the 40th hour of a week for 39 hours (`OvertimeBandsClause::beyond()`).
   `PayslipEmployee::hourlyRate()` divides the base salary by the hours it pays, `averageRate()` the whole monthly pay by 169: every absence and
   paid leave is at the second. With the pay kept whole they count whole in 2910, 2920 and the SMIC of reference, otherwise in the ratio of the pay due

@@ -42,6 +42,8 @@ La **Classification** imprimée suit le nouveau niveau, sauf si quelqu’un l’
 - **Prime d’ancienneté**, à partir de 3 ans, ajoutée toute seule : 3222 (selon le niveau) et 787 (la même à tous les niveaux).
 - **Prime de vacances**, avec les congés payés : 20 % de l’indemnité de congés en 3222, 10 % en 1486.
 - **Heures supplémentaires** : en 787, 10 % de la 36e à la 39e heure de chaque semaine, puis 25 % et 50 %. Tapez les heures de chaque semaine dans **Heures au-delà de la 35e** (« 4 6 2 ») : Peyra les répartit.
+- **39 heures par semaine** : en 1979, les heures de la 36e à la 39e sont payées chaque mois, majorées de 10 %, sans rien saisir. L’étudiant saisit les suivantes, dans **Heures au-delà de la 39e** : 20 % jusqu’à la 43e, puis 50 %.
+- **Repas et jours fériés** : en 1979, **Éléments du mois** propose le nombre de repas et demande, pour chaque jour férié, s’il est chômé, travaillé ou compensé.
 - **Maladie** : après un an d’ancienneté, chaque convention a son maintien. Peyra retient le plus favorable, jour par jour, entre elle et la loi.
 - **Prévoyance de branche** : en 1486, sur deux lignes, 2052 et 2054 ; en 1979, sur la seule ligne 2052, pour tout le personnel, cadres compris.
 - **Forfait jours** : en 1486, avec la **Modalité 3**. Peyra refuse alors les heures supplémentaires.
@@ -66,5 +68,6 @@ Un dernier jour avant la fin du préavis s’enregistre toujours, car un salari�
 - **Temps partiel** : les jours travaillés ne sont pas connus. Peyra compte des journées égales du lundi au vendredi.
 - **787** : la convention remplace les heures supplémentaires par du repos, sauf accord écrit. Peyra les paie et ne compte pas le repos.
 - **1486** : les cotisations de santé de 2026 viennent du contrat de l’entreprise d’exemple, 74 € partagés par moitié, et non de la branche. Un an d’ancienneté est demandé pour tout arrêt, même un accident du travail. Passé dix ans, l’indemnité de licenciement d’un non-cadre compte un tiers de mois pour toutes les années : c’est la lecture la plus favorable du texte.
+- **1979** : Peyra compte les repas dans le taux des heures supplémentaires, comme l’Urssaf. Le point est discuté : un tribunal a jugé le contraire le 16 décembre 2025, en première instance (Dijon, RG 25/00259). Les six jours fériés garantis restent six l’année où le droit s’ouvre, celle d’un départ et pour un temps partiel sur moins de cinq jours : le texte réduit ce dernier cas, à vous de le corriger. Un préavis en jours compte le jour de la notification.
 
 Un écart avec votre corrigé papier ? F5, sur la ligne du bulletin, montre le calcul. Voir [La paie d’un mois](la-paie-d-un-mois.md) et [P4](processus-p4.md).

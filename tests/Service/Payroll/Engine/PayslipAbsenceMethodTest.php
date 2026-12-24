@@ -6,8 +6,8 @@ namespace App\Tests\Service\Payroll\Engine;
 
 use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\ContractType;
-use App\Enum\Payroll\PublicHolidayEntry;
 use App\Enum\Payroll\PayslipUnit;
+use App\Enum\Payroll\PublicHolidayEntry;
 use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipCalculator;

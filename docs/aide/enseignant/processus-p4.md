@@ -11,7 +11,7 @@ P4 comprend A4.1 (veille sociale), A4.2 (formalités et information des salarié
 
 ## La mission type : « La paie du mois »
 
-Cinq missions sur la paie d’un mois sont livrées avec Peyra, corrigé compris (**Bibliothèque**, onglet **Missions**, **Bibliothèque commune**) : « Octobre : heures supplémentaires et maladie » (Menuiserie Vasseur), « Paie d’avril : saison fiscale et arrêt maladie » (Expertise Trois Rivières), « Paie d’août : congés, prime de vacances et forfaits » (Alvéole Ingénierie), « Paie de juillet : 39 heures, repas et 14 juillet » et « Saisonniers et arrêt maladie : la paie de septembre » (Auberge des Hautes-Fourmes). Données à une classe, elles préparent elles-mêmes les mois précédents dans chaque dossier.
+Cinq missions sur la paie d’un mois sont livrées avec Peyra, corrigé compris (**Bibliothèque**, onglet **Missions**, **Bibliothèque commune**) : « Octobre : heures supplémentaires et maladie » (Menuiserie Vasseur), « Paie d’avril : saison fiscale et arrêt maladie » (Expertise Trois Rivières), « Paie d’août : congés, prime de vacances et forfaits » (Alvéole Ingénierie), « Paie de juillet : 39 heures, repas et 14 juillet » et « Saisonniers et arrêt maladie : la paie de septembre » (Auberge des Hautes-Fourmes). Données à une classe, elles préparent elles-mêmes les mois précédents dans chaque dossier. Distribuez donc le dossier modèle une fois par mission de paie : sur des dossiers où ces mois sont déjà clos, la préparation de la seconde échoue.
 
 Pour la vôtre, voici un modèle à créer sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026 : la paie d’avril. Elle vise A4.3.
 
