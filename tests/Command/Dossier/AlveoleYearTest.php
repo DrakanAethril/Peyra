@@ -51,6 +51,7 @@ use App\Service\Shared\Money;
 use App\Service\Tax\Corporate\CorporateTaxReturns;
 use App\Service\Tax\Liasse\Liasses;
 use App\Service\Tax\Vat\VatReturns;
+use App\Tests\Support\ChecksTheBudget;
 use App\Tests\Support\FilesDecemberVat;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -65,6 +66,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class AlveoleYearTest extends KernelTestCase
 {
+    use ChecksTheBudget;
     use FilesDecemberVat;
 
     /**
@@ -113,6 +115,10 @@ final class AlveoleYearTest extends KernelTestCase
             $this->checkTheRecalculatedPayslips();
             $this->checkTheIndependentPayslips();
             $this->checkTheInvoiceOfMarch();
+            // The budget. By hand: 1 601 105,00 of sales less 1 503 028,12 of charges, 25 % of tax; the depreciation is the register's
+            // 38 020,00 (closeTheYear) to three cents of rounding.
+            $this->assertTheBudget(['sales' => 160_110_500, 'net' => 7_355_766, 'payables' => 7_778_400, 'liabilities' => 13_449_876, 'depreciation' => 3_801_997, 'closingCash' => 33_716_578, 'lowestCash' => 17_067_755]);
+            self::assertSame(0, $this->varianceSalesLessTheBooks($this->dossier));
 
             // The case targets 216 348,76 and 19 827,56 for the banks, 70 564,56 for the suppliers.
             self::assertSame(21_307_477, $this->balance('512100'));

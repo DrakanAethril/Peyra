@@ -7,10 +7,17 @@
 #   the accounts, 120 for the payroll), the complements of balance sheets, the approvals of accounts in May and
 #   June, the statutory audit in June. A service is not stored: no stock, no material.
 # - Cash: VAT at 20 %; half of a month's fees are collected in the month - in fact more, the direct
-#   debits -, the rest the month after; suppliers the month after. The opening balance sheet is the firm's at
-#   01/01/2026 grouped by heading; the services in progress are among the other assets, the partners'
-#   current accounts among the loans. External charges, personnel (the two managers and their contributions
-#   included) and the July investment on its loan follow the scenario's monthly targets.
+#   debits -, the rest the month after. The tool pays the external charges and the personnel in their own month,
+#   where the suppliers and the social bodies give one: their opening debts (7 943,08 and 15 691,95) stay, renewed
+#   from month to month; of the opening tax debts, December's VAT is paid in January, the balance of the income tax
+#   in May. The opening balance sheet is the firm's at 01/01/2026 grouped by heading; the services in progress are
+#   among the other assets, the partners' current accounts among the loans. External charges, personnel (the two
+#   managers and their contributions included) and the July investments on their loan follow the scenario's monthly
+#   targets; the depreciation is that of the assets of the opening balance alone (23 830,00): the tool adds the
+#   investments'. It has no line for the dividends nor for the instalments of the income tax, which the year pays:
+#   its closing cash is above the books'.
+# - Tracking: no product is followed on an analytic section. The year's sales are allocated to the clients' files (axis
+#   DOSSIERS), not to the poles: a section of the poles would show nothing sold.
 # Same shape as fixtures/demo/budgets.yaml.
 budgets:
   - label: Budget 2026
@@ -56,16 +63,17 @@ budgets:
       opening: { fixedAssets: '181380.00', stocks: '0.00', receivables: '19155.60', otherAssets: '38140.99', cash: '95234.48', equity: '182984.83', loans: '69830.34', payables: '7943.08', liabilities: '73152.82' }
       lines:
         receivables: '19155.60'
-        payables: '7943.08'
-        liabilities: '30046.63; 0; 0; 0; 1395.00'
+        payables: '0'
+        liabilities: '14354.68; 0; 0; 0; 1395.00'
         external: '29443.60; 15100.50; 17120.50; 15620.50; 13740.50; 12830.50; 12330.50; 11890.50; 13750.50; 17780.50; 12210.50; 13920.50'
         personnel: '60858.84; 61292.44; 61594.66; 60064.05; 61400.40; 65533.22; 59144.73; 59153.92; 74714.54; 60597.79; 60596.53; 60593.10'
-        depreciation: '2070.00; 2070.00; 2070.00; 2070.00; 2070.00; 2070.00; 2070.00; 2070.00; 2070.00; 2070.00; 2070.00; 2070.00'
+        depreciation: '1985.83; 1985.83; 1985.83; 1985.83; 1985.83; 1985.83; 1985.83; 1985.83; 1985.84; 1985.84; 1985.84; 1985.84'
         loan: '0; 0; 0; 0; 0; 0; 35000'
         repayment: '668.42; 670.59; 672.77; 674.96; 677.15; 679.35; 681.56; 1222.46; 1226.13; 1229.82; 1233.52; 1237.23'
         interest: '148.95; 146.78; 144.60; 142.41; 140.22; 138.02; 135.81; 226.93; 223.26; 219.57; 215.87; 212.16'
       investments:
-        - { label: Logiciel de production et serveur, date: '2026-07-01', amount: '39200.00', years: '3' }
+        - { label: Logiciel de production, date: '2026-07-01', amount: '26400.00', years: '3' }
+        - { label: Serveur de production et sauvegarde, date: '2026-07-01', amount: '12800.00', years: '4' }
     statements:
       tax_rate: '25'
       unit_costs: { EXPABO: '176.00', SOCABO: '69.00', EXPBIL: '960.00', JURAGO: '430.00', CACMAN: '15300.00' }
@@ -80,4 +88,3 @@ budgets:
       elements:
         - { label: Temps des collaborateurs du social, kind: direct, std_quantity: '1.1', std_price: '31.00', actual_quantity: '412', actual_cost: '12978.00', fixed: '0', normal: '0' }
         - { label: Pôle social (heures productives), kind: centre, std_quantity: '1.1', std_price: '18.00', actual_quantity: '412', actual_cost: '7540.00', fixed: '4320.00', normal: '400' }
-    tracking: { EXPABO: EXPERTISE, SOCABO: SOCIAL, JURAGO: JURIDIQUE, CACMAN: AUDIT }
