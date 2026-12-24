@@ -42,7 +42,9 @@
         <h3 class="px-u-strong">{{ row.code }} · {{ row.label }}</h3>
         {% if establishing %}<p class="px-u-muted">Le bulletin est à établir : le calcul de l’outil sert au corrigé. Voici la valeur réglementaire que la rubrique lit.</p>{% endif %}
         <dl class="px-facts">
-            {% if not establishing %}
+            {% if in_days %}
+            <dt>Calcul</dt><dd>{% if not establishing %}{{ row.employeeAmount|amount }}&nbsp;€, le salaire mensuel du contrat. {% endif %}Forfait en jours : il ne dépend pas des heures. L’horaire mensuel de l’établissement ne sert qu’à compter une absence.</dd>
+            {% elseif not establishing %}
             <dt>Calcul</dt><dd>{{ row.explanation.formula }}</dd>
             <dt>Base</dt><dd>{{ row.explanation.base }}</dd>
             <dt>Taux</dt><dd>{{ row.explanation.rate }}</dd>
@@ -51,7 +53,6 @@
                 {% set source = row.explanation.source %}
                 <dt>Valeur réglementaire</dt><dd>{{ source.label }} · en vigueur au {{ source.effectiveFrom|date_fr }}{% if not source.verified %} · <twig:Px:Badge tone="warning" label="à vérifier"/>{% endif %}{% if source.url %} · <a class="px-link" href="{{ source.url }}" target="_blank" rel="noopener">source</a>{% endif %}</dd>
             {% endif %}
-            {% if in_days %}<dt>À savoir</dt><dd>Forfait en jours : le salaire ne dépend pas des heures. L’horaire mensuel de l’établissement ne sert qu’à compter une absence.</dd>{% endif %}
             {% if not establishing %}{% for note in row.explanation.notes %}<dt>{{ loop.first ? 'À savoir' : '' }}</dt><dd>{{ note }}</dd>{% endfor %}{% endif %}
         </dl>
     </template>
