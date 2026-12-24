@@ -16,7 +16,7 @@ Dans le module **Paie et social** de Peyra, on retrouve le même enchaînement d
 - **Salariés** : la fiche et les conditions de contrat ;
 - **Bulletins** : l’étudiant ouvre un bulletin, remplit les **Éléments du mois** (heures supplémentaires, absences, primes), puis **Calculer le bulletin** (F9) ; F5 donne le détail de chaque ligne ;
 - **Écritures de paie** : l’écriture du mois, avec le règlement des salaires et des organismes ;
-- **Déclarations** : la **DSN** comme état préparatoire en lecture seule.
+- **Déclarations** : la **DSN** du mois, déposée sur un portail simulé, et les signalements (arrêt de travail, fin de contrat). Voir [La DSN et les signalements](la-dsn-et-les-signalements.md).
 
 La mission type est décrite dans [P4 · Gestion des relations sociales](processus-p4.md), avec une embauche et une fin de contrat. Le déroulé complet est dans [La paie d’un mois](la-paie-d-un-mois.md).
 
@@ -24,7 +24,7 @@ La mission type est décrite dans [P4 · Gestion des relations sociales](process
 
 - **Une paie qui se lit.** Peyra montre le calcul : le bulletin s’ouvre un par un, ses rubriques se lisent et se modifient ligne à ligne. L’objectif est de comprendre le calcul, pas de produire une paie en volume.
 - **Le niveau d’assistance.** **Guidé**, Peyra calcule et l’étudiant contrôle ; avec **Aucun filet**, le bulletin part vide et l’étudiant ajoute chaque rubrique.
-- **Rien n’est déposé.** La DSN de Peyra ne part nulle part. Silae présente, lui, la génération de la DSN.
+- **Rien n’est transmis.** Le dépôt de Peyra est simulé : l’accusé, les rejets et le fichier sont faits pour apprendre, et le fichier est incomplet. Silae présente, lui, la génération de la vraie DSN.
 - **Les conventions.** Peyra en couvre trois, celles de ses sociétés d’exemple : voir [Les conventions collectives](conventions-collectives.md).
 - **Les barèmes** de Peyra sont ceux des [paramètres réglementaires](parametres-reglementaires.md), à la date du dossier.
 
@@ -36,6 +36,6 @@ La mission type est décrite dans [P4 · Gestion des relations sociales](process
 
 ## Ce que Peyra ne fait pas
 
-Peyra ne remplace pas un logiciel de paie en production : pas de portail salarié, pas de coffre-fort, pas de dépôt. Il ne choisit pas pour vous le logiciel à étudier et ne compare pas les outils. Dans la séance sur Silae, vérifiez ce que votre accès permet et appuyez-vous sur sa documentation.
+Peyra ne remplace pas un logiciel de paie en production : pas de portail salarié, pas de coffre-fort, pas de déclaration transmise aux organismes. Il ne choisit pas pour vous le logiciel à étudier et ne compare pas les outils. Dans la séance sur Silae, vérifiez ce que votre accès permet et appuyez-vous sur sa documentation.
 
 Si vos étudiants saisissent dans Sage, voir [Une mission sur Sage](mission-sur-sage.md).

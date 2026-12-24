@@ -1,7 +1,7 @@
 # Expertise Trois Rivières SARL - the payroll missions M1 « Paie d’avril : saison fiscale et arrêt maladie » (first
-# year) and M2 « Départ à la retraite et embauche » (second year), IDCC 787 (step 9B.8; the case's missions.md). Both are
-# given on the first template (31/03/2026): a dossier's date never goes back, so M2's months of April to August are its
-# `setup`. Format: App\Service\Dossier\Demo\DemoPayrollMissionFile (as fixtures/demo/payroll_missions.yaml).
+# year) and M2 « Départ à la retraite et embauche » (second year), IDCC 787 (step 9B.8; the case's missions.md), then M3
+# « Signaler un arrêt de travail » (lot 13). All are given on the first template (31/03/2026): a dossier's date never goes
+# back, so M2's months of April to August are its `setup`. Format: App\Service\Dossier\Demo\DemoPayrollMissionFile (as fixtures/demo/payroll_missions.yaml).
 #
 # Léa Chirat (T11), apprentice, is dispensed from the health scheme: rubrique 2010 is taken off her payslip each month,
 # as payslips.yaml and payslips_2026.yaml do.
@@ -170,3 +170,37 @@ missions:
         gestures: [{hire: *bouchet}]
         declare: [embauche]
         submit: false
+
+  # M3 (lot 13, step 13.6): T07's leave of M1, reported on the simulated social portal the week it starts, before April's
+  # payslips. The trap is the last day worked: 06/04, Easter Monday, not the last day he came. Due on 14/04.
+  - key: sick-leave
+    class_level: first
+    title: "Signaler un arrêt de travail"
+    statement: |-
+      Nous sommes le 10/04/2026. Vous tenez la paie du cabinet Expertise Trois Rivières. Patrick Desgranges (matricule T07) est en arrêt de travail pour maladie. Son avis d’arrêt, prescrit le mardi 07/04/2026, est arrivé au cabinet le jour même : il l’arrête du 07/04 au 24/04/2026 inclus. Il ne s’est pas présenté au cabinet ce mardi-là.
+      Le cabinet travaille du lundi au vendredi. Le lundi 06/04, lundi de Pâques, était férié : personne n’a travaillé depuis le vendredi 03/04 au soir.
+      Sans attendre la paie d’avril, l’employeur signale l’arrêt dans les cinq jours ouvrés qui suivent la réception de l’avis. C’est ce signalement qui permet à la caisse primaire d’assurance maladie de verser les indemnités journalières au salarié.
+      Déposez le signalement sur le portail social simulé : Paie et social › Déclarations › Signalements, bouton « Arrêt de travail ». Rien n’est transmis à l’extérieur. Attention au champ « Dernier jour travaillé » : la DSN lui donne un sens précis, qui n’est pas toujours le dernier jour passé au bureau. Sa définition est dans la documentation publique de la DSN, sur net-entreprises.fr.
+      Lisez ensuite le compte rendu de l’accusé. S’il relève une anomalie, cherchez-en la cause et remplacez votre signalement (bouton « Annule et remplace »). Ne saisissez pas l’absence au bulletin : la paie d’avril se fera en fin de mois.
+    date: '2026-04-10'
+    due_days: 7
+    level: warnings
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.1, A4.2]
+    tasks:
+      - { key: signalement, title: "Signaler l’arrêt de Patrick Desgranges", instruction: "Premier jour, dernier jour travaillé, fin prévue, date de réception de l’avis.", check: event_reported }
+      - { key: compte-rendu, title: "Lire le compte rendu", instruction: "Accusé de réception : aucune anomalie ne doit rester sur le signalement en vigueur.", check: declared }
+    answer:
+      - event: {nature: sick_leave, number: T07, first_day: '2026-04-07', last_worked_on: '2026-04-06', expected_end: '2026-04-24', noticed_on: '2026-04-07'}
+    plays:
+      # The Friday first, as the report says it is incoherent; then the right day, replacing it.
+      - rank: 0
+        gestures:
+          - event: &friday {nature: sick_leave, number: T07, first_day: '2026-04-07', last_worked_on: '2026-04-03', expected_end: '2026-04-24', noticed_on: '2026-04-07'}
+          - replace:
+              event: {nature: sick_leave, number: T07, first_day: '2026-04-07', last_worked_on: '2026-04-06', expected_end: '2026-04-24', noticed_on: '2026-04-07'}
+        declare: [compte-rendu]
+        submit: true
+      # The Friday left as it is.
+      - { rank: 1, gestures: [{event: *friday}], declare: [compte-rendu], submit: true }

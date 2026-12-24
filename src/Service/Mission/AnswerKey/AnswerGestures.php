@@ -16,6 +16,7 @@ use App\Enum\Closing\InventoryWorkState;
 use App\Enum\Document\AnomalyNature;
 use App\Enum\Document\AnomalyOutcome;
 use App\Enum\Dossier\BuildGestureKind;
+use App\Enum\Payroll\SocialFilingNature;
 use App\Enum\Sales\SalesDocumentType;
 use App\Repository\Accounting\EntryRepository;
 use App\Repository\Accounting\JournalRepository;
@@ -43,6 +44,10 @@ use App\Service\Payroll\Employee\EmployeeSheet;
 use App\Service\Payroll\Engine\PayslipAdjustments;
 use App\Service\Payroll\Exit\EmployeeExits;
 use App\Service\Payroll\Exit\ExitDraft;
+use App\Service\Payroll\Filing\ReportedLeave;
+use App\Service\Payroll\Filing\SocialAnomaly;
+use App\Service\Payroll\Filing\SocialFilingOutcome;
+use App\Service\Payroll\Filing\SocialFilings;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElementFields;
 use App\Service\Payroll\Payslip\PayslipElements;
@@ -75,7 +80,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * (FixedAssetPostings), the inventory (InventoryWorks), a sales invoice (SalesDocuments, SalesPosting), the corporate tax (CorporateTaxReturns), « Valider le
  * brouillard » (Brouillard), the closing (Closings) - named by a word -, and the payroll's - the fiche (EmployeeSheet),
  * « Fin de contrat » (EmployeeExits), the « Éléments du mois » card read by its own rules then « Calculer » and « Valider »
- * (PayslipBook), « Clore le mois » and « Passer l'écriture au brouillard » (PayrollPosting) - written as
+ * (PayslipBook), « Clore le mois » and « Passer l'écriture au brouillard » (PayrollPosting), the deposits on the simulated
+ * social portal (SocialFilings) - written as
  * DemoPayrollMissionFile reads them; and a mission's pièces processed as their answer key says (PieceProcessing). Played
  * by the demonstration's missions and exams, and - as `peyra-dossier/1` writes them (playBuilt(), step 10.9) - by a
  * construction's missions: `process_pieces` (each row's pièce, its lines on the answer's accounts, or set aside), the
@@ -89,6 +95,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * @phpstan-import-type TypedGesture from DemoYearMissionFile
  * @phpstan-import-type PayrollMonth from DemoPayrollMissionFile
  * @phpstan-import-type PayrollTerms from DemoPayrollMissionFile
+ * @phpstan-import-type PayrollNir from DemoPayrollMissionFile
+ * @phpstan-import-type PayrollDsn from DemoPayrollMissionFile
+ * @phpstan-import-type PayrollEvent from DemoPayrollMissionFile
  */
 final readonly class AnswerGestures
 {
@@ -121,6 +130,7 @@ final readonly class AnswerGestures
         private ArticleRepository $articles,
         private SalesDocuments $salesDocuments,
         private SalesPosting $salesPosting,
+        private SocialFilings $socialFilings,
     ) {
     }
 
@@ -167,6 +177,9 @@ final readonly class AnswerGestures
                     'terms' => $this->terms($dossier, $gesture, $actor, $origin),
                     'exit' => $this->leave($dossier, $gesture['number'], $gesture['draft'], $actor, $origin),
                     'payroll_month' => $this->month($dossier, $gesture, $assistance, $actor, $origin),
+                    'nir' => $this->completeNir($dossier, $gesture, $actor, $origin),
+                    'dsn' => $this->fileDsn($dossier, $gesture, $actor, $origin),
+                    'event' => $this->reportEvent($dossier, $gesture, $actor, $origin),
                     'liquidation' => $this->liquidation($dossier, $gesture, $actor, $origin),
                     'sale' => $this->sale($dossier, $gesture, $actor, $origin),
                     'inventory_cycles' => $this->cycles($dossier, $gesture, $actor, $origin),
@@ -572,6 +585,89 @@ final readonly class AnswerGestures
             throw $this->refused($origin, 'exit '.$number, ['exitOn' => $refusal]);
         }
         $this->exits->record($employee, $fields, $actor);
+    }
+
+    /**
+     * The NIR an employee's fiche lacked, saved on it as it stands.
+     *
+     * @param PayrollNir $gesture
+     */
+    private function completeNir(Dossier $dossier, array $gesture, User|string $actor, string $origin): void
+    {
+        $where = 'nir '.$gesture['number'];
+        $employee = $this->employeeRepository->findOneByNumber($dossier, $gesture['number']) ?? throw $this->refused($origin, $where, ['number' => 'Aucun salarié ne porte ce matricule.']);
+        $draft = EmployeeDraft::of($employee, $employee->termsAt($dossier->getDossierDate()));
+        $draft->nir = $gesture['nir'];
+        $fields = $this->employees->check($draft, $dossier, $employee) ?? throw $this->refused($origin, $where, $draft->errors);
+        $this->employees->update($employee, $fields, $actor);
+    }
+
+    /**
+     * « Déposer la DSN » of a month, or « Annule et remplace » of the one in force.
+     *
+     * @param PayrollDsn $gesture
+     */
+    private function fileDsn(Dossier $dossier, array $gesture, User|string $actor, string $origin): void
+    {
+        $sheet = $this->socialFilings->sheet($dossier, $gesture['month']);
+        $where = 'dsn '.$gesture['month']->format('Y-m');
+        $this->expectReplacement($gesture['replaces'], null !== $sheet->current(), $origin, $where);
+        $this->expectOutcome($this->socialFilings->file($dossier, $gesture['month'], $sheet->last()?->getNumber(), $actor), $gesture['rejected'], $origin, $where);
+    }
+
+    /**
+     * An event reported, or « Annule et remplace » of the one in force about that employee; a return ends the last leave
+     * accepted.
+     *
+     * @param PayrollEvent $gesture
+     */
+    private function reportEvent(Dossier $dossier, array $gesture, User|string $actor, string $origin): void
+    {
+        $typed = $gesture['draft'];
+        $where = 'event '.$typed->nature->value.' '.$typed->employee;
+        $events = $this->socialFilings->events($dossier);
+        $leave = array_find(array_reverse($events->leaves()), static fn (ReportedLeave $leave): bool => $leave->employee === $typed->employee);
+        $draft = clone $typed;
+        $current = match ($typed->nature) {
+            SocialFilingNature::EarlyReturn => $leave?->returnNumber,
+            SocialFilingNature::ContractEnd => $events->endOf($typed->employee)?->getNumber(),
+            default => $leave?->number,
+        };
+        $this->expectReplacement($gesture['replaces'], null !== $current, $origin, $where);
+        if (SocialFilingNature::EarlyReturn === $typed->nature) {
+            $draft->leave = $leave->number ?? '';
+        } elseif ($gesture['replaces']) {
+            $draft->filing = (string) $current;
+        }
+        $outcome = $this->socialFilings->report($dossier, $draft, $events->lastOf($typed->nature, $typed->employee)?->getNumber(), $actor);
+        if ([] !== $draft->errors) {
+            throw $this->refused($origin, $where, $draft->errors);
+        }
+        $this->expectOutcome($outcome, $gesture['rejected'], $origin, $where);
+    }
+
+    private function expectReplacement(bool $asked, bool $standing, string $origin, string $where): void
+    {
+        if ($asked !== $standing) {
+            throw $this->refused($origin, $where, ['replace' => $asked ? 'Aucun dépôt en vigueur à remplacer.' : 'Un dépôt est déjà en vigueur : « replace » l’annule et le remplace.']);
+        }
+    }
+
+    /** A deposit kept by the portal as the gesture says: accepted, or rejected when it asks for a rejection. */
+    private function expectOutcome(SocialFilingOutcome $outcome, bool $rejected, string $origin, string $where): void
+    {
+        if (null === $outcome->filing || $outcome->already) {
+            throw $this->refused($origin, $where, ['deposit' => $outcome->refusal ?? 'le dépôt ne part pas. '.self::said($outcome->anomalies)]);
+        }
+        if ($rejected === $outcome->filing->isAccepted()) {
+            throw $this->refused($origin, $where, ['deposit' => $rejected ? 'le portail l’accepte, un rejet était attendu.' : 'le portail le rejette. '.self::said($outcome->filing->getAnomalies())]);
+        }
+    }
+
+    /** @param list<SocialAnomaly> $anomalies */
+    private static function said(array $anomalies): string
+    {
+        return implode(' ', array_map(static fn (SocialAnomaly $anomaly): string => $anomaly->code->value.' : '.$anomaly->motive, $anomalies));
     }
 
     /**

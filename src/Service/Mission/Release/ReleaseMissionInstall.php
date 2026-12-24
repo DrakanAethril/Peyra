@@ -10,6 +10,7 @@ use App\Repository\Mission\MissionRepository;
 use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\Release\DeliveredTemplates;
+use App\Service\Dossier\Release\ReleaseCaseInstall;
 use App\Service\Dossier\Source\DossierCases;
 use App\Service\Dossier\Source\DossierSource;
 use App\Service\Mission\AnswerKey\DeliveredMissions;
@@ -29,6 +30,10 @@ use Psr\Log\LoggerInterface;
  * A mission whose template is not there - deleted, its content changed, or not installed yet - waits: it is said, and
  * looked for again at the next run. One that fails does not hold the others back.
  *
+ * The regulatory files are installed first when a mission is pending: a new one may need a value this version brings (the
+ * delay of an event reported, step 13.6), and the deployment script runs `app:regulatory:sync` after the start, beside
+ * this. A value an administrator typed stays theirs (RegulatorySync).
+ *
  * @phpstan-import-type DeliveredMission from DeliveredMissions
  */
 final readonly class ReleaseMissionInstall
@@ -44,6 +49,7 @@ final readonly class ReleaseMissionInstall
         private DossierSource $demonstration,
         private DossierCases $cases,
         private DeliveredTemplates $templates,
+        private ReleaseCaseInstall $caseInstall,
         private MissionRepository $missions,
         private CurrentMission $currentMission,
         private DossierEraser $eraser,
@@ -69,7 +75,11 @@ final readonly class ReleaseMissionInstall
     public function run(\DateTimeImmutable $now): array
     {
         $said = ['installed' => [], 'waiting' => [], 'failed' => []];
-        foreach ($this->pendingMissions() as [$installer, $one]) {
+        $pending = $this->pendingMissions();
+        if ([] !== $pending) {
+            $this->caseInstall->syncRegulatory($now);
+        }
+        foreach ($pending as [$installer, $one]) {
             $template = $this->templates->current($installer, $one['year']);
             if (null === $template && null === $this->missions->findOneBy(['deliveredAs' => $one['key']])) {
                 $said['waiting'][] = \sprintf('%s : son modèle « %s » n’est pas dans la bibliothèque commune, ou son contenu a été modifié', $one['title'], $installer->titleOf($one['year']));

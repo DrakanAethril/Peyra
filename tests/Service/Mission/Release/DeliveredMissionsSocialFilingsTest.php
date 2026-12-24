@@ -15,14 +15,22 @@ use App\Service\Regulatory\RegulatorySync;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * The missions made before the simulated DSN ask nothing of it (lot 13, step 13.5): the common missions of the three
+ * The missions made before the simulated DSN ask nothing of it (lot 13, step 13.5), the four that are about it one
+ * accepted filing each and the task it ticks (step 13.6). The twenty-five others of the three
  * companies, all installed with their answer keys, expect no filing - payroll missions included, whose keys validate a
  * whole month -, hold none from their starting point, and none of their tasks waits for one. So the correction, the
  * answer key and the student's page say what they said.
  */
 final class DeliveredMissionsSocialFilingsTest extends KernelTestCase
 {
-    public function testNoCommonMissionExpectsAFiling(): void
+    private const array ABOUT_IT = [
+        'demo:payroll:dsn' => ['monthly', 'dsn_filed'],
+        'demo:payroll:fixed-term-end' => ['contract_end', 'event_reported'],
+        'trois-rivieres:payroll:sick-leave' => ['sick_leave', 'event_reported'],
+        'alveole:payroll:rejected-dsn' => ['monthly', 'dsn_filed'],
+    ];
+
+    public function testOnlyTheFourAboutItExpectAFiling(): void
     {
         self::bootKernel();
         $now = new \DateTimeImmutable('2026-12-24 10:00');
@@ -37,14 +45,23 @@ final class DeliveredMissionsSocialFilingsTest extends KernelTestCase
         }
 
         $said = $container->get(ReleaseMissionInstall::class)->run($now);
-        self::assertSame([25, [], []], [\count($said['installed']), $said['waiting'], $said['failed']]);
+        self::assertSame([29, [], []], [\count($said['installed']), $said['waiting'], $said['failed']]);
         $missions = $container->get(MissionRepository::class)->findCommon();
-        self::assertCount(25, $missions);
+        self::assertCount(29, $missions);
+        $about = [];
         foreach ($missions as $mission) {
             $key = $container->get(MissionAnswerKeyRepository::class)->findOneByMission($mission);
             self::assertTrue($key?->isRecorded(), $mission->getTitle());
+            $asked = self::ABOUT_IT[$mission->getDeliveredAs() ?? ''] ?? null;
+            if (null !== $asked) {
+                $about[] = $mission->getDeliveredAs();
+                self::assertSame([[$asked[0]], []], [array_column($key->getSocialFilings() ?? [], 'nature'), $key->getSocialFilingBaseline()], $mission->getTitle());
+                self::assertContains($asked[1], array_column($mission->getTasks(), 'check'), $mission->getTitle());
+                continue;
+            }
             self::assertSame([[], []], [$key->getSocialFilings(), $key->getSocialFilingBaseline()], $mission->getTitle());
             self::assertSame([], array_intersect([MissionTaskCheck::DsnFiled->value, MissionTaskCheck::EventReported->value], array_column($mission->getTasks(), 'check')), $mission->getTitle());
         }
+        self::assertEqualsCanonicalizing(array_keys(self::ABOUT_IT), $about);
     }
 }

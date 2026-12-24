@@ -46,4 +46,4 @@ Rejouez la mission une fois dans le dossier du corrigé, en vous mettant à la p
 
 ## Ce que le corrigé contient selon le processus
 
-Le corrigé n’est pas toujours fait d’écritures : une mission de coûts, de budgets ou d’analyse financière n’en attend aucune ([P5](processus-p5.md), [P6](processus-p6.md)), une mission de requêtes compare des résultats ([P7](processus-p7.md)), une mission de TVA compare aussi la déclaration déposée ([P3](processus-p3.md)).
+Le corrigé n’est pas toujours fait d’écritures : une mission de coûts, de budgets ou d’analyse financière n’en attend aucune ([P5](processus-p5.md), [P6](processus-p6.md)), une mission de requêtes compare des résultats ([P7](processus-p7.md)), une mission de TVA compare aussi la déclaration déposée ([P3](processus-p3.md)), une mission de paie les DSN et les signalements que vous avez déposés : l’onglet les liste sous **Déclarations sociales attendues** ([P4](processus-p4.md)).

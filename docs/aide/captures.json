@@ -370,12 +370,17 @@
     },
     {
         "file": "p4-fin-de-contrat.png",
-        "login": "prof.martin",
-        "path": "/teacher/library",
+        "login": "prof.durand",
+        "path": "/teacher/classes",
         "follow": [
-            "Ouvrir",
+            "BTS CG 1",
+            "Missions",
+            "Fin de CDD : signalement et attestation",
+            "Corriger",
+            "IM Inès Morel › Corriger",
+            "Ouvrir son dossier",
             "Paie et social",
-            "S008",
+            "S011",
             "Fin de contrat"
         ]
     },
@@ -621,5 +626,8 @@
   {"file": "paie-bulletins.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Vasseur%2C%20%C3%A0-nouveaux", "follow": ["Ouvrir", "Paie et social", "Bulletins"], "width": 1440},
   {"file": "paie-ecritures.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Vasseur%2C%20%C3%A0-nouveaux", "follow": ["Ouvrir", "Paie et social", "Écritures de paie"], "width": 1440},
   {"file": "convention-fiche.png", "login": "prof.martin", "path": "/teacher/library?shelf=common&q=Expertise%20Trois%20Rivi%C3%A8res%2C%20exercice", "follow": ["Expertise Trois Rivières, exercice 2026 Fourni › Ouvrir", "Paie et social", "Paramètres de paie", "Convention collective"]},
-  {"file": "convention-bulletin.png", "login": "prof.martin", "path": "/teacher/classes", "follow": ["BTS CG 2", "Missions", "Paie d’août : congés, prime de vacances et forfaits", "Corriger", "CD Camille Dufour › Corriger", "Ouvrir son dossier", "Paie et social", "Bulletins", "A05"], "width": 1024, "height": 700, "eval": "[...document.querySelectorAll('.px-card')].find((card) => card.innerText.trim().startsWith('Contrôles')).scrollIntoView({block: 'center'})"}
+  {"file": "convention-bulletin.png", "login": "prof.martin", "path": "/teacher/classes", "follow": ["BTS CG 2", "Missions", "Paie d’août : congés, prime de vacances et forfaits", "Corriger", "CD Camille Dufour › Corriger", "Ouvrir son dossier", "Paie et social", "Bulletins", "A05"], "width": 1024, "height": 700, "eval": "[...document.querySelectorAll('.px-card')].find((card) => card.innerText.trim().startsWith('Contrôles')).scrollIntoView({block: 'center'})"},
+  {"file": "dsn-compte-rendu.png", "login": "prof.durand", "path": "/teacher/classes", "follow": ["BTS CG 1", "Missions", "Signaler un arrêt de travail", "Corriger", "IM Inès Morel › Corriger", "Ouvrir son dossier", "Paie et social", "Déclarations", "Signalements", "DSN-2026-000001"], "width": 1280, "height": 760},
+  {"file": "dsn-arret.png", "login": "prof.durand", "path": "/teacher/classes", "follow": ["BTS CG 1", "Missions", "Signaler un arrêt de travail", "Corriger", "IM Inès Morel › Corriger", "Ouvrir son dossier", "Paie et social", "Déclarations", "Signalements", "Arrêt de travail"], "width": 1280, "height": 640},
+  {"file": "dsn-fichier.png", "login": "prof.durand", "path": "/teacher/classes", "follow": ["BTS CG 1", "Missions", "Fin de CDD : signalement et attestation", "Corriger", "IM Inès Morel › Corriger", "Ouvrir son dossier", "Paie et social", "Déclarations", "Signalements", "DSN-2026-000001", "Voir le fichier"], "width": 1280, "height": 800}
 ]

@@ -59,7 +59,7 @@ L’ordre : rouvrir le mois, annuler le bulletin, corriger, valider, clore, repa
 
 ## La DSN et la provision pour congés
 
-**Déclarations** montre la **DSN du mois**, avec ses contrôles, et l’**Échéancier social**. Rien n’est déposé.
+**Déclarations** montre la **DSN du mois**, avec ses contrôles, les **Signalements** et l’**Échéancier social**. L’étudiant dépose la DSN sur un portail simulé : rien n’est transmis à l’extérieur, et aucune écriture n’est passée. Sous un titre de colonne, un numéro comme S21.G00.30.001 est celui de la rubrique dans le vrai fichier. Voir [La DSN et les signalements](la-dsn-et-les-signalements.md).
 
 **Éditions**, **Provision pour congés payés** calcule à la date du dossier les congés acquis depuis le 1er juin et leurs charges. Ceux de la période précédente, pas encore pris, n’y sont pas : ajoutez-les. Les charges y sont comptées après réduction générale. C’est pourquoi le corrigé de **Vasseur, exercice 2026** retient plus que l’écran : il ajoute les 7 jours restants de chacun, et compte les charges à 43 %, le taux de l’ouverture. L’écriture se saisit dans **Immobilisations et clôture**, **Travaux d’inventaire**, **Régularisations** : voir [P2](processus-p2.md).
 
