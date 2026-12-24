@@ -1665,20 +1665,21 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   **No sentence nor field gives the date expected**, and « À signaler » (`UnreportedEvents`, G and B) only names what the student recorded, never an older month.
 - **France Travail attestation** (step 13.3, `FranceTravailAttestation`, pure; `…/filings/{number}/attestation.pdf`): read from an accepted end of
   contract's frozen content and nothing else - no pay calculated, no fiche read; a month without a payslip is said, never filled in; a replaced filing
-  keeps its own, marked. Peyra's own sheet, never the official form; « Simulation pédagogique, sans valeur » on the screens and on every page.
+  keeps its own, marked. The window is 25 months, 37 from the age of 55 (Unédic, notice DAJ 1250, March 2025; 53 before 1 April 2025). Peyra's own sheet, never the official form; « Simulation pédagogique, sans valeur » on the screens and on every page.
 - **The technical file** (step 13.4, `src/Service/Payroll/Filing/Neodes/`, `SocialFilingFileController`, `…/filings/{number}/file` and `file.txt`):
   the norm is NEODeS P26V01. `NeodesFiles` writes a filing's **frozen content only** into a `NeodesFile`, the one list the page, the preview before the
   deposit (G and B, no download) and the bytes (Latin-1, CR-LF) come from. A rubrique exists only if `NeodesRubrics` names it, with its place per nature
   copied from the usages table: `NeodesWriter` throws on any other, and `tests/Fixtures/Payroll/dsn_p26v01.tsv` holds the norm's own order, lengths and
   patterns against which every file is checked. **Never write a rubrique that was not read in the cahier technique**: what Peyra does not hold is said by
   `omit()`, in plain words. An amount is the payslip's; only the Urssaf's and the DGFiP's payments are rounded to the euro, in the file alone.
+  One is not printed on the payslip: « Montant net versé » (`S21.G00.50.004`), which the norm defines from the net taxable (`NeodesPay::paid()`).
   **Never a real DSN**: `PEYRA SIMULATION`, sending code `01` with no path to `02`, `SIMULATION-…` names, no network call (`NeodesFilesTest`).
   The monthly screen and its PDF print the same numbers (`_dsn_blocks.html.twig`), checked against `NeodesRubrics`.
 - **Compared, ticked, followed, taken away** (step 13.5): `SocialFilingRepository::findHeads()` is the one reading across dossiers - never the content, one query for
   a class - and `SocialFilingHeads` (pure) says what is in force, replaced, rejected with no follow-up. The answer key keeps the facts of its accepted filings
   (`SocialFilingFacts`, those of the starting point apart); null, a key of before, compares nothing. `SocialFilingComparator` (pure): filed or not, in time or not - the day of the
   **first** filing of a chain of replacements -, the days typed; **never an amount**; a rejection and a filing beyond the key are told without counting. It weighs on P4's proposals only, the
-  student is only told that the teacher reads their filings. Tasks `dsn_filed` and `event_reported` (`SocialFilingDetections`) say « fait », and count a **student's** filing only: a copy keeps its
+  student is only told that the teacher reads their filings. Tasks `dsn_filed` and `event_reported` (`SocialFilingDetections`) say « fait » (an event rejected for the wrong employee is answered by the one accepted next, `isTakenUp()`), and count a **student's** filing only: a copy keeps its
   template's filings under whoever made them. Classe › Déclarations has a third card (`ClassSocialFilings`); an archive has `paie/DSN/` once a filing was accepted, and nothing otherwise.
 - **The four missions of the DSN** (step 13.6), in the same `payroll_missions.yaml` files: `dsn` and `fixed-term-end` (Vasseur), `sick-leave` (Trois Rivières), `rejected-dsn`
   (Alvéole). Four gestures more, read by `DemoPayrollMissionFile`, played by `AnswerGestures` through `SocialFilings` and `EmployeeSheet`: `nir`, `dsn` (`month`), `event` (`nature`,
