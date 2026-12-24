@@ -92,7 +92,7 @@ class Dossier
 
     /**
      * The day its regulatory values were noted down (step 9D.5b): what the files make take effect later in the same calendar
-     * year is not read in it (DossierRegulatory). Peyra's three companies and the dossiers made before that step have
+     * year is not read in it (DossierRegulatory). Peyra's three first companies and the dossiers made before that step have
      * 30/11/2026, and keep in December the minimum wage their missions and answer keys were written with. Null, the rule:
      * every value is read. Every copy inherits it.
      */

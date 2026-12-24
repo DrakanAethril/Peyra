@@ -1,0 +1,28 @@
+# Auberge des Hautes-Fourmes SARL - an investment study (Pilotage › Investissement), the one mission M7 works on: the renovation of six
+# rooms of the north wing, 94 800,00 without VAT, by components depreciated over 5 to 15 years; the study keeps ten. The
+# extra margin is the scenario's: 14 more euros a night on some 1 100 nights of those rooms and 90 nights gained, less the
+# breakfasts, the linen and the platform's commission: 15 600,00 a year, discounted at 6 %, tax at 15 %. Financed by a loan of
+# 80 000,00 at 3,90 % and 14 800,00 of the firm's own cash, or by a fictitious lease of the whole: 5 years, option 948,00.
+# The loan's screen pays back over whole years: seven, as the bank's own loan (E0002, 84 months).
+# Amounts in euros with two decimals, rates in percent.
+studies:
+  - label: Rénovation de six chambres de l'aile nord
+    project:
+      amount: '94800.00'
+      years: '10'
+      residual: '0.00'
+      working_capital: '0.00'
+      discount_rate: '6'
+      tax_rate: '15'
+      revenues: ['19800.00', '19800.00', '19800.00', '19800.00', '19800.00', '19800.00', '19800.00', '19800.00', '19800.00', '19800.00']
+      charges: ['4200.00', '4200.00', '4200.00', '4200.00', '4200.00', '4200.00', '4200.00', '4200.00', '4200.00', '4200.00']
+    financing:
+      loan_capital: '80000.00'
+      loan_rate: '3.9'
+      loan_years: '7'
+      loan_mode: annuity
+      rent: '21900.00'
+      lease_years: '5'
+      option: '948.00'
+      contribution: '14800.00'
+      opening_cash: '20000.00'

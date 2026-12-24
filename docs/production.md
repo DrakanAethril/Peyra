@@ -518,7 +518,7 @@ dc exec php bin/console app:release:delete-orphan-missions --dry-run   # « déj
 
 ### Les cas d'entreprise de la bibliothèque (une seule fois chacun)
 
-Les cas livrés avec le dépôt (`fixtures/cases/` : Expertise Trois Rivières et Alvéole Ingénierie, deux modèles chacun) s'installent
+Les cas livrés avec le dépôt (`fixtures/cases/` : Expertise Trois Rivières, Alvéole Ingénierie et Auberge des Hautes-Fourmes, deux modèles chacun) s'installent
 seuls dans la bibliothèque commune au premier démarrage qui les porte, après les migrations et en
 production seulement (`app:release:install-cases`). C'est long (une à deux minutes par cas, une centaine de
 PDF) : l'installation tourne **à côté du site**, qui répond sans l'attendre ; les modèles apparaissent
@@ -551,7 +551,7 @@ missions, à côté du site et en production seulement, le point d'entrée lance
 quatre modèles « … (ancienne version) » de Menuiserie Vasseur et d'Expertise Trois Rivières partent, avec tout ce qui en
 vient — les modèles que des enseignants en ont copiés, les distributions et leurs dossiers, les épreuves, les missions et
 leurs corrigés, les points de restauration, les dépôts Sage, les archives à emporter, les fichiers du stockage. Restent
-les comptes, les classes, les réglages, les versions actuelles et ce qui en vient, Alvéole Ingénierie, les missions
+les comptes, les classes, les réglages, les versions actuelles et ce qui en vient, Alvéole Ingénierie, Auberge des Hautes-Fourmes, les missions
 communes, et ce qu'un enseignant a créé sans partir d'une ancienne version. La piste d'audit n'est jamais effacée.
 
 Une ancienne version se reconnaît à la trace de son installation, pas à son titre : renommée ou modifiée, elle part
@@ -590,7 +590,7 @@ classe. Une fois des classes au travail, la question se repose à l'utilisateur 
 
 ### Les missions de la bibliothèque commune (une seule fois chacune)
 
-Les missions des trois sociétés (`fixtures/`) s'installent avec leur corrigé dans Bibliothèque › Missions,
+Les missions des sociétés livrées (`fixtures/`) s'installent avec leur corrigé dans Bibliothèque › Missions,
 « Bibliothèque commune », juste après les modèles et de la même façon : à côté du site, en production seulement, à
 faible priorité (`app:release:install-missions`). Mesuré : une minute sur une machine de développement. Elles n'ont pas
 d'auteur : chaque enseignant les lit, les donne à ses classes et les duplique, personne ne les modifie. **Rien n'est

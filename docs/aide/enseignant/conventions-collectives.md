@@ -1,15 +1,16 @@
 ---
 title: "Les conventions collectives"
-summary: "Choisir la convention d’un dossier, ce qu’elle change dans un bulletin, ce que Peyra contrôle, et ses limites pour les trois conventions livrées."
+summary: "Choisir la convention d’un dossier, ce qu’elle change dans un bulletin, ce que Peyra contrôle, et ses limites pour les quatre conventions livrées."
 section: comptabilite-et-paie
 order: 5
 ---
 
-Peyra livre trois conventions, celles des trois [sociétés d’exemple](dossier-de-demonstration.md) :
+Peyra livre quatre conventions, celles des quatre [sociétés d’exemple](dossier-de-demonstration.md) :
 
 - **3222**, menuiseries, charpentes et constructions industrialisées : Menuiserie Vasseur ;
 - **787**, cabinets d’experts-comptables : Expertise Trois Rivières ;
-- **1486**, bureaux d’études (Syntec) : Alvéole Ingénierie.
+- **1486**, bureaux d’études (Syntec) : Alvéole Ingénierie ;
+- **1979**, hôtels, cafés, restaurants : Auberge des Hautes-Fourmes.
 
 Sans convention, la paie suit le seul Code du travail.
 

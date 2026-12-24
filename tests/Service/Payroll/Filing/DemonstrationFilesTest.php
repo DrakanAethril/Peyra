@@ -40,6 +40,7 @@ final class DemonstrationFilesTest extends KernelTestCase
         yield 'Menuiserie Vasseur' => [null];
         yield 'Expertise Trois Rivières' => ['trois-rivieres'];
         yield 'Alvéole Ingénierie' => ['alveole'];
+        yield 'Auberge des Hautes-Fourmes' => ['hautes-fourmes'];
     }
 
     #[DataProvider('companies')]
@@ -72,6 +73,8 @@ final class DemonstrationFilesTest extends KernelTestCase
         yield 'a retirement' => ['trois-rivieres', 'T08', '2026-09-30', '039'];
         yield 'another fixed-term contract' => ['trois-rivieres', 'T10', '2026-06-30', '031'];
         yield 'a resignation' => ['alveole', 'A14', '2026-06-01', '059'];
+        yield 'a seasonal contract' => ['hautes-fourmes', 'H12', '2026-09-30', '031'];
+        yield 'a dismissal' => ['hautes-fourmes', 'H14', '2026-12-15', '020'];
     }
 
     /** The end of a contract carries its last two months, as the payslips say them; the DSN of the month repeats it. */

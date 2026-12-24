@@ -162,7 +162,36 @@ final class InventoryWorks
             InventoryWorkKind::Receivables === $kind ? $this->vatRates($exercise->getDossier(), $exercise->getEndsOn()) : [],
             InventoryWorkKind::Stocks === $kind ? $this->stockValue($dossier, $exercise->getEndsOn()) : null,
             InventoryWorkKind::Reversals === $kind ? $this->linesToReverse($dossier, $exercise) : [],
+            InventoryWorkKind::Stocks === $kind ? $this->stocks($dossier, $exercise, $byId) : [],
         );
+    }
+
+    /**
+     * What each stock account holds at the end of the exercise, the stocks' own entry and its reversals left out.
+     *
+     * @param array<int, string> $numbers account numbers by id
+     *
+     * @return array<array-key, Money>
+     */
+    private function stocks(Dossier $dossier, Exercise $exercise, array $numbers): array
+    {
+        $stocks = [];
+        foreach ($this->ledger->accountTotals($dossier, $exercise->getStartsOn(), $exercise->getEndsOn(), EntryScope::WithDrafts) as $id => $totals) {
+            $number = $numbers[$id] ?? '';
+            if (null !== StocksAssistant::variation($number)) {
+                $stocks[$number] = $totals->balance();
+            }
+        }
+        foreach ($this->entries($dossier, self::document($exercise, InventoryWorkKind::Stocks)) as $entry) {
+            foreach ($entry->getLines() as $line) {
+                $number = $line->getAccount()->getNumber();
+                if (isset($stocks[$number])) {
+                    $stocks[$number] = $stocks[$number]->minus($line->getDebit())->plus($line->getCredit());
+                }
+            }
+        }
+
+        return $stocks;
     }
 
     /**
