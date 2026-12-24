@@ -1104,7 +1104,7 @@ entries:
 
   - journal: VTE
     date: '2026-02-01'
-    document: Z-2026-0031
+    document: RZ-2026-S05-2
     label: "Ticket Z n° 31 du dimanche 01/02 : 272 tickets, 5 commandes en ligne"
     validated: true
     lines:
@@ -1995,7 +1995,7 @@ entries:
 
   - journal: VTE
     date: '2026-03-01'
-    document: Z-2026-0059
+    document: RZ-2026-S09-2
     label: "Ticket Z n° 59 du dimanche 01/03 : 291 tickets, 6 commandes en ligne"
     validated: true
     lines:

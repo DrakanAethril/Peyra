@@ -48,9 +48,11 @@ accounts:
   - { account: '615500', spec: "FRAIS:60 BOUCHERIE:40" }
   - { account: '616100', spec: SURFACES }
   - { account: '622600', spec: STRUCTURE }
+  - { account: '622700', spec: STRUCTURE }
   - { account: '623100', spec: STRUCTURE }
   - { account: '626000', spec: STRUCTURE }
   - { account: '627800', spec: STRUCTURE }
+  - { account: '635110', spec: SURFACES }
   - { account: '651100', spec: STRUCTURE }
   - { account: '651600', spec: STRUCTURE }
   - { account: '658000', non_incorporable: true }
