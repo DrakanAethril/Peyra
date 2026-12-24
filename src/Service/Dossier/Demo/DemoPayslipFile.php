@@ -33,6 +33,8 @@ use Symfony\Component\Yaml\Yaml;
  * {reference_salary} by registration number; `propose` (the employees whose sick pay hours « Proposer le maintien » fills)
  * and `withholding` (the rates of withholding tax the fiche receives before the month is calculated) by month.
  *
+ * `unpaid_days`, by registration number (step 9E.R1a), is the card's « Jours entiers d’absence sans aucun versement »: the ceiling leaves them out.
+ *
  * `absence_method`, beside `months`, names the hourly rate every payslip of the file values an absence at (step 9B.6b,
  * AbsenceMethod); left out, the one every payslip used before the choice existed.
  *
@@ -180,7 +182,12 @@ final readonly class DemoPayslipFile
             $holidays[(string) $day] = $entry;
         }
 
-        return new PayslipElements($read('quantities'), array_map(static fn (BigDecimal $amount): Money => Money::euros($amount), $read('amounts')), $read('rates'), publicHolidays: $holidays);
+        $unpaid = $fields['unpaid_days'] ?? '0';
+        if (!\is_string($unpaid) || 1 !== preg_match('/^\d{1,2}$/', $unpaid)) {
+            throw new \InvalidArgumentException($where.' : unpaid_days : un nombre de jours écrit en texte est attendu.');
+        }
+
+        return new PayslipElements($read('quantities'), array_map(static fn (BigDecimal $amount): Money => Money::euros($amount), $read('amounts')), $read('rates'), unpaidDays: (int) $unpaid, publicHolidays: $holidays);
     }
 
     /** @return LeaveSpec */

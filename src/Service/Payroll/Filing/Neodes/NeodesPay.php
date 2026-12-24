@@ -157,7 +157,11 @@ final class NeodesPay
                 }
             }
         }
-        foreach (self::bases($payslip, $items) as $code => [$name, $base]) {
+        $bases = self::bases($payslip, $items);
+        if ([] === $bases && $payslip->gross->isZero()) {
+            $writer->omit('Les assiettes d’un mois sans salaire : elles sont à zéro, et le bulletin n’imprime aucune cotisation', ['S21.G00.78'], $person->name());
+        }
+        foreach ($bases as $code => [$name, $base]) {
             $writer->open('S21.G00.78');
             $writer->put('001', $code, $name);
             $writer->date('002', $pay->from);

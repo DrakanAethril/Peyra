@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Filing\Neodes;
 
 use App\Entity\Dossier\Dossier;
 use App\Entity\Payroll\SocialFiling;
+use App\Enum\Payroll\SickLeaveNature;
 use App\Enum\Payroll\SocialFilingNature;
 use App\Repository\Payroll\SocialFilingRepository;
 use App\Service\Payroll\Filing\EventSheet;
@@ -74,6 +75,9 @@ final readonly class NeodesFiles
             $writer->about($individual->number);
             NeodesEmployee::identity($writer, $individual);
             NeodesEmployee::contract($writer, $individual, $content->employer);
+            if (SickLeaveNature::WorkAccident === $individual->pay->sickLeave?->nature) {
+                $writer->omit('Le motif d’un accident du travail (06) et sa date : l’arrêt se dépose ici comme une maladie', ['S21.G00.60.001', 'S21.G00.60.012'], $individual->name());
+            }
             foreach ($content->leaves as $leave) {
                 if ($leave->employee === $individual->number) {
                     // A return after the month belongs to the next one.
@@ -86,6 +90,7 @@ final readonly class NeodesFiles
             } elseif (null !== $individual->exit) {
                 NeodesEmployee::unreportedEnd($writer, $individual->exit, $individual->name());
             }
+            NeodesEmployee::unpaidMonth($writer, $individual, $individual->pay->unpaidDays, $content->month, $content->payDay);
             NeodesEmployee::retirement($writer);
             NeodesPay::write($writer, $individual, $individual->pay, $items, $content->month, $individual->exit, null);
             $until = $individual->exit->on ?? $content->payDay;
@@ -144,7 +149,7 @@ final readonly class NeodesFiles
         }
         $writer->omit('Les primes du mois, une par une : elles sont comprises dans le brut', ['S21.G00.52, types 026 à 028']);
         $writer->omit($meals ? 'Les avantages en nature autres que les repas, et les frais remboursés' : 'Les avantages en nature et les frais remboursés', ['S21.G00.54']);
-        $writer->omit('Les suspensions du contrat autres que la maladie', ['S21.G00.65']);
+        $writer->omit('Les suspensions du contrat autres que la maladie et le mois entier sans salaire', ['S21.G00.65']);
     }
 
     /**

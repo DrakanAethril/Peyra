@@ -119,6 +119,25 @@ final class DemonstrationFilesTest extends KernelTestCase
         });
     }
 
+    /**
+     * A whole month without pay (step 9E.R1a), P10's July: the contract is suspended, reason 501, from the 1st to the 31st (cahier technique
+     * P26V01, S21.G00.65); her pay is declared at zero, and the bases the payslip does not print are said.
+     */
+    public function testAMonthWithoutPay(): void
+    {
+        $dossier = $this->yearTemplate('panier-des-sucs');
+        self::getContainer()->get(DossierContext::class)->within($dossier, function () use ($dossier): void {
+            $file = self::getContainer()->get(NeodesFiles::class)->ofMonth($dossier, self::getContainer()->get(SocialFilings::class)->sheet($dossier, new \DateTimeImmutable('2026-07-01')));
+            self::assertNotNull($file);
+            $hers = array_values(array_filter($file->blocks, static fn ($block): bool => 'P10' === $block->employee));
+            self::assertSame([['001' => '501', '002' => '01072026', '003' => '31072026']], self::values($hers, 'S21.G00.65'));
+            self::assertCount(1, self::values($file->blocks, 'S21.G00.65'));
+            self::assertSame([], self::values($hers, 'S21.G00.78'));
+            self::assertSame('0.00', self::values($hers, 'S21.G00.51')[0]['013']);
+            self::assertSame([['Marcon Sylvie']], array_values(array_map(static fn ($omission): array => $omission->names, array_filter($file->omissions, static fn ($omission): bool => ['S21.G00.78'] === $omission->rubrics))));
+        });
+    }
+
     /** @param array<string, string> $expected */
     private function assertRepeated(Dossier $dossier, string $day, string $block, array $expected): void
     {

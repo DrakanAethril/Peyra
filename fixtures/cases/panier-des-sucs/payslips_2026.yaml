@@ -54,7 +54,7 @@ months:
       P04: {paid_leave: {hours: '78.40', days_taken: '17', days_acquired: '30', gross_before: '10242.96'}}
       P06: {paid_leave: {hours: '98.00', days_taken: '17', days_acquired: '30', gross_before: '11466.00'}}
       P08: {paid_leave: {hours: '84.00', days_taken: '17', days_acquired: '30', gross_before: '9828.00'}}
-      P10: {quantities: {'1200': '132.00'}, removed: ['2010']}
+      P10: {quantities: {'1200': '132.00'}, unpaid_days: '31', removed: ['2010']}
       P11: {paid_leave: {hours: '98.00', days_taken: '17', days_acquired: '30', gross_before: '11370.42'}}
       P13: {removed: ['2010']}
       P15: {removed: ['2010']}

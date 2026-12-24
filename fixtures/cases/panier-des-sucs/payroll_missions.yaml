@@ -87,7 +87,7 @@ missions:
               P04: {paid_leave: {hours: '78.40', days_taken: '17', days_acquired: '30', reference_gross: '20485.92'}}
               P06: {paid_leave: {hours: '98.00', days_taken: '17', days_acquired: '30', reference_gross: '20918.06'}}
               P08: {paid_leave: {hours: '84.00', days_taken: '17', days_acquired: '30', reference_gross: '19875.90'}}
-              P10: {quantity: {'1200': '132.00'}, removed: ['2010']}
+              P10: {quantity: {'1200': '132.00'}, unpaid_days: '31', removed: ['2010']}
               P11: {paid_leave: {hours: '98.00', days_taken: '17', days_acquired: '30', reference_gross: '22836.19'}}
               P13: {removed: ['2010']}
               P15: {removed: ['2010']}

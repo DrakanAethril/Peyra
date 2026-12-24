@@ -364,6 +364,8 @@ final class PanierDesSucsYearTest extends KernelTestCase
                 [$payslip->gross, $totals->employeeContributions, $totals->employerContributions, $totals->netSocial, $totals->netTaxable, $totals->withholdingTax, $totals->netPay, $totals->employerCost],
             ), $number.' '.$month);
         }
+        // P10's July, thirty-one days without any pay: no ceiling that month (R242-2), 6 × 4 005,00 to its end.
+        self::assertSame(2_403_000, $this->frozen('P10', '2026-07-01')->yearToDate->ceiling->cents);
     }
 
     /** The two banks and the till at 31/12, and their lowest day: never overdrawn. */
