@@ -25,6 +25,8 @@ company:
   rcs_city: Clermont-Ferrand
   iban: FR0010807000630001234567801
   vat_regime: real_normal_monthly
+  # The option of article 269, 2-c of the CGI: the VAT of its services is due when billed, and no payment is transmitted.
+  services_on_debits: true
   profit_tax_regime: is_real_normal
 
 # 2025 is in the books through one entry, its closing balance and its income statement (exercise_2025.yaml),

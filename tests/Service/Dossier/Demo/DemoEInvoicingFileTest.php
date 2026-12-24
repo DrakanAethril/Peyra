@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Service\Dossier\Demo;
 
 use App\Enum\EInvoicing\LifecycleStatus;
+use App\Enum\EInvoicing\OperationCategory;
 use App\Service\Dossier\Demo\DemoDocumentFile;
 use App\Service\Dossier\Demo\DemoEInvoicingFile;
 use App\Service\Dossier\Demo\DemoEInvoicingMissionFile;
+use App\Service\Shared\Money;
 use PHPUnit\Framework\TestCase;
 
 /** `fixtures/demo/einvoicing.yaml` is read whole and strictly (step 6.3k). */
@@ -27,7 +29,8 @@ final class DemoEInvoicingFileTest extends TestCase
         self::assertSame(LifecycleStatus::Disputed, $file->exceptions['FV-2026-0141'][1]['status']);
         self::assertSame('TX_TVA_ERR', $file->exceptions['FV-2026-0154'][1]['reason']);
         self::assertSame(['2026-10-11' => 6], $file->late);
-        self::assertSame(['article' => 'SV001', 'designation' => 'Pose et installation'], $file->articles['704000']);
+        self::assertSame(['article' => 'SV001', 'designation' => 'Pose et installation', 'rate' => null, 'category' => null], $file->articles['704000']);
+        self::assertSame([[], []], [$file->advances, $file->tillReports]);
         self::assertSame([[], [], [], null], [$file->summaries, $file->nonTaxable, $file->receipts, $file->collectUntil]);
     }
 
@@ -56,12 +59,32 @@ final class DemoEInvoicingFileTest extends TestCase
         self::assertStringContainsString('to_collect', $this->refusal(['to_collect' => 'FV-2026-0210']));
     }
 
+    /** Step 9D.B: an article's own rate and category, the deposits received, and the days of the till. */
+    public function testTheCaseOfAHotelReadsItsTillAndItsDeposits(): void
+    {
+        $file = DemoEInvoicingFile::read(__DIR__.'/../../../../fixtures/cases/hautes-fourmes/einvoicing.yaml');
+
+        self::assertSame(['article' => 'V016', 'designation' => 'Boissons alcoolisées servies sur place', 'rate' => '20', 'category' => OperationCategory::Services], $file->articles['707200']);
+        self::assertSame(['FV-2026-0012', 'FV-2026-0018', 'FV-2026-0019', null], array_column($file->advances, 'invoice'));
+        self::assertCount(122, $file->tillReports, 'Un ticket par jour, du 01/09 au 31/12.');
+        $first = $file->tillReports[0];
+        self::assertSame(['Z-2026-0217', '2026-09-01', 'Z-2026-0217-0222', 1200], [$first['number'], $first['date']->format('Y-m-d'), $first['entry'], $first['for_others']->cents]);
+        self::assertSame([64700, 9900, 60000, 5000, 21600, 1800], array_values(array_map(static fn (Money $amount): int => $amount->cents, $first['sales'])));
+
+        self::assertStringContainsString('advances.AR-1.category', $this->refusal(['advances' => ['AR-1' => ['designation' => 'Arrhes']]]));
+        self::assertStringContainsString('till_reports[0].sales', $this->refusal(['till_reports' => [['number' => 'Z-1', 'date' => '2026-09-01', 'entry' => 'Z-1', 'sales' => ['706100' => '12,5']]]]));
+        self::assertStringContainsString('par compte de produits', $this->refusal(['till_reports' => [['number' => 'Z-1', 'date' => '2026-09-01', 'entry' => 'Z-1']]]));
+    }
+
     public function testItsPiecesReadThroughTheGeneratorsOwnReader(): void
     {
         $pieces = DemoDocumentFile::read(self::FILE);
 
         self::assertSame(['CW-INV-261001', 'HAR-2026-0231', 'FA-2611-0457', 'PRL-26-02874', 'FM-2026-0911'], array_map(static fn ($order): string => $order->number, $pieces->orders));
         self::assertSame(['', '', 'facturx', 'facturx', 'facturx'], array_map(static fn ($order): string => $order->format, $pieces->orders));
+        self::assertSame([''], array_values(array_unique(array_map(static fn ($order): string => $order->category, $pieces->orders))), 'Goods, unless the file says otherwise.');
+        // The Irish commission and the telephone are services, the jams and the cleaning products goods (step 9D.B).
+        self::assertSame(['services', 'services', 'services', 'services', 'services', '', ''], array_map(static fn ($order): string => $order->category, DemoDocumentFile::read(\dirname(__DIR__, 4).'/fixtures/cases/hautes-fourmes/einvoicing.yaml')->orders));
     }
 
     public function testAnUnknownStatusOrABadDayRefusesTheFile(): void

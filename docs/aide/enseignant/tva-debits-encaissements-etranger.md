@@ -5,7 +5,7 @@ section: comptabilite-et-paie
 order: 3
 ---
 
-Une société déclare sa TVA à la facturation (débits) ou au paiement du client (encaissements, pour les prestations de services). Menuiserie Vasseur vend surtout des biens, taxés à la livraison. Expertise Trois Rivières et Alvéole Ingénierie ont des prestations sur les encaissements.
+Une société déclare sa TVA à la facturation (débits) ou au paiement du client (encaissements, pour les prestations de services). Menuiserie Vasseur vend surtout des biens, taxés à la livraison. Expertise Trois Rivières et Alvéole Ingénierie ont des prestations sur les encaissements. L’Auberge des Hautes-Fourmes a opté pour les débits.
 
 ## Où le voir
 

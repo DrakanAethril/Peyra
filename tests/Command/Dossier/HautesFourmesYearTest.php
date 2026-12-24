@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Command\Dossier;
 
 use App\Command\Dossier\DemoInstallCommand;
+use App\Entity\Document\Document;
 use App\Entity\Dossier\Dossier;
+use App\Entity\EInvoicing\EReportingFiling;
 use App\Entity\Identity\User;
+use App\Entity\Sales\SalesDocument;
+use App\Entity\Sales\TillReport;
 use App\Entity\Tax\VatFiling;
 use App\Enum\Dossier\TemplateLevel;
+use App\Enum\EInvoicing\EReportingKind;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\EntryBasis;
 use App\Enum\Tax\VatReturnState;
@@ -26,6 +31,9 @@ use App\Service\Closing\Statements\FinancialStatementsReader;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
 use App\Service\Dossier\Source\DossierCases;
+use App\Service\EInvoicing\Cii\CiiInvoiceReader;
+use App\Service\EInvoicing\EReporting\EReportingFilings;
+use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\Inventory\Stock\StockLine;
 use App\Service\Inventory\Stock\StockReader;
 use App\Service\Mission\AnswerKey\AnswerGestures;
@@ -86,6 +94,7 @@ final class HautesFourmesYearTest extends KernelTestCase
             $statements = $container->get(BankStatementRepository::class)->findBy([]);
             self::assertCount(24, $statements);
             self::assertSame([], array_filter($statements, static fn ($statement): bool => !$statement->isReconciled()));
+            $this->checkTheElectronicInvoicing();
             // Settled: the renovation's supplier, the dividends and what was withheld from them, the transfers between the two banks,
             // the withholding tax and the salaries of the year.
             foreach (['404000', '457000', '442200', '442300', '580000', '421000', '231800', '120000'] as $account) {
@@ -94,6 +103,127 @@ final class HautesFourmesYearTest extends KernelTestCase
         });
 
         $this->closeTheYear();
+    }
+
+    /**
+     * Step 9D.B: from 01/09, nine invoices and three deposit invoices, each worth its entry, and a till read day by day. By hand, November's
+     * first ten days: 10 168,00 at 10 % (VAT 1 016,80) and 1 710,00 at 20 % (342,00), services; 172,00 at 5,5 % (9,46), goods; the 76,00
+     * of tourist tax collected are in no line.
+     */
+    private function checkTheElectronicInvoicing(): void
+    {
+        $container = self::getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $platform = $container->get(EInvoicePlatform::class);
+        $statuses = $net = [];
+        foreach ($entityManager->getRepository(SalesDocument::class)->findBy(['dossier' => $this->dossier], ['number' => 'ASC']) as $document) {
+            if ($document->getDate()->format('Y-m-d') < '2026-09-01' || !$document->getType()->isInvoicing()) {
+                continue;
+            }
+            $number = (string) $document->getNumber();
+            $booked = $billed = [];
+            $owed = 0;
+            foreach ($document->getEntry()?->getLines() ?? [] as $line) {
+                $account = $line->getAccount()->getNumber();
+                $rate = ['445711' => '10', '445712' => '20', '445713' => '5.5'][$account] ?? null;
+                if (null !== $rate) {
+                    $booked[$rate] = ($booked[$rate] ?? 0) + $line->getCredit()->cents - $line->getDebit()->cents;
+                }
+                $owed += str_starts_with($account, '411') || str_starts_with($account, '512') ? $line->getDebit()->cents : 0;
+            }
+            foreach ($document->getTotals()->vatLines as $line) {
+                $billed[(string) (float) $line->rate] = $line->vat->cents;
+            }
+            if ([] !== ($document->getDeposits() ?? [])) {
+                $net[$number] = $document->getTotals()->amountDue->cents;
+            }
+            ksort($booked);
+            ksort($billed);
+            self::assertSame($booked, $billed, $number.' : la TVA de chaque taux est celle de l’écriture.');
+            self::assertSame($owed, $document->getTotals()->includingTax->cents, $number);
+            self::assertTrue($document->getDebitsOption(), $number.' : TVA acquittée d’après les débits.');
+            self::assertFalse($document->isVatOnReceipts(), $number);
+            $einvoice = $platform->ofSalesDocument($document);
+            $statuses[$number] = null === $einvoice ? null : $platform->latestOf($einvoice)?->getCode()->value;
+        }
+        self::assertSame([
+            'AR-2026-004' => null, 'AR-2026-005' => 205, 'AR-2026-006' => 204, 'FV-2026-0012' => 205, 'FV-2026-0013' => 205, 'FV-2026-0014' => 205,
+            'FV-2026-0015' => 205, 'FV-2026-0016' => 204, 'FV-2026-0017' => 205, 'FV-2026-0018' => null, 'FV-2026-0019' => null, 'FV-2026-0020' => 210,
+        ], $statuses);
+        // What is left to pay once the 30 % already billed at two rates are taken off: 6 292,80 - 1 887,84, and so on.
+        self::assertSame(['FV-2026-0012' => 440_496, 'FV-2026-0018' => 350_700, 'FV-2026-0019' => 352_618], $net);
+        $public = $platform->issued($this->dossier, 'FV-2026-0016') ?? throw new \LogicException('0016');
+        self::assertSame('Engagement 2026-0418', CiiInvoiceReader::read($public->getXml())->buyerOrderReference);
+        $refused = $platform->issued($this->dossier, 'FV-2026-0020') ?? throw new \LogicException('0020');
+        self::assertSame(['CMD_EJ_ERR', true], [$platform->latestOf($refused)?->getReasonCode(), $platform->awaitsCancellation($refused)]);
+
+        // Nothing to transmit of the payments: the company opted for the debits. Nine periods of transactions filed, 11/10's three days late.
+        $filed = $lines = [];
+        foreach ($entityManager->getRepository(EReportingFiling::class)->findBy(['dossier' => $this->dossier], ['periodStart' => 'ASC']) as $filing) {
+            $start = $filing->getPeriodStart()->format('m-d');
+            $filed[] = [$filing->getKind()->value, $start, $filing->isDeposited(), $filing->isLate(), \count($filing->getContent()->international)];
+            $lines[$start] = $filing->getContent()->b2c;
+        }
+        self::assertSame([
+            ['transactions', '09-01', true, false, 1], ['transactions', '09-11', true, false, 0], ['transactions', '09-21', true, false, 0],
+            ['transactions', '10-01', true, false, 1], ['transactions', '10-11', true, true, 0], ['transactions', '10-21', true, false, 0],
+            ['transactions', '11-01', true, false, 1], ['transactions', '11-11', true, false, 0], ['transactions', '11-21', true, false, 0],
+        ], $filed);
+        $november = [];
+        foreach ($lines['11-01'] as $line) {
+            $november[$line->category.' '.$line->rate] = [($november[$line->category.' '.$line->rate][0] ?? 0) + $line->base->cents, ($november[$line->category.' '.$line->rate][1] ?? 0) + $line->vat->cents];
+        }
+        ksort($november);
+        self::assertSame(['TLB1 5.5' => [17_200, 946], 'TPS1 10' => [1_016_800, 101_680], 'TPS1 20' => [171_000, 34_200]], $november);
+
+        $filings = $container->get(EReportingFilings::class);
+        self::assertTrue($filings->optedForDebits($this->dossier));
+        $waiting = [];
+        foreach (EReportingKind::cases() as $kind) {
+            foreach ($filings->calendar($this->dossier, $kind) as $row) {
+                if (null === $row['deposited'] && !$filings->content($this->dossier, $row['period'], [], $kind)->isEmpty()) {
+                    $waiting[] = $kind->value.' '.$row['period']->start->format('m-d');
+                }
+            }
+        }
+        sort($waiting);
+        self::assertSame(['transactions 12-01', 'transactions 12-11', 'transactions 12-21'], $waiting);
+
+        // Every ticket from 01/09 is one day, and the weeks' entries hold the same sales, VAT and tourist tax.
+        $tills = $entityManager->getRepository(TillReport::class)->findBy(['dossier' => $this->dossier], ['day' => 'ASC']);
+        self::assertCount(122, $tills);
+        $entries = [];
+        $days = $weeks = ['sales' => 0, 'vat' => 0, 'others' => 0];
+        foreach ($tills as $till) {
+            foreach ($till->getSales() as $sale) {
+                $days['sales'] += $sale['base'];
+                $days['vat'] += $sale['vat'];
+            }
+            $days['others'] += $till->getCollectedForOthers()->cents;
+            $entry = $till->getEntry() ?? throw new \LogicException($till->getNumber());
+            $entries[(int) $entry->getId()] = $entry;
+        }
+        foreach ($entries as $entry) {
+            foreach ($entry->getLines() as $line) {
+                $key = match (substr($line->getAccount()->getNumber(), 0, 4)) {
+                    '4457' => 'vat', '4671' => 'others', default => str_starts_with($line->getAccount()->getNumber(), '70') ? 'sales' : null,
+                };
+                if (null !== $key) {
+                    $weeks[$key] += $line->getCredit()->cents - $line->getDebit()->cents;
+                }
+            }
+        }
+        self::assertSame(['sales' => 23_753_500, 'vat' => 2_696_280, 'others' => 151_500], $days);
+        self::assertSame($days, $weeks);
+
+        $pieces = [];
+        foreach ($entityManager->getRepository(Document::class)->findBy(['dossier' => $this->dossier]) as $piece) {
+            if (null !== $piece->getEinvoiceXml()) {
+                $pieces[(string) ($piece->getNumber() ?? '')] = $piece->getEntry()?->getDocument();
+            }
+        }
+        self::assertCount(4, $pieces);
+        self::assertEqualsCanonicalizing(['ATP-2611-05461', 'CHL-26-185', 'HSL-26-0251'], array_values(array_filter($pieces)));
     }
 
     /** Filed from January to November with no gap to the books, at three rates, the platform's commission reverse charged. */

@@ -18,6 +18,8 @@ final readonly class EReportingSale
     public const string INVOICE = 'invoice';
     public const string CREDIT_NOTE = 'credit_note';
     public const string DEPOSIT = 'deposit';
+    /** A day of the till (« ticket Z », step 9D.B): no document of the sales module, no id. */
+    public const string TILL = 'till';
 
     /**
      * @param list<VatLine>                                         $vatLines

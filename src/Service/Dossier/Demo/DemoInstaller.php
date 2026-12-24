@@ -14,6 +14,7 @@ use App\Entity\Payroll\PayrollBody;
 use App\Entity\Payroll\PayrollEstablishment;
 use App\Entity\Sales\SalesDocument;
 use App\Entity\Sales\SalesSequence;
+use App\Entity\Tax\VatSettings;
 use App\Entity\ThirdParty\ThirdParty;
 use App\Enum\Accounting\AccountOrigin;
 use App\Enum\Accounting\JournalType;
@@ -449,6 +450,10 @@ final readonly class DemoInstaller
         $dossier->notesRegulatoryValuesOf($file->regulatoryAsOf);
         $dossier->describeInLibrary($file->library['title'], $file->library['description'], $file->library['level'], $file->library['processes']);
         $this->entityManager->persist($dossier);
+        if ($file->servicesOnDebits) {
+            // A company whose services opted for VAT on debits; without the key, no row, hence on receipts.
+            $this->entityManager->persist(new VatSettings($dossier, servicesOnDebits: true));
+        }
         // An id first: the exercises enter the dossier's context.
         $this->entityManager->flush();
         $dossierId = (int) $dossier->getId();

@@ -1916,6 +1916,9 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   A firm with public buyers (9C.7b, `fixtures/cases/alveole/einvoicing.yaml`) adds four more: `references` (the contract, BT-13),
   `customer_answers` (instead of `answers`), `to_deposit` and `to_collect` (what a mission starts from). A receipt less a retention
   (411700) is adopted, and declared 212, at what was received. Peyra carries neither a buyer's SIRET nor its service code (Chorus Pro).
+  A firm with a till (9D.B, `fixtures/cases/hautes-fourmes/einvoicing.yaml`) adds `till_reports`: one `TillReport` per day, checked to the
+  cent against the week's entry it names, read by `EReportingSources` (no screen types one); its `articles` name a `rate` and a
+  `category`, `advances` are adopted as deposit invoices. `company.yaml`'s `services_on_debits` sets the option for the debits.
 - **The two missions of the demonstration** (6.3k2, `fixtures/demo/einvoicing_missions.yaml`, `DemoEInvoicingMissions`,
   `app:dev:dossiers`): M6-C « Émettre et suivre » and M6-D « Recevoir et transmettre l'e-reporting », each given to the second-year
   classes by a distribution of its own (launch key `demo-einvoicing-<key>-<class>`), their corrigés and two students' copies made
