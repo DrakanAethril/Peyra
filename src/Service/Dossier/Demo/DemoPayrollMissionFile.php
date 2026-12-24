@@ -77,7 +77,7 @@ final readonly class DemoPayrollMissionFile
         'paid_leave' => ['paidLeave', ['hours' => 'hours', 'days_taken' => 'daysTaken', 'days_acquired' => 'daysAcquired', 'reference_gross' => 'referenceGross']],
         'compensatory_leave' => ['compensatoryLeave', ['hours' => 'hours', 'days_taken' => 'daysTaken', 'days_acquired' => 'daysAcquired', 'reference_gross' => 'referenceGross']],
         'severance' => ['severance', ['reference_salary' => 'referenceSalary', 'conventional_reference' => 'conventionalReference', 'agreed' => 'agreed', 'previous_year_gross' => 'previousYearGross']],
-        'sick_leave' => ['sickLeave', ['from' => 'from', 'to' => 'to']],
+        'sick_leave' => ['sickLeave', ['from' => 'from', 'to' => 'to', 'nature' => 'nature']],
     ];
 
     /** The public holidays of the month (step 9D.4): a table by day, each a value of PublicHolidayEntry. */

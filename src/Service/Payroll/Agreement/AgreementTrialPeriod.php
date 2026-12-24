@@ -12,7 +12,9 @@ use App\Service\Payroll\Agreement\Clause\TrialPeriodClause;
  * semaines », « 30 jours ») goes beyond the agreement's initial period. The renewal is not a field of the fiche: the
  * contract states it, and the fiche says it. A category whose text gives one period per range of coefficients (1486,
  * art. 3.4: the ETAM) is read at the level's coefficient; without one, its ranges are all listed and nothing is refused.
- * A level whose trial the text does not renew (1979, art. 13: I-1) has no renewal; the proposal of its category names it.
+ * A level whose trial the text does not renew (1979, art. 13: I-1) has no renewal; the proposal of its category names it. A longer
+ * period two parties may agree on (2216, the executives: six months) is accepted, its renewal ending where the usual one does; a
+ * renewal written beside the duration is refused (step 9E.4).
  */
 final class AgreementTrialPeriod
 {
@@ -30,13 +32,20 @@ final class AgreementTrialPeriod
         return [] === $ranges ? null : implode(', puis ', array_map(self::sentence(...), $ranges));
     }
 
-    /** The months of the renewal the contract may state, null when the category has none or is unknown. */
-    public static function renewalMonths(TrialPeriodClause $clause, string $category, ?int $coefficient = null, ?string $level = null): ?int
+    /**
+     * The months of the renewal the contract may state, null when the category has none or is unknown.
+     *
+     * @param ?string $written the duration the contract writes: beyond the usual one, what it adds is taken off the renewal (2216, eight months in all)
+     */
+    public static function renewalMonths(TrialPeriodClause $clause, string $category, ?int $coefficient = null, ?string $level = null, ?string $written = null): ?int
     {
-        if (\in_array($level, self::terms($clause, $category, $coefficient)['notRenewableLevels'] ?? [], true)) {
+        $terms = self::terms($clause, $category, $coefficient);
+        if (null === $terms || \in_array($level, $terms['notRenewableLevels'] ?? [], true)) {
             return null;
         }
-        $months = self::terms($clause, $category, $coefficient)['renewalMonths'] ?? 0;
+        $duration = self::duration($written ?? '');
+        $longer = isset($terms['monthsByAgreement']) && 'months' === ($duration[1] ?? null) ? max(0, $duration[0] - $terms['months']) : 0;
+        $months = $terms['renewalMonths'] - $longer;
 
         return $months > 0 ? $months : null;
     }
@@ -48,26 +57,42 @@ final class AgreementTrialPeriod
         if (null === $terms) {
             return null;
         }
-        if (1 !== preg_match('/^(\d{1,3})\s*(mois|semaines?|jours?)$/u', mb_strtolower(trim($written)), $found)) {
+        $never = 0 === $terms['renewalMonths'] || \in_array($level, $terms['notRenewableLevels'] ?? [], true);
+        if (1 === preg_match('/renouvel/iu', $written) && 1 !== preg_match('/non renouvelable/iu', $written)) {
+            return $never
+                ? \sprintf('La convention ne prévoit pas de renouvellement de l’essai %s : écrivez la durée seule.', $terms['renewalMonths'] > 0 ? 'à ce niveau' : 'des '.mb_lcfirst($categoryLabel))
+                : 'Écrivez la durée seule (2 mois) : le contrat ajoute de lui-même le renouvellement que la convention permet.';
+        }
+        $duration = self::duration($written);
+        if (null === $duration) {
             return 'Écrivez la durée en mois, en semaines ou en jours (2 mois) : la convention en fixe le plafond.';
         }
-        $unit = match (true) {
-            'mois' === $found[2] => 'months',
-            str_starts_with($found[2], 'semaine') => 'weeks',
-            default => 'days',
-        };
-        $end = $hiredOn->modify(\sprintf('+%d %s', (int) $found[1], $unit));
-        if ($end <= $hiredOn->modify(\sprintf('+%d months', $terms['months']))) {
+        $end = $hiredOn->modify(\sprintf('+%d %s', ...$duration));
+        if ($end <= $hiredOn->modify(\sprintf('+%d months', $terms['monthsByAgreement'] ?? $terms['months']))) {
             return null;
         }
 
-        return \sprintf('La convention limite l’essai des %s à %s ; cette durée le dépasse.', mb_lcfirst($categoryLabel), self::sentence(\in_array($level, $terms['notRenewableLevels'] ?? [], true) ? ['renewalMonths' => 0] + $terms : $terms));
+        return \sprintf('La convention limite l’essai des %s à %s ; cette durée le dépasse.', mb_lcfirst($categoryLabel), self::sentence($never ? ['renewalMonths' => 0] + $terms : $terms));
+    }
+
+    /** @return ?array{int, string} the number and its unit, « months », « weeks » or « days »; null when it is not a duration */
+    private static function duration(string $written): ?array
+    {
+        if (1 !== preg_match('/^(\d{1,3})\s*(mois|semaines?|jours?)$/u', mb_strtolower(trim($written)), $found)) {
+            return null;
+        }
+
+        return [(int) $found[1], match (true) {
+            'mois' === $found[2] => 'months',
+            str_starts_with($found[2], 'semaine') => 'weeks',
+            default => 'days',
+        }];
     }
 
     /**
      * The category's period, or the one of the range its coefficient falls in; null without either.
      *
-     * @return ?array{months: int, renewalMonths: int, fromCoefficient?: ?int, untilCoefficient?: ?int, notRenewableLevels?: list<string>}
+     * @return ?array{months: int, renewalMonths: int, fromCoefficient?: ?int, untilCoefficient?: ?int, monthsByAgreement?: int, notRenewableLevels?: list<string>}
      */
     private static function terms(TrialPeriodClause $clause, string $category, ?int $coefficient): ?array
     {
@@ -83,12 +108,13 @@ final class AgreementTrialPeriod
         return null;
     }
 
-    /** @param array{months: int, renewalMonths: int, fromCoefficient?: ?int, untilCoefficient?: ?int, notRenewableLevels?: list<string>} $terms */
+    /** @param array{months: int, renewalMonths: int, fromCoefficient?: ?int, untilCoefficient?: ?int, monthsByAgreement?: int, notRenewableLevels?: list<string>} $terms */
     private static function sentence(array $terms): string
     {
         return $terms['months'].' mois'
             .(isset($terms['fromCoefficient']) ? \sprintf(' à partir du coefficient %d', $terms['fromCoefficient']) : '')
             .(isset($terms['untilCoefficient']) ? \sprintf(' jusqu’au coefficient %d', $terms['untilCoefficient']) : '')
+            .(isset($terms['monthsByAgreement']) ? \sprintf(' (%d au plus par accord particulier)', $terms['monthsByAgreement']) : '')
             .($terms['renewalMonths'] > 0 ? \sprintf(', renouvelable une fois (%d mois au plus)', $terms['renewalMonths']) : ', non renouvelable');
     }
 }

@@ -18,7 +18,8 @@ use Brick\Math\RoundingMode;
  * What an absence does to the salary of the month (lot 4, step 4.3d), pure, read from the rubriques'
  * bases rather than their codes:
  *
- * - **the salary** is the contract's (base « horaire du contrat »), its structural overtime included (step 9D.2);
+ * - **the salary** is the contract's (base « horaire du contrat »), its structural overtime (step 9D.2)
+ *   and its paid break (step 9E.1) included;
  * - **an absence** takes some of it off: hours entered at the contract's hourly rate (unpaid leave,
  *   sickness), or the days of the month outside the contract. Together they never take more than the
  *   salary: the last one is cut, and says so;
@@ -33,7 +34,7 @@ final class PayslipPresence
 {
     public static function isSalary(PayrollItemSpec $spec): bool
     {
-        return PayrollItemKind::Gross === $spec->kind && \in_array($spec->base, [PayrollBase::ContractHours, PayrollBase::StructuralHours], true);
+        return PayrollItemKind::Gross === $spec->kind && \in_array($spec->base, [PayrollBase::ContractHours, PayrollBase::StructuralHours, PayrollBase::PaidBreak], true);
     }
 
     public static function isAbsence(PayrollItemSpec $spec): bool

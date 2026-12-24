@@ -29,11 +29,12 @@
         {{ display }}
     {% endif %}
 {% endmacro %}
-{% set row_base = row.base is null ? '' : (row.baseUnit ? row.baseUnit.cellText(row.base) : row.base) %}
+{% set in_days = days_line|default(null) == row.code %}
+{% set row_base = in_days ? 'en jours' : row.base is null ? '' : (row.baseUnit ? row.baseUnit.cellText(row.base) : row.base) %}
 <tr tabindex="{{ open is empty ? 0 : -1 }}" class="px-payslip__line" data-payslip-target="line" data-code="{{ row.code }}" data-action="click->payslip#explain focusin->payslip#focusLine keydown->payslip#lineKey" title="Détail du calcul (F5)">
     <th scope="row" class="px-payslip__label"><span class="px-u-code px-u-muted">{{ row.code }}</span> {{ row.label }}{% if row.added %} <twig:Px:Badge tone="info" label="ajoutée"/>{% endif %}</th>
     <td class="px-u-num">{{ _self.cell(row, 'base', row_base, open, cells, errors, cell_texts, entry_check, focus_line == row.code) }}{% if not line_hidden and row.employeeBase is not null and row.base is not null and row.employeeBase != row.base %}<br><small class="px-u-muted">salarié : {{ row.baseUnit ? row.baseUnit.cellText(row.employeeBase) : row.employeeBase }}</small>{% endif %}</td>
-    <td class="px-u-num">{{ _self.cell(row, 'employeeRate', row.employeeRate is null ? '' : (row.employeeRateUnit ? row.employeeRateUnit.cellText(row.employeeRate) : row.employeeRate), open, cells, errors, cell_texts, entry_check, focus_line == row.code) }}</td>
+    <td class="px-u-num">{{ _self.cell(row, 'employeeRate', in_days or row.employeeRate is null ? '' : (row.employeeRateUnit ? row.employeeRateUnit.cellText(row.employeeRate) : row.employeeRate), open, cells, errors, cell_texts, entry_check, focus_line == row.code) }}</td>
     <td class="px-u-num">{{ _self.cell(row, 'employeeAmount', line_hidden or (row.employeeAmount.isZero and row.employerAmount is not null) ? '' : row.employeeAmount|amount, open, cells, errors, cell_texts, entry_check, focus_line == row.code) }}</td>
     <td class="px-u-num">{{ _self.cell(row, 'employerRate', row.employerRate is null ? '' : (row.employerRateUnit ? row.employerRateUnit.cellText(row.employerRate) : row.employerRate), open, cells, errors, cell_texts, entry_check, focus_line == row.code) }}</td>
     <td class="px-u-num">{{ _self.cell(row, 'employerAmount', line_hidden or row.employerAmount is null ? '' : row.employerAmount|amount, open, cells, errors, cell_texts, entry_check, focus_line == row.code) }}</td>
@@ -41,7 +42,9 @@
         <h3 class="px-u-strong">{{ row.code }} · {{ row.label }}</h3>
         {% if establishing %}<p class="px-u-muted">Le bulletin est à établir : le calcul de l’outil sert au corrigé. Voici la valeur réglementaire que la rubrique lit.</p>{% endif %}
         <dl class="px-facts">
-            {% if not establishing %}
+            {% if in_days %}
+            <dt>Calcul</dt><dd>{% if not establishing %}{{ row.employeeAmount|amount }}&nbsp;€, le salaire mensuel du contrat. {% endif %}Forfait en jours : il ne dépend pas des heures. L’horaire mensuel de l’établissement ne sert qu’à compter une absence.</dd>
+            {% elseif not establishing %}
             <dt>Calcul</dt><dd>{{ row.explanation.formula }}</dd>
             <dt>Base</dt><dd>{{ row.explanation.base }}</dd>
             <dt>Taux</dt><dd>{{ row.explanation.rate }}</dd>

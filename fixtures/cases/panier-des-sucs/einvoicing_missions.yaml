@@ -1,0 +1,54 @@
+# Le Panier des Sucs SAS - the two missions of the electronic invoicing (step 9E.D), on the case's year template, « Le Panier
+# des Sucs, exercice 2026 » (31/12/2026), from the platform's history (einvoicing.yaml): the bistro's account billed, and the
+# e-reporting of the till reports. Format: DemoEInvoicingMissionFile, gestures described there.
+#
+# Read on the template as installed: one invoice to deposit (FV-2026-0117), one refused and not cancelled (FV-2026-0121, the
+# golf: the delivery dates are missing), FV-2026-0120 to a committee that is not a taxable person; four received invoices, one
+# addressed to another company (EDP-26-0741), and December's decades of the 1st and the 11th to transmit.
+
+missions:
+  - key: issue
+    title: "Facturer un client en compte"
+    statement: |-
+      Nous sommes le 31/12/2026. Le Panier des Sucs émet ses factures sur la plateforme agréée depuis le 01/09/2026, avant d’y être obligé. Seules les factures à un client professionnel assujetti à la TVA et établi en France y passent. Ses clients en compte reçoivent une facture à la fin du mois.
+
+      1. La facture FV-2026-0117 du 31/12 au Bistrot des Sucs (livraisons de décembre) n’est pas encore sur la plateforme. Ouvrez-la dans Ventes › Factures, vérifiez ses lignes et ses taux, puis déposez-la (« Déposer sur la plateforme »).
+      2. Dans Pièces › Factures électroniques › Émises, lisez les statuts que vos clients renvoient. Une facture refusée ne se corrige pas : annulez-la par un avoir d’annulation (interne, il n’est jamais transmis). Lisez le motif du refus et dites ce qu’il faudra faire ensuite pour être payé.
+      3. La facture FV-2026-0120 au Comité des fêtes est-elle à déposer sur la plateforme ? Dites pourquoi.
+      4. La société a opté pour la TVA sur les débits. Ses clients la paient, mais aucun encaissement n’est à déclarer sur la plateforme. Expliquez pourquoi.
+    due_days: 7
+    level: warnings
+    behaviour: post
+    modules: [accounting, documents, sales]
+    activities: [A1.2, A1.3]
+    tasks:
+      - { key: deposer, title: "Déposer la facture du Bistrot des Sucs", instruction: "Toutes les factures à un client professionnel assujetti établi en France sont déposées sur la plateforme.", check: einvoice_deposited }
+      - { key: annuler, title: "Annuler la facture refusée", instruction: "La facture refusée a son avoir d’annulation validé.", check: einvoice_cancelled }
+      - { key: comite, title: "La facture du Comité des fêtes", instruction: "À déposer ou non ? Pourquoi ?", check: declared }
+      - { key: encaissement, title: "Expliquer l’absence de déclaration d’encaissement", instruction: "Qu’est-ce que l’option pour les débits change à la TVA et aux statuts à transmettre ?", check: declared }
+    answer: [deposit, cancel]
+    plays:
+      - { rank: 0, gestures: [deposit, cancel], declare: [comite, encaissement], submit: true }
+      - { rank: 1, gestures: [deposit], declare: [comite, encaissement], submit: true }
+
+  - key: receive
+    title: "E-reporting des tickets Z et factures reçues"
+    statement: |-
+      Nous sommes le 31/12/2026. Les tickets Z de la caisse du Panier des Sucs sont fournis : ils sont déjà dans le dossier, jour par jour et par taux. Ce qu’on emporte est une vente de biens. La préparation des commandes en ligne est une prestation de services.
+
+      1. Dans Pièces › Factures électroniques › E-reporting, transmettez les données de transactions de décembre qui peuvent l’être aujourd’hui. Elles réunissent les ventes aux particuliers et les factures aux clients qui ne sont pas assujettis à la TVA. Pour chaque décade, demandez-vous si elle est terminée. Notez l’échéance de celle qui attendra.
+      2. La société a opté pour la TVA sur les débits : aucune donnée de paiement n’est à transmettre. Dites pourquoi.
+      3. Dans Pièces › Factures électroniques › Reçues, la plateforme a mis à votre disposition quatre factures de fournisseurs. Ouvrez chacune et lisez les données de son XML. L’acheteur est-il bien la société ? Approuvez la facture ou refusez-la en donnant le motif.
+    due_days: 7
+    level: warnings
+    behaviour: propose
+    modules: [accounting, documents, sales]
+    activities: [A1.5, A3.2]
+    tasks:
+      - { key: ereporting, title: "Transmettre l’e-reporting de décembre", instruction: "Les périodes de décembre terminées qui ont des opérations sont transmises et acceptées.", check: ereporting_filed }
+      - { key: paiement, title: "Expliquer l’absence de données de paiement", instruction: "Qu’est-ce que l’option pour les débits change ?", check: declared }
+      - { key: repondre, title: "Répondre aux factures reçues", instruction: "Chaque facture reçue porte votre réponse : approuvée, ou refusée avec son motif.", check: einvoice_answered }
+    answer: [ereporting, answer_received]
+    plays:
+      - { rank: 0, gestures: [ereporting, answer_received], declare: [paiement], submit: true }
+      - { rank: 1, gestures: [ereporting_first, approve_received], declare: [paiement], submit: true }

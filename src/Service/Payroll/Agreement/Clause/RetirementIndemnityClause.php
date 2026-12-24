@@ -11,13 +11,18 @@ use Brick\Math\BigRational;
  * last one reached (3222), or a base and so much for each complete year from the `departurePerYearFrom`-th
  * (`base_plus_per_year`: 787 on the last monthly salary, 1486 on the reference it names) -, a mandatory retirement by the form named; `rule` says how it
  * meets the law's. `categories` (1979: the cadres) are the only ones it is for; the law's indemnity holds for the others.
+ * `bands_by_category` (2216, step 9E.1): per category, bands of months per completed year of seniority, a seniority and a cap.
+ *
+ * @phpstan-type DepartureTerms array{seniorityYearsMin: int, bands: list<array{fromYears: int, toYears: int|null, monthsPerYear: BigRational}>, capMonths: BigRational}
  */
 final readonly class RetirementIndemnityClause
 {
     public const string BASE_PLUS_PER_YEAR = 'base_plus_per_year';
+    public const string BANDS_BY_CATEGORY = 'bands_by_category';
 
     /**
      * @param list<array{years: int, months: BigRational}> $departureThresholds increasing; empty for `base_plus_per_year`
+     * @param array<string, DepartureTerms> $departureByCategory by category code; empty but for `bands_by_category`
      * @param list<string>|null $categories the codes it is for; null: every category
      */
     public function __construct(
@@ -31,6 +36,7 @@ final readonly class RetirementIndemnityClause
         public ?int $departurePerYearFrom = null,
         public ?string $departureReference = null,
         public ?array $categories = null,
+        public array $departureByCategory = [],
     ) {
     }
 
@@ -53,6 +59,35 @@ final readonly class RetirementIndemnityClause
     {
         $fields = ClauseValue::map($value);
         $departure = ClauseValue::map($fields['departure']);
+        if (self::BANDS_BY_CATEGORY === $departure['form']) {
+            $byCategory = array_map(static function (mixed $node): array {
+                $terms = ClauseValue::map($node);
+
+                return [
+                    'seniorityYearsMin' => ClauseValue::integer($terms['seniority_years_min']),
+                    'bands' => array_map(static function (mixed $band): array {
+                        $band = ClauseValue::map($band);
+
+                        return [
+                            'fromYears' => ClauseValue::integer($band['from_years']),
+                            'toYears' => null === $band['to_years'] ? null : ClauseValue::integer($band['to_years']),
+                            'monthsPerYear' => ClauseValue::fraction($band['months_per_year']),
+                        ];
+                    }, ClauseValue::list($terms['bands'])),
+                    'capMonths' => ClauseValue::fraction($terms['cap_months']),
+                ];
+            }, array_diff_key($departure, ['form' => true, 'reference' => true]));
+
+            return new self(
+                ClauseValue::text($fields['rule']),
+                self::BANDS_BY_CATEGORY,
+                [] === $byCategory ? 0 : min(array_column($byCategory, 'seniorityYearsMin')),
+                [],
+                ClauseValue::text(ClauseValue::map($fields['mandatory'])['form']),
+                departureReference: ClauseValue::text($departure['reference']),
+                departureByCategory: $byCategory,
+            );
+        }
 
         return new self(
             ClauseValue::text($fields['rule']),

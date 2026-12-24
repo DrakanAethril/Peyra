@@ -1,16 +1,16 @@
 ---
-title: "Les dossiers d’exemple : quatre sociétés, laquelle choisir"
-summary: Une menuiserie, un cabinet d’expertise comptable, un bureau d’études, une auberge. Ce que chaque société fournie permet de montrer, et par où commencer la visite.
+title: "Les dossiers d’exemple : cinq sociétés, laquelle choisir"
+summary: Une menuiserie, un cabinet d’expertise comptable, un bureau d’études, une auberge, une supérette. Ce que chaque société fournie permet de montrer, et par où commencer la visite.
 section: prise-en-main
 order: 3
 ---
 
-Peyra est livré avec quatre sociétés fictives, complètes, prêtes à distribuer. Elles partagent le même exercice 2026 et le même travail comptable, mais pas les mêmes opérations, ni la même [convention collective](conventions-collectives.md) : le choix dépend de ce que vous voulez faire travailler.
+Peyra est livré avec cinq sociétés fictives, complètes, prêtes à distribuer. Elles partagent le même exercice 2026 et le même travail comptable, mais pas les mêmes opérations, ni la même [convention collective](conventions-collectives.md) : le choix dépend de ce que vous voulez faire travailler.
 
 ## Deux dossiers par société
 
 - **À-nouveaux 2026** : première année, processus P1 et P2. Le dossier est au 31 mars 2026 ; le premier trimestre est saisi, des écritures de fin mars attendent au brouillard, la TVA de mars reste à liquider.
-- **Exercice 2026** : deuxième année, processus P2 et P3. Le dossier est au 31 décembre 2026, avant les travaux d’inventaire ; il reste la déclaration de TVA de décembre et la clôture. Chez Trois Rivières, Alvéole et l’Auberge, l’écriture de liquidation de décembre est déjà passée ; chez Vasseur, elle reste à faire.
+- **Exercice 2026** : deuxième année, processus P2 et P3. Le dossier est au 31 décembre 2026, avant les travaux d’inventaire ; il reste la déclaration de TVA de décembre et la clôture. Chez Trois Rivières, Alvéole et l’Auberge, l’écriture de liquidation de décembre est déjà passée ; chez Vasseur et au Panier des Sucs, elle reste à faire.
 
 ![Les deux dossiers d’une même société dans la bibliothèque](demo-bibliotheque.png)
 
@@ -41,7 +41,7 @@ Un bureau d’études de Villeurbanne, treize salariés dont un apprenti ingéni
 
 - des factures de situation **par affaire**, avec retenue de garantie, sous-traitance et marge de chaque affaire ;
 - des **études facturées à Genève et à Turin**, avec la déclaration européenne de services ;
-- des **forfaits jours** et une **prime de vacances**.
+- des cadres au **forfait jours** selon leur **modalité**, avec une **prime de vacances**.
 
 Prenez-la pour la TVA des services vendus à l’étranger, les prestations en cours et la paie des cadres.
 
@@ -49,7 +49,7 @@ Prenez-la pour la TVA des services vendus à l’étranger, les prestations en c
 
 ## Auberge des Hautes-Fourmes SARL : trois taux de TVA et la saison
 
-Un hôtel-restaurant du Livradois, douze salariés et deux saisonniers, convention IDCC 1979. Elle seule montre :
+Un hôtel-restaurant du Livradois, douze salariés et deux saisonniers, convention IDCC 1979. Elle montre :
 
 - des **recettes de caisse** à 10 %, 20 % et 5,5 %, avec une **taxe de séjour** qui n’est pas du chiffre d’affaires ;
 - la **commission d’une plateforme irlandaise**, dont la TVA est autoliquidée ;
@@ -66,6 +66,27 @@ Six missions sont livrées avec elle, corrigé compris :
 - « Ticket Z, taxe de séjour et TVA de mars » (première année, P1 et P3) ;
 - « Inventaire et ratio de coût matière » (deuxième année, P2 et P5) ;
 - « Facturer un séminaire à une entreprise » (deuxième année, P1) ;
+- « E-reporting des tickets Z et factures reçues » (deuxième année, P1 et P3).
+
+## Le Panier des Sucs SAS : le magasin, ses tickets de caisse et son stock
+
+Une supérette d’Yssingeaux, treize salariés dont un apprenti et un étudiant du samedi, convention IDCC 2216. Elle montre :
+
+- des **tickets Z** par rayon et par taux de TVA, avec l’écart de caisse, les cartes, les chèques et les titres-restaurant à encaisser ;
+- les relevés d’une **coopérative d’achat** et sa **remise de fin d’année**, les **consignes** d’une brasserie ;
+- la **marge par rayon** et la **démarque**, avec un stock compté chaque mois ;
+- dans l’exercice entier, des **tickets Z à trois taux** transmis en e-reporting et des **clients en compte**, assujettis ou non (voir [La facture électronique dans Peyra](la-facture-electronique.md)) ;
+- la **pause payée**, la **prime annuelle** de décembre et le contrat d’un **étudiant du samedi**.
+
+Prenez-la pour la marge, le stock d’un commerce et la paie de la distribution.
+
+Six missions sont livrées avec elle, corrigé compris :
+
+- « Paie de décembre : prime annuelle, pause payée et heures des fêtes » (deuxième année, P4) ;
+- « Arrêt maladie et passage du niveau A au niveau B » (deuxième année, P4) ;
+- « La TVA d’un commerce à trois taux » (première année, P1 et P3) ;
+- « Inventaire, démarque et remise de fin d’année » (deuxième année, P2 et P5) ;
+- « Facturer un client en compte » (deuxième année, P1) ;
 - « E-reporting des tickets Z et factures reçues » (deuxième année, P1 et P3).
 
 ## Visiter un dossier en dix minutes

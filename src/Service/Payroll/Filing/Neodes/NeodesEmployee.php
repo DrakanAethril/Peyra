@@ -8,6 +8,7 @@ use App\Enum\Payroll\ContractEndCode;
 use App\Enum\Payroll\ContractType;
 use App\Enum\Payroll\Sex;
 use App\Enum\Payroll\WorkingTime;
+use App\Service\Payroll\Agreement\Clause\WorkingTimeModality;
 use App\Service\Payroll\Filing\FiledContract;
 use App\Service\Payroll\Filing\FiledEmployer;
 use App\Service\Payroll\Filing\FiledEnd;
@@ -170,6 +171,28 @@ final class NeodesEmployee
         }
     }
 
+    /**
+     * A month of the contract without a single day paid: the norm has a block for it, whose reason 501 is the only one the payslip
+     * can say. The days of a shorter absence are a number on the payslip, without their dates: said, not written.
+     */
+    public static function unpaidMonth(NeodesWriter $writer, FiledPerson $person, int $unpaidDays, \DateTimeImmutable $month, \DateTimeImmutable $payDay): void
+    {
+        $from = max($person->contract->hiredOn, $month);
+        $to = min($person->exit->on ?? $payDay, $payDay);
+        if ($unpaidDays < 1) {
+            return;
+        }
+        if ($unpaidDays <= (int) $from->diff($to)->days) {
+            $writer->omit('Les dates des jours d’absence sans aucun versement : le bulletin n’en donne que le nombre', ['S21.G00.65'], $person->name());
+
+            return;
+        }
+        $writer->open('S21.G00.65');
+        $writer->put('001', '501', 'Congé divers non rémunéré');
+        $writer->date('002', $from);
+        $writer->date('003', $to);
+    }
+
     /** The end of the contract as it was reported, or as a DSN of the month repeats it. */
     public static function end(NeodesWriter $writer, FiledEnd $end, ?FiledExit $exit): void
     {
@@ -228,7 +251,7 @@ final class NeodesEmployee
     /** Whether the working time is counted in days of the year, which gives the month no quantity. */
     public static function countsDays(FiledContract $contract): bool
     {
-        return str_starts_with((string) $contract->forfait, 'Forfait annuel en jours');
+        return WorkingTimeModality::saysDays($contract->forfait);
     }
 
     /** @return array{string, string}|null */

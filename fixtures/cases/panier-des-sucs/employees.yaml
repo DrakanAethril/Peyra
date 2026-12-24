@@ -1,0 +1,198 @@
+# Le Panier des Sucs SAS - les treize salariés au 31/03/2026 : onze en CDI, dont quatre à temps partiel, le directeur, cadre au forfait de 216 jours, et
+# un apprenti de 18 ans. Tout est fictif : les NIR ont la clé « 00 », jamais valide.
+#
+# La convention IDCC 2216 paie, en plus du salaire de base, une pause de 5 % du temps travaillé (rubriques 1050 et 1051, que le moteur ajoute) : `salary` est
+# le salaire de base, sans elle. Chaque ligne de conditions porte le niveau et sa position (`level`) : « A » pendant la période d'accueil, « B »
+# ensuite. Quand la grille est sous le SMIC, c'est le SMIC horaire qui s'applique, la pause en plus.
+# Le directeur n'a ni heures ni pause : son forfait est compté en jours (`forfait_days`), prime annuelle comprise.
+# La première ligne commence à l'embauche et porte les conditions de décembre 2025 (reprise du dossier) : l'historique antérieur
+# n'est pas reconstitué. Écrit par le script de préparation du cas. Format : App\Service\Dossier\Demo\DemoEmployeeFile.
+
+employees:
+  - number: P01
+    last_name: "Chabanol"
+    first_name: "Régis"
+    sex: M
+    birth_date: '1976-04-11'
+    nir: '176044326711800'
+    street: 2 impasse Fictive
+    postal_code: '43200'
+    city: Yssingeaux
+    withholding_rate: '7.4'
+    contract: {type: permanent, hired_on: '2015-01-05'}
+    terms:
+      - {from: '2015-01-05', job: "Directeur du magasin", level: '7', status: executive, time: full_time, forfait_days: '216', salary: '3600.00'}
+
+  - number: P02
+    last_name: "Faure"
+    first_name: "Nadège"
+    sex: F
+    birth_date: '1984-09-02'
+    nir: '284094326720400'
+    street: 3 impasse Fictive
+    postal_code: '43200'
+    city: Yssingeaux
+    withholding_rate: '3.9'
+    contract: {type: permanent, hired_on: '2017-08-21'}
+    terms:
+      - {from: '2017-08-21', job: "Responsable des produits frais", level: '5', status: non_executive, time: full_time, hours: '151.67', salary: '2138.55'}
+
+  - number: P03
+    last_name: "Boyer"
+    first_name: "Thierry"
+    sex: M
+    birth_date: '1981-01-27'
+    nir: '181014315731100'
+    street: 4 impasse Fictive
+    postal_code: '43200'
+    city: Yssingeaux
+    withholding_rate: '3.6'
+    contract: {type: permanent, hired_on: '2019-03-04'}
+    terms:
+      - {from: '2019-03-04', job: "Boucher qualifié", level: '4B', status: non_executive, time: full_time, hours: '151.67', salary: '2093.05'}
+
+  - number: P04
+    last_name: "Liogier"
+    first_name: "Martine"
+    sex: F
+    birth_date: '1968-06-15'
+    nir: '268064326742700'
+    street: 5 impasse Fictive
+    postal_code: '43200'
+    city: Yssingeaux
+    withholding_rate: '1.8'
+    contract: {type: permanent, hired_on: '2012-09-03'}
+    terms:
+      - {from: '2012-09-03', job: "Employée administrative et comptable", level: '4B', status: non_executive, time: part_time, hours: '121.33', salary: '1625.82'}
+
+  - number: P05
+    last_name: "Exbrayat"
+    first_name: "Kylian"
+    sex: M
+    birth_date: '1999-11-20'
+    nir: '199114300253300'
+    street: 6 impasse Fictive
+    postal_code: '43200'
+    city: Yssingeaux
+    withholding_rate: '1.5'
+    contract: {type: permanent, hired_on: '2021-05-17'}
+    terms:
+      - {from: '2021-05-17', job: "Préparateur de commandes en ligne", level: '3B', status: non_executive, time: full_time, hours: '151.67', salary: '1838.24'}
+
+  - number: P06
+    last_name: "Ollier"
+    first_name: "Gilles"
+    sex: M
+    birth_date: '1973-02-08'
+    nir: '173024315764200'
+    street: 7 impasse Fictive
+    postal_code: '43200'
+    city: Yssingeaux
+    withholding_rate: '1.2'
+    contract: {type: permanent, hired_on: '2018-02-05'}
+    terms:
+      - {from: '2018-02-05', job: "Employé commercial, épicerie", level: '2B', status: non_executive, time: full_time, hours: '151.67', salary: '1820.04'}
+      - {from: '2026-01-01', job: "Employé commercial, épicerie", level: '2B', status: non_executive, time: full_time, hours: '151.67', salary: '1823.03'}
+
+  - number: P07
+    last_name: "Mounier"
+    first_name: "Laura"
+    sex: F
+    birth_date: '1997-05-30'
+    nir: '297054326775100'
+    street: 8 impasse Fictive
+    postal_code: '43200'
+    city: Yssingeaux
+    withholding_rate: '1.1'
+    contract: {type: permanent, hired_on: '2023-06-12'}
+    terms:
+      - {from: '2023-06-12', job: "Employée commerciale, fruits et légumes", level: '2B', status: non_executive, time: full_time, hours: '151.67', salary: '1820.04'}
+      - {from: '2026-01-01', job: "Employée commerciale, fruits et légumes", level: '2B', status: non_executive, time: full_time, hours: '151.67', salary: '1823.03'}
+
+  - number: P08
+    last_name: "Chapuis"
+    first_name: "Corinne"
+    sex: F
+    birth_date: '1979-12-04'
+    nir: '279124300286200'
+    street: 9 impasse Fictive
+    postal_code: '43200'
+    city: Yssingeaux
+    withholding_rate: '0.8'
+    contract: {type: permanent, hired_on: '2016-10-03'}
+    terms:
+      - {from: '2016-10-03', job: "Hôtesse de caisse", level: '2B', status: non_executive, time: part_time, hours: '130.00', salary: '1560.00'}
+      - {from: '2026-01-01', job: "Hôtesse de caisse", level: '2B', status: non_executive, time: part_time, hours: '130.00', salary: '1575.60'}
+
+  - number: P09
+    last_name: "Rouchon"
+    first_name: "Inès"
+    sex: F
+    birth_date: '2003-03-18'
+    birth_place: Le Puy-en-Velay (43)
+    nir: '203034315797300'
+    street: 10 impasse Fictive
+    postal_code: '43200'
+    city: Yssingeaux
+    withholding_rate: '0'
+    contract: {type: permanent, hired_on: '2026-03-02', hire_time: '09:00', trial: 2 mois}
+    terms:
+      - {from: '2026-03-02', job: "Hôtesse de caisse", level: '2A', status: non_executive, time: part_time, hours: '104.00', salary: '1250.08'}
+
+  - number: P10
+    last_name: "Marcon"
+    first_name: "Sylvie"
+    sex: F
+    birth_date: '1988-07-23'
+    nir: '288074326708400'
+    street: 11 impasse Fictive
+    postal_code: '43200'
+    city: Yssingeaux
+    withholding_rate: '0.5'
+    contract: {type: permanent, hired_on: '2020-11-09'}
+    terms:
+      - {from: '2020-11-09', job: "Hôtesse de caisse", level: '2B', status: non_executive, time: part_time, hours: '130.00', salary: '1560.00'}
+      - {from: '2026-01-01', job: "Hôtesse de caisse", level: '2B', status: non_executive, time: part_time, hours: '130.00', salary: '1562.60'}
+
+  - number: P11
+    last_name: "Bonnefoy"
+    first_name: "Mathis"
+    sex: M
+    birth_date: '2002-10-09'
+    nir: '102104300219500'
+    street: 12 impasse Fictive
+    postal_code: '43200'
+    city: Yssingeaux
+    withholding_rate: '0.9'
+    contract: {type: permanent, hired_on: '2024-01-08'}
+    terms:
+      - {from: '2024-01-08', job: "Employé de rayon, mise en rayon", level: '1B', status: non_executive, time: full_time, hours: '151.67', salary: '1804.87'}
+      - {from: '2026-01-01', job: "Employé de rayon, mise en rayon", level: '1B', status: non_executive, time: full_time, hours: '151.67', salary: '1823.03'}
+
+  - number: P13
+    last_name: "Gounon"
+    first_name: "Enzo"
+    sex: M
+    birth_date: '2007-03-21'
+    nir: '107034326731700'
+    street: 14 impasse Fictive
+    postal_code: '43200'
+    city: Yssingeaux
+    contract: {type: apprenticeship, hired_on: '2025-09-01', ends_on: '2027-08-31', diploma: "BP Boucher", training_centre: "CFA de la Haute-Loire (fictif)"}
+    terms:
+      - {from: '2025-09-01', job: "Apprenti boucher", classification: "Apprenti de 18 à 20 ans, 1re année : 43 % du SMIC", level: '4B', status: non_executive, time: full_time, hours: '151.67', salary: '774.77'}
+      - {from: '2026-01-01', job: "Apprenti boucher", classification: "Apprenti de 18 à 20 ans, 1re année : 43 % du SMIC", level: '4B', status: non_executive, time: full_time, hours: '151.67', salary: '783.90'}
+
+  - number: P14
+    last_name: "Sagnard"
+    first_name: "Valérie"
+    sex: F
+    birth_date: '1975-11-06'
+    nir: '275114300242800'
+    street: 15 impasse Fictive
+    postal_code: '43200'
+    city: Yssingeaux
+    withholding_rate: '1.4'
+    contract: {type: permanent, hired_on: '2014-04-14'}
+    terms:
+      - {from: '2014-04-14', job: "Employée commerciale, crèmerie et libre-service", level: '3B', status: non_executive, time: full_time, hours: '151.67', salary: '1880.71'}

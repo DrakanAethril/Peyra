@@ -5,6 +5,7 @@
   "tests/Functional/RoleAccessSmokeTest.php": 259,
   "tests/Service/Mission/AnswerKey/AlveolePayrollMissionsTest.php": 226,
   "tests/Command/Dossier/ReleaseResetDossiersCommandTest.php": 190,
+  "tests/Service/Mission/AnswerKey/PanierDesSucsMissionsTest.php": 180,
   "tests/Service/Mission/AnswerKey/HautesFourmesMissionsTest.php": 177,
   "tests/Command/Dossier/DemoInstallCommandTest.php": 145,
   "tests/Service/Mission/Release/DeliveredMissionsSocialFilingsTest.php": 120,

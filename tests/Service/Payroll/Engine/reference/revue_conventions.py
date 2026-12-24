@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Recalcul indépendant des bulletins sous convention collective (lot 9) - sections IDCC 3222 (étape 9A.16),
-IDCC 787 (étape 9B.10) et IDCC 1979 (étape 9D.R1), en fin de fichier.
+IDCC 787 (étape 9B.10), IDCC 1979 (étape 9D.R1) et IDCC 2216 (étape 9E.R1a), en fin de fichier.
 
 Écrit pour le contrôle : ni le moteur de Peyra, ni les fichiers de config/ (millésimes, conventions), ni les
 scripts de référence déjà présents dans ce dossier ne sont lus ni importés, ni aucun fichier du dépôt. Les valeurs
@@ -947,6 +947,252 @@ def inn_payroll(ijss_days=16):
     return slips
 
 
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Section IDCC 2216 (étape 9E.R1a) : la paie du Panier des Sucs, décembre 2025 à décembre 2026
+#
+# Même règle : ni le moteur, ni config/, ni les scripts du cas ne sont lus. Les faits (contrats, heures, absences) sont ceux du cas ;
+# les règles, celles de la convention du commerce à prédominance alimentaire lue dans la base KALI de la DILA, du code du travail et du code
+# de la sécurité sociale :
+# - pause payée (art. 5.2.1, b) : 5 % des heures de travail effectif, au taux de base, heures en plus comprises, sans majoration ; ni heure
+#   supplémentaire, ni SMIC de référence de la réduction générale (D241-7, IV : 1 820 heures et les heures en plus, rien d'autre) ;
+# - prime annuelle (art. 3.6 et 6.4.3) : en décembre, un an d'ancienneté, le salaire de base de novembre et sa pause ; plus de dix jours d'absence
+#   non neutre : le douzième du brut de base des douze mois précédents ; hors de l'assiette du dixième ;
+# - maladie (annexe I, art. 3) : après sept jours, le net du mois tel qu'il aurait été si les jours garantis avaient été travaillés, 35 jours à 100 %
+#   puis 40 à 90 % entre cinq et dix ans ; la loi (90 % du brut, quarante jours à huit ans) si elle fait aussi bien ou mieux ce jour-là ;
+#   les indemnités journalières des seuls jours maintenus sont déduites ;
+# - prévoyance (art. 13.9) : 0,25 et 0,31 % des tranches 1 et 2 dès le mois du premier anniversaire ; directeur : 1,50 % de la tranche 1 ;
+# - forfait de 216 jours : SMIC de référence x 216 / 218 (D241-7, IV) ;
+# - 13,2 salariés : formation 1 %, forfait social 8 %, déduction de 1,50 par heure supplémentaire (pas complémentaire) ; accident du travail 2,40 %.
+# ---------------------------------------------------------------------------------------------------------------------
+
+SHOP_SMIC = [(date(2024, 11, 1), '11.88'), (date(2026, 1, 1), '12.02'), (date(2026, 6, 1), '12.31'), (date(2026, 12, 1), '12.51')]
+SHOP_GRID = [(date(2025, 8, 1), {'1A': '11.89', '1B': '11.90', '2A': '11.91', '2B': '12.00', '3B': '12.12', '4B': '12.76', '5': '13.461'}),
+             (date(2026, 8, 1), {'1A': '12.02', '1B': '12.03', '2A': '12.04', '2B': '12.13', '3B': '12.25', '4B': '12.90', '5': '13.608'})]
+SHOP = {  # embauche, sortie, niveau, heures du mois, heures par jour, taux horaire (None : le plus élevé du SMIC et de la grille), impôt (None : neutre)
+    'P01': ('2015-01-05', None, '7', '151.67', '7', '3600', '7.4'), 'P02': ('2017-08-21', None, '5', '151.67', '7', '14.10', '3.9'),
+    'P03': ('2019-03-04', None, '4B', '151.67', '7', '13.80', '3.6'), 'P04': ('2012-09-03', None, '4B', '121.33', '5.6', '13.40', '1.8'),
+    'P05': ('2021-05-17', None, '3B', '151.67', '7', None, '1.5'), 'P06': ('2018-02-05', None, '2B', '151.67', '7', None, '1.2'),
+    'P07': ('2023-06-12', None, '2B', '151.67', '7', None, '1.1'), 'P08': ('2016-10-03', None, '2B', '130', '6', '+0.10', '0.8'),
+    'P09': ('2026-03-02', None, '2A', '104', '4.8', None, '0'), 'P10': ('2020-11-09', None, '2B', '130', '6', None, '0.5'),
+    'P11': ('2024-01-08', None, '1B', '151.67', '7', None, '0.9'), 'P12': ('2026-09-05', None, '1A', '34.67', '1.6', None, None),
+    'P13': ('2025-09-01', None, None, '151.67', '7', None, None), 'P14': ('2014-04-14', '2026-06-15', '3B', '151.67', '7', '12.40', '1.4'),
+    'P15': ('2026-07-01', '2026-08-31', '2A', '130', '6', None, '0'),   # taux transmis nul : voir shop_figures
+}
+SHOP_HOURS = {  # heures supplémentaires à 25 %, complémentaires à 10 %, à 25 %
+    ('P03', '2025-12'): (6, 0, 0), ('P08', '2025-12'): (0, 10, 0), ('P02', '2026-12'): (6, 0, 0), ('P03', '2026-12'): (8, 0, 0), ('P08', '2026-12'): (0, 13, 3)}
+SHOP_LEAVE = {}   # (matricule, mois) : premier et dernier jour
+for who, spans in {('P02', 'P04', 'P06', 'P08', 'P11'): [('2026-02-09', '2026-02-14'), ('2026-07-06', '2026-07-25'), ('2026-10-26', '2026-10-31')],
+                   ('P03', 'P05', 'P07'): [('2026-02-16', '2026-02-21'), ('2026-08-03', '2026-08-22'), ('2026-11-02', '2026-11-07')],
+                   ('P10',): [('2026-02-16', '2026-02-21'), ('2026-08-03', '2026-08-29')], ('P13',): [('2026-08-03', '2026-08-22')],
+                   ('P14',): [('2026-02-16', '2026-02-21')]}.items():
+    for person in who:
+        for span in spans:
+            SHOP_LEAVE[person, span[0][:7]] = span
+SHOP_DAILY = cents(D('1914.14') * 3 / D('91.25') / 2)   # indemnité journalière de P06 : la moitié du salaire journalier de janvier à mars
+
+
+def shop_hour(number, day):
+    level, rate = SHOP[number][2], SHOP[number][5]
+    if number == 'P09' and day >= date(2026, 9, 2):
+        level = '2B'
+    if rate and not rate.startswith('+'):
+        return D(rate)
+    # P08 : dix centimes de plus que le SMIC, la grille si elle fait mieux
+    return max(D(at(SHOP_SMIC, day)) + D(rate or 0), D(at(SHOP_GRID, day)[level]))
+
+
+def shop_salary(number, day):
+    hours, smic = D(SHOP[number][3]), D(at(SHOP_SMIC, day))
+    if number == 'P01':
+        return D('3600.00')
+    if number == 'P13':      # 18 à 20 ans : 43 % du SMIC la première année, 51 % la deuxième
+        return cents(inn_month(smic) * D('0.51' if day >= date(2026, 9, 1) else '0.43'))
+    hour = shop_hour(number, day)
+    return inn_month(smic) if hours == HOURS and hour == smic else cents(hour * hours)
+
+
+def shop_break(number, day):
+    if number == 'P01':
+        return D(0)
+    hours = D(SHOP[number][3])
+    return cents(cents(hours * D('0.05')) * four(shop_salary(number, day) / hours))
+
+
+def shop_figures(number, day, lines, ytd, present=None, absence_ratio=D(1), overtime=(0, 0, 0)):
+    """Cotisations, réduction générale et nets d'un brut, avec les cumuls de l'année avant lui."""
+    hired, _, _, hours, _, _, sent = SHOP[number]
+    y, old = YEAR[day.year], day.year == 2025
+    executive, apprentice = number == 'P01', number == 'P13'
+    gross = sum(lines.values(), D(0))
+    ceiling = y['pmss'] if present is None else cents(y['pmss'] * present / days_in_month(day))
+    smic_hour = D('11.88') if old else D('12.02')
+    smic = D('216') / 218 * y['smic_jan'] if executive else y['smic_jan'] * D(hours) / HOURS
+    smic = cents(cents(smic) * absence_ratio) + sum(overtime) * smic_hour
+    all_gross, all_ceiling, all_smic = ytd['gross'] + gross, ytd['ceiling'] + ceiling, ytd['smic'] + smic
+    t1 = min(all_gross, all_ceiling) - ytd['t1']
+    t2 = max(D(0), all_gross - all_ceiling) - ytd['t2']
+    cet_base = all_gross if all_gross > all_ceiling else D(0)
+    cet = cet_base - ytd['cet']
+    health = D(0) if number in ('P12', 'P13', 'P15') or (number, day) == ('P10', date(2026, 7, 31)) else D('29.00')
+    senior = months_between(d(hired), day) >= 12
+    mine = theirs = D(0)
+    if executive:
+        theirs = part(t1, D('1.50'))
+    elif senior:
+        mine = part(t1, D('0.25')) + part(t2, D('0.25'))
+        theirs = part(t1, D('0.31')) + part(t2, D('0.31'))
+    smic_ref = smic if number == 'P01' else cents(y['smic_jan'] * D(hours) / HOURS)
+    er = [part(gross, D('7.00') if old and gross <= smic_ref * D('2.25') else D('13.00')), part(gross, D('3.45') if old and gross <= smic_ref * D('3.3') else D('5.25')),
+          part(gross, D('2.40')), part(t1, D('8.55')), part(gross, y['uncapped_er']), part(t1, D('4.72')), part(t1, D('1.29')), part(gross, D('4.00')), part(gross, D('0.25')),
+          part(gross, D('0.30')), part(t1, D('0.10')), part(gross, D('0.016')), part(gross, D('1.00')), part(gross, D('0.68')), theirs, health, part(theirs + health, D('8')),
+          part(t2, D('12.95')), part(t2, D('1.62')), part(cet, D('0.21')), -cents(overtime[0] * D('1.50'))]
+    if number in ('P12', 'P15'):       # CDD : compte personnel de formation (L6331-6) ; plus d'exception pour un étudiant depuis 2022
+        er.append(part(gross, D('1.00')))
+    due = max(D(0), gross - cents(inn_month(D(at(SHOP_SMIC, day))) / 2)) if apprentice else gross
+    due1 = due if apprentice else t1
+    ee = [part(due1, D('6.90')), part(due, D('0.40')), part(due1, D('3.15')), part(due1, D('0.86')), mine, health, part(t2, D('8.64')), part(t2, D('1.08')), part(cet, D('0.14'))]
+    if executive:
+        ee.append(part(gross, D('0.024')))
+        er.append(part(gross, D('0.036')))
+    csg = cents(due * D('0.9825')) + theirs + health
+    non, crds = part(csg, D('2.40')), part(csg, D('0.50'))
+    ee += [part(csg, D('6.80')), non, crds]
+    extra = sum((lines.get(code, D(0)) for code in ('1100', '1120', '1130')), D(0))
+    old_age = sum(ee[:4], D(0)) + sum(ee[6:9], D(0))      # réduction salariale : le taux effectif des cotisations de vieillesse, 11,31 % au plus
+    ee.append(-part(extra, min(D('11.31'), four(old_age * 100 / gross))) if extra else D(0))
+    if all_gross <= 0:
+        c = D(0)
+    elif old:
+        c = min(max(four(D('0.3193') / D('0.6') * (D('1.6') * all_smic / all_gross - 1)), D(0)), D('0.3193'))
+    else:
+        c = D(0) if all_gross >= 3 * all_smic else min(four(D('0.02') + D('0.3781') * (D('1.75') * ((3 * all_smic / all_gross - 1) / 2).ln()).exp()), D('0.3981'))
+    reduction = cents(all_gross * c) - ytd['reduction']
+    employee = sum(ee, D(0))
+    exempt = cents(extra * (1 - D('0.9825') * D('0.068') - (D('0.0025') if senior else 0)))
+    net_social = gross - employee
+    taxable = D(0) if apprentice else net_social + non + crds + health - exempt
+    if sent is None:
+        # Taux neutre. P15 n'y est pas : pour un CDD de deux mois au plus, l'abattement d'un demi-SMIC net imposable (CGI 204 H, III, 1 d)
+        # la ramènerait à zéro ; le cas lui donne un taux transmis de 0 %.
+        grid = NEUTRAL[max((since for since in NEUTRAL if since <= day), default=date(2026, 1, 1))]
+        sent = next(value for up_to, value in grid if taxable < up_to)
+    tax = part(taxable, D(sent))
+    return {'lines': {code: amount for code, amount in lines.items() if amount}, 'gross': gross, 'employee': employee, 'employer': sum(er, D(0)) - reduction, 'reduction': reduction, 'c': c,
+            'net_social': net_social, 'taxable': taxable, 'exempt': exempt, 'tax': tax, 'net': net_social - tax,
+            'ytd': {'gross': all_gross, 'ceiling': all_ceiling, 'smic': all_smic, 'reduction': ytd['reduction'] + reduction, 't1': ytd['t1'] + t1, 't2': ytd['t2'] + t2, 'cet': cet_base}}
+
+
+def shop_sick(number, day, lines, ytd, hour, first, last, start):
+    """Le maintien de P06, jour par jour : 35 jours de net entier, puis 90 %, la loi d'abord quand elle fait aussi bien."""
+    gone = weekdays(first, last)
+    off = public_holidays(day.year)
+    gone = [x for x in gone if x not in off]
+    legal_end = start + timedelta(days=6 + 40)     # sept jours, puis 30 + 10 jours à 90 % (huit ans)
+    full_end = start + timedelta(days=6 + 35)      # sept jours, puis 35 à 100 %
+    kinds = {'1221': [], '1220': [], '1226': []}
+    allowance = dict.fromkeys(kinds, 0)
+    current = first
+    while current <= last:
+        if current > start + timedelta(days=6):
+            code = '1221' if current <= full_end else '1220' if current <= legal_end else '1226'
+            # une période sans heure à payer dans le mois (samedi 30 et dimanche 31 mai) : ses indemnités suivent la dernière période payée
+            payable = any(current <= x <= last and (x <= legal_end) == (current <= legal_end) for x in gone) or kinds[code]
+            allowance[code if payable else paid] += 1
+            paid = code if payable else paid
+            if current in gone:
+                kinds[code].append(current)
+        current += timedelta(days=1)
+    lines = dict(lines) | {'1210': -cents(len(gone) * DAY_HOURS * hour)}
+    due = lines['1000'] + lines['1050']
+    if kinds['1220']:
+        lines['1220'] = cents(len(kinds['1220']) * DAY_HOURS * four(hour * D('0.90'))) - cents(allowance['1220'] * SHOP_DAILY)
+    code = '1226' if kinds['1226'] else '1221'
+    share = D('0.90') if code == '1226' else D(1)
+    kept_hours = len(kinds[code]) * DAY_HOURS
+    ratio = lambda extra: (due + sum((extra.get(k, D(0)) for k in ('1210', '1220', '1221', '1226')), D(0))) / due
+
+    def net(extra):
+        return shop_figures(number, day, extra, ytd, absence_ratio=ratio(extra))['net_social']
+
+    base = {k: v for k, v in lines.items() if k in ('1000', '1050', '1210', '1220')}
+    worked = dict(base) | {code: cents(kept_hours * hour)}
+    guaranteed = net(worked) - cents((net(worked) - net(base)) * (1 - share))
+    target = guaranteed - ijss_net(cents(allowance[code] * SHOP_DAILY))
+    amount = next(D(k) / 100 for k in range(0, 400000) if net(base | {code: D(k) / 100}) >= target)
+    legal = cents(kept_hours * four(hour * D('0.90'))) - cents(allowance[code] * SHOP_DAILY) if code == '1221' else D(0)
+    lines[code] = max(amount, legal)
+    return lines, ratio(lines), {'heures': {k: len(v) * 7 for k, v in kinds.items() if v}, 'jours': allowance, 'net garanti': guaranteed, 'loi': legal}
+
+
+def shop_payroll():
+    """Les 166 bulletins du cas : {(matricule, 'AAAA-MM'): bulletin}."""
+    slips = {}
+    for number, (hired, left, level, hours, per_day, _, _) in SHOP.items():
+        hired, left, hours, per_day = d(hired), left and d(left), D(hours), D(per_day)
+        history, base_pay = {}, {}
+        for month in ['2025-12'] + [f'2026-{m:02d}' for m in range(1, 13)]:
+            day = month_end(month); first = day.replace(day=1)
+            if hired > day or (left and left < first):
+                continue
+            if not history or month == '2026-01':
+                ytd = dict.fromkeys(('gross', 'ceiling', 'smic', 'reduction', 't1', 't2', 'cet'), D(0))
+            salary, pause = shop_salary(number, day), shop_break(number, day)
+            monthly, own_hour, off = salary + pause, four(salary / hours), public_holidays(day.year)
+            lines, extra, ratio, present = {'1000': salary, '1050': pause}, {}, D(1), None
+            hour = four(monthly / (len([x for x in weekdays(first, day) if x not in off]) * per_day))
+            overtime = SHOP_HOURS.get((number, month), (0, 0, 0))
+            for code, count, raise_ in zip(('1100', '1120', '1130'), overtime, ('1.25', '1.10', '1.25')):
+                lines[code] = cents(count * four(own_hour * D(raise_)))
+            lines['1051'] = cents(cents(sum(overtime) * D('0.05')) * own_hour)
+            base_pay[month] = monthly
+            if (number, month) in SHOP_LEAVE:
+                start, end = map(d, SHOP_LEAVE[number, month])
+                span = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+                taken, worked = D(sum(x.weekday() < 6 and x not in off for x in span)), D(sum(x.weekday() < 5 and x not in off for x in span))
+                kept = cents(worked * per_day * hour)
+                # Référence : l'année de juin à mai d'avant ; avant décembre 2025, le salaire et la pause de chaque mois, sans la prime.
+                before = D(12 if month == '2026-02' else 6) if number != 'P13' else D(3)
+                reference = before * (shop_salary(number, date(2025, 11, 30)) + shop_break(number, date(2025, 11, 30)))
+                if month != '2026-02':
+                    reference += sum(v for k, v in history.items() if '2025-12' <= k <= '2026-05')
+                acquired = 23 if number == 'P13' else 30
+                tenth = cents(cents(reference * taken / acquired) * D('0.10'))
+                lines['1300'], lines['1310'] = -kept, max(kept, tenth)
+                extra = {'jours': taken, 'heures': worked * per_day, 'maintien': kept, 'dixième': tenth}
+            if (number, month) == ('P10', '2026-07'):        # congé sans solde : tout le mois
+                lines['1200'], ratio = -monthly, D(0)
+                base_pay[month] = D(0)
+            if number == 'P06' and month in ('2026-04', '2026-05', '2026-06'):
+                start, end = date(2026, 4, 13), date(2026, 6, 5)
+                lines, ratio, extra = shop_sick(number, day, lines, ytd, hour, max(first, start), min(day, end), start)
+            gone = (hired - first).days if hired > first else (day - left).days if left and left < day else 0
+            if gone:     # au calendaire, règle dite par Peyra : le dimanche 1er mars retire un trente et unième à P09, embauchée le lundi 2
+                present = days_in_month(day) - gone
+                lines['1230'] = -cents(gone * four(monthly / days_in_month(day)))
+                ratio = (monthly + lines['1230']) / monthly
+                base_pay[month] += lines['1230']
+            if month[5:] == '12' and number != 'P01' and months_between(hired, day + timedelta(days=1)) >= 12:
+                november = shop_salary(number, day.replace(month=11, day=30)) + shop_break(number, day.replace(month=11, day=30))
+                lines['1030'] = cents(sum(v for k, v in base_pay.items() if k != month) / 12) if (number, month) == ('P10', '2026-12') else november
+            if number in ('P14', 'P15') and left <= day:
+                if number == 'P15':
+                    lines['1500'] = part(sum(history.values()) + sum(lines.values()), D(10))
+                    reference, taken, acquired = sum(history.values()) + sum(lines.values()), D(5), D(5)
+                else:        # 30 jours de juin 2025 à mai 2026 moins 6 de février... pris sur la période d'avant : 30 entiers, et 2 de juin
+                    reference = 6 * (shop_salary(number, date(2025, 11, 30)) + shop_break(number, date(2025, 11, 30))) + sum(history.values()) + sum(lines.values())
+                    taken, acquired = D(32), D(32)
+                kept, tenth = cents(cents(taken / 6 * per_day * 5) * hour), cents(cents(reference * taken / acquired) * D('0.10'))
+                lines['1320'] = max(kept, tenth)
+                extra = {'maintien': kept, 'dixième': tenth, 'référence': reference}
+            slip = shop_figures(number, day, lines, ytd, present, ratio, overtime)
+            ytd = slip.pop('ytd')
+            history[month] = slip['gross'] - lines.get('1030', D(0))
+            slips[number, month] = slip | {'extra': extra}
+    return slips
+
+
 if __name__ == '__main__':
     for case in CASES:
         lines = ' '.join(f'{code} {amount}' for code, amount in case['lines'].items())
@@ -967,3 +1213,9 @@ if __name__ == '__main__':
         lines = ' '.join(f'{code} {amount}' for code, amount in slip['lines'].items())
         print(f"{number} {month} :", ' '.join(str(slip[x]) for x in ('gross', 'employee', 'employer', 'net_social', 'taxable', 'tax', 'net')), slip['gross'] + slip['employer'])
         print(f"   {lines} ; C {slip['c']} ; réduction {slip['reduction']}" + (f" ; indemnité {slip['severance']}" if slip['severance'] else ''))
+
+    print('\n== IDCC 2216, Le Panier des Sucs : brut ; salariales, patronales, net social, net imposable, impôt, net payé, coût')
+    for (number, month), slip in shop_payroll().items():
+        lines = ' '.join(f'{code} {amount}' for code, amount in slip['lines'].items())
+        print(f"{number} {month} :", ' '.join(str(slip[x]) for x in ('gross', 'employee', 'employer', 'net_social', 'taxable', 'tax', 'net')), slip['gross'] + slip['employer'])
+        print(f"   {lines} ; C {slip['c']} ; réduction {slip['reduction']}" + (f" ; {({k: str(v) for k, v in slip['extra'].items()})}" if slip['extra'] else ''))

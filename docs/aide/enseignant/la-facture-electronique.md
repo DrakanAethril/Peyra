@@ -17,18 +17,33 @@ Dans **Pièces › Factures électroniques**, l’étudiant :
 - reçoit des factures de fournisseurs au format **Factur-X**, lit les données de leur XML, puis les approuve, les conteste ou les refuse avec un motif ;
 - prépare et **transmet l’e-reporting** par période.
 
-Les quatre sociétés fournies sont entrées dans la réforme le 01/09/2026, un an avant l’obligation d’une PME. Dans leur dossier **exercice 2026**, leur vie de septembre à décembre sur la plateforme est déjà là. Chacune montre autre chose :
+Les cinq sociétés fournies sont entrées dans la réforme le 01/09/2026, un an avant l’obligation d’une PME. Dans leur dossier **exercice 2026**, leur vie de septembre à décembre sur la plateforme est déjà là. Chacune montre autre chose :
 
 - **Menuiserie Vasseur** : des biens et des chantiers, à des entreprises et à des particuliers ;
 - **Expertise Trois Rivières** : des prestations dont la TVA est due à l’encaissement, donc des encaissements à déclarer ;
 - **Alvéole Ingénierie** : des acheteurs publics et des clients étrangers ;
-- **Auberge des Hautes-Fourmes** : des **tickets Z**, des arrhes à deux taux, une option pour la TVA d’après les débits.
+- **Auberge des Hautes-Fourmes** : des **tickets Z**, des arrhes à deux taux, une option pour la TVA d’après les débits ;
+- **Le Panier des Sucs** : des **tickets Z** à trois taux de TVA, des clients en compte de toutes sortes (entreprises, crèche municipale, associations).
 
 ### Les tickets Z de l’Auberge
 
 La plupart de ses clients sont des particuliers sans facture. Son e-reporting transmet donc le total de chaque jour de caisse, par nature et par taux : hébergement, repas et boissons servies sur place en **prestations de services** (10 % et 20 %), boutique en **livraisons de biens** (5,5 %). La **taxe de séjour** n’y figure pas : l’Auberge l’encaisse pour la commune. Elle ne transmet aucun **paiement**, puisqu’elle a opté pour les débits.
 
 Les tickets Z sont fournis avec le dossier. La comptabilité les enregistre à la semaine ; l’e-reporting les lit jour par jour. Aucun écran ne permet d’en saisir un nouveau.
+
+### Les tickets Z et les clients en compte du Panier des Sucs
+
+La supérette vend à emporter : son e-reporting transmet surtout des **livraisons de biens**, à 5,5 %, 10 % et 20 %. Seule la préparation des commandes en ligne est une **prestation de services**. Le total d’un jour est celui du ticket Z, retours déjà déduits.
+
+Ses clients en compte reçoivent une facture par mois. Le chemin de la facture dépend du client :
+
+- une **entreprise**, une **maison de retraite** ou un **centre de vacances** : par la plateforme. Un organisme qui vit de ce qu’il fait payer est assujetti à la TVA, même s’il en est exonéré ;
+- la **crèche municipale** et la **communauté de communes** : par la plateforme aussi, qui remet la facture à **Chorus Pro** ;
+- le **club de football** et le **comité des fêtes** : pas de facture électronique. Leurs ventes rejoignent l’e-reporting, comme celles d’un particulier.
+
+Le statut du club et du comité est une hypothèse du cas : leurs ventes restent accessoires. Au-delà d’un certain chiffre d’affaires, ils seraient assujettis.
+
+Deux factures de décembre attendent vos étudiants : **FV-2026-0117** (Le Bistrot des Sucs) est à déposer, **FV-2026-0121** (Golf du Meygal) est refusée et son avoir interne reste à établir. Une facture reçue, **EDP-26-0741**, est adressée à une autre société. Les trois décades de décembre restent à transmettre.
 
 ## Ce que Peyra ne simule pas
 

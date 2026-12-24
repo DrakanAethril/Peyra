@@ -75,7 +75,7 @@ final class BuildPayrollRules
     /** The draft's fields of a row of terms. */
     private const array TERMS_FIELDS = [
         'termsFrom' => 'from', 'jobTitle' => 'job', 'classification' => 'classification', 'status' => 'status',
-        'workingTime' => 'time', 'monthlyHours' => 'hours', 'agreementLevel' => 'level', 'workingTimeModality' => 'modality', 'baseSalary' => 'salary',
+        'workingTime' => 'time', 'monthlyHours' => 'hours', 'agreementLevel' => 'level', 'workingTimeModality' => 'modality', 'forfaitDays' => 'forfait_days', 'baseSalary' => 'salary',
     ];
 
     /** The exit draft's fields. */
@@ -373,7 +373,7 @@ final class BuildPayrollRules
         foreach ($paid as $number => $employee) {
             $number = (string) $number;
             $here = $at.'.elements.'.$number;
-            $last = PayslipBook::lastEntries($employee, $month, $this->plan);
+            $last = PayslipBook::lastEntries($employee, $month, $this->plan, PayslipBook::annualBonusOf($employee, $month, $this->agreement, $this->references->regulatoryAt));
             $fields = PayslipElementFields::of($this->plan, $last);
             $typed = $gesture['typed'][$number] ?? [];
             $offered = array_map(static fn ($field): string => $field->key(), $fields);

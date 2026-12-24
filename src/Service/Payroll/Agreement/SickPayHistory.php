@@ -27,7 +27,7 @@ final class SickPayHistory
         $replayed = [];
         foreach (self::arrests($past, $firstDay) as $arrest) {
             $counters = self::count($replayed, $arrest['first']->from, $arrest['first']->legal->rollingMonths, $arrest['first']->clause?->countedSince($arrest['first']->from));
-            $proposal = AgreementSickPay::propose($arrest['first']->legal, $arrest['first']->clause, $arrest['first']->category, $hiredOn, $arrest['first']->from, $arrest['to'], $counters);
+            $proposal = AgreementSickPay::propose($arrest['first']->legal, $arrest['first']->clause, $arrest['first']->category, $hiredOn, $arrest['first']->from, $arrest['to'], $counters, $arrest['first']->nature);
             foreach ($proposal->days as $day) {
                 if (isset($arrest['months'][$day->day->format('Y-m')])) {
                     $replayed[] = $day;

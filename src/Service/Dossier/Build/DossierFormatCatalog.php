@@ -352,7 +352,7 @@ final class DossierFormatCatalog
           `entry_exit_days`, `sick_pay`, `fixed_term_end`, `leave_compensation`, `dismissal`, `conventional_break`,
           `severance_csg`, `conventional_exempt`, `notice_pay`, `mandatory_retirement`, `severance_subject`,
           `retirement_departure`, `fixed_term_damages`, `agreement_seniority`, `holiday_bonus`, `fixed_term_gross`,
-          `structural_hours` ou `public_holiday_days`.
+          `structural_hours`, `public_holiday_days`, `paid_break`, `extra_hours_break` ou `annual_bonus`.
         - `payroll.items[].ceiling` (choix, facultatif) : `none`, `tranche_1`, `tranche_2`, `tranches_1_2`, `four_ceilings`.
         - `payroll.items[].employee` (objet, facultatif) : la part salariale.
         - `payroll.items[].employee.source` (choix) : la source du taux : `none`, `regulatory`, `fixed`, `amount`,
@@ -431,6 +431,8 @@ final class DossierFormatCatalog
         - `salarie.terms[].level` (code, facultatif) : le niveau de la grille de la convention.
         - `salarie.terms[].modality` (texte, facultatif) : la modalité de durée du travail, quand la convention en a (1486) :
           son code dans `agreement_levels`.
+        - `salarie.terms[].forfait_days` (code, facultatif) : les jours par an d’un cadre au forfait en jours (`"216"`), quand la
+          convention en donne le minimum (2216) : au plus `forfaitDays` de `agreement_levels` ; temps plein, sans pause ni heures supplémentaires.
         - `salarie.terms[].status` (choix) : `non_executive` ou `executive`.
         - `salarie.terms[].time` (choix) : `full_time` ou `part_time`.
         - `salarie.terms[].hours` (quantité, facultatif) : l’horaire mensuel d’un temps partiel ; sous une
@@ -544,6 +546,8 @@ final class DossierFormatCatalog
         - `carte.sick_leave` (objet, facultatif) : un arrêt maladie.
         - `carte.sick_leave.from` (date) : son premier jour.
         - `carte.sick_leave.to` (date) : son dernier jour.
+        - `carte.sick_leave.nature` (choix, facultatif) : ce dont vient l’arrêt, `illness` (par défaut), `hospitalisation` ou
+          `work_accident` ; la carence de la convention en dépend.
         - `carte.public_holidays` (table, facultatif) : sous une convention qui garantit des jours fériés (IDCC 1979), ce que
           fut chaque jour férié du mois quand il n’a pas été chômé en semaine ni de repos le week-end : `off` (chômé, payé),
           `rest` (jour de repos), `worked` (travaillé, sans compensation due), `worked_paid` ou `rest_paid` (une journée

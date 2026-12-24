@@ -67,7 +67,7 @@ final class AgreementFileTest extends TestCase
 
         self::assertCount(13, $agreement->entries);
         $types = array_map(static fn ($entry): string => $entry->clause->value, $agreement->entries);
-        self::assertSame(array_map(static fn (AgreementClauseType $type): string => $type->value, array_values(array_filter(AgreementClauseType::cases(), static fn (AgreementClauseType $type): bool => !\in_array($type, [AgreementClauseType::ApprenticePay, AgreementClauseType::WorkingTimeForfaits, AgreementClauseType::Health, AgreementClauseType::MealBenefit], true)))), array_values(array_unique($types)), 'Every type of the catalogue but the three 1486 brings and 1979’s meals, in the file’s order.');
+        self::assertSame(array_map(static fn (AgreementClauseType $type): string => $type->value, array_values(array_filter(AgreementClauseType::cases(), static fn (AgreementClauseType $type): bool => !\in_array($type, [AgreementClauseType::ApprenticePay, AgreementClauseType::WorkingTimeForfaits, AgreementClauseType::Health, AgreementClauseType::MealBenefit, AgreementClauseType::PaidBreak, AgreementClauseType::AnnualBonus], true)))), array_values(array_unique($types)), 'Every type of the catalogue but the three 1486 brings, 1979’s meals and 2216’s two, in the file’s order.');
         foreach ($agreement->entries as $entry) {
             self::assertTrue($entry->entry->verified, $entry->entry->key.' was read on Légifrance.');
             self::assertNotNull($entry->entry->sourceUrl);
@@ -111,16 +111,16 @@ final class AgreementFileTest extends TestCase
     public function testATypeNotBuiltYetRefusesTheFile(): void
     {
         $problems = $this->refused(self::HEADER."\nentries:\n".self::HOLIDAY_BONUS."\n".<<<'YAML'
-              - key: agreement.idcc_3222.paid_break
-                clause: paid_break
-                label: Temps de pause
+              - key: agreement.idcc_3222.night_work
+                clause: night_work
+                label: Travail de nuit
                 value: {form: percent_of_hours, rate: 5.00}
                 unit: percent
                 effective_from: 2017-01-19
                 verified: false
             YAML);
 
-        self::assertSame(['entrée 2 (agreement.idcc_3222.paid_break) : « clause » : type pas encore construit « paid_break ».'], $problems);
+        self::assertSame(['entrée 2 (agreement.idcc_3222.night_work) : « clause » : type pas encore construit « night_work ».'], $problems);
     }
 
     public function testALevelCodeUnknownToTheGridIsRefused(): void
@@ -159,7 +159,7 @@ final class AgreementFileTest extends TestCase
               - {code: N2, category: apprentices, label: Niveau 2, coefficient: 115}
               - {code: N3, category: workers, label: Niveau 3, coefficient: -5}
               - {code: N4, category: workers, label: Niveau 4}
-              - {code: n5, category: workers, label: Niveau 5, coefficient: null, becomes: N6}
+              - {code: n5, category: workers, label: Niveau 5, coefficient: null, next: N6}
             entries:
               - key: agreement.idcc_0787.holiday_bonus
                 clause: holiday_bonus
@@ -191,7 +191,7 @@ final class AgreementFileTest extends TestCase
             'niveau 3 (N2) : « category » doit être une des catégories du fichier.',
             'niveau 4 (N3) : « coefficient » est un entier positif, ou null.',
             'niveau 5 (N4) : « coefficient » est obligatoire',
-            'niveau 6 : les champs « code », « category », « label », « coefficient », sans autre.',
+            'niveau 6 : les champs « code », « category », « label », « coefficient », et « becomes » s’il y a lieu, sans autre.',
             'entrée 1 (agreement.idcc_0787.holiday_bonus) : une valeur vérifiée dit où',
             'entrée 2 (agreement.idcc_3222.notice) : « clause » est obligatoire',
         ];

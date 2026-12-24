@@ -6,6 +6,7 @@ namespace App\Service\Dossier\Demo;
 
 use App\Enum\EInvoicing\LifecycleStatus;
 use App\Enum\EInvoicing\OperationCategory;
+use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
 use Symfony\Component\Yaml\Yaml;
 
@@ -18,7 +19,8 @@ use Symfony\Component\Yaml\Yaml;
  * `receipts` and `collect_until`. One with public buyers adds `references` and `customer_answers`; `to_deposit` and
  * `to_collect` name the invoices a mission starts from, wherever they stand in the year (step 9C.7b). A hotel, its till
  * and its seminars add three (step 9D.B): an article's `rate` and `category`, for an entry at several rates and for what is
- * drunk on the spot, a service whatever its account; `advances`, the deposits received; `till_reports`, its « tickets Z ».
+ * drunk on the spot, a service whatever its account; `advances`, the deposits received; `till_reports`, its « tickets Z ». A shop
+ * whose departments each sell at two rates names an article by its account and its rate, `707100@20` (step 9E.C2).
  *
  * @phpstan-type Answer array{status: LifecycleStatus, after: int, until: ?\DateTimeImmutable, reason: ?string, comment: ?string}
  * @phpstan-type SoldArticle array{article: string, designation: string, rate: ?string, category: ?OperationCategory}
@@ -31,7 +33,7 @@ final readonly class DemoEInvoicingFile
      * @param list<Answer>                  $answers    applied to every deposited invoice dated up to their `until`
      * @param array<string, list<Answer>>   $exceptions an invoice's number => the answers that replace those
      * @param array<string, int>            $late       the first day of a period => the days its transmission is late
-     * @param array<array-key, SoldArticle> $articles a revenue account, or an analytic section of 701000 => its article
+     * @param array<array-key, SoldArticle> $articles a revenue account, that account and a rate (« 707100@20 »), or an analytic section of 701000 => its article
      * @param list<string>                  $summaries  customers whose entries sum up many small files: never adopted
      * @param list<string>                  $nonTaxable customers outside VAT: kept as private ones (no SIREN), their invoices go to the e-reporting
      * @param array<string, list<string>>   $receipts   a bank entry's document => the adopted invoices it settles whole
@@ -41,7 +43,7 @@ final readonly class DemoEInvoicingFile
      * @param list<string>                  $toDeposit  invoices left out of the platform whatever their day
      * @param list<string>                  $toCollect  invoices whose receipt is left undeclared whatever its day
      * @param array<string, Advance>        $advances   the document of the entry that received a deposit => the invoice that deducts it (null: still to come)
-     * @param list<TillDay>                 $tillReports the days of the till: sales excluding tax by revenue account, and what was taken for others
+     * @param list<TillDay>                 $tillReports the days of the till: sales excluding tax by key of `articles`, and what was taken for others
      */
     private function __construct(
         public \DateTimeImmutable $issuingFrom,
@@ -93,10 +95,17 @@ final readonly class DemoEInvoicingFile
         $articles = [];
         foreach (\is_array($data['articles'] ?? null) ? $data['articles'] : [] as $key => $row) {
             $category = \is_array($row) ? ($row['category'] ?? null) : null;
+            $rate = \is_array($row) ? ($row['rate'] ?? null) : null;
+            if (str_contains((string) $key, '@')) {
+                if (1 !== preg_match('/^\d{6}@(5\.5|10|20)$/', (string) $key, $named) || null !== $rate) {
+                    throw new \InvalidArgumentException($origin.' : articles.'.$key.' : un compte et son taux (5.5, 10 ou 20), sans « rate », sont attendus.');
+                }
+                $rate = $named[1];
+            }
             $articles[$key] = [
                 'article' => self::text(\is_array($row) ? ($row['article'] ?? null) : null, $origin, 'articles.'.$key.'.article'),
                 'designation' => self::text(\is_array($row) ? ($row['designation'] ?? null) : null, $origin, 'articles.'.$key.'.designation'),
-                'rate' => \is_array($row) && isset($row['rate']) ? self::text($row['rate'], $origin, 'articles.'.$key.'.rate') : null,
+                'rate' => null === $rate ? null : self::text($rate, $origin, 'articles.'.$key.'.rate'),
                 'category' => null === $category ? null : self::category($category, $origin, 'articles.'.$key.'.category'),
             ];
         }
@@ -136,6 +145,20 @@ final readonly class DemoEInvoicingFile
             $advances,
             self::tillReports($data['till_reports'] ?? [], $origin),
         );
+    }
+
+    /**
+     * The article an entry's line is sold under: the one of its account and of the rate its label ends with, when the
+     * file names it, or its account's; null when the file knows neither.
+     *
+     * @return ?SoldArticle
+     */
+    public function articleOf(string $key, string $label): ?array
+    {
+        $label = str_replace(FrenchFormat::NBSP, ' ', $label);
+        $rate = array_find(['5.5', '10', '20'], fn (string $rate): bool => isset($this->articles[$key.'@'.$rate]) && str_ends_with($label, ', '.str_replace('.', ',', $rate).' %'));
+
+        return $this->articles[null === $rate ? $key : $key.'@'.$rate] ?? null;
     }
 
     /** @return list<TillDay> */

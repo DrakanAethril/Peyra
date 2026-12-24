@@ -18,10 +18,12 @@ use Symfony\Component\Yaml\Yaml;
  * The schema is the prepared data's (plan, donnees/conventions/LISEZ-MOI.md): a header (`idcc`,
  * `title`, `short_title`, `signed_on`, `legifrance`, `consulted_on`, `scope`, `scope_source`,
  * `scope_verified`), the `categories` (code, label, executive), the grid's `levels` (code,
- * category, label, coefficient or null) and the `entries`: a millésime file's entries
+ * category, label, coefficient or null, and what it `becomes` after some months) and the `entries`: a millésime file's entries
  * (RegulatoryFile) with a key `agreement.idcc_<idcc>.<name>` and a `clause`, the type of the closed
  * catalogue whose forms check the value (AgreementClauseForms). A type or a form not built yet
  * refuses the file.
+ *
+ * @phpstan-import-type NextLevel from AgreementLevel
  */
 final class AgreementFile
 {
@@ -151,8 +153,8 @@ final class AgreementFile
         $read = [];
         foreach ($node as $index => $raw) {
             $where = \sprintf('niveau %d', $index + 1);
-            if (!\is_array($raw) || [] !== array_diff(array_map(strval(...), array_keys($raw)), ['code', 'category', 'label', 'coefficient'])) {
-                $problems[] = $where.' : les champs « code », « category », « label », « coefficient », sans autre.';
+            if (!\is_array($raw) || [] !== array_diff(array_map(strval(...), array_keys($raw)), ['code', 'category', 'label', 'coefficient', 'becomes'])) {
+                $problems[] = $where.' : les champs « code », « category », « label », « coefficient », et « becomes » s’il y a lieu, sans autre.';
                 continue;
             }
             $code = $raw['code'] ?? null;
@@ -186,10 +188,63 @@ final class AgreementFile
                     continue 2;
                 }
             }
-            $read[] = new AgreementLevel($code, $category, trim($label), $coefficient);
+            $becomes = null;
+            if (\array_key_exists('becomes', $raw)) {
+                $becomes = self::becomes($raw['becomes']);
+                if (null === $becomes) {
+                    $problems[] = $where.' : « becomes » : le niveau suivant et ses mois (level, after_months), et ceux d’une promotion s’il y a lieu (after_promotion : from, after_months).';
+                    continue;
+                }
+            }
+            $read[] = new AgreementLevel($code, $category, trim($label), $coefficient, $becomes);
+        }
+        $categoryOf = array_column($read, 'category', 'code');
+        foreach ($read as $level) {
+            $next = $level->becomes['level'] ?? null;
+            if (null !== $next && ($next === $level->code || ($categoryOf[$next] ?? null) !== $level->category)) {
+                $problems[] = \sprintf('niveau (%s) : « becomes » nomme un autre niveau de sa catégorie.', $level->code);
+            }
+            $from = $level->becomes['after_promotion']['from'] ?? null;
+            if (null !== $from && !isset($categoryOf[$from])) {
+                $problems[] = \sprintf('niveau (%s) : « after_promotion » nomme un niveau de la grille.', $level->code);
+            }
         }
 
         return $read;
+    }
+
+    /** @return NextLevel|null null when it does not hold its form */
+    private static function becomes(mixed $node): ?array
+    {
+        $next = self::months($node, 'level', ['after_promotion']);
+        if (null === $next || !\is_array($node)) {
+            return null;
+        }
+        $becomes = ['level' => $next[0], 'after_months' => $next[1]];
+        if (!\array_key_exists('after_promotion', $node)) {
+            return $becomes;
+        }
+        $promotion = self::months($node['after_promotion'], 'from');
+
+        return null === $promotion ? null : $becomes + ['after_promotion' => ['from' => $promotion[0], 'after_months' => $promotion[1]]];
+    }
+
+    /**
+     * A level under `$field` and a number of months, no other field than the optional ones.
+     *
+     * @param list<string> $optional
+     *
+     * @return array{string, int}|null
+     */
+    private static function months(mixed $node, string $field, array $optional = []): ?array
+    {
+        if (!\is_array($node) || [] !== array_diff(array_map(strval(...), array_keys($node)), [$field, 'after_months', ...$optional])) {
+            return null;
+        }
+        $level = $node[$field] ?? null;
+        $months = $node['after_months'] ?? null;
+
+        return \is_string($level) && \is_int($months) && $months > 0 ? [$level, $months] : null;
     }
 
     /**

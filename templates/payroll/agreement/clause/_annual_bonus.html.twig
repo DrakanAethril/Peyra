@@ -1,0 +1,5 @@
+{# month_of_base #}
+{% set months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] %}
+<p>Versée sur le bulletin de {{ months[clause.paymentMonth - 1] }} au salarié qui a {{ clause.seniorityMonths }} mois d’ancienneté et un contrat en cours : {{ clause.rate|fraction_percent }} du salaire de base et du temps de pause de {{ months[clause.referenceMonth - 1] }}. À temps partiel, ce mois se compte sur la moyenne des heures du contrat des douze derniers mois.</p>
+<p>Au-delà de {{ clause.neutralDays }} jours d’absence que la convention ne neutralise pas, elle est le douzième du brut de base des douze mois. Elle ne compte pas dans le dixième des congés payés.</p>
+<p>Le contrat s’est terminé avant ce bulletin par un départ ou une mise à la retraite, ou par un licenciement économique : elle est due au prorata sur le dernier bulletin, un douzième du brut de base depuis le mois du versement précédent. Un décès y donne droit aussi ; Peyra n’a pas ce motif de sortie.</p>

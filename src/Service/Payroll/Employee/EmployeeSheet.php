@@ -157,7 +157,7 @@ final readonly class EmployeeSheet
         }
         $termsFrom = null === $agreement ? null : DateValue::parse($draft->termsFrom);
         $terms = null === $agreement || null === $termsFrom ? null : AgreementTerms::at($agreement, $regulatoryAt($termsFrom));
-        $fields = EmployeeRules::check($draft, $collectiveHours, $numberHolder, $hiringFields, $agreement, $terms?->workingTimeForfaits(), $terms?->overtimeBands()?->legalFullTime($collectiveHours));
+        $fields = EmployeeRules::check($draft, $collectiveHours, $numberHolder, $hiringFields, $agreement, $terms?->workingTimeForfaits(), $terms?->overtimeBands()?->legalFullTime($collectiveHours), self::forfaitDaysOf($agreement, $regulatoryAt));
         if (null !== $fields && $agreementFaults && null !== ($fault = self::trialPeriodFaultOf($agreement, $regulatoryAt, $fields->agreementLevel, $fields->trialPeriod, $fields->contractType, $fields->hiredOn))) {
             $draft->errors['trialPeriod'] = $fault;
 
@@ -243,6 +243,22 @@ final readonly class EmployeeSheet
         return array_values(array_map(static fn (WorkingTimeModality $modality): array => ['value' => $modality->code, 'label' => $modality->label], $clause->modalities ?? []));
     }
 
+    /** The days a year of the forfait in days whose minima the dossier's agreement gives (step 9E.5); null: the field is absent. */
+    public function forfaitDays(Dossier $dossier): ?int
+    {
+        return self::forfaitDaysOf($this->establishments->findOfDossier($dossier)?->getAgreement(), $this->regulatory->of($dossier)->at(...));
+    }
+
+    /**
+     * In the agreement's latest version known: the contract of a forfait may be older than the first minima Peyra holds.
+     *
+     * @param \Closure(\DateTimeImmutable): RegulatorySnapshot $regulatoryAt
+     */
+    private static function forfaitDaysOf(?CollectiveAgreement $agreement, \Closure $regulatoryAt): ?int
+    {
+        return null === $agreement ? null : AgreementTerms::at($agreement, $regulatoryAt(new \DateTimeImmutable('2999-12-31')))->minimumWage()?->forfaitDays;
+    }
+
     /** The monthly hours of a full time at the legal duration on that day, where the establishment's collective time is longer (step 9D.2). */
     public function legalFullTime(Dossier $dossier, \DateTimeImmutable $day): ?string
     {
@@ -307,7 +323,7 @@ final readonly class EmployeeSheet
     {
         $employee = new Employee($dossier, $fields->registrationNumber, $fields->lastName, $fields->firstName, $fields->sex, $fields->birthDate, $fields->contractType, $fields->hiredOn);
         self::write($employee, $fields);
-        new EmploymentTerms($employee, $fields->hiredOn, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel, $fields->workingTimeModality);
+        new EmploymentTerms($employee, $fields->hiredOn, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel, $fields->workingTimeModality, $fields->forfaitDays);
 
         return $employee;
     }
@@ -351,12 +367,12 @@ final readonly class EmployeeSheet
         }
         $terms = $employee->termsStartingOn($fields->termsFrom);
         if (null === $terms) {
-            $created = new EmploymentTerms($employee, $fields->termsFrom, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel, $fields->workingTimeModality);
+            $created = new EmploymentTerms($employee, $fields->termsFrom, $fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel, $fields->workingTimeModality, $fields->forfaitDays);
 
             return [$created, \sprintf('nouvelles conditions à compter du %s', FrenchFormat::date($fields->termsFrom))];
         }
         if (self::termsDiffer($terms, $fields)) {
-            $terms->describe($fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel, $fields->workingTimeModality);
+            $terms->describe($fields->jobTitle, $fields->classification, $fields->executive, $fields->workingTime, $fields->monthlyHours, $fields->baseSalary, $fields->agreementLevel, $fields->workingTimeModality, $fields->forfaitDays);
 
             return [null, \sprintf('conditions du %s corrigées', FrenchFormat::date($fields->termsFrom))];
         }
@@ -435,6 +451,7 @@ final readonly class EmployeeSheet
             || $terms->getMonthlyHours() !== $fields->monthlyHours
             || $terms->getAgreementLevel() !== $fields->agreementLevel
             || $terms->getWorkingTimeModality() !== $fields->workingTimeModality
+            || $terms->getForfaitDays() !== $fields->forfaitDays
             || !$terms->getBaseSalary()->equals($fields->baseSalary);
     }
 

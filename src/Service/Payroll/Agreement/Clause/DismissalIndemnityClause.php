@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Agreement\Clause;
 
+use Brick\Math\BigDecimal;
 use Brick\Math\BigRational;
 
 /**
@@ -13,7 +14,12 @@ use Brick\Math\BigRational;
  * clause itself has no band. With `$byTotalSeniority` (1486) the band the whole seniority falls in gives
  * its rate to every year, the first ones included. `form: legal` (1979) is the law's indemnity and nothing else: `$legal`.
  *
+ * 2216 (step 9E.1) adds a rate of its own below five years, another beyond forty years of presence, out of the cap, and a raise of an
+ * economic dismissal from an age on (AgreementSeverance, step 9E.6). An executive dismissed soon after losing that status keeps what he
+ * had earned (`former_status_years`): never calculated, the last payslip asks to check it.
+ *
  * @phpstan-type IndemnityBand array{fromYears: int, toYears: int|null, monthsPerYear: BigRational}
+ * @phpstan-type EconomicExtra array{fromAge: int, rate: BigDecimal}
  */
 final readonly class DismissalIndemnityClause
 {
@@ -22,6 +28,7 @@ final readonly class DismissalIndemnityClause
     /**
      * @param list<IndemnityBand> $bands
      * @param array<string, self> $byCategory by category code; empty: the same for all
+     * @param EconomicExtra|null $economicExtra a fraction of the indemnity, more, from that age on
      */
     public function __construct(
         public string $rule,
@@ -32,6 +39,13 @@ final readonly class DismissalIndemnityClause
         public bool $byTotalSeniority = false,
         public array $byCategory = [],
         public bool $legal = false,
+        /** The rate of a seniority below five years, in place of the bands'. */
+        public ?BigRational $below5Years = null,
+        /** The rate of the years of presence beyond the fortieth, out of the cap. */
+        public ?BigRational $beyond40Years = null,
+        public ?array $economicExtra = null,
+        /** The years after the loss of this category during which what it had earned is kept. */
+        public ?int $formerStatusYears = null,
     ) {
     }
 
@@ -59,7 +73,7 @@ final readonly class DismissalIndemnityClause
     {
         $terms = ClauseValue::map($node);
         if (isset($terms['form'])) {
-            return new self($rule, 0, [], null, self::LEGAL, legal: true);
+            return new self($rule, 0, [], null, self::LEGAL, legal: true, economicExtra: self::economicExtra($terms));
         }
         $byTotalSeniority = isset($terms['bands_by_total_seniority']);
 
@@ -78,6 +92,25 @@ final readonly class DismissalIndemnityClause
             null === $terms['cap_months'] ? null : ClauseValue::fraction($terms['cap_months']),
             ClauseValue::text($terms['reference']),
             $byTotalSeniority,
+            below5Years: isset($terms['below_5_years']) ? ClauseValue::fraction(ClauseValue::map($terms['below_5_years'])['months_per_year']) : null,
+            beyond40Years: isset($terms['beyond_40_years']) ? ClauseValue::fraction(ClauseValue::map($terms['beyond_40_years'])['months_per_year']) : null,
+            economicExtra: self::economicExtra($terms),
+            formerStatusYears: isset($terms['former_status_years']) ? ClauseValue::integer($terms['former_status_years']) : null,
         );
+    }
+
+    /**
+     * @param array<array-key, mixed> $terms
+     *
+     * @return EconomicExtra|null
+     */
+    private static function economicExtra(array $terms): ?array
+    {
+        if (!isset($terms['economic_dismissal_extra'])) {
+            return null;
+        }
+        $extra = ClauseValue::map($terms['economic_dismissal_extra']);
+
+        return ['fromAge' => ClauseValue::integer($extra['from_age']), 'rate' => ClauseValue::rate($extra['percent'])];
     }
 }

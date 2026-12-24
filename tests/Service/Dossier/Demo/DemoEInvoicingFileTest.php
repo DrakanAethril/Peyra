@@ -76,6 +76,22 @@ final class DemoEInvoicingFileTest extends TestCase
         self::assertStringContainsString('par compte de produits', $this->refusal(['till_reports' => [['number' => 'Z-1', 'date' => '2026-09-01', 'entry' => 'Z-1']]]));
     }
 
+    /** Step 9E.C2: a shop's account sold at two rates has one article for each, found by the rate its line is labelled with. */
+    public function testTheCaseOfAShopNamesAnArticleByItsAccountAndItsRate(): void
+    {
+        $file = DemoEInvoicingFile::read(__DIR__.'/../../../../fixtures/cases/panier-des-sucs/einvoicing.yaml');
+
+        self::assertSame(['20', '5.5'], [$file->articles['707100@20']['rate'], $file->articles['707100@5.5']['rate']]);
+        self::assertSame('20', $file->articleOf('707100', 'Épicerie, 20 %')['rate'] ?? null);
+        self::assertSame('5.5', $file->articleOf('707100', "Épicerie, 5,5\u{00A0}%")['rate'] ?? null, 'Espace insécable comprise.');
+        self::assertNull($file->articleOf('707100', 'Épicerie'), 'Sans le taux, rien ne dit lequel des deux.');
+        self::assertSame('5.5', $file->articleOf('707300', 'Fruits et légumes')['rate'] ?? null, 'Un compte à un seul taux garde son article.');
+        self::assertCount(119, $file->tillReports, 'Un ticket par jour ouvert, du 01/09 au 31/12.');
+
+        self::assertStringContainsString('articles.707100@7', $this->refusal(['articles' => ['707100@7' => ['article' => 'V001', 'designation' => 'Épicerie']]]));
+        self::assertStringContainsString('sans « rate »', $this->refusal(['articles' => ['707100@20' => ['article' => 'V001', 'designation' => 'Épicerie', 'rate' => '10']]]));
+    }
+
     public function testItsPiecesReadThroughTheGeneratorsOwnReader(): void
     {
         $pieces = DemoDocumentFile::read(self::FILE);

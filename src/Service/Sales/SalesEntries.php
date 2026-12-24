@@ -9,6 +9,7 @@ use App\Service\Accounting\Entry\GridLine;
 use App\Service\Document\Processing\PieceParty;
 use App\Service\Document\Processing\PieceProposal;
 use App\Service\Shared\Money;
+use Brick\Math\BigDecimal;
 
 /**
  * The entry a validated invoicing document asks for (step 2.3b, pure): what AccountingGateway is
@@ -21,6 +22,9 @@ use App\Service\Shared\Money;
  * - A deposit invoice: the customer debited with its total, 419100 credited with its bases (the
  *   advance received on the order), its VAT credited.
  * - A credit note: the invoice's entry, sides reversed.
+ *
+ * **Two rates of VAT never share a line** (step 9E.R1a): an account that takes sales, a discount or an advance at two rates has a line
+ * for each, so that the entry says the base of each VAT line - what the preparation of the CA3 reads (VatEntryReading).
  *
  * The VAT is credited on 445710 « TVA collectée », or on 445800 « Taxes sur le chiffre d'affaires
  * à régulariser ou en attente » when it is due on receipt: the payment moves it to 445710 (step 2.6).
@@ -35,8 +39,8 @@ final class SalesEntries
     public const string DEFAULT_REVENUE = '706000';
 
     /**
-     * @param list<array{account: string, amount: Money}> $revenue one per line, the account its article names
-     * @param string                                         $customerCode the customer's code, for the 419100 lines
+     * @param list<array{account: string, rate: string, amount: Money}> $revenue one per line, the account its article names and its rate of VAT
+     * @param string                                                       $customerCode the customer's code, for the 419100 lines
      */
     public static function propose(
         SalesDocumentType $type,
@@ -59,30 +63,32 @@ final class SalesEntries
         $lines[] = self::line($party->accountCell, $party->thirdPartyCell, $totals->amountDue, $customerOnDebit, $dueDate?->format('Y-m-d'));
 
         if ([] !== $totals->deposits) {
-            $lines[] = self::line(self::CUSTOMER_ADVANCES, $customerCode, Money::sum(array_map(static fn (SalesDeposit $d): Money => $d->excludingTax(), $totals->deposits)), $customerOnDebit, null);
-            /** @var array<string, Money> $taken */
+            $advances = [];
             $taken = [];
             foreach ($totals->deposits as $deposit) {
-                $account = $deposit->vatOnReceipts ? self::VAT_ON_RECEIPTS : self::COLLECTED_VAT;
-                $taken[$account] = ($taken[$account] ?? Money::zero())->plus($deposit->vat());
+                foreach ($deposit->vatLines as $vat) {
+                    $advances[] = ['account' => self::CUSTOMER_ADVANCES, 'rate' => $vat->rate, 'amount' => $vat->base];
+                    $taken[] = ['account' => $deposit->vatOnReceipts ? self::VAT_ON_RECEIPTS : self::COLLECTED_VAT, 'rate' => $vat->rate, 'amount' => $vat->vat];
+                }
             }
-            foreach ($taken as $account => $vat) {
-                $lines[] = self::line((string) $account, '', $vat, $customerOnDebit, null);
+            foreach (self::byAccountAndRate($advances) as $row) {
+                $lines[] = self::line($row['account'], $customerCode, $row['amount'], $customerOnDebit, null);
+            }
+            foreach (self::byAccountAndRate($taken) as $row) {
+                $lines[] = self::line($row['account'], '', $row['amount'], $customerOnDebit, null);
             }
         }
-        $lines[] = self::line(self::CASH_DISCOUNTS, '', $totals->cashDiscount, $customerOnDebit, null);
+        if (!$totals->cashDiscount->isZero()) {
+            foreach ($totals->vatLines as $vat) {
+                // What the discount took off that rate's sales before their VAT.
+                $sold = Money::sum(array_map(static fn (array $row): Money => self::rate($row['rate']) === self::rate($vat->rate) ? $row['amount'] : Money::zero(), $revenue));
+                $lines[] = self::line(self::CASH_DISCOUNTS, '', $sold->minus($vat->base), $customerOnDebit, null);
+            }
+        }
 
-        if (SalesDocumentType::Deposit === $type) {
-            $lines[] = self::line(self::CUSTOMER_ADVANCES, $customerCode, $totals->excludingTax, !$customerOnDebit, null);
-        } else {
-            /** @var array<string, Money> $byAccount */
-            $byAccount = [];
-            foreach ($revenue as $row) {
-                $byAccount[$row['account']] = ($byAccount[$row['account']] ?? Money::zero())->plus($row['amount']);
-            }
-            foreach ($byAccount as $account => $amount) {
-                $lines[] = self::line((string) $account, '', $amount, !$customerOnDebit, null);
-            }
+        $deposit = SalesDocumentType::Deposit === $type;
+        foreach (self::byAccountAndRate($deposit ? array_map(static fn (array $row): array => ['account' => self::CUSTOMER_ADVANCES] + $row, $revenue) : $revenue) as $row) {
+            $lines[] = self::line($row['account'], $deposit ? $customerCode : '', $row['amount'], !$customerOnDebit, null);
         }
         foreach ($totals->vatLines as $vat) {
             $lines[] = self::line($vatOnReceipts ? self::VAT_ON_RECEIPTS : self::COLLECTED_VAT, '', $vat->vat, !$customerOnDebit, null);
@@ -95,6 +101,30 @@ final class SalesEntries
             mb_substr(trim($party->name.' '.$number), 0, 250),
             array_values(array_filter($lines)),
         );
+    }
+
+    /**
+     * The rows added up by account and rate, in the order each first came.
+     *
+     * @param list<array{account: string, rate: string, amount: Money}> $rows
+     *
+     * @return list<array{account: string, rate: string, amount: Money}>
+     */
+    private static function byAccountAndRate(array $rows): array
+    {
+        $sums = [];
+        foreach ($rows as $row) {
+            $key = $row['account'].' '.self::rate($row['rate']);
+            $sums[$key] = ['amount' => ($sums[$key]['amount'] ?? Money::zero())->plus($row['amount'])] + $row;
+        }
+
+        return array_values($sums);
+    }
+
+    /** « 20.00 » and « 20 » are one rate. */
+    private static function rate(string $rate): string
+    {
+        return (string) BigDecimal::of($rate)->strippedOfTrailingZeros();
     }
 
     /** A line on the debit or the credit; none for a zero amount. */

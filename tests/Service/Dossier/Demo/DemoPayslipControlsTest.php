@@ -29,6 +29,7 @@ final class DemoPayslipControlsTest extends KernelTestCase
         self::bootKernel();
         self::getContainer()->get(RegulatorySync::class)->run(new \DateTimeImmutable('2026-11-29 08:00'));
         $installer = self::getContainer()->get(DemoInstaller::class);
+        $installer->installTemplate('test', new \DateTimeImmutable('2026-11-29 08:00'));
         $installer->installYearTemplate('test', new \DateTimeImmutable('2026-11-29 08:00'));
         $faults = [];
         foreach ([$installer->findTemplate(), $installer->findYearTemplate()] as $dossier) {

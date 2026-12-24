@@ -1397,7 +1397,7 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   (an invoice already made, posted by its number) and `inventory` (`cycles` posted from Travaux d'inventaire, `stocks` final values optional). A
   second-year mission takes `answer.gestures` and `plays[].gestures` beside its queries (step 9C.9: Alvéole's M3,
   foreign services and the DES, first year at 31/03 with `setup: [validate]`; M4, work in progress and margins,
-  second year on the year template). Hautes-Fourmes' six (step 9D.C) use all of it; the case's `missions.md` lists them.
+  second year on the year template). Hautes-Fourmes' six (step 9D.C) and Le Panier des Sucs' six (step 9E.D) use all of it; each case's `missions.md` lists them.
 - **E-invoicing missions of a case** (step 9B.9b): `fixtures/cases/<slug>/einvoicing_missions.yaml`, read through
   `DemoEInvoicingMissions::from()` on the case's year template (launch key `demo-einv-<hash>-<class>`); `class_level` optional.
   `invoice` is there only for the gesture that makes one (`on_receipts`). Gestures of step 9C.9b: `complete` (209 on each
@@ -1920,6 +1920,8 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   A firm with a till (9D.B, `fixtures/cases/hautes-fourmes/einvoicing.yaml`) adds `till_reports`: one `TillReport` per day, checked to the
   cent against the week's entry it names, read by `EReportingSources` (no screen types one); its `articles` name a `rate` and a
   `category`, `advances` are adopted as deposit invoices. `company.yaml`'s `services_on_debits` sets the option for the debits.
+  A shop (9E.C2, `fixtures/cases/panier-des-sucs/einvoicing.yaml`) sells one account at two rates: `articles` and the till's `sales` then
+  name `707100@20`, and an adopted line finds its article by the rate its label ends with (`DemoEInvoicingFile::articleOf()`).
 - **The two missions of the demonstration** (6.3k2, `fixtures/demo/einvoicing_missions.yaml`, `DemoEInvoicingMissions`,
   `app:dev:dossiers`): M6-C « Émettre et suivre » and M6-D « Recevoir et transmettre l'e-reporting », each given to the second-year
   classes by a distribution of its own (launch key `demo-einvoicing-<key>-<class>`), their corrigés and two students' copies made
@@ -2080,7 +2082,8 @@ Reach for these rather than re-implement them; each has its test.
   « 1.234,56 ») or throws `AmountParseError` with the sentence to print; it never computes.
 - **French formats**: `FrenchFormat` behind Twig filters (`App\Twig\FormatExtension`): `amount`,
   `amount_cell` (empty for zero), `amount_eur`, `balance` (« D »/« C »), `whole_euros`, `percent`,
-  `quantity`, `hours`, `date_fr`, `day_month(year)`, `date_chip`, `period`, `clock`, `duration`.
+  `quantity`, `hours`, `date_fr`, `day_month(year)`, `date_chip`, `period`, `clock`, `duration`;
+  `unbroken` keeps a typed text's amounts on one line (a mission's statement), at display only.
   Thousands are U+202F, a unit follows U+00A0, a minus is U+2212. No ICU, no locale, no clock.
 - **Fields**: `Px:AmountInput` (display field + hidden cents, arithmetic on leaving the field) and
   `Px:DateInput` (« JJ/MM/AAAA » + hidden ISO day; `reference` is the dossier's date, never the
@@ -2279,6 +2282,20 @@ Reach for these rather than re-implement them; each has its test.
   holiday of the month (`PublicHolidayMonth`, `PublicHolidayEntry`; only what differs from the usual is kept); a day paid once more is 1155, at `averageRate()`, a
   rest is only counted (`PublicHolidayCount`, from the validated payslips). 1150 stays the premium of the other agreements. A **seasonal contract**
   is `Employee::$seasonMonthsBefore` (null: not seasonal), never guessed from the ground: no 1500, no 2655, recourse 03 in the DSN.
+  **IDCC 2216** (food retail, steps 9E.1 to 9E.4). The **paid break** (`PaidBreakClause`, 5 % of the hours) is 1050 for the contract's hours and
+  1051, without premium, for the extra ones: part of the month's pay, so of every absence, leave and entry, never of overtime nor of the SMIC of
+  reference; `AgreementMinimum` compares the base salary **and its break**. A level the text replaces after some months (`AgreementLevelStep`,
+  2 A → 2 B) is proposed by an alert on the fiche, never written. The **annual bonus** (1030, December) is `AgreementAnnualBonus`: a month of
+  November's pay, a part-time contract at its twelve months' average hours; beyond ten days of absence **entered on the payslip**, the twelfth of the
+  year's base pay, both proposed from the validated payslips by `AnnualBonusProposal`. It stays out of the leave's tenth
+  (`isOutsideLeaveTenth()`). The non-executives' provident scheme starts in the month of their first year (`ProvidentClause::isDueFor()`), at
+  the two shares the text writes. A **forfait in days** is the contract's (`EmploymentTerms::$forfaitDays`, step 9E.5): the SMIC of reference is × days ÷ 218
+  (D241-7, IV), the year's minimum of the text is checked by its twelfth each month and whole in December or on the last payslip.
+  **Sick pay** (9E.6) guarantees the net like 787's, with periods at 90, 65 or 60 % of it (`PayslipNetGuarantee`: the share left out is of the net those
+  hours bring); `SickLeaveNature`, asked only where the clause reads it, lifts the seven waiting days (stay in hospital, work accident, arrest of more than two
+  months). An executive's dismissal goes by bands of seniority, an economic one adds 20 % from the 50th birthday (`AgreementSeverance`); the cases the text
+  leaves out are a control « à vérifier ». A retirement or an economic dismissal pays the bonus in proportion (`AnnualBonusProposal`). Not done, and
+  named in the YAML's header: the executive downgraded, the indemnity already paid before a rehiring, the bonus of an employee who died.
   **Settings and correction** (step 9A.12): a trial beyond the agreement is refused at G and B, saved with a warning on the
   fiche at A (`Assistance::refusesAgreementFaults()` / `signalsAgreementFaults()`), silent at 0. The answer key records, as
   for e-invoicing, the employees its copy changed (`MissionAnswerKey::$payroll` against `$payrollBaseline`, read by

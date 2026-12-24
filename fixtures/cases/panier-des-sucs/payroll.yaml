@@ -1,0 +1,28 @@
+# Le Panier des Sucs SAS - paramètres de paie. Tout est fictif : les organismes, leurs références et le taux d'accident du travail.
+# Le dossier reçoit le plan de paie standard (fixtures/payroll/standard-plan.yaml), versé à ces organismes, puis ses rubriques propres
+# ci-dessous. Format : App\Service\Dossier\Demo\DemoPayrollFile.
+
+# La convention du commerce à prédominance alimentaire (IDCC 2216) : minimum par niveau, position A puis B, pause payée de 5 % en plus du
+# salaire de base, prime annuelle de décembre, maintien en cas de maladie, préavis, prévoyance de branche, forfait de 216 jours, apprentis.
+# Il faut `app:regulatory:sync` avant l'installation : il installe la convention.
+agreement: '2216'
+
+establishment:
+  headcount: '13.2'              # effectif moyen annuel 2025 : de 11 à moins de 20 salariés
+  work_accident_rate: '2.4'      # taux notifié fictif
+  # aucun versement mobilité à Yssingeaux : aucun taux
+  monthly_hours: '151.67'        # 35 heures par semaine, pause payée en plus
+
+# Le journal de banque d'où partent les salaires et les cotisations (Banque du Velay).
+bank: BQ1
+
+bodies:
+  - {kind: urssaf, name: Urssaf d'Auvergne (simulée), reference: FICTIF-URSSAF-2216}
+  - {kind: retirement, name: Caisse de retraite complémentaire du commerce (fictive), reference: FICTIF-RC-2216, account: '437100'}
+  - {kind: provident, name: Prévoyance du commerce alimentaire (organisme fictif), reference: FICTIF-PREV-2216, account: '437300'}
+  - {kind: health, name: Mutuelle des commerçants du Velay (fictive), reference: FICTIF-SANTE-2216, account: '437200'}
+
+items:
+  # Complémentaire santé : forfait de 58,00 € par mois, moitié chacun.
+  - {code: '2010', label: Complémentaire santé, kind: contribution, base: flat, employee: {source: amount, value: '29.00'}, employer: {source: amount, value: '29.00'}, body: health, line: complementary_health}
+  # La prévoyance de branche (2052, due à partir d'un an d'ancienneté) et celle du directeur, cadre, sont celles du plan standard.

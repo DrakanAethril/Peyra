@@ -21,7 +21,7 @@
 {% endif %}
 <twig:Px:Drawer id="mission-panel" title="{{ exam_session.title }}" data-drawer-open-value="{{ app.request.query.get('subject') and exam_time.running ? 'true' : 'false' }}">
     <div class="px-stack">
-        {% if exam_mission.statement %}<p>{{ exam_mission.statement|nl2br }}</p>{% endif %}
+        {% if exam_mission.statement %}<p>{{ exam_mission.statement|unbroken|nl2br }}</p>{% endif %}
         <dl class="px-facts">
             <dt>Temps accordé</dt><dd>{{ exam_granted(exam_session.durationMinutes, dossier_exam.candidate.extraTimePercent, dossier_exam.candidate.extensionMinutes) }}</dd>
             <dt>Documents autorisés</dt><dd>{{ exam_session.allowedDocuments ?: 'Aucun' }}</dd>
@@ -32,7 +32,7 @@
                 {% for task in exam_mission.tasks %}
                     <li>
                         <span class="px-mission-tasks__head">{{ loop.index }}. {{ task.title }}</span>
-                        {% if task.instruction %}<span>{{ task.instruction|nl2br }}</span>{% endif %}
+                        {% if task.instruction %}<span>{{ task.instruction|unbroken|nl2br }}</span>{% endif %}
                     </li>
                 {% endfor %}
             </ol>

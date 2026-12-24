@@ -1,0 +1,112 @@
+# Le Panier des Sucs SAS - M3 « La TVA d’un commerce à trois taux » (first year, step 9E.D; the case's missions.md), given on the
+# first template (31/03/2026). The end of March is left to the student: the till reports of the week of 16/03, the cooperative's
+# credit note for 2025, the Golf du Meygal's invoice already issued (FV-2026-0028), then March's return. `setup` validates the
+# entries the model leaves in the brouillard, so that the mission's work is those entries, the return and its liquidation.
+# Format: App\Service\Dossier\Demo\DemoYearMissionFile.
+#
+# The Golf's invoice is typed, not posted from the sales screen: that posting would put its 5,5 % and 20 % groceries on one
+# 707100 line with the VAT on 445710, and the return could not read the rates. Return of March: taxable 152 685,42 at 5,5 %, 9 243,70 at 10 %, 37 235,88 at 20 %; deductible 13 494,53; to pay 3 274,73.
+
+missions:
+  - title: "La TVA d’un commerce à trois taux"
+    template: first
+    class_level: first
+    statement: |-
+      Nous sommes le 31/03/2026. Vous tenez la comptabilité du Panier des Sucs, une supérette d’Yssingeaux qui déclare sa TVA chaque mois. Il reste la fin de mars.
+
+      La supérette vend à trois taux de TVA, et chaque rayon a son compte de produit. Ce qu’on emporte est une vente de biens. La préparation des commandes en ligne est une prestation de services.
+
+      1. Les tickets Z n° 74 à 80, du lundi 16/03 au dimanche 22/03 (référence RZ-2026-S12), fournis par la caisse : 3 170 tickets et 66 commandes en ligne.
+         - Ventes hors taxes à 5,5 % : épicerie 14 634,26 € ; frais libre-service et traiteur 7 827,82 € ; fruits et légumes 5 023,20 € ; boucherie 4 897,62 €.
+         - Ventes hors taxes à 10 % : traiteur à consommer tout de suite 1 381,38 € ; plats préparés de la boucherie 544,18 €.
+         - Ventes hors taxes à 20 % : épicerie (confiserie) 1 272,54 € ; cave 3 767,40 € ; bazar, hygiène et droguerie 2 511,60 € ; préparation des commandes en ligne 165,00 €.
+         - Règlements : carte 32 107,05 € ; espèces 9 563,81 € ; chèques 1 138,55 € ; titres-restaurant 2 732,52 €.
+         La TVA de chaque taux se calcule sur le total des bases du taux.
+      2. L’avoir CEV-RFA-2025 du 16/03 de la Coopérative des Épiciers du Velay : remise de fin d’année 2025, 13 200,00 € hors taxes, TVA 1 157,52 €, 14 357,52 € TTC. La remise avait été attendue à la clôture de 2025, et cette écriture-là a été extournée en janvier.
+      3. La facture FV-2026-0028 du 31/03 au Golf du Meygal (client C0110) est émise, mais elle n’est pas comptabilisée. Consultez-la dans Ventes, puis saisissez son écriture vous-même au journal des ventes, avec une ligne de produit par rayon et par taux, et un compte de TVA par taux : n’utilisez pas le bouton qui comptabilise la facture depuis Ventes.
+
+      Comptabilisez ces trois pièces à leur date, validez le brouillard, préparez la déclaration de TVA (CA3) de mars et passez l’écriture de liquidation (référence TVA-2026-03). Ne préparez pas les déclarations de janvier et de février. Dites pourquoi la supérette vend à 10 % des plats dont elle achète les ingrédients à 5,5 %, et pourquoi la confiserie est à 20 %. Enfin, la surface de vente du magasin est de 380 m² et le président envisage un agrandissement de 60 m² : la taxe sur les surfaces commerciales est-elle due, et après l’agrandissement ?
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [sales, accounting, tax]
+    activities: [A1.3, A3.1, A3.2]
+    tasks:
+      - { key: ticket, title: "Comptabiliser les tickets Z de la semaine", instruction: "Comptabilité › Saisie : journal des ventes, pièce RZ-2026-S12, un compte par rayon et par moyen de paiement.", check: declared }
+      - { key: pieces, title: "L’avoir de remise et la facture du Golf", instruction: "L’avoir de la coopérative au journal des achats ; la facture FV-2026-0028, lue dans Ventes, au journal des ventes.", check: declared }
+      - { key: ca3, title: "Établir la CA3 de mars", instruction: "Fiscalité › TVA › Préparation : retrouvez la base et la TVA de chaque taux, et la TVA déductible.", check: declared }
+      - { key: liquidation, title: "Liquider la TVA", instruction: "Passez l’écriture de liquidation (TVA-2026-03) puis validez le brouillard.", check: declared }
+      - { key: analyse, title: "Les taux et la taxe sur les surfaces", instruction: "Répondez aux deux dernières questions de l’énoncé.", check: declared }
+    setup: [validate]
+    answer:
+      - entry: &tickets
+          journal: VTE
+          date: '2026-03-22'
+          document: RZ-2026-S12
+          label: "Tickets Z n° 74 à 80, du 16/03 au 22/03"
+          lines:
+            - { account: '511600', debit: '32107.05' }
+            - { account: '530000', debit: '9563.81' }
+            - { account: '511210', debit: '1138.55' }
+            - { account: '511230', debit: '2732.52' }
+            - { account: '707100', credit: '14634.26' }
+            - { account: '707200', credit: '7827.82' }
+            - { account: '707300', credit: '5023.20' }
+            - { account: '707400', credit: '4897.62' }
+            - { account: '707200', credit: '1381.38' }
+            - { account: '707400', credit: '544.18' }
+            - { account: '707100', credit: '1272.54' }
+            - { account: '707500', credit: '3767.40' }
+            - { account: '707600', credit: '2511.60' }
+            - { account: '706100', credit: '165.00' }
+            - { account: '445713', credit: '1781.06' }
+            - { account: '445711', credit: '192.56' }
+            - { account: '445712', credit: '1543.31' }
+      - entry: &rfa
+          journal: ACH
+          date: '2026-03-16'
+          document: CEV-RFA-2025
+          label: "Coopérative des Épiciers du Velay - avoir de remise de fin d'année 2025"
+          lines:
+            - { account: '401000', third_party: F0001, debit: '14357.52' }
+            - { account: '609700', credit: '13200.00' }
+            - { account: '445660', credit: '1157.52' }
+      - entry: &golf
+          journal: VTE
+          date: '2026-03-31'
+          document: FV-2026-0028
+          label: "Golf du Meygal - livraisons de mars"
+          lines:
+            - { account: '411000', third_party: C0110, debit: '1138.65' }
+            - { account: '707100', credit: '174.80' }
+            - { account: '707500', credit: '780.00' }
+            - { account: '707100', credit: '15.20' }
+            - { account: '445713', credit: '9.61' }
+            - { account: '445712', credit: '159.04' }
+      - validate
+      - vat
+      - validate
+    plays:
+      # Handed in with the mistake the case expects: the year-end discount booked as other income, its VAT not taken back.
+      - rank: 0
+        gestures:
+          - entry: *tickets
+          - entry:
+              journal: ACH
+              date: '2026-03-16'
+              document: CEV-RFA-2025
+              label: "Coopérative des Épiciers du Velay - avoir de remise de fin d'année 2025"
+              lines:
+                - { account: '401000', third_party: F0001, debit: '14357.52' }
+                - { account: '758800', credit: '14357.52' }
+          - entry: *golf
+          - validate
+          - vat
+          - validate
+        declare: [ticket, pieces, ca3, liquidation]
+        submit: true
+      # Under way: the till reports of the week.
+      - rank: 1
+        gestures:
+          - entry: *tickets
+        submit: false

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Engine;
 
+use App\Service\Payroll\Agreement\AgreementAnnualBonus;
 use App\Service\Payroll\Agreement\AgreementTerms;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Regulatory\RegulatorySnapshot;
@@ -33,6 +34,8 @@ final readonly class PayslipInput
         public ?string $agreementCategory = null,
         /** The code of the terms' modality of the working time (step 9C.1), one of the clause `working_time_forfaits`. */
         public ?string $workingTimeModality = null,
+        /** What the agreement's annual bonus stands on this month (step 9E.3); null: none is due on this payslip. */
+        public ?AgreementAnnualBonus $annualBonus = null,
     ) {
     }
 

@@ -6,6 +6,7 @@ namespace App\Service\Dossier\Demo;
 
 use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\PublicHolidayEntry;
+use App\Enum\Payroll\SickLeaveNature;
 use App\Service\Payroll\Engine\Severance;
 use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\SickLeave;
@@ -31,6 +32,8 @@ use Symfony\Component\Yaml\Yaml;
  * of the payslips its gross pay counts) and `severance`
  * {reference_salary} by registration number; `propose` (the employees whose sick pay hours « Proposer le maintien » fills)
  * and `withholding` (the rates of withholding tax the fiche receives before the month is calculated) by month.
+ *
+ * `unpaid_days`, by registration number (step 9E.R1a), is the card's « Jours entiers d’absence sans aucun versement »: the ceiling leaves them out.
  *
  * `absence_method`, beside `months`, names the hourly rate every payslip of the file values an absence at (step 9B.6b,
  * AbsenceMethod); left out, the one every payslip used before the choice existed.
@@ -101,10 +104,12 @@ final readonly class DemoPayslipFile
                 if (null !== $sick) {
                     $from = \is_array($sick) ? self::day($sick['from'] ?? null, $where) : null;
                     $to = \is_array($sick) ? self::day($sick['to'] ?? null, $where) : null;
-                    if (null === $from || null === $to || $to < $from) {
-                        throw new \InvalidArgumentException($where.' : '.$number.' : sick_leave : {from, to} est attendu.');
+                    $nature = \is_array($sick) ? $sick['nature'] ?? SickLeaveNature::Illness->value : null;
+                    $nature = \is_string($nature) ? SickLeaveNature::tryFrom($nature) : null;
+                    if (null === $from || null === $to || $to < $from || null === $nature) {
+                        throw new \InvalidArgumentException($where.' : '.$number.' : sick_leave : {from, to} est attendu, et sa nature (illness, hospitalisation ou work_accident) si ce n’est pas une maladie.');
                     }
-                    $sickLeaves[(string) $number] = new SickLeave($from, $to);
+                    $sickLeaves[(string) $number] = new SickLeave($from, $to, $nature);
                 }
                 $severance = \is_array($fields) ? ($fields['severance'] ?? null) : null;
                 if (null !== $severance) {
@@ -177,7 +182,12 @@ final readonly class DemoPayslipFile
             $holidays[(string) $day] = $entry;
         }
 
-        return new PayslipElements($read('quantities'), array_map(static fn (BigDecimal $amount): Money => Money::euros($amount), $read('amounts')), $read('rates'), publicHolidays: $holidays);
+        $unpaid = $fields['unpaid_days'] ?? '0';
+        if (!\is_string($unpaid) || 1 !== preg_match('/^\d{1,2}$/', $unpaid)) {
+            throw new \InvalidArgumentException($where.' : unpaid_days : un nombre de jours écrit en texte est attendu.');
+        }
+
+        return new PayslipElements($read('quantities'), array_map(static fn (BigDecimal $amount): Money => Money::euros($amount), $read('amounts')), $read('rates'), unpaidDays: (int) $unpaid, publicHolidays: $holidays);
     }
 
     /** @return LeaveSpec */

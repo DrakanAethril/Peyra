@@ -40,7 +40,7 @@ final class AgreementClauseForms1979Test extends TestCase
     {
         $terms = $this->terms('2026-09-30');
         foreach (AgreementClauseType::cases() as $type) {
-            self::assertSame(!\in_array($type, [AgreementClauseType::SeniorityBonus, AgreementClauseType::WorkingTimeForfaits, AgreementClauseType::HolidayBonus], true), $terms->has($type), $type->value);
+            self::assertSame(!\in_array($type, [AgreementClauseType::SeniorityBonus, AgreementClauseType::WorkingTimeForfaits, AgreementClauseType::HolidayBonus, AgreementClauseType::PaidBreak, AgreementClauseType::AnnualBonus], true), $terms->has($type), $type->value);
         }
 
         // Avenant n° 2, art. 3 to 5: 39 hours a week, 169 a month, 17.33 of them overtime.

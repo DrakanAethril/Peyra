@@ -47,7 +47,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * A firm on VAT on receipts (step 9B.7b) also has the receipts of its entries adopted as payments, without a new
  * entry, declared by 212 and by the payments' e-reporting; one that a public buyer paid less its retention (step 9C.7b)
  * is declared at the amount received. A hotel (step 9D.B) has its deposits received adopted as deposit invoices the final
- * ones deduct, and the days of its till kept for the e-reporting (TillReport), each week's worth checked against its entry.
+ * ones deduct, and the days of its till kept for the e-reporting (TillReport), each week's worth checked against its entry. A shop
+ * (step 9E.C2) sells one account at two rates: the article is then the one of the rate the entry's line is labelled with.
  * Runs inside the dossier's context; flushes, and clears the entity manager as it goes: the caller reads its dossier again.
  */
 final readonly class DemoEInvoicing
@@ -266,7 +267,7 @@ final readonly class DemoEInvoicing
                 $due = $line->dueDate;
                 $total = $line->debit->cents;
             } elseif (str_starts_with($line->account, '7')) {
-                ['article' => $article, 'designation' => $designation, 'rate' => $rate, 'category' => $category] = $file->articles['701000' === $line->account && '' !== $line->analytic ? $line->analytic : $line->account] ?? throw new \InvalidArgumentException($where.' : compte '.$line->account.' sans article.');
+                ['article' => $article, 'designation' => $designation, 'rate' => $rate, 'category' => $category] = $file->articleOf('701000' === $line->account && '' !== $line->analytic ? $line->analytic : $line->account, $line->label) ?? throw new \InvalidArgumentException($where.' : compte '.$line->account.' sans article.');
                 $rows[] = ['article' => $article, 'designation' => $designation, 'unit' => 'forfait', 'quantity' => '1', 'unitPrice' => FrenchFormat::amount($line->credit), 'discount' => '', 'rate' => ''];
                 $base += $line->credit->cents;
                 $rates[] = $rate;
@@ -386,11 +387,12 @@ final readonly class DemoEInvoicing
             }
             foreach ($days as $day) {
                 $bases = [];
-                foreach ($day['sales'] as $account => $amount) {
-                    $article = $file->articles[$account] ?? null;
+                foreach ($day['sales'] as $sold => $amount) {
+                    $article = $file->articles[$sold] ?? null;
+                    $account = explode('@', (string) $sold)[0];
                     $category = $article['category'] ?? null;
                     if (null === $article || null === $article['rate'] || null === $category || OperationCategory::Both === $category) {
-                        throw new \InvalidArgumentException($where.' : le compte '.$account.' attend un article, son taux et sa catégorie.');
+                        throw new \InvalidArgumentException($where.' : le compte '.$sold.' attend un article, son taux et sa catégorie.');
                     }
                     $bases[$category->code()][$article['rate']] = ($bases[$category->code()][$article['rate']] ?? 0) + $amount->cents;
                     $revenue[$account] = ($revenue[$account] ?? 0) - $amount->cents;

@@ -38,6 +38,9 @@
         {% set stale = reclassify.terms %}
         <twig:Px:Alert tone="warning" title="Salarié à reclasser">Ses conditions du {% if stale == shown_terms %}{{ stale.effectiveFrom|date_fr }}{% else %}<a class="px-link" href="{{ path('app_payroll_employee', {dossier: dossier.id, number: employee.registrationNumber, from: stale.effectiveFrom|date('Y-m-d')}) }}">{{ stale.effectiveFrom|date_fr }}</a>{% endif %} {{ stale.agreementLevel ? 'gardent le niveau ' ~ stale.agreementLevel ~ ', absent' : 'n’indiquent aucun niveau' }} de la grille de la convention appliquée (IDCC {{ agreement.idcc }}) : son minimum conventionnel n’est pas contrôlé.{% if can_edit %} Choisissez le niveau de son emploi, à la date « À compter du » où il s’applique.{% endif %}</twig:Px:Alert>
     {% endif %}
+    {% if level_step %}
+        <twig:Px:Alert tone="{{ level_step.on <= dossier.dossierDate ? 'warning' : 'info' }}" title="{{ level_step.title }} le {{ level_step.on|date_fr }}">{{ level_step.held }} a été donné le {{ level_step.givenOn|date_fr }} ; la convention (IDCC {{ agreement.idcc }}) le remplace après {{ level_step.months }} mois.{% if can_edit %} Choisissez ce niveau et son salaire à la date « À compter du » {{ level_step.on|date_fr }} : rien n’est changé sans vous.{% endif %}</twig:Px:Alert>
+    {% endif %}
     {% if status_warning %}
         <twig:Px:Alert tone="warning">{{ status_warning }}</twig:Px:Alert>
     {% endif %}
@@ -145,6 +148,11 @@
                                 <twig:Px:Select id="workingTimeModality" placeholder="Aucune modalité" :options="modality_options" value="{{ draft.workingTimeModality }}" hint="1" :error="draft.error('workingTimeModality')"/>
                             </twig:Px:Field>
                         {% endif %}
+                        {% if forfait_days %}
+                            <twig:Px:Field id="forfaitDays" label="Forfait annuel en jours" hint="Le nombre de jours par an d’un cadre au forfait, {{ forfait_days }} au plus ; vide, le contrat est en heures. Le bulletin garde l’horaire de l’établissement, sans pause payée ni heures supplémentaires." :error="draft.error('forfaitDays')">
+                                <twig:Px:Input id="forfaitDays" value="{{ draft.forfaitDays }}" hint="1" :error="draft.error('forfaitDays')" class="px-u-num" maxlength="3" inputmode="numeric" autocomplete="off"/>
+                            </twig:Px:Field>
+                        {% endif %}
                         <twig:Px:Field id="classification" label="Classification" :wide="true" hint="{{ agreement ? 'Imprimée sur le bulletin ; vide, elle reprend le libellé et le coefficient du niveau, et le suit quand il change. Un texte écrit à la main reste.' : 'Aucune convention collective n’est appliquée : niveau interne.' }}" :error="draft.error('classification')">
                             <twig:Px:Input id="classification" value="{{ draft.classification }}" hint="1" :error="draft.error('classification')" maxlength="120" autocomplete="off"/>
                         </twig:Px:Field>
@@ -199,6 +207,7 @@
                     <dt>Emploi</dt><dd>{{ terms.jobTitle }}</dd>
                     {% if terms.agreementLevel %}<dt>Niveau de la convention</dt><dd><span class="px-u-code">{{ terms.agreementLevel }}</span>{% if agreement and agreement.level(terms.agreementLevel) is null %} (ancienne convention){% endif %}</dd>{% endif %}
                     {% for option in modality_options|filter(option => option.value == terms.workingTimeModality) %}<dt>Modalité</dt><dd>{{ option.label }}</dd>{% endfor %}
+                    {% if terms.forfaitDays %}<dt>Forfait annuel en jours</dt><dd>{{ terms.forfaitDays }} jours</dd>{% endif %}
                     <dt>Classification</dt><dd>{{ terms.classification ?: '—' }}</dd>
                     <dt>Statut</dt><dd>{{ terms.statusLabel }}</dd>
                     <dt>Temps de travail</dt><dd>{{ terms.workingTime.label }}, {{ terms.monthlyHours|hours }} par mois</dd>

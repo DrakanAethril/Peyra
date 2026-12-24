@@ -35,6 +35,8 @@ namespace App\Enum\Payroll;
  * overtime every month, at the hourly rate raised by the clause's premium.
  * Step 9D.4 adds the public holidays paid once more (rubrique 1155): the days chosen on the payslip, in hours of the contract's day,
  * at its average hourly rate.
+ * Step 9E.1 adds the paid break of an agreement (2216: 5 % of the hours, at the base rate, not work): the contract's, part of the salary
+ * of the month like the hours it goes with, and that of the overtime or complementary hours of the payslip, without their premium.
  * Step 9B.10b adds the gross pay of a fixed-term contract, nil under any other: the employer's 1 % for the training
  * account of the holders of such contracts (CPF-CDD, L6331-6 of the code du travail) - an apprentice's contract is not one.
  */
@@ -74,6 +76,9 @@ enum PayrollBase: string
     case FixedTermGross = 'fixed_term_gross';
     case StructuralHours = 'structural_hours';
     case PublicHolidayDays = 'public_holiday_days';
+    case PaidBreak = 'paid_break';
+    case ExtraHoursBreak = 'extra_hours_break';
+    case AnnualBonus = 'annual_bonus';
 
     public function label(): string
     {
@@ -112,6 +117,9 @@ enum PayrollBase: string
             self::FixedTermGross => 'Salaire brut d’un CDD',
             self::StructuralHours => 'Heures structurelles du contrat',
             self::PublicHolidayDays => 'Jours fériés payés en plus',
+            self::PaidBreak => 'Temps de pause des heures du contrat',
+            self::ExtraHoursBreak => 'Temps de pause des heures en plus',
+            self::AnnualBonus => 'Mois de base de la prime annuelle',
         };
     }
 
@@ -147,6 +155,8 @@ enum PayrollBase: string
             self::EnteredCount => [AgreementClauseType::MealBenefit],
             self::StructuralHours => [AgreementClauseType::OvertimeBands],
             self::PublicHolidayDays => [AgreementClauseType::PublicHolidays],
+            self::PaidBreak, self::ExtraHoursBreak => [AgreementClauseType::PaidBreak],
+            self::AnnualBonus => [AgreementClauseType::AnnualBonus],
             self::SickPay => [AgreementClauseType::SickPay],
             self::Gross => [AgreementClauseType::Provident],
             default => [],
@@ -154,12 +164,13 @@ enum PayrollBase: string
     }
 
     /**
-     * Gross pay the tenth of the paid leave does not count (step 9A.7): the holiday bonus, paid on the leave pay itself.
+     * Gross pay the tenth of the paid leave does not count (step 9A.7): the holiday bonus, paid on the leave pay itself, and the annual
+     * bonus, which its text leaves out (2216, art. 3.6, step 9E.3).
      * The compensatory leave of the last month and the provision for paid leave leave it out of their reference.
      */
     public function isOutsideLeaveTenth(): bool
     {
-        return self::HolidayBonus === $this;
+        return \in_array($this, [self::HolidayBonus, self::AnnualBonus], true);
     }
 
     /** Only the gross salary is cut into brackets of the ceiling (tranche 1, tranche 2…). */

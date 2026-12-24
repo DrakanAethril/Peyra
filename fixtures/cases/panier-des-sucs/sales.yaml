@@ -1,0 +1,159 @@
+# Le Panier des Sucs SAS - its sales and purchases: what it sells by department, what it buys, the fourteen families its stock is
+# followed by; the numbering its books already used, and the documents under way at the end of March. Same shape as
+# fixtures/demo/sales.yaml.
+#
+# - `articles`: V… are sold - most of them through the till, whose daily report is the entry -, A… bought at the day's price, the
+#   others kept in stock at their average cost (stock.yaml): one card per family, as the shop counts them. V043 to V050 are
+#   averages, not goods on a shelf: the budget and the cost study need one price for a till receipt, for a delivery note
+#   and for each department.
+# - `numbering`: the last invoice of the books (FV-2026-0027 of 31/03) and the last credit note (AV-2026-001 of 20/01).
+# - `documents`: a quote turned into an order still in draft, another waiting for its answer, a price request for the
+#   refrigerated cabinets to renew, packaging ordered and received, not invoiced yet, an order of wine for Easter; and
+#   the golf's invoice of March, validated: its entry is proposed on its fiche, not posted: the students pass it.
+articles:
+  - { code: V001, designation: "Pâtes alimentaires (paquet de 500 g, prix moyen)", unit: "paquet", price: "1.42", rate: "5.5", account: "707100", stock: false }
+  - { code: V002, designation: "Conserves de légumes et plats cuisinés appertisés (prix moyen)", unit: "boîte", price: "2.35", rate: "5.5", account: "707100", stock: false }
+  - { code: V003, designation: "Café moulu (paquet de 250 g)", unit: "paquet", price: "3.80", rate: "5.5", account: "707100", stock: false }
+  - { code: V004, designation: "Huile, vinaigre, condiments (prix moyen)", unit: "bouteille", price: "3.10", rate: "5.5", account: "707100", stock: false }
+  - { code: V005, designation: "Biscuits et céréales du petit-déjeuner (prix moyen)", unit: "paquet", price: "2.20", rate: "5.5", account: "707100", stock: false }
+  - { code: V006, designation: "Eaux minérales (pack de 6 × 1,5 l)", unit: "pack", price: "2.70", rate: "5.5", account: "707100", stock: false }
+  - { code: V007, designation: "Jus de fruits et sodas (prix moyen)", unit: "bouteille", price: "1.85", rate: "5.5", account: "707100", stock: false }
+  - { code: V008, designation: "Confiserie (bonbons, chewing-gums, prix moyen)", unit: "sachet", price: "1.95", rate: "20", account: "707100", stock: false }
+  - { code: V009, designation: "Pain de campagne de la boulangerie Rocher (400 g)", unit: "pièce", price: "2.08", rate: "5.5", account: "707100", stock: false }
+  - { code: V010, designation: "Lentilles vertes du Puy AOP (500 g)", unit: "sachet", price: "3.25", rate: "5.5", account: "707100", stock: false }
+  - { code: V011, designation: "Lait demi-écrémé de la laiterie des Boutières (1 l)", unit: "bouteille", price: "1.14", rate: "5.5", account: "707200", stock: false }
+  - { code: V012, designation: "Yaourts nature (pack de 4)", unit: "pack", price: "1.66", rate: "5.5", account: "707200", stock: false }
+  - { code: V013, designation: "Beurre doux (250 g)", unit: "plaquette", price: "2.84", rate: "5.5", account: "707200", stock: false }
+  - { code: V014, designation: "Fromage fermier du Mézenc au détail", unit: "kg", price: "21.80", rate: "5.5", account: "707200", stock: false }
+  - { code: V015, designation: "Fourme et bleus AOP au détail", unit: "kg", price: "18.90", rate: "5.5", account: "707200", stock: false }
+  - { code: V016, designation: "Charcuterie libre-service (prix moyen)", unit: "barquette", price: "3.40", rate: "5.5", account: "707200", stock: false }
+  - { code: V017, designation: "Sandwich préparé, à consommer immédiatement", unit: "pièce", price: "3.82", rate: "10", account: "707200", stock: false }
+  - { code: V018, designation: "Salade composée préparée, à consommer immédiatement", unit: "barquette", price: "4.55", rate: "10", account: "707200", stock: false }
+  - { code: V019, designation: "Plat cuisiné du rayon traiteur, à consommer immédiatement (part)", unit: "part", price: "6.36", rate: "10", account: "707200", stock: false }
+  - { code: V020, designation: "Surgelés (prix moyen)", unit: "sachet", price: "3.95", rate: "5.5", account: "707200", stock: false }
+  - { code: V021, designation: "Pommes de pays", unit: "kg", price: "2.75", rate: "5.5", account: "707300", stock: false }
+  - { code: V022, designation: "Pommes de terre", unit: "kg", price: "1.42", rate: "5.5", account: "707300", stock: false }
+  - { code: V023, designation: "Légumes de saison (prix moyen)", unit: "kg", price: "3.20", rate: "5.5", account: "707300", stock: false }
+  - { code: V024, designation: "Agrumes et fruits exotiques (prix moyen)", unit: "kg", price: "3.60", rate: "5.5", account: "707300", stock: false }
+  - { code: V025, designation: "Entrecôte de bœuf Fin Gras du Mézenc AOP (saison)", unit: "kg", price: "33.18", rate: "5.5", account: "707400", stock: false }
+  - { code: V026, designation: "Steak haché frais pur bœuf", unit: "kg", price: "13.65", rate: "5.5", account: "707400", stock: false }
+  - { code: V027, designation: "Rôti de porc", unit: "kg", price: "12.32", rate: "5.5", account: "707400", stock: false }
+  - { code: V028, designation: "Saucisse de pays", unit: "kg", price: "11.85", rate: "5.5", account: "707400", stock: false }
+  - { code: V029, designation: "Gigot d'agneau", unit: "kg", price: "23.70", rate: "5.5", account: "707400", stock: false }
+  - { code: V030, designation: "Plat du jour de la boucherie, à consommer immédiatement (part)", unit: "part", price: "7.27", rate: "10", account: "707400", stock: false }
+  - { code: V031, designation: "Vin rouge des côtes d'Auvergne (75 cl)", unit: "bouteille", price: "6.58", rate: "20", account: "707500", stock: false }
+  - { code: V032, designation: "Vin de la vallée du Rhône (prix moyen, 75 cl)", unit: "bouteille", price: "8.25", rate: "20", account: "707500", stock: false }
+  - { code: V033, designation: "Champagne (75 cl)", unit: "bouteille", price: "23.25", rate: "20", account: "707500", stock: false }
+  - { code: V034, designation: "Bière du Lizieux (33 cl, hors consigne)", unit: "bouteille", price: "1.92", rate: "20", account: "707500", stock: false }
+  - { code: V035, designation: "Liqueur de verveine du Velay (70 cl)", unit: "bouteille", price: "22.42", rate: "20", account: "707500", stock: false }
+  - { code: V037, designation: "Produits d'hygiène (prix moyen)", unit: "pièce", price: "3.15", rate: "20", account: "707600", stock: false }
+  - { code: V038, designation: "Droguerie et entretien (prix moyen)", unit: "pièce", price: "3.60", rate: "20", account: "707600", stock: false }
+  - { code: V039, designation: "Piles, ampoules, petit bazar (prix moyen)", unit: "pièce", price: "4.90", rate: "20", account: "707600", stock: false }
+  - { code: V040, designation: "Nourriture pour animaux (prix moyen)", unit: "pièce", price: "4.20", rate: "20", account: "707600", stock: false }
+  - { code: V041, designation: "Préparation d'une commande en ligne retirée au magasin", unit: "commande", price: "2.50", rate: "20", account: "706100", stock: false }
+  - { code: V042, designation: "Commission de point relais (colis remis ou retourné)", unit: "colis", price: "0.42", rate: "20", account: "708800", stock: false }
+  - { code: V043, designation: "Passage en caisse, panier moyen du comptoir (sert au budget)", unit: "passage", price: "13.20", rate: "5.5", account: "707100", stock: false }
+  - { code: V044, designation: "Livraison à un client en compte, bon moyen (sert au budget)", unit: "bon", price: "155.00", rate: "5.5", account: "707100", stock: false }
+  - { code: V045, designation: "Article d'épicerie, moyenne du rayon (sert au coût complet)", unit: "article", price: "2.30", rate: "5.5", account: "707100", stock: false }
+  - { code: V046, designation: "Article de frais et traiteur, moyenne du rayon (sert au coût complet)", unit: "article", price: "3.10", rate: "5.5", account: "707200", stock: false }
+  - { code: V047, designation: "Kilo de fruits et légumes, moyenne du rayon (sert au coût complet)", unit: "kg", price: "2.85", rate: "5.5", account: "707300", stock: false }
+  - { code: V048, designation: "Kilo de viande, moyenne du rayon (sert au coût complet)", unit: "kg", price: "14.80", rate: "5.5", account: "707400", stock: false }
+  - { code: V049, designation: "Bouteille de la cave, moyenne du rayon (sert au coût complet)", unit: "bouteille", price: "5.60", rate: "20", account: "707500", stock: false }
+  - { code: V050, designation: "Article de bazar, moyenne du rayon (sert au coût complet)", unit: "article", price: "3.90", rate: "20", account: "707600", stock: false }
+  - { code: A001, designation: "Épicerie de la coopérative", unit: "lot", rate: "5.5", stock: false }
+  - { code: A002, designation: "Pain et viennoiseries", unit: "lot", rate: "5.5", stock: false }
+  - { code: A003, designation: "Frais libre-service et traiteur de la coopérative", unit: "lot", rate: "5.5", stock: false }
+  - { code: A004, designation: "Fromages fermiers et produits laitiers locaux", unit: "kg", rate: "5.5", stock: false }
+  - { code: A005, designation: "Fruits et légumes", unit: "kg", rate: "5.5", stock: false }
+  - { code: A006, designation: "Carcasses et quartiers (bœuf, veau, porc, agneau)", unit: "kg", rate: "5.5", stock: false }
+  - { code: A007, designation: "Vins et spiritueux", unit: "bouteille", rate: "20", stock: false }
+  - { code: A008, designation: "Bières en bouteilles consignées", unit: "casier", rate: "20", stock: false }
+  - { code: A009, designation: "Bazar, hygiène, droguerie", unit: "lot", rate: "20", stock: false }
+  - { code: A010, designation: "Sacs, barquettes, papier de boucherie, étiquettes", unit: "lot", rate: "20", stock: false }
+  - { code: A011, designation: "Électricité", unit: "kWh", rate: "20", stock: false }
+  - { code: A012, designation: "Loyer des murs", unit: "mois", rate: "20", stock: false }
+  - { code: A013, designation: "Redevance de crédit-bail de la chambre froide", unit: "mois", rate: "20", stock: false }
+  - { code: A014, designation: "Abonnement logiciel de caisse et site de commande", unit: "mois", rate: "20", stock: false }
+  - { code: A015, designation: "Maintenance du froid commercial", unit: "trimestre", rate: "20", stock: false }
+  - { code: A016, designation: "Collecte des déchets et biodéchets", unit: "mois", rate: "20", stock: false }
+  - { code: A017, designation: "Commission sur paiements par carte", unit: "mois", rate: "0", stock: false }
+  - { code: A018, designation: "Commission des titres-restaurant (3,5 %)", unit: "remise", rate: "20", stock: false }
+  - { code: A019, designation: "Confiserie de la coopérative", unit: "lot", rate: "20", stock: false }
+  - { code: A020, designation: "Meuble froid libre-service à portes, pose comprise", unit: "ensemble", rate: "20", stock: false }
+  - { code: A021, designation: "Vitrine réfrigérée du rayon boucherie, pose comprise", unit: "pièce", rate: "20", stock: false }
+  - { code: EPISAL, designation: "Épicerie salée (conserves, pâtes, riz, condiments)", unit: "unité", purchase_price: "1.62", rate: "5.5", stock: true, minimum: "4000" }
+  - { code: EPISUC, designation: "Épicerie sucrée (biscuits, chocolat, confiserie, petit-déjeuner)", unit: "unité", purchase_price: "1.88", rate: "5.5", stock: true, minimum: "2500" }
+  - { code: LIQUID, designation: "Liquides (eaux, jus, sodas)", unit: "unité", purchase_price: "0.94", rate: "5.5", stock: true, minimum: "2000" }
+  - { code: CAFEFI, designation: "Café, thé, épicerie fine et produits régionaux", unit: "unité", purchase_price: "4.85", rate: "5.5", stock: true, minimum: "600" }
+  - { code: CREMER, designation: "Crèmerie et fromages", unit: "unité", purchase_price: "2.15", rate: "5.5", stock: true, minimum: "900" }
+  - { code: CHARCU, designation: "Charcuterie libre-service, traiteur, surgelés", unit: "unité", purchase_price: "2.70", rate: "5.5", stock: true, minimum: "700" }
+  - { code: FRULEG, designation: "Fruits et légumes", unit: "kg", purchase_price: "1.68", rate: "5.5", stock: true, minimum: "500" }
+  - { code: VIANDE, designation: "Viandes en carcasses et pièces de découpe (chambre froide)", unit: "kg", purchase_price: "7.85", rate: "5.5", stock: true, minimum: "250" }
+  - { code: SALAIS, designation: "Salaisons et charcuterie de la boucherie", unit: "kg", purchase_price: "11.40", rate: "5.5", stock: true, minimum: "60" }
+  - { code: VINCAV, designation: "Vins de la cave", unit: "bouteille", purchase_price: "4.95", rate: "20", stock: true, minimum: "1500" }
+  - { code: CHASPI, designation: "Champagnes et spiritueux", unit: "bouteille", purchase_price: "17.80", rate: "20", stock: true, minimum: "150" }
+  - { code: BIEREB, designation: "Bières, hors consigne", unit: "bouteille", purchase_price: "0.98", rate: "20", stock: true, minimum: "1200" }
+  - { code: HYGDRO, designation: "Hygiène et droguerie", unit: "unité", purchase_price: "2.05", rate: "20", stock: true, minimum: "1200" }
+  - { code: BAZARD, designation: "Bazar, piles, nourriture animale, articles saisonniers", unit: "unité", purchase_price: "3.85", rate: "20", stock: true, minimum: "700" }
+
+numbering:
+  - { type: invoice, year: 2026, last: 27, date: '2026-03-31' }
+  - { type: credit_note, year: 2026, last: 1, date: '2026-01-20' }
+
+documents:
+  - type: quote
+    customer: C0108
+    date: '2026-03-24'
+    reference: "Buvette de la fête patronale du 24/05"
+    validate: true
+    lines:
+      - { article: V034, quantity: '480', price: '1.60', rate: '20' }
+      - { article: V007, quantity: '240', price: '1.75', rate: '5.5' }
+      - { article: V028, quantity: '30', price: '11.40', discount: '5', rate: '5.5' }
+  - type: order
+    made_from: 0
+    validate: false
+  - type: quote
+    customer: C0109
+    date: '2026-03-26'
+    reference: "Séjour du 11 au 18/04, 45 enfants"
+    validate: true
+    lines:
+      - { article: V012, quantity: '160', price: '1.60', rate: '5.5' }
+      - { article: V021, quantity: '60', price: '2.60', rate: '5.5' }
+      - { article: V005, quantity: '90', price: '2.10', rate: '5.5' }
+  - type: price_request
+    customer: F0023
+    date: '2026-03-23'
+    reference: "Renouvellement des meubles froids de 2016"
+    validate: true
+    lines:
+      - { article: A020, quantity: '1', rate: '20' }
+      - { article: A021, quantity: '1', rate: '20' }
+  - type: purchase_order
+    customer: F0018
+    date: '2026-03-24'
+    validate: true
+    lines:
+      - { article: A010, quantity: '4', price: '145.00', rate: '20' }
+  - type: receipt
+    made_from: 4
+    date: '2026-03-27'
+    validate: true
+  - type: purchase_order
+    customer: F0007
+    date: '2026-03-27'
+    reference: "Vins du week-end de Pâques"
+    validate: true
+    lines:
+      - { article: VINCAV, quantity: '180', price: '4.95', rate: '20' }
+  - type: invoice
+    customer: C0110
+    date: '2026-03-31'
+    reference: "Livraisons de mars"
+    validate: true
+    lines:
+      - { article: V031, quantity: '60', price: '6.00', rate: '20' }
+      - { article: V034, quantity: '280', price: '1.50', rate: '20' }
+      - { article: V007, quantity: '92', price: '1.90', rate: '5.5' }
+      - { article: V008, quantity: '8', price: '1.90', rate: '20' }

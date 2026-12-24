@@ -572,6 +572,18 @@ entries:
       entreprises des branches d'une liste fixée par arrêté, dont les minima sont restés sous le SMIC : il vaut pour les périodes
       d'emploi à compter du 1er janvier 2027 (décret n° 2026-1037 du 6 novembre 2026, lu dans des commentaires de la presse
       sociale), donc pour aucune paie de 2026. Peyra ne l'applique pas.
+  - key: social.general_reduction.forfait_days
+    label: Réduction générale - jours d'un forfait en jours dont le SMIC est entier
+    value: 218
+    unit: jours par an
+    effective_from: 2026-01-01
+    source_url: https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055077174
+    consulted_on: 2026-12-24
+    verified: true
+    note: >-
+      Article D241-7, IV, du code de la sécurité sociale, lu dans les versions des 15 juin et 11 novembre
+      2026 : pour un forfait de moins de 218 jours, le SMIC de référence « est corrigé du rapport entre le nombre de jours
+      travaillés et la durée légale du travail de 218 jours ».
   - key: social.rgdu.covered_contributions
     label: RGDU - cotisations et taux couverts (métropole)
     value: {health: 13.00, old_age: 10.66, family: 5.25, work_accident_mutualised: 0.49, agirc_arrco: 6.01, fnal: "0,10 (< 50) / 0,50 (>= 50)", csa: 0.30, unemployment: 4.00}
@@ -1187,14 +1199,14 @@ entries:
     value: {movable: 5, building: 20}
     unit: ans
     effective_from: 2008-01-01
-    source_url: https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006069569/LEGISCTA000006162803/
-    consulted_on: 2026-11-28
-    verified: false
+    source_url: https://bofip.impots.gouv.fr/bofip/1654-PGP.html/identifiant=BOI-TVA-DED-60-20-10-20180103
+    consulted_on: 2026-12-24
+    verified: true
     note: >-
-      CGI, annexe II, art. 207 : la TVA déduite sur une immobilisation cédée sans TVA avant la fin de la période de
-      régularisation est reversée pour autant de cinquièmes (biens meubles) ou de vingtièmes (immeubles) qu'il reste
-      d'années à courir ; l'année d'acquisition compte pour la première, celle de la cession comme écoulée. Valeurs de
-      mémoire, ni Légifrance ni le BOFiP (BOI-TVA-DED-60-20-10) n'ont répondu à la consultation : à relire.
+      BOI-TVA-DED-60-20-10 (CGI, annexe II, art. 207) : une immobilisation cédée sans TVA donne lieu à régularisation jusqu'au
+      31 décembre de la troisième année suivant l'acquisition pour un bien meuble, de la dix-huitième pour un immeuble (acquis en
+      N : au plus tard le 31 décembre N+3 ou N+18). C'est la règle appliquée ici : autant de cinquièmes ou de vingtièmes qu'il
+      reste d'années, l'année d'acquisition comptant pour la première et celle de la cession comme écoulée.
 
   # --- TVA : régimes, codes et formulaire CA3 (lot 3, étape 3.1a) ------------------------------------
   - key: fiscal.vat.franchise_thresholds
@@ -1440,14 +1452,12 @@ entries:
     unit: coefficient
     effective_from: 2025-01-01
     source_url: https://bofip.impots.gouv.fr/bofip/3558-PGP.html
-    consulted_on: 2026-11-29
-    verified: false
+    consulted_on: 2026-12-24
+    verified: true
     note: >-
-      Chaque acompte vaut le quart de l'impôt calculé sur le résultat du dernier exercice clos (taux normal et
-      taux réduit des PME) ; le premier acompte d'un exercice se calcule sur l'avant-dernier exercice clos et
-      se régularise au deuxième. Règle des données préparées (connaissance générale) : la page BOFiP
-      BOI-IS-DECLA-20-10-10 refuse la lecture automatique (403) et ses extraits ne donnent plus les
-      pourcentages. À relire.
+      BOI-IS-DECLA-20-10 (version en vigueur depuis le 10 juin 2020) : « Chacun des quatre acomptes dus au titre de l'exercice est
+      égal au quart de ce montant » ; le premier se calcule sur les bénéfices de l'avant-dernier exercice et se régularise à
+      l'échéance du deuxième.
   - key: fiscal.corporate_tax.form_2058a
     label: 2058-A-SD Détermination du résultat fiscal - lignes reprises par Peyra et lecture des comptes
     value:

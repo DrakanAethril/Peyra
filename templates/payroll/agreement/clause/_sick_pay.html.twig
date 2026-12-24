@@ -1,6 +1,8 @@
 {# Per category: waiting days, then bands of seniority with their periods at a rate of the pay. #}
 {% import 'payroll/agreement/_words.html.twig' as m %}
 <p>Complément de l’employeur après {{ clause.seniorityMonths }} mois d’ancienneté, calculé sur le {{ m.word(clause.base) }}, sous déduction des {{ clause.deduct|map(w => m.word(w))|join(' et des ') }} ; périodes comptées sur {{ clause.rollingMonths ? clause.rollingMonths ~ ' mois glissants' : 'l’année civile' }}.{% if clause.providentTakesOverOnDay %} La prévoyance prend le relais au {{ clause.providentTakesOverOnDay }}e jour d’arrêt.{% endif %}</p>
+{% if clause.workAccidentSeniorityMonths %}<p>En accident du travail ou maladie professionnelle, {{ clause.workAccidentSeniorityMonths }} mois d’ancienneté suffit, sur la première tranche.</p>{% endif %}
+{% if clause.carenceLifted is not empty %}<p>La carence tombe dans ces cas : {{ clause.carenceLifted|map(w => m.word(w))|join(', ') }}.</p>{% endif %}
 {% for category, rules in clause.byCategory %}
     {% set category_label = category == 'all' ? 'Toutes les catégories' : sheet.categoryLabel(category) %}
     <h3 class="px-u-title">{{ category_label }}</h3>
@@ -11,7 +13,7 @@
             {% for band in rules.bands %}
                 <tr>
                     <td>{{ band.toYears ? 'de ' ~ band.fromYears ~ ' à moins de ' ~ band.toYears ~ ' ans' : band.fromYears ~ ' ans et plus' }}</td>
-                    <td>{% for period in band.periods %}{{ period.days }} jours à {{ period.rate|fraction_percent }}{{ not loop.last ? ', puis ' : '' }}{% endfor %}</td>
+                    <td>{% for period in band.periods %}{{ period.days }} jours à {{ period.rate|fraction_percent }}{{ not loop.last ? ', puis ' : '' }}{% endfor %}{% if band.workAccidentExtraDays is defined %} ; {{ band.workAccidentExtraDays }} jours de plus en accident du travail{% endif %}</td>
                 </tr>
             {% endfor %}
         </tbody>

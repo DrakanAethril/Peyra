@@ -11,6 +11,7 @@ use App\Entity\Payroll\MonthlyPayslip;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\PayslipStatus;
+use App\Enum\Payroll\SickLeaveNature;
 use App\Enum\Payroll\SickPayOrigin;
 use App\Security\Voter\DossierRightVoter;
 use App\Security\Voter\DossierVoter;
@@ -29,6 +30,7 @@ use App\Service\Payroll\Payslip\PayslipElementFields;
 use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\PayslipElementsRules;
 use App\Service\Payroll\Payslip\PayslipLineCells;
+use App\Service\Payroll\Payslip\PayslipPrintLines;
 use App\Service\Payroll\Payslip\PayslipSnapshot;
 use App\Service\Payroll\Payslip\PayslipView;
 use App\Service\Payroll\Payslip\PublicHolidayMonth;
@@ -134,7 +136,7 @@ final class PayslipsController extends AbstractController
         [$employees, $index] = $this->place($book, $dossier, $month, $number);
         $employee = $employees[$index];
         $plan = $book->plan($dossier);
-        $last = PayslipBook::lastEntries($employee, $month, $plan);
+        $last = PayslipBook::lastEntries($employee, $month, $plan, $book->annualBonus($employee, $month));
         $fields = PayslipElementFields::of($plan, $last);
         $takesPaidLeave = PayslipElementFields::takesPaidLeave($plan);
         $payslip = $book->payslipOf($employee, $month);
@@ -179,6 +181,11 @@ final class PayslipsController extends AbstractController
                 $meals = false === $assistance?->calculatesPayslip() ? null : $book->meals($employee, $month, $read['elements'], $plan);
                 $read['elements'] = $meals?->fill($read['elements'], 'provided' === $served) ?? throw new NotFoundHttpException('No meal is proposed here.');
             }
+            // « Reprendre » beside the annual bonus (step 9E.3): the absences of the validated payslips and, beyond the text's days, their base pay.
+            if ($request->request->has('proposeBonus') && null !== $read['elements']) {
+                $absences = false === $assistance?->calculatesPayslip() ? null : $book->annualBonusProposal($employee, $month, $plan);
+                $read['elements'] = $absences?->fill($read['elements']) ?? throw new NotFoundHttpException('No annual bonus is proposed here.');
+            }
             $lines = PayslipLineCells::read($current['payslip']->rows ?? [], $plan, $adjustments, $cells, PostValue::stringsByKey($request, 'shown'));
             $errors += $lines['errors'];
             $adjustments = $this->addedOrRemoved($request, $plan, $lines['adjustments'], $errors, true === $assistance?->startsPayslipEmpty());
@@ -217,6 +224,8 @@ final class PayslipsController extends AbstractController
         // The « Contrôles » card of a calculated payslip (G, B, A, and a template, which the teacher checks too).
         $controls = null === $check || $check->typedByStudent || false === $assistance?->controlsPayslip() ? null : $book->controls($employee, $month, $elements, $current['payslip'], $check);
 
+        $forfait = true === $payslip?->isValidated() ? PayslipSnapshot::forfaitOf($payslip->getFrozen() ?? []) : $book->forfaitMention($employee, $month);
+
         return $this->render('payroll/payslip.html.twig', [
             'dossier' => $dossier,
             'month' => $month,
@@ -232,6 +241,7 @@ final class PayslipsController extends AbstractController
             'fields' => $fields,
             'overtime' => $overtime,
             'meals' => false === $assistance?->calculatesPayslip() ? null : $book->meals($employee, $month, $elements, $plan),
+            'annual_bonus' => false === $assistance?->calculatesPayslip() ? null : $book->annualBonusProposal($employee, $month, $plan),
             'public_holidays' => $holidays,
             'holiday_count' => null === $holidays ? null : $book->publicHolidayCount($employee, $month),
             'takes_paid_leave' => $takesPaidLeave,
@@ -245,7 +255,9 @@ final class PayslipsController extends AbstractController
             'errors' => $errors,
             'has_establishment' => $book->hasEstablishment($dossier),
             // The forfait of a validated payslip is the one frozen with it, else the fiche's on the pay day.
-            'forfait' => true === $payslip?->isValidated() ? PayslipSnapshot::forfaitOf($payslip->getFrozen() ?? []) : $book->forfaitMention($employee, $month),
+            'forfait' => $forfait,
+            // The base salary of a forfait in days shows no hours, unless its cells are open.
+            'days_line' => null === $current['payslip'] ? null : PayslipPrintLines::daysLine($current['payslip'], $forfait),
             'result' => $current['payslip'],
             'refusal' => $current['refusal'],
             'payslip_view' => null === $current['payslip'] ? null : PayslipView::of($current['payslip']),
@@ -256,6 +268,7 @@ final class PayslipsController extends AbstractController
             'cell_texts' => $texts,
             'focus_line' => QueryValue::trimmed($request, 'line'),
             'sick_pay' => null === $elements->sickLeave || false === $assistance?->calculatesPayslip() ? null : $this->sickPayView($sickPay, $employee, $month, $elements->sickLeave, $plan),
+            'sick_natures' => $book->readsSickLeaveNature($dossier, PayslipBook::payDay($month)) ? SickLeaveNature::cases() : [],
             // Which of the guaranteed net and the law the payslip pays (step 9B.4).
             'sick_pay_verdict' => null === $current['payslip'] ? null : PayslipNetGuarantee::verdict($current['payslip'], $plan),
             'addable' => null === $current['payslip'] ? [] : array_values(array_filter($plan, static fn (PayrollItemSpec $spec): bool => !\in_array($spec->code, $shown, true))),
@@ -493,6 +506,7 @@ final class PayslipsController extends AbstractController
         $typed['overtimeWeeks'] = '';
         $typed['sickLeave.from'] = $elements->sickLeave?->from->format('Y-m-d') ?? '';
         $typed['sickLeave.to'] = $elements->sickLeave?->to->format('Y-m-d') ?? '';
+        $typed['sickLeave.nature'] = $elements->sickLeave->nature->value ?? '';
 
         return $typed;
     }
@@ -528,6 +542,7 @@ final class PayslipsController extends AbstractController
         $sickLeave = PostValue::stringsByKey($request, 'sickLeave');
         $typed['sickLeave.from'] = trim($sickLeave['from'] ?? '');
         $typed['sickLeave.to'] = trim($sickLeave['to'] ?? '');
+        $typed['sickLeave.nature'] = trim($sickLeave['nature'] ?? '');
 
         return $typed;
     }
@@ -593,14 +608,14 @@ final class PayslipsController extends AbstractController
      *
      * @param list<PayrollItemSpec> $plan
      *
-     * @return array{lines: list<array{from: \DateTimeImmutable, to: \DateTimeImmutable, days: int, workingDays: int, hours: BigDecimal, right: string, rate: BigDecimal, origin: SickPayOrigin, code: ?string}>, absenceHours: BigDecimal, absenceDays: int, dailyHours: BigDecimal, counters: SickPayCounters, seniorityMonths: int, netGuarantee: bool, calendarYear: bool, refusal: ?string}
+     * @return array{lines: list<array{from: \DateTimeImmutable, to: \DateTimeImmutable, days: int, workingDays: int, hours: BigDecimal, right: string, rate: BigDecimal, origin: SickPayOrigin, code: ?string}>, absenceHours: BigDecimal, absenceDays: int, dailyHours: BigDecimal, counters: SickPayCounters, seniorityMonths: int, netGuarantee: bool, calendarYear: bool, lateCarence: bool, refusal: ?string}
      */
     private function sickPayView(SickPayProposals $sickPay, Employee $employee, \DateTimeImmutable $month, SickLeave $leave, array $plan): array
     {
         try {
             $proposal = $sickPay->propose($employee, $month, $leave);
         } catch (\LogicException $error) {
-            return ['lines' => [], 'absenceHours' => BigDecimal::zero(), 'absenceDays' => 0, 'dailyHours' => BigDecimal::zero(), 'counters' => SickPayCounters::none(), 'seniorityMonths' => 0, 'netGuarantee' => false, 'calendarYear' => false, 'refusal' => $error->getMessage()];
+            return ['lines' => [], 'absenceHours' => BigDecimal::zero(), 'absenceDays' => 0, 'dailyHours' => BigDecimal::zero(), 'counters' => SickPayCounters::none(), 'seniorityMonths' => 0, 'netGuarantee' => false, 'calendarYear' => false, 'lateCarence' => false, 'refusal' => $error->getMessage()];
         }
         $lines = [];
         foreach ($proposal['month']->lines as $line) {
@@ -611,7 +626,7 @@ final class PayslipsController extends AbstractController
             ];
         }
 
-        return ['lines' => $lines, 'absenceHours' => $proposal['month']->absenceHours, 'absenceDays' => $proposal['month']->absenceDays, 'dailyHours' => $proposal['month']->dailyHours, 'counters' => $proposal['counters'], 'seniorityMonths' => $proposal['proposal']->seniorityMonths, 'netGuarantee' => $proposal['clause']?->guaranteesNet() ?? false, 'calendarYear' => $proposal['clause']?->isCalendarYear() ?? false, 'refusal' => null];
+        return ['lines' => $lines, 'absenceHours' => $proposal['month']->absenceHours, 'absenceDays' => $proposal['month']->absenceDays, 'dailyHours' => $proposal['month']->dailyHours, 'counters' => $proposal['counters'], 'seniorityMonths' => $proposal['proposal']->seniorityMonths, 'netGuarantee' => $proposal['clause']?->guaranteesNet() ?? false, 'calendarYear' => $proposal['clause']?->isCalendarYear() ?? false, 'lateCarence' => $leave->from < $month && true === $proposal['clause']?->liftsForItsLength($leave->nature, $leave->from, $leave->to), 'refusal' => null];
     }
 
     private static function rightLabel(SickPayRight $right): string
