@@ -110,7 +110,7 @@ final class PanierDesSucsYearTest extends KernelTestCase
             $turnover = $bench->checks($bench->computation->values)[0];
             self::assertTrue($turnover->isOk(), $row['period']->label().' : une déclaration juste se cadre.');
             self::assertSame([], $bench->doubts(), $row['period']->label().' : rien à vérifier dans une année juste.');
-            $credits[] = $bench->computation->values['27']?->tax ?? 0;
+            $credits[] = $bench->computation->values['27']->tax ?? 0;
             if (VatReturnState::Filed !== $row['state']) {
                 continue;
             }
