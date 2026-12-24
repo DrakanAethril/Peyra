@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Service\Payroll\Payslip;
 
 use App\Enum\Payroll\AbsenceMethod;
+use App\Enum\Payroll\PublicHolidayEntry;
 use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Engine\Severance;
 use App\Service\Payroll\Engine\SickPayFloor;
+use App\Service\Shared\DateValue;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
 
@@ -17,7 +19,7 @@ use Brick\Math\BigDecimal;
  * numbers, amounts and percents by code of rubrique, the paid leave taken, the whole days of absence
  * without any pay - and on the last payslip of a contract (step 4.4c) the paid leave acquired and not
  * taken and what a dismissal's or a conventional termination's indemnity is calculated on; the sick leave of the
- * « Absences » card (step 9A.9a); the method of the absences chosen under the days without pay (2026-12-08). Built by
+ * « Absences » card (step 9A.9a); what the month's public holidays were (step 9D.4); the method of the absences chosen under the days without pay (2026-12-08). Built by
  * PayslipElementsRules from what was typed, or read back from the column; handed to the engine as PayslipVariables.
  * A column written before the choice existed names no method and is read with the one it was calculated with
  * (AbsenceMethod::BEFORE_THE_CHOICE): no earlier payslip changes.
@@ -28,6 +30,7 @@ final readonly class PayslipElements
      * @param array<array-key, BigDecimal> $quantities
      * @param array<array-key, Money>      $amounts
      * @param array<array-key, BigDecimal> $rates
+     * @param array<string, PublicHolidayEntry> $publicHolidays by day « Y-m-d » (step 9D.4), only what differs from the usual
      */
     public function __construct(
         public array $quantities = [],
@@ -39,6 +42,7 @@ final readonly class PayslipElements
         public ?Severance $severance = null,
         public ?SickLeave $sickLeave = null,
         public AbsenceMethod $absenceMethod = AbsenceMethod::BEFORE_THE_CHOICE,
+        public array $publicHolidays = [],
     ) {
     }
 
@@ -58,6 +62,7 @@ final readonly class PayslipElements
             $this->sickLeave?->from,
             $this->absenceMethod,
             $legalSickPay,
+            $this->publicHolidays,
         );
     }
 
@@ -72,7 +77,7 @@ final readonly class PayslipElements
     {
         $quantities = array_diff_key($this->quantities, array_flip($codes));
 
-        return new self($hours + $quantities, $this->amounts, $this->rates, $this->paidLeave, $this->unpaidDays, $this->compensatoryLeave, $this->severance, $this->sickLeave, $this->absenceMethod);
+        return new self($hours + $quantities, $this->amounts, $this->rates, $this->paidLeave, $this->unpaidDays, $this->compensatoryLeave, $this->severance, $this->sickLeave, $this->absenceMethod, $this->publicHolidays);
     }
 
     /** @return array<string, mixed> what the JSON column keeps: decimals as text, amounts in cents */
@@ -92,7 +97,8 @@ final readonly class PayslipElements
             ] + (null === $this->severance->conventionalReference ? [] : ['conventionalReference' => $this->severance->conventionalReference->cents]),
             'sickLeave' => $this->sickLeave?->toArray(),
             'absenceMethod' => $this->absenceMethod->value,
-        ];
+            // Written only when there is one: the column of any other payslip stays as it was.
+        ] + ([] === $this->publicHolidays ? [] : ['publicHolidays' => array_map(static fn (PublicHolidayEntry $entry): string => $entry->value, $this->publicHolidays)]);
     }
 
     /** @param array<array-key, mixed> $stored the column, as toArray() wrote it; anything unreadable is left out */
@@ -120,6 +126,13 @@ final readonly class PayslipElements
         $reference = \is_array($severance) ? $cents($severance['referenceSalary'] ?? null) : null;
         $conventional = \is_array($severance) ? $cents($severance['conventionalReference'] ?? null) : null;
         $method = $stored['absenceMethod'] ?? null;
+        $holidays = [];
+        foreach (\is_array($stored['publicHolidays'] ?? null) ? $stored['publicHolidays'] : [] as $day => $value) {
+            $entry = \is_string($value) ? PublicHolidayEntry::tryFrom($value) : null;
+            if (null !== $entry && null !== DateValue::parse((string) $day)) {
+                $holidays[(string) $day] = $entry;
+            }
+        }
 
         return new self(
             $decimals($stored['quantities'] ?? null),
@@ -131,6 +144,7 @@ final readonly class PayslipElements
             null === $reference || !$reference->isPositive() ? null : new Severance($reference, $cents($severance['agreed'] ?? null), $cents($severance['previousYearGross'] ?? null), true === $conventional?->isPositive() ? $conventional : null),
             SickLeave::fromArray($stored['sickLeave'] ?? null),
             (\is_string($method) ? AbsenceMethod::tryFrom($method) : null) ?? AbsenceMethod::BEFORE_THE_CHOICE,
+            $holidays,
         );
     }
 

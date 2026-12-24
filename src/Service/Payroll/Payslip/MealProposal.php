@@ -19,7 +19,7 @@ use Brick\Math\RoundingMode;
 /**
  * The meals an agreement owes in a month (step 9D.3; 1979, art. 35: two for a day of more than five hours, one otherwise),
  * proposed from the days worked, pure: the working days of the contract in the month - Monday to Friday, public holidays off, as
- * everywhere else (PayslipMonth) -, less the paid leave and the absences entered, in days of the contract's hours. A day partly
+ * everywhere else (PayslipMonth), but those entered as worked (step 9D.4) -, less the paid leave and the absences entered, in days of the contract's hours. A day partly
  * worked counts for the hours left of it. Peyra does not know the real schedule: the number is entered on a rubrique, where it is
  * changed. The two rubriques are the plan's, recognised by the clause they read: the meals provided, and the indemnity.
  */
@@ -63,7 +63,8 @@ final readonly class MealProposal
         }
         $days = 0;
         for ($day = $month->from; $day <= $month->to; $day = $day->modify('+1 day')) {
-            $days += WorkingDays::isWorking($day) ? 1 : 0;
+            $workedHoliday = (int) $day->format('N') < 6 && true === ($elements->publicHolidays[$day->format('Y-m-d')] ?? null)?->isWorked();
+            $days += WorkingDays::isWorking($day) || $workedHoliday ? 1 : 0;
         }
         $daily = SickPayMonth::dailyHours($monthlyHours);
         // Hours of absence are entered with two decimals: a hundredth of a day is no day of work.

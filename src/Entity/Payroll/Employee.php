@@ -91,6 +91,13 @@ class Employee implements DossierOwned
     #[ORM\Column(length: 160, nullable: true)]
     private ?string $fixedTermReason = null;
 
+    /**
+     * A seasonal contract (L1242-2, 3° of the code du travail): the whole months the employee already worked in the company under
+     * earlier seasonal contracts, which count in their seniority (L1244-2), zero for a first season; null: not a seasonal contract.
+     */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $seasonMonthsBefore = null;
+
     /** The diploma an apprentice prepares. */
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $diploma = null;
@@ -251,6 +258,16 @@ class Employee implements DossierOwned
         return $this->fixedTermReason;
     }
 
+    public function getSeasonMonthsBefore(): ?int
+    {
+        return $this->seasonMonthsBefore;
+    }
+
+    public function isSeasonal(): bool
+    {
+        return ContractType::FixedTerm === $this->contractType && null !== $this->seasonMonthsBefore;
+    }
+
     public function getDiploma(): ?string
     {
         return $this->diploma;
@@ -353,7 +370,7 @@ class Employee implements DossierOwned
         $this->withholdingRate = $rate;
     }
 
-    public function contract(ContractType $type, \DateTimeImmutable $hiredOn, ?string $hireTime, ?string $trialPeriod, ?\DateTimeImmutable $endsOn, ?string $fixedTermReason, ?string $diploma, ?string $trainingCentre): void
+    public function contract(ContractType $type, \DateTimeImmutable $hiredOn, ?string $hireTime, ?string $trialPeriod, ?\DateTimeImmutable $endsOn, ?string $fixedTermReason, ?string $diploma, ?string $trainingCentre, ?int $seasonMonthsBefore = null): void
     {
         $this->contractType = $type;
         $this->hiredOn = $hiredOn;
@@ -361,6 +378,7 @@ class Employee implements DossierOwned
         $this->trialPeriod = $trialPeriod;
         $this->contractEndsOn = $endsOn;
         $this->fixedTermReason = $fixedTermReason;
+        $this->seasonMonthsBefore = $seasonMonthsBefore;
         $this->diploma = $diploma;
         $this->trainingCentre = $trainingCentre;
     }

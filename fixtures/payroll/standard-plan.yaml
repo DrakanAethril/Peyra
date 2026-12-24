@@ -43,6 +43,8 @@ items:
   - {code: '1120', label: Heures complémentaires à 10 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.complementary_premium, path: up_to_one_tenth}}
   - {code: '1130', label: Heures complémentaires à 25 %, kind: gross, base: entered_hours, employee: {source: hourly_rate_premium, key: social.overtime.complementary_premium, path: beyond_one_tenth}}
   - {code: '1150', label: Majoration jour férié travaillé, kind: gross, base: entered_hours, employee: {source: agreement, key: public_holidays}}
+  # Une convention qui garantit des jours fériés (1979, avenant n° 6, art. 6) : la journée payée en plus, à la place de la majoration de 1150.
+  - {code: '1155', label: Jour férié payé en plus, kind: gross, base: public_holiday_days, employee: {source: agreement, key: public_holidays}}
   - {code: '1200', label: Absence non rémunérée, kind: gross, subtracts: true, base: entered_hours, employee: {source: hourly_rate}}
   - {code: '1210', label: Absence maladie, kind: gross, subtracts: true, base: entered_hours, employee: {source: hourly_rate}}
   - {code: '1220', label: Maintien de salaire maladie, kind: gross, base: sick_pay, employee: {source: regulatory, key: social.sick_pay.employer_complement, path: first_period_rate}}

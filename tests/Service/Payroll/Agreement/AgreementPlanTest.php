@@ -30,6 +30,7 @@ use App\Service\Shared\Money;
 use App\Tests\Support\SavesDossiers;
 use Brick\Math\BigDecimal;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -114,6 +115,27 @@ final class AgreementPlanTest extends KernelTestCase
 
         self::assertSame(['1400', '1411', '1420'], array_values(array_intersect($codes, ['1400', '1410', '1411', '1420'])));
         self::assertSame([[], []], [$installer->missingStandard($dossier), $installer->missingAgreement($dossier)], '1410 is not a missing one.');
+    }
+
+    /** Step 9D.4: the guaranteed days of 1979 have a rubrique of their own, 1155; the premium of 1150 is the other conventions'. */
+    #[DataProvider('publicHolidays')]
+    public function testThePublicHolidaysHaveTheRubriqueOfTheirAgreement(string $idcc, string $code): void
+    {
+        [$dossier] = $this->setUpDossier($idcc);
+        $installer = self::getContainer()->get(PayrollPlanInstaller::class);
+        $installer->installStandard($dossier, 'test');
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $codes = array_map(static fn (PayrollItem $item): string => $item->getCode(), self::getContainer()->get(PayrollItemRepository::class)->findPlan($dossier));
+
+        self::assertSame([$code], array_values(array_intersect($codes, ['1150', '1155'])));
+        self::assertSame([[], []], [$installer->missingStandard($dossier), $installer->missingAgreement($dossier)]);
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function publicHolidays(): iterable
+    {
+        yield '3222' => ['3222', '1150'];
+        yield '1979' => ['1979', '1155'];
     }
 
     /** A plan installed before step 9D.3 keeps its 1410 and receives the two others from the button. */

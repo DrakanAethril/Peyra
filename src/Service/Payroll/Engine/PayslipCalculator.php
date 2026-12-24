@@ -17,6 +17,8 @@ use App\Service\Payroll\Agreement\AgreementSickPay;
 use App\Service\Payroll\Agreement\Clause\HolidayBonusClause;
 use App\Service\Payroll\Agreement\Clause\MealBenefitClause;
 use App\Service\Payroll\Agreement\Clause\SickPayClause;
+use App\Service\Payroll\Agreement\PublicHolidayRights;
+use App\Service\Payroll\Agreement\SickPayMonth;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Shared\FrenchFormat;
 use App\Service\Shared\Money;
@@ -79,6 +81,8 @@ use Brick\Math\RoundingMode;
  * - step 9D.3: the meals an agreement owes (1979): a number at the value its clause gives a meal on the payslip's day, a benefit in kind
  *   or the indemnity of a meal not provided. Both are gross pay, so they enter the tenth of the paid leave (L3141-25); the benefit enters
  *   the rate of overtime, never an absence's.
+ * - step 9D.4: the public holidays an agreement compensates (1979), or 1 May worked: a day of the contract at its average hourly rate
+ *   for each one paid once more. A seasonal contract has no end-of-contract indemnity (L1243-10).
  * - step 9B.4: the conventional sick pay that guarantees the net (PayslipNetGuarantee), its gross looked for to the cent.
  */
 final class PayslipCalculator
@@ -355,6 +359,9 @@ final class PayslipCalculator
                     'Sans taux : la rubrique est un montant.',
                 ));
 
+            case PayrollBase::PublicHolidayDays:
+                return self::publicHolidayDaysRow($spec, $input);
+
             case PayrollBase::PaidLeaveHours:
                 $leave = $variables->paidLeave;
                 if (null === $leave || $leave->hours->isZero()) {
@@ -469,14 +476,14 @@ final class PayslipCalculator
      * travail, service-public F803): its rate on the contract's gross pay - the months before, entered on
      * the rubrique, and this month's, before the indemnities. Also due to a contract the employer broke early
      * outside the cases the law allows (L1243-4, step 4.8a); none for any other end (an early termination by the
-     * employee or for a serious misconduct, the trial period), nor before the last month.
+     * employee or for a serious misconduct, the trial period), nor before the last month, nor to a seasonal contract (L1243-10, 1°).
      */
     private static function fixedTermRow(PayrollItemSpec $spec, PayslipInput $input, Money $month): ?PayslipRow
     {
         $employee = $input->employee;
         $due = ExitReason::FixedTermEnd === $employee->exitReason
             || (ExitReason::EarlyTermination === $employee->exitReason && ExitGround::EmployerInitiative === $employee->exitGround);
-        if (!$due || !PayslipSeverance::endsThisMonth($input)) {
+        if (!$due || $employee->isSeasonal() || !PayslipSeverance::endsThisMonth($input)) {
             return null;
         }
         $rate = self::percent($spec, $input) ?? throw new \LogicException(\sprintf('Rubrique %s : l’indemnité de fin de contrat n’a pas de taux.', $spec->code));
@@ -602,6 +609,46 @@ final class PayslipCalculator
             self::formula($hours, PayslipUnit::Hours, $rate, PayslipUnit::EurosPerHour, $amount),
             'Heures travaillées un jour férié, saisies dans les éléments du mois.',
             \sprintf('%s × %s (majoration de la convention collective, IDCC %s) = %s.', self::contractRateOrigin($input->employee), PayslipUnit::Percent->format($percent), $input->agreement->idcc, PayslipUnit::EurosPerHour->format($rate)),
+            PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::PublicHolidays), null),
+            $notes,
+        ));
+    }
+
+    /**
+     * The public holidays paid once more (step 9D.4, clause `public_holidays` with guaranteed days): for each one entered so and that
+     * the employee's rights allow (PublicHolidayRights), a day of the contract's hours at its average rate, structural overtime
+     * included, benefits in kind left out (art. 26.1). A rest given instead is not a line. None without such a day.
+     */
+    private static function publicHolidayDaysRow(PayrollItemSpec $spec, PayslipInput $input): ?PayslipRow
+    {
+        $employee = $input->employee;
+        $rights = PublicHolidayRights::of($input->agreement?->publicHolidays(), $employee);
+        if (null === $input->agreement || null === $rights) {
+            return null;
+        }
+        $notes = [];
+        $entries = $input->variables->publicHolidays;
+        ksort($entries);
+        foreach ($entries as $date => $entry) {
+            $day = new \DateTimeImmutable($date);
+            if ($entry->paysDay() && \in_array($entry, $rights->choices($day), true)) {
+                $notes[] = \sprintf('%s : %s.', FrenchFormat::date($day), $rights->reason($day, $entry));
+            }
+        }
+        if ([] === $notes) {
+            return null;
+        }
+        $days = \count($notes);
+        $daily = SickPayMonth::dailyHours($employee->monthlyHours);
+        $hours = $daily->multipliedBy($days);
+        $rate = $employee->averageRate();
+        $amount = PayslipUnit::EurosPerHour->times($hours, $rate);
+        $notes[] = 'S’ajoute au salaire du mois, qui paie déjà la journée. Les avantages en nature n’y entrent pas.';
+
+        return self::row($spec, $hours, PayslipUnit::Hours, $rate, PayslipUnit::EurosPerHour, Money::euros($amount), new PayslipExplanation(
+            self::formula($hours, PayslipUnit::Hours, $rate, PayslipUnit::EurosPerHour, $amount),
+            \sprintf('%d jour%s férié%s payé%s en plus × %s, la journée du contrat (horaire mensuel × 12 ÷ 52 ÷ 5).', $days, $days > 1 ? 's' : '', $days > 1 ? 's' : '', $days > 1 ? 's' : '', PayslipUnit::Hours->format($daily)),
+            self::averageRateOrigin($employee),
             PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::PublicHolidays), null),
             $notes,
         ));

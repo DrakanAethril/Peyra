@@ -701,7 +701,7 @@ final readonly class AnswerGestures
                     throw $this->refused($origin, $where.' '.$number, [$key => 'La carte « Éléments du mois » n’a pas ce champ.']);
                 }
             }
-            $read = PayslipElementsRules::read($fields, PayslipElementFields::takesPaidLeave($plan), $typed, $last);
+            $read = PayslipElementsRules::read($fields, PayslipElementFields::takesPaidLeave($plan), $typed, $last, $this->book->publicHolidays($employee, $month));
             if (null === $read['elements']) {
                 throw $this->refused($origin, $where.' '.$number, $read['errors']);
             }

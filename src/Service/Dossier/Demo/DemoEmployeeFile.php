@@ -26,7 +26,7 @@ final readonly class DemoEmployeeFile
 
     private const array CONTRACT = [
         'type' => 'contractType', 'hired_on' => 'hiredOn', 'hire_time' => 'hireTime', 'trial' => 'trialPeriod', 'ends_on' => 'contractEndsOn', 'reason' => 'fixedTermReason',
-        'diploma' => 'diploma', 'training_centre' => 'trainingCentre',
+        'seasonal' => 'seasonal', 'season_months_before' => 'seasonMonthsBefore', 'diploma' => 'diploma', 'training_centre' => 'trainingCentre',
     ];
 
     private const array TERMS = [
@@ -107,6 +107,10 @@ final readonly class DemoEmployeeFile
     private static function fill(EmployeeDraft $draft, array $values, array $map, string $where): void
     {
         foreach ($values as $key => $value) {
+            // A seasonal contract is said true or false, the one fact of a fiche that is neither a text nor a figure (step 9D.4).
+            if ('seasonal' === $key && \is_bool($value)) {
+                $value = $value ? 'yes' : '';
+            }
             if (!\is_string($key) || !isset($map[$key]) || !\is_string($value)) {
                 throw new \InvalidArgumentException(\sprintf('%s.%s : clé inconnue ou valeur qui n’est pas un texte.', $where, \is_string($key) ? $key : (string) json_encode($key)));
             }
