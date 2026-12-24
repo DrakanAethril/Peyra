@@ -217,7 +217,7 @@ final class EventFilingControlsTest extends TestCase
         $months = FiledContractEnd::runs(array_map(static fn (string $month): \DateTimeImmutable => new \DateTimeImmutable($month.'-01'), ['2024-11', '2024-12', '2025-01', '2025-06']));
         self::assertSame(['2024-11 2025-01', '2025-06 2025-06'], array_map(static fn (array $run): string => $run['from']->format('Y-m').' '.$run['to']->format('Y-m'), $months));
         $window = static fn (string $hired, int $age): array => FiledContractEnd::window(new \DateTimeImmutable($hired), new \DateTimeImmutable('2026-03-31'), $age);
-        self::assertSame([25, 37, 2], [\count($window('2010-01-04', 52)), \count($window('2010-01-04', 53)), \count($window('2026-02-16', 60))]);
+        self::assertSame([25, 37, 2], [\count($window('2010-01-04', 54)), \count($window('2010-01-04', 55)), \count($window('2026-02-16', 60))]);
     }
 
     public function testTheAnomaliesOfAnEventLeadBackToItsForm(): void

@@ -53,6 +53,7 @@ final class SocialFilingHeadsTest extends TestCase
         self::assertSame([false, false], $done([self::monthly('1', '2026-02'), self::monthly('2', '2026-03', accepted: false)]), 'Mars est resté rejeté.');
         self::assertSame([true, false], $done([self::monthly('1', '2026-03'), self::leave('2', 'S001', accepted: false)]), 'L’un ne retient pas l’autre.');
         self::assertSame([false, false], $done([self::leave('1', 'S001'), self::leave('2', 'S002', accepted: false)]));
+        self::assertSame([false, true], $done([self::leave('1', 'S002', accepted: false), self::leave('2', 'S001')]), 'Rejeté pour le mauvais salarié, puis accepté pour le bon : rien d’autre à signaler.');
         // What the starting point holds, filed by a teacher or by the installation, is not the mission's work.
         self::assertSame([false, false], $done([self::monthly('1', '2026-02', byStudent: false), self::leave('2', 'S001', byStudent: false)]));
         self::assertSame([true, false], $done([self::monthly('1', '2026-02', byStudent: false), self::monthly('2', '2026-03')]));

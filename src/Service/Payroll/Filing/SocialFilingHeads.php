@@ -63,6 +63,14 @@ final readonly class SocialFilingHeads
         return array_reverse(array_values($replaced));
     }
 
+    /** Whether an event of the same nature, of whichever employee, was accepted after that one: the wrong employee named first is no report to make. */
+    public function isTakenUp(SocialFilingHead $rejected): bool
+    {
+        $after = \array_slice($this->filings, 1 + (int) array_search($rejected, $this->filings, true));
+
+        return SocialFilingNature::Monthly !== $rejected->nature && array_any($after, static fn (SocialFilingHead $filing): bool => $filing->accepted && $filing->nature === $rejected->nature);
+    }
+
     /** @return list<SocialFilingHead> the rejections no later filing of the same thing, accepted, answered */
     public function leftRejected(): array
     {

@@ -9,6 +9,7 @@ use App\Enum\Payroll\FiledHours;
 use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollCeiling;
 use App\Enum\Payroll\PayrollItemKind;
+use App\Enum\Payroll\PayslipLine;
 use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Filing\FiledExit;
 use App\Service\Payroll\Filing\FiledItem;
@@ -145,7 +146,8 @@ final class NeodesPay
     {
         $totals = $payslip->totals;
         $writer->amount('002', $totals->netTaxable);
-        $writer->put('004', (string) $totals->netBeforeTax->toDecimal()->toScale(2), FrenchFormat::amountInEuros($totals->netBeforeTax).', avant le prélèvement à la source');
+        $paid = self::paid($payslip);
+        $writer->put('004', (string) $paid->toDecimal()->toScale(2), FrenchFormat::amountInEuros($paid).($totals->netTaxable->isZero() ? ', le brut moins les cotisations salariales' : ', le net fiscal moins la CSG et la CRDS non déductibles et la part patronale de santé').'. Ce n’est pas le net à payer du bulletin');
         $writer->quantity('006', $totals->withholdingRate, '%s %%');
         $writer->put('007', $totals->neutralRate ? '13' : '01', $totals->neutralRate ? 'Barème du taux neutre' : 'Taux envoyé par les impôts');
         if (!$totals->withholdingTax->isNegative()) {
@@ -157,6 +159,29 @@ final class NeodesPay
         if (!$totals->netTaxable->isNegative()) {
             $writer->amount('013', $totals->netTaxable);
         }
+    }
+
+    /**
+     * « Montant net versé » as the norm defines it (P26V01, S21.G00.50.004), which is not the payslip's net to pay: the net
+     * taxable, less the CSG and CRDS that are not deductible and the employer's share of the complementary health; for a pay
+     * that is not taxable at all - an apprentice's -, the gross pay less the employee contributions.
+     */
+    private static function paid(Payslip $payslip): Money
+    {
+        $totals = $payslip->totals;
+        if ($totals->netTaxable->isZero()) {
+            return $payslip->gross->minus($totals->employeeContributions);
+        }
+        $paid = $totals->netTaxable;
+        foreach ($payslip->rows as $row) {
+            $paid = $paid->minus(match ($row->line) {
+                PayslipLine::CsgCrdsNonDeductible => $row->employeeAmount,
+                PayslipLine::ComplementaryHealth => $row->employerAmount ?? Money::zero(),
+                default => Money::zero(),
+            });
+        }
+
+        return $paid;
     }
 
     /**

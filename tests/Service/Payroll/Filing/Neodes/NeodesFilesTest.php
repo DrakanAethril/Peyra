@@ -124,6 +124,15 @@ final class NeodesFilesTest extends TestCase
         self::assertSame(["S21.G00.20.005,'812.34'", "S21.G00.20.005,'2346.00'", "S21.G00.20.005,'129.00'"], array_values(array_filter($lines, static fn (string $line): bool => str_starts_with($line, 'S21.G00.20.005'))));
     }
 
+    /** « Montant net versé » (S21.G00.50.004) by the norm's definition, never the payslip's net to pay (1 870,50 €), and the preview says so. */
+    public function testTheNetPaidFollowsTheNorm(): void
+    {
+        $lines = array_values(array_filter(self::write(SocialFilingNature::Monthly, NeodesCompany::month(), '2026-04-10')->lines(), static fn (NeodesLine $line): bool => 'S21.G00.50.004' === $line->rubric));
+        // 1 850,00 net taxable − 66,82 CSG and CRDS not deductible − 30,00 employer's health share.
+        self::assertSame('1753.18', $lines[0]->written);
+        self::assertStringContainsString('Ce n’est pas le net à payer du bulletin', $lines[0]->plain);
+    }
+
     /** « Annule et remplace »: a month says so by its type, an event names the day and the rank of what it replaces. */
     public function testAReplacement(): void
     {

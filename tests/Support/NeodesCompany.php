@@ -13,6 +13,7 @@ use App\Enum\Payroll\PayrollBase;
 use App\Enum\Payroll\PayrollBodyKind;
 use App\Enum\Payroll\PayrollCeiling;
 use App\Enum\Payroll\PayrollItemKind;
+use App\Enum\Payroll\PayslipLine;
 use App\Enum\Payroll\Sex;
 use App\Enum\Payroll\WorkingTime;
 use App\Service\Payroll\Engine\Payslip;
@@ -122,7 +123,7 @@ final class NeodesCompany
 
     private static function eloisePay(): FiledPay
     {
-        return self::pay([self::row('1000', PayrollItemKind::Gross, '151.67', '2200'), self::row('1010', PayrollItemKind::Gross, '8', '145.04')], '2345.04', '1850', '64.75', '1870.5', '145.04');
+        return self::pay([self::row('1000', PayrollItemKind::Gross, '151.67', '2200'), self::row('1010', PayrollItemKind::Gross, '8', '145.04'), self::row('2100', PayrollItemKind::Contribution, '2304', '66.82', PayslipLine::CsgCrdsNonDeductible), self::row('2200', PayrollItemKind::Contribution, '100', '30', PayslipLine::ComplementaryHealth, '30')], '2345.04', '1850', '64.75', '1870.5', '145.04');
     }
 
     private static function lukaszPay(): FiledPay
@@ -147,9 +148,9 @@ final class NeodesCompany
         return FiledPay::ofSnapshot(PayslipSnapshot::toArray(new Payslip($rows, $amount, null, $totals, PayslipYearToDate::none()), PayslipYearToDate::none()), $sickLeave);
     }
 
-    private static function row(string $code, PayrollItemKind $kind, string $base, string $amount): PayslipRow
+    private static function row(string $code, PayrollItemKind $kind, string $base, string $amount, ?PayslipLine $line = null, ?string $employer = null): PayslipRow
     {
-        return new PayslipRow($code, 'Rubrique '.$code, $kind, BigDecimal::of($base), null, null, null, Money::euros($amount), new PayslipExplanation('', '', ''));
+        return new PayslipRow($code, 'Rubrique '.$code, $kind, BigDecimal::of($base), null, null, null, Money::euros($amount), new PayslipExplanation('', '', ''), employerAmount: null === $employer ? null : Money::euros($employer), line: $line);
     }
 
     /** @return list<FiledItem> */
