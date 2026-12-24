@@ -6,9 +6,12 @@
 #   parcels of the relay point, the delivery notes of the customers on account. Nothing is made for stock: the goods bought
 #   are among the external charges, month by month.
 # - Cash: the shoppers pay at once (cards, cash, cheques and vouchers count as cash here), the customers on account the month after:
-#   91 % and 9 %; suppliers are paid the month after. VAT is budgeted at one rate, 8,45 %, the average of the sales at 5,5, 10
+#   91 % and 9 %. The tool pays the external charges in their own month, where the suppliers give one: their opening
+#   debt stays, renewed from month to month. VAT is budgeted at one rate, 8,45 %, the average of the sales at 5,5, 10
 #   and 20 %; the cabinets' VAT is then less than the 20 % they bear. The opening balance sheet is the shop's at 01/01/2026
-#   grouped by heading; the provision for paid leave stays among the liabilities. External charges, personnel (contributions
+#   grouped by heading, the stock (93 695,40) among the other assets: no article of the budget has one, and the goods in stock
+#   hardly move over the year; the provision for paid leave stays among the liabilities. The depreciation leaves the cabinets
+#   bought in May out: the investment below adds theirs. External charges, personnel (contributions
 #   included) and the cabinets of May on their loan follow the scenario's monthly targets.
 # Same shape as fixtures/demo/budgets.yaml.
 budgets:
@@ -47,14 +50,14 @@ budgets:
       vat_rate: '8.45'
       collection: '91; 9'
       payment: '0; 100'
-      opening: { fixedAssets: '250830.94', stocks: '93695.40', receivables: '25438.50', otherAssets: '20693.52', cash: '103796.18', equity: '268937.13', loans: '44832.49', payables: '128567.10', liabilities: '52117.82' }
+      opening: { fixedAssets: '250830.94', stocks: '0.00', receivables: '25438.50', otherAssets: '114388.92', cash: '103796.18', equity: '268937.13', loans: '44832.49', payables: '128567.10', liabilities: '52117.82' }
       lines:
         receivables: '25438.50'
-        payables: '128567.10'
+        payables: '0'
         liabilities: '27143.53; 0; 0; 0; 450.00'
         external: '142344.05; 150251.60; 161404.09; 163321.51; 167603.18; 161473.41; 173119.66; 166632.85; 159744.29; 173105.24; 164991.93; 195315.11'
         personnel: '27739.42; 27739.41; 29148.40; 28253.07; 27927.50; 32993.73; 28022.51; 30728.05; 28137.19; 28335.73; 28197.19; 62741.53'
-        depreciation: '3280.77; 3280.77; 3280.77; 3280.77; 3716.36; 4285.98; 4285.98; 4285.98; 4285.98; 4285.98; 4285.98; 4285.98'
+        depreciation: '3280.77; 3280.77; 3280.77; 3280.77; 2711.15; 3280.77; 3280.77; 3280.77; 3280.77; 3280.77; 3280.77; 3280.77'
         loan: '0; 0; 0; 0; 90000'
         repayment: '1312.20; 1313.63; 1315.05; 1316.47; 1317.90; 2263.02; 2267.28; 2271.55; 2275.83; 2280.12; 2284.42; 2288.73'
         interest: '21.49; 20.06; 18.64; 17.22; 15.79; 284.36; 280.10; 275.83; 271.55; 267.26; 262.96; 258.65'
