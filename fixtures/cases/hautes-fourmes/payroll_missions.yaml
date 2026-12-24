@@ -1,2 +1,368 @@
-# Auberge des Hautes-Fourmes SARL - its missions of this kind are written at step 9D.C, none until then.
-missions: []
+# Auberge des Hautes-Fourmes SARL - the payroll missions of the case (step 9D.C, IDCC 1979; the case's missions.md): M1 « Paie de
+# juillet » (31/07) and M2 « Saisonniers et arrêt maladie » (30/09), both second year. Given on the first template (31/03/2026):
+# a dossier's date never goes back, so the months before are their `setup`, the payslips of the year's template to the cent
+# (year.yaml, payslips_2026.yaml). Format: App\Service\Dossier\Demo\DemoPayrollMissionFile. The paid leave's reference gross
+# of a seasonal contract is the gross of the validated payslips before the month: Peyra adds the month's own in the tenth.
+#
+# H05 (apprentice) and H13 (two months' contract) are dispensed from the health scheme: rubrique 2010 is taken off.
+
+missions:
+  - key: july
+    class_level: second
+    title: "Paie de juillet : 39 heures, repas et 14 juillet"
+    statement: |-
+      Nous sommes le 31/07/2026. Vous tenez la paie de l’Auberge des Hautes-Fourmes, un hôtel-restaurant d’Ambert soumis à la convention des hôtels, cafés et restaurants (HCR, IDCC 1979). Les paies d’avril, de mai et de juin sont établies et closes. Établissez celle de juillet : quatorze bulletins, dont les deux saisonniers.
+
+      Relevé des heures de juillet, en plus des 39 heures de l’horaire :
+      - Serge Planchon (H01, chef de cuisine) : 12 heures supplémentaires majorées de 20 % et 4 heures à 50 % ;
+      - Yannick Chassaing (H10, barman) : 6 heures à 20 % et 2 heures à 50 % ;
+      - Inès Brugère (H07) : 6 heures à 20 % ; Léa Tixier (H12) : 4 heures à 20 % ; Thomas Grangeon (H14) : 8 heures à 20 % ;
+      - Lucien Bravard (H04, à temps partiel) : 8 heures complémentaires.
+
+      Jour férié : le mardi 14/07 est travaillé par Serge Planchon (H01), Nolan Jouve (H05, apprenti mineur) et Yannick Chassaing (H10). La convention leur doit une journée payée en plus. Les autres salariés ne travaillent pas ce jour-là.
+
+      Repas : la maison nourrit le personnel. En juillet, chacun travaille 22 jours, sans compter le 14 juillet. Les trois salariés du 14 juillet travaillent donc 23 jours. Il y a deux repas par jour travaillé, un seul pour Lucien Bravard. Chaque repas est un avantage en nature, évalué à un minimum garanti (4,35 € depuis le 01/06).
+
+      Nolan Jouve (apprenti) et Hugo Fayet (H13, contrat de deux mois) sont dispensés de la complémentaire santé : retirez la ligne de leur bulletin.
+
+      Saisissez les éléments du mois, puis calculez et validez les bulletins. Lisez dans Paie et social › Paramètres de paie › Convention comment sont payées les heures au-delà de 35 heures. Contrôlez la réduction des cotisations sur les heures supplémentaires. Expliquez pourquoi le repas est ajouté au salaire brut puis retiré du net à payer. Enfin, clôturez le mois et passez l’écriture de paie.
+    date: '2026-07-31'
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.2, A4.3]
+    tasks:
+      - { key: heures, title: "Saisir les heures, le 14 juillet et les repas", instruction: "Carte « Éléments du mois » de chaque bulletin : heures du relevé, jour férié travaillé, nombre de repas, complémentaire santé retirée.", check: declared }
+      - { key: bulletins, title: "Établir les quatorze bulletins", instruction: "Calculez et validez chaque bulletin ; vérifiez les heures de la 36e à la 39e heure.", check: declared }
+      - { key: controle, title: "Contrôler la réduction des heures supplémentaires", instruction: "Lignes « Réduction de cotisations salariales » et « Déduction forfaitaire patronale » d’un bulletin : sur quelles heures sont-elles calculées ?", check: declared }
+      - { key: paie, title: "Clore le mois et passer l’écriture", instruction: "Journal de paie, écriture de paie au brouillard.", check: declared }
+    setup:
+      - payroll_month:
+            month: '2026-04'
+            elements:
+              H01: {quantity: {'1411': '42'}}
+              H02: {quantity: {'1411': '42'}}
+              H03: {quantity: {'1411': '42'}}
+              H04: {quantity: {'1411': '21'}}
+              H05: {quantity: {'1411': '32'}, removed: ['2010']}
+              H06: {quantity: {'1411': '42'}}
+              H07: {quantity: {'1411': '42'}}
+              H08: {quantity: {'1411': '42'}}
+              H09: {quantity: {'1411': '42'}}
+              H10: {quantity: {'1411': '42'}}
+              H11: {quantity: {'1411': '42'}}
+              H14: {quantity: {'1411': '42'}}
+      - payroll_month:
+            month: '2026-05'
+            elements:
+              H01: {quantity: {'1411': '34'}}
+              H02: {quantity: {'1411': '34'}}
+              H03: {quantity: {'1411': '34'}}
+              H04: {quantity: {'1411': '17'}}
+              H05: {quantity: {'1411': '24'}, removed: ['2010']}
+              H06: {quantity: {'1411': '34'}}
+              H07: {quantity: {'1411': '34'}}
+              H08: {quantity: {'1411': '34'}}
+              H09: {quantity: {'1411': '34'}}
+              H10: {quantity: {'1411': '34'}}
+              H11: {quantity: {'1411': '34'}}
+              H14: {quantity: {'1411': '34'}}
+      - terms: {number: H03, from: '2026-06-01', salary: '1867.02'}
+      - terms: {number: H04, from: '2026-06-01', salary: '1333.54'}
+      - terms: {number: H05, from: '2026-06-01', salary: '653.46'}
+      - terms: {number: H11, from: '2026-06-01', salary: '1600.30'}
+      - terms: {number: H14, from: '2026-06-01', salary: '1867.02'}
+      - hire: &tixier
+          number: H12
+          last_name: "Tixier"
+          first_name: "Léa"
+          sex: F
+          birth_date: '2005-05-19'
+          birth_place: Ambert (63)
+          nir: '205056311320600'
+          street: 13 chemin Fictif
+          postal_code: '63600'
+          city: Ambert
+          contract: {type: fixed_term, hired_on: '2026-06-01', hire_time: '09:00', trial: 2 semaines, ends_on: '2026-09-30', reason: "Emploi à caractère saisonnier (L1242-2, 3°) : haute saison de juin à septembre", seasonal: true, season_months_before: '0'}
+          terms:
+            - {from: '2026-06-01', job: "Serveuse saisonnière", level: 'I-3', status: non_executive, time: full_time, hours: '169.00', salary: '1867.02'}
+      - payroll_month:
+            month: '2026-06'
+            elements:
+              H01: {quantity: {'1102': '6', '1411': '44'}}
+              H02: {quantity: {'1411': '44'}}
+              H03: {quantity: {'1411': '44'}}
+              H04: {quantity: {'1411': '22'}}
+              H05: {quantity: {'1411': '34'}, removed: ['2010']}
+              H06: {quantity: {'1411': '44'}}
+              H07: {quantity: {'1411': '44'}}
+              H08: {quantity: {'1411': '44'}}
+              H09: {quantity: {'1411': '44'}}
+              H10: {quantity: {'1102': '4', '1411': '44'}}
+              H11: {quantity: {'1411': '44'}}
+              H12: {quantity: {'1411': '44'}}
+              H14: {quantity: {'1411': '44'}}
+      - hire: &fayet
+          number: H13
+          last_name: "Fayet"
+          first_name: "Hugo"
+          sex: M
+          birth_date: '2004-09-07'
+          birth_place: Thiers (63)
+          nir: '104096302431700'
+          street: 14 chemin Fictif
+          postal_code: '63600'
+          city: Ambert
+          contract: {type: fixed_term, hired_on: '2026-07-01', hire_time: '09:00', trial: 2 semaines, ends_on: '2026-08-31', reason: "Emploi à caractère saisonnier (L1242-2, 3°) : juillet et août", seasonal: true, season_months_before: '0'}
+          terms:
+            - {from: '2026-07-01', job: "Valet de chambre saisonnier", level: 'I-2', status: non_executive, time: full_time, hours: '151.67', salary: '1867.02'}
+    answer:
+      - payroll_month:
+            month: '2026-07'
+            elements:
+              H01: {quantity: {'1102': '12', '1110': '4', '1411': '46'}, public_holidays: {'2026-07-14': worked_paid}}
+              H02: {quantity: {'1411': '44'}}
+              H03: {quantity: {'1411': '44'}}
+              H04: {quantity: {'1120': '8', '1411': '22'}}
+              H05: {quantity: {'1411': '46'}, public_holidays: {'2026-07-14': worked_paid}, removed: ['2010']}
+              H06: {quantity: {'1411': '44'}}
+              H07: {quantity: {'1102': '6', '1411': '44'}}
+              H08: {quantity: {'1411': '44'}}
+              H09: {quantity: {'1411': '44'}}
+              H10: {quantity: {'1102': '6', '1110': '2', '1411': '46'}, public_holidays: {'2026-07-14': worked_paid}}
+              H11: {quantity: {'1411': '44'}}
+              H12: {quantity: {'1102': '4', '1411': '44'}}
+              H13: {quantity: {'1411': '44'}, removed: ['2010']}
+              H14: {quantity: {'1102': '8', '1411': '44'}}
+    plays:
+      # Handed in, right: the answer as the student would type it.
+      - rank: 0
+        gestures:
+          - payroll_month:
+                month: '2026-07'
+                elements:
+                  H01: {quantity: {'1102': '12', '1110': '4', '1411': '46'}, public_holidays: {'2026-07-14': worked_paid}}
+                  H02: {quantity: {'1411': '44'}}
+                  H03: {quantity: {'1411': '44'}}
+                  H04: {quantity: {'1120': '8', '1411': '22'}}
+                  H05: {quantity: {'1411': '46'}, public_holidays: {'2026-07-14': worked_paid}, removed: ['2010']}
+                  H06: {quantity: {'1411': '44'}}
+                  H07: {quantity: {'1102': '6', '1411': '44'}}
+                  H08: {quantity: {'1411': '44'}}
+                  H09: {quantity: {'1411': '44'}}
+                  H10: {quantity: {'1102': '6', '1110': '2', '1411': '46'}, public_holidays: {'2026-07-14': worked_paid}}
+                  H11: {quantity: {'1411': '44'}}
+                  H12: {quantity: {'1102': '4', '1411': '44'}}
+                  H13: {quantity: {'1411': '44'}, removed: ['2010']}
+                  H14: {quantity: {'1102': '8', '1411': '44'}}
+        declare: [heures, bulletins, controle, paie]
+        submit: true
+      # Handed in, with the mistakes the case expects: the chef's and the barman's hours paid at the legal 25 % instead of the
+      # agreement's 20 %, the apprentice's 14 July not typed.
+      - rank: 1
+        gestures:
+          - payroll_month:
+                month: '2026-07'
+                elements:
+                  H01: {quantity: {'1102': '12', '1110': '4', '1411': '46'}, public_holidays: {'2026-07-14': worked_paid}, forced: {'1102': {amount: '267.29'}}}
+                  H02: {quantity: {'1411': '44'}}
+                  H03: {quantity: {'1411': '44'}}
+                  H04: {quantity: {'1120': '8', '1411': '22'}}
+                  H05: {quantity: {'1411': '46'}, removed: ['2010']}
+                  H06: {quantity: {'1411': '44'}}
+                  H07: {quantity: {'1102': '6', '1411': '44'}}
+                  H08: {quantity: {'1411': '44'}}
+                  H09: {quantity: {'1411': '44'}}
+                  H10: {quantity: {'1102': '6', '1110': '2', '1411': '46'}, public_holidays: {'2026-07-14': worked_paid}, forced: {'1102': {amount: '111.14'}}}
+                  H11: {quantity: {'1411': '44'}}
+                  H12: {quantity: {'1102': '4', '1411': '44'}}
+                  H13: {quantity: {'1411': '44'}, removed: ['2010']}
+                  H14: {quantity: {'1102': '8', '1411': '44'}}
+        declare: [heures, bulletins, paie]
+        submit: true
+
+  - key: seasonal
+    class_level: second
+    title: "Saisonniers et arrêt maladie : la paie de septembre"
+    statement: |-
+      Nous sommes le 30/09/2026. Vous tenez la paie de l’Auberge des Hautes-Fourmes (convention HCR, IDCC 1979). Les paies d’avril à août sont établies et closes. La haute saison se termine. Établissez la paie de septembre.
+
+      Contrats saisonniers. Hugo Fayet (H13) a quitté l’auberge le 31/08 : son dernier bulletin est fait. Léa Tixier (H12), serveuse saisonnière depuis le 01/06, part le 30/09, à la fin de son contrat. Enregistrez la fin de son contrat, puis établissez son dernier bulletin. Elle a acquis 10 jours ouvrables de congés (65 heures) qu’elle n’a pas pris. Le salaire brut de juin à août est de 7 104,06 €. Dites si une indemnité de fin de contrat est due, et pourquoi.
+
+      Arrêt maladie. Pascal Vernière (H06), maître d’hôtel, présent depuis 2015, est en arrêt de travail du 08/09 au 30/09 (132,60 heures d’absence). Son dernier jour de travail est le 07/09 ; son avis d’arrêt est arrivé le 08/09. L’auberge maintient son salaire selon la loi et la convention : utilisez « Proposer le maintien » sur la carte « Absences ». La caisse d’assurance maladie verse à l’auberge 859,40 € d’indemnités journalières brutes pour septembre : saisissez-les. Il a pris 10 repas en septembre.
+
+      Repas : 44 pour les autres salariés à temps plein, 22 pour Lucien Bravard (H04), 34 pour Nolan Jouve (H05). Yannick Chassaing (H10) a fait 4 heures supplémentaires majorées de 20 %. Nolan Jouve est dispensé de la complémentaire santé : retirez la ligne de son bulletin.
+
+      Établissez les bulletins, clôturez le mois et passez l’écriture de paie. Enfin, dans Paie et social › Déclarations, déposez les deux signalements : l’arrêt de travail de Pascal Vernière et la fin du contrat de Léa Tixier. Contrôlez aussi l’état préparatoire de la DSN de septembre.
+    date: '2026-09-30'
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.2, A4.3]
+    tasks:
+      - { key: sortie, title: "Enregistrer la fin du contrat de Léa Tixier", instruction: "Fiche de la salariée, onglet « Fin de contrat » : fin de contrat à durée déterminée, au 30/09.", check: declared }
+      - { key: bulletins, title: "Établir les bulletins de septembre", instruction: "Indemnité de congés de Léa Tixier ; absence et maintien de Pascal Vernière ; repas et heures de chacun.", check: declared }
+      - { key: signaler, title: "Signaler l’arrêt et la fin de contrat", instruction: "Paie et social › Déclarations › Signalements : déposez les deux.", check: event_reported }
+      - { key: paie, title: "Clore le mois et passer l’écriture", instruction: "Journal de paie, écriture de paie au brouillard.", check: declared }
+    setup:
+      - payroll_month:
+            month: '2026-04'
+            elements:
+              H01: {quantity: {'1411': '42'}}
+              H02: {quantity: {'1411': '42'}}
+              H03: {quantity: {'1411': '42'}}
+              H04: {quantity: {'1411': '21'}}
+              H05: {quantity: {'1411': '32'}, removed: ['2010']}
+              H06: {quantity: {'1411': '42'}}
+              H07: {quantity: {'1411': '42'}}
+              H08: {quantity: {'1411': '42'}}
+              H09: {quantity: {'1411': '42'}}
+              H10: {quantity: {'1411': '42'}}
+              H11: {quantity: {'1411': '42'}}
+              H14: {quantity: {'1411': '42'}}
+      - payroll_month:
+            month: '2026-05'
+            elements:
+              H01: {quantity: {'1411': '34'}}
+              H02: {quantity: {'1411': '34'}}
+              H03: {quantity: {'1411': '34'}}
+              H04: {quantity: {'1411': '17'}}
+              H05: {quantity: {'1411': '24'}, removed: ['2010']}
+              H06: {quantity: {'1411': '34'}}
+              H07: {quantity: {'1411': '34'}}
+              H08: {quantity: {'1411': '34'}}
+              H09: {quantity: {'1411': '34'}}
+              H10: {quantity: {'1411': '34'}}
+              H11: {quantity: {'1411': '34'}}
+              H14: {quantity: {'1411': '34'}}
+      - terms: {number: H03, from: '2026-06-01', salary: '1867.02'}
+      - terms: {number: H04, from: '2026-06-01', salary: '1333.54'}
+      - terms: {number: H05, from: '2026-06-01', salary: '653.46'}
+      - terms: {number: H11, from: '2026-06-01', salary: '1600.30'}
+      - terms: {number: H14, from: '2026-06-01', salary: '1867.02'}
+      - hire: *tixier
+      - payroll_month:
+            month: '2026-06'
+            elements:
+              H01: {quantity: {'1102': '6', '1411': '44'}}
+              H02: {quantity: {'1411': '44'}}
+              H03: {quantity: {'1411': '44'}}
+              H04: {quantity: {'1411': '22'}}
+              H05: {quantity: {'1411': '34'}, removed: ['2010']}
+              H06: {quantity: {'1411': '44'}}
+              H07: {quantity: {'1411': '44'}}
+              H08: {quantity: {'1411': '44'}}
+              H09: {quantity: {'1411': '44'}}
+              H10: {quantity: {'1102': '4', '1411': '44'}}
+              H11: {quantity: {'1411': '44'}}
+              H12: {quantity: {'1411': '44'}}
+              H14: {quantity: {'1411': '44'}}
+      - hire: *fayet
+      - payroll_month:
+            month: '2026-07'
+            elements:
+              H01: {quantity: {'1102': '12', '1110': '4', '1411': '46'}, public_holidays: {'2026-07-14': worked_paid}}
+              H02: {quantity: {'1411': '44'}}
+              H03: {quantity: {'1411': '44'}}
+              H04: {quantity: {'1120': '8', '1411': '22'}}
+              H05: {quantity: {'1411': '46'}, public_holidays: {'2026-07-14': worked_paid}, removed: ['2010']}
+              H06: {quantity: {'1411': '44'}}
+              H07: {quantity: {'1102': '6', '1411': '44'}}
+              H08: {quantity: {'1411': '44'}}
+              H09: {quantity: {'1411': '44'}}
+              H10: {quantity: {'1102': '6', '1110': '2', '1411': '46'}, public_holidays: {'2026-07-14': worked_paid}}
+              H11: {quantity: {'1411': '44'}}
+              H12: {quantity: {'1102': '4', '1411': '44'}}
+              H13: {quantity: {'1411': '44'}, removed: ['2010']}
+              H14: {quantity: {'1102': '8', '1411': '44'}}
+      - exit: {number: H13, reason: fixed_term_end, exit_on: '2026-08-31'}
+      - payroll_month:
+            month: '2026-08'
+            elements:
+              H01: {quantity: {'1102': '14', '1110': '6', '1411': '42'}}
+              H02: {quantity: {'1411': '42'}, public_holidays: {'2026-08-15': worked_paid}}
+              H03: {quantity: {'1411': '42'}}
+              H04: {quantity: {'1120': '10', '1411': '21'}}
+              H05: {quantity: {'1411': '42'}, removed: ['2010']}
+              H06: {quantity: {'1411': '42'}}
+              H07: {quantity: {'1102': '6', '1411': '42'}}
+              H08: {quantity: {'1411': '42'}}
+              H09: {quantity: {'1411': '42'}}
+              H10: {quantity: {'1102': '8', '1110': '3', '1411': '42'}}
+              H11: {quantity: {'1411': '42'}}
+              H12: {quantity: {'1102': '6', '1411': '42'}}
+              H13: {quantity: {'1411': '42'}, compensatory_leave: {hours: '29.17', days_taken: '5', days_acquired: '5', reference_gross: '2058.42'}, removed: ['2010']}
+              H14: {quantity: {'1102': '8', '1411': '42'}}
+      - terms: {number: H05, from: '2026-09-01', salary: '840.16', level: 'I-2', classification: "Apprenti de moins de 18 ans, 2e année : 45 % du minimum de l’échelon I-2 ou du SMIC"}
+    answer:
+      - exit: {number: H12, reason: fixed_term_end, exit_on: '2026-09-30'}
+      - payroll_month:
+            month: '2026-09'
+            propose: [H06]
+            elements:
+              H01: {quantity: {'1411': '44'}}
+              H02: {quantity: {'1411': '44'}}
+              H03: {quantity: {'1411': '44'}}
+              H04: {quantity: {'1411': '22'}}
+              H05: {quantity: {'1411': '34'}, removed: ['2010']}
+              H06: {quantity: {'1210': '132.60', '1411': '10'}, amount: {'1220': '859.40'}, sick_leave: {from: '2026-09-08', to: '2026-09-30'}}
+              H07: {quantity: {'1411': '44'}}
+              H08: {quantity: {'1411': '44'}}
+              H09: {quantity: {'1411': '44'}}
+              H10: {quantity: {'1102': '4', '1411': '44'}}
+              H11: {quantity: {'1411': '44'}}
+              H12: {quantity: {'1411': '44'}, compensatory_leave: {hours: '65.00', days_taken: '10', days_acquired: '10', reference_gross: '7104.06'}}
+              H14: {quantity: {'1411': '44'}}
+      - event: {nature: sick_leave, number: H06, first_day: '2026-09-08', last_worked_on: '2026-09-07', expected_end: '2026-09-30', noticed_on: '2026-09-08'}
+      - event: {nature: contract_end, number: H12, last_worked_on: '2026-09-30'}
+    plays:
+      # Handed in, right.
+      - rank: 0
+        gestures:
+          - exit: {number: H12, reason: fixed_term_end, exit_on: '2026-09-30'}
+          - payroll_month:
+                month: '2026-09'
+                propose: [H06]
+                elements:
+                  H01: {quantity: {'1411': '44'}}
+                  H02: {quantity: {'1411': '44'}}
+                  H03: {quantity: {'1411': '44'}}
+                  H04: {quantity: {'1411': '22'}}
+                  H05: {quantity: {'1411': '34'}, removed: ['2010']}
+                  H06: {quantity: {'1210': '132.60', '1411': '10'}, amount: {'1220': '859.40'}, sick_leave: {from: '2026-09-08', to: '2026-09-30'}}
+                  H07: {quantity: {'1411': '44'}}
+                  H08: {quantity: {'1411': '44'}}
+                  H09: {quantity: {'1411': '44'}}
+                  H10: {quantity: {'1102': '4', '1411': '44'}}
+                  H11: {quantity: {'1411': '44'}}
+                  H12: {quantity: {'1411': '44'}, compensatory_leave: {hours: '65.00', days_taken: '10', days_acquired: '10', reference_gross: '7104.06'}}
+                  H14: {quantity: {'1411': '44'}}
+          - event: {nature: sick_leave, number: H06, first_day: '2026-09-08', last_worked_on: '2026-09-07', expected_end: '2026-09-30', noticed_on: '2026-09-08'}
+          - event: {nature: contract_end, number: H12, last_worked_on: '2026-09-30'}
+        declare: [sortie, bulletins, paie]
+        submit: true
+      # Handed in, with the mistake the case expects: an end-of-contract indemnity paid to a seasonal worker (typed as an exceptional bonus: rubrique 1500 is not offered on a seasonal contract) and no event reported.
+      - rank: 1
+        gestures:
+          - exit: {number: H12, reason: fixed_term_end, exit_on: '2026-09-30'}
+          - payroll_month:
+                month: '2026-09'
+                propose: [H06]
+                elements:
+                  H01: {quantity: {'1411': '44'}}
+                  H02: {quantity: {'1411': '44'}}
+                  H03: {quantity: {'1411': '44'}}
+                  H04: {quantity: {'1411': '22'}}
+                  H05: {quantity: {'1411': '34'}, removed: ['2010']}
+                  H06: {quantity: {'1210': '132.60', '1411': '10'}, amount: {'1220': '859.40'}, sick_leave: {from: '2026-09-08', to: '2026-09-30'}}
+                  H07: {quantity: {'1411': '44'}}
+                  H08: {quantity: {'1411': '44'}}
+                  H09: {quantity: {'1411': '44'}}
+                  H10: {quantity: {'1102': '4', '1411': '44'}}
+                  H11: {quantity: {'1411': '44'}}
+                  H12: {quantity: {'1411': '44'}, compensatory_leave: {hours: '65.00', days_taken: '10', days_acquired: '10', reference_gross: '7104.06'}, amount: {'1020': '942.12'}}
+                  H14: {quantity: {'1411': '44'}}
+        declare: [sortie, bulletins, paie]
+        submit: true
