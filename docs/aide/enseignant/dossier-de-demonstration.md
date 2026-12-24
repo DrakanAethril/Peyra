@@ -57,7 +57,16 @@ Un hôtel-restaurant du Livradois, douze salariés et deux saisonniers, conventi
 - des salariés à **39 heures**, nourris, des jours fériés travaillés, un licenciement ;
 - dans l’exercice entier, une **rénovation par composants** financée par emprunt, et le crédit de TVA qu’elle crée.
 
-Prenez-la pour la TVA à plusieurs taux, la paie de la restauration et l’investissement. Ses missions ne sont pas encore livrées.
+Prenez-la pour la TVA à plusieurs taux, la paie de la restauration et l’investissement.
+
+Six missions sont livrées avec elle, corrigé compris :
+
+- « Paie de juillet : 39 heures, repas et 14 juillet » (deuxième année, P4) ;
+- « Saisonniers et arrêt maladie : la paie de septembre » (deuxième année, P4) ;
+- « Ticket Z, taxe de séjour et TVA de mars » (première année, P1 et P3) ;
+- « Inventaire et ratio de coût matière » (deuxième année, P2 et P5) ;
+- « Facturer un séminaire à une entreprise » (deuxième année, P1) ;
+- « E-reporting des tickets Z et factures reçues » (deuxième année, P1 et P3).
 
 ## Le Panier des Sucs SAS : le magasin, ses tickets de caisse et son stock
 

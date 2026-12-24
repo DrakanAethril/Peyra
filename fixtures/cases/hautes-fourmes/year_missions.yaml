@@ -1,2 +1,143 @@
-# Auberge des Hautes-Fourmes SARL - its missions of this kind are written at step 9D.C, none until then.
-missions: []
+# Auberge des Hautes-Fourmes SARL - M3 « Ticket Z, taux multiples, taxe de séjour et commission de la plateforme » (first year,
+# step 9D.C; the case's missions.md), given on the first template (31/03/2026). The end of March is left to the student: the
+# till report of 21/03, the platform's commission of February, the refund of February's holiday vouchers, the business lunch
+# already invoiced (FV-2026-0003), then March's return. `setup` validates the entries the model leaves in the brouillard, so
+# that the mission's work is those entries, the return and its liquidation. Format: App\Service\Dossier\Demo\DemoYearMissionFile.
+#
+# The commission recorded is February's (758,88); its reverse-charged VAT goes into March's return (reception of the invoice).
+# Return of March: taxable 43 113,00 at 10 %, 7 742,88 at 20 % (758,88 of it self-assessed), 360,00 at 5,5 %; deductible
+# 3 171,42; to pay 2 708,26 (CA3: 2 709). January and February are not recorded as returns in this template.
+
+missions:
+  - title: "Ticket Z, taxe de séjour et TVA de mars"
+    template: first
+    class_level: first
+    statement: |-
+      Nous sommes le 31/03/2026. Vous tenez la comptabilité de l’Auberge des Hautes-Fourmes, un hôtel-restaurant d’Ambert. L’auberge a opté pour la TVA sur les débits : la TVA de ses prestations est due dès qu’elle les facture ou les encaisse au comptoir. Elle déclare chaque mois. Il reste la fin de mars.
+
+      Tout ce qui est consommé sur place est une prestation de services, boissons comprises. Seule la boutique vend des biens.
+
+      1. Le ticket Z n° 53 du samedi 21/03 (référence Z-2026-0053), fourni par la caisse : 15 nuitées et 46 couverts.
+         - Ventes hors taxes : hébergement 1 140,00 € ; petits-déjeuners 198,00 € ; restauration 1 190,00 € ; boissons sans alcool 96,00 € (toutes à 10 %) ; boissons alcoolisées 416,00 € (20 %) ; boutique 42,00 € (5,5 %).
+         - Taxe de séjour encaissée pour la commune : 22,00 € (ce n’est ni un produit ni de la TVA).
+         - Règlements : carte 2 893,91 € ; espèces 180,00 € ; chèques 110,00 € ; chèques-vacances 230,00 € ; titres-restaurant 38,00 €.
+      2. La facture RPE-IE-2603-80412 du 03/03 de Résaplume Europe Ltd (Dublin), plateforme de réservation : commission sur les nuitées de février, 758,88 € hors taxes, avec la mention « reverse charge » (autoliquidation par le client). La TVA française est à 20 %.
+      3. Le bordereau ANCV-2026-0103 du 20/03 : les chèques-vacances de février (3 569,80 €) sont remboursés par l’ANCV, moins une commission de 1 % (35,70 € hors taxes, TVA 7,14 €). La banque reçoit 3 526,96 €.
+      4. La facture FV-2026-0003 du 26/03 (repas d’affaires) est émise, mais elle n’est pas comptabilisée.
+
+      Comptabilisez ces quatre pièces à leur date, validez le brouillard, préparez la déclaration de TVA (CA3) de mars et passez l’écriture de liquidation (référence TVA-2026-03). Ne préparez pas les déclarations de janvier et de février. La taxe de séjour du trimestre est reversée le 20/04 : dites pourquoi elle n’est pas dans la CA3.
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [sales, accounting, tax]
+    activities: [A1.2, A1.3, A3.2]
+    tasks:
+      - { key: ticket, title: "Comptabiliser le ticket Z", instruction: "Comptabilité › Saisie : journal des ventes, pièce Z-2026-0053, un compte par taux et par moyen de paiement.", check: declared }
+      - { key: pieces, title: "Commission et chèques-vacances", instruction: "Facture de Résaplume (avec la TVA autoliquidée) et remboursement de l’ANCV.", check: declared }
+      - { key: repas, title: "Comptabiliser la facture du repas d’affaires", instruction: "Ventes › Factures : la facture FV-2026-0003.", check: declared }
+      - { key: ca3, title: "Établir la CA3 de mars", instruction: "Fiscalité › TVA › Préparation : retrouvez la base et la TVA de chaque taux, et la TVA autoliquidée.", check: declared }
+      - { key: liquidation, title: "Liquider la TVA", instruction: "Passez l’écriture de liquidation (TVA-2026-03) puis validez le brouillard.", check: declared }
+    setup: [validate]
+    answer: &march
+      - entry:
+          journal: VTE
+          date: '2026-03-21'
+          document: Z-2026-0053
+          label: "Ticket Z n° 53 du samedi 21/03 : 15 nuitées, 46 couverts"
+          lines:
+            - { account: '511600', debit: '2893.91' }
+            - { account: '530000', debit: '180.00' }
+            - { account: '511210', debit: '110.00' }
+            - { account: '511220', debit: '230.00' }
+            - { account: '511230', debit: '38.00' }
+            - { account: '706100', credit: '1140.00' }
+            - { account: '706200', credit: '198.00' }
+            - { account: '706300', credit: '1190.00' }
+            - { account: '707100', credit: '96.00' }
+            - { account: '707200', credit: '416.00' }
+            - { account: '707300', credit: '42.00' }
+            - { account: '445711', credit: '262.40' }
+            - { account: '445712', credit: '83.20' }
+            - { account: '445713', credit: '2.31' }
+            - { account: '467100', credit: '22.00' }
+      - entry: &commission
+          journal: ACH
+          date: '2026-03-03'
+          document: RPE-IE-2603-80412
+          label: "Résaplume Europe Ltd - commission sur les nuitées de février, TVA autoliquidée"
+          lines:
+            - { account: '622200', debit: '758.88' }
+            - { account: '445660', debit: '151.78' }
+            - { account: '445200', credit: '151.78' }
+            - { account: '401000', third_party: F0016, credit: '758.88' }
+      - entry: &ancv
+          journal: BQ1
+          date: '2026-03-20'
+          document: ANCV-2026-0103
+          label: "Chèques-vacances de février remboursés, commission de 1 % retenue"
+          lines:
+            - { account: '512100', debit: '3526.96' }
+            - { account: '627800', debit: '35.70' }
+            - { account: '445660', debit: '7.14' }
+            - { account: '511220', credit: '3569.80' }
+      - post_invoice: 'FV-2026-0003'
+      - validate
+      - vat
+      - validate
+    plays:
+      # Handed in with the two mistakes the case expects: beer and wine taxed at 10 % and the tourist tax in the turnover.
+      - rank: 0
+        gestures:
+          - entry:
+              journal: VTE
+              date: '2026-03-21'
+              document: Z-2026-0053
+              label: "Ticket Z n° 53 du samedi 21/03"
+              lines:
+                - { account: '511600', debit: '2893.91' }
+                - { account: '530000', debit: '180.00' }
+                - { account: '511210', debit: '110.00' }
+                - { account: '511220', debit: '230.00' }
+                - { account: '511230', debit: '38.00' }
+                - { account: '706100', credit: '1162.00' }
+                - { account: '706200', credit: '198.00' }
+                - { account: '706300', credit: '1190.00' }
+                - { account: '707100', credit: '96.00' }
+                - { account: '707200', credit: '453.82' }
+                - { account: '707300', credit: '42.00' }
+                - { account: '445711', credit: '307.78' }
+                - { account: '445713', credit: '2.31' }
+          - entry: *commission
+          - entry: *ancv
+          - post_invoice: 'FV-2026-0003'
+          - validate
+          - vat
+          - validate
+        declare: [ticket, pieces, repas, ca3, liquidation]
+        submit: true
+      # Under way: the ticket Z and the commission.
+      - rank: 1
+        gestures:
+          - entry:
+              journal: VTE
+              date: '2026-03-21'
+              document: Z-2026-0053
+              label: "Ticket Z n° 53"
+              lines:
+                - { account: '511600', debit: '2893.91' }
+                - { account: '530000', debit: '180.00' }
+                - { account: '511210', debit: '110.00' }
+                - { account: '511220', debit: '230.00' }
+                - { account: '511230', debit: '38.00' }
+                - { account: '706100', credit: '1140.00' }
+                - { account: '706200', credit: '198.00' }
+                - { account: '706300', credit: '1190.00' }
+                - { account: '707100', credit: '96.00' }
+                - { account: '707200', credit: '416.00' }
+                - { account: '707300', credit: '42.00' }
+                - { account: '445711', credit: '262.40' }
+                - { account: '445712', credit: '83.20' }
+                - { account: '445713', credit: '2.31' }
+                - { account: '467100', credit: '22.00' }
+          - entry: *commission
+        submit: false

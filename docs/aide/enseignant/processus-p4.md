@@ -11,7 +11,7 @@ P4 comprend A4.1 (veille sociale), A4.2 (formalités et information des salarié
 
 ## La mission type : « La paie du mois »
 
-Trois missions sur la paie d’un mois sont livrées avec Peyra, corrigé compris (**Bibliothèque**, onglet **Missions**, **Bibliothèque commune**) : « Octobre : heures supplémentaires et maladie » (Menuiserie Vasseur), « Paie d’avril : saison fiscale et arrêt maladie » (Expertise Trois Rivières) et « Paie d’août : congés, prime de vacances et forfaits » (Alvéole Ingénierie). Données à une classe, elles préparent elles-mêmes les mois précédents dans chaque dossier.
+Cinq missions sur la paie d’un mois sont livrées avec Peyra, corrigé compris (**Bibliothèque**, onglet **Missions**, **Bibliothèque commune**) : « Octobre : heures supplémentaires et maladie » (Menuiserie Vasseur), « Paie d’avril : saison fiscale et arrêt maladie » (Expertise Trois Rivières), « Paie d’août : congés, prime de vacances et forfaits » (Alvéole Ingénierie), « Paie de juillet : 39 heures, repas et 14 juillet » et « Saisonniers et arrêt maladie : la paie de septembre » (Auberge des Hautes-Fourmes). Données à une classe, elles préparent elles-mêmes les mois précédents dans chaque dossier.
 
 Pour la vôtre, voici un modèle à créer sur **Vasseur, à-nouveaux 2026**, daté du 31 mars 2026 : la paie d’avril. Elle vise A4.3.
 
@@ -43,7 +43,7 @@ Un changement de salaire ou d’emploi se saisit sur la fiche, avec une nouvelle
 
 ## Une fin de contrat
 
-Deux missions livrées la font travailler : « Démission d’un cadre » (Alvéole Ingénierie) et « Départ à la retraite et embauche » (Expertise Trois Rivières).
+Trois missions livrées la font travailler : « Démission d’un cadre » (Alvéole Ingénierie), « Départ à la retraite et embauche » (Expertise Trois Rivières) et « Saisonniers et arrêt maladie : la paie de septembre » (Auberge des Hautes-Fourmes, fin d’un contrat saisonnier).
 
 Dans la fiche d’un salarié, l’onglet **Fin de contrat** enregistre une sortie : le **Motif** (**Démission**, **Licenciement pour motif personnel** ou **économique**, **Rupture conventionnelle**, **Départ volontaire à la retraite**, **Mise à la retraite**, **Rupture pendant la période d’essai**), la date de notification, le **Dernier jour du contrat**, une **Qualification** (**Faute grave**, **Faute lourde**) et, si l’employeur dispense, **Préavis non effectué, payé à compter du**. Une fois la sortie enregistrée, Peyra propose le préavis, celui de la convention ou de la loi s’il est plus long. Il calcule les indemnités sur le dernier bulletin, où l’étudiant saisit les congés restants et le salaire de référence. Il produit le certificat de travail, puis le reçu pour solde de tout compte quand ce bulletin est validé. L’**attestation France Travail** vient en dernier : l’étudiant l’obtient en signalant la fin de contrat sur le portail social simulé.
 
@@ -53,7 +53,7 @@ Un CDD rompu avant son terme et le maintien de salaire en maladie aux deux tiers
 
 ## La DSN et les signalements
 
-Quatre missions livrées les font travailler : « Déposer la DSN d’août » et « Fin de CDD : signalement et attestation » (Menuiserie Vasseur), « Signaler un arrêt de travail » (Expertise Trois Rivières) et « DSN de septembre : un rejet à traiter » (Alvéole Ingénierie). Elles visent A4.2 (formalités) et A4.3 (gestion comptable de la paie), et A4.1 pour l’arrêt de travail. Les règles, les délais et ce qui diffère de la réalité : [La DSN et les signalements](la-dsn-et-les-signalements.md).
+Cinq missions livrées les font travailler : « Déposer la DSN d’août » et « Fin de CDD : signalement et attestation » (Menuiserie Vasseur), « Signaler un arrêt de travail » (Expertise Trois Rivières), « DSN de septembre : un rejet à traiter » (Alvéole Ingénierie) et « Saisonniers et arrêt maladie : la paie de septembre » (Auberge des Hautes-Fourmes). Elles visent A4.2 (formalités) et A4.3 (gestion comptable de la paie), et A4.1 pour l’arrêt de travail. Les règles, les délais et ce qui diffère de la réalité : [La DSN et les signalements](la-dsn-et-les-signalements.md).
 
 ## Ce que la correction compare
 

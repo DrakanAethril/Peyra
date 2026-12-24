@@ -17,7 +17,7 @@ Dans **Pièces › Factures électroniques**, l’étudiant :
 - reçoit des factures de fournisseurs au format **Factur-X**, lit les données de leur XML, puis les approuve, les conteste ou les refuse avec un motif ;
 - prépare et **transmet l’e-reporting** par période.
 
-Les quatre sociétés fournies sont entrées dans la réforme le 01/09/2026, un an avant l’obligation d’une PME. Dans leur dossier **exercice 2026**, leur vie de septembre à décembre sur la plateforme est déjà là. Chacune montre autre chose :
+Quatre des cinq sociétés fournies sont entrées dans la réforme le 01/09/2026, un an avant l’obligation d’une PME. Dans leur dossier **exercice 2026**, leur vie de septembre à décembre sur la plateforme est déjà là. Chacune montre autre chose (Le Panier des Sucs n’a pas encore la sienne) :
 
 - **Menuiserie Vasseur** : des biens et des chantiers, à des entreprises et à des particuliers ;
 - **Expertise Trois Rivières** : des prestations dont la TVA est due à l’encaissement, donc des encaissements à déclarer ;
@@ -50,4 +50,4 @@ Un corrigé enregistré avant le 23/12/2026 ne contient ni les statuts **Complé
 
 ![La section Facture électronique d’une copie corrigée](la-facture-electronique-correction.png)
 
-Deux missions sont livrées pour ce travail, corrigé compris, sur l’exercice 2026 de Menuiserie Vasseur, d’Expertise Trois Rivières et d’Alvéole Ingénierie (**Bibliothèque**, onglet **Missions**, **Bibliothèque commune**) : « Émettre et suivre ses factures électroniques » et « Recevoir des factures électroniques et transmettre l’e-reporting ». Pour créer la vôtre, voir [Créer votre première mission](premiere-mission.md). Pour la comparaison en général, voir [Corriger par comparaison](correction-par-comparaison.md) ; pour le corrigé, [Corrigé et tolérances](corrige-et-tolerances.md).
+Deux missions sont livrées pour ce travail, corrigé compris, sur l’exercice 2026 de Menuiserie Vasseur, d’Expertise Trois Rivières et d’Alvéole Ingénierie (**Bibliothèque**, onglet **Missions**, **Bibliothèque commune**) : « Émettre et suivre ses factures électroniques » et « Recevoir des factures électroniques et transmettre l’e-reporting ». L’Auberge des Hautes-Fourmes a les deux siennes, sur son exercice 2026 aussi : « Facturer un séminaire à une entreprise » (déposer une facture, annuler celle qui est refusée, expliquer pourquoi aucun encaissement ne se déclare) et « E-reporting des tickets Z et factures reçues ». Pour créer la vôtre, voir [Créer votre première mission](premiere-mission.md). Pour la comparaison en général, voir [Corriger par comparaison](correction-par-comparaison.md) ; pour le corrigé, [Corrigé et tolérances](corrige-et-tolerances.md).

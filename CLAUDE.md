@@ -1393,10 +1393,11 @@ Lot 1, step 1.9a (A47 A-1 du LPF, read on Légifrance on 2026-11-28), held by co
   A row may name its `template` (`first`, the à-nouveaux, or `year`), its `class_level`, a `setup` of gestures played
   like a payroll mission's, and the answer gestures `liquidation` (a typed VAT liquidation entry, euros in text),
   `sale` (a sales invoice made, validated and posted through the sales module's doors; `on_receipts` for VAT on
-  receipts) and `inventory` (`cycles` posted from Travaux d'inventaire, `stocks` final values optional). A
+  receipts), `entry` (an entry typed to the brouillard: `journal`, `date`, `document`, `label`, `lines`), `post_invoice`
+  (an invoice already made, posted by its number) and `inventory` (`cycles` posted from Travaux d'inventaire, `stocks` final values optional). A
   second-year mission takes `answer.gestures` and `plays[].gestures` beside its queries (step 9C.9: Alvéole's M3,
   foreign services and the DES, first year at 31/03 with `setup: [validate]`; M4, work in progress and margins,
-  second year on the year template).
+  second year on the year template). Hautes-Fourmes' six (step 9D.C) use all of it; the case's `missions.md` lists them.
 - **E-invoicing missions of a case** (step 9B.9b): `fixtures/cases/<slug>/einvoicing_missions.yaml`, read through
   `DemoEInvoicingMissions::from()` on the case's year template (launch key `demo-einv-<hash>-<class>`); `class_level` optional.
   `invoice` is there only for the gesture that makes one (`on_receipts`). Gestures of step 9C.9b: `complete` (209 on each

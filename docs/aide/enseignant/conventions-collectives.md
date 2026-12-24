@@ -49,7 +49,7 @@ La **Classification** imprimée suit le nouveau niveau, sauf si quelqu’un l’
 - **Prévoyance de branche** : en 1486 et en 2216, sur deux lignes, 2052 et 2054 ; en 1979, sur la seule ligne 2052, pour tout le personnel, cadres compris.
 - **Forfait jours** : en 1486, avec la **Modalité 3** ; en 2216, avec le nombre de jours écrit au contrat d’un cadre. Peyra refuse alors les heures supplémentaires.
 
-La mission livrée « Paie d’août : congés, prime de vacances et forfaits » (Alvéole Ingénierie) fait travailler ces règles de la 1486.
+La mission livrée « Paie d’août : congés, prime de vacances et forfaits » (Alvéole Ingénierie) fait travailler ces règles de la 1486. Pour la 1979, « Paie de juillet : 39 heures, repas et 14 juillet » (Auberge des Hautes-Fourmes) fait travailler les heures au-delà de 35 heures, les repas et le jour férié travaillé.
 
 ## Ce que Peyra contrôle
 
