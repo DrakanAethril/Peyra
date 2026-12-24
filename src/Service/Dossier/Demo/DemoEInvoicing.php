@@ -8,6 +8,7 @@ use App\Entity\Accounting\Entry;
 use App\Entity\Dossier\Dossier;
 use App\Entity\EInvoicing\EInvoicingSettings;
 use App\Entity\Sales\SalesDocument;
+use App\Entity\Sales\TillReport;
 use App\Enum\EInvoicing\CompanySize;
 use App\Enum\EInvoicing\EReportingKind;
 use App\Enum\EInvoicing\OperationCategory;
@@ -18,14 +19,18 @@ use App\Repository\ThirdParty\ThirdPartyRepository;
 use App\Service\Accounting\Ledger\EntryDraft;
 use App\Service\Accounting\Ledger\EntryLineDraft;
 use App\Service\Banking\Payment\Payments;
+use App\Service\Document\VatLine;
 use App\Service\Dossier\DossierContext;
 use App\Service\EInvoicing\EReporting\EReportingFilings;
 use App\Service\EInvoicing\EReporting\EReportingPeriod;
 use App\Service\EInvoicing\EReporting\EReportingPeriods;
+use App\Service\EInvoicing\EReporting\EReportingTransactions;
 use App\Service\EInvoicing\OperationCategories;
 use App\Service\EInvoicing\Platform\EInvoicePlatform;
 use App\Service\EInvoicing\Platform\PaymentByRate;
+use App\Service\Sales\SalesDeposit;
 use App\Service\Sales\SalesDocumentDraft;
+use App\Service\Sales\SalesDocumentFields;
 use App\Service\Sales\SalesDocuments;
 use App\Service\Sales\SalesEntries;
 use App\Service\Shared\FrenchFormat;
@@ -41,7 +46,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * (EInvoicePlatform, EReportingFilings), so that what the template holds is what a student's hands would leave.
  * A firm on VAT on receipts (step 9B.7b) also has the receipts of its entries adopted as payments, without a new
  * entry, declared by 212 and by the payments' e-reporting; one that a public buyer paid less its retention (step 9C.7b)
- * is declared at the amount received.
+ * is declared at the amount received. A hotel (step 9D.B) has its deposits received adopted as deposit invoices the final
+ * ones deduct, and the days of its till kept for the e-reporting (TillReport), each week's worth checked against its entry.
  * Runs inside the dossier's context; flushes, and clears the entity manager as it goes: the caller reads its dossier again.
  */
 final readonly class DemoEInvoicing
@@ -75,12 +81,32 @@ final readonly class DemoEInvoicing
         $this->entityManager->flush();
 
         $documents = [];
+        $deposits = [];
+        foreach ($entryFile->entries as $row) {
+            $advance = $file->advances[$row['draft']->document] ?? null;
+            if (null !== $advance) {
+                $where = 'einvoicing.yaml : advances.'.$row['draft']->document;
+                $day = $row['draft']->date ?? throw new \InvalidArgumentException($where.' : une date est attendue.');
+                $deposit = new SalesDeposit($row['draft']->document, $day, self::depositLines($row['draft'], $where), false);
+                if (null !== $advance['invoice']) {
+                    $deposits[$advance['invoice']][] = $deposit;
+                }
+                if ($day >= $file->issuingFrom) {
+                    $documents[$deposit->number] = $this->adoptDeposit($dossier, $row['draft'], $deposit, $advance['designation'], $advance['category'], $actor, $where);
+                }
+            }
+        }
         foreach ($entryFile->entries as $row) {
             $draft = $row['draft'];
             if ('VTE' === $draft->journal && null !== $draft->date && $draft->date >= $file->issuingFrom && str_starts_with($draft->document, 'FV-') && !array_any($draft->lines, static fn (EntryLineDraft $line): bool => \in_array($line->thirdParty, $file->summaries, true))) {
-                $documents[$draft->document] = $this->adopt($dossier, $draft, $file, $actor, 'einvoicing.yaml : '.$draft->document);
+                $documents[$draft->document] = $this->adopt($dossier, $draft, $file, $deposits[$draft->document] ?? [], $actor, 'einvoicing.yaml : '.$draft->document);
+                unset($deposits[$draft->document]);
             }
         }
+        if ([] !== $deposits) {
+            throw new \InvalidArgumentException('einvoicing.yaml : advances : '.implode(', ', array_keys($deposits)).' n’est pas une facture reprise.');
+        }
+        $this->installTillReports($dossier, $file);
         $this->entityManager->flush();
         $receipts = $this->adoptReceipts($dossier, $file, $documents);
         foreach ([...$file->toDeposit, ...$file->toCollect] as $number) {
@@ -217,9 +243,12 @@ final readonly class DemoEInvoicing
     /**
      * A sales invoice the entries already carry, made a validated invoice of the sales module: one line per revenue
      * credit (the article of its analytic section or of its account, quantity 1), one rate (the entry's VAT, due on
-     * the debit or, on 445800, on receipt, over its bases), the category of the lines, its due day the entry's; the entry is linked, nothing is posted again.
+     * the debit or, on 445800, on receipt, over its bases) or each article's own when the file gives it, the category of the
+     * lines, its due day the entry's; the entry is linked, nothing is posted again.
+     *
+     * @param list<SalesDeposit> $deposits those it deducts
      */
-    private function adopt(Dossier $dossier, EntryDraft $entry, DemoEInvoicingFile $file, string $actor, string $where): SalesDocument
+    private function adopt(Dossier $dossier, EntryDraft $entry, DemoEInvoicingFile $file, array $deposits, string $actor, string $where): SalesDocument
     {
         $customer = null;
         $due = null;
@@ -228,17 +257,23 @@ final readonly class DemoEInvoicing
         $vat = 0;
         $onReceipts = false;
         $rows = [];
-        $accounts = [];
+        $rates = [];
+        $bases = [];
+        $services = $goods = false;
         foreach ($entry->lines as $line) {
             if (str_starts_with($line->account, '411')) {
                 $customer = $line->thirdParty;
                 $due = $line->dueDate;
                 $total = $line->debit->cents;
             } elseif (str_starts_with($line->account, '7')) {
-                ['article' => $article, 'designation' => $designation] = $file->articles['701000' === $line->account && '' !== $line->analytic ? $line->analytic : $line->account] ?? throw new \InvalidArgumentException($where.' : compte '.$line->account.' sans article.');
+                ['article' => $article, 'designation' => $designation, 'rate' => $rate, 'category' => $category] = $file->articles['701000' === $line->account && '' !== $line->analytic ? $line->analytic : $line->account] ?? throw new \InvalidArgumentException($where.' : compte '.$line->account.' sans article.');
                 $rows[] = ['article' => $article, 'designation' => $designation, 'unit' => 'forfait', 'quantity' => '1', 'unitPrice' => FrenchFormat::amount($line->credit), 'discount' => '', 'rate' => ''];
                 $base += $line->credit->cents;
-                $accounts[] = $line->account;
+                $rates[] = $rate;
+                $bases[$rate ?? ''] = ($bases[$rate ?? ''] ?? 0) + $line->credit->cents;
+                $category ??= \in_array(substr($line->account, 0, 3), OperationCategories::SERVICES, true) ? OperationCategory::Services : OperationCategory::Goods;
+                $services = $services || OperationCategory::Goods !== $category;
+                $goods = $goods || OperationCategory::Services !== $category;
             } elseif (str_starts_with($line->account, '4457') || SalesEntries::VAT_ON_RECEIPTS === $line->account) {
                 $vat += $line->credit->cents;
                 $onReceipts = $onReceipts || SalesEntries::VAT_ON_RECEIPTS === $line->account;
@@ -247,15 +282,19 @@ final readonly class DemoEInvoicing
         if (null === $customer || '' === $customer || [] === $rows || $total !== $base + $vat) {
             throw new \InvalidArgumentException($where.' : une écriture de vente d’un client, des produits et une TVA qui font le total sont attendus.');
         }
+        if (!\in_array(null, $rates, true)) {
+            $expected = array_sum(array_map(EReportingTransactions::vatOf(...), $bases, array_map(strval(...), array_keys($bases))));
+            if ($expected !== $vat) {
+                throw new \InvalidArgumentException($where.' : la TVA n’est pas celle des taux de ses articles.');
+            }
+        }
         $rate = match (true) {
+            !\in_array(null, $rates, true) => null,
             0 === $vat => '0',
             (int) round($base * 0.2) === $vat => '20',
             (int) round($base * 0.1) === $vat => '10',
             default => throw new \InvalidArgumentException($where.' : la TVA n’est ni à 20 % ni à 10 % des bases.'),
         };
-        $isService = static fn (string $account): bool => \in_array(substr($account, 0, 3), OperationCategories::SERVICES, true);
-        $services = array_any($accounts, $isService);
-        $goods = !array_all($accounts, $isService);
         $draft = new SalesDocumentDraft();
         $draft->customer = $customer;
         $draft->date = ($entry->date ?? throw new \LogicException($where.' : une date est attendue.'))->format('Y-m-d');
@@ -263,24 +302,124 @@ final readonly class DemoEInvoicing
         $draft->reference = $file->references[$customer] ?? '';
         $draft->vatOnReceipts = $onReceipts;
         $draft->operationCategory = ($goods && $services ? OperationCategory::Both : ($services ? OperationCategory::Services : OperationCategory::Goods))->value;
-        $draft->readLines(array_map(static fn (array $row): array => [...$row, 'rate' => $rate], $rows));
+        $draft->readLines(array_map(static fn (array $row, ?string $own): array => [...$row, 'rate' => $rate ?? $own ?? ''], $rows, $rates));
         $fields = $this->salesDocuments->check($draft, $dossier, SalesDocumentType::Invoice) ?? throw new \InvalidArgumentException($where.' : '.implode(' ', $draft->errors));
-        $document = $this->salesDocuments->create($dossier, SalesDocumentType::Invoice, $fields, $actor);
-        $document->markValidated($entry->document, SalesDocuments::print($document->getCustomer()), $due, [], $this->salesDocuments->category($document), $this->salesDocuments->debitsOption($document));
+        return $this->validated($dossier, SalesDocumentType::Invoice, $fields, $entry, $due, $deposits, $actor, $where);
+    }
+
+    /**
+     * A deposit the entries already received (its bases on 419100, its VAT collected the same day), made the validated
+     * deposit invoice the law asks for (CGI, art. 289, I-1-c), one line per rate; the bank's entry is linked.
+     */
+    private function adoptDeposit(Dossier $dossier, EntryDraft $entry, SalesDeposit $deposit, string $designation, OperationCategory $category, string $actor, string $where): SalesDocument
+    {
+        $draft = new SalesDocumentDraft();
+        foreach ($entry->lines as $line) {
+            $draft->customer = str_starts_with($line->account, SalesEntries::CUSTOMER_ADVANCES) ? $line->thirdParty : $draft->customer;
+        }
+        $draft->date = $draft->dueDate = $deposit->date->format('Y-m-d');
+        $draft->operationCategory = $category->value;
+        $draft->readLines(array_map(static fn (VatLine $line): array => ['designation' => \sprintf('%s, part à %s', $designation, FrenchFormat::percent($line->rate)), 'unit' => 'forfait', 'quantity' => '1', 'unitPrice' => FrenchFormat::amount($line->base), 'rate' => $line->rate], $deposit->vatLines));
+        $fields = $this->salesDocuments->check($draft, $dossier, SalesDocumentType::Deposit) ?? throw new \InvalidArgumentException($where.' : '.implode(' ', $draft->errors));
+
+        return $this->validated($dossier, SalesDocumentType::Deposit, $fields, $entry, $deposit->date, [], $actor, $where);
+    }
+
+    /** @param list<SalesDeposit> $deposits */
+    private function validated(Dossier $dossier, SalesDocumentType $type, SalesDocumentFields $fields, EntryDraft $entry, ?\DateTimeImmutable $due, array $deposits, string $actor, string $where): SalesDocument
+    {
+        $document = $this->salesDocuments->create($dossier, $type, $fields, $actor);
+        $document->markValidated($entry->document, SalesDocuments::print($document->getCustomer()), $due, $deposits, $this->salesDocuments->category($document), $this->salesDocuments->debitsOption($document));
         $document->recordHistory('validated', $document->getDate(), $actor, \sprintf('Validation sous le numéro %s', $entry->document));
-        $document->linkEntry($this->entryOf($dossier, $entry->document, $where));
+        $document->linkEntry($this->entryOf($dossier, $entry->document, $entry->journal, $where));
 
         return $document;
     }
 
-    private function entryOf(Dossier $dossier, string $number, string $where): Entry
+    /**
+     * What a deposit's entry received by rate: each 419100 credited, the VAT credited after it in the same order.
+     *
+     * @return list<VatLine>
+     */
+    private static function depositLines(EntryDraft $entry, string $where): array
+    {
+        $bases = $vats = [];
+        foreach ($entry->lines as $line) {
+            if (str_starts_with($line->account, SalesEntries::CUSTOMER_ADVANCES)) {
+                $bases[] = $line->credit;
+            } elseif (str_starts_with($line->account, '4457')) {
+                $vats[] = $line->credit;
+            }
+        }
+        $lines = [];
+        foreach ($bases as $index => $base) {
+            $vat = $vats[$index] ?? Money::zero();
+            $rate = array_find(['20', '10', '5.5'], static fn (string $rate): bool => EReportingTransactions::vatOf($base->cents, $rate) === $vat->cents);
+            $lines[] = new VatLine($rate ?? throw new \InvalidArgumentException($where.' : une base sur 419100 et sa TVA par taux sont attendues.'), $base, $vat);
+        }
+
+        return [] !== $lines && \count($vats) === \count($bases) ? $lines : throw new \InvalidArgumentException($where.' : une base sur 419100 et sa TVA par taux sont attendues.');
+    }
+
+    /**
+     * The days of the till, their VAT computed rate by rate on each day's sales; together, those of one entry make its
+     * revenue, account by account, its VAT and what it holds for others, to the cent.
+     */
+    private function installTillReports(Dossier $dossier, DemoEInvoicingFile $file): void
+    {
+        $byEntry = [];
+        foreach ($file->tillReports as $day) {
+            $byEntry[$day['entry']][] = $day;
+        }
+        foreach ($byEntry as $reference => $days) {
+            $where = 'einvoicing.yaml : till_reports : '.$reference;
+            $entry = $this->entryOf($dossier, $reference, 'VTE', $where);
+            $revenue = [];
+            $total = 0;
+            foreach ($entry->getLines() as $line) {
+                $number = $line->getAccount()->getNumber();
+                if (str_starts_with($number, '7')) {
+                    $revenue[$number] = ($revenue[$number] ?? 0) + $line->getCredit()->cents;
+                }
+                $total += $line->getCredit()->cents;
+            }
+            foreach ($days as $day) {
+                $bases = [];
+                foreach ($day['sales'] as $account => $amount) {
+                    $article = $file->articles[$account] ?? null;
+                    $category = $article['category'] ?? null;
+                    if (null === $article || null === $article['rate'] || null === $category || OperationCategory::Both === $category) {
+                        throw new \InvalidArgumentException($where.' : le compte '.$account.' attend un article, son taux et sa catégorie.');
+                    }
+                    $bases[$category->code()][$article['rate']] = ($bases[$category->code()][$article['rate']] ?? 0) + $amount->cents;
+                    $revenue[$account] = ($revenue[$account] ?? 0) - $amount->cents;
+                    $total -= $amount->cents;
+                }
+                $sales = [];
+                foreach ($bases as $code => $byRate) {
+                    foreach ($byRate as $rate => $base) {
+                        $vat = EReportingTransactions::vatOf($base, (string) $rate);
+                        $sales[$code][] = new VatLine((string) $rate, Money::cents($base), Money::cents($vat));
+                        $total -= $vat;
+                    }
+                }
+                $total -= $day['for_others']->cents;
+                $this->entityManager->persist(new TillReport($dossier, $day['number'], $day['date'], $sales, $day['for_others'], $entry));
+            }
+            if (0 !== $total || [] !== array_filter($revenue)) {
+                throw new \InvalidArgumentException($where.' : les tickets de l’écriture ne font pas ses produits, sa TVA et ce qu’elle doit à d’autres.');
+            }
+        }
+    }
+
+    private function entryOf(Dossier $dossier, string $number, string $journal, string $where): Entry
     {
         foreach ($this->entries->findByDocumentReference($dossier, $number) as $entry) {
-            if ('VTE' === $entry->getJournal()->getCode()) {
+            if ($journal === $entry->getJournal()->getCode()) {
                 return $entry;
             }
         }
 
-        throw new \InvalidArgumentException($where.' : aucune écriture de vente ne porte ce numéro.');
+        throw new \InvalidArgumentException($where.' : aucune écriture du journal '.$journal.' ne porte ce numéro.');
     }
 }
