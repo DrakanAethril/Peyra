@@ -25,7 +25,9 @@ use Symfony\Component\Yaml\Yaml;
  * @phpstan-type LiquidationGesture array{kind: 'liquidation', lines: list<array{account: string, debit: int, credit: int}>}
  * @phpstan-type SaleGesture array{kind: 'sale', customer: string, date: string, reference: string, onReceipts: bool, lines: list<array{article: string, quantity: string, price: int, rate: string}>}
  * @phpstan-type CyclesGesture array{kind: 'inventory_cycles', cycles: list<InventoryWorkKind>, stocks: list<array{account: string, final: int}>}
- * @phpstan-type TypedGesture LiquidationGesture|SaleGesture|CyclesGesture
+ * @phpstan-type EntryGesture array{kind: 'entry', journal: string, date: string, document: string, label: string, lines: list<array{account: string, thirdParty: string, debit: int, credit: int}>}
+ * @phpstan-type PostInvoiceGesture array{kind: 'post_invoice', number: string}
+ * @phpstan-type TypedGesture LiquidationGesture|SaleGesture|CyclesGesture|EntryGesture|PostInvoiceGesture
  * @phpstan-type DemoYearPlay array{rank: int, gestures: list<string|TypedGesture>, declare: list<string>, submit: bool}
  * @phpstan-type DemoYearMission array{title: string, statement: string, dueDays: int, level: AssistanceLevel, behaviour: AccountingBehaviour, modules: list<MissionModule>, activities: list<string>, tasks: list<TaskRow>, template: string, classLevel: ClassLevel, setup: list<string|TypedGesture>, answer: list<string|TypedGesture>, plays: list<DemoYearPlay>}
  */
@@ -121,8 +123,11 @@ final readonly class DemoYearMissionFile
     }
 
     /**
-     * A word of GESTURES, or one of three typed gestures (amounts in euros):
+     * A word of GESTURES, or one of five typed gestures (amounts in euros):
      *
+     * - `{entry: {journal, date, document, label, lines: [{account, third_party?, debit?, credit?}]}}`, an entry typed in
+     *   the grid and left in the brouillard (step 9D.C);
+     * - `{post_invoice: 'FV-2026-0003'}`, a validated sales invoice whose proposed entry is still to post (step 9D.C);
      * - `{liquidation: {lines: [{account, debit, credit}]}}`, the liquidation of the month typed by hand - what a student
      *   who did not read it from the return writes;
      * - `{sale: {customer, date, reference?, on_receipts?, lines: [{article, quantity, price, rate}]}}`, a sales invoice
@@ -139,6 +144,8 @@ final readonly class DemoYearMissionFile
             if (\is_array($value)) {
                 $gestures[] = match (true) {
                     isset($value['sale']) => self::sale($value['sale'], $where),
+                    isset($value['entry']) => self::entry($value['entry'], $where),
+                    isset($value['post_invoice']) => self::postInvoice($value['post_invoice'], $where),
                     isset($value['inventory']) => self::cycles($value['inventory'], $where),
                     default => self::liquidation($value, $where),
                 };
@@ -152,6 +159,36 @@ final readonly class DemoYearMissionFile
         }
 
         return $gestures;
+    }
+
+    /** @return EntryGesture */
+    private static function entry(mixed $typed, string $where): array
+    {
+        $rows = \is_array($typed) ? ($typed['lines'] ?? null) : null;
+        if (!\is_array($typed) || '' === self::text($typed['journal'] ?? null) || 1 !== preg_match('/^\d{4}-\d{2}-\d{2}$/', self::text($typed['date'] ?? null)) || '' === self::text($typed['document'] ?? null) || !\is_array($rows) || \count($rows) < 2) {
+            throw new \InvalidArgumentException($where.' : « entry » attend un journal, une date (AAAA-MM-JJ), une pièce et au moins deux lignes.');
+        }
+        $lines = [];
+        foreach ($rows as $row) {
+            $account = \is_array($row) ? self::text($row['account'] ?? null) : '';
+            if (!\is_array($row) || '' === $account) {
+                throw new \InvalidArgumentException($where.' : chaque ligne de « entry » a un compte, et un débit ou un crédit.');
+            }
+            $lines[] = ['account' => $account, 'thirdParty' => self::text($row['third_party'] ?? null), 'debit' => Money::euros(self::text($row['debit'] ?? '0'))->cents, 'credit' => Money::euros(self::text($row['credit'] ?? '0'))->cents];
+        }
+
+        return ['kind' => 'entry', 'journal' => self::text($typed['journal']), 'date' => self::text($typed['date']), 'document' => self::text($typed['document']), 'label' => self::text($typed['label'] ?? null), 'lines' => $lines];
+    }
+
+    /** @return PostInvoiceGesture */
+    private static function postInvoice(mixed $typed, string $where): array
+    {
+        $number = self::text($typed);
+        if ('' === $number) {
+            throw new \InvalidArgumentException($where.' : « post_invoice » attend le numéro de la facture.');
+        }
+
+        return ['kind' => 'post_invoice', 'number' => $number];
     }
 
     /** @return SaleGesture */
