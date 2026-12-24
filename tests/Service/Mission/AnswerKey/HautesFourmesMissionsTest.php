@@ -7,7 +7,6 @@ namespace App\Tests\Service\Mission\AnswerKey;
 use App\Entity\Dossier\Distribution;
 use App\Entity\Dossier\DistributionCopy;
 use App\Entity\Dossier\Dossier;
-use App\Entity\EInvoicing\EInvoiceStatus;
 use App\Entity\Identity\SchoolClass;
 use App\Entity\Identity\SchoolYear;
 use App\Entity\Identity\User;
@@ -16,7 +15,6 @@ use App\Entity\Mission\MissionAssignment;
 use App\Enum\Dossier\CopyKind;
 use App\Enum\Dossier\DistributionMode;
 use App\Enum\Dossier\DossierKind;
-use App\Enum\EInvoicing\LifecycleStatus;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\ClassLevel;
 use App\Enum\Identity\EntryBasis;
@@ -345,20 +343,6 @@ final class HautesFourmesMissionsTest extends KernelTestCase
         $progress = $container->get(MissionProgressRepository::class)->findOneFor($assignment, $dossier);
 
         return $container->get(DossierContext::class)->within($dossier, static fn (): array => $container->get(MissionPlay::class)->tasks($assignment, $dossier, $progress));
-    }
-
-    /** @return list<LifecycleStatus> */
-    private static function statusesOf(Dossier $dossier, string $number): array
-    {
-        $container = self::getContainer();
-        $dossier = self::reread($dossier);
-
-        return $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier, $number): array {
-            $platform = $container->get(EInvoicePlatform::class);
-            $einvoice = $platform->issued($dossier, $number) ?? throw new \LogicException($number);
-
-            return array_map(static fn (EInvoiceStatus $status): LifecycleStatus => $status->getCode(), $platform->statusesOf($einvoice));
-        });
     }
 
     /**
