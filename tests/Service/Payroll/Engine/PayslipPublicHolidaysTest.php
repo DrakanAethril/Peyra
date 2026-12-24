@@ -27,7 +27,8 @@ use PHPUnit\Framework\TestCase;
  * The public holidays of IDCC 1979 (step 9D.4; avenant n° 6 of 15 December 2009, art. 6; avenant n° 2, art. 11.3; art. 26.1 of the
  * convention) and the seasonal contract on a payslip. The barman of the prepared case: 2 047,55 for 39 hours a week, hired on
  * 2 June 2020. Every amount is worked out from the texts, none read from the engine; the totals of the two July come from the
- * reference script of step 4.3c (reference/bulletins_4_3c.py), given these gross lines.
+ * reference script of step 4.3c (reference/bulletins_4_3c.py), given these gross lines, then the provident of the branch added by hand
+ * (step 9D.5: 0,43 % of the gross on each side; on the employee's side it and the CSG and CRDS on the employer's part come off).
  */
 final class PayslipPublicHolidaysTest extends TestCase
 {
@@ -59,7 +60,10 @@ final class PayslipPublicHolidaysTest extends TestCase
         self::assertSame(['25.33', '-38.00'], [(string) $payslip->row('2920')?->base, $this->amount($payslip->row('2920')?->employerAmount)]);
         // 2 047,55 + 282,50 + 106,70 + 44,46 + 107,54 + 200,10. Reduction: SMIC 1 823,03 + 25,33 × 12,02 = 2 127,50; C 0,1952.
         self::assertSame(['2788.85', '2127.50', '544.38'], [$this->amount($payslip->gross), $this->amount($payslip->generalReduction?->smic), $this->amount($payslip->generalReduction?->amount)]);
-        self::assertSame(['562.87', '642.48', '2225.98', '1929.56', '404.69', '2025.88', '57.89', '1967.99', '3431.33'], $this->totals($payslip));
+        // 2 788,85 × 0,43 % = 11,99 a side: 562,87 + 11,99 + 1,16 of CSG and CRDS on the employer's part = 576,02; 642,48 + 11,99;
+        // the exempt overtime loses 433,66 × 0,43 % = 1,86.
+        self::assertSame(['11.99', '11.99'], [$this->amount($payslip->row('2052')?->employeeAmount), $this->amount($payslip->row('2052')?->employerAmount)]);
+        self::assertSame(['576.02', '654.47', '2212.83', '1918.62', '402.83', '2012.73', '57.56', '1955.17', '3443.32'], $this->totals($payslip));
     }
 
     /** July 2025, a month of the same 22 days besides the 14th: a meal at 4,22, the reductions of that year. */
@@ -76,7 +80,8 @@ final class PayslipPublicHolidaysTest extends TestCase
         self::assertSame(['7.80', '13.7828', '107.51'], $this->line($payslip->row('1155')));
         // SMIC 1 801,80 + 25,33 × 11,88 = 2 102,72; C 0,1115.
         self::assertSame(['2781.69', '2102.72', '310.16'], [$this->amount($payslip->gross), $this->amount($payslip->generalReduction?->smic), $this->amount($payslip->generalReduction?->amount)]);
-        self::assertSame(['561.51', '654.17', '2220.18', '1924.64', '403.61', '2026.06', '57.74', '1968.32', '3435.86'], $this->totals($payslip));
+        // 2 781,69 × 0,43 % = 11,96 a side.
+        self::assertSame(['574.62', '666.13', '2207.07', '1913.73', '401.75', '2012.95', '57.41', '1955.54', '3447.82'], $this->totals($payslip));
     }
 
     /**

@@ -155,7 +155,7 @@
                                         <tr class="px-payslip__method">
                                             <td colspan="2"><div class="px-payslip__method-field">
                                                 <p>Repas dus : {{ meals.days }} jour{{ meals.days > 1 ? 's' }} × {{ meals.mealsPerDay }}{% if meals.partDayMeals %} + {{ meals.partDayMeals }} (jour incomplet){% endif %} = <b>{{ meals.meals }}</b></p>
-                                                <p class="px-field__hint">Du lundi au vendredi, hors congés, absences et jours fériés, sauf ceux saisis comme travaillés. À corriger ci-dessous pour un autre horaire, un repos pris ou un jour au CFA.</p>
+                                                <p class="px-field__hint">Du lundi au vendredi, hors congés, absences et jours fériés, sauf ceux saisis comme travaillés. Un apprenti n’a ni repas ni indemnité les jours de CFA : retirez-les. À corriger ci-dessous aussi pour un autre horaire ou un repos pris.</p>
                                                 <p><twig:Px:Button type="submit" size="sm" name="proposeMeals" value="provided">Salarié nourri</twig:Px:Button> <twig:Px:Button type="submit" size="sm" name="proposeMeals" value="compensated">Repas indemnisés</twig:Px:Button></p>
                                             </div></td>
                                         </tr>

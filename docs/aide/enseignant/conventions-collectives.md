@@ -42,14 +42,14 @@ La **Classification** imprimée suit le nouveau niveau, sauf si quelqu’un l’
 - **Prime de vacances**, avec les congés payés : 20 % de l’indemnité de congés en 3222, 10 % en 1486.
 - **Heures supplémentaires** : en 787, 10 % de la 36e à la 39e heure de chaque semaine, puis 25 % et 50 %. Tapez les heures de chaque semaine dans **Heures au-delà de la 35e** (« 4 6 2 ») : Peyra les répartit.
 - **Maladie** : après un an d’ancienneté, chaque convention a son maintien. Peyra retient le plus favorable, jour par jour, entre elle et la loi.
-- **Prévoyance de branche** : en 1486, sur deux lignes, 2052 et 2054.
+- **Prévoyance de branche** : en 1486, sur deux lignes, 2052 et 2054 ; en 1979, sur la seule ligne 2052, pour tout le personnel, cadres compris.
 - **Forfait jours** : en 1486, avec la **Modalité 3**. Peyra refuse alors les heures supplémentaires.
 
 La mission livrée « Paie d’août : congés, prime de vacances et forfaits » (Alvéole Ingénierie) fait travailler ces règles de la 1486.
 
 ## Ce que Peyra contrôle
 
-La carte **Contrôles** du bulletin compare le salaire de base au minimum du niveau, ou au SMIC s’il est plus haut. En 1486, elle vérifie aussi la modalité, et que l’employeur paie au moins la moitié de la prévoyance et de la santé.
+La carte **Contrôles** du bulletin compare le salaire de base au minimum du niveau, ou au SMIC s’il est plus haut. En 1486, elle vérifie aussi la modalité ; en 1486 et en 1979, que l’employeur paie au moins la moitié de la prévoyance et de la santé.
 
 ![Les contrôles d’un bulletin en convention 1486](convention-bulletin.png)
 

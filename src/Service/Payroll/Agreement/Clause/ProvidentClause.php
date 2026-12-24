@@ -10,12 +10,12 @@ use Brick\Math\BigDecimal;
  * `provident`, `branch_regime: false`: no branch scheme, the dossier's own contracts - a contract required without more
  * (3222), or the guarantees and shares it must give (787). `branch_regime: true` (1486): the scheme's rate of each
  * tranche, all risks and both shares together, the least share the employer pays and the executives' minimum.
- * `all_staff` (1979): one rate on tranche 1 for everybody and the employer's share of it, read and shown; the payslip's lines come
- * with step 9D.5. A contribution of the plan reads the branch's rate of its tranche, each side its share (step 9C.3); the rest is information.
+ * `all_staff` (1979): one rate on tranche 1 for everybody, cadres included, and the employer's share of it: the branch scheme of that
+ * one tranche (step 9D.5). A contribution of the plan reads the branch's rate of its tranche, each side its share (step 9C.3); the rest is information.
  *
  * @phpstan-type ProvidentTerms array{seniorityMonths: int, employeeShare: BigDecimal, executivesRate: BigDecimal, deathCapitalMonths: int, deathPerChildMonths: int, incapacityFromDay: int, incapacityRate: BigDecimal}
  * @phpstan-type AllStaffRate array{rate: BigDecimal, employerShare: BigDecimal, executivesRate: BigDecimal}
- * @phpstan-type BranchRates array{tranche1: BigDecimal, tranche2: BigDecimal, employerMinimum: BigDecimal, executivesRate: BigDecimal}
+ * @phpstan-type BranchRates array{tranche1: BigDecimal, tranche2: ?BigDecimal, employerMinimum: BigDecimal, executivesRate: BigDecimal}
  */
 final readonly class ProvidentClause
 {
@@ -53,12 +53,18 @@ final readonly class ProvidentClause
         $fields = ClauseValue::map($value);
         if (isset($fields['all_staff'])) {
             $staff = ClauseValue::map($fields['all_staff']);
-
-            return new self(ClauseValue::boolean($fields['branch_regime']), 'required', allStaff: [
+            $all = [
                 'rate' => ClauseValue::rate($staff['rate']),
                 'employerShare' => ClauseValue::rate($staff['employer_percent']),
                 'executivesRate' => ClauseValue::rate(ClauseValue::map($fields['executives_minimum'])['employer_rate']),
-            ]);
+            ];
+
+            return new self(ClauseValue::boolean($fields['branch_regime']), 'required', branch: [
+                'tranche1' => $all['rate'],
+                'tranche2' => null,
+                'employerMinimum' => $all['employerShare'],
+                'executivesRate' => $all['executivesRate'],
+            ], allStaff: $all);
         }
         if (isset($fields['rates'])) {
             $rates = ClauseValue::map($fields['rates']);

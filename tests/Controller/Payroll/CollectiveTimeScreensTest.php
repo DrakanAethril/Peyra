@@ -83,7 +83,8 @@ final class CollectiveTimeScreensTest extends WebTestCase
         self::assertStringContainsString('187,00', self::text($crawler->filter('tr[data-code="1411"]')));
         self::assertStringContainsString('187,00', self::text($crawler->filter('tr[data-code="4000"]')));
         self::assertStringContainsString('44 repas fournis', self::text($crawler->filter('main')));
-        self::assertStringContainsString('ne calcule pas encore la prévoyance de branche', self::text($crawler->filter('main')));
+        // The provident of the branch on the same gross (step 9D.5): 2 047,55 + 280,86 + 187,00 = 2 515,41, 0,43 % each.
+        self::assertStringContainsString('10,82', self::text($crawler->filter('tr[data-code="2052"]')));
 
         // Two days not paid typed in the same gesture: the proposal counts them.
         $form = $crawler->selectButton('Repas indemnisés')->form();
@@ -111,6 +112,31 @@ final class CollectiveTimeScreensTest extends WebTestCase
         $crawler = $client->followRedirect();
         self::assertCount(0, $crawler->filter('tr[data-code="1411"], tr[data-code="1420"], tr[data-code="4000"]'));
         self::assertStringContainsString('aucun repas sur le bulletin', self::text($crawler->filter('main')));
+    }
+
+    /**
+     * A whole payslip of IDCC 1979 passes the « Contrôles » and is validated at level B (step 9D.5): nothing is missing from it. At
+     * 13,54 € an hour, the grid of III-2: (2 053,61 + 187,00) ÷ 151,67 = 14,7730, × 1,10 = 16,2503, × 17,33 = 281,62; the gross,
+     * 2 522,23, and 0,43 % of it for the provident on each side, 10,85.
+     */
+    public function testAWholePayslipIsValidatedAtLevelB(): void
+    {
+        [$client, $dossier] = $this->school(AssistanceLevel::Blocking, 205_361);
+        $url = '/d/'.$dossier->getId().'/payroll/payslips/H07';
+        $client->request('GET', $url);
+        $client->submit($client->getCrawler()->selectButton('Salarié nourri')->form());
+        $crawler = $client->followRedirect();
+        self::assertStringNotContainsString('Bulletin incomplet', self::text($crawler->filter('main')));
+
+        $client->request('POST', $url.'/validate', ['_token' => $crawler->filter('form[action$="/validate"] input[name="_token"]')->attr('value')]);
+        $main = self::text($client->followRedirect()->filter('main'));
+        self::assertStringNotContainsString('en défaut', $main);
+        $crawler = $client->request('GET', $url);
+        self::assertCount(0, $crawler->filter('form[action$="/validate"]'), 'Validated.');
+        self::assertStringContainsString('10,85', self::text($crawler->filter('tr[data-code="2052"]')));
+
+        $client->request('GET', $url.'/payslip.pdf');
+        self::assertResponseHeaderSame('Content-Type', 'application/pdf');
     }
 
     public function testTheFicheTakesBothFullTimes(): void
@@ -190,7 +216,7 @@ final class CollectiveTimeScreensTest extends WebTestCase
     }
 
     /** @return array{KernelBrowser, Dossier} the client signed in as ines.morel, her dossier with H07 at 39 hours */
-    private function school(): array
+    private function school(AssistanceLevel $level = AssistanceLevel::Guided, int $salary = 204_755): array
     {
         $client = static::createClient();
         $client->disableReboot();
@@ -205,11 +231,11 @@ final class CollectiveTimeScreensTest extends WebTestCase
         $ines = $this->account($client, 'ines.morel');
         $year = $client->getContainer()->get(SchoolYearRepository::class)->findCurrent();
         \assert($ines instanceof User && $year instanceof SchoolYear);
-        $ines->setAssistanceLevel(AssistanceLevel::Guided);
+        $ines->setAssistanceLevel($level);
         $dossier = $this->savedDossier(DossierKind::Student, $ines, $year);
         $container = $client->getContainer();
         $container->get(RegulatorySync::class)->run(new \DateTimeImmutable('2026-12-06 10:00'));
-        $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier): void {
+        $container->get(DossierContext::class)->within($dossier, static function () use ($container, $dossier, $salary): void {
             $entityManager = $container->get(EntityManagerInterface::class);
             $establishment = new PayrollEstablishment($dossier, '8.69', '2.1', null, '169.00');
             $establishment->applyAgreement($container->get(CollectiveAgreementRepository::class)->findOneByIdcc('1979'));
@@ -222,7 +248,7 @@ final class CollectiveTimeScreensTest extends WebTestCase
             [$draft->registrationNumber, $draft->lastName, $draft->firstName, $draft->sex, $draft->birthDate, $draft->birthPlace] = ['H07', 'Brun', 'Kevin', 'M', '1999-04-18', 'Montbrison (42)'];
             [$draft->contractType, $draft->hiredOn, $draft->hireTime] = ['permanent', '2025-09-01', '08:30'];
             [$draft->jobTitle, $draft->status, $draft->workingTime, $draft->agreementLevel] = ['Cuisinier', 'non_executive', 'full_time', 'III-2'];
-            $draft->baseSalary = 204_755;
+            $draft->baseSalary = $salary;
             $sheet->create($dossier, $sheet->check($draft, $dossier) ?? throw new \LogicException(implode(' ', $draft->errors)), 'test');
             $entityManager->flush();
         });

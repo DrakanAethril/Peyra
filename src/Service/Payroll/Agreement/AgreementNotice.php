@@ -23,7 +23,8 @@ use Brick\Math\RoundingMode;
  * From the age the clause names (1486, art. 4.6: 70), a mise à la retraite has its own notice; the age is read on the last day of the
  * contract, where the conditions of a mise à la retraite are (Cass. soc., 10 October 2007, n° 06-42.781). A proposal: the last day
  * typed is the notice's end, and shortfall() says when it comes too early. A notice in days (1979: 8 or 15 days under six
- * months) is said, its end not checked yet (step 9D.5): propose() answers null for it, daysOf() its days.
+ * months, or 15 days of a resignation under two years) is not in propose(), which counts months: daysOf() gives its calendar days,
+ * the day of the notification the first of them, as for months (step 9D.5). A legal notice in months is longer and wins.
  *
  * @phpstan-import-type NoticeStep from NoticeClause
  */
@@ -118,8 +119,8 @@ final class AgreementNotice
             return $legal;
         }
         $days = self::daysOf($clause, $category, $reason, $ground, self::seniorityMonths($hiredOn, $notifiedOn));
-        if (null !== $days) {
-            return \sprintf('Préavis de la convention (IDCC %s) : %d jours, à compter de la notification. Peyra ne compare pas encore le dernier jour du contrat à un préavis en jours : vérifiez-le.', $idcc, $days);
+        if (null !== $days && null === LegalNotice::months($reason, $ground, $hiredOn, $notifiedOn, $regulatory)) {
+            return \sprintf('Préavis proposé : %d jours (conventionnel, convention IDCC %s ; la loi ne fixe rien), à compter de la notification ; le dernier jour du contrat est sa fin, effectué ou non.', $days, $idcc);
         }
         $proposal = self::propose($clause, $category, $reason, $ground, self::seniorityMonths($hiredOn, $notifiedOn), LegalNotice::months($reason, $ground, $hiredOn, $notifiedOn, $regulatory), $coefficient, $ageAtExit);
         if (null === $proposal) {
@@ -149,6 +150,10 @@ final class AgreementNotice
             return null;
         }
         $legal = LegalNotice::months($reason, $ground, $hiredOn, $notifiedOn, $regulatory);
+        $days = null === $clause || null === $category || null !== $legal ? null : self::daysOf($clause, $category, $reason, $ground, self::seniorityMonths($hiredOn, $notifiedOn));
+        if (null !== $days) {
+            return self::tooEarly($days.' jours', $notifiedOn, $notifiedOn->modify(\sprintf('+%d days', $days - 1)), $exitOn);
+        }
         $proposal = null === $clause || null === $category ? null : self::propose($clause, $category, $reason, $ground, self::seniorityMonths($hiredOn, $notifiedOn), $legal, $coefficient, $ageAtExit);
         $months = $proposal['months'] ?? (null === $legal ? null : BigDecimal::of($legal));
         if (null === $months) {
@@ -160,9 +165,14 @@ final class AgreementNotice
         $end = HiringChecklist::addMonths($notifiedOn, $whole->toInt());
         $end = $end->modify(\sprintf('%+d days', $days - ($end->format('j') === $notifiedOn->format('j') ? 1 : 0)));
 
+        return self::tooEarly(self::duration($months), $notifiedOn, $end, $exitOn);
+    }
+
+    private static function tooEarly(string $duration, \DateTimeImmutable $notifiedOn, \DateTimeImmutable $end, \DateTimeImmutable $exitOn): ?string
+    {
         return $exitOn >= $end ? null : \sprintf(
             'Un préavis de %s notifié le %s court jusqu’au %s ; le dernier jour du contrat est le %s.',
-            self::duration($months),
+            $duration,
             $notifiedOn->format('d/m/Y'),
             $end->format('d/m/Y'),
             $exitOn->format('d/m/Y'),
