@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Agreement;
 
+use App\Enum\Payroll\SickLeaveNature;
 use App\Service\Payroll\Agreement\Clause\SickPayClause;
 
 /**
@@ -20,6 +21,7 @@ final readonly class PastSickLeave
         public LegalSickPayTerms $legal,
         public ?SickPayClause $clause,
         public ?string $category,
+        public SickLeaveNature $nature = SickLeaveNature::Illness,
     ) {
     }
 }

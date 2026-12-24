@@ -546,6 +546,8 @@ final class DossierFormatCatalog
         - `carte.sick_leave` (objet, facultatif) : un arrêt maladie.
         - `carte.sick_leave.from` (date) : son premier jour.
         - `carte.sick_leave.to` (date) : son dernier jour.
+        - `carte.sick_leave.nature` (choix, facultatif) : ce dont vient l’arrêt, `illness` (par défaut), `hospitalisation` ou
+          `work_accident` ; la carence de la convention en dépend.
         - `carte.public_holidays` (table, facultatif) : sous une convention qui garantit des jours fériés (IDCC 1979), ce que
           fut chaque jour férié du mois quand il n’a pas été chômé en semaine ni de repos le week-end : `off` (chômé, payé),
           `rest` (jour de repos), `worked` (travaillé, sans compensation due), `worked_paid` ou `rest_paid` (une journée

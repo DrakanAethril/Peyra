@@ -11,6 +11,7 @@ use App\Entity\Payroll\MonthlyPayslip;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\PayslipStatus;
+use App\Enum\Payroll\SickLeaveNature;
 use App\Enum\Payroll\SickPayOrigin;
 use App\Security\Voter\DossierRightVoter;
 use App\Security\Voter\DossierVoter;
@@ -262,6 +263,7 @@ final class PayslipsController extends AbstractController
             'cell_texts' => $texts,
             'focus_line' => QueryValue::trimmed($request, 'line'),
             'sick_pay' => null === $elements->sickLeave || false === $assistance?->calculatesPayslip() ? null : $this->sickPayView($sickPay, $employee, $month, $elements->sickLeave, $plan),
+            'sick_natures' => $book->readsSickLeaveNature($dossier, PayslipBook::payDay($month)) ? SickLeaveNature::cases() : [],
             // Which of the guaranteed net and the law the payslip pays (step 9B.4).
             'sick_pay_verdict' => null === $current['payslip'] ? null : PayslipNetGuarantee::verdict($current['payslip'], $plan),
             'addable' => null === $current['payslip'] ? [] : array_values(array_filter($plan, static fn (PayrollItemSpec $spec): bool => !\in_array($spec->code, $shown, true))),
@@ -499,6 +501,7 @@ final class PayslipsController extends AbstractController
         $typed['overtimeWeeks'] = '';
         $typed['sickLeave.from'] = $elements->sickLeave?->from->format('Y-m-d') ?? '';
         $typed['sickLeave.to'] = $elements->sickLeave?->to->format('Y-m-d') ?? '';
+        $typed['sickLeave.nature'] = $elements->sickLeave->nature->value ?? '';
 
         return $typed;
     }
@@ -534,6 +537,7 @@ final class PayslipsController extends AbstractController
         $sickLeave = PostValue::stringsByKey($request, 'sickLeave');
         $typed['sickLeave.from'] = trim($sickLeave['from'] ?? '');
         $typed['sickLeave.to'] = trim($sickLeave['to'] ?? '');
+        $typed['sickLeave.nature'] = trim($sickLeave['nature'] ?? '');
 
         return $typed;
     }
@@ -599,14 +603,14 @@ final class PayslipsController extends AbstractController
      *
      * @param list<PayrollItemSpec> $plan
      *
-     * @return array{lines: list<array{from: \DateTimeImmutable, to: \DateTimeImmutable, days: int, workingDays: int, hours: BigDecimal, right: string, rate: BigDecimal, origin: SickPayOrigin, code: ?string}>, absenceHours: BigDecimal, absenceDays: int, dailyHours: BigDecimal, counters: SickPayCounters, seniorityMonths: int, netGuarantee: bool, calendarYear: bool, refusal: ?string}
+     * @return array{lines: list<array{from: \DateTimeImmutable, to: \DateTimeImmutable, days: int, workingDays: int, hours: BigDecimal, right: string, rate: BigDecimal, origin: SickPayOrigin, code: ?string}>, absenceHours: BigDecimal, absenceDays: int, dailyHours: BigDecimal, counters: SickPayCounters, seniorityMonths: int, netGuarantee: bool, calendarYear: bool, lateCarence: bool, refusal: ?string}
      */
     private function sickPayView(SickPayProposals $sickPay, Employee $employee, \DateTimeImmutable $month, SickLeave $leave, array $plan): array
     {
         try {
             $proposal = $sickPay->propose($employee, $month, $leave);
         } catch (\LogicException $error) {
-            return ['lines' => [], 'absenceHours' => BigDecimal::zero(), 'absenceDays' => 0, 'dailyHours' => BigDecimal::zero(), 'counters' => SickPayCounters::none(), 'seniorityMonths' => 0, 'netGuarantee' => false, 'calendarYear' => false, 'refusal' => $error->getMessage()];
+            return ['lines' => [], 'absenceHours' => BigDecimal::zero(), 'absenceDays' => 0, 'dailyHours' => BigDecimal::zero(), 'counters' => SickPayCounters::none(), 'seniorityMonths' => 0, 'netGuarantee' => false, 'calendarYear' => false, 'lateCarence' => false, 'refusal' => $error->getMessage()];
         }
         $lines = [];
         foreach ($proposal['month']->lines as $line) {
@@ -617,7 +621,7 @@ final class PayslipsController extends AbstractController
             ];
         }
 
-        return ['lines' => $lines, 'absenceHours' => $proposal['month']->absenceHours, 'absenceDays' => $proposal['month']->absenceDays, 'dailyHours' => $proposal['month']->dailyHours, 'counters' => $proposal['counters'], 'seniorityMonths' => $proposal['proposal']->seniorityMonths, 'netGuarantee' => $proposal['clause']?->guaranteesNet() ?? false, 'calendarYear' => $proposal['clause']?->isCalendarYear() ?? false, 'refusal' => null];
+        return ['lines' => $lines, 'absenceHours' => $proposal['month']->absenceHours, 'absenceDays' => $proposal['month']->absenceDays, 'dailyHours' => $proposal['month']->dailyHours, 'counters' => $proposal['counters'], 'seniorityMonths' => $proposal['proposal']->seniorityMonths, 'netGuarantee' => $proposal['clause']?->guaranteesNet() ?? false, 'calendarYear' => $proposal['clause']?->isCalendarYear() ?? false, 'lateCarence' => $leave->from < $month && true === $proposal['clause']?->liftsForItsLength($leave->nature, $leave->from, $leave->to), 'refusal' => null];
     }
 
     private static function rightLabel(SickPayRight $right): string

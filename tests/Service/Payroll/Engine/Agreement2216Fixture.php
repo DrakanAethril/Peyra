@@ -35,7 +35,7 @@ trait Agreement2216Fixture
         $employee ??= new PayslipEmployee('Salarié', $executive, $contract, $hours, Money::euros($salary), BigDecimal::of('3'), new \DateTimeImmutable($hiredOn));
         $variables ??= new PayslipVariables(quantities: array_map(BigDecimal::of(...), $quantities), absenceMethod: AbsenceMethod::AverageHours);
 
-        return PayslipCalculator::calculate(new PayslipInput($employee, $variables, self::withAgreement($day, '2216'), self::standardPlan(true), new PayslipEstablishment('15', '2.1', null, '151.67'), $yearToDate ?? PayslipYearToDate::none(), $adjustments ?? PayslipAdjustments::none(), $this->terms2216($day), annualBonus: $bonus));
+        return PayslipCalculator::calculate(new PayslipInput($employee, $variables, self::withAgreement($day, '2216'), self::standardPlan(true), new PayslipEstablishment('15', '2.1', null, '151.67'), $yearToDate ?? PayslipYearToDate::none(), $adjustments ?? PayslipAdjustments::none(), $this->terms2216($day), agreementCategory: $executive ? 'executives' : 'employees', annualBonus: $bonus));
     }
 
     /** The bonus of December 2026 on a month of base pay and its break. */

@@ -80,4 +80,19 @@ if __name__ == '__main__':
     print('eleven months', {k: str(v) for k, v in cum.items()}, 'twelve months of base pay', year)
     # An executive under a forfait of 216 days a year (step 9E.5): no break, the SMIC of reference times 216 / 218 (D241-7 IV).
     boss = D('3600.00'); show('forfait 216 days', [boss], slip([boss], FULL, due=D(216) / D(218), cadre=True, provident=False))
+    # Sick pay (step 9E.6, art. 7.4 and article 3 of annexe I): the net of the month, its daily allowances net of CSG 6,2 and CRDS 0,5 %.
+    # Hired in 2023, full time at 12,90. 133 h absent, 77 h at 100 % of the net and 56 h at 90 %, allowances 480 and 350 euros. Every cent is tried.
+    def sick(absent, whole, ninety, allowances):
+        away = c(absent * f4(sum(full) / FULL)); total = sum(full)
+        month = lambda extra: slip([*full, -away, extra], FULL, due=min(D(1), (total - away + extra) / total))
+        back = c((absent - whole - ninety) * f4(total / FULL))
+        reference = slip([*full, -back], FULL, due=(total - back) / total)['figures'][6]
+        short = c((reference - month(D(0))['figures'][6]) * ninety * D('0.1') / (whole + ninety))
+        goal = reference - short - (allowances - pc(allowances, '6.2') - pc(allowances, '0.5')); extra = D(0)
+        while month(extra)['figures'][6] < goal: extra += D('0.01')
+        first = c(extra * whole / (whole + ninety * D('0.9')))
+        print('reference', reference, 'short', short, 'goal', goal, 'complement', extra, 'parts', first, extra - first, 'legal', c(133 * f4(f4(total / FULL) * D('0.9'))) - allowances)
+        show('sick', [*full, -away, extra], month(extra))
+    sick(D(133), D(77), D(56), D(830))
+    sick(D(133), D(133), D(0), D(830))
     twelfth = c(year / 12); show('full time, December', [*full, twelfth], slip([*full, twelfth], FULL, cum=cum))

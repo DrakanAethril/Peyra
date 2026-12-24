@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Agreement\Clause;
 
+use App\Enum\Payroll\SickLeaveNature;
 use Brick\Math\BigDecimal;
 
 /**
@@ -13,8 +14,8 @@ use Brick\Math\BigDecimal;
  * 4e jour habituellement travaillé », step 9A.16) -, an optional cap of days over the same window, and bands of
  * seniority each giving its periods.
  *
- * 2216 (step 9E.1): the net over twelve rolling months, a waiting period lifted in the cases `no_carence_when` names, a shorter seniority
- * and extra days for a work accident. Read and shown, not calculated yet (`isCalculated()`, step 9E.5).
+ * 2216 (steps 9E.1 and 9E.6): the net - or a share of it, by period - over twelve rolling months, a waiting period lifted in the
+ * cases `no_carence_when` names, a shorter seniority and extra days for a work accident.
  *
  * @phpstan-type SickPayPeriod array{days: int, rate: BigDecimal}
  * @phpstan-type SickPayBand array{fromYears: int, toYears: int|null, periods: list<SickPayPeriod>, workAccidentExtraDays?: int}
@@ -60,10 +61,23 @@ final readonly class SickPayClause
     ) {
     }
 
-    /** False for the terms PayslipSickPay does not know yet: the complement is then entered, and the payslip says so. */
-    public function isCalculated(): bool
+    /** Whether what the arrest comes from changes what the clause pays: the « Absences » card then asks it. */
+    public function readsTheNature(): bool
     {
-        return [] === $this->carenceLifted && null === $this->workAccidentSeniorityMonths;
+        return [] !== $this->carenceLifted || null !== $this->workAccidentSeniorityMonths;
+    }
+
+    /** Whether the waiting period of that arrest falls: for its nature, or because it lasts more than two months. */
+    public function liftsCarence(SickLeaveNature $nature, \DateTimeImmutable $firstDay, \DateTimeImmutable $lastDay): bool
+    {
+        return \in_array($nature->value, $this->carenceLifted, true) || $this->liftsForItsLength($nature, $firstDay, $lastDay);
+    }
+
+    /** Whether its length alone lifts it: known once the arrest is prolonged, when the first month's payslip has already waited. */
+    public function liftsForItsLength(SickLeaveNature $nature, \DateTimeImmutable $firstDay, \DateTimeImmutable $lastDay): bool
+    {
+        return !\in_array($nature->value, $this->carenceLifted, true)
+            && \in_array('absence_over_2_months', $this->carenceLifted, true) && $lastDay >= $firstDay->modify('+2 months');
     }
 
     public function guaranteesNet(): bool
@@ -96,20 +110,32 @@ final readonly class SickPayClause
 
     /**
      * The periods of the band a category's employee is in after so many whole months of seniority - days and rate of
-     * each -, empty without the clause's seniority, the category or a band.
+     * each -, empty without the clause's seniority, the category or a band. A work accident takes the seniority the clause
+     * sets it: under the first band's years, it is that band's (2216 counts « de 1 à 5 ans » and asks one month); its extra
+     * days lengthen the first period, the one at the whole net.
      *
      * @return list<SickPayPeriod>
      */
-    public function periodsFor(?string $category, int $seniorityMonths): array
+    public function periodsFor(?string $category, int $seniorityMonths, SickLeaveNature $nature = SickLeaveNature::Illness): array
     {
         $terms = $this->termsOf($category);
-        if (null === $terms || $seniorityMonths < $this->seniorityMonths) {
+        $accident = SickLeaveNature::WorkAccident === $nature;
+        $ownSeniority = $accident ? $this->workAccidentSeniorityMonths : null;
+        if (null === $terms || $seniorityMonths < ($ownSeniority ?? $this->seniorityMonths)) {
             return [];
         }
         $years = intdiv($seniorityMonths, 12);
+        if (null !== $ownSeniority) {
+            $years = max($years, $terms['bands'][0]['fromYears'] ?? 0);
+        }
         foreach ($terms['bands'] as $band) {
             if ($years >= $band['fromYears'] && (null === $band['toYears'] || $years < $band['toYears'])) {
-                return $band['periods'];
+                $periods = $band['periods'];
+                if ($accident && isset($periods[0], $band['workAccidentExtraDays'])) {
+                    $periods[0]['days'] += $band['workAccidentExtraDays'];
+                }
+
+                return $periods;
             }
         }
 

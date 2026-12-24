@@ -77,12 +77,12 @@ final readonly class SickPayProposals
         foreach ($past as $row) {
             if ($row['leave']->from < $leave->from) {
                 [$legal, $clause, $category] = self::regimes($employee, $agreement, $row['month'], $row['leave']->from, $regulatoryAt);
-                $earlier[] = new PastSickLeave($row['leave']->from, $row['leave']->to, $row['month'], $legal, $clause, $category);
+                $earlier[] = new PastSickLeave($row['leave']->from, $row['leave']->to, $row['month'], $legal, $clause, $category, $row['leave']->nature);
             }
         }
         [$legal, $clause, $category] = self::regimes($employee, $agreement, $month, $leave->from, $regulatoryAt);
         $counters = SickPayHistory::counters($earlier, $employee->getHiredOn(), $leave->from, $legal->rollingMonths, $clause?->rollingMonths, $clause?->isCalendarYear() ?? false);
-        $proposal = AgreementSickPay::propose($legal, $clause, $category, $employee->getHiredOn(), $leave->from, $leave->to, $counters);
+        $proposal = AgreementSickPay::propose($legal, $clause, $category, $employee->getHiredOn(), $leave->from, $leave->to, $counters, $leave->nature);
 
         return ['proposal' => $proposal, 'month' => SickPayMonth::of($proposal, $month, $employee->termsAt(PayslipBook::payDay($month))->getMonthlyHours()), 'counters' => $counters, 'clause' => $clause];
     }

@@ -37,7 +37,9 @@ final class PayslipElementFields
                     }
                     break;
                 case PayrollBase::AnnualBonus:
-                    if (true === $last?->annualBonus) {
+                    if (true === $last?->bonusInPart) {
+                        $fields[] = new PayslipElementField($spec->code, $spec->label.' : brut de base de la période de référence, si ce n’est pas celui de la fiche', PayslipElementField::AMOUNT, '€');
+                    } elseif (true === $last?->annualBonus) {
                         $fields[] = new PayslipElementField($spec->code, $spec->label.' : jours d’absence non neutres des douze mois', PayslipElementField::QUANTITY, 'jours');
                         $fields[] = new PayslipElementField($spec->code, $spec->label.' : brut de base des douze mois, s’ils sont trop nombreux', PayslipElementField::AMOUNT, '€');
                     }

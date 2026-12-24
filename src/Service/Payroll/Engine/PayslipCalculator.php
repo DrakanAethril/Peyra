@@ -97,7 +97,12 @@ final class PayslipCalculator
         self::refuseOvertimeInDays($input);
         $payslip = PayslipSickPayCap::apply($input, self::run($input), static fn (PayslipInput $input, ?SickPayCut $cut): Payslip => self::run($input, $cut));
 
-        return PayslipNetGuarantee::apply($input, $payslip, static fn (PayslipInput $input, ?SickPayComplement $complement): Payslip => self::run($input, null, $complement));
+        return PayslipNetGuarantee::apply(
+            $input,
+            $payslip,
+            static fn (PayslipInput $input, ?SickPayComplement $complement): Payslip => self::run($input, null, $complement),
+            static fn (PayrollItemSpec $spec): array => ['hourly' => self::absenceRate($input)['rate'], 'percent' => self::agreementSickPayShare($spec, $input)['rate']],
+        );
     }
 
     /**
@@ -614,6 +619,13 @@ final class PayslipCalculator
         $days = FrenchFormat::number($absent);
         $source = PayslipSource::of($input->regulatory, $input->agreement->key(AgreementClauseType::AnnualBonus), null);
         $notes = ['Prime d’une fois par an : elle entre dans le brut, pas dans le dixième des congés payés ni dans le SMIC de référence de la réduction générale.'];
+        if (null !== $bonus->until) {
+            $entered = $input->variables->amount($spec->code);
+            $period = \sprintf('du %s au %s', FrenchFormat::date($bonus->reference), FrenchFormat::date($bonus->until));
+            $twelfth = Money::euros(($entered ?? $bonus->base)->toDecimal()->dividedBy(12, 2, RoundingMode::HalfUp));
+
+            return self::times($spec, $twelfth->toDecimal(), PayslipUnit::Euros, \sprintf('Brut de base %s, %s : %s ÷ 12.', $period, null === $entered ? 'd’après la fiche, par jours calendaires' : 'saisi dans les éléments du mois', FrenchFormat::amountInEuros($entered ?? $bonus->base)), BigDecimal::of(100), PayslipUnit::Percent, \sprintf('Convention collective (IDCC %s) : le contrat se termine avant le versement pour un motif qui garde la prime, due au prorata (un douzième du brut de base de la période de référence).', $input->agreement->idcc), $source, notes: $notes);
+        }
         if ($absent->isGreaterThan($clause->neutralDays)) {
             $year = $input->variables->amount($spec->code) ?? throw new \InvalidArgumentException(\sprintf('Prime annuelle : avec %s jours d’absence, plus que les %d de la convention, elle est le douzième du brut de base des douze mois, à saisir dans les éléments du mois.', $days, $clause->neutralDays));
             $twelfth = Money::euros($year->toDecimal()->dividedBy(12, 2, RoundingMode::HalfUp));
@@ -944,7 +956,7 @@ final class PayslipCalculator
         $employee = $input->employee;
         $day = $input->variables->sickLeaveFrom ?? $input->agreement->day;
         $months = null === $employee->hiredOn ? 0 : AgreementSickPay::seniorityMonths($employee->hiredOn, $day);
-        $periods = $clause->periodsFor($input->agreementCategory, $months);
+        $periods = $clause->periodsFor($input->agreementCategory, $months, $input->variables->sickLeaveNature);
         $rate = $periods[$period - 1]['rate'] ?? throw new \LogicException(\sprintf('Rubrique %s : la convention collective (IDCC %s) n’indemnise pas cette période pour %s au %s (catégorie, ancienneté de %d mois).', $spec->code, $input->agreement->idcc, $employee->name, FrenchFormat::date($day), $months));
         $percent = $rate->multipliedBy(100)->strippedOfTrailingZeros();
 

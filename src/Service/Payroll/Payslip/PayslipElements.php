@@ -6,6 +6,7 @@ namespace App\Service\Payroll\Payslip;
 
 use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\PublicHolidayEntry;
+use App\Enum\Payroll\SickLeaveNature;
 use App\Service\Payroll\Engine\PaidLeave;
 use App\Service\Payroll\Engine\PayslipVariables;
 use App\Service\Payroll\Engine\Severance;
@@ -63,6 +64,7 @@ final readonly class PayslipElements
             $this->absenceMethod,
             $legalSickPay,
             $this->publicHolidays,
+            $this->sickLeave->nature ?? SickLeaveNature::Illness,
         );
     }
 

@@ -6,6 +6,7 @@ namespace App\Service\Dossier\Demo;
 
 use App\Enum\Payroll\AbsenceMethod;
 use App\Enum\Payroll\PublicHolidayEntry;
+use App\Enum\Payroll\SickLeaveNature;
 use App\Service\Payroll\Engine\Severance;
 use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Payroll\Payslip\SickLeave;
@@ -101,10 +102,12 @@ final readonly class DemoPayslipFile
                 if (null !== $sick) {
                     $from = \is_array($sick) ? self::day($sick['from'] ?? null, $where) : null;
                     $to = \is_array($sick) ? self::day($sick['to'] ?? null, $where) : null;
-                    if (null === $from || null === $to || $to < $from) {
-                        throw new \InvalidArgumentException($where.' : '.$number.' : sick_leave : {from, to} est attendu.');
+                    $nature = \is_array($sick) ? $sick['nature'] ?? SickLeaveNature::Illness->value : null;
+                    $nature = \is_string($nature) ? SickLeaveNature::tryFrom($nature) : null;
+                    if (null === $from || null === $to || $to < $from || null === $nature) {
+                        throw new \InvalidArgumentException($where.' : '.$number.' : sick_leave : {from, to} est attendu, et sa nature (illness, hospitalisation ou work_accident) si ce n’est pas une maladie.');
                     }
-                    $sickLeaves[(string) $number] = new SickLeave($from, $to);
+                    $sickLeaves[(string) $number] = new SickLeave($from, $to, $nature);
                 }
                 $severance = \is_array($fields) ? ($fields['severance'] ?? null) : null;
                 if (null !== $severance) {
