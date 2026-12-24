@@ -1,0 +1,27 @@
+---
+# The test database a suite runs on: migrated from nothing, then filled with the demonstration and the cases.
+name: Test database
+description: Creates `peyra_testci`, replays the migrations and installs the delivered dossiers
+
+runs:
+  using: composite
+  steps:
+    # TEST_TOKEN=ci lands everything in `peyra_testci`, so a developer replaying this sequence
+    # locally to debug a red run leaves their own `peyra_test` alone (tests/README.md). The
+    # application user may create it: frankenphp/mariadb/10-test-databases.sh granted it on the
+    # fresh volume. The cache is warmed once, before several processes would compile it together.
+    - name: Create the test database and run the migrations
+      shell: bash
+      run: |
+        docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:database:create --if-not-exists
+        docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+        docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console cache:warmup
+
+    # The demonstration and the cases of fixtures/cases/ installed once into the test database, with
+    # the millésimes they read: some forty tests use them, and each installed them again (35 to 80 s
+    # each, most of the run). A test that still finds one missing installs it.
+    - name: Install the demonstration and the cases into the test database
+      shell: bash
+      run: |
+        docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:regulatory:sync --no-interaction
+        docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:demo:install --case all --no-interaction

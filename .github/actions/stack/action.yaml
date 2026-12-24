@@ -1,0 +1,57 @@
+---
+# The dev compose stack, up and answering, with its PHP and browser dependencies: what every job of ci.yaml
+# starts from. One copy of these steps, or the jobs would drift apart.
+name: Dev stack
+description: Builds the dev images and starts the stack
+
+inputs:
+  write-cache:
+    description: Whether this job writes the image cache. One job a run, two writing one scope at once race.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # Gitignored because it is credential-shaped; the tracked template is already filled with
+    # fictitious values, so a copy is the whole setup (DECISIONS.md, 0.1).
+    - name: Write .env.dev.local
+      shell: bash
+      run: cp .env.dev.local.example .env.dev.local
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v4
+
+    - name: Build Docker images
+      uses: docker/bake-action@v7
+      with:
+        pull: true
+        load: true
+        source: .
+        files: |
+          compose.yaml
+          compose.override.yaml
+        set: |
+          *.cache-from=type=gha,scope=${{ github.ref }}
+          *.cache-from=type=gha,scope=refs/heads/staging
+          ${{ inputs.write-cache == 'true' && format('*.cache-to=type=gha,scope={0},mode=max', github.ref) || '' }}
+
+    # vendor/ is gitignored, so the checkout has none: the entrypoint runs `composer install`
+    # itself when it finds the directory empty, and `--wait` returns with dependencies in place.
+    # The `worker` service sits behind a profile and is not started.
+    #
+    # COMPOSER_AUTH authenticates that install's downloads, which otherwise hit api.github.com
+    # anonymously under a rate limit shared by every runner on the same IP. It is not a
+    # repository secret: GITHUB_TOKEN is minted per run, and `contents: read` is all a public
+    # zipball needs.
+    - name: Start services
+      shell: bash
+      env:
+        COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
+      run: docker compose up --wait --no-build
+
+    # The browser libraries (Stimulus, Turbo) are downloaded into the gitignored assets/vendor by
+    # composer's auto-scripts; run it again explicitly, or every page dies on « vendor asset is
+    # missing » should that first install have been cut short (Formatool met it).
+    - name: Install the import map's vendor files
+      shell: bash
+      run: docker compose exec -T php bin/console importmap:install
