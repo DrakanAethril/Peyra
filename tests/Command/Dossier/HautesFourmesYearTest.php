@@ -19,6 +19,7 @@ use App\Enum\Identity\EntryBasis;
 use App\Enum\Tax\VatReturnState;
 use App\Repository\Accounting\AccountRepository;
 use App\Repository\Accounting\EntryRepository;
+use App\Repository\Analytics\BudgetRepository;
 use App\Repository\Banking\BankStatementRepository;
 use App\Repository\Dossier\DossierRepository;
 use App\Repository\Payroll\EmployeeRepository;
@@ -27,6 +28,7 @@ use App\Repository\Payroll\PayrollMonthClosureRepository;
 use App\Repository\Tax\VatFilingRepository;
 use App\Service\Accounting\Ledger\EntryScope;
 use App\Service\Accounting\Ledger\LedgerReader;
+use App\Service\Analytics\Budgets\BudgetReader;
 use App\Service\Closing\Statements\FinancialStatementsReader;
 use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
@@ -88,6 +90,7 @@ final class HautesFourmesYearTest extends KernelTestCase
             $this->checkThePayroll();
             $this->checkTheRecalculatedPayslips();
             $this->checkTheTreasury();
+            $this->checkTheBudget();
             // year.yaml's `stock`: the cards of the articles follow the counts of April to November, worth what the books hold.
             $stock = array_sum(array_map(static fn (StockLine $line): int => $line->position->value->cents, $container->get(StockReader::class)->state($this->dossier, $this->dossier->getDossierDate())));
             self::assertSame($this->balance('310000') + $this->balance('370000'), $stock);
@@ -366,6 +369,24 @@ final class HautesFourmesYearTest extends KernelTestCase
             ), $number.' '.$month);
         }
         self::assertSame(['295068', '371162'], array_map(fn (string $row): string => (string) $this->frozen('H14', '2026-12-01')->row($row)?->employeeAmount->cents, ['3100', '1320']));
+    }
+
+    /** The budget of 2026 (budgets.yaml), as the screens compute it. */
+    private function checkTheBudget(): void
+    {
+        $budgets = self::getContainer()->get(BudgetRepository::class)->findBy([]);
+        self::assertCount(1, $budgets);
+        ['cash' => $cash, 'statements' => $statements] = self::getContainer()->get(BudgetReader::class)->calculate($budgets[0]);
+        self::assertNotNull($cash);
+        self::assertNotNull($statements);
+        // No article of the budget is stocked: the opening stock is not eaten in January.
+        self::assertSame(0, Money::sum($statements->lines['stocks'])->cents);
+        // The renovation counted once: 5 × 1 730,00 + 7 × (1 765,00 + 790,00), the year's 26 530,52 to the rounding of the scenario.
+        self::assertSame(2_653_500, Money::sum($cash->depreciation)->cents);
+        // The external charges are paid in their month: the opening debt to the suppliers is renewed, not paid on top.
+        self::assertSame(2_157_580, $statements->liabilities['payables']->cents);
+        self::assertSame(-4_137_627, $statements->net->cents);
+        self::assertSame(2_985_971, $cash->closingCash()->cents);
     }
 
     /** The two banks and the till at 31/12, and their lowest day: never overdrawn. */

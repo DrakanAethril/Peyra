@@ -5,10 +5,12 @@
 # - The products are the auberge's activities at their average budgeted price: the nights, the breakfasts, the covers, the
 #   drinks (counted in glasses of wine at 5,00), the study days (meals and room, 50,00 a person). Nothing is made for stock: the
 #   food and the drinks consumed are among the external charges.
-# - Cash: a customer pays the day he leaves; suppliers are paid the month after. VAT is budgeted at one rate, 10 %, that of
-#   nearly all the sales. The opening balance sheet is the auberge's at 01/01/2026 grouped by heading; the provision for paid
-#   leave stays among the liabilities. External charges, personnel (the manager and his contributions included, the
-#   meals withheld taken off) and the renovation of June on its loan follow the scenario's monthly targets.
+# - Cash: a customer pays the day he leaves. The tool pays the external charges in their own month, where the suppliers give one:
+#   their opening debt stays, renewed from month to month. VAT is budgeted at one rate, 10 %, that of nearly all the sales. The
+#   opening balance sheet is the auberge's at 01/01/2026 grouped by heading, the stock (27 268,80) among the other assets: no
+#   article of the budget has one, and it hardly moves over the year; the provision for paid leave stays among the liabilities.
+#   External charges, personnel (the manager and his contributions included, the meals withheld taken off) and the renovation
+#   of June on its loan follow the scenario's monthly targets; the depreciation leaves out the 790,00 a month the investment adds.
 # Same shape as fixtures/demo/budgets.yaml.
 budgets:
   - label: Budget 2026
@@ -51,14 +53,14 @@ budgets:
       vat_rate: '10'
       collection: '100'
       payment: '0; 100'
-      opening: { fixedAssets: '176455.52', stocks: '27268.80', receivables: '21518.20', otherAssets: '1800.00', cash: '76126.27', equity: '162413.53', loans: '51548.55', payables: '21575.80', liabilities: '67630.91' }
+      opening: { fixedAssets: '176455.52', stocks: '0.00', receivables: '21518.20', otherAssets: '29068.80', cash: '76126.27', equity: '162413.53', loans: '51548.55', payables: '21575.80', liabilities: '67630.91' }
       lines:
         receivables: '21518.20'
-        payables: '21575.80'
+        payables: '0'
         liabilities: '16569.88; 0; 0; 0; 280.00'
         external: '18400.00; 22325.06; 22895.60; 22045.07; 22588.53; 31806.70; 32688.90; 32338.81; 27982.97; 24828.20; 17036.56; 31841.90'
         personnel: '36260.59; 33031.92; 33291.66; 33121.67; 32745.18; 36205.89; 39748.45; 40401.03; 35966.57; 33676.67; 34336.49; 42313.90'
-        depreciation: '1730.00; 1730.00; 1730.00; 1730.00; 1730.00; 2555.00; 2555.00; 2555.00; 2555.00; 2555.00; 2555.00; 2555.00'
+        depreciation: '1730.00; 1730.00; 1730.00; 1730.00; 1730.00; 1765.00; 1765.00; 1765.00; 1765.00; 1765.00; 1765.00; 1765.00'
         loan: '0; 0; 0; 0; 80000'
         repayment: '1525.90; 1527.93; 1529.97; 1532.01; 1534.05; 2365.93; 2370.68; 2375.43; 2380.20; 2384.98; 2389.77; 2394.57'
         interest: '28.73; 26.70; 24.66; 22.62; 20.58; 278.53; 273.78; 269.03; 264.26; 259.48; 254.69; 249.89'
