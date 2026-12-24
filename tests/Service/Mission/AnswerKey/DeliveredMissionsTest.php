@@ -63,7 +63,14 @@ final class DeliveredMissionsTest extends KernelTestCase
             'Facturer un séminaire à une entreprise',
             'E-reporting des tickets Z et factures reçues',
         ], array_values($this->titles($cases->find('hautes-fourmes'))));
-        self::assertSame([], $this->titles($cases->find('panier-des-sucs')), 'Step 9E.D.');
+        self::assertSame([
+            'Paie de décembre : prime annuelle, pause payée et heures des fêtes',
+            'Arrêt maladie et passage du niveau A au niveau B',
+            'La TVA d\'un commerce à trois taux',
+            'Inventaire, démarque et remise de fin d\'année',
+            'Facturer un client en compte',
+            'E-reporting des tickets Z et factures reçues',
+        ], array_values($this->titles($cases->find('panier-des-sucs'))));
     }
 
     /** The file a teacher's Sage answer key is read from is the one the correction was measured on. */

@@ -1,2 +1,252 @@
-# Le Panier des Sucs SAS - its missions of this kind are written at step 9E.D, none until then.
-missions: []
+# Le Panier des Sucs SAS - the payroll missions of the case (step 9E.D, IDCC 2216; the case's missions.md): M1 « Paie de
+# décembre » (31/12) and M2 « Arrêt maladie et passage au niveau B » (30/04). Both are given on the first template (31/03/2026):
+# a dossier's date never goes back. M1's months before December are therefore its `setup`: April to November as the year's
+# template holds them (payslips_2026.yaml, year.yaml), December being validated there already. The paid leave's reference gross
+# is what the year's payslips hold (the gross of the validated payslips included). Format: App\Service\Dossier\Demo\DemoPayrollMissionFile.
+#
+# P01's annual bonus is inside his forfait (1030 removed); P12 and P13 are dispensed from the health scheme (2010 removed).
+
+missions:
+  - key: december
+    class_level: second
+    title: "Paie de décembre : prime annuelle, pause payée et heures des fêtes"
+    statement: |-
+      Nous sommes le 31/12/2026. Vous tenez la paie du Panier des Sucs, une supérette d’Yssingeaux soumise à la convention du commerce à prédominance alimentaire (IDCC 2216). Les paies d’avril à novembre sont établies et closes. Établissez celle de décembre : treize bulletins.
+
+      La convention accorde une prime annuelle. Lisez, dans Paie et social › Paramètres de paie › Convention, les conditions pour la toucher et la façon de la calculer. Dressez la liste de ceux qui la touchent, et de ceux qui ne la touchent pas.
+
+      Relevé des heures de décembre :
+      - Nadège Faure (P02) : 6 heures supplémentaires ;
+      - Thierry Boyer (P03) : 8 heures supplémentaires ;
+      - Corinne Chapuis (P08), à temps partiel (130 heures par mois) : 16 heures complémentaires.
+
+      Absences de l’année : Sylvie Marcon (P10) a été en congé sans solde tout le mois de juillet (22 jours ouvrés). Les autres absences sont la maladie indemnisée de Gilles Ollier (P06) et les congés payés.
+
+      La rémunération annuelle du directeur, Régis Chabanol (P01), fixée dans son contrat (43 200,00 €), comprend la prime conventionnelle. Enzo Gounon (P13, apprenti) et Lucas Vacher (P12) sont dispensés de la complémentaire santé : retirez la ligne de leur bulletin.
+
+      Saisissez les éléments du mois, puis calculez et validez les bulletins. Contrôlez chaque bulletin contre le salaire minimum garanti de la convention et contre le SMIC. Expliquez pourquoi le temps de pause est payé, et pourquoi la réduction générale de cotisations est différente des autres mois. Enfin, clôturez le mois, passez l’écriture de paie et contrôlez l’état préparatoire de la DSN de décembre.
+    date: '2026-12-31'
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.2, A4.3]
+    tasks:
+      - { key: prime, title: "Dresser la liste des bénéficiaires de la prime annuelle", instruction: "Clause de la convention, ancienneté au versement, contrat en cours, absences de l’année.", check: declared }
+      - { key: bulletins, title: "Saisir les éléments et établir les bulletins", instruction: "Carte « Éléments du mois » : heures du relevé, prime, absences, complémentaire santé retirée. Calculez et validez les treize bulletins.", check: declared }
+      - { key: controle, title: "Contrôler les minimums et la réduction générale", instruction: "Le minimum garanti de la convention et le SMIC ; la réduction générale d’un bulletin comparée à celle de novembre.", check: declared }
+      - { key: paie, title: "Clore le mois et passer l’écriture", instruction: "Journal de paie, écriture de paie au brouillard, état préparatoire de la DSN.", check: declared }
+    setup:
+      - payroll_month:
+            month: '2026-04'
+            propose: [P06]
+            elements:
+              P06: {quantity: {'1210': '98.00'}, amount: {'1221': '346.17'}, sick_leave: {from: '2026-04-13', to: '2026-06-05'}}
+              P13: {removed: ['2010']}
+      - payroll_month:
+            month: '2026-05'
+            propose: [P06]
+            elements:
+              P06: {quantity: {'1210': '119.00'}, amount: {'1221': '786.75', '1220': '188.82'}, sick_leave: {from: '2026-04-13', to: '2026-06-05'}}
+              P13: {removed: ['2010']}
+      - terms: {number: P05, from: '2026-06-01', salary: '1867.02'}
+      - terms: {number: P06, from: '2026-06-01', salary: '1867.02'}
+      - terms: {number: P07, from: '2026-06-01', salary: '1867.02'}
+      - terms: {number: P08, from: '2026-06-01', salary: '1613.30'}
+      - terms: {number: P09, from: '2026-06-01', salary: '1280.24'}
+      - terms: {number: P10, from: '2026-06-01', salary: '1600.30'}
+      - terms: {number: P11, from: '2026-06-01', salary: '1867.02'}
+      - terms: {number: P13, from: '2026-06-01', salary: '802.82'}
+      - exit: {number: P14, reason: resignation, notified_on: '2026-05-15', exit_on: '2026-06-15'}
+      - payroll_month:
+            month: '2026-06'
+            propose: [P06]
+            elements:
+              P06: {quantity: {'1210': '35.00'}, amount: {'1226': '157.35'}, sick_leave: {from: '2026-04-13', to: '2026-06-05'}}
+              P13: {removed: ['2010']}
+              P14: {compensatory_leave: {hours: '186.67', days_taken: '32', days_acquired: '32', reference_gross: '23696.40'}}
+      - hire:
+            number: P15
+            last_name: "Deleage"
+            first_name: "Camille"
+            sex: F
+            birth_date: '2004-01-29'
+            birth_place: Yssingeaux (43)
+            nir: '204014315753900'
+            street: 16 impasse Fictive
+            postal_code: '43200'
+            city: Yssingeaux
+            contract: {type: fixed_term, hired_on: '2026-07-01', hire_time: '09:00', trial: 9 jours, ends_on: '2026-08-31', reason: "Remplacement de Sylvie Marcon (P10), absente (congé sans solde en juillet, congés payés en août) (L1242-2, 1°), du 01/07 au 31/08/2026"}
+            terms:
+              - {from: '2026-07-01', job: "Hôtesse de caisse, remplaçante d'été", level: '2A', status: non_executive, time: part_time, hours: '130.00', salary: '1600.30'}
+      - payroll_month:
+            month: '2026-07'
+            elements:
+              P02: {paid_leave: {hours: '98.00', days_taken: '17', days_acquired: '30', reference_gross: '26945.16'}}
+              P04: {paid_leave: {hours: '78.40', days_taken: '17', days_acquired: '30', reference_gross: '20485.92'}}
+              P06: {paid_leave: {hours: '98.00', days_taken: '17', days_acquired: '30', reference_gross: '20918.06'}}
+              P08: {paid_leave: {hours: '84.00', days_taken: '17', days_acquired: '30', reference_gross: '19875.90'}}
+              P10: {quantity: {'1200': '132.00'}, removed: ['2010']}
+              P11: {paid_leave: {hours: '98.00', days_taken: '17', days_acquired: '30', reference_gross: '22836.19'}}
+              P13: {removed: ['2010']}
+              P15: {removed: ['2010']}
+      - exit: {number: P15, reason: fixed_term_end, exit_on: '2026-08-31'}
+      - payroll_month:
+            month: '2026-08'
+            elements:
+              P03: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '26479.44'}}
+              P05: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '23161.32'}}
+              P07: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '30', reference_gross: '22947.70'}}
+              P10: {paid_leave: {hours: '120.00', days_taken: '23', days_acquired: '30', reference_gross: '19669.65'}}
+              P13: {paid_leave: {hours: '105.00', days_taken: '17', days_acquired: '23', reference_gross: '7369.36'}, removed: ['2010']}
+              P15: {compensatory_leave: {hours: '25.00', days_taken: '5', days_acquired: '5', reference_gross: '1680.32'}, amount: {'1500': '1680.32'}, removed: ['2010']}
+      - hire:
+            number: P12
+            last_name: "Vacher"
+            first_name: "Lucas"
+            sex: M
+            birth_date: '2006-08-14'
+            birth_place: Saint-Étienne (42)
+            nir: '106084315720600'
+            street: 13 impasse Fictive
+            postal_code: '43200'
+            city: Yssingeaux
+            contract: {type: fixed_term, hired_on: '2026-09-05', hire_time: '08:30', trial: 1 mois, ends_on: '2027-06-26', reason: "Accroissement temporaire d'activité du samedi (L1242-2, 2°), du 05/09/2026 au 26/06/2027, 8 h chaque samedi"}
+            terms:
+              - {from: '2026-09-05', job: "Employé de libre-service, étudiant", level: '1A', status: non_executive, time: part_time, hours: '34.67', salary: '426.79'}
+              - {from: '2026-12-01', job: "Employé de libre-service, étudiant", level: '1A', status: non_executive, time: part_time, hours: '34.67', salary: '433.72'}
+      - terms: {number: P13, from: '2026-09-01', salary: '952.18', classification: "Apprenti de 18 à 20 ans, 2e année : 51 % du SMIC"}
+      - terms: {number: P09, from: '2026-09-02', salary: '1280.24', level: '2B'}
+      - payroll_month:
+            month: '2026-09'
+            elements:
+              P12: {removed: ['2010']}
+              P13: {removed: ['2010']}
+      - payroll_month:
+            month: '2026-10'
+            elements:
+              P02: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '26945.16'}}
+              P04: {paid_leave: {hours: '28.00', days_taken: '6', days_acquired: '30', reference_gross: '20485.92'}}
+              P06: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '20918.06'}}
+              P08: {paid_leave: {hours: '30.00', days_taken: '6', days_acquired: '30', reference_gross: '19875.90'}}
+              P11: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '22836.19'}}
+              P12: {removed: ['2010']}
+              P13: {removed: ['2010']}
+      - payroll_month:
+            month: '2026-11'
+            elements:
+              P03: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '26479.44'}}
+              P05: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '23161.32'}}
+              P07: {paid_leave: {hours: '35.00', days_taken: '6', days_acquired: '30', reference_gross: '22947.70'}}
+              P12: {removed: ['2010']}
+              P13: {removed: ['2010']}
+      - terms: {number: P05, from: '2026-12-01', salary: '1897.35'}
+      - terms: {number: P06, from: '2026-12-01', salary: '1897.35'}
+      - terms: {number: P07, from: '2026-12-01', salary: '1897.35'}
+      - terms: {number: P08, from: '2026-12-01', salary: '1639.30'}
+      - terms: {number: P09, from: '2026-12-01', salary: '1301.04'}
+      - terms: {number: P10, from: '2026-12-01', salary: '1626.30'}
+      - terms: {number: P11, from: '2026-12-01', salary: '1897.35'}
+      - terms: {number: P13, from: '2026-12-01', salary: '967.65'}
+    answer:
+      - payroll_month:
+            month: '2026-12'
+            elements:
+              P01: {removed: ['1030']}
+              P02: {quantity: {'1100': '6'}}
+              P03: {quantity: {'1100': '8'}}
+              P08: {quantity: {'1120': '13', '1130': '3'}}
+              P10: {quantity: {'1030': '22.00'}, amount: {'1030': '18243.25'}}
+              P12: {removed: ['2010']}
+              P13: {removed: ['2010']}
+    plays:
+      # Handed in, right: the answer as the student would type it.
+      - rank: 0
+        gestures:
+          - payroll_month:
+                month: '2026-12'
+                elements:
+                  P01: {removed: ['1030']}
+                  P02: {quantity: {'1100': '6'}}
+                  P03: {quantity: {'1100': '8'}}
+                  P08: {quantity: {'1120': '13', '1130': '3'}}
+                  P10: {quantity: {'1030': '22.00'}, amount: {'1030': '18243.25'}}
+                  P12: {removed: ['2010']}
+                  P13: {removed: ['2010']}
+        declare: [prime, bulletins, controle, paie]
+        submit: true
+      # Handed in with the mistakes the case expects: the days of P10's unpaid leave not typed (her bonus is then a whole
+      # month), and P08's sixteen complementary hours all paid at 10 %.
+      - rank: 1
+        gestures:
+          - payroll_month:
+                month: '2026-12'
+                elements:
+                  P01: {removed: ['1030']}
+                  P02: {quantity: {'1100': '6'}}
+                  P03: {quantity: {'1100': '8'}}
+                  P08: {quantity: {'1120': '16'}}
+                  P12: {removed: ['2010']}
+                  P13: {removed: ['2010']}
+        declare: [prime, bulletins, paie]
+        submit: true
+
+  - key: sickness
+    class_level: second
+    title: "Arrêt maladie et passage du niveau A au niveau B"
+    statement: |-
+      Nous sommes le 30/04/2026. Vous tenez la paie du Panier des Sucs (convention du commerce à prédominance alimentaire, IDCC 2216). La paie de mars est établie et close.
+
+      Arrêt maladie. Gilles Ollier (P06), employé commercial présent depuis le 05/02/2018, est en arrêt de travail pour maladie à partir du lundi 13/04. Son avis d’arrêt, reçu le même jour, va jusqu’au 05/06. Il n’a pas été hospitalisé et ce n’est pas un accident du travail. Son dernier jour de travail est le samedi 11/04. En avril, son absence représente 98 heures. L’assurance maladie lui verse 31,47 € brut d’indemnités journalières par jour, à partir du 4e jour d’arrêt.
+
+      Établissez la paie d’avril, treize bulletins. Pour le bulletin de P06, lisez dans Paie et social › Paramètres de paie › Convention ce que l’employeur doit maintenir, à partir de quel jour et pendant combien de temps. Utilisez « Proposer le maintien » sur la carte « Absences ». L’employeur déduit du salaire maintenu les indemnités journalières des seuls jours qu’il maintient en avril : calculez leur montant et saisissez-le. Enzo Gounon (P13, apprenti) est dispensé de la complémentaire santé : retirez la ligne de son bulletin.
+
+      Clôturez le mois, passez l’écriture de paie et, dans Paie et social › Déclarations, déposez le signalement de l’arrêt de travail.
+
+      Passage au niveau B. Inès Rouchon (P09), hôtesse de caisse, a été embauchée le 02/03 au niveau 2 A. Sa fiche et la fiche de la convention disent comment et à quelle date elle passe au niveau 2 B. Enregistrez ce passage dès maintenant sur sa fiche, à la date où il prend effet, avec le salaire de base au SMIC horaire en vigueur à ce jour (12,31 € depuis le 01/06/2026). Expliquez pourquoi ce passage ne change pas son taux horaire.
+    date: '2026-04-30'
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [payroll]
+    activities: [A4.1, A4.2, A4.3]
+    tasks:
+      - { key: bulletins, title: "Établir les bulletins d’avril", instruction: "Absence et maintien de salaire de Gilles Ollier ; indemnités journalières des jours maintenus.", check: declared }
+      - { key: signaler, title: "Signaler l’arrêt de travail", instruction: "Paie et social › Déclarations › Signalements.", check: event_reported }
+      - { key: niveau, title: "Enregistrer le passage au niveau 2 B", instruction: "Fiche d’Inès Rouchon : date d’effet et classification.", check: declared }
+      - { key: paie, title: "Clore le mois et passer l’écriture", instruction: "Journal de paie, écriture de paie au brouillard.", check: declared }
+    answer:
+      - payroll_month:
+            month: '2026-04'
+            propose: [P06]
+            elements:
+              P06: {quantity: {'1210': '98.00'}, amount: {'1221': '346.17'}, sick_leave: {from: '2026-04-13', to: '2026-06-05'}}
+              P13: {removed: ['2010']}
+      - event: {nature: sick_leave, number: P06, first_day: '2026-04-13', last_worked_on: '2026-04-11', expected_end: '2026-06-05', noticed_on: '2026-04-13'}
+      - terms: {number: P09, from: '2026-09-02', salary: '1280.24', level: '2B'}
+    plays:
+      # Handed in, right.
+      - rank: 0
+        gestures:
+          - payroll_month:
+                month: '2026-04'
+                propose: [P06]
+                elements:
+                  P06: {quantity: {'1210': '98.00'}, amount: {'1221': '346.17'}, sick_leave: {from: '2026-04-13', to: '2026-06-05'}}
+                  P13: {removed: ['2010']}
+          - event: {nature: sick_leave, number: P06, first_day: '2026-04-13', last_worked_on: '2026-04-11', expected_end: '2026-06-05', noticed_on: '2026-04-13'}
+          - terms: {number: P09, from: '2026-09-02', salary: '1280.24', level: '2B'}
+        declare: [bulletins, niveau, paie]
+        submit: true
+      # Handed in with the mistakes to expect: every daily allowance deducted, from the fourth day of the sickness (fifteen
+      # days, not the eleven the employer keeps), no report of the sick leave, the level left at 2 A.
+      - rank: 1
+        gestures:
+          - payroll_month:
+                month: '2026-04'
+                propose: [P06]
+                elements:
+                  P06: {quantity: {'1210': '98.00'}, amount: {'1221': '472.05'}, sick_leave: {from: '2026-04-13', to: '2026-06-05'}}
+                  P13: {removed: ['2010']}
+        declare: [bulletins, paie]
+        submit: true

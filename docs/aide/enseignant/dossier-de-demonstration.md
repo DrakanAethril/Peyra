@@ -78,7 +78,16 @@ Une supérette d’Yssingeaux, treize salariés dont un apprenti et un étudiant
 - dans l’exercice entier, des **tickets Z à trois taux** transmis en e-reporting et des **clients en compte**, assujettis ou non (voir [La facture électronique dans Peyra](la-facture-electronique.md)) ;
 - la **pause payée**, la **prime annuelle** de décembre et le contrat d’un **étudiant du samedi**.
 
-Prenez-la pour la marge, le stock d’un commerce et la paie de la distribution. Ses missions ne sont pas encore livrées.
+Prenez-la pour la marge, le stock d’un commerce et la paie de la distribution.
+
+Six missions sont livrées avec elle, corrigé compris :
+
+- « Paie de décembre : prime annuelle, pause payée et heures des fêtes » (deuxième année, P4) ;
+- « Arrêt maladie et passage du niveau A au niveau B » (deuxième année, P4) ;
+- « La TVA d'un commerce à trois taux » (première année, P1 et P3) ;
+- « Inventaire, démarque et remise de fin d'année » (deuxième année, P2 et P5) ;
+- « Facturer un client en compte » (deuxième année, P1) ;
+- « E-reporting des tickets Z et factures reçues » (deuxième année, P1 et P3).
 
 ## Visiter un dossier en dix minutes
 

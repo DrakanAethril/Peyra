@@ -1,2 +1,92 @@
-# Le Panier des Sucs SAS - its missions of this kind are written at step 9E.D, none until then.
-missions: []
+# Le Panier des Sucs SAS - M4 « Inventaire, démarque et remise de fin d'année » (second year, step 9E.D; the case's
+# missions.md), given on the year's template (31/12/2026), where November's count is booked and December is left (the
+# hypotheses installed carry the final values: the statement's count sheets check them). The remise of the cooperative is
+# typed by hand: the « Régularisations » assistant would post every other accrual with it. The mark-up rate is compared by the
+# result of a query. Format: App\Service\Dossier\Demo\DemoSecondYearMissionFile.
+#
+# Stock: 99 600,00 -> 97 180,00 (theoretical 104 960,00: shrinkage 7 780,00); written down 2 460,00, 2 180,00 reversed.
+# Remise: 771 999,17 at 5,5 % and 217 743,68 at 20 % of purchases, 1,2 % = 11 876,91, VAT 1 032,10. Mark-up rate: 26,74 % before
+# the remise, 27,23 % after (661 069,07 on 2 427 478,66 of goods sold).
+
+missions:
+  - title: "Inventaire, démarque et remise de fin d'année"
+    template: year
+    class_level: second
+    statement: |-
+      Nous sommes le 31/12/2026. Le Panier des Sucs clôt son exercice. Les inventaires tournants sont comptabilisés jusqu’à fin novembre : il reste celui du 31/12. Voici les feuilles de comptage, au coût d’achat moyen.
+
+      - Épicerie salée : 10 120 unités à 1,66 € ;
+      - épicerie sucrée : 6 480 unités à 1,92 € ;
+      - liquides : 5 040 unités à 0,96 € ;
+      - café, thé, épicerie fine et produits régionaux : 1 560 unités à 4,95 € ;
+      - crèmerie et fromages : 1 880 unités à 2,20 € ;
+      - charcuterie libre-service, traiteur et surgelés : 1 520 unités à 2,76 € ;
+      - fruits et légumes : 1 290 kg à 1,74 € ;
+      - viandes (chambre froide) : 640 kg à 8,05 € ;
+      - salaisons et charcuterie de la boucherie : 172 kg à 11,60 € ;
+      - vins : 3 180 bouteilles à 5,05 € ;
+      - champagnes et spiritueux : 436 bouteilles à 18,10 € ;
+      - bières : 2 640 bouteilles à 1,00 € ;
+      - hygiène et droguerie : 3 020 unités à 2,10 € ;
+      - bazar, piles, nourriture pour animaux et articles de Noël invendus (un lot) : 4 723,20 €.
+
+      Le logiciel de caisse annonce un stock théorique de 104 960,00 €.
+
+      Dépréciation : les articles de Noël invendus (coût 2 880,00 €) sont dépréciés à 50 %, le lot de foie gras et de chocolats à date courte (coût 1 020,00 €) à 100 %. La dépréciation de 2025 (compte 397000) est à reprendre.
+
+      Remise de fin d’année de la coopérative : 1,2 % des achats hors taxes de l’année. Elle n’arrivera qu’en mars 2027. Le relevé annuel de la coopérative donne les achats par taux : 771 999,17 € à 5,5 % et 217 743,68 € à 20 %.
+
+      1. Comparez l’inventaire au stock théorique : la différence est la démarque inconnue. Contrôlez ensuite, dans Immobilisations et clôture › Travaux d’inventaire, les hypothèses des stocks, puis passez leurs écritures.
+      2. Saisissez à la main, dans la grille de saisie (journal des opérations diverses, référence AAR-RFA-2026), l’avoir à recevoir de la remise, TVA comprise. N’utilisez pas l’assistant « Régularisations » : les autres régularisations de fin d’année ne font pas partie de cette mission.
+      3. Validez le brouillard, puis calculez le taux de marque de l’année, avant et après la remise : (ventes de marchandises - coût d’achat des marchandises vendues) / ventes de marchandises. Dites ce que pèse la démarque inconnue.
+    due_days: 14
+    level: warnings
+    behaviour: propose
+    modules: [accounting, closing]
+    activities: [A2.3, A5.2, A1.5]
+    tasks:
+      - { key: inventaire, title: "Valoriser l’inventaire et passer les variations", instruction: "Travaux d’inventaire : « Stocks ».", check: declared }
+      - { key: remise, title: "Enregistrer la remise de fin d’année", instruction: "Comptabilité › Saisie : l’avoir à recevoir de la coopérative, avec sa TVA.", check: declared }
+      - { key: marque, title: "Taux de marque après la remise", instruction: "Écrivez dans le Requêteur SQL la requête qui donne en une ligne et une colonne le taux de marque de 2026 après la remise, en pourcentage arrondi à deux décimales (ventes : comptes 707 ; coût : comptes 607, 6037 et 609), et joignez-la à cette tâche.", check: query }
+      - { key: analyse, title: "La démarque et le taux avant remise", instruction: "Montant et poids de la démarque inconnue ; taux de marque avant la remise.", check: declared }
+    answer:
+      gestures:
+        - inventory: {cycles: [stocks]}
+        - entry: &remise
+            journal: OD
+            date: '2026-12-31'
+            document: AAR-RFA-2026
+            label: "Coopérative - remise de fin d'année 2026 à recevoir"
+            lines:
+              - { account: '409800', third_party: F0001, debit: '12909.01' }
+              - { account: '609700', credit: '11876.91' }
+              - { account: '445860', credit: '1032.10' }
+        - validate
+      queries:
+        marque: |-
+          SELECT ROUND(100.0 * (SUM(CASE WHEN l.compte LIKE '707%' THEN l.credit - l.debit ELSE 0 END)
+                 - SUM(CASE WHEN l.compte LIKE '607%' OR l.compte LIKE '6037%' OR l.compte LIKE '609%' THEN l.debit - l.credit ELSE 0 END))
+                 / SUM(CASE WHEN l.compte LIKE '707%' THEN l.credit - l.debit ELSE 0 END), 2) AS taux_de_marque
+          FROM ligne_ecriture l JOIN ecriture e ON e.id = l.ecriture_id
+          WHERE e.date BETWEEN '2026-01-01' AND '2026-12-31'
+    plays:
+      # Handed in with the mistakes the case expects: the year-end discount not booked, and the purchases taken for the cost
+      # of the goods sold (the stock variation left out of the rate).
+      - rank: 0
+        gestures:
+          - inventory: {cycles: [stocks]}
+          - validate
+        queries:
+          marque: |-
+            SELECT ROUND(100.0 * (SUM(CASE WHEN l.compte LIKE '707%' THEN l.credit - l.debit ELSE 0 END)
+                     - SUM(CASE WHEN l.compte LIKE '607%' OR l.compte LIKE '609%' THEN l.debit - l.credit ELSE 0 END))
+                     / SUM(CASE WHEN l.compte LIKE '707%' THEN l.credit - l.debit ELSE 0 END), 2) AS taux_de_marque
+            FROM ligne_ecriture l JOIN ecriture e ON e.id = l.ecriture_id
+            WHERE e.date BETWEEN '2026-01-01' AND '2026-12-31'
+        declare: [inventaire, analyse]
+        submit: true
+      # Under way: the stock posted, nothing else.
+      - rank: 1
+        gestures:
+          - inventory: {cycles: [stocks]}
+        submit: false
