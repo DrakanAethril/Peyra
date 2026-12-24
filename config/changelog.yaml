@@ -13,6 +13,34 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.24.2'
+      date: '2026-12-24'
+      summary: 'Une quatrième entreprise d’exemple arrive : l’Auberge des Hautes-Fourmes, un hôtel-restaurant sous la convention des hôtels, cafés et restaurants, avec son année 2026 complète et six missions corrigées.'
+      entries:
+        - type: nouveaute
+          title: 'Auberge des Hautes-Fourmes, hôtel-restaurant'
+          detail: 'deux dossiers modèles, l’un au premier trimestre 2026 et l’autre sur l’exercice entier : tickets de caisse, trois taux de TVA, taxe de séjour, stocks, banque, paies, budget et factures électroniques. Ils apparaissent dans la bibliothèque quelques minutes après la mise à jour.'
+        - type: nouveaute
+          title: 'Convention collective des hôtels, cafés et restaurants'
+          detail: 'durée de 39 heures, repas fournis ou indemnisés, jours fériés garantis, contrats saisonniers, prévoyance de branche, préavis et indemnités de départ.'
+        - type: nouveaute
+          title: 'Six missions communes, corrigé compris'
+          detail: 'paie de juillet, saisonniers et arrêt maladie, ticket de caisse et TVA, inventaire et ratio de coût matière, facturation d’un séminaire, déclaration des ventes aux particuliers. La bibliothèque en compte maintenant trente-cinq.'
+        - type: nouveaute
+          title: 'Tickets de caisse et facture électronique'
+          detail: 'les ventes au comptoir d’un dossier fourni se déclarent jour par jour et par taux de TVA.'
+        - type: modification
+          title: 'SMIC et minimum garanti du 1er décembre 2026'
+          detail: 'ils s’appliquent aux nouveaux dossiers. Les dossiers déjà ouverts gardent leurs valeurs et leurs bulletins.'
+        - type: modification
+          title: 'Une seule version de chaque entreprise d’exemple'
+          detail: 'les anciennes versions de Menuiserie Vasseur et de Trois Rivières, avec leurs copies, sont retirées. Les versions actuelles ne changent pas.'
+        - type: fix
+          title: 'Schéma des flux et contrôles'
+          detail: 'dans une mission, un écran fermé à l’étudiant n’y est plus un lien.'
+        - type: fix
+          title: 'Bulletin de paie en PDF'
+          detail: 'l’en-tête ne répète plus le nom de la convention, et le numéro de sécurité sociale reste sur sa ligne.'
     - version: '2026.12.24'
       date: '2026-12-24'
       summary: 'La DSN se dépose maintenant sur un portail social simulé, qui l’accepte ou la rejette en disant pourquoi. Quatre missions et un article d’aide l’accompagnent.'
