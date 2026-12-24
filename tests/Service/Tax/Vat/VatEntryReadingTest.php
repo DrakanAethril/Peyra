@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Tax\Vat;
 
+use App\Service\Tax\Vat\VatEntryFact;
 use App\Service\Tax\Vat\VatEntryReading;
 use App\Service\Tax\Vat\VatItem;
 use App\Service\Tax\Vat\VatOperation;
@@ -21,6 +22,22 @@ final class VatEntryReadingTest extends TestCase
         self::assertSame([], $reading->apart);
         $items = array_map(static fn (VatItem $item): array => [$item->rate, $item->base, $item->tax], $reading->items);
         self::assertSame([['intermediate', 50000, 5000], ['normal', 100000, 20000]], $items);
+    }
+
+    /**
+     * Step 9E.R1a: an entry posted before « a line for each rate » credits 707100 once for groceries at 5,5 % (174,80) and at 20 % (15,20).
+     * 159,04 ÷ 20 % = 795,20, what is left of 970,00 is 174,80, whose tax at 5,5 % is 9,61: both rates read. Nothing else adds up.
+     */
+    public function testTwoRatesBookedOnOneLine(): void
+    {
+        $entry = static fn (string $total, string $tax): VatEntryFact => self::entry(1, 'FV', [['411000', $total, ''], ['707100', '', '190.00'], ['707500', '', '780.00'], ['445713', '', '9.61'], ['445712', '', $tax]]);
+        $reading = VatEntryReading::read([$entry('1138.65', '159.04')], self::rates(), self::eu());
+        self::assertSame([], $reading->apart);
+        self::assertSame([['reduced', 17_480, 961, ['707100', '707500']], ['normal', 79_520, 15_904, ['707100', '707500']]], array_map(static fn (VatItem $item): array => [$item->rate, $item->base, $item->tax, $item->baseAccounts], $reading->items));
+
+        // One euro of tax too many: no two rates give 970,00, the entry stays apart with the whole tax.
+        $wrong = VatEntryReading::read([$entry('1139.65', '160.04')], self::rates(), self::eu());
+        self::assertSame([[], [16_965]], [$wrong->items, array_map(static fn ($apart): int => $apart->tax, $wrong->apart)]);
     }
 
     /** A payment moves 100 of VAT on receipts to 445710: due now, on a base of 100 / 20 % = 500. */

@@ -78,7 +78,7 @@ final readonly class SalesPosting
         $revenue = [];
         foreach ($document->getLines() as $i => $line) {
             $article = null === $line->article ? null : $this->articles->findOneByCode($dossier, $line->article);
-            $revenue[] = ['account' => $article?->getRevenueAccount() ?? SalesEntries::DEFAULT_REVENUE, 'amount' => $totals->lineAmounts[$i]];
+            $revenue[] = ['account' => $article?->getRevenueAccount() ?? SalesEntries::DEFAULT_REVENUE, 'rate' => $line->rate, 'amount' => $totals->lineAmounts[$i]];
         }
 
         return SalesEntries::propose($type, $party, $document->getCustomer()->getCode(), $number, $document->getDate(), $document->getDueDate(), $revenue, $totals, $document->isVatOnReceipts(), $journal->getCode());
