@@ -135,6 +135,16 @@
                                     </tr>
                                 {% endif %}
                                 {% for field in fields %}
+                                    {% if meals and can_edit and field.code == meals.benefit %}
+                                        {# The number stays to change on the two rubriques below: Peyra does not know the real schedule. #}
+                                        <tr class="px-payslip__method">
+                                            <td colspan="2"><div class="px-payslip__method-field">
+                                                <p>Repas dus : {{ meals.days }} jour{{ meals.days > 1 ? 's' }} × {{ meals.mealsPerDay }}{% if meals.partDayMeals %} + {{ meals.partDayMeals }} (jour incomplet){% endif %} = <b>{{ meals.meals }}</b></p>
+                                                <p class="px-field__hint">Du lundi au vendredi, hors jours fériés, congés et absences saisis. À corriger ci-dessous pour un jour férié travaillé, un autre horaire ou un jour au CFA.</p>
+                                                <p><twig:Px:Button type="submit" size="sm" name="proposeMeals" value="provided">Salarié nourri</twig:Px:Button> <twig:Px:Button type="submit" size="sm" name="proposeMeals" value="compensated">Repas indemnisés</twig:Px:Button></p>
+                                            </div></td>
+                                        </tr>
+                                    {% endif %}
                                     {% set field_id = 'el-' ~ field.kind ~ '-' ~ field.code %}
                                     {% set field_error = errors[field.key] ?? null %}
                                     <tr>

@@ -175,7 +175,11 @@ final class AgreementScreensTest extends WebTestCase
         self::assertStringContainsString('0,86 %', $clause('provident'));
         self::assertStringContainsString('17,33 h supplémentaires chaque mois', $clause('overtime_bands'));
         self::assertStringNotContainsString('pas encore', $clause('overtime_bands'));
-        foreach (['public_holidays', 'meal_benefit', 'provident'] as $pending) {
+        // The meals are paid since step 9D.3; what no official source read settles is said.
+        self::assertStringContainsString('propose le nombre de repas', $clause('meal_benefit'));
+        self::assertStringContainsString('À vérifier : l’indemnité est comptée ici dans l’assiette des cotisations', $clause('meal_benefit'));
+        self::assertStringNotContainsString('pas encore', $clause('meal_benefit'));
+        foreach (['public_holidays', 'provident'] as $pending) {
             self::assertStringContainsString('Peyra ne calcule pas encore', $clause($pending), $pending);
         }
         self::assertStringContainsString('8 jours', $clause('notice'));

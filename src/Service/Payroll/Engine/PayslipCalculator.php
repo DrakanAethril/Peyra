@@ -15,6 +15,7 @@ use App\Enum\Payroll\PayslipUnit;
 use App\Service\Payroll\Agreement\AgreementSeniority;
 use App\Service\Payroll\Agreement\AgreementSickPay;
 use App\Service\Payroll\Agreement\Clause\HolidayBonusClause;
+use App\Service\Payroll\Agreement\Clause\MealBenefitClause;
 use App\Service\Payroll\Agreement\Clause\SickPayClause;
 use App\Service\Payroll\Plan\PayrollItemSpec;
 use App\Service\Shared\FrenchFormat;
@@ -75,6 +76,9 @@ use Brick\Math\RoundingMode;
  *   line of its own, paid every month at the hourly rate raised by the clause's premium; the base salary pays the other hours. An hour
  *   or a day of absence, the salary kept on leave or sickness and the notice are then worth their share of the two together
  *   (L3121-31, L3141-24 II), PayslipEmployee::averageRate().
+ * - step 9D.3: the meals an agreement owes (1979): a number at the value its clause gives a meal on the payslip's day, a benefit in kind
+ *   or the indemnity of a meal not provided. Both are gross pay, so they enter the tenth of the paid leave (L3141-25); the benefit enters
+ *   the rate of overtime, never an absence's.
  * - step 9B.4: the conventional sick pay that guarantees the net (PayslipNetGuarantee), its gross looked for to the cent.
  */
 final class PayslipCalculator
@@ -336,7 +340,7 @@ final class PayslipCalculator
                 }
                 $price = self::unitPrice($spec, $input);
 
-                return self::times($spec, $count, PayslipUnit::Count, 'Nombre saisi dans les éléments du mois.', $price['rate'], PayslipUnit::EurosPerUnit, $price['origin'], $price['source']);
+                return null === $price ? null : self::times($spec, $count, PayslipUnit::Count, 'Nombre saisi dans les éléments du mois.', $price['rate'], PayslipUnit::EurosPerUnit, $price['origin'], $price['source']);
 
             case PayrollBase::EnteredAmount:
                 $amount = $variables->amount($spec->code);
@@ -911,11 +915,12 @@ final class PayslipCalculator
     }
 
     /**
-     * The price of one unit counted: a regulatory amount (a meal provided) or the dossier's.
+     * The price of one unit counted: a regulatory amount (a meal provided), the dossier's, or a meal's value under the agreement's
+     * clause (step 9D.3), null when no clause in force gives one.
      *
-     * @return array{rate: BigDecimal, origin: string, source: ?PayslipSource}
+     * @return array{rate: BigDecimal, origin: string, source: ?PayslipSource}|null
      */
-    private static function unitPrice(PayrollItemSpec $spec, PayslipInput $input): array
+    private static function unitPrice(PayrollItemSpec $spec, PayslipInput $input): ?array
     {
         $side = $spec->employeeRate;
         if (PayrollRateSource::Amount === $side->getSource() && null !== $side->getAmount()) {
@@ -928,6 +933,18 @@ final class PayslipCalculator
             $price = $input->regulatory->decimal($key, ...$side->pathSegments());
 
             return ['rate' => $price, 'origin' => self::regulatoryOrigin($input, $key, $side->getReferencePath(), PayslipUnit::EurosPerUnit->format($price)), 'source' => PayslipSource::of($input->regulatory, $key, $side->getReferencePath())];
+        }
+        if (PayrollRateSource::Agreement === $side->getSource()) {
+            $clause = $input->agreement?->mealBenefit();
+            $value = $clause?->mealValue($input->regulatory);
+            if (null === $input->agreement || null === $clause || null === $value) {
+                return null;
+            }
+            $indemnity = MealBenefitClause::INDEMNITY === $side->getReferencePath();
+            $origin = \sprintf('Un repas vaut %s : %s le %s. Convention collective, IDCC %s.', 1 === $clause->multiple ? 'un minimum garanti' : $clause->multiple.' minimums garantis', PayslipUnit::EurosPerUnit->format($value->toDecimal()), FrenchFormat::date($input->regulatory->day), $input->agreement->idcc);
+
+            // The indemnity shows the clause itself, whose contributions are its own rule; the benefit, the day's guaranteed minimum.
+            return ['rate' => $value->toDecimal(), 'origin' => $origin.($indemnity ? ' L’indemnité d’un repas non fourni a la même valeur.' : ' La rubrique 4000 le retient au net : il est déjà consommé.'), 'source' => PayslipSource::of($input->regulatory, $indemnity ? $input->agreement->key(AgreementClauseType::MealBenefit) : $clause->valueKey, null)];
         }
 
         throw new \LogicException(\sprintf('Rubrique %s : « %s » ne donne pas un montant unitaire.', $spec->code, $side->getSource()->label()));

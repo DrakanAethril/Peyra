@@ -7,6 +7,7 @@ namespace App\Tests\Service\Payroll\Agreement;
 use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\Payroll\PayrollEstablishment;
+use App\Entity\Payroll\PayrollItem;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\EntryBasis;
@@ -99,6 +100,39 @@ final class AgreementPlanTest extends KernelTestCase
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $items = self::getContainer()->get(PayrollItemRepository::class);
         self::assertSame(['60', '50'], [$items->findOneByCode($dossier, '2052')?->getEmployerRate()->getPercent(), $items->findOneByCode($dossier, '2054')?->getEmployerRate()->getPercent()]);
+    }
+
+    /** Step 9D.3: under an agreement that values the meals itself, 1411 and 1420 take the place of 1410, whose value is not its staff's. */
+    public function testTheMealsOfTheAgreementReplaceTheCommonOne(): void
+    {
+        [$dossier] = $this->setUpDossier('1979');
+        $container = self::getContainer();
+        $installer = $container->get(PayrollPlanInstaller::class);
+        $installer->installStandard($dossier, 'test');
+        $container->get(EntityManagerInterface::class)->flush();
+        $codes = array_map(static fn (PayrollItem $item): string => $item->getCode(), $container->get(PayrollItemRepository::class)->findPlan($dossier));
+
+        self::assertSame(['1400', '1411', '1420'], array_values(array_intersect($codes, ['1400', '1410', '1411', '1420'])));
+        self::assertSame([[], []], [$installer->missingStandard($dossier), $installer->missingAgreement($dossier)], '1410 is not a missing one.');
+    }
+
+    /** A plan installed before step 9D.3 keeps its 1410 and receives the two others from the button. */
+    public function testAnEarlierPlanReceivesTheMeals(): void
+    {
+        [$dossier] = $this->setUpDossier(null);
+        $container = self::getContainer();
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $installer = $container->get(PayrollPlanInstaller::class);
+        $installer->installStandard($dossier, 'test');
+        $entityManager->flush();
+        $container->get(PayrollEstablishmentRepository::class)->findOfDossier($dossier)?->applyAgreement($container->get(CollectiveAgreementRepository::class)->findOneByIdcc('1979'));
+        $entityManager->flush();
+
+        self::assertSame(['1411', '1420'], array_values(array_intersect($installer->missingAgreement($dossier), ['1410', '1411', '1420'])));
+        $installer->installAgreement($dossier, 'test');
+        $entityManager->flush();
+        self::assertNotNull($container->get(PayrollItemRepository::class)->findOneByCode($dossier, '1410'));
+        self::assertSame([], $installer->missingAgreement($dossier));
     }
 
     public function testAnEarlierPlanReceivesTheRubriquesOfTheAgreement(): void

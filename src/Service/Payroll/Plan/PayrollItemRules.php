@@ -15,6 +15,7 @@ use App\Enum\Payroll\PayrollRateSource;
 use App\Enum\Payroll\PayrollStatusCondition;
 use App\Enum\Payroll\PayslipLine;
 use App\Enum\Payroll\SalaryCondition;
+use App\Service\Payroll\Agreement\Clause\MealBenefitClause;
 use App\Service\Payroll\Agreement\Clause\ProvidentClause;
 use App\Service\Payroll\Agreement\Clause\SickPayClause;
 use App\Service\Shared\AmountParseError;
@@ -224,6 +225,8 @@ final class PayrollItemRules
                     $draft->errors[$side.'Path'] = \sprintf('Une cotisation de prévoyance de branche nomme sa tranche : %s.', implode(' ou ', array_keys(ProvidentClause::TRANCHES)));
                 } elseif (AgreementClauseType::OvertimeBands === $clause && 1 !== preg_match('/^from_\d{2}$/', $path)) {
                     $draft->errors[$side.'Path'] = 'Une majoration d’heures supplémentaires nomme sa tranche par sa première heure : from_36.';
+                } elseif (AgreementClauseType::MealBenefit === $clause && !\in_array($path, ['', MealBenefitClause::INDEMNITY], true)) {
+                    $draft->errors[$side.'Path'] = \sprintf('La nourriture n’a pas de chemin pour l’avantage en nature, %s pour l’indemnité.', MealBenefitClause::INDEMNITY);
                 }
             } elseif (1 !== preg_match(self::KEY, $key)) {
                 $draft->errors[$side.'Key'] = '' === $key ? 'Indiquez la clé de la valeur réglementaire (social.contrib.health).' : 'Une clé de valeur sociale s’écrit social.nom (social.contrib.health).';

@@ -33,6 +33,9 @@ use Brick\Math\RoundingMode;
  *
  * Structural overtime (step 9D.2; net-entreprises, fiche 3350) is part of the base salary (010) and has a type of its own (018), in a
  * month with an absence for what is held to be done of it, as the payslip counts it (PayslipPresence::prorated()).
+ *
+ * The meals an agreement owes and the employer provides (step 9D.3) are part of the gross pay, and declared again on their own
+ * (block 54, type 02); the indemnity of a meal not provided is gross pay like any other.
  */
 final class NeodesPay
 {
@@ -133,6 +136,15 @@ final class NeodesPay
             $writer->put('001', $type, self::SUM_NAMES[$type]);
             $writer->amount('002', $amount);
             $writer->put('006', $number);
+        }
+        $meals = Money::sum(array_map(static fn (PayslipRow $row): Money => $row->employeeAmount, array_values(array_filter($payslip->rows, static fn (PayslipRow $row): bool => ($items['r'.$row->code] ?? null)?->isMealProvided() ?? false))));
+        if ($meals->isPositive()) {
+            $writer->open('S21.G00.54');
+            $writer->put('001', '02', 'Avantage en nature : repas');
+            $writer->amount('002', $meals);
+            $writer->date('003', $pay->from);
+            $writer->date('004', $pay->to);
+            $writer->put('005', $number);
         }
         if ($monthly) {
             foreach (['01' => ['Heures supplémentaires exonérées d’impôt', $payslip->totals->exemptOvertime], '03' => ['Montant net social', $payslip->totals->netSocial]] as $type => [$name, $amount]) {

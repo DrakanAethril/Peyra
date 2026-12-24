@@ -1,4 +1,5 @@
 {% import 'payroll/agreement/_words.html.twig' as m %}
 <p>{% if clause.fedOrCompensated %}L’employeur nourrit le salarié présent au moment des repas, ou lui verse une indemnité compensatrice de même valeur{% if clause.indemnitySubject %}, soumise à cotisations{% endif %}.{% endif %} Un repas vaut {{ clause.multiple > 1 ? clause.multiple ~ ' minimums garantis' : 'un minimum garanti' }}{% if sheet.mealValue %} : {{ sheet.mealValue|amount }} € à cette date{% endif %}.</p>
 <p>Par journée de travail : {{ clause.shortDayMeals }} repas jusqu’à {{ clause.shortDayHours|decimal }} heures, {{ clause.longDayMeals }} au-delà. Rien n’est dû pendant les congés payés et la maladie.</p>
-<p>Peyra ne calcule pas encore l’avantage en nature ni l’indemnité sur le bulletin.</p>
+<p>Sur le bulletin, « Éléments du mois » propose le nombre de repas : nourri, un avantage en nature retenu ensuite au net ; non nourri, l’indemnité. Le taux des heures supplémentaires compte l’avantage en nature.</p>
+{% if clause.indemnitySubject %}<p>À vérifier : l’indemnité est comptée ici dans l’assiette des cotisations et de l’impôt, sans qu’une source officielle lue le dise clairement.</p>{% endif %}

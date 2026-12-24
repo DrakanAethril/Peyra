@@ -24,7 +24,6 @@ final class AgreementPending
     private static function list(AgreementTerms $terms): array
     {
         return array_values(array_filter([
-            null === $terms->mealBenefit() ? null : 'la nourriture',
             null === $terms->publicHolidays()?->guaranteed ? null : 'les jours fériés garantis',
             null === $terms->provident()?->allStaff ? null : 'la prévoyance de branche',
         ]));
