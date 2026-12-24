@@ -6,6 +6,12 @@ description: Creates `peyra_testci`, replays the migrations and installs the del
 runs:
   using: composite
   steps:
+    # A database that lives as long as the job: it need not survive a power cut, and holds in memory whole.
+    - name: Tune MariaDB for a throwaway database
+      shell: bash
+      run: |
+        docker compose exec -T database sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "SET GLOBAL innodb_flush_log_at_trx_commit = 0; SET GLOBAL sync_binlog = 0; SET GLOBAL innodb_buffer_pool_size = 2147483648"'
+
     # TEST_TOKEN=ci lands everything in `peyra_testci`, so a developer replaying this sequence
     # locally to debug a red run leaves their own `peyra_test` alone (tests/README.md). The
     # application user may create it: frankenphp/mariadb/10-test-databases.sh granted it on the
@@ -19,9 +25,10 @@ runs:
 
     # The demonstration and the cases of fixtures/cases/ installed once into the test database, with
     # the millésimes they read: some forty tests use them, and each installed them again (35 to 80 s
-    # each, most of the run). A test that still finds one missing installs it.
+    # each, most of the run). A test that still finds one missing installs it. Without the debug mode, which
+    # keeps every query of an installation in memory.
     - name: Install the demonstration and the cases into the test database
       shell: bash
       run: |
         docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:regulatory:sync --no-interaction
-        docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:demo:install --case all --no-interaction
+        docker compose exec -T -e APP_ENV=test -e TEST_TOKEN=ci php bin/console app:demo:install --case all --no-interaction --no-debug
