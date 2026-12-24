@@ -101,6 +101,31 @@ final class AgreementSeverance
     }
 
     /**
+     * The category a dismissed employee lost less than the clause's years before the notification (2216, annex III, 7.3: an executive
+     * keeps the indemnity earned on that day), null when he lost none, or found it again.
+     *
+     * @param list<array{from: \DateTimeImmutable, category: ?string}> $terms by date
+     *
+     * @return ?array{on: \DateTimeImmutable, years: int}
+     */
+    public static function formerStatus(?DismissalIndemnityClause $clause, ?ExitReason $reason, array $terms, \DateTimeImmutable $notifiedOn): ?array
+    {
+        if (null === $clause || !\in_array($reason, [ExitReason::PersonalDismissal, ExitReason::EconomicDismissal], true)) {
+            return null;
+        }
+        [$held, $lost] = [null, null];
+        foreach ($terms as ['from' => $from, 'category' => $category]) {
+            if ($from > $notifiedOn) {
+                break;
+            }
+            $years = $clause->of($category)?->formerStatusYears;
+            [$held, $lost] = [$years, null !== $years ? null : (null === $held ? $lost : ['on' => $from, 'years' => $held])];
+        }
+
+        return null === $lost || $lost['on']->modify(\sprintf('+%d years', $lost['years'])) <= $notifiedOn ? null : $lost;
+    }
+
+    /**
      * An indemnity raised by economicExtra(), and the words that say it.
      *
      * @return array{amount: Money, text: string}

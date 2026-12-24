@@ -70,6 +70,7 @@ final class AgreementClauseForms2216Test extends TestCase
         $dismissal = $terms->dismissalIndemnity();
         self::assertSame([true, false], [$dismissal?->of('employees')?->legal, $dismissal?->of('executives')?->legal]);
         self::assertSame(['1/4', '1/3', 50, '0.2'], [(string) $dismissal?->of('executives')?->below5Years, (string) $dismissal?->of('executives')?->beyond40Years, $dismissal?->of('employees')?->economicExtra['fromAge'] ?? null, (string) ($dismissal?->of('employees')?->economicExtra['rate'] ?? null)?->strippedOfTrailingZeros()]);
+        self::assertSame([null, 2], [$dismissal?->of('supervisors')?->formerStatusYears, $dismissal?->of('executives')?->formerStatusYears]);
         $departure = $terms->retirementIndemnity();
         self::assertSame([5, 10, 6], [$departure?->departureSeniorityYearsMin, $departure?->departureByCategory['employees']['seniorityYearsMin'], $departure?->departureByCategory['executives']['capMonths']->toInt()]);
     }
@@ -110,6 +111,7 @@ final class AgreementClauseForms2216Test extends TestCase
         yield 'trial: an agreement shorter than the trial' => ['trial_period', ['executives', 'months_by_agreement'], '3', 'value.executives.months_by_agreement'];
         yield 'dismissal: an extra without an age' => ['dismissal_indemnity', ['employees', 'economic_dismissal_extra', 'from_age'], 'fifty', 'value.employees.economic_dismissal_extra.from_age'];
         yield 'dismissal: beyond forty years' => ['dismissal_indemnity', ['executives', 'beyond_40_years', 'outside_cap'], 'no', 'value.executives.beyond_40_years.outside_cap'];
+        yield 'dismissal: the status lost' => ['dismissal_indemnity', ['executives', 'former_status_years'], 'two', 'value.executives.former_status_years'];
         yield 'retirement: a category missing' => ['retirement_indemnity', ['departure'], ['form' => 'bands_by_category', 'reference' => 'best_of_12_or_3'], 'value.departure'];
     }
 

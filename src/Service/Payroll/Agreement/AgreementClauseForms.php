@@ -992,7 +992,7 @@ final class AgreementClauseForms
         }
     }
 
-    /** `all_categories`, or each category its own (1486): a threshold, bands of months per year, a cap (null: none), on the best of 1/12 of twelve months or 1/3 of three (3222), the law's reference salary (787) or the average of twelve months (1486). `bands_by_total_seniority` (1486): one rate for every year, by the whole seniority. `form: legal` (1979): the law's indemnity, nothing else. 2216's cadres have a rate of their own below five years and so much a year beyond forty; `economic_dismissal_extra`: what an economic dismissal adds from an age on (neither is calculated yet, step 9E.6). */
+    /** `all_categories`, or each category its own (1486): a threshold, bands of months per year, a cap (null: none), on the best of 1/12 of twelve months or 1/3 of three (3222), the law's reference salary (787) or the average of twelve months (1486). `bands_by_total_seniority` (1486): one rate for every year, by the whole seniority. `form: legal` (1979): the law's indemnity, nothing else. 2216's cadres have a rate of their own below five years and so much a year beyond forty; `economic_dismissal_extra`: what an economic dismissal adds from an age on; `former_status_years`: how long after losing the category what it had earned is kept. */
     private function dismissalIndemnity(mixed $value): void
     {
         if (!$this->formFirst($value, 'value', [])) {
@@ -1025,7 +1025,7 @@ final class AgreementClauseForms
             return;
         }
         $bands = \is_array($node) && \array_key_exists('bands_by_total_seniority', $node) ? 'bands_by_total_seniority' : 'bands';
-        $terms = $this->map($node, $path, ['seniority_months', $bands, 'cap_months', 'reference'], ['below_5_years', 'beyond_40_years', 'economic_dismissal_extra']);
+        $terms = $this->map($node, $path, ['seniority_months', $bands, 'cap_months', 'reference'], ['below_5_years', 'beyond_40_years', 'economic_dismissal_extra', 'former_status_years']);
         if (null === $terms) {
             return;
         }
@@ -1038,6 +1038,9 @@ final class AgreementClauseForms
         if (null !== $beyond) {
             $this->number($beyond['months_per_year'], $path.'.beyond_40_years.months_per_year', positive: true);
             $this->boolean($beyond['outside_cap'], $path.'.beyond_40_years.outside_cap');
+        }
+        if (\array_key_exists('former_status_years', $terms)) {
+            $this->integer($terms['former_status_years'], $path.'.former_status_years', positive: true);
         }
         $this->integer($terms['seniority_months'], $path.'.seniority_months');
         if (null !== $terms['cap_months']) {
@@ -1059,7 +1062,7 @@ final class AgreementClauseForms
         }
     }
 
-    /** Departure by thresholds (the last one reached, 3222) or a base and so much a year (787); mandatory retirement = the legal dismissal indemnity, or the convention's (1486). `categories` (1979): the only ones it is for, the law's holding for the others. `bands_by_category` (2216): so much a year by bands of seniority, with a cap (not calculated yet, step 9E.6). */
+    /** Departure by thresholds (the last one reached, 3222) or a base and so much a year (787); mandatory retirement = the legal dismissal indemnity, or the convention's (1486). `categories` (1979): the only ones it is for, the law's holding for the others. `bands_by_category` (2216): so much a year by bands of seniority, with a cap. */
     private function retirementIndemnity(mixed $value): void
     {
         $fields = $this->map($value, 'value', ['departure', 'mandatory', 'rule'], ['categories']);

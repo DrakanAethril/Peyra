@@ -48,7 +48,7 @@ final readonly class PayslipControls
      * @param list<array{fault: bool, text: string}> $schemes the employer's shares of the branch's schemes (AgreementSchemes, step 9C.3)
      * @param ?string $uncheckedMinimum why the conventional minimum could not be checked (AgreementReclassification, step 12.1): to check, never a fault; null when it was, or without an agreement
      * @param ?string $newContractYear what an apprentice's salary lacks from the anniversary of the contract inside the month (step 12.1): to check, never a fault; null when it lacks nothing
-     * @param ?string $economicExtra the raise of an economic dismissal, whose exceptions are not on the fiche (AgreementSeverance::economicExtra(), step 9E.6): to check, never a fault; null without one
+     * @param list<string> $severance what the fiche cannot say of an indemnity (step 9E.6): the exceptions to the raise of an economic dismissal, the status of executive lost not long ago; to check, never a fault
      * @param ?string $bonusAbsences the year's absences the annual bonus lacks (AnnualBonusProposal::control()): to check, never a fault; null when it lacks none
      * @param array{found: bool, text: string}|null $meals the meals the agreement owes (MealProposal::control(), step 9D.3): to check when the payslip has none; null when it owes none
      */
@@ -70,10 +70,10 @@ final readonly class PayslipControls
         ?string $uncheckedMinimum = null,
         ?string $newContractYear = null,
         ?array $meals = null,
-        ?string $economicExtra = null,
+        array $severance = [],
         ?string $bonusAbsences = null,
     ): self {
-        $items = null === $economicExtra ? [] : [['tone' => self::TO_CHECK, 'text' => $economicExtra]];
+        $items = array_map(static fn (string $text): array => ['tone' => self::TO_CHECK, 'text' => $text], $severance);
         if (null !== $apprenticeMinimum) {
             $legal = self::apprenticeLegal($baseSalary, $apprenticeMinimum);
             $items[] = ['tone' => $legal['fault'] ? self::FAULT : self::PASSED, 'text' => $legal['text']];

@@ -15,7 +15,8 @@ use Brick\Math\BigRational;
  * its rate to every year, the first ones included. `form: legal` (1979) is the law's indemnity and nothing else: `$legal`.
  *
  * 2216 (step 9E.1) adds a rate of its own below five years, another beyond forty years of presence, out of the cap, and a raise of an
- * economic dismissal from an age on (AgreementSeverance, step 9E.6).
+ * economic dismissal from an age on (AgreementSeverance, step 9E.6). An executive dismissed soon after losing that status keeps what he
+ * had earned (`former_status_years`): never calculated, the last payslip asks to check it.
  *
  * @phpstan-type IndemnityBand array{fromYears: int, toYears: int|null, monthsPerYear: BigRational}
  * @phpstan-type EconomicExtra array{fromAge: int, rate: BigDecimal}
@@ -43,6 +44,8 @@ final readonly class DismissalIndemnityClause
         /** The rate of the years of presence beyond the fortieth, out of the cap. */
         public ?BigRational $beyond40Years = null,
         public ?array $economicExtra = null,
+        /** The years after the loss of this category during which what it had earned is kept. */
+        public ?int $formerStatusYears = null,
     ) {
     }
 
@@ -92,6 +95,7 @@ final readonly class DismissalIndemnityClause
             below5Years: isset($terms['below_5_years']) ? ClauseValue::fraction(ClauseValue::map($terms['below_5_years'])['months_per_year']) : null,
             beyond40Years: isset($terms['beyond_40_years']) ? ClauseValue::fraction(ClauseValue::map($terms['beyond_40_years'])['months_per_year']) : null,
             economicExtra: self::economicExtra($terms),
+            formerStatusYears: isset($terms['former_status_years']) ? ClauseValue::integer($terms['former_status_years']) : null,
         );
     }
 

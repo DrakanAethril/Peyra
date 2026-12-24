@@ -177,6 +177,29 @@ final class Agreement2216ControlsTest extends KernelTestCase
         self::assertCount(1, $controls($elements));
     }
 
+    /** An executive until 31 August 2024, a supervisor since: dismissed on 31 August 2026 he keeps what he had earned, not on 1 September. */
+    #[DataProvider('formerExecutives')]
+    public function testTheDismissalOfAFormerExecutive(ExitReason $reason, string $notifiedOn, bool $checked): void
+    {
+        [$dossier, $student] = $this->setUpDossier();
+        $draft = self::lena('7', 350_000);
+        $draft->status = 'executive';
+        $employee = $this->employee($dossier, $student, $draft);
+        $this->terms($dossier, $student, $employee, '2024-09-01', '5', 260_000);
+        $employee->leave($reason, new \DateTimeImmutable($notifiedOn), new \DateTimeImmutable('2026-10-31'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        self::assertSame($checked ? ['check Licenciement moins de 2 ans après la perte du statut de cadre (01/09/2024) : la convention (IDCC 2216) garantit l’indemnité acquise ce jour-là, que Peyra ne calcule pas ; forcez-la si elle dépasse celle du bulletin'] : [], array_values(array_filter(self::shown($this->controls($employee, '2026-10-01')), static fn (string $control): bool => str_contains($control, 'statut de cadre'))));
+    }
+
+    /** @return iterable<string, array{ExitReason, string, bool}> */
+    public static function formerExecutives(): iterable
+    {
+        yield 'the last day of the two years' => [ExitReason::PersonalDismissal, '2026-08-31', true];
+        yield 'two years' => [ExitReason::PersonalDismissal, '2026-09-01', false];
+        yield 'a resignation' => [ExitReason::Resignation, '2026-08-31', false];
+    }
+
     /** The annual bonus, the break and the complementary hours' break, the sick pay of the two periods, the non-executives' provident scheme. */
     public function testThePlanOfTheConvention(): void
     {

@@ -8,6 +8,7 @@ use App\Entity\Dossier\Dossier;
 use App\Entity\Identity\User;
 use App\Entity\Payroll\CollectiveAgreement;
 use App\Entity\Payroll\Employee;
+use App\Entity\Payroll\EmploymentTerms;
 use App\Entity\Payroll\MonthlyPayslip;
 use App\Entity\Payroll\PayrollItem;
 use App\Entity\Payroll\PayrollMonthClosure;
@@ -508,21 +509,36 @@ final readonly class PayslipBook
             null !== $agreementMinimum || null === $agreement || !self::readsAgreementMinimum($employee, $agreement, $day, $regulatory) ? null : AgreementReclassification::uncheckedMinimum($agreement, $employee->termsAt($day)->getAgreementLevel()),
             $apprentice['newYear'] ?? null,
             null === $agreement || null === AgreementTerms::at($agreement, $regulatory)->mealBenefit() ? null : MealProposal::control($agreement->getIdcc(), $payslip),
-            null === $agreement ? null : self::economicExtra($employee, $month, $agreement, $regulatory),
+            null === $agreement ? [] : self::severanceChecks($employee, $month, $agreement, $regulatory),
             $bonusAbsences);
     }
 
-    /** The raise the agreement gives an economic dismissal and the cases that take it away, on the contract's last payslip; null without one. */
-    private static function economicExtra(Employee $employee, \DateTimeImmutable $month, CollectiveAgreement $agreement, RegulatorySnapshot $regulatory): ?string
+    /**
+     * On the contract's last payslip, what an indemnity depends on that the fiche does not say: the cases that take away the raise of
+     * an economic dismissal, and what an executive had earned when he lost that status, kept some years (2216, annex III, 7.3).
+     *
+     * @return list<string>
+     */
+    private static function severanceChecks(Employee $employee, \DateTimeImmutable $month, CollectiveAgreement $agreement, RegulatorySnapshot $regulatory): array
     {
         $exit = $employee->getExitOn();
         if (null === $exit || $exit < $month || $exit > self::payDay($month)) {
-            return null;
+            return [];
         }
-        $terms = AgreementTerms::at($agreement, $regulatory)->dismissalIndemnity()?->of(AgreementLevelChoices::categoryOf($agreement, $employee->termsAt($exit)->getAgreementLevel())?->code);
-        $extra = AgreementSeverance::economicExtra($terms, $employee->getExitReason(), $employee->getBirthDate(), $employee->getExitNotifiedOn() ?? $exit);
+        $clause = AgreementTerms::at($agreement, $regulatory)->dismissalIndemnity();
+        $category = static fn (EmploymentTerms $terms): ?string => AgreementLevelChoices::categoryOf($agreement, $terms->getAgreementLevel())?->code;
+        [$reason, $notifiedOn] = [$employee->getExitReason(), $employee->getExitNotifiedOn() ?? $exit];
+        $checks = [];
+        $lost = AgreementSeverance::formerStatus($clause, $reason, array_map(static fn (EmploymentTerms $terms): array => ['from' => $terms->getEffectiveFrom(), 'category' => $category($terms)], $employee->getTerms()), $notifiedOn);
+        if (null !== $lost) {
+            $checks[] = \sprintf('Licenciement moins de %d ans après la perte du statut de cadre (%s) : la convention (IDCC %s) garantit l’indemnité acquise ce jour-là, que Peyra ne calcule pas ; forcez-la si elle dépasse celle du bulletin', $lost['years'], $lost['on']->format('d/m/Y'), $agreement->getIdcc());
+        }
+        $extra = AgreementSeverance::economicExtra($clause?->of($category($employee->termsAt($exit))), $reason, $employee->getBirthDate(), $notifiedOn);
+        if (null !== $extra) {
+            $checks[] = \sprintf('Licenciement économique : indemnité majorée de %s par la convention (IDCC %s), sauf reclassement accepté, allocation chômage jusqu’à la retraite à taux plein, préretraite possible ou pension sans abattement ; dans un de ces cas, forcez l’indemnité sans la majoration', PayslipUnit::Percent->format($extra->multipliedBy(100)->strippedOfTrailingZeros()), $agreement->getIdcc());
+        }
 
-        return null === $extra ? null : \sprintf('Licenciement économique : indemnité majorée de %s par la convention (IDCC %s), sauf reclassement accepté, allocation chômage jusqu’à la retraite à taux plein, préretraite possible ou pension sans abattement ; dans un de ces cas, forcez l’indemnité sans la majoration', PayslipUnit::Percent->format($extra->multipliedBy(100)->strippedOfTrailingZeros()), $agreement->getIdcc());
+        return $checks;
     }
 
     /**
