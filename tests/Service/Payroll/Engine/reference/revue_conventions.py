@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Recalcul indépendant des bulletins sous convention collective (lot 9) - sections IDCC 3222 (étape 9A.16) et
-IDCC 787 (étape 9B.10, en fin de fichier).
+"""Recalcul indépendant des bulletins sous convention collective (lot 9) - sections IDCC 3222 (étape 9A.16),
+IDCC 787 (étape 9B.10) et IDCC 1979 (étape 9D.R1), en fin de fichier.
 
 Écrit pour le contrôle : ni le moteur de Peyra, ni les fichiers de config/ (millésimes, conventions), ni les
 scripts de référence déjà présents dans ce dossier ne sont lus ni importés, ni aucun fichier du dépôt. Les valeurs
@@ -757,6 +757,196 @@ def cabinet_payroll():
     return slips
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Section IDCC 1979 (étape 9D.R1) : la paie de l'Auberge des Hautes-Fourmes, décembre 2025 à décembre 2026
+#
+# Même règle : ni le moteur, ni config/, ni les scripts de préparation ne sont lus. Les faits du cas (contrats, repas, heures,
+# absences) viennent de ses fichiers ; les règles, de la convention des hôtels, cafés et restaurants et du code :
+# - 39 heures : 151,67 h, plus 17,33 h majorées de 10 % ; au-delà 20 % (40e à 43e heure), puis 50 % ; complémentaires : 10 % ;
+# - l'avantage en nature nourriture entre dans le taux des heures majorées, dans le brut, et est retenu sur le net ;
+# - absences à l'horaire réel du mois ; congés au plus favorable du maintien et du dixième ;
+# - maladie : loi (90 % après sept jours), moins les IJSS des seuls jours maintenus ;
+# - apprenti : pourcentage du SMIC ou du minimum de l'échelon ; cotisations salariales au-delà de 50 % du SMIC.
+# Le net imposable peut s'écarter d'un centime de celui de Peyra : la part des heures exonérées n'est pas arrondie au même moment.
+# ---------------------------------------------------------------------------------------------------------------------
+
+INN_GRID = [(date(2024, 12, 1), {'I-1': '12.00', 'I-2': '12.08', 'I-3': '12.18', 'II-1': '12.28', 'II-2': '12.55', 'II-3': '13.17', 'III-1': '13.32', 'III-2': '13.54', 'III-3': '14.00', 'IV-3': '15.40'}),
+            (date(2026, 11, 1), {'I-1': '12.31', 'I-2': '12.37', 'I-3': '12.47', 'II-1': '12.58', 'II-2': '12.80', 'II-3': '13.43', 'III-1': '13.59', 'III-2': '13.81', 'III-3': '14.28', 'IV-3': '15.71'})]
+INN_SMIC = [(date(2024, 11, 1), '11.88'), (date(2026, 1, 1), '12.02'), (date(2026, 6, 1), '12.31'), (date(2026, 12, 1), '12.51')]
+INN_MEAL = [(date(2024, 11, 1), '4.22'), (date(2026, 1, 1), '4.25'), (date(2026, 6, 1), '4.35'), (date(2026, 12, 1), '4.39')]
+INN = {  # embauche, sortie, échelon, heures du mois, taux horaire (None : le plus élevé du SMIC et de la grille), impôt (None : taux neutre)
+    'H01': ('2012-03-01', None, 'IV-3', '169', '16.50', '4.9'), 'H02': ('2018-04-03', None, 'III-2', '169', '14.20', '3.2'),
+    'H03': ('2024-05-06', None, 'I-3', '169', None, '0.8'), 'H04': ('2023-10-02', None, 'I-1', '108.33', None, '0'),
+    'H05': ('2025-09-01', None, None, '151.67', None, None), 'H06': ('2015-06-15', None, 'III-3', '169', '14.50', '3.6'),
+    'H07': ('2021-04-01', None, 'II-1', '169', '12.60', '1.4'), 'H08': ('2019-02-11', None, 'II-2', '169', '12.70', '1.9'),
+    'H09': ('2016-03-07', None, 'III-1', '169', '13.60', '2.6'), 'H10': ('2020-06-02', None, 'II-3', '169', '13.50', '2.2'),
+    'H11': ('2022-04-04', None, 'I-2', '130', None, '0'), 'H12': ('2026-06-01', '2026-09-30', 'I-3', '169', None, None),
+    'H13': ('2026-07-01', '2026-08-31', 'I-2', '151.67', None, None), 'H14': ('2022-01-10', '2026-12-15', 'I-3', '169', None, '0.9'),
+}
+INN_DAYS = {'2025-12': 22, '2026-01': 3, '2026-02': 20, '2026-03': 22, '2026-04': 21, '2026-05': 17, '2026-06': 22, '2026-07': 22, '2026-08': 21, '2026-09': 22, '2026-10': 22, '2026-11': 15, '2026-12': 22}
+INN_SCHOOL = {'2025-12': 5, '2026-01': 1, '2026-03': 5, '2026-04': 5, '2026-05': 5, '2026-06': 5, '2026-09': 5, '2026-10': 5, '2026-11': 5, '2026-12': 5}
+INN_MEALS = {('H06', '2026-09'): 10, ('H14', '2026-12'): 22, **{(n, '2026-07'): 46 for n in ('H01', 'H05', 'H10')}}
+INN_HOURS = {  # heures à 20 %, à 50 %
+    ('H01', '2025-12'): (6, 0), ('H10', '2025-12'): (6, 0), ('H01', '2026-06'): (6, 0), ('H10', '2026-06'): (4, 0), ('H01', '2026-07'): (12, 4), ('H07', '2026-07'): (6, 0),
+    ('H10', '2026-07'): (6, 2), ('H12', '2026-07'): (4, 0), ('H14', '2026-07'): (8, 0), ('H01', '2026-08'): (14, 6), ('H07', '2026-08'): (6, 0), ('H10', '2026-08'): (8, 3),
+    ('H12', '2026-08'): (6, 0), ('H14', '2026-08'): (8, 0), ('H10', '2026-09'): (4, 0), ('H01', '2026-12'): (6, 0), ('H10', '2026-12'): (6, 0)}
+INN_EXTRA = {('H04', '2026-07'): 8, ('H04', '2026-08'): 10}
+INN_HOLIDAY = {('H01', '2026-07'), ('H05', '2026-07'), ('H10', '2026-07'), ('H02', '2026-08')}
+INN_BEFORE = {  # brut de la période de référence avant le premier bulletin : congés de janvier (01/06/2024-31/05/2025), congés de novembre (06 à 11/2025)
+    'H01': ('35952.40', '18052.21'), 'H02': ('31240.02', '15696.01'), 'H03': ('27101.54', '13626.75'), 'H04': ('16553.24', '8310.38'), 'H05': (None, '2324.59'),
+    'H06': ('31854.78', '16003.40'), 'H07': ('27961.97', '14056.99'), 'H08': ('28166.92', '14159.47'), 'H09': ('30010.77', '15081.39'), 'H10': ('29806.01', '14979.01'),
+    'H11': ('20752.24', '10443.64'), 'H14': ('27101.54', '13626.75')}
+IJSS_DAY = D('42.97')
+
+def at(table, day):
+    return [value for since, value in table if since <= day][-1]
+
+
+def inn_month(hour):
+    """Le SMIC mensuel publié : 35 heures par semaine, 52 semaines, 12 mois."""
+    return cents(hour * 35 * 52 / 12)
+
+
+def inn_salary(number, day):
+    _, _, level, hours, rate, _ = INN[number]
+    legal, hours = D(at(INN_SMIC, day)), D(hours)
+    paid = min(hours, HOURS)
+    if number == 'H05':       # avenant n° 35 : 35 % du minimum I-1 ou du SMIC la première année, 45 % (I-2) la deuxième, 16-17 ans
+        second = day >= date(2026, 9, 1)
+        grid = D(at(INN_GRID, day)['I-2' if second else 'I-1'])
+        return cents(max(inn_month(legal), cents(grid * HOURS)) * (D('0.45') if second else D('0.35')))
+    if number == 'H08' and day >= date(2026, 11, 1): rate = '12.80'
+    if rate: return cents(D(rate) * paid)
+    if hours >= HOURS and number != 'H11': return max(inn_month(legal), cents(D(at(INN_GRID, day)[level]) * HOURS))
+    return cents(max(legal, D(at(INN_GRID, day)[level])) * paid)
+
+def inn_payroll(ijss_days=16):
+    """Les 162 bulletins du cas : {(matricule, 'AAAA-MM'): bulletin}. Les IJSS déduites sont celles des 16 jours maintenus (15 au 30/09)."""
+    slips = {}
+    for number, (hired, left, level, hours, rate, tax) in INN.items():
+        hired, left, hours = d(hired), left and d(left), D(hours)
+        apprentice, long = number == 'H05', hours == 169
+        history = {}
+        for month in ['2025-12'] + [f'2026-{m:02d}' for m in range(1, 13)]:
+            day = month_end(month); first = day.replace(day=1)
+            if hired > day or (left and left < first): continue
+            y = YEAR[day.year]; smic_hour = D('11.88') if day.year == 2025 else D('12.02')
+            if not history or month == '2026-01':
+                ytd = dict.fromkeys(('gross', 'ceiling', 'smic', 'reduction', 't1'), D(0))
+            salary = inn_salary(number, day); lines = {'1000': salary}
+            count = INN_DAYS[month]
+            if apprentice:
+                count -= INN_SCHOOL.get(month, 0)
+            meals = INN_MEALS.get((number, month), count * (1 if number == 'H04' else 2))
+            closed = (1 if number == 'H04' else 2) if month == '2026-03' else 0       # 17/03 : cuisine fermée, repas indemnisés
+            mg = D(at(INN_MEAL, day))
+            lines['1411'] = cents((meals - closed) * mg); lines['1420'] = cents(closed * mg)
+            benefit = lines['1411']
+            base_hour = four((salary + benefit) / min(hours, HOURS))
+            structural = cents(D('17.33') * four(base_hour * D('1.10'))) if long else D(0)
+            lines['1105'] = structural
+            monthly = salary + structural
+            twenty, fifty = INN_HOURS.get((number, month), (0, 0))
+            lines['1102'], lines['1110'] = cents(twenty * four(base_hour * D('1.20'))), cents(fifty * four(base_hour * D('1.50')))
+            lines['1120'] = cents(INN_EXTRA.get((number, month), 0) * four(base_hour * D('1.10')))
+            week = hours * 12 / 52
+            day_hours = {'169': D('7.80'), '151.67': D('7'), '130': D('6'), '108.33': D('5')}[str(hours)]
+            if (number, month) in INN_HOLIDAY:
+                lines['1155'] = cents(day_hours * four(monthly / hours))
+            off = public_holidays(day.year)
+            real = [x for x in weekdays(first, day) if x not in off]
+            hour = four(monthly / (len(real) * day_hours))
+            ratio, present, severance = D(1), None, D(0)
+            extra = {}
+            if number == 'H06' and month == '2026-09':
+                gone = D(len([x for x in weekdays(date(2026, 9, 8), day)])) * day_hours
+                kept = D(len(weekdays(date(2026, 9, 15), day))) * day_hours
+                lines['1210'] = -cents(gone * hour)
+                lines['1220'] = cents(kept * four(hour * D('0.90'))) - ijss_days * IJSS_DAY
+                ratio = (monthly + lines['1210'] + lines['1220']) / monthly
+                extra = {'gone': gone, 'kept': kept}
+            if month in ('2026-01', '2026-11') and not (apprentice and month == '2026-01'):
+                start, end = (date(2026, 1, 5), date(2026, 1, 31)) if month == '2026-01' else (date(2026, 11, 16), date(2026, 11, 21))
+                span = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+                taken = D(sum(x.weekday() < 6 and x not in off for x in span)); worked = D(sum(x.weekday() < 5 and x not in off for x in span))
+                kept = cents(worked * day_hours * hour)
+                before = D(INN_BEFORE[number][month == '2026-11'])
+                reference = before + (sum(v for k, v in history.items() if '2025-12' <= k <= '2026-05') if month == '2026-11' else 0)
+                acquired = 23 if apprentice else 30           # l'apprenti : neuf mois de la période, 22,5 arrondis à 23
+                tenth = cents(cents(reference * taken / acquired) * D('0.10'))
+                lines['1300'], lines['1310'] = -kept, max(kept, tenth)
+                extra = {'kept': kept, 'tenth': tenth}
+            if left and left <= day:
+                if left < day:
+                    gone = (day - left).days
+                    present = days_in_month(day) - gone
+                    lines['1230'] = -cents(gone * four(monthly / days_in_month(day)))
+                    ratio = (monthly + lines['1230']) / monthly
+                months = {'H12': 4, 'H13': 2}.get(number)
+                if months:
+                    acquired = taken = D(months) * D('2.5'); since = '2026-06'
+                    reference = sum(history.values(), D(0))
+                else:       # H14 : 30 jours de 2025-2026 dont 6 pris en novembre, puis 2,5 x 6,5 mois arrondis à 17
+                    acquired, taken = D(47), D(41)
+                    reference = D(INN_BEFORE[number][1]) + sum(history.values(), D(0))
+                reference += sum(lines.values(), D(0))
+                tenth = cents(cents(reference * taken / acquired) * D('0.10'))
+                kept = cents(cents(taken / 6 * (day_hours * 5)) * hour)
+                lines['1320'] = max(kept, tenth); extra = {'kept': kept, 'tenth': tenth, 'reference': reference}
+                if number == 'H14':
+                    past = [history[f'2026-{m:02d}'] for m in range(1, 13) if f'2026-{m:02d}' in history]
+                    extra['last3'] = [history[k] for k in ('2026-07', '2026-08', '2026-09')]
+                    years = D(4) + D(11) / 12
+                    severance = cents(D('2400.55') * years / 4)
+            gross = sum(lines.values(), D(0))
+            history[month] = gross
+            # Cotisations, cumuls de l'année
+            ceiling = y['pmss'] if present is None else cents(y['pmss'] * present / days_in_month(day))
+            smic = y['smic_jan'] * (hours / HOURS if hours < HOURS else 1)
+            overtime_hours = D('17.33') if long else D(0)
+            smic = cents((cents(smic) + overtime_hours * smic_hour) * ratio) + (twenty + fifty + INN_EXTRA.get((number, month), 0)) * smic_hour
+            all_gross, all_ceiling, all_smic = ytd['gross'] + gross, ytd['ceiling'] + ceiling, ytd['smic'] + smic
+            t1 = min(all_gross, all_ceiling) - ytd['t1']
+            assert all_gross <= all_ceiling, (number, month)
+            health = D(0) if number in ('H05', 'H13') else D('23.00')
+            provident = part(t1, D('0.43'))
+            old = day.year == 2025
+            smic_ref = y['smic_jan']
+            er = [part(gross, D('7.00') if old and gross <= smic_ref * D('2.25') else D('13.00')), part(gross, D('3.45') if old and gross <= smic_ref * D('3.3') else D('5.25')),
+                  part(gross, D('1.90')), part(t1, D('8.55')), part(gross, y['uncapped_er']), part(t1, D('4.72')), part(t1, D('1.29')), part(gross, D('4.00')), part(gross, D('0.25')),
+                  part(gross, D('0.30')), part(t1, D('0.10')), part(gross, D('0.016')), part(gross, D('1.00')), part(gross, D('0.68')), provident, health, part(provident + health, D('8'))]
+            half = cents(inn_month(D(at(INN_SMIC, day))) / 2)
+            due = max(D(0), gross - half) if apprentice else gross
+            due1 = due if apprentice else t1
+            ee = [part(due1, D('6.90')), part(due, D('0.40')), part(due1, D('3.15')), part(due1, D('0.86')), provident, health]
+            csg = cents(due * D('0.9825')) + provident + health
+            ded, non, crds = part(csg, D('6.80')), part(csg, D('2.40')), part(csg, D('0.50'))
+            ee += [ded, non, crds]
+            overtime = cents(structural * ratio) + lines['1102'] + lines['1110'] + lines['1120']
+            ee.append(-part(overtime, D('11.31')))
+            paid_hours = (D('17.33') * ratio).quantize(CENT, rounding=ROUND_HALF_UP) * long + twenty + fifty
+            er.append(-cents(paid_hours * D('1.50')))
+            if old:
+                c = min(max(four(D('0.3193') / D('0.6') * (D('1.6') * all_smic / all_gross - 1)), D(0)), D('0.3193'))
+            else:
+                c = D(0) if all_gross >= 3 * all_smic else min(four(D('0.02') + D('0.3781') * (D('1.75') * ((3 * all_smic / all_gross - 1) / 2).ln()).exp()), D('0.3981'))
+            reduction = cents(all_gross * c) - ytd['reduction']
+            employee = sum(ee, D(0))
+            exempt = cents(overtime * (1 - D('0.9825') * D('0.068') - D('0.0043')))
+            net_social = gross - employee
+            taxable = net_social + non + crds + health - exempt
+            if apprentice: taxable = D(0)
+            if tax is None and not apprentice:
+                grid = NEUTRAL[max(k for k in NEUTRAL if k <= day)]
+                pct = next(D(v) for limit, v in grid if taxable < limit)
+            else: pct = D(tax or 0)
+            withheld = part(taxable, pct)
+            ytd = {'gross': all_gross, 'ceiling': all_ceiling, 'smic': all_smic, 'reduction': ytd['reduction'] + reduction, 't1': ytd['t1'] + t1}
+            slips[number, month] = {'lines': {k: v for k, v in lines.items() if v}, 'gross': gross, 'employee': employee, 'employer': sum(er, D(0)) - reduction, 'reduction': reduction, 'c': c,
+                'net_social': net_social, 'taxable': taxable, 'exempt': exempt, 'tax': withheld, 'net': net_social - withheld - benefit + severance, 'severance': severance, 'extra': extra}
+    return slips
+
+
 if __name__ == '__main__':
     for case in CASES:
         lines = ' '.join(f'{code} {amount}' for code, amount in case['lines'].items())
@@ -771,3 +961,9 @@ if __name__ == '__main__':
         floor = '' if slip['minimum'] is None else f" ; minimum {slip['minimum']} pour {slip['salary']}"
         print(f"{number} {month} : {' '.join(str(x) for x in slip['figures'])}")
         print(f"   {lines} ; C {slip['c']} ; réduction {slip['reduction']}{floor}" + (f" ; {({k: str(v) for k, v in slip['extra'].items()})}" if slip['extra'] else ''))
+
+    print('\n== IDCC 1979, Auberge des Hautes-Fourmes : brut ; salariales, patronales, net social, net imposable, impôt, net payé, coût')
+    for (number, month), slip in inn_payroll().items():
+        lines = ' '.join(f'{code} {amount}' for code, amount in slip['lines'].items())
+        print(f"{number} {month} :", ' '.join(str(slip[x]) for x in ('gross', 'employee', 'employer', 'net_social', 'taxable', 'tax', 'net')), slip['gross'] + slip['employer'])
+        print(f"   {lines} ; C {slip['c']} ; réduction {slip['reduction']}" + (f" ; indemnité {slip['severance']}" if slip['severance'] else ''))

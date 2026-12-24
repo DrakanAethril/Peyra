@@ -300,11 +300,11 @@ final class HautesFourmesYearTest extends KernelTestCase
         // December (the dismissal allowance is out of the gross; the ceilings of H14's last month are those of his year).
         self::assertSame([
             '2025-12' => 2_686_676, '2026-01' => 2_657_261, '2026-02' => 2_648_051, '2026-03' => 2_664_311, '2026-04' => 2_654_536, '2026-05' => 2_611_591, '2026-06' => 2_934_422,
-            '2026-07' => 3_247_057, '2026-08' => 3_277_798, '2026-09' => 2_862_004, '2026-10' => 2_701_503, '2026-11' => 2_649_727, '2026-12' => 2_991_215,
+            '2026-07' => 3_247_057, '2026-08' => 3_277_798, '2026-09' => 2_879_192, '2026-10' => 2_701_503, '2026-11' => 2_649_727, '2026-12' => 2_991_215,
         ], $gross);
         self::assertSame([
             '2025-12' => 1_883_533, '2026-01' => 2_033_444, '2026-02' => 1_864_962, '2026-03' => 1_871_506, '2026-04' => 1_863_786, '2026-05' => 1_868_549, '2026-06' => 2_052_500,
-            '2026-07' => 2_280_767, '2026-08' => 2_316_180, '2026-09' => 2_001_767, '2026-10' => 1_889_300, '2026-11' => 1_918_559, '2026-12' => 2_419_478,
+            '2026-07' => 2_280_767, '2026-08' => 2_316_180, '2026-09' => 2_015_065, '2026-10' => 1_889_300, '2026-11' => 1_918_559, '2026-12' => 2_419_478,
         ], $net);
         // Two weeks in January, one in November and the rest: thirty working days; the apprentice at school during the closures.
         $all = array_fill_keys(['H01', 'H02', 'H03', 'H04', 'H05', 'H06', 'H07', 'H08', 'H09', 'H10', 'H11', 'H12', 'H13', 'H14'], 30.0);
@@ -320,7 +320,7 @@ final class HautesFourmesYearTest extends KernelTestCase
     /**
      * Payslips the case's own script gives to the cent, which reads neither the engine nor its results: gross, employee and employer
      * contributions, net social, net taxable, tax, net paid, employer's cost. H12's August: 39 hours, meals, a public holiday; H05: the
-     * apprentice under 18, then his second year; H06: ten days of October sick; H14's December: a prorated month, forty-one days of leave,
+     * apprentice under 18, then his second year; H06, the month after his sick leave; H14's December: a prorated month, forty-one days of leave,
      * the ceilings of the year (45 992,90, above his 30 344,16), 2 950,68 of allowance free of contributions.
      */
     private function checkTheRecalculatedPayslips(): void
@@ -331,12 +331,31 @@ final class HautesFourmesYearTest extends KernelTestCase
             ['H04', '2026-07-01', ['1545.34', '341.44', '222.92', '1203.90', '1163.95', '0.00', '1108.20', '1768.26']],
             ['H05', '2026-07-01', ['883.72', '4.17', '33.76', '879.55', '0.00', '0.00', '679.45', '917.48']],
             ['H05', '2026-09-01', ['988.06', '16.03', '37.75', '972.03', '0.00', '0.00', '824.13', '1025.81']],
-            ['H06', '2026-10-01', ['2691.09', '564.77', '663.89', '2126.32', '1947.90', '70.12', '1864.80', '3354.98']],
+            ['H06', '2026-10-01', ['2691.09', '564.77', '663.15', '2126.32', '1947.90', '70.12', '1864.80', '3354.24']],
             ['H08', '2026-12-01', ['2402.83', '506.98', '426.75', '1895.85', '1739.07', '33.04', '1669.65', '2829.58']],
             ['H12', '2026-08-01', ['2404.64', '497.57', '359.20', '1907.07', '1669.87', '8.35', '1716.02', '2763.84']],
             ['H12', '2026-09-01', ['3259.26', '690.59', '1156.50', '2568.67', '2445.29', '129.60', '2247.67', '4415.76']],
             ['H13', '2026-07-01', ['2058.42', '438.69', '297.04', '1619.73', '1678.64', '8.39', '1419.94', '2355.46']],
             ['H14', '2026-12-01', ['4847.54', '1044.63', '3343.80', '3802.91', '3852.67', '34.67', '6622.34', '8191.34']],
+        ];
+        // Step 9D.R1: recalculated by `tests/Service/Payroll/Engine/reference/revue_conventions.py`, section IDCC 1979 (its 162 payslips agree, the net taxable to a cent).
+        // The January closure, the supervisor (H01), the part-timer (H11), the apprentice under half the SMIC, H06's sixteen days kept,
+        // the seasonal worker's leave, the grid of 01/11, the SMIC of 01/12.
+        $expected = [
+            ...$expected,
+            ['H10', '2025-12-01', ['2619.94', '539.86', '550.27', '2080.08', '1819.51', '40.03', '1854.37', '3170.21']],
+            ['H01', '2026-01-01', ['3035.99', '636.30', '917.23', '2399.69', '2215.07', '108.54', '2265.65', '3953.22']],
+            ['H02', '2026-01-01', ['2640.30', '556.94', '623.01', '2083.36', '1928.16', '61.70', '1996.16', '3263.31']],
+            ['H11', '2026-01-01', ['1760.46', '400.41', '275.88', '1360.05', '1434.10', '0.00', '1334.55', '2036.34']],
+            ['H05', '2026-03-01', ['782.56', '3.70', '29.91', '778.86', '0.00', '0.00', '642.86', '812.47']],
+            ['H12', '2026-07-01', ['2382.28', '496.31', '362.46', '1885.97', '1676.98', '8.38', '1686.19', '2744.74']],
+            ['H14', '2026-07-01', ['2447.43', '502.81', '374.04', '1944.62', '1676.97', '15.09', '1738.13', '2821.47']],
+            ['H06', '2026-09-01', ['1137.86', '253.67', '266.43', '884.19', '824.94', '29.70', '810.99', '1404.29']],
+            ['H13', '2026-08-01', ['2460.53', '524.39', '645.19', '1936.14', '2006.55', '58.19', '1695.25', '3105.72']],
+            ['H08', '2026-11-01', ['2348.97', '496.39', '378.28', '1852.58', '1701.57', '32.33', '1689.75', '2727.25']],
+            ['H11', '2026-11-01', ['1755.02', '399.26', '270.50', '1355.76', '1429.65', '0.00', '1225.26', '2025.52']],
+            ['H11', '2026-12-01', ['1819.46', '412.98', '331.15', '1406.48', '1482.21', '0.00', '1213.32', '2150.61']],
+            ['H03', '2026-12-01', ['2353.26', '497.03', '383.03', '1856.23', '1703.17', '13.63', '1649.44', '2736.29']],
         ];
         foreach ($expected as [$number, $month, $figures]) {
             $payslip = $this->frozen($number, $month);
@@ -376,7 +395,7 @@ final class HautesFourmesYearTest extends KernelTestCase
         ksort($lowest);
         // The case aims at 80 816,63 and 6 808,19: LISEZ-MOI, « Installé dans Peyra ».
         self::assertSame([
-            '512100' => [167_350, '2026-05-15', 7_386_456],
+            '512100' => [167_350, '2026-05-15', 7_365_826],
             '512200' => [34_934, '2026-07-15', 680_819],
             '530000' => [40_000, '2026-01-05', 151_576],
         ], $lowest);
@@ -384,8 +403,8 @@ final class HautesFourmesYearTest extends KernelTestCase
 
     /**
      * The inventory of inventory.yaml and year.yaml replayed on the template, which stays before it. The case prepared 19 610,98
-     * before tax, 2 941,65 of tax and 16 669,33: the payroll costs 1 694,03 less (checkThePayroll()) and the interest accrued on the two
-     * loans, which it left out, 123,92 (3,45 and 120,47): 21 181,09. Tax at the SMEs' 15 %: 21 181 x 15 % = 3 177,15, 3 177. The stocks,
+     * before tax, 2 941,65 of tax and 16 669,33: the payroll costs 1 491,25 less (checkThePayroll()) and the interest accrued on the two
+     * loans, which it left out, 123,92 (3,45 and 120,47): 20 978,31. Tax at the SMEs' 15 %: 20 978 x 15 % = 3 146,70, 3 147. The stocks,
      * counted each month, vary from their last count (6 900,00 and 24 600,00).
      */
     private function closeTheYear(): void
@@ -401,7 +420,7 @@ final class HautesFourmesYearTest extends KernelTestCase
 
             $expected = [
                 '310000' => 826_000, '370000' => 2_618_000, '397000' => -48_600, '486000' => 180_000, '487000' => -458_000, '408100' => -407_959, '428200' => -3_623_584,
-                '438200' => -742_835, '168800' => -12_392, '444000' => 30_300, '164100' => -310_288, '164200' => -7_413_425, '681110' => 500, '681120' => 2_652_552, '695000' => 317_700,
+                '438200' => -742_835, '168800' => -12_392, '444000' => 33_300, '164100' => -310_288, '164200' => -7_413_425, '681110' => 500, '681120' => 2_652_552, '695000' => 314_700,
             ];
             self::assertSame($expected, array_combine(array_keys($expected), array_map($this->balance(...), array_map(strval(...), array_keys($expected)))));
             $report = $container->get(FinancialStatementsReader::class)->read($this->dossier, EntryScope::Validated)->report();
@@ -417,8 +436,8 @@ final class HautesFourmesYearTest extends KernelTestCase
             foreach ($liasse->checks as $check) {
                 self::assertTrue($check->holds(), $check->rule->label.' : '.$check->gap());
             }
-            self::assertSame(1_800_409, $report->netResult()->amount->cents);
-            self::assertSame([21_181, 21_181, 3_177], [$tax->result->value('XN'), $tax->tax->reducedBase, $tax->tax->tax]);
+            self::assertSame(1_783_131, $report->netResult()->amount->cents);
+            self::assertSame([20_978, 20_978, 3_147], [$tax->result->value('XN'), $tax->tax->reducedBase, $tax->tax->tax]);
             $this->fileDecemberUnderBlockingControls($this->dossier);
         });
     }

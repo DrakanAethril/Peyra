@@ -21,7 +21,7 @@ Ce que vous devez voir : le bulletin suivant « À faire » s’ouvre.
 ## Que faut-il saisir à la main ?
 
 - **Congés payés** : les heures, les jours pris, les jours acquis et le brut de la période de référence. Peyra ne tient pas de compteur. S’il manque une de ces cases, le bulletin n’est pas calculé.
-- **Arrêt maladie** : dans **Absences**, donnez les deux dates et cliquez sur **Proposer le maintien**. Peyra propose les heures maintenues. L’étudiant saisit les heures d’**Absence maladie** et les indemnités journalières reçues.
+- **Arrêt maladie** : dans **Absences**, donnez les deux dates et cliquez sur **Proposer le maintien**. Peyra propose les heures maintenues. L’étudiant saisit les heures d’**Absence maladie** et les indemnités journalières brutes des seuls jours maintenus.
 - **Temps partiel** : Peyra ne connaît pas les jours travaillés. Il compte des journées égales du lundi au vendredi : pour une absence, corrigez les heures à la main.
 - **Méthode de retenue pour absence** : **Horaire réel du mois** (choisi au départ) divise le salaire par les heures des jours ouvrés du mois. **Horaire mensuel moyen** le divise par l’horaire du contrat. Donnez la méthode dans la consigne : le montant change.
 

@@ -190,7 +190,7 @@ missions:
 
       Contrats saisonniers. Hugo Fayet (H13) a quitté l’auberge le 31/08 : son dernier bulletin est fait. Léa Tixier (H12), serveuse saisonnière depuis le 01/06, part le 30/09, à la fin de son contrat. Enregistrez la fin de son contrat, puis établissez son dernier bulletin. Elle a acquis 10 jours ouvrables de congés (65 heures) qu’elle n’a pas pris. Le salaire brut de juin à août est de 7 104,06 €. Dites si une indemnité de fin de contrat est due, et pourquoi.
 
-      Arrêt maladie. Pascal Vernière (H06), maître d’hôtel, présent depuis 2015, est en arrêt de travail du 08/09 au 30/09 (132,60 heures d’absence). Son dernier jour de travail est le 07/09 ; son avis d’arrêt est arrivé le 08/09. L’auberge maintient son salaire selon la loi et la convention : utilisez « Proposer le maintien » sur la carte « Absences ». La caisse d’assurance maladie verse à l’auberge 859,40 € d’indemnités journalières brutes pour septembre : saisissez-les. Il a pris 10 repas en septembre.
+      Arrêt maladie. Pascal Vernière (H06), maître d’hôtel, présent depuis 2015, est en arrêt de travail du 08/09 au 30/09 (132,60 heures d’absence). Son dernier jour de travail est le 07/09 ; son avis d’arrêt est arrivé le 08/09. L’auberge maintient son salaire selon la loi et la convention : utilisez « Proposer le maintien » sur la carte « Absences ». L’assurance maladie lui verse 42,97 € brut par jour, du 11/09 au 30/09. L’employeur déduit du salaire maintenu les indemnités journalières des seuls jours qu’il maintient : calculez leur montant et saisissez-le. Il a pris 10 repas en septembre.
 
       Repas : 44 pour les autres salariés à temps plein, 22 pour Lucien Bravard (H04), 34 pour Nolan Jouve (H05). Yannick Chassaing (H10) a fait 4 heures supplémentaires majorées de 20 %. Nolan Jouve est dispensé de la complémentaire santé : retirez la ligne de son bulletin.
 
@@ -307,7 +307,7 @@ missions:
               H03: {quantity: {'1411': '44'}}
               H04: {quantity: {'1411': '22'}}
               H05: {quantity: {'1411': '34'}, removed: ['2010']}
-              H06: {quantity: {'1210': '132.60', '1411': '10'}, amount: {'1220': '859.40'}, sick_leave: {from: '2026-09-08', to: '2026-09-30'}}
+              H06: {quantity: {'1210': '132.60', '1411': '10'}, amount: {'1220': '687.52'}, sick_leave: {from: '2026-09-08', to: '2026-09-30'}}
               H07: {quantity: {'1411': '44'}}
               H08: {quantity: {'1411': '44'}}
               H09: {quantity: {'1411': '44'}}
@@ -331,7 +331,7 @@ missions:
                   H03: {quantity: {'1411': '44'}}
                   H04: {quantity: {'1411': '22'}}
                   H05: {quantity: {'1411': '34'}, removed: ['2010']}
-                  H06: {quantity: {'1210': '132.60', '1411': '10'}, amount: {'1220': '859.40'}, sick_leave: {from: '2026-09-08', to: '2026-09-30'}}
+                  H06: {quantity: {'1210': '132.60', '1411': '10'}, amount: {'1220': '687.52'}, sick_leave: {from: '2026-09-08', to: '2026-09-30'}}
                   H07: {quantity: {'1411': '44'}}
                   H08: {quantity: {'1411': '44'}}
                   H09: {quantity: {'1411': '44'}}
@@ -356,7 +356,7 @@ missions:
                   H03: {quantity: {'1411': '44'}}
                   H04: {quantity: {'1411': '22'}}
                   H05: {quantity: {'1411': '34'}, removed: ['2010']}
-                  H06: {quantity: {'1210': '132.60', '1411': '10'}, amount: {'1220': '859.40'}, sick_leave: {from: '2026-09-08', to: '2026-09-30'}}
+                  H06: {quantity: {'1210': '132.60', '1411': '10'}, amount: {'1220': '687.52'}, sick_leave: {from: '2026-09-08', to: '2026-09-30'}}
                   H07: {quantity: {'1411': '44'}}
                   H08: {quantity: {'1411': '44'}}
                   H09: {quantity: {'1411': '44'}}
