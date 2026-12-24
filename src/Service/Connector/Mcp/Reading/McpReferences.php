@@ -153,6 +153,7 @@ final readonly class McpReferences
         }
 
         return ['idcc' => $idcc, 'date' => $day->format('Y-m-d'), 'referenceHours' => $minimum?->referenceHours?->__toString(), 'levels' => $levels]
+            + (null === $minimum?->forfaitDays ? [] : ['forfaitDays' => $minimum->forfaitDays])
             + (null === $terms->workingTimeForfaits() ? [] : ['modalities' => array_values(array_map(static fn (WorkingTimeModality $modality): array => ['code' => $modality->code, 'label' => $modality->label], $terms->workingTimeForfaits()->modalities))]);
     }
 

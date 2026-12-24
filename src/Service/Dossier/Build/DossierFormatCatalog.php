@@ -431,6 +431,8 @@ final class DossierFormatCatalog
         - `salarie.terms[].level` (code, facultatif) : le niveau de la grille de la convention.
         - `salarie.terms[].modality` (texte, facultatif) : la modalité de durée du travail, quand la convention en a (1486) :
           son code dans `agreement_levels`.
+        - `salarie.terms[].forfait_days` (code, facultatif) : les jours par an d’un cadre au forfait en jours (`"216"`), quand la
+          convention en donne le minimum (2216) : au plus `forfaitDays` de `agreement_levels` ; temps plein, sans pause ni heures supplémentaires.
         - `salarie.terms[].status` (choix) : `non_executive` ou `executive`.
         - `salarie.terms[].time` (choix) : `full_time` ou `part_time`.
         - `salarie.terms[].hours` (quantité, facultatif) : l’horaire mensuel d’un temps partiel ; sous une

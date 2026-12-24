@@ -72,18 +72,50 @@ final class Agreement2216ControlsTest extends KernelTestCase
         yield '4 B, 24 hours, under' => ['4B', '104', 134_000, '2026-08-01', 'fault Salaire de base de 1 340,00 €, soit 1 407,00 € avec le temps de pause, sous le minimum conventionnel du niveau 4B (1 408,65 €) : à revoir dans la fiche du salarié'];
     }
 
-    /** What the agreement gives and Peyra does not calculate yet is said first and stops the validation at B. */
-    public function testAnExecutivesPayslipIsNotComplete(): void
+    /**
+     * An executive under a forfait in days (step 9E.5; art. 3 of the avenants): the twelfth of the annual minimum of the contract's days,
+     * 41 790 after 36 months in the level since August 2026, 40 230 before - 216 days being the whole forfait.
+     */
+    #[DataProvider('forfaits')]
+    public function testTheMonthOfAForfaitInDays(string $hiredOn, string $days, int $salary, string $expected): void
     {
         [$dossier, $student] = $this->setUpDossier();
-        $draft = self::lena('7', 350_000);
-        $draft->status = 'executive';
+        $draft = self::lena('7', $salary);
+        [$draft->status, $draft->hiredOn, $draft->forfaitDays] = ['executive', $hiredOn, $days];
         $employee = $this->employee($dossier, $student, $draft);
-        self::assertSame('fault Bulletin incomplet : Peyra ne calcule pas encore le minimum annuel d’un cadre au forfait en jours de la convention (IDCC 2216)', self::shown($this->controls($employee, '2026-10-01'))[0]);
 
-        $book = self::getContainer()->get(PayslipBook::class);
-        $payslip = $book->record($employee, new \DateTimeImmutable('2026-10-01'), new PayslipElements(), PayslipAdjustments::none());
-        self::assertSame('Un contrôle du bulletin est en défaut : revoyez-le avant de valider.', $book->validate($payslip, $student, Assistance::at(AssistanceLevel::Blocking)));
+        self::assertSame($expected, self::shown($this->controls($employee, '2026-10-01'))[1]);
+        self::assertSame('Forfait annuel en jours : '.$days.' jours par an', self::getContainer()->get(PayslipBook::class)->forfaitMention($employee, new \DateTimeImmutable('2026-10-01')));
+    }
+
+    /** @return iterable<string, array{string, string, int, string}> */
+    public static function forfaits(): iterable
+    {
+        yield 'after 36 months' => ['2023-10-31', '216', 348_250, 'passed Salaire de base au moins égal au douzième du minimum annuel d’un forfait de 216 jours au niveau 7 (3 482,50 €)'];
+        yield 'before' => ['2023-11-01', '216', 335_250, 'passed Salaire de base au moins égal au douzième du minimum annuel d’un forfait de 216 jours au niveau 7 (3 352,50 €)'];
+        // 40 230 × 200 ÷ 216 ÷ 12 = 3 104,17.
+        yield 'fewer days, under' => ['2026-02-02', '200', 310_000, 'check Salaire de base de 3 100,00 € sous le douzième du minimum annuel d’un forfait de 200 jours au niveau 7 (3 104,17 €) : ce minimum compte tous les éléments de salaire, il est contrôlé au dernier bulletin de l’année'];
+    }
+
+    /**
+     * December 2026 checks the year: seven twelfths of 41 340 and five of 41 790, 41 527,50, against twelve months of base salary and
+     * the annual bonus - 42 900,00 at 3 300,00 a month, 40 300,00 at 3 100,00.
+     */
+    #[DataProvider('forfaitYears')]
+    public function testTheYearOfAForfaitInDays(int $salary, string $expected): void
+    {
+        [$dossier, $student] = $this->setUpDossier();
+        $draft = self::lena('7', $salary);
+        [$draft->status, $draft->forfaitDays] = ['executive', '216'];
+
+        self::assertSame([$expected], array_values(array_filter(self::shown($this->controls($this->employee($dossier, $student, $draft), '2026-12-01')), static fn (string $control): bool => str_contains($control, 'primes comprises'))));
+    }
+
+    /** @return iterable<string, array{int, string}> */
+    public static function forfaitYears(): iterable
+    {
+        yield 'met with the bonus' => [330_000, 'passed Salaire du 01/01/2026 au 31/12/2026, primes comprises (42 900,00 €), au moins égal au minimum annuel d’un forfait de 216 jours au niveau 7 (41 527,50 €)'];
+        yield 'under' => [310_000, 'fault Salaire du 01/01/2026 au 31/12/2026, primes comprises, de 40 300,00 € sous le minimum annuel d’un forfait de 216 jours au niveau 7 (41 527,50 €) : il manque 1 227,50 €'];
     }
 
     /**

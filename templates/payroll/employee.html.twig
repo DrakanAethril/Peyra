@@ -148,6 +148,11 @@
                                 <twig:Px:Select id="workingTimeModality" placeholder="Aucune modalité" :options="modality_options" value="{{ draft.workingTimeModality }}" hint="1" :error="draft.error('workingTimeModality')"/>
                             </twig:Px:Field>
                         {% endif %}
+                        {% if forfait_days %}
+                            <twig:Px:Field id="forfaitDays" label="Forfait annuel en jours" hint="Le nombre de jours par an d’un cadre au forfait, {{ forfait_days }} au plus ; vide, le contrat est en heures. Le bulletin garde l’horaire de l’établissement, sans pause payée ni heures supplémentaires." :error="draft.error('forfaitDays')">
+                                <twig:Px:Input id="forfaitDays" value="{{ draft.forfaitDays }}" hint="1" :error="draft.error('forfaitDays')" class="px-u-num" maxlength="3" inputmode="numeric" autocomplete="off"/>
+                            </twig:Px:Field>
+                        {% endif %}
                         <twig:Px:Field id="classification" label="Classification" :wide="true" hint="{{ agreement ? 'Imprimée sur le bulletin ; vide, elle reprend le libellé et le coefficient du niveau, et le suit quand il change. Un texte écrit à la main reste.' : 'Aucune convention collective n’est appliquée : niveau interne.' }}" :error="draft.error('classification')">
                             <twig:Px:Input id="classification" value="{{ draft.classification }}" hint="1" :error="draft.error('classification')" maxlength="120" autocomplete="off"/>
                         </twig:Px:Field>
@@ -202,6 +207,7 @@
                     <dt>Emploi</dt><dd>{{ terms.jobTitle }}</dd>
                     {% if terms.agreementLevel %}<dt>Niveau de la convention</dt><dd><span class="px-u-code">{{ terms.agreementLevel }}</span>{% if agreement and agreement.level(terms.agreementLevel) is null %} (ancienne convention){% endif %}</dd>{% endif %}
                     {% for option in modality_options|filter(option => option.value == terms.workingTimeModality) %}<dt>Modalité</dt><dd>{{ option.label }}</dd>{% endfor %}
+                    {% if terms.forfaitDays %}<dt>Forfait annuel en jours</dt><dd>{{ terms.forfaitDays }} jours</dd>{% endif %}
                     <dt>Classification</dt><dd>{{ terms.classification ?: '—' }}</dd>
                     <dt>Statut</dt><dd>{{ terms.statusLabel }}</dd>
                     <dt>Temps de travail</dt><dd>{{ terms.workingTime.label }}, {{ terms.monthlyHours|hours }} par mois</dd>

@@ -42,8 +42,9 @@ final class EmployeeRules
      * @param ?CollectiveAgreement      $agreement       the dossier's agreement (lot 9): the level is one of its grid, and fills an empty classification; none, no level
      * @param ?WorkingTimeForfaitsClause $modalities     the agreement's modalities of the working time on the day the terms start (step 9C.1); none, no modality
      * @param ?string                    $legalHours     the full time at the legal duration, where the collective one is longer (OvertimeBandsClause::legalFullTime())
+     * @param ?int                       $forfaitDays    the days a year of the forfait in days of the agreement (2216, step 9E.5), the most a contract may have; null, no forfait in days
      */
-    public static function check(EmployeeDraft $draft, ?string $collectiveHours, callable $numberHolder, bool $hiringFields = false, ?CollectiveAgreement $agreement = null, ?WorkingTimeForfaitsClause $modalities = null, ?string $legalHours = null): ?EmployeeFields
+    public static function check(EmployeeDraft $draft, ?string $collectiveHours, callable $numberHolder, bool $hiringFields = false, ?CollectiveAgreement $agreement = null, ?WorkingTimeForfaitsClause $modalities = null, ?string $legalHours = null, ?int $forfaitDays = null): ?EmployeeFields
     {
         $draft->errors = [];
         foreach (['lastName', 'firstName', 'birthPlace', 'trialPeriod', 'nationality', 'street', 'postalCode', 'city', 'fixedTermReason', 'diploma', 'trainingCentre', 'jobTitle', 'classification'] as $field) {
@@ -129,6 +130,7 @@ final class EmployeeRules
             $draft->errors['status'] = 'Un apprenti est non-cadre.';
         }
         $hours = self::hours($draft, $collectiveHours, $legalHours);
+        $forfait = self::forfaitDays($draft, $forfaitDays);
         if (null === $draft->baseSalary) {
             $draft->errors['baseSalary'] = 'Indiquez le salaire de base mensuel.';
         } elseif ($draft->baseSalary <= 0) {
@@ -171,6 +173,7 @@ final class EmployeeRules
             $level,
             $modality,
             $seasonMonths,
+            $forfait,
         );
     }
 
@@ -228,6 +231,34 @@ final class EmployeeRules
         }
 
         return $draft->workingTimeModality;
+    }
+
+    /**
+     * The days a year of a forfait in days: none without an agreement that has one, else at most its days, for an executive who keeps
+     * the establishment's hours (the payslip shows them).
+     */
+    private static function forfaitDays(EmployeeDraft $draft, ?int $most): ?int
+    {
+        $draft->forfaitDays = trim($draft->forfaitDays);
+        if (null === $most || '' === $draft->forfaitDays) {
+            $draft->forfaitDays = '';
+
+            return null;
+        }
+        $days = 1 === preg_match('/^\d{1,3}$/', $draft->forfaitDays) ? (int) $draft->forfaitDays : 0;
+        $error = match (true) {
+            $days < 1 || $days > $most => \sprintf('De 1 à %d jours par an, ou rien pour un contrat en heures.', $most),
+            'executive' !== $draft->status => 'Le forfait en jours de la convention est celui d’un cadre.',
+            WorkingTime::PartTime->value === $draft->workingTime => 'Un forfait en jours garde l’horaire de l’établissement : temps plein, le nombre de jours dit le reste.',
+            default => null,
+        };
+        if (null !== $error) {
+            $draft->errors['forfaitDays'] = $error;
+
+            return null;
+        }
+
+        return $days;
     }
 
     /** @return ?array{0: WorkingTime, 1: string} the working time and the monthly hours as an exact decimal text */

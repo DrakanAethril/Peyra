@@ -87,6 +87,7 @@ use Brick\Math\RoundingMode;
  * - step 9E.1: the paid break of an agreement (2216), 5 % of the contract's hours at the base rate, a line of its own: part of the salary of
  *   the month, so that an absence, the leave and the notice count it, but no work - neither overtime nor SMIC of reference; the overtime
  *   and complementary hours have theirs on another line, without their premium.
+ * - step 9E.5: a forfait in days of the contract itself (2216): no overtime and no paid break, its SMIC of reference by its days (GeneralReductionFormula).
  * - step 9B.4: the conventional sick pay that guarantees the net (PayslipNetGuarantee), its gross looked for to the cent.
  */
 final class PayslipCalculator
@@ -100,13 +101,17 @@ final class PayslipCalculator
     }
 
     /**
-     * Under a modality counted in days (1486's « modalité 3 », step 9C.1), no hour is counted: overtime entered, or an
-     * amount forced on its rubrique, is refused with a sentence.
+     * Under a modality counted in days (1486's « modalité 3 », step 9C.1) or a forfait in days (2216, step 9E.5), no hour is
+     * counted: overtime entered, or an amount forced on its rubrique, is refused with a sentence.
      */
     private static function refuseOvertimeInDays(PayslipInput $input): void
     {
         $modality = $input->agreement?->workingTimeForfaits()?->modality($input->workingTimeModality);
-        if (null === $modality || !$modality->isInDays()) {
+        $forfait = null === $input->employee->forfaitDays ? null : \sprintf('%d jours par an', $input->employee->forfaitDays);
+        if (true === $modality?->isInDays()) {
+            $forfait = $modality->label;
+        }
+        if (null === $forfait) {
             return;
         }
         foreach ($input->plan as $spec) {
@@ -114,7 +119,7 @@ final class PayslipCalculator
             $isOvertime = PayrollRateSource::HourlyRateWithPremium === $rate->getSource()
                 || (PayrollRateSource::Agreement === $rate->getSource() && AgreementClauseType::OvertimeBands->value === $rate->getReferenceKey());
             if ($isOvertime && (true !== ($input->variables->quantity($spec->code)?->isZero() ?? true) || null !== $input->adjustments->forcing($spec->code))) {
-                throw new \InvalidArgumentException(\sprintf('Rubrique %s : pas d’heures supplémentaires pour un salarié en forfait jours (« %s »). Sa durée du travail se compte en jours ; retirez ces heures.', $spec->code, $modality->label));
+                throw new \InvalidArgumentException(\sprintf('Rubrique %s : pas d’heures supplémentaires pour un salarié en forfait jours (« %s »). Sa durée du travail se compte en jours ; retirez ces heures.', $spec->code, $forfait));
             }
         }
     }
@@ -711,13 +716,14 @@ final class PayslipCalculator
     }
 
     /**
-     * The paid break of so many hours of work (step 9E.1, clause `paid_break`), at the hourly rate of the contract; none without the clause.
+     * The paid break of so many hours of work (step 9E.1, clause `paid_break`), at the hourly rate of the contract; none without the
+     * clause, nor under a forfait in days, whose hours of work nobody counts (step 9E.5).
      */
     private static function breakRow(PayrollItemSpec $spec, PayslipInput $input, BigDecimal $worked, string $which): ?PayslipRow
     {
         $clause = $input->agreement?->paidBreak();
         $hours = $clause?->hoursOf($worked);
-        if (null === $input->agreement || null === $clause || null === $hours || $hours->isZero()) {
+        if (null === $input->agreement || null === $clause || null === $hours || $hours->isZero() || null !== $input->employee->forfaitDays) {
             return null;
         }
 

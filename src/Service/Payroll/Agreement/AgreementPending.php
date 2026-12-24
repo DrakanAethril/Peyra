@@ -32,7 +32,6 @@ final class AgreementPending
         $dismissal = $terms->dismissalIndemnity()?->of($category?->code);
         $isDismissed = \in_array($exit, [ExitReason::PersonalDismissal, ExitReason::EconomicDismissal, ExitReason::ConventionalTermination, ExitReason::MandatoryRetirement], true);
         $pending = array_values(array_filter([
-            null !== $terms->minimumWage()?->forfaitDays && true === $category?->executive ? 'le minimum annuel d’un cadre au forfait en jours' : null,
             $terms->has(AgreementClauseType::SickPay) && null === $terms->sickPay() && self::hasSickness($elements) ? 'le maintien de salaire en cas de maladie' : null,
             $isDismissed && false === $dismissal?->isCalculated() ? 'l’indemnité de licenciement des cadres' : null,
             ExitReason::EconomicDismissal === $exit && null !== $dismissal?->economicExtra && $age >= $dismissal->economicExtra['fromAge'] ? 'la majoration d’un licenciement économique' : null,

@@ -34,5 +34,5 @@
 </twig:Px:Table>
 {% if clause.forfaitDays %}
 <p>Minimum annuel d’un cadre au forfait de {{ clause.forfaitDays }} jours :
-{% for level, steps in clause.forfaitAnnual %}niveau {{ level }}, {% for step in steps %}{{ step.amount|amount }} €{{ step.fromMonths ? ' à partir de ' ~ step.fromMonths ~ ' mois dans le niveau' : '' }}{{ loop.last ? '' : ', ' }}{% endfor %}{{ loop.last ? '.' : ' ; ' }}{% endfor %} Peyra ne le contrôle pas encore : le bulletin d’un cadre le dit.</p>
+{% for level, steps in clause.forfaitAnnual %}niveau {{ level }}, {% for step in steps %}{{ step.amount|amount }} €{{ step.fromMonths ? ' à partir de ' ~ step.fromMonths ~ ' mois dans le niveau' : '' }}{{ loop.last ? '' : ', ' }}{% endfor %}{{ loop.last ? '.' : ' ; ' }}{% endfor %} Il compte tous les éléments de salaire. Le bulletin d’un salarié dont la fiche donne le forfait annuel en jours compare son salaire de base au douzième, au prorata de ses jours, puis le salaire de l’année, primes comprises, au dernier bulletin de l’année ou du contrat.</p>
 {% endif %}

@@ -31,7 +31,7 @@ final readonly class DemoEmployeeFile
 
     private const array TERMS = [
         'from' => 'termsFrom', 'job' => 'jobTitle', 'classification' => 'classification', 'status' => 'status',
-        'time' => 'workingTime', 'hours' => 'monthlyHours', 'level' => 'agreementLevel', 'modality' => 'workingTimeModality',
+        'time' => 'workingTime', 'hours' => 'monthlyHours', 'level' => 'agreementLevel', 'modality' => 'workingTimeModality', 'forfait_days' => 'forfaitDays',
     ];
 
     /** @param list<list<EmployeeDraft>> $employees each employee's drafts, the hire first */

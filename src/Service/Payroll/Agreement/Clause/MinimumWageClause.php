@@ -7,6 +7,7 @@ namespace App\Service\Payroll\Agreement\Clause;
 use App\Service\Payroll\Agreement\AgreementLevel;
 use App\Service\Shared\Money;
 use Brick\Math\BigDecimal;
+use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
 
 /**
@@ -20,8 +21,8 @@ use Brick\Math\RoundingMode;
  *   monthly amount; `structural_overtime` among the elements compared counts the hours a collective time above the legal one
  *   makes every week, at the base rate (AgreementMinimum);
  * - `hourly_rate` with a paid break (2216, step 9E.2): the rates, and the monthly amounts the grid guarantees for the reference hours
- *   and their break, the only ones to compare with a pay; the annual ones, and those of a forfait in days by months in the
- *   level, are read and shown.
+ *   and their break, to compare with a pay in hours; the annual ones are shown; those of a forfait in days, by months in the
+ *   level, are for the contracts counted so (step 9E.5).
  */
 final readonly class MinimumWageClause
 {
@@ -94,6 +95,17 @@ final readonly class MinimumWageClause
         }
 
         return new self($form, $hours, $comparedWith, array_map(static fn (Money $year): Money => Money::euros($year->toDecimal()->dividedBy(12, 2, RoundingMode::HalfUp)), $annual), $annual, $points, $base, $hierarchical);
+    }
+
+    /** The annual minimum of a forfait in days at that level after so many months in it, on the days of the contract; null: the text has none. */
+    public function forfaitFor(string $level, int $months, int $days): ?BigRational
+    {
+        $amount = null;
+        foreach ($this->forfaitAnnual[$level] ?? [] as $step) {
+            $amount = $months >= $step['fromMonths'] ? $step['amount'] : $amount;
+        }
+
+        return null === $amount || null === $this->forfaitDays ? null : BigRational::of($amount->toDecimal())->multipliedBy($days)->dividedBy($this->forfaitDays);
     }
 
     public function isAnnual(): bool

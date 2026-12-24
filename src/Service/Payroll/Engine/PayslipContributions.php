@@ -706,7 +706,7 @@ final class PayslipContributions
 
     private function smic(): Money
     {
-        return $this->smic ??= $this->formula()->smic($this->input->employee->baseHours(), $this->fullTimeHours(), $this->premiumHours, $this->presence);
+        return $this->smic ??= $this->formula()->smic($this->input->employee->baseHours(), $this->fullTimeHours(), $this->premiumHours, $this->presence, $this->input->employee->forfaitDays);
     }
 
     /**
@@ -744,7 +744,7 @@ final class PayslipContributions
             Money::zero(),
             new PayslipExplanation(
                 $formula,
-                \sprintf('Rémunération brute du mois : %s. %s', PayslipUnit::Euros->format($this->gross), $this->formula()->smicExplanation($this->input->employee->baseHours(), $this->fullTimeHours(), $this->premiumHours, $this->presence, $reduction->smic)),
+                \sprintf('Rémunération brute du mois : %s. %s', PayslipUnit::Euros->format($this->gross), $this->formula()->smicExplanation($this->input->employee->baseHours(), $this->fullTimeHours(), $this->premiumHours, $this->presence, $reduction->smic, $this->input->employee->forfaitDays)),
                 'Coefficient de la réduction générale du millésime : '.$coefficient->format($reduction->coefficient).($regularised ? ', calculé sur l’année.' : '.'),
                 $reduction->source,
                 $reduction->steps,

@@ -47,11 +47,10 @@ final class AgreementPendingTest extends TestCase
     /** @return iterable<string, array{string, string, bool, ?ExitReason, int, ?string}> */
     public static function payslips(): iterable
     {
-        $forfait = 'le minimum annuel d’un cadre au forfait en jours';
         yield 'an ordinary month' => ['2216', 'employees', false, null, 30, null];
         yield 'a sick leave' => ['2216', 'employees', true, null, 30, 'le maintien de salaire en cas de maladie'];
-        yield 'an executive' => ['2216', 'executives', false, null, 30, $forfait];
-        yield 'an executive dismissed' => ['2216', 'executives', true, ExitReason::PersonalDismissal, 55, $forfait.', le maintien de salaire en cas de maladie et l’indemnité de licenciement des cadres'];
+        yield 'an executive' => ['2216', 'executives', false, null, 30, null];
+        yield 'an executive dismissed' => ['2216', 'executives', true, ExitReason::PersonalDismissal, 55, 'le maintien de salaire en cas de maladie et l’indemnité de licenciement des cadres'];
         yield 'an employee dismissed: the law’s indemnity' => ['2216', 'employees', false, ExitReason::PersonalDismissal, 55, null];
         yield 'an economic dismissal at 49' => ['2216', 'employees', false, ExitReason::EconomicDismissal, 49, null];
         yield 'an economic dismissal at 50' => ['2216', 'employees', false, ExitReason::EconomicDismissal, 50, 'la majoration d’un licenciement économique'];

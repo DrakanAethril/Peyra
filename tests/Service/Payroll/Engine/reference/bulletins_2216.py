@@ -78,4 +78,6 @@ if __name__ == '__main__':
     away = c(105 * f4(sum(full) / FULL)); year = 12 * sum(full) - away; cum = ZERO
     for m in range(1, 12): cum = slip([*full, -away] if m == 7 else full, FULL, due=(sum(full) - away) / sum(full) if m == 7 else D(1), cum=cum)['cum']
     print('eleven months', {k: str(v) for k, v in cum.items()}, 'twelve months of base pay', year)
+    # An executive under a forfait of 216 days a year (step 9E.5): no break, the SMIC of reference times 216 / 218 (D241-7 IV).
+    boss = D('3600.00'); show('forfait 216 days', [boss], slip([boss], FULL, due=D(216) / D(218), cadre=True, provident=False))
     twelfth = c(year / 12); show('full time, December', [*full, twelfth], slip([*full, twelfth], FULL, cum=cum))

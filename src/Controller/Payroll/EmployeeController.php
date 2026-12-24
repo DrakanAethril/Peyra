@@ -158,7 +158,7 @@ final class EmployeeController extends AbstractController
         }
         foreach (['registrationNumber', 'lastName', 'firstName', 'sex', 'birthDate', 'birthPlace', 'nationality', 'nir', 'street', 'postalCode', 'city',
             'withholdingRate', 'contractType', 'hiredOn', 'hireTime', 'trialPeriod', 'contractEndsOn', 'fixedTermReason', 'seasonal', 'seasonMonthsBefore', 'diploma', 'trainingCentre', 'termsFrom',
-            'jobTitle', 'classification', 'agreementLevel', 'workingTimeModality', 'status', 'workingTime', 'monthlyHours'] as $field) {
+            'jobTitle', 'classification', 'agreementLevel', 'workingTimeModality', 'forfaitDays', 'status', 'workingTime', 'monthlyHours'] as $field) {
             $draft->{$field} = PostValue::trimmed($request, $field);
         }
         $draft->baseSalary = PostValue::cents($request, 'baseSalary');
@@ -174,6 +174,7 @@ final class EmployeeController extends AbstractController
             'agreement' => $agreement,
             'trial_hint' => null === $agreement ? null : $sheet->trialPeriodHint($dossier, DateValue::parse($draft->hiredOn) ?? $today),
             'modality_options' => $sheet->modalityOptions($dossier, DateValue::parse($draft->termsFrom) ?? $today),
+            'forfait_days' => $sheet->forfaitDays($dossier),
             'level_options' => null === $agreement ? [] : AgreementLevelChoices::options($agreement),
             'reclassify' => null === $employee ? null : AgreementReclassification::among($agreement, [$employee], $today)[0] ?? null,
             'level_step' => null === $employee ? null : AgreementLevelStep::of($agreement, $employee, $today),

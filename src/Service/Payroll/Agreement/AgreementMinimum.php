@@ -28,6 +28,9 @@ use Brick\Math\RoundingMode;
  * An hourly rate with a paid break (2216, step 9E.2): the month the grid guarantees for the reference hours and their break,
  * prorated on the contract's hours, compared with the base salary and its own break - both unrounded, so that a small part-time
  * contract at the grid's rate is never a cent short.
+ *
+ * A forfait in days (2216, step 9E.5): the twelfth of the annual minimum of its days. The text compares the year's whole pay with it: a
+ * base salary under the twelfth is said, the year's check (AgreementAnnualMinimum) decides.
  */
 final readonly class AgreementMinimum
 {
@@ -50,7 +53,21 @@ final readonly class AgreementMinimum
         public bool $aboveSmic = true,
         /** The paid break the salary is compared with, inside `$amount`; null: none. */
         public ?PaidBreakClause $break = null,
+        /** The days a year of the forfait the amount is a twelfth for; null: a contract in hours. */
+        public ?int $forfaitDays = null,
     ) {
+    }
+
+    /** The month of a forfait in days, null when the text has no minimum for it at that level. */
+    public static function ofForfait(MinimumWageClause $clause, string $level, int $months, int $days): ?self
+    {
+        $annual = $clause->forfaitFor($level, $months, $days);
+        if (null === $annual) {
+            return null;
+        }
+        $twelfth = Money::euros($annual->dividedBy(12)->toScale(2, RoundingMode::HalfUp));
+
+        return new self($level, $twelfth, $twelfth, false, forfaitDays: $days);
     }
 
     /**

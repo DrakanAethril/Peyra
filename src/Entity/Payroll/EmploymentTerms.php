@@ -66,8 +66,13 @@ class EmploymentTerms implements DossierOwned
     #[ORM\Column(length: 16, nullable: true)]
     private ?string $workingTimeModality;
 
-    public function __construct(Employee $employee, \DateTimeImmutable $effectiveFrom, string $jobTitle, string $classification, bool $executive, WorkingTime $workingTime, string $monthlyHours, Money $baseSalary, ?string $agreementLevel = null, ?string $workingTimeModality = null)
+    /** The days a year of a forfait in days (L3121-58 du code du travail), under an agreement whose minima know one (2216, step 9E.5); null: hours. */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $forfaitDays;
+
+    public function __construct(Employee $employee, \DateTimeImmutable $effectiveFrom, string $jobTitle, string $classification, bool $executive, WorkingTime $workingTime, string $monthlyHours, Money $baseSalary, ?string $agreementLevel = null, ?string $workingTimeModality = null, ?int $forfaitDays = null)
     {
+        $this->forfaitDays = $forfaitDays;
         $this->agreementLevel = $agreementLevel;
         $this->workingTimeModality = $workingTimeModality;
         $this->dossier = $employee->getDossier();
@@ -137,6 +142,11 @@ class EmploymentTerms implements DossierOwned
         return $this->workingTimeModality;
     }
 
+    public function getForfaitDays(): ?int
+    {
+        return $this->forfaitDays;
+    }
+
     /** « Cadre » or « Non-cadre ». */
     public function getStatusLabel(): string
     {
@@ -148,8 +158,9 @@ class EmploymentTerms implements DossierOwned
         $this->effectiveFrom = $day;
     }
 
-    public function describe(string $jobTitle, string $classification, bool $executive, WorkingTime $workingTime, string $monthlyHours, Money $baseSalary, ?string $agreementLevel = null, ?string $workingTimeModality = null): void
+    public function describe(string $jobTitle, string $classification, bool $executive, WorkingTime $workingTime, string $monthlyHours, Money $baseSalary, ?string $agreementLevel = null, ?string $workingTimeModality = null, ?int $forfaitDays = null): void
     {
+        $this->forfaitDays = $forfaitDays;
         $this->agreementLevel = $agreementLevel;
         $this->workingTimeModality = $workingTimeModality;
         $this->jobTitle = $jobTitle;

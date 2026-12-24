@@ -75,7 +75,7 @@ final class BuildPayrollRules
     /** The draft's fields of a row of terms. */
     private const array TERMS_FIELDS = [
         'termsFrom' => 'from', 'jobTitle' => 'job', 'classification' => 'classification', 'status' => 'status',
-        'workingTime' => 'time', 'monthlyHours' => 'hours', 'agreementLevel' => 'level', 'workingTimeModality' => 'modality', 'baseSalary' => 'salary',
+        'workingTime' => 'time', 'monthlyHours' => 'hours', 'agreementLevel' => 'level', 'workingTimeModality' => 'modality', 'forfaitDays' => 'forfait_days', 'baseSalary' => 'salary',
     ];
 
     /** The exit draft's fields. */

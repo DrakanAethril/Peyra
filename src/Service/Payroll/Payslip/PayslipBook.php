@@ -298,17 +298,49 @@ final readonly class PayslipBook
      */
     public function controls(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, Payslip $payslip, PayslipEntryCheck $check): PayslipControls
     {
-        return self::controlsOf($employee, $month, $elements, $payslip, $check->gaps(), $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->of($employee->getDossier())->at(...), $this->annualBonusProposal($employee, $month, $this->plan($employee->getDossier()))?->control($elements));
+        return self::controlsOf($employee, $month, $elements, $payslip, $check->gaps(), $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->of($employee->getDossier())->at(...), $this->annualBonusProposal($employee, $month, $this->plan($employee->getDossier()))?->control($elements), $this->otherPayOfYear($employee, $month, $payslip));
+    }
+
+    /**
+     * What the year's payslips, this one included, pay besides the base salary under a forfait in days (step 9E.5), on the payslip
+     * that checks the year; null otherwise.
+     */
+    private function otherPayOfYear(Employee $employee, \DateTimeImmutable $month, Payslip $payslip): ?Money
+    {
+        if (!self::endsTheYear($employee, $month) || null === $employee->termsAt(self::payDay($month))->getForfaitDays()) {
+            return null;
+        }
+        $plan = $this->plan($employee->getDossier());
+        $pay = AgreementAnnualMinimum::otherPayOf($payslip->rows, $plan);
+        foreach ($this->payslips->findValidatedBetween($employee, $month->modify('first day of january this year'), $month) as $before) {
+            if (null !== $employee->termsAt(self::payDay($before->getMonth()))->getForfaitDays()) {
+                $pay = $pay->plus(AgreementAnnualMinimum::otherPayOf(PayslipSnapshot::fromArray($before->getFrozen() ?? [])->rows, $plan));
+            }
+        }
+
+        return $pay;
+    }
+
+    /** Whether that month's payslip is the last of the calendar year or of the contract. */
+    private static function endsTheYear(Employee $employee, \DateTimeImmutable $month): bool
+    {
+        $exit = $employee->getExitOn();
+
+        return 12 === (int) $month->format('n') || (null !== $exit && $exit <= self::payDay($month));
     }
 
     /**
      * The nature and volume of the forfait of the employee's modality on the payslip's day, as the payslip says it
-     * (WorkingTimeModality::forfaitMention()); null without a modality, a forfait or an agreement.
+     * (WorkingTimeModality::forfaitMention()), or of the forfait in days of their own contract (step 9E.5); null without either.
      */
     public function forfaitMention(Employee $employee, \DateTimeImmutable $month): ?string
     {
         $day = self::payDay($month);
         $agreement = $this->establishments->findOfDossier($employee->getDossier())?->getAgreement();
+        $days = $employee->termsAt($day)->getForfaitDays();
+        if (null !== $days) {
+            return \sprintf('Forfait annuel en jours : %d jours par an', $days);
+        }
         if (null === $agreement) {
             return null;
         }
@@ -441,16 +473,17 @@ final readonly class PayslipBook
         }
         $employee = $payslip->getEmployee();
 
-        return self::controlsOf($employee, $payslip->getMonth(), PayslipElements::fromArray($payslip->getElements()), PayslipSnapshot::fromArray($frozen), 0, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->of($employee->getDossier())->at(...));
+        return self::controlsOf($employee, $payslip->getMonth(), PayslipElements::fromArray($payslip->getElements()), PayslipSnapshot::fromArray($frozen), 0, $this->establishments->findOfDossier($employee->getDossier())?->getAgreement(), $this->regulatory->of($employee->getDossier())->at(...), null, $this->otherPayOfYear($employee, $payslip->getMonth(), PayslipSnapshot::fromArray($frozen)));
     }
 
     /**
      * controls() on the dossier's agreement and the regulatory values of a day, given.
      *
      * @param ?string $bonusAbsences what the annual bonus lacks of the year's absences (AnnualBonusProposal::control())
+     * @param ?Money $otherPay what the year pays besides the base salary (otherPayOfYear()); null: not read
      * @param \Closure(\DateTimeImmutable): RegulatorySnapshot $regulatoryAt
      */
-    public static function controlsOf(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, Payslip $payslip, int $gaps, ?CollectiveAgreement $agreement, \Closure $regulatoryAt, ?string $bonusAbsences = null): PayslipControls
+    public static function controlsOf(Employee $employee, \DateTimeImmutable $month, PayslipElements $elements, Payslip $payslip, int $gaps, ?CollectiveAgreement $agreement, \Closure $regulatoryAt, ?string $bonusAbsences = null, ?Money $otherPay = null): PayslipControls
     {
         $day = self::payDay($month);
         $regulatory = $regulatoryAt($day);
@@ -459,7 +492,7 @@ final readonly class PayslipBook
         $apprentice = $at->isApprentice() ? self::apprenticeChecks($employee, $day, $at->baseSalary, $agreement, $agreementMinimum, $regulatory) : null;
         $ceiling = new PayslipMonth($day, $at->hiredOn, $at->leavesOn, $elements->unpaidDays)->ceiling($regulatory->decimal('social.pmss'));
 
-        return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprentice['minimum'] ?? null, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt),
+        return PayslipControls::of($at->hourlyRate(), $at->baseSalary, $regulatory->decimal('social.smic_hourly'), $apprentice['minimum'] ?? null, $payslip->gross, $ceiling, $payslip->generalReduction, $gaps, $at->isApprentice() ? null : $agreementMinimum, $at->isApprentice() ? null : self::annualMinimum($employee, $agreement, $month, $regulatory, $regulatoryAt, $otherPay),
             null === $agreement ? null : AgreementOvertime::control(AgreementTerms::at($agreement, $regulatory), $payslip, WorkingTime::PartTime === $employee->termsAt($day)->getWorkingTime(), $month, $at->monthlyHours),
             null === $agreement || $at->isApprentice() ? [] : AgreementModalityCheck::of($agreement, AgreementTerms::at($agreement, $regulatory)->workingTimeForfaits(), $employee->termsAt($day), $regulatory->decimal('social.pmss')),
             null === $agreement ? [] : AgreementSchemes::of(AgreementTerms::at($agreement, $regulatory), $payslip->rows),
@@ -529,15 +562,15 @@ final readonly class PayslipBook
     /**
      * The year's check of an annual conventional minimum (AgreementAnnualMinimum), on December's payslip or the contract's
      * last: each month of the year the contract covers, its terms and the clause read on its pay day. Null for a monthly
-     * minimum, without an agreement, and on any other payslip.
+     * minimum, without an agreement, and on any other payslip. Under a forfait in days (step 9E.5), the months counted so.
      *
      * @param \Closure(\DateTimeImmutable): RegulatorySnapshot $regulatoryAt
      */
-    private static function annualMinimum(Employee $employee, ?CollectiveAgreement $agreement, \DateTimeImmutable $month, RegulatorySnapshot $regulatory, \Closure $regulatoryAt): ?AgreementAnnualMinimum
+    private static function annualMinimum(Employee $employee, ?CollectiveAgreement $agreement, \DateTimeImmutable $month, RegulatorySnapshot $regulatory, \Closure $regulatoryAt, ?Money $otherPay): ?AgreementAnnualMinimum
     {
         $exit = $employee->getExitOn();
-        $isLast = 12 === (int) $month->format('n') || (null !== $exit && $exit <= self::payDay($month));
-        if (null === $agreement || !$isLast || true !== AgreementTerms::at($agreement, $regulatory)->minimumWage()?->isAnnual()) {
+        $inDays = null !== $employee->termsAt(self::payDay($month))->getForfaitDays();
+        if (null === $agreement || !self::endsTheYear($employee, $month) || (!$inDays && true !== AgreementTerms::at($agreement, $regulatory)->minimumWage()?->isAnnual())) {
             return null;
         }
         $months = [];
@@ -548,14 +581,33 @@ final readonly class PayslipBook
             $day = self::payDay($first);
             $terms = $employee->termsAt($day);
             $clause = AgreementTerms::at($agreement, $regulatoryAt($day))->minimumWage();
-            if (null === $clause || null === $terms->getAgreementLevel()) {
+            if (null === $clause || null === $terms->getAgreementLevel() || (!$clause->isAnnual() && null === $terms->getForfaitDays())) {
                 continue;
             }
             $calendar = new PayslipMonth($day, $employee->getHiredOn(), $exit);
-            $months[] = ['clause' => $clause, 'level' => $terms->getAgreementLevel(), 'monthlyHours' => BigDecimal::of($terms->getMonthlyHours()), 'baseSalary' => $terms->getBaseSalary(), 'from' => $calendar->from, 'to' => $calendar->to, 'presentDays' => $calendar->presentDays, 'days' => $calendar->days];
+            $months[] = ['clause' => $clause, 'level' => $terms->getAgreementLevel(), 'monthlyHours' => BigDecimal::of($terms->getMonthlyHours()), 'baseSalary' => $terms->getBaseSalary(), 'from' => $calendar->from, 'to' => $calendar->to, 'presentDays' => $calendar->presentDays, 'days' => $calendar->days, 'forfait' => null === $terms->getForfaitDays() ? null : ['days' => $terms->getForfaitDays(), 'months' => self::forfaitMonths($employee, $day)]];
         }
 
-        return AgreementAnnualMinimum::of($months);
+        return AgreementAnnualMinimum::of($months, $otherPay);
+    }
+
+    /** The whole months the employee has spent under a forfait in days at the level of that day, up to it. */
+    private static function forfaitMonths(Employee $employee, \DateTimeImmutable $day): int
+    {
+        $since = $day;
+        $level = $employee->termsAt($day)->getAgreementLevel();
+        foreach (array_reverse($employee->getTerms()) as $terms) {
+            if ($terms->getEffectiveFrom() > $day) {
+                continue;
+            }
+            if (null === $terms->getForfaitDays() || $terms->getAgreementLevel() !== $level) {
+                break;
+            }
+            $since = $terms->getEffectiveFrom();
+        }
+        $elapsed = $since->diff($day);
+
+        return $elapsed->y * 12 + $elapsed->m;
     }
 
     /** The minimum of a level of the dossier's agreement for the employee's contract on that day, null without an agreement, a level or a grid in force. */
@@ -566,6 +618,11 @@ final readonly class PayslipBook
         }
         $terms = AgreementTerms::at($agreement, $regulatory);
         $clause = $terms->minimumWage();
+
+        $forfait = $employee->termsAt($day)->getForfaitDays();
+        if (null !== $clause && null !== $forfait) {
+            return AgreementMinimum::ofForfait($clause, $level, self::forfaitMonths($employee, $day), $forfait);
+        }
 
         return null === $clause ? null : AgreementMinimum::of($clause, $level, BigDecimal::of($employee->termsAt($day)->getMonthlyHours()), $regulatory->decimal('social.smic_hourly'), $terms->workingTimeForfaits()?->modality($employee->termsAt($day)->getWorkingTimeModality()), $terms->overtimeBands(), $terms->paidBreak());
     }

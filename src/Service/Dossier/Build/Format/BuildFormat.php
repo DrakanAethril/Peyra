@@ -499,6 +499,7 @@ final class BuildFormat
                 'classification?' => FormatNode::text(120),
                 'level?' => FormatNode::code(20),
                 'modality?' => FormatNode::text(16),
+                'forfait_days?' => FormatNode::code(3),
                 'status' => FormatNode::choice(['non_executive', 'executive']),
                 'time' => FormatNode::choice(WorkingTime::class),
                 'hours?' => FormatNode::quantity(),

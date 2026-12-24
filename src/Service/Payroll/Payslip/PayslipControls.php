@@ -92,6 +92,9 @@ final readonly class PayslipControls
                 default => ['', ''],
             };
             $items[] = match (true) {
+                null !== $agreementMinimum->forfaitDays => $agreementMinimum->isMetBy($baseSalary)
+                    ? ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base au moins égal au douzième du minimum annuel d’un forfait de %d jours au niveau %s (%s)', $agreementMinimum->forfaitDays, $agreementMinimum->level, $agreementMinimum->amountText())]
+                    : ['tone' => self::TO_CHECK, 'text' => \sprintf('Salaire de base de %s sous le douzième du minimum annuel d’un forfait de %d jours au niveau %s (%s) : ce minimum compte tous les éléments de salaire, il est contrôlé au dernier bulletin de l’année', FrenchFormat::amountInEuros($baseSalary), $agreementMinimum->forfaitDays, $agreementMinimum->level, $agreementMinimum->amountText())],
                 $agreementMinimum->smicApplies => ['tone' => self::PASSED, 'text' => \sprintf('Minimum conventionnel du niveau %s (%s) sous le SMIC : le SMIC s’applique', $agreementMinimum->levelText(), $agreementMinimum->amountText())],
                 $agreementMinimum->isMetBy($baseSalary) => ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base%s au moins égal au minimum conventionnel du niveau %s (%s)', $passedWith, $agreementMinimum->levelText(), $agreementMinimum->amountText())],
                 default => ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base de %s%s sous le minimum conventionnel du niveau %s (%s) : à revoir dans la fiche du salarié', FrenchFormat::amountInEuros($baseSalary), '' === $faultWith ? '' : \sprintf(', soit %s %s,', FrenchFormat::amountInEuros($agreementMinimum->counted($baseSalary)), $faultWith), $agreementMinimum->levelText(), $agreementMinimum->amountText())],
@@ -108,9 +111,15 @@ final readonly class PayslipControls
         }
         if (null !== $annualMinimum) {
             $period = \sprintf('du %s au %s', FrenchFormat::date($annualMinimum->from), FrenchFormat::date($annualMinimum->to));
-            $items[] = $annualMinimum->isMet()
+            $short = FrenchFormat::amountInEuros($annualMinimum->minimum->minus($annualMinimum->pay()));
+            $forfait = \sprintf('un forfait de %d jours au niveau %s (%s)', $annualMinimum->forfaitDays, $annualMinimum->level, FrenchFormat::amountInEuros($annualMinimum->minimum));
+            $items[] = null !== $annualMinimum->forfaitDays ? match (true) {
+                $annualMinimum->isMet() => ['tone' => self::PASSED, 'text' => \sprintf('Salaire %s, primes comprises (%s), au moins égal au minimum annuel d’%s', $period, FrenchFormat::amountInEuros($annualMinimum->pay()), $forfait)],
+                null === $annualMinimum->otherPay => ['tone' => self::TO_CHECK, 'text' => \sprintf('Salaire de base %s de %s sous le minimum annuel d’%s : les primes de l’année doivent apporter %s', $period, FrenchFormat::amountInEuros($annualMinimum->pay()), $forfait, $short)],
+                default => ['tone' => self::FAULT, 'text' => \sprintf('Salaire %s, primes comprises, de %s sous le minimum annuel d’%s : il manque %s', $period, FrenchFormat::amountInEuros($annualMinimum->pay()), $forfait, $short)],
+            } : ($annualMinimum->isMet()
                 ? ['tone' => self::PASSED, 'text' => \sprintf('Salaire de base %s (%s) au moins égal au minimum conventionnel annuel du niveau %s (%s)', $period, FrenchFormat::amountInEuros($annualMinimum->baseSalary), $annualMinimum->level, FrenchFormat::amountInEuros($annualMinimum->minimum))]
-                : ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base %s de %s sous le minimum conventionnel annuel du niveau %s (%s) : il manque %s', $period, FrenchFormat::amountInEuros($annualMinimum->baseSalary), $annualMinimum->level, FrenchFormat::amountInEuros($annualMinimum->minimum), FrenchFormat::amountInEuros($annualMinimum->minimum->minus($annualMinimum->baseSalary)))];
+                : ['tone' => self::FAULT, 'text' => \sprintf('Salaire de base %s de %s sous le minimum conventionnel annuel du niveau %s (%s) : il manque %s', $period, FrenchFormat::amountInEuros($annualMinimum->baseSalary), $annualMinimum->level, FrenchFormat::amountInEuros($annualMinimum->minimum), $short)]);
         }
         if (null !== $overtime) {
             $items[] = ['tone' => $overtime['fault'] ? self::FAULT : self::PASSED, 'text' => $overtime['text']];

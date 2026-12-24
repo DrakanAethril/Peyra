@@ -75,10 +75,10 @@ final readonly class AgreementAnnualBonus
         return $this->base->plus($this->break);
     }
 
-    /** The paid break of some hours of a contract, at its hourly rate, as the payslip's own line. */
+    /** The paid break of some hours of a contract, at its hourly rate, as the payslip's own line; none under a forfait in days. */
     public static function breakOf(?PaidBreakClause $break, BigDecimal $hours, PayslipEmployee $paid): Money
     {
-        return null === $break ? Money::zero() : Money::euros($break->hoursOf($hours)->multipliedBy($paid->hourlyRate()), RoundingMode::HalfUp);
+        return null === $break || null !== $paid->forfaitDays ? Money::zero() : Money::euros($break->hoursOf($hours)->multipliedBy($paid->hourlyRate()), RoundingMode::HalfUp);
     }
 
     private static function hasSeniority(AnnualBonusClause $clause, Employee $employee, \DateTimeImmutable $day): bool
