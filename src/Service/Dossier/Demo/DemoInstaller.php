@@ -258,22 +258,15 @@ final readonly class DemoInstaller
     }
 
     /**
-     * The template installed again beside the one there (step 12.4, ReleaseVersionInstall): as the source writes it today,
-     * under `$title` when given, `$also` done in the same transaction once it is complete - both are seen, or neither.
-     *
-     * @param \Closure(Dossier): void $also
+     * The template installed again, as the source writes it today, although a former version of it is there
+     * (ReleaseVersionInstall): the release deletes that one next (FormerVersionDeletion).
      */
-    public function installBeside(bool $year, ?string $title, string $actor, \DateTimeImmutable $at, \Closure $also): Dossier
+    public function installAgain(bool $year, string $actor, \DateTimeImmutable $at): Dossier
     {
         $lock = $this->locks->createLock('demo-installer');
         $lock->acquire(true);
         try {
-            return $this->whole($actor, $at, $year, static function (Dossier $dossier) use ($title, $also): void {
-                if (null !== $title) {
-                    $dossier->describeInLibrary($title, $dossier->getLibraryDescription(), $dossier->getLibraryLevel(), $dossier->getLibraryProcesses());
-                }
-                $also($dossier);
-            });
+            return $this->whole($actor, $at, $year);
         } finally {
             $lock->release();
         }
@@ -294,6 +287,12 @@ final readonly class DemoInstaller
     public function company(): Company
     {
         return $this->companyFile()->company;
+    }
+
+    /** The sentence that opens the history of a template it installs: with its date and its author, what tells one for good. */
+    public static function firstLine(Company $company): string
+    {
+        return \sprintf('%s créé (%s)', $company->getName(), DossierKind::Template->label());
     }
 
     /** The first quarter's template (the common library's dossier of the source's company, under its title). */
@@ -382,12 +381,8 @@ final readonly class DemoInstaller
         }
     }
 
-    /**
-     * build() in one transaction: a failure takes back every row, then the files already written.
-     *
-     * @param (\Closure(Dossier): void)|null $also
-     */
-    private function whole(string $actor, \DateTimeImmutable $at, bool $year, ?\Closure $also = null): Dossier
+    /** build() in one transaction: a failure takes back every row, then the files already written. */
+    private function whole(string $actor, \DateTimeImmutable $at, bool $year): Dossier
     {
         $connection = $this->entityManager->getConnection();
         $level = $connection->getTransactionNestingLevel();
@@ -396,9 +391,6 @@ final readonly class DemoInstaller
         try {
             $dossier = $this->build($actor, $at, $year, $dossierId);
             $dossier->deliverAs($this->deliveryKey($year));
-            if (null !== $also) {
-                $also($dossier);
-            }
             $this->entityManager->flush();
             $connection->commit();
 
@@ -533,7 +525,7 @@ final readonly class DemoInstaller
             $dossier,
             AuditAction::DossierCreated,
             $actor,
-            \sprintf('%s créé (%s)', $dossier->getName(), DossierKind::Template->label()),
+            self::firstLine($dossier->getCompany()),
             ['dossier' => $dossier->getId(), 'kind' => DossierKind::Template->value],
         );
         $this->entityManager->flush();

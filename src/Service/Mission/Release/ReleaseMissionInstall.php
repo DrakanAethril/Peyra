@@ -61,7 +61,11 @@ final readonly class ReleaseMissionInstall
     ) {
     }
 
-    /** @return list<string> the missions whose task is not done, by title and company */
+    /**
+     * @return list<string> the missions whose task is not done, by title and company
+     *
+     * @phpstan-impure
+     */
     public function pending(): array
     {
         return array_map(static fn (array $one): string => \sprintf('%s (%s)', $one[1]['title'], $one[0]->company()->getDenomination()), $this->pendingMissions());

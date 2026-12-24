@@ -8,13 +8,14 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * An exam that started keeps its dossiers (lot 6, step 6.1c): `ExamLocks::liftedForReleaseReset()` is the one
- * way around it, and the release reset of step 9A.P (the user's decision of 2026-12-08) its only caller.
+ * way around it, called by the release reset of step 9A.P (the user's decision of 2026-12-08) and the former versions'
+ * deletion of step 9D.P (that of 2026-12-24) alone.
  */
 final class ExamLocksLiftTest extends TestCase
 {
-    public function testOnlyTheReleaseResetLiftsTheExamLocks(): void
+    public function testOnlyTheReleasesDeletionsLiftTheExamLocks(): void
     {
-        self::assertSame(['Service/Dossier/Release/ReleaseDossierReset.php'], self::callers(\dirname(__DIR__, 2).'/src'));
+        self::assertSame(['Service/Dossier/Release/FormerVersionDeletion.php', 'Service/Dossier/Release/ReleaseDossierReset.php'], self::callers(\dirname(__DIR__, 2).'/src'));
     }
 
     public function testFindsAnOffender(): void

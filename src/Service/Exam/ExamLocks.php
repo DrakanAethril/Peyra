@@ -44,7 +44,7 @@ final class ExamLocks implements ResetInterface
     /** @var array<int, list<ExamCandidate>> by student id */
     private array $open = [];
 
-    /** Inside the release reset alone (step 9A.P): no exam keeps its dossiers. */
+    /** Inside a release's deletion alone (steps 9A.P, 9D.P): no exam keeps its dossiers. */
     private bool $lifted = false;
 
     public function __construct(private readonly ExamCandidateRepository $repository, private readonly ExamSessionRepository $sessions)
@@ -124,8 +124,8 @@ final class ExamLocks implements ResetInterface
     /**
      * Runs the release reset of December 2026 (step 9A.P, the user's decision of 2026-12-08: every dossier
      * handed out goes, the exams' too) with the refusals of an exam that started lifted, so that the doors that
-     * delete (the session's, the distribution's, the dossier's) delete it like any other. Nothing else calls it
-     * (`ExamLocksLiftTest`).
+     * delete (the session's, the distribution's, the dossier's) delete it like any other. Beside it, the
+     * former versions' deletion alone calls it (step 9D.P, `ExamLocksLiftTest`).
      *
      * @template T
      *

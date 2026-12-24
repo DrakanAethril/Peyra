@@ -49,7 +49,7 @@ Prenez-la pour la TVA des services vendus à l’étranger, les prestations en c
 
 ## Visiter un dossier en dix minutes
 
-1. Dans **Bibliothèque**, onglet **Fournis**, cliquez sur **Ouvrir** sur la carte choisie. **Fiche** donne ses chiffres et sa description complète. Si un même dossier a deux cartes, voir [laquelle prendre](bibliotheque-commune.md#deux-cartes-pour-un-dossier-laquelle-prendre).
+1. Dans **Bibliothèque**, onglet **Fournis**, cliquez sur **Ouvrir** sur la carte choisie. **Fiche** donne ses chiffres et sa description complète.
 2. **Tableau de bord** : la **Date du dossier**, la **Période** ouverte et ce qui reste **À traiter**.
 
 ![Le tableau de bord d’un dossier d’exemple](demo-tableau-de-bord.png)

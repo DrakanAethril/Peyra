@@ -15,7 +15,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * Deleting a template of the library (design-ux.md § 6.2: a récapitulatif, then the template's
  * title typed). Its content, its files and its shares go; the students' and groups' dossiers made
  * from it keep theirs - they are copies - and lose only the link to it; its trail stays, with one
- * line more saying who deleted it. Who may: TemplateVoter::DELETE - or the release reset of step 9A.P, a
+ * line more saying who deleted it. Who may: TemplateVoter::DELETE - or the releases of steps 9A.P and 9D.P, a
  * command named as the actor. Never automatic.
  */
 final readonly class TemplateDeletion
