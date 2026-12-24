@@ -77,7 +77,7 @@ Seuls les versements à l’Urssaf et aux impôts y sont arrondis à l’euro, c
 - **Avertissements** : rien n’est annoncé avant le dépôt. Un défaut grave donne un rejet, qui reste dans l’historique.
 - **Aucun filet** : comme en **Avertissements**, sans le lien qui mène à la donnée à corriger.
 
-À tous les niveaux, le contrôle **NIR de chaque salarié** (le numéro de sécurité sociale) se lit avant le dépôt.
+À tous les niveaux, le contrôle **Numéro de sécurité sociale de chaque salarié** se lit avant le dépôt.
 
 ## Ce qui diffère de la réalité
 
@@ -87,6 +87,7 @@ Seuls les versements à l’Urssaf et aux impôts y sont arrondis à l’euro, c
 - Un nouveau salarié sans numéro de sécurité sociale peut en réalité être déclaré sous un numéro provisoire. Peyra rejette la DSN.
 - Quand l’employeur maintient le salaire, l’arrêt peut en réalité attendre la DSN du mois. Peyra garde cinq jours pour tous.
 - L’arrêt est toujours une maladie, et les indemnités journalières vont au salarié.
+- Peyra veut une reprise après le dernier jour travaillé. En réalité, elle peut tomber ce jour-là.
 - En réalité, un signalement envoyé en mode d’essai ne donne pas d’attestation. Celle de Peyra porte « Simulation pédagogique, sans valeur ».
 
 ## Quatre missions livrées
