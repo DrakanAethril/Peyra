@@ -13,6 +13,37 @@
 # Most recent first by convention; reading the file sorts by date again.
 
 releases:
+    - version: '2026.12.24.3'
+      date: '2026-12-24'
+      summary: 'Une cinquième entreprise d’exemple arrive : Le Panier des Sucs, une supérette sous la convention du commerce à prédominance alimentaire, avec son année 2026 complète et six missions corrigées.'
+      entries:
+        - type: nouveaute
+          title: 'Le Panier des Sucs, supérette'
+          detail: 'deux dossiers modèles, l’un au premier trimestre 2026 et l’autre sur l’exercice entier : tickets de caisse à trois taux de TVA, coopérative d’achat et remise de fin d’année, stocks et démarque, marge par rayon, banque, paies, budget et factures électroniques. Ils apparaissent dans la bibliothèque quelques minutes après la mise à jour.'
+        - type: nouveaute
+          title: 'Convention collective du commerce à prédominance alimentaire'
+          detail: 'pause payée, prime annuelle, passage du niveau A au niveau B, salaire net maintenu en cas de maladie, prévoyance, cadres au forfait jours, préavis et indemnités de départ.'
+        - type: nouveaute
+          title: 'Six missions communes, corrigé compris'
+          detail: 'paie de décembre, arrêt maladie et changement de niveau, TVA à trois taux, inventaire et démarque, facturation d’un client en compte, déclaration des ventes aux particuliers. La bibliothèque en compte maintenant quarante et une.'
+        - type: modification
+          title: 'Bulletin d’un cadre au forfait jours'
+          detail: 'il affiche le nombre de jours du forfait à la place des heures et du taux horaire, à l’écran et en PDF. Aucun montant ne change.'
+        - type: modification
+          title: 'DSN d’un mois entier sans salaire'
+          detail: 'le mois est déclaré en suspension du contrat.'
+        - type: fix
+          title: 'TVA d’une facture à deux taux'
+          detail: 'quand les deux taux vont au même compte de vente, leur TVA figure maintenant dans la déclaration du mois.'
+        - type: fix
+          title: 'Énoncés des missions et des épreuves'
+          detail: 'un montant n’est plus coupé en fin de ligne.'
+        - type: fix
+          title: 'Ajouter une rubrique au bulletin'
+          detail: 'les libellés longs se lisent en entier.'
+        - type: interne
+          title: 'Tests répartis sur plusieurs machines'
+
     - version: '2026.12.24.2'
       date: '2026-12-24'
       summary: 'Une quatrième entreprise d’exemple arrive : l’Auberge des Hautes-Fourmes, un hôtel-restaurant sous la convention des hôtels, cafés et restaurants, avec son année 2026 complète et six missions corrigées.'
