@@ -20,6 +20,7 @@ use App\Service\Payroll\Agreement\AgreementLevelStep;
 use App\Service\Payroll\Employee\EmployeeDraft;
 use App\Service\Payroll\Employee\EmployeeSheet;
 use App\Service\Payroll\Engine\PayslipAdjustments;
+use App\Service\Payroll\Payslip\AnnualBonusProposal;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipControls;
 use App\Service\Payroll\Payslip\PayslipElements;
@@ -96,14 +97,15 @@ final class Agreement2216ControlsTest extends KernelTestCase
         $book = self::getContainer()->get(PayslipBook::class);
         [$july, $december] = [new \DateTimeImmutable('2026-07-01'), new \DateTimeImmutable('2026-12-01')];
         $controls = fn (PayslipElements $elements): array => array_values(array_filter(self::shown($this->controls($employee, '2026-12-01', $elements)), static fn (string $control): bool => str_contains($control, 'Prime annuelle')));
-        $proposal = $book->annualBonusProposal($employee, $december, $book->plan($dossier)) ?? throw new \LogicException('December has a bonus.');
+        $propose = static fn (): AnnualBonusProposal => $book->annualBonusProposal($employee, $december, $book->plan($dossier)) ?? throw new \LogicException('December has a bonus.');
+        $proposal = $propose();
         self::assertSame([0, '0', '24651.84', false], [$proposal->payslips, (string) $proposal->days, (string) $proposal->gross->toDecimal(), $proposal->isBeyond()]);
         self::assertNull($book->annualBonusProposal($employee, $july, $book->plan($dossier)));
 
         $payslip = $book->record($employee, $july, new PayslipElements(['1200' => BigDecimal::of('105')], absenceMethod: AbsenceMethod::AverageHours), PayslipAdjustments::none());
         self::assertNull($book->validate($payslip, 'professeur'));
         self::getContainer()->get(EntityManagerInterface::class)->flush();
-        $proposal = $book->annualBonusProposal($employee, $december, $book->plan($dossier)) ?? throw new \LogicException('December has a bonus.');
+        $proposal = $propose();
 
         self::assertSame([1, '15.00', '23229.65', true], [$proposal->payslips, (string) $proposal->days, (string) $proposal->gross->toDecimal(), $proposal->isBeyond()]);
         self::assertSame(['check Prime annuelle : les bulletins validés comptent 15,00 jours d’absence non rémunérée, plus que les 10 jours de la convention ; saisissez-les, la prime est alors le douzième du brut de base des douze mois'], $controls(new PayslipElements()));
@@ -112,13 +114,13 @@ final class Agreement2216ControlsTest extends KernelTestCase
         self::assertSame('1935.80', (string) ($book->calculate($employee, $december, $elements, $book->plan($dossier))['payslip'] ?? null)?->row('1030')?->employeeAmount->toDecimal());
     }
 
-    /** The annual bonus, the break and the complementary hours' break; no line for a sick pay that is not calculated. */
+    /** The annual bonus, the break and the complementary hours' break, the non-executives' provident scheme; no line for a sick pay that is not calculated. */
     public function testThePlanOfTheConvention(): void
     {
         [$dossier] = $this->setUpDossier();
         $items = self::getContainer()->get(PayrollItemRepository::class);
 
-        self::assertSame(['1030', '1050', '1051'], array_values(array_filter(['1015', '1030', '1050', '1051', '1101', '1102', '1105', '1150', '1155', '1221', '1226', '1350', '1411'], static fn (string $code): bool => null !== $items->findOneByCode($dossier, $code))));
+        self::assertSame(['1030', '1050', '1051', '2052', '2054'], array_values(array_filter(['1015', '1030', '1050', '1051', '1101', '1102', '1105', '1150', '1155', '1221', '1226', '1350', '1411', '2052', '2054'], static fn (string $code): bool => null !== $items->findOneByCode($dossier, $code))));
         self::assertSame([], self::getContainer()->get(PayrollPlanInstaller::class)->missingAgreement($dossier));
     }
 

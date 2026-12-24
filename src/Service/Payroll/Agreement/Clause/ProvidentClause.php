@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Payroll\Agreement\Clause;
 
+use App\Service\Payroll\Hiring\HiringChecklist;
 use Brick\Math\BigDecimal;
 
 /**
@@ -40,16 +41,36 @@ final readonly class ProvidentClause
     /** The path a contribution of the plan names its tranche by, and the tranche's name. */
     public const array TRANCHES = ['tranche_1' => 'tranche 1', 'tranche_2' => 'tranche 2'];
 
-    /** The branch's rate of a tranche (« tranche_1 »), in percent, both shares together; null without a branch scheme. */
+    /** The branch's rate of a tranche (« tranche_1 »), in percent, both shares together; null without a branch scheme. The non-executives' (2216) is the same on both. */
     public function percentOf(?string $tranche): ?BigDecimal
     {
         $rate = match ($tranche) {
-            'tranche_1' => $this->branch['tranche1'] ?? null,
-            'tranche_2' => $this->branch['tranche2'] ?? null,
+            'tranche_1' => $this->branch['tranche1'] ?? $this->nonExecutives['rate'] ?? null,
+            'tranche_2' => $this->branch['tranche2'] ?? $this->nonExecutives['rate'] ?? null,
             default => null,
         };
 
         return $rate?->multipliedBy(100)->strippedOfTrailingZeros();
+    }
+
+    /** What one side pays of it, in percent, when the text writes it (2216); null: the plan de paie splits the rate. */
+    public function writtenPercent(bool $employer): ?BigDecimal
+    {
+        return ($this->nonExecutives[$employer ? 'employerRate' : 'employeeRate'] ?? null)?->multipliedBy(100)->strippedOfTrailingZeros();
+    }
+
+    /**
+     * Whether the branch's contributions are due for this employee: always but under a scheme of the non-executives, which leaves the
+     * executives out and starts in the month the employee reaches the seniority (2216, art. 13.1), if the contract lasts until then.
+     */
+    public function isDueFor(bool $executive, ?\DateTimeImmutable $hiredOn, \DateTimeImmutable $payDay, ?\DateTimeImmutable $leavesOn): bool
+    {
+        if (null === $this->nonExecutives) {
+            return true;
+        }
+        $last = null !== $leavesOn && $leavesOn < $payDay ? $leavesOn : $payDay;
+
+        return !$executive && (null === $hiredOn || HiringChecklist::addMonths($hiredOn, $this->nonExecutives['seniorityMonths']) <= $last);
     }
 
     public static function read(mixed $value): self

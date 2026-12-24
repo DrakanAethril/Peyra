@@ -56,9 +56,34 @@ final class AgreementTrialPeriodTest extends TestCase
         self::assertSame('Écrivez la durée en mois, en semaines ou en jours (2 mois) : la convention en fixe le plafond.', AgreementTrialPeriod::fault(self::clause(), 'workers', 'Ouvriers et employés', 'deux mois', new \DateTimeImmutable('2026-01-01')));
     }
 
-    private static function clause(): TrialPeriodClause
+    /**
+     * IDCC 2216, art. 2 of the annexes (step 9E.4): employees two months never renewed, supervisors three and two more, executives four -
+     * six by agreement - renewable once, eight in all.
+     */
+    public function testTheTrialOf2216(): void
     {
-        $definition = AgreementFile::parse((string) file_get_contents(\dirname(__DIR__, 4).'/config/regulatory/conventions/idcc-3222.yaml'), 'idcc-3222.yaml');
+        $clause = self::clause('2216');
+        $fault = static fn (string $category, string $label, string $written): ?string => AgreementTrialPeriod::fault($clause, $category, $label, $written, new \DateTimeImmutable('2026-03-02'));
+
+        self::assertSame('2 mois, non renouvelable', AgreementTrialPeriod::proposal($clause, 'employees'));
+        self::assertSame('3 mois, renouvelable une fois (2 mois au plus)', AgreementTrialPeriod::proposal($clause, 'supervisors'));
+        self::assertSame('4 mois (6 au plus par accord particulier), renouvelable une fois (4 mois au plus)', AgreementTrialPeriod::proposal($clause, 'executives'));
+
+        self::assertNull($fault('employees', 'Employés et ouvriers', '2 mois'));
+        self::assertSame('La convention limite l’essai des employés et ouvriers à 2 mois, non renouvelable ; cette durée le dépasse.', $fault('employees', 'Employés et ouvriers', '4 mois'));
+        self::assertSame('La convention ne prévoit pas de renouvellement de l’essai des employés et ouvriers : écrivez la durée seule.', $fault('employees', 'Employés et ouvriers', '2 mois, renouvelable une fois'));
+        self::assertSame('La convention ne prévoit pas de renouvellement de l’essai des employés et ouvriers : écrivez la durée seule.', $fault('employees', 'Employés et ouvriers', '2 mois + 1 mois de renouvellement'));
+        self::assertSame('Écrivez la durée seule (2 mois) : le contrat ajoute de lui-même le renouvellement que la convention permet.', $fault('supervisors', 'Agents de maîtrise', '3 mois renouvelable'));
+        self::assertNull($fault('executives', 'Cadres', '6 mois'));
+        self::assertSame('La convention limite l’essai des cadres à 4 mois (6 au plus par accord particulier), renouvelable une fois (4 mois au plus) ; cette durée le dépasse.', $fault('executives', 'Cadres', '7 mois'));
+
+        $renewal = static fn (string $category, string $written): ?int => AgreementTrialPeriod::renewalMonths($clause, $category, null, null, $written);
+        self::assertSame([null, 2, 4, 2], [$renewal('employees', '2 mois'), $renewal('supervisors', '3 mois'), $renewal('executives', '4 mois'), $renewal('executives', '6 mois')]);
+    }
+
+    private static function clause(string $idcc = '3222'): TrialPeriodClause
+    {
+        $definition = AgreementFile::parse((string) file_get_contents(\dirname(__DIR__, 4).'/config/regulatory/conventions/idcc-'.$idcc.'.yaml'), 'idcc-'.$idcc.'.yaml');
         $now = new \DateTimeImmutable('2026-12-07 10:00');
         $date = new \DateTimeImmutable('2026-06-01');
         $inForce = [];
@@ -70,6 +95,6 @@ final class AgreementTrialPeriodTest extends TestCase
         }
 
         return AgreementTerms::at(CollectiveAgreement::fromDefinition($definition, $now), new RegulatorySnapshot($date, $inForce))->trialPeriod()
-            ?? throw new \LogicException('The trial period clause is in force from 19 January 2017.');
+            ?? throw new \LogicException('The trial period clause is in force.');
     }
 }

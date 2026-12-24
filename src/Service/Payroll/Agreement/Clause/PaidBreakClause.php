@@ -24,8 +24,8 @@ final readonly class PaidBreakClause
         return new self(ClauseValue::rate(ClauseValue::map($value)['rate']));
     }
 
-    public function hoursOf(BigDecimal $workedHours): BigDecimal
+    public function hoursOf(BigDecimal|string $workedHours): BigDecimal
     {
-        return $workedHours->multipliedBy($this->rate)->toScale(2, RoundingMode::HalfUp);
+        return BigDecimal::of($workedHours)->multipliedBy($this->rate)->toScale(2, RoundingMode::HalfUp);
     }
 }

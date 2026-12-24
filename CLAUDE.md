@@ -2275,6 +2275,14 @@ Reach for these rather than re-implement them; each has its test.
   holiday of the month (`PublicHolidayMonth`, `PublicHolidayEntry`; only what differs from the usual is kept); a day paid once more is 1155, at `averageRate()`, a
   rest is only counted (`PublicHolidayCount`, from the validated payslips). 1150 stays the premium of the other agreements. A **seasonal contract**
   is `Employee::$seasonMonthsBefore` (null: not seasonal), never guessed from the ground: no 1500, no 2655, recourse 03 in the DSN.
+  **IDCC 2216** (food retail, steps 9E.1 to 9E.4). The **paid break** (`PaidBreakClause`, 5 % of the hours) is 1050 for the contract's hours and
+  1051, without premium, for the extra ones: part of the month's pay, so of every absence, leave and entry, never of overtime nor of the SMIC of
+  reference; `AgreementMinimum` compares the base salary **and its break**. A level the text replaces after some months (`AgreementLevelStep`,
+  2 A → 2 B) is proposed by an alert on the fiche, never written. The **annual bonus** (1030, December) is `AgreementAnnualBonus`: a month of
+  November's pay, a part-time contract at its twelve months' average hours; beyond ten days of absence **entered on the payslip**, the twelfth of the
+  year's base pay, both proposed from the validated payslips by `AnnualBonusProposal`. It stays out of the leave's tenth
+  (`isOutsideLeaveTenth()`). The non-executives' provident scheme starts in the month of their first year (`ProvidentClause::isDueFor()`), at
+  the two shares the text writes. What is left to 9E.5 and 9E.6 (forfait, sick pay, the exits' indemnities, the bonus in proportion) is `AgreementPending`'s.
   **Settings and correction** (step 9A.12): a trial beyond the agreement is refused at G and B, saved with a warning on the
   fiche at A (`Assistance::refusesAgreementFaults()` / `signalsAgreementFaults()`), silent at 0. The answer key records, as
   for e-invoicing, the employees its copy changed (`MissionAnswerKey::$payroll` against `$payrollBaseline`, read by

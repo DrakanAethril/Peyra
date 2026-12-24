@@ -194,6 +194,48 @@ final class AgreementScreensTest extends WebTestCase
         self::assertStringNotContainsString('Bulletin incomplet', $this->text($client->followRedirect()->filter('main')));
     }
 
+    /** Steps 9E.1 to 9E.4: the clauses of 2216 on its fiche, the level that follows and the trial on the employee's, the bonus of December. */
+    public function testTheScreensOf2216(): void
+    {
+        [$client, $dossier] = $this->school();
+        $this->attachAgreement($client, $dossier, '2216', '2A');
+
+        $client->request('GET', $this->url($dossier, '/payroll/agreement'));
+        self::assertResponseIsSuccessful();
+        self::assertCount(9, $client->getCrawler()->filter('[id^="clause-"]'));
+        $clause = fn (string $type): string => $this->text($client->getCrawler()->filter('#clause-'.$type));
+        self::assertStringContainsString('5 %', $clause('paid_break'));
+        self::assertStringContainsString('10 jours', $clause('annual_bonus'));
+        self::assertStringContainsString('0,31 %', $clause('provident'));
+        self::assertStringContainsString('aucun', $clause('trial_period'));
+        self::assertStringContainsString('6 par accord entre les parties', $clause('trial_period'));
+        self::assertStringContainsString('pas encore', $clause('sick_pay'));
+        self::assertStringContainsString('licenciement économique ou un congé non rémunéré : pas encore calculé', $clause('annual_bonus'));
+        self::assertStringNotContainsString('pas encore', $clause('provident').$clause('paid_break').$clause('trial_period'));
+
+        $fiche = $this->url($dossier, '/payroll/employees/S010');
+        $crawler = $client->request('GET', $fiche);
+        self::assertStringContainsString('Passer au niveau 2 B le 01/03/2022', $this->text($crawler->filter('main')));
+        $client->submit($crawler->filter('#employee-form')->form(['birthPlace' => 'Montbrison (42)', 'hireTime' => '08:00', 'trialPeriod' => '2 mois renouvelable']));
+        self::assertStringContainsString('La convention ne prévoit pas de renouvellement de l’essai des', $this->text($client->getCrawler()->filter('main')));
+
+        $payslip = $this->url($dossier, '/payroll/payslips/S010');
+        self::assertStringNotContainsString('jours d’absence non neutres', $this->text($client->request('GET', $payslip)->filter('main')), 'March has no bonus.');
+        $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
+        $open = $entityManager->getRepository(Dossier::class)->find($dossier->getId()) ?? throw new \LogicException('The dossier is saved.');
+        $client->getContainer()->get(DossierContext::class)->within($open, static fn () => $client->getContainer()->get(PayrollPlanInstaller::class)->installAgreement($open, 'test'));
+        $open->moveDate(new \DateTimeImmutable('2026-12-31'), new \DateTimeImmutable('2026-12-24 10:00'));
+        $entityManager->flush();
+        $crawler = $client->request('GET', $payslip);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('jours d’absence non neutres des douze mois', $this->text($crawler->filter('#payslip-elements')));
+        self::assertStringContainsString('bulletins validés des douze mois avant ce mois (0 sur 12)', $this->text($crawler->filter('#payslip-elements')));
+        $client->submit($crawler->filter('#payslip-elements')->form());
+        self::assertResponseRedirects();
+        // 2 730,00 and 7,58 h of break at 17,9996: 2 866,44.
+        self::assertStringContainsString('2 866,44', $this->text($client->followRedirect()->filter('main')));
+    }
+
     /**
      * Step 9C.2: under 1486 the exit tab proposes the notice at the level's coefficient (an ETAM at 400: two months before two
      * years of seniority, art. 4.2), and the last payslip asks the agreement's own reference salary beside the law's.
