@@ -22,14 +22,15 @@ use App\Service\Shared\Money;
 trait ChecksTheBudget
 {
     /** @param array{sales: int, net: int, payables: int, liabilities: int, depreciation: int, closingCash: int, lowestCash: int} $expected */
-    private function assertTheBudget(array $expected): void
+    private function assertTheBudget(array $expected, int $stocksEaten = 0): void
     {
         $budgets = static::getContainer()->get(BudgetRepository::class)->findBy([]);
         self::assertCount(1, $budgets);
         ['cash' => $cash, 'statements' => $statements] = static::getContainer()->get(BudgetReader::class)->calculate($budgets[0]);
         self::assertNotNull($cash);
         self::assertNotNull($statements);
-        self::assertSame(0, Money::sum($statements->lines['stocks'])->cents, 'No article of the budget is stocked: no opening stock is eaten in January.');
+        self::assertSame($stocksEaten, Money::sum($statements->lines['stocks'])->cents, 'What the year eats of the opening stocks: nothing when no article of the budget is stocked.');
+        self::assertTrue($statements->balanced());
         self::assertSame($expected, [
             'sales' => Money::sum($statements->lines['sales'])->cents,
             'net' => $statements->net->cents,
