@@ -129,7 +129,7 @@ final class TemplateReplacementTest extends KernelTestCase
         self::assertTrue($this->replacement()->run($this->now)['done']);
 
         self::assertFalse($storage->exists((int) $last + 1000, $killed));
-        self::assertGreaterThan(0, (int) $this->manager()->getConnection()->fetchOne("SELECT COUNT(*) FROM regulatory_value WHERE value_key = 'social.withholding_tax.short_contract_allowance'"));
+        self::assertNotFalse($this->manager()->getConnection()->fetchOne("SELECT id FROM regulatory_value WHERE value_key = 'social.withholding_tax.short_contract_allowance' LIMIT 1"));
         self::assertTrue($storage->exists((int) $last - 1, $older));
         $storage->deleteKeys((int) $last - 1, [$older]);
     }
