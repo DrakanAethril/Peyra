@@ -103,10 +103,10 @@ final class ProductionConfigurationTest extends TestCase
         // The orphan missions' deletion (step 10.P): after the reset, which leaves them, in the same block.
         self::assertStringContainsString("démarre, elle reprendra au prochain démarrage.'\n\t\t\tphp -d memory_limit=1G bin/console app:release:delete-orphan-missions --no-interaction \\\n\t\t\t\t|| echo ", $entrypoint);
         self::assertGreaterThan($reset, strpos($entrypoint, 'app:release:delete-orphan-missions'));
-        // The cases, then the former versions deleted once the present ones are there, then the missions delivered with them
-        // (steps 9B.P, 9D.P, 12.4): after both, in the background of the container
+        // The cases, then the templates replaced and the former versions deleted once the present ones are there, then the
+        // missions delivered with them (steps 9B.P, 14.3, 9D.P, 12.4): after both, in the background of the container
         // that serves, never before the site.
-        $cases = strpos($entrypoint, 'for TASK in install-cases delete-former-versions install-missions; do');
+        $cases = strpos($entrypoint, 'for TASK in install-cases replace-templates delete-former-versions install-missions; do');
         self::assertIsInt($cases);
         self::assertGreaterThan(strpos($entrypoint, 'app:release:delete-orphan-missions'), $cases);
         self::assertStringContainsString("if [ \"\$APP_ENV\" = 'prod' ] && [ \"\$1\" = 'frankenphp' ]; then\n\t\t\t(\n", $entrypoint);

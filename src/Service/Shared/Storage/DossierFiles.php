@@ -155,6 +155,20 @@ final readonly class DossierFiles
         return $keys;
     }
 
+    /** @return list<int> the numbers of the dossiers that have files, whether they still exist or not */
+    public function dossiers(): array
+    {
+        $numbers = [];
+        foreach ($this->storage->listContents('dossiers', false) as $item) {
+            if ($item->isDir() && 1 === preg_match('#/([1-9]\d*)$#', $item->path(), $found)) {
+                $numbers[] = (int) $found[1];
+            }
+        }
+        sort($numbers);
+
+        return $numbers;
+    }
+
     /**
      * Deletes some files of a dossier, each key checked to be one of its own: the files a return to
      * a restore point replaced, or those of a copy that failed.

@@ -31,6 +31,14 @@ final readonly class PayslipTotals
         public Money $employerCost,
         public array $explanations,
         public ?Money $apprenticeExempt = null,
+        /** What a short contract's allowance took off the withholding tax's base (ShortContractAllowance, step 14.1); null: none. */
+        public ?Money $withholdingAllowance = null,
     ) {
+    }
+
+    /** What the withholding tax is calculated on: the net taxable, less a short contract's allowance. */
+    public function withholdingBase(): Money
+    {
+        return $this->netTaxable->minus($this->withholdingAllowance ?? Money::zero());
     }
 }

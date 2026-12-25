@@ -818,6 +818,18 @@ entries:
     consulted_on: 2026-11-27
     verified: true
     note: « à compter du 1er mai 2025 » (loi n° 2025-127 du 14 février 2025, art. 2).
+  - key: social.withholding_tax.short_contract_allowance
+    label: Prélèvement à la source - abattement des contrats courts au taux neutre
+    value: 739
+    unit: EUR/mois
+    effective_from: 2024-11-01
+    source_url: https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20250410
+    consulted_on: 2026-12-25
+    verified: true
+    note: >-
+      Moitié du SMIC mensuel net imposable du 1er novembre 2024 (1 477,63 / 2), § IV. CDD dont le terme initial n'excède pas
+      deux mois, de date à date, sans taux transmis, dans la limite des deux premiers mois (BOI-IR-PAS-20-20-30-10, § 230 à
+      290, lu le même jour).
 
   - key: social.net_social_amount
     label: Montant net social - définition

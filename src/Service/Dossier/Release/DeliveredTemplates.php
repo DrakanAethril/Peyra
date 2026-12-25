@@ -15,6 +15,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * Which templates of the common library are surely those Peyra's installation made (step 12.4). Since that step it marks
  * them (Dossier::$deliveredAs); before, their history says it - its first line, written by the command, with the company's
  * name and the template's date - whatever their card, their fiche or their date say since: a name alone is anybody's.
+ * Since step 14.3 the mark and that first line carry the version (DeliveredVersions).
  */
 final readonly class DeliveredTemplates
 {
@@ -32,10 +33,10 @@ final readonly class DeliveredTemplates
     }
 
     /**
-     * When each template delivered as that one of the source's was installed, by its number - those deleted since included:
-     * the trail outlives its dossier.
+     * When each template delivered as that one of the source's was installed, by its number, and under which key (null
+     * before step 14.3) - those deleted since included: the trail outlives its dossier.
      *
-     * @return array<int, \DateTimeImmutable>
+     * @return array<int, array{at: \DateTimeImmutable, delivered: ?string}>
      */
     public function installed(DemoInstaller $installer, bool $year): array
     {
@@ -45,35 +46,36 @@ final readonly class DeliveredTemplates
         ], ['id' => 'ASC']);
         $installed = [];
         foreach ($lines as $line) {
-            $installed[(int) $line->getDossierId()] = $line->getOccurredAt();
+            $delivered = $line->getDetails()['delivered'] ?? null;
+            $installed[(int) $line->getDossierId()] = ['at' => $line->getOccurredAt(), 'delivered' => \is_string($delivered) ? $delivered : null];
         }
 
         return $installed;
     }
 
     /**
-     * The templates installed for that one of the source's before they were marked: in the common library, nobody's copy.
+     * The former versions of that one of the source's: in the common library, nobody's copy, bearing an earlier version's key,
+     * or none when they were installed before they were marked.
      *
      * @return list<Dossier>
      */
-    public function unmarked(DemoInstaller $installer, bool $year): array
+    public function former(DemoInstaller $installer, bool $year): array
     {
         $installed = $this->installed($installer, $year);
 
-        return array_values(array_filter($this->dossiers->findCommonTemplates(), static fn (Dossier $one): bool => isset($installed[(int) $one->getId()])
-            && null === $one->getDeliveredAs()
+        return array_values(array_filter($this->dossiers->findCommonTemplates(), static fn (Dossier $one): bool => (null === $one->getDeliveredAs() ? isset($installed[(int) $one->getId()]) : $installer->isFormerKey($one->getDeliveredAs(), $year))
             && null === $one->getSourceTemplate()
             && null === $one->getBuildState()));
     }
 
-    /** The template the source's missions are played on: the marked one, or the one unmarked whose content nobody changed. */
+    /** The template the source's missions are played on: the marked one, or the one unmarked whose content nobody changed - unless this release replaces it. */
     public function current(DemoInstaller $installer, bool $year): ?Dossier
     {
         $marked = $installer->findDelivered($year);
-        if (null !== $marked) {
+        if (null !== $marked || $installer->version() > 1) {
             return $marked;
         }
-        $unmarked = $this->unmarked($installer, $year);
+        $unmarked = $this->former($installer, $year);
 
         return 1 === \count($unmarked) && !$this->isTouched($unmarked[0], AuditAction::TemplateCardChanged) ? $unmarked[0] : null;
     }

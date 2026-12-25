@@ -526,12 +526,12 @@ final class DemoInstallCommandTest extends KernelTestCase
 
             // The budget 2026's steps 5.3b: January sells 8 × 1 380,00 + 1 × 7 950,00 = 18 990,00,
             // collecting 3 798,00 of VAT; the forecast balance sheet balances; over the quarter PF001
-            // sold 26 for 35 360,00 (− 520,00 against 1 380,00) and PF009 2 for 16 400,00 (+ 500,00).
+            // sold 49 for 65 693,52, as the books have it (− 1 926,48 against 1 380,00), and PF009 1 for 7 950,00.
             $budget = self::getContainer()->get(BudgetRepository::class)->findOneBy(['label' => 'Budget 2026']) ?? throw new \LogicException('Installed.');
             $calculation = self::getContainer()->get(BudgetReader::class)->calculate($budget);
             self::assertSame(379_800, $calculation['cash']?->vat['collected'][0]->cents);
             self::assertTrue($calculation['statements']?->balanced());
-            self::assertSame(-2_000, $calculation['sales']?->turnover['unit']->cents);
+            self::assertSame(-192_648, $calculation['sales']?->turnover['unit']->cents);
             self::assertCount(2, $calculation['costs']->rows ?? []);
 
             // The financial analysis (5.4a): the lease's payments proposed from 612 (3 × 412,00 = 1 236,00),

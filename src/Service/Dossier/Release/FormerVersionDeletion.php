@@ -26,6 +26,8 @@ use App\Service\Shared\ReleaseTasks;
 use App\Service\Shared\Storage\StorageGate;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DatabaseError;
+use Doctrine\DBAL\TransactionIsolationLevel;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -38,6 +40,8 @@ use Psr\Log\LoggerInterface;
  * Each version goes in one transaction with what the task says of it: nobody ever sees half of it, and a run cut short
  * leaves it whole or gone. The files cannot roll back: they go once it is committed, their dossiers written in the same
  * transaction, and those a run could not delete are the next one's.
+ *
+ * of() is the same deletion for other versions, under tasks and a name of its own (step 14.3, TemplateReplacement).
  */
 final readonly class FormerVersionDeletion
 {
@@ -51,6 +55,9 @@ final readonly class FormerVersionDeletion
 
     /** The title step 12.4 gave the present version of a former one somebody had changed. */
     private const string CORRECTED = ' (version corrigée)';
+
+    /** How many times the library is read again before the rest is left to the next run. */
+    private const int PASSES = 4;
 
     /** What a report's column holds, in bytes. */
     private const int REPORT = 60000;
@@ -74,12 +81,20 @@ final readonly class FormerVersionDeletion
         private Connection $connection,
         private EntityManagerInterface $entityManager,
         private LoggerInterface $logger,
+        private string $task = self::TASK,
+        private string $filesTask = self::FILES_TASK,
+        private string $actor = self::ACTOR,
     ) {
+    }
+
+    public function of(FormerVersions $versions, string $task, string $filesTask, string $actor): self
+    {
+        return clone($this, ['versions' => $versions, 'task' => $task, 'filesTask' => $filesTask, 'actor' => $actor]);
     }
 
     public function task(): ?ReleaseTask
     {
-        return $this->tasks->find(self::TASK);
+        return $this->tasks->find($this->task);
     }
 
     /** @return list<string> the regulatory values of 01/12/2026 an administrator typed: the present versions read that day's, and nothing here touches them */
@@ -98,7 +113,7 @@ final readonly class FormerVersionDeletion
      */
     public function run(\DateTimeImmutable $now): array
     {
-        $this->tasks->begin(self::TASK, $now);
+        $this->tasks->begin($this->task, $now);
         $lines = [];
         $waiting = false;
         foreach ($this->versions->read() as $version) {
@@ -107,24 +122,46 @@ final readonly class FormerVersionDeletion
                 $lines[] = \sprintf('%s : rien n’est effacé, la version actuelle n’est pas dans la bibliothèque commune', $version->title);
                 continue;
             }
-            $this->reinstallMissions($version, $now);
-            $line = $this->retry->run(fn (): ?string => $this->delete($version->key, $now));
-            $this->entityManager->clear();
+            $line = $this->replace($version, $now);
             if (null !== $line) {
                 $lines[] = $line;
             } elseif (!str_contains($this->task()?->getReport() ?? '', $version->title.' :')) {
                 $lines[] = $version->title.' : aucune ancienne version, rien à effacer';
             }
         }
+        // The site is open meanwhile: what was made from a former version while it was going is not in what was read, and has
+        // lost its link with it. Its trail still names it.
+        for ($pass = 1; [] !== ($late = $this->late()) && $pass < self::PASSES; ++$pass) {
+            foreach ($late as $version) {
+                $lines[] = (string) $this->replace($version, $now);
+            }
+        }
         $lines = [...$lines, ...$this->versions->doubts()];
         $filesGone = $this->deleteFiles();
-        if (!$waiting && $filesGone) {
+        $done = !$waiting && [] === $late && $filesGone;
+        if ($done) {
             $said = $this->task()?->getReport();
-            $this->tasks->finish($this->tasks->begin(self::FILES_TASK, $now), $now, '');
-            $this->tasks->finish($this->tasks->begin(self::TASK, $now), $now, self::report($said, ...array_filter($lines, static fn (string $line): bool => !str_contains($said ?? '', $line))));
+            $this->tasks->finish($this->tasks->begin($this->filesTask, $now), $now, '');
+            $this->tasks->finish($this->tasks->begin($this->task, $now), $now, self::report($said, ...array_filter($lines, static fn (string $line): bool => !str_contains($said ?? '', $line))));
         }
 
-        return ['done' => !$waiting && $filesGone, 'lines' => $lines];
+        return ['done' => $done, 'lines' => $lines];
+    }
+
+    /** The common missions made again on the present version, then the former one deleted; null when there was nothing. */
+    private function replace(FormerVersion $version, \DateTimeImmutable $now): ?string
+    {
+        $this->reinstallMissions($version, $now);
+        $line = $this->retry->run(fn (): ?string => $this->delete($version->key, $now));
+        $this->entityManager->clear();
+
+        return $line;
+    }
+
+    /** @return list<FormerVersion> those that still have something to delete, and nothing to wait for */
+    private function late(): array
+    {
+        return array_values(array_filter($this->versions->read(), static fn (FormerVersion $one): bool => !$one->isEmpty() && !$one->waits()));
     }
 
     /**
@@ -164,13 +201,12 @@ final readonly class FormerVersionDeletion
     private function delete(string $key, \DateTimeImmutable $now): ?string
     {
         $this->entityManager->clear();
+        // Each statement reads what is committed: under the default level, MariaDB refuses to delete a row changed since the
+        // transaction's first reading, and a class typing in these dossiers made every attempt fail.
+        $this->connection->setTransactionIsolation(TransactionIsolationLevel::READ_COMMITTED);
         $this->connection->beginTransaction();
         try {
-            // Read again: what the library held a moment ago may have moved.
-            $version = array_find($this->versions->read(), static fn (FormerVersion $one): bool => $key === $one->key) ?? throw new \LogicException('Just read.');
-            if ($version->waits()) {
-                throw new \RuntimeException(\sprintf('La version actuelle de « %s » n’est plus dans la bibliothèque commune.', $version->title));
-            }
+            $version = $this->locked($key);
             $said = $version->isEmpty() ? [] : [\sprintf('%s : ancienne version effacée (%s)', $version->title, self::counts($version))];
             $files = $this->gate->holdingDeletionsBack(function () use ($version): void {
                 $this->examLocks->liftedForReleaseReset(fn () => $this->erase($version));
@@ -180,10 +216,10 @@ final readonly class FormerVersionDeletion
                 $said[] = $version->title.' : '.$retitled;
             }
             if ([] !== $files) {
-                $this->tasks->note(self::FILES_TASK, $now, implode(' ', [...$this->filesLeft(), ...$files]));
+                $this->tasks->note($this->filesTask, $now, implode(' ', [...$this->filesLeft(), ...$files]));
             }
             if ([] !== $said) {
-                $this->tasks->note(self::TASK, $now, self::report($this->task()?->getReport(), ...$said));
+                $this->tasks->note($this->task, $now, self::report($this->task()?->getReport(), ...$said));
             }
             $this->connection->commit();
 
@@ -197,6 +233,35 @@ final readonly class FormerVersionDeletion
                 }
             }
             throw $failure;
+        } finally {
+            try {
+                $this->connection->setTransactionIsolation(TransactionIsolationLevel::REPEATABLE_READ);
+            } catch (DatabaseError) {
+                // a lost connection: the next one opens at the default level
+            }
+        }
+    }
+
+    /**
+     * The version as it is now, every dossier it takes locked: what somebody writes in one of them, or makes from one of them,
+     * waits for the end of the deletion, then finds it gone.
+     */
+    private function locked(string $key): FormerVersion
+    {
+        $held = [];
+        while (true) {
+            // Read again: what the library held a moment ago may have moved.
+            $version = array_find($this->versions->read(), static fn (FormerVersion $one): bool => $key === $one->key) ?? throw new \LogicException('Just read.');
+            if ($version->waits()) {
+                throw new \RuntimeException(\sprintf('La version actuelle de « %s » n’est plus dans la bibliothèque commune.', $version->title));
+            }
+            $answerKeys = $this->connection->fetchFirstColumn('SELECT dossier_id FROM mission_answer_key WHERE mission_id IN (?)', [$version->missions], [ArrayParameterType::INTEGER]);
+            $more = array_diff([...$version->templates, ...$version->duplicates, ...$version->handedOut, ...$version->others, ...array_filter($answerKeys, is_int(...))], $held);
+            if ([] === $more) {
+                return $version;
+            }
+            $this->connection->fetchFirstColumn('SELECT id FROM dossier WHERE id IN (?) ORDER BY id FOR UPDATE', [array_values($more)], [ArrayParameterType::INTEGER]);
+            $held = [...$held, ...$more];
         }
     }
 
@@ -207,8 +272,8 @@ final readonly class FormerVersionDeletion
             $distribution = $this->entityManager->find(Distribution::class, $id) ?? throw new \LogicException('Just read.');
             $session = $this->sessions->findOneByDistribution($distribution);
             $refusal = null === $session
-                ? $this->distributions->withdraw($distribution, $distribution->getTitle(), self::ACTOR)
-                : $this->examSessions->delete($session, $session->getTitle(), self::ACTOR);
+                ? $this->distributions->withdraw($distribution, $distribution->getTitle(), $this->actor)
+                : $this->examSessions->delete($session, $session->getTitle(), $this->actor);
             if (null !== $refusal) {
                 throw new \RuntimeException(\sprintf('Distribution n° %d : %s', $id, $refusal));
             }
@@ -226,10 +291,10 @@ final readonly class FormerVersionDeletion
         }
         foreach ([...$version->duplicates, ...$version->templates] as $id) {
             $template = $this->fresh($id);
-            if (null !== $template->getDeliveredAs()) {
+            if ($id === $version->current || $template->getDeliveredAs() === $version->key) {
                 throw new \LogicException(\sprintf('Dossier n° %d : une version actuelle ne s’efface pas.', $id));
             }
-            $this->templateDeletion->delete($template, $template->getLibraryTitle(), self::ACTOR);
+            $this->templateDeletion->delete($template, $template->getLibraryTitle(), $this->actor);
         }
         $this->entityManager->clear();
     }
@@ -247,7 +312,7 @@ final readonly class FormerVersionDeletion
             }
         }
         $current->describeInLibrary($version->title, $current->getLibraryDescription(), $current->getLibraryLevel(), $current->getLibraryProcesses());
-        $this->auditTrail->inDossier($current, AuditAction::TemplateCardChanged, self::ACTOR, \sprintf('Fiche du modèle « %s » modifiée : l’ancienne version est effacée, il reprend le titre simple', $version->title), ['title' => $version->title]);
+        $this->auditTrail->inDossier($current, AuditAction::TemplateCardChanged, $this->actor, \sprintf('Fiche du modèle « %s » modifiée : l’ancienne version est effacée, il reprend le titre simple', $version->title), ['title' => $version->title]);
         $this->entityManager->flush();
 
         return 'la version actuelle reprend ce titre';
@@ -276,7 +341,7 @@ final readonly class FormerVersionDeletion
     /** @return list<int> */
     private function filesLeft(): array
     {
-        $report = $this->tasks->find(self::FILES_TASK)?->getReport() ?? '';
+        $report = $this->tasks->find($this->filesTask)?->getReport() ?? '';
 
         return '' === $report ? [] : array_map(intval(...), explode(' ', $report));
     }

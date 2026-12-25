@@ -439,7 +439,7 @@ final readonly class EmployeeSheet
         $employee->identify($fields->registrationNumber, $fields->lastName, $fields->firstName, $fields->sex, $fields->birthDate, $fields->birthPlace, $fields->nationality, $fields->nir);
         $employee->locate($fields->street, $fields->postalCode, $fields->city);
         $employee->withhold($fields->withholdingRate);
-        $employee->contract($fields->contractType, $fields->hiredOn, $fields->hireTime, $fields->trialPeriod, $fields->contractEndsOn, $fields->fixedTermReason, $fields->diploma, $fields->trainingCentre, $fields->seasonMonthsBefore);
+        $employee->contract($fields->contractType, $fields->hiredOn, $fields->hireTime, $fields->trialPeriod, $fields->contractEndsOn, $fields->fixedTermReason, $fields->diploma, $fields->trainingCentre, $fields->seasonMonthsBefore, $fields->contractInitialTerm);
     }
 
     private static function termsDiffer(EmploymentTerms $terms, EmployeeFields $fields): bool
@@ -467,7 +467,7 @@ final readonly class EmployeeSheet
             'hireTime' => (string) $employee->getHireTime(), 'trialPeriod' => (string) $employee->getTrialPeriod(),
             'contractEndsOn' => (string) $employee->getContractEndsOn()?->format('Y-m-d'), 'fixedTermReason' => (string) $employee->getFixedTermReason(),
             'diploma' => (string) $employee->getDiploma(), 'trainingCentre' => (string) $employee->getTrainingCentre(),
-            'seasonMonthsBefore' => (string) $employee->getSeasonMonthsBefore(),
+            'seasonMonthsBefore' => (string) $employee->getSeasonMonthsBefore(), 'contractInitialTerm' => (string) $employee->getContractInitialTerm()?->format('Y-m-d'),
         ];
     }
 }

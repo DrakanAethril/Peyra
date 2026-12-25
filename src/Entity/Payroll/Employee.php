@@ -98,6 +98,13 @@ class Employee implements DossierOwned
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     private ?int $seasonMonthsBefore = null;
 
+    /**
+     * The first term of a fixed-term contract renewed since, or the minimum period of one with no precise term (step 14.1): what says
+     * whether it is a short contract for the withholding tax (ShortContractAllowance). Null: contractEndsOn is it.
+     */
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $contractInitialTerm = null;
+
     /** The diploma an apprentice prepares. */
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $diploma = null;
@@ -258,6 +265,11 @@ class Employee implements DossierOwned
         return $this->fixedTermReason;
     }
 
+    public function getContractInitialTerm(): ?\DateTimeImmutable
+    {
+        return $this->contractInitialTerm;
+    }
+
     public function getSeasonMonthsBefore(): ?int
     {
         return $this->seasonMonthsBefore;
@@ -370,7 +382,7 @@ class Employee implements DossierOwned
         $this->withholdingRate = $rate;
     }
 
-    public function contract(ContractType $type, \DateTimeImmutable $hiredOn, ?string $hireTime, ?string $trialPeriod, ?\DateTimeImmutable $endsOn, ?string $fixedTermReason, ?string $diploma, ?string $trainingCentre, ?int $seasonMonthsBefore = null): void
+    public function contract(ContractType $type, \DateTimeImmutable $hiredOn, ?string $hireTime, ?string $trialPeriod, ?\DateTimeImmutable $endsOn, ?string $fixedTermReason, ?string $diploma, ?string $trainingCentre, ?int $seasonMonthsBefore = null, ?\DateTimeImmutable $initialTerm = null): void
     {
         $this->contractType = $type;
         $this->hiredOn = $hiredOn;
@@ -379,6 +391,7 @@ class Employee implements DossierOwned
         $this->contractEndsOn = $endsOn;
         $this->fixedTermReason = $fixedTermReason;
         $this->seasonMonthsBefore = $seasonMonthsBefore;
+        $this->contractInitialTerm = $initialTerm;
         $this->diploma = $diploma;
         $this->trainingCentre = $trainingCentre;
     }

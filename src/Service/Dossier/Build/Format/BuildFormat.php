@@ -488,6 +488,7 @@ final class BuildFormat
                 'hire_time?' => FormatNode::text(5),
                 'trial?' => FormatNode::text(40),
                 'ends_on?' => FormatNode::date(),
+                'initial_term?' => FormatNode::date(),
                 'reason?' => FormatNode::text(200),
                 'seasonal?' => FormatNode::boolean(),
                 'season_months_before?' => FormatNode::code(3),

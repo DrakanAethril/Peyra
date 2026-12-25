@@ -35,6 +35,24 @@ final class BudgetTrackingTest extends TestCase
     }
 
     /**
+     * The budgets hold the royalties (651) among the external charges and the taxes on the payroll (631, 633) in the
+     * personnel: 1 200 of rent and 262 of subscriptions = 1 462; 5 000, 90 and 34 = 5 124. The losses on debts (654), the sundry
+     * charges (658) and the business property tax (635) are in no line.
+     */
+    public function testRoyaltiesAndPayrollTaxesAreRead(): void
+    {
+        $lines = BudgetAccounts::lines([
+            '#613200' => Money::euros('1200'), '#651100' => Money::euros('250'), '#651600' => Money::euros('12'),
+            '#641000' => Money::euros('5000'), '#631200' => Money::euros('90'), '#633300' => Money::euros('34'),
+            '#635110' => Money::euros('3520'), '#654000' => Money::euros('400'), '#658000' => Money::euros('1'),
+        ]);
+
+        self::assertSame(146_200, $lines['external']->cents);
+        self::assertSame(512_400, $lines['personnel']->cents);
+        self::assertSame(658_600, array_sum(array_map(static fn (Money $m): int => $m->cents, $lines)));
+    }
+
+    /**
      * Budget 100, 120, 130; actual 90 and 125, the third month not begun: gaps −10, +5; to date
      * budget 220, actual 215, gap −5. The cash is a balance: to date, the last month read.
      */

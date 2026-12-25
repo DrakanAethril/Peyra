@@ -48,6 +48,7 @@ use App\Service\Shared\Money;
 use App\Service\Tax\Corporate\CorporateTaxReturns;
 use App\Service\Tax\Liasse\Liasses;
 use App\Service\Tax\Vat\VatReturns;
+use App\Tests\Support\ChecksTheBudget;
 use App\Tests\Support\FilesDecemberVat;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -61,6 +62,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class PanierDesSucsYearTest extends KernelTestCase
 {
+    use ChecksTheBudget;
     use FilesDecemberVat;
 
     private Dossier $dossier;
@@ -84,6 +86,10 @@ final class PanierDesSucsYearTest extends KernelTestCase
             $container = self::getContainer();
             self::assertSame([], $container->get(EntryRepository::class)->findDrafts(), 'Tout est validé au 31/12.');
             self::assertTrue($container->get(FinancialStatementsReader::class)->read($this->dossier, EntryScope::Validated)->report()->isBalanced(), 'Le bilan s’équilibre.');
+            // The budget. By hand: 2 449 758,00 of sales less 1 979 306,92, 379 963,73, 46 841,30 (the register's) and 1 993,91 of charges =
+            // 41 652,14, less 16,5 % of tax; the suppliers' debt is the opening one, renewed.
+            $this->assertTheBudget(['sales' => 244_975_800, 'net' => 3_477_954, 'payables' => 12_856_710, 'liabilities' => 6_083_174, 'depreciation' => 4_684_130, 'closingCash' => 16_785_539, 'lowestCash' => 13_596_611]);
+            self::assertSame(0, $this->varianceSalesLessTheBooks($this->dossier));
             $this->checkTheVatReturns();
             $this->checkThePayroll();
             $this->checkTheRecalculatedPayslips();

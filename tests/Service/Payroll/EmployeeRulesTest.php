@@ -166,6 +166,28 @@ final class EmployeeRulesTest extends TestCase
         self::assertNull($fields->seasonMonthsBefore);
     }
 
+    /** The first term of a renewed contract, or the minimum period of one with no precise term (step 14.1): between the hire and the end. */
+    public function testTheInitialTermOfAFixedTermContract(): void
+    {
+        $draft = self::thomas();
+        [$draft->contractType, $draft->hiredOn, $draft->termsFrom, $draft->contractEndsOn, $draft->fixedTermReason] = ['fixed_term', '2026-06-01', '2026-06-01', '2026-09-30', 'Remplacement d’un salarié absent'];
+        self::assertNull(self::check($draft)?->contractInitialTerm, 'Nothing typed: the end of the contract is its first term.');
+        foreach (['2026-06-01', '2026-07-31', '2026-09-30'] as $typed) {
+            $draft->contractInitialTerm = $typed;
+            self::assertSame($typed, self::check($draft)?->contractInitialTerm?->format('Y-m-d'));
+        }
+        foreach (['2026-05-31', '2026-10-01'] as $typed) {
+            $draft->contractInitialTerm = $typed;
+            self::assertNull(self::check($draft));
+            self::assertSame('Le terme initial se place entre la date d’entrée et la fin du contrat.', $draft->error('contractInitialTerm'));
+        }
+
+        $draft->contractType = 'permanent';
+        $fields = self::check($draft);
+        self::assertNotNull($fields);
+        self::assertNull($fields->contractInitialTerm);
+    }
+
     public function testAnApprenticeIsNotCadreAndPreparesADiploma(): void
     {
         $draft = self::thomas();

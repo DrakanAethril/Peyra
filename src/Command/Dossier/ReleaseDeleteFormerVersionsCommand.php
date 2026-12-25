@@ -19,13 +19,14 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * The former versions of the delivered templates deleted with what was made from them (step 9D.P, FormerVersionDeletion).
- * The production container's entrypoint runs it beside the site, after `app:release:install-cases` and before
+ * The production container's entrypoint runs it beside the site, after `app:release:replace-templates` and before
  * `app:release:install-missions`, at every start - never in development, test or CI; done, it does nothing. It prints
  * every row that goes before it deletes one, and every one it keeps for a doubt.
  */
 #[AsCommand(name: 'app:release:delete-former-versions', description: 'Efface les anciennes versions des modèles livrés, avec ce qui en vient (une seule fois)')]
 final class ReleaseDeleteFormerVersionsCommand extends Command
 {
+    use SaysFormerVersions;
     use SharedLockableTrait;
 
     public function __construct(
@@ -60,7 +61,8 @@ final class ReleaseDeleteFormerVersionsCommand extends Command
         }
 
         try {
-            $this->say($io);
+            $this->say($io, $this->versions, $this->inventory, false);
+            $this->sayTypedValues($io);
             if ($dryRun) {
                 $io->note('Essai à blanc : rien n’a été écrit.');
 
@@ -83,20 +85,8 @@ final class ReleaseDeleteFormerVersionsCommand extends Command
         return Command::SUCCESS;
     }
 
-    private function say(SymfonyStyle $io): void
+    private function sayTypedValues(SymfonyStyle $io): void
     {
-        foreach ($this->versions->read() as $version) {
-            $io->section($version->title);
-            if ($version->isEmpty()) {
-                $io->writeln('Aucune ancienne version : rien à effacer.');
-                continue;
-            }
-            $io->writeln($version->waits() ? 'La version actuelle n’est pas dans la bibliothèque commune : rien n’est effacé tant qu’elle n’y est pas.' : \sprintf('La version actuelle est le dossier n° %d. Ce qui part :', $version->current));
-            $io->listing($this->inventory->lines($version));
-        }
-        $doubts = $this->versions->doubts();
-        $io->section('Gardé pour un doute');
-        [] === $doubts ? $io->writeln('Rien.') : $io->listing($doubts);
         $typed = $this->deletion->typedValues();
         if ([] !== $typed) {
             $io->section('Valeurs réglementaires du 01/12/2026 saisies par un administrateur');

@@ -13,17 +13,22 @@ use App\Enum\Dossier\CopyKind;
 use App\Enum\Dossier\DossierKind;
 use App\Enum\Identity\AccountKind;
 use App\Enum\Identity\EntryBasis;
-use App\Repository\Dossier\DossierRepository;
 use App\Repository\Payroll\MonthlyPayslipRepository;
 use App\Service\Dossier\Build\Validation\BuildReferencesReader;
 use App\Service\Dossier\Copy\DossierCopier;
+use App\Service\Dossier\Demo\DemoInstaller;
 use App\Service\Dossier\DossierContext;
+use App\Service\Dossier\Source\DossierCases;
+use App\Service\Dossier\Source\DossierSource;
+use App\Service\Payroll\Engine\Payslip;
 use App\Service\Payroll\Engine\PayslipAdjustments;
+use App\Service\Payroll\Engine\ShortContractAllowance;
 use App\Service\Payroll\Payslip\PayslipBook;
 use App\Service\Payroll\Payslip\PayslipElements;
 use App\Service\Regulatory\RegulatoryReader;
 use App\Service\Regulatory\RegulatorySync;
 use App\Service\Regulatory\RegulatorySyncReport;
+use App\Service\Shared\Money;
 use App\Tests\Support\DossierFixtures;
 use App\Tests\Support\RegulatoryFixtures;
 use Doctrine\ORM\EntityManagerInterface;
@@ -107,12 +112,76 @@ final class DossierRegulatoryTest extends KernelTestCase
         self::assertSame([], array_merge(...array_map(static fn (RegulatorySyncReport $one): array => $one->added, $said)), 'La synchronisation ne revient pas sur la valeur saisie.');
     }
 
-    /** @return iterable<string, array{string, int, list<string>}> the delivered year template, how many payslips its December has, and who would fall under the minimum wage of December without the noted day */
+    /**
+     * The allowance of the short contracts (step 14.1) takes effect before the day a dossier noted its values, but Peyra learnt it after:
+     * that dossier does not read it before the next year, an administrator's amount included.
+     */
+    public function testARuleLearntAfterTheNotedDayWaitsForTheNextYear(): void
+    {
+        $administrator = new User('uid:abattement', 'prof.abattement', 'Prof Abattement', AccountKind::Teacher, EntryBasis::TeacherGroup, ['teacher', 'cg-1'], new \DateTimeImmutable('2026-12-25 09:00'));
+        $this->em->persist($administrator);
+        $base = $this->em->getRepository(RegulatoryValue::class)->findOneBy(['key' => ShortContractAllowance::KEY]);
+        self::assertNotNull($base);
+        $this->add(RegulatoryFixtures::byAdministrator($base, '2026-12-15', '800', $administrator));
+        $reader = self::getContainer()->get(RegulatoryReader::class);
+        [$new, $noted, $later] = [self::dossier(), self::dossier('2026-11-30'), self::dossier('2026-12-25')];
+
+        foreach (['2025-12-31' => '739', '2026-05-31' => '748', '2026-07-31' => '766', '2026-12-31' => '800'] as $day => $amount) {
+            $day = new \DateTimeImmutable($day);
+            self::assertSame($amount, (string) $reader->of($new)->at($day)->decimal(ShortContractAllowance::KEY));
+            self::assertSame($amount, (string) $reader->of($later)->at($day)->decimal(ShortContractAllowance::KEY));
+            self::assertNotContains(ShortContractAllowance::KEY, $reader->of($noted)->at($day)->keys());
+        }
+        self::assertSame('800', (string) $reader->of($noted)->at(new \DateTimeImmutable('2027-01-31'))->decimal(ShortContractAllowance::KEY));
+    }
+
+    /**
+     * Menuiserie Vasseur as it is installed: no payslip of the year carries the allowance, and a short contract calculated in it today gives
+     * the amounts of before, with no error. Yanis Chabert (S011, no rate sent), his contract cut to April and May.
+     */
+    public function testAShortContractInAnInstalledDossierKeepsItsAmounts(): void
+    {
+        $container = self::getContainer();
+        $template = $container->get(DemoInstaller::class)->findDelivered(true);
+        self::assertNotNull($template);
+        $container->get(DossierContext::class)->within($template, function () use ($template, $container): void {
+            $book = $container->get(PayslipBook::class);
+            $april = new \DateTimeImmutable('2026-04-01');
+            $payslips = $container->get(MonthlyPayslipRepository::class)->findOfMonth($template, $april);
+            $yanis = array_values(array_filter($payslips, static fn (MonthlyPayslip $payslip): bool => 'S011' === $payslip->getEmployee()->getRegistrationNumber()))[0];
+            $validated = $yanis->getFrozen();
+            $read = $book->resultOf($yanis)['payslip'];
+            self::assertTrue($read?->totals->neutralRate);
+
+            // 1 950,00 a month is under the first bracket: a bonus of 1 000,00 makes the tax show.
+            $employee = $yanis->getEmployee();
+            $calculate = static function () use ($book, $employee, $april, $template): Payslip {
+                $result = $book->calculate($employee, $april, new PayslipElements(amounts: ['1020' => Money::euros('1000.00')]), $book->plan($template));
+
+                return $result['payslip'] ?? throw new \LogicException((string) $result['refusal']);
+            };
+            $six = $calculate()->totals;
+            self::assertTrue($six->withholdingTax->isPositive());
+            $employee->contract($employee->getContractType(), $employee->getHiredOn(), null, null, new \DateTimeImmutable('2026-05-31'), 'Accroissement temporaire d’activité', null, null);
+            self::assertEquals($six->netPay, $calculate()->totals->netPay, 'Deux mois juste, dans un dossier aux valeurs relevées le 30/11/2026.');
+            self::assertNull($calculate()->totals->withholdingAllowance);
+
+            // A dossier that noted nothing has the allowance on a new calculation, and its validated payslip does not move.
+            $template->notesRegulatoryValuesOf(null);
+            $new = $calculate()->totals;
+            self::assertSame(74_800, $new->withholdingAllowance?->cents);
+            self::assertTrue($new->withholdingTax->compareTo($six->withholdingTax) < 0);
+            self::assertEquals($read->totals, $book->resultOf($yanis)['payslip']->totals);
+            self::assertSame($validated, $yanis->getFrozen());
+        });
+    }
+
+    /** @return iterable<string, array{?string, int, list<string>}> the case of the delivered year template (null: the demonstration), how many payslips its December has, and who would fall under the minimum wage of December without the noted day */
     public static function companies(): iterable
     {
-        yield 'Menuiserie Vasseur' => ['demo:year', 10, ['Damien Fournier', 'Hugo Marchand', 'Kevin Brun']];
-        yield 'Expertise Trois Rivières' => ['trois-rivieres:year', 10, ['Léa Chirat']];
-        yield 'Alvéole Ingénierie' => ['alveole:year', 13, ['Yanis Belkacem']];
+        yield 'Menuiserie Vasseur' => [null, 10, ['Damien Fournier', 'Hugo Marchand', 'Kevin Brun']];
+        yield 'Expertise Trois Rivières' => ['trois-rivieres', 10, ['Léa Chirat']];
+        yield 'Alvéole Ingénierie' => ['alveole', 13, ['Yanis Belkacem']];
     }
 
     /**
@@ -121,10 +190,12 @@ final class DossierRegulatoryTest extends KernelTestCase
      * @param list<string> $below
      */
     #[DataProvider('companies')]
-    public function testDecemberValidatedInAFreshCopyIsTheTemplates(string $delivered, int $expected, array $below): void
+    public function testDecemberValidatedInAFreshCopyIsTheTemplates(?string $case, int $expected, array $below): void
     {
         $container = self::getContainer();
-        $template = $container->get(DossierRepository::class)->findOneBy(['deliveredAs' => $delivered]);
+        $source = null === $case ? $container->get(DossierSource::class) : $container->get(DossierCases::class)->find($case);
+        self::assertNotNull($source);
+        $template = $container->get(DemoInstaller::class)->from($source)->findDelivered(true);
         self::assertNotNull($template);
         self::assertSame('2026-11-30', $template->getRegulatoryAsOf()?->format('Y-m-d'));
         $december = new \DateTimeImmutable('2026-12-01');

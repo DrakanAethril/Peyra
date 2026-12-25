@@ -12,8 +12,9 @@ use Doctrine\DBAL\Connection;
 
 /**
  * What came from the former versions of the delivered templates (step 9D.P), read and never guessed. A former version is
- * a template Peyra's installation made, its trail says so (DeliveredTemplates), and that bears no delivery key; or one an
- * administrator deleted since, whose trail remains, when it was installed before the present one was. What was made from
+ * a template Peyra's installation made, its trail says so (DeliveredTemplates), and that bears no delivery key, or bears an
+ * earlier version's (step 14.3); or one an administrator deleted since, whose trail remains, when that trail names an
+ * earlier version or, for a company still in its first, when it was installed before the present one was. What was made from
  * it is what names it, by a key of the base or by the trail when the base forgot (a template deleted leaves its copies
  * without their link): its copies, and theirs, whoever made them; its distributions; its missions.
  *
@@ -31,11 +32,20 @@ final class FormerVersions
     private array $launched = [];
 
     public function __construct(
-        private readonly ReleaseVersionInstall $versions,
+        private ReleaseVersionInstall $versions,
         private readonly DeliveredTemplates $templates,
         private readonly ReleaseTasks $tasks,
         private readonly Connection $connection,
     ) {
+    }
+
+    /** The same, for the templates that installation is of: a reader of its own. */
+    public function of(ReleaseVersionInstall $versions): self
+    {
+        $of = clone $this;
+        $of->versions = $versions;
+
+        return $of;
     }
 
     /** @return list<FormerVersion> one per template that has a former version somewhere, in the order of the library */
@@ -65,14 +75,16 @@ final class FormerVersions
         $companies = [];
         foreach ($this->versions->versioned() as [$installer, $year]) {
             $key = $installer->deliveryKey($year);
-            $live = array_map(static fn (Dossier $one): int => (int) $one->getId(), $this->templates->unmarked($installer, $year));
+            $live = array_map(static fn (Dossier $one): int => (int) $one->getId(), $this->templates->former($installer, $year));
             $versions[$key] = [$installer, $year, $live];
             $companies[$installer->company()->getSiren()] = true;
-            foreach ($this->templates->installed($installer, $year) as $id => $at) {
-                if (\in_array($id, $live, true)) {
-                    $of[$id] = $key;
-                } elseif (!isset($dossiers[$id])) {
-                    if ($this->wasFormer($key, $at)) {
+            foreach ($live as $id) {
+                $of[$id] = $key;
+            }
+            foreach ($this->templates->installed($installer, $year) as $id => ['at' => $at, 'delivered' => $delivered]) {
+                // One deleted since; what the present version left when it was is nobody's to take.
+                if (!isset($dossiers[$id]) && $delivered !== $key) {
+                    if ($installer->version() > 1 || $this->wasFormer($installer->templateKey($year), $at)) {
                         $of[$id] = $key;
                     } else {
                         $unsure[$id] = $installer->titleOf($year);
@@ -155,7 +167,8 @@ final class FormerVersions
     }
 
     /**
-     * Whether a delivered template deleted since was a former version: installed before the present one was put beside it,
+     * Whether a delivered template deleted since was a former version, for a company in its first version, whose trail does
+     * not say it (step 14.3 began writing it): installed before the present one was put beside it,
      * and not one of before the reset of December 2026, which had already replaced those.
      */
     private function wasFormer(string $key, \DateTimeImmutable $at): bool

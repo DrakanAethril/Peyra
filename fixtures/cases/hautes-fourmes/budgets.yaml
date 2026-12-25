@@ -2,15 +2,25 @@
 #
 # - The forecast reads the quarterly turnover of 2023 to 2025: 2025 adds up to its net turnover, 752 300,00 (exercise_2025.yaml);
 #   its split by quarter (closed in January, high season from June to September) and the two years before are the scenario's.
-# - The products are the auberge's activities at their average budgeted price: the nights, the breakfasts, the covers, the
-#   drinks (counted in glasses of wine at 5,00), the study days (meals and room, 50,00 a person). Nothing is made for stock: the
-#   food and the drinks consumed are among the external charges.
-# - Cash: a customer pays the day he leaves. The tool pays the external charges in their own month, where the suppliers give one:
-#   their opening debt stays, renewed from month to month. VAT is budgeted at one rate, 10 %, that of nearly all the sales. The
-#   opening balance sheet is the auberge's at 01/01/2026 grouped by heading, the stock (27 268,80) among the other assets: no
-#   article of the budget has one, and it hardly moves over the year; the provision for paid leave stays among the liabilities.
-#   External charges, personnel (the manager and his contributions included, the meals withheld taken off) and the renovation
-#   of June on its loan follow the scenario's monthly targets; the depreciation leaves out the 790,00 a month the investment adds.
+#   A straight line through raw quarters that end on the good season rises too fast: the budget keeps to the line of the three
+#   years (703 400,00, 726 400,00, 752 300,00), which gives 776 266,67 for 2026.
+# - The products are the auberge's activities at their average budgeted price over the year: the nights and the breakfasts,
+#   the groups' included, the covers of the restaurant, the business and staff meals, the groups' dinners in half board, the
+#   drinks (counted in glasses of wine at 5,00), the shop (counted in half fourmes at 13,80), the study days (meals and room,
+#   50,00 a person). They add up to 776 231,00, the books to 784 458,00: nights dearer than those sold, fewer groups. Nothing is
+#   made for stock: the food and the drinks consumed are among the external charges.
+# - Cash: a customer pays the day he leaves, a group or a company on account (7 % of the sales) the month after. The tool pays
+#   the external charges and the personnel in their own month, where the suppliers and the social bodies give one: their opening
+#   debts (21 575,80 and 11 277,40) stay, renewed from month to month, like the tourist tax collected (1 186,00), which the budget
+#   leaves out; of the opening tax debts, December's VAT is paid in January, the balance of the income tax in May. VAT is
+#   budgeted at one rate, 10 %, that of nearly all the sales. The opening balance sheet is the auberge's at 01/01/2026 grouped
+#   by heading, the stock (27 268,80) among the other assets: no article of the budget has one, and it hardly moves over the
+#   year; the provision for paid leave stays among the liabilities. External charges, personnel
+#   (the manager and his contributions included, the meals withheld taken off) and the renovation of June on its loan follow
+#   the scenario's monthly targets; the depreciation leaves out the 790,00 a month the investment adds.
+# - Variances: the first quarter as the books have it, 107 566,00 before the credit note of January (156,00). The nights of the ski
+#   club (24) and of the seminar of March (20) are counted at 70,00 and 76,00; that seminar, 76 study days, was
+#   invoiced in December 2025. The nights of the winter are sold under the year's average price.
 # Same shape as fixtures/demo/budgets.yaml.
 budgets:
   - label: Budget 2026
@@ -26,38 +36,53 @@ budgets:
       - article: V001
         price: '85.00'
         initial: '0'
-        sales: '35 195 225 200 205 350 425 455 365 285 165 230'
+        sales: '35 215 240 230 225 390 450 475 400 300 165 240'
         finals: '0 0 0 0 0 0 0 0 0 0 0 0'
       - article: V005
         price: '11.00'
         initial: '0'
-        sales: '40 225 260 235 235 420 525 575 430 330 190 270'
+        sales: '90 250 270 290 250 500 590 620 510 350 200 280'
         finals: '0 0 0 0 0 0 0 0 0 0 0 0'
       - article: V007
         price: '25.00'
         initial: '0'
-        sales: '155 700 830 880 970 1100 1360 1430 1120 940 700 1030'
+        sales: '160 720 840 880 970 1100 1370 1430 1120 940 700 1070'
+        finals: '0 0 0 0 0 0 0 0 0 0 0 0'
+      - article: V008
+        price: '37.00'
+        initial: '0'
+        sales: '0 0 30 0 0 0 0 0 0 80 15 90'
+        finals: '0 0 0 0 0 0 0 0 0 0 0 0'
+      - article: V011
+        price: '26.00'
+        initial: '0'
+        sales: '0 40 0 60 0 60 60 60 60 0 0 0'
         finals: '0 0 0 0 0 0 0 0 0 0 0 0'
       - article: V015
         price: '5.00'
         initial: '0'
-        sales: '360 1315 1585 1750 1980 2440 3300 3545 2485 1945 1340 2490'
+        sales: '380 1350 1600 1800 2000 2450 3300 3550 2500 1950 1350 2450'
+        finals: '0 0 0 0 0 0 0 0 0 0 0 0'
+      - article: V020
+        price: '13.80'
+        initial: '0'
+        sales: '15 20 25 35 40 55 80 85 60 40 40 100'
         finals: '0 0 0 0 0 0 0 0 0 0 0 0'
       - article: V024
         price: '50.00'
         initial: '0'
-        sales: '0 8 14 30 26 34 30 28 40 34 18 26'
+        sales: '0 0 76 25 40 30 0 0 36 0 30 25'
         finals: '0 0 0 0 0 0 0 0 0 0 0 0'
     materials: []
     cash:
       vat_rate: '10'
-      collection: '100'
+      collection: '93; 7'
       payment: '0; 100'
       opening: { fixedAssets: '176455.52', stocks: '0.00', receivables: '21518.20', otherAssets: '29068.80', cash: '76126.27', equity: '162413.53', loans: '51548.55', payables: '21575.80', liabilities: '67630.91' }
       lines:
         receivables: '21518.20'
         payables: '0'
-        liabilities: '16569.88; 0; 0; 0; 280.00'
+        liabilities: '4106.48; 0; 0; 0; 280.00'
         external: '18400.00; 22325.06; 22895.60; 22045.07; 22588.53; 31806.70; 32688.90; 32338.81; 27982.97; 24828.20; 17036.56; 31841.90'
         personnel: '36260.59; 33031.92; 33291.66; 33121.67; 32745.18; 36205.89; 39748.45; 40401.03; 35966.57; 33676.67; 34336.49; 42313.90'
         depreciation: '1730.00; 1730.00; 1730.00; 1730.00; 1730.00; 1765.00; 1765.00; 1765.00; 1765.00; 1765.00; 1765.00; 1765.00'
@@ -68,16 +93,21 @@ budgets:
         - { label: Rénovation de six chambres de l'aile nord, date: '2026-06-01', amount: '94800.00', years: '10' }
     statements:
       tax_rate: '15'
-      unit_costs: { V001: '62.00', V005: '7.50', V007: '25.50', V015: '2.60', V024: '38.00' }
+      unit_costs: { V001: '62.00', V005: '7.50', V007: '25.50', V008: '31.00', V011: '22.00', V015: '2.60', V020: '8.50', V024: '38.00' }
     variances:
       months: '3'
       actuals:
-        - { article: V001, quantity: '455', revenue: '34070.00' }
-        - { article: V005, quantity: '525', revenue: '5775.00' }
-        - { article: V007, quantity: '1686', revenue: '41090.00' }
+        - { article: V001, quantity: '499', revenue: '36204.00' }
+        - { article: V005, quantity: '631', revenue: '6941.00' }
+        - { article: V007, quantity: '1686', revenue: '40456.00' }
+        - { article: V008, quantity: '28', revenue: '1036.00' }
+        - { article: V011, quantity: '48', revenue: '1248.00' }
+        - { article: V015, quantity: '3395', revenue: '16975.00' }
+        - { article: V020, quantity: '66', revenue: '906.00' }
+        - { article: V024, quantity: '76', revenue: '3800.00' }
       article: V007
       production: '1686'
       elements:
         - { label: Denrées, kind: direct, std_quantity: '1', std_price: '7.60', actual_quantity: '1686', actual_cost: '13310.00', fixed: '0', normal: '0' }
         - { label: Cuisine et salle (heures), kind: centre, std_quantity: '0.9', std_price: '17.50', actual_quantity: '1605', actual_cost: '28900.00', fixed: '16800.00', normal: '1650' }
-    tracking: { V001: HEBERGEMENT, V007: RESTAURATION }
+    tracking: { V001: HEBERGEMENT, V007: RESTAURATION, V020: BOUTIQUE }

@@ -25,7 +25,7 @@ final readonly class DemoEmployeeFile
     ];
 
     private const array CONTRACT = [
-        'type' => 'contractType', 'hired_on' => 'hiredOn', 'hire_time' => 'hireTime', 'trial' => 'trialPeriod', 'ends_on' => 'contractEndsOn', 'reason' => 'fixedTermReason',
+        'type' => 'contractType', 'hired_on' => 'hiredOn', 'hire_time' => 'hireTime', 'trial' => 'trialPeriod', 'ends_on' => 'contractEndsOn', 'initial_term' => 'contractInitialTerm', 'reason' => 'fixedTermReason',
         'seasonal' => 'seasonal', 'season_months_before' => 'seasonMonthsBefore', 'diploma' => 'diploma', 'training_centre' => 'trainingCentre',
     ];
 
