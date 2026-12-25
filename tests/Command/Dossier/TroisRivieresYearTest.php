@@ -109,6 +109,7 @@ final class TroisRivieresYearTest extends KernelTestCase
             self::assertTrue($reading->report()->isBalanced(), 'Le bilan s’équilibre.');
             // The budget. By hand: 1 044 002,40 of sales less 963 207,90 of charges, 25 % of tax; the depreciation is the register's.
             $this->assertTheBudget(['sales' => 104_400_240, 'net' => 6_059_587, 'payables' => 794_308, 'liabilities' => 9_249_271, 'depreciation' => 2_983_000, 'closingCash' => 15_605_676, 'lowestCash' => 5_101_199]);
+            self::assertSame(0, $this->varianceSalesLessTheBooks($this->dossier));
 
             // Every return of January to November filed, with no gap to the books, the turnover brought from the
             // accounts 70 to what was collected (step 11.2b).

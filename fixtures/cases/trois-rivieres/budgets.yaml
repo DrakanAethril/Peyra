@@ -16,6 +16,8 @@
 #   targets; the depreciation is that of the assets of the opening balance alone (23 830,00): the tool adds the
 #   investments'. It has no line for the dividends nor for the instalments of the income tax, which the year pays:
 #   its closing cash is above the books'.
+# - Variances: the first quarter as the books have it, 258 525,00. The complements of balance sheets (EXPBIL) stand, in
+#   the budget as in the actuals, for everything outside the subscriptions: complements, legal work, advice, 47 400,00.
 # - Tracking: no product is followed on an analytic section. The year's sales are allocated to the clients' files (axis
 #   DOSSIERS), not to the poles: a section of the poles would show nothing sold.
 # Same shape as fixtures/demo/budgets.yaml.
@@ -82,7 +84,7 @@ budgets:
       actuals:
         - { article: EXPABO, quantity: '828', revenue: '182325.00' }
         - { article: SOCABO, quantity: '360', revenue: '28800.00' }
-        - { article: EXPBIL, quantity: '29', revenue: '36200.00' }
+        - { article: EXPBIL, quantity: '38', revenue: '47400.00' }
       article: SOCABO
       production: '360'
       elements:
