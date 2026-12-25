@@ -561,7 +561,7 @@ d'un modèle livré est effacé.** **Aucune sauvegarde n'est demandée ni vérif
 
 L'ancienne et la nouvelle ne se confondent pas, même après un arrêt : la clé de livraison d'un modèle porte sa version
 (`alveole:first:2`). Une ancienne version porte la clé d'avant, ou aucune et la trace de son installation ; le titre ne
-compte pas, renommée elle part quand même. Pendant l'opération, quelques minutes, la bibliothèque montre les deux versions
+compte pas, renommée elle part quand même. Pendant l'opération, une dizaine de minutes, la bibliothèque montre les deux versions
 d'un modèle sous le même titre. Rien ne part tant que la nouvelle n'est pas là. Un modèle qu'un administrateur a supprimé
 ne revient pas : ce qu'il a laissé est alors gardé, nommé, et la tâche regarde de nouveau à chaque démarrage. Un doute est
 gardé et nommé.
@@ -569,8 +569,8 @@ gardé et nommé.
 Chaque modèle, chaque mission, chaque effacement est une transaction : un conteneur arrêté en route se reprend au démarrage
 suivant (trois essais à une minute d'intervalle avant cela), y compris pour les fichiers qu'une installation tuée net avait
 écrits. Gotenberg indisponible, il en va de même : le modèle en cours n'est pas gardé, rien n'est effacé, l'essai suivant
-reprend à ce modèle. À l'essai du 2026-12-25 (deux classes sur chaque modèle, 254 dossiers) : moins de cinq minutes à côté du
-site, 160 Mo.
+reprend à ce modèle. À l'essai du 2026-12-25 (deux classes sur chaque modèle, 254 dossiers) : huit minutes et demie à côté
+du site, 170 Mo.
 Une base neuve, ou qui saute une version, reçoit directement la bonne version, et la tâche n'y efface rien.
 
 ```console
