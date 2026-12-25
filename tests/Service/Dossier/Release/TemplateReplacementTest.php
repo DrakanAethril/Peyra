@@ -9,6 +9,9 @@ use App\Entity\Dossier\Dossier;
 use App\Repository\Mission\MissionRepository;
 use App\Service\Dossier\Copy\DossierEraser;
 use App\Service\Dossier\Demo\DemoInstaller;
+use App\Service\Dossier\Distribution\DistributionChoices;
+use App\Service\Dossier\Distribution\DistributionPlanner;
+use App\Service\Dossier\Distribution\Distributions;
 use App\Service\Dossier\Release\DeliveredTemplates;
 use App\Service\Dossier\Release\DeliveredVersions;
 use App\Service\Dossier\Release\FormerVersionInventory;
@@ -21,6 +24,8 @@ use App\Service\Mission\Release\ReleaseMissionInstall;
 use App\Service\Shared\ReleaseTasks;
 use App\Service\Shared\Storage\DossierFiles;
 use App\Tests\Support\LivesOnATemplate;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\Events;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -132,6 +137,47 @@ final class TemplateReplacementTest extends KernelTestCase
         self::assertNotFalse($this->manager()->getConnection()->fetchOne("SELECT id FROM regulatory_value WHERE value_key = 'social.withholding_tax.short_contract_allowance' LIMIT 1"));
         self::assertTrue($storage->exists((int) $last - 1, $older));
         $storage->deleteKeys((int) $last - 1, [$older]);
+    }
+
+    /** The site is open: what a teacher launches on the former version while it is being deleted goes too, in the same run. */
+    public function testADistributionLaunchedWhileTheFormerVersionGoesIsNotLeftBehind(): void
+    {
+        $former = $this->former('mini:first');
+        $container = self::getContainer();
+        $late = (int) $container->get(Distributions::class)->launch($container->get(DistributionPlanner::class)->plan($this->dossier($former), $this->schoolClass(), DistributionChoices::first()), $this->teacher(), $this->now)->getId();
+        $connection = $this->manager()->getConnection();
+        $row = $connection->fetchAssociative('SELECT * FROM distribution WHERE id = ?', [$late]);
+        self::assertIsArray($row);
+        $connection->executeStatement('DELETE FROM distribution_copy WHERE distribution_id = ?', [$late]);
+        $connection->executeStatement('DELETE FROM distribution WHERE id = ?', [$late]);
+        $this->manager()->clear();
+        // Written by another request once the deletion had read the library: the template goes, and the base forgets the link.
+        $launch = new class($connection, $former, ['template_id' => null] + $row) {
+            public bool $done = false;
+
+            /** @param array<string, mixed> $row */
+            public function __construct(private readonly Connection $connection, private readonly int $former, private readonly array $row)
+            {
+            }
+
+            public function onClear(): void
+            {
+                if (!$this->done && false === $this->connection->fetchOne('SELECT id FROM dossier WHERE id = ?', [$this->former])) {
+                    $this->done = true;
+                    $this->connection->insert('distribution', $this->row);
+                }
+            }
+        };
+        $this->manager()->getEventManager()->addEventListener(Events::onClear, $launch);
+        try {
+            $result = $this->replacement()->run($this->now);
+        } finally {
+            $this->manager()->getEventManager()->removeEventListener(Events::onClear, $launch);
+        }
+
+        self::assertTrue($launch->done);
+        self::assertTrue($result['done']);
+        self::assertFalse($connection->fetchOne('SELECT id FROM distribution WHERE id = ?', [$late]));
     }
 
     /** On the demonstration of the test base: its common mission is made again on the new version, once, before the former goes. */

@@ -91,10 +91,21 @@ final readonly class TemplateReplacement
         if ([] === $since) {
             return;
         }
-        // Read with a lock: a dossier being made in a transaction not over yet has its row and is waited for.
-        $there = array_map(static fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, $this->connection->fetchFirstColumn('SELECT id FROM dossier WHERE id IN (?) LOCK IN SHARE MODE', [$since], [ArrayParameterType::INTEGER]));
-        foreach (array_diff($since, $there) as $id) {
+        $gone = array_diff($since, $this->existing($since));
+        // Read again with a lock: a dossier being made in a transaction not over yet has its row and is waited for. Only those, or a
+        // dossier at work in a long transaction would be waited for too.
+        foreach ([] === $gone ? [] : array_diff($gone, $this->existing($gone, ' LOCK IN SHARE MODE')) as $id) {
             $this->eraser->deleteFilesOf($id);
         }
+    }
+
+    /**
+     * @param array<int> $ids
+     *
+     * @return list<int> those a dossier bears
+     */
+    private function existing(array $ids, string $lock = ''): array
+    {
+        return array_map(static fn (mixed $id): int => is_numeric($id) ? (int) $id : 0, $this->connection->fetchFirstColumn('SELECT id FROM dossier WHERE id IN (?)'.$lock, [array_values($ids)], [ArrayParameterType::INTEGER]));
     }
 }
